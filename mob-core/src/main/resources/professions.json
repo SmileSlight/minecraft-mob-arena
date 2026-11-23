@@ -10,15 +10,15 @@
         "skeleton"
       ],
       "stats": {
-        "health": 21,
-        "attack_damage": 4.8,
+        "health": 294,
+        "attack_damage": 67.2,
         "ability_power": 0,
         "armor": 8,
         "magic_resist": 12,
         "attack_speed": 1.65,
         "crit_chance": 0,
         "crit_multiplier": 1.5,
-        "health_regen": 0.12,
+        "health_regen": 1.68,
         "mana": 0,
         "mana_regen": 0,
         "ability_haste": 0,
@@ -31,8 +31,8 @@
         "move_speed": 0.105
       },
       "growth": {
-        "health": 1.25,
-        "attack_damage": 0.32,
+        "health": 17.5,
+        "attack_damage": 4.48,
         "attack_speed": 0.024,
         "armor": 0.85,
         "magic_resist": 0.65
@@ -86,7 +86,7 @@
         },
         "shaft": {
           "name": "折返骨镖",
-          "description": "掷出半径 0.8 格的骨镖，0.5 秒飞至正前 8 格，再用 0.5 秒返回出手点。去程和回程各可对同一敌人造成一次 2/2.6/3.2/3.8（+36% 攻击力）物理伤害。镖心碰墙提前停止。",
+          "description": "掷出半径 0.8 格的骨镖，0.5 秒飞至正前 8 格，再用 0.5 秒返回出手点。去程和回程各可对同一敌人造成一次 28/36.4/44.8/53.2（+36% 攻击力）物理伤害。镖心碰墙提前停止。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 5,
@@ -100,8 +100,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 2,
-              "perRank": 0.6,
+              "amount": 28,
+              "perRank": 8.4,
               "adRatio": 0.36
             },
             {
@@ -143,7 +143,7 @@
         },
         "shove": {
           "name": "反弓跳",
-          "description": "向当前水平朝向的反方向跃开，自身后撤初速度为 0.65/0.73/0.81/0.89 格/tick。获得 2 点护盾，最多保留 1.5 秒。",
+          "description": "向当前水平朝向的反方向跃开，自身后撤初速度为 0.65/0.73/0.81/0.89 格/tick。获得 28 点护盾，最多保留 1.5 秒。",
           "trigger": "cast",
           "slot": 2,
           "cooldown": 8,
@@ -162,7 +162,7 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 2,
+              "amount": 28,
               "duration": 30
             },
             {
@@ -175,7 +175,7 @@
         },
         "draw": {
           "name": "连弦架势",
-          "description": "绷紧弓弦，获得 0.55 次/秒攻速，持续 3 秒，同时获得 2/2.8/3.6/4.4 点护盾，最多保留 3 秒。",
+          "description": "绷紧弓弦，获得 0.55 次/秒攻速，持续 3 秒，同时获得 28/39.2/50.4/61.6 点护盾，最多保留 3 秒。",
           "trigger": "cast",
           "slot": 3,
           "cooldown": 10,
@@ -193,8 +193,8 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 2,
-              "perRank": 0.8,
+              "amount": 28,
+              "perRank": 11.2,
               "duration": 60
             },
             {
@@ -207,7 +207,7 @@
         },
         "palisade": {
           "name": "骨桩围猎",
-          "description": "在 12 格内选地，0.6 秒后竖起内半径 2、外半径 3.4 格的骨桩带，持续 3 秒。踩上环带的敌人受到 4/5.2/6.4/7.6（+55% 攻击力）物理伤害，并减速 60% 持续 1.2 秒。每个敌人最多触发一次，环心安全。",
+          "description": "在 12 格内选地，0.6 秒后竖起内半径 2、外半径 3.4 格的骨桩带，持续 3 秒。踩上环带的敌人受到 56/72.8/89.6/106.4（+55% 攻击力）物理伤害，并减速 60% 持续 1.2 秒。每个敌人最多触发一次，环心安全。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 17,
@@ -221,8 +221,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 4,
-              "perRank": 1.2,
+              "amount": 56,
+              "perRank": 16.8,
               "adRatio": 0.55
             },
             {
@@ -263,15 +263,15 @@
         "zombie"
       ],
       "stats": {
-        "health": 27.6,
-        "attack_damage": 4.6,
+        "health": 386.4,
+        "attack_damage": 64.4,
         "ability_power": 0,
         "armor": 38,
         "magic_resist": 32,
         "attack_speed": 1.25,
         "crit_chance": 0,
         "crit_multiplier": 1.5,
-        "health_regen": 0.064,
+        "health_regen": 0.896,
         "mana": 0,
         "mana_regen": 0,
         "ability_haste": 0,
@@ -284,12 +284,12 @@
         "move_speed": 0.1
       },
       "growth": {
-        "health": 1.96,
-        "attack_damage": 0.22,
+        "health": 27.44,
+        "attack_damage": 3.08,
         "attack_speed": 0.023,
         "armor": 2.1,
         "magic_resist": 0.775,
-        "health_regen": 0.002
+        "health_regen": 0.028
       },
       "resource": {
         "type": "none",
@@ -306,7 +306,7 @@
       "skills": {
         "frenzy": {
           "name": "腐肉续命",
-          "description": "自己的生命低于 55% 时，普攻命中目标会回复 2（+15% 攻击力）生命。每 5 秒最多触发一次。",
+          "description": "自己的生命低于 55% 时，普攻命中目标会回复 28（+15% 攻击力）生命。每 5 秒最多触发一次。",
           "trigger": "attack",
           "slot": 0,
           "cooldown": 5,
@@ -319,7 +319,7 @@
             {
               "type": "heal",
               "target": "self",
-              "amount": 2,
+              "amount": 28,
               "adRatio": 0.15
             },
             {
@@ -336,7 +336,7 @@
         },
         "lunge": {
           "name": "抱腿撕咬",
-          "description": "扑咬贴身半径 2.4 格内的敌人，造成 2.4/3.2/4/4.8（+55% 攻击力）物理伤害，并减速 25% 持续 1 秒。",
+          "description": "扑咬贴身半径 2.4 格内的敌人，造成 33.6/44.8/56/67.2（+55% 攻击力）物理伤害，并减速 25% 持续 1 秒。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 5,
@@ -350,8 +350,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 2.4,
-              "perRank": 0.8,
+              "amount": 33.6,
+              "perRank": 11.2,
               "adRatio": 0.55
             },
             {
@@ -376,7 +376,7 @@
         },
         "rend": {
           "name": "挖坟翻土",
-          "description": "在 8 格内指定半径 1.8 格的泥坑。0.4 秒后尸手在坑内伸出，造成 2/2.8/3.6/4.4（+30% 攻击力）物理伤害，并减速 80% 持续 1.3 秒。",
+          "description": "在 8 格内指定半径 1.8 格的泥坑。0.4 秒后尸手在坑内伸出，造成 28/39.2/50.4/61.6（+30% 攻击力）物理伤害，并减速 80% 持续 1.3 秒。",
           "trigger": "cast",
           "slot": 2,
           "cooldown": 8,
@@ -390,8 +390,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 2,
-              "perRank": 0.8,
+              "amount": 28,
+              "perRank": 11.2,
               "adRatio": 0.3
             },
             {
@@ -419,7 +419,7 @@
         },
         "ironhide": {
           "name": "尸群呼号",
-          "description": "给自己及半径 5 格内的同队玩家回复 1.5/2.1/2.7/3.3 生命，在 3 秒内增加 0.35 次/秒攻速和 0.008 移速。",
+          "description": "给自己及半径 5 格内的同队玩家回复 21/29.4/37.8/46.2 生命，在 3 秒内增加 0.35 次/秒攻速和 0.008 移速。",
           "trigger": "cast",
           "slot": 3,
           "cooldown": 11,
@@ -432,14 +432,14 @@
             {
               "type": "heal",
               "target": "self",
-              "amount": 1.5,
-              "perRank": 0.6
+              "amount": 21,
+              "perRank": 8.4
             },
             {
               "type": "heal",
               "target": "ally",
-              "amount": 1.5,
-              "perRank": 0.6
+              "amount": 21,
+              "perRank": 8.4
             },
             {
               "type": "buff",
@@ -467,7 +467,7 @@
         },
         "carrion": {
           "name": "尸潮过巷",
-          "description": "向前掘起长 6 格、半宽 0.75 格的一排尸手。它在 0.5 秒内横扫到左侧 3 格，接下来 1 秒横扫到右侧 3 格。每名触及的敌人受到一次 5/6.4/7.8/9.2（+75% 攻击力）物理伤害，并减速 35% 持续 1.2 秒。路径中心遇墙会提前停止。",
+          "description": "向前掘起长 6 格、半宽 0.75 格的一排尸手。它在 0.5 秒内横扫到左侧 3 格，接下来 1 秒横扫到右侧 3 格。每名触及的敌人受到一次 70/89.6/109.2/128.8（+75% 攻击力）物理伤害，并减速 35% 持续 1.2 秒。路径中心遇墙会提前停止。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 16,
@@ -481,8 +481,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 5,
-              "perRank": 1.4,
+              "amount": 70,
+              "perRank": 19.6,
               "adRatio": 0.75
             },
             {
@@ -541,15 +541,15 @@
         "creeper"
       ],
       "stats": {
-        "health": 23,
-        "attack_damage": 4.2,
-        "ability_power": 2,
+        "health": 322,
+        "attack_damage": 58.8,
+        "ability_power": 28,
         "armor": 13,
         "magic_resist": 13,
         "attack_speed": 1.45,
         "crit_chance": 0,
         "crit_multiplier": 1.5,
-        "health_regen": 0.12,
+        "health_regen": 1.68,
         "mana": 0,
         "mana_regen": 0,
         "ability_haste": 0,
@@ -562,9 +562,9 @@
         "move_speed": 0.105
       },
       "growth": {
-        "health": 1.4,
-        "attack_damage": 0.19,
-        "ability_power": 0.65,
+        "health": 19.6,
+        "attack_damage": 2.66,
+        "ability_power": 9.1,
         "armor": 1.1,
         "magic_resist": 0.9
       },
@@ -602,7 +602,7 @@
         },
         "spark": {
           "name": "散落火药",
-          "description": "在脚下撒出半径 2.1 格的火药层。0.4 秒后开始感应，在接下来的 4 秒内，每个踏进范围的敌人会触发一次自己的爆点，受到 2.6/3.4/4.2/5（+35% 法术强度）魔法伤害，并减速 40% 持续 1 秒。",
+          "description": "在脚下撒出半径 2.1 格的火药层。0.4 秒后开始感应，在接下来的 4 秒内，每个踏进范围的敌人会触发一次自己的爆点，受到 36.4/47.6/58.8/70（+35% 法术强度）魔法伤害，并减速 40% 持续 1 秒。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 8,
@@ -616,8 +616,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 2.6,
-              "perRank": 0.8,
+              "amount": 36.4,
+              "perRank": 11.2,
               "apRatio": 0.35
             },
             {
@@ -672,7 +672,7 @@
         },
         "defuse": {
           "name": "熄火结壳",
-          "description": "花费 15 怒气护住引信，为自己施加 4/4.8/5.6/6.4（+25% 法术强度）护盾，最多保留 3 秒。",
+          "description": "花费 15 怒气护住引信，为自己施加 56/67.2/78.4/89.6（+25% 法术强度）护盾，最多保留 3 秒。",
           "trigger": "cast",
           "slot": 3,
           "cooldown": 9,
@@ -685,8 +685,8 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 4,
-              "perRank": 0.8,
+              "amount": 56,
+              "perRank": 11.2,
               "apRatio": 0.25,
               "duration": 60
             },
@@ -700,7 +700,7 @@
         },
         "overload": {
           "name": "十字爆芯",
-          "description": "开始 1 秒嘶声倒计时，十字爆心随自己移动和转向。引信烧尽时向前后左右各爆开 5 格，每臂半宽 0.9 格，对范围内敌人造成一次 7/8.7/10.4/12.1（+85% 法术强度）魔法伤害并以 0.9 水平推力击退。爆炸保留地形，自己可以存活。",
+          "description": "开始 1 秒嘶声倒计时，十字爆心随自己移动和转向。引信烧尽时向前后左右各爆开 5 格，每臂半宽 0.9 格，对范围内敌人造成一次 98/121.8/145.6/169.4（+85% 法术强度）魔法伤害并以 0.9 水平推力击退。爆炸保留地形，自己可以存活。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 18,
@@ -714,8 +714,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 7,
-              "perRank": 1.7,
+              "amount": 98,
+              "perRank": 23.8,
               "apRatio": 0.85
             },
             {
@@ -754,15 +754,15 @@
         "amethyst_dragon"
       ],
       "stats": {
-        "health": 24,
-        "attack_damage": 4.1,
-        "ability_power": 6,
+        "health": 336,
+        "attack_damage": 57.4,
+        "ability_power": 84,
         "armor": 9,
         "magic_resist": 18,
         "attack_speed": 1.35,
         "crit_chance": 0,
         "crit_multiplier": 1.5,
-        "health_regen": 0.12,
+        "health_regen": 1.68,
         "mana": 90,
         "mana_regen": 3.2,
         "ability_haste": 0,
@@ -775,9 +775,9 @@
         "move_speed": 0.112
       },
       "growth": {
-        "health": 1.55,
-        "attack_damage": 0.24,
-        "ability_power": 0.8,
+        "health": 21.7,
+        "attack_damage": 3.36,
+        "ability_power": 11.2,
         "armor": 1,
         "magic_resist": 1.2,
         "mana": 2
@@ -821,7 +821,7 @@
         },
         "breath": {
           "name": "盘旋 · 留巢龙息",
-          "description": "向 13 格内的地面吐出半径 2.8 格的龙息池。0.4、1.1、1.8 秒时各涌出一波，每波造成 1.4/1.8/2.2/2.6（+18% 法术强度）魔法伤害，并减速 20% 持续 0.6 秒。",
+          "description": "向 13 格内的地面吐出半径 2.8 格的龙息池。0.4、1.1、1.8 秒时各涌出一波，每波造成 19.6/25.2/30.8/36.4（+18% 法术强度）魔法伤害，并减速 20% 持续 0.6 秒。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 8,
@@ -835,8 +835,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 1.4,
-              "perRank": 0.4,
+              "amount": 19.6,
+              "perRank": 5.6,
               "apRatio": 0.18
             },
             {
@@ -866,7 +866,7 @@
         },
         "landed_jaws": {
           "name": "栖落 · 咬合",
-          "description": "向身前 3.6 格、85° 扇区合拢龙颚，对敌人造成 4/4.9/5.8/6.7（+62% 攻击力）物理伤害。",
+          "description": "向身前 3.6 格、85° 扇区合拢龙颚，对敌人造成 56/68.6/81.2/93.8（+62% 攻击力）物理伤害。",
           "trigger": "variant",
           "slot": 1,
           "cooldown": 4,
@@ -880,8 +880,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 4,
-              "perRank": 0.9,
+              "amount": 56,
+              "perRank": 12.6,
               "adRatio": 0.62
             },
             {
@@ -929,7 +929,7 @@
         },
         "seam": {
           "name": "栖落 · 护巢翼风",
-          "description": "从脚下向外鼓翼，击退半径 4 格内的敌人，水平推力 1.1。翼风造成 2.8/3.6/4.4/5.2（+35% 法术强度）魔法伤害。可以把贴身敌人扇回先前留下的龙息。",
+          "description": "从脚下向外鼓翼，击退半径 4 格内的敌人，水平推力 1.1。翼风造成 39.2/50.4/61.6/72.8（+35% 法术强度）魔法伤害。可以把贴身敌人扇回先前留下的龙息。",
           "trigger": "variant",
           "slot": 2,
           "cooldown": 8,
@@ -943,8 +943,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 2.8,
-              "perRank": 0.8,
+              "amount": 39.2,
+              "perRank": 11.2,
               "apRatio": 0.35
             },
             {
@@ -969,7 +969,7 @@
         },
         "glide": {
           "name": "回巢汲晶",
-          "description": "仅栖落相可用。汲取末地能量，立即回复 14/17/20/23 法力和 2/2.5/3/3.5（+18% 法术强度）生命。盘旋相选择本技能不会付费或开启冷却。",
+          "description": "仅栖落相可用。汲取末地能量，立即回复 14/17/20/23 法力和 28/35/42/49（+18% 法术强度）生命。盘旋相选择本技能不会付费或开启冷却。",
           "trigger": "cast",
           "slot": 3,
           "cooldown": 14,
@@ -988,8 +988,8 @@
             {
               "type": "heal",
               "target": "self",
-              "amount": 2,
-              "perRank": 0.5,
+              "amount": 28,
+              "perRank": 7,
               "apRatio": 0.18
             },
             {
@@ -1008,7 +1008,7 @@
         },
         "cloud": {
           "name": "折界龙影",
-          "description": "放出半径 1.5 格的龙影，从右侧绕过前方，最后折至左侧。0.45 秒掠至右 4 前 3 格，0.9 秒到右 4 前 7 格，1.3 秒到正前 9 格，1.7 秒收在左 4 前 6 格。每个扫过的敌人仅受到一次 5/6.5/8/9.5（+72% 法术强度）魔法伤害。轨迹中心碰墙会提前结束。",
+          "description": "放出半径 1.5 格的龙影，从右侧绕过前方，最后折至左侧。0.45 秒掠至右 4 前 3 格，0.9 秒到右 4 前 7 格，1.3 秒到正前 9 格，1.7 秒收在左 4 前 6 格。每个扫过的敌人仅受到一次 70/91/112/133（+72% 法术强度）魔法伤害。轨迹中心碰墙会提前结束。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 18,
@@ -1022,8 +1022,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 5,
-              "perRank": 1.5,
+              "amount": 70,
+              "perRank": 21,
               "apRatio": 0.72
             },
             {
@@ -1086,15 +1086,15 @@
         "wither"
       ],
       "stats": {
-        "health": 25,
-        "attack_damage": 3.8,
-        "ability_power": 5.5,
+        "health": 350,
+        "attack_damage": 53.2,
+        "ability_power": 77,
         "armor": 14,
         "magic_resist": 21,
         "attack_speed": 1.55,
         "crit_chance": 0,
         "crit_multiplier": 1.5,
-        "health_regen": 0.12,
+        "health_regen": 1.68,
         "mana": 0,
         "mana_regen": 0,
         "ability_haste": 0,
@@ -1107,9 +1107,9 @@
         "move_speed": 0.097
       },
       "growth": {
-        "health": 1.5,
-        "attack_damage": 0.18,
-        "ability_power": 0.75,
+        "health": 21,
+        "attack_damage": 2.52,
+        "ability_power": 10.5,
         "armor": 1.15,
         "magic_resist": 1.35
       },
@@ -1128,7 +1128,7 @@
       "skills": {
         "armor": {
           "name": "凋尘蚀身",
-          "description": "每秒从自己身上散出一阵凋尘，对半径 2.5 格内的敌人造成 0.65（+10% 法术强度）魔法伤害。离开这片近身区域即可停掉后续伤害。",
+          "description": "每秒从自己身上散出一阵凋尘，对半径 2.5 格内的敌人造成 9.1（+10% 法术强度）魔法伤害。离开这片近身区域即可停掉后续伤害。",
           "trigger": "area",
           "slot": 0,
           "cooldown": 0,
@@ -1142,7 +1142,7 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 0.65,
+              "amount": 9.1,
               "apRatio": 0.1
             },
             {
@@ -1160,7 +1160,7 @@
         },
         "skull": {
           "name": "主首 · 墨颅",
-          "description": "射出半径 0.85 格的水平黑颅，中心最多前进 12 格。每个被它穿过的敌人受到一次 2.7/3.5/4.3/5.1（+42% 法术强度）魔法伤害。黑颅中心遇墙停止。",
+          "description": "射出半径 0.85 格的水平黑颅，中心最多前进 12 格。每个被它穿过的敌人受到一次 37.8/49/60.2/71.4（+42% 法术强度）魔法伤害。黑颅中心遇墙停止。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 3.5,
@@ -1174,8 +1174,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 2.7,
-              "perRank": 0.8,
+              "amount": 37.8,
+              "perRank": 11.2,
               "apRatio": 0.42
             },
             {
@@ -1197,7 +1197,7 @@
         },
         "chorus_skull": {
           "name": "侧首 · 三首接力",
-          "description": "以准星锁定 32 格内的一个敌人，黑颅从它跳向 4 格内最近的另一名敌人，可再跳一次。每次造成 3/3.8/4.6/5.4（+45% 法术强度）魔法伤害。最多击中 3 个不同目标，每段都需要无遮挡。",
+          "description": "以准星锁定 32 格内的一个敌人，黑颅从它跳向 4 格内最近的另一名敌人，可再跳一次。每次造成 42/53.2/64.4/75.6（+45% 法术强度）魔法伤害。最多击中 3 个不同目标，每段都需要无遮挡。",
           "trigger": "variant",
           "slot": 1,
           "cooldown": 4,
@@ -1211,8 +1211,8 @@
               "type": "chain_damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 3,
-              "perRank": 0.8,
+              "amount": 42,
+              "perRank": 11.2,
               "apRatio": 0.45
             },
             {
@@ -1221,12 +1221,12 @@
               "key": "black_bloom"
             }
           ],
-          "activationBuff": "wither_eclipse",
+          "activationBuff": "wither_chorus_050",
           "input": "aimed"
         },
         "brand": {
           "name": "摄魂低语",
-          "description": "准星锁定 32 格内生命低于 60% 的敌人，造成 3.8/4.8/5.8/6.8（+50% 法术强度）魔法伤害，自己回复 2/2.4/2.8/3.2 生命。需要无遮挡；目标血线过高时不会开启冷却。",
+          "description": "准星锁定 32 格内生命低于 60% 的敌人，造成 53.2/67.2/81.2/95.2（+50% 法术强度）魔法伤害，自己回复 28/33.6/39.2/44.8 生命。需要无遮挡；目标血线过高时不会开启冷却。",
           "trigger": "cast",
           "slot": 2,
           "cooldown": 9,
@@ -1239,15 +1239,15 @@
             {
               "type": "heal",
               "target": "self",
-              "amount": 2,
-              "perRank": 0.4
+              "amount": 28,
+              "perRank": 5.6
             },
             {
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 3.8,
-              "perRank": 1,
+              "amount": 53.2,
+              "perRank": 14,
               "apRatio": 0.5
             },
             {
@@ -1265,7 +1265,7 @@
         },
         "ward": {
           "name": "收颅护体",
-          "description": "收起两颗侧颅，获得 3.5/4.5/5.5/6.5（+25% 法术强度）护盾，最多保留 3 秒。",
+          "description": "收起两颗侧颅，获得 49/63/77/91（+25% 法术强度）护盾，最多保留 3 秒。",
           "trigger": "cast",
           "slot": 3,
           "cooldown": 9,
@@ -1278,8 +1278,8 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 3.5,
-              "perRank": 1,
+              "amount": 49,
+              "perRank": 14,
               "apRatio": 0.25,
               "duration": 60
             },
@@ -1293,7 +1293,7 @@
         },
         "chorus_break": {
           "name": "侧首 · 碎冠",
-          "description": "提前结束合唱，震开半径 4 格内的敌人，造成 4/5.2/6.4/7.6（+55% 法术强度）魔法伤害，水平击退推力 0.9。即使四周没有敌人，合唱也会结束。",
+          "description": "提前结束合唱，震开半径 4 格内的敌人，造成 56/72.8/89.6/106.4（+55% 法术强度）魔法伤害，水平击退推力 0.9。即使四周没有敌人，合唱也会结束。",
           "trigger": "variant",
           "slot": 3,
           "cooldown": 10,
@@ -1306,14 +1306,14 @@
             {
               "type": "remove_buff",
               "target": "self",
-              "key": "wither_eclipse"
+              "key": "wither_chorus_050"
             },
             {
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 4,
-              "perRank": 1.2,
+              "amount": 56,
+              "perRank": 16.8,
               "apRatio": 0.55
             },
             {
@@ -1327,7 +1327,7 @@
               "key": "crown_chord"
             }
           ],
-          "activationBuff": "wither_eclipse",
+          "activationBuff": "wither_chorus_050",
           "input": "instant_area",
           "area": {
             "shape": "sphere",
@@ -1338,7 +1338,7 @@
         },
         "storm": {
           "name": "三首合唱",
-          "description": "三颗头颅同步歌唱 6 秒，获得 4 法术强度和 2/3/4/5 点护盾，护盾最长持续 6 秒。Q 改为三首接力，E 改为碎冠，W 摄魂低语保持可用。基础和强化招式分别计算冷却。",
+          "description": "三颗头颅同步歌唱 6 秒，获得 56 法术强度和 28/42/56/70 点护盾，护盾最长持续 6 秒。Q 改为三首接力，E 改为碎冠，W 摄魂低语保持可用。基础和强化招式分别计算冷却。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 21,
@@ -1351,13 +1351,13 @@
             {
               "type": "buff",
               "target": "self",
-              "key": "wither_eclipse"
+              "key": "wither_chorus_050"
             },
             {
               "type": "shield",
               "target": "self",
-              "amount": 2,
-              "perRank": 1,
+              "amount": 28,
+              "perRank": 14,
               "duration": 120
             },
             {
@@ -1380,15 +1380,15 @@
         "elder_guardian"
       ],
       "stats": {
-        "health": 27,
-        "attack_damage": 3.4,
-        "ability_power": 4,
+        "health": 378,
+        "attack_damage": 47.6,
+        "ability_power": 56,
         "armor": 25,
         "magic_resist": 27,
         "attack_speed": 1.2,
         "crit_chance": 0,
         "crit_multiplier": 1.5,
-        "health_regen": 0.12,
+        "health_regen": 1.68,
         "mana": 100,
         "mana_regen": 3.4,
         "ability_haste": 0,
@@ -1401,9 +1401,9 @@
         "move_speed": 0.095
       },
       "growth": {
-        "health": 1.7,
-        "attack_damage": 0.13,
-        "ability_power": 0.55,
+        "health": 23.8,
+        "attack_damage": 1.82,
+        "ability_power": 7.7,
         "armor": 1.6,
         "magic_resist": 1.45,
         "mana": 2
@@ -1423,7 +1423,7 @@
       "skills": {
         "spines": {
           "name": "守礁棘壳",
-          "description": "受到有效伤害后展开棘壳，获得 10 护甲，持续 3 秒。对敌方攻击来源反弹 1.5（+20% 法术强度）魔法伤害。环境伤害只触发自身护甲。",
+          "description": "受到有效伤害后展开棘壳，获得 10 护甲，持续 3 秒。对敌方攻击来源反弹 21（+20% 法术强度）魔法伤害。环境伤害只触发自身护甲。",
           "trigger": "hurt",
           "slot": 0,
           "cooldown": 6,
@@ -1442,7 +1442,7 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 1.5,
+              "amount": 21,
               "apRatio": 0.2
             },
             {
@@ -1454,7 +1454,7 @@
         },
         "ray": {
           "name": "锁相棱镜",
-          "description": "瞄准 12 格内的敌人后连接光束。维持视线 0.8 秒，光束会在其当前位置爆开，对半径 1.1 格内的敌人造成 3.6/4.6/5.6/6.6（+60% 法术强度）魔法伤害，并减速 25% 持续 1 秒。猎物脱离射程或光路被墙挡住会中断蓄能，已支付的消耗和冷却保留。",
+          "description": "瞄准 12 格内的敌人后连接光束。维持视线 0.8 秒，光束会在其当前位置爆开，对半径 1.1 格内的敌人造成 50.4/64.4/78.4/92.4（+60% 法术强度）魔法伤害，并减速 25% 持续 1 秒。猎物脱离射程或光路被墙挡住会中断蓄能，已支付的消耗和冷却保留。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 6,
@@ -1468,8 +1468,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 3.6,
-              "perRank": 1,
+              "amount": 50.4,
+              "perRank": 14,
               "apRatio": 0.6
             },
             {
@@ -1497,7 +1497,7 @@
         },
         "reef": {
           "name": "神殿升礁",
-          "description": "在正前方 3 格竖起一面最多 3 格宽、2 格高的海晶墙，持续 4 秒。每列需要可建造的空位和实心地面，墙的朝向取最接近的东、西、南、北。同时给自己 2/2.7/3.4/4.1 点基础护盾，最多保留 2 秒。",
+          "description": "在正前方 3 格竖起一面最多 3 格宽、2 格高的海晶墙，持续 4 秒。每列需要可建造的空位和实心地面，墙的朝向取最接近的东、西、南、北。同时给自己 28/37.8/47.6/57.4 点基础护盾，最多保留 2 秒。",
           "trigger": "cast",
           "slot": 2,
           "cooldown": 13,
@@ -1516,8 +1516,8 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 2,
-              "perRank": 0.7,
+              "amount": 28,
+              "perRank": 9.8,
               "duration": 40
             },
             {
@@ -1530,7 +1530,7 @@
         },
         "warding_tide": {
           "name": "潮甲分流",
-          "description": "为自己与半径 5 格内的同队玩家施加 3/3.8/4.6/5.4（+30% 法术强度）基础护盾，最多保留 3 秒，同时获得 25% 韧性，持续 3 秒。",
+          "description": "为自己与半径 5 格内的同队玩家施加 42/53.2/64.4/75.6（+30% 法术强度）基础护盾，最多保留 3 秒，同时获得 25% 韧性，持续 3 秒。",
           "trigger": "cast",
           "slot": 3,
           "cooldown": 10,
@@ -1543,16 +1543,16 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 3,
-              "perRank": 0.8,
+              "amount": 42,
+              "perRank": 11.2,
               "apRatio": 0.3,
               "duration": 60
             },
             {
               "type": "shield",
               "target": "ally",
-              "amount": 3,
-              "perRank": 0.8,
+              "amount": 42,
+              "perRank": 11.2,
               "apRatio": 0.3,
               "duration": 60
             },
@@ -1582,7 +1582,7 @@
         },
         "sanctum": {
           "name": "神殿潮眼",
-          "description": "在 13 格内选地形成半径 4 格的潮眼。0.5、1.5、2.5 秒时各涌一次潮，每波对圈内敌人造成 1.2/1.6/2/2.4（+16% 法术强度）魔法伤害，以最高 0.5 格/tick 的水平初速度向潮眼中心拉拢。同时给圈内同队的其他玩家回复 1.6/2/2.4/2.8（+18% 法术强度）基础生命。",
+          "description": "在 13 格内选地形成半径 4 格的潮眼。0.5、1.5、2.5 秒时各涌一次潮，每波对圈内敌人造成 16.8/22.4/28/33.6（+16% 法术强度）魔法伤害，以最高 0.5 格/tick 的水平初速度向潮眼中心拉拢。同时给圈内同队的其他玩家回复 22.4/28/33.6/39.2（+18% 法术强度）基础生命。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 22,
@@ -1596,8 +1596,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 1.2,
-              "perRank": 0.4,
+              "amount": 16.8,
+              "perRank": 5.6,
               "apRatio": 0.16
             },
             {
@@ -1608,8 +1608,8 @@
             {
               "type": "heal",
               "target": "ally",
-              "amount": 1.6,
-              "perRank": 0.4,
+              "amount": 22.4,
+              "perRank": 5.6,
               "apRatio": 0.18
             },
             {
@@ -1648,15 +1648,15 @@
         "warden"
       ],
       "stats": {
-        "health": 31,
-        "attack_damage": 5.4,
-        "ability_power": 4,
+        "health": 434,
+        "attack_damage": 75.6,
+        "ability_power": 56,
         "armor": 23,
         "magic_resist": 24,
         "attack_speed": 1.1,
         "crit_chance": 0,
         "crit_multiplier": 1.5,
-        "health_regen": 0.12,
+        "health_regen": 1.68,
         "mana": 0,
         "mana_regen": 0,
         "ability_haste": 0,
@@ -1669,9 +1669,9 @@
         "move_speed": 0.093
       },
       "growth": {
-        "health": 1.95,
-        "attack_damage": 0.32,
-        "ability_power": 0.55,
+        "health": 27.3,
+        "attack_damage": 4.48,
+        "ability_power": 7.7,
         "armor": 1.45,
         "magic_resist": 1.3
       },
@@ -1720,7 +1720,7 @@
         },
         "tap": {
           "name": "裂地叩响",
-          "description": "敲击脚下，对半径 3.2 格内的敌人造成 2.8/3.6/4.4/5.2（+46% 攻击力）物理伤害，并留 1 层声纹。静止或潜行仍会被此次叩响探测。",
+          "description": "敲击脚下，对半径 3.2 格内的敌人造成 39.2/50.4/61.6/72.8（+46% 攻击力）物理伤害，并留 1 层声纹。静止或潜行仍会被此次叩响探测。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 4,
@@ -1734,8 +1734,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 2.8,
-              "perRank": 0.8,
+              "amount": 39.2,
+              "perRank": 11.2,
               "adRatio": 0.46
             },
             {
@@ -1759,7 +1759,7 @@
         },
         "listen": {
           "name": "幽匿听井",
-          "description": "在 10 格内选地布下半径 3 格的听井。立即及 1、2 秒后各探测一次，每次对井内敌人造成 0.8/1.1/1.4/1.7（+10% 法术强度）魔法伤害并留 1 层声纹。静止目标同样会被主动监听。",
+          "description": "在 10 格内选地布下半径 3 格的听井。立即及 1、2 秒后各探测一次，每次对井内敌人造成 11.2/15.4/19.6/23.8（+10% 法术强度）魔法伤害并留 1 层声纹。静止目标同样会被主动监听。",
           "trigger": "cast",
           "slot": 2,
           "cooldown": 9,
@@ -1773,8 +1773,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 0.8,
-              "perRank": 0.3,
+              "amount": 11.2,
+              "perRank": 4.2,
               "apRatio": 0.1
             },
             {
@@ -1845,7 +1845,7 @@
         },
         "sonic": {
           "name": "贯岩音爆",
-          "description": "锁定身前长 12 格、半径 1.25 格的声道。0.6 秒后击穿地形，对仍在声道内且带 3 层声纹的敌人造成 7/8.7/10.4/12.1（+55% 法术强度）真实伤害，并清除全部声纹。",
+          "description": "锁定身前长 12 格、半径 1.25 格的声道。0.6 秒后击穿地形，对仍在声道内且带 3 层声纹的敌人造成 98/121.8/145.6/169.4（+55% 法术强度）真实伤害，并清除全部声纹。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 18,
@@ -1859,8 +1859,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "true",
-              "amount": 7,
-              "perRank": 1.7,
+              "amount": 98,
+              "perRank": 23.8,
               "apRatio": 0.55
             },
             {
@@ -2022,6 +2022,14 @@
       "duration": 30,
       "stats": {
         "move_speed": 0.015
+      }
+    },
+    "wither_chorus_050": {
+      "name": "三首合唱",
+      "maxStacks": 1,
+      "duration": 120,
+      "stats": {
+        "ability_power": 56
       }
     }
   },

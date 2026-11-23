@@ -2,7 +2,7 @@
 
 面向 **Minecraft Java 版、Paper 1.21.4、Java 21**。玩家使用原版客户端即可加入。商店提供职业所有权和自有金币，时装工坊把管理员搭建的模型展示给其他玩家。内置七个原版生物职业及各自的体素模型。每个职业有一个被动与四个主动槽，末影龙与凋零另有状态变招。
 
-完整安装包、三个独立插件、技能资源包和离线编辑器可在 [GitHub Releases](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.4.0) 下载。
+完整安装包、三个独立插件、技能资源包和离线编辑器可在 [GitHub Releases](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.5.0) 下载。
 
 ## 选择职业
 
@@ -16,24 +16,32 @@
 | 远古守卫者 | 锁定光束可被掩体打断，造墙截路，远投潮眼牵敌与治疗队友 | 180 金币 |
 | 坚守者 | 听取敌人冲刺的振动，累积声纹后发动攻击 | 180 金币 |
 
-七个职业的基础属性、技能各阶数值、作用距离、冷却、消耗和连招见[玩家技能手册](docs/hero-skills.md)。金币价格是示例商店的初始设置，OP 可以调整。
+金币价格是示例商店的初始设置，OP 可以调整。查看七个职业的面板、各阶技能数值和连招，或把设计背景整份交给其他模型构思新职业。[玩家技能手册](docs/hero-skills.md) · [可转发的技能设计背景](docs/skill-design-brief.zh-CN.md)
 
 ## 安装
 
 | 放入服务端 `plugins/` 的文件 | 用途 |
 | --- | --- |
-| `MobCore-0.4.0.jar` | 属性、技能触发与效果、职业成长、配置校验与编辑器。 |
-| `MobShop-0.4.0.jar` | 商店、余额、道具发放、职业和外观解锁。可以单独运行。 |
-| `MobWardrobe-0.4.0.jar` | 游戏内方块建模、动画、预览和职业外观。 |
+| `MobCore-0.5.0.jar` | 属性、技能触发与效果、职业成长、配置校验与编辑器。 |
+| `MobShop-0.5.0.jar` | 商店、余额、道具发放、职业和外观解锁。可以单独运行。 |
+| `MobWardrobe-0.5.0.jar` | 游戏内方块建模、动画、预览和职业外观。 |
 | `ProtocolLib.jar` **5.4.0** | 时装工坊的服务端依赖。请使用发行页的完整插件包。[ProtocolLib 下载](https://github.com/dmulloy2/ProtocolLib/releases/tag/5.4.0) |
 
 将配套的三个 JAR 放入插件目录并重启 Paper。OP 可运行 `/mobshop help` 和 `/wardrobe help`，商店和时装管理权限分别为 `mobshop.admin`、`mobwardrobe.admin`。
 
 ### 从旧服升级
 
-停服备份三个插件目录与玩家存档，替换旧 JAR，并更新客户端资源包及 SHA-1。保留原有 `professions.json`，0.4.0 首次启动时会把与旧版默认值匹配的职业升级为新技能。已单独改过战斗规则的职业保留自定义配置，管理员可以对照 `plugins/MobCore/examples/professions-0.4.0.json` 手动合并。原职业、技能 ID、角色成长与购买记录沿用。合并前的原件保存在 `plugins/MobCore/professions.before-0.4.0.json`。旧自定义主动技能未写 `input` 时默认按「瞄准后右键」处理。
+停服备份三个插件目录与玩家存档，替换旧 JAR，并更新客户端资源包及 SHA-1。保留原有 `professions.json`，0.5.0 首次启动时会把与旧版默认值匹配的职业升级为大数值版本。改过技能或属性的职业保留原有数值。若这些职业与新版职业同场对战，管理员可以对照 `plugins/MobCore/examples/professions-0.5.0.json` 调整其生命、输出与续航。原职业、技能 ID、角色成长与购买记录沿用。合并前的原件保存在 `plugins/MobCore/professions.before-0.5.0.json`。旧自定义主动技能未写 `input` 时默认按「瞄准后右键」处理。
 
 旧服仍用默认单僵尸开局时，插件会将初始职业扩为三个。自定义初始名单继续生效。现有示例商店会补上守卫者和坚守者的空缺货位，管理员可以在店中改价和下架。
+
+## 数字生命条
+
+在生存或冒险模式，MobCore 会在屏幕上方显示每位玩家自己的「生命 当前 / 上限」。红条的长度随实际剩余生命变化，额外的技能护盾与原版伤害吸收分别列在旁边，例如「生命 278 / 386.4　护盾 42」。施法提示继续使用快捷栏上方的消息区。
+
+0.5.0 的七个职业将生命、攻击力、法强、职业生命恢复，以及技能的伤害、治疗和护盾点数提高到旧版的 14 倍。一级生命为 294–434，20 级为 626.5–952.7。普攻或技能命中后直接扣除这套生命值，生命比例触发门槛、技能冷却和作用距离沿用原值。原版怪物、摔落、饥饿回血及药水继续使用原版数值，两种数值尺度在 PvE 中的相对强度会改变。
+
+加载本版资源包后，原版玩家红心由数字条取代。玩家仍能看见坐骑生命、饥饿和护甲。客户端拒绝或沿用旧包时仍有数字血条，职业的基础红心压缩为最多一排。本地手动启用的资源包会在单人或其他服务器中继续隐藏心形，离开竞技服后请在客户端停用它。卸载 MobCore 时也要从服务器资源包中移除心形覆盖。
 
 ## 固定职业栏与施法
 
@@ -61,12 +69,12 @@
 ### 让加入服务器的玩家显示图标
 
 1. 下载发行附件 `MobArena-SkillIcons-1.21.4.zip`（完整安装包也附有同一份 ZIP）。将**原样的 ZIP** 放在客户端可以直接访问的 HTTPS 文件地址。项目的 GitHub 仓库为私有，游戏客户端需要能匿名下载该文件。
-2. 将以下设置写入 Paper 的 `server.properties`，第一行换成自己的实际下载地址。若已有服务器资源包，合并本包的 `assets/mobarena/`，保留服务器原包其他资源，设置下方 UUID，按合并后的 ZIP 重算 SHA-1。如果服务器其他插件也依赖原包 UUID，可用客户端本地启用方式或由服主通过单独资源包下发相同 UUID。
+2. 将以下设置写入 Paper 的 `server.properties`，第一行换成自己的实际下载地址。若已有服务器资源包，合并本包的 `assets/mobarena/` 与 `assets/minecraft/textures/gui/sprites/hud/heart/`，确保最终提供的是本包的玩家心形材质，并保留其他资源，设置下方 UUID，按合并后的 ZIP 重算 SHA-1。如果服务器其他插件也依赖原包 UUID，可用客户端本地启用方式或由服主通过单独资源包下发相同 UUID。
 
    ```properties
    resource-pack=https://static.example.org/minecraft/MobArena-SkillIcons-1.21.4.zip
    resource-pack-id=07299f6b-110b-4c50-8f66-46bfa01c04ac
-   resource-pack-sha1=e1979d37d67e74136bfdcc15be2f87c667df29cf
+   resource-pack-sha1=860b5344425e7eac299acacc1b0d9de19bb3e67e
    ```
 
 3. 重启后玩家进服接受资源包并装备职业。装备职业后直接使用固定六栏。`/mobcore icons` 打开当前职业的物品栏图鉴，可悬停查看被动、主动和变招说明。

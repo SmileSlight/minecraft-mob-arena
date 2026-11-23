@@ -19,6 +19,20 @@ def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
+def add_health_sprites(entries):
+    # 1.21.4 uses separate textures for player hearts, their outlines and mounted health.
+    # Keep vehicle_* sprites vanilla so riders can still read their mount's health.
+    prefix = "assets/minecraft/textures/gui/sprites/hud/heart/"
+    transparent = (SOURCE / prefix / "container.png").read_bytes()
+    for mode in ("", "hardcore_"):
+        for blink in ("", "_blinking"):
+            container = "container_hardcore" if mode else "container"
+            entries[f"{prefix}{container}{blink}.png"] = transparent
+            for state in ("", "poisoned_", "withered_", "absorbing_", "frozen_"):
+                for fill in ("full", "half"):
+                    entries[f"{prefix}{state}{mode}{fill}{blink}.png"] = transparent
+
+
 def main():
     roster = json.loads((CORE / "professions.json").read_text(encoding="utf-8"))["professions"]
     keys = sorted(f"{hero}/{skill}" for hero, kit in roster.items() for skill in kit["skills"])
@@ -28,6 +42,7 @@ def main():
         raise ValueError(f"Texture/catalog mismatch: missing {set(keys)-actual}, extra {actual-set(keys)}")
 
     entries = {"pack.mcmeta": (SOURCE / "pack.mcmeta").read_bytes()}
+    add_health_sprites(entries)
     ranked = make_hud(entries, json_bytes)
     for key in keys:
         image = (directory / f"{key}.png").read_bytes()

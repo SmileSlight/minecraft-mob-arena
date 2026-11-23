@@ -28,3 +28,7 @@ python3 tools/sync-editor-icons.py
 ## 倒计时与阶数
 
 就绪时，游戏内物品使用原技能纹理和独立的阶数图层。首阶三个黑格，每次实际升阶后亮一个金格。冷却时切换到 `mobarena:hud/cooldown`，根据剩余秒数选择位数，逐位显示像素数字。输入来自 `minecraft:custom_model_data.floats`，依次为已升级次数、剩余秒、个/十/百/千/万位。单张物品可显示从 1 到 86400 的完整倒计时。资源包的层级和数字字形见 [HUD 素材构建脚本](../tools/skill_hud.py)。
+
+## 玩家生命显示
+
+构建脚本将一张 9 × 9 透明 PNG 应用到 1.21.4 的 44 张玩家心形材质，涵盖空心、半心、完整、闪烁、硬核与药水等状态。覆盖位于资源包的 `assets/minecraft/textures/gui/sprites/hud/heart/`，坐骑的 `vehicle_*` 材质继续使用原版。屏幕上方的条长、生命数值、护盾和伤害吸收由 MobCore 读取玩家状态后发送。

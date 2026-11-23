@@ -8,6 +8,19 @@ import java.util.List;
 final class RosterUpgrade {
     private static final List<String> METADATA = List.of("name", "description", "skins", "hidden");
 
+    static JsonObject healthScale(JsonObject live, JsonObject previous, JsonObject stock) {
+        JsonObject merged = merge(live, previous, stock, new JsonObject());
+        // The new Wither kit uses a separate higher-AP buff. An administrator who edited the
+        // old shared buff has also customized Wither, even if the profession itself is stock.
+        JsonObject buffs = live.getAsJsonObject("buffs");
+        JsonObject heroes = live.getAsJsonObject("professions");
+        if (heroes.has("wither") && buffs != null && buffs.has("wither_eclipse")
+                && !buffs.get("wither_eclipse").equals(previous.getAsJsonObject("buffs").get("wither_eclipse"))) {
+            merged.getAsJsonObject("professions").add("wither", heroes.get("wither").deepCopy());
+        }
+        return merged;
+    }
+
     static JsonObject merge(JsonObject live, JsonObject legacy, JsonObject stock, JsonObject previousTooltips) {
         JsonObject next = live.deepCopy();
         JsonObject heroes = next.getAsJsonObject("professions");

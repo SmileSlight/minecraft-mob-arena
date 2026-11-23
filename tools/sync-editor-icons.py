@@ -38,7 +38,7 @@ def main():
         hud = {key[len(prefix):-4]: base64.b64encode(archive.read(key)).decode("ascii")
                for key in archive.namelist() if key.startswith(prefix) and key.endswith(".png")}
     if not hud or "clock_face" not in hud:
-        raise ValueError("Rebuild the 0.4 resource pack before syncing the editor")
+        raise ValueError("Rebuild the skill resource pack before syncing the editor")
     def inject(script, body):
         return re.sub(r'(<script[^>]*id="' + script + r'"[^>]*>).*?(</script>)',
                       lambda m: m[1] + json.dumps(body, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + m[2],

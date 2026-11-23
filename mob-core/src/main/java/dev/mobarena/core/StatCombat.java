@@ -544,7 +544,7 @@ public final class StatCombat implements Listener {
         };
     }
 
-    private double availableShield(LivingEntity target) {
+    double availableShield(LivingEntity target) {
         List<Shield> layers = shields.get(target.getUniqueId());
         if (layers == null) return 0;
         layers.removeIf(layer -> layer.expiry <= Bukkit.getCurrentTick());
