@@ -1,0 +1,15 @@
+# 职业 ID 是永久解锁的主键。名称、图标和介绍可调整，已有职业请保留相同 ID。
+starter-professions: [zombie]
+professions:
+  zombie:
+    name: 僵尸
+    icon: ZOMBIE_HEAD
+    description: '起始职业。'
+  ender_dragon:
+    name: 末影龙
+    icon: DRAGON_HEAD
+    description: '末地空战职业。'
+  wither:
+    name: 凋零
+    icon: WITHER_SKELETON_SKULL
+    description: '远程压制职业。'

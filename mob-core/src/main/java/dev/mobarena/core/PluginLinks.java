@@ -1,0 +1,117 @@
+package dev.mobarena.core;
+
+import dev.mobarena.shop.MobShopPlugin;
+import dev.mobarena.shop.ProfessionEquipEvent;
+import dev.mobarena.wardrobe.MobWardrobePlugin;
+
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.plugin.Plugin;
+
+import java.lang.reflect.*;
+import java.util.*;
+
+/**
+ * Keep optional plugin classes in isolated adapters so independent installations can load MobCore.
+ */
+final class PluginLinks {
+    interface Shop {
+        String selected(Player player);
+
+        void publish(Model.Catalog catalog, Set<String> managed);
+    }
+
+    interface Wardrobe {
+        List<String> originalSkins(String id);
+
+        void publish(Model.Catalog catalog, Set<String> managed);
+
+        void wear(Player p, String profession);
+    }
+
+    static Shop shop(MobCorePlugin core, Plugin plugin) {
+        return plugin == null ? null : new ShopAdapter(core, (MobShopPlugin) plugin);
+    }
+
+    static Wardrobe wardrobe(MobCorePlugin core, Plugin plugin) {
+        return plugin == null ? null : new WardrobeAdapter(core, (MobWardrobePlugin) plugin);
+    }
+
+    private record ShopAdapter(MobCorePlugin core, MobShopPlugin shop) implements Shop, Listener {
+        public String selected(Player p) {
+            return shop.getEquippedProfession(p.getUniqueId());
+        }
+
+        public void publish(Model.Catalog catalog, Set<String> managed) {
+            var rows = new LinkedHashMap<String, Map<String, String>>();
+            if (catalog != null)
+                catalog.professions()
+                        .forEach(
+                                (id, p) ->
+                                        rows.put(
+                                                id,
+                                                Map.of(
+                                                        "name",
+                                                        p.name(),
+                                                        "description",
+                                                        p.description(),
+                                                        "icon",
+                                                        p.icon(),
+                                                        "hidden",
+                                                        String.valueOf(p.hidden()))));
+            shop.setCombatCatalog(rows, managed);
+        }
+
+        @EventHandler
+        public void equip(ProfessionEquipEvent e) {
+            core.select(e.getPlayer(), e.getProfessionId());
+        }
+    }
+
+    private record WardrobeAdapter(MobCorePlugin core, MobWardrobePlugin wardrobe)
+            implements Wardrobe {
+        public List<String> originalSkins(String id) {
+            return wardrobe.modelsForProfession(id);
+        }
+
+        public void publish(Model.Catalog catalog, Set<String> managed) {
+            var models = new LinkedHashMap<String, String>();
+            var bindings = new LinkedHashMap<String, List<String>>();
+            if (catalog != null) {
+                catalog.models().forEach((id, model) -> models.put(id, model.toString()));
+                catalog.professions().forEach((id, p) -> bindings.put(id, p.skins()));
+            }
+            wardrobe.setCombatCatalog(models, bindings, managed, core::bindSkin);
+        }
+
+        public void wear(Player player, String id) {
+            if (id.isEmpty() || !wardrobe.equipForProfession(player, id))
+                wardrobe.clearOutfit(player);
+        }
+    }
+
+    /**
+     * Fabled#getData(OfflinePlayer) and PlayerData#cast(PlayerSkill) preserve Fabled's learned
+     * skill checks.
+     */
+    static final class Fabled {
+        private final Method data, getSkill, cast;
+
+        Fabled(Plugin plugin) throws ReflectiveOperationException {
+            var loader = plugin.getClass().getClassLoader();
+            var api = loader.loadClass("studio.magemonkey.fabled.Fabled");
+            data = api.getMethod("getData", OfflinePlayer.class);
+            getSkill = data.getReturnType().getMethod("getSkill", String.class);
+            cast = data.getReturnType().getMethod("cast", getSkill.getReturnType());
+        }
+
+        boolean cast(Player p, String key) throws ReflectiveOperationException {
+            Object actor = data.invoke(null, p);
+            Object skill = actor == null ? null : getSkill.invoke(actor, key);
+            return skill != null && Boolean.TRUE.equals(cast.invoke(actor, skill));
+        }
+    }
+
+    private PluginLinks() {}
+}

@@ -1,0 +1,13 @@
+name: MobShop
+main: dev.mobarena.shop.MobShopPlugin
+version: 0.2.0
+api-version: '1.21.4'
+softdepend: [MobWardrobe]
+commands:
+  mobshop:
+    description: 职业商店、余额、装备与管理员编辑器
+    usage: /mobshop help
+permissions:
+  mobshop.admin:
+    description: 管理职业、商店、商品、入口和服务器货币
+    default: op

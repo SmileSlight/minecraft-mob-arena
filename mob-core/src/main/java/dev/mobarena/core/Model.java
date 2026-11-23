@@ -1,0 +1,93 @@
+package dev.mobarena.core;
+
+import com.google.gson.JsonObject;
+
+import java.util.List;
+import java.util.Map;
+
+/** Shared, validated combat definitions. IDs are the keys of the containing maps. */
+public final class Model {
+    private Model() {}
+
+    public record Catalog(
+            int version,
+            Map<String, Profession> professions,
+            Map<String, Buff> buffs,
+            Map<String, Visual> visuals,
+            Map<String, JsonObject> models) {}
+
+    public record Profession(
+            String name,
+            String description,
+            String icon,
+            boolean hidden,
+            List<String> skins,
+            Map<String, Double> stats,
+            Map<String, Double> growth,
+            Resource resource,
+            Progression progression,
+            Map<String, Skill> skills,
+            String attackVisual) {}
+
+    public record Resource(String type, double max, double regen) {}
+
+    public record Progression(
+            int maxLevel, int xpBase, int xpStep, int pointsPerLevel, int killXp) {}
+
+    public record Skill(
+            String name,
+            String description,
+            String trigger,
+            int slot,
+            int maxRank,
+            int requiredLevel,
+            int levelStep,
+            double cooldown,
+            double cost,
+            int interval,
+            Area area,
+            Condition condition,
+            List<Effect> effects) {}
+
+    public record Area(
+            String shape,
+            String anchor,
+            double radius,
+            double length,
+            double angle,
+            double speed,
+            int duration,
+            int every,
+            String hit,
+            List<Waypoint> path,
+            String outline) {}
+
+    public record Waypoint(int tick, double x, double y, double z) {}
+
+    public record Condition(
+            String type, String subject, String key, double value, List<Condition> children) {}
+
+    public record Effect(
+            String type,
+            String target,
+            String key,
+            String tag,
+            double amount,
+            double perRank,
+            double adRatio,
+            double apRatio,
+            int duration,
+            int stacks) {}
+
+    public record Buff(String name, int maxStacks, int duration, Map<String, Double> stats) {}
+
+    public record Visual(
+            String name,
+            String particle,
+            String color,
+            String sound,
+            String pattern,
+            int count,
+            double size,
+            int duration) {}
+}

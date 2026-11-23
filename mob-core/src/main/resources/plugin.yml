@@ -1,0 +1,14 @@
+name: MobCore
+version: 0.2.0
+main: dev.mobarena.core.MobCorePlugin
+api-version: '1.21.4'
+softdepend: [MobShop, MobWardrobe, Fabled]
+commands:
+  mobcore:
+    aliases: [mcore]
+    usage: /mobcore help
+    description: 生物职业属性、技能与升级
+permissions:
+  mobcore.admin:
+    description: 载入职业配置、指定职业、授予职业经验
+    default: op

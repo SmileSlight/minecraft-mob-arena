@@ -1,0 +1,301 @@
+package dev.mobarena.core;
+
+import com.google.gson.*;
+
+import org.bukkit.*;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.player.*;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.logging.Level;
+
+public final class MobCorePlugin extends JavaPlugin implements Listener {
+    private static final Gson PRETTY =
+            new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
+    private Model.Catalog catalog;
+    private CombatState state;
+    private StatCombat combat;
+    private SkillEngine engine;
+    private Path file, historyFile;
+    private Set<String> managed = Set.of();
+    private NamespacedKey soloSelection;
+    private PluginLinks.Shop shop;
+    private PluginLinks.Wardrobe wardrobe;
+    private PluginLinks.Fabled fabled;
+    private boolean linked;
+
+    public Model.Catalog catalog() {
+        return catalog;
+    }
+
+    public CombatState state() {
+        return state;
+    }
+
+    public StatCombat combat() {
+        return combat;
+    }
+
+    public SkillEngine engine() {
+        return engine;
+    }
+
+    boolean usesShop() {
+        return shop != null;
+    }
+
+    @Override
+    public void onEnable() {
+        Path dir = getDataFolder().toPath();
+        file = dir.resolve("professions.json");
+        historyFile = dir.resolve("managed-ids.json");
+        soloSelection = new NamespacedKey(this, "assigned-profession");
+        try {
+            Files.createDirectories(dir);
+            wardrobe = PluginLinks.wardrobe(this, enabled("MobWardrobe"));
+            shop = PluginLinks.shop(this, enabled("MobShop"));
+            if (Files.notExists(file)) {
+                saveResource("professions.json", false);
+                importExistingSkins();
+            }
+            // The bundled editor is a generated companion, the user's work lives in
+            // professions.json.
+            saveResource("editor.html", true);
+            if (Files.exists(historyFile)) {
+                JsonArray history =
+                        JsonParser.parseString(Files.readString(historyFile)).getAsJsonArray();
+                var ids = new HashSet<String>();
+                history.forEach(id -> ids.add(id.getAsString()));
+                managed = Set.copyOf(ids);
+            }
+            var optional = enabled("Fabled");
+            if (optional != null) {
+                try {
+                    fabled = new PluginLinks.Fabled(optional);
+                } catch (ReflectiveOperationException ex) {
+                    getLogger().warning("Fabled 版本与施法接口不匹配：" + ex);
+                }
+            }
+            reloadCatalog();
+            state = new CombatState(this);
+            combat = new StatCombat(this);
+            engine = new SkillEngine(this);
+            var commands = new CoreCommands(this);
+            Objects.requireNonNull(getCommand("mobcore")).setExecutor(commands);
+            getCommand("mobcore").setTabCompleter(commands);
+            Bukkit.getPluginManager().registerEvents(this, this);
+            Bukkit.getPluginManager().registerEvents(commands, this);
+            if (shop instanceof Listener listener)
+                Bukkit.getPluginManager().registerEvents(listener, this);
+            for (var p : Bukkit.getOnlinePlayers()) restore(p);
+        } catch (Exception | LinkageError ex) {
+            getLogger().log(Level.SEVERE, "MobCore 启用失败。请检查配置，并使用本次配套版本的 MobShop、MobWardrobe。", ex);
+            Bukkit.getPluginManager().disablePlugin(this);
+        }
+    }
+
+    private static Plugin enabled(String name) {
+        var plugin = Bukkit.getPluginManager().getPlugin(name);
+        return plugin != null && plugin.isEnabled() ? plugin : null;
+    }
+
+    private void importExistingSkins() throws IOException {
+        if (wardrobe == null) return;
+        JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        for (var entry : root.getAsJsonObject("professions").entrySet()) {
+            List<String> local = wardrobe.originalSkins(entry.getKey());
+            if (local.isEmpty()) continue;
+            var skins = new LinkedHashSet<>(local);
+            var body = entry.getValue().getAsJsonObject();
+            body.getAsJsonArray("skins").forEach(v -> skins.add(v.getAsString()));
+            body.add("skins", PRETTY.toJsonTree(skins));
+        }
+        atomic(file, PRETTY.toJson(root) + "\n");
+    }
+
+    void bindSkin(String profession, String model, boolean makeDefault) throws IOException {
+        // Build on the latest validated disk copy so edits made in the HTML tool are retained.
+        CatalogReader.read(file);
+        JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        JsonElement entry = root.getAsJsonObject("professions").get(profession);
+        if (entry == null) throw new IllegalArgumentException("磁盘上已删除该职业，请先重载。");
+        JsonObject p = entry.getAsJsonObject();
+        var ids = new LinkedHashSet<String>();
+        if (makeDefault) ids.add(model);
+        if (p.has("skins")) p.getAsJsonArray("skins").forEach(e -> ids.add(e.getAsString()));
+        ids.add(model);
+        p.add("skins", PRETTY.toJsonTree(ids));
+        Path candidate = Files.createTempFile(file.getParent(), ".bindings-", ".json");
+        try {
+            Files.writeString(candidate, PRETTY.toJson(root) + "\n");
+            var next = CatalogReader.read(candidate);
+            apply(next, () -> replace(candidate, file));
+        } finally {
+            Files.deleteIfExists(candidate);
+        }
+    }
+
+    void reloadCatalog() throws IOException {
+        apply(CatalogReader.read(file), () -> {});
+    }
+
+    @FunctionalInterface
+    private interface Commit {
+        void run() throws IOException;
+    }
+
+    private void apply(Model.Catalog next, Commit commit) throws IOException {
+        validatePaper(next);
+        Set<String> ids = new TreeSet<>(managed);
+        ids.addAll(List.of("ender_dragon", "wither", "zombie"));
+        ids.addAll(next.professions().keySet());
+        Model.Catalog previous = catalog;
+        var previousIds = managed;
+        try {
+            if (wardrobe != null) wardrobe.publish(next, ids);
+            if (shop != null) shop.publish(next, ids);
+            if (!ids.equals(managed)) atomic(historyFile, PRETTY.toJson(ids) + "\n");
+            commit.run();
+        } catch (Exception | LinkageError failure) {
+            try {
+                if (wardrobe != null) wardrobe.publish(previous, previousIds);
+                if (shop != null) shop.publish(previous, previousIds);
+                if (!ids.equals(previousIds))
+                    atomic(historyFile, PRETTY.toJson(previousIds) + "\n");
+            } catch (Exception | LinkageError rollback) {
+                failure.addSuppressed(rollback);
+            }
+            throw failure;
+        }
+        catalog = next;
+        managed = Set.copyOf(ids);
+        linked = true;
+        if (engine != null) {
+            engine.reset();
+            combat.reset();
+            for (Player p : Bukkit.getOnlinePlayers()) restore(p);
+        }
+    }
+
+    private static void validatePaper(Model.Catalog c) {
+        for (var row : c.professions().entrySet()) {
+            Material icon = Material.matchMaterial(row.getValue().icon());
+            if (icon == null || !icon.isItem() || icon.isAir())
+                throw new IllegalArgumentException(row.getKey() + ".icon — 无效物品");
+        }
+        for (var row : c.visuals().entrySet()) {
+            Model.Visual v = row.getValue();
+            Particle p;
+            try {
+                p = Particle.valueOf(v.particle().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException(row.getKey() + " 粒子不存在：" + v.particle());
+            }
+            if (!(p.getDataType() == Void.class
+                    || p.getDataType() == Color.class
+                    || p == Particle.DUST
+                    || p == Particle.DUST_COLOR_TRANSITION))
+                throw new IllegalArgumentException(
+                        row.getKey() + " 粒子需要额外数据，当前不支持 " + v.particle());
+            if (!v.sound().isEmpty() && NamespacedKey.fromString(v.sound()) == null)
+                throw new IllegalArgumentException(row.getKey() + " 声音 ID 格式错误");
+        }
+        for (var row : c.models().entrySet()) {
+            for (var part : row.getValue().getAsJsonObject("parts").entrySet())
+                for (var voxel : part.getValue().getAsJsonObject().getAsJsonArray("voxels")) {
+                    var block = voxel.getAsJsonObject().get("block").getAsString();
+                    if (Bukkit.createBlockData(block).getMaterial().isAir())
+                        throw new IllegalArgumentException(row.getKey() + " 含空气方块");
+                }
+        }
+    }
+
+    private static void atomic(Path target, String content) throws IOException {
+        Path tmp = Files.createTempFile(target.getParent(), ".mobcore-", ".tmp");
+        try {
+            Files.writeString(tmp, content, StandardCharsets.UTF_8);
+            replace(tmp, target);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    private static void replace(Path source, Path target) throws IOException {
+        try {
+            Files.move(
+                    source,
+                    target,
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException ex) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    void assign(Player p, String id) {
+        if (usesShop())
+            throw new IllegalArgumentException(
+                    "已接入 MobShop，请使用 /mobshop mine 或 /mobshop equip 装备已购职业。");
+        if (!id.isEmpty() && !catalog.professions().containsKey(id))
+            throw new IllegalArgumentException("职业不存在");
+        if (id.isEmpty()) p.getPersistentDataContainer().remove(soloSelection);
+        else p.getPersistentDataContainer().set(soloSelection, PersistentDataType.STRING, id);
+        select(p, id);
+        if (wardrobe != null) wardrobe.wear(p, id);
+    }
+
+    void select(Player p, String id) {
+        state.select(p, catalog.professions().containsKey(id) ? id : "");
+    }
+
+    private void restore(Player p) {
+        if (!p.isOnline() || p.isDead()) return;
+        String id =
+                shop != null
+                        ? shop.selected(p)
+                        : p.getPersistentDataContainer()
+                                .getOrDefault(soloSelection, PersistentDataType.STRING, "");
+        select(p, id);
+        if (shop == null && wardrobe != null && !id.isEmpty())
+            wardrobe.wear(p, state.profession(p));
+    }
+
+    @EventHandler
+    public void join(PlayerJoinEvent e) {
+        restore(e.getPlayer());
+    }
+
+    @EventHandler
+    public void respawn(PlayerRespawnEvent e) {
+        Bukkit.getScheduler().runTask(this, () -> restore(e.getPlayer()));
+    }
+
+    public boolean castFabled(Player p, String key) {
+        if (fabled == null) return false;
+        try {
+            return fabled.cast(p, key);
+        } catch (ReflectiveOperationException ex) {
+            getLogger().warning("Fabled 施法失败 " + key + "：" + ex.getCause());
+            return false;
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        if (state != null) state.close();
+        if (engine != null) engine.close();
+        if (combat != null) combat.close();
+        if (linked) {
+            if (wardrobe != null && enabled("MobWardrobe") != null)
+                wardrobe.publish(null, Set.of());
+            if (shop != null && enabled("MobShop") != null) shop.publish(null, Set.of());
+        }
+    }
+}

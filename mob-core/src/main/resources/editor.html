@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>MobCore · 职业工坊</title>
+<style>
+:root{--page:#101613;--panel:#17201b;--inset:#111915;--line:#304036;--soft:#222e26;--mint:#b8eb99;--text:#e6ece5;--sub:#a5b5a9;--muted:#83978a;--warn:#ffc897;--danger:#ffc0b5;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 var(--sans);background:var(--page);color:var(--text)}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button{border:1px solid var(--line);background:var(--soft);border-radius:7px;padding:7px 12px;font-weight:550}button:hover{border-color:#6b876e}button.primary{color:#172513;background:var(--mint);border-color:var(--mint)}button.primary:hover{background:#ccf4b5}button.flat{background:transparent}button.danger{color:var(--danger)}button.small{padding:4px 8px;font-size:12px}button.active{background:#354e37;border-color:#658269;color:#dbf9c8}.glyph{font-family:var(--mono);font-weight:bold}.brandmark{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#a4d98c;box-shadow:inset 0 0 0 1px #c0eba9}.brandmark i{display:block;width:19px;height:19px;background:conic-gradient(from 150deg,#28482f 0 120deg,#477449 120deg 240deg,#234133 240deg);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+header{height:65px;display:flex;align-items:center;padding:0 24px;gap:12px;border-bottom:1px solid var(--line);background:#131c17}header strong{font-size:17px;letter-spacing:.2px}header .product{font:11px var(--mono);letter-spacing:.13em;color:var(--muted);padding-left:12px;border-left:1px solid var(--line)}.tools{margin-left:auto;display:flex;align-items:center;gap:7px}.shell{display:grid;grid-template-columns:212px minmax(370px,1.22fr) minmax(330px,.93fr);min-height:calc(100vh - 99px)}aside.library{border-right:1px solid var(--line);padding:24px 14px;background:#141d17}.library .bar{padding:0 5px}.bar,.line,.sectionhead{display:flex;align-items:center;gap:10px}.bar h2,.sectionhead h2,.sectionhead h3{margin:0}.bar h2{font-size:15px}.push{margin-left:auto}.library input{width:100%;margin:15px 0 10px}.library #roster{display:grid;gap:4px}.pick{border:1px solid transparent;background:transparent;display:flex;align-items:center;gap:10px;padding:9px;text-align:left;width:100%;border-radius:8px;min-width:0}.pick.active{background:#25372a;border-color:#425b43}.pick:hover{background:#1f2e24}.avatar{height:32px;width:32px;border-radius:7px;display:grid;place-items:center;font-size:16px;background:var(--avbg,#3a3048);color:var(--avfg,#debef2);border:1px solid #ffffff14;flex:none}.pick b,.pick small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pick small,.mono{font:11px/1.6 var(--mono);color:var(--muted)}.pick span:nth-child(2){min-width:0}.sideinfo{margin-top:28px;border-top:1px solid var(--line);padding:14px 5px 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.maincol{min-width:0;padding:27px clamp(15px,2.3vw,34px) 56px}.eyeline{font:11px/1.5 var(--mono);color:var(--muted);letter-spacing:.06em}.titleline{margin:5px 0 9px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.titleline h1{font-size:clamp(24px,2.4vw,36px);letter-spacing:-.045em;line-height:1.2;margin:0}.state{font-size:11px;padding:3px 8px;color:#c5e9b6;background:#243b2a;border:1px solid #3b5640;border-radius:12px}.state.hidden{color:var(--warn);background:#382f24;border-color:#534331}.tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin:16px 0 18px;overflow:auto}.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;border-radius:0;color:var(--muted);padding:8px 10px;white-space:nowrap}.tabs button.active{color:var(--mint);border-bottom-color:var(--mint)}.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px;margin-bottom:12px}.card h2,.card h3,.sectionhead h2,.sectionhead h3{font-size:15px;letter-spacing:.01em}.sectionhead{justify-content:space-between;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 13px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.wide{grid-column:1/-1}.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);min-width:0}.field input,.field textarea,.field select,input.search{min-width:0;width:100%}input:not([type=checkbox]):not([type=range]),select,textarea{background:#101813;border:1px solid #37483c;border-radius:6px;padding:7px 9px;color:var(--text);min-height:35px}input::placeholder,textarea::placeholder{color:#728377}input:invalid{border-color:#f1aa82}input[type=checkbox],input[type=range]{accent-color:#addd93}input[type=color]{padding:2px!important}textarea{resize:vertical}.check{display:flex;gap:7px;align-items:center;color:var(--sub);font-size:13px}.notes,.empty,.hint,.under,.tiny{color:var(--muted);font-size:12px}.notes{margin:8px 0 0}.empty{padding:15px;border:1px dashed var(--line);border-radius:8px}.under{margin:0 0 12px}.wrap{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.block{padding:12px;border:1px solid var(--line);border-radius:8px;background:#131d17;margin:8px 0}.block .line{margin-bottom:9px}.block .block{border-left:2px solid #48694d}.block h4{margin:0;font-size:13px}.block button{font-size:12px}.slots{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}.slots button{padding:5px 9px}.slots button span{font:11px var(--mono);opacity:.75;margin-right:4px}.tagbtn{background:transparent;padding:4px 8px;font-size:12px}.rightcol{min-width:0;padding:26px clamp(14px,1.8vw,27px) 30px 0}.preview{position:sticky;top:17px;border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}.previewtop{padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:8px}.previewtop h2{font-size:15px;margin:0}.viewport{position:relative;background:#14241d;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:210px;isolation:isolate}.viewport canvas{display:block;width:100%;height:clamp(230px,24vw,365px);touch-action:none;cursor:grab}.viewport canvas:active{cursor:grabbing}.caminfo,.scaleinfo{position:absolute;pointer-events:none;bottom:8px;font:10px var(--mono);color:#acc2ac}.caminfo{left:11px}.scaleinfo{right:11px}.previewbody{padding:13px 15px}.previewbody .line{justify-content:space-between}.previewbody .field{margin:8px 0}.displaylabel{font-size:12px;color:var(--sub)}.progress{height:3px;background:#304137;overflow:hidden;border-radius:3px;margin:10px 0}.progress>i{display:block;height:100%;background:var(--mint);width:0}.foot{min-height:34px;position:sticky;bottom:0;display:flex;align-items:center;gap:10px;padding:5px 20px;border-top:1px solid var(--line);background:#101814f5;color:var(--sub);font-size:11px;z-index:4}.foot .path{font-family:var(--mono);overflow-wrap:anywhere}.foot .flag{flex:none;color:var(--mint)}.foot .flag.dirty{color:var(--warn)}#message{color:var(--sub);font-size:12px;line-height:1.6;padding:8px 12px 8px 15px;background:#1b2a1e;border-left:3px solid #709c68;margin-top:12px;overflow-wrap:anywhere}.error{color:var(--danger)!important}.fatal{border-left-color:#da846c!important;background:#342620!important}.issues{font-size:12px;color:var(--warn);padding-left:20px;max-height:170px;overflow:auto}.hide,[hidden]{display:none!important}dialog{max-width:min(440px,calc(100% - 25px));min-width:min(350px,calc(100% - 28px));border:1px solid #546d58;border-radius:12px;background:#1a251d;color:var(--text);padding:20px}dialog::backdrop{background:#061008ba}dialog h3{margin:0 0 12px;font-size:18px}dialog p{color:var(--sub);font-size:13px;white-space:pre-line}dialog .wrap{justify-content:flex-end;margin-top:16px}details summary{cursor:pointer;color:var(--sub);font-weight:550}details[open] summary{margin-bottom:12px}
+.jump{display:none}@media(max-width:860px){.jump{display:inline-block;margin:0 0 10px}}
+@media(min-width:1650px){.shell{grid-template-columns:250px minmax(500px,1.3fr) minmax(410px,.85fr)}.maincol{padding-left:46px;padding-right:36px}.rightcol{padding-right:35px}}
+@media(max-width:1120px){.shell{grid-template-columns:160px minmax(340px,1fr) minmax(280px,.85fr)}aside.library{padding:18px 9px}.maincol{padding:20px 13px 45px}.rightcol{padding:20px 12px 20px 0}.card{padding:12px}header{padding:0 13px}.tools{gap:4px}.tools button{padding:6px 8px}}
+@media(max-width:860px){.shell{grid-template-columns:155px minmax(0,1fr)}.rightcol{grid-column:2;padding:0 13px 24px}.library{grid-row:span 2}.maincol{padding-bottom:5px}.preview{position:static}.viewport canvas{height:280px}header{height:auto;min-height:58px;flex-wrap:wrap;padding:9px 12px}.tools{flex-wrap:wrap}.foot{position:static}.product{display:none}}
+@media(max-width:600px){.shell{display:flex;flex-direction:column}.rightcol{padding:8px 10px 16px}.maincol{padding:16px 10px 0}aside.library{border-right:0;border-bottom:1px solid var(--line);padding:9px 10px}.library input,.library .sideinfo{display:none}.library #roster{display:flex;overflow:auto;margin-top:6px}.pick{width:auto;min-width:88px}.pick small{display:none}.avatar{width:24px;height:24px;font-size:12px}.tools{width:100%;margin:0}.tools button{font-size:12px}.grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}.foot{flex-wrap:wrap}.titleline h1{font-size:26px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="brandmark" aria-hidden="true"><i></i></div><strong>职业工坊</strong><span class="product">MOB CORE</span>
+<div class="tools"><button id="openDir" class="flat">打开目录</button><button id="openFile" class="flat">打开文件</button><button id="export" class="flat">导出 JSON</button><button id="save" class="primary">保存配置</button></div></header>
+<div class="shell"><aside class="library"><div class="bar"><h2>职业目录</h2><button id="newClass" class="small flat push" title="新增职业" aria-label="新增职业">＋</button></div>
+<input id="search" class="search" type="search" aria-label="搜索职业" placeholder="搜索名称或 ID"><div id="roster"></div><div class="sideinfo" id="origin"></div><div class="wrap" style="padding:8px 4px"><button class="small flat" id="example">打开内置示例</button><button class="small flat" id="source">配置 JSON</button></div></aside>
+<main class="maincol" id="editPane"><button class="jump small flat" onclick="document.getElementById('previewPane').scrollIntoView()">前往战场预览 ↓</button><div id="heading"></div><nav class="tabs" id="tabs" aria-label="职业设置"></nav><div id="form"></div></main>
+<aside class="rightcol" id="previewPane"><button class="jump small flat" onclick="document.getElementById('editPane').scrollIntoView()">↑ 返回职业编辑</button><div class="preview"><div class="previewtop"><h2>战场预览</h2><button id="resetCam" class="small flat" title="还原相机">重置视角</button></div>
+<div class="viewport"><canvas id="scene" aria-label="所选职业的体素模型和技能范围，拖动旋转" tabindex="0"></canvas><span class="caminfo">拖动旋转 · 滚轮缩放</span><span class="scaleinfo" id="scaleTag"></span></div>
+<div class="previewbody"><div id="previewOptions"></div><div class="progress"><i id="playbar"></i></div><div class="line"><button id="play" class="primary">▶ 播放技能</button><label class="check"><input id="loop" type="checkbox">循环</label></div><div id="previewCaption" class="notes"></div>
+<div id="message" role="status" hidden></div><ul id="issues" class="issues" hidden></ul></div></div></aside></div>
+<footer class="foot"><span id="state" class="flag"></span><span class="path" id="path"></span><span class="push" id="versionTag"></span></footer>
+<input type="file" id="fileFallback" accept="application/json,.json" hidden>
+<dialog id="modal"><h3 id="modalTitle"></h3><p id="modalBody"></p><div id="modalFields"></div><div class="wrap"><button id="modalCancel">取消</button><button id="modalOK" class="primary">确定</button></div></dialog>
+<script id="starter" type="application/json">{"version":1,"professions":{"ender_dragon":{"name":"末影龙","description":"龙息随飞行轨迹推进，翼风将靠近的敌人击退。","icon":"DRAGON_HEAD","hidden":false,"skins":["ender_dragon","amethyst_dragon"],"stats":{"health":23,"ability_power":6,"mana":100,"mana_regen":3},"growth":{"health":1,"attack_damage":0.25,"ability_power":0.4},"resource":{"type":"mana","max":100,"regen":3},"progression":{"maxLevel":20,"xpBase":60,"xpStep":20,"pointsPerLevel":1,"killXp":12},"skills":{"crystal":{"name":"结晶反射","description":"","trigger":"hurt","slot":0,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":12,"cost":0,"interval":20,"effects":[{"type":"shield","target":"self","key":"","amount":3,"duration":60,"perRank":0.75},{"type":"visual","target":"self","key":"rune","amount":0}],"condition":{"type":"all","key":"","value":1,"subject":"self","children":[{"type":"health_below","key":"","value":0.55,"subject":"self","children":[]},{"type":"not","key":"","value":1,"subject":"self","children":[{"type":"buff","key":"exhausted","value":1,"subject":"self","children":[]}]}]}},"breath":{"name":"龙息弹","description":"","trigger":"cast","slot":1,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":4,"cost":8,"interval":20,"effects":[{"type":"damage","target":"target","key":"magic","amount":4,"apRatio":0.6,"perRank":1,"tag":"dragon_scorch"},{"type":"visual","target":"target","key":"breath","amount":0}],"area":{"shape":"sphere","anchor":"projectile","radius":1.4,"length":6,"angle":75,"speed":0.36,"duration":28,"every":1,"hit":"once","outline":"#B987EE"}},"sweep":{"name":"龙翼横扫","description":"","trigger":"cast","slot":2,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":7,"cost":10,"interval":20,"effects":[{"type":"damage","target":"target","key":"physical","amount":3,"adRatio":0.5},{"type":"knockback","target":"target","key":"","amount":0.8},{"type":"visual","target":"target","key":"wing","amount":0}],"area":{"shape":"cone","anchor":"fixed","radius":3,"length":6,"angle":75,"speed":0.36,"duration":1,"every":1,"hit":"once","outline":"#B987EE"}},"glide":{"name":"振翼突进","description":"","trigger":"cast","slot":3,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":7,"cost":8,"interval":20,"effects":[{"type":"dash","target":"self","key":"","amount":1,"perRank":0.08},{"type":"visual","target":"self","key":"wing","amount":0}]},"cloud":{"name":"龙息领域","description":"","trigger":"cast","slot":4,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":18,"cost":23,"interval":20,"effects":[{"type":"damage","target":"target","key":"magic","amount":2,"apRatio":0.32,"perRank":0.4},{"type":"visual","target":"target","key":"wing","amount":0}],"area":{"shape":"sphere","anchor":"fixed","radius":4,"length":6,"angle":75,"speed":0.36,"duration":81,"every":20,"hit":"repeat","outline":"#B987EE"}}},"attackVisual":"breath"},"wither":{"name":"凋零","description":"半血激活护甲，通过黑颅和移动火线压制通道。","icon":"WITHER_SKELETON_SKULL","hidden":false,"skins":["wither"],"stats":{"health":25,"magic_resist":14,"ability_power":5},"growth":{"health":1,"attack_damage":0.25,"ability_power":0.4},"resource":{"type":"energy","max":80,"regen":6},"progression":{"maxLevel":20,"xpBase":60,"xpStep":20,"pointsPerLevel":1,"killXp":12},"skills":{"armor":{"name":"半血装甲","description":"","trigger":"hurt","slot":0,"maxRank":1,"requiredLevel":1,"levelStep":1,"cooldown":16,"cost":0,"interval":20,"effects":[{"type":"buff","target":"self","key":"carapace","amount":0},{"type":"visual","target":"self","key":"rune","amount":0}],"condition":{"type":"health_below","key":"","value":0.5,"subject":"self","children":[]}},"skull":{"name":"黑色头颅","description":"","trigger":"cast","slot":1,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":3,"cost":8,"interval":20,"effects":[{"type":"damage","target":"target","key":"magic","amount":3,"apRatio":0.7,"perRank":0.8,"tag":"skull_hit"},{"type":"visual","target":"target","key":"ash","amount":0}],"area":{"shape":"sphere","anchor":"projectile","radius":1.2,"length":6,"angle":75,"speed":0.36,"duration":30,"every":1,"hit":"once","outline":"#73C8CC"}},"brand":{"name":"灵魂烙印","description":"","trigger":"cast","slot":2,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":6,"cost":12,"interval":20,"effects":[{"type":"damage","target":"target","key":"magic","amount":5,"perRank":1},{"type":"buff","target":"target","key":"exhausted","amount":0},{"type":"visual","target":"target","key":"ash","amount":0}],"condition":{"type":"effect","key":"skull_hit","value":100,"subject":"target","children":[]}},"ward":{"name":"暗骨屏障","description":"","trigger":"cast","slot":3,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":9,"cost":16,"interval":20,"effects":[{"type":"shield","target":"self","key":"","amount":5,"perRank":1,"duration":90},{"type":"visual","target":"self","key":"rune","amount":0}]},"storm":{"name":"凋零火线","description":"","trigger":"cast","slot":4,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":16,"cost":24,"interval":20,"effects":[{"type":"damage","target":"target","key":"magic","amount":4,"apRatio":0.45,"perRank":0.5},{"type":"visual","target":"target","key":"ash","amount":0}],"area":{"shape":"line","anchor":"path","radius":1.1,"length":5,"angle":75,"speed":0.36,"duration":35,"every":5,"hit":"once","path":[{"tick":0,"x":0,"y":0,"z":0},{"tick":10,"x":-2,"y":0.4,"z":4},{"tick":22,"x":2,"y":0.2,"z":7},{"tick":34,"x":0,"y":0,"z":11}],"outline":"#73C8CC"}}},"attackVisual":"ash"},"zombie":{"name":"僵尸","description":"依靠近战命中叠加狂热，低血时用铁皮撑住阵线。","icon":"ZOMBIE_HEAD","hidden":false,"skins":["zombie"],"stats":{"health":28,"attack_damage":5,"armor":12,"life_steal":0.05},"growth":{"health":1,"attack_damage":0.25,"ability_power":0.4},"resource":{"type":"rage","max":100,"regen":2},"progression":{"maxLevel":20,"xpBase":60,"xpStep":20,"pointsPerLevel":1,"killXp":12},"skills":{"frenzy":{"name":"腐朽本能","description":"","trigger":"attack","slot":0,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":1,"cost":0,"interval":20,"effects":[{"type":"buff","target":"self","key":"frenzy","amount":0},{"type":"resource","target":"self","key":"","amount":5,"perRank":1}]},"lunge":{"name":"扑击","description":"","trigger":"cast","slot":1,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":5,"cost":0,"interval":20,"effects":[{"type":"dash","target":"self","key":"","amount":0.8,"perRank":0.07},{"type":"visual","target":"self","key":"rot","amount":0}]},"rend":{"name":"撕裂","description":"","trigger":"cast","slot":2,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":5,"cost":5,"interval":20,"effects":[{"type":"damage","target":"target","key":"physical","amount":4,"adRatio":0.65,"perRank":0.8,"tag":"wound"},{"type":"visual","target":"target","key":"rot","amount":0}],"area":{"shape":"cone","anchor":"fixed","radius":3,"length":4,"angle":75,"speed":0.36,"duration":1,"every":1,"hit":"once","outline":"#96BA5F"}},"ironhide":{"name":"尸甲","description":"","trigger":"cast","slot":3,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":10,"cost":8,"interval":20,"effects":[{"type":"shield","target":"self","key":"","amount":5,"perRank":1,"duration":80},{"type":"visual","target":"self","key":"rune","amount":0}]},"carrion":{"name":"瘟疫步伐","description":"","trigger":"cast","slot":4,"maxRank":5,"requiredLevel":1,"levelStep":1,"cooldown":18,"cost":12,"interval":20,"effects":[{"type":"damage","target":"target","key":"magic","amount":2,"apRatio":0.2,"perRank":0.2},{"type":"slow","target":"target","key":"","amount":0.25,"duration":30},{"type":"visual","target":"target","key":"rot","amount":0}],"area":{"shape":"sphere","anchor":"follow","radius":3,"length":6,"angle":75,"speed":0.36,"duration":65,"every":16,"hit":"repeat","outline":"#96BA5F"}}},"attackVisual":"rot"}},"buffs":{"frenzy":{"name":"腐朽狂热","maxStacks":3,"duration":80,"stats":{"attack_damage":0.7}},"carapace":{"name":"凋零装甲","maxStacks":1,"duration":70,"stats":{"armor":22,"magic_resist":12}},"exhausted":{"name":"衰弱","maxStacks":1,"duration":60,"stats":{"attack_damage":-1}}},"visuals":{"rot":{"name":"腐蚀孢子","particle":"dust","color":"#9BC657","sound":"minecraft:entity.zombie.hurt","pattern":"burst","count":12,"size":0.8,"duration":8},"wing":{"name":"末地翼风","particle":"dust","color":"#D5A2FF","sound":"minecraft:entity.ender_dragon.flap","pattern":"ring","count":12,"size":0.8,"duration":8},"breath":{"name":"紫晶龙息","particle":"dust","color":"#AE58EF","sound":"minecraft:entity.ender_dragon.shoot","pattern":"beam","count":12,"size":0.8,"duration":8},"ash":{"name":"灵魂灰烬","particle":"dust","color":"#70C9D1","sound":"minecraft:entity.wither.shoot","pattern":"burst","count":12,"size":0.8,"duration":8},"rune":{"name":"护盾符环","particle":"dust","color":"#E6CA80","sound":"minecraft:block.amethyst_block.chime","pattern":"ring","count":12,"size":0.8,"duration":8}},"models":{"amethyst_dragon":{"parts":{"body":{"pivot":[0,0,0],"voxels":[{"at":[-0.29,0.62,-0.43],"block":"minecraft:amethyst_block","size":0.58},{"at":[-0.29,0.66,0.1],"block":"minecraft:amethyst_block","size":0.58},{"at":[-0.19,0.43,-0.32],"block":"minecraft:gray_concrete","size":0.38},{"at":[-0.19,0.45,0.05],"block":"minecraft:gray_concrete","size":0.38},{"at":[-0.09,1.18,-0.35],"block":"minecraft:gray_concrete","size":0.17},{"at":[-0.09,1.21,-0.01],"block":"minecraft:gray_concrete","size":0.16}]},"head":{"pivot":[0,1.14,0.32],"motion":{"axis":"x","degrees":5,"period":64,"phase":0},"voxels":[{"at":[-0.19,0.98,0.31],"block":"minecraft:amethyst_block","size":0.38},{"at":[-0.19,1.16,0.46],"block":"minecraft:amethyst_block","size":0.38},{"at":[-0.26,1.29,0.62],"block":"minecraft:amethyst_block","size":0.52},{"at":[-0.17,1.32,1.08],"block":"minecraft:amethyst_block","size":0.33},{"at":[-0.26,1.56,1.115],"block":"minecraft:magenta_concrete","size":0.105},{"at":[0.155,1.56,1.115],"block":"minecraft:magenta_concrete","size":0.105},{"at":[-0.23,1.79,0.65],"block":"minecraft:gray_concrete","size":0.11},{"at":[0.12,1.79,0.65],"block":"minecraft:gray_concrete","size":0.11}]},"tail":{"pivot":[0,0.89,-0.36],"motion":{"axis":"y","degrees":12,"period":50,"phase":0},"voxels":[{"at":[-0.18,0.75,-0.7],"block":"minecraft:amethyst_block","size":0.36},{"at":[-0.145,0.73,-0.95],"block":"minecraft:amethyst_block","size":0.29},{"at":[-0.115,0.7,-1.13],"block":"minecraft:amethyst_block","size":0.23},{"at":[-0.09,0.71,-1.3],"block":"minecraft:gray_concrete","size":0.18},{"at":[-0.065,0.74,-1.42],"block":"minecraft:purple_concrete","size":0.13}]},"left_wing":{"pivot":[0.26,1.06,-0.16],"motion":{"axis":"z","degrees":22,"period":34,"phase":0},"voxels":[{"at":[0.21,1.02,-0.08],"block":"minecraft:amethyst_block","size":0.23},{"at":[0.4,1.11,-0.06],"block":"minecraft:amethyst_block","size":0.24},{"at":[0.6,1.2,-0.02],"block":"minecraft:amethyst_block","size":0.22},{"at":[0.78,1.27,0.01],"block":"minecraft:amethyst_block","size":0.2},{"at":[0.97,1.31,0.03],"block":"minecraft:gray_concrete","size":0.17},{"at":[1.12,1.34,0.06],"block":"minecraft:gray_concrete","size":0.13},{"at":[0.4,1.07,-0.27],"block":"minecraft:purple_concrete","size":0.21},{"at":[0.6,1.15,-0.23],"block":"minecraft:purple_concrete","size":0.2},{"at":[0.77,1.22,-0.18],"block":"minecraft:purple_concrete","size":0.18},{"at":[0.58,1.11,-0.41],"block":"minecraft:amethyst_block","size":0.17},{"at":[0.76,1.19,-0.34],"block":"minecraft:amethyst_block","size":0.15}]},"left_legs":{"pivot":[0,0,0],"voxels":[{"at":[0.13,0.4,0.27],"block":"minecraft:amethyst_block","size":0.21},{"at":[0.13,0.21,0.27],"block":"minecraft:amethyst_block","size":0.21},{"at":[0.13,0.05,0.29],"block":"minecraft:gray_concrete","size":0.2},{"at":[0.15,0.4,-0.4],"block":"minecraft:amethyst_block","size":0.21},{"at":[0.15,0.21,-0.4],"block":"minecraft:amethyst_block","size":0.21},{"at":[0.15,0.05,-0.38],"block":"minecraft:gray_concrete","size":0.2}]},"right_wing":{"pivot":[-0.26,1.06,-0.16],"motion":{"axis":"z","degrees":-22,"period":34,"phase":0},"voxels":[{"at":[-0.44,1.02,-0.08],"block":"minecraft:amethyst_block","size":0.23},{"at":[-0.64,1.11,-0.06],"block":"minecraft:amethyst_block","size":0.24},{"at":[-0.82,1.2,-0.02],"block":"minecraft:amethyst_block","size":0.22},{"at":[-0.98,1.27,0.01],"block":"minecraft:amethyst_block","size":0.2},{"at":[-1.14,1.31,0.03],"block":"minecraft:gray_concrete","size":0.17},{"at":[-1.25,1.34,0.06],"block":"minecraft:gray_concrete","size":0.13},{"at":[-0.61,1.07,-0.27],"block":"minecraft:purple_concrete","size":0.21},{"at":[-0.8,1.15,-0.23],"block":"minecraft:purple_concrete","size":0.2},{"at":[-0.95,1.22,-0.18],"block":"minecraft:purple_concrete","size":0.18},{"at":[-0.75,1.11,-0.41],"block":"minecraft:amethyst_block","size":0.17},{"at":[-0.91,1.19,-0.34],"block":"minecraft:amethyst_block","size":0.15}]},"right_legs":{"pivot":[0,0,0],"voxels":[{"at":[-0.34,0.4,0.27],"block":"minecraft:amethyst_block","size":0.21},{"at":[-0.34,0.21,0.27],"block":"minecraft:amethyst_block","size":0.21},{"at":[-0.33,0.05,0.29],"block":"minecraft:gray_concrete","size":0.2},{"at":[-0.36,0.4,-0.4],"block":"minecraft:amethyst_block","size":0.21},{"at":[-0.36,0.21,-0.4],"block":"minecraft:amethyst_block","size":0.21},{"at":[-0.35,0.05,-0.38],"block":"minecraft:gray_concrete","size":0.2}]}}}}}</script>
+<script id="models" type="application/json">{"zombie":{"parts":{"head":{"pivot":[0,1.34,0],"motion":{"axis":"y","degrees":8,"period":84,"phase":0},"voxels":[{"at":[-0.25,1.32,-0.23],"block":"minecraft:green_concrete","size":0.5},{"at":[-0.18,1.56,0.259],"block":"minecraft:black_concrete","size":0.09},{"at":[0.09,1.56,0.259],"block":"minecraft:black_concrete","size":0.09},{"at":[-0.055,1.46,0.259],"block":"minecraft:green_terracotta","size":0.11}]},"torso":{"pivot":[0,0,0],"voxels":[{"at":[-0.265,0.61,-0.14],"block":"minecraft:cyan_concrete","size":0.265},{"at":[-0.265,0.87,-0.14],"block":"minecraft:cyan_concrete","size":0.265},{"at":[-0.265,1.12,-0.14],"block":"minecraft:cyan_concrete","size":0.265},{"at":[0,0.61,-0.14],"block":"minecraft:cyan_concrete","size":0.265},{"at":[0,0.87,-0.14],"block":"minecraft:cyan_concrete","size":0.265},{"at":[0,1.12,-0.14],"block":"minecraft:cyan_concrete","size":0.265}]},"left_arm":{"pivot":[0.29,1.22,0],"motion":{"axis":"x","degrees":6,"period":60,"phase":0},"voxels":[{"at":[0.24,1.08,-0.1],"block":"minecraft:cyan_concrete","size":0.19},{"at":[0.25,1.06,0.055],"block":"minecraft:green_concrete","size":0.18},{"at":[0.25,1.055,0.22],"block":"minecraft:green_concrete","size":0.18},{"at":[0.25,1.05,0.37],"block":"minecraft:green_terracotta","size":0.175}]},"left_leg":{"pivot":[0.13,0.61,0],"voxels":[{"at":[0.006,0.4,-0.12],"block":"minecraft:blue_terracotta","size":0.24},{"at":[0.006,0.19,-0.12],"block":"minecraft:blue_terracotta","size":0.24},{"at":[0.006,0,-0.12],"block":"minecraft:gray_concrete","size":0.24}]},"right_arm":{"pivot":[-0.29,1.22,0],"motion":{"axis":"x","degrees":-6,"period":60,"phase":0},"voxels":[{"at":[-0.43,1.08,-0.1],"block":"minecraft:cyan_concrete","size":0.19},{"at":[-0.43,1.06,0.055],"block":"minecraft:green_concrete","size":0.18},{"at":[-0.43,1.055,0.22],"block":"minecraft:green_concrete","size":0.18},{"at":[-0.425,1.05,0.37],"block":"minecraft:green_terracotta","size":0.175}]},"right_leg":{"pivot":[-0.13,0.61,0],"voxels":[{"at":[-0.246,0.4,-0.12],"block":"minecraft:blue_terracotta","size":0.24},{"at":[-0.246,0.19,-0.12],"block":"minecraft:blue_terracotta","size":0.24},{"at":[-0.246,0,-0.12],"block":"minecraft:gray_concrete","size":0.24}]}}},"ender_dragon":{"parts":{"body":{"pivot":[0,0,0],"voxels":[{"at":[-0.29,0.62,-0.43],"block":"minecraft:black_concrete","size":0.58},{"at":[-0.29,0.66,0.1],"block":"minecraft:black_concrete","size":0.58},{"at":[-0.19,0.43,-0.32],"block":"minecraft:gray_concrete","size":0.38},{"at":[-0.19,0.45,0.05],"block":"minecraft:gray_concrete","size":0.38},{"at":[-0.09,1.18,-0.35],"block":"minecraft:gray_concrete","size":0.17},{"at":[-0.09,1.21,-0.01],"block":"minecraft:gray_concrete","size":0.16}]},"head":{"pivot":[0,1.14,0.32],"motion":{"axis":"x","degrees":5,"period":64,"phase":0},"voxels":[{"at":[-0.19,0.98,0.31],"block":"minecraft:black_concrete","size":0.38},{"at":[-0.19,1.16,0.46],"block":"minecraft:black_concrete","size":0.38},{"at":[-0.26,1.29,0.62],"block":"minecraft:black_concrete","size":0.52},{"at":[-0.17,1.32,1.08],"block":"minecraft:black_concrete","size":0.33},{"at":[-0.26,1.56,1.115],"block":"minecraft:magenta_concrete","size":0.105},{"at":[0.155,1.56,1.115],"block":"minecraft:magenta_concrete","size":0.105},{"at":[-0.23,1.79,0.65],"block":"minecraft:gray_concrete","size":0.11},{"at":[0.12,1.79,0.65],"block":"minecraft:gray_concrete","size":0.11}]},"tail":{"pivot":[0,0.89,-0.36],"motion":{"axis":"y","degrees":12,"period":50,"phase":0},"voxels":[{"at":[-0.18,0.75,-0.7],"block":"minecraft:black_concrete","size":0.36},{"at":[-0.145,0.73,-0.95],"block":"minecraft:black_concrete","size":0.29},{"at":[-0.115,0.7,-1.13],"block":"minecraft:black_concrete","size":0.23},{"at":[-0.09,0.71,-1.3],"block":"minecraft:gray_concrete","size":0.18},{"at":[-0.065,0.74,-1.42],"block":"minecraft:purple_concrete","size":0.13}]},"left_wing":{"pivot":[0.26,1.06,-0.16],"motion":{"axis":"z","degrees":22,"period":34,"phase":0},"voxels":[{"at":[0.21,1.02,-0.08],"block":"minecraft:black_concrete","size":0.23},{"at":[0.4,1.11,-0.06],"block":"minecraft:black_concrete","size":0.24},{"at":[0.6,1.2,-0.02],"block":"minecraft:black_concrete","size":0.22},{"at":[0.78,1.27,0.01],"block":"minecraft:black_concrete","size":0.2},{"at":[0.97,1.31,0.03],"block":"minecraft:gray_concrete","size":0.17},{"at":[1.12,1.34,0.06],"block":"minecraft:gray_concrete","size":0.13},{"at":[0.4,1.07,-0.27],"block":"minecraft:purple_concrete","size":0.21},{"at":[0.6,1.15,-0.23],"block":"minecraft:purple_concrete","size":0.2},{"at":[0.77,1.22,-0.18],"block":"minecraft:purple_concrete","size":0.18},{"at":[0.58,1.11,-0.41],"block":"minecraft:black_concrete","size":0.17},{"at":[0.76,1.19,-0.34],"block":"minecraft:black_concrete","size":0.15}]},"left_legs":{"pivot":[0,0,0],"voxels":[{"at":[0.13,0.4,0.27],"block":"minecraft:black_concrete","size":0.21},{"at":[0.13,0.21,0.27],"block":"minecraft:black_concrete","size":0.21},{"at":[0.13,0.05,0.29],"block":"minecraft:gray_concrete","size":0.2},{"at":[0.15,0.4,-0.4],"block":"minecraft:black_concrete","size":0.21},{"at":[0.15,0.21,-0.4],"block":"minecraft:black_concrete","size":0.21},{"at":[0.15,0.05,-0.38],"block":"minecraft:gray_concrete","size":0.2}]},"right_wing":{"pivot":[-0.26,1.06,-0.16],"motion":{"axis":"z","degrees":-22,"period":34,"phase":0},"voxels":[{"at":[-0.44,1.02,-0.08],"block":"minecraft:black_concrete","size":0.23},{"at":[-0.64,1.11,-0.06],"block":"minecraft:black_concrete","size":0.24},{"at":[-0.82,1.2,-0.02],"block":"minecraft:black_concrete","size":0.22},{"at":[-0.98,1.27,0.01],"block":"minecraft:black_concrete","size":0.2},{"at":[-1.14,1.31,0.03],"block":"minecraft:gray_concrete","size":0.17},{"at":[-1.25,1.34,0.06],"block":"minecraft:gray_concrete","size":0.13},{"at":[-0.61,1.07,-0.27],"block":"minecraft:purple_concrete","size":0.21},{"at":[-0.8,1.15,-0.23],"block":"minecraft:purple_concrete","size":0.2},{"at":[-0.95,1.22,-0.18],"block":"minecraft:purple_concrete","size":0.18},{"at":[-0.75,1.11,-0.41],"block":"minecraft:black_concrete","size":0.17},{"at":[-0.91,1.19,-0.34],"block":"minecraft:black_concrete","size":0.15}]},"right_legs":{"pivot":[0,0,0],"voxels":[{"at":[-0.34,0.4,0.27],"block":"minecraft:black_concrete","size":0.21},{"at":[-0.34,0.21,0.27],"block":"minecraft:black_concrete","size":0.21},{"at":[-0.33,0.05,0.29],"block":"minecraft:gray_concrete","size":0.2},{"at":[-0.36,0.4,-0.4],"block":"minecraft:black_concrete","size":0.21},{"at":[-0.36,0.21,-0.4],"block":"minecraft:black_concrete","size":0.21},{"at":[-0.35,0.05,-0.38],"block":"minecraft:gray_concrete","size":0.2}]}}},"wither":{"parts":{"spine":{"pivot":[0,0,0],"voxels":[{"at":[-0.12,0.21,-0.11],"block":"minecraft:black_concrete","size":0.24},{"at":[-0.135,0.44,-0.125],"block":"minecraft:gray_concrete","size":0.27},{"at":[-0.145,0.7,-0.13],"block":"minecraft:black_concrete","size":0.29},{"at":[-0.16,0.98,-0.14],"block":"minecraft:gray_concrete","size":0.32},{"at":[-0.03,1.18,-0.13],"block":"minecraft:black_concrete","size":0.3},{"at":[-0.27,1.18,-0.13],"block":"minecraft:black_concrete","size":0.3},{"at":[-0.5,1.25,-0.13],"block":"minecraft:black_concrete","size":0.25},{"at":[0.25,1.25,-0.13],"block":"minecraft:black_concrete","size":0.25},{"at":[-0.36,0.92,-0.06],"block":"minecraft:black_concrete","size":0.23},{"at":[0.13,0.92,-0.06],"block":"minecraft:black_concrete","size":0.23},{"at":[-0.29,0.63,-0.06],"block":"minecraft:black_concrete","size":0.19},{"at":[0.1,0.63,-0.06],"block":"minecraft:black_concrete","size":0.19},{"at":[-0.265,0.92,0.12],"block":"minecraft:gray_concrete","size":0.14},{"at":[0.125,0.92,0.12],"block":"minecraft:gray_concrete","size":0.14},{"at":[-0.23,0.63,0.1],"block":"minecraft:gray_concrete","size":0.13},{"at":[0.1,0.63,0.1],"block":"minecraft:gray_concrete","size":0.13}]},"main_head":{"pivot":[0,1.56,0],"motion":{"axis":"y","degrees":8,"period":76,"phase":0},"voxels":[{"at":[-0.235,1.51,-0.235],"block":"minecraft:black_concrete","size":0.47},{"at":[-0.1645,1.7544,0.2209],"block":"minecraft:light_gray_concrete","size":0.1034},{"at":[0.047,1.7544,0.2209],"block":"minecraft:light_gray_concrete","size":0.1034},{"at":[-0.0564,1.5946,0.2256],"block":"minecraft:gray_concrete","size":0.1034}]},"left_head":{"pivot":[0.57,1.3800000000000001,0],"motion":{"axis":"y","degrees":17,"period":56,"phase":100},"voxels":[{"at":[0.39,1.33,-0.18],"block":"minecraft:black_concrete","size":0.36},{"at":[0.444,1.5172,0.1692],"block":"minecraft:light_gray_concrete","size":0.0792},{"at":[0.606,1.5172,0.1692],"block":"minecraft:light_gray_concrete","size":0.0792},{"at":[0.5268,1.3948,0.1728],"block":"minecraft:gray_concrete","size":0.0792}]},"right_head":{"pivot":[-0.57,1.3800000000000001,0],"motion":{"axis":"y","degrees":17,"period":56,"phase":-105},"voxels":[{"at":[-0.75,1.33,-0.18],"block":"minecraft:black_concrete","size":0.36},{"at":[-0.696,1.5172,0.1692],"block":"minecraft:light_gray_concrete","size":0.0792},{"at":[-0.534,1.5172,0.1692],"block":"minecraft:light_gray_concrete","size":0.0792},{"at":[-0.6132,1.3948,0.1728],"block":"minecraft:gray_concrete","size":0.0792}]}}}}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const DEFAULTS=JSON.parse($('starter').textContent), BUILTIN_MODELS=JSON.parse($('models').textContent);
+const STATS={
+ attack_damage:['攻击力',4],ability_power:['法术强度',0],armor:['护甲',0],magic_resist:['魔法抗性',0],attack_speed:['攻击速度',2,'次/秒'],
+ health:['生命值',20,'半心'],crit_chance:['暴击几率',0,'比例'],crit_multiplier:['暴击倍率',1.5,'倍'],health_regen:['生命恢复',0,'/秒'],mana:['法力值',100],
+ mana_regen:['法力恢复',2,'/秒'],ability_haste:['技能急速',0],armor_penetration:['物理穿透',0],life_steal:['生命偷取',0,'比例'],spell_vamp:['法术吸血',0,'比例'],
+ tenacity:['韧性',0,'比例'],heal_shield_power:['治疗与护盾效果',0,'比例'],attack_range:['攻击距离',3,'格'],move_speed:['移动速度',0.1,'原版单位']
+};
+const DICT={cast:'主动施放',attack:'普攻命中',hurt:'自己受伤',pulse:'周期触发',area:'周期创建区域',sphere:'球形',cone:'扇形',line:'直线',
+path:'自定义关键帧路径',fixed:'固定在施放点',follow:'跟随施法者',projectile:'沿朝向飞行',once:'每目标一次',repeat:'周期重复',always:'始终满足',all:'全部满足',any:'任一满足',not:'取反',
+buff:'状态增益',effect:'近期效果标签',health_below:'生命比例低于',resource_at_least:'资源不少于',level_at_least:'职业等级达到',chance:'随机概率',self:'自身',target:'事件目标',
+damage:'伤害',heal:'治疗',shield:'护盾',remove_buff:'移除增益',dash:'突进',knockback:'击退',resource:'资源变化',visual:'播放动效',slow:'减速',fabled:'Fabled 外部技能',
+physical:'物理',magic:'魔法',true:'真实',burst:'爆散',ring:'圆环',beam:'光束',mana:'法力',energy:'能量',rage:'怒气',none:'无资源'};
+const TRIGGERS=['cast','attack','hurt','pulse','area'], CONDITIONS=['always','all','any','not','buff','effect','health_below','resource_at_least','level_at_least','chance'];
+const EFFECTS=['damage','heal','shield','buff','remove_buff','dash','knockback','resource','visual','slow','fabled'];
+const ID=/^[a-z0-9][a-z0-9_-]{0,47}$/, reserved=new Set(['__proto__','constructor','prototype']);
+const validId=id=>ID.test(id)&&!reserved.has(id);
+const clone=val=>JSON.parse(JSON.stringify(val));
+const object=val=>!!val&&typeof val==='object'&&!Array.isArray(val);
+const cleanNumber=(value,fallback=0)=>Number.isFinite(Number(value))?Number(value):fallback;
+const unpack=ob=>Object.keys(ob||{});
+const element=(tag,props={},...kids)=>{
+ const el=document.createElement(tag);
+ for(const [k,v] of Object.entries(props)){if(k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(),v);else if(k==='class')el.className=v;else if(v!=null)el[k]=v;}
+ for(const kid of kids.flat())if(kid!==undefined&&kid!==null)el.append(kid instanceof Node?kid:document.createTextNode(String(kid)));
+ return el;
+};
+const B=(label,fn,style='')=>element('button',{class:style,type:'button',onclick:fn},label);
+const grid=(...kids)=>element('div',{class:'grid'},...kids);
+const wrap=(...kids)=>element('div',{class:'wrap'},...kids);
+const desc=txt=>element('p',{class:'under'},txt);
+const placeholder=txt=>element('div',{class:'empty'},txt);
+const card=(title,children,action)=>element('section',{class:'card'},element('div',{class:'sectionhead'},element('h2',{},title),action),...children);
+const row=(title,...actions)=>element('div',{class:'line'},element('h4',{},title),element('span',{class:'push'}),...actions);
+const mono=txt=>element('span',{class:'mono'},txt);
+const suggest=(arr)=>arr.map(v=>[v,DICT[v]||v]);
+const options=(pairs,current)=>{const result=pairs.map(pair=>Array.isArray(pair)?pair:[pair,DICT[pair]||pair]);if(current!=null&&current!==''&&!result.some(([v])=>String(v)===String(current)))result.push([current,current+'（当前值）']);return result;};
+let doc=clone(DEFAULTS),pid='',sid='',pane='职业',assetType='buffs',aid='',partId='',dirty=false,revision=0,file=null,lastText=null,origin='内置示例',dest='',errorList=[],playing=-1,previewKind='skill',previewSkin='',angle=-.63,elevation=.45,zoom=1,durationMs=1700,previewRank=1;
+const p=()=>doc.professions[pid],skill=()=>p()?.skills?.[sid];
+function status(text,error=false){const o=$('message');o.textContent=text;o.hidden=!text;o.classList.toggle('fatal',error);}
+function flag(){
+ $('state').textContent=dirty?'● 有未保存改动':'● '+(file?'与已打开文件一致':origin==='内置示例'?'内置示例':'已载入');
+ $('state').className='flag'+(dirty?' dirty':'');
+ $('path').textContent=dest||'目标文件  plugins/MobCore/professions.json';
+ $('origin').textContent=origin+(dest?' · '+dest:'');
+ $('versionTag').textContent='格式 v'+doc.version;
+}
+function mark(){dirty=true;revision++;flag();$('issues').hidden=true;}
+function update(){mark();render();}
+function changePrimitive(obj,key,value,again=false){obj[key]=value;if(again)update();else mark();}
+function field(title,obj,key,spec={}){
+ const {type='text',def='',choices=null,after=null,wide=false,min=null,max=null,step=null,tip='',placeholder:ph=''}=spec;
+ const current=obj[key]??def;
+ let input;
+ const take=()=>{let val=input.value;
+   if(type==='number'){if(val===''||!input.validity.valid){input.setAttribute('aria-invalid','true');return;}val=Number(val);}
+   input.removeAttribute('aria-invalid');obj[key]=val;mark();if(after)after(val);
+ };
+ if(choices){input=element('select',{});for(const [value,label] of options(choices,current))input.append(element('option',{value},label));input.value=current;input.addEventListener('change',take);}
+ else {input=type==='textarea'?element('textarea',{rows:2,placeholder:ph}):element('input',{type,placeholder:ph});
+  if(min!==null)input.min=min;if(max!==null)input.max=max;if(type==='number')input.step=step??'any';
+  input.value=current;input.addEventListener('input',take);
+  if(type==='number')input.addEventListener('blur',()=>{if(!input.value||!input.validity.valid){input.value=obj[key]??def;input.removeAttribute('aria-invalid');status('数值超出范围，已保留上一个有效值。',true);}});
+ }
+ input.setAttribute('aria-label',title);
+ return element('label',{class:'field'+(wide?' wide':'')},element('span',{},title),input,tip?element('small',{class:'hint'},tip):null);
+}
+const num=(label,obj,key,def=0,more={})=>field(label,obj,key,{type:'number',def,...more});
+const en=(label,obj,key,choices,def,after=null)=>field(label,obj,key,{choices:suggest(choices),def,after});
+const check=(txt,checked,fn)=>{const input=element('input',{type:'checkbox',checked,onchange:e=>fn(e.target.checked)});return element('label',{class:'check'},input,txt);};
+function resetSelection(){
+ const ids=unpack(doc.professions);if(!ids.includes(pid))pid=ids[0]||'';
+ const keys=unpack(p()?.skills);if(!keys.includes(sid))sid=keys.find(k=>p().skills[k].trigger==='cast')||keys[0]||'';
+ if(!unpack(doc[assetType]).includes(aid))aid=unpack(doc[assetType])[0]||'';
+ const available=p()?.skins||[];if(!available.includes(previewSkin))previewSkin=available[0]||'';
+ previewRank=clamp(previewRank,1,skill()?.maxRank??5);
+ if(!unpack(doc.models?.[aid]?.parts).includes(partId))partId=unpack(doc.models?.[aid]?.parts)[0]||'';
+}
+function render(){
+ resetSelection();roster();const pro=p();
+ $('heading').replaceChildren(element('div',{class:'eyeline'},'职业配置 / '+(pid||'目录')),
+  element('div',{class:'titleline'},element('h1',{},pro?.name||'职业工坊'),pro?element('span',{class:'state'+(pro.hidden?' hidden':'')},pro.hidden?'已隐藏':'公开职业'):null));
+ const tabs=['职业','属性','成长','技能','素材'];
+ $('tabs').replaceChildren(...tabs.map(n=>B(n,()=>{pane=n;render();},pane===n?'active':'')));
+ const node=$('form');node.replaceChildren();
+ if(pane==='素材')assets(node);
+ else if(!pro)node.append(placeholder('暂无职业。点击职业目录旁的「＋」创建。'));
+ else if(pane==='职业')professionForm(node,pro);
+ else if(pane==='属性')statistics(node,pro);
+ else if(pane==='成长')progression(node,pro);
+ else skills(node,pro);
+ previewControls();flag();
+}
+function roster(){
+ const term=$('search').value.toLowerCase(),ids=unpack(doc.professions).filter(id=>(id+' '+doc.professions[id].name).toLowerCase().includes(term));
+ const nodes=ids.map(id=>{const pro=doc.professions[id],icon=({ender_dragon:'翼',wither:'凋',zombie:'尸'})[id]||(pro.name||id).slice(0,1);
+  const av=element('span',{class:'avatar'},icon);
+  const colors=({ender_dragon:['#463253','#e1b5fa'],wither:['#344048','#cfdee7'],zombie:['#344b34','#c2e8a8']})[id]||['#354a40','#c1e2cc'];
+  av.style.setProperty('--avbg',colors[0]);av.style.setProperty('--avfg',colors[1]);
+  const b=B('',()=>{pid=id;sid='';previewSkin='';playing=-1;render();},'pick'+(id===pid?' active':''));b.append(av,element('span',{},element('b',{},pro.name||id),element('small',{},id+(pro.hidden?' · 隐藏':''))));return b;
+ });
+ $('roster').replaceChildren(...(nodes.length?nodes:[placeholder('没有匹配的职业')]));
+}
+function modal(title,body,fields,okText,run){
+ const dialog=$('modal');$('modalTitle').textContent=title;$('modalBody').textContent=body;$('modalFields').replaceChildren(...fields);
+ $('modalOK').textContent=okText;$('modalOK').onclick=()=>{try{if(run()!==false)dialog.close();}catch(e){$('modalBody').textContent=e.message;}};
+ $('modalCancel').onclick=()=>dialog.close();dialog.showModal();
+}
+function newId(title,map,create){
+ const idInput=element('input',{type:'text',placeholder:'例如 frost_wolf'}),nameInput=element('input',{type:'text',placeholder:'显示名称'});
+ modal(title,'ID 用于已有配置、解锁和存档关联。', [grid(element('label',{class:'field'},'稳定 ID',idInput),element('label',{class:'field'},'显示名称',nameInput))],'创建',()=>{
+ const id=idInput.value.trim();if(!validId(id)||Object.hasOwn(map,id))throw Error('ID 已存在或格式有误。使用 1–48 位小写字母、数字、下划线或连字符，以字母或数字开头。');
+ create(id,nameInput.value.trim()||id);update();});idInput.focus();
+}
+const newSkill=n=>({name:n,description:'',trigger:'cast',slot:1,maxRank:3,requiredLevel:1,levelStep:1,cooldown:5,cost:0,interval:20,area:null,condition:{type:'always'},effects:[{type:'damage',target:'target',key:'physical',amount:4,stacks:1}]});
+const newProfession=n=>({name:n,description:'',icon:'NAME_TAG',hidden:false,skins:[],stats:{},growth:{},resource:{type:'mana',max:100,regen:2},progression:{maxLevel:10,xpBase:100,xpStep:25,pointsPerLevel:1,killXp:25},skills:{},attackVisual:''});
+const newArea=()=>({shape:'sphere',anchor:'fixed',radius:3,length:5,angle:60,speed:.25,duration:20,every:4,hit:'once'});
+const newBuff=n=>({name:n,maxStacks:1,duration:60,stats:{}});
+const newVisual=n=>({name:n,particle:'dust',color:'#9cde86',sound:'',pattern:'ring',count:18,size:1,duration:12});
+const newPart=()=>({pivot:[0,0,0],voxels:[{at:[-.2,0,-.2],block:'minecraft:green_concrete',size:.4}]});
+function removeDialog(title,body,action){modal(title,body,[],'确认移除',()=>{action();update();});}
+function assetChoices(dict){return [['','未绑定'],...unpack(dict).map(id=>[id,(dict[id].name||id)+' · '+id])];}
+function professionForm(node,pro){
+ node.append(card('基本信息',[grid(field('职业名称',pro,'name',{after:()=>{roster();$('heading').querySelector('h1').textContent=pro.name||pid;}}),
+ field('物品图标 · Bukkit Material',pro,'icon',{def:'NAME_TAG'}),field('职业介绍',pro,'description',{type:'textarea',wide:true})),
+ element('div',{class:'line',style:'margin-top:12px'},check('从公开职业商店隐藏',!!pro.hidden,v=>changePrimitive(pro,'hidden',v,true)))]));
+ node.append(card('职业外观',[desc('第一项是默认外观。模型 ID 可引用下方素材或服务器工坊已有模型。'),...listSkins(pro)]));
+ node.append(card('普通攻击表现',[field('普攻动效',pro,'attackVisual',{choices:assetChoices(doc.visuals),after:()=>{previewKind='attack';previewControls();}})]));
+ node.append(wrap(B('复制职业',()=>newId('复制职业',doc.professions,(id,n)=>{doc.professions[id]=clone(pro);doc.professions[id].name=n;pid=id;}),'flat'),
+ B('删除职业',()=>removeDialog('删除职业 '+pro.name,'此职业将从配置中移除。若只需暂停售卖，可使用「从公开职业商店隐藏」。',()=>delete doc.professions[pid]),'danger flat')));
+}
+function listSkins(pro){
+ const arr=pro.skins??=[],rows=arr.map((id,i)=>element('div',{class:'block'},element('div',{class:'line'},mono(i===0?'默认':'外观 '+(i+1)),
+ field('模型 ID',arr,i,{after:()=>{previewSkin=arr[i];previewControls();}}),element('span',{class:'push'}),i?B('↑',()=>{[arr[i-1],arr[i]]=[arr[i],arr[i-1]];update();},'small'):null,B('移除',()=>{arr.splice(i,1);update();},'small flat'))));
+ rows.push(B('＋ 添加外观',()=>{const input=element('input',{list:'model-names',placeholder:'模型 ID'}),list=element('datalist',{id:'model-names'},...unpack(doc.models).map(m=>element('option',{value:m})));
+ modal('添加职业外观','可输入工坊的外部模型 ID。',[element('label',{class:'field'},'模型 ID',input,list)],'添加',()=>{const id=input.value.trim();if(!validId(id)||arr.includes(id))throw Error('请输入有效且尚未绑定的模型 ID。');arr.push(id);update();});},'small flat'));
+ return rows;
+}
+function statsGrid(map,growth,all=true){
+ const keys=all?[...new Set([...unpack(STATS),...unpack(map)])]:unpack(map);
+ return element('div',{class:'grid'},...keys.map(id=>num((STATS[id]?.[0]||id)+(STATS[id]?.[2]?' · '+STATS[id][2]:''),map,id,growth?0:STATS[id]?.[1]||0)));
+}
+function addStat(map){newId('添加属性',map,(id)=>{map[id]=0;});}
+function statistics(node,pro){
+ const stats=pro.stats??={};node.append(card('基础战斗属性',[desc('比例用小数填写，例如 0.25 表示 25%。'),statsGrid(stats,false)],B('＋ 自定义属性',()=>addStat(stats),'small flat')));
+ const res=pro.resource??={type:'mana',max:100,regen:2};
+ node.append(card('职业资源',[grid(en('资源类型',res,'type',['mana','energy','rage','none'],'mana',render),
+ ...(res.type==='energy'||res.type==='rage'?[num('资源上限',res,'max',100,{min:0}),num('每秒恢复',res,'regen',0)]:[])),res.type==='mana'?element('p',{class:'notes'},'法力值和法力恢复使用上方同名战斗属性。'):null]));
+}
+function progression(node,pro){
+ const g=pro.progression??={},growth=pro.growth??={};
+ node.append(card('职业升级',[grid(num('最高等级',g,'maxLevel',20,{min:1,step:1}),num('首级所需经验',g,'xpBase',60,{min:1,step:1}),num('每级经验增量',g,'xpStep',20,{min:0,step:1}),num('每次升级获得技能点',g,'pointsPerLevel',1,{min:0,step:1}),num('击杀基础经验',g,'killXp',12,{min:0,step:1})),element('p',{class:'notes'},'从 N 级升到下一级所需经验 = 首级经验 + (N − 1) × 每级增量。')]));
+ node.append(card('每级属性成长',[statsGrid(growth,true)],B('＋ 自定义属性',()=>addStat(growth),'small flat')));
+}
+function skills(node,pro){
+ const map=pro.skills??={};
+ const picks=unpack(map).map(k=>B((map[k].trigger==='cast'?'S'+map[k].slot:'◆')+'  '+(map[k].name||k),()=>{sid=k;previewKind='skill';playing=-1;render();},sid===k?'active':'flat'));
+ const add=()=>newId('新增技能',map,(id,n)=>{
+   const sk=newSkill(n),occupied=new Set(Object.values(map).filter(v=>v.trigger==='cast').map(v=>v.slot));
+   const free=[1,2,3,4].find(slot=>!occupied.has(slot));if(free)sk.slot=free;else{sk.trigger='attack';sk.slot=0;}
+   map[id]=sk;sid=id;previewKind='skill';
+ });
+ node.append(card('职业技能',[element('div',{class:'slots'},...picks),picks.length?null:placeholder('添加第一个主动或被动技能。')],B('＋ 新增技能',add,'small flat')));
+ const sk=skill();if(!sk)return;
+ const onTrigger=v=>{sk.slot=v==='cast'?(sk.slot||1):0;if(v==='area'&&!sk.area)sk.area=newArea();render();};
+ node.append(card('技能设定',[mono(sid),grid(field('技能名称',sk,'name',{after:()=>{const active=document.querySelector('.slots .active');if(active)active.textContent=(sk.trigger==='cast'?'S'+sk.slot:'◆')+'  '+sk.name;}}),
+ en('触发方式',sk,'trigger',TRIGGERS,'cast',onTrigger),
+ sk.trigger==='cast'?num('主动技能槽',sk,'slot',1,{min:1,max:4,step:1}):null,
+ ['pulse','area'].includes(sk.trigger)?num('触发间隔 · tick',sk,'interval',20,{min:1,step:1}):null,
+ num('冷却 · 秒',sk,'cooldown',0,{min:0}),num('施放消耗',sk,'cost',0,{min:0}),
+ field('技能说明',sk,'description',{type:'textarea',wide:true}))],
+ B('删除',()=>removeDialog('删除技能 '+(sk.name||sid),'该技能及其条件、范围和效果将一起移除。',()=>delete map[sid]),'small flat danger')));
+ node.append(card('技能升级',[grid(num('最高阶数',sk,'maxRank',5,{min:1,step:1}),num('首阶解锁等级',sk,'requiredLevel',1,{min:1,step:1}),
+ num('后续每阶等级间隔',sk,'levelStep',1,{min:0,step:1})),element('p',{class:'notes'},'达到首阶等级时免费解锁，后续每阶消耗一个技能点。')]));
+ node.append(card('范围与移动',[check('使用区域选择目标',!!sk.area,v=>{
+  if(!v&&sk.trigger==='area'){status('周期创建区域需要范围，请先调整触发方式。',true);render();return;}
+  sk.area=v?newArea():null;update();}),sk.area?areaForm(sk.area):element('p',{class:'notes'},'直接对本次事件的目标结算。')]));
+ const cond=sk.condition??={type:'always'};node.append(card('触发条件',[conditionForm(cond,0)]));
+ const effects=sk.effects??=[];
+ node.append(card('效果顺序',[...effects.map((ef,i)=>effectForm(ef,effects,i)),effects.length?null:placeholder('暂无效果。')],B('＋ 添加效果',()=>{
+  effects.push({type:'damage',target:'target',key:'physical',amount:4,stacks:1});update();},'small flat')));
+}
+function areaForm(a){
+ return element('div',{class:'block'},grid(en('区域形状',a,'shape',['sphere','cone','line'],'sphere',render),en('运动方式',a,'anchor',['fixed','follow','projectile','path'],'fixed',v=>{
+  if(v==='path'){a.duration=Math.max(2,a.duration??20);a.path??=[{tick:0,x:0,y:0,z:0},{tick:Math.min(12,a.duration-1),x:2,y:0,z:3}];}else delete a.path;render();}),
+ num(a.shape==='line'?'线宽半径 · 格':'半径 · 格',a,'radius',3,{min:.05,max:32}),
+ ['line','cone'].includes(a.shape)?num('轴长 · 格',a,'length',6,{min:.05,max:48}):null,
+ a.shape==='cone'?num('全角 · 度',a,'angle',75,{min:1,max:360}):null,
+ a.anchor==='projectile'?num('飞行速度 · 格/tick',a,'speed',.35,{min:0,max:4}):null,
+ num('持续时间 · tick',a,'duration',1,{min:1,max:1200,step:1}),num('检测间隔 · tick',a,'every',1,{min:1,max:1200,step:1}),en('命中方式',a,'hit',['once','repeat'],'once')),a.anchor==='path'?trajectory(a):null,
+ element('div',{class:'line',style:'margin-top:10px'},check('在游戏内绘制粒子边界',!!a.outline,v=>{if(v)a.outline='#AE78EA';else delete a.outline;update();}),a.outline?field('边界颜色',a,'outline',{type:'color',def:'#AE78EA'}):null));
+}
+function trajectory(a){
+ const keys=a.path??=[],limit=Math.max(1,(a.duration??20)-1);
+ function add(){
+  if(keys.length>=24){status('一条路径最多包含 24 个关键帧。',true);return;}
+  let index=keys.findIndex((point,i)=>i>0&&point.tick-keys[i-1].tick>1);
+  if(index>0){const left=keys[index-1],right=keys[index];keys.splice(index,0,{tick:Math.floor((left.tick+right.tick)/2),x:(left.x+right.x)/2,y:(left.y+right.y)/2,z:(left.z+right.z)/2});}
+  else{const last=keys.at(-1)||{tick:0,x:0,y:0,z:0};if(last.tick>=1199){status('请增大现有关键帧之间的间隔。',true);return;}
+   const tick=Math.min(1199,last.tick+5);a.duration=Math.max(a.duration??20,tick+1);keys.push({...last,tick});}
+  update();
+ }
+ return element('section',{class:'block'},row('范围运动关键帧',B('＋ 添加关键帧',add,'small flat')),
+  element('p',{class:'under'},'相对施放时的位置和朝向。X 向右、Y 向上、Z 向前，单位为格。点间直线插值，到末点后停留。'),
+  ...keys.map((pt,i)=>element('div',{class:'block'},row(i===0?'起点 · 0 tick':'关键帧 '+(i+1),i>0&&keys.length>2?B('移除',()=>{keys.splice(i,1);update();},'flat small'):null),i===0?mono('X 0 / Y 0 / Z 0'):
+   grid(num('时间 · tick',pt,'tick',1,{min:(keys[i-1]?.tick??0)+1,max:(keys[i+1]?.tick??limit+1)-1,step:1}),
+    ...['x','y','z'].map(k=>num(k.toUpperCase()+' · 格',pt,k,0,{min:-32,max:32}))))));
+}
+function areaCenter(area,tick,ownerZ){
+ if(!area)return[0,0,0];
+ if(area.anchor==='path'){
+  const keys=area.path||[];if(!keys.length)return [0,0,0];let index=1;
+  while(index<keys.length&&keys[index].tick<tick)index++;
+  const b=keys[Math.min(index,keys.length-1)],a=keys[Math.max(0,index-1)],phase=clamp((tick-a.tick)/Math.max(1,b.tick-a.tick),0,1);
+  return ['x','y','z'].map(k=>((Number(a[k])||0)+((Number(b[k])||0)-(Number(a[k])||0))*phase)*(k==='x'?-1:1));
+ }
+ return[0,0,area.anchor==='projectile'?(area.speed??.35)*tick:area.anchor==='follow'?ownerZ:0];
+}
+
+function conditionForm(c,depth){
+ const typ=c.type||'always',logic=['all','any','not'].includes(typ),children=Array.isArray(c.children)?c.children:[];
+ const typeSelect=en('判断',c,'type',CONDITIONS,'always',v=>{
+  if(['all','any','not'].includes(v)){c.children=Array.isArray(c.children)?c.children:[];if(v==='not')c.children=[c.children[0]||{type:'always'}];else if(!c.children.length)c.children.push({type:'always'});}
+  else{delete c.children;if(v==='buff'){c.key=unpack(doc.buffs)[0]||'';c.value=1;}if(v==='health_below'||v==='chance')c.value=.5;}
+  render();});
+ const choices=typ==='buff'?assetChoices(doc.buffs):null;
+ return element('div',{class:'block'},grid(typeSelect,!logic&&typ!=='always'?en('检查对象',c,'subject',['self','target'],'self'):null,
+ ['buff','effect'].includes(typ)?field(typ==='buff'?'状态增益':'效果标签',c,'key',{choices}):null,
+ !logic&&typ!=='always'?num(({buff:'所需层数',effect:'追溯时长 · tick',health_below:'生命比阈值',chance:'概率',resource_at_least:'资源阈值',level_at_least:'等级阈值'})[typ]||'阈值',c,'value',1,{min:0,max:['chance','health_below'].includes(typ)?1:null}):null),
+ ...(logic?children.map((kid,i)=>element('div',{class:'block'},row('子条件 '+(i+1),typ!=='not'?B('移除',()=>{children.splice(i,1);update();},'small flat'):null),conditionForm(kid,depth+1))):[]),
+ logic&&typ!=='not'&&depth<8?B('＋ 添加子条件',()=>{(c.children??=[]).push({type:'always'});update();},'small flat'):null);
+}
+function effectForm(ef,arr,i){
+ const typ=ef.type||'damage',ref=typ==='visual'?doc.visuals:doc.buffs,usesNum=['damage','heal','shield','dash','knockback','resource','slow'].includes(typ);
+ const keyField=typ==='damage'?en('伤害类型',ef,'key',['physical','magic','true'],'physical'):
+ ['buff','remove_buff','visual'].includes(typ)?field(typ==='visual'?'动效素材':'增益素材',ef,'key',{choices:assetChoices(ref)}):
+ typ==='fabled'?field('Fabled 技能名',ef,'key'):null;
+ return element('div',{class:'block'},row('效果 '+(i+1),
+ i?B('↑ 上移',()=>{[arr[i-1],arr[i]]=[arr[i],arr[i-1]];update();},'small flat'):null,
+ B('移除',()=>{arr.splice(i,1);update();},'small flat')),
+ grid(en('效果类型',ef,'type',skill()?.trigger==='hurt'?EFFECTS.filter(t=>t!=='fabled'):EFFECTS,'damage',v=>{ef.key=v==='damage'?'physical':v==='visual'?unpack(doc.visuals)[0]||'':['buff','remove_buff'].includes(v)?unpack(doc.buffs)[0]||'':'';render();}),
+ en('生效对象',ef,'target',['self','target'],'target'),keyField,field('成功时写入的标签',ef,'tag',{placeholder:'可选'}),
+ ...(usesNum?[num('基础数值',ef,'amount',0),num('每阶额外数值',ef,'perRank',0),num('攻击力系数',ef,'adRatio',0),num('法强系数',ef,'apRatio',0)]:[]),
+ ['slow','buff','shield'].includes(typ)?num('持续时间 · tick',ef,'duration',0,{min:0,step:1}):null,
+ typ==='buff'?num('叠加层数',ef,'stacks',1,{min:1,step:1}):null));
+}
+function assets(node){
+ const group=doc[assetType],cur=group[aid],types={buffs:'状态增益',visuals:'粒子与音效',models:'体素模型'};
+ const add=()=>newId('新增'+types[assetType],group,(k,n)=>{group[k]=assetType==='buffs'?newBuff(n):assetType==='visuals'?newVisual(n):{parts:{body:newPart()}};aid=k;partId='';});
+ node.append(card('共享素材',[wrap(...unpack(types).map(type=>B(types[type],()=>{assetType=type;aid='';partId='';if(type==='models')previewKind='model';if(type==='visuals')previewKind='visual';render();},type===assetType?'active':'flat'))),
+ element('div',{style:'height:10px'}),group&&unpack(group).length?element('label',{class:'field'},types[assetType],selector(unpack(group).map(k=>[k,group[k].name?group[k].name+' · '+k:k]),aid,value=>{aid=value;partId='';render();})):placeholder('尚无此类素材。')],B('＋ 新增',add,'small flat')));
+ if(!cur)return;
+ const remove=B('删除',()=>removeDialog('删除素材 '+aid,'职业、条件和效果中引用了该素材的配置需要同步调整，保存时会检查引用。',()=>delete group[aid]),'small flat danger');
+ if(assetType==='buffs'){
+  const stats=cur.stats??={};
+  node.append(card('增益设置',[grid(field('名称',cur,'name'),num('最大叠层',cur,'maxStacks',1,{min:1,step:1}),num('持续时间 · tick',cur,'duration',80,{min:1,step:1})),
+   element('p',{class:'notes'},'每层按下方数值修改命中目标的属性。')],remove));
+  node.append(card('每层属性修饰',[statsGrid(stats,true,false)],B('＋ 添加属性',()=>chooseStat(stats),'small flat')));
+ }else if(assetType==='visuals'){
+  node.append(card('动效设置',[grid(field('名称',cur,'name'),en('图案',cur,'pattern',['burst','ring','beam'],'burst'),field('粒子名 · Paper',cur,'particle',{def:'dust'}),
+  field('粒子颜色',cur,'color',{type:'color',def:'#BD78FB'}),num('粒子数量',cur,'count',12,{min:1,max:64,step:1}),num('粒子大小',cur,'size',1,{min:.05,max:4}),
+  num('持续时间 · tick',cur,'duration',8,{min:1,max:200,step:1}),field('原版声音键',cur,'sound',{placeholder:'minecraft:entity.enderman.teleport'})),
+  element('p',{class:'notes'},'浏览器预览粒子颜色与图案，原版音效在服务器播放。')],remove));
+ }else modelForm(node,cur,remove);
+}
+function chooseStat(map){
+ const select=selector(unpack(STATS).filter(k=>!Object.hasOwn(map,k)).map(id=>[id,STATS[id][0]]),'',()=>{});
+ const input=element('input',{placeholder:'可选，自定义属性 ID'});
+ modal('添加属性修饰','选择一个原版扩展属性，或填入自定义属性 ID。',[grid(element('label',{class:'field'},'属性',select),element('label',{class:'field'},'自定义 ID',input))],'添加',()=>{
+ const id=input.value.trim()||select.value;if(!validId(id)||Object.hasOwn(map,id))throw Error('请使用尚未添加的有效属性 ID。');map[id]=0;update();});
+}
+function vector(vec,label){return element('div',{class:'field wide'},element('span',{},label),element('div',{class:'grid three'},...['X','Y','Z'].map((axis,i)=>num(axis,vec,i,0))));}
+function modelForm(node,m,remove){
+ const parts=m.parts??={};if(!parts[partId])partId=unpack(parts)[0]||'';
+ const current=parts[partId];
+ node.append(card('模型部件',[wrap(...unpack(parts).map(k=>B(k,()=>{partId=k;render();},k===partId?'active small':'flat small'))),
+ element('div',{style:'height:10px'}),wrap(B('＋ 新部件',()=>newId('新增部件',parts,(id)=>{parts[id]=newPart();partId=id;}),'small flat'),
+ B('导入模型 JSON',()=>importModel(),'small flat'))],remove));
+ if(!current)return;
+ const pivot=current.pivot??=[0,0,0],voxels=current.voxels??=[],motion=current.motion;
+ node.append(card('部件 · '+partId,[grid(vector(pivot,'转轴坐标 · 格')),
+ element('div',{style:'height:9px'}),check('启用往复摆动',!!motion,v=>{if(v)current.motion={axis:'y',degrees:12,period:40,phase:0};else delete current.motion;update();}),
+ motion?element('div',{class:'block'},grid(en('旋转轴',motion,'axis',['x','y','z'],'y'),num('摆幅 · 度',motion,'degrees',0,{min:-180,max:180}),num('周期 · tick',motion,'period',40,{min:4,max:1200,step:1}),num('相位 · 度',motion,'phase',0,{min:-360,max:360}))):null],
+ B('删除部件',()=>removeDialog('删除部件 '+partId,'该部件的方块和摆动设置将同时移除。',()=>delete parts[partId]),'small flat danger')));
+ node.append(card('体素方块',[...voxels.map((v,i)=>{const at=v.at??=[0,0,0];return element('details',{class:'block'},element('summary',{},(i+1)+'.  '+(v.block||'minecraft:stone')+'  ('+at.join(', ')+')'),
+ grid(field('方块状态',v,'block',{def:'minecraft:stone'}),num('边长 · 格',v,'size',.125,{min:.015625,max:4}),vector(at,'最小角坐标 · 格')),
+ B('移除此方块',()=>{voxels.splice(i,1);update();},'small flat danger'));})],B('＋ 方块',()=>{voxels.push({at:[0,0,0],block:'minecraft:stone',size:.25});update();},'small flat')));
+}
+function importModel(){
+ const input=element('input',{type:'file',accept:'.json,application/json'});input.onchange=async()=>{if(!input.files[0])return;
+ try{const data=JSON.parse(await input.files[0].text());if(!object(data.parts))throw Error('模型需要 parts 对象。');
+ const errs=[];checkModel(aid,data,errs);if(errs.length)throw Error(errs[0]);doc.models[aid]=data;partId='';update();status('已替换当前模型，可保存配置。');}catch(e){status('模型导入失败：'+e.message,true);}};input.click();
+}
+function selector(items,current,fn){
+ const s=element('select',{onchange:e=>fn(e.target.value)});for(const [k,v] of options(items,current))s.append(element('option',{value:k},v));
+ if(current!==''||items.some(x=>x[0]===''))s.value=current;return s;
+}
+function checkModel(id,model,errs){
+ const path='模型 '+id,parts=model?.parts;
+ if(!object(parts)||!unpack(parts).length){errs.push(path+' 需要至少一个部件。');return;}
+ const vec=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);let count=0;
+ for(const [key,part] of Object.entries(parts)){
+  if(!object(part)||!vec(part.pivot??[0,0,0])||!Array.isArray(part.voxels)){errs.push(path+'/'+key+' 的转轴或体素列表无效。');continue;}
+  count+=part.voxels.length;
+  for(const v of part.voxels){if(!object(v)||!vec(v.at)||typeof v.block!=='string'||!v.block.trim()||(v.size??1)<=0){errs.push(path+'/'+key+' 包含无效方块。');break;}}
+ }
+ if(count<1||count>96)errs.push(path+' 需要 1–96 个方块。');
+}
+function validate(d,strict){
+ if(!object(d)||d.version!==1||!object(d.professions))throw Error('需要含 version: 1 和 professions 对象的 MobCore 配置。');
+ const issues=[];
+ for(const group of ['professions','buffs','visuals','models']){
+  if(!object(d[group]??{}))throw Error(group+' 必须是对象。');
+  for(const [k,v] of Object.entries(d[group]||{}))if(!validId(k)||!object(v))throw Error(group+' 中存在无效 ID 或记录。');
+ }
+ function shape(c,depth){
+  if(!c)return;
+  if(depth>10||!object(c)||!CONDITIONS.includes(c.type??'always')||c.children!=null&&!Array.isArray(c.children))throw Error('条件层级或格式无效。');
+  const kids=c.children||[];
+  if(c.type==='not'&&kids.length!==1)issues.push('取反条件必须有一个子条件。');
+  if(c.type==='buff'&&!d.buffs?.[c.key])issues.push('条件引用了缺失的增益 '+c.key);
+  if(['all','any','not'].includes(c.type))for(const sub of kids)shape(sub,depth+1);
+ }
+ for(const [id,pro] of Object.entries(d.professions)){
+  if(!object(pro.skills??{})||!object(pro.stats??{})||!object(pro.growth??{})||!Array.isArray(pro.skins??[])||!object(pro.resource??{})||!object(pro.progression??{}))throw Error('职业 '+id+' 的属性、技能或外观列表格式不正确。');
+  if((pro.skins||[]).some(k=>typeof k!=='string'||!validId(k)))issues.push(id+' 有无效的外观 ID。');
+  const slots=new Set();
+  for(const [key,sk] of Object.entries(pro.skills||{})){
+   if(!validId(key)||!object(sk)||!Array.isArray(sk.effects??[])||sk.area!=null&&!object(sk.area))throw Error(id+'/'+key+' 技能格式无效。');
+   const path=id+'/'+key;
+   if(sk.area?.path!=null&&(!Array.isArray(sk.area.path)||sk.area.path.some(pt=>!object(pt))))throw Error(path+' 路径需要关键帧对象列表。');
+   if(!TRIGGERS.includes(sk.trigger||'cast'))issues.push(path+' 触发方式不受支持。');
+   if((sk.trigger??'cast')==='cast'){const slot=sk.slot??1;if(!Number.isInteger(slot)||slot<1||slot>4||slots.has(slot))issues.push(path+' 的主动技能槽必须在 1–4 且不重复。');slots.add(slot);}
+   if(sk.trigger==='area'&&!sk.area)issues.push(path+' 的周期区域必须启用范围。');
+   if((sk.maxRank??1)<1||(sk.requiredLevel??1)<1)issues.push(path+' 技能阶数或解锁等级无效。');
+   shape(sk.condition,0);
+   for(const ef of sk.effects||[]){
+    if(!object(ef))throw Error(path+' 的效果格式无效。');
+    if(!EFFECTS.includes(ef.type??'damage'))issues.push(path+' 有未支持的效果 '+ef.type);
+    if(['buff','remove_buff'].includes(ef.type)&&!d.buffs?.[ef.key])issues.push(path+' 引用了缺失的增益 '+ef.key);
+    if(ef.type==='visual'&&!d.visuals?.[ef.key])issues.push(path+' 引用了缺失的动效 '+ef.key);
+    if(ef.type==='fabled'&&!ef.key?.trim())issues.push(path+' 的 Fabled 技能名为空。');
+   }
+  }
+  if(pro.attackVisual&&!d.visuals?.[pro.attackVisual])issues.push(id+' 的普通攻击动效不存在。');
+ }
+ for(const [id,v] of Object.entries(d.buffs||{}))if(!object(v.stats??{}))throw Error('增益 '+id+' 的属性格式无效。');
+ for(const [id,v] of Object.entries(d.models||{}))checkModel(id,v,issues);
+ issues.push(...domainIssues(d));
+ if(strict&&issues.length){$('issues').replaceChildren(...issues.slice(0,30).map(t=>element('li',{},t)));$('issues').hidden=false;throw Error('有 '+issues.length+' 项配置需要调整。');}
+ return issues;
+}
+function domainIssues(d){
+ const errors=[];
+ const R=(lo,hi,whole=false)=>({lo,hi,whole}),choice=(list)=>({list}),txt='text',name='name',identifier='id';
+ const check=(obj,path,schema)=>{
+  if(!object(obj))return;
+  for(const key of unpack(obj))if(!Object.hasOwn(schema,key))errors.push(path+'.'+key+' 是未支持字段。');
+  for(const [key,rule] of Object.entries(schema)){
+   const value=obj[key],pt=path+'.'+key;if(rule===name&&(typeof value!=='string'||!value.trim())){errors.push(pt+' 不能为空。');continue;}
+   if(value===undefined||rule===null)continue;
+   if(rule===txt||rule===name||rule===identifier){if(typeof value!=='string'||value.length>2048||rule===identifier&&value!==''&&!validId(value))errors.push(pt+' 字符串或 ID 无效。');}
+   else if(rule==='bool'){if(typeof value!=='boolean')errors.push(pt+' 必须为布尔值。');}
+   else if(rule.list){if(!rule.list.includes(value))errors.push(pt+' 必须为 '+rule.list.join(' / ')+'。');}
+   else if(typeof value!=='number'||!Number.isFinite(value)||value<rule.lo||value>rule.hi||rule.whole&&!Number.isInteger(value))errors.push(pt+' 需要 '+rule.lo+' 至 '+rule.hi+' 的'+(rule.whole?'整数':'数值')+'。');
+  }
+ };
+ const stats=(m,path)=>{if(!object(m))return;if(unpack(m).length>96)errors.push(path+' 属性上限为 96 项。');for(const [key,v] of Object.entries(m))if(!validId(key)||!Number.isFinite(v)||Math.abs(v)>1e6)errors.push(path+'.'+key+' 的属性 ID 或数值无效。');};
+ const count=(m,max,path)=>{if(unpack(m).length>max)errors.push(path+' 数量超出 '+max+'。');};
+ const cond=(c,path,depth)=>{if(!c||!object(c))return;
+  check(c,path,{type:choice(CONDITIONS),subject:choice(['self','target']),key:txt,value:R(0,['chance','health_below'].includes(c.type)?1:1e7),children:null});
+  const kids=c.children||[];if(depth>10||kids.length>32)errors.push(path+' 条件层级或子项数超出上限。');
+  if(['all','any'].includes(c.type)&&!kids.length)errors.push(path+' 需要至少一个子条件。');
+  if(!['all','any','not'].includes(c.type)&&kids.length)errors.push(path+' 只有组合条件可含子条件。');
+  if(['buff','effect'].includes(c.type)&&(!validId(c.key||'')||!Number.isInteger(c.value??1)||(c.value??1)<1))errors.push(path+' 的 ID 或层数/时间窗无效。');
+  kids.forEach((t,i)=>cond(t,path+'.children['+i+']',depth+1));
+ };
+ check(d,'$',{version:R(1,1,true),professions:null,buffs:null,visuals:null,models:null});
+ for(const [g,n] of [['professions',256],['buffs',512],['visuals',512],['models',256]])count(d[g],n,g);
+ for(const [k,pr] of Object.entries(d.professions||{})){
+  const path='professions.'+k;
+  check(pr,path,{name,description:txt,icon:txt,hidden:'bool',skins:null,stats:null,growth:null,resource:null,progression:null,skills:null,attackVisual:txt});
+  stats(pr.stats,path+'.stats');stats(pr.growth,path+'.growth');
+  const skins=pr.skins||[];if(skins.length>96||new Set(skins).size!==skins.length)errors.push(path+' 的外观列表最多 96 项且不能重复。');
+  check(pr.resource,path+'.resource',{type:choice(['mana','energy','rage','none']),max:R(0,1e6),regen:R(0,1e6)});
+  check(pr.progression,path+'.progression',{maxLevel:R(1,1000,true),xpBase:R(1,1e6,true),xpStep:R(0,1e5,true),pointsPerLevel:R(0,100,true),killXp:R(0,1e6,true)});
+  count(pr.skills,64,path+'.skills');
+  for(const [key,sk] of Object.entries(pr.skills||{})){
+   const where=path+'.skills.'+key;
+   check(sk,where,{name,description:txt,trigger:choice(TRIGGERS),slot:(sk.trigger??'cast')==='cast'?R(1,4,true):R(0,0,true),
+    maxRank:R(1,100,true),requiredLevel:R(1,1000,true),levelStep:R(0,1000,true),cooldown:R(0,86400),cost:R(0,1e6),interval:R(1,72000,true),area:null,condition:null,effects:null});
+   if((sk.requiredLevel??1)>(pr.progression?.maxLevel??20))errors.push(where+' 的解锁等级超过职业等级上限。');
+   check(sk.area,where+'.area',{shape:choice(['sphere','cone','line']),anchor:choice(['fixed','follow','projectile','path']),path:null,outline:txt,radius:R(.05,32),length:R(.05,48),angle:R(1,360),speed:R(0,4),duration:R(1,1200,true),every:R(1,1200,true),hit:choice(['once','repeat'])});
+   if(sk.area?.outline&&!/^#[a-f0-9]{6}$/i.test(sk.area.outline))errors.push(where+' 区域边界颜色需要 #RRGGBB。');
+   if(sk.area?.anchor==='path'){
+    const pts=sk.area.path||[],area=sk.area;
+    if(!Array.isArray(pts)||pts.length<2||pts.length>24)errors.push(where+' 的路径需要 2–24 个关键帧。');
+    else pts.forEach((pt,i)=>{check(pt,where+'.area.path['+i+']',{tick:R(0,(area.duration??1)-1,true),x:R(-32,32),y:R(-32,32),z:R(-32,32)});
+     if(!object(pt)||!Number.isInteger(pt.tick)||!['x','y','z'].every(k=>Number.isFinite(pt[k]))||i===0&&[pt.tick,pt.x,pt.y,pt.z].some(n=>n!==0)||i>0&&pt.tick<=pts[i-1].tick)errors.push(where+' 路径必须从零时刻原点开始且按时间递增。');});
+   }else if((sk.area?.path??[]).length)errors.push(where+' 仅关键帧路径模式可指定路径点。');
+   if(sk.trigger==='hurt'&&(sk.effects||[]).some(e=>e.type==='fabled'))errors.push(where+' 受伤触发不支持委托 Fabled 效果。');
+   cond(sk.condition,where+'.condition',0);
+   if(!(sk.effects||[]).length||sk.effects.length>32)errors.push(where+' 需要 1–32 个效果。');
+   (sk.effects||[]).forEach((e,i)=>{check(e,where+'.effects['+i+']',{type:choice(EFFECTS),target:choice(['self','target']),key:(e.type??'damage')==='damage'?choice(['physical','magic','true']):txt,
+    tag:identifier,amount:R(-1e6,1e6),perRank:R(-1e6,1e6),adRatio:R(-1000,1000),apRatio:R(-1000,1000),duration:R(0,72000,true),stacks:R(1,100,true)});});
+  }
+ }
+ for(const [k,b] of Object.entries(d.buffs||{})){check(b,'buffs.'+k,{name,maxStacks:R(1,100,true),duration:R(1,72000,true),stats:null});stats(b.stats,'buffs.'+k+'.stats');}
+ for(const [k,v] of Object.entries(d.visuals||{})){check(v,'visuals.'+k,{name,particle:txt,color:txt,sound:txt,pattern:choice(['burst','ring','beam']),count:R(1,64,true),size:R(.05,4),duration:R(1,200,true)});
+  if(v.color!==undefined&&!/^#[a-f0-9]{6}$/i.test(v.color))errors.push('visuals.'+k+' 颜色需要 #RRGGBB。');}
+ for(const [k,m] of Object.entries(d.models||{})){
+  check(m,'models.'+k,{parts:null});
+  for(const [id,part] of Object.entries(m.parts||{})){
+   const path='models.'+k+'.parts.'+id;if(!validId(id))errors.push(path+' 不是有效 ID。');
+   check(part,path,{pivot:null,motion:null,voxels:null});if(!object(part))continue;
+   const xyz=v=>Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<=12);
+   if(part.pivot&&!xyz(part.pivot))errors.push(path+' 转轴坐标范围为 −12 至 12。');
+   check(part.motion,path+'.motion',{axis:choice(['x','y','z']),degrees:R(-180,180),period:R(4,1200,true),phase:R(-360,360)});
+   if(!Array.isArray(part.voxels)||!part.voxels.length)errors.push(path+' 至少需要一个方块。');
+   for(const v of Array.isArray(part.voxels)?part.voxels:[]){
+    check(v,path+'.voxels',{block:name,size:R(.015625,4),at:null});if(!xyz(v?.at))errors.push(path+' 方块坐标范围为 −12 至 12。');
+   }
+  }
+ }
+ return errors;
+}
+function checkJsonKeys(raw){
+ const stack=[],tokens=/"(?:\\.|[^"\\])*"|[{}\[\]]/g;
+ let token;while((token=tokens.exec(raw))){
+  const t=token[0];
+  if(t==='{')stack.push(new Set());else if(t==='[')stack.push(null);else if(t==='}'||t===']')stack.pop();
+  else if(stack.at(-1)){let i=tokens.lastIndex;while(/\s/.test(raw[i]??'x'))i++;if(raw[i]===':'){
+   const key=JSON.parse(t);if(stack.at(-1).has(key))throw Error('JSON 含重复键 '+key+'。');stack.at(-1).add(key);
+  }}
+  if(stack.length>48)throw Error('JSON 嵌套超过 48 层。');
+ }
+}
+
+function parse(raw){
+ if(new TextEncoder().encode(raw).byteLength>8*1024*1024)throw Error('文件超过 8 MiB。');
+ checkJsonKeys(raw);
+ const data=JSON.parse(raw,(k,v)=>{if(reserved.has(k))throw Error('配置包含无效键 '+k);return v;});
+ const issues=validate(data,false);for(const g of ['buffs','visuals','models'])data[g]??={};
+ // Reject malformed model geometry before it reaches the model editor or renderer.
+ for(const [id,m] of Object.entries(data.models)){const wrong=[];checkModel(id,m,wrong);if(wrong.length)throw Error(wrong[0]);}
+ return [data,issues];
+}
+function adopt(raw,handle,label,path){
+ const [incoming,issues]=parse(raw);doc=incoming;file=handle;lastText=handle?raw:null;origin=label;dest=path;pendingDir=null;
+ pid='';sid='';aid='';partId='';previewSkin='';pane='职业';playing=-1;dirty=false;revision++;render();
+ status(issues.length?'配置已打开，有 '+issues.length+' 项引用或数值需要调整。':'已打开 '+path,!!issues.length);
+ if(issues.length){$('issues').replaceChildren(...issues.slice(0,30).map(i=>element('li',{},i)));$('issues').hidden=false;}else $('issues').hidden=true;
+}
+let pendingDir=null,ioBusy=false;
+const fileTypes=[{description:'MobCore JSON 配置',accept:{'application/json':['.json']}}];
+function permitReplace(){return !dirty||window.confirm('当前改动尚未写入文件。要放弃这些改动并打开其他配置吗？');}
+async function io(fn){if(ioBusy)return;ioBusy=true;for(const id of ['openDir','openFile','save','export'])$(id).disabled=true;
+ try{await fn();}catch(e){if(e.name!=='AbortError')status('操作失败：'+e.message,true);}finally{ioBusy=false;for(const id of ['openDir','openFile','save','export'])$(id).disabled=false;}}
+async function findFile(dir,name){try{return await dir.getFileHandle(name);}catch(e){if(e.name==='NotFoundError')return null;throw e;}}
+async function subdir(dir,name){try{return await dir.getDirectoryHandle(name);}catch(e){if(e.name==='NotFoundError')return null;throw e;}}
+async function openDir(){
+ if(!window.showDirectoryPicker){status('此浏览器未提供目录读写。请点「打开文件」或「导出 JSON」，将文件放入 plugins/MobCore。');return;}
+ if(!permitReplace())return;
+ let root;try{root=await showDirectoryPicker({mode:'readwrite'});}catch(e){if(['SecurityError','NotAllowedError'].includes(e.name)){status('当前浏览器未授予目录访问权限。可用「打开文件」导入，再用「导出 JSON」保存。',true);return;}throw e;}
+ let parent=root,path=root.name,needCore=false;
+ let handle=await findFile(root,'professions.json');
+ if(!handle){
+  const plugin=root.name.toLowerCase()==='plugins'?root:await subdir(root,'plugins');
+  const core=plugin?await subdir(plugin,'MobCore'):await subdir(root,'MobCore');
+  if(plugin||core){parent=core||plugin;needCore=!core;path=root.name+(plugin&&plugin!==root?'/plugins':'')+'/MobCore';if(core)handle=await findFile(core,'professions.json');}
+ }
+ if(handle){adopt(await(await handle.getFile()).text(),handle,'本地目录',path+'/professions.json');return;}
+ if(!window.confirm(path+'/professions.json 尚不存在。使用当前草稿并将该位置设为保存目标吗？'))return;
+ pendingDir={parent,needCore};file=null;lastText=null;dest=path+'/professions.json';origin='待创建配置';mark();status('已选择新文件的位置。点击「保存配置」创建。');
+}
+async function openFile(){
+ if(!permitReplace())return;
+ if(!window.showOpenFilePicker){$('fileFallback').value='';$('fileFallback').click();return;}
+ let h;try{[h]=await showOpenFilePicker({types:fileTypes,multiple:false});}catch(e){if(!['SecurityError','NotAllowedError'].includes(e.name))throw e;
+  status('浏览器未授予直接读写权限，改为文件导入。');$('fileFallback').value='';$('fileFallback').click();return;}
+ adopt(await(await h.getFile()).text(),h,'本地文件',h.name);
+}
+function serialize(){validate(doc,true);return JSON.stringify(doc,null,2)+'\n';}
+function download(){
+ const text=serialize(),url=URL.createObjectURL(new Blob([text],{type:'application/json;charset=utf-8'})),a=element('a',{href:url,download:'professions.json'});
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ status('已生成 professions.json 下载。将文件放入 plugins/MobCore 后运行 /mobcore reload。');
+}
+async function save(){
+ const text=serialize(),snapshot=revision;let h=file,path=dest,newDestination=false;
+ if(!h&&pendingDir){
+  const destDir=pendingDir.needCore?await pendingDir.parent.getDirectoryHandle('MobCore',{create:true}):pendingDir.parent;
+  if(await findFile(destDir,'professions.json'))throw Error('目标已出现同名文件，请重新打开它，或使用「导出 JSON」。');
+  h=await destDir.getFileHandle('professions.json',{create:true});newDestination=true;
+ }else if(!h&&window.showSaveFilePicker){
+  try{h=await showSaveFilePicker({suggestedName:'professions.json',types:fileTypes});}catch(e){if(!['SecurityError','NotAllowedError'].includes(e.name))throw e;download();return;}
+  path=h.name;newDestination=true;
+ }else if(!h){download();return;}
+ if(!newDestination&&lastText!==null&&(await(await h.getFile()).text())!==lastText)throw Error('磁盘文件已被其他程序修改。请先导出草稿，再重新打开磁盘版本。');
+ const stream=await h.createWritable();try{await stream.write(text);await stream.close();}catch(e){try{await stream.abort();}catch{}throw e;}
+ file=h;lastText=text;pendingDir=null;origin='本地文件';dest=path;dirty=revision!==snapshot;flag();status('已保存 '+dest+'。服务端运行 /mobcore reload 后载入。');
+}
+$('openDir').onclick=()=>io(openDir);$('openFile').onclick=()=>io(openFile);$('save').onclick=()=>io(save);$('export').onclick=()=>io(download);
+$('fileFallback').onchange=()=>io(async()=>{const f=$('fileFallback').files[0];if(f)adopt(await f.text(),null,'只读导入',f.name);});
+$('example').onclick=()=>{if(!permitReplace())return;adopt(JSON.stringify(DEFAULTS),null,'内置示例','');status('已载入内置示例。');};
+$('source').onclick=()=>{const raw=element('textarea',{rows:18,value:JSON.stringify(doc,null,2),spellcheck:false});raw.style.cssText='width:100%;font:12px/1.5 var(--mono)';
+ const dialog=$('modal');dialog.style.width='700px';dialog.style.maxWidth='min(700px,96vw)';dialog.addEventListener('close',()=>{dialog.style.width='';dialog.style.maxWidth='';},{once:true});
+ modal('配置 JSON','直接编辑完整配置。应用后仍需保存到文件。',[raw],'应用草稿',()=>{const [draft,issues]=parse(raw.value);doc=draft;update();status(issues.length?'草稿有 '+issues.length+' 项需要调整。':'已应用 JSON 草稿。',!!issues.length);});};
+$('newClass').onclick=()=>newId('新建职业',doc.professions,(id,n)=>{doc.professions[id]=newProfession(n);pid=id;sid='';pane='职业';});
+$('search').oninput=roster;
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();io(save);}});
+const palette={white:'#d5d7cf',orange:'#da782e',magenta:'#bc58b7',light_blue:'#68add1',yellow:'#edc657',lime:'#9cc75b',pink:'#d989a9',gray:'#60666d',light_gray:'#9ea4a6',cyan:'#3d979b',purple:'#8655a7',blue:'#4058a5',brown:'#835b40',green:'#658a4c',red:'#ba5345',black:'#373742',obsidian:'#393046',amethyst:'#b58bde',stone:'#92989a',oak:'#9a7849',gold:'#d6b050',diamond:'#72d9cd',iron:'#b4b9b7',grass:'#779f5f',dirt:'#8f6d4e',sand:'#d2c294',bone:'#d9d6b4'};
+function blockColor(key){const s=String(key||'stone').split(':').pop().split('[')[0];for(const k of ['light_gray','light_blue',...Object.keys(palette)])if(s===k||s.startsWith(k+'_')||s.endsWith('_'+k))return palette[k];return '#909996';}
+function tint(hex,f){const n=parseInt(hex.replace('#',''),16);return 'rgb('+[n>>16,(n>>8)&255,n&255].map(c=>Math.max(0,Math.min(255,Math.round(c*f)))).join(',')+')';}
+function visualData(){
+ if(previewKind==='visual')return {model:previewSkin,visuals:doc.visuals[aid]?[{v:doc.visuals[aid],target:'target'}]:[],sk:null};
+ if(previewKind==='model')return {model:assetType==='models'&&pane==='素材'?aid:previewSkin,visuals:[],sk:null};
+ if(previewKind==='attack'){const v=doc.visuals[p()?.attackVisual];return{model:previewSkin,visuals:v?[{v,target:'target'}]:[],sk:null};}
+ const sk=skill();return {model:previewSkin,visuals:(sk?.effects||[]).filter(ef=>ef.type==='visual'&&doc.visuals[ef.key]).map(ef=>({v:doc.visuals[ef.key],target:ef.target||'target'})),sk};
+}
+function previewControls(){
+ const pro=p(),box=$('previewOptions');const modes=[['skill','职业技能'],['attack','普通攻击'],['model','模型外观']];
+ if(pane==='素材'&&assetType==='visuals')modes.push(['visual','当前动效']);
+ if(!modes.some(([k])=>k===previewKind))previewKind='skill';
+ const modeSel=selector(modes,previewKind,v=>{previewKind=v;playing=-1;previewControls();});
+ const skills=(Object.entries(pro?.skills||{})).map(([key,s])=>[key,(s.trigger==='cast'?'S'+s.slot+' · ':'被动 · ')+(s.name||key)]);
+ const opts=[element('label',{class:'field'},'预览内容',modeSel)];
+ if(previewKind==='skill'&&skills.length)opts.push(element('label',{class:'field'},'技能',selector(skills,sid,v=>{sid=v;previewRank=1;playing=-1;if(pane==='技能')render();else previewControls();})));
+ if(previewKind==='skill'&&skill())opts.push(element('label',{class:'field'},'预览阶数',selector(Array.from({length:Math.min(100,Math.max(1,Math.floor(skill().maxRank??5)))},(_,i)=>[String(i+1),'第 '+(i+1)+' 阶']),String(Math.min(previewRank,skill().maxRank??5)),v=>{previewRank=Number(v);})));
+ if((pro?.skins||[]).length&&!(previewKind==='model'&&pane==='素材'&&assetType==='models'))opts.push(element('label',{class:'field'},'外观',selector(pro.skins.map((k,i)=>[k,(i===0?'默认 · ':'')+k]),previewSkin,v=>{previewSkin=v;playing=-1;})));
+ box.replaceChildren(grid(...opts));$('play').disabled=previewKind==='skill'&&!skill();
+ $('play').textContent=previewKind==='model'?'▶ 预览动作':'▶ 播放'+(previewKind==='attack'?'普攻':previewKind==='visual'?'动效':'技能');
+}
+const canvas=$('scene'),ctx=canvas.getContext('2d');let dragging=null,elapsed=0,lastCaption=0;
+$('resetCam').onclick=()=>{angle=-.76;elevation=.48;zoom=1;};
+canvas.onpointerdown=e=>{dragging={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(!dragging)return;angle+=(e.clientX-dragging.x)*.014;elevation=Math.max(.12,Math.min(1.05,elevation+(e.clientY-dragging.y)*.008));dragging={x:e.clientX,y:e.clientY};};
+canvas.onpointerup=canvas.onpointercancel=()=>dragging=null;
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.45,Math.min(2.7,zoom*Math.exp(-e.deltaY*.0015)));},{passive:false});
+canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft')angle-=.14;if(e.key==='ArrowRight')angle+=.14;if(e.key==='ArrowUp')elevation=Math.min(1,elevation+.08);if(e.key==='ArrowDown')elevation=Math.max(.12,elevation-.08);}};
+$('play').onclick=()=>{playing=performance.now();};
+const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+let hitCacheKey='',hitsCache=[];
+function scanTimes(area,span,targetX,targetZ){
+ if(!area)return[0];
+ const key=[pid,sid,revision,span,targetX,targetZ].join('/');
+ if(key===hitCacheKey)return hitsCache;
+ const hits=[],every=Math.max(1,area.every??1),r=area.radius??3,len=area.length??6;
+ const center=age=>areaCenter(area,age,area.anchor==='follow'?age/span*2:0);
+ function inside(pos){
+  const [cx,cy,cz]=pos,x=targetX-cx,z=targetZ-cz,y=Math.max(0,cy-1.2,-cy);
+  if((area.shape??'sphere')==='sphere')return x*x+y*y+z*z<=r*r;
+  if(area.shape==='line')return z>=0&&z<=len&&x*x+y*y<=r*r;
+  return y<=r&&Math.hypot(x,z)<=len&&z>=Math.hypot(x,z)*Math.cos((area.angle??75)*Math.PI/360);
+ }
+ const mobile=area.anchor==='projectile'||area.anchor==='path';
+ let traversed=inside(center(0));
+ for(let age=0;age<span;age++){
+  if(age&&mobile){const a=center(age-1),b=center(age);const slices=Math.min(100,Math.max(1,Math.ceil(Math.hypot(...b.map((v,i)=>v-a[i]))/Math.max(.1,r*.5))));
+   for(let j=1;j<=slices&&!traversed;j++)traversed=inside(a.map((v,i)=>v+(b[i]-v)*j/slices));}
+  if(age%every!==0&&!(mobile&&age===span-1))continue;
+  if(mobile?traversed:inside(center(age))){hits.push(age);if((area.hit??'once')==='once')break;}
+  traversed=false;
+ }
+ hitCacheKey=key;hitsCache=hits;return hits;
+}
+
+function frame(now){
+ if(document.hidden){requestAnimationFrame(frame);return;}
+ const {sk,visuals,model}=visualData(),area=sk?.area,geo=doc.models?.[model]||BUILTIN_MODELS[model];
+ const span=area?clamp(area.duration??1,1,1200):previewKind==='model'?40:Math.max(12,...visuals.map(({v})=>v.duration||12));
+ durationMs=span*50;
+ elapsed=playing<0?0:now-playing;
+ if(playing>=0&&elapsed>durationMs+400){if($('loop').checked){playing=now;elapsed=0;}else{playing=-1;elapsed=0;}}
+ const active=playing>=0,t=clamp(elapsed/durationMs,0,1),tick=t*span,seconds=now/1000;
+ $('playbar').style.width=(active?t*100:0)+'%';
+ const w=Math.max(canvas.clientWidth,1),h=Math.max(canvas.clientHeight,1),dpr=Math.min(2,window.devicePixelRatio||1);
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#1b3028');sky.addColorStop(.55,'#20382a');sky.addColorStop(1,'#101f19');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ const fullPath=area?.anchor==='projectile'?clamp((area.speed??.35)*(span-1),0,4800):0,radius=clamp(area?.radius??3,0,90),length=clamp(area?.length??6,0,90);
+ const pts=area?.anchor==='path'&&Array.isArray(area.path)?area.path:[],pathExtent=pts.reduce((v,pt)=>Math.max(v,Math.hypot(pt?.x||0,pt?.y||0,pt?.z||0)),0);
+ const reach=area?(area.shape==='sphere'?radius*2:length)+Math.max(fullPath,pathExtent):3;
+ const radiusFit=active||previewKind==='skill'?clamp(3.7+reach*.34,4.3,32):3.7;
+ const scale=Math.min(w/(radiusFit*1.2),h/(radiusFit*.82))*zoom;
+ const yaw=angle,c=Math.cos(yaw),s=Math.sin(yaw),ce=Math.cos(elevation),se=Math.sin(elevation);
+ const forward=area?.anchor==='projectile'?Math.min(fullPath*.32,16):1;
+ const midZ=previewKind==='model'?0:forward;
+ const cx=w*.49,cy=h*.60;
+ const project=([x,y,z])=>{z-=midZ;const rx=x*c-z*s,rz=x*s+z*c;return[cx+rx*scale,cy+(rz*se-(y-.65)*ce)*scale,rz*ce+y*se];};
+ const path=(pts,color,width=1,close=false,fill=null)=>{
+  if(!pts.length)return;ctx.beginPath();pts.forEach((pt,i)=>{const [x,y]=project(pt);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});if(close)ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(color){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
+ };
+ const gridLimit=clamp(Math.ceil((radiusFit+Math.abs(midZ))/zoom)*2,10,80),gStep=gridLimit>35?2:1;
+ for(let i=-gridLimit;i<=gridLimit;i+=gStep){const col=i===0?'#4b6a50':'#304d37';path([[-gridLimit,0,i],[gridLimit,0,i]],col,.8);path([[i,0,-gridLimit],[i,0,gridLimit]],col,.8);}
+ const ring=(x,y,z,r,col,line=1,fill=null)=>path(Array.from({length:48},(_,i)=>[x+r*Math.cos(i*Math.PI/24),y,z+r*Math.sin(i*Math.PI/24)]),col,line,true,fill);
+ const ownerZ=active&&(area?.anchor==='follow'||area?.anchor==='fixed')?t*2:0;
+ const [mx,my,moved]=areaCenter(area,active?Math.min(tick,span-1):0,ownerZ);
+ const mid=pts.length?areaCenter(area,Math.floor(span*.52),ownerZ):null,targetX=mid?.[0]??0;
+ const targetZ=mid?.[2]??clamp(area?.anchor==='projectile'?fullPath*.55:area?.shape==='sphere'?radius*.75:length*.53,1.4,38);
+ const accent=/^#[0-9a-f]{6}$/i.test(area?.outline||'')?area.outline:'#90a99a';
+ if(previewKind!=='model'){
+  ctx.setLineDash([4,5]);path(pts.length?pts.map(pt=>[-pt.x,pt.y+.05,pt.z]):[[0,.035,0],[0,.035,area?.anchor==='projectile'?fullPath:targetZ]],'#9bb59b',1.2);ctx.setLineDash([]);
+  if(pts.length)for(const pt of pts){ring(-pt.x,pt.y+.05,pt.z,.08,accent,1.8);}
+  if(area){
+   if(!area.outline)ctx.setLineDash([4,4]);
+   if((area.shape??'sphere')==='sphere'){
+    ring(mx,my+.03,moved,radius,accent,1.4,accent+'1d');
+    path(Array.from({length:26},(_,i)=>[mx,my+radius*Math.sin(i*Math.PI/25),moved+radius*Math.cos(i*Math.PI/25)]),accent+'66',1);
+   }else if(area.shape==='line')path([[mx-radius,my+.025,moved],[mx+radius,my+.025,moved],[mx+radius,my+.025,moved+length],[mx-radius,my+.025,moved+length]],accent,1.3,true,accent+'22');
+   else {const half=(area.angle??60)*Math.PI/360;path([[mx,my+.025,moved],...Array.from({length:33},(_,i)=>{const a=-half+2*half*i/32;return[mx+length*Math.sin(a),my+.025,moved+length*Math.cos(a)];})],accent,1.3,true,accent+'22');}
+   ctx.setLineDash([]);
+  }
+ }
+ const faces=[],indices=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]],shades=[.6,.95,.70,1.23,.77,1.04];
+ function cube(at,size,color,transform=(v=>v)){
+  const pts=Array.from({length:8},(_,i)=>project(transform([at[0]+(i&1?size:0),at[1]+(i&2?size:0),at[2]+(i&4?size:0)])));
+  indices.forEach((ids,f)=>{const ps=ids.map(id=>pts[id]);faces.push([ps.reduce((a,p)=>a+p[2],0)/4,ps,tint(color,shades[f])]);});
+ }
+ function pivotRotate(vec,piv,axis,rad){
+  const [x,y,z]=vec.map((v,i)=>v-piv[i]),a=Math.cos(rad),b=Math.sin(rad);
+  const result=axis==='x'?[x,y*a-z*b,y*b+z*a]:axis==='z'?[x*a-y*b,x*b+y*a,z]:[x*a+z*b,y,-x*b+z*a];return result.map((v,i)=>v+piv[i]);
+ }
+ if(geo?.parts){
+  for(const part of Object.values(geo.parts)){
+   const move=part.motion,deg=move?(move.degrees||0)*Math.sin(seconds*20*Math.PI*2/Math.max(1,move.period||40)+(move.phase||0)*Math.PI/180):0;
+   for(const v of part.voxels||[])cube(v.at,v.size??.125,blockColor(v.block),point=>{const a=deg?pivotRotate(point,part.pivot||[0,0,0],move.axis,deg*Math.PI/180):point;return[a[0],a[1],a[2]+ownerZ];});
+  }
+ }else{ring(0,.02,ownerZ,.48,'#b1b9ad',1.5);path([[0,.08,ownerZ],[0,1.5,ownerZ]],'#b1b9ad',2);}
+ if(previewKind!=='model'){
+  cube([targetX-.17,.0,targetZ-.17],.34,'#8a7764');cube([targetX-.22,.36,targetZ-.22],.44,'#a59173');cube([targetX-.17,.84,targetZ-.17],.34,'#bfab8a');
+  cube([targetX-.14,.99,targetZ+.165],.068,'#514d41');cube([targetX+.073,.99,targetZ+.165],.068,'#514d41');
+ }
+ faces.sort((a,b)=>a[0]-b[0]);for(const [,ps,col] of faces){ctx.beginPath();ps.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.11)';ctx.lineWidth=.65;ctx.stroke();}
+ function label3(text,pt){const [x,y]=project(pt);ctx.textAlign='center';ctx.font='10px sans-serif';ctx.fillStyle='#d0dfce';ctx.fillText(text,x,y);}
+ if(!geo)label3(model?'外部模型':'尚未绑定模型',[0,1.66,ownerZ]);
+ if(previewKind!=='model')label3('靶标',[targetX,1.36,targetZ]);
+ if(active&&previewKind!=='model'){
+  const hits=scanTimes(area,span,targetX,targetZ);
+  const recent=hits.findLast(age=>age<=tick)??-Infinity;
+  const selfRecent=area?.hit==='repeat'?Math.floor(tick/(area.every??1))*(area.every??1):0;
+  const originAt=target=>target==='self'?selfRecent:recent;
+  for(const {v,target} of visuals){
+   const age=tick-originAt(target),life=Math.max(1,v.duration??8);if(age<0||age>=life)continue;
+   const tintCol=/^#[0-9a-f]{6}$/i.test(v.color||'')?v.color:'#BD78FB',end=target==='self'?ownerZ:targetZ,xEnd=target==='self'?0:targetX;
+   const pulse=age/life,particles=clamp(v.count??12,1,64),extent=clamp(v.size??1,.05,4),size=clamp(extent*scale*.045,1.5,10);
+   ctx.fillStyle=tintCol;
+   for(let j=0;j<particles;j++){
+    const theta=j*2.39996+.15,scatter=.25+.75*((j*17%23)/23);let point;
+    if(v.pattern==='beam'){const d=(j+1)/particles;point=[xEnd*d,1.55+(target==='self'?0:.6-1.55)*d,ownerZ+((target==='self'?ownerZ+4:end)-ownerZ)*d];}
+    else if(v.pattern==='ring'){const a=j*2*Math.PI/particles;point=[xEnd+extent*Math.cos(a),.6,end+extent*Math.sin(a)];}
+    else point=[xEnd+extent*scatter*Math.cos(theta)*(.35+pulse*.2),.6+extent*.42*Math.sin(j*1.44),end+extent*scatter*Math.sin(theta)*(.35+pulse*.2)];
+    const [x,y]=project(point);ctx.globalAlpha=clamp(1-pulse*.45,.4,1);ctx.fillRect(x-size/2,y-size/2,size,size);
+   }ctx.globalAlpha=1;
+  }
+  const markers=(sk?.effects||[]).filter(ef=>tick-originAt(ef.target)<8&&['damage','heal','shield','buff','slow','dash','knockback','fabled','resource','remove_buff'].includes(ef.type)).slice(0,3);
+  markers.forEach((ef,i)=>{
+   const value=(ef.amount||0)+(previewRank-1)*(ef.perRank||0)+(ef.adRatio||0)*(p()?.stats?.attack_damage??4)+(ef.apRatio||0)*(p()?.stats?.ability_power??0);
+   const text=ef.type==='damage'?'基础伤害 '+value.toFixed(1):ef.type==='heal'?'基础治疗 '+value.toFixed(1):ef.type==='buff'?('增益 '+(doc.buffs[ef.key]?.name||ef.key)):DICT[ef.type];
+   label3(text,[ef.target==='self'?0:targetX,1.66+i*.25,ef.target==='self'?ownerZ:targetZ]);
+  });
+ }
+
+ if(now-lastCaption>180){
+  lastCaption=now;$('scaleTag').textContent='网格 '+gStep+' 格';
+  const txt=previewKind==='model'?((geo?'体素部件 '+unpack(geo.parts).length:'外部模型需导入同名模型 JSON 才能显示。')):
+   [area?DICT[area.shape]+' / '+DICT[area.anchor]:'直接目标',sk?'技能第 '+previewRank+' 阶':'',area?(area.outline?'粒子边界 '+area.outline:'虚线为编辑器辅助范围'):'',visuals.map(({v})=>v.particle+(v.sound?' · '+v.sound:'')).join(' / ')].filter(Boolean).join('  ·  ');
+  $('previewCaption').textContent=txt+(previewKind==='skill'&&sk?.effects?.some(e=>e.type==='fabled')?' · 外部 Fabled 动作由服务器执行。':'');
+ }
+ requestAnimationFrame(frame);
+}
+render();requestAnimationFrame(frame);
+</script>
+</body></html>
