@@ -1,8 +1,7 @@
 {
   "skeleton/notch": [
     "block/bone_block_side",
-    "block/polished_deepslate",
-    "item/bone"
+    "block/polished_deepslate"
   ],
   "skeleton/shaft": [
     "block/bone_block_side",
@@ -10,7 +9,8 @@
   ],
   "skeleton/shove": [
     "block/bone_block_side",
-    "block/polished_deepslate"
+    "block/polished_deepslate",
+    "item/bow"
   ],
   "skeleton/draw": [
     "block/bone_block_side",
@@ -27,13 +27,14 @@
     "item/rotten_flesh"
   ],
   "zombie/lunge": [
+    "block/bone_block_side",
     "block/moss_block",
     "block/polished_deepslate"
   ],
   "zombie/rend": [
+    "block/dirt",
     "block/moss_block",
-    "block/polished_deepslate",
-    "block/warped_wart_block"
+    "block/polished_deepslate"
   ],
   "zombie/ironhide": [
     "block/moss_block",
@@ -50,9 +51,9 @@
     "item/gunpowder"
   ],
   "creeper/spark": [
-    "block/magma",
     "block/moss_block",
-    "block/polished_deepslate"
+    "block/polished_deepslate",
+    "item/gunpowder"
   ],
   "creeper/leap": [
     "block/magma",
@@ -76,8 +77,8 @@
   ],
   "ender_dragon/breath": [
     "block/amethyst_block",
-    "block/polished_deepslate",
-    "item/amethyst_shard"
+    "block/dragon_egg",
+    "block/polished_deepslate"
   ],
   "ender_dragon/landed_jaws": [
     "block/amethyst_block",
@@ -90,12 +91,12 @@
   ],
   "ender_dragon/seam": [
     "block/amethyst_block",
-    "block/end_stone",
+    "block/dragon_egg",
     "block/polished_deepslate"
   ],
   "ender_dragon/glide": [
     "block/amethyst_block",
-    "block/dragon_egg",
+    "block/end_stone",
     "block/polished_deepslate"
   ],
   "ender_dragon/cloud": [
@@ -105,9 +106,8 @@
   "wither/armor": [
     "block/polished_blackstone_bricks",
     "block/polished_deepslate",
-    "block/sculk",
     "block/soul_soil",
-    "item/bone"
+    "entity/wither/wither"
   ],
   "wither/skull": [
     "block/polished_blackstone_bricks",
@@ -122,7 +122,8 @@
   "wither/brand": [
     "block/polished_blackstone_bricks",
     "block/polished_deepslate",
-    "block/sculk"
+    "block/soul_soil",
+    "item/ghast_tear"
   ],
   "wither/ward": [
     "block/polished_blackstone_bricks",
@@ -176,7 +177,8 @@
   ],
   "warden/pursue": [
     "block/polished_deepslate",
-    "block/sculk"
+    "block/sculk",
+    "block/sculk_sensor_tendril_active"
   ],
   "warden/sonic": [
     "block/polished_deepslate",

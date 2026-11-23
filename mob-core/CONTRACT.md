@@ -42,20 +42,27 @@
 | 配置 | 字段与语义 |
 | --- | --- |
 | 名称和输入 | name、description、trigger、slot。trigger 为 cast、variant、sneak、attack、hurt、pulse、area。cast 与 variant 使用 1–4 的槽位，其他触发槽位为 0 |
+| 快捷栏施法 | skill 的 `input` 可取 `instant_buff`（选中即用的增益）、`aimed`（选中瞄准，右键确认）、`instant_area`（选中即判定的范围或条件技能）。已有配置省略此字段时默认 `aimed`。技能的槽位 1–4 对应快捷栏第 2–5 格 |
 | 状态变招 | variant 必填 activationBuff，引用施法者身上的 Buff。槽位须有基础主动。变招承接基础槽位的解锁与阶数，自行配置消耗、冷却及伤害 |
 | 成长 | requiredLevel 解锁首阶，maxRank 为技能阶数上限，之后每升一阶需要一个技能点及额外 levelStep 个职业等级 |
 | 时间与消耗 | cooldown 单位秒；interval 为周期触发间隔，单位 tick；cost 消耗本职业资源 |
-| 范围 | 可选 area；shape 为 sphere、cone、line；anchor 为 fixed、follow、projectile、path。radius 为半径或宽度半径，length 为轴长或扇区半径，angle 为扇形全角，speed 为直线移动的格/tick。delay 为首次判定前的预警时长，取 0 至 duration−1。duration、every、delay 单位 tick，hit 为 once 或 repeat |
+| 范围 | 可选 area；shape 为 sphere、cone、line、ring、cross；anchor 为 fixed、follow、projectile、path、ground、lock。radius 为半径或宽度半径，length 为轴长或扇区半径，angle 为扇形全角，speed 为直线移动的格/tick。delay 为首次判定前的预警时长，取 0 至 duration−1。duration、every、delay 单位 tick，hit 为 once、repeat 或仅用于 path 的 per_leg |
+| 圆环和十字 | ring 的 radius 是外半径，innerRadius 是内半径，默认外半径的一半，须大于 0 且小于外半径。cross 的 length 是每条臂从中心到边缘的长度，radius 是臂的半宽，length 须大于等于 radius。两种形状的竖向范围都是锚点上下各 1.5 格 |
+| 选地和锁定 | ground 使用准星落地，lock 锁定准星内的敌人。range 单位格，取 0.5–32，默认 12。lock 用于 cast 或 variant，蓄力时持续检查敌人、射程与视线 |
 | 关键帧 | path 包含 2–24 个对象，各有 tick、x、y、z。使用施放时的局部坐标，x 向右、y 向上、z 向前。首帧是 tick 0 的原点，后续严格递增并早于 duration。点间线性插值 |
-| 游戏内轮廓 | area.outline 可填写 #RRGGBB 颜色；空字符串关闭范围粒子。area.castVisual 可引用在起手时播放的特效 ID |
-| 条件 | condition.type 可为 always、all、any、not、buff、effect、health_below、resource_at_least、level_at_least、chance、sprinting。sprinting 匹配正在疾跑且没有潜行的玩家。subject 取 self 或 target。逻辑节点使用 children 列表。buff 的 key 是状态 ID、value 是最少层数。effect 的 key 是成功效果标签、value 是回溯的 tick 数 |
-| 效果 | effects 按数组顺序执行。type 可为 damage、heal、shield、buff、remove_buff、dash、knockback、resource、visual、slow、fabled、terrain、toggle_buff。target 取 self、target、ally 或 enemy；tag 可选，成功后写入实际效果承受者 |
+| 游戏内轮廓 | area.outline 可填写 #RRGGBB 颜色；空字符串关闭公开范围粒子。aimed 的私有瞄准轮廓仍会显示。area.castVisual 可引用在起手时播放的特效 ID |
+| 条件 | condition.type 可为 always、all、any、not、buff、effect、health_below、resource_at_least、level_at_least、chance、sprinting、distance_at_least。distance_at_least 取 subject=target、value 为双方脚点三维距离的下限（格）。sprinting 匹配正在疾跑且没有潜行的玩家。subject 取 self 或 target。逻辑节点使用 children 列表。buff 的 key 是状态 ID、value 是最少层数。effect 的 key 是成功效果标签、value 是回溯的 tick 数 |
+| 效果 | effects 按数组顺序执行。type 可为 damage、heal、shield、buff、remove_buff、dash、knockback、resource、visual、slow、fabled、terrain、toggle_buff、pull、recoil、chain_damage。target 取 self、target、ally 或 enemy；tag 可选，成功后写入实际效果承受者 |
 | 效果强度 | amount + (当前技能阶数−1) × perRank + 攻击力 × adRatio + 法强 × apRatio。duration 单位 tick，stacks 为 Buff 新增层数 |
 | 类型参数 | damage.key 可选 physical、magic、true。buff/remove_buff/visual 的 key 指向相应素材库条目。fabled.key 对应玩家在 Fabled 中已学会的技能，使用 Fabled 自身的施法和选目标规则 |
 
 `ally` 选施法者记分板中同队的其他玩家，`enemy` 选非队友的目标，`target` 对任一有效目标生效。给自己和队友相同增益时，分别写 self 和 ally 效果。
 
 `toggle_buff` 目标为 self，key 引用已定义的 Buff。再次触发可退出姿态。`terrain` 同样以 self 为施法起点，key 可选 prismarine、dark_prismarine、packed_ice、obsidian，duration 为 1–1200 tick。临时墙的建造和回收条件见[技能规则](SKILL-RULES.md)。
+
+`pull` 将其他目标朝当前范围中心牵引；无 area 时朝施法者牵引。水平初速最高为效果强度、上限 3.5 格/tick，并夹在与中心的剩余距离内。竖直初速为 0.12 格/tick。`recoil` 以 self 为目标，沿角色水平朝向反方向移动，水平初速同样上限 3.5 格/tick，竖直初速 0.25 格/tick。
+
+`chain_damage` 只接受 enemy，技能不得配置 area。首名目标命中后，技能优先跳向上一目标 4 格内最近的其他可攻击敌人。每段检查视线，同一敌人限一次，含起点最多三名。每跳使用相同技能强度，key 可为 physical、magic 或 true，实际伤害仍按各目标防御结算。
 
 ## 素材
 

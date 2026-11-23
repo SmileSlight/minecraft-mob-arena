@@ -46,7 +46,18 @@ final class RosterUpgrade {
         JsonObject a = live.deepCopy(), b = old.deepCopy();
         for (String key : METADATA) { a.remove(key); b.remove(key); }
         if (a.equals(b)) return true;
-        if (previousTooltips == null || !a.has("skills") || !b.has("skills")) return false;
+        if (!a.has("skills") || !b.has("skills")) return false;
+        // Older editors materialize the optional always condition when a skill form is opened.
+        var always = new JsonObject();
+        always.addProperty("type", "always");
+        for (var row : a.getAsJsonObject("skills").entrySet()) {
+            var origin = b.getAsJsonObject("skills").getAsJsonObject(row.getKey());
+            var skill = row.getValue().getAsJsonObject();
+            if (origin != null && !origin.has("condition") && always.equals(skill.get("condition"))) {
+                skill.remove("condition");
+            }
+        }
+        if (previousTooltips == null) return a.equals(b);
         // The 0.2.1 content patch filled empty tooltips without changing the combat rules.
         // Recognize exactly those stock descriptions, including partially patched older catalogs.
         JsonObject skills = a.getAsJsonObject("skills");

@@ -179,7 +179,7 @@ final class CoreCommands implements TabExecutor, Listener {
                             items.changed(p);
                         }
                         case "focus" -> items.giveFocus(p);
-                        case "hotbar" -> items.hotbar(p, false);
+                        case "hotbar" -> items.hotbar(p);
                     }
                 }
                 default -> throw new IllegalArgumentException("未知命令，请使用 /mobcore help。");

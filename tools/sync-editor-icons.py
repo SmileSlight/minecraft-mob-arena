@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import struct
+from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +32,19 @@ def main():
     updated, count = re.subn(marker, lambda match: match[1] + data + match[2], html, flags=re.DOTALL)
     if count != 1:
         raise ValueError(f"{editor}: expected one skill-icons data element")
+    pack = ROOT / "target/MobArena-SkillIcons-1.21.4.zip"
+    with ZipFile(pack) as archive:
+        prefix = "assets/mobarena/textures/item/hud/"
+        hud = {key[len(prefix):-4]: base64.b64encode(archive.read(key)).decode("ascii")
+               for key in archive.namelist() if key.startswith(prefix) and key.endswith(".png")}
+    if not hud or "clock_face" not in hud:
+        raise ValueError("Rebuild the 0.4 resource pack before syncing the editor")
+    def inject(script, body):
+        return re.sub(r'(<script[^>]*id="' + script + r'"[^>]*>).*?(</script>)',
+                      lambda m: m[1] + json.dumps(body, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + m[2],
+                      updated, count=1, flags=re.DOTALL)
+    updated = inject("hud-art", hud)
+    updated = inject("starter", json.loads((RESOURCES / "professions.json").read_text(encoding="utf-8")))
     if updated != html:
         editor.write_text(updated, encoding="utf-8")
     print(f"{len(icons)} skill icons synchronized")

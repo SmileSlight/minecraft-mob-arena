@@ -5,6 +5,8 @@ from pathlib import Path
 import struct
 from zipfile import ZipFile, ZipInfo, ZIP_STORED
 
+from skill_hud import make_hud
+
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "mob-core/src/main/resources"
 SOURCE = ROOT / "skill-pack"
@@ -26,18 +28,14 @@ def main():
         raise ValueError(f"Texture/catalog mismatch: missing {set(keys)-actual}, extra {actual-set(keys)}")
 
     entries = {"pack.mcmeta": (SOURCE / "pack.mcmeta").read_bytes()}
+    ranked = make_hud(entries, json_bytes)
     for key in keys:
         image = (directory / f"{key}.png").read_bytes()
         if image[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", image[16:24]) != (32, 32):
             raise ValueError(f"{key}: expected 32x32 PNG")
         reference = f"mobarena:item/skill/{key}"
         entries[f"{NAMESPACE}/{TEXTURE_PATH}/{key}.png"] = image
-        entries[f"{NAMESPACE}/items/skill/{key}.json"] = json_bytes({
-            "model": {"type": "minecraft:model", "model": reference}
-        })
-        entries[f"{NAMESPACE}/models/item/skill/{key}.json"] = json_bytes({
-            "parent": "minecraft:item/generated", "textures": {"layer0": reference}
-        })
+        entries[f"{NAMESPACE}/items/skill/{key}.json"] = json_bytes({"model": ranked("skill/" + key, reference)})
     entries["pack.png"] = entries[f"{NAMESPACE}/{TEXTURE_PATH}/wither/storm.png"]
     TARGET.parent.mkdir(exist_ok=True)
     staging = TARGET.with_suffix(".tmp")

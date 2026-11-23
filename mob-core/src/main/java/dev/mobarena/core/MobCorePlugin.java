@@ -113,13 +113,13 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     private void loadRoster(boolean fresh) throws IOException {
         Path dir = file.getParent();
-        Path marker = dir.resolve("roster-0.3.0.applied");
+        Path marker = dir.resolve("roster-0.4.0.applied");
         if (Files.exists(marker)) {
             reloadCatalog();
             return;
         }
         JsonObject bundled = bundledJson("professions.json");
-        Path example = dir.resolve("examples/professions-0.3.0.json");
+        Path example = dir.resolve("examples/professions-0.4.0.json");
         Files.createDirectories(example.getParent());
         if (Files.notExists(example)) atomic(example, PRETTY.toJson(bundled) + "\n");
         if (fresh) {
@@ -127,8 +127,13 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         } else {
             CatalogReader.read(file);
             JsonObject current = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            JsonObject merged = RosterUpgrade.merge(current, bundledJson("migrations/roster-020.json"),
-                    bundled, bundledJson("migrations/tooltips-021.json"));
+            JsonObject prior = bundledJson("migrations/roster-031.json");
+            JsonObject source = current;
+            if (Files.notExists(dir.resolve("roster-0.3.0.applied"))) {
+                source = RosterUpgrade.merge(current, bundledJson("migrations/roster-020.json"),
+                        prior, bundledJson("migrations/tooltips-021.json"));
+            }
+            JsonObject merged = RosterUpgrade.merge(source, prior, bundled, new JsonObject());
             if (merged.equals(current)) {
                 reloadCatalog();
             } else {
@@ -137,13 +142,13 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                     Files.writeString(candidate, PRETTY.toJson(merged) + "\n");
                     var validated = CatalogReader.read(candidate);
                     apply(validated, () -> {
-                        Path backup = dir.resolve("professions.before-0.3.0.json");
+                        Path backup = dir.resolve("professions.before-0.4.0.json");
                         if (Files.notExists(backup)) Files.copy(file, backup);
                         replace(candidate, file);
                     });
-                    getLogger().info("七职业目录已合并。旧配置保存在 professions.before-0.3.0.json。");
+                    getLogger().info("已合并新版职业、施法方式与技能范围。旧配置保存在 professions.before-0.4.0.json。");
                 } catch (IOException | RuntimeException ex) {
-                    getLogger().log(Level.WARNING, "未能应用七职业目录，将继续读取原配置。完整新目录在 examples/professions-0.3.0.json。", ex);
+                    getLogger().log(Level.WARNING, "未能应用七职业目录，将继续读取原配置。完整新目录在 examples/professions-0.4.0.json。", ex);
                     reloadCatalog();
                     return;
                 } finally {
@@ -151,7 +156,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                 }
             }
         }
-        atomic(marker, "0.3.0\n");
+        atomic(marker, "0.4.0\n");
     }
 
     private static Plugin enabled(String name) {

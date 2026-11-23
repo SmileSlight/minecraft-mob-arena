@@ -32,21 +32,82 @@ final class SkillSpace {
                 && (!(entity instanceof Player other) || other.getGameMode() != GameMode.SPECTATOR);
     }
 
-    static LivingEntity aim(Player owner) {
+    record Sight(LivingEntity entity, Location end) {}
+
+    static Sight sight(Player owner) {
+        return sight(owner, AIM_RANGE);
+    }
+
+    static Sight sight(Player owner, double range) {
         Location eye = owner.getEyeLocation();
-        RayTraceResult result =
+        Vector direction = eye.getDirection();
+        Location end = loadedEnd(eye, direction, range);
+        double distance = eye.distance(end);
+        if (distance < .001) return new Sight(null, eye);
+        var result =
                 owner.getWorld()
                         .rayTrace(
                                 eye,
-                                eye.getDirection(),
-                                AIM_RANGE,
+                                direction,
+                                distance,
                                 FluidCollisionMode.NEVER,
                                 true,
-                                0.16,
+                                .16,
                                 entity -> candidate(owner, entity));
-        return result != null && result.getHitEntity() instanceof LivingEntity living
-                ? living
-                : null;
+        if (result == null) return new Sight(null, end);
+        LivingEntity target = result.getHitEntity() instanceof LivingEntity living ? living : null;
+        return new Sight(target, result.getHitPosition().toLocation(owner.getWorld()));
+    }
+
+    static LivingEntity aim(Player owner) {
+        return sight(owner).entity();
+    }
+
+    static Location origin(Player owner, Model.Area area) {
+        if (!area.anchor().equals("ground")) return owner.getLocation();
+        Location eye = owner.getEyeLocation();
+        Vector dir = eye.getDirection();
+        Location end = loadedEnd(eye, dir, area.range());
+        double distance = end.distance(eye);
+        if (distance < .001) return null;
+        RayTraceResult impact =
+                eye.getWorld().rayTraceBlocks(eye, dir, distance, FluidCollisionMode.NEVER, true);
+        if (impact != null) {
+            end =
+                    impact.getHitPosition()
+                            .toLocation(eye.getWorld())
+                            .subtract(dir.clone().multiply(.02));
+        }
+        RayTraceResult floor =
+                eye.getWorld()
+                        .rayTraceBlocks(
+                                end, new Vector(0, -1, 0), 8, FluidCollisionMode.NEVER, true);
+        if (floor == null
+                || floor.getHitBlock() == null
+                || floor.getHitBlockFace() != org.bukkit.block.BlockFace.UP) return null;
+        return floor.getHitPosition().toLocation(eye.getWorld()).add(0, .015, 0);
+    }
+
+    private static Location loadedEnd(Location start, Vector direction, double range) {
+        Location end = start.clone().add(direction.clone().multiply(range));
+        if (loadedBetween(start, end)) return end;
+        // The search never advances a ray into an unloaded chunk, including for diagonal headings.
+        double lo = 0, hi = range;
+        for (int i = 0; i < 12; i++) {
+            double mid = (lo + hi) * .5;
+            if (loadedBetween(start, start.clone().add(direction.clone().multiply(mid)))) lo = mid;
+            else hi = mid;
+        }
+        return start.clone().add(direction.clone().multiply(lo));
+    }
+
+    static boolean loadedBetween(Location start, Location end) {
+        int x0 = start.getBlockX() >> 4, x1 = end.getBlockX() >> 4;
+        int z0 = start.getBlockZ() >> 4, z1 = end.getBlockZ() >> 4;
+        for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++)
+            for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++)
+                if (!start.getWorld().isChunkLoaded(x, z)) return false;
+        return true;
     }
 
     static Vector heading(LivingEntity entity) {
@@ -63,10 +124,15 @@ final class SkillSpace {
             Vector direction,
             Set<UUID> exclude) {
         double extent =
-                area.shape().equals("sphere") ? area.radius() : area.length() + area.radius();
+                switch (area.shape()) {
+                    case "ring", "sphere" -> area.radius();
+                    default -> area.length() + area.radius();
+                };
+        double height =
+                area.shape().equals("ring") || area.shape().equals("cross") ? 1.5 : area.radius();
         BoundingBox search =
                 BoundingBox.of(start.toVector(), end.toVector())
-                        .expand(extent + 1, area.radius() + 1, extent + 1);
+                        .expand(extent + 1, height + 1, extent + 1);
         return start
                 .getWorld()
                 .getNearbyEntities(search, entity -> candidate(owner, entity))
@@ -102,16 +168,46 @@ final class SkillSpace {
 
     private static boolean inside(
             Model.Area area, Location start, Location end, Vector dir, LivingEntity entity) {
-        Location target = entity.getLocation();
+        BoundingBox box = entity.getBoundingBox();
+        return inside(area, start, end, dir, entity.getLocation(), box.getMinY(), box.getMaxY());
+    }
+
+    static boolean inside(
+            Model.Area area,
+            Location start,
+            Location end,
+            Vector dir,
+            Location target,
+            double bottom,
+            double top) {
         double x = target.getX() - start.getX(), z = target.getZ() - start.getZ();
         double dx = start.getX() - end.getX(), dz = start.getZ() - end.getZ();
         double along = x * dir.getX() + z * dir.getZ(), da = dx * dir.getX() + dz * dir.getZ();
         double side = x * dir.getZ() - z * dir.getX(), ds = dx * dir.getZ() - dz * dir.getX();
         double y = start.getY(), dy = end.getY() - start.getY();
-        BoundingBox box = entity.getBoundingBox();
-        double bottom = box.getMinY(), top = box.getMaxY();
         double radius = area.radius();
         Interval t = new Interval();
+        if (area.shape().equals("ring") || area.shape().equals("cross")) {
+            if (!t.inside(y, dy, bottom - 1.5, top + 1.5)) return false;
+            if (area.shape().equals("cross")) {
+                return rectangle(t, along, da, side, ds, area.length(), radius)
+                        || rectangle(t, side, ds, along, da, area.length(), radius);
+            }
+            // Squared horizontal distance is convex. Its full attained range on [lo,hi]
+            // intersects the annulus exactly when min <= outer² and max >= inner².
+            double velocity2 = da * da + ds * ds;
+            double closest =
+                    velocity2 <= 1e-12
+                            ? t.lo
+                            : Math.clamp(-(along * da + side * ds) / velocity2, t.lo, t.hi);
+            double min = horizontal2(along, da, side, ds, closest);
+            double max =
+                    Math.max(
+                            horizontal2(along, da, side, ds, t.lo),
+                            horizontal2(along, da, side, ds, t.hi));
+            return min <= radius * radius + 1e-9
+                    && max + 1e-9 >= area.innerRadius() * area.innerRadius();
+        }
         if (area.shape().equals("cone")) {
             if (!t.inside(y, dy, bottom - radius, top + radius)) return false;
             // Clip the moving horizontal point to the circular sector, then to its two angular
@@ -199,6 +295,19 @@ final class SkillSpace {
                                     top));
         }
         return distance <= radius * radius + 1e-9;
+    }
+
+    private static boolean rectangle(
+            Interval base, double a, double da, double b, double db, double length, double width) {
+        Interval t = new Interval();
+        t.lo = base.lo;
+        t.hi = base.hi;
+        return t.inside(a, da, -length, length) && t.inside(b, db, -width, width);
+    }
+
+    private static double horizontal2(double a, double da, double b, double db, double t) {
+        double x = a + t * da, z = b + t * db;
+        return x * x + z * z;
     }
 
     private static double distanceAt(

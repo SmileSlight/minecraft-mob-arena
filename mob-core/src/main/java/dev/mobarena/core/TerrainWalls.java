@@ -43,19 +43,17 @@ final class TerrainWalls implements Listener {
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
-    boolean place(Player player, String blockId, int duration, long tick) {
-        if (cells.size() + 6 > MAX_CELLS) return false;
+    List<BlockState> plan(Player player) {
+        if (cells.size() + 6 > MAX_CELLS) return List.of();
         long owned =
                 cells.values().stream()
                         .filter(c -> c.caster().equals(player.getUniqueId()))
                         .count();
-        if (owned >= 24) return false;
-        Material material = Material.matchMaterial(blockId);
-        if (!allowed(material)) return false;
+        if (owned >= 24) return List.of();
         var world = player.getWorld();
         Location feet = player.getLocation();
         int y = feet.getBlockY();
-        if (y <= world.getMinHeight() || y + 1 >= world.getMaxHeight()) return false;
+        if (y <= world.getMinHeight() || y + 1 >= world.getMaxHeight()) return List.of();
         // Round to one horizontal cardinal direction; the wall is perpendicular to it.
         int facing = Math.floorMod(Math.round(feet.getYaw() / 90f), 4);
         int dx =
@@ -73,7 +71,7 @@ final class TerrainWalls implements Listener {
         for (int step = 1; step < 3; step++) {
             int x = feet.getBlockX() + step * dx, z = feet.getBlockZ() + step * dz;
             if (!world.isChunkLoaded(x >> 4, z >> 4) || !world.getBlockAt(x, y + 1, z).isPassable())
-                return false;
+                return List.of();
         }
         List<BlockState> original = new ArrayList<>();
         for (int side = -1; side <= 1; side++) {
@@ -93,7 +91,14 @@ final class TerrainWalls implements Listener {
             original.add(low.getState());
             original.add(high.getState());
         }
-        if (original.isEmpty() || owned + original.size() > 24) return false;
+        return owned + original.size() > 24 ? List.of() : original;
+    }
+
+    boolean place(Player player, String blockId, int duration, long tick) {
+        Material material = Material.matchMaterial(blockId);
+        if (!allowed(material)) return false;
+        List<BlockState> original = plan(player);
+        if (original.isEmpty()) return false;
         Set<Chunk> chunks = new HashSet<>();
         for (BlockState state : original) {
             Block b = state.getBlock();

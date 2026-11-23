@@ -169,7 +169,7 @@ final class CatalogReader {
     private Skill skill() {
         keys(
                 "name description trigger slot maxRank requiredLevel levelStep cooldown cost"
-                        + " interval area condition effects activationBuff");
+                        + " interval area condition effects activationBuff input");
         String trigger = choice("trigger", "cast", "cast attack hurt pulse area sneak variant");
         int slot =
                 (trigger.equals("cast") || trigger.equals("variant"))
@@ -179,10 +179,15 @@ final class CatalogReader {
         if (trigger.equals("variant")) id(activationBuff, path + ".activationBuff");
         else if (!activationBuff.isEmpty()) throw fail("activationBuff", "仅变招可指定启用状态");
         Area area = obj.has("area") && !obj.get("area").isJsonNull() ? sub("area").area() : null;
+        if (area != null
+                && area.anchor().equals("lock")
+                && !Set.of("cast", "variant").contains(trigger)) throw fail("area", "锁定区域限主动技能或变招");
         if (trigger.equals("area") && area == null) throw fail("area", "自动范围需要区域");
         var effects = new ArrayList<Effect>();
         for (var e : list("effects", 32))
             effects.add(new CatalogReader(e, path + ".effects[" + effects.size() + "]").effect());
+        if (area != null && effects.stream().anyMatch(e -> e.type().equals("chain_damage")))
+            throw fail("effects", "连锁伤害需要准星单目标起点");
         if (effects.isEmpty()) throw fail("effects", "需要至少一个效果");
         if (trigger.equals("hurt") && effects.stream().anyMatch(e -> e.type().equals("fabled")))
             throw fail("effects", "受击触发不能调用外部 Fabled 技能，以免外部伤害反复触发");
@@ -200,14 +205,15 @@ final class CatalogReader {
                 area,
                 sub("condition").condition(0),
                 List.copyOf(effects),
-                activationBuff);
+                activationBuff,
+                choice("input", "aimed", "instant_buff aimed instant_area"));
     }
 
     private Area area() {
         keys(
                 "shape anchor radius length angle speed duration every hit path outline delay"
-                    + " castVisual");
-        String anchor = choice("anchor", "fixed", "fixed follow projectile path");
+                        + " castVisual innerRadius range");
+        String anchor = choice("anchor", "fixed", "fixed follow projectile path ground lock");
         int duration = i("duration", 1, 1, 1200);
         List<Waypoint> points = new ArrayList<>();
         int previous = -1;
@@ -229,20 +235,31 @@ final class CatalogReader {
         String outline = text("outline", "");
         if (!outline.isEmpty() && !outline.matches("#[a-fA-F0-9]{6}"))
             throw fail("outline", "需要 #RRGGBB 或空字符串");
+        String shape = choice("shape", "sphere", "sphere cone line ring cross");
+        double radius = n("radius", 3, 0.05, 32);
+        if (shape.equals("cross") && n("length", 6, .05, 48) < radius)
+            throw fail("length", "十字臂长须不小于半宽");
+        double innerRadius = n("innerRadius", radius * .5, 0, 32);
+        if (shape.equals("ring") && (innerRadius <= 0 || innerRadius >= radius))
+            throw fail("innerRadius", "圆环内半径须大于 0 且小于外半径");
+        if (text("hit", "once").equals("per_leg") && !anchor.equals("path"))
+            throw fail("hit", "分段命中仅适用于关键帧路径");
         return new Area(
-                choice("shape", "sphere", "sphere cone line"),
+                shape,
                 anchor,
-                n("radius", 3, 0.05, 32),
+                radius,
                 n("length", 6, 0.05, 48),
                 n("angle", 75, 1, 360),
                 n("speed", .35, 0, 4),
                 duration,
                 i("every", 1, 1, 1200),
-                choice("hit", "once", "once repeat"),
+                choice("hit", "once", "once repeat per_leg"),
                 List.copyOf(points),
                 outline,
                 i("delay", 0, 0, duration - 1),
-                text("castVisual", ""));
+                text("castVisual", ""),
+                innerRadius,
+                n("range", 12, .5, 32));
     }
 
     private Condition condition(int depth) {
@@ -253,7 +270,7 @@ final class CatalogReader {
                         "type",
                         "always",
                         "always all any not buff effect health_below resource_at_least"
-                                + " level_at_least chance sprinting");
+                                + " level_at_least chance sprinting distance_at_least");
         List<Condition> children = new ArrayList<>();
         for (var e : list("children", 32))
             children.add(
@@ -270,8 +287,10 @@ final class CatalogReader {
         double value = n("value", 1, 0, ratio ? 1 : 1e7);
         if (Set.of("effect", "buff").contains(type) && (value != Math.rint(value) || value < 1))
             throw fail("value", "层数和记录窗口必须为正整数");
-        return new Condition(
-                type, choice("subject", "self", "self target"), key, value, List.copyOf(children));
+        String subject = choice("subject", "self", "self target");
+        if (type.equals("distance_at_least") && !subject.equals("target"))
+            throw fail("subject", "距离条件需要目标");
+        return new Condition(type, subject, key, value, List.copyOf(children));
     }
 
     private Effect effect() {
@@ -281,14 +300,18 @@ final class CatalogReader {
                         "type",
                         "damage",
                         "damage heal shield buff remove_buff dash knockback resource visual slow"
-                                + " fabled terrain toggle_buff");
-        String key = text("key", type.equals("damage") ? "physical" : "");
-        if (type.equals("damage") && !Set.of("physical", "magic", "true").contains(key))
-            throw fail("key", "无效伤害类型");
+                                + " fabled terrain toggle_buff pull recoil chain_damage");
+        String key = text("key", Set.of("damage", "chain_damage").contains(type) ? "physical" : "");
+        if (Set.of("damage", "chain_damage").contains(type)
+                && !Set.of("physical", "magic", "true").contains(key)) throw fail("key", "无效伤害类型");
         if (type.equals("fabled") && key.isBlank()) throw fail("key", "请填写 Fabled 技能名");
         String target = choice("target", "target", "self target enemy ally");
+        if (type.equals("chain_damage") && !target.equals("enemy"))
+            throw fail("target", "连锁伤害需要敌方目标");
         if ((type.equals("terrain") || type.equals("toggle_buff")) && !target.equals("self"))
             throw fail("target", "地形与姿态效果须以自身为目标");
+        if (type.equals("recoil") && !target.equals("self")) throw fail("target", "后坐力目标须为自身");
+        if (type.equals("pull") && target.equals("self")) throw fail("target", "牵引目标须为其他实体");
         if (type.equals("terrain")) {
             if (!Set.of("prismarine", "dark_prismarine", "packed_ice", "obsidian").contains(key))
                 throw fail("key", "地形材质可选 prismarine、dark_prismarine、packed_ice、obsidian");

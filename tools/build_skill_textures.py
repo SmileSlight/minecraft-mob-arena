@@ -187,25 +187,28 @@ def read_source(archive, path):
 # Each skill has its own deliberately composed 32-pixel silhouette. Coordinates
 # are integer grid points; native sprites are transformed only with nearest-neighbour.
 def notch(a):
-    a.sprite("item/bone", (4, 5, 24, 23))
-    a.stroke("17,10 14,13 17,14 12,18", "ink", 3)
-    a.stroke("17,10 14,13 16,14", "hot", 1)
-    a.spark(7, 10, 2)
-    a.spark(23, 23, 2)
+    a.stroke("4,11 4,7 9,7", "main", 3, True)
+    a.stroke("22,7 27,7 27,11", "main", 3, True)
+    a.stroke("4,20 4,25 9,25", "main", 3, True)
+    a.stroke("22,25 27,25 27,20", "main", 3, True)
+    a.poly("11,16 15,12 19,16 15,20", "hot", "block/bone_block_side")
+    a.stroke("1,16 8,16", "hi", 2)
+    a.stroke("22,16 30,16", "hi", 2)
 
 
 def shaft(a):
-    a.poly("3,24 9,16 12,16 19,9 16,9 28,3 25,15 24,12 13,21 13,24 6,28 8,23", "main")
-    a.stroke("8,22 23,9", "hi", 2)
-    a.stroke("4,16 10,12", "hot", 2)
-    a.stroke("15,26 21,21", "hot", 2)
+    a.poly("4,21 8,11 17,4 23,4 18,9 13,15 12,19 24,17 28,14 25,21 15,25 6,26", "main", "block/bone_block_side")
+    a.stroke("6,21 10,13 17,7", "hi", 2)
+    a.stroke("11,22 19,20", "hi", 2)
+    a.stroke("23,7 27,8 29,11 28,14", "hot", 2)
+    a.poly("25,13 29,13 27,17", "hot", rim=False)
 
 
 def shove(a):
-    a.poly("5,6 12,6 16,9 19,14 19,19 15,24 8,27 6,25 12,21 14,17 14,13 10,10", "main")
-    a.stroke("5,7 7,25", "dim", 1)
-    a.poly("17,11 21,11 24,14 26,14 26,11 30,16 26,21 26,18 21,18", "hot")
-    a.stroke("4,14 9,14", "hi", 2)
+    a.sprite("item/bow", (9, 4, 19, 22), tint_key="main")
+    a.stroke("23,25 17,26 11,24 8,20 7,16", "hot", 3, True)
+    a.poly("2,18 6,10 12,16 8,16 6,19", "hi")
+    a.stroke("25,19 28,16", "hi", 2)
 
 
 def draw(a):
@@ -217,10 +220,10 @@ def draw(a):
 
 
 def palisade(a):
-    a.stroke("3,23 26,23", "hot", 2, True)
-    for x, y in ((3, 12), (11, 9), (19, 6)):
-        a.poly(f"{x},{y} {x+2},{y+1} {x+3},{y-2} {x+5},{y} {x+5},{y+3} {x+7},{y+10} {x+4},{y+8} {x+2},{y+5}", "hi")
-    a.spark(26, 24, 2)
+    a.stroke("4,17 8,12 16,10 23,11 28,16 26,21 18,25 10,24 4,20 4,17", "dim", 4, True)
+    for x, y in ((8, 15), (16, 13), (24, 16), (26, 22), (17, 26), (6, 23)):
+        a.poly(f"{x-2},{y} {x-1},{y-6} {x+1},{y-9} {x+2},{y-1}", "main", "block/bone_block_side")
+        a.stroke(f"{x-1},{y-2} {x},{y-6}", "hi", 1)
 
 
 def frenzy(a):
@@ -231,17 +234,16 @@ def frenzy(a):
 
 
 def lunge(a):
-    for x, y in ((3, 13), (9, 15), (15, 17)):
-        a.poly(f"{x},{y+7} {x+2},{y} {x+9},{y-8} {x+8},{y-3} {x+5},{y+3}", "main")
-        a.stroke(f"{x+2},{y+2} {x+7},{y-4}", "hi", 1)
-    a.stroke("8,24 13,24 18,21", "hot", 2)
+    a.poly("5,5 11,5 19,9 23,10 27,15 23,15 20,19 18,13 14,12 12,16 10,11 5,11", "hi", "block/bone_block_side")
+    a.poly("4,14 9,18 16,21 23,20 28,16 27,22 20,26 13,26 5,21", "main")
+    a.stroke("12,21 11,18 15,21", "hi", 2)
+    a.stroke("22,22 23,18", "hi", 2)
 
 
 def rend(a):
-    a.stroke("3,22 11,17", "hot", 2)
-    a.stroke("7,27 15,22", "hi", 2)
-    a.poly("6,18 9,11 17,9 21,5 24,5 23,9 27,7 28,9 24,13 28,12 26,16 21,19 16,19 13,22", "main")
-    a.poly("4,20 9,14 15,18 11,24 8,25", "dim", "block/warped_wart_block")
+    a.poly("3,20 7,16 14,15 18,18 24,16 29,21 23,25 15,27 6,25", "dim", "block/dirt")
+    a.poly("10,22 10,15 6,12 6,9 10,10 12,13 11,5 13,4 15,10 16,3 19,4 18,11 21,5 23,6 21,14 25,10 26,12 21,20 19,24 13,25", "main", "block/moss_block")
+    a.stroke("8,26 13,26 16,28 21,26", "hot", 2)
 
 
 def ironhide(a):
@@ -252,9 +254,11 @@ def ironhide(a):
 
 
 def carrion(a):
-    a.poly("4,7 9,5 19,5 26,8 27,13 22,11 20,15 17,10 13,11 11,16 8,11 5,12", "hi")
-    a.poly("4,18 9,20 11,16 13,21 17,22 20,16 22,21 27,17 25,24 19,27 11,26 6,23", "main")
-    a.spark(16, 16, 2, "hot")
+    a.stroke("3,25 12,23 17,25 26,23 29,24", "hot", 2, True)
+    for x, y in ((3, 23), (12, 18), (21, 13)):
+        a.poly(f"{x},{y} {x+1},{y-5} {x-1},{y-8} {x},{y-10} {x+3},{y-7} {x+3},{y-12} {x+5},{y-13} {x+5},{y-7} {x+8},{y-11} {x+9},{y-9} {x+6},{y-3} {x+5},{y}", "main", "block/moss_block")
+        a.stroke(f"{x+2},{y-3} {x+4},{y-6}", "hi", 1)
+    a.stroke("5,28 14,27 18,28 26,26", "dim", 2)
 
 
 def fuse(a):
@@ -265,10 +269,11 @@ def fuse(a):
 
 
 def spark(a):
-    a.poly("4,24 7,17 11,17 12,12 14,15 21,8 19,14 27,10 22,17 25,17 18,21 12,20 9,26", "hot", "block/magma")
-    a.poly("8,21 13,16 15,17 19,14 16,19 12,20", "hi", rim=False)
-    a.spark(23, 6, 2, "hot")
-    a.spark(26, 21, 2)
+    for x, y, size in ((3, 14, 11), (15, 17, 12), (12, 5, 8)):
+        a.sprite("item/gunpowder", (x, y, size, size))
+    a.stroke("5,24 6,26 12,26", "main", 2)
+    a.spark(24, 9, 3)
+    a.spark(12, 16, 1)
 
 
 def leap(a):
@@ -286,9 +291,10 @@ def defuse(a):
 
 
 def overload(a):
-    a.poly("3,12 10,13 7,5 14,9 18,3 20,10 27,7 24,14 29,17 23,19 25,26 18,22 14,29 11,22 5,25 8,18", "hot", "block/tnt_top")
-    a.sprite("entity/creeper/creeper", (10, 10, 13, 13), (8, 8, 16, 16))
-    a.spark(25, 5, 1, "hi")
+    a.poly("12,3 19,3 19,10 21,12 28,12 28,19 20,19 18,21 18,29 12,29 12,21 10,19 3,19 3,12 10,12 12,10", "hot", "block/tnt_top")
+    a.stroke("15,3 15,27", "hi", 2)
+    a.stroke("4,15 27,15", "hi", 2)
+    a.sprite("entity/creeper/creeper", (10, 10, 12, 12), (8, 8, 16, 16))
 
 
 def crystal(a):
@@ -299,10 +305,11 @@ def crystal(a):
 
 
 def breath(a):
-    a.poly("3,23 12,16 7,16 15,11 12,10 23,7 24,13 17,20 16,17 8,24 10,20", "dim")
-    a.sprite("item/amethyst_shard", (15, 4, 14, 15))
-    a.stroke("5,26 15,18", "hot", 2)
-    a.spark(10, 7, 2)
+    a.poly("3,21 8,17 16,16 23,16 29,20 25,24 17,27 9,26 4,24", "dim", "block/dragon_egg")
+    a.stroke("5,21 11,24 17,24 25,21", "main", 2)
+    a.poly("8,20 9,16 13,13 12,8 16,12 16,16 20,13 22,6 25,10 24,15 19,20 14,22", "main", "block/amethyst_block")
+    a.stroke("12,20 17,19 20,16", "hi", 2)
+    a.spark(7, 12, 2)
 
 
 def landed_jaws(a):
@@ -321,19 +328,19 @@ def sweep(a):
 
 
 def seam(a):
-    a.poly("4,23 13,20 17,22 27,22 24,26 17,27 13,25 6,27", "dim", "block/end_stone")
-    a.poly("7,10 12,5 15,6 14,13 10,18 7,16", "main")
-    a.poly("17,13 24,8 25,13 20,20 17,19", "hi")
-    a.stroke("16,4 17,9 14,13 16,14 13,19", "hot", 2)
-    a.spark(24, 5, 2)
+    a.poly("4,8 8,11 16,11 25,3 24,9 21,12 24,11 22,16 17,18 17,15 11,18 11,15 7,16", "main", "block/dragon_egg")
+    a.stroke("7,12 14,13 21,8", "hi", 2)
+    a.stroke("4,21 10,23 19,23 25,19", "hot", 2, True)
+    a.stroke("6,25 12,27 20,27 27,22", "main", 2)
 
 
 def glide(a):
-    a.poly("3,22 7,19 13,18 20,18 26,20 28,23 24,26 17,28 10,26 5,25", "dim", "block/dragon_egg")
-    a.stroke("5,22 10,24 17,25 24,23 26,21", "main", 2)
-    a.poly("10,21 9,17 13,13 13,8 16,11 15,16 19,13 20,5 24,10 23,15 19,20 15,22", "main")
-    a.stroke("15,20 17,18 20,17", "hi", 2)
-    a.spark(7, 10, 2)
+    a.poly("4,23 12,18 17,18 27,22 23,26 14,28 6,26", "dim", "block/end_stone")
+    a.poly("12,15 15,6 20,4 22,8 19,15 15,19", "main", "block/amethyst_block")
+    a.stroke("15,15 19,8", "hi", 2)
+    a.stroke("4,10 8,14 10,18", "hot", 2)
+    a.stroke("27,12 24,16 22,19", "hot", 2)
+    a.stroke("9,23 15,25 22,23", "hi", 2)
 
 
 def cloud(a):
@@ -344,10 +351,12 @@ def cloud(a):
 
 
 def armor(a):
-    a.sprite("item/bone", (4, 6, 24, 21), tint_key="main")
-    a.poly("11,14 14,11 17,13 17,17 15,21 12,19 12,16", "dim", "block/soul_soil")
-    a.stroke("15,15 15,20", "hot", 2)
-    a.poly("21,20 23,23 23,25 21,27 19,25 19,24", "hot", "block/sculk", False)
+    a.stroke("3,18 6,13 10,11 9,8", "dim", 3, True)
+    a.stroke("7,23 11,24 13,21", "dim", 3, True)
+    a.stroke("21,24 25,23 27,20", "dim", 3, True)
+    a.sprite("entity/wither/wither", (9, 7, 14, 14), (8, 8, 16, 16), tint_key="main")
+    for x, y in ((5, 10), (4, 23), (12, 27), (22, 5), (26, 11), (25, 18)):
+        a.poly(f"{x-1},{y} {x},{y-2} {x+2},{y-1} {x+1},{y+1}", "hot", "block/soul_soil", False)
 
 
 def skull(a):
@@ -359,18 +368,17 @@ def skull(a):
 
 
 def chorus_skull(a):
-    for x, y in ((2, 16), (21, 16), (11, 4)):
-        a.sprite("entity/wither/wither", (x, y, 10, 10), (8, 8, 16, 16), tint_key="hi")
-    a.stroke("7,14 10,10", "hot", 2)
-    a.stroke("22,10 26,14", "hot", 2)
-    a.stroke("12,25 15,27 19,25", "hot", 2)
+    a.stroke("5,22 11,18 9,16 18,12 17,10 23,7", "hot", 3, True)
+    a.stroke("5,21 10,18 10,16 17,13", "hi", 1)
+    for x,y,size in ((2,20,9),(12,11,9),(22,3,7)):
+        a.sprite("entity/wither/wither", (x,y,size,size), (8,8,16,16), tint_key="main")
 
 
 def brand(a):
-    a.poly("4,13 9,8 14,7 11,12 8,15 12,17 14,21 9,20 4,16", "main")
-    a.poly("28,13 23,8 18,7 21,12 24,15 20,17 18,21 23,20 28,16", "main")
-    a.poly("15,4 19,10 16,14 18,15 14,22 14,17 12,15 15,11", "hot", "block/sculk")
-    a.spark(16, 25, 2)
+    a.sprite("item/ghast_tear", (16, 4, 10, 13), tint_key="hot")
+    a.stroke("23,17 21,20 16,20 14,18 11,19", "hi", 2, True)
+    a.poly("3,18 6,16 10,16 12,19 15,16 18,17 19,20 16,23 11,27 7,24 3,21", "main", "block/soul_soil")
+    a.stroke("5,19 7,18", "hi", 2)
 
 
 def ward(a):
@@ -464,11 +472,11 @@ def listen(a):
 
 
 def pursue(a):
-    for x, y, w, h in ((4, 17, 8, 11), (14, 5, 9, 11)):
-        a.poly(f"{x},{y+3} {x+2},{y} {x+5},{y} {x+w},{y+2} {x+w-1},{y+6} {x+5},{y+7} {x+2},{y+6}", "main")
-        a.poly(f"{x+1},{y+8} {x+4},{y+10} {x+4},{y+h} {x},{y+h} {x-1},{y+9}", "hi", rim=False)
-    a.stroke("14,26 19,23 22,18", "hot", 2)
-    a.spark(26, 13, 2)
+    a.poly("5,18 6,13 10,10 15,10 18,13 18,17 14,21 8,21 5,18", "main", "block/sculk_sensor_tendril_active")
+    a.poly("9,17 10,14 13,13 15,15 13,17 10,18", "ink", rim=False)
+    a.stroke("16,13 20,9 22,9 25,12 25,14", "hi", 2, True)
+    a.stroke("22,20 19,23 13,24", "hot", 2)
+    a.poly("10,24 15,21 15,26", "hot")
 
 
 def sonic(a):

@@ -56,7 +56,8 @@ public final class Model {
             Area area,
             Condition condition,
             List<Effect> effects,
-            String activationBuff) {}
+            String activationBuff,
+            String input) {}
 
     public record Area(
             String shape,
@@ -71,7 +72,9 @@ public final class Model {
             List<Waypoint> path,
             String outline,
             int delay,
-            String castVisual) {}
+            String castVisual,
+            double innerRadius,
+            double range) {}
 
     public record Waypoint(int tick, double x, double y, double z) {}
 

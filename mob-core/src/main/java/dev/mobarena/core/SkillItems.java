@@ -1,16 +1,25 @@
 package dev.mobarena.core;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+
 import net.kyori.adventure.text.Component;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -35,13 +44,21 @@ final class SkillItems implements Listener {
     };
     private static final Material CARD = Material.KNOWLEDGE_BOOK;
     private final MobCorePlugin core;
-    private final NamespacedKey focus, selected, binding, appearance, localPack, hotbarInitialized;
+    private final NamespacedKey focus, selected, binding, appearance, localPack;
     private final Set<String> models;
     // A status can arrive during login before PlayerJoinEvent, or on a connection that never joins.
     private final Map<UUID, WeakReference<Player>> loaded = new WeakHashMap<>();
     private final Set<Player> firstEquip = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<Player> changed = Collections.newSetFromMap(new IdentityHashMap<>());
-    private int ticks;
+    private final FixedHotbar bar;
+
+    private record Aim(int slot, String id) {}
+
+    private final Map<Player, Aim> aiming = new IdentityHashMap<>();
+    private final Map<Player, Integer> returnAfterSelection = new IdentityHashMap<>();
+    private final Map<Player, Long> nextDigit = new IdentityHashMap<>();
+    private final Map<Player, Integer> lastConfirm = new IdentityHashMap<>();
+    private long ticks;
     private Model.Catalog lastCatalog;
     private String revision;
 
@@ -52,7 +69,7 @@ final class SkillItems implements Listener {
         binding = new NamespacedKey(core, "skill-slot");
         appearance = new NamespacedKey(core, "skill-appearance");
         localPack = new NamespacedKey(core, "local-skill-pack");
-        hotbarInitialized = new NamespacedKey(core, "skill-hotbar-initialized");
+        bar = new FixedHotbar(core);
         try (var stream =
                         Objects.requireNonNull(
                                 core.getResource("skill-icons.txt"), "缺少内置图标索引 skill-icons.txt");
@@ -70,33 +87,51 @@ final class SkillItems implements Listener {
 
     void equipped(Player p) {
         changed(p);
-        if (!p.getPersistentDataContainer().has(hotbarInitialized, PersistentDataType.BYTE))
-            firstEquip.add(p);
+        firstEquip.add(p);
+        aiming.remove(p);
     }
 
     private void tick() {
         // Shop equips can fire from an inventory click. Apply grants only after the transaction
         // returns.
+        ticks++;
+        for (var row : List.copyOf(returnAfterSelection.entrySet())) {
+            Player p = row.getKey();
+            if (p.isOnline() && p.getInventory().getHeldItemSlot() == row.getValue()) back(p);
+        }
+        returnAfterSelection.clear();
         if (!firstEquip.isEmpty()) {
             var pending = List.copyOf(firstEquip);
             firstEquip.clear();
             for (Player p : pending) {
-                if (p.isOnline()
-                        && !p.isDead()
-                        && core.state().definition(p) != null
-                        && !p.getPersistentDataContainer()
-                                .has(hotbarInitialized, PersistentDataType.BYTE)) {
-                    hotbar(p, true);
+                if (p.isOnline() && !p.isDead()) {
+                    refresh(p);
+                    // A previously selected spell is never armed across class selection or respawn.
+                    if (bar.reserved(p)) back(p);
                 }
             }
         }
-        // A periodic pass also reconciles items transferred by other plugins, looted, or taken from
-        // storage.
-        boolean reconcile = ++ticks % 20 == 0;
-        if (!reconcile && changed.isEmpty()) return;
-        var players = List.copyOf(reconcile ? Bukkit.getOnlinePlayers() : changed);
+        for (Player p : List.copyOf(aiming.keySet())) {
+            Aim aim = aiming.get(p);
+            if (!p.isOnline() || p.isDead() || p.getInventory().getHeldItemSlot() != aim.slot()) {
+                aiming.remove(p);
+            } else if (!aim.id().equals(core.engine().activeSkillId(p, aim.slot()))
+                    || core.engine().cooldownTicks(p, aim.id()) > 0) {
+                back(p);
+            } else if (ticks % 4 == 0) core.engine().previewAim(p, aim.slot());
+        }
+        nextDigit.forEach(
+                (p, time) -> {
+                    if (time <= ticks) changed.add(p);
+                });
+        var players = List.copyOf(ticks % 20 == 0 ? Bukkit.getOnlinePlayers() : changed);
         changed.clear();
         for (Player p : players) if (p.isOnline() && !p.isDead()) refresh(p);
+    }
+
+    private void back(Player player) {
+        aiming.remove(player);
+        player.getInventory().setHeldItemSlot(0);
     }
 
     private boolean packed(Player p) {
@@ -124,8 +159,8 @@ final class SkillItems implements Listener {
         var p = event.getPlayer();
         var applied = loaded.get(p.getUniqueId());
         if (applied != null && applied.get() == p) loaded.remove(p.getUniqueId());
-        changed.remove(p);
-        firstEquip.remove(p);
+        clearInput(p);
+        bar.release(p);
     }
 
     boolean isFocus(ItemStack item) {
@@ -181,57 +216,47 @@ final class SkillItems implements Listener {
         p.sendMessage("已领取施法杖。主手持杖按 F 选择技能，右键施放。");
     }
 
-    void hotbar(Player player, boolean automatic) {
-        var inventory = player.getInventory();
-        var definition = core.state().definition(player);
-        if (definition.skills().values().stream()
-                .noneMatch(skill -> skill.trigger().equals("cast"))) {
-            if (!automatic) player.sendMessage("当前职业还没有配置主动技能。");
-            return;
-        }
-        // Record even a full hotbar, so logging in never keeps trying to occupy a space the player
-        // freed.
-        player.getPersistentDataContainer()
-                .set(hotbarInitialized, PersistentDataType.BYTE, (byte) 1);
-        var empty = new ArrayList<Integer>();
-        var locations = new HashMap<Integer, Integer>();
-        // Prefer a card already on the hotbar when the player has more than one copy.
-        for (int i = 0; i < inventory.getSize(); i++) {
-            ItemStack item = inventory.getItem(i);
-            if (i < 9 && (item == null || item.getType().isAir())) empty.add(i);
-            int slot = cardSlot(item);
-            if (slot != 0) locations.putIfAbsent(slot, i);
-        }
-        var missing = new ArrayList<Integer>();
-        for (int slot = 1; slot <= 4; slot++) {
-            if (definition.baseId(slot) != null && locations.getOrDefault(slot, 9) >= 9)
-                missing.add(slot);
-        }
-        if (missing.size() > empty.size()) {
-            player.sendMessage(
-                    "请再腾出 " + (missing.size() - empty.size()) + " 格快捷栏，然后用 /mobcore hotbar 领取技能。");
-            return;
-        }
-        for (int i = 0; i < missing.size(); i++) {
-            int slot = missing.get(i);
-            Integer existing = locations.get(slot);
-            ItemStack card;
-            if (existing == null) {
-                card = new ItemStack(CARD);
-                card.editMeta(
-                        meta -> {
-                            meta.getPersistentDataContainer()
-                                    .set(binding, PersistentDataType.INTEGER, slot);
-                            meta.setMaxStackSize(1);
-                        });
-            } else {
-                card = inventory.getItem(existing);
-                inventory.clear(existing);
-            }
-            inventory.setItem(empty.get(i), card);
-        }
+    void hotbar(Player player) {
         refresh(player);
-        player.sendMessage("快捷栏已就绪。选择技能物品并按右键施放。使用 /mobcore icons 查看被动和变招。");
+        back(player);
+        player.sendMessage("固定职业栏已就绪。1 普攻，2–5 主动技能，6 被动。");
+    }
+
+    private static String weaponName(String id) {
+        return switch (id) {
+            case "skeleton" -> "白骨弓";
+            case "zombie" -> "尸爪";
+            case "creeper" -> "火药撞角";
+            case "ender_dragon" -> "黑曜龙爪";
+            case "wither" -> "凋骨爪";
+            case "elder_guardian" -> "海晶棘";
+            case "warden" -> "幽匿重爪";
+            default -> "职业武器";
+        };
+    }
+
+    private static String weaponModel(String id) {
+        return switch (id) {
+            case "skeleton" -> "bow";
+            case "zombie" -> "rotten_flesh";
+            case "creeper" -> "gunpowder";
+            case "ender_dragon" -> "dragon_breath";
+            case "wither" -> "wither_skeleton_skull";
+            case "elder_guardian" -> "prismarine_shard";
+            case "warden" -> "echo_shard";
+            default -> "iron_sword";
+        };
+    }
+
+    private ItemStack shell(int position) {
+        ItemStack item = new ItemStack(position == 0 ? Material.STICK : CARD);
+        item.editMeta(
+                meta -> {
+                    meta.getPersistentDataContainer()
+                            .set(bar.position, PersistentDataType.INTEGER, position);
+                    meta.setMaxStackSize(1);
+                });
+        return item;
     }
 
     void refresh(Player player) {
@@ -245,14 +270,59 @@ final class SkillItems implements Listener {
         var inventory = player.getInventory();
         var def = core.state().definition(player);
         var profession = core.state().profession(player);
+        nextDigit.remove(player);
+        if (def == null) {
+            aiming.remove(player);
+            bar.release(player);
+            return;
+        }
+        boolean first = bar.ensure(player, this::shell);
+        if (first) {
+            back(player);
+            player.sendMessage("职业栏已装备。1 普攻，2–5 主动技能，6 被动。原栏物品已暂存，卸职时归还。");
+        }
         boolean pack = packed(player);
-        for (int i = 0; i < inventory.getSize(); i++) {
+        ItemStack weapon = inventory.getItem(0);
+        String weaponStamp = "weapon/" + profession;
+        if (!weaponStamp.equals(
+                weapon.getPersistentDataContainer().get(appearance, PersistentDataType.STRING))) {
+            weapon.editMeta(
+                    meta -> {
+                        meta.setItemModel(NamespacedKey.minecraft(weaponModel(profession)));
+                        meta.displayName(Component.text(weaponName(profession) + " · 普通攻击"));
+                        meta.lore(
+                                List.of(
+                                        Component.text(
+                                                profession.equals("skeleton")
+                                                        ? "右键射出骨箭，无需箭矢。"
+                                                        : "左键近战，按职业攻击力与攻速结算。")));
+                        meta.getPersistentDataContainer()
+                                .set(appearance, PersistentDataType.STRING, weaponStamp);
+                    });
+            inventory.setItem(0, weapon);
+        }
+        String passive =
+                def.skills().entrySet().stream()
+                        .filter(e -> e.getValue().slot() == 0)
+                        .map(Map.Entry::getKey)
+                        .findFirst()
+                        .orElse(null);
+        // The wand and unbound 0.3.1 cards remain usable outside the dedicated six positions.
+        for (int i = 1; i < inventory.getSize(); i++) {
             ItemStack item = inventory.getItem(i);
-            int slot = input(player, item);
-            if (slot == 0) continue;
-            String id = core.engine().activeSkillId(player, slot);
+            if (i >= FixedHotbar.SIZE && bar.position(item) >= 0) {
+                // A creative clone or a foreign plugin copied a transient kit item outside the bar.
+                inventory.clear(i);
+                continue;
+            }
+            int slot = i == 5 ? 0 : (i < FixedHotbar.SIZE ? i : input(player, item));
+            if (i >= FixedHotbar.SIZE && slot == 0) continue;
+            String id = slot == 0 ? passive : core.engine().activeSkillId(player, slot);
             Model.Skill skill = id == null ? null : def.skills().get(id);
             int rank = id == null ? 0 : core.state().rank(player, id);
+            int left = id == null ? 0 : core.engine().cooldownTicks(player, id);
+            int seconds = (int) ((left + 19L) / 20);
+            if (left > 0) nextDigit.merge(player, ticks + (left - 1) % 20 + 1, Math::min);
             boolean wand = isFocus(item);
             String stamp =
                     revision
@@ -267,28 +337,20 @@ final class SkillItems implements Listener {
                             + "/"
                             + pack
                             + "/"
-                            + wand;
+                            + wand
+                            + "/"
+                            + seconds;
             if (!stamp.equals(
                     item.getPersistentDataContainer().get(appearance, PersistentDataType.STRING))) {
                 item.editMeta(
                         meta -> {
-                            draw(meta, profession, id, skill, slot, rank, pack, wand);
-                            if (skill != null) {
-                                var cooldown = meta.getUseCooldown();
-                                cooldown.setCooldownSeconds(1f);
-                                cooldown.setCooldownGroup(
-                                        new NamespacedKey(
-                                                core, "cooldown/" + profession + "/" + id));
-                                meta.setUseCooldown(cooldown);
-                            } else meta.setUseCooldown(null);
+                            draw(meta, profession, id, skill, slot, rank, pack, wand, seconds);
+                            // Old 0.3.1 cards used the native grey cooldown overlay.
+                            meta.setUseCooldown(null);
                             meta.getPersistentDataContainer()
                                     .set(appearance, PersistentDataType.STRING, stamp);
                         });
                 inventory.setItem(i, item);
-            }
-            if (skill != null) {
-                int left = core.engine().cooldownTicks(player, id);
-                if (Math.abs(player.getCooldown(item) - left) > 1) player.setCooldown(item, left);
             }
         }
     }
@@ -301,24 +363,48 @@ final class SkillItems implements Listener {
             int slot,
             int rank,
             boolean pack,
-            boolean wand) {
+            boolean wand,
+            int seconds) {
         String path = profession + "/" + id;
-        NamespacedKey model =
-                pack && skill != null && models.contains(path)
-                        ? new NamespacedKey("mobarena", "skill/" + path)
-                        : NamespacedKey.minecraft(wand ? "blaze_rod" : VANILLA[slot]);
+        NamespacedKey model;
+        if (pack && seconds > 0) model = new NamespacedKey("mobarena", "hud/cooldown");
+        else if (pack && skill != null)
+            model =
+                    new NamespacedKey(
+                            "mobarena", models.contains(path) ? "skill/" + path : "hud/skill");
+        else model = NamespacedKey.minecraft(wand ? "blaze_rod" : VANILLA[slot]);
         meta.setItemModel(model);
+        var data = meta.getCustomModelDataComponent();
+        data.setFloats(
+                List.of(
+                        (float) Math.clamp(rank - 1, 0, 3),
+                        (float) seconds,
+                        (float) (seconds % 10),
+                        (float) (seconds / 10 % 10),
+                        (float) (seconds / 100 % 10),
+                        (float) (seconds / 1000 % 10),
+                        (float) (seconds / 10000 % 10)));
+        meta.setCustomModelDataComponent(data);
         String name = skill == null ? "未配置技能" : skill.name();
-        meta.displayName(Component.text((wand ? "施法杖 · " : "") + SLOTS[slot] + " · " + name));
+        meta.displayName(
+                Component.text(
+                        (wand ? "施法杖 · " : "")
+                                + SLOTS[slot]
+                                + " · "
+                                + name
+                                + (seconds > 0 ? " · " + seconds + " 秒" : "")));
         var lines = new ArrayList<Component>();
         if (skill != null) {
             lines.add(
                     Component.text(
-                            skill.trigger().equals("variant")
-                                    ? "状态变招"
-                                    : (slot == 0 ? "被动技能" : "主动技能")));
+                            slot == 0
+                                    ? "被动技能"
+                                    : switch (skill.input()) {
+                                        case "instant_buff" -> "切换即施放 · 自身增益";
+                                        case "instant_area" -> "切换即施放 · 范围或条件技能";
+                                        default -> "切换瞄准 · 右键确认";
+                                    }));
             lines.add(Component.text(rank == 0 ? "尚未解锁" : "当前 " + rank + " 阶"));
-            // Inventory tooltips do not wrap automatically in the vanilla client.
             int[] points = skill.description().codePoints().toArray();
             for (int i = 0; i < points.length; i += 24)
                 lines.add(Component.text(new String(points, i, Math.min(24, points.length - i))));
@@ -393,7 +479,8 @@ final class SkillItems implements Listener {
                                         skill.slot(),
                                         core.state().rank(p, entry.getKey()),
                                         packed(p),
-                                        false));
+                                        false,
+                                        0));
                 inventory.setItem(i, item);
             }
         }
@@ -404,23 +491,198 @@ final class SkillItems implements Listener {
     }
 
     void close() {
-        for (Player player : Bukkit.getOnlinePlayers())
+        for (Player player : Bukkit.getOnlinePlayers()) {
             if (player.getOpenInventory().getTopInventory().getHolder() instanceof Gallery)
                 player.closeInventory();
+            bar.release(player);
+        }
+        aiming.clear();
+        returnAfterSelection.clear();
+        nextDigit.clear();
+        lastConfirm.clear();
         loaded.clear();
         firstEquip.clear();
         changed.clear();
     }
 
-    @EventHandler
-    public void galleryClick(InventoryClickEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Gallery)
-            event.setCancelled(true);
+    private void clearInput(Player p) {
+        aiming.remove(p);
+        returnAfterSelection.remove(p);
+        nextDigit.remove(p);
+        lastConfirm.remove(p);
+        changed.remove(p);
+        firstEquip.remove(p);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void select(PlayerItemHeldEvent e) {
+        Player p = e.getPlayer();
+        aiming.remove(p);
+        returnAfterSelection.remove(p);
+        int cell = e.getNewSlot();
+        if (!bar.reserved(p)
+                || core.state().definition(p) == null
+                || cell == 0
+                || cell >= FixedHotbar.SIZE) return;
+        if (bar.position(p.getInventory().getItem(cell)) != cell) return;
+        if (cell == 5) {
+            returnAfterSelection.put(p, cell);
+            p.sendActionBar(Component.text("被动自动触发，打开背包查看说明。"));
+            return;
+        }
+        String id = core.engine().activeSkillId(p, cell);
+        var skill = id == null ? null : core.state().definition(p).skills().get(id);
+        if (skill != null
+                && skill.input().equals("aimed")
+                && core.state().rank(p, id) > 0
+                && core.engine().cooldownTicks(p, id) == 0) {
+            aiming.put(p, new Aim(cell, id));
+            core.engine().previewAim(p, cell);
+            p.sendActionBar(Component.text(skill.name() + " · 右键施放，切换栏位取消"));
+            return;
+        }
+        // Bukkit installs the newly selected slot after returning from this event.
+        // Return on the next tick only if the player hasn't made another selection.
+        returnAfterSelection.put(p, cell);
+        p.sendActionBar(Component.text(core.engine().cast(p, Integer.toString(cell))));
+    }
+
+    private void confirm(Player p, int cell) {
+        if (cell == 0) {
+            if (!core.state().profession(p).equals("skeleton")) return;
+            if (Objects.equals(
+                    lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) return;
+            p.launchProjectile(
+                    Arrow.class,
+                    p.getEyeLocation().getDirection().multiply(3),
+                    arrow -> {
+                        arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+                        arrow.setPersistent(false);
+                    });
+            return;
+        }
+        Aim aim = aiming.remove(p);
+        if (aim != null
+                && aim.slot() == cell
+                && aim.id().equals(core.engine().activeSkillId(p, cell))) {
+            lastConfirm.put(p, Bukkit.getCurrentTick());
+            p.sendActionBar(Component.text(core.engine().cast(p, Integer.toString(cell))));
+            back(p);
+        }
     }
 
     @EventHandler
-    public void galleryDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Gallery)
-            event.setCancelled(true);
+    public void use(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK)
+            return;
+        Player p = e.getPlayer();
+        int cell = bar.position(e.getItem());
+        if (cell < 0) return;
+        if (e.getHand() != EquipmentSlot.HAND
+                || !bar.reserved(p)
+                || p.getInventory().getHeldItemSlot() != cell) {
+            e.setUseItemInHand(Event.Result.DENY);
+            return;
+        }
+        if (cell == 0 && !core.state().profession(p).equals("skeleton")) {
+            // A melee weapon can still open doors, chests, or a bound shop.
+            e.setUseItemInHand(Event.Result.DENY);
+            return;
+        }
+        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.useItemInHand() == Event.Result.DENY)
+            return;
+        e.setCancelled(true);
+        confirm(p, cell);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void useEntity(PlayerInteractEntityEvent e) {
+        Player p = e.getPlayer();
+        int cell = bar.position(p.getInventory().getItem(e.getHand()));
+        if (cell < 0) return;
+        // Prevent a bound object being handed to an allay, stand, or item frame.
+        e.setCancelled(true);
+        if (e.getHand() == EquipmentSlot.HAND
+                && bar.reserved(p)
+                && p.getInventory().getHeldItemSlot() == cell) confirm(p, cell);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void useAtEntity(PlayerInteractAtEntityEvent e) {
+        useEntity(e);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void giveArmorStand(PlayerArmorStandManipulateEvent e) {
+        if (bar.position(e.getPlayerItem()) >= 0) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void changeWorld(PlayerChangedWorldEvent e) {
+        Player player = e.getPlayer();
+        if (aiming.containsKey(player)) back(player);
+        returnAfterSelection.remove(player);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void attackWithCard(PrePlayerAttackEntityEvent e) {
+        int position = bar.position(e.getPlayer().getInventory().getItemInMainHand());
+        if (position > 0) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void swap(PlayerSwapHandItemsEvent e) {
+        if (bar.position(e.getMainHandItem()) >= 0 || bar.position(e.getOffHandItem()) >= 0)
+            e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void drop(PlayerDropItemEvent e) {
+        if (bar.position(e.getItemDrop().getItemStack()) >= 0) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void prepareDeath(PlayerDeathEvent e) {
+        clearInput(e.getEntity());
+        bar.prepareDeath(e);
+        changed(e.getEntity());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void finishDeath(PlayerDeathEvent e) {
+        bar.finishDeath(e);
+    }
+
+    @EventHandler
+    public void galleryClick(InventoryClickEvent e) {
+        if (e.getView().getTopInventory().getHolder() instanceof Gallery
+                || bar.position(e.getCurrentItem()) >= 0
+                || bar.position(e.getCursor()) >= 0) {
+            e.setCancelled(true);
+            return;
+        }
+        if (!(e.getWhoClicked() instanceof Player p) || !bar.reserved(p)) return;
+        int hotkey = e.getHotbarButton();
+        if ((hotkey >= 0 && hotkey < FixedHotbar.SIZE)
+                || (p.getInventory().equals(e.getClickedInventory())
+                        && e.getSlot() >= 0
+                        && e.getSlot() < FixedHotbar.SIZE)) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void galleryDrag(InventoryDragEvent e) {
+        if (e.getView().getTopInventory().getHolder() instanceof Gallery
+                || bar.position(e.getOldCursor()) >= 0) {
+            e.setCancelled(true);
+            return;
+        }
+        if (!(e.getWhoClicked() instanceof Player p) || !bar.reserved(p)) return;
+        for (int raw : e.getRawSlots()) {
+            if (p.getInventory().equals(e.getView().getInventory(raw))
+                    && e.getView().convertSlot(raw) < FixedHotbar.SIZE) {
+                e.setCancelled(true);
+                return;
+            }
+        }
     }
 }

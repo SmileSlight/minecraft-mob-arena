@@ -53,6 +53,7 @@ public final class SkillEngine implements Listener {
         final Set<UUID> hit = new HashSet<>();
         boolean selfHit;
         final Location origin;
+        final LivingEntity lock;
         final List<Location> turns = new ArrayList<>();
         int pathSegment;
         Location anchor, lastScan;
@@ -65,7 +66,10 @@ public final class SkillEngine implements Listener {
                 Model.Skill skill,
                 int rank,
                 long tick,
-                boolean reaction) {
+                boolean reaction,
+                Location origin,
+                LivingEntity lock) {
+            this.lock = lock;
             this.reaction = reaction;
             this.owner = owner;
             this.profession = profession;
@@ -73,7 +77,7 @@ public final class SkillEngine implements Listener {
             this.skill = skill;
             this.rank = rank;
             this.born = tick;
-            this.anchor = owner.getLocation();
+            this.anchor = origin.clone();
             this.origin = anchor.clone();
             this.lastScan = anchor.clone();
             this.direction = SkillSpace.heading(owner);
@@ -137,10 +141,163 @@ public final class SkillEngine implements Listener {
         if (named != null && named.trigger().equals("variant") && !token.equals(id))
             return "当前姿态或强化窗口尚未开启这个变招。";
         Model.Skill chosen = profession.skills().get(id);
-        LivingEntity target = chosen.area() == null ? SkillSpace.aim(owner) : null;
+        LivingEntity target =
+                chosen.area() == null
+                        ? SkillSpace.aim(owner)
+                        : chosen.area().anchor().equals("lock")
+                                ? SkillSpace.sight(owner, chosen.area().range()).entity()
+                                : null;
         String result = inChain(() -> activate(owner, id, chosen, target));
         plugin.updateSkillItems(owner);
         return result;
+    }
+
+    /**
+     * Called for the currently selected, armed slot. Preview must never trigger an effect or change
+     * a cooldown.
+     */
+    void previewAim(Player owner, int slot) {
+        String id = activeSkillId(owner, slot);
+        if (id == null || !active(owner) || plugin.state().rank(owner, id) < 1) return;
+        Model.Skill skill = profession(owner).skills().get(id);
+        if (!skill.input().equals("aimed")) return;
+        Model.Area area = skill.area();
+        if (area == null) {
+            previewDirect(owner, skill, id);
+            return;
+        }
+        Location origin = SkillSpace.origin(owner, area);
+        if (area.anchor().equals("lock")) {
+            var sight = SkillSpace.sight(owner, area.range());
+            if (!lockValid(owner, sight.entity(), area.range())) {
+                AreaMarker.trace(owner, owner.getEyeLocation(), sight.end(), 10);
+                AreaMarker.point(owner, sight.end(), false);
+                return;
+            }
+            origin = sight.entity().getLocation();
+            AreaMarker.trace(owner, owner.getEyeLocation(), sight.entity().getEyeLocation(), 14);
+        }
+        if (origin == null) {
+            AreaMarker.point(owner, SkillSpace.sight(owner, area.range()).end(), false);
+            return;
+        }
+        Vector direction = SkillSpace.heading(owner);
+        AreaMarker.outline(owner, area, origin, direction);
+        if (area.anchor().equals("projectile") || area.anchor().equals("path")) {
+            previewRoute(owner, area, origin, direction);
+        }
+    }
+
+    private void previewDirect(Player owner, Model.Skill skill, String id) {
+        boolean targetBased =
+                usesTarget(skill.condition())
+                        || skill.effects().stream()
+                                .anyMatch(effect -> !effect.target().equals("self"));
+        if (targetBased) {
+            var sight = SkillSpace.sight(owner);
+            AreaMarker.trace(owner, owner.getEyeLocation(), sight.end(), 14);
+            boolean eligible =
+                    skill.effects().stream().allMatch(e -> e.target().equals("self"))
+                            || skill.effects().stream()
+                                    .anyMatch(
+                                            e ->
+                                                    !e.target().equals("self")
+                                                            && recipient(
+                                                                    owner,
+                                                                    sight.entity(),
+                                                                    e.target()));
+            boolean valid =
+                    sight.entity() != null
+                            && eligible
+                            && (hasChance(skill.condition())
+                                    || matchesSkill(skill, owner, sight.entity()));
+            AreaMarker.point(owner, sight.end(), valid);
+            if (valid && skill.effects().stream().anyMatch(e -> e.type().equals("chain_damage"))) {
+                Set<UUID> visited = new HashSet<>();
+                LivingEntity previous = sight.entity();
+                for (int hop = 1; hop < 3; hop++) {
+                    visited.add(previous.getUniqueId());
+                    LivingEntity next =
+                            nextLink(
+                                    owner,
+                                    previous.getLocation(),
+                                    previous.getEyeLocation(),
+                                    visited);
+                    if (next == null) break;
+                    AreaMarker.trace(owner, previous.getEyeLocation(), next.getEyeLocation(), 6);
+                    previous = next;
+                }
+            }
+        }
+        boolean motion = false;
+        for (var e : skill.effects()) {
+            if (e.type().equals("terrain")) {
+                var cells = walls.plan(owner);
+                if (cells.isEmpty())
+                    AreaMarker.point(
+                            owner,
+                            owner.getLocation().add(SkillSpace.heading(owner).multiply(3)),
+                            false);
+                for (var cell : cells) {
+                    var p = cell.getLocation();
+                    for (double x : new double[] {.08, .92})
+                        for (double z : new double[] {.08, .92})
+                            AreaMarker.point(owner, p.clone().add(x, .5, z), true);
+                }
+                motion = true;
+            } else if (e.target().equals("self")
+                    && (e.type().equals("dash") || e.type().equals("recoil"))) {
+                double speed =
+                        Math.clamp(magnitude(owner, e, plugin.state().rank(owner, id)), 0, 3.5);
+                Vector velocity =
+                        e.type().equals("dash")
+                                ? owner.getEyeLocation().getDirection().multiply(speed)
+                                : SkillSpace.heading(owner).multiply(-speed).setY(.25);
+                // Show initial impulse direction. Actual jump distance depends on collisions, drag
+                // and input.
+                Location start = owner.getLocation().add(0, .4, 0);
+                AreaMarker.trace(owner, start, start.clone().add(velocity.multiply(3)), 8);
+                motion = true;
+            }
+        }
+        if (!targetBased && !motion)
+            AreaMarker.point(owner, owner.getLocation().add(0, .2, 0), true);
+    }
+
+    private void previewRoute(Player owner, Model.Area area, Location origin, Vector heading) {
+        Location prev = origin;
+        int count = area.anchor().equals("projectile") ? 1 : area.path().size() - 1;
+        double remaining = 64;
+        for (int i = 1; i <= count && remaining > 0; i++) {
+            Location end;
+            if (area.anchor().equals("projectile")) {
+                end =
+                        origin.clone()
+                                .add(
+                                        heading.clone()
+                                                .multiply(area.speed() * (area.duration() - 1)));
+            } else {
+                var wp = area.path().get(i);
+                end = pathPoint(origin, heading, wp, wp, 0);
+            }
+            double distance = prev.distance(end);
+            boolean capped = distance > remaining;
+            if (capped) {
+                Vector v = end.toVector().subtract(prev.toVector()).multiply(remaining / distance);
+                end = prev.clone().add(v);
+            }
+            // Use the same half-block-high collision probe as the moving area.
+            Location actual = travel(prev, end);
+            int samples = Math.clamp((int) Math.ceil(prev.distance(actual)), 1, 32);
+            AreaMarker.trace(
+                    owner, prev.clone().add(0, .2, 0), actual.clone().add(0, .2, 0), samples);
+            if (actual != end || i == count) {
+                if (!capped || actual != end) AreaMarker.outline(owner, area, actual, heading);
+                break;
+            }
+            remaining -= distance;
+            prev = end;
+        }
     }
 
     @EventHandler(ignoreCancelled = true, priority = org.bukkit.event.EventPriority.MONITOR)
@@ -247,13 +404,20 @@ public final class SkillEngine implements Listener {
                 || zones.stream().filter(z -> z.owner.equals(owner)).count() >= 12) {
             return "场上持续区域已达上限。";
         }
+        Location origin =
+                skill.area() == null ? owner.getLocation() : SkillSpace.origin(owner, skill.area());
+        if (skill.area() != null && skill.area().anchor().equals("lock")) {
+            if (!lockValid(owner, target, skill.area().range())) return "请瞄准射程内无遮挡的敌人。";
+            origin = target.getLocation();
+        }
+        if (origin == null) return "准星范围内没有可施法的地面。";
         if (!plugin.state().spend(owner, skill.cost())) return "当前职业资源不足。";
         chain.fired.add(rule);
         double haste = Math.max(0, plugin.state().stat(owner, "ability_haste"));
         long delay = (long) Math.ceil(skill.cooldown() * 20.0 / (1.0 + haste / 100.0));
         if (delay > 0) clocks.put(clockKey, tick + delay);
         if (skill.area() == null) {
-            if (!apply(owner, target, skill, rank, true, true))
+            if (!apply(owner, target, skill, rank, true, true, origin))
                 return "已施放「" + skill.name() + "」，本次没有效果生效。";
         } else {
             Zone zone =
@@ -264,8 +428,12 @@ public final class SkillEngine implements Listener {
                             skill,
                             rank,
                             tick,
-                            chain.reaction);
+                            chain.reaction,
+                            origin,
+                            target);
             if (zone.skill.area().duration() > 1) zones.add(zone);
+            if (zone.lock != null)
+                AreaMarker.arc(owner.getEyeLocation(), zone.lock.getEyeLocation());
             if (!skill.area().castVisual().isEmpty())
                 visuals.play(owner, owner, skill.area().castVisual(), false, tick);
             AreaMarker.draw(owner, skill.area(), zone.anchor, zone.direction, tick);
@@ -293,6 +461,10 @@ public final class SkillEngine implements Listener {
         return matches(skill.condition(), owner, other);
     }
 
+    private static boolean hasChance(Model.Condition c) {
+        return c.type().equals("chance") || c.children().stream().anyMatch(SkillEngine::hasChance);
+    }
+
     private static boolean usesTarget(Model.Condition c) {
         return switch (c.type()) {
             case "always", "chance" -> false;
@@ -305,6 +477,11 @@ public final class SkillEngine implements Listener {
         LivingEntity subject = condition.subject().equals("self") ? owner : other;
         return switch (condition.type()) {
             case "always" -> true;
+            case "distance_at_least" ->
+                    other != null
+                            && owner.getWorld().equals(other.getWorld())
+                            && owner.getLocation().distanceSquared(other.getLocation())
+                                    >= condition.value() * condition.value();
             case "sprinting" ->
                     subject instanceof Player runner
                             && runner.isSprinting()
@@ -324,7 +501,9 @@ public final class SkillEngine implements Listener {
                 var max = subject == null ? null : subject.getAttribute(Attribute.MAX_HEALTH);
                 if (max == null) yield false;
                 double health =
-                        subject.equals(chain.hurtPlayer) ? chain.hurtHealth : subject.getHealth();
+                        chain != null && subject.equals(chain.hurtPlayer)
+                                ? chain.hurtHealth
+                                : subject.getHealth();
                 yield health < max.getValue() * condition.value();
             }
             case "resource_at_least" ->
@@ -344,7 +523,8 @@ public final class SkillEngine implements Listener {
             Model.Skill skill,
             int rank,
             boolean self,
-            boolean targeted) {
+            boolean targeted,
+            Location center) {
         boolean done = false;
         for (Model.Effect effect : skill.effects()) {
             if (!active(owner)) break;
@@ -357,7 +537,7 @@ public final class SkillEngine implements Listener {
             if (chain.effects >= 2048 || tickEffects >= 8192) break;
             chain.effects++;
             tickEffects++;
-            if (effect(owner, entity, effect, rank)) {
+            if (effect(owner, entity, effect, rank, center)) {
                 done = true;
                 if (!effect.tag().isEmpty() && entity.isValid() && !entity.isDead())
                     status.tag(entity, effect.tag(), tick);
@@ -377,12 +557,9 @@ public final class SkillEngine implements Listener {
                 : !teammate && plugin.combat().canAffectHostile(caster, other);
     }
 
-    private boolean effect(Player owner, LivingEntity target, Model.Effect effect, int rank) {
-        double amount = effect.amount() + (rank - 1) * effect.perRank();
-        if (effect.adRatio() != 0)
-            amount += effect.adRatio() * plugin.state().stat(owner, "attack_damage");
-        if (effect.apRatio() != 0)
-            amount += effect.apRatio() * plugin.state().stat(owner, "ability_power");
+    private boolean effect(
+            Player owner, LivingEntity target, Model.Effect effect, int rank, Location center) {
+        double amount = magnitude(owner, effect, rank);
         if (!Double.isFinite(amount)) return false;
         if (!owner.equals(target)
                 && hostile(effect, amount)
@@ -394,6 +571,22 @@ public final class SkillEngine implements Listener {
                                     ? plugin.combat()
                                             .hitReaction(owner, target, amount, effect.key())
                                     : plugin.combat().hit(owner, target, amount, effect.key()));
+            case "chain_damage" -> chainDamage(owner, target, effect, amount);
+            case "pull" -> {
+                Vector delta = center.toVector().subtract(target.getLocation().toVector()).setY(0);
+                double distance = delta.length();
+                if (amount <= 0 || distance < .01) yield false;
+                target.setVelocity(
+                        delta.multiply(Math.min(distance, Math.min(amount, 3.5)) / distance)
+                                .setY(.12));
+                yield true;
+            }
+            case "recoil" -> {
+                if (amount <= 0) yield false;
+                target.setVelocity(
+                        SkillSpace.heading(owner).multiply(-Math.min(amount, 3.5)).setY(.25));
+                yield true;
+            }
             case "heal" -> amount > 0 && plugin.combat().heal(owner, target, amount);
             case "shield" ->
                     amount > 0
@@ -423,9 +616,90 @@ public final class SkillEngine implements Listener {
         };
     }
 
+    private double magnitude(Player owner, Model.Effect effect, int rank) {
+        double amount = effect.amount() + (rank - 1) * effect.perRank();
+        if (effect.adRatio() != 0)
+            amount += effect.adRatio() * plugin.state().stat(owner, "attack_damage");
+        if (effect.apRatio() != 0)
+            amount += effect.apRatio() * plugin.state().stat(owner, "ability_power");
+        return amount;
+    }
+
+    private boolean chainDamage(
+            Player owner, LivingEntity first, Model.Effect effect, double amount) {
+        if (amount <= 0) return false;
+        LivingEntity target = first;
+        Set<UUID> visited = new HashSet<>();
+        Location from = owner.getEyeLocation();
+        for (int hop = 0; hop < 3 && target != null && active(owner); hop++) {
+            if (hop > 0) {
+                if (chain.effects >= 2048 || tickEffects >= 8192) break;
+                chain.effects++;
+                tickEffects++;
+            }
+            Location eyes = target.getEyeLocation();
+            boolean landed =
+                    chain.reaction
+                            ? plugin.combat().hitReaction(owner, target, amount, effect.key())
+                            : plugin.combat().hit(owner, target, amount, effect.key());
+            if (!landed) break;
+            visited.add(target.getUniqueId());
+            if (hop > 0 && !effect.tag().isEmpty() && target.isValid() && !target.isDead())
+                status.tag(target, effect.tag(), tick);
+            AreaMarker.arc(from, eyes);
+            if (hop == 2
+                    || !owner.getWorld().equals(eyes.getWorld())
+                    || !target.getWorld().equals(eyes.getWorld())) break;
+            from = eyes;
+            target = nextLink(owner, target.getLocation(), eyes, visited);
+        }
+        return !visited.isEmpty();
+    }
+
+    private LivingEntity nextLink(
+            Player owner, Location previous, Location eyes, Set<UUID> visited) {
+        return owner.getWorld().getNearbyLivingEntities(previous, 4).stream()
+                .filter(
+                        entity ->
+                                !visited.contains(entity.getUniqueId())
+                                        && SkillSpace.candidate(owner, entity)
+                                        && recipient(owner, entity, "enemy")
+                                        && previous.distanceSquared(entity.getLocation()) <= 16
+                                        && clearSight(eyes, entity.getEyeLocation()))
+                .min(
+                        java.util.Comparator.comparingDouble(
+                                        (LivingEntity entity) ->
+                                                previous.distanceSquared(entity.getLocation()))
+                                .thenComparing(LivingEntity::getUniqueId))
+                .orElse(null);
+    }
+
+    private boolean lockValid(Player owner, LivingEntity target, double range) {
+        return target != null
+                && SkillSpace.candidate(owner, target)
+                && recipient(owner, target, "enemy")
+                && owner.getLocation().distanceSquared(target.getLocation()) <= range * range
+                && clearSight(owner.getEyeLocation(), target.getEyeLocation());
+    }
+
+    private static boolean clearSight(Location from, Location to) {
+        Vector delta = to.toVector().subtract(from.toVector());
+        double length = delta.length();
+        if (!SkillSpace.loadedBetween(from, to)) return false;
+        return length < .001
+                || from.getWorld()
+                                .rayTraceBlocks(
+                                        from,
+                                        delta.multiply(1 / length),
+                                        length,
+                                        FluidCollisionMode.NEVER,
+                                        true)
+                        == null;
+    }
+
     private boolean hostile(Model.Effect effect, double amount) {
         return switch (effect.type()) {
-            case "damage", "dash", "knockback", "slow" -> true;
+            case "damage", "chain_damage", "pull", "dash", "knockback", "slow" -> true;
             case "resource" -> amount < 0;
             case "buff", "remove_buff" -> {
                 Model.Buff buff = plugin.catalog().buffs().get(effect.key());
@@ -457,7 +731,7 @@ public final class SkillEngine implements Listener {
 
     private void scan(Zone zone) {
         Model.Area area = zone.skill.area();
-        boolean once = area.hit().equals("once");
+        boolean once = !area.hit().equals("repeat");
         Set<LivingEntity> targets = new LinkedHashSet<>();
         Location from = zone.lastScan;
         zone.turns.add(zone.anchor);
@@ -485,14 +759,21 @@ public final class SkillEngine implements Listener {
                 if (zone.hit.size() >= 256) break;
                 zone.hit.add(other.getUniqueId());
             }
-            apply(zone.owner, other, zone.skill, zone.rank, allowSelf && !selfVisited, true);
+            apply(
+                    zone.owner,
+                    other,
+                    zone.skill,
+                    zone.rank,
+                    allowSelf && !selfVisited,
+                    true,
+                    zone.anchor);
             selfVisited = true;
         }
         if (allowSelf
                 && !selfVisited
                 && targets.isEmpty()
                 && matchesSkill(zone.skill, zone.owner, null)) {
-            apply(zone.owner, null, zone.skill, zone.rank, true, false);
+            apply(zone.owner, null, zone.skill, zone.rank, true, false, zone.anchor);
             selfVisited = true;
         }
         if (once && selfVisited) zone.selfHit = true;
@@ -545,7 +826,13 @@ public final class SkillEngine implements Listener {
                 || !zone.owner.getWorld().equals(zone.anchor.getWorld())
                 || !zone.profession.equals(plugin.state().profession(zone.owner))) return false;
         boolean stopped = false;
-        if (area.anchor().equals("follow")) {
+        if (area.anchor().equals("lock")) {
+            if (!lockValid(zone.owner, zone.lock, area.range())) return false;
+            zone.anchor = zone.lock.getLocation();
+            zone.lastScan = zone.anchor.clone();
+            if (age % 4 == 0)
+                AreaMarker.arc(zone.owner.getEyeLocation(), zone.lock.getEyeLocation());
+        } else if (area.anchor().equals("follow")) {
             zone.anchor = zone.owner.getLocation();
             zone.direction = SkillSpace.heading(zone.owner);
             zone.lastScan = zone.anchor.clone();
@@ -563,7 +850,12 @@ public final class SkillEngine implements Listener {
             zone.turns.clear();
             if (age < area.delay()) return !stopped;
         }
+        boolean legEnd =
+                area.hit().equals("per_leg")
+                        && zone.pathSegment + 1 < area.path().size()
+                        && area.path().get(zone.pathSegment + 1).tick() == age;
         if (stopped
+                || legEnd
                 || (age - area.delay()) % area.every() == 0
                 || (mobile && age + 1 == area.duration())) {
             inChain(
@@ -585,17 +877,24 @@ public final class SkillEngine implements Listener {
                 && points.get(zone.pathSegment + 1).tick() < age) {
             zone.pathSegment++;
             zone.turns.add(zone.anchor.clone());
+            if (zone.skill.area().hit().equals("per_leg") && zone.pathSegment + 1 < points.size()) {
+                zone.hit.clear();
+                zone.selfHit = false;
+            }
         }
         Model.Waypoint a = points.get(zone.pathSegment);
         Model.Waypoint b = points.get(Math.min(zone.pathSegment + 1, points.size() - 1));
         double f =
                 a == b ? 0 : Math.clamp((age - a.tick()) / (double) (b.tick() - a.tick()), 0d, 1d);
+        return pathPoint(zone.origin, zone.direction, a, b, f);
+    }
+
+    private static Location pathPoint(
+            Location origin, Vector dir, Model.Waypoint a, Model.Waypoint b, double f) {
         double right = a.x() + (b.x() - a.x()) * f;
         double up = a.y() + (b.y() - a.y()) * f;
         double forward = a.z() + (b.z() - a.z()) * f;
-        Vector dir = zone.direction;
-        return zone.origin
-                .clone()
+        return origin.clone()
                 .add(
                         dir.getX() * forward - dir.getZ() * right,
                         up,
@@ -603,29 +902,27 @@ public final class SkillEngine implements Listener {
     }
 
     private static boolean advanceAnchor(Zone zone, Location next) {
-        Vector shift = next.toVector().subtract(zone.anchor.toVector());
+        Location actual = travel(zone.anchor, next);
+        zone.anchor = actual;
+        return actual != next;
+    }
+
+    /**
+     * Returns the destination itself on success and a clipped endpoint when the probe is stopped.
+     */
+    private static Location travel(Location start, Location next) {
+        Vector shift = next.toVector().subtract(start.toVector());
         double length = shift.length();
-        if (length < 1e-9) return false;
-        // Do not load chunks to simulate an offscreen projectile or an imported long path segment.
-        int a = zone.anchor.getBlockX() >> 4, b = next.getBlockX() >> 4;
-        int c = zone.anchor.getBlockZ() >> 4, d = next.getBlockZ() >> 4;
-        for (int cx = Math.min(a, b); cx <= Math.max(a, b); cx++) {
-            for (int cz = Math.min(c, d); cz <= Math.max(c, d); cz++) {
-                if (!next.getWorld().isChunkLoaded(cx, cz)) return true;
-            }
-        }
+        if (length < 1e-9) return next;
+        if (!SkillSpace.loadedBetween(start, next)) return start;
         Vector direction = shift.multiply(1 / length);
-        Location probe = zone.anchor.clone().add(0, .5, 0);
+        Location probe = start.clone().add(0, .5, 0);
         RayTraceResult wall =
                 probe.getWorld()
                         .rayTraceBlocks(probe, direction, length, FluidCollisionMode.NEVER, true);
-        if (wall == null) {
-            zone.anchor = next;
-            return false;
-        }
+        if (wall == null) return next;
         double travelled = Math.max(0, wall.getHitPosition().distance(probe.toVector()) - .015);
-        zone.anchor.add(direction.multiply(travelled));
-        return true;
+        return start.clone().add(direction.multiply(travelled));
     }
 
     public void clear(Player owner) {
