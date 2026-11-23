@@ -50,8 +50,7 @@ final class SkillStatus {
         if (rule == null) return false;
         if (stacks(owner, effect.key(), now) > 0) {
             removeBuff(owner, effect.key());
-            owner.sendActionBar(
-                    net.kyori.adventure.text.Component.text("已离开「" + rule.name() + "」"));
+            plugin.hint(owner, "已离开「" + rule.name() + "」");
         } else {
             buffs.computeIfAbsent(owner.getUniqueId(), ignored -> new HashMap<>())
                     .put(
@@ -59,7 +58,7 @@ final class SkillStatus {
                             new BuffStack(
                                     Math.min(rule.maxStacks(), effect.stacks()), Long.MAX_VALUE));
             sync(owner);
-            owner.sendActionBar(net.kyori.adventure.text.Component.text("进入「" + rule.name() + "」"));
+            plugin.hint(owner, "进入「" + rule.name() + "」");
         }
         return true;
     }

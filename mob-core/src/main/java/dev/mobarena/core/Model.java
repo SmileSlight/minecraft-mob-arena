@@ -42,7 +42,16 @@ public final class Model {
     public record Resource(String type, double max, double regen) {}
 
     public record Progression(
-            int maxLevel, int xpBase, int xpStep, int pointsPerLevel, int killXp) {}
+            int maxLevel, int xpBase, int xpStep, List<Integer> xpToNext, int pointsPerLevel, int killXp) {
+        /** Linear progression used by pre-0.7 configurations and API callers. */
+        public Progression(int maxLevel, int xpBase, int xpStep, int pointsPerLevel, int killXp) {
+            this(maxLevel, xpBase, xpStep, List.of(), pointsPerLevel, killXp);
+        }
+
+        public int requiredXp(int level) {
+            return xpToNext.isEmpty() ? xpBase + (level - 1) * xpStep : xpToNext.get(level - 1);
+        }
+    }
 
     public record Skill(
             String name,

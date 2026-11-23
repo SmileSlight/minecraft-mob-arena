@@ -12,6 +12,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerToggleSprintEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
@@ -63,12 +64,14 @@ public final class CombatState implements Listener {
     private final Map<UUID, String> resourceTypes = new HashMap<>();
     private final Map<UUID, PersistentDataContainer> loadedProgress = new HashMap<>();
     private final NamespacedKey progressKey;
+    private final NamespacedKey sprintCorrection;
     private final BukkitTask task;
     private int ticks;
 
     public CombatState(MobCorePlugin plugin) {
         this.plugin = plugin;
         this.progressKey = new NamespacedKey(plugin, "progress");
+        this.sprintCorrection = new NamespacedKey(plugin, "combat_stride");
         Bukkit.getPluginManager().registerEvents(this, plugin);
         this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 5L, 5L);
     }
@@ -79,6 +82,20 @@ public final class CombatState implements Listener {
 
     Model.Profession definition(Player player) {
         return plugin.catalog().professions().get(profession(player));
+    }
+
+    boolean ranged(Player player) {
+        var kit = definition(player);
+        return kit != null && (kit.weapon() != null ? kit.weapon().mode().equals("arrow")
+                : profession(player).equals("skeleton"));
+    }
+
+    double attackRange(Player player) {
+        return Math.clamp(stat(player, "attack_range"), 0d, 64d);
+    }
+
+    double meleeReach(Player player) {
+        return ranged(player) ? Math.min(3d, attackRange(player)) : attackRange(player);
     }
 
     public void select(Player player, String id) {
@@ -103,7 +120,10 @@ public final class CombatState implements Listener {
             selected.remove(player.getUniqueId());
             loadedProgress.remove(player.getUniqueId());
             removeAttributes(player);
-            if (changed) preserveHealth(player, fraction);
+            if (changed) {
+                preserveHealth(player, fraction);
+                player.sendExperienceChange(player.getExp(), player.getLevel());
+            }
             return;
         }
         selected.put(player.getUniqueId(), id);
@@ -122,6 +142,7 @@ public final class CombatState implements Listener {
                             Double.isFinite(stored) ? stored : initial, 0d, maxResource(player)));
         }
         sync(player);
+        showExperience(player);
         if (changed || fresh) preserveHealth(player, fraction);
     }
 
@@ -198,11 +219,17 @@ public final class CombatState implements Listener {
         int level = before;
         long remaining = (long) xp(player) + amount;
         while (level < rules.maxLevel()) {
-            long need = (long) rules.xpBase() + (long) (level - 1) * rules.xpStep();
+            int need = rules.requiredXp(level);
             if (remaining < need) break;
             remaining -= need;
             level++;
         }
+        applyProgress(player, profession, before, level, remaining);
+        return "已增加 " + amount + " 职业经验。";
+    }
+
+    private void applyProgress(Player player, Model.Profession profession, int before, int level, long remaining) {
+        var rules = profession.progression();
         int count = level - before;
         PersistentDataContainer data = progress(player);
         put(
@@ -220,6 +247,7 @@ public final class CombatState implements Listener {
                                 Integer.MAX_VALUE,
                                 points(player) + (long) count * rules.pointsPerLevel()));
         commit(player, data);
+        showExperience(player);
         if (count > 0) {
             sync(player);
             player.sendMessage(
@@ -231,7 +259,25 @@ public final class CombatState implements Listener {
                             + points(player)
                             + "。");
         }
-        return "已增加 " + amount + " 职业经验。";
+    }
+
+    private void showExperience(Player player) {
+        var rules = definition(player).progression();
+        int level = level(player);
+        float fraction = level >= rules.maxLevel() ? 1f
+                : Math.clamp((float) xp(player) / rules.requiredXp(level), 0f, 1f);
+        player.sendExperienceChange(fraction, level);
+    }
+
+    String nextLevel(Player player) {
+        var profession = definition(player);
+        if (profession == null) return "请先装备职业。";
+        int level = level(player);
+        if (level == profession.progression().maxLevel()) return "此职业已满级。";
+        // One use always means one level, even if an administrator lowered the active XP curve.
+        int excess = Math.max(0, xp(player) - profession.progression().requiredXp(level));
+        applyProgress(player, profession, level, level + 1, excess);
+        return "职业等级 " + (level + 1) + " · 可用技能点 " + points(player);
     }
 
     public String upgrade(Player player, String skillId) {
@@ -313,6 +359,7 @@ public final class CombatState implements Listener {
             NamespacedKey key = new NamespacedKey(plugin, "stat/" + mapping.key());
             AttributeModifier current = instance.getModifier(key);
             double desired = Math.clamp(stat(player, mapping.key()), mapping.min(), mapping.max());
+            if (mapping.attribute() == Attribute.ENTITY_INTERACTION_RANGE) desired = meleeReach(player);
             double delta = desired - instance.getBaseValue();
             if (mapping.normalizeGear()) {
                 // Swords and axes have large additive speed penalties against the vanilla base of
@@ -332,9 +379,30 @@ public final class CombatState implements Listener {
             }
         }
         limitHealth(player);
+        syncStride(player, player.isSprinting());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSprint(PlayerToggleSprintEvent event) {
+        if (definition(event.getPlayer()) != null)
+            syncStride(event.getPlayer(), event.isSprinting());
+    }
+
+    private void syncStride(Player player, boolean sprinting) {
+        AttributeInstance speed = player.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (speed == null) return;
+        // Vanilla multiplies ground speed by 1 + 0.3F while sprinting. Keep the sprint flag
+        // (skills use it), and preserve independent buffs, slows and profession growth.
+        if (sprinting && speed.getModifier(sprintCorrection) == null) {
+            speed.addTransientModifier(new AttributeModifier(sprintCorrection,
+                    1d / (1d + 0.3F) - 1d, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+        } else if (!sprinting && speed.getModifier(sprintCorrection) != null) {
+            speed.removeModifier(sprintCorrection);
+        }
     }
 
     private void removeAttributes(Player player) {
+        syncStride(player, false);
         for (NativeStat stat : NATIVE_STATS) {
             AttributeInstance instance = player.getAttribute(stat.attribute());
             if (instance != null)
@@ -367,6 +435,9 @@ public final class CombatState implements Listener {
                 continue;
             }
             sync(player);
+            // A client-only overlay also wins back the bar after vanilla gives or spends XP.
+            // Real XP, enchantment costs, death drops and orb pickup stay under vanilla control.
+            showExperience(player);
             if (ticks % 20 != 0) continue;
             double regen =
                     definition.resource().type().equals("mana")

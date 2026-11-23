@@ -139,17 +139,30 @@ final class CatalogReader {
         }
         CatalogReader r = sub("resource"), g = sub("progression");
         r.keys("type max regen");
-        g.keys("maxLevel xpBase xpStep pointsPerLevel killXp");
+        g.keys("maxLevel xpBase xpStep xpToNext pointsPerLevel killXp");
         var resource =
                 new Resource(
                         r.choice("type", "mana", "mana energy rage none"),
                         r.n("max", 100, 0, 1e6),
                         r.n("regen", 2, 0, 1e6));
+        int maxLevel = g.i("maxLevel", 20, 1, 1000);
+        var thresholds = new ArrayList<Integer>();
+        if (g.obj.has("xpToNext")) {
+            var values = g.list("xpToNext", 999);
+            if (values.size() != maxLevel - 1)
+                throw g.fail("xpToNext", "需逐级填写 maxLevel − 1 项升级所需经验");
+            for (var entry : values) {
+                double value = number(entry, g.path + ".xpToNext[" + thresholds.size() + "]", 1, 1000000);
+                if (value != Math.rint(value)) throw g.fail("xpToNext", "每级经验必须为整数");
+                thresholds.add((int) value);
+            }
+        }
         var progress =
                 new Progression(
-                        g.i("maxLevel", 20, 1, 1000),
+                        maxLevel,
                         g.i("xpBase", 60, 1, 1000000),
                         g.i("xpStep", 20, 0, 100000),
+                        List.copyOf(thresholds),
                         g.i("pointsPerLevel", 1, 0, 100),
                         g.i("killXp", 12, 0, 1000000));
         var skills = map("skills", 64, CatalogReader::skill);

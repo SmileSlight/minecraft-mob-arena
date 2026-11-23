@@ -3,12 +3,12 @@ package dev.mobarena.core;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.AbstractArrow;
-import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -38,10 +38,6 @@ import java.util.*;
  */
 final class SkillItems implements Listener {
     static final UUID PACK_ID = UUID.fromString("07299f6b-110b-4c50-8f66-46bfa01c04ac");
-    private static final String[] SLOTS = {"被动", "Q", "W", "E", "R"};
-    private static final String[] VANILLA = {
-        "book", "flint", "feather", "amethyst_shard", "nether_star"
-    };
     private static final Material CARD = Material.KNOWLEDGE_BOOK;
     private final MobCorePlugin core;
     private final NamespacedKey focus, selected, binding, appearance, localPack;
@@ -52,10 +48,13 @@ final class SkillItems implements Listener {
     private final Set<Player> changed = Collections.newSetFromMap(new IdentityHashMap<>());
     private final FixedHotbar bar;
 
-    private record Aim(int slot, String id) {}
+    private record Aim(int slot, String id, AimOverlay overlay) {}
+
+    private record Selection(int cell, boolean sprintKey, boolean clicked) {}
+
+    private final Map<Player, Selection> selections = new IdentityHashMap<>();
 
     private final Map<Player, Aim> aiming = new IdentityHashMap<>();
-    private final Map<Player, Integer> returnAfterSelection = new IdentityHashMap<>();
     private final Map<Player, Long> nextDigit = new IdentityHashMap<>();
     private final Map<Player, Integer> lastConfirm = new IdentityHashMap<>();
     private long ticks;
@@ -86,20 +85,24 @@ final class SkillItems implements Listener {
     }
 
     void equipped(Player p) {
+        selections.remove(p);
         changed(p);
         firstEquip.add(p);
-        aiming.remove(p);
+        cancelAim(p);
     }
 
     private void tick() {
         // Shop equips can fire from an inventory click. Apply grants only after the transaction
         // returns.
         ticks++;
-        for (var row : List.copyOf(returnAfterSelection.entrySet())) {
-            Player p = row.getKey();
-            if (p.isOnline() && p.getInventory().getHeldItemSlot() == row.getValue()) back(p);
+        for (Player p : List.copyOf(selections.keySet())) {
+            var input = selections.remove(p);
+            if (input != null && p.isOnline() && !p.isDead()
+                    && p.getInventory().getHeldItemSlot() == input.cell()
+                    && core.state().definition(p) != null && bar.reserved(p)) {
+                handleSelection(p, input);
+            }
         }
-        returnAfterSelection.clear();
         if (!firstEquip.isEmpty()) {
             var pending = List.copyOf(firstEquip);
             firstEquip.clear();
@@ -114,11 +117,11 @@ final class SkillItems implements Listener {
         for (Player p : List.copyOf(aiming.keySet())) {
             Aim aim = aiming.get(p);
             if (!p.isOnline() || p.isDead() || p.getInventory().getHeldItemSlot() != aim.slot()) {
-                aiming.remove(p);
+                cancelAim(p);
             } else if (!aim.id().equals(core.engine().activeSkillId(p, aim.slot()))
                     || core.engine().cooldownTicks(p, aim.id()) > 0) {
                 back(p);
-            } else if (ticks % 4 == 0) core.engine().previewAim(p, aim.slot());
+            } else if (ticks % 4 == 0) repaintAim(p, aim);
         }
         nextDigit.forEach(
                 (p, time) -> {
@@ -129,12 +132,27 @@ final class SkillItems implements Listener {
         for (Player p : players) if (p.isOnline() && !p.isDead()) refresh(p);
     }
 
+    private Aim cancelAim(Player player) {
+        Aim aim = aiming.remove(player);
+        if (aim != null) aim.overlay().close();
+        return aim;
+    }
+
+    private void repaintAim(Player player, Aim aim) {
+        aim.overlay().begin(packed(player));
+        try {
+            core.engine().previewAim(player, aim.slot(), aim.overlay());
+        } finally {
+            aim.overlay().finish();
+        }
+    }
+
     private void back(Player player) {
-        aiming.remove(player);
+        cancelAim(player);
         player.getInventory().setHeldItemSlot(0);
     }
 
-    private boolean packed(Player p) {
+    boolean packed(Player p) {
         var applied = loaded.get(p.getUniqueId());
         return (applied != null && applied.get() == p)
                 || p.getPersistentDataContainer().has(localPack, PersistentDataType.BYTE);
@@ -249,7 +267,8 @@ final class SkillItems implements Listener {
     }
 
     private ItemStack shell(int position) {
-        ItemStack item = new ItemStack(position == 0 ? Material.STICK : CARD);
+        ItemStack item = new ItemStack(position == FixedHotbar.TRAINING_SLOT ? Material.AMETHYST_SHARD
+                : position == 0 ? Material.STICK : CARD);
         item.editMeta(
                 meta -> {
                     meta.getPersistentDataContainer()
@@ -257,6 +276,10 @@ final class SkillItems implements Listener {
                     meta.setMaxStackSize(1);
                 });
         return item;
+    }
+
+    private static Component trainingLine(String text, int color) {
+        return Component.text(text, TextColor.color(color)).decoration(TextDecoration.ITALIC, false);
     }
 
     void refresh(Player player) {
@@ -272,7 +295,7 @@ final class SkillItems implements Listener {
         var profession = core.state().profession(player);
         nextDigit.remove(player);
         if (def == null) {
-            aiming.remove(player);
+            cancelAim(player);
             bar.release(player);
             return;
         }
@@ -282,9 +305,26 @@ final class SkillItems implements Listener {
             player.sendMessage("职业栏已装备。1 普攻，2–5 主动技能，6 被动。原栏物品已暂存，卸职时归还。");
         }
         boolean pack = packed(player);
+        if (player.isOp()) {
+            ItemStack token = inventory.getItem(FixedHotbar.TRAINING_SLOT);
+            String stamp = revision + "/training/" + pack;
+            if (!stamp.equals(token.getPersistentDataContainer().get(appearance, PersistentDataType.STRING))) {
+                token.editMeta(meta -> {
+                    meta.displayName(trainingLine("晋阶徽印", 0xF4CF75));
+                    meta.lore(List.of(trainingLine("训练道具  ·  OP 专用", 0x83C7BC),
+                            trainingLine("右键立即提升一个职业等级。", 0xE3DDD0),
+                            trainingLine("按住疾跑键（默认 Ctrl）切换技能格加点。", 0xB9B2A3)));
+                    meta.setItemModel(pack ? new NamespacedKey("mobarena", "hud/level_token")
+                            : NamespacedKey.minecraft("amethyst_shard"));
+                    meta.getPersistentDataContainer().set(appearance, PersistentDataType.STRING, stamp);
+                });
+                inventory.setItem(FixedHotbar.TRAINING_SLOT, token);
+            }
+        }
         ItemStack weapon = inventory.getItem(0);
         Model.Weapon configured = def.weapon();
-        String weaponStamp = revision + "/weapon/" + profession;
+        double reach = core.state().attackRange(player);
+        String weaponStamp = revision + "/weapon/" + profession + "/" + reach;
         if (!weaponStamp.equals(
                 weapon.getPersistentDataContainer().get(appearance, PersistentDataType.STRING))) {
             weapon.editMeta(
@@ -294,9 +334,12 @@ final class SkillItems implements Listener {
                         meta.lore(
                                 List.of(
                                         Component.text(
-                                                ranged(player)
-                                                        ? "右键发射职业箭矢，无需弹药。"
-                                                        : "左键近战，按职业攻击力与攻速结算。")));
+                                                core.state().ranged(player)
+                                                        ? "右键直射 · 无需弹药"
+                                                        : "左键近战"),
+                                        Component.text("攻击范围  " + java.math.BigDecimal.valueOf(reach)
+                                                .setScale(2, java.math.RoundingMode.HALF_UP)
+                                                .stripTrailingZeros().toPlainString() + " 格")));
                         meta.getPersistentDataContainer()
                                 .set(appearance, PersistentDataType.STRING, weaponStamp);
                     });
@@ -311,6 +354,7 @@ final class SkillItems implements Listener {
         // The wand and unbound 0.3.1 cards remain usable outside the dedicated six positions.
         for (int i = 1; i < inventory.getSize(); i++) {
             ItemStack item = inventory.getItem(i);
+            if (i == FixedHotbar.TRAINING_SLOT && player.isOp() && bar.position(item) == i) continue;
             if (i >= FixedHotbar.SIZE && bar.position(item) >= 0) {
                 // A creative clone or a foreign plugin copied a transient kit item outside the bar.
                 inventory.clear(i);
@@ -373,7 +417,7 @@ final class SkillItems implements Listener {
             model =
                     new NamespacedKey(
                             "mobarena", models.contains(path) ? "skill/" + path : "hud/skill");
-        else model = NamespacedKey.minecraft(wand ? "blaze_rod" : VANILLA[slot]);
+        else model = NamespacedKey.minecraft(wand ? "blaze_rod" : "paper");
         meta.setItemModel(model);
         var data = meta.getCustomModelDataComponent();
         data.setFloats(
@@ -386,34 +430,8 @@ final class SkillItems implements Listener {
                         (float) (seconds / 1000 % 10),
                         (float) (seconds / 10000 % 10)));
         meta.setCustomModelDataComponent(data);
-        String name = skill == null ? "未配置技能" : skill.name();
-        meta.displayName(
-                Component.text(
-                        (wand ? "施法杖 · " : "")
-                                + SLOTS[slot]
-                                + " · "
-                                + name
-                                + (seconds > 0 ? " · " + seconds + " 秒" : "")));
-        var lines = new ArrayList<Component>();
-        if (skill != null) {
-            lines.add(
-                    Component.text(
-                            slot == 0
-                                    ? "被动技能"
-                                    : switch (skill.input()) {
-                                        case "instant_buff" -> "切换即施放 · 自身增益";
-                                        case "instant_area" -> "切换即施放 · 范围或条件技能";
-                                        default -> "切换瞄准 · 右键确认";
-                                    }));
-            lines.add(Component.text(rank == 0 ? "尚未解锁" : "当前 " + rank + " 阶"));
-            int[] points = skill.description().codePoints().toArray();
-            for (int i = 0; i < points.length; i += 24)
-                lines.add(Component.text(new String(points, i, Math.min(24, points.length - i))));
-            if (slot > 0)
-                lines.add(Component.text("基础冷却 " + skill.cooldown() + " 秒 · 消耗 " + skill.cost()));
-        }
-        if (wand) lines.add(Component.text("F 切换，潜行 + F 反向切换，右键施放"));
-        meta.lore(lines);
+        SkillTooltip.render(meta, core.catalog().professions().get(profession), skill, slot,
+                rank, pack, wand, seconds);
     }
 
     void icons(Player p, String[] args) {
@@ -497,8 +515,8 @@ final class SkillItems implements Listener {
                 player.closeInventory();
             bar.release(player);
         }
-        aiming.clear();
-        returnAfterSelection.clear();
+        for (Player player : List.copyOf(aiming.keySet())) cancelAim(player);
+        selections.clear();
         nextDigit.clear();
         lastConfirm.clear();
         loaded.clear();
@@ -507,8 +525,8 @@ final class SkillItems implements Listener {
     }
 
     private void clearInput(Player p) {
-        aiming.remove(p);
-        returnAfterSelection.remove(p);
+        cancelAim(p);
+        selections.remove(p);
         nextDigit.remove(p);
         lastConfirm.remove(p);
         changed.remove(p);
@@ -518,17 +536,41 @@ final class SkillItems implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void select(PlayerItemHeldEvent e) {
         Player p = e.getPlayer();
-        aiming.remove(p);
-        returnAfterSelection.remove(p);
+        cancelAim(p);
+        selections.remove(p);
         int cell = e.getNewSlot();
         if (!bar.reserved(p)
                 || core.state().definition(p) == null
                 || cell == 0
                 || cell >= FixedHotbar.SIZE) return;
         if (bar.position(p.getInventory().getItem(cell)) != cell) return;
+        // Input and held-slot updates are separate packets. Wait one server tick so a sprint-key
+        // packet sent in the same client tick can arrive even when the player is standing still.
+        selections.put(p, new Selection(cell, p.getCurrentInput().isSprint(), false));
+    }
+
+    @EventHandler
+    public void inputChanged(PlayerInputEvent event) {
+        if (event.getInput().isSprint()) selections.computeIfPresent(event.getPlayer(),
+                (p, selection) -> new Selection(selection.cell(), true, selection.clicked()));
+    }
+
+    private void handleSelection(Player p, Selection input) {
+        int cell = input.cell();
+        if (input.sprintKey() || p.getCurrentInput().isSprint()) {
+            var kit = core.state().definition(p);
+            String id = cell == 5 ? kit.skills().entrySet().stream()
+                    .filter(entry -> entry.getValue().slot() == 0).map(Map.Entry::getKey).findFirst().orElse(null)
+                    : core.engine().activeSkillId(p, cell);
+            String result = id == null ? "此栏没有技能。" : core.state().upgrade(p, id);
+            core.hint(p, result);
+            changed(p);
+            back(p);
+            return;
+        }
         if (cell == 5) {
-            returnAfterSelection.put(p, cell);
-            p.sendActionBar(Component.text("被动自动触发，打开背包查看说明。"));
+            back(p);
+            core.hint(p, "被动自动触发，打开背包查看说明。");
             return;
         }
         String id = core.engine().activeSkillId(p, cell);
@@ -537,44 +579,45 @@ final class SkillItems implements Listener {
                 && skill.input().equals("aimed")
                 && core.state().rank(p, id) > 0
                 && core.engine().cooldownTicks(p, id) == 0) {
-            aiming.put(p, new Aim(cell, id));
-            core.engine().previewAim(p, cell);
-            p.sendActionBar(Component.text(skill.name() + " · 右键施放，切换栏位取消"));
+            var aim = new Aim(cell, id, new AimOverlay(core, p));
+            aiming.put(p, aim);
+            repaintAim(p, aim);
+            core.hint(p, skill.name() + " · 右键施放，切换栏位取消");
+            if (input.clicked()) confirm(p, cell);
             return;
         }
-        // Bukkit installs the newly selected slot after returning from this event.
-        // Return on the next tick only if the player hasn't made another selection.
-        returnAfterSelection.put(p, cell);
-        p.sendActionBar(Component.text(core.engine().cast(p, Integer.toString(cell))));
+        back(p);
+        core.hint(p, core.engine().cast(p, Integer.toString(cell)));
     }
 
-    private boolean ranged(Player player) {
-        var profession = core.state().definition(player);
-        if (profession == null) return false;
-        return profession.weapon() != null ? profession.weapon().mode().equals("arrow")
-                : core.state().profession(player).equals("skeleton");
-    }
 
     private void confirm(Player p, int cell) {
-        if (cell == 0) {
-            if (!ranged(p)) return;
-            if (Objects.equals(
-                    lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) return;
-            p.launchProjectile(
-                    Arrow.class,
-                    p.getEyeLocation().getDirection().multiply(3),
-                    arrow -> {
-                        arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
-                        arrow.setPersistent(false);
-                    });
+        Selection pending = selections.get(p);
+        if (pending != null && pending.cell() == cell) {
+            selections.put(p, new Selection(cell, pending.sprintKey(), true));
             return;
         }
-        Aim aim = aiming.remove(p);
+        if (cell == FixedHotbar.TRAINING_SLOT) {
+            if (p.isOp() && core.state().definition(p) != null
+                    && !Objects.equals(lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) {
+                core.hint(p, core.state().nextLevel(p));
+                changed(p);
+            }
+            return;
+        }
+        if (cell == 0) {
+            if (!core.state().ranged(p)) return;
+            if (Objects.equals(
+                    lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) return;
+            core.combat().shootBasic(p);
+            return;
+        }
+        Aim aim = cancelAim(p);
         if (aim != null
                 && aim.slot() == cell
                 && aim.id().equals(core.engine().activeSkillId(p, cell))) {
             lastConfirm.put(p, Bukkit.getCurrentTick());
-            p.sendActionBar(Component.text(core.engine().cast(p, Integer.toString(cell))));
+            core.hint(p, core.engine().cast(p, Integer.toString(cell)));
             back(p);
         }
     }
@@ -592,7 +635,7 @@ final class SkillItems implements Listener {
             e.setUseItemInHand(Event.Result.DENY);
             return;
         }
-        if (cell == 0 && !ranged(p)) {
+        if (cell == 0 && !core.state().ranged(p)) {
             // A melee weapon can still open doors, chests, or a bound shop.
             e.setUseItemInHand(Event.Result.DENY);
             return;
@@ -629,7 +672,7 @@ final class SkillItems implements Listener {
     public void changeWorld(PlayerChangedWorldEvent e) {
         Player player = e.getPlayer();
         if (aiming.containsKey(player)) back(player);
-        returnAfterSelection.remove(player);
+        selections.remove(player);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -671,10 +714,9 @@ final class SkillItems implements Listener {
         }
         if (!(e.getWhoClicked() instanceof Player p) || !bar.reserved(p)) return;
         int hotkey = e.getHotbarButton();
-        if ((hotkey >= 0 && hotkey < FixedHotbar.SIZE)
+        if (bar.locked(p, hotkey)
                 || (p.getInventory().equals(e.getClickedInventory())
-                        && e.getSlot() >= 0
-                        && e.getSlot() < FixedHotbar.SIZE)) e.setCancelled(true);
+                        && bar.locked(p, e.getSlot()))) e.setCancelled(true);
     }
 
     @EventHandler
@@ -687,7 +729,7 @@ final class SkillItems implements Listener {
         if (!(e.getWhoClicked() instanceof Player p) || !bar.reserved(p)) return;
         for (int raw : e.getRawSlots()) {
             if (p.getInventory().equals(e.getView().getInventory(raw))
-                    && e.getView().convertSlot(raw) < FixedHotbar.SIZE) {
+                    && bar.locked(p, e.getView().convertSlot(raw))) {
                 e.setCancelled(true);
                 return;
             }

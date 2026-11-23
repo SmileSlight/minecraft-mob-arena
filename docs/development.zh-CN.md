@@ -119,8 +119,8 @@ py -3 tools/build_release.py
 | --- | --- |
 | 两个独立 ZIP | 根目录 `target/MobArena-Gameplay-1.21.4.zip` 是服务器玩法包，`target/MobArena-SkillIcons-1.21.4.zip` 是客户端材质包。资源包脚本会打印当前 ZIP 的 SHA-1。 |
 | 编辑器、技能索引、总手册 | `editor.html` 和 `skill-icons.txt` 在 `mob-core/src/main/resources/`，`docs/roster-guide.md` 是四份职业专题与职业面板合成的总手册。把本次输入改动和对应的已跟踪生成文件一同提交。 |
-| 三个插件 JAR | 各模块的 `target/MobCore-0.6.0.jar`、`target/MobShop-0.6.0.jar`、`target/MobWardrobe-0.6.0.jar`。 |
-| 完整发行目录 | `target/release-0.6.0/` 含安装 ZIP、独立附件、文档与 `SHA256SUMS.txt`。各级 `target/` 均由 Git 忽略；换机后可重建，也可以下载对应标签的 Release。 |
+| 三个插件 JAR | 各模块的 `target/MobCore-0.7.0.jar`、`target/MobShop-0.7.0.jar`、`target/MobWardrobe-0.7.0.jar`。 |
+| 完整发行目录 | `target/release-0.7.0/` 含安装 ZIP、独立附件、文档与 `SHA256SUMS.txt`。各级 `target/` 均由 Git 忽略；换机后可重建，也可以下载对应标签的 Release。 |
 
 新增或重命名技能时若出现 `Texture/catalog mismatch`，检查 `skill-pack/assets/mobarena/textures/item/skill/<职业ID>/<技能ID>.png` 的文件名及尺寸。出现 `Stale ... resource` 时，检查是否先同步编辑器、再执行 Maven `package`。如果总手册提示技能名称或数量不符，对照所属职业专题里的 P、Q、W、E、R 和变招行，再重新生成手册。[资源包生成器](../tools/build_skill_pack.py) · [总手册生成器](../tools/build_roster_guide.py) · [发行包校验](../tools/build_release.py)
 
@@ -129,7 +129,7 @@ py -3 tools/build_release.py
 1. 在开发分支完成更改。若更新插件版本，同步根 POM、三个模块的父版本和各自 `plugin.yml`。同步本次发布适用的说明、手册版本和安装示例；新一代职业目录或商店初始商品改动还需要相应的升级逻辑。历史迁移的版本号代表已有玩家的安装状态，应保留原含义。
 2. 按上述顺序打包。发行脚本校验 JAR 的版本和内置资源、数据包条目、技能图标、手册和安装 ZIP。已有构建输入时，`python3 tools/build_release.py --check` 可在内存中重做这些核对。提交已跟踪的改动，确认目标提交已推送到 GitHub。
 3. 在 GitHub 的 **Releases → Draft a new release** 创建本次的新版本标签，目标选刚推送的提交。将本次 `target/release-版本/` 内的文件连同 `SHA256SUMS.txt` 上传，填写改动、安装和迁移说明，再发布。日常文档或开发分支同步只需 Git 提交和推送。
-4. 如需核对另一台机器的下载，在 Linux 的附件目录执行 `sha256sum -c SHA256SUMS.txt`，macOS 用 `shasum -a 256 -c SHA256SUMS.txt`。Windows 可执行 `Get-FileHash .\MobArena-0.6.0.zip -Algorithm SHA256`，将输出与同版本清单对应行核对。客户端分发使用资源包脚本给出的 SHA-1。
+4. 如需核对另一台机器的下载，在 Linux 的附件目录执行 `sha256sum -c SHA256SUMS.txt`，macOS 用 `shasum -a 256 -c SHA256SUMS.txt`。Windows 可执行 `Get-FileHash .\MobArena-0.7.0.zip -Algorithm SHA256`，将输出与同版本清单对应行核对。客户端分发使用资源包脚本给出的 SHA-1。
 5. 服主从同一版本的安装包部署 JAR、数据包和客户端材质包，步骤见[服主操作手册](operations.zh-CN.md)。
 
-要复现已发布的玩法，检出相应版本标签可得到当时的源码，例如 `git switch --detach v0.6.0`。需要直接使用当时的二进制时，选取该标签下附带校验和的发行附件。Paper API 采用快照坐标，Maven 打出的 JAR 也可能含构建时间，同一份源码在不同机器上重新打包不保证所有 JAR 的 SHA-256 与历史发行件相同。
+要复现已发布的玩法，检出相应版本标签可得到当时的源码，例如 `git switch --detach v0.7.0`。需要直接使用当时的二进制时，选取该标签下附带校验和的发行附件。Paper API 采用快照坐标，Maven 打出的 JAR 也可能含构建时间，同一份源码在不同机器上重新打包不保证所有 JAR 的 SHA-256 与历史发行件相同。

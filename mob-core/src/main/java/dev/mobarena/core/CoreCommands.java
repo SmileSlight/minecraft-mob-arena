@@ -108,8 +108,7 @@ final class CoreCommands implements TabExecutor, Listener {
                                             ? "已满级"
                                             : state.xp(p)
                                                     + "/"
-                                                    + (g.xpBase()
-                                                            + (long) (level - 1) * g.xpStep());
+                                                    + g.requiredXp(level);
                             s.sendMessage(
                                     def.name()
                                             + " · 等级 "
@@ -135,7 +134,7 @@ final class CoreCommands implements TabExecutor, Listener {
                                 line.add(
                                         NAMES.getOrDefault(id, id)
                                                 + " "
-                                                + format(state.stat(p, id)));
+                                                + format(id.equals("attack_range") ? state.attackRange(p) : state.stat(p, id)));
                                 if (++count % 4 == 0) {
                                     s.sendMessage(line.toString());
                                     line = new StringJoiner("   ");
@@ -228,7 +227,7 @@ final class CoreCommands implements TabExecutor, Listener {
         var def = core.state().definition(p);
         String id = core.engine().activeSkillId(p, current);
         String name = def == null ? "未装备职业" : id == null ? "空槽" : def.skills().get(id).name();
-        p.sendActionBar(Component.text("技能 " + current + " · " + name));
+        core.hint(p, "技能 " + current + " · " + name);
     }
 
     @EventHandler
@@ -268,7 +267,7 @@ final class CoreCommands implements TabExecutor, Listener {
     private void useSlot(Player p, int slot) {
         int tick = Bukkit.getCurrentTick();
         if (Objects.equals(lastUse.put(p.getUniqueId(), tick), tick)) return;
-        p.sendActionBar(Component.text(core.engine().cast(p, Integer.toString(slot))));
+        core.hint(p, core.engine().cast(p, Integer.toString(slot)));
         items.refresh(p);
     }
 

@@ -21,12 +21,17 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 /** Changes the appearance sent to observers while keeping the real player targetable. */
 final class RenderMask {
+    private static final NamespacedKey CARD_POSITION = new NamespacedKey("mobcore", "fixed-skill-position");
+    private static final NamespacedKey LEGACY_SLOT = new NamespacedKey("mobcore", "skill-slot");
+    private static final NamespacedKey FOCUS = new NamespacedKey("mobcore", "focus");
     private static final byte INVISIBLE = 0x20;
     private static final List<EquipmentSlot> PLAYER_SLOTS = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST,
             EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND);
@@ -41,12 +46,13 @@ final class RenderMask {
             public void onPacketSending(PacketEvent event) {
                 if (event.isCancelled()) return;
                 PacketContainer packet = event.getPacket();
-                Set<UUID> audience = audiences.get(packet.getIntegers().read(0));
-                if (audience == null || !audience.contains(event.getPlayer().getUniqueId())) return;
+                int entityId = packet.getIntegers().read(0);
+                Set<UUID> audience = audiences.get(entityId);
+                boolean wearingModel = audience != null && audience.contains(event.getPlayer().getUniqueId());
                 if (event.getPacketType().equals(PacketType.Play.Server.ENTITY_METADATA)) {
-                    maskFlags(event, packet);
-                } else {
-                    maskEquipment(event, packet);
+                    if (wearingModel) maskFlags(event, packet);
+                } else if (entityId != event.getPlayer().getEntityId()) {
+                    maskEquipment(event, packet, wearingModel);
                 }
             }
         };
@@ -70,14 +76,32 @@ final class RenderMask {
         }
     }
 
-    private static void maskEquipment(PacketEvent event, PacketContainer packet) {
-        List<Pair<EnumWrappers.ItemSlot, ItemStack>> hidden = new ArrayList<>();
-        for (var item : packet.getSlotStackPairLists().read(0)) {
-            hidden.add(new Pair<>(item.getFirst(), new ItemStack(Material.AIR)));
+    private static void maskEquipment(PacketEvent event, PacketContainer packet, boolean hideAll) {
+        var equipment = packet.getSlotStackPairLists().read(0);
+        List<Pair<EnumWrappers.ItemSlot, ItemStack>> filtered = null;
+        for (int i = 0; i < equipment.size(); i++) {
+            var pair = equipment.get(i);
+            boolean hand = pair.getFirst() == EnumWrappers.ItemSlot.MAINHAND
+                    || pair.getFirst() == EnumWrappers.ItemSlot.OFFHAND;
+            if (hideAll || (hand && skillInput(pair.getSecond()))) {
+                if (filtered == null) filtered = new ArrayList<>(equipment);
+                filtered.set(i, new Pair<>(pair.getFirst(), new ItemStack(Material.AIR)));
+            }
         }
+        if (filtered == null) return;
         PacketContainer copy = packet.shallowClone();
-        copy.getSlotStackPairLists().write(0, hidden);
+        copy.getSlotStackPairLists().write(0, filtered);
         event.setPacket(copy);
+    }
+
+    private static boolean skillInput(ItemStack item) {
+        if (item == null) return false;
+        if (item.getType() == Material.BLAZE_ROD)
+            return item.getPersistentDataContainer().has(FOCUS, PersistentDataType.BYTE);
+        if (item.getType() != Material.KNOWLEDGE_BOOK) return false;
+        var data = item.getPersistentDataContainer();
+        int pos = data.getOrDefault(CARD_POSITION, PersistentDataType.INTEGER, -1);
+        return (pos >= 1 && pos <= 5) || data.has(LEGACY_SLOT, PersistentDataType.INTEGER);
     }
 
     void setViewers(Player owner, Set<Player> viewers) {

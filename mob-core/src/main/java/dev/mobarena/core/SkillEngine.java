@@ -164,46 +164,46 @@ public final class SkillEngine implements Listener {
      * Called for the currently selected, armed slot. Preview must never trigger an effect or change
      * a cooldown.
      */
-    void previewAim(Player owner, int slot) {
+    void previewAim(Player owner, int slot, AimOverlay preview) {
         String id = activeSkillId(owner, slot);
         if (id == null || !active(owner) || plugin.state().rank(owner, id) < 1) return;
         Model.Skill skill = profession(owner).skills().get(id);
         if (!skill.input().equals("aimed")) return;
         Model.Area area = skill.area();
         if (area == null) {
-            previewDirect(owner, skill, id);
+            previewDirect(owner, skill, id, preview);
             return;
         }
         Location origin = SkillSpace.origin(owner, area);
         if (area.anchor().equals("lock")) {
             var sight = SkillSpace.sight(owner, area.range());
             if (!lockValid(owner, sight.entity(), area.range())) {
-                AreaMarker.trace(owner, owner.getEyeLocation(), sight.end(), 10);
-                AreaMarker.point(owner, sight.end(), false);
+                preview.trace(owner.getEyeLocation(), sight.end());
+                preview.point(sight.end(), false);
                 return;
             }
             origin = sight.entity().getLocation();
-            AreaMarker.trace(owner, owner.getEyeLocation(), sight.entity().getEyeLocation(), 14);
+            preview.trace(owner.getEyeLocation(), sight.entity().getEyeLocation());
         }
         if (origin == null) {
-            AreaMarker.point(owner, SkillSpace.sight(owner, area.range()).end(), false);
+            preview.point(SkillSpace.sight(owner, area.range()).end(), false);
             return;
         }
         Vector direction = SkillSpace.heading(owner);
-        AreaMarker.outline(owner, area, origin, direction);
+        AreaMarker.outline(preview, area, origin, direction);
         if (area.anchor().equals("projectile") || area.anchor().equals("path")) {
-            previewRoute(owner, area, origin, direction);
+            previewRoute(owner, area, origin, direction, preview);
         }
     }
 
-    private void previewDirect(Player owner, Model.Skill skill, String id) {
+    private void previewDirect(Player owner, Model.Skill skill, String id, AimOverlay preview) {
         boolean targetBased =
                 usesTarget(skill.condition())
                         || skill.effects().stream()
                                 .anyMatch(effect -> !effect.target().equals("self"));
         if (targetBased) {
             var sight = SkillSpace.sight(owner);
-            AreaMarker.trace(owner, owner.getEyeLocation(), sight.end(), 14);
+            preview.trace(owner.getEyeLocation(), sight.end());
             boolean eligible =
                     skill.effects().stream().allMatch(e -> e.target().equals("self"))
                             || skill.effects().stream()
@@ -219,7 +219,7 @@ public final class SkillEngine implements Listener {
                             && eligible
                             && (hasChance(skill.condition())
                                     || matchesSkill(skill, owner, sight.entity()));
-            AreaMarker.point(owner, sight.end(), valid);
+            preview.point(sight.end(), valid);
             if (valid && skill.effects().stream().anyMatch(e -> e.type().equals("chain_damage"))) {
                 Set<UUID> visited = new HashSet<>();
                 LivingEntity previous = sight.entity();
@@ -232,34 +232,32 @@ public final class SkillEngine implements Listener {
                                     previous.getEyeLocation(),
                                     visited);
                     if (next == null) break;
-                    AreaMarker.trace(owner, previous.getEyeLocation(), next.getEyeLocation(), 6);
+                    preview.trace(previous.getEyeLocation(), next.getEyeLocation());
                     previous = next;
                 }
             }
         }
         boolean motion = false;
         for (var e : skill.effects()) {
-            if (e.type().equals("function") && objects.preview(owner, e.key())) {
+            if (e.type().equals("function") && objects.preview(owner, e.key(), preview)) {
                 motion = true;
             } else if (e.type().equals("blink") || e.type().equals("blink_strike")) {
                 Location destination = e.type().equals("blink")
                         ? phases.destination(owner, e.key(), magnitude(owner, e, plugin.state().rank(owner, id)), tick)
                         : phases.behind(owner, SkillSpace.aim(owner));
-                if (destination != null) AreaMarker.point(owner, destination.clone().add(0, .18, 0), true);
-                else AreaMarker.point(owner, owner.getLocation().add(0, .2, 0), false);
+                if (destination != null) preview.point(destination.clone().add(0, .18, 0), true);
+                else preview.point(owner.getLocation().add(0, .2, 0), false);
                 motion = true;
             } else if (e.type().equals("terrain")) {
                 var cells = walls.plan(owner);
                 if (cells.isEmpty())
-                    AreaMarker.point(
-                            owner,
-                            owner.getLocation().add(SkillSpace.heading(owner).multiply(3)),
+                    preview.point(owner.getLocation().add(SkillSpace.heading(owner).multiply(3)),
                             false);
                 for (var cell : cells) {
                     var p = cell.getLocation();
                     for (double x : new double[] {.08, .92})
                         for (double z : new double[] {.08, .92})
-                            AreaMarker.point(owner, p.clone().add(x, .5, z), true);
+                            preview.point(p.clone().add(x, .5, z), true);
                 }
                 motion = true;
             } else if (e.target().equals("self")
@@ -273,15 +271,15 @@ public final class SkillEngine implements Listener {
                 // Show initial impulse direction. Actual jump distance depends on collisions, drag
                 // and input.
                 Location start = owner.getLocation().add(0, .4, 0);
-                AreaMarker.trace(owner, start, start.clone().add(velocity.multiply(3)), 8);
+                preview.trace(start, start.clone().add(velocity.multiply(3)));
                 motion = true;
             }
         }
         if (!targetBased && !motion)
-            AreaMarker.point(owner, owner.getLocation().add(0, .2, 0), true);
+            preview.point(owner.getLocation().add(0, .2, 0), true);
     }
 
-    private void previewRoute(Player owner, Model.Area area, Location origin, Vector heading) {
+    private void previewRoute(Player owner, Model.Area area, Location origin, Vector heading, AimOverlay preview) {
         Location prev = origin;
         int count = area.anchor().equals("projectile") ? 1 : area.path().size() - 1;
         double remaining = 64;
@@ -305,11 +303,9 @@ public final class SkillEngine implements Listener {
             }
             // Use the same half-block-high collision probe as the moving area.
             Location actual = travel(prev, end);
-            int samples = Math.clamp((int) Math.ceil(prev.distance(actual)), 1, 32);
-            AreaMarker.trace(
-                    owner, prev.clone().add(0, .2, 0), actual.clone().add(0, .2, 0), samples);
+            preview.trace(prev.clone().add(0, .2, 0), actual.clone().add(0, .2, 0));
             if (actual != end || i == count) {
-                if (!capped || actual != end) AreaMarker.outline(owner, area, actual, heading);
+                if (!capped || actual != end) AreaMarker.outline(preview, area, actual, heading);
                 break;
             }
             remaining -= distance;

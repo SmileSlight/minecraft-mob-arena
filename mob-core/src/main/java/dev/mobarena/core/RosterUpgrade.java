@@ -55,6 +55,55 @@ final class RosterUpgrade {
         return next;
     }
 
+    static JsonObject attackRanges(JsonObject source, JsonObject legacyRanges, JsonObject stock) {
+        var next = source.deepCopy();
+        var heroes = next.getAsJsonObject("professions");
+        var bundled = stock.getAsJsonObject("professions");
+        for (var previous : legacyRanges.entrySet()) {
+            String id = previous.getKey();
+            if (!heroes.has(id) || !bundled.has(id)) continue;
+            var stats = heroes.getAsJsonObject(id).getAsJsonObject("stats");
+            if (stats == null) continue;
+            var live = stats.get("attack_range");
+            // v0.6 piglin inherited three blocks. Editors may have written that default explicitly.
+            var old = previous.getValue();
+            boolean matches = old.isJsonNull() ? stockInteger(stats, "attack_range", 3) : old.equals(live);
+            if (matches) {
+                var reach = bundled.getAsJsonObject(id).getAsJsonObject("stats").get("attack_range");
+                stats.add("attack_range", reach.deepCopy());
+            }
+        }
+        return next;
+    }
+
+    static JsonObject experienceCurve(JsonObject source, JsonObject stock) {
+        var next = source.deepCopy();
+        var bundled = stock.getAsJsonObject("professions");
+        for (var row : next.getAsJsonObject("professions").entrySet()) {
+            if (!bundled.has(row.getKey())) continue;
+            var kit = row.getValue().getAsJsonObject();
+            if (!kit.has("progression")) continue;
+            var rules = kit.getAsJsonObject("progression");
+            if (rules.has("xpToNext") || !stockInteger(rules, "maxLevel", 20)
+                    || !stockInteger(rules, "xpBase", 60) || !stockInteger(rules, "xpStep", 20)) continue;
+            var defaults = bundled.getAsJsonObject(row.getKey()).getAsJsonObject("progression");
+            int cap = defaults.get("maxLevel").getAsInt();
+            if (kit.has("skills") && kit.getAsJsonObject("skills").entrySet().stream()
+                    .map(e -> e.getValue().getAsJsonObject())
+                    .anyMatch(skill -> skill.has("requiredLevel") && skill.get("requiredLevel").getAsInt() > cap))
+                continue;
+            rules.remove("xpBase");
+            rules.remove("xpStep");
+            rules.addProperty("maxLevel", cap);
+            rules.add("xpToNext", defaults.get("xpToNext").deepCopy());
+        }
+        return next;
+    }
+
+    private static boolean stockInteger(JsonObject rules, String key, int value) {
+        return !rules.has(key) || rules.get(key).equals(new com.google.gson.JsonPrimitive(value));
+    }
+
     private static boolean matchesStockKit(JsonObject live, JsonObject old, JsonObject previousTooltips) {
         JsonObject a = live.deepCopy(), b = old.deepCopy();
         for (String key : METADATA) { a.remove(key); b.remove(key); }

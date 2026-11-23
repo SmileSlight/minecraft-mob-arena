@@ -33,7 +33,7 @@ def render():
                 raise ValueError(f"Duplicate heading in guide sources: {heading}")
             sections[heading] = body.strip()
     skills = sum(len(hero["skills"]) for hero in roster.values())
-    title = "# 生物职业大乱斗 · 玩家技能手册 v0.6.0"
+    title = "# 生物职业大乱斗 · 玩家技能手册 v0.7.0"
     introduction = (
         f"本手册收录 {len(roster)} 个可玩职业和 {skills} 项技能，含形态切换与临时变招。"
         "初次进场可从骷髅、僵尸和苦力怕选起。点击表中的职业名可跳转至技能数值与对抗方法。"
@@ -46,7 +46,7 @@ def render():
 | 第 2–5 格 · Q、W、E、R | 指向技能选中后会显示自己可见的范围，右键确认。增益与即时范围技能选中时发动，施放后切回普攻武器。 |
 | 第 6 格 · 被动 | 按 E 打开物品栏，悬停查看说明。被动按技能写明的条件发动。 |
 
-职业最高 20 级。一次有效击杀获得 12 经验，1 升 2 需要 60 经验，此后每级所需经验增加 20。每次升级获得 1 技能点。Q、W、E 的四阶分别在职业 1、3、5、7 级开放，R 在 3、6、9、12 级开放。技能开放时自动取得一阶，其后三阶各花 1 点。用 `/mobcore skills` 查技能 ID，`/mobcore upgrade <技能ID>` 升阶。
+职业最高 18 级。一次有效击杀获得 12 经验。1 升 2 需要 280 经验，3 级累计需要 620，18 级累计需要 20,985。每次升级获得 1 技能点。Q、W、E 的四阶分别在职业 1、3、5、7 级开放，R 在 3、6、9、12 级开放。技能开放时自动取得一阶，其后三阶各花 1 点。按住疾跑键（默认左 Ctrl）切到对应技能格升阶；OP 可用第 8 格道具右键升一级，测试加点。
 
 冷却时图标显示剩余秒数。就绪时图标右上角的三个方格表示额外升级次数，升一阶亮一格。变招使用同槽技能的阶数，冷却按招式独立记录。
 
@@ -56,8 +56,8 @@ def render():
         "",
         "表中除满级生命外均为一级裸属性。资源列同时列出上限与每秒自然回复。",
         "",
-        "| 职业 | 一级生命 | 满级生命 | 攻击力 | 法强 | 护甲 / 魔抗 | 攻速（次/秒） | 资源 |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| 职业 | 一级生命 | 满级生命 | 攻击力 | 法强 | 护甲 / 魔抗 | 攻速（次/秒） | 普攻射程（格） | 资源 |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     content = []
     for hero, profession in roster.items():
@@ -76,7 +76,7 @@ def render():
         overview.append(
             f"| [{name}](#{hero}) | {hp:g} | {maximum:g} | {stats['attack_damage']:g} "
             f"| {stats['ability_power']:g} | {stats['armor']:g} / {stats['magic_resist']:g} "
-            f"| {stats['attack_speed']:g} | {resource_label(hero, profession)} |"
+            f"| {stats['attack_speed']:g} | {stats['attack_range']:g} | {resource_label(hero, profession)} |"
         )
         content.append(f'<a id="{hero}"></a>\n\n## {name}\n\n{body}')
     return "\n\n".join([title, introduction, controls, "\n".join(overview), *content]) + "\n"

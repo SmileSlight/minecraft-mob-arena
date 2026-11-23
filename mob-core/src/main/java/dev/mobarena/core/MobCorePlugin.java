@@ -51,6 +51,10 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         return engine;
     }
 
+    void hint(Player player, String text) {
+        healthHud.hint(player, text);
+    }
+
     boolean usesShop() {
         return shop != null;
     }
@@ -95,7 +99,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
             combat = new StatCombat(this);
             engine = new SkillEngine(this);
             skillItems = new SkillItems(this);
-            healthHud = new HealthHud(this);
+            healthHud = new HealthHud(this, skillItems);
             var commands = new CoreCommands(this, skillItems);
             Objects.requireNonNull(getCommand("mobcore")).setExecutor(commands);
             getCommand("mobcore").setTabCompleter(commands);
@@ -119,34 +123,45 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     private void loadRoster(boolean fresh) throws IOException {
         Path dir = file.getParent();
-        Path marker = dir.resolve("roster-0.6.0.applied");
-        if (Files.exists(marker)) {
+        Path marker = dir.resolve("roster-0.7.0.applied");
+        Path reachMarker = dir.resolve("roster-0.7.0-attack-range.applied");
+        boolean needsRoster = Files.notExists(marker);
+        boolean needsReach = Files.notExists(reachMarker);
+        if (!needsRoster && !needsReach) {
             reloadCatalog();
             return;
         }
         JsonObject bundled = stock;
-        Path example = dir.resolve("examples/professions-0.6.0.json");
+        Path example = dir.resolve("examples/professions-0.7.0.json");
         Files.createDirectories(example.getParent());
-        if (Files.notExists(example)) atomic(example, PRETTY.toJson(bundled) + "\n");
+        if (Files.notExists(example) || (!needsRoster && needsReach
+                && isPriorReachExample(example, bundled))) {
+            atomic(example, PRETTY.toJson(bundled) + "\n");
+        }
         if (fresh) {
             reloadCatalog();
         } else {
             JsonObject current = CatalogReader.object(file);
-            JsonObject prior = bundledJson("migrations/roster-050.json");
             JsonObject source = current;
-            if (Files.notExists(dir.resolve("roster-0.5.0.applied"))) {
-                JsonObject previous = bundledJson("migrations/roster-040.json");
-                if (Files.notExists(dir.resolve("roster-0.4.0.applied"))) {
-                    JsonObject older = bundledJson("migrations/roster-031.json");
-                    if (Files.notExists(dir.resolve("roster-0.3.0.applied"))) {
-                        source = RosterUpgrade.merge(current, bundledJson("migrations/roster-020.json"),
-                                older, bundledJson("migrations/tooltips-021.json"));
+            if (needsRoster && Files.notExists(dir.resolve("roster-0.6.0.applied"))) {
+                JsonObject prior = bundledJson("migrations/roster-050.json");
+                if (Files.notExists(dir.resolve("roster-0.5.0.applied"))) {
+                    JsonObject previous = bundledJson("migrations/roster-040.json");
+                    if (Files.notExists(dir.resolve("roster-0.4.0.applied"))) {
+                        JsonObject older = bundledJson("migrations/roster-031.json");
+                        if (Files.notExists(dir.resolve("roster-0.3.0.applied"))) {
+                            source = RosterUpgrade.merge(current, bundledJson("migrations/roster-020.json"),
+                                    older, bundledJson("migrations/tooltips-021.json"));
+                        }
+                        source = RosterUpgrade.merge(source, older, previous, new JsonObject());
                     }
-                    source = RosterUpgrade.merge(source, older, previous, new JsonObject());
+                    source = RosterUpgrade.healthScale(source, previous, prior);
                 }
-                source = RosterUpgrade.healthScale(source, previous, prior);
+                source = RosterUpgrade.merge(source, prior, bundled, new JsonObject());
             }
-            JsonObject merged = RosterUpgrade.merge(source, prior, bundled, new JsonObject());
+            JsonObject merged = needsRoster ? RosterUpgrade.experienceCurve(source, bundled) : source;
+            if (needsReach) merged = RosterUpgrade.attackRanges(
+                    merged, bundledJson("migrations/attack-ranges-060.json"), bundled);
             if (merged.equals(current)) {
                 reloadCatalog();
             } else {
@@ -154,14 +169,15 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                 try {
                     Files.writeString(candidate, PRETTY.toJson(merged) + "\n");
                     var validated = effective(candidate);
+                    Path backup = dir.resolve(needsRoster ? "professions.before-0.7.0.json"
+                            : "professions.before-0.7.0-attack-range.json");
                     apply(validated, () -> {
-                        Path backup = dir.resolve("professions.before-0.6.0.json");
                         if (Files.notExists(backup)) Files.copy(file, backup);
                         replace(candidate, file);
                     });
-                    getLogger().info("已更新竞技场职业目录。旧配置保存在 professions.before-0.6.0.json。");
+                    getLogger().info("已更新竞技场职业目录。旧配置保存在 " + backup.getFileName() + "。");
                 } catch (IOException | RuntimeException ex) {
-                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.6.0.json。", ex);
+                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.7.0.json。", ex);
                     reloadCatalog();
                     return;
                 } finally {
@@ -169,7 +185,19 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                 }
             }
         }
-        atomic(marker, "0.6.0\n");
+        if (needsRoster) atomic(marker, "0.7.0\n");
+        if (needsReach) atomic(reachMarker, "0.7.0\n");
+    }
+
+    private boolean isPriorReachExample(Path example, JsonObject bundled) throws IOException {
+        // Examples are sometimes used as drafts. Refresh only exact stock copies from the preview.
+        try {
+            var oldExample = CatalogReader.object(example);
+            return !oldExample.equals(bundled) && RosterUpgrade.attackRanges(
+                    oldExample, bundledJson("migrations/attack-ranges-060.json"), bundled).equals(bundled);
+        } catch (IllegalArgumentException | IOException ex) {
+            return false;
+        }
     }
 
     private static Plugin enabled(String name) {

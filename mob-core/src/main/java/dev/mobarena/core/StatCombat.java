@@ -4,6 +4,7 @@ import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -11,6 +12,7 @@ import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -85,6 +87,40 @@ public final class StatCombat implements Listener {
     private final NamespacedKey shotClass;
     private final Map<UUID, List<Shield>> shields = new HashMap<>();
     private final Map<UUID, Integer> nextAttack = new HashMap<>();
+    private final Map<Arrow, StraightShot> straightShots = new HashMap<>();
+    private final NamespacedKey shotOrigin;
+    private final BukkitTask flightTick;
+
+    private static final class StraightShot {
+        final Location origin;
+        final double range;
+        double speedBeforeClip;
+
+        StraightShot(Location origin, double range) {
+            this.origin = origin;
+            this.range = range;
+        }
+
+        boolean advance(Arrow arrow) {
+            if (!arrow.isValid()) return false;
+            if (arrow.getWorld() != origin.getWorld() || arrow.isInBlock() || arrow.getTicksLived() >= 80) {
+                arrow.remove();
+                return false;
+            }
+            double remaining = range - origin.distance(arrow.getLocation());
+            if (remaining <= 0.0001) {
+                arrow.remove();
+                return false;
+            }
+            var velocity = arrow.getVelocity();
+            double speed = velocity.length();
+            if (speed > remaining) {
+                speedBeforeClip = speed;
+                arrow.setVelocity(velocity.multiply(remaining / speed));
+            }
+            return true;
+        }
+    }
     private final Map<UUID, Object> generations = new HashMap<>();
     private final Map<UUID, FrameLease> frames = new HashMap<>();
     private final Map<EntityDamageEvent, Resolution> resolutions = new IdentityHashMap<>();
@@ -96,7 +132,10 @@ public final class StatCombat implements Listener {
     public StatCombat(MobCorePlugin plugin) {
         this.plugin = plugin;
         this.shotClass = new NamespacedKey(plugin, "basic_shot_class");
+        this.shotOrigin = new NamespacedKey(plugin, "basic_shot_origin");
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        flightTick = Bukkit.getScheduler().runTaskTimer(plugin,
+                () -> straightShots.entrySet().removeIf(row -> !row.getValue().advance(row.getKey())), 1, 1);
         cleanup =
                 Bukkit.getScheduler()
                         .runTaskTimer(
@@ -241,7 +280,18 @@ public final class StatCombat implements Listener {
                 || !(event.getAttacked() instanceof LivingEntity target)
                 || !valid(target)
                 || !equipped(event.getPlayer())) return;
-        if (!takeAttack(event.getPlayer())) event.setCancelled(true);
+        Player player = event.getPlayer();
+        Location eye = player.getEyeLocation();
+        if (!inReach(target, eye.getX(), eye.getY(), eye.getZ(), plugin.state().meleeReach(player))
+                || !takeAttack(player)) event.setCancelled(true);
+    }
+
+    private static boolean inReach(LivingEntity target, double x, double y, double z, double range) {
+        var box = target.getBoundingBox();
+        double dx = x - Math.clamp(x, box.getMinX(), box.getMaxX());
+        double dy = y - Math.clamp(y, box.getMinY(), box.getMaxY());
+        double dz = z - Math.clamp(z, box.getMinZ(), box.getMaxZ());
+        return range > 0 && dx * dx + dy * dy + dz * dz <= range * range + 1e-7;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -263,6 +313,22 @@ public final class StatCombat implements Listener {
         }
         arrow.getPersistentDataContainer()
                 .set(shotClass, PersistentDataType.STRING, plugin.state().profession(source));
+        var start = arrow.getLocation();
+        arrow.getPersistentDataContainer().set(shotOrigin, PersistentDataType.LIST.doubles(),
+                List.of(start.getX(), start.getY(), start.getZ(), plugin.state().attackRange(source)));
+    }
+
+    void shootBasic(Player source) {
+        double reach = plugin.state().attackRange(source);
+        if (reach <= 0) return;
+        Arrow arrow = source.launchProjectile(Arrow.class,
+                source.getEyeLocation().getDirection().multiply(3), shot -> {
+                    shot.setGravity(false);
+                    shot.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+                    shot.setPersistent(false);
+                });
+        var flight = new StraightShot(arrow.getLocation(), reach);
+        if (flight.advance(arrow)) straightShots.put(arrow, flight);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -272,6 +338,19 @@ public final class StatCombat implements Listener {
                 || !(event.getHitEntity() instanceof LivingEntity target)
                 || !valid(target)) return;
         if (isClassArrow(source, arrow)) leaseFrames(source, target);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void checkImpactReach(ProjectileHitEvent event) {
+        if (event.getEntity() instanceof AbstractArrow arrow
+                && event.getHitEntity() instanceof LivingEntity target && beyondShotReach(arrow, target))
+            event.setCancelled(true);
+    }
+
+    private boolean beyondShotReach(AbstractArrow arrow, LivingEntity target) {
+        var start = arrow.getPersistentDataContainer().get(shotOrigin, PersistentDataType.LIST.doubles());
+        return start != null && start.size() == 4
+                && !inReach(target, start.get(0), start.get(1), start.get(2), start.get(3));
     }
 
     private boolean isClassArrow(Player player, AbstractArrow arrow) {
@@ -315,6 +394,11 @@ public final class StatCombat implements Listener {
         if (!(event.getEntity() instanceof LivingEntity target)
                 || !valid(target)
                 || event.getDamage() <= 0) return;
+        if (event instanceof EntityDamageByEntityEvent by && by.getDamager() instanceof AbstractArrow arrow
+                && beyondShotReach(arrow, target)) {
+            event.setCancelled(true);
+            return;
+        }
         LivingEntity cause = source(event);
         Player attacker = cause instanceof Player p ? p : null;
         Cast cast = casts.peek();
@@ -347,10 +431,13 @@ public final class StatCombat implements Listener {
             // jumping crit damage.
             double original = event.getOriginalDamage(DamageModifier.BASE);
             double priorFactor = original > 0 ? raw / original : 1;
-            double charge =
-                    direct instanceof AbstractArrow arrow
-                            ? Math.clamp(arrow.getVelocity().length() / 3d, 0.1d, 1d)
-                            : 1d;
+            double charge = 1d;
+            if (direct instanceof AbstractArrow arrow) {
+                var flight = straightShots.get(arrow);
+                double speed = flight != null && flight.speedBeforeClip > 0
+                        ? flight.speedBeforeClip : arrow.getVelocity().length();
+                charge = Math.clamp(speed / 3d, 0.1d, 1d);
+            }
             raw =
                     Math.max(0, plugin.state().stat(attacker, "attack_damage"))
                             * priorFactor
@@ -608,6 +695,7 @@ public final class StatCombat implements Listener {
 
     public void close() {
         cleanup.cancel();
+        flightTick.cancel();
         HandlerList.unregisterAll(this);
         reset();
     }
@@ -617,6 +705,8 @@ public final class StatCombat implements Listener {
      */
     public void reset() {
         revision++;
+        straightShots.keySet().forEach(Arrow::remove);
+        straightShots.clear();
         for (FrameLease lease : frames.values()) {
             if (lease.target.isValid() && lease.target.getNoDamageTicks() == 0)
                 lease.target.setNoDamageTicks(lease.ticks);

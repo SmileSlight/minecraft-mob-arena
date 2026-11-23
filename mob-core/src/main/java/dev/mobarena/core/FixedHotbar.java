@@ -15,13 +15,15 @@ import java.util.function.IntFunction;
 /** The inventory and its escrow are both saved in the same player data record. Main thread only. */
 final class FixedHotbar {
     static final int SIZE = 6;
+    static final int TRAINING_SLOT = 7;
     final NamespacedKey position;
-    private final NamespacedKey original, overflow;
+    private final NamespacedKey original, overflow, trainingOriginal;
 
     FixedHotbar(MobCorePlugin plugin) {
         position = new NamespacedKey(plugin, "fixed-skill-position");
         original = new NamespacedKey(plugin, "original-hotbar");
         overflow = new NamespacedKey(plugin, "pending-hotbar-items");
+        trainingOriginal = new NamespacedKey(plugin, "original-training-slot");
     }
 
     int position(ItemStack item) {
@@ -32,6 +34,11 @@ final class FixedHotbar {
 
     boolean reserved(Player player) {
         return player.getPersistentDataContainer().has(original, PersistentDataType.BYTE_ARRAY);
+    }
+
+    boolean locked(Player player, int slot) {
+        if (slot < 0) return false;
+        return slot < SIZE || (slot == TRAINING_SLOT && player.getPersistentDataContainer().has(trainingOriginal));
     }
 
     static boolean empty(ItemStack item) {
@@ -66,10 +73,24 @@ final class FixedHotbar {
                     ItemStack.serializeItemsAsBytes(remainder));
     }
 
+    private void releaseTraining(Player p, ItemStack[] storage, List<ItemStack> extra) {
+        var data = p.getPersistentDataContainer();
+        if (!data.has(trainingOriginal)) return;
+        var savedSlot = saved(p, trainingOriginal);
+        if (savedSlot.length != 1) throw new IllegalStateException("暂存的训练栏长度无效");
+        var current = storage[TRAINING_SLOT];
+        if (!empty(current) && position(current) < 0) extra.add(current);
+        storage[TRAINING_SLOT] = savedSlot[0];
+        data.remove(trainingOriginal);
+    }
+
     boolean ensure(Player p, IntFunction<ItemStack> create) {
         var inv = p.getInventory();
         boolean first = !reserved(p);
-        boolean repair = first || p.getPersistentDataContainer().has(overflow);
+        boolean hadTraining = p.getPersistentDataContainer().has(trainingOriginal);
+        boolean training = p.isOp();
+        boolean repair = first || p.getPersistentDataContainer().has(overflow)
+                || training != hadTraining || (training && position(inv.getItem(TRAINING_SLOT)) != TRAINING_SLOT);
         for (int i = 0; i < SIZE && !repair; i++) repair = position(inv.getItem(i)) != i;
         if (!repair) return false;
         var storage = inv.getStorageContents();
@@ -90,6 +111,19 @@ final class FixedHotbar {
                             original,
                             PersistentDataType.BYTE_ARRAY,
                             ItemStack.serializeItemsAsBytes(savedSlots));
+        if (training) {
+            ItemStack old = storage[TRAINING_SLOT];
+            if (!hadTraining) {
+                ItemStack[] originalSlot = {position(old) < 0 ? old : null};
+                p.getPersistentDataContainer().set(trainingOriginal, PersistentDataType.BYTE_ARRAY,
+                        ItemStack.serializeItemsAsBytes(originalSlot));
+            } else if (!empty(old) && position(old) < 0) {
+                extra.add(old);
+            }
+            if (position(old) != TRAINING_SLOT) storage[TRAINING_SLOT] = create.apply(TRAINING_SLOT);
+        } else {
+            releaseTraining(p, storage, extra);
+        }
         deposit(p, storage, SIZE, extra);
         inv.setStorageContents(storage);
         return first;
@@ -97,7 +131,7 @@ final class FixedHotbar {
 
     void release(Player p) {
         var data = p.getPersistentDataContainer();
-        if (!reserved(p) && !data.has(overflow)) return;
+        if (!reserved(p) && !data.has(trainingOriginal) && !data.has(overflow)) return;
         var inv = p.getInventory();
         var storage = inv.getStorageContents();
         var extra = new ArrayList<ItemStack>();
@@ -109,6 +143,7 @@ final class FixedHotbar {
                 storage[i] = previous[i];
             }
         }
+        releaseTraining(p, storage, extra);
         deposit(p, storage, 0, extra);
         inv.setStorageContents(storage);
         data.remove(original);
@@ -119,7 +154,7 @@ final class FixedHotbar {
         e.getItemsToKeep().removeIf(item -> position(item) >= 0);
         var p = e.getEntity();
         if (!e.getKeepInventory()) {
-            for (var key : List.of(original, overflow)) {
+            for (var key : List.of(original, trainingOriginal, overflow)) {
                 for (ItemStack item : saved(p, key)) {
                     if (!empty(item) && !item.containsEnchantment(Enchantment.VANISHING_CURSE))
                         e.getDrops().add(item);

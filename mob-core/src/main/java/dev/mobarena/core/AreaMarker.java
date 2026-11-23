@@ -12,7 +12,6 @@ final class AreaMarker {
     private static int remaining;
     private static final int STEPS = 36;
     private static final Particle.DustOptions GUIDE = dust("#C7EBDB", .58f);
-    private static final Particle.DustOptions INVALID = dust("#FF847C", .8f);
     private static final Particle.DustOptions LINK = dust("#A4DDD9", .85f);
 
     private AreaMarker() {}
@@ -29,13 +28,20 @@ final class AreaMarker {
         outline(null, area, origin, forward);
     }
 
-    static void outline(Player viewer, Model.Area area, Location origin, Vector forward) {
+    static void outline(AimOverlay preview, Model.Area area, Location origin, Vector forward) {
         var ink = area.outline().isEmpty() ? GUIDE : dust(area.outline(), .65f);
         int circles = area.shape().equals("ring") ? 2 : 1;
         for (int ring = 0; ring < circles; ring++) {
             double r = ring == 0 ? area.radius() : area.innerRadius();
-            for (int i = 0; i < STEPS; i++) {
-                double t = (double) i / STEPS;
+            int steps = preview == null ? STEPS : switch (area.shape()) {
+                case "line" -> 4;
+                case "cross" -> 12;
+                case "cone" -> 24;
+                default -> 20;
+            };
+            Location previous = null;
+            for (int i = 0; i < steps + (preview == null ? 0 : 1); i++) {
+                double t = (double) (i % steps) / steps;
                 double side, along;
                 switch (area.shape()) {
                     case "line" -> {
@@ -102,46 +108,27 @@ final class AreaMarker {
                 }
                 double x = origin.getX() + forward.getX() * along - forward.getZ() * side;
                 double z = origin.getZ() + forward.getZ() * along + forward.getX() * side;
-                pixel(viewer, origin, x, origin.getY() + .13, z, ink);
+                Location point = new Location(origin.getWorld(), x, origin.getY() + .13, z);
+                if (preview == null) {
+                    point.getWorld().spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, ink);
+                } else {
+                    if (previous != null) preview.trace(previous, point);
+                    previous = point;
+                }
             }
         }
     }
 
-    static void trace(Player viewer, Location from, Location to, int count) {
-        line(viewer, from, to, count, GUIDE);
-    }
-
-    static void point(Player viewer, Location p, boolean valid) {
-        pixel(viewer, p, p.getX(), p.getY(), p.getZ(), valid ? GUIDE : INVALID);
-    }
-
     static void arc(Location from, Location to) {
-        line(null, from, to, 12, LINK);
-    }
-
-    private static void line(
-            Player viewer, Location from, Location to, int count, Particle.DustOptions ink) {
         Vector delta = to.toVector().subtract(from.toVector());
-        for (int i = 1; i <= count; i++) {
-            double t = (double) i / count;
-            pixel(
-                    viewer,
-                    from,
-                    from.getX() + delta.getX() * t,
-                    from.getY() + delta.getY() * t,
-                    from.getZ() + delta.getZ() * t,
-                    ink);
+        for (int i = 1; i <= 12; i++) {
+            Location point = from.clone().add(delta.clone().multiply(i / 12.0));
+            point.getWorld().spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, LINK);
         }
     }
 
     private static Particle.DustOptions dust(String color, float size) {
         return new Particle.DustOptions(
                 Color.fromRGB(Integer.parseInt(color.substring(1), 16)), size);
-    }
-
-    private static void pixel(
-            Player viewer, Location world, double x, double y, double z, Particle.DustOptions ink) {
-        if (viewer != null) viewer.spawnParticle(Particle.DUST, x, y, z, 1, 0, 0, 0, 0, ink);
-        else world.getWorld().spawnParticle(Particle.DUST, x, y, z, 1, 0, 0, 0, 0, ink);
     }
 }

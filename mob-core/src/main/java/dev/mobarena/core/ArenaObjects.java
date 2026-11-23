@@ -213,7 +213,7 @@ final class ArenaObjects implements Listener {
                 && from.getWorld().rayTraceBlocks(from, delta.normalize(), length, FluidCollisionMode.NEVER, true) == null;
     }
 
-    boolean preview(Player owner, String function) {
+    boolean preview(Player owner, String function, AimOverlay preview) {
         double range = switch (function) {
             case "mobarena:skills/ghast/tear" -> 24;
             case "mobarena:skills/ghast/feint" -> 18;
@@ -231,8 +231,8 @@ final class ArenaObjects implements Listener {
             var hit = eye.getWorld().rayTrace(eye, dir, distance, FluidCollisionMode.NEVER, true,
                     bank ? .28 : .5, e -> foe(owner, e));
             Location stop = hit == null ? end : hit.getHitPosition().toLocation(eye.getWorld());
-            AreaMarker.trace(owner, eye, stop, 16);
-            AreaMarker.point(owner, stop, hit != null);
+            preview.trace(eye, stop);
+            preview.point(stop, hit != null);
             if (!bank || hit == null || hit.getHitBlockFace() == null) break;
             Vector normal = hit.getHitBlockFace().getDirection();
             dir = dir.subtract(normal.clone().multiply(2 * dir.dot(normal))).normalize();
