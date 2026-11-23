@@ -1,5 +1,5 @@
 {
-  "skeleton": {"item":"bone","colors":["544439","9a8468","d0bd96","ffefd0","614436","55c6c4"],"skills":{"shaft":"boomerang","shove":"wing","draw":"bow","palisade":"palisade"}},
+  "skeleton": {"item":"bone","colors":["544439","9a8468","d0bd96","ffefd0","614436","55c6c4"],"skills":{"shaft":"boomerang","shove":"wing","draw":"bow","palisade":"palisade"},"objects":{"palisade_core":"bone"}},
   "zombie": {"item":"rotten_flesh","colors":["30362b","53653b","829154","b6b87c","412d28","ab694d"],"skills":{"lunge":"fang","rend":"fault","ironhide":"crown","carrion":"swarm"}},
   "creeper": {"item":"gunpowder","colors":["263c27","46783a","77a551","c8e787","34412b","ffba42"],"skills":{"spark":"mine","leap":"burst","defuse":"ward","overload":"burst"}},
   "ender_dragon": {"item":"amethyst_shard","colors":["272034","463051","76418a","cf9fdb","3c2649","ed7cff"],"skills":{"breath":"rift","landed_jaws":"fang","sweep":"wing","seam":"slash","glide":"crystal","cloud":"wing"}},

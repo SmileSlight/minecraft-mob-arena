@@ -177,10 +177,15 @@ public final class CombatState implements Listener {
     }
 
     public int level(Player player) {
-        Model.Profession profession = definition(player);
-        return profession == null
-                ? 0
-                : Math.clamp(read(player, "level", 1), 1, profession.progression().maxLevel());
+        return level(player, profession(player));
+    }
+
+    int level(Player player, String hero) {
+        var definition = plugin.catalog().professions().get(hero);
+        if (definition == null) return 0;
+        int stored = progress(player).getOrDefault(new NamespacedKey(plugin, hero + "/level"),
+                PersistentDataType.INTEGER, 1);
+        return Math.clamp(stored, 1, definition.progression().maxLevel());
     }
 
     public int xp(Player player) {
@@ -192,13 +197,17 @@ public final class CombatState implements Listener {
     }
 
     public int rank(Player player, String skillId) {
-        Model.Profession profession = definition(player);
+        return rank(player, profession(player), skillId);
+    }
+
+    int rank(Player player, String hero, String skillId) {
+        Model.Profession profession = plugin.catalog().professions().get(hero);
         Model.Skill skill = profession == null ? null : profession.skills().get(skillId);
         if (skill != null && skill.trigger().equals("variant")) {
             skillId = profession.baseId(skill.slot());
             skill = profession.skills().get(skillId);
         }
-        int level = level(player);
+        int level = level(player, hero);
         if (skill == null || level < skill.requiredLevel()) return 0;
         int allowed =
                 skill.levelStep() <= 0
@@ -206,7 +215,8 @@ public final class CombatState implements Listener {
                         : Math.min(
                                 skill.maxRank(),
                                 1 + (level - skill.requiredLevel()) / skill.levelStep());
-        return Math.clamp(read(player, "skill/" + skillId, 1), 1, allowed);
+        int stored = progress(player).getOrDefault(new NamespacedKey(plugin, hero + "/skill/" + skillId), PersistentDataType.INTEGER, 1);
+        return Math.clamp(stored, 1, allowed);
     }
 
     public String addXp(Player player, int amount) {

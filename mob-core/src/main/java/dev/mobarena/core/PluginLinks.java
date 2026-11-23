@@ -18,6 +18,8 @@ import java.util.*;
 final class PluginLinks {
     interface Shop {
         String selected(Player player);
+        boolean canSelect(Player player, String id);
+        void select(Player player, String id);
 
         void publish(Model.Catalog catalog, Set<String> managed);
     }
@@ -39,6 +41,9 @@ final class PluginLinks {
     }
 
     private record ShopAdapter(MobCorePlugin core, MobShopPlugin shop) implements Shop, Listener {
+        public boolean canSelect(Player p, String id) { return shop.canSelectHero(p, id); }
+        public void select(Player p, String id) { shop.selectHero(p, id); }
+
         public String selected(Player p) {
             return shop.getEquippedProfession(p.getUniqueId());
         }
@@ -78,11 +83,15 @@ final class PluginLinks {
         public void publish(Model.Catalog catalog, Set<String> managed) {
             var models = new LinkedHashMap<String, String>();
             var bindings = new LinkedHashMap<String, List<String>>();
+            var stockCostumes = new java.util.HashSet<String>();
             if (catalog != null) {
-                catalog.models().forEach((id, model) -> models.put(id, model.toString()));
+                catalog.models().forEach((id, model) -> {
+                    models.put(id, model.toString());
+                    if (catalog.professions().containsKey(id) && core.shippedOutfit(id, model)) stockCostumes.add(id);
+                });
                 catalog.professions().forEach((id, p) -> bindings.put(id, p.skins()));
             }
-            wardrobe.setCombatCatalog(models, bindings, managed, core::bindSkin);
+            wardrobe.setCombatCatalog(models, bindings, managed, core::bindSkin, stockCostumes);
         }
 
         public void wear(Player player, String id) {

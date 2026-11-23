@@ -227,6 +227,7 @@ final class SkillSpace {
                     Math.max(
                             horizontal2(along, da, side, ds, t.lo),
                             horizontal2(along, da, side, ds, t.hi));
+            if (area.centerRadius() > 0 && min <= area.centerRadius() * area.centerRadius() + 1e-9) return true;
             return min <= radius * radius + 1e-9
                     && max + 1e-9 >= area.innerRadius() * area.innerRadius();
         }

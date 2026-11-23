@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 final class CoreCommands implements TabExecutor, Listener {
     private final MobCorePlugin core;
     private final SkillItems items;
-    private static final Map<String, String> NAMES =
+    static final Map<String, String> NAMES =
             Map.ofEntries(
                     Map.entry("attack_damage", "攻击力"),
                     Map.entry("ability_power", "法术强度"),
@@ -52,7 +52,7 @@ final class CoreCommands implements TabExecutor, Listener {
             switch (action) {
                 case "help" -> {
                     s.sendMessage(
-                            "/mobcore status | stats | skills | cast <1–4 或技能ID> | upgrade <技能ID> |"
+                            "/mobcore selector（领取选英雄道具） | leave（退出英雄） | status | stats | skills | cast <1–4 或技能ID> | upgrade <技能ID> |"
                                     + " focus | hotbar | icons [local|auto|页码]");
                     if (s.hasPermission("mobcore.admin"))
                         s.sendMessage(
@@ -90,6 +90,12 @@ final class CoreCommands implements TabExecutor, Listener {
                                     : "无法预览该特效。");
                 }
                 case "icons" -> items.icons(player(s), args);
+                case "selector" -> items.heroes.give(player(s));
+                case "leave" -> {
+                    Player p = player(s);
+                    core.chooseHero(p, "");
+                    p.sendMessage("已退出英雄，已归还原快捷栏物品。");
+                }
                 case "status", "stats", "skills", "cast", "upgrade", "focus", "hotbar" -> {
                     Player p = player(s);
                     var state = core.state();
@@ -279,10 +285,10 @@ final class CoreCommands implements TabExecutor, Listener {
                     s.hasPermission("mobcore.admin")
                             ? Stream.of(
                                     "help", "status", "stats", "skills", "cast", "focus", "hotbar",
-                                    "icons", "upgrade", "datapack", "reload", "assign", "xp", "visual")
+                                    "icons", "upgrade", "selector", "leave", "datapack", "reload", "assign", "xp", "visual")
                             : Stream.of(
                                     "help", "status", "stats", "skills", "cast", "focus", "hotbar",
-                                    "icons", "upgrade");
+                                    "icons", "upgrade", "selector", "leave");
         if (args.length == 2 && args[0].equals("icons")) options = Stream.of("local", "auto");
         if (args.length == 2
                 && Set.of("cast", "upgrade").contains(args[0])

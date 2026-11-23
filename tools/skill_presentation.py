@@ -2,6 +2,7 @@
 import json
 import math
 
+from weapon_art import weapon_selector
 from skill_hud import canvas, png, rect
 
 
@@ -15,7 +16,7 @@ def held_weapon_model(name):
     return {"type": "minecraft:model", "model": "minecraft:item/" + name}
 
 
-def add_skill_assets(entries, encode, weapons):
+def add_skill_assets(entries, encode, weapons, roster):
     root = "assets/mobarena/"
     # The client chooses independently for its own hand and for a tracked player's hands.
     hand = {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0,
@@ -24,12 +25,17 @@ def add_skill_assets(entries, encode, weapons):
     for path, raw in list(entries.items()):
         if path.startswith(root + "items/skill/") or path in (
                 root + "items/hud/skill.json", root + "items/hud/cooldown.json"):
+            hero = path.split("/")[4] if path.startswith(root + "items/skill/") else None
+            heroes = [hero] if hero else roster
+            equipped = {"type":"minecraft:select", "property":"minecraft:custom_model_data",
+                        "cases":[{"when":"mobarena:weapon/"+key, "model":weapon_selector(key)} for key in heroes],
+                        "fallback":hand}
             display = json.loads(raw)
             display["model"] = {
                 "type": "minecraft:select", "property": "minecraft:display_context",
                 "cases": [{"when": ["firstperson_lefthand", "firstperson_righthand",
                                     "thirdperson_lefthand", "thirdperson_righthand"],
-                           "model": hand}],
+                           "model": equipped}],
                 "fallback": display["model"],
             }
             entries[path] = encode(display)

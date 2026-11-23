@@ -394,6 +394,14 @@ public final class SkillEngine implements Listener {
                 });
     }
 
+    int statusAppearance(Player player) {
+        return status.appearance(player, profession(player), tick);
+    }
+
+    public boolean weaponEmpowered(Player player) {
+        return (statusAppearance(player) & SkillStatus.WEAPON) != 0;
+    }
+
     public double buffBonus(LivingEntity target, String stat) {
         return status.bonus(target, stat, tick);
     }
@@ -687,10 +695,9 @@ public final class SkillEngine implements Listener {
                 yield true;
             }
             case "heal" -> amount > 0 && plugin.combat().heal(owner, target, amount);
-            case "shield" ->
-                    amount > 0
-                            && plugin.combat()
-                                    .shield(owner, target, amount, Math.max(1, effect.duration()));
+            case "shield" -> amount > 0 && plugin.combat().grantShield(owner, target, amount,
+                    effect.shieldMode().equals("timed") ? Math.max(1, effect.duration()) : 0,
+                    effect.decayPerSecond(), effect.shieldMode().equals("charges") ? effect.stacks() : -1);
             case "buff" -> status.addBuff(target, effect, tick);
             case "remove_buff" -> status.removeBuff(target, effect.key());
             case "slow" ->

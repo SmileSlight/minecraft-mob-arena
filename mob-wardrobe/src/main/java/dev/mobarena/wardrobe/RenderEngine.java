@@ -14,7 +14,8 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -36,13 +37,16 @@ public final class RenderEngine implements Listener {
     private final Map<UUID, Preview> previews = new HashMap<>();
     private final RenderMask mask;
     private final BukkitTask task;
+    private static final UUID PACK_ID = UUID.fromString("07299f6b-110b-4c50-8f66-46bfa01c04ac");
+    private static final NamespacedKey LOCAL_PACK = new NamespacedKey("mobcore", "local-skill-pack");
+    private final Set<UUID> packedPlayers = new HashSet<>();
     private long tick;
 
     private static final class Avatar {
         final Player owner;
         final int entityId;
         final OutfitModel model;
-        RenderRig rig;
+        OutfitView rig, packed;
 
         Avatar(Player owner, OutfitModel model) {
             this.owner = owner;
@@ -52,18 +56,20 @@ public final class RenderEngine implements Listener {
 
         void removeRig() {
             if (rig != null) rig.remove();
+            if (packed != null) packed.remove();
+            packed = null;
             rig = null;
         }
     }
 
-    private record Preview(Player owner, Location origin, long expires, RenderRig rig) {}
+    private record Preview(Player owner, Location origin, long expires, OutfitView rig) {}
 
     public RenderEngine(MobWardrobePlugin plugin) {
         this.plugin = plugin;
         this.marker = new NamespacedKey(plugin, "costume_display");
         this.mask = new RenderMask(plugin);
         for (World world : Bukkit.getWorlds()) {
-            world.getEntitiesByClass(BlockDisplay.class).forEach(this::removeOrphan);
+            world.getEntitiesByClass(Display.class).forEach(this::removeOrphan);
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
         this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::update, 1L, 1L);
@@ -102,9 +108,11 @@ public final class RenderEngine implements Listener {
         anchor.setPitch(0);
         anchor.add(anchor.getDirection().multiply(4));
         anchor.setYaw(anchor.getYaw() + 180);
-        RenderRig rig = new RenderRig(plugin, marker, model, anchor, tick);
+        OutfitView rig = model.packagedCostume() && packed(viewer)
+                ? new CostumeRig(marker, model.id(), anchor) : new RenderRig(marker, model, anchor, tick);
+        rig.update(anchor, tick, .6, 1.8);
         previews.put(viewer.getUniqueId(), new Preview(viewer, anchor, tick + PREVIEW_TICKS, rig));
-        rig.setViewers(Set.of(viewer));
+        rig.setViewers(Set.of(viewer), plugin);
     }
 
     private void stopPreview(Player owner) {
@@ -139,7 +147,7 @@ public final class RenderEngine implements Listener {
                 preview.rig.remove();
                 entries.remove();
             } else {
-                preview.rig.update(preview.origin, tick);
+                preview.rig.update(preview.origin, tick, .6, 1.8);
             }
         }
     }
@@ -151,28 +159,47 @@ public final class RenderEngine implements Listener {
             mask.setViewers(owner, Set.of());
             return;
         }
-        Set<Player> viewers = new HashSet<>();
+        Set<Player> original = new HashSet<>(), textured = new HashSet<>();
         for (Player viewer : owner.getTrackedBy()) {
-            if (!viewer.equals(owner) && viewer.canSee(owner)) viewers.add(viewer);
-        }
-        if (viewers.isEmpty()) {
-            avatar.removeRig();
-            mask.setViewers(owner, Set.of());
-            return;
+            if (viewer == owner || !viewer.canSee(owner)) continue;
+            (avatar.model.packagedCostume() && packed(viewer) ? textured : original).add(viewer);
         }
         Location anchor = owner.getLocation();
         anchor.setPitch(0);
         anchor.setYaw(owner.getBodyYaw());
-        if (avatar.rig == null || !avatar.rig.isValidAt(anchor)) {
-            avatar.removeRig();
-            avatar.rig = new RenderRig(plugin, marker, avatar.model, anchor, tick);
+        var box = owner.getBoundingBox();
+        avatar.rig = draw(avatar.rig, avatar.model, original, false, anchor, box.getWidthX(), box.getHeight());
+        avatar.packed = draw(avatar.packed, avatar.model, textured, true, anchor, box.getWidthX(), box.getHeight());
+        original.addAll(textured);
+        mask.setViewers(owner, original);
+    }
+
+    private OutfitView draw(OutfitView rig, OutfitModel model, Set<Player> observers, boolean textured,
+                            Location anchor, double width, double height) {
+        if (observers.isEmpty()) {
+            if (rig != null) rig.remove();
+            return null;
         }
-        avatar.rig.update(anchor, tick);
-        avatar.rig.setViewers(viewers);
-        // Some servers track players farther away than displays. Keep a visible real player
-        // for an observer until their client is actually sent the replacement entities.
-        viewers.retainAll(avatar.rig.trackingViewers());
-        mask.setViewers(owner, viewers);
+        if (rig == null || !rig.isValidAt(anchor)) {
+            if (rig != null) rig.remove();
+            rig = textured ? new CostumeRig(marker, model.id(), anchor) : new RenderRig(marker, model, anchor, tick);
+        }
+        rig.update(anchor, tick, width, height);
+        rig.setViewers(observers, plugin);
+        observers.retainAll(rig.trackingViewers());
+        return rig;
+    }
+
+    private boolean packed(Player p) {
+        return packedPlayers.contains(p.getUniqueId()) || p.getPersistentDataContainer().has(LOCAL_PACK, PersistentDataType.BYTE);
+    }
+
+    @EventHandler
+    public void packStatus(PlayerResourcePackStatusEvent e) {
+        if (!PACK_ID.equals(e.getID())) return;
+        if (e.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED)
+            packedPlayers.add(e.getPlayer().getUniqueId());
+        else packedPlayers.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -190,7 +217,9 @@ public final class RenderEngine implements Listener {
     public void onHide(PlayerHideEntityEvent event) {
         if (!(event.getEntity() instanceof Player owner)) return;
         Avatar avatar = avatars.get(owner.getUniqueId());
-        if (avatar != null && avatar.rig != null) avatar.rig.hideFrom(event.getPlayer());
+        if (avatar == null) return;
+        if (avatar.rig != null) avatar.rig.hideFrom(event.getPlayer(), plugin);
+        if (avatar.packed != null) avatar.packed.hideFrom(event.getPlayer(), plugin);
     }
 
     @EventHandler
@@ -203,25 +232,28 @@ public final class RenderEngine implements Listener {
 
     @EventHandler
     public void onViewerQuit(PlayerQuitEvent event) {
+        packedPlayers.remove(event.getPlayer().getUniqueId());
         for (Avatar avatar : avatars.values()) {
-            if (avatar.rig != null) avatar.rig.hideFrom(event.getPlayer());
+            if (avatar.rig != null) avatar.rig.hideFrom(event.getPlayer(), plugin);
+            if (avatar.packed != null) avatar.packed.hideFrom(event.getPlayer(), plugin);
         }
     }
 
     @EventHandler
     public void onEntitiesLoaded(EntitiesLoadEvent event) {
         for (Entity entity : event.getEntities()) {
-            if (entity instanceof BlockDisplay display) removeOrphan(display);
+            if (entity instanceof Display display) removeOrphan(display);
         }
     }
 
-    private void removeOrphan(BlockDisplay display) {
+    private void removeOrphan(Display display) {
         if (!display.getPersistentDataContainer().has(marker, PersistentDataType.BYTE)) return;
         for (Avatar avatar : avatars.values()) {
-            if (avatar.rig != null && avatar.rig.contains(display)) return;
+            if (avatar.rig != null && avatar.rig.displays.contains(display)) return;
+            if (avatar.packed != null && avatar.packed.displays.contains(display)) return;
         }
         for (Preview preview : previews.values()) {
-            if (preview.rig.contains(display)) return;
+            if (preview.rig.displays.contains(display)) return;
         }
         display.remove();
     }

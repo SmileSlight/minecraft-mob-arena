@@ -1,6 +1,6 @@
 # 职业配置格式 v1
 
-服务端与编辑器共同读写 UTF-8 的 `plugins/MobCore/professions.json`。0.8.0 内置 26 个职业，配置格式继续使用 v1。管理员可修改本地文件，也可以在世界数据包中按条目分发。职业、技能、Buff、视觉效果和模型均有稳定 ID，长度 1–48，使用小写字母、数字、下划线或连字符，以字母或数字开头。
+服务端与编辑器共同读写 UTF-8 的 `plugins/MobCore/professions.json`。0.9.0 内置 26 个职业，配置格式继续使用 v1。管理员可修改本地文件，也可以在世界数据包中按条目分发。职业、技能、Buff、视觉效果和模型均有稳定 ID，长度 1–48，使用小写字母、数字、下划线或连字符，以字母或数字开头。
 
 ## 顶层对象
 
@@ -86,6 +86,7 @@ Minecraft Java 1.21.4 使用数据包格式 61。每条职业、增益、粒子�
 | 效果 `blink` | target 为 self。key 为 forward、depart 或 return。前两者以效果强度指定水平前闪距离，最多 32 格。depart 的 duration 为保留原点的 tick 数，至少 1。return 使用仍有效的同世界原点。 |
 | 效果 `blink_strike` | 仅可对直接 enemy 使用。先尝试移至目标背后 1.5 格的安全落点，再结算由 key 指定的 physical、magic 或 true 伤害。 |
 | 效果 `break_wall` | target 为 self。准星须指向 4 格内其他敌对玩家生成的职业临时墙，成功时拆除该整面墙。 |
+| 效果 `shield` | `amount` 是这一层的总容量，计入原有升阶、属性和治疗护盾加成。`shieldMode` 缺省为 `timed`（蓝），按 `duration` tick 到期。`decaying`（灰）要求 `decayPerSecond > 0`，按游戏 tick 流失固定护盾值。`charges`（金）以 `stacks` 指定可挡伤害的次数（1–100），每次确实吸收正数伤害时消耗一层次数，容量或次数先用尽就结束。灰盾、金盾无需 `duration`。 |
 | 效果 `break_shield` | target 为 enemy。效果强度是本次可削去的 MobCore 护盾上限。剩余生命和原版伤害吸收各自结算。 |
 | 效果 `function` | key 填原版函数 ID，例如 `mobarena:skills/piglin/fire_ward`。self、target、enemy、ally 都可作为受术者。函数中的 @s 是该受术者。宏可读 rank、caster、target、amount、x、y、z 和本次调用的唯一编号 cast_id。 |
 
@@ -98,3 +99,5 @@ Minecraft Java 1.21.4 使用数据包格式 61。每条职业、增益、粒子�
 - 内联模型沿用时装工坊的体素结构。每个模型最多 96 块。parts 的每个部件有 pivot、可选 motion 和 voxels。一个方块有 at 三轴坐标、block 方块状态和 size 尺寸。motion 包括 axis、degrees、period 和可选 phase。示例 `amethyst_dragon` 是可购买的末影龙额外外观。
 
 运行时的命中、移动扫掠、Buff 刷新与伤害标签规则见 [技能规则](SKILL-RULES.md)。
+
+`area.centerRadius` 是圆环中央柱的命中半径，默认 0。大于 0 时须小于 `innerRadius`，中央柱与外侧环带共享 `hit` 规则。骷髅 R 的中央柱半径为 0.65 格，外侧伤害环为 2 至 3.4 格。

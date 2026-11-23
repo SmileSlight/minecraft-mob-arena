@@ -1,0 +1,31 @@
+{
+  "ranges": {
+    "skeleton": 14,
+    "stray": 16,
+    "guardian": 11,
+    "piglin": 12,
+    "blaze": 10
+  },
+  "shoveDescription": "向当前水平朝向的反方向跃开，自身后撤初速度为 0.65/0.73/0.81/0.89 格/tick。获得 28 点护盾，最多保留 1.5 秒。",
+  "recoil": {
+    "type": "recoil",
+    "target": "self",
+    "amount": 0.65,
+    "perRank": 0.08
+  },
+  "palisade": {
+    "description": "在 12 格内选地，0.6 秒后竖起内半径 2、外半径 3.4 格的骨桩带，持续 3 秒。踩上环带的敌人受到 56/72.8/89.6/106.4（+55% 攻击力）物理伤害，并减速 60% 持续 1.2 秒。每个敌人最多触发一次，环心安全。伤害命中会留下 3 秒骨刺。",
+    "area": {
+      "shape": "ring",
+      "anchor": "ground",
+      "radius": 3.4,
+      "outline": "#E2CB8E",
+      "innerRadius": 2,
+      "range": 12,
+      "delay": 12,
+      "duration": 73,
+      "every": 2,
+      "hit": "once"
+    }
+  }
+}

@@ -40,6 +40,7 @@ final class SkillItems implements Listener {
     static final UUID PACK_ID = UUID.fromString("07299f6b-110b-4c50-8f66-46bfa01c04ac");
     private static final Material CARD = Material.KNOWLEDGE_BOOK;
     private final MobCorePlugin core;
+    final HeroSelection heroes;
     private final NamespacedKey focus, selected, binding, appearance, localPack, handWeapon;
     private final Set<String> models, handWeapons;
     // A status can arrive during login before PlayerJoinEvent, or on a connection that never joins.
@@ -57,6 +58,7 @@ final class SkillItems implements Listener {
     private final Map<Player, Aim> aiming = new IdentityHashMap<>();
     private final Map<Player, Long> nextDigit = new IdentityHashMap<>();
     private final Map<Player, Integer> lastConfirm = new IdentityHashMap<>();
+    private final Map<Player, Long> swingUntil = new IdentityHashMap<>();
     private long ticks;
     private Model.Catalog lastCatalog;
     private String revision;
@@ -69,6 +71,7 @@ final class SkillItems implements Listener {
         appearance = new NamespacedKey(core, "skill-appearance");
         localPack = new NamespacedKey(core, "local-skill-pack");
         bar = new FixedHotbar(core);
+        heroes = new HeroSelection(core, this);
         handWeapon = new NamespacedKey(core, "hand-weapon");
         models = index(core, "skill-icons.txt");
         handWeapons = index(core, "hand-weapons.txt");
@@ -88,6 +91,7 @@ final class SkillItems implements Listener {
     }
 
     void equipped(Player p) {
+        swingUntil.remove(p);
         selections.remove(p);
         changed(p);
         firstEquip.add(p);
@@ -98,6 +102,11 @@ final class SkillItems implements Listener {
         // Shop equips can fire from an inventory click. Apply grants only after the transaction
         // returns.
         ticks++;
+        swingUntil.entrySet().removeIf(entry -> {
+            if (entry.getValue() > ticks) return false;
+            changed.add(entry.getKey());
+            return true;
+        });
         for (Player p : List.copyOf(selections.keySet())) {
             var input = selections.remove(p);
             if (input != null && p.isOnline() && !p.isDead()
@@ -155,6 +164,18 @@ final class SkillItems implements Listener {
     private void back(Player player) {
         cancelAim(player);
         player.getInventory().setHeldItemSlot(0);
+    }
+
+    boolean storedSelector(Player player) { return bar.stores(player, heroes::isSelector); }
+
+    boolean stockHero(String id) {
+        var hero = core.catalog().professions().get(id);
+        return hero != null && hero.skills().keySet().stream().anyMatch(skill -> models.contains(id + "/" + skill));
+    }
+
+    NamespacedKey menuSkillModel(String hero, String skill) {
+        String path = hero + "/" + skill;
+        return new NamespacedKey("mobarena", models.contains(path) ? "skill/" + path : "hud/skill");
     }
 
     boolean packed(Player p) {
@@ -273,7 +294,7 @@ final class SkillItems implements Listener {
 
     private ItemStack shell(int position) {
         ItemStack item = new ItemStack(position == FixedHotbar.TRAINING_SLOT ? Material.AMETHYST_SHARD
-                : position == 0 ? Material.STICK : CARD);
+                : position == FixedHotbar.EXIT_SLOT ? Material.OAK_DOOR : position == 0 ? Material.STICK : CARD);
         item.editMeta(
                 meta -> {
                     meta.getPersistentDataContainer()
@@ -304,6 +325,10 @@ final class SkillItems implements Listener {
             bar.release(player);
             return;
         }
+        if (!player.isOp() && bar.hasOperatorSlots(player) && !core.canChooseHero(player, profession)) {
+            core.chooseHero(player, "");
+            return;
+        }
         boolean first = bar.ensure(player, this::shell);
         if (first) {
             back(player);
@@ -317,7 +342,7 @@ final class SkillItems implements Listener {
                 token.editMeta(meta -> {
                     meta.displayName(trainingLine("晋阶徽印", 0xF4CF75));
                     meta.lore(List.of(trainingLine("训练道具  ·  OP 专用", 0x83C7BC),
-                            trainingLine("右键立即提升一个职业等级。", 0xE3DDD0),
+                            trainingLine("右键打开英雄面板，可浏览或提升当前英雄等级。", 0xE3DDD0),
                             trainingLine("按住疾跑键（默认 Ctrl）切换技能格加点。", 0xB9B2A3)));
                     meta.setItemModel(pack ? new NamespacedKey("mobarena", "hud/level_token")
                             : NamespacedKey.minecraft("amethyst_shard"));
@@ -325,16 +350,32 @@ final class SkillItems implements Listener {
                 });
                 inventory.setItem(FixedHotbar.TRAINING_SLOT, token);
             }
+            ItemStack exit = inventory.getItem(FixedHotbar.EXIT_SLOT);
+            String exitStamp = revision + "/exit/" + pack;
+            if (!exitStamp.equals(exit.getPersistentDataContainer().get(appearance, PersistentDataType.STRING))) {
+                exit.editMeta(meta -> {
+                    meta.displayName(trainingLine("退出英雄", 0xE7B090));
+                    meta.lore(List.of(trainingLine("右键卸下英雄，取回之前的快捷栏物品。", 0xC4CFCA)));
+                    meta.setItemModel(pack ? new NamespacedKey("mobarena", "roster/exit") : NamespacedKey.minecraft("oak_door"));
+                    meta.getPersistentDataContainer().set(appearance, PersistentDataType.STRING, exitStamp);
+                });
+                inventory.setItem(FixedHotbar.EXIT_SLOT, exit);
+            }
         }
         ItemStack weapon = inventory.getItem(0);
         Model.Weapon configured = def.weapon();
         double reach = core.state().attackRange(player);
+        String vanillaModel = configured == null ? weaponModel(profession) : configured.model();
+        String hand = weaponArt(profession, vanillaModel);
+        String phase = weaponPhase(player);
         String weaponStamp = revision + "/weapon/" + profession + "/" + reach;
+        List<String> appearanceState = List.of(hand, phase);
         if (!weaponStamp.equals(
                 weapon.getPersistentDataContainer().get(appearance, PersistentDataType.STRING))) {
             weapon.editMeta(
                     meta -> {
-                        meta.setItemModel(NamespacedKey.minecraft(configured == null ? weaponModel(profession) : configured.model()));
+                        meta.setItemModel(NamespacedKey.minecraft(vanillaModel));
+                        setHand(meta, appearanceState);
                         meta.displayName(Component.text((configured == null ? weaponName(profession) : configured.name()) + " · 普通攻击"));
                         meta.lore(
                                 List.of(
@@ -349,6 +390,8 @@ final class SkillItems implements Listener {
                                 .set(appearance, PersistentDataType.STRING, weaponStamp);
                     });
             inventory.setItem(0, weapon);
+        } else if (updateHand(weapon, appearanceState)) {
+            inventory.setItem(0, weapon);
         }
         String passive =
                 def.skills().entrySet().stream()
@@ -359,7 +402,7 @@ final class SkillItems implements Listener {
         // The wand and unbound 0.3.1 cards remain usable outside the dedicated six positions.
         for (int i = 1; i < inventory.getSize(); i++) {
             ItemStack item = inventory.getItem(i);
-            if (i == FixedHotbar.TRAINING_SLOT && player.isOp() && bar.position(item) == i) continue;
+            if ((i == FixedHotbar.TRAINING_SLOT || i == FixedHotbar.EXIT_SLOT) && player.isOp() && bar.position(item) == i) continue;
             if (i >= FixedHotbar.SIZE && bar.position(item) >= 0) {
                 // A creative clone or a foreign plugin copied a transient kit item outside the bar.
                 inventory.clear(i);
@@ -394,15 +437,54 @@ final class SkillItems implements Listener {
                     item.getPersistentDataContainer().get(appearance, PersistentDataType.STRING))) {
                 item.editMeta(
                         meta -> {
-                            draw(meta, profession, id, skill, slot, rank, pack, wand, seconds);
+                            draw(meta, profession, id, skill, slot, rank, pack, wand, seconds, phase);
                             // Old 0.3.1 cards used the native grey cooldown overlay.
                             meta.setUseCooldown(null);
                             meta.getPersistentDataContainer()
                                     .set(appearance, PersistentDataType.STRING, stamp);
                         });
                 inventory.setItem(i, item);
+            } else if (updateHand(item, appearanceState)) {
+                inventory.setItem(i, item);
             }
         }
+    }
+
+    private String weaponArt(String profession, String vanillaModel) {
+        return handWeapons.contains(profession + "/" + vanillaModel)
+                ? "mobarena:weapon/" + profession : vanillaModel;
+    }
+
+    private String weaponPhase(Player player) {
+        boolean charged = core.engine().weaponEmpowered(player);
+        if (swingUntil.containsKey(player)) return charged ? "charged_attack" : "attack";
+        return charged ? "charged" : "idle";
+    }
+
+    private static void setHand(ItemMeta meta, List<String> state) {
+        var data = meta.getCustomModelDataComponent();
+        data.setStrings(state);
+        meta.setCustomModelDataComponent(data);
+    }
+
+    private static boolean updateHand(ItemStack item, List<String> state) {
+        var data = item.getData(io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_MODEL_DATA);
+        if (data != null && data.strings().equals(state)) return false;
+        item.editMeta(meta -> setHand(meta, state));
+        return true;
+    }
+
+    private void attackFlash(Player player) {
+        swingUntil.put(player, ticks + 6);
+        changed(player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void meleeSwing(PlayerAnimationEvent event) {
+        Player p = event.getPlayer();
+        if (event.getAnimationType() == PlayerAnimationType.ARM_SWING
+                && p.getInventory().getHeldItemSlot() == 0 && bar.reserved(p)
+                && !core.state().ranged(p)) attackFlash(p);
     }
 
     private void draw(
@@ -414,7 +496,7 @@ final class SkillItems implements Listener {
             int rank,
             boolean pack,
             boolean wand,
-            int seconds) {
+            int seconds, String weaponPhase) {
         String path = profession + "/" + id;
         var def = core.catalog().professions().get(profession);
         String hand = def.weapon() == null ? weaponModel(profession) : def.weapon().model();
@@ -430,7 +512,7 @@ final class SkillItems implements Listener {
         else model = NamespacedKey.minecraft(hand);
         meta.setItemModel(model);
         var data = meta.getCustomModelDataComponent();
-        data.setStrings(List.of(hand));
+        data.setStrings(List.of(weaponArt(profession, hand), weaponPhase));
         meta.getPersistentDataContainer().set(handWeapon, PersistentDataType.STRING, hand);
         data.setFloats(
                 List.of(
@@ -511,7 +593,7 @@ final class SkillItems implements Listener {
                                         core.state().rank(p, entry.getKey()),
                                         packed(p),
                                         false,
-                                        0));
+                                        0, "idle"));
                 inventory.setItem(i, item);
             }
         }
@@ -522,6 +604,7 @@ final class SkillItems implements Listener {
     }
 
     void close() {
+        heroes.close();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (player.getOpenInventory().getTopInventory().getHolder() instanceof Gallery)
                 player.closeInventory();
@@ -541,6 +624,7 @@ final class SkillItems implements Listener {
         selections.remove(p);
         nextDigit.remove(p);
         lastConfirm.remove(p);
+        swingUntil.remove(p);
         changed.remove(p);
         firstEquip.remove(p);
     }
@@ -605,11 +689,14 @@ final class SkillItems implements Listener {
             selections.put(p, new Selection(cell, pending.sprintKey(), true));
             return;
         }
-        if (cell == FixedHotbar.TRAINING_SLOT) {
+        if (cell == FixedHotbar.TRAINING_SLOT || cell == FixedHotbar.EXIT_SLOT) {
             if (p.isOp() && core.state().definition(p) != null
                     && !Objects.equals(lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) {
-                core.hint(p, core.state().nextLevel(p));
-                changed(p);
+                if (cell == FixedHotbar.TRAINING_SLOT) heroes.open(p, true);
+                else {
+                    core.chooseHero(p, "");
+                    p.sendMessage("已退出英雄，已归还原快捷栏物品。");
+                }
             }
             return;
         }
@@ -617,7 +704,7 @@ final class SkillItems implements Listener {
             if (!core.state().ranged(p)) return;
             if (Objects.equals(
                     lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) return;
-            core.combat().shootBasic(p);
+            if (core.combat().shootBasic(p)) attackFlash(p);
             return;
         }
         Aim aim = aiming.get(p);
@@ -637,6 +724,11 @@ final class SkillItems implements Listener {
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK)
             return;
         Player p = e.getPlayer();
+        if (heroes.isSelector(e.getItem())) {
+            e.setCancelled(true);
+            if (e.getHand() == EquipmentSlot.HAND) heroes.open(p, false);
+            return;
+        }
         int cell = bar.position(e.getItem());
         if (cell < 0) return;
         if (e.getHand() != EquipmentSlot.HAND
@@ -659,6 +751,11 @@ final class SkillItems implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void useEntity(PlayerInteractEntityEvent e) {
         Player p = e.getPlayer();
+        if (heroes.isSelector(p.getInventory().getItem(e.getHand()))) {
+            e.setCancelled(true);
+            if (e.getHand() == EquipmentSlot.HAND) heroes.open(p, false);
+            return;
+        }
         int cell = bar.position(p.getInventory().getItem(e.getHand()));
         if (cell < 0) return;
         // Prevent a bound object being handed to an allay, stand, or item frame.

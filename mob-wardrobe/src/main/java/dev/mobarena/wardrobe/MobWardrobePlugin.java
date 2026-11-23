@@ -31,14 +31,15 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
         try {
             Path models = root.resolve("models");
             Files.createDirectories(models);
-            for (String file : List.of("zombie.yml", "ender_dragon.yml", "wither.yml", "skeleton.yml",
-                    "creeper.yml", "elder_guardian.yml", "warden.yml")) {
+            var originals = List.of("zombie", "ender_dragon", "wither", "skeleton", "creeper", "elder_guardian", "warden");
+            for (String id : originals) {
+                String file = id + ".yml";
                 if (Files.notExists(models.resolve(file))) {
                     saveResource("models/" + file, false);
                 }
             }
             upgradeBindings(root.resolve("config.yml"));
-            catalog = new ModelCatalog(root);
+            catalog = new ModelCatalog(root, this, originals);
             catalog.reload();
             selectionsFile = root.resolve("equipped.yml");
             selections = Files.exists(selectionsFile) ? WardrobeFiles.read(selectionsFile) : new YamlConfiguration();
@@ -85,7 +86,13 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
     public void setCombatCatalog(java.util.Map<String,String> models, java.util.Map<String,List<String>> bindings,
                                  java.util.Set<String> managed, BindingEditor editor) {
         requireMainThread();
-        catalog.overlay(models, bindings, managed, editor);
+        setCombatCatalog(models, bindings, managed, editor, java.util.Set.of());
+    }
+
+    public void setCombatCatalog(java.util.Map<String,String> models, java.util.Map<String,List<String>> bindings,
+                                 java.util.Set<String> managed, BindingEditor editor, java.util.Set<String> stockCostumes) {
+        requireMainThread();
+        catalog.overlay(models, bindings, managed, editor, stockCostumes);
         refresh();
     }
 

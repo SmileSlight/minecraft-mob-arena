@@ -3,3 +3,4 @@ target/
 .idea/
 *.iml
 __pycache__/
+/tools/qa/node_modules/

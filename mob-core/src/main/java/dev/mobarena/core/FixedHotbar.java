@@ -16,13 +16,15 @@ import java.util.function.IntFunction;
 final class FixedHotbar {
     static final int SIZE = 6;
     static final int TRAINING_SLOT = 7;
+    static final int EXIT_SLOT = 8;
     final NamespacedKey position;
-    private final NamespacedKey original, overflow, trainingOriginal;
+    private final NamespacedKey original, overflow, trainingOriginal, exitOriginal;
 
     FixedHotbar(MobCorePlugin plugin) {
         position = new NamespacedKey(plugin, "fixed-skill-position");
         original = new NamespacedKey(plugin, "original-hotbar");
         overflow = new NamespacedKey(plugin, "pending-hotbar-items");
+        exitOriginal = new NamespacedKey(plugin, "original-exit-slot");
         trainingOriginal = new NamespacedKey(plugin, "original-training-slot");
     }
 
@@ -36,13 +38,22 @@ final class FixedHotbar {
         return player.getPersistentDataContainer().has(original, PersistentDataType.BYTE_ARRAY);
     }
 
+    boolean hasOperatorSlots(Player player) { return player.getPersistentDataContainer().has(trainingOriginal); }
+
     boolean locked(Player player, int slot) {
         if (slot < 0) return false;
-        return slot < SIZE || (slot == TRAINING_SLOT && player.getPersistentDataContainer().has(trainingOriginal));
+        return slot < SIZE || (slot == TRAINING_SLOT && player.getPersistentDataContainer().has(trainingOriginal))
+                || (slot == EXIT_SLOT && player.getPersistentDataContainer().has(exitOriginal));
     }
 
     static boolean empty(ItemStack item) {
         return item == null || item.getType().isAir();
+    }
+
+    boolean stores(Player player, java.util.function.Predicate<ItemStack> match) {
+        for (var key : List.of(original, trainingOriginal, exitOriginal, overflow))
+            for (ItemStack item : saved(player, key)) if (match.test(item)) return true;
+        return false;
     }
 
     private ItemStack[] saved(Player player, NamespacedKey key) {
@@ -73,24 +84,26 @@ final class FixedHotbar {
                     ItemStack.serializeItemsAsBytes(remainder));
     }
 
-    private void releaseTraining(Player p, ItemStack[] storage, List<ItemStack> extra) {
+    private void releaseSlot(Player p, ItemStack[] storage, List<ItemStack> extra, int slot, NamespacedKey key) {
         var data = p.getPersistentDataContainer();
-        if (!data.has(trainingOriginal)) return;
-        var savedSlot = saved(p, trainingOriginal);
-        if (savedSlot.length != 1) throw new IllegalStateException("暂存的训练栏长度无效");
-        var current = storage[TRAINING_SLOT];
+        if (!data.has(key)) return;
+        var savedSlot = saved(p, key);
+        if (savedSlot.length != 1) throw new IllegalStateException("暂存的管理栏长度无效");
+        var current = storage[slot];
         if (!empty(current) && position(current) < 0) extra.add(current);
-        storage[TRAINING_SLOT] = savedSlot[0];
-        data.remove(trainingOriginal);
+        storage[slot] = savedSlot[0];
+        data.remove(key);
     }
 
     boolean ensure(Player p, IntFunction<ItemStack> create) {
         var inv = p.getInventory();
         boolean first = !reserved(p);
         boolean hadTraining = p.getPersistentDataContainer().has(trainingOriginal);
+        boolean hadExit = p.getPersistentDataContainer().has(exitOriginal);
         boolean training = p.isOp();
         boolean repair = first || p.getPersistentDataContainer().has(overflow)
-                || training != hadTraining || (training && position(inv.getItem(TRAINING_SLOT)) != TRAINING_SLOT);
+                || training != hadTraining || training != hadExit || (training && (position(inv.getItem(TRAINING_SLOT)) != TRAINING_SLOT
+                || position(inv.getItem(EXIT_SLOT)) != EXIT_SLOT));
         for (int i = 0; i < SIZE && !repair; i++) repair = position(inv.getItem(i)) != i;
         if (!repair) return false;
         var storage = inv.getStorageContents();
@@ -111,18 +124,17 @@ final class FixedHotbar {
                             original,
                             PersistentDataType.BYTE_ARRAY,
                             ItemStack.serializeItemsAsBytes(savedSlots));
-        if (training) {
-            ItemStack old = storage[TRAINING_SLOT];
-            if (!hadTraining) {
-                ItemStack[] originalSlot = {position(old) < 0 ? old : null};
-                p.getPersistentDataContainer().set(trainingOriginal, PersistentDataType.BYTE_ARRAY,
-                        ItemStack.serializeItemsAsBytes(originalSlot));
-            } else if (!empty(old) && position(old) < 0) {
-                extra.add(old);
-            }
-            if (position(old) != TRAINING_SLOT) storage[TRAINING_SLOT] = create.apply(TRAINING_SLOT);
-        } else {
-            releaseTraining(p, storage, extra);
+        for (int slot : new int[]{TRAINING_SLOT, EXIT_SLOT}) {
+            NamespacedKey key = slot == TRAINING_SLOT ? trainingOriginal : exitOriginal;
+            if (training) {
+                ItemStack old = storage[slot];
+                if (!p.getPersistentDataContainer().has(key)) {
+                    ItemStack[] previous = {position(old) < 0 ? old : null};
+                    p.getPersistentDataContainer().set(key, PersistentDataType.BYTE_ARRAY,
+                            ItemStack.serializeItemsAsBytes(previous));
+                } else if (!empty(old) && position(old) < 0) extra.add(old);
+                if (position(old) != slot) storage[slot] = create.apply(slot);
+            } else releaseSlot(p, storage, extra, slot, key);
         }
         deposit(p, storage, SIZE, extra);
         inv.setStorageContents(storage);
@@ -131,7 +143,7 @@ final class FixedHotbar {
 
     void release(Player p) {
         var data = p.getPersistentDataContainer();
-        if (!reserved(p) && !data.has(trainingOriginal) && !data.has(overflow)) return;
+        if (!reserved(p) && !data.has(trainingOriginal) && !data.has(exitOriginal) && !data.has(overflow)) return;
         var inv = p.getInventory();
         var storage = inv.getStorageContents();
         var extra = new ArrayList<ItemStack>();
@@ -143,7 +155,8 @@ final class FixedHotbar {
                 storage[i] = previous[i];
             }
         }
-        releaseTraining(p, storage, extra);
+        releaseSlot(p, storage, extra, TRAINING_SLOT, trainingOriginal);
+        releaseSlot(p, storage, extra, EXIT_SLOT, exitOriginal);
         deposit(p, storage, 0, extra);
         inv.setStorageContents(storage);
         data.remove(original);
@@ -154,7 +167,7 @@ final class FixedHotbar {
         e.getItemsToKeep().removeIf(item -> position(item) >= 0);
         var p = e.getEntity();
         if (!e.getKeepInventory()) {
-            for (var key : List.of(original, trainingOriginal, overflow)) {
+            for (var key : List.of(original, trainingOriginal, exitOriginal, overflow)) {
                 for (ItemStack item : saved(p, key)) {
                     if (!empty(item) && !item.containsEnchantment(Enchantment.VANISHING_CURSE))
                         e.getDrops().add(item);

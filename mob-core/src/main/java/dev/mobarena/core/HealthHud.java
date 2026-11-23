@@ -22,6 +22,7 @@ final class HealthHud implements Listener {
     private final MobCorePlugin plugin;
     private final SkillItems items;
     private final OverheadHealth heads;
+    private final StatusOrbit orbits;
     private final Map<UUID, View> views = new HashMap<>();
     private final BukkitTask timer;
     private int ticks;
@@ -29,6 +30,7 @@ final class HealthHud implements Listener {
     HealthHud(MobCorePlugin plugin, SkillItems items) {
         this.plugin = plugin;
         this.items = items;
+        orbits = new StatusOrbit(plugin, items);
         heads = new OverheadHealth(plugin);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         timer = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 2);
@@ -78,7 +80,16 @@ final class HealthHud implements Listener {
         // These are only display values. A spent spell must never change food, saturation or sprint.
         double resource = profession == null ? p.getFoodLevel() : plugin.state().resource(p);
         double limit = profession == null ? 20 : plugin.state().maxResource(p);
-        double shield = plugin.combat().availableShield(p) + p.getAbsorptionAmount();
+        var shields = plugin.combat().shieldReading(p);
+        int appearance = plugin.engine().statusAppearance(p);
+        boolean empowered = (appearance & SkillStatus.WEAPON) != 0;
+        if (empowered != view.empowered) {
+            view.empowered = empowered;
+            plugin.updateSkillItems(p);
+        }
+        int flags = (shields.timed() > 0 ? 1 : 0) | (shields.decaying() > 0 ? 2 : 0)
+                | (shields.charges() > 0 ? 4 : 0) | ((appearance & SkillStatus.AURA) != 0 ? 8 : 0);
+        orbits.update(p, flags, ticks);
         String hint = ticks < view.expiry ? view.message : "";
         int level = 0, xp = 0, goal = 0, points = 0;
         if (p.getGameMode() == GameMode.CREATIVE && profession != null) {
@@ -87,7 +98,8 @@ final class HealthHud implements Listener {
             goal = level >= profession.progression().maxLevel() ? 0 : profession.progression().requiredXp(level);
             points = plugin.state().points(p);
         }
-        var next = new Reading(tenths(hp), tenths(max), steps(hp, max), tenths(shield),
+        var next = new Reading(tenths(hp), tenths(max), steps(hp, max), tenths(p.getAbsorptionAmount()),
+                tenths(shields.timed()), tenths(shields.decaying()), tenths(shields.charged()), shields.charges(),
                 tenths(resource), tenths(limit), steps(resource, limit), type, items.packed(p),
                 hint, condition(p), mountRows(p), level, xp, goal, points);
         if (!next.equals(view.last)) {
@@ -105,8 +117,8 @@ final class HealthHud implements Listener {
             default -> 4;
         };
         String health = number(r.hp()) + "/" + number(r.max());
-        if (r.shield() > 0 && health.length() + number(r.shield()).length() < 19)
-            health += "+" + number(r.shield());
+        if (r.absorption() > 0 && health.length() + number(r.absorption()).length() < 19)
+            health += "+" + number(r.absorption());
         String resource = r.limit() > 0 ? number(r.resource()) + "/" + number(r.limit()) : "--";
         String progress = "";
         String hint = r.hint();
@@ -120,16 +132,26 @@ final class HealthHud implements Listener {
         if (r.packed()) {
             if (!r.condition().isEmpty()) hint = hint.isEmpty() ? r.condition() : r.condition() + " · " + hint;
             return CombatHudFont.display(r.healthStep(), health, palette, r.resourceStep(), resource,
-                    hint, r.mountRows(), r.level(), xpStep);
+                    hint, r.mountRows(), r.level(), xpStep,
+                    r.timed(), r.decaying(), r.charged(), r.charges());
         }
-        if (!hint.isEmpty()) return Component.text(hint);
+
         String title = switch (r.type()) {
             case "mana" -> "法力"; case "rage" -> "怒气"; case "energy" -> "能量";
             case "food" -> "饱食"; default -> "资源";
         };
-        return Component.text("生命 " + health + (r.condition().isEmpty() ? "" : " " + r.condition())
+        Component result = hint.isEmpty() ? Component.text("生命 " + health + (r.condition().isEmpty() ? "" : " " + r.condition())
                 + (r.limit() > 0 ? "   " + title + " " + resource : "")
-                + (progress.isEmpty() ? "" : "   " + progress));
+                + (progress.isEmpty() ? "" : "   " + progress)) : Component.text(hint);
+        if (r.timed() > 0) result = result.append(shieldLabel(" 蓝盾 ", r.timed(), 0x79c9fa));
+        if (r.decaying() > 0) result = result.append(shieldLabel(" 灰盾 ", r.decaying(), 0xc2cad0));
+        if (r.charged() > 0) result = result.append(shieldLabel(" 金盾 ", r.charged(), 0xf8d47b))
+                .append(Component.text("×" + r.charges(), net.kyori.adventure.text.format.TextColor.color(0xf8d47b)));
+        return result;
+    }
+
+    private static Component shieldLabel(String name, long amount, int rgb) {
+        return Component.text(name + number(amount), net.kyori.adventure.text.format.TextColor.color(rgb));
     }
 
     private static String condition(Player p) {
@@ -158,7 +180,7 @@ final class HealthHud implements Listener {
         return n % 10 == 0 ? Long.toString(n / 10) : n / 10 + "." + n % 10;
     }
 
-    private record Reading(long hp, long max, int healthStep, long shield, long resource, long limit,
+    private record Reading(long hp, long max, int healthStep, long absorption, long timed, long decaying, long charged, int charges, long resource, long limit,
                            int resourceStep, String type, boolean packed, String hint, String condition,
                            int mountRows, int level, int xp, int goal, int points) {}
 
@@ -167,7 +189,7 @@ final class HealthHud implements Listener {
         Component component;
         String message = "";
         int expiry;
-        boolean ownsScale, previousEnabled;
+        boolean ownsScale, previousEnabled, empowered;
         double previousScale;
 
         void scale(Player player, boolean compact) {
@@ -187,6 +209,7 @@ final class HealthHud implements Listener {
     }
 
     private void remove(Player p) {
+        orbits.clear(p);
         View view = views.remove(p.getUniqueId());
         if (view != null) {
             view.scale(p, false);

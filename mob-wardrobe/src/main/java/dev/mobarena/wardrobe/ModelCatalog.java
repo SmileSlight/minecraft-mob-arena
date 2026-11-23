@@ -21,6 +21,7 @@ final class ModelCatalog {
     static final double MAX_EXTENT = 12;
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,47}");
     private final Path directory;
+    private final Map<String, OutfitModel> shipped = new LinkedHashMap<>();
     private Map<String, OutfitModel> models = Map.of();
     private Map<String, List<String>> bindings = Map.of();
 
@@ -30,7 +31,7 @@ final class ModelCatalog {
     private MobWardrobePlugin.BindingEditor bindingEditor;
 
     void overlay(Map<String,String> json, Map<String,List<String>> links, Set<String> managed,
-                 MobWardrobePlugin.BindingEditor editor) {
+                 MobWardrobePlugin.BindingEditor editor, Set<String> stockCostumes) {
         Map<String, OutfitModel> staged = new LinkedHashMap<>();
         for (var entry : json.entrySet()) {
             var yaml = new YamlConfiguration();
@@ -38,7 +39,8 @@ final class ModelCatalog {
             catch (org.bukkit.configuration.InvalidConfigurationException ex) {
                 throw new IllegalArgumentException("模型 " + entry.getKey() + " 无法解析", ex);
             }
-            staged.put(id(entry.getKey()), parse(entry.getKey(), yaml));
+            OutfitModel model = parse(id(entry.getKey()), yaml);
+            staged.put(model.id(), stockCostumes.contains(model.id()) ? model.withCostume() : model);
         }
         for (var row : links.entrySet()) {
             for (String model : row.getValue()) {
@@ -52,8 +54,22 @@ final class ModelCatalog {
         bindingEditor = editor;
     }
 
-    ModelCatalog(Path directory) {
+    ModelCatalog(Path directory, MobWardrobePlugin plugin, List<String> originals) {
         this.directory = directory;
+        for (String id : originals) {
+            try (var reader = new java.io.InputStreamReader(
+                    java.util.Objects.requireNonNull(plugin.getResource("models/" + id + ".yml")),
+                    java.nio.charset.StandardCharsets.UTF_8)) {
+                shipped.put(id, parse(id, YamlConfiguration.loadConfiguration(reader)));
+            } catch (IOException e) {
+                throw new IllegalStateException("无法读取内置外观 " + id, e);
+            }
+        }
+    }
+
+    private OutfitModel local(String id, YamlConfiguration data) {
+        OutfitModel model = parse(id, data);
+        return model.equals(shipped.get(id)) ? model.withCostume() : model;
     }
 
     static String id(String value) {
@@ -99,7 +115,7 @@ final class ModelCatalog {
                 String filename = file.getFileName().toString();
                 String modelId = id(filename.substring(0, filename.length() - 4));
                 try {
-                    next.put(modelId, parse(modelId, WardrobeFiles.read(file)));
+                    next.put(modelId, local(modelId, WardrobeFiles.read(file)));
                 } catch (IllegalArgumentException ex) {
                     throw new IllegalArgumentException(filename + "：" + ex.getMessage(), ex);
                 }
@@ -144,7 +160,7 @@ final class ModelCatalog {
     }
 
     void writeModel(String model, YamlConfiguration yaml) throws IOException {
-        OutfitModel parsed = parse(id(model), yaml);
+        OutfitModel parsed = local(id(model), yaml);
         WardrobeFiles.write(modelFile(model), yaml);
         models = new LinkedHashMap<>(models);
         models.put(model, parsed);

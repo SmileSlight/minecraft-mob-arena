@@ -69,14 +69,30 @@ public final class StatCombat implements Listener {
     }
 
     private static final class Shield {
-        final long expiry;
+        final long expiry, created;
+        final double decayPerTick;
         double amount;
+        int charges; // -1 for point-only shields
 
-        Shield(long expiry, double amount) {
-            this.expiry = expiry;
+        Shield(double amount, int duration, double decayPerSecond, int charges) {
             this.amount = amount;
+            this.created = Bukkit.getCurrentTick();
+            this.expiry = duration > 0 ? created + duration : Long.MAX_VALUE;
+            this.decayPerTick = decayPerSecond / 20;
+            this.charges = charges;
+        }
+
+        double remaining(long now) {
+            return expiry <= now || charges == 0 ? 0
+                    : Math.max(0, amount - decayPerTick * (now - created));
         }
     }
+
+    record ShieldReading(double timed, double decaying, double charged, int charges) {
+        static final ShieldReading EMPTY = new ShieldReading(0, 0, 0, 0);
+    }
+
+    private record ShieldUse(Shield layer, double amount) {}
 
     private record Resolution(
             Player source, LivingEntity target, boolean basic, Cast cast, double shield) {}
@@ -147,8 +163,7 @@ public final class StatCombat implements Listener {
                                         entry.getValue()
                                                 .removeIf(
                                                         shield ->
-                                                                shield.expiry
-                                                                        <= Bukkit.getCurrentTick());
+                                                                shield.remaining(Bukkit.getCurrentTick()) <= 0);
                                         if (entry.getValue().isEmpty()) iter.remove();
                                     }
                                 },
@@ -235,12 +250,17 @@ public final class StatCombat implements Listener {
     }
 
     public boolean shield(Player caster, LivingEntity target, double amount, int ticks) {
-        if (!valid(target) || !positive(amount) || ticks <= 0) return false;
+        return ticks > 0 && grantShield(caster, target, amount, ticks, 0, -1);
+    }
+
+    boolean grantShield(Player caster, LivingEntity target, double amount, int duration,
+                        double decayPerSecond, int charges) {
+        if (!valid(target) || !positive(amount)) return false;
         double value = amplified(caster, amount);
         if (!positive(value)) return false;
         List<Shield> layers =
                 shields.computeIfAbsent(target.getUniqueId(), ignored -> new ArrayList<>());
-        layers.add(new Shield((long) Bukkit.getCurrentTick() + ticks, value));
+        layers.add(new Shield(value, duration, decayPerSecond, charges));
         layers.sort(Comparator.comparingLong(layer -> layer.expiry));
         return true;
     }
@@ -318,9 +338,9 @@ public final class StatCombat implements Listener {
                 List.of(start.getX(), start.getY(), start.getZ(), plugin.state().attackRange(source)));
     }
 
-    void shootBasic(Player source) {
+    boolean shootBasic(Player source) {
         double reach = plugin.state().attackRange(source);
-        if (reach <= 0) return;
+        if (reach <= 0) return false;
         Arrow arrow = source.launchProjectile(Arrow.class,
                 source.getEyeLocation().getDirection().multiply(3), shot -> {
                     shot.setGravity(false);
@@ -328,7 +348,9 @@ public final class StatCombat implements Listener {
                     shot.setPersistent(false);
                 });
         var flight = new StraightShot(arrow.getLocation(), reach);
-        if (flight.advance(arrow)) straightShots.put(arrow, flight);
+        if (!flight.advance(arrow)) return false;
+        straightShots.put(arrow, flight);
+        return true;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -523,7 +545,7 @@ public final class StatCombat implements Listener {
         }
         if (event.isCancelled() || result == null) return;
         double damage = Math.max(0, event.getFinalDamage());
-        List<Shield> taken = consumeShield(result.target, result.shield);
+        List<ShieldUse> taken = consumeShield(result.target, result.shield);
         double absorption =
                 event.isApplicable(DamageModifier.ABSORPTION)
                         ? Math.max(0, -event.getDamage(DamageModifier.ABSORPTION))
@@ -637,37 +659,71 @@ public final class StatCombat implements Listener {
     double availableShield(LivingEntity target) {
         List<Shield> layers = shields.get(target.getUniqueId());
         if (layers == null) return 0;
-        layers.removeIf(layer -> layer.expiry <= Bukkit.getCurrentTick());
-        return layers.stream().mapToDouble(s -> s.amount).sum();
+        long now = Bukkit.getCurrentTick();
+        double total = 0;
+        for (var layer : layers) total += layer.remaining(now);
+        return total;
+    }
+
+    ShieldReading shieldReading(LivingEntity target) {
+        var layers = shields.get(target.getUniqueId());
+        if (layers == null) return ShieldReading.EMPTY;
+        long now = Bukkit.getCurrentTick();
+        double timed = 0, decaying = 0, charged = 0;
+        int charges = 0;
+        for (var layer : layers) {
+            double remaining = layer.remaining(now);
+            if (remaining <= 0) continue;
+            if (layer.charges > 0) {
+                charged += remaining;
+                charges += layer.charges;
+            } else if (layer.decayPerTick > 0) decaying += remaining;
+            else timed += remaining;
+        }
+        return new ShieldReading(timed, decaying, charged, charges);
     }
 
     boolean breakShield(LivingEntity target, double amount) {
-        if (!positive(amount) || availableShield(target) <= 0) return false;
-        return !consumeShield(target, amount).isEmpty();
+        return positive(amount) && !consumeShield(target, amount, false).isEmpty();
     }
 
-    private List<Shield> consumeShield(LivingEntity target, double amount) {
+    private List<ShieldUse> consumeShield(LivingEntity target, double amount) {
+        return consumeShield(target, amount, true);
+    }
+
+    private List<ShieldUse> consumeShield(LivingEntity target, double amount, boolean hit) {
         List<Shield> layers = shields.get(target.getUniqueId());
         if (layers == null || amount <= 0) return List.of();
-        List<Shield> taken = new ArrayList<>();
+        long now = Bukkit.getCurrentTick();
+        List<ShieldUse> taken = new ArrayList<>();
         for (Shield layer : layers) {
-            double used = Math.min(amount, layer.amount);
+            double used = Math.min(amount, layer.remaining(now));
+            if (used <= 0) continue;
             layer.amount -= used;
+            if (hit && layer.charges > 0) layer.charges--;
             amount -= used;
-            if (used > 0) taken.add(new Shield(layer.expiry, used));
+            taken.add(new ShieldUse(layer, used));
             if (amount <= 0) break;
         }
-        layers.removeIf(layer -> layer.amount <= 0);
+        layers.removeIf(layer -> layer.remaining(now) <= 0);
         if (layers.isEmpty()) shields.remove(target.getUniqueId());
         return taken;
     }
 
-    private void refundShield(LivingEntity target, List<Shield> taken) {
+    private void refundShield(LivingEntity target, List<ShieldUse> taken) {
         if (taken.isEmpty() || !valid(target)) return;
-        List<Shield> layers =
-                shields.computeIfAbsent(target.getUniqueId(), ignored -> new ArrayList<>());
-        for (Shield layer : taken) if (layer.expiry > Bukkit.getCurrentTick()) layers.add(layer);
-        layers.sort(Comparator.comparingLong(layer -> layer.expiry));
+        long now = Bukkit.getCurrentTick();
+        for (var use : taken) {
+            Shield layer = use.layer();
+            layer.amount += use.amount();
+            if (layer.charges >= 0) layer.charges++;
+            if (layer.remaining(now) <= 0) continue;
+            var layers = shields.computeIfAbsent(target.getUniqueId(), ignored -> new ArrayList<>());
+            if (!layers.contains(layer)) {
+                layers.add(layer);
+                layers.sort(Comparator.comparingLong(it -> it.expiry));
+            }
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -686,6 +742,12 @@ public final class StatCombat implements Listener {
         generations.remove(player.getUniqueId());
         shields.remove(player.getUniqueId());
         nextAttack.remove(player.getUniqueId());
+    }
+
+    @EventHandler
+    public void onChunkUnload(org.bukkit.event.world.EntitiesUnloadEvent event) {
+        if (shields.isEmpty()) return;
+        for (var entity : event.getEntities()) shields.remove(entity.getUniqueId());
     }
 
     @EventHandler

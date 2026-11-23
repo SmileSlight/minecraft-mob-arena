@@ -1,6 +1,7 @@
 """Build the personal combat HUD for the unmodified Java 1.21.4 client."""
 from skill_hud import DIGITS, png
 from progression_art import bar_rows
+from status_art import shield_glyphs, status_assets
 
 PANEL = 81
 STEPS = 40
@@ -34,6 +35,7 @@ def panel_rows(count, palette):
 
 
 def add_combat_hud(entries, encode):
+    status_assets(entries, encode)
     prefix = "assets/mobarena/"
     providers = []
     # 1.21.4 centres overlay messages at (guiWidth/2, guiHeight-68), text starts 4 px above.
@@ -46,6 +48,7 @@ def add_combat_hud(entries, encode):
     for i, palette in enumerate(PALETTES):
         atlas = [row for step in range(STEPS + 1) for row in panel_rows(step, palette)]
         bitmap("combat_panel_" + str(i), atlas, [chr(0xE400 + i * 64 + j) for j in range(STEPS + 1)], 9, -26)
+    shield_glyphs(bitmap)
     patterns = [*DIGITS, ("001","001","010","100","100"), ("0","0","0","0","1"),
                 ("000","010","111","010","000"), ("000","000","111","000","000")]
     rows = []

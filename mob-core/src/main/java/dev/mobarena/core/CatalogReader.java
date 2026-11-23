@@ -248,7 +248,7 @@ final class CatalogReader {
     private Area area() {
         keys(
                 "shape anchor radius length angle speed duration every hit path outline delay"
-                        + " castVisual innerRadius range obstacle originHeight");
+                        + " castVisual innerRadius centerRadius range obstacle originHeight");
         String anchor = choice("anchor", "fixed", "fixed follow projectile path ground lock");
         double originHeight = n("originHeight", -1, 0, 4);
         if (originHeight >= 0 && (anchor.equals("ground") || anchor.equals("lock")))
@@ -291,6 +291,9 @@ final class CatalogReader {
         double innerRadius = n("innerRadius", radius * .5, 0, 32);
         if (shape.equals("ring") && (innerRadius <= 0 || innerRadius >= radius))
             throw fail("innerRadius", "圆环内半径须大于 0 且小于外半径");
+        double centerRadius = n("centerRadius", 0, 0, 32);
+        if (centerRadius > 0 && (!shape.equals("ring") || centerRadius >= innerRadius))
+            throw fail("centerRadius", "中央柱半径须小于环带内半径，且只适用于圆环");
         if (text("hit", "once").equals("per_leg") && !anchor.equals("path"))
             throw fail("hit", "分段命中仅适用于关键帧路径");
         return new Area(
@@ -310,7 +313,7 @@ final class CatalogReader {
                 text("castVisual", ""),
                 innerRadius,
                 n("range", 12, .5, 32),
-                originHeight);
+                originHeight, centerRadius);
     }
 
     private Condition condition(int depth) {
@@ -347,7 +350,7 @@ final class CatalogReader {
     }
 
     private Effect effect() {
-        keys("type target key tag amount perRank adRatio apRatio duration stacks condition");
+        keys("type target key tag amount perRank adRatio apRatio duration stacks condition shieldMode decayPerSecond");
         String type =
                 choice(
                         "type",
@@ -383,6 +386,14 @@ final class CatalogReader {
             if (!obj.has("duration")) throw fail("duration", "临时地形需要时长");
             i("duration", 0, 1, 1200);
         }
+        String mode = choice("shieldMode", "timed", "timed decaying charges");
+        if (!type.equals("shield") && (obj.has("shieldMode") || obj.has("decayPerSecond")))
+            throw fail("shieldMode", "护盾模式只适用于 shield");
+        double decay = n("decayPerSecond", 0, 0, 1e6);
+        if (mode.equals("decaying") != (decay > 0))
+            throw fail("decayPerSecond", "仅衰减盾需要每秒正数流失值");
+        if (!mode.equals("timed") && i("duration", 0, 0, 72000) != 0)
+            throw fail("duration", "灰盾和金盾无固定时长，请移除 duration");
         String tag = text("tag", "");
         if (!tag.isEmpty()) id(tag, path + ".tag");
         return new Effect(
@@ -395,7 +406,7 @@ final class CatalogReader {
                 n("adRatio", 0, -1000, 1000),
                 n("apRatio", 0, -1000, 1000),
                 i("duration", 0, 0, 72000),
-                i("stacks", 1, 1, 100), sub("condition").condition(0));
+                i("stacks", 1, 1, 100), mode, decay, sub("condition").condition(0));
     }
 
     private Buff buff() {

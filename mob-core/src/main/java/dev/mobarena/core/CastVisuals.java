@@ -66,7 +66,7 @@ final class CastVisuals implements AutoCloseable {
         if (asset == null || (!skill.trigger().equals("cast") && !skill.trigger().equals("variant")))
             return Handle.EMPTY;
         boolean stakes = asset.shape().equals("palisade") && skill.area() != null && skill.area().shape().equals("ring");
-        int count = stakes ? 2 : 1;
+        int count = stakes ? (skill.area().centerRadius() > 0 ? 3 : 2) : 1;
         if (displays + count > DISPLAY_LIMIT || !loaded(anchor)) return Handle.EMPTY;
         Handle handle = new Handle(this, owner.getUniqueId(), asset, skill.area(), anchor, direction, tick, count);
         if (!handle.modeled()) return Handle.EMPTY;
@@ -137,7 +137,7 @@ final class CastVisuals implements AutoCloseable {
             this.born = born;
             flash = area == null || area.duration() <= 1;
             mobile = area != null && (area.anchor().equals("path") || area.anchor().equals("projectile"));
-            stakes = count == 2;
+            stakes = count >= 2;
             grounded = !mobile && switch (shape) {
                 case "rift", "seal", "reef", "web", "bloom", "fault", "burst", "palisade" -> true;
                 default -> false;
@@ -153,6 +153,7 @@ final class CastVisuals implements AutoCloseable {
                 float span = grounded && area != null && !line
                         ? (float)Math.clamp(area.radius() * 1.8, 1.3, 8) : 1.35f;
                 if (mobile) span = (float)Math.clamp(area.radius() * 1.6, .85, 2.5);
+                if (shape.equals("boomerang")) span *= .75f;
                 width = depth = span;
                 height = grounded ? 1.15f : span;
             }
@@ -179,7 +180,16 @@ final class CastVisuals implements AutoCloseable {
                     display.setDisplayHeight(Math.max(2, height * 2));
                     display.setTeleportDuration(1);
                     display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                    display.setItemStack(asset.item());
+                    ItemStack model = asset.item();
+                    if (stakes && index == 2) {
+                        model = model.clone();
+                        model.editMeta(meta -> {
+                            var data = meta.getCustomModelDataComponent();
+                            data.setStrings(List.of("mobarena:skeleton/palisade_core"));
+                            meta.setCustomModelDataComponent(data);
+                        });
+                    }
+                    display.setItemStack(model);
                     display.setTransformation(transform(index, flash ? .45f : 1, stakes && area.delay() > 0 ? .035f : 1));
                 });
             }
@@ -211,6 +221,11 @@ final class CastVisuals implements AutoCloseable {
         }
 
         private Transformation transform(int index, float scale, float growth) {
+            if (stakes && index == 2) {
+                float diameter = (float)(area.centerRadius()*2);
+                return new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(diameter*scale,
+                        1.9f*growth, diameter*scale), new Quaternionf());
+            }
             float angle = stakes ? index * (float)(Math.PI / 7) : yaw + spin;
             return new Transformation(new Vector3f(), new Quaternionf().rotationY(angle),
                     new Vector3f(width*scale, height*scale*growth, depth*scale), new Quaternionf());
@@ -258,7 +273,7 @@ final class CastVisuals implements AutoCloseable {
             closed = true;
             if (stakes) {
                 for (int i = 0; i < pieces.length; i++) frame(i, 1, .035f, 3 + i);
-                expires = service.now + 4;
+                expires = service.now + 2 + pieces.length;
             } else {
                 // A projectile blocked this tick must not linger alongside the far side of the wall.
                 remove();

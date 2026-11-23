@@ -10,6 +10,9 @@ from combat_hud_art import add_combat_hud
 from progression_art import add_progression_art
 from skill_presentation import add_skill_assets
 from cast_model_art import add_cast_models
+from outfit_art import add_outfits
+from hero_roster_art import add_roster_gui
+from weapon_art import add_weapons
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "mob-core/src/main/resources"
@@ -46,8 +49,11 @@ def sources():
     defaults = {"bow", "rotten_flesh", "gunpowder", "dragon_breath", "wither_skeleton_skull",
                 "prismarine_shard", "echo_shard", "iron_sword"}
     weapons = sorted(defaults | {kit["weapon"]["model"] for kit in roster.values() if "weapon" in kit})
-    add_skill_assets(entries, json_bytes, weapons)
+    add_skill_assets(entries, json_bytes, weapons, roster)
     add_cast_models(entries, json_bytes, CORE, roster)
+    add_outfits(entries, json_bytes, roster)
+    add_roster_gui(entries, json_bytes, roster)
+    weapons = sorted(set(weapons) | add_weapons(entries, json_bytes, CORE, roster))
     entries["pack.png"] = entries[f"{NAMESPACE}/{TEXTURE_PATH}/wither/storm.png"]
     return keys, weapons, entries
 

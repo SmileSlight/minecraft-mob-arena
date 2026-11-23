@@ -87,7 +87,13 @@ public final class Model {
             String castVisual,
             double innerRadius,
             double range,
-            double originHeight) {
+            double originHeight, double centerRadius) {
+        public Area(String shape, String anchor, double radius, double length, double angle, double speed,
+                    int duration, int every, String hit, String obstacle, List<Waypoint> path, String outline,
+                    int delay, String castVisual, double innerRadius, double range, double originHeight) {
+            this(shape, anchor, radius, length, angle, speed, duration, every, hit, obstacle, path,
+                    outline, delay, castVisual, innerRadius, range, originHeight, 0);
+        }
         public Area(String shape, String anchor, double radius, double length, double angle,
                 double speed, int duration, int every, String hit, List<Waypoint> path,
                 String outline, int delay, String castVisual, double innerRadius, double range) {
@@ -111,7 +117,7 @@ public final class Model {
             double adRatio,
             double apRatio,
             int duration,
-            int stacks, Condition condition) {}
+            int stacks, String shieldMode, double decayPerSecond, Condition condition) {}
 
     public record Buff(String name, int maxStacks, int duration, Map<String, Double> stats) {}
 

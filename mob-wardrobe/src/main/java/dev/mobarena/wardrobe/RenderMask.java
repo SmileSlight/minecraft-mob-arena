@@ -98,7 +98,16 @@ final class RenderMask {
                     // Both hotbar positions produce the same public equipment, even without the pack.
                     NamespacedKey model = weapon;
                     substitute = new ItemStack(Material.STICK);
-                    substitute.editMeta(meta -> meta.setItemModel(model));
+                    var appearance = item.getItemMeta().getCustomModelDataComponent().getStrings();
+                    substitute.editMeta(meta -> {
+                        meta.setItemModel(model);
+                        // The public hand carries the weapon art and phase, never the bound skill or cooldown.
+                        if (appearance.size() == 2) {
+                            var dataModel = meta.getCustomModelDataComponent();
+                            dataModel.setStrings(appearance);
+                            meta.setCustomModelDataComponent(dataModel);
+                        }
+                    });
                 }
             }
             if (substitute == null && (hideAll || ((main || off) && skillInput(item))))

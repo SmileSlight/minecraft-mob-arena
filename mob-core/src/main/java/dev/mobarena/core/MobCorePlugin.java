@@ -21,6 +21,10 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
             new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
     private Model.Catalog catalog;
     private JsonObject stock;
+
+    boolean shippedOutfit(String id, com.google.gson.JsonElement definition) {
+        return stock != null && definition.equals(stock.getAsJsonObject("models").get(id));
+    }
     private PackRoster packRoster;
     private CombatState state;
     private StatCombat combat;
@@ -127,16 +131,18 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         Path reachMarker = dir.resolve("roster-0.7.0-attack-range.applied");
         Path bladeMarker = dir.resolve("roster-0.8.0.applied");
         Path heightMarker = dir.resolve("roster-0.8.0-cast-height.applied");
+        Path weaponsMarker = dir.resolve("roster-0.9.0.applied");
+        boolean needsWeapons = Files.notExists(weaponsMarker);
         boolean needsRoster = Files.notExists(marker);
         boolean needsReach = Files.notExists(reachMarker);
         boolean needsBlade = Files.notExists(bladeMarker);
         boolean needsHeight = Files.notExists(heightMarker);
-        if (!needsRoster && !needsReach && !needsBlade && !needsHeight) {
+        if (!needsRoster && !needsReach && !needsBlade && !needsHeight && !needsWeapons) {
             reloadCatalog();
             return;
         }
         JsonObject bundled = stock;
-        Path example = dir.resolve("examples/professions-0.8.0.json");
+        Path example = dir.resolve("examples/professions-0.9.0.json");
         Files.createDirectories(example.getParent());
         if (Files.notExists(example)) {
             atomic(example, PRETTY.toJson(bundled) + "\n");
@@ -167,6 +173,11 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                     merged, bundledJson("migrations/attack-ranges-060.json"), bundled);
             if (needsBlade) merged = RosterUpgrade.returningBlade(merged, bundledJson("migrations/shaft-070.json"), bundled);
             if (needsHeight) merged = RosterUpgrade.castHeights(merged, bundled);
+            if (needsWeapons) {
+                var previous = bundledJson("migrations/weapons-080.json");
+                merged = RosterUpgrade.weapons(merged, previous, bundled);
+                merged = RosterUpgrade.palisadeCore(merged, previous.getAsJsonObject("palisade"), bundled);
+            }
             if (merged.equals(current)) {
                 reloadCatalog();
             } else {
@@ -174,14 +185,14 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                 try {
                     Files.writeString(candidate, PRETTY.toJson(merged) + "\n");
                     var validated = effective(candidate);
-                    Path backup = dir.resolve("professions.before-0.8.0.json");
+                    Path backup = dir.resolve("professions.before-0.9.0.json");
                     apply(validated, () -> {
                         if (Files.notExists(backup)) Files.copy(file, backup);
                         replace(candidate, file);
                     });
                     getLogger().info("已更新竞技场职业目录。旧配置保存在 " + backup.getFileName() + "。");
                 } catch (IOException | RuntimeException ex) {
-                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.8.0.json。", ex);
+                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.9.0.json。", ex);
                     reloadCatalog();
                     return;
                 } finally {
@@ -191,6 +202,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         }
         if (needsRoster) atomic(marker, "0.7.0\n");
         if (needsReach) atomic(reachMarker, "0.7.0\n");
+        if (needsWeapons) atomic(weaponsMarker, "0.9.0\n");
         if (needsBlade) atomic(bladeMarker, "0.8.0\n");
         if (needsHeight) atomic(heightMarker, "0.8.0\n");
     }
@@ -350,6 +362,26 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         } catch (AtomicMoveNotSupportedException ex) {
             Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
+    }
+
+    boolean canChooseHero(Player player, String id) {
+        var hero = catalog.professions().get(id);
+        if (hero == null || (hero.hidden() && !player.isOp())) return false;
+        return shop != null ? shop.canSelect(player, id) : player.isOp()
+                || Set.of("skeleton", "zombie", "creeper").contains(id)
+                || id.equals(state.profession(player));
+    }
+
+    void chooseHero(Player player, String id) {
+        if (id.isEmpty() && state.profession(player).isEmpty()) {
+            skillItems.refresh(player);
+            return;
+        }
+        if (!id.isEmpty() && !canChooseHero(player, id))
+            throw new IllegalArgumentException("请先在职业商店解锁这个英雄。");
+        if (shop != null) shop.select(player, id);
+        else assign(player, id);
+        skillItems.refresh(player);
     }
 
     void assign(Player p, String id) {

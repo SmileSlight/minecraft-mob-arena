@@ -27,7 +27,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 14,
+        "attack_range": 9.33,
         "move_speed": 0.105
       },
       "growth": {
@@ -167,7 +167,7 @@
         },
         "shove": {
           "name": "反弓跳",
-          "description": "向当前水平朝向的反方向跃开，自身后撤初速度为 0.65/0.73/0.81/0.89 格/tick。获得 28 点护盾，最多保留 1.5 秒。",
+          "description": "向当前水平朝向的反方向跃开，自身后撤初速度为 0.85/0.95/1.05/1.15 格/tick。获得 28 点护盾，最多保留 1.5 秒。",
           "trigger": "cast",
           "slot": 2,
           "cooldown": 8,
@@ -180,8 +180,8 @@
             {
               "type": "recoil",
               "target": "self",
-              "amount": 0.65,
-              "perRank": 0.08
+              "amount": 0.85,
+              "perRank": 0.1
             },
             {
               "type": "shield",
@@ -231,7 +231,7 @@
         },
         "palisade": {
           "name": "骨桩围猎",
-          "description": "在 12 格内选地，0.6 秒后竖起内半径 2、外半径 3.4 格的骨桩带，持续 3 秒。踩上环带的敌人受到 56/72.8/89.6/106.4（+55% 攻击力）物理伤害，并减速 60% 持续 1.2 秒。每个敌人最多触发一次，环心安全。伤害命中会留下 3 秒骨刺。",
+          "description": "在 12 格内选地，0.6 秒后竖起内半径 2、外半径 3.4 格的骨桩带，持续 3 秒。中央半径 0.65 格另立一根大骨柱。碰到中央柱或环带的敌人受到 56/72.8/89.6/106.4（+55% 攻击力）物理伤害，并减速 60% 持续 1.2 秒。每个敌人最多触发一次，中央柱与外圈之间可以安全站立。伤害命中会留下 3 秒骨刺。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 17,
@@ -273,6 +273,7 @@
             "anchor": "ground",
             "radius": 3.4,
             "outline": "#E2CB8E",
+            "centerRadius": 0.65,
             "innerRadius": 2,
             "range": 12,
             "delay": 12,
@@ -2146,7 +2147,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 16,
+        "attack_range": 10.67,
         "move_speed": 0.105
       },
       "growth": {
@@ -4243,7 +4244,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 10,
+        "attack_range": 6.67,
         "move_speed": 0.102
       },
       "growth": {
@@ -4470,7 +4471,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 11,
+        "attack_range": 7.33,
         "move_speed": 0.106
       },
       "growth": {
@@ -6096,7 +6097,7 @@
         "piglin"
       ],
       "stats": {
-        "attack_range": 12,
+        "attack_range": 8,
         "health": 315,
         "attack_damage": 64.4,
         "ability_power": 28,

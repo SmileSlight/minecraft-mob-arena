@@ -96,6 +96,22 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
         catch (SQLException ex) { throw new IllegalStateException("无法读取当前职业", ex); }
     }
 
+    /** Selection is independent of permanent ownership. An operator can test a locked hero. */
+    public boolean canSelectHero(Player player, String id) {
+        try { return exists(id) && (player.isOp() || store.hasClass(player.getUniqueId(), id)); }
+        catch (SQLException ex) { throw new IllegalStateException("无法读取职业所有权", ex); }
+    }
+
+    public void selectHero(Player player, String id) {
+        if (!id.isEmpty() && !canSelectHero(player, id)) throw bad("此英雄尚未解锁。");
+        try {
+            store.equip(player.getUniqueId(), id);
+            if (id.isEmpty()) wardrobe.clear(player);
+            else applyLook(player, id);
+            announceEquip(player, id);
+        } catch (SQLException ex) { throw new IllegalStateException("无法保存英雄选择", ex); }
+    }
+
     private void safe(CommandSender sender, ShopMenu.Action work) {
         try { work.run(); }
         catch (IllegalArgumentException ex) { sender.sendMessage("§c" + ex.getMessage()); }
@@ -154,7 +170,8 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
             if (player.isOnline()) safe(player, () -> {
                 String active = store.selectedProfession(player.getUniqueId());
                 if (active != null) {
-                    if (exists(active)) applyLook(player, active);
+                    if (!active.isEmpty() && !canSelectHero(player, active)) selectHero(player, "");
+                    else if (exists(active)) applyLook(player, active);
                     else wardrobe.clear(player);
                 }
                 claim(player);

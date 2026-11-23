@@ -2,6 +2,8 @@
 
 第一次在新电脑或新会话打开仓库，先读 [README](README.md) 和[跨电脑开发指南](docs/development.zh-CN.md)。插件面向 Paper 1.21.4、Java 21 和原版客户端。仓库保存可编辑源码、玩法与美术素材、构建工具和文档，GitHub Releases 提供与标签对应的运行产物。查看 `git status -sb`、`git log -1` 和远端分支，确认手上是哪一版。
 
+当前 `main` 是 0.9.0 开发存档。换电脑或新会话继续时，先看[本轮功能、验证结果和待办](docs/handoff-0.9.0.zh-CN.md)。
+
 ## 开始改动前
 
 | 任务 | 先看哪里 |

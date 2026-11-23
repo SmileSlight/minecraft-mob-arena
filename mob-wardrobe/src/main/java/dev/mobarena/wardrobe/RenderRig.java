@@ -1,16 +1,10 @@
 package dev.mobarena.wardrobe;
 
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.BlockDisplay;
-import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -18,18 +12,16 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** A group of vanilla block displays with one rigid rotation per animated part. */
-final class RenderRig {
+final class RenderRig extends OutfitView {
     private record Piece(OutfitModel.Voxel voxel, BlockDisplay display) {}
     private record Limb(OutfitModel.Part part, List<Piece> pieces) {}
 
-    private final MobWardrobePlugin plugin;
-    private final Set<UUID> viewers = new HashSet<>();
+    private final BlockDisplay bounds;
+    private double lastWidth = -1, lastHeight = -1;
     private final List<Limb> limbs = new ArrayList<>();
-    private Location origin;
 
-    RenderRig(MobWardrobePlugin plugin, NamespacedKey marker, OutfitModel model, Location origin, long tick) {
-        this.plugin = plugin;
-        this.origin = origin.clone();
+    RenderRig(NamespacedKey marker, OutfitModel model, Location origin, long tick) {
+        super(origin);
         try {
             for (OutfitModel.Part part : model.parts()) {
                 List<Piece> pieces = new ArrayList<>();
@@ -48,26 +40,29 @@ final class RenderRig {
                         entity.setTransformation(transform(part.pivot(), voxel, rotation));
                         entity.getPersistentDataContainer().set(marker, PersistentDataType.BYTE, (byte) 1);
                     });
+                    displays.add(display);
                     pieces.add(new Piece(voxel, display));
                 }
             }
+            Location axisAligned = origin.clone();
+            axisAligned.setYaw(0);
+            bounds = origin.getWorld().spawn(axisAligned, BlockDisplay.class, e -> {
+                e.setVisibleByDefault(false);
+                e.setPersistent(false);
+                e.setGravity(false);
+                e.setInvulnerable(true);
+                e.setBlock(org.bukkit.Material.GLASS.createBlockData());
+                e.setTeleportDuration(2);
+                e.getPersistentDataContainer().set(marker, PersistentDataType.BYTE, (byte) 1);
+            });
+            displays.add(bounds);
         } catch (RuntimeException failure) {
             remove();
             throw failure;
         }
     }
 
-    boolean isValidAt(Location anchor) {
-        if (!origin.getWorld().equals(anchor.getWorld())) return false;
-        for (Limb limb : limbs) {
-            for (Piece piece : limb.pieces()) {
-                if (!piece.display().isValid()) return false;
-            }
-        }
-        return true;
-    }
-
-    void update(Location anchor, long tick) {
+    @Override void update(Location anchor, long tick, double width, double height) {
         boolean moved = tick % 2 == 0 && !origin.equals(anchor);
         for (Limb limb : limbs) {
             OutfitModel.Part part = limb.part();
@@ -83,58 +78,18 @@ final class RenderRig {
                 }
             }
         }
+        if (width != lastWidth || height != lastHeight) {
+            bounds.setTransformation(new Transformation(new Vector3f((float)(-width/2), 0, (float)(-width/2)),
+                    new Quaternionf(), new Vector3f((float)width, (float)height, (float)width), new Quaternionf()));
+            lastWidth = width;
+            lastHeight = height;
+        }
+        if (moved) {
+            Location axisAligned = anchor.clone();
+            axisAligned.setYaw(0);
+            bounds.teleport(axisAligned);
+        }
         if (moved) origin = anchor.clone();
-    }
-
-    Set<Player> trackingViewers() {
-        // All blocks have the same entity anchor and tracking range.
-        return limbs.getFirst().pieces().getFirst().display().getTrackedBy();
-    }
-
-    void setViewers(Set<Player> wanted) {
-        Set<UUID> ids = new HashSet<>();
-        for (Player viewer : wanted) {
-            ids.add(viewer.getUniqueId());
-            if (viewers.add(viewer.getUniqueId())) changeVisibility(viewer, true);
-        }
-        Iterator<UUID> current = viewers.iterator();
-        while (current.hasNext()) {
-            UUID id = current.next();
-            if (ids.contains(id)) continue;
-            current.remove();
-            Player viewer = Bukkit.getPlayer(id);
-            if (viewer != null) changeVisibility(viewer, false);
-        }
-    }
-
-    void hideFrom(Player viewer) {
-        if (viewers.remove(viewer.getUniqueId())) changeVisibility(viewer, false);
-    }
-
-    private void changeVisibility(Player viewer, boolean visible) {
-        for (Limb limb : limbs) {
-            for (Piece piece : limb.pieces()) {
-                if (visible) viewer.showEntity(plugin, piece.display());
-                else viewer.hideEntity(plugin, piece.display());
-            }
-        }
-    }
-
-    boolean contains(BlockDisplay display) {
-        for (Limb limb : limbs) {
-            for (Piece piece : limb.pieces()) {
-                if (piece.display().equals(display)) return true;
-            }
-        }
-        return false;
-    }
-
-    void remove() {
-        for (Limb limb : limbs) {
-            for (Piece piece : limb.pieces()) piece.display().remove();
-        }
-        limbs.clear();
-        viewers.clear();
     }
 
     private static Quaternionf rotation(OutfitModel.Motion motion, long tick) {

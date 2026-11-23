@@ -85,7 +85,7 @@ const INPUTS=["instant_buff","aimed","instant_area"];
 const DICT={function:'运行数据包函数',surface_tag:'脚下方块标签',looking_at:'可见且看向另一方',blink:'闪现',blink_strike:'背后闪袭',break_wall:'拆除临时敌墙',break_shield:'削减职业护盾',forward:'向前闪现',depart:'前闪并留下原点',return:'返回原点',melee:'近战',arrow:'射箭',instant_buff:"右键确认 · 增益",aimed:"右键确认 · 瞄准",instant_area:"右键确认 · 范围或条件",ground:"准星地面落点",lock:"持续锁定目标",cross:"十字",per_leg:"每段每目标一次",recoil:"后坐力",pull:"拉向中心",chain_damage:"跳跃伤害",distance_at_least:"目标距离至少",sprinting:'正在冲刺且未潜行',variant:'状态变招',sneak:'开始潜行',enemy:'敌方目标',ally:'同队其他玩家',toggle_buff:'切换持久姿态',terrain:'创建临时墙',prismarine:'海晶石',dark_prismarine:'暗海晶石',packed_ice:'浮冰',obsidian:'黑曜石',cast:'主动施放',attack:'普攻命中',hurt:'自己受伤',pulse:'周期触发',area:'周期创建区域',sphere:'球形',cone:'扇形',line:'直线',
 path:'自定义关键帧路径',fixed:'固定在施放点',follow:'跟随施法者',projectile:'沿朝向飞行',once:'每目标一次',repeat:'周期重复',always:'始终满足',all:'全部满足',any:'任一满足',not:'取反',
 buff:'状态增益',effect:'近期效果标签',health_below:'生命比例低于',resource_at_least:'资源不少于',level_at_least:'职业等级达到',chance:'随机概率',self:'自身',target:'事件目标',
-damage:'伤害',heal:'治疗',shield:'护盾',remove_buff:'移除增益',dash:'突进',knockback:'击退',resource:'资源变化',visual:'播放动效',slow:'减速',fabled:'Fabled 外部技能',
+timed:'蓝盾 · 限时',decaying:'灰盾 · 自然衰减',charges:'金盾 · 受击次数',damage:'伤害',heal:'治疗',shield:'护盾',remove_buff:'移除增益',dash:'突进',knockback:'击退',resource:'资源变化',visual:'播放动效',slow:'减速',fabled:'Fabled 外部技能',
 physical:'物理',magic:'魔法',true:'真实',burst:'爆散',ring:'圆环',beam:'光束',mana:'法力',energy:'能量',rage:'怒气',none:'无资源'};
 const TRIGGERS=['cast','variant','attack','hurt','pulse','area','sneak'], CONDITIONS=['always','all','any','not','buff','effect','health_below','resource_at_least','level_at_least','chance','sprinting','distance_at_least','surface_tag','looking_at'];
 const EFFECTS=['damage','heal','shield','buff','remove_buff','dash','knockback','resource','visual','slow','fabled','toggle_buff','terrain','recoil','pull','chain_damage','break_wall','break_shield','blink','blink_strike','function'];
@@ -374,7 +374,8 @@ function areaForm(a){
  a.originHeight!==undefined?num('起手高度 · 距脚底格数',a,'originHeight',1.25,{min:0,max:4,step:.05}):null,
  a.anchor==='path'?field('中心遇阻',a,'obstacle',{choices:[['stop','停在障碍前'],['return','去程提前折返，回程遇阻消散']],def:'stop',tip:'折返路径依次填写起点、折返点和起点三帧。'}):null,
  ['ground','lock'].includes(a.anchor)?num('施法距离 · 格',a,'range',12,{min:.5,max:32}):null,
- a.shape==='ring'?num('中心安全区半径 · 格',a,'innerRadius',(a.radius??3)/2,{min:.01,max:a.radius??3}):null,
+ a.shape==='ring'?num('中央柱半径 · 格（0 为无）',a,'centerRadius',0,{min:0,max:a.innerRadius??(a.radius??3)/2}):null,
+ a.shape==='ring'?num('环带内半径 · 格',a,'innerRadius',(a.radius??3)/2,{min:.01,max:a.radius??3}):null,
  num(['line','cross'].includes(a.shape)?'半宽 · 格':'半径 · 格',a,'radius',3,{min:.05,max:32}),
  ['line','cone','cross'].includes(a.shape)?num('轴长 · 格',a,'length',6,{min:.05,max:48}):null,
  a.shape==='cone'?num('全角 · 度',a,'angle',75,{min:1,max:360}):null,
@@ -457,6 +458,7 @@ function effectForm(ef,arr,i){
  grid(en('效果类型',ef,'type',skill()?.trigger==='hurt'?EFFECTS.filter(t=>t!=='fabled'):EFFECTS,'damage',v=>{
   ef.key=['damage','chain_damage','blink_strike'].includes(v)?'physical':v==='terrain'?'prismarine':v==='blink'?'forward':v==='function'?'mobarena:skills/piglin/fire_ward':v==='visual'?unpack(doc.visuals)[0]||'':['buff','remove_buff','toggle_buff'].includes(v)?unpack(doc.buffs)[0]||'':'';
   if(!targetsFor(v).includes(ef.target))ef.target=targetsFor(v)[0];
+  if(v!=='shield'){delete ef.shieldMode;delete ef.decayPerSecond;}
   if(v==='terrain')ef.duration=clamp(ef.duration||60,1,1200);
   if(v==='blink')ef.amount=6;
   render();
@@ -466,7 +468,13 @@ function effectForm(ef,arr,i){
   num('每阶额外数值',ef,'perRank',0),num('攻击力系数',ef,'adRatio',0),num('法强系数',ef,'apRatio',0)]:[]),
  typ==='terrain'?num('墙体存在时间 · tick',ef,'duration',60,{min:1,max:1200,step:1}):null,
  typ==='blink'&&ef.key==='depart'?num('原点保留 · tick',ef,'duration',50,{min:1,max:72000,step:1}):null,
- ['slow','buff','shield'].includes(typ)?num('持续时间 · tick',ef,'duration',0,{min:0,step:1}):null,
+ typ==='shield'?en('护盾规则',ef,'shieldMode',['timed','decaying','charges'],'timed',v=>{
+  if(v!=='timed')delete ef.duration;
+  if(v==='decaying')ef.decayPerSecond=ef.decayPerSecond||1;else delete ef.decayPerSecond;
+  render();}):null,
+ typ==='shield'&&ef.shieldMode==='decaying'?num('每秒流失的护盾值',ef,'decayPerSecond',1,{min:.001}):null,
+ typ==='shield'&&ef.shieldMode==='charges'?num('可抵挡次数',ef,'stacks',1,{min:1,max:100,step:1}):null,
+ (['slow','buff'].includes(typ)||(typ==='shield'&&(!ef.shieldMode||ef.shieldMode==='timed')))?num('持续时间 · tick',ef,'duration',0,{min:0,step:1}):null,
  ['buff','toggle_buff'].includes(typ)?num('叠加层数',ef,'stacks',1,{min:1,step:1}):null),
  check('使用独立效果条件',!!ef.condition,enabled=>{if(enabled)ef.condition={type:'always'};else delete ef.condition;update();}),
  ef.condition?conditionForm(ef.condition,0):null);
@@ -637,9 +645,10 @@ function domainIssues(d){
    check(sk,where,{name,description:txt,trigger:choice(TRIGGERS),input:choice(INPUTS),activationBuff:identifier,slot:isSlotted(sk)?R(1,4,true):R(0,0,true),
     maxRank:R(1,100,true),requiredLevel:R(1,1000,true),levelStep:R(0,1000,true),cooldown:R(0,86400),cost:R(0,1e6),interval:R(1,72000,true),area:null,condition:null,effects:null});
    if((sk.requiredLevel??1)>(pr.progression?.maxLevel??20))errors.push(where+' 的解锁等级超过职业等级上限。');
-   check(sk.area,where+'.area',{shape:choice(['sphere','cone','line','ring','cross']),anchor:choice(['fixed','follow','projectile','path','ground','lock']),path:null,obstacle:choice(['stop','return']),originHeight:R(0,4),innerRadius:R(0,32),range:R(.5,32),outline:txt,castVisual:identifier,delay:R(0,(sk.area?.duration??1)-1,true),radius:R(.05,32),length:R(.05,48),angle:R(1,360),speed:R(0,4),duration:R(1,1200,true),every:R(1,1200,true),hit:choice(['once','repeat','per_leg'])});
+   check(sk.area,where+'.area',{shape:choice(['sphere','cone','line','ring','cross']),anchor:choice(['fixed','follow','projectile','path','ground','lock']),path:null,obstacle:choice(['stop','return']),originHeight:R(0,4),innerRadius:R(0,32),centerRadius:R(0,32),range:R(.5,32),outline:txt,castVisual:identifier,delay:R(0,(sk.area?.duration??1)-1,true),radius:R(.05,32),length:R(.05,48),angle:R(1,360),speed:R(0,4),duration:R(1,1200,true),every:R(1,1200,true),hit:choice(['once','repeat','per_leg'])});
    if(sk.area?.originHeight!==undefined&&['ground','lock'].includes(sk.area.anchor))errors.push(where+' 起手高度仅适用于从施法者起手的区域。');
    if(sk.area?.anchor==='lock'&&!isSlotted(sk))errors.push(where+' 锁定区域限主动技能或变招。');
+   if((sk.area?.centerRadius??0)>0&&(sk.area.shape!=='ring'||sk.area.centerRadius>=(sk.area.innerRadius??(sk.area.radius??3)/2)))errors.push(where+' 中央柱必须小于环带内半径。');
    if(sk.area?.shape==='ring'&&((sk.area.innerRadius??(sk.area.radius??3)/2)<=0||(sk.area.innerRadius??(sk.area.radius??3)/2)>=(sk.area.radius??3)))errors.push(where+' 内半径必须小于外半径且大于 0。');
    if(sk.area?.shape==='cross'&&(sk.area.radius??3)>(sk.area.length??6))errors.push(where+' 十字臂长须不小于半宽。');
    if(sk.area?.hit==='per_leg'&&sk.area.anchor!=='path')errors.push(where+' 分段命中需要关键帧路径。');
@@ -659,8 +668,11 @@ function domainIssues(d){
    cond(sk.condition,where+'.condition',0);
    if(!(sk.effects||[]).length||sk.effects.length>32)errors.push(where+' 需要 1–32 个效果。');
    (sk.effects||[]).forEach((e,i)=>{check(e,where+'.effects['+i+']',{type:choice(EFFECTS),target:choice(['self','target','enemy','ally']),condition:null,key:['chain_damage','damage','blink_strike'].includes(e.type??'damage')?choice(['physical','magic','true']):txt,
-    tag:identifier,amount:R(-1e6,1e6),perRank:R(-1e6,1e6),adRatio:R(-1000,1000),apRatio:R(-1000,1000),duration:R(0,72000,true),stacks:R(1,100,true)});
+    shieldMode:choice(['timed','decaying','charges']),decayPerSecond:R(0,1e6),tag:identifier,amount:R(-1e6,1e6),perRank:R(-1e6,1e6),adRatio:R(-1000,1000),apRatio:R(-1000,1000),duration:R(0,72000,true),stacks:R(1,100,true)});
     const ep=where+'.effects['+i+']';
+    if(e.type!=='shield'&&('shieldMode'in e||'decayPerSecond'in e))errors.push(ep+' 护盾字段需要 shield。');
+    if((e.shieldMode==='decaying')!==((e.decayPerSecond||0)>0))errors.push(ep+' 衰减盾需要每秒正数流失值。');
+    if(e.shieldMode&&e.shieldMode!=='timed'&&e.duration)errors.push(ep+' 非限时盾应移除持续时间。');
     if(!targetsFor(e.type).includes(e.target??'target'))errors.push(ep+' 生效对象须为 '+targetsFor(e.type).map(t=>DICT[t]).join(' / ')+'。');
     if(['chain_damage','blink_strike'].includes(e.type)&&sk.area)errors.push(ep+' 跳跃伤害与背后闪袭须为直接目标。');
     if(e.type==='function'&&!validResource(e.key))errors.push(ep+' 需要有效函数 ID namespace:path。');
@@ -1046,7 +1058,7 @@ function scanTimes(area,span,targetX,targetZ,actor='static'){
   const x=tx-cx,z=tz-cz,y=Math.max(0,cy-1.2,-cy);
   if((area.shape??'sphere')==='sphere')return x*x+y*y+z*z<=r*r;
   const dist=Math.hypot(x,z);
-  if(area.shape==='ring')return y<=1.5&&dist>=(area.innerRadius??r/2)&&dist<=r;
+  if(area.shape==='ring')return y<=1.5&&((area.centerRadius>0&&dist<=area.centerRadius)||(dist>=(area.innerRadius??r/2)&&dist<=r));
   if(area.shape==='cross')return y<=1.5&&((Math.abs(x)<=r&&Math.abs(z)<=len)||(Math.abs(z)<=r&&Math.abs(x)<=len));
   if(area.shape==='line')return z>=0&&z<=len&&x*x+y*y<=r*r;
   return y<=r&&Math.hypot(x,z)<=len&&z>=Math.hypot(x,z)*Math.cos((area.angle??75)*Math.PI/360);
@@ -1171,6 +1183,7 @@ function frame(now){
     ring(mx,my+.03,moved,radius,accent,1.4,accent+'1d');
     path(Array.from({length:26},(_,i)=>[mx,my+radius*Math.sin(i*Math.PI/25),moved+radius*Math.cos(i*Math.PI/25)]),accent+'66',1);
    }else if(area.shape==='ring'){
+    if(area.centerRadius>0)ring(mx,my+.04,moved,area.centerRadius,accent,1.6);
     ring(mx,my+.04,moved,radius,accent,1.6);ring(mx,my+.04,moved,area.innerRadius??radius/2,accent,1.6);
    }else if(area.shape==='cross'){
     const r=radius,l=length;path([[-r,-l],[r,-l],[r,-r],[l,-r],[l,r],[r,r],[r,l],[-r,l],[-r,r],[-l,r],[-l,-r],[-r,-r]].map(([x,z])=>[mx+x,my+.04,moved+z]),accent,1.5,true,accent+'22');

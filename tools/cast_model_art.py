@@ -147,7 +147,12 @@ def shapes():
                  b(8, 13, 8, 4.6, .3, 4.6, 3, ("y", 45))]
     return {
         "fireball": fireball, "glob": glob, "pickup": pickup, "springpad": springpad,
-        "boomerang": boomerang(), "palisade": palisade(), "wing": wings, "fang": fang,
+        "boomerang": boomerang(), "palisade": palisade(), "palisade_core": [
+            b(8,9.5,8,15,3,14,2), b(8,12.5,8,12,5,12,0,("y",22.5)),
+            b(8,19,8,8,12,8,0), b(8,18,8,9.8,1.6,9.8,2), b(8,21,8,9,1.2,9,2),
+            b(8.5,25,8,6,7,6,1), b(9,29,8,3,4,3,1),
+            b(4.7,21,8,2.3,7,3,0,("z",22.5)), b(11,23,8,2.5,7,3,1,("z",-22.5)),
+            b(8,13,13.8,3.4,3,1,3)], "wing": wings, "fang": fang,
         "bow": slash + [b(8, 8, 4, 16, .45, .45, 2)], "slash": slash, "fault": fault,
         "crown": seal + reef[::2], "swarm": swarm, "mine": core + [b(9, 13, 8, 1.5, 4, 1.5, 2, ("z", -22.5)), b(9.9, 15, 8, 1.6, 1.5, 1.6, 3)],
         "burst": burst+core, "ward": wards, "rift": seal+fault, "crystal": diamond, "skull": skull,

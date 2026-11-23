@@ -18,7 +18,7 @@ final class AreaMarker {
 
     static void draw(Player owner, Model.Area area, Location origin, Vector forward, long tick) {
         if (area.outline().isEmpty() || !owner.getWorld().equals(origin.getWorld())) return;
-        if (reserve(tick, area.shape().equals("ring") ? STEPS * 2 : STEPS))
+        if (reserve(tick, area.shape().equals("ring") ? STEPS * (area.centerRadius() > 0 ? 3 : 2) : STEPS))
             outline(null, area, origin, forward);
     }
 
@@ -33,9 +33,10 @@ final class AreaMarker {
     }
 
     static void stakeBoundary(Player viewer, Model.Area area, Location center, long tick) {
-        if (!reserve(tick, 24)) return;
+        if (!reserve(tick, area.centerRadius() > 0 ? 36 : 24)) return;
         for (int i = 0; i < 12; i++) {
             double theta = Math.PI * i / 6, dx = Math.cos(theta), dz = Math.sin(theta);
+            if (area.centerRadius() > 0) stakePoint(viewer, center, dx, dz, area.centerRadius());
             stakePoint(viewer, center, dx, dz, area.innerRadius());
             stakePoint(viewer, center, dx, dz, area.radius());
         }
@@ -51,13 +52,14 @@ final class AreaMarker {
         double lift = area.originHeight() >= 0 ? 0 : .13;
         if (preview != null && (area.shape().equals("sphere") || area.shape().equals("ring"))) {
             preview.circle(origin, area.radius(), lift);
+            if (area.centerRadius() > 0) preview.circle(origin, area.centerRadius(), lift);
             if (area.shape().equals("ring")) preview.circle(origin, area.innerRadius(), lift);
             return;
         }
         var ink = preview != null || area.outline().isEmpty() ? GUIDE : dust(area.outline(), .65f);
-        int circles = area.shape().equals("ring") ? 2 : 1;
+        int circles = area.shape().equals("ring") ? (area.centerRadius() > 0 ? 3 : 2) : 1;
         for (int ring = 0; ring < circles; ring++) {
-            double r = ring == 0 ? area.radius() : area.innerRadius();
+            double r = ring == 0 ? area.radius() : ring == 1 ? area.innerRadius() : area.centerRadius();
             int steps = preview == null ? STEPS : switch (area.shape()) {
                 case "line" -> 4;
                 case "cross" -> 12;

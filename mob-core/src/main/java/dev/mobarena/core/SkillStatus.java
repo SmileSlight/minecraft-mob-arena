@@ -11,12 +11,23 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 final class SkillStatus {
-    private record BuffStack(int stacks, long until) {}
+    private record BuffStack(int stacks, long until, boolean friendly) {}
+
+    private record TagGate(String tag, String activationBuff, double window) {}
+    private record Procs(Set<String> buffs, List<TagGate> tags) {}
+    static final int WEAPON = 1, AURA = 2;
+    private final Map<Model.Profession, Procs> procs = new IdentityHashMap<>();
+    private static final Set<String> OFFENSIVE = Set.of("attack_damage", "attack_speed", "crit_chance",
+            "crit_multiplier", "armor_penetration", "magic_penetration", "life_steal", "ability_power",
+            "spell_vamp", "attack_range");
 
     private record Slow(double strength, long until) {}
 
@@ -40,7 +51,9 @@ final class SkillStatus {
                 buffs.computeIfAbsent(entity.getUniqueId(), ignored -> new HashMap<>());
         int count = Math.min(rule.maxStacks(), stacks(entity, effect.key(), now) + effect.stacks());
         int duration = effect.duration() > 0 ? effect.duration() : rule.duration();
-        active.put(effect.key(), new BuffStack(count, now + Math.max(1, duration)));
+        active.put(effect.key(), new BuffStack(count, now + Math.max(1, duration),
+                effect.target().equals("self") || effect.target().equals("ally")
+                        || rule.stats().values().stream().anyMatch(value -> value > 0)));
         sync(entity);
         return true;
     }
@@ -56,11 +69,72 @@ final class SkillStatus {
                     .put(
                             effect.key(),
                             new BuffStack(
-                                    Math.min(rule.maxStacks(), effect.stacks()), Long.MAX_VALUE));
+                                    Math.min(rule.maxStacks(), effect.stacks()), Long.MAX_VALUE, true));
             sync(owner);
             plugin.hint(owner, "进入「" + rule.name() + "」");
         }
         return true;
+    }
+
+    /** Read the very entries used by skill conditions, so consumed and expired procs share their lifetime. */
+    int appearance(Player player, Model.Profession profession, long now) {
+        var active = buffs.get(player.getUniqueId());
+        var recent = tags.get(player.getUniqueId());
+        int style = 0;
+        if (active != null || recent != null) {
+            var rules = profession == null ? null : procs.computeIfAbsent(profession, SkillStatus::procRules);
+            if (active != null) for (var row : active.entrySet()) {
+                if (row.getValue().until <= now) continue;
+                var template = plugin.catalog().buffs().get(row.getKey());
+                if (template == null || !row.getValue().friendly) continue;
+                boolean weapon = rules != null && rules.buffs().contains(row.getKey());
+                boolean body = false, beneficial = template.stats().isEmpty();
+                for (var stat : template.stats().entrySet()) {
+                    if (stat.getValue() <= 0) continue;
+                    beneficial = true;
+                    if (OFFENSIVE.contains(stat.getKey())) weapon = true;
+                    else body = true;
+                }
+                if (!beneficial) continue;
+                if (weapon) style |= WEAPON;
+                if (body || !weapon) style |= AURA;
+            }
+            if (recent != null && rules != null) for (var gate : rules.tags()) {
+                Long since = recent.get(gate.tag());
+                if (since != null && now - since <= gate.window()
+                        && (gate.activationBuff().isEmpty() || stacks(player, gate.activationBuff(), now) > 0))
+                    style |= WEAPON;
+            }
+        }
+        if (profession != null) {
+            for (var potion : player.getActivePotionEffects()) {
+                var type = potion.getType();
+                if (type == org.bukkit.potion.PotionEffectType.STRENGTH
+                        || type == org.bukkit.potion.PotionEffectType.HASTE) style |= WEAPON;
+                else if (type.getEffectCategory() == org.bukkit.potion.PotionEffectType.Category.BENEFICIAL
+                        || type == org.bukkit.potion.PotionEffectType.LEVITATION) style |= AURA;
+            }
+        }
+        return style;
+    }
+
+    private static Procs procRules(Model.Profession profession) {
+        Procs rules = new Procs(new HashSet<>(), new ArrayList<>());
+        for (var skill : profession.skills().values()) {
+            if (!Set.of("attack", "cast", "variant").contains(skill.trigger())) continue;
+            if (!skill.activationBuff().isEmpty()) rules.buffs().add(skill.activationBuff());
+            procCondition(skill.condition(), rules, skill.activationBuff(), true);
+            for (var effect : skill.effects()) procCondition(effect.condition(), rules, skill.activationBuff(), true);
+        }
+        return rules;
+    }
+
+    private static void procCondition(Model.Condition c, Procs rules, String activation, boolean positive) {
+        if (positive && c.subject().equals("self")) {
+            if (c.type().equals("buff")) rules.buffs().add(c.key());
+            if (c.type().equals("effect")) rules.tags().add(new TagGate(c.key(), activation, c.value()));
+        }
+        for (var child : c.children()) procCondition(child, rules, activation, positive != c.type().equals("not"));
     }
 
     int stacks(LivingEntity entity, String key, long now) {
@@ -200,6 +274,7 @@ final class SkillStatus {
         var remaining = List.copyOf(buffs.keySet());
         buffs.clear();
         for (UUID id : remaining) sync(Bukkit.getEntity(id));
+        procs.clear();
         tags.clear();
         slows.clear();
     }

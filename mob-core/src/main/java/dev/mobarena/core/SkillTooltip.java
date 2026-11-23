@@ -91,7 +91,8 @@ final class SkillTooltip {
 
     private static String footprint(Model.Area area) {
         return switch (area.shape()) {
-            case "ring" -> "圆环 " + number(area.innerRadius()) + "–" + number(area.radius()) + " 格";
+            case "ring" -> "圆环 " + number(area.innerRadius()) + "–" + number(area.radius()) + " 格"
+                    + (area.centerRadius() > 0 ? "  /  中央柱 " + number(area.centerRadius()) + " 格" : "");
             case "line" -> "直线 " + number(area.length()) + " × " + number(area.radius() * 2) + " 格";
             case "cross" -> "十字 · 臂长 " + number(area.length()) + " 格";
             case "cone" -> "扇形 " + number(area.angle()) + "° · " + number(area.length()) + " 格";

@@ -114,6 +114,40 @@ final class RosterUpgrade {
         return next;
     }
 
+    static JsonObject weapons(JsonObject source, JsonObject previous, JsonObject stock) {
+        var next = attackRanges(source, previous.getAsJsonObject("ranges"), stock);
+        var kit = next.getAsJsonObject("professions").getAsJsonObject("skeleton");
+        if (kit == null || !kit.has("skills")) return next;
+        var shove = kit.getAsJsonObject("skills").getAsJsonObject("shove");
+        if (shove == null || !shove.has("effects")) return next;
+        var defaults = stock.getAsJsonObject("professions").getAsJsonObject("skeleton")
+                .getAsJsonObject("skills").getAsJsonObject("shove");
+        for (var effect : shove.getAsJsonArray("effects")) {
+            if (!effect.equals(previous.get("recoil"))) continue;
+            var updated = defaults.getAsJsonArray("effects").get(0).getAsJsonObject();
+            effect.getAsJsonObject().add("amount", updated.get("amount"));
+            effect.getAsJsonObject().add("perRank", updated.get("perRank"));
+            if (previous.get("shoveDescription").equals(shove.get("description")))
+                shove.add("description", defaults.get("description"));
+            break;
+        }
+        return next;
+    }
+
+    static JsonObject palisadeCore(JsonObject source, JsonObject old, JsonObject stock) {
+        var kit = source.getAsJsonObject("professions").getAsJsonObject("skeleton");
+        if (kit == null || !kit.has("skills")) return source;
+        var local = kit.getAsJsonObject("skills").getAsJsonObject("palisade");
+        if (local == null || !local.has("area")) return source;
+        var model = stock.getAsJsonObject("professions").getAsJsonObject("skeleton").getAsJsonObject("skills").getAsJsonObject("palisade");
+        if (old.get("area").equals(local.get("area"))) {
+            local.getAsJsonObject("area").add("centerRadius", model.getAsJsonObject("area").get("centerRadius"));
+            if (old.get("description").equals(local.get("description")))
+                local.add("description", model.get("description"));
+        }
+        return source;
+    }
+
     static JsonObject castHeights(JsonObject source, JsonObject stock) {
         var next = source.deepCopy();
         var live = next.getAsJsonObject("professions");
