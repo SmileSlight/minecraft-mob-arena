@@ -30,7 +30,9 @@ import java.util.*;
  * Real, short-lived cover. Undo information is stored in the same saved chunk as the placed block.
  */
 final class TerrainWalls implements Listener {
-    private record Cell(Material before, Material placed, long expires, UUID caster) {}
+    private record Cell(Material before, Material placed, long expires, UUID caster, long wall) {}
+
+    private long nextWall;
 
     private static final int MAX_CELLS = 384;
     private final Map<Block, Cell> cells = new HashMap<>();
@@ -100,10 +102,11 @@ final class TerrainWalls implements Listener {
         List<BlockState> original = plan(player);
         if (original.isEmpty()) return false;
         Set<Chunk> chunks = new HashSet<>();
+        long wall = ++nextWall;
         for (BlockState state : original) {
             Block b = state.getBlock();
             cells.put(
-                    b, new Cell(state.getType(), material, tick + duration, player.getUniqueId()));
+                    b, new Cell(state.getType(), material, tick + duration, player.getUniqueId(), wall));
             chunks.add(b.getChunk());
         }
         // Record the pre-image before changing the world, including during the build-permission
@@ -153,6 +156,17 @@ final class TerrainWalls implements Listener {
 
     void tick(long now) {
         if (!cells.isEmpty()) clearIf((block, cell) -> cell.expires() <= now);
+    }
+
+    boolean breakEnemyWall(Player player) {
+        var hit = player.getTargetBlockExact(4, org.bukkit.FluidCollisionMode.NEVER);
+        Cell first = hit == null ? null : cells.get(hit);
+        if (first == null || first.placed() != hit.getType() || first.caster().equals(player.getUniqueId())) return false;
+        Player owner = Bukkit.getPlayer(first.caster());
+        var team = player.getScoreboard().getEntityTeam(player);
+        if (owner == null || (team != null && team.hasEntity(owner))) return false;
+        clearIf((block, c) -> c.wall() == first.wall());
+        return true;
     }
 
     void clear(UUID caster) {

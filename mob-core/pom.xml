@@ -2,12 +2,22 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <parent><groupId>dev.mobarena</groupId><artifactId>mob-plugins</artifactId><version>0.5.0</version></parent>
+  <parent><groupId>dev.mobarena</groupId><artifactId>mob-plugins</artifactId><version>0.6.0</version></parent>
   <artifactId>mob-core</artifactId>
   <dependencies>
     <dependency><groupId>dev.mobarena</groupId><artifactId>mob-shop</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
     <dependency><groupId>dev.mobarena</groupId><artifactId>mob-wardrobe</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
     <dependency><groupId>com.google.code.gson</groupId><artifactId>gson</artifactId><version>2.11.0</version><scope>provided</scope></dependency>
   </dependencies>
-  <build><finalName>MobCore-${project.version}</finalName></build>
+  <build>
+    <finalName>MobCore-${project.version}</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId>
+        <configuration><archive><manifestEntries>
+          <paperweight-mappings-namespace>mojang</paperweight-mappings-namespace>
+        </manifestEntries></archive></configuration>
+      </plugin>
+    </plugins>
+  </build>
 </project>

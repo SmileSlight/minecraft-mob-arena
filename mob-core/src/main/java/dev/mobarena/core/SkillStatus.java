@@ -154,6 +154,8 @@ final class SkillStatus {
                 for (var profession : catalog.professions().values()) {
                     for (var skill : profession.skills().values()) {
                         maxTagAge = Math.max(maxTagAge, longestWindow(skill.condition()));
+                        for (var effect : skill.effects())
+                            maxTagAge = Math.max(maxTagAge, longestWindow(effect.condition()));
                     }
                 }
                 forCatalog = catalog;

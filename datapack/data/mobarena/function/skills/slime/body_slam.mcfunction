@@ -1,0 +1,2 @@
+$summon minecraft:item_display $(x) $(y) $(z) {"Tags":["mobarena.object","mobarena.kind.blob","mobarena.owner.$(caster)","mobarena.power.$(amount)"],"item":{"id":"minecraft:slime_ball","count":1},"item_display":"fixed","billboard":"center","transformation":{"right_rotation":[0.0,0.0,0.0,1.0],"left_rotation":[0.0,0.0,0.0,1.0],"translation":[0.0,0.0,0.0],"scale":[0.65,0.65,0.65]}}
+$particle minecraft:item_slime $(x) $(y) $(z) 0.9 0.35 0.9 0.06 18 normal

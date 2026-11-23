@@ -1,4 +1,4 @@
-roster-generation: 3
+roster-generation: 6
 # 职业 ID 是永久解锁的主键。名称、图标和介绍可调整，已有职业请保留相同 ID。
 starter-professions: [skeleton, zombie, creeper]
 professions:
@@ -30,3 +30,101 @@ professions:
     name: 坚守者
     icon: SCULK_CATALYST
     description: '追踪声纹并消耗印记。'
+  stray:
+    name: 流浪者
+    icon: BOW
+    description: '霜原游猎。弦声逼人停步，冰面是自己可以反复利用的补给点。'
+  wither_skeleton:
+    name: 凋零骷髅
+    icon: STONE_SWORD
+    description: '要塞剑客。剑尖留在外圈，越过它贴身反而容易活下来。'
+  drowned:
+    name: 溺尸
+    icon: TRIDENT
+    description: '岸线三叉戟。借水底地形换补给，先把敌人拉上岸，再让雷沿着人群跳过去。'
+  zombified_piglin:
+    name: 僵尸猪灵
+    icon: GOLDEN_SWORD
+    description: '金剑反击。谁先碰它，谁就会暂时被附近的金剑盯住。'
+  spider:
+    name: 蜘蛛
+    icon: SPIDER_EYE
+    description: '高墙伏击。贴近可攀表面能浮起，从墙头跃下咬人，平地则靠缠足和退步重新拉开。'
+  cave_spider:
+    name: 洞穴蜘蛛
+    icon: FERMENTED_SPIDER_EYE
+    description: '矿井毒手。用原版毒素消耗敌人的生命，再近身噬咬补上最后一击。'
+  silverfish:
+    name: 蠹虫
+    icon: FLINT
+    description: '藏石骚扰。站在合适的石材上才能隐身，露天靠石屑弃位；岩缝会按折线突然窜出。'
+  bee:
+    name: 蜜蜂
+    icon: HONEYCOMB
+    description: '采蜜支援。用针时靠近敌人，失针后输出降低，提前铺下花圃能给队友留一个站位。'
+  magma_cube:
+    name: 岩浆怪
+    icon: MAGMA_CREAM
+    description: '弹跳重卫。热石给它免费续航；起跳时全场能预判落点，屋檐会限制上升。'
+  blaze:
+    name: 烈焰人
+    icon: BLAZE_ROD
+    description: '炉棒炮手。借环绕护甲撑住近战，齐射后棒壳脱落；对手可以等到这一拍再切入。'
+  guardian:
+    name: 守卫者
+    icon: PRISMARINE_SHARD
+    description: '巡海射手。光束跟随一个敌人结算三拍，后撤游开仍能续线；对方绕柱就能止损。'
+  piglin_brute:
+    name: 猪灵蛮兵
+    icon: GOLDEN_AXE
+    description: '破盾先锋。看准对手交盾后挥斧，开战嚎则暂时拿护甲换挥砍频率。'
+  phantom:
+    name: 幻翼
+    icon: PHANTOM_MEMBRANE
+    description: '夜空截击。用缓降把起跳换成一次较长滞空，贴着屋檐时要改用水平掠翼。'
+  iron_golem:
+    name: 铁傀儡
+    icon: IRON_INGOT
+    description: '村庄护卫。用红花保护队友，拦在低血目标前，把敌人掀离门槛。'
+  panda:
+    name: 熊猫
+    icon: BAMBOO
+    description: '竹林守擂。仰卧时能接下一击并反推，翻身再把闯近的对手推出竹圈。'
+  enderman:
+    name: 末影人
+    icon: ENDER_PEARL
+    description: '侧翼伏击 · 诱使敌人回头看你，用冒犯换取背后落点；影砖破墙，留影留一条返程路。'
+  piglin:
+    name: 猪灵
+    icon: GOLD_INGOT
+    description: '易物弩手 · 花金换一手保命货，还是把钱攒成五锭向赏客一次讨回。'
+  ghast:
+    name: 恶魂
+    icon: GHAST_TEAR
+    description: '进阶 · 真假哭弹炮手。火球可以拍回，空哭却会惩罚挥手；贴地打墙脚能让对手来不及辨认。'
+  slime:
+    name: 史莱姆
+    icon: SLIME_BALL
+    description: '进阶 · 抢落点的弹跳坦克。用墙折射胶弹，诱对手踩弹床，并决定何时回头收取自己掉下的胶。'
+
+# 首次升级时补入默认大厅的上架价格，已有同 ID 商品保留当前价格。
+lobby-roster-060:
+  stray: 150
+  wither_skeleton: 180
+  drowned: 165
+  zombified_piglin: 160
+  spider: 150
+  cave_spider: 155
+  silverfish: 155
+  bee: 155
+  magma_cube: 180
+  blaze: 175
+  guardian: 165
+  piglin_brute: 170
+  phantom: 170
+  iron_golem: 185
+  panda: 155
+  enderman: 220
+  piglin: 200
+  ghast: 200
+  slime: 190

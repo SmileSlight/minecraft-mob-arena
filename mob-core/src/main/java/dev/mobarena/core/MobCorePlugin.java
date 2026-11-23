@@ -20,6 +20,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
     private static final Gson PRETTY =
             new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
     private Model.Catalog catalog;
+    private JsonObject stock;
+    private PackRoster packRoster;
     private CombatState state;
     private StatCombat combat;
     private SkillEngine engine;
@@ -86,6 +88,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                     getLogger().warning("Fabled 版本与施法接口不匹配：" + ex);
                 }
             }
+            stock = bundledJson("professions.json");
+            packRoster = new PackRoster();
             loadRoster(fresh);
             state = new CombatState(this);
             combat = new StatCombat(this);
@@ -115,46 +119,49 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     private void loadRoster(boolean fresh) throws IOException {
         Path dir = file.getParent();
-        Path marker = dir.resolve("roster-0.5.0.applied");
+        Path marker = dir.resolve("roster-0.6.0.applied");
         if (Files.exists(marker)) {
             reloadCatalog();
             return;
         }
-        JsonObject bundled = bundledJson("professions.json");
-        Path example = dir.resolve("examples/professions-0.5.0.json");
+        JsonObject bundled = stock;
+        Path example = dir.resolve("examples/professions-0.6.0.json");
         Files.createDirectories(example.getParent());
         if (Files.notExists(example)) atomic(example, PRETTY.toJson(bundled) + "\n");
         if (fresh) {
             reloadCatalog();
         } else {
-            CatalogReader.read(file);
-            JsonObject current = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            JsonObject previous = bundledJson("migrations/roster-040.json");
+            JsonObject current = CatalogReader.object(file);
+            JsonObject prior = bundledJson("migrations/roster-050.json");
             JsonObject source = current;
-            if (Files.notExists(dir.resolve("roster-0.4.0.applied"))) {
-                JsonObject older = bundledJson("migrations/roster-031.json");
-                if (Files.notExists(dir.resolve("roster-0.3.0.applied"))) {
-                    source = RosterUpgrade.merge(current, bundledJson("migrations/roster-020.json"),
-                            older, bundledJson("migrations/tooltips-021.json"));
+            if (Files.notExists(dir.resolve("roster-0.5.0.applied"))) {
+                JsonObject previous = bundledJson("migrations/roster-040.json");
+                if (Files.notExists(dir.resolve("roster-0.4.0.applied"))) {
+                    JsonObject older = bundledJson("migrations/roster-031.json");
+                    if (Files.notExists(dir.resolve("roster-0.3.0.applied"))) {
+                        source = RosterUpgrade.merge(current, bundledJson("migrations/roster-020.json"),
+                                older, bundledJson("migrations/tooltips-021.json"));
+                    }
+                    source = RosterUpgrade.merge(source, older, previous, new JsonObject());
                 }
-                source = RosterUpgrade.merge(source, older, previous, new JsonObject());
+                source = RosterUpgrade.healthScale(source, previous, prior);
             }
-            JsonObject merged = RosterUpgrade.healthScale(source, previous, bundled);
+            JsonObject merged = RosterUpgrade.merge(source, prior, bundled, new JsonObject());
             if (merged.equals(current)) {
                 reloadCatalog();
             } else {
                 Path candidate = Files.createTempFile(dir, ".roster-", ".json");
                 try {
                     Files.writeString(candidate, PRETTY.toJson(merged) + "\n");
-                    var validated = CatalogReader.read(candidate);
+                    var validated = effective(candidate);
                     apply(validated, () -> {
-                        Path backup = dir.resolve("professions.before-0.5.0.json");
+                        Path backup = dir.resolve("professions.before-0.6.0.json");
                         if (Files.notExists(backup)) Files.copy(file, backup);
                         replace(candidate, file);
                     });
-                    getLogger().info("已更新默认职业的生命和技能数值。旧配置保存在 professions.before-0.5.0.json。");
+                    getLogger().info("已更新竞技场职业目录。旧配置保存在 professions.before-0.6.0.json。");
                 } catch (IOException | RuntimeException ex) {
-                    getLogger().log(Level.WARNING, "未能应用七职业目录，将继续读取原配置。完整新目录在 examples/professions-0.5.0.json。", ex);
+                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.6.0.json。", ex);
                     reloadCatalog();
                     return;
                 } finally {
@@ -162,7 +169,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                 }
             }
         }
-        atomic(marker, "0.5.0\n");
+        atomic(marker, "0.6.0\n");
     }
 
     private static Plugin enabled(String name) {
@@ -186,11 +193,11 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     void bindSkin(String profession, String model, boolean makeDefault) throws IOException {
         // Build on the latest validated disk copy so edits made in the HTML tool are retained.
-        CatalogReader.read(file);
-        JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-        JsonElement entry = root.getAsJsonObject("professions").get(profession);
-        if (entry == null) throw new IllegalArgumentException("磁盘上已删除该职业，请先重载。");
-        JsonObject p = entry.getAsJsonObject();
+        JsonObject root = CatalogReader.object(file);
+        var resolved = packRoster.merge(root, stock).getAsJsonObject("professions");
+        if (!resolved.has(profession)) throw new IllegalArgumentException("当前配置中没有这个职业。");
+        JsonObject p = resolved.getAsJsonObject(profession).deepCopy();
+        root.getAsJsonObject("professions").add(profession, p);
         var ids = new LinkedHashSet<String>();
         if (makeDefault) ids.add(model);
         if (p.has("skins")) p.getAsJsonArray("skins").forEach(e -> ids.add(e.getAsString()));
@@ -199,15 +206,28 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         Path candidate = Files.createTempFile(file.getParent(), ".bindings-", ".json");
         try {
             Files.writeString(candidate, PRETTY.toJson(root) + "\n");
-            var next = CatalogReader.read(candidate);
+            var next = effective(candidate);
             apply(next, () -> replace(candidate, file));
         } finally {
             Files.deleteIfExists(candidate);
         }
     }
 
+    private Model.Catalog effective(Path local) throws IOException {
+        return CatalogReader.readRoot(packRoster.merge(CatalogReader.object(local), stock));
+    }
+
+    @EventHandler
+    public void packsReloaded(io.papermc.paper.event.server.ServerResourcesReloadedEvent event) {
+        try {
+            reloadCatalog();
+        } catch (IOException | RuntimeException failure) {
+            getLogger().log(Level.WARNING, "数据包职业目录无效，继续使用上次生效的职业配置。", failure);
+        }
+    }
+
     void reloadCatalog() throws IOException {
-        apply(CatalogReader.read(file), () -> {});
+        apply(effective(file), () -> {});
     }
 
     @FunctionalInterface
@@ -253,6 +273,12 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
             Material icon = Material.matchMaterial(row.getValue().icon());
             if (icon == null || !icon.isItem() || icon.isAir())
                 throw new IllegalArgumentException(row.getKey() + ".icon — 无效物品");
+            var weapon = row.getValue().weapon();
+            if (weapon != null) {
+                Material item = Material.matchMaterial(weapon.model());
+                if (item == null || !item.isItem() || item.isAir())
+                    throw new IllegalArgumentException(row.getKey() + ".weapon.model — 无效原版物品");
+            }
         }
         for (var row : c.visuals().entrySet()) {
             Model.Visual v = row.getValue();
@@ -317,6 +343,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     void select(Player p, String id) {
         state.select(p, catalog.professions().containsKey(id) ? id : "");
+        if (engine != null) engine.registerPeriodic(p);
         if (skillItems != null) skillItems.equipped(p);
     }
 

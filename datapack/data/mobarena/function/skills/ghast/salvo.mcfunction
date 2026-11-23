@@ -1,0 +1,2 @@
+playsound minecraft:entity.ghast.shoot player @a[distance=..20] ~ ~ ~ 0.75 1.15
+$execute anchored eyes positioned ^ ^ ^0 run summon minecraft:item_display ~ ~ ~ {"Tags":["mobarena.object","mobarena.kind.salvo","mobarena.owner.$(caster)","mobarena.power.$(amount)"],"item":{"id":"minecraft:fire_charge","count":1},"item_display":"fixed","billboard":"center","transformation":{"right_rotation":[0.0,0.0,0.0,1.0],"left_rotation":[0.0,0.0,0.0,1.0],"translation":[0.0,0.0,0.0],"scale":[0.7,0.7,0.7]}}

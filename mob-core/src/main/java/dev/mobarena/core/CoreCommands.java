@@ -35,6 +35,7 @@ final class CoreCommands implements TabExecutor, Listener {
                     Map.entry("life_steal", "生命偷取"),
                     Map.entry("spell_vamp", "法术吸血"),
                     Map.entry("tenacity", "韧性"),
+                    Map.entry("projectile_resist", "箭矢与三叉戟物理减伤"),
                     Map.entry("heal_shield_power", "治疗与护盾加成"),
                     Map.entry("attack_range", "攻击距离"),
                     Map.entry("move_speed", "移速"));
@@ -55,8 +56,12 @@ final class CoreCommands implements TabExecutor, Listener {
                                     + " focus | hotbar | icons [local|auto|页码]");
                     if (s.hasPermission("mobcore.admin"))
                         s.sendMessage(
-                                "/mobcore reload | xp <在线玩家> <数量> | assign <在线玩家>"
+                                "/mobcore datapack | reload | xp <在线玩家> <数量> | assign <在线玩家>"
                                         + " <职业ID|none>（独立模式）| visual <特效ID>");
+                }
+                case "datapack" -> {
+                    admin(s);
+                    s.sendMessage(core.engine().dataPackStatus());
                 }
                 case "reload" -> {
                     admin(s);
@@ -275,7 +280,7 @@ final class CoreCommands implements TabExecutor, Listener {
                     s.hasPermission("mobcore.admin")
                             ? Stream.of(
                                     "help", "status", "stats", "skills", "cast", "focus", "hotbar",
-                                    "icons", "upgrade", "reload", "assign", "xp", "visual")
+                                    "icons", "upgrade", "datapack", "reload", "assign", "xp", "visual")
                             : Stream.of(
                                     "help", "status", "stats", "skills", "cast", "focus", "hotbar",
                                     "icons", "upgrade");

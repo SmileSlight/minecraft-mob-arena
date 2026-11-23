@@ -1,0 +1,2 @@
+$summon minecraft:item_display ~ ~0.19 ~ {"Tags":["mobarena.object","mobarena.kind.hop_blob","mobarena.owner.$(caster)","mobarena.power.$(amount)"],"item":{"id":"minecraft:slime_ball","count":1},"item_display":"fixed","billboard":"center","transformation":{"right_rotation":[0.0,0.0,0.0,1.0],"left_rotation":[0.0,0.0,0.0,1.0],"translation":[0.0,0.0,0.0],"scale":[0.65,0.65,0.65]}}
+playsound minecraft:entity.slime.jump player @a[distance=..20] ~ ~ ~ 0.75 1.15

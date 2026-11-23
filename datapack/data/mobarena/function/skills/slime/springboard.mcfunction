@@ -1,0 +1,2 @@
+$summon minecraft:item_display $(x) $(y) $(z) {"Tags":["mobarena.object","mobarena.kind.pad","mobarena.owner.$(caster)","mobarena.power.$(amount)"],"item":{"id":"minecraft:slime_block","count":1},"item_display":"fixed","billboard":"center","transformation":{"right_rotation":[0.0,0.0,0.0,1.0],"left_rotation":[0.0,0.0,0.0,1.0],"translation":[0.0,0.0,0.0],"scale":[1.45,1.45,1.45]}}
+$playsound minecraft:block.slime_block.place player @a[distance=..20] $(x) $(y) $(z) 0.8 1

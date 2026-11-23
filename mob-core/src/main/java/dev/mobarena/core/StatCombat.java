@@ -361,6 +361,9 @@ public final class StatCombat implements Listener {
         }
         boolean modeled = classSource && basic || cast != null || classTarget;
         double nativePenetration = 0;
+        if (classTarget && cast == null && direct instanceof AbstractArrow && kind.equals("physical")) {
+            raw *= 1 - Math.clamp(plugin.state().stat((Player) target, "projectile_resist"), 0, 1);
+        }
         if (modeled && (kind.equals("physical") || kind.equals("magic"))) {
             String defense = kind.equals("magic") ? "magic_resist" : "armor";
             double resistance =
@@ -549,6 +552,11 @@ public final class StatCombat implements Listener {
         if (layers == null) return 0;
         layers.removeIf(layer -> layer.expiry <= Bukkit.getCurrentTick());
         return layers.stream().mapToDouble(s -> s.amount).sum();
+    }
+
+    boolean breakShield(LivingEntity target, double amount) {
+        if (!positive(amount) || availableShield(target) <= 0) return false;
+        return !consumeShield(target, amount).isEmpty();
     }
 
     private List<Shield> consumeShield(LivingEntity target, double amount) {

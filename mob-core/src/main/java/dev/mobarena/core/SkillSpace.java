@@ -88,7 +88,7 @@ final class SkillSpace {
         return floor.getHitPosition().toLocation(eye.getWorld()).add(0, .015, 0);
     }
 
-    private static Location loadedEnd(Location start, Vector direction, double range) {
+    static Location loadedEnd(Location start, Vector direction, double range) {
         Location end = start.clone().add(direction.clone().multiply(range));
         if (loadedBetween(start, end)) return end;
         // The search never advances a ray into an unloaded chunk, including for diagonal headings.

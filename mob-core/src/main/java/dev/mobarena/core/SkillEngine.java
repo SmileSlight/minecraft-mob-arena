@@ -86,11 +86,17 @@ public final class SkillEngine implements Listener {
 
     private final MobCorePlugin plugin;
     private final SkillStatus status;
+    private final PhaseSteps phases = new PhaseSteps();
     private final SkillVisuals visuals;
     private final TerrainWalls walls;
+    private final PackSkills pack;
+    private final ArenaObjects objects;
     private final Set<Zone> zones = new LinkedHashSet<>();
     private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<>();
-    private final Map<UUID, Map<String, Long>> schedules = new HashMap<>();
+    private record Pulse(UUID player, String id, Model.Skill skill, long due) {}
+    private final java.util.PriorityQueue<Pulse> pulses = new java.util.PriorityQueue<>(
+            java.util.Comparator.comparingLong(Pulse::due).thenComparing(Pulse::player).thenComparing(Pulse::id));
+    private final Map<UUID, Model.Profession> periodicOwners = new HashMap<>();
     private final BukkitTask timer;
     private Chain chain;
     private long tick;
@@ -101,6 +107,8 @@ public final class SkillEngine implements Listener {
         this.status = new SkillStatus(plugin);
         this.visuals = new SkillVisuals(plugin);
         this.walls = new TerrainWalls(plugin);
+        this.pack = new PackSkills(plugin);
+        this.objects = new ArenaObjects(plugin);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         this.timer = Bukkit.getScheduler().runTaskTimer(plugin, this::advance, 1L, 1L);
     }
@@ -231,7 +239,16 @@ public final class SkillEngine implements Listener {
         }
         boolean motion = false;
         for (var e : skill.effects()) {
-            if (e.type().equals("terrain")) {
+            if (e.type().equals("function") && objects.preview(owner, e.key())) {
+                motion = true;
+            } else if (e.type().equals("blink") || e.type().equals("blink_strike")) {
+                Location destination = e.type().equals("blink")
+                        ? phases.destination(owner, e.key(), magnitude(owner, e, plugin.state().rank(owner, id)), tick)
+                        : phases.behind(owner, SkillSpace.aim(owner));
+                if (destination != null) AreaMarker.point(owner, destination.clone().add(0, .18, 0), true);
+                else AreaMarker.point(owner, owner.getLocation().add(0, .2, 0), false);
+                motion = true;
+            } else if (e.type().equals("terrain")) {
                 var cells = walls.plan(owner);
                 if (cells.isEmpty())
                     AreaMarker.point(
@@ -389,6 +406,8 @@ public final class SkillEngine implements Listener {
     private String activate(Player owner, String id, Model.Skill skill, LivingEntity target) {
         int rank = plugin.state().rank(owner, id);
         if (rank < 1) return "这个技能尚未解锁。";
+        String missing = pack.missing(skill);
+        if (!missing.isEmpty()) return "职业数据包缺少 " + missing + "，请联系管理员。";
         var clocks = cooldowns.computeIfAbsent(owner.getUniqueId(), ignored -> new HashMap<>());
         String clockKey = plugin.state().profession(owner) + "/" + id;
         int left = cooldownTicks(owner, id);
@@ -468,6 +487,7 @@ public final class SkillEngine implements Listener {
     private static boolean usesTarget(Model.Condition c) {
         return switch (c.type()) {
             case "always", "chance" -> false;
+            case "looking_at" -> true;
             case "all", "any", "not" -> c.children().stream().anyMatch(SkillEngine::usesTarget);
             default -> c.subject().equals("target");
         };
@@ -477,6 +497,17 @@ public final class SkillEngine implements Listener {
         LivingEntity subject = condition.subject().equals("self") ? owner : other;
         return switch (condition.type()) {
             case "always" -> true;
+            case "surface_tag" -> subject != null && pack.onSurface(subject, condition.key());
+            case "looking_at" -> {
+                LivingEntity seen = subject == owner ? other : owner;
+                if (subject == null || seen == null || seen.equals(subject)
+                        || !subject.getWorld().equals(seen.getWorld())) yield false;
+                var eye = subject.getEyeLocation();
+                Vector toward = seen.getEyeLocation().toVector().subtract(eye.toVector());
+                yield toward.lengthSquared() > 0.000001
+                        && eye.getDirection().dot(toward.normalize()) >= Math.cos(Math.toRadians(condition.value()))
+                        && subject.hasLineOfSight(seen);
+            }
             case "distance_at_least" ->
                     other != null
                             && owner.getWorld().equals(other.getWorld())
@@ -534,6 +565,7 @@ public final class SkillEngine implements Listener {
             LivingEntity entity = isSelf ? owner : other;
             if (entity == null || entity.isDead() || !owner.getWorld().equals(entity.getWorld()))
                 continue;
+            if (!matches(effect.condition(), owner, other)) continue;
             if (chain.effects >= 2048 || tickEffects >= 8192) break;
             chain.effects++;
             tickEffects++;
@@ -572,6 +604,7 @@ public final class SkillEngine implements Listener {
                                             .hitReaction(owner, target, amount, effect.key())
                                     : plugin.combat().hit(owner, target, amount, effect.key()));
             case "chain_damage" -> chainDamage(owner, target, effect, amount);
+            case "break_shield" -> plugin.combat().breakShield(target, amount);
             case "pull" -> {
                 Vector delta = center.toVector().subtract(target.getLocation().toVector()).setY(0);
                 double distance = delta.length();
@@ -580,6 +613,14 @@ public final class SkillEngine implements Listener {
                         delta.multiply(Math.min(distance, Math.min(amount, 3.5)) / distance)
                                 .setY(.12));
                 yield true;
+            }
+            case "blink" -> phases.blink(owner, effect, amount, tick);
+            case "blink_strike" -> {
+                if (amount <= 0 || !PhaseSteps.move(owner, phases.behind(owner, target))
+                        || target.isDead() || owner.getWorld() != target.getWorld()
+                        || owner.getLocation().distanceSquared(target.getLocation()) > 16) yield false;
+                yield chain.reaction ? plugin.combat().hitReaction(owner, target, amount, effect.key())
+                        : plugin.combat().hit(owner, target, amount, effect.key());
             }
             case "recoil" -> {
                 if (amount <= 0) yield false;
@@ -609,8 +650,10 @@ public final class SkillEngine implements Listener {
                 yield plugin.state().resource(player) != before;
             }
             case "visual" -> visuals.play(owner, target, effect.key(), false, tick);
+            case "break_wall" -> walls.breakEnemyWall(owner);
             case "terrain" -> walls.place(owner, effect.key(), effect.duration(), tick);
             case "toggle_buff" -> status.toggleBuff(owner, effect, tick);
+            case "function" -> pack.execute(owner, target, effect.key(), rank, amount, center);
             case "fabled" -> !chain.reaction && plugin.castFabled(owner, effect.key());
             default -> false;
         };
@@ -699,7 +742,7 @@ public final class SkillEngine implements Listener {
 
     private boolean hostile(Model.Effect effect, double amount) {
         return switch (effect.type()) {
-            case "damage", "chain_damage", "pull", "dash", "knockback", "slow" -> true;
+            case "damage", "chain_damage", "blink_strike", "break_shield", "pull", "dash", "knockback", "slow" -> true;
             case "resource" -> amount < 0;
             case "buff", "remove_buff" -> {
                 Model.Buff buff = plugin.catalog().buffs().get(effect.key());
@@ -781,6 +824,7 @@ public final class SkillEngine implements Listener {
     }
 
     private void advance() {
+        objects.tick();
         tick++;
         tickEffects = 0;
         status.tick(tick);
@@ -800,22 +844,31 @@ public final class SkillEngine implements Listener {
             if (!zones.contains(zone)) continue;
             if (!step(zone)) zones.remove(zone);
         }
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!active(player)) continue;
-            Model.Profession profession = profession(player);
-            if (profession == null) continue;
-            for (var entry : profession.skills().entrySet()) {
-                String id = entry.getKey();
-                Model.Skill skill = entry.getValue();
-                if (!skill.trigger().equals("pulse") && !skill.trigger().equals("area")) continue;
-                Map<String, Long> timers =
-                        schedules.computeIfAbsent(player.getUniqueId(), ignored -> new HashMap<>());
-                long next = timers.computeIfAbsent(id, ignored -> tick + skill.interval());
-                if (tick < next) continue;
-                timers.put(id, tick + skill.interval());
-                inChain(() -> activate(player, id, skill, null));
-            }
+        while (!pulses.isEmpty() && pulses.peek().due() <= tick) {
+            Pulse pulse = pulses.remove();
+            Player player = Bukkit.getPlayer(pulse.player());
+            if (player == null) continue;
+            // Queue before invoking the skill: a synchronous death or unequip cancels the next wakeup.
+            pulses.add(new Pulse(pulse.player(), pulse.id(), pulse.skill(), tick + pulse.skill().interval()));
+            if (active(player)) inChain(() -> activate(player, pulse.id(), pulse.skill(), null));
         }
+    }
+
+    void registerPeriodic(Player player) {
+        var definition = profession(player);
+        var uuid = player.getUniqueId();
+        if (periodicOwners.get(uuid) == definition) return;
+        unregisterPeriodic(uuid);
+        if (definition == null) return;
+        periodicOwners.put(uuid, definition);
+        definition.skills().forEach((id, skill) -> {
+            if (skill.trigger().equals("pulse") || skill.trigger().equals("area"))
+                pulses.add(new Pulse(uuid, id, skill, tick + skill.interval()));
+        });
+    }
+
+    private void unregisterPeriodic(UUID owner) {
+        if (periodicOwners.remove(owner) != null) pulses.removeIf(pulse -> pulse.player().equals(owner));
     }
 
     private boolean step(Zone zone) {
@@ -929,7 +982,9 @@ public final class SkillEngine implements Listener {
         UUID id = owner.getUniqueId();
         // Cooldowns are keyed by profession and keep running across switches, death and reconnects.
         walls.clear(id);
-        schedules.remove(id);
+        objects.clear(id);
+        phases.clear(id);
+        unregisterPeriodic(id);
         zones.removeIf(zone -> zone.owner.equals(owner));
         status.clear(owner);
         visuals.clear(id);
@@ -940,7 +995,7 @@ public final class SkillEngine implements Listener {
         clear(event.getPlayer());
     }
 
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(EntityDeathEvent event) {
         if (event.getEntity() instanceof Player player) clear(player);
         else status.clear(event.getEntity());
@@ -950,6 +1005,8 @@ public final class SkillEngine implements Listener {
     public void onWorldChange(PlayerChangedWorldEvent event) {
         // Preserve cooldowns and resource costs when a player changes worlds.
         walls.clear(event.getPlayer().getUniqueId());
+        objects.clear(event.getPlayer().getUniqueId());
+        phases.clear(event.getPlayer().getUniqueId());
         zones.removeIf(zone -> zone.owner.equals(event.getPlayer()));
         visuals.clear(event.getPlayer().getUniqueId());
     }
@@ -966,6 +1023,8 @@ public final class SkillEngine implements Listener {
 
     public void close() {
         timer.cancel();
+        HandlerList.unregisterAll(pack);
+        HandlerList.unregisterAll(objects);
         HandlerList.unregisterAll(walls);
         HandlerList.unregisterAll(this);
         reset();
@@ -975,12 +1034,20 @@ public final class SkillEngine implements Listener {
      * Discard all old definitions, including state on non-player targets, after a successful
      * reload.
      */
+    String dataPackStatus() {
+        return pack.status(plugin.catalog());
+    }
+
     public void reset() {
+        pack.invalidate();
+        objects.reset();
         walls.reset();
+        phases.reset();
         status.close();
         visuals.close();
         zones.clear();
-        schedules.clear();
+        periodicOwners.clear();
+        pulses.clear();
         cooldowns.clear();
     }
 }

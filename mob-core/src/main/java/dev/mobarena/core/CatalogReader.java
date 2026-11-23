@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
  */
 final class CatalogReader {
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,47}");
+    private static final Pattern RESOURCE = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_.-]+(?:/[a-z0-9_.-]+)*");
     private static final int MAX_BYTES = 8 * 1024 * 1024;
     private final JsonObject obj;
     private final String path;
@@ -30,53 +31,66 @@ final class CatalogReader {
     }
 
     static Catalog read(Path file) throws IOException {
+        return readRoot(object(file));
+    }
+
+    static JsonObject object(Path file) throws IOException {
         if (Files.size(file) > MAX_BYTES) throw error(file.toString(), "配置超过 8 MiB");
-        try (JsonReader in =
-                new JsonReader(Files.newBufferedReader(file, StandardCharsets.UTF_8))) {
-            in.setStrictness(Strictness.STRICT);
-            // Read the tree explicitly so duplicate IDs cannot silently replace a definition.
-            CatalogReader root = new CatalogReader(readValue(in, 0), "$");
-            if (in.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT)
-                throw error("$", "根对象后存在多余内容");
-            root.keys("version professions buffs visuals models");
-            if (!root.obj.has("version") || root.i("version", 0, 1, 1) != 1)
-                throw error("version", "只支持格式 1");
-            if (!root.obj.has("professions")) throw error("professions", "缺少职业映射");
-            var c =
-                    new Catalog(
-                            1,
-                            root.map("professions", 256, CatalogReader::profession),
-                            root.map("buffs", 512, CatalogReader::buff),
-                            root.map("visuals", 512, CatalogReader::visual),
-                            root.map("models", 256, CatalogReader::model));
-            for (var row : c.professions().entrySet()) {
-                var p = row.getValue();
-                String label = "professions." + row.getKey();
-                ref(c.visuals(), p.attackVisual(), label + ".attackVisual", true);
-                for (var sk : p.skills().entrySet()) {
-                    String s = label + ".skills." + sk.getKey();
-                    checkCondition(c, sk.getValue().condition(), s);
-                    if (sk.getValue().area() != null)
-                        ref(
-                                c.visuals(),
-                                sk.getValue().area().castVisual(),
-                                s + ".area.castVisual",
-                                true);
-                    if (sk.getValue().trigger().equals("variant"))
-                        ref(
-                                c.buffs(),
-                                sk.getValue().activationBuff(),
-                                s + ".activationBuff",
-                                false);
-                    for (Effect e : sk.getValue().effects()) {
-                        if (Set.of("buff", "remove_buff", "toggle_buff").contains(e.type()))
-                            ref(c.buffs(), e.key(), s, false);
-                        if (e.type().equals("visual")) ref(c.visuals(), e.key(), s, false);
-                    }
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            return object(reader, file.toString());
+        }
+    }
+
+    static JsonObject object(Reader reader, String name) throws IOException {
+        JsonReader in = new JsonReader(reader);
+        in.setStrictness(Strictness.STRICT);
+        var root = new CatalogReader(readValue(in, 0), name);
+        if (in.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT)
+            throw error(name, "根对象后存在多余内容");
+        return root.obj;
+    }
+
+    static Catalog readRoot(JsonObject tree) {
+        CatalogReader root = new CatalogReader(tree, "$");
+        root.keys("version professions buffs visuals models");
+        if (!root.obj.has("version") || root.i("version", 0, 1, 1) != 1)
+            throw error("version", "只支持格式 1");
+        if (!root.obj.has("professions")) throw error("professions", "缺少职业映射");
+        var c =
+                new Catalog(
+                        1,
+                        root.map("professions", 256, CatalogReader::profession),
+                        root.map("buffs", 512, CatalogReader::buff),
+                        root.map("visuals", 512, CatalogReader::visual),
+                        root.map("models", 256, CatalogReader::model));
+        for (var row : c.professions().entrySet()) {
+            var p = row.getValue();
+            String label = "professions." + row.getKey();
+            ref(c.visuals(), p.attackVisual(), label + ".attackVisual", true);
+            for (var sk : p.skills().entrySet()) {
+                String s = label + ".skills." + sk.getKey();
+                checkCondition(c, sk.getValue().condition(), s);
+                if (sk.getValue().area() != null)
+                    ref(
+                            c.visuals(),
+                            sk.getValue().area().castVisual(),
+                            s + ".area.castVisual",
+                            true);
+                if (sk.getValue().trigger().equals("variant"))
+                    ref(
+                            c.buffs(),
+                            sk.getValue().activationBuff(),
+                            s + ".activationBuff",
+                            false);
+                for (Effect e : sk.getValue().effects()) {
+                    checkCondition(c, e.condition(), s + ".effects");
+                    if (Set.of("buff", "remove_buff", "toggle_buff").contains(e.type()))
+                        ref(c.buffs(), e.key(), s, false);
+                    if (e.type().equals("visual")) ref(c.visuals(), e.key(), s, false);
                 }
             }
-            return c;
         }
+        return c;
     }
 
     private static JsonElement readValue(JsonReader in, int depth) throws IOException {
@@ -114,7 +128,7 @@ final class CatalogReader {
     private Profession profession() {
         keys(
                 "name description icon hidden skins stats growth resource progression skills"
-                        + " attackVisual");
+                        + " attackVisual weapon");
         List<String> skins = new ArrayList<>();
         for (JsonElement e : list("skins", 96)) {
             if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString())
@@ -163,7 +177,14 @@ final class CatalogReader {
                 resource,
                 progress,
                 skills,
-                text("attackVisual", ""));
+                text("attackVisual", ""), obj.has("weapon") ? sub("weapon").weapon() : null);
+    }
+
+    private Weapon weapon() {
+        keys("model name mode");
+        String model = required("model");
+        if (!model.matches("[a-z0-9_]+")) throw fail("model", "请输入原版物品 ID");
+        return new Weapon(required("name"), model, choice("mode", "melee", "melee arrow"));
     }
 
     private Skill skill() {
@@ -188,6 +209,8 @@ final class CatalogReader {
             effects.add(new CatalogReader(e, path + ".effects[" + effects.size() + "]").effect());
         if (area != null && effects.stream().anyMatch(e -> e.type().equals("chain_damage")))
             throw fail("effects", "连锁伤害需要准星单目标起点");
+        if (area != null && effects.stream().anyMatch(e -> e.type().equals("blink_strike")))
+            throw fail("effects", "闪袭需要准星单目标");
         if (effects.isEmpty()) throw fail("effects", "需要至少一个效果");
         if (trigger.equals("hurt") && effects.stream().anyMatch(e -> e.type().equals("fabled")))
             throw fail("effects", "受击触发不能调用外部 Fabled 技能，以免外部伤害反复触发");
@@ -270,7 +293,7 @@ final class CatalogReader {
                         "type",
                         "always",
                         "always all any not buff effect health_below resource_at_least"
-                                + " level_at_least chance sprinting distance_at_least");
+                                + " level_at_least chance sprinting looking_at distance_at_least surface_tag");
         List<Condition> children = new ArrayList<>();
         for (var e : list("children", 32))
             children.add(
@@ -283,10 +306,12 @@ final class CatalogReader {
             throw fail("children", "只有逻辑节点支持子条件");
         String key = text("key", "");
         if (Set.of("buff", "effect").contains(type)) id(key, path + ".key");
+        if (type.equals("surface_tag")) resourceId(key);
         boolean ratio = type.equals("health_below") || type.equals("chance");
         double value = n("value", 1, 0, ratio ? 1 : 1e7);
         if (Set.of("effect", "buff").contains(type) && (value != Math.rint(value) || value < 1))
             throw fail("value", "层数和记录窗口必须为正整数");
+        if (type.equals("looking_at") && (value < 1 || value > 90)) throw fail("value", "凝视半角为 1 到 90 度");
         String subject = choice("subject", "self", "self target");
         if (type.equals("distance_at_least") && !subject.equals("target"))
             throw fail("subject", "距离条件需要目标");
@@ -294,23 +319,35 @@ final class CatalogReader {
     }
 
     private Effect effect() {
-        keys("type target key tag amount perRank adRatio apRatio duration stacks");
+        keys("type target key tag amount perRank adRatio apRatio duration stacks condition");
         String type =
                 choice(
                         "type",
                         "damage",
-                        "damage heal shield buff remove_buff dash knockback resource visual slow"
-                                + " fabled terrain toggle_buff pull recoil chain_damage");
-        String key = text("key", Set.of("damage", "chain_damage").contains(type) ? "physical" : "");
-        if (Set.of("damage", "chain_damage").contains(type)
+                        "damage heal shield buff remove_buff dash knockback resource visual slow blink blink_strike"
+                                + " fabled terrain break_wall break_shield toggle_buff pull recoil chain_damage function");
+        String key = text("key", Set.of("damage", "chain_damage", "blink_strike").contains(type) ? "physical" : "");
+        if (Set.of("damage", "chain_damage", "blink_strike").contains(type)
                 && !Set.of("physical", "magic", "true").contains(key)) throw fail("key", "无效伤害类型");
+        if (type.equals("function")) resourceId(key);
         if (type.equals("fabled") && key.isBlank()) throw fail("key", "请填写 Fabled 技能名");
         String target = choice("target", "target", "self target enemy ally");
+        if (type.equals("break_shield") && !target.equals("enemy"))
+            throw fail("target", "击破护盾需要敌方目标");
         if (type.equals("chain_damage") && !target.equals("enemy"))
             throw fail("target", "连锁伤害需要敌方目标");
         if ((type.equals("terrain") || type.equals("toggle_buff")) && !target.equals("self"))
             throw fail("target", "地形与姿态效果须以自身为目标");
+        if (type.equals("break_wall") && !target.equals("self")) throw fail("target", "拆墙需要自身施法");
         if (type.equals("recoil") && !target.equals("self")) throw fail("target", "后坐力目标须为自身");
+        if (type.equals("blink_strike") && !target.equals("enemy"))
+            throw fail("target", "闪袭需要直接的敌方目标");
+        if (type.equals("blink")) {
+            if (!target.equals("self") || !Set.of("forward", "depart", "return").contains(key))
+                throw fail("key", "闪现目标为自身，key 可用 forward、depart 或 return");
+            if (key.equals("depart") && i("duration", 0, 0, 72000) < 1)
+                throw fail("duration", "留下返程锚点须填写正数持续时间");
+        }
         if (type.equals("pull") && target.equals("self")) throw fail("target", "牵引目标须为其他实体");
         if (type.equals("terrain")) {
             if (!Set.of("prismarine", "dark_prismarine", "packed_ice", "obsidian").contains(key))
@@ -330,7 +367,7 @@ final class CatalogReader {
                 n("adRatio", 0, -1000, 1000),
                 n("apRatio", 0, -1000, 1000),
                 i("duration", 0, 0, 72000),
-                i("stacks", 1, 1, 100));
+                i("stacks", 1, 1, 100), sub("condition").condition(0));
     }
 
     private Buff buff() {
@@ -490,6 +527,11 @@ final class CatalogReader {
     private static String id(String key, String path) {
         if (!ID.matcher(key).matches()) throw error(path, "不合法的 ID " + key);
         return key;
+    }
+
+    private void resourceId(String value) {
+        if (value.length() > 256 || !RESOURCE.matcher(value).matches())
+            throw fail("key", "请填写静态命名空间资源 ID，例如 mobarena:skills/crystal_pulse");
     }
 
     private IllegalArgumentException fail(String key, String msg) {

@@ -15,6 +15,8 @@ from zipfile import ZipFile
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+from roster_sprite_art import RECIPES, THEMES, paint
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "skill-pack/assets/mobarena/textures/item/skill"
@@ -498,19 +500,39 @@ ART = {
 }
 
 
-def build(client, output, manifest):
+def install_palettes():
+    for hero, (block, primary, shade, accent) in THEMES.items():
+        color = tuple(bytes.fromhex(primary))
+        to_hex = lambda values: "#" + bytes(values).hex()
+        panel = to_hex([int(x * .22) for x in color])
+        base = to_hex([int(x * .09) for x in color])
+        light = to_hex([round(x + (255 - x) * .62) for x in color])
+        PALETTES[hero] = (panel, base, "#" + primary, light, "#" + shade, "#" + accent)
+        BASE_TEXTURE[hero] = "block/" + block
+
+
+def catalog_professions():
+    return json.loads((ROOT / "mob-core/src/main/resources/professions.json").read_text())["professions"]
+
+
+def build(client, output, manifest, roster=None):
     if hashlib.sha1(client.read_bytes()).hexdigest() != CLIENT_SHA1:
         raise ValueError("Expected the official unmodified Minecraft Java 1.21.4 client JAR")
-    roster = json.loads((ROOT / "mob-core/src/main/resources/professions.json").read_text())["professions"]
+    roster = catalog_professions() if roster is None else roster
     sources = {}
+    install_palettes()
     with ZipFile(client) as archive:
-        for hero, painters in ART.items():
-            for painter in painters:
-                key = painter.__name__
-                if key not in roster[hero]["skills"]:
-                    raise ValueError(f"Unknown skill {hero}/{key}")
+        for hero, prof in roster.items():
+            painters = {artist.__name__: artist for artist in ART.get(hero, ())}
+            recipes = RECIPES.get(hero, {})
+            if set(painters) | set(recipes) != set(prof["skills"]):
+                raise ValueError(f"Sprite recipes and configured skill IDs differ for {hero}")
+            for key in prof["skills"]:
                 artist = Artist(archive, hero)
-                painter(artist)
+                if key in painters:
+                    painters[key](artist)
+                else:
+                    paint(artist, recipes[key])
                 destination = output / hero / f"{key}.png"
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 artist.finish().save(destination, optimize=True)
@@ -521,22 +543,24 @@ def build(client, output, manifest):
 
 
 def contact_sheet(output, font_path):
-    catalog = json.loads((ROOT / "mob-core/src/main/resources/professions.json").read_text())["professions"]
-    image = Image.new("RGB", (1200, 908), "#141b1a")
+    catalog = catalog_professions()
+    columns = max(len(p["skills"]) for p in catalog.values())
+    width = 175 + 145 * columns
+    image = Image.new("RGB", (width, 110 + 114 * len(catalog)), "#141b1a")
     brush = ImageDraw.Draw(image)
     title = ImageFont.truetype(str(font_path), 35)
     text = ImageFont.truetype(str(font_path), 18)
     small = ImageFont.truetype(str(font_path), 15)
     brush.text((30, 16), "生物职业技能图标", font=title, fill="#eff0d9")
-    brush.text((1168, 39), "Minecraft Java 1.21.4   /   32 × 32 px",
+    brush.text((width - 32, 39), "Minecraft Java 1.21.4   /   32 × 32 px",
                anchor="rm", font=text, fill="#a9b4ab")
-    cols = [235 + 145 * i for i in range(7)]
-    for x, heading in zip(cols, ("被动", "Q", "W", "E", "R", "变招一", "变招二")):
+    cols = [235 + 145 * i for i in range(columns)]
+    headings = ["被动", "Q", "W", "E", "R"] + [f"变招 {i + 1}" for i in range(columns - 5)]
+    for x, heading in zip(cols, headings):
         brush.text((x, 77), heading, font=small, anchor="mm", fill="#a9b4ab")
-    for row, (hero, _) in enumerate(ART.items()):
-        profession = catalog[hero]
+    for row, (hero, profession) in enumerate(catalog.items()):
         top = 95 + row * 114
-        brush.line((30, top, 1170, top), fill="#35403b")
+        brush.line((30, top, width - 30, top), fill="#35403b")
         accent = PALETTES[hero][2]
         brush.rectangle((31, top + 38, 34, top + 73), fill=accent)
         brush.text((47, top + 54), profession["name"], font=text, anchor="lm", fill="#eff0d9")

@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:stone",
+    "minecraft:cobblestone",
+    "minecraft:deepslate",
+    "minecraft:bricks",
+    "minecraft:stone_bricks",
+    "minecraft:prismarine",
+    "minecraft:packed_ice",
+    "minecraft:obsidian",
+    "minecraft:oak_planks",
+    "minecraft:spruce_planks",
+    "minecraft:dirt",
+    "minecraft:granite",
+    "minecraft:andesite",
+    "minecraft:diorite",
+    "minecraft:blackstone",
+    "minecraft:nether_bricks"
+  ]
+}

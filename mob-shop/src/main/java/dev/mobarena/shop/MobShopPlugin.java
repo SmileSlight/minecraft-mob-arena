@@ -62,7 +62,12 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
             List<Offer> defaults = new ArrayList<>();
             if (exists("ender_dragon")) defaults.add(starterOffer("ender_dragon", 200));
             if (exists("wither")) defaults.add(starterOffer("wither", 160));
-            store.seedLobby(defaults, List.of(starterOffer("elder_guardian", 180), starterOffer("warden", 180)));
+            var additions = new ArrayList<Offer>();
+            ConfigurationSection prices = getConfig().getConfigurationSection("lobby-roster-060");
+            if (prices != null) for (String id : prices.getKeys(false)) {
+                if (exists(id) && prices.getLong(id) >= 0) additions.add(starterOffer(id, prices.getLong(id)));
+            }
+            store.seedLobby(defaults, List.of(starterOffer("elder_guardian", 180), starterOffer("warden", 180)), additions);
             entrances.putAll(store.locations());
         } catch (IOException | InvalidConfigurationException | ReflectiveOperationException | SQLException ex) {
             getLogger().log(Level.SEVERE, "无法加载商店配置或数据库", ex);
@@ -106,19 +111,25 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
         Path file = getDataFolder().toPath().resolve("config.yml");
         var yaml = new YamlConfiguration();
         yaml.load(file.toFile());
-        if (yaml.getInt("roster-generation") >= 3) return;
+        int generation = yaml.getInt("roster-generation");
+        if (generation >= 6) return;
         if (yaml.contains("professions") && !yaml.isConfigurationSection("professions"))
             throw new IOException("config.yml 的 professions 必须是职业 ID 到设置的映射。");
-        if (yaml.getStringList("starter-professions").equals(List.of("zombie"))) {
+        if (generation < 3 && yaml.getStringList("starter-professions").equals(List.of("zombie"))) {
             yaml.set("starter-professions", List.of("skeleton", "zombie", "creeper"));
         }
         var defaults = Objects.requireNonNull(getConfig().getDefaults());
-        for (String id : List.of("skeleton", "creeper", "elder_guardian", "warden")) {
+        var additions = new LinkedHashSet<String>();
+        if (generation < 3) additions.addAll(List.of("skeleton", "creeper", "elder_guardian", "warden"));
+        var prices = Objects.requireNonNull(defaults.getConfigurationSection("lobby-roster-060"));
+        additions.addAll(prices.getKeys(false));
+        if (!yaml.contains("lobby-roster-060")) yaml.createSection("lobby-roster-060", prices.getValues(false));
+        for (String id : additions) {
             String field = "professions." + id;
             if (!yaml.contains(field))
                 yaml.createSection(field, Objects.requireNonNull(defaults.getConfigurationSection(field)).getValues(false));
         }
-        yaml.set("roster-generation", 3);
+        yaml.set("roster-generation", 6);
         Path staged = Files.createTempFile(file.getParent(), ".roster-", ".yml");
         try {
             yaml.save(staged.toFile());

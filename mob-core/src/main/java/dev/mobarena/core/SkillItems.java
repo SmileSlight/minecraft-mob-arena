@@ -283,18 +283,19 @@ final class SkillItems implements Listener {
         }
         boolean pack = packed(player);
         ItemStack weapon = inventory.getItem(0);
-        String weaponStamp = "weapon/" + profession;
+        Model.Weapon configured = def.weapon();
+        String weaponStamp = revision + "/weapon/" + profession;
         if (!weaponStamp.equals(
                 weapon.getPersistentDataContainer().get(appearance, PersistentDataType.STRING))) {
             weapon.editMeta(
                     meta -> {
-                        meta.setItemModel(NamespacedKey.minecraft(weaponModel(profession)));
-                        meta.displayName(Component.text(weaponName(profession) + " · 普通攻击"));
+                        meta.setItemModel(NamespacedKey.minecraft(configured == null ? weaponModel(profession) : configured.model()));
+                        meta.displayName(Component.text((configured == null ? weaponName(profession) : configured.name()) + " · 普通攻击"));
                         meta.lore(
                                 List.of(
                                         Component.text(
-                                                profession.equals("skeleton")
-                                                        ? "右键射出骨箭，无需箭矢。"
+                                                ranged(player)
+                                                        ? "右键发射职业箭矢，无需弹药。"
                                                         : "左键近战，按职业攻击力与攻速结算。")));
                         meta.getPersistentDataContainer()
                                 .set(appearance, PersistentDataType.STRING, weaponStamp);
@@ -547,9 +548,16 @@ final class SkillItems implements Listener {
         p.sendActionBar(Component.text(core.engine().cast(p, Integer.toString(cell))));
     }
 
+    private boolean ranged(Player player) {
+        var profession = core.state().definition(player);
+        if (profession == null) return false;
+        return profession.weapon() != null ? profession.weapon().mode().equals("arrow")
+                : core.state().profession(player).equals("skeleton");
+    }
+
     private void confirm(Player p, int cell) {
         if (cell == 0) {
-            if (!core.state().profession(p).equals("skeleton")) return;
+            if (!ranged(p)) return;
             if (Objects.equals(
                     lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) return;
             p.launchProjectile(
@@ -584,7 +592,7 @@ final class SkillItems implements Listener {
             e.setUseItemInHand(Event.Result.DENY);
             return;
         }
-        if (cell == 0 && !core.state().profession(p).equals("skeleton")) {
+        if (cell == 0 && !ranged(p)) {
             // A melee weapon can still open doors, chests, or a bound shop.
             e.setUseItemInHand(Event.Result.DENY);
             return;

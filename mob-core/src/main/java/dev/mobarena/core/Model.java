@@ -27,7 +27,7 @@ public final class Model {
             Resource resource,
             Progression progression,
             Map<String, Skill> skills,
-            String attackVisual) {
+            String attackVisual, Weapon weapon) {
         String baseId(int slot) {
             for (var entry : skills.entrySet()) {
                 var skill = entry.getValue();
@@ -36,6 +36,8 @@ public final class Model {
             return null;
         }
     }
+
+    public record Weapon(String name, String model, String mode) {}
 
     public record Resource(String type, double max, double regen) {}
 
@@ -91,7 +93,7 @@ public final class Model {
             double adRatio,
             double apRatio,
             int duration,
-            int stacks) {}
+            int stacks, Condition condition) {}
 
     public record Buff(String name, int maxStacks, int duration, Map<String, Double> stats) {}
 

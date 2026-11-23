@@ -86,7 +86,7 @@ final class ShopStore implements AutoCloseable {
         }
     }
 
-    void seedLobby(List<Offer> defaults, List<Offer> newHeroes) throws SQLException {
+    void seedLobby(List<Offer> defaults, List<Offer> oldHeroes, List<Offer> newHeroes) throws SQLException {
         db.setAutoCommit(false);
         try {
             if (update("INSERT OR IGNORE INTO settings VALUES ('lobby-v1')") == 1
@@ -94,18 +94,21 @@ final class ShopStore implements AutoCloseable {
                 for (Offer offer : defaults) save(offer);
                 publish("lobby", true);
             }
-            if (update("INSERT OR IGNORE INTO settings VALUES ('lobby-roster-030')") == 1
-                    && shop("lobby") != null) {
-                for (Offer hero : newHeroes) {
-                    if (offer("lobby", hero.id()) == null) save(hero);
-                }
-            }
+            seedOffers("lobby-roster-030", oldHeroes);
+            seedOffers("lobby-roster-060", newHeroes);
             db.commit();
         } catch (SQLException | RuntimeException ex) {
             db.rollback();
             throw ex;
         } finally {
             db.setAutoCommit(true);
+        }
+    }
+
+    private void seedOffers(String marker, List<Offer> additions) throws SQLException {
+        if (update("INSERT OR IGNORE INTO settings VALUES (?)", marker) == 0 || shop("lobby") == null) return;
+        for (Offer hero : additions) {
+            if (offer("lobby", hero.id()) == null) save(hero);
         }
     }
 

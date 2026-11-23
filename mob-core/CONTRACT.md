@@ -1,6 +1,6 @@
 # 职业配置格式 v1
 
-服务端与编辑器共同读写 UTF-8 的 `plugins/MobCore/professions.json`。可直接从内置的七职业配置开始修改。职业、技能、Buff、视觉效果和模型均有稳定 ID，长度 1–48，使用小写字母、数字、下划线或连字符，以字母或数字开头。
+服务端与编辑器共同读写 UTF-8 的 `plugins/MobCore/professions.json`。0.6.0 内置 26 个职业，配置格式继续使用 v1。管理员可修改本地文件，也可以在世界数据包中按条目分发。职业、技能、Buff、视觉效果和模型均有稳定 ID，长度 1–48，使用小写字母、数字、下划线或连字符，以字母或数字开头。
 
 ## 顶层对象
 
@@ -12,6 +12,14 @@
 | `visuals` | 按 ID 存放粒子与声音 |
 | `models` | 内联体素模型，可与时装工坊本地 YAML 模型一起使用 |
 
+## 世界数据包与本地覆盖
+
+Minecraft Java 1.21.4 使用数据包格式 61。每条职业、增益、粒子动效或内联模型可单独保存为 `data/<namespace>/mobarena/<组>/<id>.json`，文件内直接写该条目的对象。组名为 `professions`、`buffs`、`visuals` 或 `models`。本地 `professions.json` 仍采用上表的顶层结构。
+
+同名资源路径使用已启用原版数据包的优先级。不同命名空间占用同一组、同一 ID 会导致目录校验失败。与内置默认条目一致的本地值可接受包覆盖。服主在本地修改或删除的内置条目保持本地选择，包独有的新条目随包启停。每份服务器端职业资源上限为 1 MiB，各组资源合计 8 MiB。
+
+编辑器可导出当前职业及引用素材或整份配置，固定生成 `data/mobarena/mobarena/…` 的条目。装备外观引用工坊 YAML 时需在服务器同步模型。函数和方块标签跟随对应的玩法包。编辑器在离线状态检查字段与 ID，服务端的 `/mobcore datapack` 再检查引用的函数和标签是否已加载。[数据包目录与原生函数示例](../docs/datapack.md)
+
 ## 职业与成长
 
 | 字段 | 用途 |
@@ -19,6 +27,7 @@
 | `name, description, icon` | 展示名、说明、原版物品类型。用 `DRAGON_HEAD` 等 Paper Material 名称 |
 | `hidden` | 隐藏后暂停公开销售，已解锁玩家仍可装备 |
 | `skins` | 模型 ID 数组，第一项为默认款。可引用内联模型或服务器时装工坊已安装的模型 |
+| `weapon` | 可选对象。例如 `{"name":"黑石猎弩","model":"crossbow","mode":"arrow"}`。name、model 必填，model 为小写原版物品 ID。mode 可为 melee（默认，左键近战）或 arrow（右键发射职业箭矢）。省略整个对象时沿用已有职业武器规则 |
 | `attackVisual` | 普攻命中时播放的视觉效果 ID |
 | `stats, growth` | 基础属性与每升一级的加成；等级 N 的属性为基础值加 (N−1) 倍成长，再加当前 Buff |
 | `resource` | `type` 可选 mana、energy、rage、none。法力读取属性 mana、mana_regen；能量与怒气读取 max 和 regen，每秒恢复 |
@@ -34,8 +43,9 @@
 | 法力值、法力恢复、技能急速、物理穿透 | mana, mana_regen, ability_haste, armor_penetration |
 | 生命偷取、法术吸血、韧性、治疗与护盾效果 | life_steal, spell_vamp, tenacity, heal_shield_power |
 | 攻击距离、移动速度 | attack_range, move_speed |
+| 箭矢与三叉戟物理减伤 | projectile_resist。取值 0–1，0.55 表示护甲结算前将这类来袭物理伤害降低 55% |
 
-攻击速度单位为次/秒，攻击距离为格，生命以 HP 计，写入玩家的原版最大生命属性，MobCore 血条读取实际当前值和上限，移动速度为原版属性单位。0.5.0 的新职业模板为 280 生命、56 攻击力，七个内置职业各有面板。原有配置省略这两个字段时仍分别回退到 20 和 4。Paper 1.21.4 默认支持最高 1024 生命。可在 stats/growth 中添加其他数值键，并由插件 API 读取。
+攻击速度单位为次/秒，攻击距离为格，生命以 HP 计，写入玩家的原版最大生命属性，MobCore 血条读取实际当前值和上限，移动速度为原版属性单位。编辑器新建职业时填入 280 生命、56 攻击力。每个内置职业各有面板。原有配置省略这两个字段时仍分别回退到 20 和 4。Paper 1.21.4 默认支持最高 1024 生命。可在 stats/growth 中添加其他数值键，并由插件 API 读取。
 
 ## 技能
 
@@ -51,8 +61,9 @@
 | 选地和锁定 | ground 使用准星落地，lock 锁定准星内的敌人。range 单位格，取 0.5–32，默认 12。lock 用于 cast 或 variant，蓄力时持续检查敌人、射程与视线 |
 | 关键帧 | path 包含 2–24 个对象，各有 tick、x、y、z。使用施放时的局部坐标，x 向右、y 向上、z 向前。首帧是 tick 0 的原点，后续严格递增并早于 duration。点间线性插值 |
 | 游戏内轮廓 | area.outline 可填写 #RRGGBB 颜色；空字符串关闭公开范围粒子。aimed 的私有瞄准轮廓仍会显示。area.castVisual 可引用在起手时播放的特效 ID |
-| 条件 | condition.type 可为 always、all、any、not、buff、effect、health_below、resource_at_least、level_at_least、chance、sprinting、distance_at_least。distance_at_least 取 subject=target、value 为双方脚点三维距离的下限（格）。sprinting 匹配正在疾跑且没有潜行的玩家。subject 取 self 或 target。逻辑节点使用 children 列表。buff 的 key 是状态 ID、value 是最少层数。effect 的 key 是成功效果标签、value 是回溯的 tick 数 |
-| 效果 | effects 按数组顺序执行。type 可为 damage、heal、shield、buff、remove_buff、dash、knockback、resource、visual、slow、fabled、terrain、toggle_buff、pull、recoil、chain_damage。target 取 self、target、ally 或 enemy；tag 可选，成功后写入实际效果承受者 |
+| 条件 | condition.type 可为 always、all、any、not、buff、effect、health_below、resource_at_least、level_at_least、chance、sprinting、distance_at_least、looking_at、surface_tag。distance_at_least 取 subject=target、value 为双方脚点三维距离的下限（格）。sprinting 匹配正在疾跑且没有潜行的玩家。subject 取 self 或 target。逻辑节点使用 children 列表。buff 的 key 是状态 ID、value 是最少层数。effect 的 key 是成功效果标签、value 是回溯的 tick 数 |
+| 效果 | effects 按数组顺序执行。type 可为 damage、heal、shield、buff、remove_buff、dash、knockback、resource、visual、slow、fabled、terrain、toggle_buff、pull、recoil、chain_damage、blink、blink_strike、break_wall、break_shield、function。target 取 self、target、ally 或 enemy；tag 可选，成功后写入实际效果承受者 |
+| 独立条件 | `effects[i].condition` 接受与技能 condition 相同的条件树。只影响对应的效果项，顺序靠后的项能读取前一项成功写入的标签 |
 | 效果强度 | amount + (当前技能阶数−1) × perRank + 攻击力 × adRatio + 法强 × apRatio。duration 单位 tick，stacks 为 Buff 新增层数 |
 | 类型参数 | damage.key 可选 physical、magic、true。buff/remove_buff/visual 的 key 指向相应素材库条目。fabled.key 对应玩家在 Fabled 中已学会的技能，使用 Fabled 自身的施法和选目标规则 |
 
@@ -63,6 +74,20 @@
 `pull` 将其他目标朝当前范围中心牵引；无 area 时朝施法者牵引。水平初速最高为效果强度、上限 3.5 格/tick，并夹在与中心的剩余距离内。竖直初速为 0.12 格/tick。`recoil` 以 self 为目标，沿角色水平朝向反方向移动，水平初速同样上限 3.5 格/tick，竖直初速 0.25 格/tick。
 
 `chain_damage` 只接受 enemy，技能不得配置 area。首名目标命中后，技能优先跳向上一目标 4 格内最近的其他可攻击敌人。每段检查视线，同一敌人限一次，含起点最多三名。每跳使用相同技能强度，key 可为 physical、magic 或 true，实际伤害仍按各目标防御结算。
+
+### 视线、地表、位移与原生函数
+
+| 配置 | 语义与参数 |
+| --- | --- |
+| 条件 `looking_at` | subject 的视线须通向另一方眼部，value 为最大偏角（1–90°）。例如 target + 12 要求敌人朝施法者看且偏角不超过 12°。 |
+| 条件 `surface_tag` | key 为命名空间方块标签 ID，例如 `mobarena:quiet_footing`。按 subject 脚底下 0.01 格所在方块匹配，key 中省略 #。 |
+| 效果 `blink` | target 为 self。key 为 forward、depart 或 return。前两者以效果强度指定水平前闪距离，最多 32 格。depart 的 duration 为保留原点的 tick 数，至少 1。return 使用仍有效的同世界原点。 |
+| 效果 `blink_strike` | 仅可对直接 enemy 使用。先尝试移至目标背后 1.5 格的安全落点，再结算由 key 指定的 physical、magic 或 true 伤害。 |
+| 效果 `break_wall` | target 为 self。准星须指向 4 格内其他敌对玩家生成的职业临时墙，成功时拆除该整面墙。 |
+| 效果 `break_shield` | target 为 enemy。效果强度是本次可削去的 MobCore 护盾上限。剩余生命和原版伤害吸收各自结算。 |
+| 效果 `function` | key 填原版函数 ID，例如 `mobarena:skills/piglin/fire_ward`。self、target、enemy、ally 都可作为受术者。函数中的 @s 是该受术者。宏可读 rank、caster、target、amount、x、y、z。 |
+
+`surface_tag` 和 `function` 的 ID 均为 `namespace:path`，总长最多 256。命名空间与各路径段允许小写字母、数字、下划线、点及连字符，路径段用斜杠分隔。函数须已随世界数据包启用。一个技能引用的函数或标签缺失时，施法在扣资源、启动冷却前结束。
 
 ## 素材
 
