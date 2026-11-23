@@ -1,0 +1,25 @@
+# 技能物品像素图
+
+每个图标使用 32 × 32 像素画布。技能有独立的轮廓，职业共用一套材质色和浮雕边框。骷髅箭的骨面、末影龙的紫水晶、守卫者墙上的海晶砖与坚守者的幽匿纹路，均从 Java 版 1.21.4 的原版材质取样。[逐技能取材表](skill-texture-sources.json)
+
+取材表中的每一项对应客户端 JAR 内的 `assets/minecraft/textures/<条目>.png`。合成器会从实体 UV 中裁出头部、调整物品剪影，或用方块表面的明暗给手绘形状着色。公共边框采样磨制深板岩，按职业色做出一像素浮雕。 [构图与调色配方](../tools/build_skill_textures.py)
+
+## 重新渲染
+
+在仓库根目录使用安装了 Pillow 的 Python 3，传入本机已安装的 Java 版 1.21.4 客户端 JAR。
+
+```sh
+python3 tools/build_skill_textures.py "/path/to/versions/1.21.4/1.21.4.jar"
+```
+
+脚本会校验 Mojang 发布的客户端 SHA-1 `a7e5a6024bfd3cd614625aa05629adf760020304`，将成品写入 `skill-pack/assets/mobarena/textures/item/skill/<职业>/<技能>.png`，并同步取材表。附加参数 `--sheet-font "/path/to/CJK-font.ttc"` 可以重新生成[技能图标总览](../docs/images/skill-icons.png)。[Mojang 版本清单](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+
+
+基于已提交的 PNG，在仓库根目录运行下列命令即可重新打包 1.21.4 资源、生成服务端技能索引，并同步离线图鉴。第一条命令会输出安装用的 SHA-1。
+
+```sh
+python3 tools/build_skill_pack.py
+python3 tools/sync-editor-icons.py
+```
+
+资源包位于 `target/MobArena-SkillIcons-1.21.4.zip`。例如，`mobarena:skill/ender_dragon/landed_jaws` 是末影龙栖落 Q 的物品模型 ID。资源包内的 `assets/mobarena/items/` 定义将物品模型连接到 `models/item/` 和 `textures/item/` 下的相应文件。

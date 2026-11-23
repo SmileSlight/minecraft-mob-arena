@@ -1,0 +1,186 @@
+{
+  "skeleton/notch": [
+    "block/bone_block_side",
+    "block/polished_deepslate",
+    "item/bone"
+  ],
+  "skeleton/shaft": [
+    "block/bone_block_side",
+    "block/polished_deepslate"
+  ],
+  "skeleton/shove": [
+    "block/bone_block_side",
+    "block/polished_deepslate"
+  ],
+  "skeleton/draw": [
+    "block/bone_block_side",
+    "block/polished_deepslate",
+    "item/bow_pulling_2"
+  ],
+  "skeleton/palisade": [
+    "block/bone_block_side",
+    "block/polished_deepslate"
+  ],
+  "zombie/frenzy": [
+    "block/moss_block",
+    "block/polished_deepslate",
+    "item/rotten_flesh"
+  ],
+  "zombie/lunge": [
+    "block/moss_block",
+    "block/polished_deepslate"
+  ],
+  "zombie/rend": [
+    "block/moss_block",
+    "block/polished_deepslate",
+    "block/warped_wart_block"
+  ],
+  "zombie/ironhide": [
+    "block/moss_block",
+    "block/polished_deepslate",
+    "entity/zombie/zombie"
+  ],
+  "zombie/carrion": [
+    "block/moss_block",
+    "block/polished_deepslate"
+  ],
+  "creeper/fuse": [
+    "block/moss_block",
+    "block/polished_deepslate",
+    "item/gunpowder"
+  ],
+  "creeper/spark": [
+    "block/magma",
+    "block/moss_block",
+    "block/polished_deepslate"
+  ],
+  "creeper/leap": [
+    "block/magma",
+    "block/moss_block",
+    "block/polished_deepslate"
+  ],
+  "creeper/defuse": [
+    "block/moss_block",
+    "block/polished_deepslate"
+  ],
+  "creeper/overload": [
+    "block/moss_block",
+    "block/polished_deepslate",
+    "block/tnt_top",
+    "entity/creeper/creeper"
+  ],
+  "ender_dragon/crystal": [
+    "block/amethyst_block",
+    "block/dragon_egg",
+    "block/polished_deepslate"
+  ],
+  "ender_dragon/breath": [
+    "block/amethyst_block",
+    "block/polished_deepslate",
+    "item/amethyst_shard"
+  ],
+  "ender_dragon/landed_jaws": [
+    "block/amethyst_block",
+    "block/dragon_egg",
+    "block/polished_deepslate"
+  ],
+  "ender_dragon/sweep": [
+    "block/amethyst_block",
+    "block/polished_deepslate"
+  ],
+  "ender_dragon/seam": [
+    "block/amethyst_block",
+    "block/end_stone",
+    "block/polished_deepslate"
+  ],
+  "ender_dragon/glide": [
+    "block/amethyst_block",
+    "block/dragon_egg",
+    "block/polished_deepslate"
+  ],
+  "ender_dragon/cloud": [
+    "block/amethyst_block",
+    "block/polished_deepslate"
+  ],
+  "wither/armor": [
+    "block/polished_blackstone_bricks",
+    "block/polished_deepslate",
+    "block/sculk",
+    "block/soul_soil",
+    "item/bone"
+  ],
+  "wither/skull": [
+    "block/polished_blackstone_bricks",
+    "block/polished_deepslate",
+    "entity/wither/wither"
+  ],
+  "wither/chorus_skull": [
+    "block/polished_blackstone_bricks",
+    "block/polished_deepslate",
+    "entity/wither/wither"
+  ],
+  "wither/brand": [
+    "block/polished_blackstone_bricks",
+    "block/polished_deepslate",
+    "block/sculk"
+  ],
+  "wither/ward": [
+    "block/polished_blackstone_bricks",
+    "block/polished_deepslate"
+  ],
+  "wither/chorus_break": [
+    "block/polished_blackstone_bricks",
+    "block/polished_deepslate"
+  ],
+  "wither/storm": [
+    "block/polished_blackstone_bricks",
+    "block/polished_deepslate"
+  ],
+  "elder_guardian/spines": [
+    "block/polished_deepslate",
+    "block/prismarine_bricks",
+    "block/raw_copper_block"
+  ],
+  "elder_guardian/ray": [
+    "block/polished_deepslate",
+    "block/prismarine_bricks",
+    "block/raw_copper_block"
+  ],
+  "elder_guardian/reef": [
+    "block/polished_deepslate",
+    "block/prismarine_bricks"
+  ],
+  "elder_guardian/warding_tide": [
+    "block/polished_deepslate",
+    "block/prismarine_bricks"
+  ],
+  "elder_guardian/sanctum": [
+    "block/polished_deepslate",
+    "block/prismarine_bricks",
+    "block/raw_copper_block",
+    "block/sea_lantern"
+  ],
+  "warden/vibration": [
+    "block/polished_deepslate",
+    "block/sculk"
+  ],
+  "warden/tap": [
+    "block/polished_deepslate",
+    "block/sculk"
+  ],
+  "warden/listen": [
+    "block/polished_deepslate",
+    "block/sculk",
+    "block/sculk_sensor_tendril_active",
+    "block/sculk_shrieker_top"
+  ],
+  "warden/pursue": [
+    "block/polished_deepslate",
+    "block/sculk"
+  ],
+  "warden/sonic": [
+    "block/polished_deepslate",
+    "block/sculk",
+    "block/sculk_catalyst_side_bloom"
+  ]
+}

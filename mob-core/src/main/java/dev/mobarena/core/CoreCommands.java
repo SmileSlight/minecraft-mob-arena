@@ -9,7 +9,6 @@ import org.bukkit.event.*;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.io.IOException;
 import java.util.*;
@@ -17,7 +16,7 @@ import java.util.stream.Stream;
 
 final class CoreCommands implements TabExecutor, Listener {
     private final MobCorePlugin core;
-    private final NamespacedKey focus, slot;
+    private final SkillItems items;
     private static final Map<String, String> NAMES =
             Map.ofEntries(
                     Map.entry("attack_damage", "攻击力"),
@@ -40,10 +39,9 @@ final class CoreCommands implements TabExecutor, Listener {
                     Map.entry("attack_range", "攻击距离"),
                     Map.entry("move_speed", "移速"));
 
-    CoreCommands(MobCorePlugin core) {
+    CoreCommands(MobCorePlugin core, SkillItems items) {
         this.core = core;
-        focus = new NamespacedKey(core, "focus");
-        slot = new NamespacedKey(core, "active-slot");
+        this.items = items;
     }
 
     @Override
@@ -54,7 +52,7 @@ final class CoreCommands implements TabExecutor, Listener {
                 case "help" -> {
                     s.sendMessage(
                             "/mobcore status | stats | skills | cast <1–4 或技能ID> | upgrade <技能ID> |"
-                                    + " focus");
+                                    + " focus | hotbar | icons [local|auto|页码]");
                     if (s.hasPermission("mobcore.admin"))
                         s.sendMessage(
                                 "/mobcore reload | xp <在线玩家> <数量> | assign <在线玩家>"
@@ -86,7 +84,8 @@ final class CoreCommands implements TabExecutor, Listener {
                                     ? "正在预览特效。"
                                     : "无法预览该特效。");
                 }
-                case "status", "stats", "skills", "cast", "upgrade", "focus" -> {
+                case "icons" -> items.icons(player(s), args);
+                case "status", "stats", "skills", "cast", "upgrade", "focus", "hotbar" -> {
                     Player p = player(s);
                     var state = core.state();
                     Model.Profession def = state.definition(p);
@@ -177,8 +176,10 @@ final class CoreCommands implements TabExecutor, Listener {
                         case "upgrade" -> {
                             require(args, 2, "upgrade <技能ID>");
                             s.sendMessage(state.upgrade(p, args[1]));
+                            items.changed(p);
                         }
-                        case "focus" -> giveFocus(p);
+                        case "focus" -> items.giveFocus(p);
+                        case "hotbar" -> items.hotbar(p, false);
                     }
                 }
                 default -> throw new IllegalArgumentException("未知命令，请使用 /mobcore help。");
@@ -213,50 +214,12 @@ final class CoreCommands implements TabExecutor, Listener {
         return p;
     }
 
-    private int active(Player p) {
-        return Math.clamp(
-                p.getPersistentDataContainer().getOrDefault(slot, PersistentDataType.INTEGER, 1),
-                1,
-                4);
-    }
-
-    private boolean isFocus(ItemStack item) {
-        return item != null
-                && item.getType() == Material.BLAZE_ROD
-                && item.hasItemMeta()
-                && item.getItemMeta()
-                        .getPersistentDataContainer()
-                        .has(focus, PersistentDataType.BYTE);
-    }
-
-    private void giveFocus(Player p) {
-        for (ItemStack item : p.getInventory().getContents())
-            if (isFocus(item)) {
-                p.sendMessage("背包中已有职业施法杖。");
-                return;
-            }
-        if (p.getInventory().firstEmpty() < 0) throw new IllegalArgumentException("请先腾出一格背包。");
-        ItemStack wand = new ItemStack(Material.BLAZE_ROD);
-        wand.editMeta(
-                meta -> {
-                    meta.displayName(Component.text("职业施法杖"));
-                    meta.lore(
-                            List.of(
-                                    Component.text("主手持杖：F 切换技能，右键施放"),
-                                    Component.text("潜行 + F 反向切换")));
-                    meta.getPersistentDataContainer().set(focus, PersistentDataType.BYTE, (byte) 1);
-                });
-        p.getInventory().addItem(wand);
-        p.sendMessage("已领取施法杖。主手持杖按 F 选择技能，右键施放。");
-    }
-
     @EventHandler(ignoreCancelled = true)
     public void swap(PlayerSwapHandItemsEvent e) {
         Player p = e.getPlayer();
-        if (!isFocus(p.getInventory().getItemInMainHand())) return;
+        if (!items.isFocus(p.getInventory().getItemInMainHand())) return;
         e.setCancelled(true);
-        int current = Math.floorMod(active(p) - 1 + (p.isSneaking() ? -1 : 1), 4) + 1;
-        p.getPersistentDataContainer().set(slot, PersistentDataType.INTEGER, current);
+        int current = items.cycle(p);
         var def = core.state().definition(p);
         String id = core.engine().activeSkillId(p, current);
         String name = def == null ? "未装备职业" : id == null ? "空槽" : def.skills().get(id).name();
@@ -265,22 +228,29 @@ final class CoreCommands implements TabExecutor, Listener {
 
     @EventHandler
     public void use(PlayerInteractEvent e) {
-        if (e.getHand() != EquipmentSlot.HAND
-                || !isFocus(e.getItem())
-                || (e.getAction() != Action.RIGHT_CLICK_AIR
-                        && e.getAction() != Action.RIGHT_CLICK_BLOCK)) return;
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK)
+            return;
+        Player p = e.getPlayer();
+        int slot = items.input(p, e.getItem());
+        if (slot == 0) return;
+        // Suppress vanilla use of a card held in the offhand (e.g. opening a knowledge book).
+        if (e.getHand() != EquipmentSlot.HAND) {
+            e.setUseItemInHand(Event.Result.DENY);
+            return;
+        }
         if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.useItemInHand() == Event.Result.DENY)
             return;
         e.setCancelled(true);
-        useFocus(e.getPlayer());
+        useSlot(p, slot);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void useOnEntity(PlayerInteractEntityEvent e) {
-        if (e.getHand() != EquipmentSlot.HAND
-                || !isFocus(e.getPlayer().getInventory().getItemInMainHand())) return;
+        Player p = e.getPlayer();
+        int slot = items.input(p, p.getInventory().getItem(e.getHand()));
+        if (slot == 0) return;
         e.setCancelled(true);
-        useFocus(e.getPlayer());
+        if (e.getHand() == EquipmentSlot.HAND) useSlot(p, slot);
     }
 
     private final Map<UUID, Integer> lastUse = new HashMap<>();
@@ -290,10 +260,11 @@ final class CoreCommands implements TabExecutor, Listener {
         lastUse.remove(e.getPlayer().getUniqueId());
     }
 
-    private void useFocus(Player p) {
+    private void useSlot(Player p, int slot) {
         int tick = Bukkit.getCurrentTick();
         if (Objects.equals(lastUse.put(p.getUniqueId(), tick), tick)) return;
-        p.sendActionBar(Component.text(core.engine().cast(p, Integer.toString(active(p)))));
+        p.sendActionBar(Component.text(core.engine().cast(p, Integer.toString(slot))));
+        items.refresh(p);
     }
 
     @Override
@@ -303,11 +274,12 @@ final class CoreCommands implements TabExecutor, Listener {
             options =
                     s.hasPermission("mobcore.admin")
                             ? Stream.of(
-                                    "help", "status", "stats", "skills", "cast", "focus", "upgrade",
-                                    "reload", "assign", "xp", "visual")
+                                    "help", "status", "stats", "skills", "cast", "focus", "hotbar",
+                                    "icons", "upgrade", "reload", "assign", "xp", "visual")
                             : Stream.of(
-                                    "help", "status", "stats", "skills", "cast", "focus",
-                                    "upgrade");
+                                    "help", "status", "stats", "skills", "cast", "focus", "hotbar",
+                                    "icons", "upgrade");
+        if (args.length == 2 && args[0].equals("icons")) options = Stream.of("local", "auto");
         if (args.length == 2
                 && Set.of("cast", "upgrade").contains(args[0])
                 && s instanceof Player p

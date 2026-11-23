@@ -1,5 +1,5 @@
 name: MobWardrobe
-version: 0.3.0
+version: 0.3.1
 main: dev.mobarena.wardrobe.MobWardrobePlugin
 api-version: '1.21.4'
 depend: [ProtocolLib]

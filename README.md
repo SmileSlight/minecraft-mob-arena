@@ -2,7 +2,7 @@
 
 面向 **Minecraft Java 版、Paper 1.21.4、Java 21**。玩家使用原版客户端即可加入。商店提供职业所有权和自有金币，时装工坊把管理员搭建的模型展示给其他玩家。内置七个原版生物职业及各自的体素模型。每个职业有一个被动与四个主动槽，末影龙与凋零另有状态变招。
 
-完整安装包、三个独立插件和离线编辑器可在 [GitHub Releases](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.3.0) 下载。
+完整安装包、三个独立插件、技能资源包和离线编辑器可在 [GitHub Releases](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.3.1) 下载。
 
 ## 选择职业
 
@@ -22,18 +22,38 @@
 
 | 放入服务端 `plugins/` 的文件 | 用途 |
 | --- | --- |
-| `MobCore-0.3.0.jar` | 属性、技能触发与效果、职业成长、配置校验与编辑器。 |
-| `MobShop-0.3.0.jar` | 商店、余额、道具发放、职业和外观解锁。可以单独运行。 |
-| `MobWardrobe-0.3.0.jar` | 游戏内方块建模、动画、预览和职业外观。 |
+| `MobCore-0.3.1.jar` | 属性、技能触发与效果、职业成长、配置校验与编辑器。 |
+| `MobShop-0.3.1.jar` | 商店、余额、道具发放、职业和外观解锁。可以单独运行。 |
+| `MobWardrobe-0.3.1.jar` | 游戏内方块建模、动画、预览和职业外观。 |
 | `ProtocolLib.jar` **5.4.0** | 时装工坊的服务端依赖。请使用发行页的完整插件包。[ProtocolLib 下载](https://github.com/dmulloy2/ProtocolLib/releases/tag/5.4.0) |
 
 将配套的三个 JAR 放入插件目录并重启 Paper。OP 可运行 `/mobshop help` 和 `/wardrobe help`，商店和时装管理权限分别为 `mobshop.admin`、`mobwardrobe.admin`。
 
 ### 从旧服升级
 
-停服备份原有插件数据目录和玩家存档，再替换三个 JAR。0.3.0 首次启动会识别原有僵尸、末影龙、凋零的默认战斗配置，将它们换为新技能，并保留稳定的职业与基础技能 ID。职业等级上限仍为 20。旧玩家的有效技能阶数按新版上限计算，被动最高一阶，基础主动最高三阶。管理员改过的战斗配置会沿用，改过的职业名称、介绍、皮肤或隐藏设置也会保留。已删除的旧职业不会被重新加入。发生配置合并时，原件保存在 `plugins/MobCore/professions.before-0.3.0.json`。完整的七职业配置可在 `plugins/MobCore/examples/professions-0.3.0.json` 对照查看。
+停服备份原有插件数据目录和玩家存档，再替换三个 JAR。从 0.2.x 或更早版本首次升级到 0.3 系列时，MobCore 会识别原有僵尸、末影龙、凋零的默认战斗配置，将它们换为新技能，并保留稳定的职业与基础技能 ID。职业等级上限仍为 20。旧玩家的有效技能阶数按新版上限计算，被动最高一阶，基础主动最高三阶。管理员改过的战斗配置会沿用，改过的职业名称、介绍、皮肤或隐藏设置也会保留。已删除的旧职业不会被重新加入。发生配置合并时，原件保存在 `plugins/MobCore/professions.before-0.3.0.json`。完整的七职业配置可在 `plugins/MobCore/examples/professions-0.3.0.json` 对照查看。
 
 旧服仍用默认单僵尸开局时，插件会将初始职业扩为三个。自定义初始名单继续生效。现有示例商店会补上守卫者和坚守者的空缺货位，管理员可以在店中改价和下架。
+
+## 物品栏技能图标
+
+七个职业共有 39 枚 32 × 32 像素图标，包含被动、Q/W/E/R 及四个变招。每个主动对应一张可右键施放的技能卡。末影龙切换形态或凋零开启合唱时，相应槽位会显示当前可用招式。打开离线编辑器后点「技能图标总览」可逐个浏览。
+
+![七职业技能图标](docs/images/skill-icons.png)
+
+### 让加入服务器的玩家显示图标
+
+1. 下载发行附件 `MobArena-SkillIcons-1.21.4.zip`（完整安装包也附有同一份 ZIP）。将**原样的 ZIP** 放在客户端可以直接访问的 HTTPS 文件地址。项目的 GitHub 仓库为私有，游戏客户端需要能匿名下载该文件。
+2. 将以下设置写入 Paper 的 `server.properties`，第一行换成自己的实际下载地址。若已有服务器资源包，合并本包的 `assets/mobarena/`，保留服务器原包其他资源，设置下方 UUID，按合并后的 ZIP 重算 SHA-1。如果服务器其他插件也依赖原包 UUID，可用客户端本地启用方式或由服主通过单独资源包下发相同 UUID。
+
+   ```properties
+   resource-pack=https://static.example.org/minecraft/MobArena-SkillIcons-1.21.4.zip
+   resource-pack-id=07299f6b-110b-4c50-8f66-46bfa01c04ac
+   resource-pack-sha1=1b12deb3e2c77b73a038a2adef84a5bb294807a7
+   ```
+
+3. 重启后玩家进服接受资源包并装备职业。首次装备时会尝试把技能卡放入空的快捷栏位置。空间不足时可以腾出空位，再用 `/mobcore hotbar` 领取。选中卡片后右键施放；`/mobcore icons` 打开当前职业的物品栏图鉴，可悬停查看被动、主动和变招说明。
+4. 手动体验时，也可以把 ZIP 放入**客户端**的 `resourcepacks/`，在「选项 → 资源包」启用后执行 `/mobcore icons local`。恢复自动识别使用 `/mobcore icons auto`。使用原版外观时，技能卡仍能照常施法。原有施法杖继续支持 F 切槽、右键施法。
 
 ## 战斗与离线职业编辑器
 

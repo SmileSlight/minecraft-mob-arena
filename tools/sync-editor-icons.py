@@ -1,0 +1,40 @@
+"""Embed the skill pack icons in the standalone editor. Run from any directory."""
+import base64
+import json
+from pathlib import Path
+import re
+import struct
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RESOURCES = ROOT / "mob-core/src/main/resources"
+TEXTURES = ROOT / "skill-pack/assets/mobarena/textures/item/skill"
+
+
+def main():
+    professions = json.loads((RESOURCES / "professions.json").read_text(encoding="utf-8"))["professions"]
+    keys = sorted(f"{hero}/{skill}" for hero, kit in professions.items() for skill in kit["skills"])
+    icons = {}
+    for key in keys:
+        path = TEXTURES / f"{key}.png"
+        image = path.read_bytes()
+        if image[:8] != b"\x89PNG\r\n\x1a\n" or image[12:16] != b"IHDR":
+            raise ValueError(f"{path}: expected a PNG texture")
+        width, height = struct.unpack_from(">II", image, 16)
+        if width != height or width == 0:
+            raise ValueError(f"{path}: expected a square texture")
+        icons[key] = base64.b64encode(image).decode("ascii")
+    editor = RESOURCES / "editor.html"
+    html = editor.read_text(encoding="utf-8")
+    data = json.dumps(icons, separators=(",", ":"))
+    marker = r'(<script type="application/json" id="skill-icons">).*?(</script>)'
+    updated, count = re.subn(marker, lambda match: match[1] + data + match[2], html, flags=re.DOTALL)
+    if count != 1:
+        raise ValueError(f"{editor}: expected one skill-icons data element")
+    if updated != html:
+        editor.write_text(updated, encoding="utf-8")
+    print(f"{len(icons)} skill icons synchronized")
+
+
+if __name__ == "__main__":
+    main()

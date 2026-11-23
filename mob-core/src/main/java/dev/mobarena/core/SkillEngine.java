@@ -114,6 +114,13 @@ public final class SkillEngine implements Listener {
         return definition.baseId(slot);
     }
 
+    int cooldownTicks(Player player, String id) {
+        var clocks = cooldowns.get(player.getUniqueId());
+        if (clocks == null) return 0;
+        String key = plugin.state().profession(player) + "/" + id;
+        return (int) Math.clamp(clocks.getOrDefault(key, 0L) - tick, 0L, (long) Integer.MAX_VALUE);
+    }
+
     public String cast(Player owner, String token) {
         Model.Profession profession = profession(owner);
         if (profession == null) return "请先装备一个职业。";
@@ -131,7 +138,9 @@ public final class SkillEngine implements Listener {
             return "当前姿态或强化窗口尚未开启这个变招。";
         Model.Skill chosen = profession.skills().get(id);
         LivingEntity target = chosen.area() == null ? SkillSpace.aim(owner) : null;
-        return inChain(() -> activate(owner, id, chosen, target));
+        String result = inChain(() -> activate(owner, id, chosen, target));
+        plugin.updateSkillItems(owner);
+        return result;
     }
 
     @EventHandler(ignoreCancelled = true, priority = org.bukkit.event.EventPriority.MONITOR)
@@ -225,7 +234,7 @@ public final class SkillEngine implements Listener {
         if (rank < 1) return "这个技能尚未解锁。";
         var clocks = cooldowns.computeIfAbsent(owner.getUniqueId(), ignored -> new HashMap<>());
         String clockKey = plugin.state().profession(owner) + "/" + id;
-        long left = clocks.getOrDefault(clockKey, 0L) - tick;
+        int left = cooldownTicks(owner, id);
         if (left > 0) return String.format(Locale.ROOT, "技能冷却中，还需 %.1f 秒。", left / 20.0);
         Rule rule = new Rule(owner.getUniqueId(), id);
         if (chain.fired.size() >= 64 || chain.fired.contains(rule) || tickEffects >= 8192)

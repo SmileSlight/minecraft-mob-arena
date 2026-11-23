@@ -23,6 +23,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
     private CombatState state;
     private StatCombat combat;
     private SkillEngine engine;
+    private SkillItems skillItems;
     private Path file, historyFile;
     private Set<String> managed = Set.of();
     private NamespacedKey soloSelection;
@@ -88,7 +89,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
             state = new CombatState(this);
             combat = new StatCombat(this);
             engine = new SkillEngine(this);
-            var commands = new CoreCommands(this);
+            skillItems = new SkillItems(this);
+            var commands = new CoreCommands(this, skillItems);
             Objects.requireNonNull(getCommand("mobcore")).setExecutor(commands);
             getCommand("mobcore").setTabCompleter(commands);
             Bukkit.getPluginManager().registerEvents(this, this);
@@ -304,6 +306,11 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     void select(Player p, String id) {
         state.select(p, catalog.professions().containsKey(id) ? id : "");
+        if (skillItems != null) skillItems.equipped(p);
+    }
+
+    void updateSkillItems(Player player) {
+        if (skillItems != null) skillItems.changed(player);
     }
 
     private void restore(Player p) {
@@ -340,6 +347,10 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (skillItems != null) {
+            skillItems.close();
+            skillItems = null;
+        }
         if (state != null) state.close();
         if (engine != null) engine.close();
         if (combat != null) combat.close();

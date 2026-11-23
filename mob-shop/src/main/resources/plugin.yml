@@ -1,6 +1,6 @@
 name: MobShop
 main: dev.mobarena.shop.MobShopPlugin
-version: 0.3.0
+version: 0.3.1
 api-version: '1.21.4'
 softdepend: [MobWardrobe]
 commands:

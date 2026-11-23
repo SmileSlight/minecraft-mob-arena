@@ -186,8 +186,10 @@ final class SkillStatus {
     }
 
     private void sync(Entity entity) {
-        if (entity instanceof Player player && player.isOnline() && !player.isDead())
+        if (entity instanceof Player player && player.isOnline() && !player.isDead()) {
             plugin.state().sync(player);
+            plugin.updateSkillItems(player);
+        }
     }
 
     void close() {
