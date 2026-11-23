@@ -18,18 +18,43 @@ final class AreaMarker {
 
     static void draw(Player owner, Model.Area area, Location origin, Vector forward, long tick) {
         if (area.outline().isEmpty() || !owner.getWorld().equals(origin.getWorld())) return;
+        if (reserve(tick, area.shape().equals("ring") ? STEPS * 2 : STEPS))
+            outline(null, area, origin, forward);
+    }
+
+    private static boolean reserve(long tick, int cost) {
         if (frame != tick) {
             frame = tick;
             remaining = 1536;
         }
-        int cost = area.shape().equals("ring") ? STEPS * 2 : STEPS;
-        if (remaining < cost) return;
+        if (remaining < cost) return false;
         remaining -= cost;
-        outline(null, area, origin, forward);
+        return true;
+    }
+
+    static void stakeBoundary(Player viewer, Model.Area area, Location center, long tick) {
+        if (!reserve(tick, 24)) return;
+        for (int i = 0; i < 12; i++) {
+            double theta = Math.PI * i / 6, dx = Math.cos(theta), dz = Math.sin(theta);
+            stakePoint(viewer, center, dx, dz, area.innerRadius());
+            stakePoint(viewer, center, dx, dz, area.radius());
+        }
+    }
+
+    private static final Particle.DustOptions BONE = dust("#E2CB8E", .85f);
+    private static void stakePoint(Player viewer, Location center, double dx, double dz, double radius) {
+        viewer.spawnParticle(Particle.DUST, center.getX() + dx * radius, center.getY() + .13,
+                center.getZ() + dz * radius, 1, 0, 0, 0, 0, BONE);
     }
 
     static void outline(AimOverlay preview, Model.Area area, Location origin, Vector forward) {
-        var ink = area.outline().isEmpty() ? GUIDE : dust(area.outline(), .65f);
+        double lift = area.originHeight() >= 0 ? 0 : .13;
+        if (preview != null && (area.shape().equals("sphere") || area.shape().equals("ring"))) {
+            preview.circle(origin, area.radius(), lift);
+            if (area.shape().equals("ring")) preview.circle(origin, area.innerRadius(), lift);
+            return;
+        }
+        var ink = preview != null || area.outline().isEmpty() ? GUIDE : dust(area.outline(), .65f);
         int circles = area.shape().equals("ring") ? 2 : 1;
         for (int ring = 0; ring < circles; ring++) {
             double r = ring == 0 ? area.radius() : area.innerRadius();
@@ -41,6 +66,9 @@ final class AreaMarker {
             };
             Location previous = null;
             for (int i = 0; i < steps + (preview == null ? 0 : 1); i++) {
+                // A straight cone edge needs only its endpoints in a connected line mesh.
+                if (preview != null && area.shape().equals("cone")
+                        && ((i > 0 && i < steps / 4) || (i > 3 * steps / 4 && i < steps))) continue;
                 double t = (double) (i % steps) / steps;
                 double side, along;
                 switch (area.shape()) {
@@ -108,11 +136,11 @@ final class AreaMarker {
                 }
                 double x = origin.getX() + forward.getX() * along - forward.getZ() * side;
                 double z = origin.getZ() + forward.getZ() * along + forward.getX() * side;
-                Location point = new Location(origin.getWorld(), x, origin.getY() + .13, z);
+                Location point = new Location(origin.getWorld(), x, origin.getY() + lift, z);
                 if (preview == null) {
                     point.getWorld().spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, ink);
                 } else {
-                    if (previous != null) preview.trace(previous, point);
+                    if (previous != null) preview.edge(previous, point);
                     previous = point;
                 }
             }

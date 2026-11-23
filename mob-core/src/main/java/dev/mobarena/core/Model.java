@@ -80,12 +80,21 @@ public final class Model {
             int duration,
             int every,
             String hit,
+            String obstacle,
             List<Waypoint> path,
             String outline,
             int delay,
             String castVisual,
             double innerRadius,
-            double range) {}
+            double range,
+            double originHeight) {
+        public Area(String shape, String anchor, double radius, double length, double angle,
+                double speed, int duration, int every, String hit, List<Waypoint> path,
+                String outline, int delay, String castVisual, double innerRadius, double range) {
+            this(shape, anchor, radius, length, angle, speed, duration, every, hit, "stop", path,
+                    outline, delay, castVisual, innerRadius, range, -1);
+        }
+    }
 
     public record Waypoint(int tick, double x, double y, double z) {}
 

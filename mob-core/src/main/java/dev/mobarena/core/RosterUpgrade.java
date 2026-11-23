@@ -100,6 +100,40 @@ final class RosterUpgrade {
         return next;
     }
 
+    static JsonObject returningBlade(JsonObject source, JsonObject old, JsonObject stock) {
+        var next = source.deepCopy();
+        JsonObject kit = next.getAsJsonObject("professions").getAsJsonObject("skeleton");
+        if (kit == null || !kit.has("skills")) return next;
+        JsonObject skill = kit.getAsJsonObject("skills").getAsJsonObject("shaft");
+        if (skill == null || !old.get("area").equals(skill.get("area"))) return next;
+        JsonObject bundled = stock.getAsJsonObject("professions").getAsJsonObject("skeleton")
+                .getAsJsonObject("skills").getAsJsonObject("shaft");
+        skill.getAsJsonObject("area").add("obstacle", bundled.getAsJsonObject("area").get("obstacle"));
+        if (old.get("description").equals(skill.get("description")))
+            skill.add("description", bundled.get("description"));
+        return next;
+    }
+
+    static JsonObject castHeights(JsonObject source, JsonObject stock) {
+        var next = source.deepCopy();
+        var live = next.getAsJsonObject("professions");
+        for (var hero : stock.getAsJsonObject("professions").entrySet()) {
+            var kit = live.getAsJsonObject(hero.getKey());
+            if (kit == null || !kit.has("skills")) continue;
+            for (var row : hero.getValue().getAsJsonObject().getAsJsonObject("skills").entrySet()) {
+                var area = row.getValue().getAsJsonObject().getAsJsonObject("area");
+                if (area == null || !area.has("originHeight")) continue;
+                var skill = kit.getAsJsonObject("skills").getAsJsonObject(row.getKey());
+                if (skill == null) continue;
+                var previous = area.deepCopy();
+                var height = previous.remove("originHeight");
+                if (previous.equals(skill.get("area")))
+                    skill.getAsJsonObject("area").add("originHeight", height);
+            }
+        }
+        return next;
+    }
+
     private static boolean stockInteger(JsonObject rules, String key, int value) {
         return !rules.has(key) || rules.get(key).equals(new com.google.gson.JsonPrimitive(value));
     }

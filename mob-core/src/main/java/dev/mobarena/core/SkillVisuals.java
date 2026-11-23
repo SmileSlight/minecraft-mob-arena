@@ -11,11 +11,14 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
 final class SkillVisuals {
+    private static final int PARTICLES_PER_TICK = 768;
+    private record Brush(Particle particle, Object data) {}
     private record Trail(
             UUID owner,
             UUID target,
@@ -27,22 +30,44 @@ final class SkillVisuals {
 
     private final MobCorePlugin plugin;
     private final List<Trail> trails = new ArrayList<>();
-    private int remainingParticles = 4096;
+    private final IdentityHashMap<Model.Visual, Brush> brushes = new IdentityHashMap<>();
+    private Model.Catalog catalog;
+    private int remainingParticles = PARTICLES_PER_TICK;
 
     SkillVisuals(MobCorePlugin plugin) {
         this.plugin = plugin;
     }
 
-    boolean play(Player owner, LivingEntity target, String id, boolean personal, long now) {
+    void playCast(Player owner, String id, long now, boolean modeled) {
+        if (!modeled) {
+            play(owner, owner, id, false, now);
+            return;
+        }
         Model.Visual visual = plugin.catalog().visuals().get(id);
-        if (visual == null
-                || !owner.getWorld().equals(target.getWorld())
-                || remainingParticles <= 0) return false;
+        if (visual == null || remainingParticles <= 0) return;
+        Brush brush = brush(visual);
+        if (brush == null) return;
+        Location at = owner.getLocation().add(0, 1, 0);
+        if (!visual.sound().isBlank()) owner.getWorld().playSound(at, visual.sound(), 1f, 1f);
+        int count = Math.min(3, Math.min(visual.count(), remainingParticles));
+        owner.getWorld().spawnParticle(brush.particle(), at, count, .15, .15, .15, 0, brush.data());
+        remainingParticles -= count;
+    }
+
+    private Brush brush(Model.Visual visual) {
+        if (catalog != plugin.catalog()) {
+            brushes.clear();
+            catalog = plugin.catalog();
+        }
+        return brushes.computeIfAbsent(visual, SkillVisuals::prepare);
+    }
+
+    private static Brush prepare(Model.Visual visual) {
         Particle particle;
         try {
             particle = Particle.valueOf(visual.particle().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            return false;
+            return null;
         }
         Object data = null;
         Class<?> type = particle.getDataType();
@@ -53,8 +78,16 @@ final class SkillVisuals {
             else if (type == Particle.DustTransition.class)
                 data = new Particle.DustTransition(color, Color.WHITE, size);
             else if (type == Color.class) data = color;
-            else return false;
+            else return null;
         }
+        return new Brush(particle, data);
+    }
+
+    boolean play(Player owner, LivingEntity target, String id, boolean personal, long now) {
+        Model.Visual visual = plugin.catalog().visuals().get(id);
+        if (visual == null || remainingParticles <= 0 || owner.getWorld() != target.getWorld()) return false;
+        Brush brush = brush(visual);
+        if (brush == null) return false;
         if (!visual.sound().isBlank()) {
             if (personal) owner.playSound(target.getLocation(), visual.sound(), 1f, 1f);
             else target.getWorld().playSound(target.getLocation(), visual.sound(), 1f, 1f);
@@ -64,8 +97,8 @@ final class SkillVisuals {
                         owner.getUniqueId(),
                         target.getUniqueId(),
                         visual,
-                        particle,
-                        data,
+                        brush.particle(),
+                        brush.data(),
                         personal,
                         now);
         draw(trail, owner, target);
@@ -74,7 +107,7 @@ final class SkillVisuals {
     }
 
     void tick(long now) {
-        remainingParticles = 4096;
+        remainingParticles = PARTICLES_PER_TICK;
         Iterator<Trail> it = trails.iterator();
         while (it.hasNext()) {
             Trail trail = it.next();

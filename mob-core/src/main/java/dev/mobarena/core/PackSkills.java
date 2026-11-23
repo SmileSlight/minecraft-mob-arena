@@ -119,12 +119,12 @@ final class PackSkills implements Listener {
                 + (missing.isEmpty() ? "均已加载。" : "缺少 " + String.join("、", missing));
     }
 
-    boolean execute(Player caster, LivingEntity target, String id, int rank, double amount, Location center) {
+    boolean execute(Player caster, LivingEntity target, String id, int rank, double amount, Location center, long call) {
         if (!functions().contains(id)) return false;
         // No player input is evaluated. The catalog validates the resource ID; UUIDs, rank and
         // finite numeric magnitude come from the server. Arguments belong to this call only.
         var targetId = target.getUniqueId();
-        String args = "{rank:" + rank + ",caster:\"" + caster.getUniqueId() + "\",target:\""
+        String args = "{rank:" + rank + ",cast_id:\"" + call + "\",caster:\"" + caster.getUniqueId() + "\",target:\""
                 + targetId + "\",amount:" + amount + "d,x:" + center.getX() + "d,y:" + center.getY()
                 + "d,z:" + center.getZ() + "d}";
         return Bukkit.dispatchCommand(sender, "minecraft:execute as " + targetId

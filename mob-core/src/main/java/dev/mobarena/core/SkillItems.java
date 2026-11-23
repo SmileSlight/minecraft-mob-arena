@@ -40,15 +40,15 @@ final class SkillItems implements Listener {
     static final UUID PACK_ID = UUID.fromString("07299f6b-110b-4c50-8f66-46bfa01c04ac");
     private static final Material CARD = Material.KNOWLEDGE_BOOK;
     private final MobCorePlugin core;
-    private final NamespacedKey focus, selected, binding, appearance, localPack;
-    private final Set<String> models;
+    private final NamespacedKey focus, selected, binding, appearance, localPack, handWeapon;
+    private final Set<String> models, handWeapons;
     // A status can arrive during login before PlayerJoinEvent, or on a connection that never joins.
     private final Map<UUID, WeakReference<Player>> loaded = new WeakHashMap<>();
     private final Set<Player> firstEquip = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<Player> changed = Collections.newSetFromMap(new IdentityHashMap<>());
     private final FixedHotbar bar;
 
-    private record Aim(int slot, String id, AimOverlay overlay) {}
+    private record Aim(int slot, String id, AimOverlay overlay, long started) {}
 
     private record Selection(int cell, boolean sprintKey, boolean clicked) {}
 
@@ -69,15 +69,18 @@ final class SkillItems implements Listener {
         appearance = new NamespacedKey(core, "skill-appearance");
         localPack = new NamespacedKey(core, "local-skill-pack");
         bar = new FixedHotbar(core);
-        try (var stream =
-                        Objects.requireNonNull(
-                                core.getResource("skill-icons.txt"), "缺少内置图标索引 skill-icons.txt");
-                var input =
-                        new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-            models = Set.copyOf(input.lines().filter(line -> !line.isBlank()).toList());
-        }
+        handWeapon = new NamespacedKey(core, "hand-weapon");
+        models = index(core, "skill-icons.txt");
+        handWeapons = index(core, "hand-weapons.txt");
         Bukkit.getPluginManager().registerEvents(this, core);
         Bukkit.getScheduler().runTaskTimer(core, this::tick, 1L, 1L);
+    }
+
+    private static Set<String> index(MobCorePlugin core, String name) throws IOException {
+        try (var stream = Objects.requireNonNull(core.getResource(name), name);
+             var input = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            return Set.copyOf(input.lines().filter(line -> !line.isBlank()).toList());
+        }
     }
 
     void changed(Player player) {
@@ -116,12 +119,14 @@ final class SkillItems implements Listener {
         }
         for (Player p : List.copyOf(aiming.keySet())) {
             Aim aim = aiming.get(p);
+            // Stagger four-tick samples by the frame where each player armed their card.
+            // Slot, death, world and disconnect events cancel their overlay immediately.
+            if (aim == null || ticks == aim.started() || (ticks - aim.started()) % 4 != 0) continue;
             if (!p.isOnline() || p.isDead() || p.getInventory().getHeldItemSlot() != aim.slot()) {
                 cancelAim(p);
-            } else if (!aim.id().equals(core.engine().activeSkillId(p, aim.slot()))
-                    || core.engine().cooldownTicks(p, aim.id()) > 0) {
+            } else if (!aim.id().equals(core.engine().activeSkillId(p, aim.slot()))) {
                 back(p);
-            } else if (ticks % 4 == 0) repaintAim(p, aim);
+            } else repaintAim(p, aim);
         }
         nextDigit.forEach(
                 (p, time) -> {
@@ -141,7 +146,7 @@ final class SkillItems implements Listener {
     private void repaintAim(Player player, Aim aim) {
         aim.overlay().begin(packed(player));
         try {
-            core.engine().previewAim(player, aim.slot(), aim.overlay());
+            core.engine().previewAim(player, aim.id(), aim.overlay());
         } finally {
             aim.overlay().finish();
         }
@@ -411,15 +416,22 @@ final class SkillItems implements Listener {
             boolean wand,
             int seconds) {
         String path = profession + "/" + id;
+        var def = core.catalog().professions().get(profession);
+        String hand = def.weapon() == null ? weaponModel(profession) : def.weapon().model();
+        // A map may introduce a vanilla weapon outside the bundled hand-model index.
+        // Its native item model still gives it the same hand as the basic attack.
+        boolean styled = pack && handWeapons.contains(hand);
         NamespacedKey model;
-        if (pack && seconds > 0) model = new NamespacedKey("mobarena", "hud/cooldown");
-        else if (pack && skill != null)
+        if (styled && seconds > 0) model = new NamespacedKey("mobarena", "hud/cooldown");
+        else if (styled && skill != null)
             model =
                     new NamespacedKey(
                             "mobarena", models.contains(path) ? "skill/" + path : "hud/skill");
-        else model = NamespacedKey.minecraft(wand ? "blaze_rod" : "paper");
+        else model = NamespacedKey.minecraft(hand);
         meta.setItemModel(model);
         var data = meta.getCustomModelDataComponent();
+        data.setStrings(List.of(hand));
+        meta.getPersistentDataContainer().set(handWeapon, PersistentDataType.STRING, hand);
         data.setFloats(
                 List.of(
                         (float) Math.clamp(rank - 1, 0, 3),
@@ -575,19 +587,15 @@ final class SkillItems implements Listener {
         }
         String id = core.engine().activeSkillId(p, cell);
         var skill = id == null ? null : core.state().definition(p).skills().get(id);
-        if (skill != null
-                && skill.input().equals("aimed")
-                && core.state().rank(p, id) > 0
-                && core.engine().cooldownTicks(p, id) == 0) {
-            var aim = new Aim(cell, id, new AimOverlay(core, p));
-            aiming.put(p, aim);
-            repaintAim(p, aim);
-            core.hint(p, skill.name() + " · 右键施放，切换栏位取消");
-            if (input.clicked()) confirm(p, cell);
+        if (skill == null) {
+            back(p);
             return;
         }
-        back(p);
-        core.hint(p, core.engine().cast(p, Integer.toString(cell)));
+        var aim = new Aim(cell, id, new AimOverlay(core, p), ticks);
+        aiming.put(p, aim);
+        repaintAim(p, aim);
+        core.hint(p, skill.name() + " · 右键施放，切换栏位取消");
+        if (input.clicked()) confirm(p, cell);
     }
 
 
@@ -612,13 +620,15 @@ final class SkillItems implements Listener {
             core.combat().shootBasic(p);
             return;
         }
-        Aim aim = cancelAim(p);
+        Aim aim = aiming.get(p);
         if (aim != null
                 && aim.slot() == cell
                 && aim.id().equals(core.engine().activeSkillId(p, cell))) {
-            lastConfirm.put(p, Bukkit.getCurrentTick());
-            core.hint(p, core.engine().cast(p, Integer.toString(cell)));
-            back(p);
+            int now = Bukkit.getCurrentTick();
+            if (Objects.equals(lastConfirm.put(p, now), now)) return;
+            var cast = core.engine().tryCast(p, Integer.toString(cell));
+            if (cast.spent()) back(p);
+            core.hint(p, cast.message());
         }
     }
 

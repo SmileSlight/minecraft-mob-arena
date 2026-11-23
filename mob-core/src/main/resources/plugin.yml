@@ -1,5 +1,5 @@
 name: MobCore
-version: 0.7.0
+version: 0.8.0
 main: dev.mobarena.core.MobCorePlugin
 api-version: '1.21.4'
 softdepend: [MobShop, MobWardrobe, Fabled]

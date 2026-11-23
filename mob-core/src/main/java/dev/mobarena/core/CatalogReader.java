@@ -248,8 +248,11 @@ final class CatalogReader {
     private Area area() {
         keys(
                 "shape anchor radius length angle speed duration every hit path outline delay"
-                        + " castVisual innerRadius range");
+                        + " castVisual innerRadius range obstacle originHeight");
         String anchor = choice("anchor", "fixed", "fixed follow projectile path ground lock");
+        double originHeight = n("originHeight", -1, 0, 4);
+        if (originHeight >= 0 && (anchor.equals("ground") || anchor.equals("lock")))
+            throw fail("originHeight", "脚底上方的施法高度只适用于从施法者起手的区域");
         int duration = i("duration", 1, 1, 1200);
         List<Waypoint> points = new ArrayList<>();
         int previous = -1;
@@ -268,6 +271,16 @@ final class CatalogReader {
             previous = tick;
         }
         if (anchor.equals("path") && points.size() < 2) throw fail("path", "自定义轨迹至少需要两个关键帧");
+        String obstacle = choice("obstacle", "stop", "stop return");
+        if (obstacle.equals("return")) {
+            if (!anchor.equals("path") || points.size() != 3)
+                throw fail("obstacle", "遇墙折返需要起点、折返点、起点三帧");
+            var turn = points.get(1);
+            var last = points.get(2);
+            if ((turn.x() == 0 && turn.y() == 0 && turn.z() == 0)
+                    || last.x() != 0 || last.y() != 0 || last.z() != 0)
+                throw fail("path", "遇墙折返的第二帧须离开原点，第三帧须返回原点");
+        }
         String outline = text("outline", "");
         if (!outline.isEmpty() && !outline.matches("#[a-fA-F0-9]{6}"))
             throw fail("outline", "需要 #RRGGBB 或空字符串");
@@ -290,12 +303,14 @@ final class CatalogReader {
                 duration,
                 i("every", 1, 1, 1200),
                 choice("hit", "once", "once repeat per_leg"),
+                obstacle,
                 List.copyOf(points),
                 outline,
                 i("delay", 0, 0, duration - 1),
                 text("castVisual", ""),
                 innerRadius,
-                n("range", 12, .5, 32));
+                n("range", 12, .5, 32),
+                originHeight);
     }
 
     private Condition condition(int depth) {

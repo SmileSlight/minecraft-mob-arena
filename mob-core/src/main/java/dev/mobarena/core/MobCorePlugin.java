@@ -125,17 +125,20 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         Path dir = file.getParent();
         Path marker = dir.resolve("roster-0.7.0.applied");
         Path reachMarker = dir.resolve("roster-0.7.0-attack-range.applied");
+        Path bladeMarker = dir.resolve("roster-0.8.0.applied");
+        Path heightMarker = dir.resolve("roster-0.8.0-cast-height.applied");
         boolean needsRoster = Files.notExists(marker);
         boolean needsReach = Files.notExists(reachMarker);
-        if (!needsRoster && !needsReach) {
+        boolean needsBlade = Files.notExists(bladeMarker);
+        boolean needsHeight = Files.notExists(heightMarker);
+        if (!needsRoster && !needsReach && !needsBlade && !needsHeight) {
             reloadCatalog();
             return;
         }
         JsonObject bundled = stock;
-        Path example = dir.resolve("examples/professions-0.7.0.json");
+        Path example = dir.resolve("examples/professions-0.8.0.json");
         Files.createDirectories(example.getParent());
-        if (Files.notExists(example) || (!needsRoster && needsReach
-                && isPriorReachExample(example, bundled))) {
+        if (Files.notExists(example)) {
             atomic(example, PRETTY.toJson(bundled) + "\n");
         }
         if (fresh) {
@@ -162,6 +165,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
             JsonObject merged = needsRoster ? RosterUpgrade.experienceCurve(source, bundled) : source;
             if (needsReach) merged = RosterUpgrade.attackRanges(
                     merged, bundledJson("migrations/attack-ranges-060.json"), bundled);
+            if (needsBlade) merged = RosterUpgrade.returningBlade(merged, bundledJson("migrations/shaft-070.json"), bundled);
+            if (needsHeight) merged = RosterUpgrade.castHeights(merged, bundled);
             if (merged.equals(current)) {
                 reloadCatalog();
             } else {
@@ -169,15 +174,14 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                 try {
                     Files.writeString(candidate, PRETTY.toJson(merged) + "\n");
                     var validated = effective(candidate);
-                    Path backup = dir.resolve(needsRoster ? "professions.before-0.7.0.json"
-                            : "professions.before-0.7.0-attack-range.json");
+                    Path backup = dir.resolve("professions.before-0.8.0.json");
                     apply(validated, () -> {
                         if (Files.notExists(backup)) Files.copy(file, backup);
                         replace(candidate, file);
                     });
                     getLogger().info("已更新竞技场职业目录。旧配置保存在 " + backup.getFileName() + "。");
                 } catch (IOException | RuntimeException ex) {
-                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.7.0.json。", ex);
+                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.8.0.json。", ex);
                     reloadCatalog();
                     return;
                 } finally {
@@ -187,17 +191,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         }
         if (needsRoster) atomic(marker, "0.7.0\n");
         if (needsReach) atomic(reachMarker, "0.7.0\n");
-    }
-
-    private boolean isPriorReachExample(Path example, JsonObject bundled) throws IOException {
-        // Examples are sometimes used as drafts. Refresh only exact stock copies from the preview.
-        try {
-            var oldExample = CatalogReader.object(example);
-            return !oldExample.equals(bundled) && RosterUpgrade.attackRanges(
-                    oldExample, bundledJson("migrations/attack-ranges-060.json"), bundled).equals(bundled);
-        } catch (IllegalArgumentException | IOException ex) {
-            return false;
-        }
+        if (needsBlade) atomic(bladeMarker, "0.8.0\n");
+        if (needsHeight) atomic(heightMarker, "0.8.0\n");
     }
 
     private static Plugin enabled(String name) {
@@ -377,6 +372,10 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     void updateSkillItems(Player player) {
         if (skillItems != null) skillItems.changed(player);
+    }
+
+    boolean hasSkillPack(Player player) {
+        return skillItems != null && skillItems.packed(player);
     }
 
     private void restore(Player p) {

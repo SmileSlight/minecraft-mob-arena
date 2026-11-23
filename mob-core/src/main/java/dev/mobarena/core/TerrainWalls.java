@@ -33,6 +33,7 @@ final class TerrainWalls implements Listener {
     private record Cell(Material before, Material placed, long expires, UUID caster, long wall) {}
 
     private long nextWall;
+    private long nextExpiry = Long.MAX_VALUE;
 
     private static final int MAX_CELLS = 384;
     private final Map<Block, Cell> cells = new HashMap<>();
@@ -96,11 +97,11 @@ final class TerrainWalls implements Listener {
         return owned + original.size() > 24 ? List.of() : original;
     }
 
-    boolean place(Player player, String blockId, int duration, long tick) {
+    Location place(Player player, String blockId, int duration, long tick) {
         Material material = Material.matchMaterial(blockId);
-        if (!allowed(material)) return false;
+        if (!allowed(material)) return null;
         List<BlockState> original = plan(player);
-        if (original.isEmpty()) return false;
+        if (original.isEmpty()) return null;
         Set<Chunk> chunks = new HashSet<>();
         long wall = ++nextWall;
         for (BlockState state : original) {
@@ -125,7 +126,12 @@ final class TerrainWalls implements Listener {
                             EquipmentSlot.HAND);
             Bukkit.getPluginManager().callEvent(place);
             granted = !place.isCancelled() && place.canBuild();
-            return granted;
+            if (granted) nextExpiry = Math.min(nextExpiry, tick + duration);
+            if (!granted) return null;
+            var first = original.getFirst();
+            var last = original.getLast();
+            return new Location(player.getWorld(), (first.getX() + last.getX() + 1) * .5,
+                    first.getY(), (first.getZ() + last.getZ() + 1) * .5);
         } finally {
             if (!granted) for (BlockState before : original) remove(before.getBlock());
             chunks.forEach(this::journal);
@@ -155,18 +161,21 @@ final class TerrainWalls implements Listener {
     }
 
     void tick(long now) {
-        if (!cells.isEmpty()) clearIf((block, cell) -> cell.expires() <= now);
+        if (now < nextExpiry) return;
+        clearIf((block, cell) -> cell.expires() <= now);
+        nextExpiry = Long.MAX_VALUE;
+        for (Cell cell : cells.values()) nextExpiry = Math.min(nextExpiry, cell.expires());
     }
 
-    boolean breakEnemyWall(Player player) {
+    Location breakEnemyWall(Player player) {
         var hit = player.getTargetBlockExact(4, org.bukkit.FluidCollisionMode.NEVER);
         Cell first = hit == null ? null : cells.get(hit);
-        if (first == null || first.placed() != hit.getType() || first.caster().equals(player.getUniqueId())) return false;
+        if (first == null || first.placed() != hit.getType() || first.caster().equals(player.getUniqueId())) return null;
         Player owner = Bukkit.getPlayer(first.caster());
         var team = player.getScoreboard().getEntityTeam(player);
-        if (owner == null || (team != null && team.hasEntity(owner))) return false;
+        if (owner == null || (team != null && team.hasEntity(owner))) return null;
         clearIf((block, c) -> c.wall() == first.wall());
-        return true;
+        return hit.getLocation().add(.5, 0, .5);
     }
 
     void clear(UUID caster) {

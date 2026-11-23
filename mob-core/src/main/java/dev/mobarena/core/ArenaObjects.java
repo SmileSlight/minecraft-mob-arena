@@ -11,6 +11,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.util.Vector;
 
 import java.util.*;
+import java.util.function.LongPredicate;
 
 /**
  * The data pack creates non-persistent item displays. Only registered displays participate
@@ -52,10 +53,27 @@ final class ArenaObjects implements Listener {
     private static final String PREFIX = "mobarena.";
     private final MobCorePlugin plugin;
     private final Map<UUID, Field> fields = new LinkedHashMap<>();
+    private record Watch(UUID owner, Runnable notifyCast) {}
+    private Map<Long, Watch> currentCalls = new HashMap<>(), priorCalls = new HashMap<>();
+    private Watch currentWatch;
+    private long nextCall;
 
     ArenaObjects(MobCorePlugin plugin) {
         this.plugin = plugin;
         Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
+
+    /** Associate an accepted display with precisely the function call that summoned it. */
+    boolean duringFunction(Player owner, Runnable onSpawn, LongPredicate call) {
+        Watch previous = currentWatch;
+        currentWatch = new Watch(owner.getUniqueId(), onSpawn);
+        long id = ++nextCall;
+        currentCalls.put(id, currentWatch);
+        try {
+            return call.test(id);
+        } finally {
+            currentWatch = previous;
+        }
     }
 
     @EventHandler
@@ -77,6 +95,16 @@ final class ArenaObjects implements Listener {
             // Validate macro-derived ownership before entering the active set.
             display.setTeleportDuration(1);
             fields.put(display.getUniqueId(), new Field(display, actor, kind, power));
+            // Native /function can enqueue its commands until an outer command returns.
+            // Older, synchronously summoned map objects can still use the active call.
+            Watch watch = currentWatch;
+            for (String tag : tags) if (tag.startsWith("mobarena.cast.")) {
+                long id = Long.parseLong(tag.substring("mobarena.cast.".length()));
+                watch = currentCalls.get(id);
+                if (watch == null) watch = priorCalls.get(id);
+                break;
+            }
+            if (watch != null && watch.owner().equals(actor.getUniqueId())) watch.notifyCast().run();
             if (kind == Kind.HOP_BLOB) {
                 Vector velocity = actor.getVelocity();
                 actor.setVelocity(velocity.setY(.39));
@@ -116,6 +144,8 @@ final class ArenaObjects implements Listener {
     void reset() {
         for (Field f : List.copyOf(fields.values())) discard(f);
         fields.clear();
+        currentCalls.clear();
+        priorCalls.clear();
     }
 
     private void discard(Field f) {
@@ -130,6 +160,10 @@ final class ArenaObjects implements Listener {
     }
 
     void tick() {
+        priorCalls.clear();
+        var expired = priorCalls;
+        priorCalls = currentCalls;
+        currentCalls = expired;
         if (fields.isEmpty()) return;
         for (Field f : List.copyOf(fields.values())) {
             // Combat callbacks can cause death or class changes, which clear other fields mid-tick.

@@ -1,6 +1,6 @@
 # 职业配置格式 v1
 
-服务端与编辑器共同读写 UTF-8 的 `plugins/MobCore/professions.json`。0.7.0 内置 26 个职业，配置格式继续使用 v1。管理员可修改本地文件，也可以在世界数据包中按条目分发。职业、技能、Buff、视觉效果和模型均有稳定 ID，长度 1–48，使用小写字母、数字、下划线或连字符，以字母或数字开头。
+服务端与编辑器共同读写 UTF-8 的 `plugins/MobCore/professions.json`。0.8.0 内置 26 个职业，配置格式继续使用 v1。管理员可修改本地文件，也可以在世界数据包中按条目分发。职业、技能、Buff、视觉效果和模型均有稳定 ID，长度 1–48，使用小写字母、数字、下划线或连字符，以字母或数字开头。
 
 ## 顶层对象
 
@@ -27,7 +27,7 @@ Minecraft Java 1.21.4 使用数据包格式 61。每条职业、增益、粒子�
 | `name, description, icon` | 展示名、说明、原版物品类型。用 `DRAGON_HEAD` 等 Paper Material 名称 |
 | `hidden` | 隐藏后暂停公开销售，已解锁玩家仍可装备 |
 | `skins` | 模型 ID 数组，第一项为默认款。可引用内联模型或服务器时装工坊已安装的模型 |
-| `weapon` | 可选对象。例如 `{"name":"黑石猎弩","model":"crossbow","mode":"arrow"}`。name、model 必填，model 为小写原版物品 ID。mode 可为 melee（默认，左键近战）或 arrow（右键发射职业箭矢）。省略整个对象时沿用已有职业武器规则 |
+| `weapon` | 可选对象。例如 `{"name":"黑石猎弩","model":"crossbow","mode":"arrow"}`。name、model 必填，model 为小写原版物品 ID。mode 可为 melee（默认，左键近战）或 arrow（右键发射职业箭矢）。省略整个对象时沿用已有职业武器规则。技能的手持外观取这个武器，物品栏使用技能图标。自定义武器若超出捆绑资源包的手持模型索引，使用其原版物品模型和技能说明，重新构建包含该武器的资源包和插件可获得完整图标 |
 | `attackVisual` | 普攻命中时播放的视觉效果 ID |
 | `stats, growth` | 基础属性与每升一级的加成；等级 N 的属性为基础值加 (N−1) 倍成长，再加当前 Buff |
 | `resource` | `type` 可选 mana、energy、rage、none。法力读取属性 mana、mana_regen；能量与怒气读取 max 和 regen，每秒恢复 |
@@ -52,7 +52,7 @@ Minecraft Java 1.21.4 使用数据包格式 61。每条职业、增益、粒子�
 | 配置 | 字段与语义 |
 | --- | --- |
 | 名称和输入 | name、description、trigger、slot。trigger 为 cast、variant、sneak、attack、hurt、pulse、area。cast 与 variant 使用 1–4 的槽位，其他触发槽位为 0 |
-| 快捷栏施法 | skill 的 `input` 可取 `instant_buff`（选中即用的增益）、`aimed`（选中瞄准，右键确认）、`instant_area`（选中即判定的范围或条件技能）。已有配置省略此字段时默认 `aimed`。技能的槽位 1–4 对应快捷栏第 2–5 格 |
+| 快捷栏施法 | skill 的 `input` 可取 `instant_buff`（右键确认的增益）、`aimed`（选中瞄准，右键确认）、`instant_area`（右键确认的范围或条件技能）。已有配置省略此字段时默认 `aimed`。技能的槽位 1–4 对应快捷栏第 2–5 格 |
 | 状态变招 | variant 必填 activationBuff，引用施法者身上的 Buff。槽位须有基础主动。变招承接基础槽位的解锁与阶数，自行配置消耗、冷却及伤害 |
 | 成长 | requiredLevel 解锁首阶，maxRank 为技能阶数上限，之后每升一阶需要一个技能点及额外 levelStep 个职业等级 |
 | 时间与消耗 | cooldown 单位秒；interval 为周期触发间隔，单位 tick；cost 消耗本职业资源 |
@@ -60,6 +60,8 @@ Minecraft Java 1.21.4 使用数据包格式 61。每条职业、增益、粒子�
 | 圆环和十字 | ring 的 radius 是外半径，innerRadius 是内半径，默认外半径的一半，须大于 0 且小于外半径。cross 的 length 是每条臂从中心到边缘的长度，radius 是臂的半宽，length 须大于等于 radius。两种形状的竖向范围都是锚点上下各 1.5 格 |
 | 选地和锁定 | ground 使用准星落地，lock 锁定准星内的敌人。range 单位格，取 0.5–32，默认 12。lock 用于 cast 或 variant，蓄力时持续检查敌人、射程与视线 |
 | 关键帧 | path 包含 2–24 个对象，各有 tick、x、y、z。使用施放时的局部坐标，x 向右、y 向上、z 向前。首帧是 tick 0 的原点，后续严格递增并早于 duration。点间线性插值 |
+| 起手高度 | `originHeight` 以施法者脚底为零点，允许 0–4 格，用于 fixed、follow、projectile 或 path。路径局部 y 叠加在此高度上。未提供时沿用原锚点。ground 和 lock 取实际落点及目标位置 |
+| 路径碰撞 | `obstacle` 默认为 `stop`。往返路径可设 `return`，三帧依次指定起点、离开原点的折返点和原点。去程遇实心墙或临时掩体会提前折返，回程按第二段配置的速度返回，遇阻消散 |
 | 游戏内轮廓 | area.outline 可填写 #RRGGBB 颜色；空字符串关闭公开范围粒子。aimed 的私有瞄准轮廓仍会显示。area.castVisual 可引用在起手时播放的特效 ID |
 | 条件 | condition.type 可为 always、all、any、not、buff、effect、health_below、resource_at_least、level_at_least、chance、sprinting、distance_at_least、looking_at、surface_tag。distance_at_least 取 subject=target、value 为双方脚点三维距离的下限（格）。sprinting 匹配正在疾跑且没有潜行的玩家。subject 取 self 或 target。逻辑节点使用 children 列表。buff 的 key 是状态 ID、value 是最少层数。effect 的 key 是成功效果标签、value 是回溯的 tick 数 |
 | 效果 | effects 按数组顺序执行。type 可为 damage、heal、shield、buff、remove_buff、dash、knockback、resource、visual、slow、fabled、terrain、toggle_buff、pull、recoil、chain_damage、blink、blink_strike、break_wall、break_shield、function。target 取 self、target、ally 或 enemy；tag 可选，成功后写入实际效果承受者 |
@@ -85,7 +87,7 @@ Minecraft Java 1.21.4 使用数据包格式 61。每条职业、增益、粒子�
 | 效果 `blink_strike` | 仅可对直接 enemy 使用。先尝试移至目标背后 1.5 格的安全落点，再结算由 key 指定的 physical、magic 或 true 伤害。 |
 | 效果 `break_wall` | target 为 self。准星须指向 4 格内其他敌对玩家生成的职业临时墙，成功时拆除该整面墙。 |
 | 效果 `break_shield` | target 为 enemy。效果强度是本次可削去的 MobCore 护盾上限。剩余生命和原版伤害吸收各自结算。 |
-| 效果 `function` | key 填原版函数 ID，例如 `mobarena:skills/piglin/fire_ward`。self、target、enemy、ally 都可作为受术者。函数中的 @s 是该受术者。宏可读 rank、caster、target、amount、x、y、z。 |
+| 效果 `function` | key 填原版函数 ID，例如 `mobarena:skills/piglin/fire_ward`。self、target、enemy、ally 都可作为受术者。函数中的 @s 是该受术者。宏可读 rank、caster、target、amount、x、y、z 和本次调用的唯一编号 cast_id。 |
 
 `surface_tag` 和 `function` 的 ID 均为 `namespace:path`，总长最多 256。命名空间与各路径段允许小写字母、数字、下划线、点及连字符，路径段用斜杠分隔。函数须已随世界数据包启用。一个技能引用的函数或标签缺失时，施法在扣资源、启动冷却前结束。
 

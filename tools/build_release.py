@@ -14,6 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import build_datapack
 import build_roster_guide
+import build_skill_pack
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = ET.parse(ROOT / "pom.xml").getroot().findtext("{*}version")
@@ -48,7 +49,7 @@ def plugin_assets():
     return assets
 
 
-def checked_packs(catalog):
+def checked_packs():
     resource = ROOT / "target/MobArena-SkillIcons-1.21.4.zip"
     data = ROOT / "target/MobArena-Gameplay-1.21.4.zip"
     packs = {p.name: p.read_bytes() for p in (resource, data)}
@@ -61,14 +62,13 @@ def checked_packs(catalog):
     with ZipFile(io.BytesIO(packs[resource.name])) as archive:
         check(archive.testzip() is None, "Corrupt skill icon pack")
         check(json.loads(archive.read("pack.mcmeta"))["pack"]["pack_format"] == 46, "Wrong resource pack format")
-        skills = {f"{h}/{s}" for h, kit in catalog["professions"].items() for s in kit["skills"]}
-        check(set((CORE / "skill-icons.txt").read_text().splitlines()) == skills, "Stale Java skill icon index")
-        prefix = "assets/mobarena/items/skill/"
-        actual = {n[len(prefix):-5] for n in archive.namelist() if n.startswith(prefix) and n.endswith(".json")}
-        check(actual == skills, "Resource pack catalog mismatch")
-        for key in skills:
-            name = f"assets/mobarena/textures/item/skill/{key}.png"
-            check(archive.read(name) == (ROOT / "skill-pack" / name).read_bytes(), f"Stale texture: {key}")
+        skills, weapons, expected = build_skill_pack.sources()
+        check((CORE / "hand-weapons.txt").read_text().splitlines() == weapons, "Stale hand model index")
+        check(set((CORE / "skill-icons.txt").read_text().splitlines()) == set(skills), "Stale skill icon index")
+        check(len(archive.namelist()) == len(expected) and set(archive.namelist()) == set(expected),
+              "Client pack path mismatch. Rebuild tools/build_skill_pack.py")
+        for name, content in expected.items():
+            check(archive.read(name) == content, f"Stale client pack entry: {name}")
     return packs
 
 
@@ -145,8 +145,7 @@ def zip_bytes(members):
 
 def assemble():
     jars = plugin_assets()
-    config = CORE / "professions.json"
-    packs = checked_packs(json.loads(config.read_bytes()))
+    packs = checked_packs()
     guide = build_roster_guide.OUTPUT
     check(guide.read_text(encoding="utf-8") == build_roster_guide.render(),
           "Stale combined player guide. Run python3 tools/build_roster_guide.py")

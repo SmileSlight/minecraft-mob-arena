@@ -64,7 +64,7 @@ final class SkillSpace {
     }
 
     static Location origin(Player owner, Model.Area area) {
-        if (!area.anchor().equals("ground")) return owner.getLocation();
+        if (!area.anchor().equals("ground")) return owner.getLocation().add(0, Math.max(0, area.originHeight()), 0);
         Location eye = owner.getEyeLocation();
         Vector dir = eye.getDirection();
         Location end = loadedEnd(eye, dir, area.range());
@@ -110,6 +110,14 @@ final class SkillSpace {
         return true;
     }
 
+    static boolean clearSight(Location from, Location to) {
+        Vector delta = to.toVector().subtract(from.toVector());
+        double length = delta.length();
+        if (!loadedBetween(from, to)) return false;
+        return length < .001 || from.getWorld().rayTraceBlocks(
+                from, delta.multiply(1 / length), length, FluidCollisionMode.NEVER, true) == null;
+    }
+
     static Vector heading(LivingEntity entity) {
         double yaw = Math.toRadians(entity.getLocation().getYaw());
         return new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
@@ -140,6 +148,7 @@ final class SkillSpace {
                 .map(LivingEntity.class::cast)
                 .filter(entity -> !exclude.contains(entity.getUniqueId()))
                 .filter(entity -> inside(area, start, end, direction, entity))
+                .filter(entity -> !area.obstacle().equals("return") || exposed(start, end, entity))
                 .sorted(
                         Comparator.comparingDouble(
                                         (LivingEntity entity) ->
@@ -147,6 +156,19 @@ final class SkillSpace {
                                 .thenComparing(Entity::getUniqueId))
                 .limit(48)
                 .toList();
+    }
+
+    /** A blade grazing the face of a thin wall cannot hit a body on the other side. */
+    private static boolean exposed(Location start, Location end, LivingEntity target) {
+        var box = target.getBoundingBox();
+        Vector segment = end.toVector().subtract(start.toVector());
+        double length2 = segment.lengthSquared();
+        double fraction = length2 < 1e-12 ? 0
+                : Math.clamp(box.getCenter().subtract(start.toVector()).dot(segment) / length2, 0, 1);
+        Location center = start.clone().add(segment.multiply(fraction));
+        Location body = target.getLocation();
+        body.setY(Math.clamp(center.getY(), box.getMinY(), box.getMaxY()));
+        return clearSight(center, body);
     }
 
     /** Parametric interval t in [0, 1] for intersection with a moving shape. */

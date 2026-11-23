@@ -1,22 +1,22 @@
 # MobArena 服主与玩家使用手册
 
-适用于 MobArena 0.7.0、Minecraft Java 版 1.21.4、Paper 1.21.4 和 Java 21。管理员维护三个插件；玩家使用 Java 版客户端，进服后选择职业、装备外观和施放技能。本文用一位叫 Alex 的玩家演示开店和打第一场。游戏内指令以 `/` 开头，服务端控制台输入同一指令时去掉开头的斜杠。
+适用于 MobArena 0.8.0、Minecraft Java 版 1.21.4、Paper 1.21.4 和 Java 21。管理员维护三个插件；玩家使用 Java 版客户端，进服后选择职业、装备外观和施放技能。本文用一位叫 Alex 的玩家演示开店和打第一场。游戏内指令以 `/` 开头，服务端控制台输入同一指令时去掉开头的斜杠。
 
 ## 一、安装后先检查三个地方
 
 如果新机器还没有服务端，先在独立目录按 Paper 的安装指引创建 1.21.4 服务器。用 `java -version` 确认启动它的是 Java 21；由服主阅读并接受 Minecraft EULA，完成第一次启动后在控制台输入 `stop`。以下文件都相对于这个服务端目录。要让 Alex 在游戏里管理插件，可以在该服控制台输入 `op Alex`，仅向实际管理员授予 OP。[Paper 服务端安装指引](https://docs.papermc.io/paper/getting-started/)
 
-1. 从发行页下载 `MobArena-0.7.0.zip` 并解开外层安装包。把套件里的 `MobCore-0.7.0.jar`、`MobShop-0.7.0.jar`、`MobWardrobe-0.7.0.jar` 放进 Paper 的 `plugins/`。时装工坊还需要单独下载并放入 `ProtocolLib.jar` 5.4.0。内置职业使用 MobCore 和玩法数据包，Fabled 可选。[MobArena 发行页](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.7.0) · [ProtocolLib 5.4.0](https://github.com/dmulloy2/ProtocolLib/releases/tag/5.4.0)
+1. 从发行页下载 `MobArena-0.8.0.zip` 并解开外层安装包。把套件里的 `MobCore-0.8.0.jar`、`MobShop-0.8.0.jar`、`MobWardrobe-0.8.0.jar` 放进 Paper 的 `plugins/`。时装工坊还需要单独下载并放入 `ProtocolLib.jar` 5.4.0。内置职业使用 MobCore 和玩法数据包，Fabled 可选。[MobArena 发行页](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.8.0) · [ProtocolLib 5.4.0](https://github.com/dmulloy2/ProtocolLib/releases/tag/5.4.0)
 2. 把 `MobArena-Gameplay-1.21.4.zip` 整份放入主世界的 `datapacks/`。主世界名见 `server.properties` 的 `level-name`，默认位置是 `world/datapacks/`。这是服务端的职业条目、函数和方块标签。
 3. 为玩家分发 `MobArena-SkillIcons-1.21.4.zip`。把它放到玩家无需登录即可下载原始 ZIP 的 HTTPS 地址，在 `server.properties` 填写下列三行。第一行替换为实际地址。这个仓库为私有，浏览器登录 GitHub 后能下载，并不能证明游戏客户端能取得 ZIP。
 
    ```properties
    resource-pack=https://static.example.org/MobArena-SkillIcons-1.21.4.zip
    resource-pack-id=07299f6b-110b-4c50-8f66-46bfa01c04ac
-   resource-pack-sha1=05a1932a638d44e5d4531cdeeabef296fdb4864a
+   resource-pack-sha1=a79f704e298fe6a26a52ce98b68d549707bc7889
    ```
 
-   以上 SHA-1 只对应 0.7.0 发行页上的独立客户端 ZIP。若与已有服务器资源包合并，随最终 ZIP 一起更新 SHA-1。已经运行的服务器需重启以读取新的 `server.properties`。玩家手动安装时也可以把 ZIP 放入客户端 `resourcepacks/`，在资源包界面启用，然后加入装有 MobCore 的服务器，执行 `/mobcore icons local`。恢复服务器自动识别时执行 `/mobcore icons auto`。
+   以上 SHA-1 只对应 0.8.0 发行页上的独立客户端 ZIP。若与已有服务器资源包合并，随最终 ZIP 一起更新 SHA-1。已经运行的服务器需重启以读取新的 `server.properties`。玩家手动安装时也可以把 ZIP 放入客户端 `resourcepacks/`，在资源包界面启用，然后加入装有 MobCore 的服务器，执行 `/mobcore icons local`。恢复服务器自动识别时执行 `/mobcore icons auto`。
 
 启动 Paper，等控制台报告就绪后，管理员在游戏内依次确认以下结果。
 
@@ -24,12 +24,12 @@
 | --- | --- |
 | `/plugins` | MobCore、MobShop、MobWardrobe、ProtocolLib 都已启用。若插件缺失或禁用，先看本次启动的 `logs/latest.log` 中该插件的第一条错误。 |
 | `/minecraft:datapack list enabled` | 列表包含 `file/MobArena-Gameplay-1.21.4.zip`。若它只出现在 `/minecraft:datapack list available`，执行 `/minecraft:datapack enable "file/MobArena-Gameplay-1.21.4.zip"`。 |
-| `/mobcore datapack` | 未作修改的 0.7.0 目录引用 41 个函数和 7 个方块标签。输出应为「均已加载」。若依赖缺失，输出会列出 ID，引用它的技能会在扣资源和进入冷却之前停止。 |
+| `/mobcore datapack` | 未作修改的 0.8.0 目录引用 41 个函数和 7 个方块标签。输出应为「均已加载」。若依赖缺失，输出会列出 ID，引用它的技能会在扣资源和进入冷却之前停止。 |
 
 ## 二、玩家第一场
 
 1. 生存或冒险模式进服，接受资源包。输入 `/mobshop mine`，点骷髅、僵尸或苦力怕即可装备免费起始职业；也可以直接用 `/mobshop equip skeleton`。从原红心与饥饿条位置读取自己的生命和职业资源；看对手头顶血条可判断剩余比例。
-2. 拿第 1 格武器普攻。骷髅、流浪者、烈焰人、守卫者、猪灵右键射职业箭，其他内置职业左键近战。第 2–5 格对应 Q、W、E、R。在物品栏说明写着「瞄准」的技能上，先切格看私有范围，再右键；切去其他槽可取消瞄准。即时增益和即时范围技能在选中时触发。第 6 格是被动，按 E 悬停可读说明。走路与地面疾跑使用同一职业移速。箭沿准星直线飞到本职业的普攻射程。悬停第 1 格武器或用 `/mobcore stats` 查看当前攻击范围。第 7、9 格可自由使用；装备职业的 OP 第 8 格提供升级测试道具，右键即可升一级。
+2. 拿第 1 格武器普攻。骷髅、流浪者、烈焰人、守卫者、猪灵右键射职业箭，其他内置职业左键近战。第 2–5 格对应 Q、W、E、R。切到技能格进入准备，右键确认释放，成功后立即回到第 1 格。切开取消准备。指向技能会显示低饱和度的私有虚线轮廓，方向型技能的预览与弹道等高。技能栏图标和冷却数字仍可在物品栏查看，拿在手里显示第 1 格武器。第 6 格是被动，按 E 悬停可读说明。走路与地面疾跑使用同一职业移速。箭沿准星直线飞到本职业的普攻射程。悬停第 1 格武器或用 `/mobcore stats` 查看当前攻击范围。第 7、9 格可自由使用；装备职业的 OP 第 8 格提供升级测试道具，右键即可升一级。
 3. `/mobcore skills` 可查技能名、ID、当前阶数和冷却，`/mobcore stats` 查属性，`/mobcore status` 查当前职业等级、经验与技能点。内置职业在 1 级可用 Q、W、E，3 级解锁 R。获得技能点且达到下一阶要求后，按住疾跑键（默认左 Ctrl）切到对应技能格，或输入 `/mobcore upgrade <技能ID>`。就绪图标右上角的金块数记录额外升阶次数，冷却时读图案上的秒数。[职业逐阶技能手册](roster-guide.md)
 4. 想换职业时可直接装备另一个已解锁的职业。输入 `/mobshop unequip` 卸职并取回原快捷栏，使用 `/mobcore hotbar` 可在装备职业时刷新固定栏。输入 `/mobcore icons` 可从游戏物品栏查看当前职业技能图鉴。
 
@@ -107,4 +107,4 @@
 | `plugins/MobWardrobe/` | 工坊模型 YAML、职业绑定配置与 `equipped.yml` |
 | 所有正在使用的世界目录和 `server.properties` | 主世界数据包、地图及柜台位置、记分板、玩家存档；玩家数据保存职业等级、技能点、快捷栏暂存物品及物品领取标记。配置保留世界名和资源包下发设置 |
 
-升级到 0.7.0 时，停服备份后替换插件、玩法包和客户端资源包，再启动。保留原服的 `professions.json` 让迁移器比对旧默认值和管理员修改。需要改写时会保存 `professions.before-0.7.0.json`；`plugins/MobCore/examples/professions-0.7.0.json` 可用于逐项对照。重开后用原玩家检查余额、已购职业和技能等级，并复查数据包依赖。要回退时，停服并一并恢复先前版本的插件、两个包、配置、数据库和对应玩家世界存档，保持购买记录与物品领取进度一致。
+升级到 0.8.0 时，停服备份后替换三个插件、玩法包和客户端资源包，更新下载地址对应的 SHA-1，再启动。旧玩法包里的职业条目会影响新版技能。保留原服的 `professions.json`，迁移器会比对骷髅 Q 的旧默认路径与说明，保留管理员自定义的路径。需要改写时会保存 `professions.before-0.8.0.json`。完整示例在 `plugins/MobCore/examples/professions-0.8.0.json`。重开后用原玩家检查余额、已购职业和技能等级，并复查数据包依赖。要回退时，停服并一并恢复先前版本的插件、两个包、配置、数据库和对应玩家世界存档，保持购买记录与物品领取进度一致。

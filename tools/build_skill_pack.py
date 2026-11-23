@@ -9,6 +9,7 @@ from skill_hud import make_hud
 from combat_hud_art import add_combat_hud
 from progression_art import add_progression_art
 from skill_presentation import add_skill_assets
+from cast_model_art import add_cast_models
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "mob-core/src/main/resources"
@@ -22,7 +23,7 @@ def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
-def main():
+def sources():
     roster = json.loads((CORE / "professions.json").read_text(encoding="utf-8"))["professions"]
     keys = sorted(f"{hero}/{skill}" for hero, kit in roster.items() for skill in kit["skills"])
     directory = SOURCE / NAMESPACE / TEXTURE_PATH
@@ -41,8 +42,18 @@ def main():
         reference = f"mobarena:item/skill/{key}"
         entries[f"{NAMESPACE}/{TEXTURE_PATH}/{key}.png"] = image
         entries[f"{NAMESPACE}/items/skill/{key}.json"] = json_bytes({"model": ranked("skill/" + key, reference)})
-    add_skill_assets(entries, json_bytes)
+    # The first seven professions predate the configurable weapon field.
+    defaults = {"bow", "rotten_flesh", "gunpowder", "dragon_breath", "wither_skeleton_skull",
+                "prismarine_shard", "echo_shard", "iron_sword"}
+    weapons = sorted(defaults | {kit["weapon"]["model"] for kit in roster.values() if "weapon" in kit})
+    add_skill_assets(entries, json_bytes, weapons)
+    add_cast_models(entries, json_bytes, CORE, roster)
     entries["pack.png"] = entries[f"{NAMESPACE}/{TEXTURE_PATH}/wither/storm.png"]
+    return keys, weapons, entries
+
+
+def main():
+    keys, weapons, entries = sources()
     TARGET.parent.mkdir(exist_ok=True)
     staging = TARGET.with_suffix(".tmp")
     try:
@@ -56,10 +67,11 @@ def main():
         staging.replace(TARGET)
     finally:
         staging.unlink(missing_ok=True)
-    index = CORE / "skill-icons.txt"
-    content = ("\n".join(keys) + "\n").encode("utf-8")
-    if not index.exists() or index.read_bytes() != content:
-        index.write_bytes(content)
+    for name, values in (("skill-icons.txt", keys), ("hand-weapons.txt", weapons)):
+        index = CORE / name
+        content = ("\n".join(values) + "\n").encode("utf-8")
+        if not index.exists() or index.read_bytes() != content:
+            index.write_bytes(content)
     print(f"{len(keys)} skills, {TARGET.name}")
     print("resource-pack-sha1=" + hashlib.sha1(TARGET.read_bytes()).hexdigest())
 

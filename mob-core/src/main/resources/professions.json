@@ -85,7 +85,7 @@
         },
         "shaft": {
           "name": "折返骨镖",
-          "description": "掷出半径 0.8 格的骨镖，0.5 秒飞至正前 8 格，再用 0.5 秒返回出手点。去程和回程各可对同一敌人造成一次 28/36.4/44.8/53.2（+36% 攻击力）物理伤害。镖心碰墙提前停止。击中带骨刺的敌人时，每程额外使其减速 70%，持续 0.8 秒。",
+          "description": "从胸前掷出半径 0.8 格的骨镖，0.5 秒飞至正前 8 格，再用 0.5 秒返回出手点。去程和回程各可对同一敌人造成一次 28/36.4/44.8/53.2（+36% 攻击力）物理伤害。去程遇实心方块、冰墙或海晶墙会提前折返，回程再遇阻挡则消散。击中带骨刺的敌人时，每程额外使其减速 70%，持续 0.8 秒。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 5,
@@ -136,11 +136,13 @@
           "area": {
             "shape": "sphere",
             "anchor": "path",
+            "originHeight": 1.25,
             "radius": 0.8,
             "outline": "#E2CB8E",
             "duration": 21,
             "every": 1,
             "hit": "per_leg",
+            "obstacle": "return",
             "path": [
               {
                 "tick": 0,
@@ -1037,6 +1039,7 @@
           "area": {
             "shape": "cone",
             "anchor": "fixed",
+            "originHeight": 1.45,
             "radius": 1.3,
             "outline": "#C687EE",
             "length": 3.6,
@@ -1209,6 +1212,7 @@
           "area": {
             "shape": "sphere",
             "anchor": "path",
+            "originHeight": 1.45,
             "radius": 1.5,
             "outline": "#C687EE",
             "duration": 35,
@@ -1357,6 +1361,7 @@
           "area": {
             "shape": "sphere",
             "anchor": "projectile",
+            "originHeight": 1.5,
             "radius": 0.85,
             "outline": "#A1B6C5",
             "speed": 0.6,
@@ -2098,6 +2103,7 @@
           "area": {
             "shape": "line",
             "anchor": "fixed",
+            "originHeight": 1.2,
             "radius": 1.25,
             "outline": "#68D0C3",
             "length": 12,
@@ -2228,6 +2234,7 @@
           "area": {
             "shape": "sphere",
             "anchor": "projectile",
+            "originHeight": 1.4,
             "radius": 0.7,
             "outline": "#A9E6F2",
             "delay": 0,
@@ -2899,6 +2906,7 @@
           "area": {
             "shape": "cone",
             "anchor": "fixed",
+            "originHeight": 1.1,
             "radius": 1,
             "outline": "#DB9179",
             "delay": 0,
@@ -3964,6 +3972,7 @@
           "area": {
             "shape": "cone",
             "anchor": "fixed",
+            "originHeight": 1.05,
             "radius": 1,
             "outline": "#F2CA50",
             "delay": 6,
@@ -4311,6 +4320,7 @@
           "area": {
             "shape": "line",
             "anchor": "fixed",
+            "originHeight": 1.35,
             "radius": 0.75,
             "outline": "#F9BA48",
             "delay": 4,
@@ -4415,6 +4425,7 @@
           "area": {
             "shape": "cone",
             "anchor": "fixed",
+            "originHeight": 1.35,
             "radius": 1,
             "outline": "#F9BA48",
             "delay": 10,
@@ -4631,6 +4642,7 @@
           "area": {
             "shape": "sphere",
             "anchor": "path",
+            "originHeight": 1.35,
             "radius": 1,
             "outline": "#7CD5B4",
             "delay": 0,
@@ -4777,6 +4789,7 @@
           "area": {
             "shape": "cone",
             "anchor": "fixed",
+            "originHeight": 1.2,
             "radius": 1,
             "outline": "#DE9D51",
             "delay": 7,
@@ -5102,6 +5115,7 @@
           "area": {
             "shape": "sphere",
             "anchor": "path",
+            "originHeight": 1.5,
             "radius": 1.5,
             "outline": "#657ED3",
             "delay": 0,
@@ -5252,6 +5266,7 @@
           "area": {
             "shape": "cone",
             "anchor": "fixed",
+            "originHeight": 0.95,
             "radius": 1,
             "outline": "#B3BA9F",
             "delay": 6,
@@ -5582,6 +5597,7 @@
           "area": {
             "shape": "cone",
             "anchor": "fixed",
+            "originHeight": 1.3,
             "radius": 1,
             "outline": "#CACDBC",
             "delay": 0,
@@ -5869,6 +5885,7 @@
           "area": {
             "shape": "sphere",
             "anchor": "projectile",
+            "originHeight": 1.3,
             "radius": 0.7,
             "speed": 1,
             "duration": 11,
@@ -6174,6 +6191,7 @@
           "area": {
             "shape": "sphere",
             "anchor": "projectile",
+            "originHeight": 1.25,
             "radius": 0.55,
             "speed": 1.4,
             "duration": 11,
@@ -6411,6 +6429,7 @@
           "area": {
             "shape": "sphere",
             "anchor": "projectile",
+            "originHeight": 1.25,
             "radius": 0.5,
             "speed": 1.1,
             "duration": 11,

@@ -75,52 +75,61 @@ final class HealthHud implements Listener {
         var profession = plugin.state().definition(p);
         view.scale(p, profession != null && max > 20);
         String type = profession == null ? "food" : profession.resource().type();
-        int palette = switch (type) {
+        // These are only display values. A spent spell must never change food, saturation or sprint.
+        double resource = profession == null ? p.getFoodLevel() : plugin.state().resource(p);
+        double limit = profession == null ? 20 : plugin.state().maxResource(p);
+        double shield = plugin.combat().availableShield(p) + p.getAbsorptionAmount();
+        String hint = ticks < view.expiry ? view.message : "";
+        int level = 0, xp = 0, goal = 0, points = 0;
+        if (p.getGameMode() == GameMode.CREATIVE && profession != null) {
+            level = plugin.state().level(p);
+            xp = plugin.state().xp(p);
+            goal = level >= profession.progression().maxLevel() ? 0 : profession.progression().requiredXp(level);
+            points = plugin.state().points(p);
+        }
+        var next = new Reading(tenths(hp), tenths(max), steps(hp, max), tenths(shield),
+                tenths(resource), tenths(limit), steps(resource, limit), type, items.packed(p),
+                hint, condition(p), mountRows(p), level, xp, goal, points);
+        if (!next.equals(view.last)) {
+            view.last = next;
+            view.component = render(next);
+        } else if (ticks % 20 != 0) return;
+        p.sendActionBar(view.component);
+    }
+
+    private static Component render(Reading r) {
+        int palette = switch (r.type()) {
             case "mana" -> 1;
             case "rage" -> 2;
             case "energy" -> 3;
             default -> 4;
         };
-        // These are only display values. A spent spell must never change food, saturation or sprint.
-        double resource = profession == null ? p.getFoodLevel() : plugin.state().resource(p);
-        double limit = profession == null ? 20 : plugin.state().maxResource(p);
-        double shield = plugin.combat().availableShield(p) + p.getAbsorptionAmount();
-        String health = number(hp) + "/" + number(max);
-        if (shield > 0 && health.length() + number(shield).length() < 19) health += "+" + number(shield);
-        String resourceText = limit > 0 ? number(resource) + "/" + number(limit) : "--";
-        String hint = ticks < view.expiry ? view.message : "";
-        String condition = condition(p);
-        boolean packed = items.packed(p);
-        int level = 0, xpStep = 0;
+        String health = number(r.hp()) + "/" + number(r.max());
+        if (r.shield() > 0 && health.length() + number(r.shield()).length() < 19)
+            health += "+" + number(r.shield());
+        String resource = r.limit() > 0 ? number(r.resource()) + "/" + number(r.limit()) : "--";
         String progress = "";
-        if (p.getGameMode() == GameMode.CREATIVE && profession != null) {
-            level = plugin.state().level(p);
-            int xp = plugin.state().xp(p);
-            boolean capped = level >= profession.progression().maxLevel();
-            int goal = capped ? 0 : profession.progression().requiredXp(level);
-            xpStep = capped ? 40 : steps(xp, goal);
-            progress = "等级 " + level + (capped ? " · 满级" : " · 经验 " + xp + "/" + goal)
-                    + " · 技能点 " + plugin.state().points(p);
-            if (packed && hint.isEmpty() && mountRows(p) < 3) hint = progress;
+        String hint = r.hint();
+        int xpStep = 0;
+        if (r.level() > 0) {
+            progress = "等级 " + r.level() + (r.goal() == 0 ? " · 满级" : " · 经验 " + r.xp() + "/" + r.goal())
+                    + " · 技能点 " + r.points();
+            xpStep = r.goal() == 0 ? 40 : steps(r.xp(), r.goal());
+            if (r.packed() && hint.isEmpty() && r.mountRows() < 3) hint = progress;
         }
-        if (packed && !condition.isEmpty()) hint = hint.isEmpty() ? condition : condition + " · " + hint;
-        var next = new Reading(health, steps(hp, max), resourceText, steps(resource, limit),
-                               palette, packed, hint, condition, mountRows(p), level, xpStep, progress);
-        if (next.equals(view.last) && ticks % 20 != 0) return;
-        if (packed) {
-            p.sendActionBar(CombatHudFont.display(next.healthStep(), health, palette, next.resourceStep(),
-                                                  resourceText, hint, next.mountRows(), level, xpStep));
-        } else {
-            String title = switch (type) {
-                case "mana" -> "法力"; case "rage" -> "怒气"; case "energy" -> "能量";
-                case "food" -> "饱食"; default -> "资源";
-            };
-            String plain = "生命 " + health + (condition.isEmpty() ? "" : " " + condition)
-                    + (limit > 0 ? "   " + title + " " + resourceText : "")
-                    + (progress.isEmpty() ? "" : "   " + progress);
-            p.sendActionBar(Component.text(hint.isEmpty() ? plain : hint));
+        if (r.packed()) {
+            if (!r.condition().isEmpty()) hint = hint.isEmpty() ? r.condition() : r.condition() + " · " + hint;
+            return CombatHudFont.display(r.healthStep(), health, palette, r.resourceStep(), resource,
+                    hint, r.mountRows(), r.level(), xpStep);
         }
-        view.last = next;
+        if (!hint.isEmpty()) return Component.text(hint);
+        String title = switch (r.type()) {
+            case "mana" -> "法力"; case "rage" -> "怒气"; case "energy" -> "能量";
+            case "food" -> "饱食"; default -> "资源";
+        };
+        return Component.text("生命 " + health + (r.condition().isEmpty() ? "" : " " + r.condition())
+                + (r.limit() > 0 ? "   " + title + " " + resource : "")
+                + (progress.isEmpty() ? "" : "   " + progress));
     }
 
     private static String condition(Player p) {
@@ -141,17 +150,21 @@ final class HealthHud implements Listener {
         return max <= 0 || value <= 0 ? 0 : Math.clamp(Math.round(value / max * 40), 1, 40);
     }
 
-    private static String number(double value) {
-        long n = value > 0 ? Math.max(1L, Math.round(value * 10)) : 0L;
+    private static long tenths(double value) {
+        return value > 0 ? Math.max(1L, Math.round(value * 10)) : 0L;
+    }
+
+    private static String number(long n) {
         return n % 10 == 0 ? Long.toString(n / 10) : n / 10 + "." + n % 10;
     }
 
-    private record Reading(String hp, int healthStep, String resource, int resourceStep,
-                           int palette, boolean packed, String hint, String condition, int mountRows,
-                           int creativeLevel, int xpStep, String progress) {}
+    private record Reading(long hp, long max, int healthStep, long shield, long resource, long limit,
+                           int resourceStep, String type, boolean packed, String hint, String condition,
+                           int mountRows, int level, int xp, int goal, int points) {}
 
     private static final class View {
         Reading last;
+        Component component;
         String message = "";
         int expiry;
         boolean ownsScale, previousEnabled;

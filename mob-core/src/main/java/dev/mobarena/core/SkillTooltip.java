@@ -72,8 +72,8 @@ final class SkillTooltip {
             default -> "被动 · 自动触发";
         };
         return switch (skill.input()) {
-            case "instant_buff" -> "增益 · 切换即施放";
-            case "instant_area" -> "范围 · 切换即施放";
+            case "instant_buff" -> "增益 · 右键确认";
+            case "instant_area" -> "范围 · 右键确认";
             default -> "瞄准 · 右键确认";
         };
     }

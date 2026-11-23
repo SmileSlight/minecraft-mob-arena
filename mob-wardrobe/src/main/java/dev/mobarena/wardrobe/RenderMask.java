@@ -31,6 +31,7 @@ import org.bukkit.inventory.ItemStack;
 final class RenderMask {
     private static final NamespacedKey CARD_POSITION = new NamespacedKey("mobcore", "fixed-skill-position");
     private static final NamespacedKey LEGACY_SLOT = new NamespacedKey("mobcore", "skill-slot");
+    private static final NamespacedKey HAND_WEAPON = new NamespacedKey("mobcore", "hand-weapon");
     private static final NamespacedKey FOCUS = new NamespacedKey("mobcore", "focus");
     private static final byte INVISIBLE = 0x20;
     private static final List<EquipmentSlot> PLAYER_SLOTS = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST,
@@ -81,11 +82,30 @@ final class RenderMask {
         List<Pair<EnumWrappers.ItemSlot, ItemStack>> filtered = null;
         for (int i = 0; i < equipment.size(); i++) {
             var pair = equipment.get(i);
-            boolean hand = pair.getFirst() == EnumWrappers.ItemSlot.MAINHAND
-                    || pair.getFirst() == EnumWrappers.ItemSlot.OFFHAND;
-            if (hideAll || (hand && skillInput(pair.getSecond()))) {
+            ItemStack item = pair.getSecond();
+            boolean main = pair.getFirst() == EnumWrappers.ItemSlot.MAINHAND;
+            boolean off = pair.getFirst() == EnumWrappers.ItemSlot.OFFHAND;
+            ItemStack substitute = null;
+            if (main && item != null) {
+                var data = item.getPersistentDataContainer();
+                var weapon = data.getOrDefault(CARD_POSITION, PersistentDataType.INTEGER, -1) == 0
+                        ? item.getItemMeta().getItemModel() : null;
+                if (weapon == null && skillInput(item)) {
+                    String key = data.get(HAND_WEAPON, PersistentDataType.STRING);
+                    if (key != null) weapon = NamespacedKey.fromString(key, null);
+                }
+                if (weapon != null) {
+                    // Both hotbar positions produce the same public equipment, even without the pack.
+                    NamespacedKey model = weapon;
+                    substitute = new ItemStack(Material.STICK);
+                    substitute.editMeta(meta -> meta.setItemModel(model));
+                }
+            }
+            if (substitute == null && (hideAll || ((main || off) && skillInput(item))))
+                substitute = new ItemStack(Material.AIR);
+            if (substitute != null) {
                 if (filtered == null) filtered = new ArrayList<>(equipment);
-                filtered.set(i, new Pair<>(pair.getFirst(), new ItemStack(Material.AIR)));
+                filtered.set(i, new Pair<>(pair.getFirst(), substitute));
             }
         }
         if (filtered == null) return;

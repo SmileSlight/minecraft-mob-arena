@@ -1,6 +1,6 @@
 # MobArena 项目与源码导读
 
-MobArena 是 Minecraft Java 版的职业对战插件套件。玩家在大厅购买职业，装备对应生物的外观，用固定六格快捷栏进行战斗。v0.7.0 面向 Paper 1.21.4、Java 21 和原版客户端。26 个职业共用 1 个被动、4 个主动的操作布局，其中一些职业会在姿态或交易窗口中临时替换同槽技能。玩法数据包负责加载内容和原版函数，三个 Java 插件分别管理商店、战斗与外观。[玩家职业手册](roster-guide.md) · [安装和操作](operations.zh-CN.md)
+MobArena 是 Minecraft Java 版的职业对战插件套件。玩家在大厅购买职业，装备对应生物的外观，用固定六格快捷栏进行战斗。v0.8.0 面向 Paper 1.21.4、Java 21 和原版客户端。26 个职业共用 1 个被动、4 个主动的操作布局，其中一些职业会在姿态或交易窗口中临时替换同槽技能。玩法数据包负责加载内容和原版函数，三个 Java 插件分别管理商店、战斗与外观。[玩家职业手册](roster-guide.md) · [安装和操作](operations.zh-CN.md)
 
 ## 三个插件各自负责什么
 
@@ -16,7 +16,7 @@ MobArena 是 Minecraft Java 版的职业对战插件套件。玩家在大厅购�
 
 1. **买职业。** 商店的确认页再次检查商品能否出售。进入 `ShopStore.buy` 后，在同一个 SQLite 事务内重读商店与商品、检查所有权、按余额条件扣款，再写入解锁记录。实物购买在事务中写入待领包裹，领取时把物品和收据一同保存到玩家存档，再确认数据库包裹已交付。购买职业成功后，玩家可到「我的职业」选择装备。[交易实现](../mob-shop/src/main/java/dev/mobarena/shop/ShopStore.java) · [确认、领取与装备](../mob-shop/src/main/java/dev/mobarena/shop/MobShopPlugin.java)
 2. **装备与进场。** `MobShopPlugin.equip` 检查玩家已解锁，写入当前职业，尝试穿戴选定皮肤或默认皮肤，再发装备事件。MobCore 收到事件后，通过 `select` 恢复该职业的资源、更新属性、登记周期被动并刷新快捷栏。登录和重生也通过 `restore` 读取当前选择。前六格原有物品暂存在同一玩家存档中，职业栏由 `FixedHotbar` 接管和归还。[装备事件](../mob-shop/src/main/java/dev/mobarena/shop/ProfessionEquipEvent.java) · [选职与恢复](../mob-core/src/main/java/dev/mobarena/core/MobCorePlugin.java) · [快捷栏暂存](../mob-core/src/main/java/dev/mobarena/core/FixedHotbar.java)
-3. **施法。** 第 2–5 格对应技能槽 1–4。`SkillItems` 接收切栏和右键，显示本人可见的瞄准范围，或立即尝试释放。引擎根据当前 Buff 决定这个槽位使用哪个技能。`SkillEngine.activate` 检查阶数、数据包依赖、冷却和起手条件，获取合法落点后扣资源并启动冷却。直施按顺序执行效果；区域技保存范围、生命周期与命中策略，在各次扫描时对候选者判定。范围技成功起手后仍可被对手躲掉。[输入与技能卡](../mob-core/src/main/java/dev/mobarena/core/SkillItems.java) · [发动与范围扫描](../mob-core/src/main/java/dev/mobarena/core/SkillEngine.java) · [范围与选目标](../mob-core/src/main/java/dev/mobarena/core/SkillSpace.java)
+3. **施法。** 第 2–5 格对应技能槽 1–4。`SkillItems` 接收切栏和右键，为选中的主动技能准备右键确认，指向技能会显示本人可见的瞄准范围。引擎根据当前 Buff 决定这个槽位使用哪个技能。`SkillEngine.activate` 检查阶数、数据包依赖、冷却和起手条件，获取合法落点后扣资源并启动冷却。直施按顺序执行效果；区域技保存范围、生命周期与命中策略，在各次扫描时对候选者判定。范围技成功起手后仍可被对手躲掉。[输入与技能卡](../mob-core/src/main/java/dev/mobarena/core/SkillItems.java) · [发动与范围扫描](../mob-core/src/main/java/dev/mobarena/core/SkillEngine.java) · [范围与选目标](../mob-core/src/main/java/dev/mobarena/core/SkillSpace.java)
 4. **命中与成长。** 内置伤害通过 `StatCombat` 进入 Bukkit 伤害事件，再结算抗性、护盾等。后续吸血和命中反应等到原伤害处理后再分派，并复核取消状态。有效普攻可触发攻击者的 `attack` 被动，受击者可触发 `hurt`。有效击杀按职业配置授予经验。等级、技能点、技能阶数和战斗资源由 `CombatState` 保存。猪灵的战斗金粒也走战斗资源逻辑，商店钱包由 MobShop 单独保存。[伤害与击杀](../mob-core/src/main/java/dev/mobarena/core/StatCombat.java) · [属性和成长](../mob-core/src/main/java/dev/mobarena/core/CombatState.java)
 
 ## 内容从仓库怎样进入服务器
@@ -49,6 +49,22 @@ MobArena 是 Minecraft Java 版的职业对战插件套件。玩家在大厅购�
 ## 线程、性能与验证范围
 
 战斗、商店命令和库存操作沿 Bukkit 事件与同步调度器运行。周期被动登记下一次到期 tick，活动区域按各自配置扫描。持续区域与场上机关分开计数，每类上限均为全服 256 个、每名施法者 12 个。恶魂与史莱姆共用机关配额。函数和标签的依赖按需缓存，资源重载时清空。显示更新也消耗服务器时间，例如属性同步每 5 tick 检查已选职玩家，数字生命条每 2 tick 刷新，工坊每 tick 更新穿戴者及预览。排查某张地图上的 TPS 时，应记录这些对象的数量、函数调用频率与实际 tick 耗时。[技能调度](../mob-core/src/main/java/dev/mobarena/core/SkillEngine.java) · [数据包开销](datapack.md#执行开销)
+
+### 0.8.0 技能显示与实测
+
+私有提示使用可重复利用的线段模型、圆环平面与墙格线框。准星保持不动时仍定期检查环境，敌人临时立墙也能改变折返点。施法后的公共模型交给原版客户端插值，权威位置、视线和受击次数由同一服务端战斗循环维护。个人 HUD 对读数取显示精度，只在内容变化时重新排版，按原节奏续显。临时掩体记录最近的到期 tick，平时直接跳过过期扫描。[瞄准轮廓](../mob-core/src/main/java/dev/mobarena/core/AimOverlay.java) · [施法模型](../mob-core/src/main/java/dev/mobarena/core/CastVisuals.java) · [Paper 展示实体和插值](https://docs.papermc.io/paper/dev/display-entities/)
+
+同一台 Paper 1.21.4 服务器连接施法者和旁观者，用骷髅 Q 对空地瞄准。切格后站定 2 秒，再间隔 450 毫秒转向 11.25°，共 8 次，最后取消瞄准。下表使用已启用发行资源包的客户端，计数只包含私有提示的实体和客户端更新包。未装包时，Q 的虚线使用 34 个私有原版材质线段及标记。
+
+| 指标 | 0.7.0 | 0.8.0 |
+| --- | ---: | ---: |
+| 创建的提示实体 | 42 | 3 |
+| 站定时的位置或元数据更新 | 0 | 0 |
+| 转向时的位置更新 | 420 | 20 |
+| 转向时的元数据更新 | 336 | 8 |
+| 旁观者收到的提示实体 | 0 | 0 |
+
+在单独的平地试验中，两端都收到同一个骨镖显示物的往返轨迹。骨镖中心与瞄准线同在脚底以上 1.25 格，完整越过一格矮墙，悬在胸前的方块可以挡住。去程撞石墙和玩家释放的雪垛均在墙面前折返，墙后目标伤害为零。飞过后新加的墙也能截掉回程。骨桩由两个显示物组成，测试玩家穿过整圈，两端到期清除。这个测试测量显示实体、网络更新和战斗行为，多人混战的 TPS 仍需按实际地图与负载测量。
 
 v0.7.0 在本机 Paper 1.21.4 上用两个协议客户端核对过切格加点、手持装备包及瞄准实体的接收者。实测骷髅在 13.5 格命中、15.25 格未中，流浪者在 15.5 格命中、17.25 格未中；阻挡在两者射程内的实心墙均能挡住箭。跨维度和重连后，生物头顶的血条重新显示且每个目标只有一条。OP 取得和失去测试徽章时，原第 8 格物品能恢复。多人实战平衡与高负载 TPS 仍需在目标地图测量。
 
