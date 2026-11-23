@@ -1,0 +1,69 @@
+parts:
+  head:
+    pivot: [0, 1.45, 0]
+    motion: {axis: y, degrees: 4, period: 78, phase: 0}
+    voxels:
+      - {at: [-0.28, 1.4, -0.21], block: "minecraft:sculk", size: 0.56}
+      - {at: [-0.19, 1.44, 0.343], block: "minecraft:dark_prismarine", size: 0.37}
+      - {at: [-0.15, 1.56, 0.705], block: "minecraft:black_concrete", size: 0.12}
+      - {at: [0.017, 1.56, 0.705], block: "minecraft:black_concrete", size: 0.12}
+  chest:
+    pivot: [0, 0, 0]
+    voxels:
+      - {at: [-0.31, 0.65, -0.17], block: "minecraft:sculk", size: 0.3}
+      - {at: [-0.02, 0.65, -0.17], block: "minecraft:sculk", size: 0.3}
+      - {at: [-0.31, 0.94, -0.17], block: "minecraft:sculk", size: 0.3}
+      - {at: [-0.02, 0.94, -0.17], block: "minecraft:sculk", size: 0.3}
+      - {at: [-0.31, 1.23, -0.17], block: "minecraft:sculk", size: 0.3}
+      - {at: [-0.02, 1.23, -0.17], block: "minecraft:sculk", size: 0.3}
+      - {at: [-0.257, 0.89, 0.126], block: "minecraft:oxidized_copper", size: 0.14}
+      - {at: [0.123, 0.89, 0.126], block: "minecraft:oxidized_copper", size: 0.14}
+      - {at: [-0.257, 1.04, 0.126], block: "minecraft:oxidized_copper", size: 0.14}
+      - {at: [0.123, 1.04, 0.126], block: "minecraft:oxidized_copper", size: 0.14}
+      - {at: [-0.257, 1.19, 0.126], block: "minecraft:oxidized_copper", size: 0.14}
+      - {at: [0.123, 1.19, 0.126], block: "minecraft:oxidized_copper", size: 0.14}
+      - {at: [-0.085, 1.013, 0.172], block: "minecraft:verdant_froglight", size: 0.17}
+  left_sensor:
+    pivot: [0.25, 1.74, 0]
+    motion: {axis: z, degrees: 8, period: 54, phase: 0}
+    voxels:
+      - {at: [0.25, 1.73, -0.07], block: "minecraft:dark_prismarine", size: 0.14}
+      - {at: [0.333, 1.83, -0.06], block: "minecraft:oxidized_copper", size: 0.13}
+      - {at: [0.43, 1.94, -0.05], block: "minecraft:cyan_concrete", size: 0.1}
+      - {at: [0.47, 2.03, -0.04], block: "minecraft:prismarine_bricks", size: 0.08}
+  left_arm:
+    pivot: [0.4, 1.38, 0]
+    motion: {axis: x, degrees: 6, period: 68, phase: 0}
+    voxels:
+      - {at: [0.295, 1.22, -0.13], block: "minecraft:sculk", size: 0.31}
+      - {at: [0.35, 0.99, -0.095], block: "minecraft:dark_prismarine", size: 0.28}
+      - {at: [0.37, 0.72, -0.07], block: "minecraft:sculk", size: 0.3}
+      - {at: [0.39, 0.48, -0.03], block: "minecraft:gray_concrete", size: 0.28}
+  left_leg:
+    pivot: [0, 0, 0]
+    voxels:
+      - {at: [0.06, 0.39, -0.12], block: "minecraft:sculk", size: 0.26}
+      - {at: [0.06, 0.18, -0.12], block: "minecraft:dark_prismarine", size: 0.26}
+      - {at: [0.05, 0.01, -0.1], block: "minecraft:gray_concrete", size: 0.28}
+  right_sensor:
+    pivot: [-0.25, 1.74, 0]
+    motion: {axis: z, degrees: -8, period: 54, phase: 0}
+    voxels:
+      - {at: [-0.39, 1.73, -0.07], block: "minecraft:dark_prismarine", size: 0.14}
+      - {at: [-0.467, 1.83, -0.06], block: "minecraft:oxidized_copper", size: 0.13}
+      - {at: [-0.53, 1.94, -0.05], block: "minecraft:cyan_concrete", size: 0.1}
+      - {at: [-0.55, 2.03, -0.04], block: "minecraft:prismarine_bricks", size: 0.08}
+  right_arm:
+    pivot: [-0.4, 1.38, 0]
+    motion: {axis: x, degrees: -6, period: 68, phase: 0}
+    voxels:
+      - {at: [-0.605, 1.22, -0.13], block: "minecraft:sculk", size: 0.31}
+      - {at: [-0.63, 0.99, -0.095], block: "minecraft:dark_prismarine", size: 0.28}
+      - {at: [-0.67, 0.72, -0.07], block: "minecraft:sculk", size: 0.3}
+      - {at: [-0.67, 0.48, -0.03], block: "minecraft:gray_concrete", size: 0.28}
+  right_leg:
+    pivot: [0, 0, 0]
+    voxels:
+      - {at: [-0.32, 0.39, -0.12], block: "minecraft:sculk", size: 0.26}
+      - {at: [-0.32, 0.18, -0.12], block: "minecraft:dark_prismarine", size: 0.26}
+      - {at: [-0.33, 0.01, -0.1], block: "minecraft:gray_concrete", size: 0.28}

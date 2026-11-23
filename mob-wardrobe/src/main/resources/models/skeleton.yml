@@ -1,0 +1,82 @@
+parts:
+  skull:
+    pivot: [0, 1.41, 0]
+    motion: {axis: y, degrees: 5, period: 86, phase: 0}
+    voxels:
+      - {at: [-0.25, 1.39, -0.2], block: "minecraft:bone_block", size: 0.5}
+      - {at: [-0.17, 1.61, 0.295], block: "minecraft:gray_concrete", size: 0.11}
+      - {at: [0.055, 1.61, 0.295], block: "minecraft:gray_concrete", size: 0.11}
+      - {at: [-0.045, 1.5, 0.298], block: "minecraft:light_gray_concrete", size: 0.08}
+      - {at: [-0.115, 1.42, 0.298], block: "minecraft:gray_concrete", size: 0.065}
+      - {at: [0.055, 1.42, 0.298], block: "minecraft:gray_concrete", size: 0.065}
+  ribcage:
+    pivot: [0, 0, 0]
+    voxels:
+      - {at: [-0.085, 0.65, -0.09], block: "minecraft:light_gray_concrete", size: 0.17}
+      - {at: [-0.085, 0.81, -0.09], block: "minecraft:light_gray_concrete", size: 0.17}
+      - {at: [-0.085, 0.97, -0.09], block: "minecraft:light_gray_concrete", size: 0.17}
+      - {at: [-0.085, 1.13, -0.09], block: "minecraft:light_gray_concrete", size: 0.17}
+      - {at: [-0.24, 0.88, -0.055], block: "minecraft:bone_block", size: 0.135}
+      - {at: [-0.1, 0.88, -0.055], block: "minecraft:bone_block", size: 0.135}
+      - {at: [0.04, 0.88, -0.055], block: "minecraft:bone_block", size: 0.135}
+      - {at: [0.18, 0.88, -0.055], block: "minecraft:bone_block", size: 0.135}
+      - {at: [-0.24, 1.07, -0.055], block: "minecraft:light_gray_concrete", size: 0.135}
+      - {at: [-0.1, 1.07, -0.055], block: "minecraft:light_gray_concrete", size: 0.135}
+      - {at: [0.04, 1.07, -0.055], block: "minecraft:light_gray_concrete", size: 0.135}
+      - {at: [0.18, 1.07, -0.055], block: "minecraft:light_gray_concrete", size: 0.135}
+      - {at: [-0.24, 1.26, -0.055], block: "minecraft:bone_block", size: 0.135}
+      - {at: [-0.1, 1.26, -0.055], block: "minecraft:bone_block", size: 0.135}
+      - {at: [0.04, 1.26, -0.055], block: "minecraft:bone_block", size: 0.135}
+      - {at: [0.18, 1.26, -0.055], block: "minecraft:bone_block", size: 0.135}
+  left_leg:
+    pivot: [0.17, 0.66, 0]
+    motion: {axis: x, degrees: 5, period: 48, phase: 0}
+    voxels:
+      - {at: [0.095, 0.12, -0.065], block: "minecraft:bone_block", size: 0.15}
+      - {at: [0.095, 0.26, -0.065], block: "minecraft:bone_block", size: 0.15}
+      - {at: [0.095, 0.4, -0.065], block: "minecraft:bone_block", size: 0.15}
+      - {at: [0.095, 0.54, -0.065], block: "minecraft:bone_block", size: 0.15}
+      - {at: [0.08, 0, -0.035], block: "minecraft:light_gray_concrete", size: 0.17}
+  left_arm:
+    pivot: [0.32, 1.32, 0]
+    motion: {axis: x, degrees: 4, period: 60, phase: 0}
+    voxels:
+      - {at: [0.245, 1.28, -0.055], block: "minecraft:bone_block", size: 0.15}
+      - {at: [0.245, 1.16, 0.03], block: "minecraft:light_gray_concrete", size: 0.14}
+      - {at: [0.245, 1.12, 0.15], block: "minecraft:bone_block", size: 0.14}
+      - {at: [0.245, 1.09, 0.26], block: "minecraft:bone_block", size: 0.13}
+      - {at: [0.285, 0.72, 0.42], block: "minecraft:dark_oak_wood", size: 0.105}
+      - {at: [0.285, 0.82, 0.47], block: "minecraft:dark_oak_wood", size: 0.105}
+      - {at: [0.285, 0.92, 0.52], block: "minecraft:dark_oak_wood", size: 0.105}
+      - {at: [0.285, 1.02, 0.56], block: "minecraft:dark_oak_wood", size: 0.105}
+      - {at: [0.285, 1.12, 0.56], block: "minecraft:dark_oak_wood", size: 0.105}
+      - {at: [0.285, 1.22, 0.52], block: "minecraft:dark_oak_wood", size: 0.105}
+      - {at: [0.285, 1.32, 0.47], block: "minecraft:dark_oak_wood", size: 0.105}
+      - {at: [0.285, 1.42, 0.42], block: "minecraft:dark_oak_wood", size: 0.105}
+      - {at: [0.315, 0.77, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+      - {at: [0.315, 0.836, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+      - {at: [0.315, 0.902, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+      - {at: [0.315, 0.968, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+      - {at: [0.315, 1.034, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+      - {at: [0.315, 1.1, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+      - {at: [0.315, 1.166, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+      - {at: [0.315, 1.232, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+      - {at: [0.315, 1.298, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+      - {at: [0.315, 1.364, 0.41], block: "minecraft:light_gray_wool", size: 0.045}
+  right_leg:
+    pivot: [-0.16999999999999998, 0.66, 0]
+    motion: {axis: x, degrees: -5, period: 48, phase: 0}
+    voxels:
+      - {at: [-0.245, 0.12, -0.065], block: "minecraft:bone_block", size: 0.15}
+      - {at: [-0.245, 0.26, -0.065], block: "minecraft:bone_block", size: 0.15}
+      - {at: [-0.245, 0.4, -0.065], block: "minecraft:bone_block", size: 0.15}
+      - {at: [-0.245, 0.54, -0.065], block: "minecraft:bone_block", size: 0.15}
+      - {at: [-0.26, 0, -0.035], block: "minecraft:light_gray_concrete", size: 0.17}
+  right_arm:
+    pivot: [-0.32, 1.32, 0]
+    motion: {axis: x, degrees: 4, period: 60, phase: 0}
+    voxels:
+      - {at: [-0.395, 1.28, -0.055], block: "minecraft:bone_block", size: 0.15}
+      - {at: [-0.395, 1.16, 0.03], block: "minecraft:light_gray_concrete", size: 0.14}
+      - {at: [-0.395, 1.12, 0.15], block: "minecraft:bone_block", size: 0.14}
+      - {at: [-0.395, 1.09, 0.26], block: "minecraft:bone_block", size: 0.13}

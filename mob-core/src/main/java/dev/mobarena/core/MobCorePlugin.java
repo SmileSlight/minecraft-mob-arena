@@ -61,7 +61,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
             Files.createDirectories(dir);
             wardrobe = PluginLinks.wardrobe(this, enabled("MobWardrobe"));
             shop = PluginLinks.shop(this, enabled("MobShop"));
-            if (Files.notExists(file)) {
+            boolean fresh = Files.notExists(file);
+            if (fresh) {
                 saveResource("professions.json", false);
                 importExistingSkins();
             }
@@ -83,7 +84,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                     getLogger().warning("Fabled 版本与施法接口不匹配：" + ex);
                 }
             }
-            reloadCatalog();
+            loadRoster(fresh);
             state = new CombatState(this);
             combat = new StatCombat(this);
             engine = new SkillEngine(this);
@@ -99,6 +100,56 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
             getLogger().log(Level.SEVERE, "MobCore 启用失败。请检查配置，并使用本次配套版本的 MobShop、MobWardrobe。", ex);
             Bukkit.getPluginManager().disablePlugin(this);
         }
+    }
+
+    private JsonObject bundledJson(String path) throws IOException {
+        try (InputStream in = getResource(path)) {
+            if (in == null) throw new IOException("缺少内置资源 " + path);
+            return JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    private void loadRoster(boolean fresh) throws IOException {
+        Path dir = file.getParent();
+        Path marker = dir.resolve("roster-0.3.0.applied");
+        if (Files.exists(marker)) {
+            reloadCatalog();
+            return;
+        }
+        JsonObject bundled = bundledJson("professions.json");
+        Path example = dir.resolve("examples/professions-0.3.0.json");
+        Files.createDirectories(example.getParent());
+        if (Files.notExists(example)) atomic(example, PRETTY.toJson(bundled) + "\n");
+        if (fresh) {
+            reloadCatalog();
+        } else {
+            CatalogReader.read(file);
+            JsonObject current = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            JsonObject merged = RosterUpgrade.merge(current, bundledJson("migrations/roster-020.json"),
+                    bundled, bundledJson("migrations/tooltips-021.json"));
+            if (merged.equals(current)) {
+                reloadCatalog();
+            } else {
+                Path candidate = Files.createTempFile(dir, ".roster-", ".json");
+                try {
+                    Files.writeString(candidate, PRETTY.toJson(merged) + "\n");
+                    var validated = CatalogReader.read(candidate);
+                    apply(validated, () -> {
+                        Path backup = dir.resolve("professions.before-0.3.0.json");
+                        if (Files.notExists(backup)) Files.copy(file, backup);
+                        replace(candidate, file);
+                    });
+                    getLogger().info("七职业目录已合并。旧配置保存在 professions.before-0.3.0.json。");
+                } catch (IOException | RuntimeException ex) {
+                    getLogger().log(Level.WARNING, "未能应用七职业目录，将继续读取原配置。完整新目录在 examples/professions-0.3.0.json。", ex);
+                    reloadCatalog();
+                    return;
+                } finally {
+                    Files.deleteIfExists(candidate);
+                }
+            }
+        }
+        atomic(marker, "0.3.0\n");
     }
 
     private static Plugin enabled(String name) {
@@ -154,7 +205,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
     private void apply(Model.Catalog next, Commit commit) throws IOException {
         validatePaper(next);
         Set<String> ids = new TreeSet<>(managed);
-        ids.addAll(List.of("ender_dragon", "wither", "zombie"));
+        ids.addAll(List.of("skeleton", "zombie", "creeper", "ender_dragon", "wither", "elder_guardian", "warden"));
         ids.addAll(next.professions().keySet());
         Model.Catalog previous = catalog;
         var previousIds = managed;

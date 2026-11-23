@@ -1,0 +1,56 @@
+parts:
+  body:
+    pivot: [0, 0, 0]
+    voxels:
+      - {at: [-0.42, 0.55, -0.45], block: "minecraft:smooth_sandstone", size: 0.84}
+      - {at: [-0.3, 0.58, 0.34], block: "minecraft:cut_sandstone", size: 0.6}
+      - {at: [-0.215, 0.83, 0.93], block: "minecraft:white_concrete", size: 0.43}
+      - {at: [-0.11, 0.94, 1.345], block: "minecraft:red_terracotta", size: 0.21}
+      - {at: [-0.057, 0.994, 1.548], block: "minecraft:black_concrete", size: 0.105}
+  left_spines:
+    pivot: [0.42, 0.9, 0]
+    motion: {axis: z, degrees: 8, period: 52, phase: 0}
+    voxels:
+      - {at: [0.35, 0.72, -0.17], block: "minecraft:sandstone", size: 0.18}
+      - {at: [0.47, 0.72, -0.17], block: "minecraft:orange_terracotta", size: 0.13999999999999999}
+      - {at: [0.35, 0.92, -0.03], block: "minecraft:sandstone", size: 0.18}
+      - {at: [0.47, 0.92, -0.03], block: "minecraft:orange_terracotta", size: 0.13999999999999999}
+      - {at: [0.35, 1.12, 0.11], block: "minecraft:sandstone", size: 0.18}
+      - {at: [0.47, 1.12, 0.11], block: "minecraft:orange_terracotta", size: 0.13999999999999999}
+  right_spines:
+    pivot: [-0.42, 0.9, 0]
+    motion: {axis: z, degrees: -8, period: 52, phase: 0}
+    voxels:
+      - {at: [-0.53, 0.72, -0.17], block: "minecraft:sandstone", size: 0.18}
+      - {at: [-0.65, 0.72, -0.17], block: "minecraft:orange_terracotta", size: 0.13999999999999999}
+      - {at: [-0.53, 0.92, -0.03], block: "minecraft:sandstone", size: 0.18}
+      - {at: [-0.65, 0.92, -0.03], block: "minecraft:orange_terracotta", size: 0.13999999999999999}
+      - {at: [-0.53, 1.12, 0.11], block: "minecraft:sandstone", size: 0.18}
+      - {at: [-0.65, 1.12, 0.11], block: "minecraft:orange_terracotta", size: 0.13999999999999999}
+  crown:
+    pivot: [0, 0, 0]
+    voxels:
+      - {at: [-0.26, 1.37, -0.2], block: "minecraft:yellow_terracotta", size: 0.18}
+      - {at: [0.12, 1.37, -0.2], block: "minecraft:yellow_terracotta", size: 0.18}
+      - {at: [-0.07, 1.37, 0.12], block: "minecraft:yellow_terracotta", size: 0.18}
+      - {at: [-0.225, 1.53, -0.165], block: "minecraft:orange_terracotta", size: 0.1}
+      - {at: [0.155, 1.53, -0.165], block: "minecraft:orange_terracotta", size: 0.1}
+      - {at: [-0.035, 1.53, 0.155], block: "minecraft:orange_terracotta", size: 0.1}
+  keel:
+    pivot: [0, 0, 0]
+    voxels:
+      - {at: [-0.26, 0.39, -0.2], block: "minecraft:yellow_terracotta", size: 0.18}
+      - {at: [0.12, 0.39, -0.2], block: "minecraft:yellow_terracotta", size: 0.18}
+      - {at: [-0.07, 0.39, 0.12], block: "minecraft:yellow_terracotta", size: 0.18}
+      - {at: [-0.225, 0.31, -0.165], block: "minecraft:orange_terracotta", size: 0.1}
+      - {at: [0.155, 0.31, -0.165], block: "minecraft:orange_terracotta", size: 0.1}
+      - {at: [-0.035, 0.31, 0.155], block: "minecraft:orange_terracotta", size: 0.1}
+  tail:
+    pivot: [0, 0.94, -0.36]
+    motion: {axis: y, degrees: 17, period: 40, phase: 0}
+    voxels:
+      - {at: [-0.18, 0.78, -0.7], block: "minecraft:cut_sandstone", size: 0.36}
+      - {at: [-0.13, 0.82, -0.94], block: "minecraft:smooth_sandstone", size: 0.26}
+      - {at: [-0.09, 0.86, -1.11], block: "minecraft:dark_prismarine", size: 0.18}
+      - {at: [-0.11, 0.97, -1.22], block: "minecraft:orange_terracotta", size: 0.21}
+      - {at: [-0.11, 0.75, -1.22], block: "minecraft:orange_terracotta", size: 0.21}

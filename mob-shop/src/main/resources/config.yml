@@ -1,5 +1,6 @@
+roster-generation: 3
 # 职业 ID 是永久解锁的主键。名称、图标和介绍可调整，已有职业请保留相同 ID。
-starter-professions: [zombie]
+starter-professions: [skeleton, zombie, creeper]
 professions:
   zombie:
     name: 僵尸
@@ -13,3 +14,19 @@ professions:
     name: 凋零
     icon: WITHER_SKELETON_SKULL
     description: '远程压制职业。'
+  skeleton:
+    name: 骷髅
+    icon: SKELETON_SKULL
+    description: '新手远程职业，瞄准与走位。'
+  creeper:
+    name: 苦力怕
+    icon: CREEPER_HEAD
+    description: '新手近身爆发职业，管理引信并选择爆破时机。'
+  elder_guardian:
+    name: 远古守卫者
+    icon: PRISMARINE_SHARD
+    description: '临时潮墙与队伍支援。'
+  warden:
+    name: 坚守者
+    icon: SCULK_CATALYST
+    description: '追踪声纹并消耗印记。'

@@ -54,11 +54,11 @@ final class CoreCommands implements TabExecutor, Listener {
                 case "help" -> {
                     s.sendMessage(
                             "/mobcore status | stats | skills | cast <1–4 或技能ID> | upgrade <技能ID> |"
-                                + " focus");
+                                    + " focus");
                     if (s.hasPermission("mobcore.admin"))
                         s.sendMessage(
                                 "/mobcore reload | xp <在线玩家> <数量> | assign <在线玩家>"
-                                    + " <职业ID|none>（独立模式）| visual <特效ID>");
+                                        + " <职业ID|none>（独立模式）| visual <特效ID>");
                 }
                 case "reload" -> {
                     admin(s);
@@ -142,25 +142,37 @@ final class CoreCommands implements TabExecutor, Listener {
                         case "skills" ->
                                 def.skills()
                                         .forEach(
-                                                (id, sk) ->
-                                                        s.sendMessage(
-                                                                (sk.slot() > 0
-                                                                                ? "[" + sk.slot()
-                                                                                        + "]"
-                                                                                : "[被动]")
-                                                                        + " "
-                                                                        + sk.name()
-                                                                        + " ("
-                                                                        + id
-                                                                        + ") "
-                                                                        + state.rank(p, id)
-                                                                        + "/"
-                                                                        + sk.maxRank()
-                                                                        + " 阶 · "
-                                                                        + sk.description()));
+                                                (id, sk) -> {
+                                                    String displayId =
+                                                            sk.trigger().equals("cast")
+                                                                    ? core.engine()
+                                                                            .activeSkillId(
+                                                                                    p, sk.slot())
+                                                                    : id;
+                                                    if (sk.trigger().equals("variant")) return;
+                                                    var shown = def.skills().get(displayId);
+                                                    s.sendMessage(
+                                                            (sk.slot() > 0
+                                                                            ? "[" + sk.slot() + "]"
+                                                                            : "[被动]")
+                                                                    + " "
+                                                                    + shown.name()
+                                                                    + " ("
+                                                                    + displayId
+                                                                    + ") "
+                                                                    + state.rank(p, id)
+                                                                    + "/"
+                                                                    + sk.maxRank()
+                                                                    + " 阶 · "
+                                                                    + shown.description()
+                                                                    + "　基础冷却 "
+                                                                    + format(shown.cooldown())
+                                                                    + " 秒 · 消耗 "
+                                                                    + format(shown.cost()));
+                                                });
                         case "cast" -> {
                             require(args, 2, "cast <1–4 或技能ID>");
-                            s.sendMessage(cast(p, args[1]));
+                            s.sendMessage(core.engine().cast(p, args[1]));
                         }
                         case "upgrade" -> {
                             require(args, 2, "upgrade <技能ID>");
@@ -199,18 +211,6 @@ final class CoreCommands implements TabExecutor, Listener {
         Player p = Bukkit.getPlayerExact(name);
         if (p == null) throw new IllegalArgumentException("玩家未在线。");
         return p;
-    }
-
-    private String cast(Player p, String token) {
-        if (token.matches("[1-4]")) {
-            var def = core.state().definition(p);
-            if (def == null) return "请先装备职业。";
-            int n = Integer.parseInt(token);
-            for (var sk : def.skills().entrySet())
-                if (sk.getValue().slot() == n) return core.engine().cast(p, sk.getKey());
-            return "当前职业未配置主动技能 " + n + "。";
-        }
-        return core.engine().cast(p, token);
     }
 
     private int active(Player p) {
@@ -258,14 +258,8 @@ final class CoreCommands implements TabExecutor, Listener {
         int current = Math.floorMod(active(p) - 1 + (p.isSneaking() ? -1 : 1), 4) + 1;
         p.getPersistentDataContainer().set(slot, PersistentDataType.INTEGER, current);
         var def = core.state().definition(p);
-        String name =
-                def == null
-                        ? "未装备职业"
-                        : def.skills().values().stream()
-                                .filter(sk -> sk.slot() == current)
-                                .map(Model.Skill::name)
-                                .findFirst()
-                                .orElse("空槽");
+        String id = core.engine().activeSkillId(p, current);
+        String name = def == null ? "未装备职业" : id == null ? "空槽" : def.skills().get(id).name();
         p.sendActionBar(Component.text("技能 " + current + " · " + name));
     }
 
@@ -299,7 +293,7 @@ final class CoreCommands implements TabExecutor, Listener {
     private void useFocus(Player p) {
         int tick = Bukkit.getCurrentTick();
         if (Objects.equals(lastUse.put(p.getUniqueId(), tick), tick)) return;
-        p.sendActionBar(Component.text(cast(p, Integer.toString(active(p)))));
+        p.sendActionBar(Component.text(core.engine().cast(p, Integer.toString(active(p)))));
     }
 
     @Override
@@ -318,7 +312,14 @@ final class CoreCommands implements TabExecutor, Listener {
                 && Set.of("cast", "upgrade").contains(args[0])
                 && s instanceof Player p
                 && core.state().definition(p) != null)
-            options = core.state().definition(p).skills().keySet().stream();
+            options =
+                    args[0].equals("cast")
+                            ? java.util.stream.IntStream.rangeClosed(1, 4)
+                                    .mapToObj(n -> core.engine().activeSkillId(p, n))
+                                    .filter(Objects::nonNull)
+                            : core.state().definition(p).skills().entrySet().stream()
+                                    .filter(e -> !e.getValue().trigger().equals("variant"))
+                                    .map(Map.Entry::getKey);
         if (s.hasPermission("mobcore.admin")
                 && args.length == 2
                 && Set.of("assign", "xp").contains(args[0]))

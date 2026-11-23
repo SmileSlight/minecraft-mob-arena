@@ -56,8 +56,20 @@ final class CatalogReader {
                 for (var sk : p.skills().entrySet()) {
                     String s = label + ".skills." + sk.getKey();
                     checkCondition(c, sk.getValue().condition(), s);
+                    if (sk.getValue().area() != null)
+                        ref(
+                                c.visuals(),
+                                sk.getValue().area().castVisual(),
+                                s + ".area.castVisual",
+                                true);
+                    if (sk.getValue().trigger().equals("variant"))
+                        ref(
+                                c.buffs(),
+                                sk.getValue().activationBuff(),
+                                s + ".activationBuff",
+                                false);
                     for (Effect e : sk.getValue().effects()) {
-                        if (Set.of("buff", "remove_buff").contains(e.type()))
+                        if (Set.of("buff", "remove_buff", "toggle_buff").contains(e.type()))
                             ref(c.buffs(), e.key(), s, false);
                         if (e.type().equals("visual")) ref(c.visuals(), e.key(), s, false);
                     }
@@ -102,7 +114,7 @@ final class CatalogReader {
     private Profession profession() {
         keys(
                 "name description icon hidden skins stats growth resource progression skills"
-                    + " attackVisual");
+                        + " attackVisual");
         List<String> skins = new ArrayList<>();
         for (JsonElement e : list("skins", 96)) {
             if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString())
@@ -133,6 +145,13 @@ final class CatalogReader {
                 throw fail("skills", "主动技能槽位重复 " + skill.slot());
             if (skill.requiredLevel() > progress.maxLevel()) throw fail("skills", "解锁等级高于职业等级上限");
         }
+        var variants = new HashSet<String>();
+        for (var skill : skills.values()) {
+            if (!skill.trigger().equals("variant")) continue;
+            if (!slots.contains(skill.slot())) throw fail("skills", "变招缺少同槽位的基础主动技能");
+            if (!variants.add(skill.slot() + "/" + skill.activationBuff()))
+                throw fail("skills", "同一技能槽与状态重复绑定变招");
+        }
         return new Profession(
                 required("name"),
                 text("description", ""),
@@ -150,9 +169,15 @@ final class CatalogReader {
     private Skill skill() {
         keys(
                 "name description trigger slot maxRank requiredLevel levelStep cooldown cost"
-                    + " interval area condition effects");
-        String trigger = choice("trigger", "cast", "cast attack hurt pulse area");
-        int slot = trigger.equals("cast") ? i("slot", 1, 1, 4) : i("slot", 0, 0, 0);
+                        + " interval area condition effects activationBuff");
+        String trigger = choice("trigger", "cast", "cast attack hurt pulse area sneak variant");
+        int slot =
+                (trigger.equals("cast") || trigger.equals("variant"))
+                        ? i("slot", 1, 1, 4)
+                        : i("slot", 0, 0, 0);
+        String activationBuff = text("activationBuff", "");
+        if (trigger.equals("variant")) id(activationBuff, path + ".activationBuff");
+        else if (!activationBuff.isEmpty()) throw fail("activationBuff", "仅变招可指定启用状态");
         Area area = obj.has("area") && !obj.get("area").isJsonNull() ? sub("area").area() : null;
         if (trigger.equals("area") && area == null) throw fail("area", "自动范围需要区域");
         var effects = new ArrayList<Effect>();
@@ -174,11 +199,14 @@ final class CatalogReader {
                 i("interval", 20, 1, 72000),
                 area,
                 sub("condition").condition(0),
-                List.copyOf(effects));
+                List.copyOf(effects),
+                activationBuff);
     }
 
     private Area area() {
-        keys("shape anchor radius length angle speed duration every hit path outline");
+        keys(
+                "shape anchor radius length angle speed duration every hit path outline delay"
+                    + " castVisual");
         String anchor = choice("anchor", "fixed", "fixed follow projectile path");
         int duration = i("duration", 1, 1, 1200);
         List<Waypoint> points = new ArrayList<>();
@@ -212,7 +240,9 @@ final class CatalogReader {
                 i("every", 1, 1, 1200),
                 choice("hit", "once", "once repeat"),
                 List.copyOf(points),
-                outline);
+                outline,
+                i("delay", 0, 0, duration - 1),
+                text("castVisual", ""));
     }
 
     private Condition condition(int depth) {
@@ -223,7 +253,7 @@ final class CatalogReader {
                         "type",
                         "always",
                         "always all any not buff effect health_below resource_at_least"
-                            + " level_at_least chance");
+                                + " level_at_least chance sprinting");
         List<Condition> children = new ArrayList<>();
         for (var e : list("children", 32))
             children.add(
@@ -251,16 +281,25 @@ final class CatalogReader {
                         "type",
                         "damage",
                         "damage heal shield buff remove_buff dash knockback resource visual slow"
-                            + " fabled");
+                                + " fabled terrain toggle_buff");
         String key = text("key", type.equals("damage") ? "physical" : "");
         if (type.equals("damage") && !Set.of("physical", "magic", "true").contains(key))
             throw fail("key", "无效伤害类型");
         if (type.equals("fabled") && key.isBlank()) throw fail("key", "请填写 Fabled 技能名");
+        String target = choice("target", "target", "self target enemy ally");
+        if ((type.equals("terrain") || type.equals("toggle_buff")) && !target.equals("self"))
+            throw fail("target", "地形与姿态效果须以自身为目标");
+        if (type.equals("terrain")) {
+            if (!Set.of("prismarine", "dark_prismarine", "packed_ice", "obsidian").contains(key))
+                throw fail("key", "地形材质可选 prismarine、dark_prismarine、packed_ice、obsidian");
+            if (!obj.has("duration")) throw fail("duration", "临时地形需要时长");
+            i("duration", 0, 1, 1200);
+        }
         String tag = text("tag", "");
         if (!tag.isEmpty()) id(tag, path + ".tag");
         return new Effect(
                 type,
-                choice("target", "target", "self target"),
+                target,
                 key,
                 tag,
                 n("amount", 0, -1e6, 1e6),

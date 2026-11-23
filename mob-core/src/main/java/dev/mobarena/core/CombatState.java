@@ -173,6 +173,10 @@ public final class CombatState implements Listener {
     public int rank(Player player, String skillId) {
         Model.Profession profession = definition(player);
         Model.Skill skill = profession == null ? null : profession.skills().get(skillId);
+        if (skill != null && skill.trigger().equals("variant")) {
+            skillId = profession.baseId(skill.slot());
+            skill = profession.skills().get(skillId);
+        }
         int level = level(player);
         if (skill == null || level < skill.requiredLevel()) return 0;
         int allowed =
@@ -235,6 +239,10 @@ public final class CombatState implements Listener {
         if (profession == null) return "请先装备职业。";
         Model.Skill skill = profession.skills().get(skillId);
         if (skill == null) return "当前职业没有该技能。";
+        if (skill.trigger().equals("variant")) {
+            skillId = profession.baseId(skill.slot());
+            skill = profession.skills().get(skillId);
+        }
         int rank = rank(player, skillId);
         if (rank >= skill.maxRank()) return "该技能已满阶。";
         long required = (long) skill.requiredLevel() + (long) rank * skill.levelStep();

@@ -31,11 +31,13 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
         try {
             Path models = root.resolve("models");
             Files.createDirectories(models);
-            for (String file : List.of("zombie.yml", "ender_dragon.yml", "wither.yml")) {
+            for (String file : List.of("zombie.yml", "ender_dragon.yml", "wither.yml", "skeleton.yml",
+                    "creeper.yml", "elder_guardian.yml", "warden.yml")) {
                 if (Files.notExists(models.resolve(file))) {
                     saveResource("models/" + file, false);
                 }
             }
+            upgradeBindings(root.resolve("config.yml"));
             catalog = new ModelCatalog(root);
             catalog.reload();
             selectionsFile = root.resolve("equipped.yml");
@@ -52,6 +54,19 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
         command.setTabCompleter(editor);
         getServer().getPluginManager().registerEvents(this, this);
         refresh();
+    }
+
+    private static void upgradeBindings(Path path) throws IOException {
+        var yaml = WardrobeFiles.read(path);
+        if (yaml.getInt("roster-generation") >= 3) return;
+        if (yaml.contains("professions") && !yaml.isConfigurationSection("professions"))
+            throw new IOException("config.yml 的 professions 必须是职业 ID 到模型列表的映射。");
+        for (String id : List.of("skeleton", "creeper", "elder_guardian", "warden")) {
+            String field = "professions." + id;
+            if (!yaml.contains(field)) yaml.set(field, List.of(id));
+        }
+        yaml.set("roster-generation", 3);
+        WardrobeFiles.write(path, yaml);
     }
 
     @Override

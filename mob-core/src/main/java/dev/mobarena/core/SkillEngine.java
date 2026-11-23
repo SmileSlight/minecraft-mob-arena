@@ -13,6 +13,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
@@ -82,6 +83,7 @@ public final class SkillEngine implements Listener {
     private final MobCorePlugin plugin;
     private final SkillStatus status;
     private final SkillVisuals visuals;
+    private final TerrainWalls walls;
     private final Set<Zone> zones = new LinkedHashSet<>();
     private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<>();
     private final Map<UUID, Map<String, Long>> schedules = new HashMap<>();
@@ -94,30 +96,55 @@ public final class SkillEngine implements Listener {
         this.plugin = plugin;
         this.status = new SkillStatus(plugin);
         this.visuals = new SkillVisuals(plugin);
+        this.walls = new TerrainWalls(plugin);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         this.timer = Bukkit.getScheduler().runTaskTimer(plugin, this::advance, 1L, 1L);
     }
 
-    public String cast(Player owner, String skillId) {
+    /** Resolve one public input slot against its owner's current buffs in declaration order. */
+    String activeSkillId(Player player, int slot) {
+        Model.Profession definition = profession(player);
+        if (definition == null) return null;
+        for (var row : definition.skills().entrySet()) {
+            var skill = row.getValue();
+            if (skill.trigger().equals("variant")
+                    && skill.slot() == slot
+                    && status.stacks(player, skill.activationBuff(), tick) > 0) return row.getKey();
+        }
+        return definition.baseId(slot);
+    }
+
+    public String cast(Player owner, String token) {
         Model.Profession profession = profession(owner);
         if (profession == null) return "请先装备一个职业。";
-        Model.Skill skill = profession.skills().get(skillId);
-        if (skill == null && skillId.matches("[1-4]")) {
-            int slot = Integer.parseInt(skillId);
-            for (var entry : profession.skills().entrySet()) {
-                if (entry.getValue().trigger().equals("cast") && entry.getValue().slot() == slot) {
-                    skillId = entry.getKey();
-                    skill = entry.getValue();
-                    break;
-                }
-            }
-        }
-        if (skill == null || !skill.trigger().equals("cast")) return "没有这个主动技能。";
         if (!active(owner)) return "当前状态无法施法。";
-        LivingEntity target = skill.area() == null ? SkillSpace.aim(owner) : null;
-        String id = skillId;
-        Model.Skill chosen = skill;
+        Model.Skill named = profession.skills().get(token);
+        int slot;
+        if (token.matches("[1-4]")) slot = Integer.parseInt(token);
+        else if (named != null
+                && (named.trigger().equals("cast") || named.trigger().equals("variant")))
+            slot = named.slot();
+        else return "没有这个主动技能。";
+        String id = activeSkillId(owner, slot);
+        if (id == null) return "当前职业未配置主动技能 " + slot + "。";
+        if (named != null && named.trigger().equals("variant") && !token.equals(id))
+            return "当前姿态或强化窗口尚未开启这个变招。";
+        Model.Skill chosen = profession.skills().get(id);
+        LivingEntity target = chosen.area() == null ? SkillSpace.aim(owner) : null;
         return inChain(() -> activate(owner, id, chosen, target));
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = org.bukkit.event.EventPriority.MONITOR)
+    public void sneak(PlayerToggleSneakEvent event) {
+        Player player = event.getPlayer();
+        Model.Profession definition = profession(player);
+        if (event.isSneaking() && definition != null && active(player)) {
+            inChain(
+                    () -> {
+                        fire(player, definition, "sneak", null);
+                        return null;
+                    });
+        }
     }
 
     public void onHit(Player owner, LivingEntity target, boolean basic) {
@@ -204,10 +231,9 @@ public final class SkillEngine implements Listener {
         if (chain.fired.size() >= 64 || chain.fired.contains(rule) || tickEffects >= 8192)
             return "本次技能触发已达上限。";
         if (skill.area() == null) {
-            if (target == null
-                    && skill.effects().stream().noneMatch(e -> e.target().equals("self")))
-                return "准星内没有有效目标。";
-            if (!matches(skill.condition(), owner, target)) return "尚未满足技能的触发条件。";
+            if (skill.effects().stream().noneMatch(e -> recipient(owner, target, e.target())))
+                return "准星内没有符合敌友条件的目标。";
+            if (!matchesSkill(skill, owner, target)) return "尚未满足技能的触发条件。";
         } else if (zones.size() >= 256
                 || zones.stream().filter(z -> z.owner.equals(owner)).count() >= 12) {
             return "场上持续区域已达上限。";
@@ -231,16 +257,49 @@ public final class SkillEngine implements Listener {
                             tick,
                             chain.reaction);
             if (zone.skill.area().duration() > 1) zones.add(zone);
+            if (!skill.area().castVisual().isEmpty())
+                visuals.play(owner, owner, skill.area().castVisual(), false, tick);
             AreaMarker.draw(owner, skill.area(), zone.anchor, zone.direction, tick);
-            scan(zone);
+            if (skill.area().delay() == 0) scan(zone);
         }
         return "已施放「" + skill.name() + "」。";
+    }
+
+    // A condition on an enemy's mark cannot power a self effect by aiming at a marked ally.
+    // A legacy target selector accepts either team, and self-only skills may observe any target.
+    private boolean matchesSkill(Model.Skill skill, Player owner, LivingEntity other) {
+        if (usesTarget(skill.condition())) {
+            boolean hasNonSelf = false;
+            boolean eligible = false;
+            for (var effect : skill.effects()) {
+                if (effect.target().equals("self")) continue;
+                hasNonSelf = true;
+                if (effect.target().equals("target") || recipient(owner, other, effect.target())) {
+                    eligible = true;
+                    break;
+                }
+            }
+            if (hasNonSelf && !eligible) return false;
+        }
+        return matches(skill.condition(), owner, other);
+    }
+
+    private static boolean usesTarget(Model.Condition c) {
+        return switch (c.type()) {
+            case "always", "chance" -> false;
+            case "all", "any", "not" -> c.children().stream().anyMatch(SkillEngine::usesTarget);
+            default -> c.subject().equals("target");
+        };
     }
 
     private boolean matches(Model.Condition condition, Player owner, LivingEntity other) {
         LivingEntity subject = condition.subject().equals("self") ? owner : other;
         return switch (condition.type()) {
             case "always" -> true;
+            case "sprinting" ->
+                    subject instanceof Player runner
+                            && runner.isSprinting()
+                            && !runner.isSneaking();
             case "all" ->
                     condition.children().stream().allMatch(child -> matches(child, owner, other));
             case "any" ->
@@ -282,6 +341,7 @@ public final class SkillEngine implements Listener {
             if (!active(owner)) break;
             boolean isSelf = effect.target().equals("self");
             if (isSelf ? !self : !targeted) continue;
+            if (!recipient(owner, other, effect.target())) continue;
             LivingEntity entity = isSelf ? owner : other;
             if (entity == null || entity.isDead() || !owner.getWorld().equals(entity.getWorld()))
                 continue;
@@ -295,6 +355,17 @@ public final class SkillEngine implements Listener {
             }
         }
         return done;
+    }
+
+    private boolean recipient(Player caster, LivingEntity other, String selection) {
+        if (selection.equals("self")) return true;
+        if (other == null) return false;
+        if (selection.equals("target")) return true;
+        var team = caster.getScoreboard().getEntityTeam(caster);
+        boolean teammate = caster.equals(other) || (team != null && team.hasEntity(other));
+        return selection.equals("ally")
+                ? other instanceof Player && !caster.equals(other) && teammate
+                : !teammate && plugin.combat().canAffectHostile(caster, other);
     }
 
     private boolean effect(Player owner, LivingEntity target, Model.Effect effect, int rank) {
@@ -336,6 +407,8 @@ public final class SkillEngine implements Listener {
                 yield plugin.state().resource(player) != before;
             }
             case "visual" -> visuals.play(owner, target, effect.key(), false, tick);
+            case "terrain" -> walls.place(owner, effect.key(), effect.duration(), tick);
+            case "toggle_buff" -> status.toggleBuff(owner, effect, tick);
             case "fabled" -> !chain.reaction && plugin.castFabled(owner, effect.key());
             default -> false;
         };
@@ -398,7 +471,7 @@ public final class SkillEngine implements Listener {
         boolean allowSelf = !once || !zone.selfHit;
         boolean selfVisited = false;
         for (LivingEntity other : targets) {
-            if (!matches(zone.skill.condition(), zone.owner, other)) continue;
+            if (!matchesSkill(zone.skill, zone.owner, other)) continue;
             if (once) {
                 if (zone.hit.size() >= 256) break;
                 zone.hit.add(other.getUniqueId());
@@ -409,7 +482,7 @@ public final class SkillEngine implements Listener {
         if (allowSelf
                 && !selfVisited
                 && targets.isEmpty()
-                && matches(zone.skill.condition(), zone.owner, null)) {
+                && matchesSkill(zone.skill, zone.owner, null)) {
             apply(zone.owner, null, zone.skill, zone.rank, true, false);
             selfVisited = true;
         }
@@ -421,6 +494,7 @@ public final class SkillEngine implements Listener {
         tick++;
         tickEffects = 0;
         status.tick(tick);
+        walls.tick(tick);
         visuals.tick(tick);
         if (tick % 100 == 0) {
             cooldowns
@@ -475,7 +549,14 @@ public final class SkillEngine implements Listener {
         }
         boolean mobile = area.anchor().equals("projectile") || area.anchor().equals("path");
         if (age % 4 == 0) AreaMarker.draw(zone.owner, area, zone.anchor, zone.direction, tick);
-        if (stopped || age % area.every() == 0 || (mobile && age + 1 == area.duration())) {
+        if (age <= area.delay()) {
+            zone.lastScan = zone.anchor.clone();
+            zone.turns.clear();
+            if (age < area.delay()) return !stopped;
+        }
+        if (stopped
+                || (age - area.delay()) % area.every() == 0
+                || (mobile && age + 1 == area.duration())) {
             inChain(
                     () -> {
                         chain.fired.add(new Rule(zone.owner.getUniqueId(), zone.skillId));
@@ -541,6 +622,7 @@ public final class SkillEngine implements Listener {
     public void clear(Player owner) {
         UUID id = owner.getUniqueId();
         // Cooldowns are keyed by profession and keep running across switches, death and reconnects.
+        walls.clear(id);
         schedules.remove(id);
         zones.removeIf(zone -> zone.owner.equals(owner));
         status.clear(owner);
@@ -561,6 +643,7 @@ public final class SkillEngine implements Listener {
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent event) {
         // Preserve cooldowns and resource costs when a player changes worlds.
+        walls.clear(event.getPlayer().getUniqueId());
         zones.removeIf(zone -> zone.owner.equals(event.getPlayer()));
         visuals.clear(event.getPlayer().getUniqueId());
     }
@@ -577,6 +660,7 @@ public final class SkillEngine implements Listener {
 
     public void close() {
         timer.cancel();
+        HandlerList.unregisterAll(walls);
         HandlerList.unregisterAll(this);
         reset();
     }
@@ -586,6 +670,7 @@ public final class SkillEngine implements Listener {
      * reload.
      */
     public void reset() {
+        walls.reset();
         status.close();
         visuals.close();
         zones.clear();

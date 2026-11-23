@@ -86,13 +86,19 @@ final class ShopStore implements AutoCloseable {
         }
     }
 
-    void seedLobby(List<Offer> defaults) throws SQLException {
+    void seedLobby(List<Offer> defaults, List<Offer> newHeroes) throws SQLException {
         db.setAutoCommit(false);
         try {
             if (update("INSERT OR IGNORE INTO settings VALUES ('lobby-v1')") == 1
                     && createShop("lobby", "大厅职业商店")) {
                 for (Offer offer : defaults) save(offer);
                 publish("lobby", true);
+            }
+            if (update("INSERT OR IGNORE INTO settings VALUES ('lobby-roster-030')") == 1
+                    && shop("lobby") != null) {
+                for (Offer hero : newHeroes) {
+                    if (offer("lobby", hero.id()) == null) save(hero);
+                }
             }
             db.commit();
         } catch (SQLException | RuntimeException ex) {

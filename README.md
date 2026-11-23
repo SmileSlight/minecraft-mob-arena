@@ -1,46 +1,68 @@
 # 生物职业大乱斗 · 战斗核心、商店与时装工坊
 
-面向 **Minecraft Java 版、Paper 1.21.4、Java 21**。玩家使用原版客户端即可加入。商店提供职业所有权和自有金币，时装工坊把管理员搭建的模型展示给其他玩家。内置僵尸、末影龙和凋零三套模型。
+面向 **Minecraft Java 版、Paper 1.21.4、Java 21**。玩家使用原版客户端即可加入。商店提供职业所有权和自有金币，时装工坊把管理员搭建的模型展示给其他玩家。内置七个原版生物职业及各自的体素模型。每个职业有一个被动与四个主动槽，末影龙与凋零另有状态变招。
 
-完整安装包、三个独立插件和离线编辑器可在 [GitHub Releases](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.2.0) 下载。
+完整安装包、三个独立插件和离线编辑器可在 [GitHub Releases](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.3.0) 下载。
+
+## 选择职业
+
+| 职业 | 适合的玩法 | 初始解锁 |
+| --- | --- | --- |
+| 骷髅 | 弓手，靠准星和走位拉开交战距离 | 免费 |
+| 僵尸 | 近战追击，给敌人留下腐味，呼集队友围攻 | 免费 |
+| 苦力怕 | 近身爆破，在敌人脱离预警圈前引爆 | 免费 |
+| 末影龙 | 切换盘旋和栖落，换一套 Q、W 应对不同距离 | 200 金币 |
+| 凋零 | 用三首攻击压制目标，开启短时强化后改用另一套 Q、E | 160 金币 |
+| 远古守卫者 | 用真实海晶墙改变走位，为同队玩家提供支援 | 180 金币 |
+| 坚守者 | 听取敌人冲刺的振动，累积声纹后发动攻击 | 180 金币 |
+
+七个职业的基础属性、技能各阶数值、作用距离、冷却、消耗和连招见[玩家技能手册](docs/hero-skills.md)。金币价格是示例商店的初始设置，OP 可以调整。
 
 ## 安装
 
 | 放入服务端 `plugins/` 的文件 | 用途 |
 | --- | --- |
-| `MobCore-0.2.0.jar` | 属性、技能触发与效果、职业成长、配置校验与编辑器。 |
-| `MobShop-0.2.0.jar` | 商店、余额、道具发放、职业和外观解锁。可以单独运行。 |
-| `MobWardrobe-0.2.0.jar` | 游戏内方块建模、动画、预览和职业外观。 |
+| `MobCore-0.3.0.jar` | 属性、技能触发与效果、职业成长、配置校验与编辑器。 |
+| `MobShop-0.3.0.jar` | 商店、余额、道具发放、职业和外观解锁。可以单独运行。 |
+| `MobWardrobe-0.3.0.jar` | 游戏内方块建模、动画、预览和职业外观。 |
 | `ProtocolLib.jar` **5.4.0** | 时装工坊的服务端依赖。请使用发行页的完整插件包。[ProtocolLib 下载](https://github.com/dmulloy2/ProtocolLib/releases/tag/5.4.0) |
 
-从 0.1.0 升级时用配套的 0.2.0 JAR 替换旧 JAR，保留原有插件数据目录和玩家存档。放好文件后启动或重启 Paper。OP 可运行 `/mobshop help` 和 `/wardrobe help`。若单独授权，管理权限分别为 `mobshop.admin`、`mobwardrobe.admin`。
+将配套的三个 JAR 放入插件目录并重启 Paper。OP 可运行 `/mobshop help` 和 `/wardrobe help`，商店和时装管理权限分别为 `mobshop.admin`、`mobwardrobe.admin`。
+
+### 从旧服升级
+
+停服备份原有插件数据目录和玩家存档，再替换三个 JAR。0.3.0 首次启动会识别原有僵尸、末影龙、凋零的默认战斗配置，将它们换为新技能，并保留稳定的职业与基础技能 ID。职业等级上限仍为 20。旧玩家的有效技能阶数按新版上限计算，被动最高一阶，基础主动最高三阶。管理员改过的战斗配置会沿用，改过的职业名称、介绍、皮肤或隐藏设置也会保留。已删除的旧职业不会被重新加入。发生配置合并时，原件保存在 `plugins/MobCore/professions.before-0.3.0.json`。完整的七职业配置可在 `plugins/MobCore/examples/professions-0.3.0.json` 对照查看。
+
+旧服仍用默认单僵尸开局时，插件会将初始职业扩为三个。自定义初始名单继续生效。现有示例商店会补上守卫者和坚守者的空缺货位，管理员可以在店中改价和下架。
 
 ## 战斗与离线职业编辑器
 
-![末影龙龙息弹的职业编辑与技能预览](docs/images/mobcore-editor.png)
+![末影龙栖落形态的技能图鉴和竞技场预览](docs/images/mobcore-editor.png)
 
-凋零的「凋零火线」可逐个调整关键帧，观察范围沿路径经过靶标的时机。[查看路径编辑界面](docs/images/mobcore-path-editor.png)
+[末影龙的路径关键帧](docs/images/mobcore-path-editor.png) · [远古守卫者的海晶墙预览](docs/images/mobcore-terrain.png)
 
-1. 用 Chrome 或 Edge 打开 `editor.html`。插件首次启动会在 `plugins/MobCore/` 放好编辑器和 `professions.json`，也可以直接打开安装包随附的 HTML 体验内置示例。
-2. 点击「打开目录」，选择已授权访问的服务端目录或 `plugins/MobCore`；也可「打开文件」直接选择 JSON。远端主机可以先下载配置，在本地编辑后再传回。浏览器不支持直接写盘时使用「导出 JSON」。
-3. 选择「凋零 → 技能 → 凋零火线」，修改路径关键帧，播放观察范围怎样穿过靶标。可调整条件树、效果顺序、技能等级，或在「素材」中编辑粒子和体素皮肤。预览会展示所选阶数的基础效果；实时世界的方块、目标抗性和 Fabled 的外部动作由服务器判定。
+1. 用 Chrome 或 Edge 打开安装包中的 `editor.html`，可离线浏览完整示例。插件启动后也会将编辑器放在 `plugins/MobCore/`。
+2. 点击「打开目录」，选择本地服务端目录或 `plugins/MobCore`，也可以直接打开 `professions.json`。远端主机可以先下载配置，在本地编辑后再传回。浏览器不支持直接写盘时使用「导出 JSON」。
+3. 在「技能图鉴」切换职业和技能，选择阶数播放范围预览。在「技能」修改触发条件、范围和效果顺序，在「素材」调整粒子与皮肤。演练技能栏支持预览末影龙姿态和凋零强化窗口。游戏内命中还会受到地形、目标状态与抗性的影响。
 4. 保存后由 OP 执行 `/mobcore reload`。通过校验才替换生效目录；无效的字段、引用或路径会返回错误位置。隐藏职业会从公开货架移除，持有者可继续使用；删除职业会停用该职业的装备和技能。购买记录与进度随稳定 ID 保存，恢复相同 ID 可继续使用。
 5. 玩家从商店装备职业后，使用 `/mobcore skills` 看被动与主动技能，`/mobcore cast 1` 直接施放。也可用 `/mobcore focus` 领取施法杖，主手持杖时按 F 切换槽位，潜行加 F 反向切换，右键施放。
-6. 击杀获得职业经验；达到解锁等级即获得技能首阶。通过 `/mobcore status` 查看经验、资源和技能点，`/mobcore upgrade <技能ID>` 消耗点数升阶。管理员可用 `/mobcore xp Alex 60` 发放经验，`/mobcore visual wing` 查看自己的游戏内特效。
+6. 击杀获得职业经验；达到解锁等级即获得技能首阶。通过 `/mobcore status` 查看经验、资源和技能点，`/mobcore upgrade <技能ID>` 消耗点数升阶。管理员可用 `/mobcore xp Alex 60` 发放经验，`/mobcore visual ender_ring` 查看自己的游戏内特效。
 
 MobCore 可独立运行，管理员使用 `/mobcore assign Alex ender_dragon` 分配职业。接入 MobShop 后，职业选择统一从已购职业进入。新增职业在编辑器发布后，OP 可以在商店以职业商品上架。编辑器创建的附加皮肤同样可以作为职业皮肤售卖。
 
-Fabled 是可选的服务端施法引擎。配置效果 `type=fabled`，`target=self`，`key` 填 Fabled 中的技能名称，将调用玩家的 Fabled 施法接口。玩家需要已学该技能且满足 Fabled 自身的资源、冷却和目标要求；若资源和冷却由 Fabled 统一管理，可把外层技能的 cost、cooldown 配为 0。内置三个职业使用 MobCore 原生技能。与外部版本的联机兼容性需按所装构建验证。[Fabled 项目](https://github.com/magemonkeystudio/fabled)
+Fabled 是可选的服务端施法引擎。配置效果 `type=fabled`，`target=self`，`key` 填 Fabled 中的技能名称，将调用玩家的 Fabled 施法接口。玩家需要已学该技能且满足 Fabled 自身的资源、冷却和目标要求；若资源和冷却由 Fabled 统一管理，可把外层技能的 cost、cooldown 配为 0。内置七个职业使用 MobCore 原生技能。与外部版本的联机兼容性需按所装构建验证。[Fabled 项目](https://github.com/magemonkeystudio/fabled)
 
 - [编辑器](mob-core/src/main/resources/editor.html) · [默认配置](mob-core/src/main/resources/professions.json)
 - [配置字段、单位与属性键](mob-core/CONTRACT.md) · [触发、范围与效果规则](mob-core/SKILL-RULES.md)
 
 ## 第一次进服
 
-1. 玩家输入 `/mobshop mine`，点击免费初始职业「僵尸」装备它。同场的另一名玩家能看到僵尸模型。本人可在 `/mobshop skins zombie` 中点望远镜预览，自己的第一人称与 F5 保留原版人物视角。
+1. 玩家输入 `/mobshop mine`，在骷髅、僵尸、苦力怕中任选一个免费装备。以僵尸为例，同场的其他玩家能看到僵尸模型。本人可在 `/mobshop skins zombie` 中点望远镜预览，自己的第一人称与 F5 保留原版人物视角。
 2. OP 在控制台运行 `mobshop credit Alex 200`，其中 `Alex` 换成在线玩家的名字。
-3. 玩家输入 `/mobshop open lobby` 打开示例商店，选末影龙，查看预览后重新打开商品确认支付。初始定价为末影龙 200 金币、凋零 160 金币。
+3. 玩家输入 `/mobshop open lobby` 打开示例商店，选末影龙，查看预览后重新打开商品确认支付。其余三个进阶职业同样可在大厅购买。
 4. 购买完成后输入 `/mobshop equip ender_dragon`，或者在「我的职业」中点击末影龙。使用 `/mobshop balance` 查看交易后的余额。
+
+若玩法使用同队技能，OP 可以用原版记分板给玩家分队，例如 `/team add reef`、`/team join reef Alex`、`/team join reef Steve`。同队识别依据施法者看到的记分板。自由混战中没有队伍的玩家互为敌方。
 
 ## 管理员开一家自己的店
 

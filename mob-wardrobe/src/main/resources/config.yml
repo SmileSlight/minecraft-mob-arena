@@ -1,6 +1,11 @@
+roster-generation: 3
 # 每个职业的第一个模型是默认外观，其余为可选外观。
 # ID 对应 models/<id>.yml。这里的职业 ID 必须与商店内的职业 ID 一致。
 professions:
   zombie: [zombie]
   ender_dragon: [ender_dragon]
   wither: [wither]
+  skeleton: [skeleton]
+  creeper: [creeper]
+  elder_guardian: [elder_guardian]
+  warden: [warden]

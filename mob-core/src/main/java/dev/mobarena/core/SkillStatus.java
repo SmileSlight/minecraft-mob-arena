@@ -45,6 +45,25 @@ final class SkillStatus {
         return true;
     }
 
+    boolean toggleBuff(Player owner, Model.Effect effect, long now) {
+        Model.Buff rule = plugin.catalog().buffs().get(effect.key());
+        if (rule == null) return false;
+        if (stacks(owner, effect.key(), now) > 0) {
+            removeBuff(owner, effect.key());
+            owner.sendActionBar(
+                    net.kyori.adventure.text.Component.text("已离开「" + rule.name() + "」"));
+        } else {
+            buffs.computeIfAbsent(owner.getUniqueId(), ignored -> new HashMap<>())
+                    .put(
+                            effect.key(),
+                            new BuffStack(
+                                    Math.min(rule.maxStacks(), effect.stacks()), Long.MAX_VALUE));
+            sync(owner);
+            owner.sendActionBar(net.kyori.adventure.text.Component.text("进入「" + rule.name() + "」"));
+        }
+        return true;
+    }
+
     int stacks(LivingEntity entity, String key, long now) {
         BuffStack entry = buffs.getOrDefault(entity.getUniqueId(), Map.of()).get(key);
         return entry == null || entry.until <= now ? 0 : entry.stacks;

@@ -27,7 +27,15 @@ public final class Model {
             Resource resource,
             Progression progression,
             Map<String, Skill> skills,
-            String attackVisual) {}
+            String attackVisual) {
+        String baseId(int slot) {
+            for (var entry : skills.entrySet()) {
+                var skill = entry.getValue();
+                if (skill.trigger().equals("cast") && skill.slot() == slot) return entry.getKey();
+            }
+            return null;
+        }
+    }
 
     public record Resource(String type, double max, double regen) {}
 
@@ -47,7 +55,8 @@ public final class Model {
             int interval,
             Area area,
             Condition condition,
-            List<Effect> effects) {}
+            List<Effect> effects,
+            String activationBuff) {}
 
     public record Area(
             String shape,
@@ -60,7 +69,9 @@ public final class Model {
             int every,
             String hit,
             List<Waypoint> path,
-            String outline) {}
+            String outline,
+            int delay,
+            String castVisual) {}
 
     public record Waypoint(int tick, double x, double y, double z) {}
 

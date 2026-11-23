@@ -1,7 +1,7 @@
 package dev.mobarena.shop;
 
 import java.io.IOException;
-import java.nio.file.Files;
+import java.nio.file.*;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.logging.Level;
@@ -9,6 +9,8 @@ import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.command.*;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.block.Action;
@@ -53,16 +55,17 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
     @Override public void onEnable() {
         saveDefaultConfig();
         try {
+            upgradeStarterList();
             Files.createDirectories(getDataFolder().toPath());
             Class.forName("org.sqlite.JDBC");
             store = new ShopStore(getDataFolder().toPath().resolve("shop.db"));
             List<Offer> defaults = new ArrayList<>();
             if (exists("ender_dragon")) defaults.add(starterOffer("ender_dragon", 200));
             if (exists("wither")) defaults.add(starterOffer("wither", 160));
-            store.seedLobby(defaults);
+            store.seedLobby(defaults, List.of(starterOffer("elder_guardian", 180), starterOffer("warden", 180)));
             entrances.putAll(store.locations());
-        } catch (IOException | ReflectiveOperationException | SQLException ex) {
-            getLogger().log(Level.SEVERE, "无法打开商店数据库", ex);
+        } catch (IOException | InvalidConfigurationException | ReflectiveOperationException | SQLException ex) {
+            getLogger().log(Level.SEVERE, "无法加载商店配置或数据库", ex);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -98,6 +101,37 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
     }
 
     @EventHandler public void join(PlayerJoinEvent event) { initialize(event.getPlayer()); }
+
+    private void upgradeStarterList() throws IOException, InvalidConfigurationException {
+        Path file = getDataFolder().toPath().resolve("config.yml");
+        var yaml = new YamlConfiguration();
+        yaml.load(file.toFile());
+        if (yaml.getInt("roster-generation") >= 3) return;
+        if (yaml.contains("professions") && !yaml.isConfigurationSection("professions"))
+            throw new IOException("config.yml 的 professions 必须是职业 ID 到设置的映射。");
+        if (yaml.getStringList("starter-professions").equals(List.of("zombie"))) {
+            yaml.set("starter-professions", List.of("skeleton", "zombie", "creeper"));
+        }
+        var defaults = Objects.requireNonNull(getConfig().getDefaults());
+        for (String id : List.of("skeleton", "creeper", "elder_guardian", "warden")) {
+            String field = "professions." + id;
+            if (!yaml.contains(field))
+                yaml.createSection(field, Objects.requireNonNull(defaults.getConfigurationSection(field)).getValues(false));
+        }
+        yaml.set("roster-generation", 3);
+        Path staged = Files.createTempFile(file.getParent(), ".roster-", ".yml");
+        try {
+            yaml.save(staged.toFile());
+            try {
+                Files.move(staged, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(staged, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(staged);
+        }
+        reloadConfig();
+    }
 
     private void initialize(Player player) {
         safe(player, () -> {
