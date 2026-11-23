@@ -15,7 +15,7 @@
 
 ## 下一台电脑从这里继续
 
-1. 已有仓库时，在干净的工作区执行 `git switch main` 和 `git pull --ff-only origin main`。新电脑首次拉取可用 `gh repo clone SmileSlight/minecraft-mob-arena`。检查 `git log -1 --oneline`。源码和美术生成器随 Git 同步，原测试服的世界、玩家物品和商店数据库在服主电脑上。需要迁移运行数据时按[备份与恢复](operations.zh-CN.md#六升级备份与跨电脑恢复)操作。
+1. 已有仓库时，在干净的工作区执行 `git switch main` 和 `git pull --ff-only origin main`。新电脑首次拉取可用 `gh repo clone SmileSlight/minecraft-mob-arena`。本次真实试玩服的世界、角色物品和商店余额已保存为快照，拉取后可用[双端启动说明](../playtest/README.md)恢复并试玩。后续跨机迁移进度可参照[备份与恢复](operations.zh-CN.md#六升级备份与跨电脑恢复)。
 2. **先复查权限与物品恢复。** `MobCorePlugin.restore` 登录时取出保存的英雄后直接装备。检查 OP 临时试用付费英雄，离线期间被撤 OP 后再次登录，以及在线撤 OP、死亡重生、携带旧版快捷栏存档这几条路径。应收回试用资格和 OP 道具，恢复原物品和数量，并保留单独装备的工坊皮肤。单独安装 MobCore 时也要区分管理员明确分配的英雄和临时 OP 试用。
 3. **用这一提交重建全部产物，在同一套产物上联测。** 准备 JDK 21 和 Python 3.9+。按下方顺序生成 ZIP、离线编辑器和职业手册，再编译三个插件。检查生成后的文件差异，确认离线编辑器内嵌目录与职业手册采用本次最新数值。
 

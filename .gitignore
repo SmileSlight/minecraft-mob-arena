@@ -4,3 +4,4 @@ target/
 *.iml
 __pycache__/
 /tools/qa/node_modules/
+/.playtest/
