@@ -4,6 +4,26 @@
 
 [下载 v0.6.0 安装包、插件、服务端数据包、客户端资源包与离线编辑器](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.6.0)
 
+## 第一次接手这个仓库
+
+开发用源码在私有仓库的 `main` 分支。新电脑先用有访问权的 GitHub 账号登录，然后克隆仓库。以下是使用 GitHub CLI 的方式，也可以用开发指南里的 Git HTTPS 或 SSH 方式。
+
+```sh
+gh auth login
+gh repo clone SmileSlight/minecraft-mob-arena
+cd minecraft-mob-arena
+git status -sb
+```
+
+| 你要做什么 | 从这里开始 |
+| --- | --- |
+| 在第二台电脑开发 | [开发与构建指南](docs/development.zh-CN.md)包括环境版本、Windows 与 macOS/Linux 命令、定向编译、生成发行包，以及两台电脑如何接力同一个分支。 |
+| 让新开发者或编程助手接手 | 先读项目约定与设计取舍，再从一次购买和施法追到具体 Java 类。[开发交接](AGENTS.md) · [源码导读](docs/architecture.zh-CN.md) |
+| 安装服务器并教玩家上手 | [玩家与服主操作手册](docs/operations.zh-CN.md)覆盖安装、购买、升级、开店、自制服装、资源包诊断和旧服迁移。 |
+| 浏览技能或设计新职业 | [26 职业手册](docs/roster-guide.md)列实际技能数值。克隆后可双击[离线编辑器](mob-core/src/main/resources/editor.html)查看动画。[设计背景](docs/skill-design-brief.zh-CN.md)和[原始灵感稿](docs/design/mob-profession-design-ideas.zh-CN.md)保留了设计动机与候选方案。 |
+
+开发进度通过 Git 分支和提交同步。如果还要把正在运营的服一起迁走，商店数据库、玩家存档和世界需要单独备份。[跨机恢复步骤](docs/operations.zh-CN.md#六升级备份与跨电脑恢复)
+
 ## 选择职业
 
 | 职业 | 上手时可以试的一招 |

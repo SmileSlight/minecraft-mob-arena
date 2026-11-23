@@ -1,0 +1,5 @@
+# Keep the bytes of text assets stable when building Minecraft packs on different machines.
+* text=auto eol=lf
+*.png binary
+# The upstream Windows Maven launcher is already stored with CRLF.
+mvnw.cmd -text

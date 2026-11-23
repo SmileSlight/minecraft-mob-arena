@@ -75,6 +75,7 @@ def checked_packs(catalog):
 def documentation_files():
     entries = {
         ROOT / "README.md": "README.md",
+        ROOT / "AGENTS.md": "AGENTS.md",
         ROOT / "mob-core/CONTRACT.md": "docs/CONTRACT.md",
         ROOT / "mob-core/SKILL-RULES.md": "docs/SKILL-RULES.md",
         CORE / "editor.html": "editor.html",
