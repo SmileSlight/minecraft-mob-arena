@@ -86,7 +86,7 @@ def documentation_files():
         ROOT / "art/skill-texture-sources.json": "art/skill-texture-sources.json",
     }
     for path in sorted((ROOT / "docs").rglob("*")):
-        if path.is_file() and path.suffix in {".md", ".png"}:
+        if path.is_file() and path.suffix in {".md", ".png", ".jpg", ".jpeg"}:
             entries[path] = path.relative_to(ROOT).as_posix()
     for path in sorted((ROOT / "mob-wardrobe/src/main/resources/models").glob("*.yml")):
         entries[path] = "examples/MobWardrobe/models/" + path.name

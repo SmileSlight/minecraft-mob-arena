@@ -34,7 +34,7 @@ git status -sb
 | 在第二台电脑开发 | [开发与构建指南](docs/development.zh-CN.md)包括环境版本、Windows 与 macOS/Linux 命令、定向编译、生成发行包，以及两台电脑如何接力同一个分支。 |
 | 让新开发者或编程助手接手 | 先读项目约定与设计取舍，再从一次购买和施法追到具体 Java 类。[开发交接](AGENTS.md) · [源码导读](docs/architecture.zh-CN.md) |
 | 安装服务器并教玩家上手 | [玩家与服主操作手册](docs/operations.zh-CN.md)覆盖安装、购买、升级、开店、自制服装、资源包诊断和旧服迁移。 |
-| 浏览技能或设计新职业 | [26 职业手册](docs/roster-guide.md)列实际技能数值。克隆后可双击[离线编辑器](mob-core/src/main/resources/editor.html)查看动画。[设计背景](docs/skill-design-brief.zh-CN.md)和[原始灵感稿](docs/design/mob-profession-design-ideas.zh-CN.md)保留了设计动机与候选方案。 |
+| 浏览技能或设计新职业 | [26 职业手册](docs/roster-guide.md)列实际技能数值。克隆后可双击[离线编辑器](mob-core/src/main/resources/editor.html)，查看同源游戏模型、武器和技能演练。[设计背景](docs/skill-design-brief.zh-CN.md)和[原始灵感稿](docs/design/mob-profession-design-ideas.zh-CN.md)保留了设计动机与候选方案。 |
 
 开发进度通过 Git 分支和提交同步。如果还要把正在运营的服一起迁走，商店数据库、玩家存档和世界需要单独备份。[跨机恢复步骤](docs/operations.zh-CN.md#六升级备份与跨电脑恢复)
 
@@ -120,13 +120,17 @@ git status -sb
 
 ## 战斗与离线职业编辑器
 
-![末影龙盘旋形态的技能图鉴和竞技场预览](docs/images/mobcore-editor.png)
+![骷髅骨桩模型升起过程的资源包同源网页截图，非 Minecraft 客户端截图](docs/images/editor-game-preview.jpg)
 
 [史莱姆的胶弹折射](docs/images/slime-bank-shot.png) · [末影龙的路径关键帧](docs/images/mobcore-path-editor.png) · [远古守卫者的海晶墙预览](docs/images/mobcore-terrain.png)
 
-1. 用 Chrome 或 Edge 打开安装包中的 `editor.html`，可离线浏览完整示例。插件启动后也会将编辑器放在 `plugins/MobCore/`。
+战场预览使用本项目 1.21.4 客户端资源包同源的时装网格、四状态武器、施法与机关模型、面 UV、PNG 和动态纹理帧；方块与粒子素材来自经校验的 Mojang 客户端子集。素材与 WebGL 渲染器都内嵌在单个 `editor.html` 中，不需要 CDN、联网、Minecraft 客户端或本地 Web 服务。设备未启用 WebGL、外部模型未载入或缺少内嵌材质时，状态栏会提示降级，不把示意模型当作真实素材。
+
+画面展示的是插件旁观者视角的展示实体造型，不是 Mojang 原版生物实体模型、穿戴者本地 F5 或 Minecraft 截图。光照、粒子运动与特殊裁切、移动路线、命中数字和 Buff/护盾状态仍由浏览器模拟；真实碰撞、区域保护、安全传送、伤害结算、数据包/Fabled 动作、声音与多人性能需进服确认。网页只读取用户授权的配置，不会凭模型 ID 自动访问服务器工坊 YAML 或第三方素材。[预览操作与限制](docs/operations.zh-CN.md#查看资源包同源的战场预览) · [素材来源与同步流程](art/README.md#离线战场预览与同步)
+
+1. 用 Chrome 或 Edge 打开安装包中的 `editor.html`，可离线浏览完整示例。从源码阅览时打开 `mob-core/src/main/resources/editor.html`。插件启动后也会将随该版本交付的编辑器放在 `plugins/MobCore/`。
 2. 点击「打开目录」，选择本地服务端目录或 `plugins/MobCore`，也可以直接打开 `professions.json`。远端主机可以先下载配置，在本地编辑后再传回。浏览器不支持直接写盘时使用「导出 JSON」。
-3. 在「技能图鉴」切换职业和技能，选择阶数播放范围预览。在「技能」修改触发条件、范围和效果顺序，在「素材」调整粒子与皮肤。六格演练栏可操作姿态、限时换招及战斗资源。史莱姆胶弹的反射路线和恶魂火球被拍回的场景有离线示意。游戏内命中还会受到地形、目标状态与抗性的影响。
+3. 在「技能图鉴」切换职业和技能，选择阶数播放预览；也可切到普通攻击或模型外观，查看站立、移动演示、潜行、自动或指定武器状态，并选择敌方模型。拖动旋转、滚轮缩放，点击「放大预览」扩展画面。辅助范围与命中标签默认关闭，中央受击框默认开启。在「技能」修改触发条件、范围和效果顺序，在「素材」调整粒子与内联皮肤。六格演练栏可操作姿态、限时换招及战斗资源，史莱姆折射与恶魂火球反弹仍使用固定演练场景。
 4. 「导出数据包」可选择当前职业及引用的 Buff、动效与内联模型，或导出整套职业配置。将 ZIP 放进世界的 datapacks 目录，在基础玩法包之后启用。自定义函数与方块标签由管理员在配套的服务器包中维护。
 5. 保存本地职业 JSON 后由 OP 执行 `/mobcore reload`。通过校验才替换生效目录；无效的字段、引用或路径会返回错误位置。隐藏职业会从公开货架移除，持有者可继续使用；删除职业会停用该职业的装备和技能。购买记录与进度随稳定 ID 保存，恢复相同 ID 可继续使用。
 6. 玩家从商店装备职业后，使用 `/mobcore skills` 看被动与主动技能，`/mobcore cast 1` 直接施放。也可用 `/mobcore focus` 领取施法杖，主手持杖时按 F 切换槽位，潜行加 F 反向切换，右键施放。

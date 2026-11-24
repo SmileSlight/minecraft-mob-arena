@@ -56,3 +56,41 @@ python3 tools/sync-editor-icons.py
 每个职业各有一张 32 × 32 色板贴图和三件立体网格，分别绘制躯干、左侧和右侧活动部件。蜘蛛有八条分节腿，幻翼与末影龙使用两组翼膜，恶魂有下垂的触须。模型以玩家脚底为高度基准、身体朝向为前方。大型外壳在腰部留缝，中央角标勾出玩家本身实际可命中的宽高，始终沿世界坐标轴对齐。潜行和其他姿态会更新角标尺寸。[时装几何与材质](../tools/outfit_art.py) · [游戏内绘制](../mob-wardrobe/src/main/java/dev/mobarena/wardrobe/CostumeRig.java)
 
 已加载材质的旁观者每人看到一副由四个展示实体组成的外观（躯干、两组活动部件、碰撞范围角标）。同服未加载材质的玩家能看到原有的方块式外观和透明边框。自定义或编辑过的同名模型继续使用工坊的几何与动作，手动选择的已购皮肤仍优先。穿戴者本人可以在工坊预览面前的完整模型。敌我技能照常判定玩家实体，装饰没有独立受击区域。隐身或旁观模式会同时收起外观与边框。
+
+## 离线战场预览与同步
+
+[离线编辑器](../mob-core/src/main/resources/editor.html) 直接使用本项目资源包的网格、模型父链、面 UV、PNG 和 `.png.mcmeta` 动态纹理，不再以无贴图的彩色方块代画内置时装和技能模型。它展示的是插件的 ItemDisplay 外观，不是 Mojang 原版生物实体模型或 Minecraft 截图。[网页预览操作与限制](../docs/operations.zh-CN.md#查看资源包同源的战场预览)
+
+| 来源 | 同步到网页的内容 |
+| --- | --- |
+| `tools/build_skill_pack.py::sources()` | 与客户端 ZIP 同源的 26 套时装及中央受击框、26 种武器的四个状态、施法和数据包机关模型、状态环与私有瞄准笔刷。模型保持父链、贴图引用、UV、旋转和手持变换，动态纹理保留帧配置。 |
+| `art/preview-vanilla-1.21.4.json` | 从已校验的 Java 1.21.4 客户端提取的方块模型、方块/物品/粒子像素与粒子定义子集。记录客户端 SHA-1 和各原始文件 SHA-256；正常同步使用已提交的子集，不再要求本机有客户端 JAR。 |
+| `tools/preview_assets.py` | 汇集并检查上述资源的模型、父链和贴图引用，附带资源包 SHA-1、SHA-256 及选取素材的摘要，供内嵌数据追踪来源。 |
+| `tools/editor-game-renderer.js` | 不依赖外部库的 WebGL 渲染器。与资源一起内嵌进 HTML；应修改这个源文件，不要直接修改 HTML 的生成副本。 |
+
+在仓库根目录运行以下两条命令，顺序不能倒置。第一条生成客户端 ZIP 与服务端索引；第二条同步技能图标、HUD、默认职业目录和游戏预览素材，并将渲染器写入 HTML。无需为这一同步操作启动 Paper 或编译 Java。
+
+```sh
+python3 tools/build_skill_pack.py
+python3 tools/sync-editor-icons.py
+```
+
+修改 `professions.json`、`cast-models.json`、时装/武器/施法/状态/瞄准素材生成器或网页渲染器后，都要重新执行上述同步。`editor.html` 的 `game-preview-assets`、`game-preview-renderer`、`starter`、`skill-icons` 和 `hud-art` 脚本段是生成内容，不应手工修改。若还要交付插件或安装套件，在同步后按[构建指南](../docs/development.zh-CN.md)重建相关 JAR 和安装包，避免插件内的 HTML 仍是旧副本。
+
+新增了尚未收录的原版方块或粒子时，可从本机官方客户端重新提取子集，再同步 HTML：
+
+```sh
+python3 tools/preview_assets.py --import-vanilla "/path/to/versions/1.21.4/1.21.4.jar"
+python3 tools/build_skill_pack.py
+python3 tools/sync-editor-icons.py
+```
+
+导入会核对官方客户端 SHA-1 `a7e5a6024bfd3cd614625aa05629adf760020304`，更新 `art/preview-vanilla-1.21.4.json`。可用 `python3 tools/preview_assets.py --output target/editor-game-assets.json` 导出临时 JSON，检查 `provenance` 中的来源摘要；这不是游戏加载或浏览器验收。新增的特殊原版粒子即使有素材，也可能需要另外实现运动或裁切方式。例如 `ITEM_SLIME` 保留原版黏液球像素，但其原生粒子裁切与运动仍是近似。
+
+分发时只需 `editor.html`，无需附带渲染器 JS、客户端 JAR、纹理目录或本地 Web 服务。支持 WebGL 的 Chrome/Edge 可直接离线打开；文件访问由用户授权。默认关闭编辑用的辅助范围与命中标签，保留中央受击框；可选择站立、移动演示、潜行、四种武器状态和敌方职业，并放大画面。
+
+本轮实际浏览器检查经本地 HTTP 加载该单文件，返回 200；IAB 拒绝 `file://`，未另用浏览器绕过。直接双击本地文件和断网阅览尚未实测。这里的单文件说明指资源与代码的内嵌结构，不是对未测试访问方式的验收结论。[本轮网页检查](../docs/handoff-0.9.0.zh-CN.md#本轮网页检查)
+
+素材同源不等于运行时完全等价。站立摆动和潜行尺寸按 `CostumeRig` 参数演练，移动路线、光照、随机粒子、命中与 Buff/护盾状态仍由浏览器模拟。真人碰撞、受保护的地形放置、安全传送、实际伤害结算、数据包/Fabled 函数、声音和多人性能仍由服务器与 Minecraft 客户端确认。修改了内置同名体素模型的配置会使用自定义几何；网页不会仅凭 ID 读取服务器上的工坊 YAML 或第三方素材。
+
+已知恶魂/史莱姆机关仅按精确函数白名单绘制固定场景，使用同源网格与像素，但函数本身未执行。白名单效果独立记为模拟，不加入成功效果集合、不写入函数成功 `tag`；外部函数与 Fabled 仍不能从网页判定执行结果。调整模拟轨迹不会改变数据包函数或服务端碰撞规则。
