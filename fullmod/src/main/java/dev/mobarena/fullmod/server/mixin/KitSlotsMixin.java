@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server.mixin;
 
 import dev.mobarena.fullmod.server.HeroKit;
 import dev.mobarena.fullmod.server.SkeletonServer;
+import dev.mobarena.fullmod.server.Wardrobe;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +24,7 @@ abstract class KitSlotsMixin {
         if (slotId>=0 && slotId<menu.slots.size()) {
             var slot=menu.getSlot(slotId);
             lock |= slot.container==p.getInventory() && slot.getContainerSlot()<count;
+            lock |= Wardrobe.isCostume(slot.getItem());
         }
         if (lock) {
             ci.cancel();

@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "mobarena:marrow_ranger"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "mobarena:marrow_ranger"
+      }
+    ]
+  }
+}

@@ -17,6 +17,9 @@ final class SkeletonScreen extends Screen {
     private final boolean training;
     private final List<ItemStack> icons = new ArrayList<>();
     private int left, top;
+    private Button levelButton;
+    private int requestedAtLevel;
+    private long retryAfter;
 
     SkeletonScreen(boolean training) {
         super(Component.literal(training ? "骷髅训练" : "选择英雄"));
@@ -34,8 +37,9 @@ final class SkeletonScreen extends Screen {
         top = (height - 185) / 2;
         int y = top + 155;
         if (training) {
-            addRenderableWidget(Button.builder(Component.literal("升一级"), b -> SkeletonClient.send(Wire.LEVEL_UP, 8))
+            levelButton = addRenderableWidget(Button.builder(Component.literal("升一级"), b -> requestLevel())
                     .bounds(left + 10, y, 87, 20).build());
+            updateLevelButton();
             addRenderableWidget(Button.builder(Component.literal("召唤木桩"), b -> {
                 if (minecraft.getConnection() != null) minecraft.getConnection().sendCommand("mobarena dummy");
                 onClose();
@@ -47,6 +51,31 @@ final class SkeletonScreen extends Screen {
             }).bounds(left + 10, y, 180, 20).build());
         }
         addRenderableWidget(Button.builder(Component.literal("返回"), b -> onClose()).bounds(left + 199, y, 86, 20).build());
+    }
+
+    private void requestLevel() {
+        Wire.State state = SkeletonClient.state();
+        if (state == null || !state.active() || state.xpNeeded() <= 0 || requestedAtLevel == state.level()) return;
+        requestedAtLevel = state.level();
+        retryAfter = System.nanoTime() + 2_000_000_000L;
+        updateLevelButton();
+        SkeletonClient.send(Wire.LEVEL_UP, 8);
+    }
+
+    private void updateLevelButton() {
+        Wire.State state = SkeletonClient.state();
+        boolean available = state != null && state.active();
+        if (available && (requestedAtLevel < state.level() || System.nanoTime() >= retryAfter)) requestedAtLevel = 0;
+        boolean full = available && state.xpNeeded() <= 0;
+        levelButton.active = available && !full && requestedAtLevel == 0;
+        String label = full ? "已满级" : requestedAtLevel > 0 ? "升级中…" : "升一级";
+        if (!levelButton.getMessage().getString().equals(label)) levelButton.setMessage(Component.literal(label));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (levelButton != null) updateLevelButton();
     }
 
     @Override

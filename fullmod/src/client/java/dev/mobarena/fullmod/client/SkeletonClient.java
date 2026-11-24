@@ -42,6 +42,7 @@ public final class SkeletonClient implements ClientModInitializer {
             if (!value.active()) {
                 interrupt();
                 debuffs = null;
+                if (context.client().player != null) BowCycle.clear(context.client().player.getId());
             }
             state = value;
         });
@@ -50,6 +51,7 @@ public final class SkeletonClient implements ClientModInitializer {
             debuffStart = context.client().level == null ? 0 : context.client().level.getGameTime();
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Fx.TYPE, (effect, context) -> {
+            if (context.client().level != null) BowCycle.effect(effect, context.client().level.getGameTime());
             if (effect.kind().equals("e") && context.client().level != null) {
                 charged.put(effect.owner(), context.client().level.getGameTime() + effect.duration());
             }
@@ -59,6 +61,7 @@ public final class SkeletonClient implements ClientModInitializer {
             state = null;
             debuffs = null;
             charged.clear();
+            BowCycle.clear();
             preview = 0;
             firing = false;
             consumed.clear();
@@ -67,9 +70,11 @@ public final class SkeletonClient implements ClientModInitializer {
             interrupt();
             consumed.clear();
             charged.clear();
+            BowCycle.clear();
             debuffs = null;
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.level != null) BowCycle.tick(client.level.getGameTime());
             if (client.level != null && !charged.isEmpty()) charged.values().removeIf(end -> end <= client.level.getGameTime());
             if ((preview != 0 || firing) && (!playable(client) || client.player.getInventory().getSelectedSlot() != 0)) {
                 interrupt();

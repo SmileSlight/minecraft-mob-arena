@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -42,8 +41,11 @@ final class SkeletonCombat {
     float energy;
     boolean held;
     long nextAttack, passiveReady, hasteEnd, strideEnd, shieldWEnd, shieldEEnd;
+    private long releaseAt = -1;
+    private double attackTickRemainder;
     float shieldW, shieldE;
     Wire.State lastState;
+    Wire.Guards lastGuards;
 
     SkeletonCombat(ServerPlayer owner) {
         this.owner = owner;
@@ -110,6 +112,7 @@ final class SkeletonCombat {
         }
         cooldown[index]=now+COOLDOWN[index];
         energy-=COST[index];
+        cancelDraw();
         persist();
     }
     private void shield(boolean e, float amount, long until) {
@@ -138,8 +141,13 @@ final class SkeletonCombat {
         if (shieldW>0 && now>=shieldWEnd) shield(false,0,0);
         if (shieldE>0 && now>=shieldEEnd) shield(true,0,0);
         if (now>=strideEnd) SkeletonServer.mod(owner,Attributes.MOVEMENT_SPEED,"stride",0);
-        if (held && owner.containerMenu==owner.inventoryMenu && now>=nextAttack) basic(now);
-        if (owner.containerMenu!=owner.inventoryMenu) held=false;
+        if (owner.containerMenu!=owner.inventoryMenu || owner.getInventory().getSelectedSlot()!=0) {
+            held=false;
+            cancelDraw();
+        } else {
+            if (releaseAt>=0 && now>=releaseAt) releaseBasic();
+            if (held && now>=nextAttack) drawBasic(now);
+        }
         flights.removeIf(f -> step(f,now));
         fields.removeIf(f -> field(f,now));
         if (now%20==0) {
@@ -150,15 +158,29 @@ final class SkeletonCombat {
     }
     void pressBasic(long now) {
         held=true;
-        if (now>=nextAttack) basic(now);
+        if (releaseAt<0 && now>=nextAttack) drawBasic(now);
     }
-    private void basic(long now) {
+    private void drawBasic(long now) {
+        // Carry the fraction across consecutive shots to preserve the configured attacks per second.
+        double cycle=20/(SkeletonProfile.get(owner).speed()*(hasteEnd>now?1.35:1));
+        double ticks=cycle + (now==nextAttack ? attackTickRemainder : 0);
+        int period=Math.max(2,(int)Math.floor(ticks));
+        attackTickRemainder=ticks-period;
+        nextAttack=now+period;
+        releaseAt=now+(period*2/3);
+        fx(owner,"basic_draw",owner.getEyePosition(),owner.getLookAngle(),period);
+    }
+    void cancelDraw() {
+        if (releaseAt<0) return;
+        releaseAt=-1;
+        fx(owner,"basic_cancel",owner.position(),Vec3.ZERO,0);
+    }
+    private void releaseBasic() {
+        releaseAt=-1;
         var p=SkeletonProfile.get(owner);
-        nextAttack=now+Math.max(1,Math.round(20/(p.speed()*(hasteEnd>now?1.35:1))));
         Vec3 start=owner.getEyePosition().add(0,-.18,0);
         Vec3 dir=owner.getLookAngle();
         flights.add(new Flight(start,dir,p.ad(),true));
-        owner.swing(InteractionHand.MAIN_HAND,true);
         fx(owner,"basic",start,dir,4);
     }
     private boolean target(LivingEntity t) {

@@ -1,6 +1,6 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-25**。开发入口为 **`main`**，当前试玩为 **Fabric 0.1.0 骷髅**，使用 Minecraft Java 1.21.11 和 Java 21。[双端启动与操作](../fullmod/README.md)。原有 Paper 插件版本为 **0.9.0**，下方保留其源码、配置和构建交接。
+更新日期 **2026-11-25**。开发入口为 **`main`**，当前试玩为 **Fabric 0.1.1 骷髅**，使用 Minecraft Java 1.21.11 和 Java 21。[双端启动与操作](../fullmod/README.md)。原有 Paper 插件版本为 **0.9.0**，下方保留其源码、配置和构建交接。
 
 战斗平台及右键输入实现的源码基线为 `6ed90e5c0ab3a96e2b2c36b835884c0a11bd1d47`。该实现于北京时间 **2026-11-24 23:14:27** 经 PR #1 合入 `main`，合并提交为 `3da0b63d1e5ff167fef878d79a0fec9b80c0ee0a`。后续进度说明与安装归档更新通过 `main` 接续。[已合并 PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "mobarena",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "MobArena · 骷髅试玩",
   "environment": "*",
   "mixins": ["mobarena-server.mixins.json", {"config": "mobarena.client.mixins.json", "environment": "client"}],

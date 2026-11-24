@@ -17,9 +17,10 @@ final class CombatHud {
     private static long frameTime;
 
     static void init() {
+        StatusStrip.init();
         for (Identifier layer : List.of(VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR,
                 VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.ARMOR_BAR,
-                VanillaHudElements.HELD_ITEM_TOOLTIP)) {
+                VanillaHudElements.HELD_ITEM_TOOLTIP, VanillaHudElements.STATUS_EFFECTS)) {
             HudElementRegistry.replaceElement(layer, original -> (graphics, tick) -> {
                 if (!SkeletonClient.active()) original.render(graphics, tick);
             });
@@ -37,14 +38,8 @@ final class CombatHud {
         }
         int x = g.guiWidth() / 2 - 91, base = g.guiHeight() - 23;
         Font font = mc.font;
-        bar(g, x, base - 26, 81, 14, s.hp() / s.maxHp(), 0xff297b59, 0xff55c095);
-        if (s.shield() > 0) {
-            // A full health bar still leaves its shield readable.
-            int shieldWidth = Math.clamp(Math.round(79 * s.shield() / s.maxHp()), 2, 79);
-            g.fill(x + 80 - shieldWidth, base - 25, x + 80, base - 22, 0xff95ddff);
-        }
+        health(g, font, x, base - 26, s);
         bar(g, x + 101, base - 26, 81, 14, s.energy() / s.maxEnergy(), 0xff245687, 0xff589abb);
-        center(g, font, (int)Math.ceil(s.hp()) + "/" + Math.round(s.maxHp()), x + 41, base - 23);
         center(g, font, Math.round(s.energy()) + "/" + Math.round(s.maxEnergy()), x + 141, base - 23);
         center(g, font, Integer.toString(s.level()), x + 91, base - 23);
 
@@ -57,20 +52,7 @@ final class CombatHud {
         bar(g, x, base - 11, 182, 10, experienceFraction, 0xff886936, 0xffc19a4b);
         center(g, font, s.xpNeeded() > 0 ? s.xp() + " / " + s.xpNeeded() : "满级", x + 91, base - 10);
 
-        int badgeX = x;
-        if (s.strideTicks() > 0) badgeX = badge(g, font, badgeX, base - 39, "游射", s.strideTicks(), 0xffa6d8aa);
-        if (s.hasteTicks() > 0) badgeX = badge(g, font, badgeX, base - 39, "急弦", s.hasteTicks(), 0xffebc885);
-        if (s.shieldTicks() > 0 && s.shield() > 0) badge(g, font, badgeX, base - 39, "盾 " + (int)Math.ceil(s.shield()), s.shieldTicks(), 0xff9bd9ed);
-        int harmfulX = x;
-        Wire.Debuffs d = SkeletonClient.debuffs();
-        if (d != null && mc.level != null) {
-            int age = SkeletonClient.debuffAge(mc.level.getGameTime());
-            int y = base - (s.strideTicks() > 0 || s.hasteTicks() > 0 || s.shieldTicks() > 0 ? 51 : 39);
-            if (d.markTicks() > age) harmfulX = badge(g, font, harmfulX, y, "骨刺", d.markTicks() - age, 0xffddbd9d);
-            if (d.rootTicks() > age) harmfulX = badge(g, font, harmfulX, y, "禁锢", d.rootTicks() - age, 0xffdfa1b9);
-            if (d.breakTicks() > age) harmfulX = badge(g, font, harmfulX, y, "破甲", d.breakTicks() - age, 0xffedac96);
-            if (d.slowTicks() > age) badge(g, font, harmfulX, y, "减速", d.slowTicks() - age, 0xff9fbfd2);
-        }
+        StatusStrip.drawHud(g, x, base - 28);
         for (int slot = 2; slot <= 5; slot++) {
             int left = x + 1 + (slot - 1) * 20, bottom = g.guiHeight() - 2;
             int cd = SkeletonGuide.cooldown(s, slot);
@@ -97,12 +79,21 @@ final class CombatHud {
         g.drawString(font, text, x - font.width(text) / 2, y, 0xfff7f4e8, true);
     }
 
-    private static int badge(GuiGraphics g, Font font, int x, int y, String label, int ticks, int color) {
-        String text = label + " " + Math.ceil(Math.max(0, ticks) / 2.0) / 10.0 + "s";
-        int end = x + font.width(text) + 5;
-        g.fill(x, y, end, y + 11, 0xe4212928);
-        g.fill(x, y, x + 1, y + 11, color);
-        g.drawString(font, text, x + 3, y + 1, color, false);
-        return end + 2;
+    private static void health(GuiGraphics g, Font font, int x, int y, Wire.State s) {
+        float capacity = Math.max(1, Math.max(s.maxHp(), s.hp() + s.shield()));
+        bar(g, x, y, 81, 14, s.hp() / capacity, 0xff297b59, 0xff55c095);
+        String life = (int)Math.ceil(s.hp()) + "/" + Math.round(s.maxHp());
+        if (s.shield() <= 0) {
+            center(g, font, life, x + 41, y + 3);
+            return;
+        }
+        int width = Math.clamp(Math.round(79 * s.shield() / capacity), 4, 79);
+        int left = x + 1 + Math.min(Math.round(79 * s.hp() / capacity), 79 - width);
+        g.fillGradient(left, y + 1, left + width, y + 13, 0xffbcecff, 0xff3d8cbe);
+        g.fill(left, y + 1, left + 1, y + 13, 0xffe7f8ff);
+        String shield = " +" + (int)Math.ceil(s.shield());
+        int textX = x + (81 - font.width(life + shield)) / 2;
+        g.drawString(font, life, textX, y + 3, 0xffffffff, true);
+        g.drawString(font, shield, textX + font.width(life), y + 3, 0xffc8eeff, true);
     }
 }

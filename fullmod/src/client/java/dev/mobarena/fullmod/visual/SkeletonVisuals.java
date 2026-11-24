@@ -29,7 +29,6 @@ import org.joml.Quaternionf;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Set;
 
 /** Client-owned artwork. No displays, colliders, particles or blocks are created in the world. */
 public final class SkeletonVisuals {
@@ -38,8 +37,7 @@ public final class SkeletonVisuals {
     private enum Mesh {
         BOOMERANG("boomerang"), ARROW("arrow"), KICK("bone_kick"), DRAW("bone_draw"),
         STAKES("palisade"), CORE("palisade_core"), LINE("edge_12"), AIM_ARROW("arrow_12"),
-        RING("fine_circle"), WARD("ward"), STRIDE("stride"), TELEGRAPH("telegraph"),
-        BODY("outfit_body"), LEFT("outfit_left"), RIGHT("outfit_right");
+        RING("fine_circle"), WARD("ward"), STRIDE("stride"), TELEGRAPH("telegraph");
 
         final ItemStack stack;
         Mesh(String name) {
@@ -53,7 +51,6 @@ public final class SkeletonVisuals {
                          float width, float height, float depth) {}
     private static final RenderStateDataKey<List<Piece>> FRAME = RenderStateDataKey.create();
     private static final List<Timed> active = new ArrayList<>();
-    private static final Set<String> HERO_HANDS = Set.of("basic","q","w","e","r","passive","points","upgrade","exit");
     private static ClientLevel timeline;
 
     public static void init() {
@@ -103,13 +100,6 @@ public final class SkeletonVisuals {
         }
         var client = Minecraft.getInstance();
         if (client.player != null) frame.preview(client.player, SkeletonClient.previewSlot());
-        for (Player player : level.players()) {
-            if (player == client.player && client.options.getCameraType().isFirstPerson()) continue;
-            if (player.isInvisible() || player.isSpectator() || player.distanceToSqr(frame.eye) > 48 * 48) continue;
-            Identifier model = player.getMainHandItem().get(DataComponents.ITEM_MODEL);
-            if (model != null && model.getNamespace().equals("mobarena") && HERO_HANDS.contains(model.getPath()))
-                frame.outfit(player);
-        }
         context.worldState().setData(FRAME, frame.pieces);
     }
 
@@ -196,15 +186,6 @@ public final class SkeletonVisuals {
             ring(mesh,center,3.4f);
             ring(mesh,center,2);
             ring(mesh,center,.65f);
-        }
-        void outfit(Player player) {
-            float yaw = net.minecraft.util.Mth.rotLerp(partial,player.yBodyRotO,player.yBodyRot);
-            var rotation = Axis.YP.rotationDegrees(180 - yaw);
-            double chest = player.isCrouching() ? .88 : 1.06;
-            Vec3 at = player.getPosition(partial).add(0,chest,0);
-            piece(Mesh.BODY,at,rotation,1.17f,1.08f,1.49f);
-            piece(Mesh.LEFT,at,rotation,1.2f,1.08f,1.25f);
-            piece(Mesh.RIGHT,at,rotation,1.2f,1.08f,1.25f);
         }
         void effect(Timed t, float age) {
             Vec3 pos = t.origin;

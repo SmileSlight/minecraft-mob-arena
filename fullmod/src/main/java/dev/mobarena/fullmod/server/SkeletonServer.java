@@ -31,6 +31,7 @@ public final class SkeletonServer {
     private SkeletonServer() {}
     public static void init() {
         SkeletonProfile.register();
+        Wardrobe.register();
         ServerPlayNetworking.registerGlobalReceiver(Wire.Input.TYPE,(input,ctx)->input(ctx.player(),input));
         ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->{
             var p=handler.player;
@@ -135,7 +136,7 @@ public final class SkeletonServer {
     }
     private static void clear(ServerPlayer p) {
         var h=HEROES.remove(p.getUUID());
-        if (h!=null) { h.persist(); h.clearShields(); }
+        if (h!=null) { h.cancelDraw(); h.persist(); h.clearShields(); }
         mod(p,Attributes.MOVEMENT_SPEED,"stride",0);
     }
     private static void leave(ServerPlayer p) {
@@ -208,6 +209,14 @@ public final class SkeletonServer {
                 on?left(h.cooldown[0],now):0,on?left(h.cooldown[1],now):0,on?left(h.cooldown[2],now):0,on?left(h.cooldown[3],now):0,
                 on?left(h.strideEnd,now):0,on?left(h.hasteEnd,now):0,
                 on?left(Math.max(h.shieldW>0?h.shieldWEnd:0,h.shieldE>0?h.shieldEEnd:0),now):0);
+        if (on && ServerPlayNetworking.canSend(p,Wire.Guards.TYPE)) {
+            var guards=new Wire.Guards(h.shieldW,h.shieldW>0 ? left(h.shieldWEnd,now) : 0,
+                    h.shieldE,h.shieldE>0 ? left(h.shieldEEnd,now) : 0);
+            if (!guards.equals(h.lastGuards)) {
+                ServerPlayNetworking.send(p,guards);
+                h.lastGuards=guards;
+            }
+        }
         if (h!=null && s.equals(h.lastState)) return;
         ServerPlayNetworking.send(p,s);
         if (h!=null) h.lastState=s;

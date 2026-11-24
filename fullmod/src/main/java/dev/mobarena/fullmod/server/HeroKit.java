@@ -26,7 +26,7 @@ public final class HeroKit {
     }
     public static boolean isKit(ItemStack item) {
         var id = item.get(DataComponents.ITEM_MODEL);
-        return id != null && id.getNamespace().equals("mobarena") && List.of(IDS).contains(id.getPath());
+        return Wardrobe.isCostume(item) || id != null && id.getNamespace().equals("mobarena") && List.of(IDS).contains(id.getPath());
     }
     static void giveSelector(ServerPlayer p) {
         var inventory = p.getInventory();
@@ -56,8 +56,9 @@ public final class HeroKit {
             inv.setItem(i,i<count ? item(IDS[i],NAMES[i]) : ItemStack.EMPTY);
             if (!s.isEmpty() && !isKit(s)) relocate(p,s);
         }
+        Wardrobe.ensure(p);
     }
-    private static void relocate(ServerPlayer p, ItemStack item) {
+    static void relocate(ServerPlayer p, ItemStack item) {
         // Only use non-reserved slots while equipped. Never overwrite picked-up items.
         var inv = p.getInventory();
         for (int i=9; i<36 && !item.isEmpty(); i++) {
@@ -79,6 +80,7 @@ public final class HeroKit {
         profile.equip(List.of(),profile.originalSlot()).save(p);
         for (var item : extras) inv.placeItemBackInInventory(item);
         selectWeapon(p,profile.originalSlot());
+        Wardrobe.restore(p);
         inv.setChanged();
         p.containerMenu.broadcastChanges();
     }

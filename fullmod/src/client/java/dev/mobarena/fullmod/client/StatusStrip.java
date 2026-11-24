@@ -1,0 +1,152 @@
+package dev.mobarena.fullmod.client;
+
+import dev.mobarena.fullmod.Wire;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.alchemy.PotionContents;
+
+public final class StatusStrip {
+    private record Badge(Identifier sprite, String clock, List<Component> description) {}
+
+    private static final int CELL = 24;
+    private static final int ICON = 16;
+    private static final int ROW = 26;
+    private static final int GOOD = 0x9ddbc2;
+    private static final int BAD = 0xf3b7a4;
+    private static Wire.Guards guards;
+    private static Wire.State lastState;
+    private static long guardTime, stateTime, lastTick = Long.MIN_VALUE;
+    private static List<Badge> current = List.of();
+
+    private StatusStrip() {}
+
+    static void init() {
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Guards.TYPE, (value, context) -> {
+            guards = value;
+            guardTime = context.client().level == null ? 0 : context.client().level.getGameTime();
+            lastTick = Long.MIN_VALUE;
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
+        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, level) -> reset());
+    }
+
+    private static void reset() {
+        lastTick = Long.MIN_VALUE;
+        guards = null;
+        lastState = null;
+        current = List.of();
+    }
+
+    private static String clock(int ticks) {
+        if (ticks < 0) return "∞";
+        int tenths = (ticks + 1) / 2;
+        if (tenths < 100) return (tenths / 10) + "." + (tenths % 10) + "s";
+        int seconds = (ticks + 19) / 20;
+        return seconds < 60 ? seconds + "s" : (seconds / 60) + "m";
+    }
+
+    private static void hero(List<Badge> result, String id, String name, int ticks, int color, String effect) {
+        if (ticks <= 0) return;
+        String remaining = clock(ticks);
+        result.add(new Badge(Identifier.fromNamespaceAndPath("mobarena", "status/" + id), remaining,
+                List.of(Component.literal(name).withColor(color), Component.literal(effect),
+                        Component.literal("剩余 " + remaining).withColor(0xa7b6bc))));
+    }
+
+    private static List<Badge> entries(Minecraft mc) {
+        Wire.State s = SkeletonClient.state();
+        if (mc.player == null || mc.level == null || s == null || !s.active()) return List.of();
+        long now = mc.level.getGameTime();
+        if (lastState != s) {
+            stateTime = now;
+            lastState = s;
+            lastTick = Long.MIN_VALUE;
+        }
+        if (now == lastTick) return current;
+        lastTick = now;
+        List<Badge> result = new ArrayList<>();
+        int age = (int)Math.clamp(now - stateTime, 0, Integer.MAX_VALUE);
+        hero(result, "skeleton_stride_040", "猎手步伐", s.strideTicks() - age, GOOD, "远距普攻命中后，移动速度提高 15%。");
+        hero(result, "attack_haste", "急弦", s.hasteTicks() - age, GOOD, "攻击速度提高 35%，缩短两次射击的间隔。");
+        if (guards != null && s.shield() > 0) {
+            int shieldAge = (int)Math.clamp(now - guardTime, 0, Integer.MAX_VALUE);
+            if (guards.w() > 0) hero(result, "retreat_guard", "断弦护盾", guards.wTicks() - shieldAge, 0x9bdcff,
+                    "后跃产生的护盾，还可吸收 " + (int)Math.ceil(guards.w()) + " 点伤害。");
+            if (guards.e() > 0) hero(result, "volley_guard", "急弦护盾", guards.eTicks() - shieldAge, 0x9eeadd,
+                    "绷弦产生的护盾，还可吸收 " + (int)Math.ceil(guards.e()) + " 点伤害。");
+        }
+        Wire.Debuffs d = SkeletonClient.debuffs();
+        if (d != null) {
+            int elapsed = SkeletonClient.debuffAge(now);
+            hero(result, "bone_notch", "骨刺", d.markTicks() - elapsed, BAD, "被白骨回锋命中时会受到禁锢和破甲。");
+            hero(result, "root", "禁锢", d.rootTicks() - elapsed, BAD, "无法移动或使用断弦脱身。");
+            hero(result, "armor_break", "破甲", d.breakTicks() - elapsed, BAD, "护甲降低 12 点。");
+            hero(result, "slow", "减速", d.slowTicks() - elapsed, BAD, "移动速度降低 50%，可用断弦脱身解除。");
+        }
+        mc.player.getActiveEffects().stream().filter(MobEffectInstance::showIcon)
+                .sorted(Comparator.comparing(effect -> BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value())))
+                .forEach(effect -> {
+                    Identifier id = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value());
+                    int ticks = effect.isInfiniteDuration() ? -1 : effect.getDuration();
+                    var lines = new ArrayList<Component>();
+                    PotionContents.addPotionTooltip(List.of(effect), lines::add, 1f, mc.level.tickRateManager().tickrate());
+                    result.add(new Badge(id.withPrefix("mob_effect/"), clock(ticks), lines));
+                });
+        current = result;
+        return current;
+    }
+
+    static void drawHud(GuiGraphics g, int left, int bottom) {
+        List<Badge> badges = entries(Minecraft.getInstance());
+        int columns = Math.max(7, Math.min(badges.size(), (g.guiWidth() - 6) / CELL));
+        int start = Math.min(left, (g.guiWidth() - Math.min(columns, badges.size()) * CELL) / 2);
+        for (int i = 0; i < badges.size(); i++) {
+            draw(g, badges.get(i), start + i % columns * CELL, bottom - ROW * (1 + i / columns), false);
+        }
+    }
+
+    public static void inventory(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
+        if (!(screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen)) return;
+        var mc = Minecraft.getInstance();
+        var badges = entries(mc);
+        if (badges.isEmpty()) return;
+        int bottom = (g.guiHeight() - 166) / 2 - 2;
+        // Creative tabs occupy both edges of the panel. Use its left gutter;
+        // survival keeps the row above the panel even with the recipe book expanded.
+        boolean creative = screen instanceof CreativeModeInventoryScreen;
+        int available = creative ? (g.guiWidth() - 195) / 2 - 4 : g.guiWidth() - 8;
+        int columns = Math.min(badges.size(), Math.max(1, available / CELL));
+        int left = creative ? Math.max(1, available - columns * CELL) : (g.guiWidth() - columns * CELL) / 2;
+        for (int i = 0; i < badges.size(); i++) {
+            int x = left + (i % columns) * CELL;
+            int y = creative ? Math.max(2, bottom) + i / columns * ROW : Math.max(1, bottom - ROW) - i / columns * ROW;
+            if (y < 0) y = bottom + 170 + (i / columns - 1) * ROW;
+            boolean hover = mouseX >= x && mouseX < x + CELL && mouseY >= y && mouseY < y + ROW;
+            var badge = badges.get(i);
+            draw(g, badge, x, y, hover);
+            if (hover) g.setComponentTooltipForNextFrame(mc.font, badge.description(), mouseX, mouseY);
+        }
+    }
+
+    private static void draw(GuiGraphics g, Badge badge, int x, int y, boolean hover) {
+        int cx = x + CELL / 2;
+        g.fill(cx - 9, y, cx + 9, y + 18, hover ? 0xfff2cf8f : 0xec292a2a);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, badge.sprite(), cx - ICON / 2, y + 1, ICON, ICON);
+        var font = Minecraft.getInstance().font;
+        g.drawString(font, badge.clock(), cx - font.width(badge.clock()) / 2, y + 17, 0xfff7efe4, true);
+    }
+}

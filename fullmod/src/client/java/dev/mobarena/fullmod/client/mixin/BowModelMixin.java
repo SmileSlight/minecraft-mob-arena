@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.client.SkeletonClient;
+import dev.mobarena.fullmod.client.BowCycle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -39,8 +40,8 @@ abstract class BowModelMixin {
         boolean charged = SkeletonClient.charged(living.getId());
         if (display.firstPerson() || display == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 || display == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) {
-            float swing = living.getAttackAnim(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
-            if (swing > 0) return mobarena$frames[charged ? 1 : 0][Math.clamp((int)(swing * 6), 0, 5)];
+            int frame = BowCycle.pose(living.getId(), Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)).frame();
+            if (frame >= 0) return mobarena$frames[charged ? 1 : 0][frame];
         }
         return charged ? mobarena$charged : model;
     }

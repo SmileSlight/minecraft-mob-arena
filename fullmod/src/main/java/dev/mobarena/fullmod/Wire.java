@@ -54,6 +54,18 @@ public final class Wire {
         @Override public Type<State> type() { return TYPE; }
     }
 
+    public record Guards(float w, int wTicks, float e, int eTicks) implements CustomPacketPayload {
+        public static final Type<Guards> TYPE = channel("guards");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Guards> CODEC =
+                StreamCodec.ofMember(Guards::write, b -> new Guards(b.readFloat(), b.readVarInt(),
+                        b.readFloat(), b.readVarInt()));
+        private void write(RegistryFriendlyByteBuf b) {
+            b.writeFloat(w); b.writeVarInt(wTicks);
+            b.writeFloat(e); b.writeVarInt(eTicks);
+        }
+        @Override public Type<Guards> type() { return TYPE; }
+    }
+
     public record Debuffs(int markTicks, int rootTicks, int breakTicks, int slowTicks) implements CustomPacketPayload {
         public static final Type<Debuffs> TYPE = channel("debuffs");
         public static final StreamCodec<RegistryFriendlyByteBuf, Debuffs> CODEC =
@@ -88,6 +100,7 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Input.TYPE, Input.CODEC);
         PayloadTypeRegistry.playS2C().register(State.TYPE, State.CODEC);
         PayloadTypeRegistry.playS2C().register(Debuffs.TYPE, Debuffs.CODEC);
+        PayloadTypeRegistry.playS2C().register(Guards.TYPE, Guards.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.TYPE, Fx.CODEC);
     }
 }
