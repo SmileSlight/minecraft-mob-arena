@@ -452,7 +452,10 @@ final class CatalogReader {
         String color = text("color", kind.equals("debuff") ? "#DB716D" : "#86D5B2");
         if (!color.matches("#[A-Fa-f0-9]{6}")) throw fail("color", "需要 #RRGGBB");
         String icon = text("icon", "PAPER");
-        if (org.bukkit.Material.matchMaterial(icon) == null) throw fail("icon", "无效物品类型");
+        // Pre-copper-chain catalogs use the former name of the iron chain.
+        if (icon.equalsIgnoreCase("CHAIN") || icon.equalsIgnoreCase("minecraft:chain")) icon = "IRON_CHAIN";
+        var material = org.bukkit.Material.matchMaterial(icon);
+        if (material == null || !material.isItem() || material.isAir()) throw fail("icon", "无效物品类型：" + icon);
         return new Buff(
                 required("name"),
                 i("maxStacks", 1, 1, 100),

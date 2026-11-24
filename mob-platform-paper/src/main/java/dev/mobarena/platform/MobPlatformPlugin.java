@@ -24,6 +24,7 @@ public final class MobPlatformPlugin extends JavaPlugin {
     private LifecycleScope root;
     private EventBus events;
     private PacketDisplayRenderer displays;
+    private ArenaResourcePack arenaPack;
     private BukkitTask task;
     private long scopeSequence;
 
@@ -38,6 +39,7 @@ public final class MobPlatformPlugin extends JavaPlugin {
     public CombatTicker ticker() { guard.check(); return Objects.requireNonNull(ticker, "platform not enabled"); }
     public EventBus events() { guard.check(); return Objects.requireNonNull(events, "platform not enabled"); }
     public PacketDisplayRenderer displays() { guard.check(); return Objects.requireNonNull(displays, "platform not enabled"); }
+    public ArenaResourcePack arenaPack() { return arenaPack; }
     public LifecycleScope scope(String owner) { guard.check(); return root.child(owner + "@" + ++scopeSequence); }
 
     @Override
@@ -50,6 +52,8 @@ public final class MobPlatformPlugin extends JavaPlugin {
             events = new ScopedEventBus(guard);
             displays = new PacketDisplayRenderer(this);
             root.onClose(displays);
+            arenaPack = new ArenaResourcePack(this);
+            root.onClose(arenaPack);
             ticker.register(TickPhase.NETWORK_FLUSH, "platform/display-flush", displays::tick, root);
             task = Bukkit.getScheduler().runTaskTimer(this, ticker::tick, 1, 1);
             Objects.requireNonNull(getCommand("mobplatform")).setExecutor((sender, command, label, args) -> {

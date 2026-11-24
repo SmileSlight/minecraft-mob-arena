@@ -1,4 +1,4 @@
-"""Minecraft 1.21.4 cuboid weapons and server-paced six-frame attack poses."""
+"""Minecraft 1.21.11 cuboid weapons and server-paced six-frame attack poses."""
 import copy
 import json
 import math
@@ -550,7 +550,7 @@ def projectile_geometry(hero, charged=False):
 
 
 def textures(profile, accent):
-    materials = {f"surface_{i}": "minecraft:block/"+name for i,name in enumerate(profile["textures"])}
+    materials = {f"surface_{i}": "mobarena:item/weapon_surface/"+name for i,name in enumerate(profile["textures"])}
     return materials | {"ink":"mobarena:"+accent,"particle":materials["surface_0"]}
 
 
@@ -577,7 +577,14 @@ def add_weapons(entries, encode, core, roster):
     profiles = manifest["profiles"]
     if set(profiles) != set(themes):
         raise ValueError("Weapon art profile/catalog mismatch")
-    native = json.loads((core.parents[3] / "art/weapon-vanilla-models-1.21.4.json").read_text(encoding="utf8"))
+    native = json.loads((core.parents[3] / "art/weapon-vanilla-models-1.21.11.json").read_text(encoding="utf8"))
+    # Item models must use a single atlas. Import only our weapon surfaces into
+    # the item atlas under distinct sprite IDs, leaving vanilla block sprites alone.
+    surfaces = sorted({name for profile in profiles.values() for name in profile["textures"]})
+    entries["assets/minecraft/atlases/items.json"] = encode({"sources": [
+        {"type": "minecraft:single", "resource": "minecraft:block/" + name,
+         "sprite": "mobarena:item/weapon_surface/" + name} for name in surfaces
+    ]})
     by_carrier = defaultdict(list)
     index = set()
     prefix = "assets/mobarena/"

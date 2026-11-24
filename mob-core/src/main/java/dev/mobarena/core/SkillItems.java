@@ -36,7 +36,7 @@ import org.bukkit.persistence.PersistentDataType;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.lang.ref.WeakReference;
+import dev.mobarena.platform.ArenaResourcePack;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.BooleanSupplier;
@@ -45,15 +45,12 @@ import java.util.function.BooleanSupplier;
  * The wand and cards are bound to a player's input slots, so a traded card cannot grant a skill.
  */
 final class SkillItems implements Listener {
-    static final UUID PACK_ID = UUID.fromString("07299f6b-110b-4c50-8f66-46bfa01c04ac");
     private static final Material CARD = Material.PAPER;
     private static final double[] ATTACK_FRAMES = {0, .16, .32, .48, .68, .84};
     private final MobCorePlugin core;
     final HeroSelection heroes;
     private final NamespacedKey focus, selected, binding, appearance, localPack, handWeapon;
     private final Set<String> models, handWeapons;
-    // A status can arrive during login before PlayerJoinEvent, or on a connection that never joins.
-    private final Map<UUID, WeakReference<Player>> loaded = new WeakHashMap<>();
     private final Set<Player> firstEquip = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<Player> changed = Collections.newSetFromMap(new IdentityHashMap<>());
     private final FixedHotbar bar;
@@ -304,21 +301,17 @@ final class SkillItems implements Listener {
     }
 
     boolean packed(Player p) {
-        var applied = loaded.get(p.getUniqueId());
-        return (applied != null && applied.get() == p)
+        return core.loop().platform().arenaPack().loaded(p)
                 || p.getPersistentDataContainer().has(localPack, PersistentDataType.BYTE);
     }
 
     @EventHandler
     public void packStatus(PlayerResourcePackStatusEvent event) {
-        if (!PACK_ID.equals(event.getID())) return;
+        if (!ArenaResourcePack.ID.equals(event.getID())) return;
         var player = event.getPlayer();
-        UUID uuid = player.getUniqueId();
-        loaded.remove(uuid);
-        if (event.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED)
-            loaded.put(uuid, new WeakReference<>(player));
         if (!player.isOnline()) return;
         changed(player);
+        heroes.appearanceChanged(player);
         if (player.getOpenInventory().getTopInventory().getHolder() instanceof Gallery gallery)
             gallery.fill(player);
     }
@@ -327,8 +320,6 @@ final class SkillItems implements Listener {
     public void quit(PlayerQuitEvent event) {
         var p = event.getPlayer();
         packets.forget(p);
-        var applied = loaded.get(p.getUniqueId());
-        if (applied != null && applied.get() == p) loaded.remove(p.getUniqueId());
         clearInput(p);
         operatorState.remove(p);
         checkingPermissions.remove(p);
@@ -692,6 +683,7 @@ final class SkillItems implements Listener {
                 p.getPersistentDataContainer().set(localPack, PersistentDataType.BYTE, (byte) 1);
             else p.getPersistentDataContainer().remove(localPack);
             refresh(p);
+            heroes.appearanceChanged(p);
             if (p.getOpenInventory().getTopInventory().getHolder() instanceof Gallery gallery)
                 gallery.fill(p);
             p.sendMessage(args[1].equals("local") ? "已使用本地安装的技能图标包。" : "已切回自动识别服务器图标包。");
@@ -780,7 +772,6 @@ final class SkillItems implements Listener {
         lastConfirm.clear();
         operatorState.clear();
         checkingPermissions.clear();
-        loaded.clear();
         firstEquip.clear();
         changed.clear();
     }

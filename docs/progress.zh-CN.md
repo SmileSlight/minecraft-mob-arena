@@ -40,7 +40,7 @@ git rev-parse HEAD origin/main
 | `MobArena-0.9.0-paper-1.21.11.zip` | 完整安装归档，包含四插件、两个包、配置示例、离线编辑器及详细说明文档。 |
 | `MobPlatform-0.9.0.jar`、`MobCore-0.9.0.jar`、`MobShop-0.9.0.jar`、`MobWardrobe-0.9.0.jar` | 四个独立插件件。最小核心组合为 MobPlatform + MobCore + 指定 ProtocolLib。 |
 | `MobArena-Gameplay-1.21.11.zip` | 玩法数据包，放入主世界的 `datapacks/`。 |
-| `MobArena-SkillIcons-1.21.11.zip` | 原版客户端资源包，分发使用 SHA-1 `1909f1ffff7ec4bdc66c39bd534eded1fd01440d`。 |
+| `MobArena-SkillIcons-1.21.11.zip` | 原版客户端资源包，分发使用 SHA-1 `6b0f63a9a176825b73fc7d722576e22f1a0e9cc1`。 |
 | `manifest.json`、`SHA256SUMS.txt` | 目标版本、来源引用、依赖与七个产物的长度/校验和，另校验 manifest 本身。 |
 
 在该产物目录执行 `shasum -a 256 -c SHA256SUMS.txt` 或 `sha256sum -c SHA256SUMS.txt` 即可检查下载。Windows 使用 `Get-FileHash -Algorithm SHA256` 对照清单。校验已有归档无需 Java 或 Maven。[产物目录说明](../playtest/bundle-paper-1.21.11/README.md) · [安装与玩家操作](operations.zh-CN.md)
@@ -62,7 +62,11 @@ git rev-parse HEAD origin/main
 
 定向测试源码及重跑命令已入库。本机原始日志在 `target/verification-paper-1.21.11/`，各模块有 `target/surefire-reports/`；这些本机目录由 Git 忽略。本次发布更新只重新校验、组装归档，Java 与职业配置沿用上述已验证基线。[详细验证表与命令](handoff-basic-v3.zh-CN.md#已验证与未验证)
 
+新版资源包在 Windows 原版 1.21.11 上的实际进服、图集、HUD 和快捷栏检查见[实机试玩记录](playtest-1.21.11-client.zh-CN.md)。
+
 ## 下一阶段工作
+
+**Windows 首次实服验证（2026-11-24）。** 在独立世界启动 Paper 1.21.11 #132 时，MobCore 因禁锢图标沿用旧物品名 `CHAIN` 而停用。把活动目录、内置默认值和数据包中的图标改为 `IRON_CHAIN` 后，四个项目插件及指定 ProtocolLib 均启用，`/mobcore datapack` 确认 28 个职业函数和 7 个标签已加载。原版 1.21.11 客户端已用原账号进入并加载服务器资源包。仓库解析器也兼容旧图标名。此前 144 项为原实现基线的测试记录；以下手感、联动和性能仍待逐项试玩。
 
 1. 服主授权并接受 EULA 后，在独立 Paper 1.21.11 环境验证依赖初始化、真实 NMS codec、持续右键移动、切格/松手/取消、重生和换世界，以及资源包、模型、状态和 HUD 的客户端显示。
 2. 验证保护、复活、治疗、反伤插件的事件组合。当前原生适配采用有界观察，外部重入和直接 HP 改写存在归因限制；详细矩阵已列出。
@@ -70,4 +74,4 @@ git rev-parse HEAD origin/main
 4. 继续实现原设计中的变形控制、可战斗幻象、史莱姆濒死分裂复活、碰撞缩小、实心墙内钻行及完整队友抓举投掷，再验证多人负载和平衡。
 5. 按用户后续安排同步 HTML 的游戏预览和数据包导出。目前网页保留此前取材与演练实现，后续同步需覆盖本次平台和包格式迁移。
 
-现存 `playtest/bundle/`、1.21.4 启动器和试玩世界属于历史环境，具体恢复步骤保留在试玩说明中。1.21.11 真服启动、图形客户端、保护插件组合和多人 TPS 验收尚待执行。[历史试玩说明](../playtest/README.md) · [运行验证矩阵](combat-adapter-boundaries.zh-CN.md)
+现存 `playtest/bundle/`、1.21.4 启动器和试玩世界属于历史环境，具体恢复步骤保留在试玩说明中。新版已完成单客户端进服，技能操作、图形表现、保护插件组合和多人 TPS 仍待验收。[历史试玩说明](../playtest/README.md) · [运行验证矩阵](combat-adapter-boundaries.zh-CN.md)

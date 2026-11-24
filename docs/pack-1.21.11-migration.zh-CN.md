@@ -30,7 +30,7 @@ python3 tools/build_datapack.py
 
 1.21.11 的原版文本着色器使用 GLSL **330**，通过 `dynamictransforms.glsl`、`projection.glsl`、`fog.glsl` 读取 `std140` uniform blocks。`gui` 着色器在启动阶段直接声明同样布局。本次不覆盖这些文件，也不注入旧版独立 `ModelViewMat/ProjMat/ColorModulator` uniforms，避免破坏原版渲染管线。数字面板和物品模型沿用原版字体及物品模型系统。
 
-技能 PNG、武器材质和网页预览中原先标为 1.21.4 的取材来源仍保留原始 provenance，不冒充重新取样。游戏资源引用另以官方 1.21.11 客户端检查：模型、材质、字体以及被覆盖的原版文件必须存在。`minecraft:font/unifont.zip` 来自外部资源索引，而不在客户端 JAR 内；索引 29 的 SHA-1 是 `c2f7123ffb5aabbe7bc878c19e5ea13419374783`。
+技能 PNG、武器材质和网页预览中原先标为 1.21.4 的取材来源仍保留原始 provenance，不冒充重新取样。游戏资源引用另以官方 1.21.11 客户端检查：模型、材质、字体以及被覆盖的原版文件必须存在。`minecraft:font/unifont.zip` 来自外部资源索引，而不在客户端 JAR 内；工具支持官方索引 29 的两次构建，SHA-1 分别为 `c2f7123ffb5aabbe7bc878c19e5ea13419374783` 和 `68e5c7db2acb8fc85d17a95db8ec6a6faf55e5fc`。[此次实际客户端的官方版本元数据](https://piston-meta.mojang.com/v1/packages/58e8e30eb3ed5127cb9949cf38908a0984ee182a/1.21.11.json)
 
 ## 定向校验
 

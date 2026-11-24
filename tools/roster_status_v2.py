@@ -78,7 +78,7 @@ def define_states(catalog):
     # Shared mechanic IDs keep cross-profession counterplay and UI/VFX consistent.
     standard = [
         ("slow", "减速", "debuff", .3, 24, "ICE", "#79BFEA", 40, True, "移动速度按强度比例降低；多个来源取当前最强，强短结束后弱长仍可继续。"),
-        ("root", "禁锢", "debuff", 0, 16, "CHAIN", "#C1D9E8", 75, True, "锁住水平移动，仍可转向、普攻和使用非位移技能。"),
+        ("root", "禁锢", "debuff", 0, 16, "IRON_CHAIN", "#C1D9E8", 75, True, "锁住水平移动，仍可转向、普攻和使用非位移技能。"),
         ("tether", "缠绕", "debuff", 0, 24, "COBWEB", "#DBDFB8", 78, True, "固定水平位置并禁止位移技能；不同于只限制走路的减速。"),
         ("grounded", "残废", "debuff", .25, 30, "COBWEB", "#9FAFA5", 65, True, "降低移动速度并禁止冲刺、后跳与瞬移类技能，仍可走路及施放其他技能。"),
         ("stun", "眩晕", "debuff", 0, 14, "GLOWSTONE_DUST", "#F5D25E", 85, True, "无法主动移动、普攻或施法。"),

@@ -20,7 +20,6 @@ import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
-import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -46,9 +45,7 @@ public final class RenderEngine implements Listener {
     private final Map<UUID, CombatVisibility> combatVisibility = new HashMap<>();
     private final RenderMask mask;
     private final Registration task;
-    private static final UUID PACK_ID = UUID.fromString("07299f6b-110b-4c50-8f66-46bfa01c04ac");
     private static final NamespacedKey LOCAL_PACK = new NamespacedKey("mobcore", "local-skill-pack");
-    private final Set<UUID> packedPlayers = new HashSet<>();
     private long tick;
     private long rigSequence;
     private boolean closed;
@@ -235,15 +232,7 @@ public final class RenderEngine implements Listener {
     }
 
     private boolean packed(Player p) {
-        return packedPlayers.contains(p.getUniqueId()) || p.getPersistentDataContainer().has(LOCAL_PACK, PersistentDataType.BYTE);
-    }
-
-    @EventHandler
-    public void packStatus(PlayerResourcePackStatusEvent e) {
-        if (!PACK_ID.equals(e.getID())) return;
-        if (e.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED)
-            packedPlayers.add(e.getPlayer().getUniqueId());
-        else packedPlayers.remove(e.getPlayer().getUniqueId());
+        return platform.arenaPack().loaded(p) || p.getPersistentDataContainer().has(LOCAL_PACK, PersistentDataType.BYTE);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -278,7 +267,6 @@ public final class RenderEngine implements Listener {
 
     @EventHandler
     public void onViewerQuit(PlayerQuitEvent event) {
-        packedPlayers.remove(event.getPlayer().getUniqueId());
         for (Avatar avatar : avatars.values()) {
             if (avatar.rig != null) avatar.rig.hideFrom(event.getPlayer());
             if (avatar.packed != null) avatar.packed.hideFrom(event.getPlayer());

@@ -332,7 +332,7 @@ def add_outfits(entries, encode, roster):
             if any(v < -16 or v > 32 for v in e["from"]+e["to"]):
                 raise ValueError("Costume part outside vanilla bounds: "+path)
         entries[root+"models/item/outfit/"+path+".json"]=encode({
-            "textures":{"surface":"mobarena:item/outfit/"+texture}, "elements":elements})
+            "textures":{"surface":"mobarena:item/outfit/"+texture, "particle":"#surface"}, "elements":elements})
         entries[root+"items/outfit/"+path+".json"]=encode({"model":{
             "type":"minecraft:model","model":"mobarena:item/outfit/"+path}})
     for recipe,heroes in forms:

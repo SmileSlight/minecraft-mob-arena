@@ -253,6 +253,12 @@ final class HeroSelection implements Listener {
         if (player.getOpenInventory().getTopInventory().getHolder() instanceof Page)
             player.closeInventory();
     }
+    void appearanceChanged(Player player) {
+        if (player.getOpenInventory().getTopInventory().getHolder() instanceof Page page
+                && page.packed != items.packed(player)) {
+            new Page(player, page.ids, page.index, page.grid, page.training).show();
+        }
+    }
     void close() {
         for (Player p : Bukkit.getOnlinePlayers())
             if (p.getOpenInventory().getTopInventory().getHolder() instanceof Page) p.closeInventory();

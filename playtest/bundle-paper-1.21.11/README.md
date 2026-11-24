@@ -1,6 +1,6 @@
 # Paper 1.21.11 隔离候选插件包
 
-本目录随 `main` 交付 **0.9.0 开发候选件**，包含当前四插件、两个包和完整安装 ZIP；不是正式 Release，不含 Paper 服务端、ProtocolLib、EULA、启动器或试玩世界。**尚未启动 Paper 或通过 Minecraft 客户端验收。** [当前进度](../../docs/progress.zh-CN.md)记录源码基线与待办，[完整交接](../../docs/handoff-basic-v3.zh-CN.md)说明迁移范围和未完成验证，[原生适配限制](../../docs/combat-adapter-boundaries.zh-CN.md)说明伤害确认边界。
+本目录随 `main` 交付 **0.9.0 开发候选件**，包含当前四插件、两个包和完整安装 ZIP；不是正式 Release，不含 Paper 服务端、ProtocolLib、EULA、启动器或试玩世界。已在 Windows Paper #132 上开服并使用原版客户端进服。[实机试玩记录](../../docs/playtest-1.21.11-client.zh-CN.md)列出资源包与技能栏的验证范围。 [当前进度](../../docs/progress.zh-CN.md)记录源码基线与待办，[完整交接](../../docs/handoff-basic-v3.zh-CN.md)说明迁移范围和未完成验证，[原生适配限制](../../docs/combat-adapter-boundaries.zh-CN.md)说明伤害确认边界。
 
 ## 文件与安装
 

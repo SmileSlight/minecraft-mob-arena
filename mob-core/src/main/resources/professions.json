@@ -9545,7 +9545,7 @@
       "stats": {},
       "visual": "",
       "color": "#C1D9E8",
-      "icon": "CHAIN",
+      "icon": "IRON_CHAIN",
       "priority": 75,
       "tenacity": true,
       "interval": 20

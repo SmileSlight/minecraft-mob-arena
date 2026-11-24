@@ -48,7 +48,6 @@ def add_combat_hud(entries, encode):
     for i, palette in enumerate(PALETTES):
         atlas = [row for step in range(STEPS + 1) for row in panel_rows(step, palette)]
         bitmap("combat_panel_" + str(i), atlas, [chr(0xE400 + i * 64 + j) for j in range(STEPS + 1)], 9, -26)
-    shield_glyphs(bitmap)
     patterns = [*DIGITS, ("001","001","010","100","100"), ("0","0","0","0","1"),
                 ("000","010","111","010","000"), ("000","000","111","000","000")]
     rows = []
@@ -68,6 +67,8 @@ def add_combat_hud(entries, encode):
         mounted = [dict(provider, ascent=provider["ascent"] + 10 * mount_rows) if "ascent" in provider else provider
                    for provider in providers]
         entries[prefix + f"font/combat_hud_mounted_{mount_rows}.json"] = encode({"providers": mounted})
+    # Shields stay above the unshifted health bar. Only the base HUD draws their digits.
+    shield_glyphs(bitmap)
     # Creative mode omits the native experience strip. Bake its matching 182x5 fallback.
     back, filled = bar_rows(False), bar_rows(True)
     xp = []

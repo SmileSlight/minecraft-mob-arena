@@ -22,7 +22,10 @@ TARGET = ROOT / "target/MobArena-SkillIcons-1.21.11.zip"
 MINECRAFT = "1.21.11"
 RESOURCE_FORMAT = (75, 0)
 CLIENT_SHA1 = "ba2df812c2d12e0219c489c4cd9a5e1f0760f5bd"
-ASSET_INDEX_SHA1 = "c2f7123ffb5aabbe7bc878c19e5ea13419374783"
+ASSET_INDEX_SHA1S = {
+    "c2f7123ffb5aabbe7bc878c19e5ea13419374783",
+    "68e5c7db2acb8fc85d17a95db8ec6a6faf55e5fc",
+}
 NAMESPACE = "assets/mobarena"
 TEXTURE_PATH = "textures/item/skill"
 
@@ -57,14 +60,18 @@ def validate_assets(entries, client_jar=None, asset_index=None):
             native.update(client.namelist())
     if asset_index is not None:
         raw = Path(asset_index).read_bytes()
-        if hashlib.sha1(raw).hexdigest() != ASSET_INDEX_SHA1:
+        if hashlib.sha1(raw).hexdigest() not in ASSET_INDEX_SHA1S:
             raise ValueError("Expected the official Minecraft 1.21.11 asset index 29")
         native.update("assets/" + key for key in json.loads(raw)["objects"])
     referenced, external = set(), set()
+    atlas_path = "assets/minecraft/atlases/items.json"
+    aliases = {entry["sprite"]: entry["resource"] for entry in json.loads(entries[atlas_path])["sources"]}
 
     def reference(identifier, folder, suffix, source):
         if identifier.startswith("#"):
             return
+        if folder == "textures" and suffix == ".png":
+            identifier = aliases.get(identifier, identifier)
         namespace, path = identifier.split(":", 1) if ":" in identifier else ("minecraft", identifier)
         if folder == "models" and namespace == "minecraft" and path in ("builtin/generated", "builtin/entity"):
             return
@@ -91,8 +98,12 @@ def validate_assets(entries, client_jar=None, asset_index=None):
                 elif key == "textures" and isinstance(child, dict):
                     for texture in child.values():
                         if isinstance(texture, str):
+                            if source.startswith("assets/mobarena/models/item/") and texture.startswith("minecraft:block/"):
+                                raise ValueError(f"{source}: import {texture} into the item atlas under a separate sprite ID")
                             reference(texture, "textures", ".png", source)
                 elif key == "file" and value.get("type") == "bitmap":
+                    if value["ascent"] > value.get("height", 8):
+                        raise ValueError(f"{source}: bitmap ascent exceeds glyph height: {child}")
                     reference(child, "textures", "", source)
                 elif key == "hex_file" and value.get("type") == "unihex":
                     reference(child, "", "", source)
