@@ -96,6 +96,18 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
         catch (SQLException ex) { throw new IllegalStateException("无法读取当前职业", ex); }
     }
 
+    /** Recheck saved selections before restoring them, including trials saved while the player was OP. */
+    public String getPermittedEquippedProfession(Player player) {
+        try {
+            String id = store.equipped(player.getUniqueId());
+            if (!id.isEmpty() && !canSelectHero(player, id)) {
+                selectHero(player, "");
+                return "";
+            }
+            return id;
+        } catch (SQLException ex) { throw new IllegalStateException("无法恢复当前职业", ex); }
+    }
+
     /** Selection is independent of permanent ownership. An operator can test a locked hero. */
     public boolean canSelectHero(Player player, String id) {
         try { return exists(id) && (player.isOp() || store.hasClass(player.getUniqueId(), id)); }
@@ -105,9 +117,10 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
     public void selectHero(Player player, String id) {
         if (!id.isEmpty() && !canSelectHero(player, id)) throw bad("此英雄尚未解锁。");
         try {
+            String previous = store.equipped(player.getUniqueId());
             store.equip(player.getUniqueId(), id);
-            if (id.isEmpty()) wardrobe.clear(player);
-            else applyLook(player, id);
+            if (id.isEmpty()) wardrobe.clearForProfession(player, previous);
+            else if (!id.equals(previous) || !wardrobe.restore(player, id)) applyLook(player, id);
             announceEquip(player, id);
         } catch (SQLException ex) { throw new IllegalStateException("无法保存英雄选择", ex); }
     }
@@ -169,10 +182,9 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTask(this, () -> {
             if (player.isOnline()) safe(player, () -> {
                 String active = store.selectedProfession(player.getUniqueId());
-                if (active != null) {
-                    if (!active.isEmpty() && !canSelectHero(player, active)) selectHero(player, "");
-                    else if (exists(active)) applyLook(player, active);
-                    else wardrobe.clear(player);
+                if (active != null && !active.isEmpty()) {
+                    if (!canSelectHero(player, active)) selectHero(player, "");
+                    else if (!wardrobe.restore(player, active)) applyLook(player, active);
                 }
                 claim(player);
             });
@@ -250,7 +262,7 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
             case "balance" -> p.sendMessage("金币余额 " + store.balance(uuid));
             case "mine" -> professions(p, 0);
             case "equip" -> { need(args, 2, "/mobshop equip <职业ID>"); equip(p, args[1]); }
-            case "unequip" -> { store.equip(uuid, ""); wardrobe.clear(p); announceEquip(p,""); p.sendMessage("已卸下职业。"); }
+            case "unequip" -> { selectHero(p, ""); p.sendMessage("已卸下职业。"); }
             case "skins" -> {
                 String profession = args.length > 1 ? args[1] : store.equipped(uuid);
                 if (profession.isEmpty()) throw bad("请先装备职业，或提供职业 ID。");
@@ -571,8 +583,7 @@ public final class MobShopPlugin extends JavaPlugin implements Listener {
     private void equip(Player p, String id) throws SQLException {
         requireClass(id);
         if (!store.hasClass(p.getUniqueId(),id)) throw bad("尚未解锁该职业。");
-        store.equip(p.getUniqueId(),id);
-        applyLook(p,id); announceEquip(p,id);
+        selectHero(p, id);
         p.sendMessage("§a已装备职业 " + name(id));
     }
 

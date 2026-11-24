@@ -48,6 +48,8 @@ git rev-parse HEAD origin/feat/shop-prices
 
 如果需要给下一位开发者交接一半做完的功能，提交说明可写明已改的入口、还差的步骤，以及已验证的范围。这样在另一台电脑打开仓库时，可以从提交和文档恢复工作。
 
+当前 0.9.0 是开发检查点，不是正式 Release。继续开发前读[本轮交接](handoff-0.9.0.zh-CN.md)，其中区分上次独立服记录、本次权限恢复修复和未完成的图形/多人验收。仓库带的试玩快照用于日常体验，不是清背包、改地形的自动回归环境。
+
 ## 工具与依赖
 
 | 需要什么 | 用于什么 |
@@ -90,6 +92,12 @@ Maven 的 `-v` 输出应为 Maven 3.9.9、Java 21。Paper API 使用父 POM 指�
 | 只改普通说明文档 | 直接在 GitHub 或本地预览 Markdown。改四份职业专题或面板后，执行 `python3 tools/build_roster_guide.py` 更新总手册。 |
 
 例如，Windows PowerShell 定向产出商店 JAR 用 `.\mvnw.cmd -pl mob-shop -am "-Dmaven.test.skip=true" package`。模块的 JAR 位于对应目录的 `target/`。空目录首次构建使用在线命令；`-o` 只适合本机已有所有依赖和插件的 Maven 缓存。
+
+### 修改选职与权限时
+
+登录恢复入口在 `MobCorePlugin.restore`，OP 状态变化与技能输入门禁在 `SkillItems.checkPermissionChanges`，名册菜单权限快照在 `HeroSelection`。接入商店时用 `MobShopPlugin#getPermittedEquippedProfession(Player)` 恢复职业，它会重新检查资格；`getEquippedProfession(UUID)` 只返回保存值，不能作为当前权限证明。独立模式的 `assigned`、`starter`、`trial` 来源和旧版迁移必须与玩家 PDC、插件目录一起验证。卸职皮肤清理通过职业 ID 定向执行，不应无条件清掉玩家的独立工坊外观。
+
+编译可按核心模块定向 `package`。只有服主明确接受 EULA 并决定启动临时服后，再执行[权限与快捷栏回归](handoff-0.9.0.zh-CN.md#新增权限与快捷栏回归)的 `shop` 和 `standalone` 两种模式；使用新的测试账号和空白世界，不对随库 `playtest/saves/` 执行脚本。记录实际跑过的模式、产物校验和、服务器输出与未覆盖场景。编译和离线检查通过不等于 Minecraft 图形显示、多人负载或真实服务端事件顺序已验收。
 
 ## 修改内置职业后交付
 

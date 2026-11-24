@@ -122,6 +122,23 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
         return !skins.isEmpty() && equip(player, professionId, null, skins.getFirst());
     }
 
+    /** Restore a saved skin for the same profession, including a custom model override. */
+    public boolean restoreForProfession(Player player, String professionId) {
+        requireMainThread();
+        String current = selections.getString(player.getUniqueId() + ".profession");
+        if (!professionId.equals(current)) return equipForProfession(player, professionId);
+        if (catalog.skins(professionId).isEmpty()) return false;
+        restore(player);
+        return true;
+    }
+
+    /** Clear only the outfit belonging to the removed combat profession. */
+    public void clearForProfession(Player player, String professionId) {
+        requireMainThread();
+        if (!professionId.isEmpty() && professionId.equals(selections.getString(player.getUniqueId() + ".profession")))
+            clearOutfit(player);
+    }
+
     /** Only a model bound to this profession may be applied. The caller owns entitlement checks. */
     public boolean equipForProfession(Player player, String professionId, String modelId) {
         if (modelId == null || !catalog.skins(professionId).contains(modelId)) {

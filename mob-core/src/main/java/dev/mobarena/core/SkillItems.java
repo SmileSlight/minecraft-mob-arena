@@ -59,6 +59,8 @@ final class SkillItems implements Listener {
     private final Map<Player, Long> nextDigit = new IdentityHashMap<>();
     private final Map<Player, Integer> lastConfirm = new IdentityHashMap<>();
     private final Map<Player, Long> swingUntil = new IdentityHashMap<>();
+    private final Map<Player, Boolean> operatorState = new IdentityHashMap<>();
+    private final Set<Player> checkingPermissions = Collections.newSetFromMap(new IdentityHashMap<>());
     private long ticks;
     private Model.Catalog lastCatalog;
     private String revision;
@@ -91,11 +93,31 @@ final class SkillItems implements Listener {
     }
 
     void equipped(Player p) {
+        operatorState.putIfAbsent(p, p.isOp());
         swingUntil.remove(p);
         selections.remove(p);
         changed(p);
         firstEquip.add(p);
         cancelAim(p);
+    }
+
+    boolean checkPermissionChanges(Player player) {
+        // Shop equip events are synchronous; an external listener may query this guard again.
+        if (!checkingPermissions.add(player)) return false;
+        try {
+            boolean operator = player.isOp();
+            Boolean previous = operatorState.get(player);
+            if (previous != null && previous != operator) {
+                clearInput(player);
+                heroes.permissionsChanged(player);
+                if (!operator) core.revalidateSelection(player);
+                changed(player);
+            }
+            operatorState.put(player, operator);
+            return core.state().definition(player) != null;
+        } finally {
+            checkingPermissions.remove(player);
+        }
     }
 
     private void tick() {
@@ -204,6 +226,8 @@ final class SkillItems implements Listener {
         var applied = loaded.get(p.getUniqueId());
         if (applied != null && applied.get() == p) loaded.remove(p.getUniqueId());
         clearInput(p);
+        operatorState.remove(p);
+        checkingPermissions.remove(p);
         bar.release(p);
     }
 
@@ -309,6 +333,7 @@ final class SkillItems implements Listener {
     }
 
     void refresh(Player player) {
+        checkPermissionChanges(player);
         if (core.catalog() != lastCatalog) {
             lastCatalog = core.catalog();
             revision = UUID.randomUUID().toString();
@@ -323,10 +348,6 @@ final class SkillItems implements Listener {
         if (def == null) {
             cancelAim(player);
             bar.release(player);
-            return;
-        }
-        if (!player.isOp() && bar.hasOperatorSlots(player) && !core.canChooseHero(player, profession)) {
-            core.chooseHero(player, "");
             return;
         }
         boolean first = bar.ensure(player, this::shell);
@@ -614,6 +635,8 @@ final class SkillItems implements Listener {
         selections.clear();
         nextDigit.clear();
         lastConfirm.clear();
+        operatorState.clear();
+        checkingPermissions.clear();
         loaded.clear();
         firstEquip.clear();
         changed.clear();
@@ -652,6 +675,7 @@ final class SkillItems implements Listener {
     }
 
     private void handleSelection(Player p, Selection input) {
+        if (!checkPermissionChanges(p)) return;
         int cell = input.cell();
         if (input.sprintKey() || p.getCurrentInput().isSprint()) {
             var kit = core.state().definition(p);
@@ -684,6 +708,7 @@ final class SkillItems implements Listener {
 
 
     private void confirm(Player p, int cell) {
+        if (!checkPermissionChanges(p)) return;
         Selection pending = selections.get(p);
         if (pending != null && pending.cell() == cell) {
             selections.put(p, new Selection(cell, pending.sprintKey(), true));

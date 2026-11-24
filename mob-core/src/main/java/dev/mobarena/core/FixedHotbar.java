@@ -38,8 +38,6 @@ final class FixedHotbar {
         return player.getPersistentDataContainer().has(original, PersistentDataType.BYTE_ARRAY);
     }
 
-    boolean hasOperatorSlots(Player player) { return player.getPersistentDataContainer().has(trainingOriginal); }
-
     boolean locked(Player player, int slot) {
         if (slot < 0) return false;
         return slot < SIZE || (slot == TRAINING_SLOT && player.getPersistentDataContainer().has(trainingOriginal))
@@ -103,7 +101,8 @@ final class FixedHotbar {
         boolean training = p.isOp();
         boolean repair = first || p.getPersistentDataContainer().has(overflow)
                 || training != hadTraining || training != hadExit || (training && (position(inv.getItem(TRAINING_SLOT)) != TRAINING_SLOT
-                || position(inv.getItem(EXIT_SLOT)) != EXIT_SLOT));
+                || position(inv.getItem(EXIT_SLOT)) != EXIT_SLOT)) || (!training
+                && (position(inv.getItem(TRAINING_SLOT)) >= 0 || position(inv.getItem(EXIT_SLOT)) >= 0));
         for (int i = 0; i < SIZE && !repair; i++) repair = position(inv.getItem(i)) != i;
         if (!repair) return false;
         var storage = inv.getStorageContents();
@@ -134,7 +133,10 @@ final class FixedHotbar {
                             ItemStack.serializeItemsAsBytes(previous));
                 } else if (!empty(old) && position(old) < 0) extra.add(old);
                 if (position(old) != slot) storage[slot] = create.apply(slot);
-            } else releaseSlot(p, storage, extra, slot, key);
+            } else {
+                releaseSlot(p, storage, extra, slot, key);
+                if (position(storage[slot]) >= 0) storage[slot] = null;
+            }
         }
         deposit(p, storage, SIZE, extra);
         inv.setStorageContents(storage);
@@ -143,9 +145,10 @@ final class FixedHotbar {
 
     void release(Player p) {
         var data = p.getPersistentDataContainer();
-        if (!reserved(p) && !data.has(trainingOriginal) && !data.has(exitOriginal) && !data.has(overflow)) return;
         var inv = p.getInventory();
         var storage = inv.getStorageContents();
+        if (!reserved(p) && !data.has(trainingOriginal) && !data.has(exitOriginal) && !data.has(overflow)
+                && Arrays.stream(storage).noneMatch(item -> position(item) >= 0)) return;
         var extra = new ArrayList<ItemStack>();
         if (reserved(p)) {
             var previous = saved(p, original);
@@ -157,6 +160,8 @@ final class FixedHotbar {
         }
         releaseSlot(p, storage, extra, TRAINING_SLOT, trainingOriginal);
         releaseSlot(p, storage, extra, EXIT_SLOT, exitOriginal);
+        // Old or externally rewritten saves can retain issued cards without their escrow keys.
+        for (int i = 0; i < storage.length; i++) if (position(storage[i]) >= 0) storage[i] = null;
         deposit(p, storage, 0, extra);
         inv.setStorageContents(storage);
         data.remove(original);

@@ -291,7 +291,7 @@ public final class StatCombat implements Listener {
     }
 
     private boolean equipped(Player player) {
-        return plugin.state().definition(player) != null;
+        return plugin.hasActiveHeroPermission(player) && plugin.state().definition(player) != null;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

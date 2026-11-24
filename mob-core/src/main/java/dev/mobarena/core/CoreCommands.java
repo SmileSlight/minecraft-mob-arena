@@ -98,6 +98,7 @@ final class CoreCommands implements TabExecutor, Listener {
                 }
                 case "status", "stats", "skills", "cast", "upgrade", "focus", "hotbar" -> {
                     Player p = player(s);
+                    items.checkPermissionChanges(p);
                     var state = core.state();
                     Model.Profession def = state.definition(p);
                     if (def == null)

@@ -16,6 +16,8 @@
 
 `/mobcore selector` 领取英雄名册。右键打开，在单人界面点英雄肖像，可以查看属性成长、被动、Q/W/E/R 和变招。普通玩家可装备已解锁英雄，OP 可试用全部英雄。第 8 格晋阶徽印右键打开当前英雄的面板，可在里面升一级。OP 第 9 格右键退出，所有玩家也可以用 `/mobcore leave` 卸下英雄并取回原物品。
 
+OP 试用不等于永久解锁。在线撤 OP 或离线撤 OP 后重登，会收回未解锁英雄和 OP 道具；已购英雄、职业成长及独立模式管理员明确分配的当前英雄保留。同英雄重选保留自定义皮肤，卸职只清该英雄关联的外观。[资格与旧版迁移](docs/operations.zh-CN.md#职业资格与-op-试用)
+
 ## 第一次接手这个仓库
 
 开发用源码在私有仓库的 `main` 分支。新电脑先用有访问权的 GitHub 账号登录，然后克隆仓库。以下是使用 GitHub CLI 的方式，也可以用开发指南里的 Git HTTPS 或 SSH 方式。
@@ -190,7 +192,7 @@ Fabled 是可选的服务端施法引擎。配置效果 `type=fabled`，`target=
 
 职业 ID 连接两个插件。两边统一使用如 `ender_dragon` 的小写 ID，展示名称可以独立修改。时装导入使用本插件 YAML 格式。方块状态可以随模型保存；箱内物品、告示牌文字等方块实体数据不包含在模型中。
 
-战斗插件可以在主线程读取 `MobShopPlugin#getEquippedProfession(UUID)`，并监听 `dev.mobarena.shop.ProfessionEquipEvent` 响应职业切换。MobCore 已通过此接口读取职业并监听装备变更。战斗进度和资源余额随玩家存档保存，商店货币由 MobShop 单独管理。
+战斗插件在主线程使用 `MobShopPlugin#getPermittedEquippedProfession(Player)` 恢复职业，并监听 `dev.mobarena.shop.ProfessionEquipEvent` 响应职业切换。该恢复接口重新检查购买或 OP 资格；`getEquippedProfession(UUID)` 仅返回保存值，不能当作当前使用权限。MobCore 已接入资格检查和装备事件。战斗进度和资源余额随玩家存档保存，商店货币由 MobShop 单独管理。
 
 ## 从源码构建
 

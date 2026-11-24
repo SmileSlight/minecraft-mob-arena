@@ -192,7 +192,7 @@ final class ShopStore implements AutoCloseable {
         update("INSERT OR IGNORE INTO unlocks VALUES (?,?, '')", player.toString(), id);
     }
 
-    // A missing row leaves standalone wardrobe selections alone. An explicit empty selection clears them.
+    // A missing row represents a player who has never selected a combat profession.
     String selectedProfession(UUID player) throws SQLException {
         try (PreparedStatement s = query("SELECT profession FROM equips WHERE owner=?", player.toString());
              ResultSet rows = s.executeQuery()) {

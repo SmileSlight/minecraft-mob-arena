@@ -68,8 +68,9 @@ final class HeroSelection implements Listener {
     }
 
     void open(Player p, boolean training) {
+        items.checkPermissionChanges(p);
         List<String> ids = core.catalog().professions().entrySet().stream()
-                .filter(e -> p.isOp() || !e.getValue().hidden())
+                .filter(e -> p.isOp() || !e.getValue().hidden() || core.canChooseHero(p, e.getKey()))
                 .map(Map.Entry::getKey).toList();
         if (ids.isEmpty()) { p.sendMessage("当前没有可浏览的英雄。"); return; }
         int index = Math.max(0, ids.indexOf(core.state().profession(p)));
@@ -95,7 +96,7 @@ final class HeroSelection implements Listener {
         final Player viewer;
         final List<String> ids;
         final int index;
-        final boolean grid, training, packed;
+        final boolean grid, training, packed, operator;
         final Model.Catalog catalog;
         final Inventory inv;
         final Map<Integer, Integer> portraits = new HashMap<>();
@@ -107,6 +108,7 @@ final class HeroSelection implements Listener {
             this.grid = grid;
             this.training = training;
             this.packed = items.packed(p);
+            operator = p.isOp();
             catalog = core.catalog();
             String title = grid ? "选择英雄" : catalog.professions().get(ids.get(this.index)).name() + " · 英雄档案";
             Component name = text(title, packed ? 0xE8D7AB : 0x29454C);
@@ -200,7 +202,7 @@ final class HeroSelection implements Listener {
             item.editMeta(meta -> meta.lore(readout)); inv.setItem(slot,item);
         }
         void act(int slot) {
-            if (catalog != core.catalog() || (training && !viewer.isOp())) { open(viewer,false); return; }
+            if (catalog != core.catalog() || operator != viewer.isOp()) { open(viewer,false); return; }
             if (grid) {
                 Integer to = portraits.get(slot);
                 if (to != null) new Page(viewer,ids,to,false,training).show();
@@ -246,6 +248,10 @@ final class HeroSelection implements Listener {
     }
     @EventHandler public void drag(InventoryDragEvent event) {
         if (event.getView().getTopInventory().getHolder() instanceof Page) event.setCancelled(true);
+    }
+    void permissionsChanged(Player player) {
+        if (player.getOpenInventory().getTopInventory().getHolder() instanceof Page)
+            player.closeInventory();
     }
     void close() {
         for (Player p : Bukkit.getOnlinePlayers())

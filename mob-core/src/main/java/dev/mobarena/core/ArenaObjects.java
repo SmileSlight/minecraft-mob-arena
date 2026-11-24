@@ -172,7 +172,17 @@ final class ArenaObjects implements Listener {
             f.age++;
             if (!f.model.isValid() || owner == null || owner.isDead() || !owner.getWorld().equals(f.pos.getWorld())) {
                 discard(f);
-            } else if (f.kind.missile()) {
+                continue;
+            }
+            // A player without a hero can deflect a fireball. Reconcile both actors so an
+            // expired trial clears its objects, without requiring the deflector to select a hero.
+            plugin.hasActiveHeroPermission(owner);
+            if (!f.caster.equals(f.controller)) {
+                Player caster = Bukkit.getPlayer(f.caster);
+                if (caster != null) plugin.hasActiveHeroPermission(caster);
+            }
+            if (!fields.containsKey(f.model.getUniqueId())) continue;
+            if (f.kind.missile()) {
                 fly(f, owner);
             } else if (f.age > (f.kind == Kind.PAD ? 100 : 140)) {
                 discard(f);

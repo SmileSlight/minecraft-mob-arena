@@ -17,6 +17,7 @@ import java.util.*;
 import java.util.logging.Level;
 
 public final class MobCorePlugin extends JavaPlugin implements Listener {
+    private static final Set<String> STARTER_HEROES = Set.of("skeleton", "zombie", "creeper");
     private static final Gson PRETTY =
             new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
     private Model.Catalog catalog;
@@ -33,7 +34,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
     private HealthHud healthHud;
     private Path file, historyFile;
     private Set<String> managed = Set.of();
-    private NamespacedKey soloSelection;
+    private NamespacedKey soloSelection, selectionSource, legacyPendingSelection;
+    private boolean legacyAssignments;
     private PluginLinks.Shop shop;
     private PluginLinks.Wardrobe wardrobe;
     private PluginLinks.Fabled fabled;
@@ -63,17 +65,30 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         return shop != null;
     }
 
+    boolean hasActiveHeroPermission(Player player) {
+        return skillItems == null || skillItems.checkPermissionChanges(player);
+    }
+
     @Override
     public void onEnable() {
         Path dir = getDataFolder().toPath();
         file = dir.resolve("professions.json");
         historyFile = dir.resolve("managed-ids.json");
         soloSelection = new NamespacedKey(this, "assigned-profession");
+        selectionSource = new NamespacedKey(this, "selection-source");
+        legacyPendingSelection = new NamespacedKey(this, "legacy-pending-profession");
         try {
             Files.createDirectories(dir);
             wardrobe = PluginLinks.wardrobe(this, enabled("MobWardrobe"));
             shop = PluginLinks.shop(this, enabled("MobShop"));
             boolean fresh = Files.notExists(file);
+            Path assignmentMarker = dir.resolve("selection-before-0.9.applied");
+            legacyAssignments = Files.exists(assignmentMarker);
+            if (!fresh && Files.notExists(dir.resolve("roster-0.9.0.applied"))) {
+                // Before the selector existed, only the administrator's assign command wrote this key.
+                atomic(assignmentMarker, "Source-less selections predate the hero selector.\n");
+                legacyAssignments = true;
+            }
             if (fresh) {
                 saveResource("professions.json", false);
                 importExistingSkins();
@@ -366,21 +381,27 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     boolean canChooseHero(Player player, String id) {
         var hero = catalog.professions().get(id);
-        if (hero == null || (hero.hidden() && !player.isOp())) return false;
+        if (hero == null) return false;
         return shop != null ? shop.canSelect(player, id) : player.isOp()
-                || Set.of("skeleton", "zombie", "creeper").contains(id)
-                || id.equals(state.profession(player));
+                || STARTER_HEROES.contains(id) || assignedHero(player, id);
+    }
+
+    private boolean assignedHero(Player player, String id) {
+        var data = player.getPersistentDataContainer();
+        if (!id.equals(data.getOrDefault(soloSelection, PersistentDataType.STRING, ""))) return false;
+        String source = data.getOrDefault(selectionSource, PersistentDataType.STRING, "");
+        return source.equals("assigned") || source.isEmpty() && legacyAssignments;
     }
 
     void chooseHero(Player player, String id) {
-        if (id.isEmpty() && state.profession(player).isEmpty()) {
-            skillItems.refresh(player);
-            return;
-        }
         if (!id.isEmpty() && !canChooseHero(player, id))
             throw new IllegalArgumentException("请先在职业商店解锁这个英雄。");
         if (shop != null) shop.select(player, id);
-        else assign(player, id);
+        else {
+            String source = STARTER_HEROES.contains(id) ? "starter"
+                    : assignedHero(player, id) ? "assigned" : "trial";
+            setSoloSelection(player, id, source);
+        }
         skillItems.refresh(player);
     }
 
@@ -390,10 +411,35 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                     "已接入 MobShop，请使用 /mobshop mine 或 /mobshop equip 装备已购职业。");
         if (!id.isEmpty() && !catalog.professions().containsKey(id))
             throw new IllegalArgumentException("职业不存在");
-        if (id.isEmpty()) p.getPersistentDataContainer().remove(soloSelection);
-        else p.getPersistentDataContainer().set(soloSelection, PersistentDataType.STRING, id);
+        setSoloSelection(p, id, "assigned");
+        if (!id.isEmpty()) p.getPersistentDataContainer().remove(legacyPendingSelection);
+    }
+
+    private void setSoloSelection(Player p, String id, String source) {
+        String previous = p.getPersistentDataContainer().getOrDefault(soloSelection, PersistentDataType.STRING, "");
+        var data = p.getPersistentDataContainer();
+        if (id.isEmpty()) {
+            data.remove(soloSelection);
+            data.remove(selectionSource);
+        } else {
+            data.set(soloSelection, PersistentDataType.STRING, id);
+            data.set(selectionSource, PersistentDataType.STRING, source);
+        }
         select(p, id);
-        if (wardrobe != null) wardrobe.wear(p, id);
+        if (wardrobe != null) {
+            if (id.isEmpty()) wardrobe.clear(p, previous);
+            else if (id.equals(previous)) wardrobe.restore(p, id);
+            else wardrobe.wear(p, id);
+        }
+    }
+
+    boolean revalidateSelection(Player player) {
+        String id = state.profession(player);
+        if (id.isEmpty() || canChooseHero(player, id)) return true;
+        if (shop != null) shop.select(player, "");
+        else setSoloSelection(player, "", "");
+        player.sendMessage("当前英雄的试用权限已结束，请选择已解锁英雄。");
+        return false;
     }
 
     void select(Player p, String id) {
@@ -417,9 +463,24 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                         ? shop.selected(p)
                         : p.getPersistentDataContainer()
                                 .getOrDefault(soloSelection, PersistentDataType.STRING, "");
+        if (shop == null && !id.isEmpty()) {
+            var data = p.getPersistentDataContainer();
+            String source = data.getOrDefault(selectionSource, PersistentDataType.STRING, "");
+            if (!canChooseHero(p, id)) {
+                if (source.isEmpty()) data.set(legacyPendingSelection, PersistentDataType.STRING, id);
+                setSoloSelection(p, "", "");
+                p.sendMessage("保存的英雄缺少当前使用权限，已卸下。管理员可通过 /mobcore assign 重新分配。");
+                return;
+            }
+            if (source.isEmpty()) {
+                String restoredSource = legacyAssignments ? "assigned"
+                        : STARTER_HEROES.contains(id) ? "starter" : "trial";
+                data.set(selectionSource, PersistentDataType.STRING, restoredSource);
+            }
+        }
         select(p, id);
         if (shop == null && wardrobe != null && !id.isEmpty())
-            wardrobe.wear(p, state.profession(p));
+            wardrobe.restore(p, state.profession(p));
     }
 
     @EventHandler

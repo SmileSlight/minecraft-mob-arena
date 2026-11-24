@@ -415,7 +415,8 @@ public final class SkillEngine implements Listener {
     }
 
     private boolean active(Player player) {
-        return player.isOnline() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR;
+        return player.isOnline() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR
+                && plugin.hasActiveHeroPermission(player);
     }
 
     private void fire(

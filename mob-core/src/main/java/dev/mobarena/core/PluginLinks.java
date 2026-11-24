@@ -30,6 +30,8 @@ final class PluginLinks {
         void publish(Model.Catalog catalog, Set<String> managed);
 
         void wear(Player p, String profession);
+        void restore(Player p, String profession);
+        void clear(Player p, String profession);
     }
 
     static Shop shop(MobCorePlugin core, Plugin plugin) {
@@ -45,7 +47,7 @@ final class PluginLinks {
         public void select(Player p, String id) { shop.selectHero(p, id); }
 
         public String selected(Player p) {
-            return shop.getEquippedProfession(p.getUniqueId());
+            return shop.getPermittedEquippedProfession(p);
         }
 
         public void publish(Model.Catalog catalog, Set<String> managed) {
@@ -97,6 +99,14 @@ final class PluginLinks {
         public void wear(Player player, String id) {
             if (id.isEmpty() || !wardrobe.equipForProfession(player, id))
                 wardrobe.clearOutfit(player);
+        }
+
+        public void restore(Player player, String id) {
+            wardrobe.restoreForProfession(player, id);
+        }
+
+        public void clear(Player player, String id) {
+            wardrobe.clearForProfession(player, id);
         }
     }
 
