@@ -2,11 +2,11 @@
 
 本轮开发目标是 **Minecraft Java 原版客户端 1.21.11、Paper 1.21.11、Java 21**，不需要客户端 Mod。玩家用商店金币解锁职业，装备生物外观，在有掩体、地形高差与可破临时墙的地图上对战。开发版 0.9.0 保留 **26 个可玩职业、140 项技能**，每个职业有一个被动和四个主动，另有十个同槽变招。本轮为架构迁移候选版，编译和离线校验不代表已经通过 1.21.11 真服或客户端验收。
 
-**换电脑继续开发**　先读 [本轮架构、右键输入与安装交接](docs/handoff-basic-v3.zh-CN.md)；[状态阶段](docs/handoff-status-v2.zh-CN.md)和[此前 0.9.0 交接](docs/handoff-0.9.0.zh-CN.md)保留各自产物的验证记录。续开发在 `codex/continue-20261124` / [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)，合入前请检出该分支，不要只拉 `main`。[v0.8.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.8.0) 是此前 1.21.4 正式发行记录，不是本轮 1.21.11 安装件。
+**换电脑继续开发**　当前实现已通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)合入 **`main`**。新电脑直接克隆 `main`，先读 [当前进度、产物与待办](docs/progress.zh-CN.md)和[本轮架构、右键输入与安装交接](docs/handoff-basic-v3.zh-CN.md)。[状态阶段](docs/handoff-status-v2.zh-CN.md)和[此前 0.9.0 交接](docs/handoff-0.9.0.zh-CN.md)保留各自产物的验证记录。[v0.8.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.8.0) 是此前 1.21.4 正式发行记录。
 
 **历史试玩快照**　[双端启动文件、试玩服存档和使用说明](playtest/README.md)、`playtest/bundle/` 与旧 `target/release-0.9.0/` 对应此前 1.21.4 / 0.9.0 检查点。本轮不更新这些插件包或世界，不要将它们当作新版验收环境。新的候选安装包使用 `target/release-0.9.0-paper-1.21.11/` 和 `MobArena-0.9.0-paper-1.21.11.zip`。[固定依赖与准备](docs/dependencies-1.21.11.zh-CN.md)
 
-本轮四个候选插件、两份包与校验清单另存 [playtest/bundle-paper-1.21.11](playtest/bundle-paper-1.21.11/README.md)，通过发行脚本的 `--export-playtest` 从同次产物导出，原 `playtest/bundle/` 不被覆盖。旧启动器不会读取新目录；主 POM 为 1.21.11 时，旧启动器的 `--build` 拒绝构建，避免把新版插件灌入旧服务器/世界。新版安装与授权验收使用独立服务端目录。
+本轮四个候选插件、两份包、完整安装 ZIP 与校验清单另存 [playtest/bundle-paper-1.21.11](playtest/bundle-paper-1.21.11/README.md)，随 `main` 下载，通过发行脚本的 `--export-playtest` 从同次产物导出。旧启动器不会读取新目录；主 POM 为 1.21.11 时，旧启动器的 `--build` 拒绝构建，避免把新版插件灌入旧服务器/世界。新版安装与授权验收使用独立服务端目录。
 
 ## 本轮战斗基础设施
 
@@ -40,14 +40,15 @@ OP 试用不等于永久解锁。在线撤 OP 或离线撤 OP 后重登，会收
 
 ## 第一次接手这个仓库
 
-开发用源码在私有仓库。新电脑先用有访问权的 GitHub 账号登录，然后克隆并检出本轮开发分支。PR 合入后才改用 `main`。以下是使用 GitHub CLI 的方式，也可以用开发指南里的 Git HTTPS 或 SSH 方式。
+开发用源码在私有仓库。新电脑使用有访问权的 GitHub 账号，克隆并检出 `main`。以下是使用 GitHub CLI 的方式，也可以用开发指南里的 Git HTTPS 或 SSH 方式。
 
 ```sh
 gh auth login
 gh repo clone SmileSlight/minecraft-mob-arena
 cd minecraft-mob-arena
-git switch --track origin/codex/continue-20261124
+git switch main
 git status -sb
+git rev-parse HEAD origin/main
 ```
 
 | 你要做什么 | 从这里开始 |
@@ -242,8 +243,8 @@ python3 tools/build_datapack.py
 python3 tools/build_skill_pack.py
 python3 tools/build_roster_guide.py
 ./mvnw -nsu -pl mob-core -am -Dmaven.test.skip=true package
-python3 tools/build_release.py --source-ref codex/continue-20261124 --export-playtest
-python3 tools/build_release.py --source-ref codex/continue-20261124 --export-playtest --check
+python3 tools/build_release.py --source-ref main --export-playtest
+python3 tools/build_release.py --source-ref main --export-playtest --check
 ```
 
-四个 JAR 位于各插件模块 `target/`，API/Engine 已含在 `MobPlatform`，不另装 `plugins/`；两包位于根 `target/MobArena-Gameplay-1.21.11.zip` 和 `target/MobArena-SkillIcons-1.21.11.zip`。候选发行目录为 `target/release-0.9.0-paper-1.21.11/`，安装 ZIP 为 `MobArena-0.9.0-paper-1.21.11.zip`；`--export-playtest` 将四插件、两包和校验和同步至隔离候选目录，加 `--check` 只核对包括该目录在内的产物，不覆盖文件。源码链接使用分支或完整 SHA，不指向未发布的 `v0.9.0`。这些命令不上传、不创建 Release、不接受 EULA、不启动服务器。[定向构建与交接](docs/development.zh-CN.md)
+四个 JAR 位于各插件模块 `target/`，API/Engine 已含在 `MobPlatform`，不另装 `plugins/`；两包位于根 `target/MobArena-Gameplay-1.21.11.zip` 和 `target/MobArena-SkillIcons-1.21.11.zip`。候选发行目录为 `target/release-0.9.0-paper-1.21.11/`，安装 ZIP 为 `MobArena-0.9.0-paper-1.21.11.zip`；`--export-playtest` 将四插件、两包、完整安装 ZIP 和校验清单同步至随库候选目录。`--check` 在内存核对构建来源，搭配 `--export-playtest` 逐字节检查已归档的七个产物。源码链接默认使用 `main`，也可指定分支或完整 SHA。这些命令不上传、不创建 Release、不接受 EULA、不启动服务器。[定向构建与交接](docs/development.zh-CN.md)

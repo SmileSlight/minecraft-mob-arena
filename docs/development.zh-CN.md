@@ -1,6 +1,6 @@
 # 跨电脑开发与构建
 
-从一台空电脑或新会话接手时，在独立目录克隆对应私有 GitHub 仓库，再检出目标分支，不复用其他项目的通用工作区。仓库含纯 Java 战斗 API/Engine、Paper 插件、职业目录、数据包、像素材质、离线编辑器和构建工具。本轮目标是 **Paper / Minecraft Java 原版客户端 1.21.11、JDK 21**；当前开发分支为 `codex/continue-20261124`，不是旧正式 Release。先读[本轮交接](handoff-basic-v3.zh-CN.md)与[固定依赖准备](dependencies-1.21.11.zh-CN.md)。[离线编辑器](../mob-core/src/main/resources/editor.html)仍为冻结的历史预览，不证明新版游戏效果。
+从一台空电脑或新会话接手时，在独立目录克隆对应私有 GitHub 仓库，再从最新 `main` 建功能分支，不复用其他项目的通用工作区。仓库含纯 Java 战斗 API/Engine、Paper 插件、职业目录、数据包、像素材质、离线编辑器和构建工具。本轮目标是 **Paper / Minecraft Java 原版客户端 1.21.11、JDK 21**，实现已通过 PR #1 合入 `main`。先读[当前进度](progress.zh-CN.md)、[本轮交接](handoff-basic-v3.zh-CN.md)与[固定依赖准备](dependencies-1.21.11.zh-CN.md)。[离线编辑器](../mob-core/src/main/resources/editor.html)仍为冻结的历史预览，不证明新版游戏效果。
 
 ## 第一台或新电脑
 
@@ -13,9 +13,10 @@ gh auth login --hostname github.com --git-protocol https --web
 gh auth setup-git
 git clone https://github.com/SmileSlight/minecraft-mob-arena.git
 cd minecraft-mob-arena
-git switch --track origin/codex/continue-20261124
+git switch main
 git status --short --branch
 git log -1 --oneline
+git rev-parse HEAD origin/main
 ```
 
 若账户使用 SSH，可把克隆地址换成 `git@github.com:SmileSlight/minecraft-mob-arena.git`。私库出现 `Repository not found` 时，用 `gh auth status` 检查当前账号，再用 `gh repo view SmileSlight/minecraft-mob-arena` 检查该账号的访问权限。
@@ -49,7 +50,7 @@ git rev-parse HEAD origin/feat/shop-prices
 
 如果需要给下一位开发者交接一半做完的功能，提交说明可写明已改的入口、还差的步骤，以及已验证的范围。这样在另一台电脑打开仓库时，可以从提交和文档恢复工作。
 
-本轮 0.9.0 是架构迁移候选版，通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)交接；合入前不要只拉 `main`。已有本地分支时执行 `git switch codex/continue-20261124` 后 `git pull --ff-only`，核对本地/远端 SHA。[状态阶段](handoff-status-v2.zh-CN.md)与[此前交接](handoff-0.9.0.zh-CN.md)保留历史验证，不能作为 1.21.11 验收。`playtest/bundle/`、试玩世界和旧 `target/release-0.9.0/` 均为旧 1.21.4 检查点；本轮不更新或操作它们。
+本轮 0.9.0 是架构迁移候选版，已通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)合入 `main`。已有克隆时执行 `git switch main` 后 `git pull --ff-only`，核对本地/远端 SHA，再从主线建立本次功能分支。[当前进度](progress.zh-CN.md)列出源码基线、产物和待办；[状态阶段](handoff-status-v2.zh-CN.md)与[此前交接](handoff-0.9.0.zh-CN.md)保留历史验证。`playtest/bundle/`、试玩世界和旧 `target/release-0.9.0/` 均为旧 1.21.4 检查点。
 
 ## 工具与依赖
 
@@ -137,19 +138,19 @@ python3 tools/build_datapack.py
 python3 tools/build_skill_pack.py
 python3 tools/build_roster_guide.py
 ./mvnw -nsu -pl mob-core -am -Dmaven.test.skip=true package
-python3 tools/build_release.py --source-ref codex/continue-20261124
-python3 tools/build_release.py --source-ref codex/continue-20261124 --check
+python3 tools/build_release.py --source-ref main --export-playtest
+python3 tools/build_release.py --source-ref main --check --export-playtest
 ```
 
-需要跨电脑直接获取六个生成件时，加 `--export-playtest` 导出到隔离的 `playtest/bundle-paper-1.21.11/`；再用同一参数组合加 `--check` 逐字节核对现有导出件。该目录已跟踪四个 JAR、两份 ZIP、目标/依赖 manifest 和校验清单，不含 Paper、ProtocolLib、EULA、启动器或世界。[候选包说明](../playtest/bundle-paper-1.21.11/README.md)
+`--export-playtest` 将七个生成件导出到 `playtest/bundle-paper-1.21.11/`；再用同一参数组合加 `--check` 逐字节核对现有导出件。该目录跟踪四个 JAR、两份包、完整安装 ZIP、目标/依赖 manifest 和校验清单。新电脑仅核对下载时，在该目录执行 `shasum -a 256 -c SHA256SUMS.txt`，无需先准备 Maven 编译输出。[候选包说明](../playtest/bundle-paper-1.21.11/README.md)
 
 ```powershell
 py -3 tools/build_datapack.py
 py -3 tools/build_skill_pack.py
 py -3 tools/build_roster_guide.py
 .\mvnw.cmd -nsu -pl mob-core -am "-Dmaven.test.skip=true" package
-py -3 tools/build_release.py --source-ref codex/continue-20261124
-py -3 tools/build_release.py --source-ref codex/continue-20261124 --check
+py -3 tools/build_release.py --source-ref main --export-playtest
+py -3 tools/build_release.py --source-ref main --check --export-playtest
 ```
 
 | 构建结果 | 如何交接 |
@@ -158,10 +159,11 @@ py -3 tools/build_release.py --source-ref codex/continue-20261124 --check
 | 技能索引、总手册与冻结 HTML | `skill-icons.txt` 等索引在核心 resources，`docs/roster-guide.md` 从配置生成；本轮不更新 `editor.html` 的内嵌素材/例子或 `docs/images/`。 |
 | 四个插件 JAR | 各模块 `target/MobPlatform-0.9.0.jar`、`MobCore-0.9.0.jar`、`MobShop-0.9.0.jar`、`MobWardrobe-0.9.0.jar`。API/Engine 已打入 Platform，无须独立安装。 |
 | 新候选发行目录 | `target/release-0.9.0-paper-1.21.11/` 含 `MobArena-0.9.0-paper-1.21.11.zip`、独立附件、文档与 `SHA256SUMS.txt`。`target/` 由 Git 忽略；换机可重建，或使用与实际提交绑定的附件。旧 `target/release-0.9.0/` 不再表示新版。 |
+| 随库交接产物 | `playtest/bundle-paper-1.21.11/` 跟踪完整安装 ZIP、四插件、两个包和校验清单，直接随 `main` 克隆。 |
 
 若出现 `Texture/catalog mismatch`，检查 `skill-pack/assets/mobarena/textures/item/skill/<职业ID>/<技能ID>.png` 的名称和尺寸。出现 `Stale ... resource` 时核对当前源文件、生成索引和 JAR 是否来自同次定向打包；不要为消除错误擅自运行冻结的 HTML 同步器。总手册不符则对照当前配置的槽位/变招重新生成，不以历史专题覆盖新配置。[资源包生成器](../tools/build_skill_pack.py) · [总手册生成器](../tools/build_roster_guide.py) · [发行校验](../tools/build_release.py)
 
-无正式标签时，用 `python3 tools/build_release.py --source-ref codex/continue-20261124` 生成候选包，并以相同参数加 `--check` 核对；固定复现用实际完整提交 SHA。源码链接不指向不存在的 `v0.9.0`。命令不创建 Release、不上传、不部署。历史 `playtest/bundle/` 内三个插件和旧 ZIP 不属于本轮候选产物，不更新其清单或世界；跨机源码交接与服务器存档迁移分开管理。[服主恢复](operations.zh-CN.md#六升级备份与跨电脑恢复)
+无正式标签时，用 `python3 tools/build_release.py --source-ref main --export-playtest` 生成候选包，并以相同参数加 `--check` 核对；固定复现用实际完整提交 SHA。源码链接指向 `main` 或指定提交。历史 `playtest/bundle/` 内三个插件和旧 ZIP 保留原版本；跨机源码交接与服务器存档迁移分开管理。[服主恢复](operations.zh-CN.md#六升级备份与跨电脑恢复)
 
 ## 发布新版本
 

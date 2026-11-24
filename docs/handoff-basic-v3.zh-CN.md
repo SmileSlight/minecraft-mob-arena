@@ -1,6 +1,6 @@
 # 0.9.0 右键普攻、共享平台与 1.21.11 交接
 
-核对日期：**2026-11-24**。本轮开发分支为 `codex/continue-20261124`，通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)交接；合入前不要只检出 `main`。版本仍为 0.9.0，候选产物用 `paper-1.21.11` 后缀区分。本文记录源码结构、当前迁移边界、依赖及实际离线检查，不代表正式 Release、部署或真服验收。
+核对日期：**2026-11-24**。本轮源码基线为 `6ed90e5`，已通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)合入 `main`，合并提交为 `3da0b63`。新电脑直接从 `main` 接续，[当前进度页](progress.zh-CN.md)汇总产物与待办。版本仍为 0.9.0，候选产物用 `paper-1.21.11` 后缀区分。本文记录源码结构、当前迁移边界、依赖及实际离线检查，不代表正式 Release、部署或真服验收。
 
 **没有启动 Paper、接受 EULA、创建临时测试世界或连接 Minecraft 客户端；本轮 HTML、预览素材和图片冻结。** [旧状态交接](handoff-status-v2.zh-CN.md)、[此前 0.9.0 交接](handoff-0.9.0.zh-CN.md)、`playtest/bundle/`、试玩世界和旧 `target/release-0.9.0/` 都是历史 1.21.4 检查点，不能拿其结果证明本轮完成。
 
@@ -13,13 +13,13 @@ gh auth login --hostname github.com --git-protocol https --web
 gh auth setup-git
 git clone https://github.com/SmileSlight/minecraft-mob-arena.git
 cd minecraft-mob-arena
-git switch --track origin/codex/continue-20261124
+git switch main
 git status --short --branch
 git log -3 --oneline
-git rev-parse HEAD origin/codex/continue-20261124
+git rev-parse HEAD origin/main
 ```
 
-已有本地分支时用 `git switch codex/continue-20261124`、`git pull --ff-only`；同步完成后两个 SHA 应一致。遇到已有未提交改动不要回退；先核对来源并按实际文件提交。下一位助手依次读 [AGENTS](../AGENTS.md)、[架构](architecture.zh-CN.md)、[依赖准备](dependencies-1.21.11.zh-CN.md)和本页，不依赖旧对话记忆。
+已有克隆时用 `git switch main`、`git pull --ff-only`；同步完成后两个 SHA 应一致，再建立本次功能分支。遇到已有未提交改动不要回退；先核对来源并按实际文件提交。下一位助手依次读[当前进度](progress.zh-CN.md)、[AGENTS](../AGENTS.md)、[架构](architecture.zh-CN.md)、[依赖准备](dependencies-1.21.11.zh-CN.md)和本页，不依赖旧对话记忆。
 
 ## 目标与依赖
 
@@ -93,7 +93,7 @@ Paper 没有通用 post-damage 事件，`lastDamageCause` 在真正 HP 写入前
 | `target/MobArena-Gameplay-1.21.11.zip` | 主世界 `<level-name>/datapacks/`，数据 `min_format/max_format: [94, 1]`；移走旧 MobArena 玩法包。 |
 | `target/MobArena-SkillIcons-1.21.11.zip` | 客户端资源包，资源 `min_format/max_format: 75`；匿名 HTTPS 下发最终 ZIP，更新 SHA-1 与 UUID。 |
 | `target/release-0.9.0-paper-1.21.11/` | 新候选目录，安装 ZIP 为 `MobArena-0.9.0-paper-1.21.11.zip`，附独立件和 `SHA256SUMS.txt`。旧 release 目录与试玩 bundle 不更新。 |
-| `playtest/bundle-paper-1.21.11/` | 本分支跟踪的独立四 JAR、两个包、manifest 与 SHA-256 清单；供新电脑直接获取候选件，不含 Paper、ProtocolLib、启动器、EULA 或世界。[说明](../playtest/bundle-paper-1.21.11/README.md) |
+| `playtest/bundle-paper-1.21.11/` | `main` 跟踪的独立四 JAR、两个包、完整安装 ZIP、manifest 与 SHA-256 清单；供新电脑直接获取候选件。[说明](../playtest/bundle-paper-1.21.11/README.md) |
 
 服主获授权后停服备份，再按[操作手册](operations.zh-CN.md)部署。检查 `/plugins`、`/mobplatform`、`/minecraft:datapack list enabled` 和 `/mobcore datapack`；平台初始化失败时优先读 Platform/ProtocolLib 第一条日志。独立 Core 仍须 Platform + 指定 ProtocolLib；商店与工坊/Fabled 可选。不支持热禁用或热插拔依赖。
 
@@ -108,8 +108,8 @@ python3 tools/build_datapack.py
 python3 tools/build_skill_pack.py
 python3 tools/build_roster_guide.py
 ./mvnw -nsu -pl mob-core -am -Dmaven.test.skip=true package
-python3 tools/build_release.py --source-ref codex/continue-20261124 --export-playtest
-python3 tools/build_release.py --source-ref codex/continue-20261124 --check --export-playtest
+python3 tools/build_release.py --source-ref main --export-playtest
+python3 tools/build_release.py --source-ref main --check --export-playtest
 ```
 
 仅校验包时使用两个构建器的 `--check`，不会写 ZIP 或索引；资源原版引用额外传 `--client-jar /path/to/1.21.11.jar --asset-index /path/to/assets/indexes/29.json`。本轮**不要运行** `tools/sync-editor-icons.py`、预览素材/图片同步或 `tools/roster_status_v2.py`。[跨电脑构建](development.zh-CN.md)
@@ -137,7 +137,7 @@ Mojang 客户端 SHA-1 为 `ba2df812c2d12e0219c489c4cd9a5e1f0760f5bd`，资源�
 
 ## 后续优先级
 
-1. 新电脑先检出并同步 `codex/continue-20261124`，核对本地/远端 SHA、[候选 bundle](../playtest/bundle-paper-1.21.11/README.md)及清单。本轮四插件、两份包、144 项定向 fixture 和发行清单已完成离线交付核对；不要把旧 target 或试玩包混入新包。
+1. 新电脑先检出并同步 `main`，核对本地/远端 SHA、[当前进度](progress.zh-CN.md)、[候选 bundle](../playtest/bundle-paper-1.21.11/README.md)及清单。本轮四插件、两份包、144 项定向 fixture 和发行清单已完成离线交付核对。
 2. 只有服主明确授权并接受 EULA 后，在独立空白 1.21.11 环境测依赖初始化、实际 codec、持续右键无使用减速/疾跑、快速点按、持住切格、松手、回 1 取消、旧协议拒绝、菜单与重生/换世界/重连。
 3. 真实客户端核对普通/强化攻速循环、自己/旁观者武器与范围可见性、状态/护盾/暴击飘字、`canSee`/隐蔽、资源包/HUD 和 GUI 缩放；同步记录目标 Paper/ProtocolLib 构建与包校验和。
 4. 先验证原生事件取消、重入和 scope 失效不重复扣血或授予反应，再分阶段迁移旧真实机关/弹体、技能和晋阶；保留地形/保护适配边界，单独验证存档迁移。不要为追求“全虚拟化”直接绕过 Bukkit 保护或偷偷启用 owned 扣血。

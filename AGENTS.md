@@ -1,8 +1,8 @@
 # MobArena 开发交接
 
-第一次在新电脑或新会话打开仓库，先读 [README](README.md)、[跨电脑开发指南](docs/development.zh-CN.md)和[本轮交接](docs/handoff-basic-v3.zh-CN.md)。本轮面向 **Paper / Minecraft Java 原版客户端 1.21.11、Java 21**；MobCore 与 MobWardrobe 均硬依赖 **MobPlatform + 指定 ProtocolLib**，独立核心为 MobCore + MobPlatform + ProtocolLib，不要求商店、工坊或 Fabled。ProtocolLib 编译坐标固定为 `5.5.0-dev-20261124`，不是 Maven Central 稳定版；下载和 SHA-256 见[依赖页](docs/dependencies-1.21.11.zh-CN.md)。新会话优先在独立目录克隆对应仓库，再切目标分支；检查 `git status -sb`、`git log -1` 和远端 SHA，不复用其他项目的通用工作区。
+第一次在新电脑或新会话打开仓库，先读 [当前进度](docs/progress.zh-CN.md)、[README](README.md)、[跨电脑开发指南](docs/development.zh-CN.md)和[本轮交接](docs/handoff-basic-v3.zh-CN.md)。本轮面向 **Paper / Minecraft Java 原版客户端 1.21.11、Java 21**；MobCore 与 MobWardrobe 均硬依赖 **MobPlatform + 指定 ProtocolLib**，独立核心为 MobCore + MobPlatform + ProtocolLib，不要求商店、工坊或 Fabled。ProtocolLib 编译坐标固定为 `5.5.0-dev-20261124`，不是 Maven Central 稳定版；下载和 SHA-256 见[依赖页](docs/dependencies-1.21.11.zh-CN.md)。新会话优先在独立目录克隆对应仓库，再从最新 `main` 建功能分支；检查 `git status -sb`、`git log -1` 和远端 SHA，不复用其他项目的通用工作区。
 
-本轮续开发在 `codex/continue-20261124` / [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)，合入前不要只检出 `main`。[状态阶段](docs/handoff-status-v2.zh-CN.md)和[此前交接](docs/handoff-0.9.0.zh-CN.md)只记录各自历史产物；`playtest/bundle/`、试玩世界及旧 `target/release-0.9.0/` 仍是历史 1.21.4 检查点。本轮候选输出为 `target/release-0.9.0-paper-1.21.11/`，不更新或操作旧世界。没有 Paper 启动、EULA 接受、部署或 Minecraft 客户端验收授权。
+本轮实现已通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)合入 `main`，Java 实现基线为 `6ed90e5`，合并提交为 `3da0b63`。新电脑从 `main` 接续。[当前进度](docs/progress.zh-CN.md)列出已实现内容、验证快照与待办；四 JAR、两个包及完整安装 ZIP 在 `playtest/bundle-paper-1.21.11/`，本机构建输出在 `target/release-0.9.0-paper-1.21.11/`。[状态阶段](docs/handoff-status-v2.zh-CN.md)和[此前交接](docs/handoff-0.9.0.zh-CN.md)、旧 `playtest/bundle/` 与试玩世界保留各自历史含义。用户已授权合并与仓库发布，Paper 启动、EULA 接受、部署和 Minecraft 客户端验收仍按用户安排执行。
 
 ## 开始改动前
 

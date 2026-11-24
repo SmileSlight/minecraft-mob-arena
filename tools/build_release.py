@@ -193,6 +193,7 @@ def assemble():
 def playtest_assets(assets, source_ref):
     names = [f"{name}-{VERSION}.jar" for name in MODULES.values()]
     names += [build_skill_pack.TARGET.name, build_datapack.OUTPUT.name]
+    names.append(f"MobArena-{CANDIDATE}.zip")
     exported = {name: assets[name] for name in names}
     manifest = {
         "candidate": CANDIDATE,
@@ -242,10 +243,10 @@ def write_assets(destination, assets):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Validate in memory without replacing local artifacts")
-    parser.add_argument("--source-ref", default="codex/continue-20261124",
+    parser.add_argument("--source-ref", default="main",
                         help="GitHub source ref for guide links; use a branch or commit for development candidates")
     parser.add_argument("--export-playtest", action="store_true",
-                        help="Export four plugins, two packs and checksums into a version-isolated tracked bundle")
+                        help="Export four plugins, two packs, the installation ZIP and checksums into a tracked bundle")
     args = parser.parse_args()
     DOWNLOAD = "https://github.com/SmileSlight/minecraft-mob-arena/blob/" + quote(args.source_ref, safe="/-._~") + "/"
     assets = assemble()
