@@ -12,6 +12,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 import build_skill_pack
 from weapon_art import FALLBACKS, PHASES
+from object_status_rules import impact_rules
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -279,6 +280,7 @@ def sources(entries=None):
             selected[path] = content
             if path + ".mcmeta" in entries:
                 selected[path + ".mcmeta"] = entries[path + ".mcmeta"]
+    data["impacts"] = impact_rules(ROOT, catalog()["buffs"])
     theme_data = json.loads((CORE / "cast-models.json").read_text(encoding="utf-8"))
     for hero, kit in catalog()["professions"].items():
         data["costumes"][hero] = {
@@ -292,7 +294,8 @@ def sources(entries=None):
             "hand": "thirdperson_righthand"}
         theme = theme_data[hero]
         data["casts"][hero] = {
-            group: {key: {"shape": shape, "model": f"mobarena:item/cast/{hero}/{shape}"}
+            group: {key: {"shape": shape, "model": f"mobarena:item/cast/{hero}/{shape}",
+                          "profile": theme.get("profiles", {}).get(shape, {})}
                     for key, shape in theme[group].items()} if group == "skills" else {
                         key: {"shape": key, "model": f"mobarena:item/cast/{hero}/{key}"}
                         for key in theme.get(group, {})}

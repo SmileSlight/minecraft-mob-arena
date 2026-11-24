@@ -23,6 +23,8 @@ final class HealthHud implements Listener {
     private final SkillItems items;
     private final OverheadHealth heads;
     private final StatusOrbit orbits;
+    private final StatusHud statuses;
+    private final StatusParticles statusParticles;
     private final Map<UUID, View> views = new HashMap<>();
     private final BukkitTask timer;
     private int ticks;
@@ -31,6 +33,8 @@ final class HealthHud implements Listener {
         this.plugin = plugin;
         this.items = items;
         orbits = new StatusOrbit(plugin, items);
+        statuses = new StatusHud(plugin);
+        statusParticles = new StatusParticles(plugin);
         heads = new OverheadHealth(plugin);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         timer = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 2);
@@ -51,6 +55,10 @@ final class HealthHud implements Listener {
         view.message = text;
         view.expiry = ticks + 40;
         refresh(player, view);
+    }
+
+    boolean toggleStatusHud(Player player) {
+        return statuses.toggle(player);
     }
 
     private boolean hasVitals(Player p) {
@@ -75,6 +83,9 @@ final class HealthHud implements Listener {
         if (attribute == null) return;
         double hp = p.getHealth(), max = attribute.getValue();
         var profession = plugin.state().definition(p);
+        var statusReading = StatusPresentation.reading(plugin, p);
+        statuses.update(p, statusReading, ticks);
+        statusParticles.update(p, statusReading, ticks);
         view.scale(p, profession != null && max > 20);
         String type = profession == null ? "food" : profession.resource().type();
         // These are only display values. A spent spell must never change food, saturation or sprint.
@@ -210,6 +221,7 @@ final class HealthHud implements Listener {
 
     private void remove(Player p) {
         orbits.clear(p);
+        statuses.clear(p);
         View view = views.remove(p.getUniqueId());
         if (view != null) {
             view.scale(p, false);

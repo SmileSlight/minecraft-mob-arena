@@ -80,6 +80,7 @@ def documentation_files():
         ROOT / "mob-core/SKILL-RULES.md": "docs/SKILL-RULES.md",
         CORE / "editor.html": "editor.html",
         CORE / "professions.json": "examples/professions.json",
+        CORE / "config.yml": "examples/MobCore/config.yml",
         ROOT / "mob-shop/src/main/resources/config.yml": "examples/MobShop/config.yml",
         ROOT / "mob-wardrobe/src/main/resources/config.yml": "examples/MobWardrobe/config.yml",
         ROOT / "art/README.md": "art/README.md",
@@ -175,7 +176,10 @@ def assemble():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Validate in memory without replacing local artifacts")
+    parser.add_argument("--source-ref", default=f"v{VERSION}",
+                        help="GitHub source ref for guide links; use a branch or commit for development candidates")
     args = parser.parse_args()
+    DOWNLOAD = "https://github.com/SmileSlight/minecraft-mob-arena/blob/" + quote(args.source_ref, safe="/-._~") + "/"
     assets = assemble()
     if not args.check:
         OUT.mkdir(exist_ok=True, parents=True)

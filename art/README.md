@@ -29,6 +29,8 @@ python3 tools/sync-editor-icons.py
 
 104 个基础主动和 10 个变招从职业、技能 ID 查找美术配置。每个职业使用一张 32 × 32 的四区图集，分别绘制主体、亮边、束带和发光嵌件。美术表里的 `item` 是未加载资源包时客户端显示的原版物品，`skills` 将每招绑定到几何模板。构建脚本会核对全部可施放技能，漏配或引用未知模板会中止打包。[技能绑定与配色](../mob-core/src/main/resources/cast-models.json) · [图集和几何模板](../tools/cast_model_art.py)
 
+本轮为骷髅专用骨镖/骨桩以外的 112 个主动或变招增加了各自的语义轮廓：龙翼与双颚、三首凋零、守卫者眼球、幽匿肋骨、蜂巢、毒囊、锤砧与竹林等不再只是通用网格换色。`profiles` 指定整体动作与视觉倍率，`bounds` 记录精确原始包围盒用于客户端剔除；技能真实范围仍由战斗引擎决定。[全职业施法实体美术 v2](../docs/cast-art-v2.zh-CN.md) · [语义网格配方](../tools/cast_motifs.py)
+
 每个模型以 `(8,8,8)` 为展示实体的中心。骷髅 Q 由带束带的两支弯骨组成，绕飞行中心旋转。R 的单个模板包含七根骨桩，第二组转过半个桩距，形成十四根高低交错的围栏。两组使用客户端插值先后升起，技能结束时收回。要调整桩圈半径或骨镖折返点，编辑职业的区域与路径参数；要调整骨节、刀尖或纹理，修改几何模板或职业图集，然后重新生成资源包。[展示生命周期](../mob-core/src/main/java/dev/mobarena/core/CastVisuals.java)
 
 恶魂的泣弹、假弹和三连发共用燃烧弹体，史莱姆的跳弹、拾取胶团和弹床各有轮廓。数据包召唤时将 `minecraft:custom_model_data.strings` 写入机关自身携带的物品，几何模型随实际机关反弹、被拾取或消失。美术表的 `objects` 列出每个机关模型使用的原版物品。载入配套资源包后，客户端从同一物品选择职业模型。[恶魂召唤函数](../datapack/data/mobarena/function/skills/ghast/) · [史莱姆召唤函数](../datapack/data/mobarena/function/skills/slime/)

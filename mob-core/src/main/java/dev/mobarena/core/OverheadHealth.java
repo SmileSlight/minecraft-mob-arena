@@ -134,7 +134,8 @@ final class OverheadHealth implements Listener {
             }
             if (target.label != null && (!target.label.isValid() || target.label.getWorld() != living.getWorld()))
                 target.clearLabel();
-            if (living.isDead() || living.isInvisible() || (living instanceof Player p && p.getGameMode() == GameMode.SPECTATOR)) {
+            if (living.isDead() || living.isInvisible() || (living instanceof Player p
+                    && (p.getGameMode() == GameMode.SPECTATOR || plugin.engine().isConcealed(p)))) {
                 target.clearLabel();
                 return false;
             }

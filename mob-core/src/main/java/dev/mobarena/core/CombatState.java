@@ -317,7 +317,8 @@ public final class CombatState implements Listener {
         double base = definition.stats().getOrDefault(key, DEFAULTS.getOrDefault(key, 0d));
         double growth = definition.growth().getOrDefault(key, 0d);
         double bonus = plugin.engine() == null ? 0 : plugin.engine().buffBonus(player, key);
-        return base + growth * (level(player) - 1d) + bonus;
+        double result = base + growth * (level(player) - 1d) + bonus;
+        return plugin.engine() == null ? result : result * plugin.engine().statusStatMultiplier(player, key);
     }
 
     public double maxResource(Player player) {

@@ -48,7 +48,7 @@ final class StatusOrbit {
         // Tracking callbacks can run in Paper's entity iteration; all entity mutations happen here.
         orbit.wanted.clear();
         visit(owner, owner, orbit, at, flags, tick);
-        if (!owner.isInvisible()) {
+        if (!owner.isInvisible() && !plugin.engine().isConcealed(owner)) {
             for (Player viewer : owner.getTrackedBy()) {
                 if (viewer != owner && viewer.canSee(owner) && viewer.getWorld() == at.getWorld()
                         && viewer.getLocation().distanceSquared(at) <= 48 * 48)

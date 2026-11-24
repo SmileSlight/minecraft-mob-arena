@@ -96,6 +96,12 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
         refresh();
     }
 
+    /** Observer-only combat concealment; never changes the saved outfit or vanilla potion state. */
+    public void setCombatVisibility(Player player, boolean concealed, boolean revealed) {
+        requireMainThread();
+        if (renderer != null) renderer.setCombatVisibility(player, concealed, revealed);
+    }
+
     /** Administrative model bindings, with the default skin first. Call on the server thread. */
     public List<String> modelsForProfession(String professionId) {
         return catalog.skins(professionId);

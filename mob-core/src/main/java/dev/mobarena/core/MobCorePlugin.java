@@ -61,6 +61,20 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         healthHud.hint(player, text);
     }
 
+    boolean supportsCombatVisibility() {
+        return wardrobe != null && wardrobe.supportsVisibility() && enabled("MobWardrobe") != null;
+    }
+
+    boolean combatVisibility(Player player, boolean concealed, boolean revealed) {
+        if (!supportsCombatVisibility()) return false;
+        wardrobe.visibility(player, concealed, revealed);
+        return true;
+    }
+
+    boolean toggleStatusHud(Player player) {
+        return healthHud.toggleStatusHud(player);
+    }
+
     boolean usesShop() {
         return shop != null;
     }
@@ -79,6 +93,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         legacyPendingSelection = new NamespacedKey(this, "legacy-pending-profession");
         try {
             Files.createDirectories(dir);
+            saveDefaultConfig();
             wardrobe = PluginLinks.wardrobe(this, enabled("MobWardrobe"));
             shop = PluginLinks.shop(this, enabled("MobShop"));
             boolean fresh = Files.notExists(file);
@@ -147,17 +162,21 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         Path bladeMarker = dir.resolve("roster-0.8.0.applied");
         Path heightMarker = dir.resolve("roster-0.8.0-cast-height.applied");
         Path weaponsMarker = dir.resolve("roster-0.9.0.applied");
+        Path statusMarker = dir.resolve("roster-0.9.0-status-v2.applied");
+        boolean needsStatus = Files.notExists(statusMarker);
         boolean needsWeapons = Files.notExists(weaponsMarker);
         boolean needsRoster = Files.notExists(marker);
         boolean needsReach = Files.notExists(reachMarker);
         boolean needsBlade = Files.notExists(bladeMarker);
         boolean needsHeight = Files.notExists(heightMarker);
-        if (!needsRoster && !needsReach && !needsBlade && !needsHeight && !needsWeapons) {
+        if (!needsRoster && !needsReach && !needsBlade && !needsHeight && !needsWeapons && !needsStatus) {
             reloadCatalog();
             return;
         }
         JsonObject bundled = stock;
-        Path example = dir.resolve("examples/professions-0.9.0.json");
+        // Earlier migrations must target the exact pre-status kit, not the new skill descriptions.
+        JsonObject intermediate = needsStatus ? bundledJson("migrations/status-090.json") : bundled;
+        Path example = dir.resolve("examples/professions-0.9.0-status-v2.json");
         Files.createDirectories(example.getParent());
         if (Files.notExists(example)) {
             atomic(example, PRETTY.toJson(bundled) + "\n");
@@ -181,18 +200,20 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                     }
                     source = RosterUpgrade.healthScale(source, previous, prior);
                 }
-                source = RosterUpgrade.merge(source, prior, bundled, new JsonObject());
+                source = RosterUpgrade.merge(source, prior, intermediate, new JsonObject());
             }
-            JsonObject merged = needsRoster ? RosterUpgrade.experienceCurve(source, bundled) : source;
+            JsonObject merged = needsRoster ? RosterUpgrade.experienceCurve(source, intermediate) : source;
             if (needsReach) merged = RosterUpgrade.attackRanges(
-                    merged, bundledJson("migrations/attack-ranges-060.json"), bundled);
-            if (needsBlade) merged = RosterUpgrade.returningBlade(merged, bundledJson("migrations/shaft-070.json"), bundled);
-            if (needsHeight) merged = RosterUpgrade.castHeights(merged, bundled);
+                    merged, bundledJson("migrations/attack-ranges-060.json"), intermediate);
+            if (needsBlade) merged = RosterUpgrade.returningBlade(merged, bundledJson("migrations/shaft-070.json"), intermediate);
+            if (needsHeight) merged = RosterUpgrade.castHeights(merged, intermediate);
             if (needsWeapons) {
                 var previous = bundledJson("migrations/weapons-080.json");
-                merged = RosterUpgrade.weapons(merged, previous, bundled);
-                merged = RosterUpgrade.palisadeCore(merged, previous.getAsJsonObject("palisade"), bundled);
+                merged = RosterUpgrade.weapons(merged, previous, intermediate);
+                merged = RosterUpgrade.palisadeCore(merged, previous.getAsJsonObject("palisade"), intermediate);
             }
+            if (needsStatus) merged = RosterUpgrade.statusRevision(
+                    merged, intermediate, bundled);
             if (merged.equals(current)) {
                 reloadCatalog();
             } else {
@@ -200,14 +221,14 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                 try {
                     Files.writeString(candidate, PRETTY.toJson(merged) + "\n");
                     var validated = effective(candidate);
-                    Path backup = dir.resolve("professions.before-0.9.0.json");
+                    Path backup = dir.resolve("professions.before-0.9.0-status-v2.json");
                     apply(validated, () -> {
                         if (Files.notExists(backup)) Files.copy(file, backup);
                         replace(candidate, file);
                     });
                     getLogger().info("已更新竞技场职业目录。旧配置保存在 " + backup.getFileName() + "。");
                 } catch (IOException | RuntimeException ex) {
-                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.9.0.json。", ex);
+                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.9.0-status-v2.json。", ex);
                     reloadCatalog();
                     return;
                 } finally {
@@ -218,6 +239,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         if (needsRoster) atomic(marker, "0.7.0\n");
         if (needsReach) atomic(reachMarker, "0.7.0\n");
         if (needsWeapons) atomic(weaponsMarker, "0.9.0\n");
+        if (needsStatus) atomic(statusMarker, "0.9.0-status-v2\n");
         if (needsBlade) atomic(bladeMarker, "0.8.0\n");
         if (needsHeight) atomic(heightMarker, "0.8.0\n");
     }

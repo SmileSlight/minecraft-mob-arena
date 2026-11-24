@@ -87,7 +87,14 @@ public final class Model {
             String castVisual,
             double innerRadius,
             double range,
-            double originHeight, double centerRadius) {
+            double originHeight, double centerRadius, Aura aura) {
+        public Area(String shape, String anchor, double radius, double length, double angle, double speed,
+                    int duration, int every, String hit, String obstacle, List<Waypoint> path, String outline,
+                    int delay, String castVisual, double innerRadius, double range, double originHeight,
+                    double centerRadius) {
+            this(shape, anchor, radius, length, angle, speed, duration, every, hit, obstacle, path,
+                    outline, delay, castVisual, innerRadius, range, originHeight, centerRadius, null);
+        }
         public Area(String shape, String anchor, double radius, double length, double angle, double speed,
                     int duration, int every, String hit, String obstacle, List<Waypoint> path, String outline,
                     int delay, String castVisual, double innerRadius, double range, double originHeight) {
@@ -101,6 +108,8 @@ public final class Model {
                     outline, delay, castVisual, innerRadius, range, -1);
         }
     }
+
+    public record Aura(String falloff, double minMultiplier, int steps, int linger, String requiresBuff) {}
 
     public record Waypoint(int tick, double x, double y, double z) {}
 
@@ -119,7 +128,26 @@ public final class Model {
             int duration,
             int stacks, String shieldMode, double decayPerSecond, Condition condition) {}
 
-    public record Buff(String name, int maxStacks, int duration, Map<String, Double> stats) {}
+    public record Buff(String name, int maxStacks, int duration, Map<String, Double> stats,
+                       String description, String kind, String mechanic, double strength,
+                       String visual, String color, String icon, int priority, boolean tenacity,
+                       int interval) {
+        public Buff(String name, int maxStacks, int duration, Map<String, Double> stats) {
+            this(name, maxStacks, duration, stats, "", stats.values().stream().anyMatch(value -> value < 0) ? "debuff" : "buff", "none", 0, "", "#86D5B2",
+                    "PAPER", 20, false, 20);
+        }
+    }
+
+    /** Immutable view of the same active state used by combat; -1 denotes a persistent stance. */
+    public record StatusView(String key, String name, String description, String kind, String mechanic,
+                             long remainingTicks, int stacks, double strength, String visual,
+                             String color, String icon, int priority, double statScale) {
+        public StatusView(String key, String name, String description, String kind, String mechanic,
+                          long remainingTicks, int stacks, double strength, String visual,
+                          String color, String icon, int priority) {
+            this(key, name, description, kind, mechanic, remainingTicks, stacks, strength, visual, color, icon, priority, 1);
+        }
+    }
 
     public record Visual(
             String name,

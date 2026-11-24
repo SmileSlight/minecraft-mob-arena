@@ -34,9 +34,11 @@ final class RenderMask {
     private static final NamespacedKey HAND_WEAPON = new NamespacedKey("mobcore", "hand-weapon");
     private static final NamespacedKey FOCUS = new NamespacedKey("mobcore", "focus");
     private static final byte INVISIBLE = 0x20;
+    private static final byte GLOWING = 0x40;
     private static final List<EquipmentSlot> PLAYER_SLOTS = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST,
             EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND);
     private final Map<Integer, Set<UUID>> audiences = new ConcurrentHashMap<>();
+    private final Set<Integer> concealed = ConcurrentHashMap.newKeySet();
     private final ProtocolManager protocol = ProtocolLibrary.getProtocolManager();
     private final PacketAdapter listener;
 
@@ -50,25 +52,29 @@ final class RenderMask {
                 int entityId = packet.getIntegers().read(0);
                 Set<UUID> audience = audiences.get(entityId);
                 boolean wearingModel = audience != null && audience.contains(event.getPlayer().getUniqueId());
+                boolean hidden = concealed.contains(entityId) && entityId != event.getPlayer().getEntityId();
                 if (event.getPacketType().equals(PacketType.Play.Server.ENTITY_METADATA)) {
-                    if (wearingModel) maskFlags(event, packet);
+                    if (wearingModel || hidden) maskFlags(event, packet, hidden);
                 } else if (entityId != event.getPlayer().getEntityId()) {
-                    maskEquipment(event, packet, wearingModel);
+                    maskEquipment(event, packet, wearingModel, hidden);
                 }
             }
         };
         protocol.addPacketListener(listener);
     }
 
-    private static void maskFlags(PacketEvent event, PacketContainer packet) {
+    private static void maskFlags(PacketEvent event, PacketContainer packet, boolean concealed) {
         List<WrappedDataValue> entries = packet.getDataValueCollectionModifier().read(0);
         for (int i = 0; i < entries.size(); i++) {
             WrappedDataValue entry = entries.get(i);
             if (entry.getIndex() == 0 && entry.getRawValue() instanceof Byte flags) {
-                if ((flags & INVISIBLE) != 0) return;
+                byte masked = (byte) (flags | INVISIBLE);
+                // A vanilla glowing outline would reveal a concealed player. Preserve it for ordinary outfits.
+                if (concealed) masked = (byte) (masked & ~GLOWING);
+                if (masked == flags) return;
                 // Vanilla can broadcast the same packet to many connections (including the owner).
                 List<WrappedDataValue> values = new ArrayList<>(entries);
-                values.set(i, new WrappedDataValue(0, entry.getSerializer(), (byte) (flags | INVISIBLE)));
+                values.set(i, new WrappedDataValue(0, entry.getSerializer(), masked));
                 PacketContainer copy = packet.shallowClone();
                 copy.getDataValueCollectionModifier().write(0, values);
                 event.setPacket(copy);
@@ -77,7 +83,7 @@ final class RenderMask {
         }
     }
 
-    private static void maskEquipment(PacketEvent event, PacketContainer packet, boolean hideAll) {
+    private static void maskEquipment(PacketEvent event, PacketContainer packet, boolean hideAll, boolean concealed) {
         var equipment = packet.getSlotStackPairLists().read(0);
         List<Pair<EnumWrappers.ItemSlot, ItemStack>> filtered = null;
         for (int i = 0; i < equipment.size(); i++) {
@@ -85,8 +91,8 @@ final class RenderMask {
             ItemStack item = pair.getSecond();
             boolean main = pair.getFirst() == EnumWrappers.ItemSlot.MAINHAND;
             boolean off = pair.getFirst() == EnumWrappers.ItemSlot.OFFHAND;
-            ItemStack substitute = null;
-            if (main && item != null) {
+            ItemStack substitute = concealed ? new ItemStack(Material.AIR) : null;
+            if (!concealed && main && item != null) {
                 var data = item.getPersistentDataContainer();
                 var weapon = data.getOrDefault(CARD_POSITION, PersistentDataType.INTEGER, -1) == 0
                         ? item.getItemMeta().getItemModel() : null;
@@ -147,7 +153,14 @@ final class RenderMask {
         }
     }
 
+    void setConcealed(Player owner, boolean hidden) {
+        boolean changed = hidden ? concealed.add(owner.getEntityId()) : concealed.remove(owner.getEntityId());
+        if (!changed || !owner.isOnline()) return;
+        for (Player viewer : owner.getTrackedBy()) refresh(viewer, owner);
+    }
+
     void deactivate(int entityId, Player owner) {
+        concealed.remove(entityId);
         Set<UUID> audience = audiences.remove(entityId);
         if (audience == null || owner == null || !owner.isOnline() || owner.getEntityId() != entityId) return;
         for (Player viewer : owner.getTrackedBy()) {
@@ -171,6 +184,7 @@ final class RenderMask {
 
     void close() {
         audiences.clear();
+        concealed.clear();
         protocol.removePacketListener(listener);
     }
 }

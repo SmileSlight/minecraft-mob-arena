@@ -3,10 +3,44 @@ package dev.mobarena.core;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Merge stock content without replacing an administrator's existing kit or recreating a deleted hero. */
 final class RosterUpgrade {
     private static final List<String> METADATA = List.of("name", "description", "skins", "hidden");
+
+    static JsonObject statusRevision(JsonObject live, JsonObject previous, JsonObject stock) {
+        JsonObject next = merge(live, previous, stock, new JsonObject());
+        JsonObject oldBuffs = previous.getAsJsonObject("buffs");
+        JsonObject localBuffs = live.getAsJsonObject("buffs");
+        if (localBuffs == null) return next;
+        // A changed shared buff is a kit customization even when its hero JSON stayed stock.
+        for (var hero : live.getAsJsonObject("professions").entrySet()) {
+            var prior = previous.getAsJsonObject("professions").getAsJsonObject(hero.getKey());
+            if (prior == null) continue;
+            Set<String> refs = new HashSet<>();
+            buffReferences(prior.get("skills"), refs);
+            if (refs.stream().anyMatch(key -> oldBuffs.has(key) && localBuffs.has(key)
+                    && !oldBuffs.get(key).equals(localBuffs.get(key))))
+                next.getAsJsonObject("professions").add(hero.getKey(), hero.getValue().deepCopy());
+        }
+        return next;
+    }
+
+    private static void buffReferences(JsonElement value, Set<String> ids) {
+        if (value == null || value.isJsonNull()) return;
+        if (value.isJsonArray()) {
+            value.getAsJsonArray().forEach(child -> buffReferences(child, ids));
+        } else if (value.isJsonObject()) {
+            var object = value.getAsJsonObject();
+            if (object.has("activationBuff")) ids.add(object.get("activationBuff").getAsString());
+            if (object.has("type") && object.has("key")
+                    && Set.of("buff", "toggle_buff", "remove_buff").contains(object.get("type").getAsString()))
+                ids.add(object.get("key").getAsString());
+            object.entrySet().forEach(row -> buffReferences(row.getValue(), ids));
+        }
+    }
 
     static JsonObject healthScale(JsonObject live, JsonObject previous, JsonObject stock) {
         JsonObject merged = merge(live, previous, stock, new JsonObject());

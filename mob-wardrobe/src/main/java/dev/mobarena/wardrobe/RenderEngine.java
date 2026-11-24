@@ -35,6 +35,8 @@ public final class RenderEngine implements Listener {
     private final NamespacedKey marker;
     private final Map<UUID, Avatar> avatars = new HashMap<>();
     private final Map<UUID, Preview> previews = new HashMap<>();
+    private record CombatVisibility(boolean concealed, boolean revealed) {}
+    private final Map<UUID, CombatVisibility> combatVisibility = new HashMap<>();
     private final RenderMask mask;
     private final BukkitTask task;
     private static final UUID PACK_ID = UUID.fromString("07299f6b-110b-4c50-8f66-46bfa01c04ac");
@@ -94,10 +96,23 @@ public final class RenderEngine implements Listener {
 
     public void clear(Player owner) {
         stopPreview(owner);
+        combatVisibility.remove(owner.getUniqueId());
+        mask.setConcealed(owner, false);
         Avatar avatar = avatars.remove(owner.getUniqueId());
         if (avatar == null) return;
         avatar.removeRig();
         mask.deactivate(avatar.entityId, owner);
+    }
+
+    public void setCombatVisibility(Player owner, boolean concealed, boolean revealed) {
+        var next = new CombatVisibility(concealed, revealed);
+        var previous = combatVisibility.get(owner.getUniqueId());
+        if (next.equals(previous) || previous == null && !concealed && !revealed) return;
+        if (!concealed && !revealed) combatVisibility.remove(owner.getUniqueId());
+        else combatVisibility.put(owner.getUniqueId(), next);
+        mask.setConcealed(owner, concealed && !revealed);
+        Avatar avatar = avatars.get(owner.getUniqueId());
+        if (avatar != null && owner.isOnline() && !owner.isDead()) drawAvatar(avatar);
     }
 
     /** Vanilla doesn't report the F5 camera mode. Keep the owner's real first-person view and
@@ -154,7 +169,10 @@ public final class RenderEngine implements Listener {
 
     private void drawAvatar(Avatar avatar) {
         Player owner = avatar.owner;
-        if (owner.isInvisible() || owner.getGameMode() == GameMode.SPECTATOR) {
+        var visibility = combatVisibility.get(owner.getUniqueId());
+        boolean revealed = visibility != null && visibility.revealed();
+        boolean concealed = visibility != null && visibility.concealed() && !revealed;
+        if (concealed || owner.isInvisible() && !revealed || owner.getGameMode() == GameMode.SPECTATOR) {
             avatar.removeRig();
             mask.setViewers(owner, Set.of());
             return;
@@ -204,11 +222,13 @@ public final class RenderEngine implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTrack(PlayerTrackEntityEvent event) {
-        if (!(event.getEntity() instanceof Player owner) || !avatars.containsKey(owner.getUniqueId())) return;
+        if (!(event.getEntity() instanceof Player owner)
+                || !avatars.containsKey(owner.getUniqueId()) && !combatVisibility.containsKey(owner.getUniqueId())) return;
         Player viewer = event.getPlayer();
         // A spawn packet may omit metadata index 0 when all vanilla flags are zero.
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (avatars.containsKey(owner.getUniqueId()) && viewer.isOnline() && owner.isOnline()
+            if ((avatars.containsKey(owner.getUniqueId()) || combatVisibility.containsKey(owner.getUniqueId()))
+                    && viewer.isOnline() && owner.isOnline()
                     && owner.getTrackedBy().contains(viewer)) mask.refresh(viewer, owner);
         });
     }
@@ -268,6 +288,8 @@ public final class RenderEngine implements Listener {
             mask.deactivate(avatar.entityId, avatar.owner);
         }
         avatars.clear();
+        for (Player owner : Bukkit.getOnlinePlayers()) mask.setConcealed(owner, false);
+        combatVisibility.clear();
         mask.close();
     }
 }

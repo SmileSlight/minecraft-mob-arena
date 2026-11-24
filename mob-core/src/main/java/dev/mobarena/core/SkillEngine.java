@@ -54,8 +54,9 @@ public final class SkillEngine implements Listener {
 
     private static final class Chain {
         final Set<Rule> fired = new HashSet<>();
+        final Set<UUID> stopped = new HashSet<>();
         int effects;
-        boolean reaction;
+        boolean reaction, invalidated;
         Player hurtPlayer;
         double hurtHealth;
     }
@@ -65,8 +66,9 @@ public final class SkillEngine implements Listener {
         final String skillId;
         final Model.Skill skill;
         final String profession;
-        final int rank;
+        int rank;
         final long born;
+        long until;
         final boolean reaction;
         final Set<UUID> hit = new HashSet<>();
         boolean selfHit;
@@ -99,6 +101,7 @@ public final class SkillEngine implements Listener {
             this.skill = skill;
             this.rank = rank;
             this.born = tick;
+            this.until = tick + skill.area().duration();
             this.anchor = origin.clone();
             this.origin = anchor.clone();
             this.lastScan = anchor.clone();
@@ -114,6 +117,7 @@ public final class SkillEngine implements Listener {
     private final TerrainWalls walls;
     private final PackSkills pack;
     private final ArenaObjects objects;
+    private final AuraFields auras = new AuraFields(this);
     private final Set<Zone> zones = new LinkedHashSet<>();
     private record PendingArt(UUID owner, Runnable show) {}
     private final java.util.ArrayDeque<PendingArt> pendingArt = new java.util.ArrayDeque<>();
@@ -169,6 +173,7 @@ public final class SkillEngine implements Listener {
         Model.Profession profession = profession(owner);
         if (profession == null) return new CastAttempt(false, "请先装备一个职业。");
         if (!active(owner)) return new CastAttempt(false, "当前状态无法施法。");
+        if (!status.canCast(owner, tick)) return new CastAttempt(false, "处于沉默或硬控状态，无法施放主动技能。");
         Model.Skill named = profession.skills().get(token);
         int slot;
         if (token.matches("[1-4]")) slot = Integer.parseInt(token);
@@ -357,6 +362,7 @@ public final class SkillEngine implements Listener {
 
     public void onHit(Player owner, LivingEntity target, boolean basic) {
         if (!basic || !active(owner)) return;
+        status.breakConceal(owner, tick);
         Model.Profession definition = profession(owner);
         if (definition == null) return;
         inChain(
@@ -406,6 +412,71 @@ public final class SkillEngine implements Listener {
         return status.bonus(target, stat, tick);
     }
 
+    public List<Model.StatusView> statusReading(LivingEntity target) {
+        return status.reading(target, tick);
+    }
+
+    public boolean hasStatusMechanic(LivingEntity target, String mechanic) {
+        return status.has(target, mechanic, tick);
+    }
+
+    public boolean hasStatus(LivingEntity target, String key) {
+        return status.stacks(target, key, tick) > 0;
+    }
+
+    public boolean isConcealed(Player target) { return status.isConcealed(target); }
+
+    public boolean applyStatus(Player source, LivingEntity target, String key, double strength, int duration, int stacks) {
+        return applyStatus(source, target, key, strength, duration, stacks, false);
+    }
+
+    boolean applyObjectStatus(Player source, LivingEntity target, String key, double strength, int duration, int stacks) {
+        return applyStatus(source, target, key, strength, duration, stacks, true);
+    }
+
+    private boolean applyStatus(Player source, LivingEntity target, String key, double strength, int duration,
+                                int stacks, boolean objectSource) {
+        var rule = plugin.catalog().buffs().get(key);
+        if (rule == null || source == null || !source.isOnline() || source.isDead()
+                || source.getWorld() != target.getWorld()) return false;
+        if (SkillStatus.hostile(rule) && !source.equals(target) && !plugin.combat().canAffectHostile(source, target)) return false;
+        Model.Effect effect = new Model.Effect("buff", "target", key, "", strength, 0, 0, 0,
+                duration, stacks, "timed", 0, new Model.Condition("always", "self", "", 1, List.of()));
+        return objectSource ? status.addObjectBuff(source, target, effect, strength, tick)
+                : status.addBuff(source, target, effect, strength, false, tick);
+    }
+
+    public boolean applyAuraBuff(Player source, LivingEntity target, String key, double strength, int duration,
+                                 int stacks, String lease, double statScale) {
+        var rule = plugin.catalog().buffs().get(key);
+        if (rule == null || !active(source) || source.getWorld() != target.getWorld()) return false;
+        if (SkillStatus.hostile(rule) && !source.equals(target) && !plugin.combat().canAffectHostile(source, target)) return false;
+        return status.addAura(source, target, key, strength, duration, stacks, lease, statScale, tick);
+    }
+
+    public boolean applyAuraBuff(Player source, LivingEntity target, String key, double strength, int duration,
+                                 int stacks, String lease) {
+        return applyAuraBuff(source, target, key, strength, duration, stacks, lease, 1);
+    }
+
+    public boolean clearAuraLease(LivingEntity target, String lease) { return status.clearAuraLease(target, lease, tick); }
+    public boolean releaseAuraLease(LivingEntity target, String lease, int linger) { return status.releaseAuraLease(target, lease, linger, tick); }
+
+    public boolean canBasicAttack(Player source) { return status.canAttack(source, false, tick); }
+    boolean canBasicAttack(Player source, boolean forced) { return status.canAttack(source, forced, tick); }
+    boolean canUseMobility(Player source) { return status.canDash(source, tick); }
+    boolean canReceiveDisplacement(LivingEntity target) { return status.canDisplace(target, tick); }
+    double statusStatMultiplier(LivingEntity target, String key) { return status.statMultiplier(target, key, tick); }
+    double outgoingStatusMultiplier(LivingEntity target) { return status.outgoing(target, tick); }
+    double incomingStatusMultiplier(LivingEntity target, String kind, boolean periodic) {
+        return status.incoming(target, kind, tick) * (!periodic ? 1 + status.strength(target, "sleep", tick) : 1);
+    }
+    double recoveryStatusMultiplier(LivingEntity target) { return status.recovery(target, tick); }
+    boolean statusDamageImmune(LivingEntity target, String kind) { return status.damageImmune(target, kind, tick); }
+    boolean hasCombatStatus(LivingEntity target) { return status.any(target, tick); }
+    void statusDirectDamage(LivingEntity target) { status.wake(target, tick); }
+    void statusBasicStarted(Player source) { status.breakConceal(source, tick); }
+
     public boolean previewVisual(Player player, String visualId) {
         return visuals.play(player, player, visualId, true, tick);
     }
@@ -415,7 +486,8 @@ public final class SkillEngine implements Listener {
     }
 
     private boolean active(Player player) {
-        return player.isOnline() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR
+        return (chain == null || !chain.invalidated && !chain.stopped.contains(player.getUniqueId()))
+                && player.isOnline() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR
                 && plugin.hasActiveHeroPermission(player);
     }
 
@@ -438,6 +510,12 @@ public final class SkillEngine implements Listener {
     }
 
     private CastAttempt activate(Player owner, String id, Model.Skill skill, LivingEntity target) {
+        if (!active(owner)) return new CastAttempt(false, "职业或本次触发链已经失效。");
+        boolean manual = skill.trigger().equals("cast") || skill.trigger().equals("variant");
+        if (manual && !status.canCast(owner, tick)) return new CastAttempt(false, "处于沉默或硬控状态，无法施放主动技能。");
+        if (!manual && status.has(owner, "break_passive", tick)) return new CastAttempt(false, "被动效果已被破坏。");
+        if (manual && skill.effects().stream().anyMatch(SkillEngine::mobilityEffect)
+                && !status.canDash(owner, tick)) return new CastAttempt(false, "被禁锢、缠绕或残废，无法使用位移技能。");
         int rank = plugin.state().rank(owner, id);
         if (rank < 1) return new CastAttempt(false, "这个技能尚未解锁。");
         String missing = pack.missing(skill);
@@ -453,8 +531,10 @@ public final class SkillEngine implements Listener {
             if (skill.effects().stream().noneMatch(e -> recipient(owner, target, e.target())))
                 return new CastAttempt(false, "准星内没有符合敌友条件的目标。");
             if (!matchesSkill(skill, owner, target)) return new CastAttempt(false, "尚未满足技能的触发条件。");
-        } else if (zones.size() >= 256
-                || zones.stream().filter(z -> z.owner.equals(owner)).count() >= 12) {
+        } else if (skill.area().aura() != null && !auras.enabled(owner, skill.area())) {
+            return new CastAttempt(false, "光环所需的状态尚未开启。");
+        } else if (zones.stream().filter(z -> !sameAura(z, owner, id, skill)).count() >= 256
+                || zones.stream().filter(z -> z.owner.equals(owner) && !sameAura(z, owner, id, skill)).count() >= 12) {
             return new CastAttempt(false, "场上持续区域已达上限。");
         }
         Location origin =
@@ -464,7 +544,16 @@ public final class SkillEngine implements Listener {
             origin = target.getLocation();
         }
         if (origin == null) return new CastAttempt(false, "准星范围内没有可施法的地面。");
+        if (!manual && skill.area() != null && skill.area().aura() != null) {
+            for (Zone running : zones) if (sameAura(running, owner, id, skill)) {
+                running.until = tick + skill.area().duration();
+                running.rank = rank;
+                chain.fired.add(rule);
+                return new CastAttempt(false, "光环仍在生效。");
+            }
+        }
         if (!plugin.state().spend(owner, skill.cost())) return new CastAttempt(false, "当前职业资源不足。");
+        if (manual) status.breakConceal(owner, tick);
         chain.fired.add(rule);
         double haste = Math.max(0, plugin.state().stat(owner, "ability_haste"));
         long delay = (long) Math.ceil(skill.cooldown() * 20.0 / (1.0 + haste / 100.0));
@@ -480,6 +569,13 @@ public final class SkillEngine implements Listener {
                     startArt(owner, profession, id, skill, at, SkillSpace.heading(owner), result, null);
             }
         } else {
+            if (skill.area().aura() != null) {
+                for (Zone previous : List.copyOf(zones)) if (sameAura(previous, owner, id, skill)) {
+                    zones.remove(previous);
+                    auras.stop(previous, 0);
+                    previous.result.visual.close();
+                }
+            }
             Zone zone =
                     new Zone(
                             owner,
@@ -504,10 +600,18 @@ public final class SkillEngine implements Listener {
                     visuals.playCast(owner, skill.area().castVisual(), tick,
                             zone.result.visual.modeled() || zone.result.object);
                 drawZone(zone, 0);
-                if (!persistent) zone.result.visual.close();
+                if (!persistent) {
+                    if (skill.area().aura() != null) auras.stop(zone, skill.area().aura().linger());
+                    zone.result.visual.close();
+                }
             }
         }
         return new CastAttempt(true, "已施放「" + skill.name() + "」。");
+    }
+
+    private static boolean sameAura(Zone zone, Player owner, String id, Model.Skill skill) {
+        return skill.area() != null && skill.area().aura() != null && zone.skill.area().aura() != null
+                && zone.owner.equals(owner) && zone.skillId.equals(id);
     }
 
     private void startArt(Player owner, String profession, String id, Model.Skill skill,
@@ -623,6 +727,8 @@ public final class SkillEngine implements Listener {
             Location center,
             CastResult result) {
         boolean done = false;
+        if (!skill.trigger().equals("cast") && !skill.trigger().equals("variant")
+                && status.has(owner, "break_passive", tick)) return false;
         for (Model.Effect effect : skill.effects()) {
             if (!active(owner)) break;
             boolean isSelf = effect.target().equals("self");
@@ -635,8 +741,10 @@ public final class SkillEngine implements Listener {
             if (chain.effects >= 2048 || tickEffects >= 8192) break;
             chain.effects++;
             tickEffects++;
-            if (effect(owner, entity, effect, rank, center, result)) {
+            if (effect(owner, entity, effect, rank, center, result,
+                    !skill.trigger().equals("cast") && !skill.trigger().equals("variant"))) {
                 done = true;
+                if (!active(owner)) break;
                 if (skill.area() == null && (result.recipient == null || !isSelf)) result.recipient = entity;
                 if (!effect.tag().isEmpty() && entity.isValid() && !entity.isDead())
                     status.tag(entity, effect.tag(), tick);
@@ -657,12 +765,15 @@ public final class SkillEngine implements Listener {
     }
 
     private boolean effect(
-            Player owner, LivingEntity target, Model.Effect effect, int rank, Location center, CastResult result) {
+            Player owner, LivingEntity target, Model.Effect effect, int rank, Location center, CastResult result, boolean passive) {
         double amount = magnitude(owner, effect, rank);
         if (!Double.isFinite(amount)) return false;
         if (!owner.equals(target)
                 && hostile(effect, amount)
                 && !plugin.combat().canAffectHostile(owner, target)) return false;
+        if (mobilityEffect(effect) && !status.canDash(owner, tick)) return false;
+        if ((effect.type().equals("pull") || effect.type().equals("knockback")
+                || effect.type().equals("dash") && !owner.equals(target)) && !status.canDisplace(target, tick)) return false;
         return switch (effect.type()) {
             case "damage" ->
                     amount > 0
@@ -681,12 +792,18 @@ public final class SkillEngine implements Listener {
                                 .setY(.12));
                 yield true;
             }
-            case "blink" -> phases.blink(owner, effect, amount, tick);
+            case "blink" -> {
+                Chain expectedChain = chain;
+                yield phases.blink(owner, effect, amount, tick,
+                        () -> chain == expectedChain && active(owner));
+            }
             case "blink_strike" -> {
+                Chain expectedChain = chain;
                 if (amount <= 0 || !PhaseSteps.move(owner, phases.behind(owner, target))
+                        || chain != expectedChain || !active(owner)
                         || target.isDead() || owner.getWorld() != target.getWorld()
                         || owner.getLocation().distanceSquared(target.getLocation()) > 16) yield false;
-                yield chain.reaction ? plugin.combat().hitReaction(owner, target, amount, effect.key())
+                yield expectedChain.reaction ? plugin.combat().hitReaction(owner, target, amount, effect.key())
                         : plugin.combat().hit(owner, target, amount, effect.key());
             }
             case "recoil" -> {
@@ -699,10 +816,12 @@ public final class SkillEngine implements Listener {
             case "shield" -> amount > 0 && plugin.combat().grantShield(owner, target, amount,
                     effect.shieldMode().equals("timed") ? Math.max(1, effect.duration()) : 0,
                     effect.decayPerSecond(), effect.shieldMode().equals("charges") ? effect.stacks() : -1);
-            case "buff" -> status.addBuff(target, effect, tick);
+            case "buff" -> status.addBuff(owner, target, effect, amount, chain.reaction, passive, tick);
             case "remove_buff" -> status.removeBuff(target, effect.key());
+            case "cleanse" -> status.cleanse(target, effect.key(), tick);
             case "slow" ->
                     status.slow(
+                            owner,
                             target,
                             amount,
                             plugin.combat().controlTicks(target, effect.duration()),
@@ -718,7 +837,7 @@ public final class SkillEngine implements Listener {
             case "visual" -> visuals.play(owner, target, effect.key(), false, tick);
             case "break_wall" -> result.wallAt(walls.breakEnemyWall(owner));
             case "terrain" -> result.wallAt(walls.place(owner, effect.key(), effect.duration(), tick));
-            case "toggle_buff" -> status.toggleBuff(owner, effect, tick);
+            case "toggle_buff" -> status.toggleBuff(owner, effect, amount, passive, tick);
             case "function" -> {
                 result.calledFunction = true;
                 yield objects.duringFunction(owner, result::createdObject,
@@ -757,6 +876,7 @@ public final class SkillEngine implements Listener {
                             : plugin.combat().hit(owner, target, amount, effect.key());
             if (!landed) break;
             visited.add(target.getUniqueId());
+            if (!active(owner)) break;
             if (hop > 0 && !effect.tag().isEmpty() && target.isValid() && !target.isDead())
                 status.tag(target, effect.tag(), tick);
             AreaMarker.arc(from, eyes);
@@ -803,11 +923,15 @@ public final class SkillEngine implements Listener {
                 Model.Buff buff = plugin.catalog().buffs().get(effect.key());
                 boolean removing = effect.type().equals("remove_buff");
                 yield buff != null
-                        && buff.stats().values().stream()
-                                .anyMatch(value -> removing ? value > 0 : value < 0);
+                        && (removing ? !SkillStatus.hostile(buff) : SkillStatus.hostile(buff));
             }
             default -> false;
         };
+    }
+
+    private static boolean mobilityEffect(Model.Effect effect) {
+        return effect.type().equals("blink") || effect.type().equals("blink_strike")
+                || effect.type().equals("recoil") || effect.type().equals("dash") && effect.target().equals("self");
     }
 
     private static boolean displace(
@@ -829,6 +953,32 @@ public final class SkillEngine implements Listener {
 
     private void scan(Zone zone) {
         Model.Area area = zone.skill.area();
+        if (area.aura() != null) {
+            auras.scan(zone, zone.owner, zone.skill, zone.anchor, zone.direction,
+                    (target, effect) -> {
+                        LivingEntity other = target.equals(zone.owner) ? null : target;
+                        boolean selected = target.equals(zone.owner) ? effect.target().equals("self")
+                                : !effect.target().equals("self") && recipient(zone.owner, target, effect.target());
+                        return selected && active(zone.owner) && matchesSkill(zone.skill, zone.owner, other)
+                                && matches(effect.condition(), zone.owner, other);
+                    },
+                    (target, effect, lease, scale) -> {
+                        if (chain.effects >= 2048 || tickEffects >= 8192) return false;
+                        chain.effects++;
+                        tickEffects++;
+                        Model.Buff rule = plugin.catalog().buffs().get(effect.key());
+                        if (rule == null) return false;
+                        double amount = magnitude(zone.owner, effect, zone.rank);
+                        double strength = (amount > 0 ? amount : rule.strength()) * scale;
+                        boolean applied = applyAuraBuff(zone.owner, target, effect.key(), strength, -1,
+                                effect.stacks(), lease, scale);
+                        if (applied && !effect.tag().isEmpty()) status.tag(target, effect.tag(), tick);
+                        return applied;
+                    });
+            zone.turns.clear();
+            zone.lastScan = zone.anchor.clone();
+            return;
+        }
         boolean once = !area.hit().equals("repeat");
         Set<LivingEntity> targets = new LinkedHashSet<>();
         Location from = zone.lastScan;
@@ -854,6 +1004,8 @@ public final class SkillEngine implements Listener {
         boolean allowSelf = !once || !zone.selfHit;
         boolean selfVisited = false;
         for (LivingEntity other : targets) {
+            if (!active(zone.owner) || !zone.profession.equals(plugin.state().profession(zone.owner))
+                    || area.duration() > 1 && !zones.contains(zone)) break;
             if (!matchesSkill(zone.skill, zone.owner, other)) continue;
             if (once) {
                 if (zone.hit.size() >= 256) break;
@@ -902,7 +1054,10 @@ public final class SkillEngine implements Listener {
         // Damage callbacks may start or remove zones synchronously during a scan.
         for (Zone zone : List.copyOf(zones)) {
             if (!zones.contains(zone)) continue;
-            if (!step(zone) && zones.remove(zone)) zone.result.visual.close();
+            if (!step(zone) && zones.remove(zone)) {
+                if (zone.skill.area().aura() != null) auras.stop(zone, zone.skill.area().aura().linger());
+                zone.result.visual.close();
+            }
         }
         while (!pulses.isEmpty() && pulses.peek().due() <= tick) {
             Pulse pulse = pulses.remove();
@@ -934,13 +1089,17 @@ public final class SkillEngine implements Listener {
     private boolean step(Zone zone) {
         long age = tick - zone.born;
         Model.Area area = zone.skill.area();
-        if (age >= area.duration()
+        if (tick >= zone.until
                 || !active(zone.owner)
                 || !zone.owner.getWorld().equals(zone.anchor.getWorld())
                 || !zone.profession.equals(plugin.state().profession(zone.owner))) return false;
+        if (area.aura() != null && (!auras.enabled(zone.owner, area)
+                || !Set.of("cast", "variant").contains(zone.skill.trigger())
+                && status.has(zone.owner, "break_passive", tick))) return false;
         boolean stopped = false;
         boolean turnBack = false;
         if (area.anchor().equals("lock")) {
+            if (!status.canCast(zone.owner, tick)) return false;
             if (!lockValid(zone.owner, zone.lock, area.range())) return false;
             zone.anchor = zone.lock.getLocation();
             zone.lastScan = zone.anchor.clone();
@@ -972,6 +1131,7 @@ public final class SkillEngine implements Listener {
             stopped = advanceAnchor(zone, next);
         }
         boolean mobile = area.anchor().equals("projectile") || area.anchor().equals("path");
+        if (area.aura() != null) auras.check(zone, zone.anchor, zone.direction);
         zone.result.visual.pose(zone.anchor, zone.direction, age);
         if (age % 4 == 0) drawZone(zone, age);
         if (age <= area.delay()) {
@@ -1078,11 +1238,13 @@ public final class SkillEngine implements Listener {
 
     public void clear(Player owner) {
         UUID id = owner.getUniqueId();
+        if (chain != null) chain.stopped.add(id);
         // Cooldowns are keyed by profession and keep running across switches, death and reconnects.
         walls.clear(id);
         objects.clear(id);
         phases.clear(id);
         unregisterPeriodic(id);
+        auras.clear(owner);
         pendingArt.removeIf(art -> art.owner().equals(id));
         zones.removeIf(zone -> zone.owner.equals(owner));
         status.clear(owner);
@@ -1103,6 +1265,9 @@ public final class SkillEngine implements Listener {
 
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent event) {
+        if (chain != null) chain.stopped.add(event.getPlayer().getUniqueId());
+        auras.clear(event.getPlayer());
+        status.clear(event.getPlayer());
         pendingArt.removeIf(art -> art.owner().equals(event.getPlayer().getUniqueId()));
         // Preserve cooldowns and resource costs when a player changes worlds.
         walls.clear(event.getPlayer().getUniqueId());
@@ -1125,6 +1290,7 @@ public final class SkillEngine implements Listener {
 
     public void close() {
         timer.cancel();
+        status.unregister();
         HandlerList.unregisterAll(pack);
         HandlerList.unregisterAll(objects);
         HandlerList.unregisterAll(walls);
@@ -1141,6 +1307,8 @@ public final class SkillEngine implements Listener {
     }
 
     public void reset() {
+        if (chain != null) chain.invalidated = true;
+        auras.close();
         pack.invalidate();
         objects.reset();
         walls.reset();

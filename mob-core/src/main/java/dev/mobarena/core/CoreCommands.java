@@ -52,7 +52,7 @@ final class CoreCommands implements TabExecutor, Listener {
             switch (action) {
                 case "help" -> {
                     s.sendMessage(
-                            "/mobcore selector（领取选英雄道具） | leave（退出英雄） | status | stats | skills | cast <1–4 或技能ID> | upgrade <技能ID> |"
+                            "/mobcore selector（领取选英雄道具） | leave（退出英雄） | status | effects [页码|toggle] | stats | skills | cast <1–4 或技能ID> | upgrade <技能ID> |"
                                     + " focus | hotbar | icons [local|auto|页码]");
                     if (s.hasPermission("mobcore.admin"))
                         s.sendMessage(
@@ -90,6 +90,14 @@ final class CoreCommands implements TabExecutor, Listener {
                                     : "无法预览该特效。");
                 }
                 case "icons" -> items.icons(player(s), args);
+                case "effects" -> {
+                    Player p = player(s);
+                    if (args.length > 1 && args[1].equalsIgnoreCase("toggle")) {
+                        s.sendMessage(core.toggleStatusHud(p) ? "已开启状态计时面板。" : "已关闭状态计时面板；/mobcore effects 仍可查看完整列表。");
+                    } else {
+                        showEffects(p, args.length > 1 ? Integer.parseInt(args[1]) : 1);
+                    }
+                }
                 case "selector" -> items.heroes.give(player(s));
                 case "leave" -> {
                     Player p = player(s);
@@ -101,6 +109,11 @@ final class CoreCommands implements TabExecutor, Listener {
                     items.checkPermissionChanges(p);
                     var state = core.state();
                     Model.Profession def = state.definition(p);
+                    if (def == null && action.equals("status")) {
+                        s.sendMessage("当前未装备职业。");
+                        showEffects(p, 1);
+                        break;
+                    }
                     if (def == null)
                         throw new IllegalArgumentException(
                                 core.usesShop()
@@ -130,6 +143,7 @@ final class CoreCommands implements TabExecutor, Listener {
                                                 + format(state.resource(p))
                                                 + " / "
                                                 + format(state.maxResource(p)));
+                            showEffects(p, 1);
                         }
                         case "stats" -> {
                             Set<String> ids = new TreeSet<>(NAMES.keySet());
@@ -199,6 +213,26 @@ final class CoreCommands implements TabExecutor, Listener {
             s.sendMessage("§c" + Objects.toString(ex.getMessage(), ex.getClass().getSimpleName()));
         }
         return true;
+    }
+
+    private void showEffects(Player player, int page) {
+        var states = StatusPresentation.reading(core, player);
+        int pages = Math.max(1, (states.size() + 7) / 8);
+        if (page < 1 || page > pages) throw new IllegalArgumentException("状态页码需为 1–" + pages + "。");
+        player.sendMessage("当前状态 " + states.size() + " 项 · " + page + "/" + pages
+                + (pages > 1 ? " · /mobcore effects <页码>" : ""));
+        if (states.isEmpty()) {
+            player.sendMessage("没有正在生效的职业状态、护盾或原版药水效果。");
+            return;
+        }
+        for (var state : states.subList((page - 1) * 8, Math.min(page * 8, states.size()))) {
+            String kind = StatusPresentation.harmful(state) ? "减益" : state.kind().equals("form") ? "形态" : "增益";
+            String summary = StatusPresentation.brief(core.catalog(), state);
+            player.sendMessage(Component.text("[" + kind + "] " + state.name() + " · "
+                    + StatusPresentation.time(state.remainingTicks()) + (summary.isEmpty() ? "" : " · " + summary),
+                    StatusPresentation.color(state)));
+            if (!state.description().isBlank()) player.sendMessage(Component.text("  " + state.description()));
+        }
     }
 
     private static void admin(CommandSender s) {
@@ -285,12 +319,13 @@ final class CoreCommands implements TabExecutor, Listener {
             options =
                     s.hasPermission("mobcore.admin")
                             ? Stream.of(
-                                    "help", "status", "stats", "skills", "cast", "focus", "hotbar",
+                                    "help", "status", "effects", "stats", "skills", "cast", "focus", "hotbar",
                                     "icons", "upgrade", "selector", "leave", "datapack", "reload", "assign", "xp", "visual")
                             : Stream.of(
-                                    "help", "status", "stats", "skills", "cast", "focus", "hotbar",
+                                    "help", "status", "effects", "stats", "skills", "cast", "focus", "hotbar",
                                     "icons", "upgrade", "selector", "leave");
         if (args.length == 2 && args[0].equals("icons")) options = Stream.of("local", "auto");
+        if (args.length == 2 && args[0].equals("effects")) options = Stream.of("toggle", "1", "2", "3");
         if (args.length == 2
                 && Set.of("cast", "upgrade").contains(args[0])
                 && s instanceof Player p

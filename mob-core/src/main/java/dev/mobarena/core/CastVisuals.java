@@ -26,7 +26,40 @@ import java.util.UUID;
 final class CastVisuals implements AutoCloseable {
     private static final int DISPLAY_LIMIT = 160;
     private static final Display.Brightness LIGHT = new Display.Brightness(13, 13);
-    private record Asset(String shape, ItemStack item) {}
+    private record Bounds(float x, float y, float z) {
+        static Bounds read(com.google.gson.JsonArray values) {
+            if (values == null) return new Bounds(1, 1, 1.1f);
+            if (values.size() != 6) throw new IllegalArgumentException("Cast bounds need min and max for three axes");
+            float[] extent = new float[3];
+            for (int axis = 0; axis < 3; axis++) {
+                float low = values.get(axis).getAsFloat(), high = values.get(axis + 3).getAsFloat();
+                if (!Float.isFinite(low) || !Float.isFinite(high) || low > high || low < -4 || high > 4)
+                    throw new IllegalArgumentException("Invalid cast model bounds");
+                extent[axis] = Math.max(Math.abs(low), Math.abs(high));
+            }
+            return new Bounds(extent[0], extent[1], extent[2]);
+        }
+    }
+    private record Profile(boolean grounded, String motion, float lift, float x, float y, float z, Bounds bounds) {
+        static Profile read(com.google.gson.JsonObject value) {
+            if (value == null || value.isEmpty()) return null;
+            String motion = value.has("motion") ? value.get("motion").getAsString() : "pulse";
+            if (!java.util.Set.of("pulse", "rise", "orbit", "thrust", "wing", "coil", "shatter", "bloom").contains(motion))
+                throw new IllegalArgumentException("Unknown cast motion " + motion);
+            var scale = value.has("scale") ? value.getAsJsonArray("scale") : null;
+            if (scale != null && scale.size() != 3) throw new IllegalArgumentException("Cast scale needs three axes");
+            float x = scale == null ? 1 : scale.get(0).getAsFloat();
+            float y = scale == null ? 1 : scale.get(1).getAsFloat();
+            float z = scale == null ? 1 : scale.get(2).getAsFloat();
+            float lift = value.has("lift") ? value.get("lift").getAsFloat() : 0;
+            if (!Float.isFinite(x) || !Float.isFinite(y) || !Float.isFinite(z) || !Float.isFinite(lift)
+                    || x < .2 || x > 2 || y < .2 || y > 2 || z < .2 || z > 2 || lift < 0 || lift > 1)
+                throw new IllegalArgumentException("Cast profile is outside its cosmetic bounds");
+            return new Profile(value.has("grounded") && value.get("grounded").getAsBoolean(), motion, lift, x, y, z,
+                    Bounds.read(value.getAsJsonArray("bounds")));
+        }
+    }
+    private record Asset(String shape, ItemStack item, Profile profile) {}
 
     private final Map<String, Map<String, Asset>> professions = new HashMap<>();
     private final List<Handle> active = new ArrayList<>();
@@ -50,7 +83,8 @@ final class CastVisuals implements AutoCloseable {
                             data.setStrings(List.of("mobarena:" + profession + "/" + name));
                             meta.setCustomModelDataComponent(data);
                         });
-                        return new Asset(name, item);
+                        var profiles = theme.getAsJsonObject("profiles");
+                        return new Asset(name, item, Profile.read(profiles == null ? null : profiles.getAsJsonObject(name)));
                     }));
                 });
                 professions.put(profession, skills);
@@ -79,9 +113,12 @@ final class CastVisuals implements AutoCloseable {
         now = tick;
         for (var it = active.iterator(); it.hasNext();) {
             Handle handle = it.next();
+            handle.age = tick - handle.born;
             if (tick >= handle.expires || !handle.pieces[0].isValid()) {
                 handle.remove();
                 it.remove();
+            } else if (handle.profile != null && !handle.closed && handle.age % 2 == 0) {
+                handle.frame(0, handle.flash && tick >= handle.expires - 3 ? .12f : 1, 1, 2);
             } else if (handle.flash && tick - handle.born == 1) {
                 handle.frame(0, 1, 1, 3);
             } else if (handle.flash && tick == handle.expires - 3) {
@@ -112,19 +149,21 @@ final class CastVisuals implements AutoCloseable {
         private final CastVisuals service;
         private final UUID owner;
         private final String shape;
+        private final Profile profile;
         private final Model.Area area;
         private final long born;
         private final boolean flash, mobile, stakes, grounded;
-        private final float width, height, depth, forward;
+        private final float width, height, depth, forward, cullingDrop, cullingWidth, cullingHeight;
         private final ItemDisplay[] pieces;
         private float yaw, spin;
         private long expires;
+        private long age;
         private boolean closed, removed;
 
         private Handle() {
-            service = null; owner = null; shape = ""; area = null; born = 0;
+            service = null; owner = null; shape = ""; profile = null; area = null; born = 0;
             flash = mobile = stakes = grounded = false;
-            width = height = depth = forward = 0;
+            width = height = depth = forward = cullingDrop = cullingWidth = cullingHeight = 0;
             pieces = new ItemDisplay[0];
         }
 
@@ -133,15 +172,16 @@ final class CastVisuals implements AutoCloseable {
             this.service = service;
             this.owner = owner;
             this.shape = asset.shape();
+            this.profile = java.util.Set.of("boomerang", "palisade").contains(shape) ? null : asset.profile();
             this.area = area;
             this.born = born;
             flash = area == null || area.duration() <= 1;
             mobile = area != null && (area.anchor().equals("path") || area.anchor().equals("projectile"));
             stakes = count >= 2;
-            grounded = !mobile && switch (shape) {
+            grounded = !mobile && (profile != null ? profile.grounded() : switch (shape) {
                 case "rift", "seal", "reef", "web", "bloom", "fault", "burst", "palisade" -> true;
                 default -> false;
-            };
+            });
             boolean line = area != null && area.shape().equals("line") && !mobile;
             if (stakes && area != null) {
                 width = depth = (float)((area.radius() + area.innerRadius()) / 2 * 16 / 21);
@@ -159,6 +199,20 @@ final class CastVisuals implements AutoCloseable {
             }
             forward = line ? (float)Math.min(area.length() * .5, 12)
                     : area != null && area.shape().equals("cone") && !mobile ? (float)(area.length() * .45) : 0;
+            if (profile == null || stakes) {
+                cullingDrop = 0;
+                cullingWidth = stakes ? width * 3.1f : Math.max(width, depth) * 1.8f;
+                cullingHeight = Math.max(2, height * 2);
+            } else {
+                float bx = profile.bounds().x() * width * profile.x() * 1.18f;
+                float by = profile.bounds().y() * height * profile.y() * 1.1f;
+                float bz = profile.bounds().z() * depth * profile.z() * 1.18f;
+                float vertical = by + bx * .1f;
+                // Display boxes begin at the entity's feet; offset the origin, not the visible mesh.
+                cullingDrop = vertical + .22f;
+                cullingWidth = (float)Math.hypot(bx + by * .1f, bz) * 2 + .32f;
+                cullingHeight = cullingDrop + vertical + profile.lift() + .07f;
+            }
             expires = born + (flash ? 9 : area.duration() + 5);
             yaw = heading(direction);
             Location at = position(anchor, direction);
@@ -176,8 +230,8 @@ final class CastVisuals implements AutoCloseable {
                     display.setSilent(true);
                     display.setBrightness(LIGHT);
                     display.setViewRange(.8f);
-                    display.setDisplayWidth(stakes ? width * 3.1f : Math.max(width, depth) * 1.8f);
-                    display.setDisplayHeight(Math.max(2, height * 2));
+                    display.setDisplayWidth(cullingWidth);
+                    display.setDisplayHeight(cullingHeight);
                     display.setTeleportDuration(1);
                     display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
                     ItemStack model = asset.item();
@@ -210,7 +264,7 @@ final class CastVisuals implements AutoCloseable {
         private Location position(Location anchor, Vector direction) {
             double dy = mobile ? .5 : grounded ? .035 : area == null || area.anchor().equals("lock") ? 1.1 : .8;
             if (area != null && area.originHeight() >= 0) dy = 0;
-            Location at = anchor.clone().add(direction.getX()*forward, dy, direction.getZ()*forward);
+            Location at = anchor.clone().add(direction.getX()*forward, dy - cullingDrop, direction.getZ()*forward);
             at.setYaw(0);
             at.setPitch(0);
             return at;
@@ -227,8 +281,25 @@ final class CastVisuals implements AutoCloseable {
                         1.9f*growth, diameter*scale), new Quaternionf());
             }
             float angle = stakes ? index * (float)(Math.PI / 7) : yaw + spin;
-            return new Transformation(new Vector3f(), new Quaternionf().rotationY(angle),
-                    new Vector3f(width*scale, height*scale*growth, depth*scale), new Quaternionf());
+            float mx = 1, my = 1, mz = 1, lift = 0, thrust = 0, roll = 0;
+            if (profile != null && !stakes) {
+                mx = profile.x(); my = profile.y(); mz = profile.z(); lift = profile.lift();
+                float wave = (float)Math.sin(age * .45);
+                switch (profile.motion()) {
+                    case "pulse" -> { mx *= 1 + .065f * wave; mz *= 1 + .065f * wave; my *= 1 + .09f * wave; }
+                    case "rise" -> { float rise = Math.min(1, age / 6f); my *= .3f + .7f * rise; lift -= .18f * (1 - rise); }
+                    case "orbit" -> { angle += age * .15f; lift += .03f * (float)Math.sin(age * .3); }
+                    case "thrust" -> thrust = .14f * (float)Math.sin(Math.min(1, age / 8f) * Math.PI);
+                    case "wing" -> { mx *= 1 + .11f * wave; my *= 1 - .05f * wave; roll = .09f * wave; }
+                    case "coil" -> { angle += age * .12f; my *= .85f + .15f * (float)Math.cos(age * .4); }
+                    case "shatter" -> { float spread = (age % 12) / 12f; mx *= 1 + .18f * spread; mz *= 1 + .18f * spread; my *= 1 - .08f * spread; }
+                    case "bloom" -> { float open = .68f + .32f * Math.min(1, age / 7f); mx *= open; mz *= open; lift += .03f * (float)Math.sin(age * .35); }
+                    default -> { }
+                }
+            }
+            return new Transformation(new Vector3f((float)Math.sin(yaw)*thrust, lift + cullingDrop, (float)Math.cos(yaw)*thrust),
+                    new Quaternionf().rotationY(angle).rotateZ(roll),
+                    new Vector3f(width*scale*mx, height*scale*growth*my, depth*scale*mz), new Quaternionf());
         }
 
         private void frame(int index, float scale, float growth, int duration) {

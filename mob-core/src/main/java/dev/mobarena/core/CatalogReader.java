@@ -63,6 +63,8 @@ final class CatalogReader {
                         root.map("buffs", 512, CatalogReader::buff),
                         root.map("visuals", 512, CatalogReader::visual),
                         root.map("models", 256, CatalogReader::model));
+        for (var row : c.buffs().entrySet())
+            ref(c.visuals(), row.getValue().visual(), "buffs." + row.getKey() + ".visual", true);
         for (var row : c.professions().entrySet()) {
             var p = row.getValue();
             String label = "professions." + row.getKey();
@@ -76,6 +78,20 @@ final class CatalogReader {
                             sk.getValue().area().castVisual(),
                             s + ".area.castVisual",
                             true);
+                if (sk.getValue().area() != null && sk.getValue().area().aura() != null) {
+                    ref(c.buffs(), sk.getValue().area().aura().requiresBuff(), s + ".area.aura.requiresBuff", true);
+                    if (sk.getValue().effects().stream().anyMatch(e -> !e.type().equals("buff")))
+                        throw error(s + ".effects", "光环区域只接收持续 buff 效果；伤害/治疗请使用独立区域或 DOT 状态");
+                    if (!sk.getValue().area().aura().falloff().equals("none")) {
+                        Set<String> numeric = Set.of("slow", "weaken", "grievous", "attack_slow", "ignite", "poison", "wither",
+                                "armor_break", "mr_break", "resource_drain", "haste", "attack_haste", "lifesteal", "spellvamp", "damage_boost", "exposed");
+                        for (Effect effect : sk.getValue().effects()) {
+                            Buff buff = c.buffs().get(effect.key());
+                            if (buff != null && !(numeric.contains(buff.mechanic()) || buff.mechanic().equals("none") && !buff.stats().isEmpty()))
+                                throw error(s + ".area.aura.falloff", "渐变光环只支持数值状态或含属性的 none；硬控/标记/免疫须用恒强光环");
+                        }
+                    }
+                }
                 if (sk.getValue().trigger().equals("variant"))
                     ref(
                             c.buffs(),
@@ -248,12 +264,13 @@ final class CatalogReader {
     private Area area() {
         keys(
                 "shape anchor radius length angle speed duration every hit path outline delay"
-                        + " castVisual innerRadius centerRadius range obstacle originHeight");
+                        + " castVisual innerRadius centerRadius range obstacle originHeight aura");
         String anchor = choice("anchor", "fixed", "fixed follow projectile path ground lock");
         double originHeight = n("originHeight", -1, 0, 4);
         if (originHeight >= 0 && (anchor.equals("ground") || anchor.equals("lock")))
             throw fail("originHeight", "脚底上方的施法高度只适用于从施法者起手的区域");
         int duration = i("duration", 1, 1, 1200);
+        if (obj.has("aura") && duration < 2) throw fail("duration", "持续光环至少需要 2 tick");
         List<Waypoint> points = new ArrayList<>();
         int previous = -1;
         for (var raw : list("path", 24)) {
@@ -313,7 +330,15 @@ final class CatalogReader {
                 text("castVisual", ""),
                 innerRadius,
                 n("range", 12, .5, 32),
-                originHeight, centerRadius);
+                originHeight, centerRadius, obj.has("aura") ? sub("aura").aura() : null);
+    }
+
+    private Aura aura() {
+        keys("falloff minMultiplier steps linger requiresBuff");
+        String required = text("requiresBuff", "");
+        if (!required.isEmpty()) id(required, path + ".requiresBuff");
+        return new Aura(choice("falloff", "none", "none linear steps"),
+                n("minMultiplier", 0, 0, 1), i("steps", 3, 1, 8), i("linger", 0, 0, 1200), required);
     }
 
     private Condition condition(int depth) {
@@ -356,11 +381,13 @@ final class CatalogReader {
                         "type",
                         "damage",
                         "damage heal shield buff remove_buff dash knockback resource visual slow blink blink_strike"
-                                + " fabled terrain break_wall break_shield toggle_buff pull recoil chain_damage function");
+                                + " fabled terrain break_wall break_shield toggle_buff pull recoil chain_damage function cleanse");
         String key = text("key", Set.of("damage", "chain_damage", "blink_strike").contains(type) ? "physical" : "");
         if (Set.of("damage", "chain_damage", "blink_strike").contains(type)
                 && !Set.of("physical", "magic", "true").contains(key)) throw fail("key", "无效伤害类型");
         if (type.equals("function")) resourceId(key);
+        if (type.equals("cleanse") && !Set.of("all", "soft", "control", "debuff").contains(key))
+            throw fail("key", "净化类型可选 all、soft、control、debuff");
         if (type.equals("fabled") && key.isBlank()) throw fail("key", "请填写 Fabled 技能名");
         String target = choice("target", "target", "self target enemy ally");
         if (type.equals("break_shield") && !target.equals("enemy"))
@@ -410,12 +437,23 @@ final class CatalogReader {
     }
 
     private Buff buff() {
-        keys("name maxStacks duration stats");
+        keys("name maxStacks duration stats description kind mechanic strength visual color icon priority tenacity interval");
+        String mechanic = choice("mechanic", "none", SkillStatus.MECHANICS);
+        Map<String, Double> modifiers = stats("stats");
+        String kind = choice("kind", modifiers.values().stream().anyMatch(value -> value < 0) ? "debuff" : "buff",
+                "buff debuff form mark");
+        String color = text("color", kind.equals("debuff") ? "#DB716D" : "#86D5B2");
+        if (!color.matches("#[A-Fa-f0-9]{6}")) throw fail("color", "需要 #RRGGBB");
+        String icon = text("icon", "PAPER");
+        if (org.bukkit.Material.matchMaterial(icon) == null) throw fail("icon", "无效物品类型");
         return new Buff(
                 required("name"),
                 i("maxStacks", 1, 1, 100),
                 i("duration", 80, 1, 72000),
-                stats("stats"));
+                modifiers, text("description", ""), kind, mechanic,
+                n("strength", 0, 0, 1e6), text("visual", ""), color, icon,
+                i("priority", 20, 0, 100), bool("tenacity", SkillStatus.isControl(mechanic)),
+                i("interval", 20, 1, 1200));
     }
 
     private Visual visual() {

@@ -48,7 +48,7 @@ git rev-parse HEAD origin/feat/shop-prices
 
 如果需要给下一位开发者交接一半做完的功能，提交说明可写明已改的入口、还差的步骤，以及已验证的范围。这样在另一台电脑打开仓库时，可以从提交和文档恢复工作。
 
-当前 0.9.0 是开发检查点，不是正式 Release。继续开发前读[本轮交接](handoff-0.9.0.zh-CN.md)，其中区分上次独立服记录、本次权限恢复修复和未完成的图形/多人验收。仓库带的试玩快照用于日常体验，不是清背包、改地形的自动回归环境。
+当前 0.9.0 是开发检查点，不是正式 Release。全职业状态、光环与实体特效续开发在 `codex/continue-20261124`；PR 合入前，新电脑执行 `git fetch origin` 和 `git switch --track origin/codex/continue-20261124`。已有本地分支时用 `git switch codex/continue-20261124` 后 `git pull --ff-only`，并核对本地/远端 SHA。继续前读[最新状态阶段交接](handoff-status-v2.zh-CN.md)；[此前交接](handoff-0.9.0.zh-CN.md)保留历史实服、权限和网页记录。试玩快照是日常体验存档，不是自动回归环境。
 
 ## 工具与依赖
 
@@ -89,7 +89,7 @@ Maven 的 `-v` 输出应为 Maven 3.9.9、Java 21。Paper API 使用父 POM 指�
 | 时装 Java | `./mvnw -pl mob-wardrobe -am -Dmaven.test.skip=true compile` |
 | 核心战斗 Java | `./mvnw -pl mob-core -am -Dmaven.test.skip=true compile`。核心编译依赖商店和时装的公开类，Maven 会带上这两个模块。 |
 | 只改原版函数或方块标签 | `python3 tools/build_datapack.py`，输出到根目录 `target/`。 |
-| 只改普通说明文档 | 直接在 GitHub 或本地预览 Markdown。改四份职业专题或面板后，执行 `python3 tools/build_roster_guide.py` 更新总手册。 |
+| 只改普通说明文档 | 直接预览 Markdown。改职业配置/技能描述后运行 `python3 tools/build_roster_guide.py`；总手册直接来自配置，不再拼接历史专题。 |
 
 例如，Windows PowerShell 定向产出商店 JAR 用 `.\mvnw.cmd -pl mob-shop -am "-Dmaven.test.skip=true" package`。模块的 JAR 位于对应目录的 `target/`。空目录首次构建使用在线命令；`-o` 只适合本机已有所有依赖和插件的 Maven 缓存。
 
@@ -101,7 +101,9 @@ Maven 的 `-v` 输出应为 Maven 3.9.9、Java 21。Paper API 使用父 POM 指�
 
 ## 修改内置职业后交付
 
-例如调整僵尸技能的固定伤害，从 `professions.json` 中 `professions.zombie.skills` 的相应技能开始，同时更新该技能描述和所属专题的逐阶数值。编辑器导出 JSON 后，对照差异保存到该源文件。打包时同一份职业目录会进入插件、服务端数据包和离线编辑器。新加技能还需补齐相同职业 ID / 技能 ID 的 32×32 PNG 和手册表格行。[职业源配置](../mob-core/src/main/resources/professions.json) · [七个首批职业的手册源文](hero-skills.md) · [配置契约](../mob-core/CONTRACT.md) · [数据包格式与覆盖示例](datapack.md)
+例如调整僵尸固定伤害，从 `professions.json` 的相应技能开始，同时更新技能描述，再生成数值手册。编辑器导出 JSON 后，对照差异保存到源文件；打包时同一目录进入插件、数据包和 HTML。新增技能需补相同职业/技能 ID 的 32×32 PNG、公共实体特效绑定与说明。当前四份专题是历史设计，不是总手册生成输入。[职业源配置](../mob-core/src/main/resources/professions.json) · [状态与光环作者指南](status-effects.zh-CN.md) · [配置契约](../mob-core/CONTRACT.md) · [数据包扩展](datapack.md)
+
+新增状态必须同时维护解析、实际动作/结算、受术者呈现、网页字段与沙盘，不能只有一个 Buff 名字。机关命中状态由数据包标签、`ArenaObjects` 和 `tools/object_status_rules.py` 共同约束。公共网格/动画的源在 `cast-models.json`、`tools/cast_motifs.py` 与 `tools/cast_model_art.py`，同步器把同源素材写进 HTML。`tools/roster_status_v2.py` 仅是有意重建本轮默认职业的作者配方，会替换技能字段，不要在日常构建或管理员目录上运行。
 
 发行用的构建顺序如下。每步成功后再进入下一步。用下面的步骤可在开发机完成编译和静态产物核对，无需启动服务器。
 
@@ -111,7 +113,8 @@ python3 tools/build_skill_pack.py
 python3 tools/sync-editor-icons.py
 python3 tools/build_roster_guide.py
 ./mvnw -pl mob-core -am -Dmaven.test.skip=true package
-python3 tools/build_release.py
+python3 tools/build_release.py --source-ref codex/continue-20261124
+python3 tools/build_release.py --source-ref codex/continue-20261124 --check
 ```
 
 ```powershell
@@ -120,22 +123,25 @@ py -3 tools/build_skill_pack.py
 py -3 tools/sync-editor-icons.py
 py -3 tools/build_roster_guide.py
 .\mvnw.cmd -pl mob-core -am "-Dmaven.test.skip=true" package
-py -3 tools/build_release.py
+py -3 tools/build_release.py --source-ref codex/continue-20261124
+py -3 tools/build_release.py --source-ref codex/continue-20261124 --check
 ```
 
 | 构建结果 | 如何交接 |
 | --- | --- |
 | 两个独立 ZIP | 根目录 `target/MobArena-Gameplay-1.21.4.zip` 是服务器玩法包，`target/MobArena-SkillIcons-1.21.4.zip` 是客户端材质包。资源包脚本会打印当前 ZIP 的 SHA-1。 |
-| 编辑器、技能索引、总手册 | `editor.html` 和 `skill-icons.txt` 在 `mob-core/src/main/resources/`，`docs/roster-guide.md` 是四份职业专题与职业面板合成的总手册。把本次输入改动和对应的已跟踪生成文件一同提交。 |
+| 编辑器、技能索引、总手册 | `editor.html` 与 `skill-icons.txt` 在核心 resources，`docs/roster-guide.md` 直接从当前职业配置生成。输入改动与已跟踪生成文件一同提交。 |
 | 三个插件 JAR | 各模块的 `target/MobCore-0.9.0.jar`、`target/MobShop-0.9.0.jar`、`target/MobWardrobe-0.9.0.jar`。 |
 | 完整发行目录 | `target/release-0.9.0/` 含安装 ZIP、独立附件、文档与 `SHA256SUMS.txt`。各级 `target/` 均由 Git 忽略；换机后可重建，也可以下载对应标签的 Release。 |
 
-新增或重命名技能时若出现 `Texture/catalog mismatch`，检查 `skill-pack/assets/mobarena/textures/item/skill/<职业ID>/<技能ID>.png` 的文件名及尺寸。出现 `Stale ... resource` 时，检查是否先同步编辑器、再执行 Maven `package`。如果总手册提示技能名称或数量不符，对照所属职业专题里的 P、Q、W、E、R 和变招行，再重新生成手册。[资源包生成器](../tools/build_skill_pack.py) · [总手册生成器](../tools/build_roster_guide.py) · [发行包校验](../tools/build_release.py)
+新增或重命名技能时若出现 `Texture/catalog mismatch`，检查 `skill-pack/assets/mobarena/textures/item/skill/<职业ID>/<技能ID>.png` 的文件名及尺寸。出现 `Stale ... resource` 时，检查是否先同步编辑器、再执行 Maven `package`。如果总手册的技能名称或数量不符，对照当前 `professions.json` 中所属职业的技能列表、槽位与变招，再重新生成手册；不要以历史专题覆盖新配置。[资源包生成器](../tools/build_skill_pack.py) · [总手册生成器](../tools/build_roster_guide.py) · [发行包校验](../tools/build_release.py)
+
+开发分支没有正式标签时，用 `python3 tools/build_release.py --source-ref codex/continue-20261124` 生成候选包，并用相同参数加 `--check` 核对。包内没随附的源码链接会指向这个开发分支，而不是不存在的 `v0.9.0`；需要固定证据可换成实际完整提交 SHA。该命令不创建 GitHub Release，也不上传或部署。换机所需的三个 JAR 与两个 ZIP 在 `playtest/bundle/` 随 Git 保存，更新时对照源码 target 产物、重算 `SHA256SUMS.txt`，不要修改世界快照。
 
 ## 发布新版本
 
 1. 在开发分支完成更改。若更新插件版本，同步根 POM、三个模块的父版本和各自 `plugin.yml`。同步本次发布适用的说明、手册版本和安装示例；新一代职业目录或商店初始商品改动还需要相应的升级逻辑。历史迁移的版本号代表已有玩家的安装状态，应保留原含义。
-2. 按上述顺序打包。发行脚本校验 JAR 的版本和内置资源、数据包条目、技能图标、手册和安装 ZIP。已有构建输入时，`python3 tools/build_release.py --check` 可在内存中重做这些核对。提交已跟踪的改动，确认目标提交已推送到 GitHub。
+2. 按上述顺序打包。发行脚本校验 JAR 的版本和内置资源、数据包条目、技能图标、手册和安装 ZIP。已有构建输入时，使用相同 `--source-ref` 并加 `--check` 可在内存中重做这些核对。提交已跟踪的改动，确认目标提交已推送到 GitHub。
 3. 在 GitHub 的 **Releases → Draft a new release** 创建本次的新版本标签，目标选刚推送的提交。将本次 `target/release-版本/` 内的文件连同 `SHA256SUMS.txt` 上传，填写改动、安装和迁移说明，再发布。日常文档或开发分支同步只需 Git 提交和推送。
 4. 如需核对另一台机器的下载，在 Linux 的附件目录执行 `sha256sum -c SHA256SUMS.txt`，macOS 用 `shasum -a 256 -c SHA256SUMS.txt`。Windows 可执行 `Get-FileHash .\MobArena-0.9.0.zip -Algorithm SHA256`，将输出与同版本清单对应行核对。客户端分发使用资源包脚本给出的 SHA-1。
 5. 服主从同一版本的安装包部署 JAR、数据包和客户端材质包，步骤见[服主操作手册](operations.zh-CN.md)。

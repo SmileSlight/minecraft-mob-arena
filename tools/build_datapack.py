@@ -5,6 +5,7 @@ import re
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED
+from object_status_rules import impact_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "datapack"
@@ -33,6 +34,7 @@ def sources():
     if json.loads(entries["pack.mcmeta"])["pack"]["pack_format"] != 61:
         raise ValueError("Minecraft 1.21.4 requires data pack format 61")
     roster = json.loads(ROSTER.read_bytes())
+    impact_rules(ROOT, roster["buffs"])
     for group in ("professions", "buffs", "visuals", "models"):
         for key, definition in roster[group].items():
             if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,47}", key):

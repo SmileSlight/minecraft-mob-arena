@@ -2,7 +2,7 @@
 
 适用于 **Minecraft Java 版、Paper 1.21.4、Java 21**。原版客户端即可加入。玩家用商店金币解锁职业，装备生物外观，在有掩体、地形高差与可破临时墙的地图上对战。当前开发版 0.9.0 提供 **26 个可玩职业、140 项技能**，每个职业有一个被动和四个主动，另有十个同槽变招。
 
-**换电脑继续开发**　先读 [0.9.0 进度与待办](docs/handoff-0.9.0.zh-CN.md)。本次提交保存开发进度，当前可安装的正式版是 [v0.8.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.8.0)。
+**换电脑继续开发**　先读 [状态、光环与实体特效交接](docs/handoff-status-v2.zh-CN.md)；[此前 0.9.0 交接](docs/handoff-0.9.0.zh-CN.md)保留历史验证记录。续开发在 `codex/continue-20261124`，PR 合入前请检出该分支，不要只拉 `main`。本次提交保存开发进度，当前可安装的正式版是 [v0.8.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.8.0)。
 
 **直接试玩开发版**　仓库带有 [Mac 和 Windows 双端启动文件、试玩服存档和使用说明](playtest/README.md)。首次开服会恢复原试玩世界与角色、商店进度，并使用随库的开发版插件和资源包。
 
@@ -12,6 +12,16 @@
 
 ![骷髅折返骨镖与骨桩围猎，使用发行资源包中的模型和贴图绘制](docs/images/skeleton-cast-models.png)
 
+## 全职业状态重做
+
+26 个职业保持 140 个稳定技能 ID，按 v2 灵感重新设计。骷髅、僵尸、苦力怕仍负责入门；进阶职业围绕凝视、晶巢、声纹、原版生态、地形与光路、姿态和同槽变招展开。当前目录定义 72 项共享或职业状态，统一名称、规则、受术者周身特效与剩余时间，包含控制、伤害/恢复修正、持续伤害、免疫、标记、隐蔽和连招窗口。[重设计与反制](docs/status-roster-v2.zh-CN.md) · [实际数值手册](docs/roster-guide.md) · [状态与光环作者指南](docs/status-effects.zh-CN.md)
+
+光环不依赖攻击或受击触发。固定地形、选地范围和随身移动区域可配置等强、线性或阶梯递减，离开立即解除或保留尾效。同名效果按来源管理，移出一个圈不会删掉另一个圈的效果。蜜蜂花圃展示线性回春/减速，熊猫仰卧展示三档随身虚弱。
+
+114 项主动与变招都有实体美术绑定：保留骨镖与骨桩的专用动作，其余 112 项使用不同语义网格，例如凋零的三首肋骨、坚守者的口部声环、蜜蜂的蜂巢与倒刺、末影人的折门。整体动画包括翼展、旋动压缩、升起、碎裂和绽放，不只换色；网页与客户端 ZIP 共用模型和运动配置。实体轮廓是装饰，不能替代真实范围与命中。[制作配方与轮廓表](docs/cast-art-v2.zh-CN.md) · [美术入口](art/README.md#公共施法模型)
+
+自己的增益、减益各有一条原版 BossBar，显示实际剩余时间；`/mobcore effects [页码]` 可查看完整规则，`/mobcore effects toggle` 切换个人面板。没有装备英雄的受术者也能看状态。数字生命/资源面板保留原位置。多态变猪、可战斗幻象、濒死分裂复活、矮缝碰撞箱和实心墙内钻行尚未实现，不能把灵感原文当作已完成清单。
+
 ## 在游戏里选英雄
 
 `/mobcore selector` 领取英雄名册。右键打开，在单人界面点英雄肖像，可以查看属性成长、被动、Q/W/E/R 和变招。普通玩家可装备已解锁英雄，OP 可试用全部英雄。第 8 格晋阶徽印右键打开当前英雄的面板，可在里面升一级。OP 第 9 格右键退出，所有玩家也可以用 `/mobcore leave` 卸下英雄并取回原物品。
@@ -20,12 +30,13 @@ OP 试用不等于永久解锁。在线撤 OP 或离线撤 OP 后重登，会收
 
 ## 第一次接手这个仓库
 
-开发用源码在私有仓库的 `main` 分支。新电脑先用有访问权的 GitHub 账号登录，然后克隆仓库。以下是使用 GitHub CLI 的方式，也可以用开发指南里的 Git HTTPS 或 SSH 方式。
+开发用源码在私有仓库。新电脑先用有访问权的 GitHub 账号登录，然后克隆并检出本轮开发分支。PR 合入后才改用 `main`。以下是使用 GitHub CLI 的方式，也可以用开发指南里的 Git HTTPS 或 SSH 方式。
 
 ```sh
 gh auth login
 gh repo clone SmileSlight/minecraft-mob-arena
 cd minecraft-mob-arena
+git switch --track origin/codex/continue-20261124
 git status -sb
 ```
 
@@ -34,7 +45,7 @@ git status -sb
 | 在第二台电脑开发 | [开发与构建指南](docs/development.zh-CN.md)包括环境版本、Windows 与 macOS/Linux 命令、定向编译、生成发行包，以及两台电脑如何接力同一个分支。 |
 | 让新开发者或编程助手接手 | 先读项目约定与设计取舍，再从一次购买和施法追到具体 Java 类。[开发交接](AGENTS.md) · [源码导读](docs/architecture.zh-CN.md) |
 | 安装服务器并教玩家上手 | [玩家与服主操作手册](docs/operations.zh-CN.md)覆盖安装、购买、升级、开店、自制服装、资源包诊断和旧服迁移。 |
-| 浏览技能或设计新职业 | [26 职业手册](docs/roster-guide.md)列实际技能数值。克隆后可双击[离线编辑器](mob-core/src/main/resources/editor.html)，查看同源游戏模型、武器和技能演练。[设计背景](docs/skill-design-brief.zh-CN.md)和[原始灵感稿](docs/design/mob-profession-design-ideas.zh-CN.md)保留了设计动机与候选方案。 |
+| 浏览技能或设计新职业 | [26 职业手册](docs/roster-guide.md)从配置生成实际技能数值。[状态重做](docs/status-roster-v2.zh-CN.md)和[状态作者指南](docs/status-effects.zh-CN.md)说明当前实现。克隆后打开[离线编辑器](mob-core/src/main/resources/editor.html)，查看同源模型、武器、状态和技能演练。原始灵感稿保留候选方案，不是实现清单。 |
 
 开发进度通过 Git 分支和提交同步。如果还要把正在运营的服一起迁走，商店数据库、玩家存档和世界需要单独备份。[跨机恢复步骤](docs/operations.zh-CN.md#六升级备份与跨电脑恢复)
 
@@ -48,7 +59,7 @@ git status -sb
 | 恶魂、史莱姆 | 恶魂用假弹诱导挥手，再瞄墙脚发真弹。史莱姆用墙面折射胶弹，也能铺一张双方都踩得动的弹床。 |
 | 流浪者、凋零骷髅、溺尸、僵尸猪灵、蜘蛛、洞穴蜘蛛、蠹虫、蜜蜂、岩浆怪、烈焰人、守卫者、猪灵蛮兵、幻翼、铁傀儡、熊猫 | 可以从地图选职业。在水岸试溺尸，在窄门守铁傀儡，或让蜘蛛利用可攀表面制造高低差。 |
 
-进阶职业在示例大厅购买。OP 可以调整价格和上架方式。完整手册可按职业查阅各阶数值、连招和对手的应对窗口。[26 职业总手册](docs/roster-guide.md) · [七个起始与首批进阶职业](docs/hero-skills.md) · [末影人和猪灵](docs/enderman-piglin.md) · [恶魂和史莱姆](docs/ghast-slime.md) · [其他十五个职业](docs/new-mob-designs.md) · [可转发的设计背景](docs/skill-design-brief.zh-CN.md)
+进阶职业在示例大厅购买。OP 可以调整价格和上架方式。当前玩法以[26 职业总手册](docs/roster-guide.md)和[状态重设计](docs/status-roster-v2.zh-CN.md)为准。原四份职业专题保留历史设计，不再作为当前技能数值来源；[设计背景](docs/skill-design-brief.zh-CN.md)可用于继续构思。
 
 ## 安装
 
@@ -74,6 +85,8 @@ git status -sb
 停服备份三个插件目录、世界数据包与玩家存档，再更新 JAR、两个包和客户端资源包 SHA-1。0.7.0 会把仍使用旧版默认经验曲线的内置职业迁至 18 级分段表，保留职业 ID、购买记录和已投入的技能点。自定义职业可以继续使用线性经验公式。
 
 职业与技能 ID 继续关联既有解锁和成长。升级会向默认大厅补入新版职业的空缺商品，同 ID 商品使用原有价格。是否对玩家出售，仍由职业的隐藏状态、商店发布状态和货架配置决定。
+
+状态重做有独立迁移标记 `roster-0.9.0-status-v2.applied`。仍匹配旧默认且引用的共享 Buff 未自定义的职业才会自动更新，保留名称、皮肤和隐藏状态；改过的套装留在原配置。首次改写前保存 `professions.before-0.9.0-status-v2.json`，完整新示例放在 `examples/professions-0.9.0-status-v2.json`。不要删除迁移标记来强制覆盖。隐身与潜行使用本轮配套 MobWardrobe/ProtocolLib；三个插件应停服一起更新，不支持热禁用/热插拔。
 
 ## 战斗界面与移动
 
@@ -127,6 +140,8 @@ git status -sb
 战场预览使用本项目 1.21.4 客户端资源包同源的时装网格、四状态武器、施法与机关模型、面 UV、PNG 和动态纹理帧；方块与粒子素材来自经校验的 Mojang 客户端子集。素材与 WebGL 渲染器都内嵌在单个 `editor.html` 中，不需要 CDN、联网、Minecraft 客户端或本地 Web 服务。设备未启用 WebGL、外部模型未载入或缺少内嵌材质时，状态栏会提示降级，不把示意模型当作真实素材。
 
 画面展示的是插件旁观者视角的展示实体造型，不是 Mojang 原版生物实体模型、穿戴者本地 F5 或 Minecraft 截图。光照、粒子运动与特殊裁切、移动路线、命中数字和 Buff/护盾状态仍由浏览器模拟；真实碰撞、区域保护、安全传送、伤害结算、数据包/Fabled 动作、声音与多人性能需进服确认。网页只读取用户授权的配置，不会凭模型 ID 自动访问服务器工坊 YAML 或第三方素材。[预览操作与限制](docs/operations.zh-CN.md#查看资源包同源的战场预览) · [素材来源与同步流程](art/README.md#离线战场预览与同步)
+
+编辑器可编辑状态的类型、机制、强度、属性、特效和显示优先级；沙盘可给本人或靶标施加状态并读倒计时，也可移动靶标进出固定/跟随光环，观察强度衰减与尾效。受术者身体特效及技能实体动画用同源配置演示，状态门禁与机关碰撞是独立浏览器模拟，不表示原版函数已执行或真实伤害已获服务器许可。
 
 1. 用 Chrome 或 Edge 打开安装包中的 `editor.html`，可离线浏览完整示例。从源码阅览时打开 `mob-core/src/main/resources/editor.html`。插件启动后也会将随该版本交付的编辑器放在 `plugins/MobCore/`。
 2. 点击「打开目录」，选择本地服务端目录或 `plugins/MobCore`，也可以直接打开 `professions.json`。远端主机可以先下载配置，在本地编辑后再传回。浏览器不支持直接写盘时使用「导出 JSON」。
@@ -208,7 +223,8 @@ python3 tools/build_skill_pack.py
 python3 tools/sync-editor-icons.py
 python3 tools/build_roster_guide.py
 ./mvnw -pl mob-core -am -Dmaven.test.skip=true package
-python3 tools/build_release.py
+python3 tools/build_release.py --source-ref codex/continue-20261124
+python3 tools/build_release.py --source-ref codex/continue-20261124 --check
 ```
 
-三个 JAR 分别位于各模块的 `target/` 目录下。最后一步核对插件内置资源、数据包条目、技能图标和手册，生成完整安装包、独立附件与 SHA-256 清单，输出到 `target/release-0.9.0/`。
+三个 JAR 分别位于各模块的 `target/` 目录下。发布构建核对插件内置资源、数据包条目、技能图标和手册，生成完整安装包、独立附件与 SHA-256 清单，输出到 `target/release-0.9.0/`；`--check` 只做核验，不覆盖文件。本开发阶段使用分支作为源码链接目标，不指向尚未发布的 `v0.9.0` 标签；固定复现时可把 `--source-ref` 换成对应完整提交 SHA。

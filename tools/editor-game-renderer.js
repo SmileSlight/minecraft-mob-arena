@@ -53,6 +53,17 @@
     return multiply(multiply(rotation('z', angles[2]), rotation('y', angles[1])), rotation('x', angles[0]));
   }
 
+  function quaternion(values) {
+    const q = Array.from({length: 4}, (_, i) => finite(values?.[i], i === 3 ? 1 : 0));
+    const length = Math.hypot(...q);
+    if (length < 1e-12) return identity();
+    const [x, y, z, w] = q.map(value => value / length), result = identity();
+    result[0] = 1 - 2 * (y * y + z * z); result[1] = 2 * (x * y + z * w); result[2] = 2 * (x * z - y * w);
+    result[4] = 2 * (x * y - z * w); result[5] = 1 - 2 * (x * x + z * z); result[6] = 2 * (y * z + x * w);
+    result[8] = 2 * (x * z + y * w); result[9] = 2 * (y * z - x * w); result[10] = 1 - 2 * (x * x + y * y);
+    return result;
+  }
+
   function transformPoint(matrix, point) {
     return [
       matrix[0] * point[0] + matrix[4] * point[1] + matrix[8] * point[2] + matrix[12],
@@ -340,7 +351,9 @@
       if (pose.matrix?.length === 16) return new Float32Array(pose.matrix);
       const position = vector(pose.position, [0, 0, 0]), angles = vector(pose.rotate || pose.rotation, [0, 0, 0]);
       const scale = typeof pose.scale === 'number' ? [pose.scale, pose.scale, pose.scale] : vector(pose.scale, [1, 1, 1]);
-      let result = multiply(multiply(translate(position), euler(angles)), scaleMatrix(scale));
+      // Native ItemDisplay composes quaternion rotations; Euler order would tilt wings incorrectly.
+      const turn = pose.quaternion ? quaternion(pose.quaternion) : euler(angles);
+      let result = multiply(multiply(translate(position), turn), scaleMatrix(scale));
       const display = pose.display || pose.itemTransform;
       // ItemDisplay NONE adds this turn; FIXED and the hand contexts must not inherit it.
       if (display === 'none') result = multiply(result, rotation('y', Math.PI));

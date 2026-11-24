@@ -28,6 +28,7 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
@@ -40,6 +41,8 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -54,16 +57,24 @@ public final class StatCombat implements Listener {
         final LivingEntity target;
         final String kind;
         final boolean reaction;
+        final boolean periodic, nonlethal;
         final long revision;
         boolean claimed;
         boolean landed;
         EntityDamageEvent event;
 
         Cast(Player source, LivingEntity target, String kind, boolean reaction, long revision) {
+            this(source, target, kind, reaction, false, false, revision);
+        }
+
+        Cast(Player source, LivingEntity target, String kind, boolean reaction, boolean periodic,
+             boolean nonlethal, long revision) {
             this.source = source;
             this.target = target;
             this.kind = kind;
             this.reaction = reaction;
+            this.periodic = periodic;
+            this.nonlethal = nonlethal;
             this.revision = revision;
         }
     }
@@ -103,6 +114,7 @@ public final class StatCombat implements Listener {
     private final NamespacedKey shotClass;
     private final Map<UUID, List<Shield>> shields = new HashMap<>();
     private final Map<UUID, Integer> nextAttack = new HashMap<>();
+    private final Set<UUID> forcedAttacks = new HashSet<>();
     private final Map<Arrow, StraightShot> straightShots = new HashMap<>();
     private final NamespacedKey shotOrigin;
     private final BukkitTask flightTick;
@@ -183,6 +195,10 @@ public final class StatCombat implements Listener {
         return deal(caster, target, amount, kind, true);
     }
 
+    boolean hitPeriodic(Player caster, LivingEntity target, double amount, String kind, boolean nonlethal, boolean reaction) {
+        return deal(caster, target, amount, kind, reaction, true, nonlethal);
+    }
+
     public boolean canAffectHostile(Player caster, LivingEntity target) {
         if (!valid(target)
                 || target.isInvulnerable()
@@ -201,6 +217,11 @@ public final class StatCombat implements Listener {
 
     private boolean deal(
             Player caster, LivingEntity target, double amount, String kind, boolean reaction) {
+        return deal(caster, target, amount, kind, reaction, false, false);
+    }
+
+    private boolean deal(Player caster, LivingEntity target, double amount, String kind, boolean reaction,
+                         boolean periodic, boolean nonlethal) {
         if (!canAffectHostile(caster, target) || !positive(amount) || casts.size() >= 8)
             return false;
         DamageType type =
@@ -215,7 +236,7 @@ public final class StatCombat implements Listener {
                         .withCausingEntity(caster)
                         .withDirectEntity(caster)
                         .build();
-        Cast cast = new Cast(caster, target, kind, reaction, revision);
+        Cast cast = new Cast(caster, target, kind, reaction, periodic, nonlethal, revision);
         int oldFrames = target.getNoDamageTicks();
         double beforeHealth = target.getHealth(), beforeAbsorption = target.getAbsorptionAmount();
         casts.push(cast);
@@ -256,10 +277,12 @@ public final class StatCombat implements Listener {
     boolean grantShield(Player caster, LivingEntity target, double amount, int duration,
                         double decayPerSecond, int charges) {
         if (!valid(target) || !positive(amount)) return false;
-        double value = amplified(caster, amount);
+        double value = amplified(caster, amount) * plugin.engine().recoveryStatusMultiplier(target);
         if (!positive(value)) return false;
         List<Shield> layers =
                 shields.computeIfAbsent(target.getUniqueId(), ignored -> new ArrayList<>());
+        layers.removeIf(row -> row.remaining(Bukkit.getCurrentTick()) <= 0);
+        if (layers.size() >= 64) return false;
         layers.add(new Shield(value, duration, decayPerSecond, charges));
         layers.sort(Comparator.comparingLong(layer -> layer.expiry));
         return true;
@@ -290,6 +313,14 @@ public final class StatCombat implements Listener {
                 && !(target instanceof Player p && p.getGameMode() == GameMode.SPECTATOR);
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onRecovery(EntityRegainHealthEvent event) {
+        if (!(event.getEntity() instanceof LivingEntity target) || event.getAmount() <= 0 || plugin.engine() == null) return;
+        double factor = plugin.engine().recoveryStatusMultiplier(target);
+        if (factor <= 0) event.setCancelled(true);
+        else if (factor < 1) event.setAmount(event.getAmount() * factor);
+    }
+
     private boolean equipped(Player player) {
         return plugin.hasActiveHeroPermission(player) && plugin.state().definition(player) != null;
     }
@@ -298,12 +329,16 @@ public final class StatCombat implements Listener {
     public void onMeleeInput(PrePlayerAttackEntityEvent event) {
         if (!event.willAttack()
                 || !(event.getAttacked() instanceof LivingEntity target)
-                || !valid(target)
-                || !equipped(event.getPlayer())) return;
+                || !valid(target)) return;
         Player player = event.getPlayer();
+        if (!plugin.engine().canBasicAttack(player, forcedAttacks.contains(player.getUniqueId()))) {
+            event.setCancelled(true);
+            return;
+        }
+        if (!equipped(player)) return;
         Location eye = player.getEyeLocation();
         if (!inReach(target, eye.getX(), eye.getY(), eye.getZ(), plugin.state().meleeReach(player))
-                || !takeAttack(player)) event.setCancelled(true);
+                || !forcedAttacks.contains(player.getUniqueId()) && !takeAttack(player)) event.setCancelled(true);
     }
 
     private static boolean inReach(LivingEntity target, double x, double y, double z, double range) {
@@ -325,8 +360,12 @@ public final class StatCombat implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onLaunch(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof AbstractArrow arrow)
-                || !(arrow.getShooter() instanceof Player source)
-                || !equipped(source)) return;
+                || !(arrow.getShooter() instanceof Player source)) return;
+        if (!plugin.engine().canBasicAttack(source, forcedAttacks.contains(source.getUniqueId()))) {
+            event.setCancelled(true);
+            return;
+        }
+        if (!equipped(source)) return;
         if (!takeAttack(source)) {
             event.setCancelled(true);
             return;
@@ -381,6 +420,7 @@ public final class StatCombat implements Listener {
     }
 
     private boolean takeAttack(Player source) {
+        if (!plugin.engine().canBasicAttack(source, forcedAttacks.contains(source.getUniqueId()))) return false;
         int now = Bukkit.getCurrentTick();
         if (now < nextAttack.getOrDefault(source.getUniqueId(), now)) return false;
         AttributeInstance attribute = source.getAttribute(Attribute.ATTACK_SPEED);
@@ -390,7 +430,22 @@ public final class StatCombat implements Listener {
                         : attribute.getValue();
         int interval = (int) Math.ceil(20d / Math.clamp(speed, 0.1d, 20d));
         nextAttack.put(source.getUniqueId(), now + interval);
+        plugin.engine().statusBasicStarted(source);
         return true;
+    }
+
+    void forceBasic(Player source, LivingEntity target) {
+        if (!valid(target) || !canAffectHostile(source, target) || !equipped(source)
+                || !plugin.engine().canBasicAttack(source, true)) return;
+        if (!inReach(target, source.getEyeLocation().getX(), source.getEyeLocation().getY(),
+                source.getEyeLocation().getZ(), plugin.state().meleeReach(source))) return;
+        if (!forcedAttacks.add(source.getUniqueId())) return;
+        try {
+            if (!takeAttack(source)) return;
+            leaseFrames(source, target);
+            source.attack(target);
+        }
+        finally { forcedAttacks.remove(source.getUniqueId()); }
     }
 
     private void leaseFrames(Player source, LivingEntity target) {
@@ -433,8 +488,17 @@ public final class StatCombat implements Listener {
         boolean classSource = attacker != null && equipped(attacker);
         boolean classTarget = target instanceof Player player && equipped(player);
         boolean hasShield = shields.containsKey(target.getUniqueId());
-        if (cast == null && !classSource && !classTarget && !hasShield) return;
+        String kind = cast == null ? kind(event.getCause()) : cast.kind;
+        if (plugin.engine().statusDamageImmune(target, kind)) { event.setCancelled(true); return; }
         Entity direct = event instanceof EntityDamageByEntityEvent by ? by.getDamager() : null;
+        if (cast == null && direct instanceof Player directPlayer
+                && !plugin.engine().canBasicAttack(directPlayer, forcedAttacks.contains(directPlayer.getUniqueId()))) {
+            event.setCancelled(true);
+            return;
+        }
+        boolean statusTarget = plugin.engine().hasCombatStatus(target);
+        boolean statusSource = cause != null && plugin.engine().hasCombatStatus(cause);
+        if (cast == null && !classSource && !classTarget && !hasShield && !statusTarget && !statusSource) return;
         if (cast == null && classSource && event.getCause() == DamageCause.ENTITY_SWEEP_ATTACK) {
             event.setCancelled(true);
             return;
@@ -446,7 +510,6 @@ public final class StatCombat implements Listener {
                                         && event.getCause() == DamageCause.ENTITY_ATTACK
                                 || direct instanceof AbstractArrow arrow
                                         && isClassArrow(attacker, arrow));
-        String kind = cast == null ? kind(event.getCause()) : cast.kind;
         double raw = event.getDamage();
         if (basic) {
             // Keep changes already made by other listeners, while stripping vanilla weapon and
@@ -468,7 +531,9 @@ public final class StatCombat implements Listener {
                     < plugin.state().stat(attacker, "crit_chance"))
                 raw *= Math.max(1, plugin.state().stat(attacker, "crit_multiplier"));
         }
-        boolean modeled = classSource && basic || cast != null || classTarget;
+        if (cause != null) raw *= plugin.engine().outgoingStatusMultiplier(cause);
+        raw *= plugin.engine().incomingStatusMultiplier(target, kind, periodic(event, cast));
+        boolean modeled = classSource && basic || cast != null || classTarget || statusTarget;
         double nativePenetration = 0;
         if (classTarget && cast == null && direct instanceof AbstractArrow && kind.equals("physical")) {
             raw *= 1 - Math.clamp(plugin.state().stat((Player) target, "projectile_resist"), 0, 1);
@@ -508,7 +573,19 @@ public final class StatCombat implements Listener {
             // subtracting custom shield.
             if (shielded > 0) event.setDamage(DamageModifier.BASE, event.getDamage() - shielded);
         }
+        if (cast != null && cast.nonlethal) capNonlethal(event, target);
         resolutions.put(event, new Resolution(attacker, target, basic, cast, shielded));
+    }
+
+    private static boolean periodic(EntityDamageEvent event, Cast cast) {
+        return cast != null ? cast.periodic : event.getCause() == DamageCause.POISON
+                || event.getCause() == DamageCause.WITHER || event.getCause() == DamageCause.FIRE_TICK;
+    }
+
+    private static void capNonlethal(EntityDamageEvent event, LivingEntity target) {
+        double ceiling = Math.max(0, target.getHealth() - 1);
+        double excess = event.getFinalDamage() - ceiling;
+        if (excess > 0) event.setDamage(DamageModifier.BASE, event.getDamage() - excess);
     }
 
     private static void adjustNativeMitigation(
@@ -544,6 +621,8 @@ public final class StatCombat implements Listener {
             if (event.isCancelled()) lease.target.setNoDamageTicks(lease.ticks);
         }
         if (event.isCancelled() || result == null) return;
+        // Re-cap our own nonlethal DoT after other ordinary damage listeners have calculated it.
+        if (result.cast != null && result.cast.nonlethal) capNonlethal(event, result.target);
         double damage = Math.max(0, event.getFinalDamage());
         List<ShieldUse> taken = consumeShield(result.target, result.shield);
         double absorption =
@@ -582,6 +661,9 @@ public final class StatCombat implements Listener {
                                 return;
                             }
                             double finalDamage = Math.max(0, event.getFinalDamage());
+                            if (!periodic(event, result.cast) && valid(result.target)
+                                    && (finalDamage > 0 || result.shield > 0 || absorption > 0))
+                                plugin.engine().statusDirectDamage(result.target);
                             boolean activeSource = offensive && unchanged(source, sourceState);
                             if (activeSource
                                     && leech > 0
@@ -683,6 +765,33 @@ public final class StatCombat implements Listener {
         return new ShieldReading(timed, decaying, charged, charges);
     }
 
+    List<Model.StatusView> shieldStatusReading(LivingEntity target) {
+        var layers = shields.get(target.getUniqueId());
+        if (layers == null) return List.of();
+        long now = Bukkit.getCurrentTick();
+        double[] amount = new double[3];
+        long[] left = {Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE};
+        int charges = 0;
+        for (Shield layer : layers) {
+            double remaining = layer.remaining(now);
+            if (remaining <= 0) continue;
+            int mode = layer.charges > 0 ? 2 : layer.decayPerTick > 0 ? 1 : 0;
+            amount[mode] += remaining;
+            long life = layer.expiry == Long.MAX_VALUE ? Long.MAX_VALUE : layer.expiry - now;
+            if (layer.decayPerTick > 0) life = Math.min(life, (long) Math.ceil(remaining / layer.decayPerTick));
+            left[mode] = Math.min(left[mode], life);
+            if (mode == 2) charges += layer.charges;
+        }
+        List<Model.StatusView> result = new ArrayList<>();
+        String[] names = {"定时护盾", "衰减护盾", "次数护盾"};
+        String[] colors = {"#79C9FA", "#C2CAD0", "#F8D47B"};
+        String[] modes = {"shield_timed", "shield_decaying", "shield_charges"};
+        for (int i = 0; i < 3; i++) if (amount[i] > 0)
+            result.add(new Model.StatusView(modes[i], names[i], "剩余容量；计时为当前最早结束的护盾层", "buff", modes[i],
+                    left[i] == Long.MAX_VALUE ? -1 : left[i], i == 2 ? charges : 1, amount[i], "", colors[i], "SHIELD", 45));
+        return List.copyOf(result);
+    }
+
     boolean breakShield(LivingEntity target, double amount) {
         return positive(amount) && !consumeShield(target, amount, false).isEmpty();
     }
@@ -742,6 +851,7 @@ public final class StatCombat implements Listener {
         generations.remove(player.getUniqueId());
         shields.remove(player.getUniqueId());
         nextAttack.remove(player.getUniqueId());
+        forcedAttacks.remove(player.getUniqueId());
     }
 
     @EventHandler

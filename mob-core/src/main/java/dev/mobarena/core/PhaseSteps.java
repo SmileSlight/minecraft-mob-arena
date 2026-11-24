@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /** Loaded, collision-checked destinations. No temporary entity, terrain mutation or chunk ticket. */
 final class PhaseSteps {
@@ -68,11 +69,13 @@ final class PhaseSteps {
         return landing;
     }
 
-    boolean blink(Player player, Model.Effect effect, double reach, long tick) {
+    boolean blink(Player player, Model.Effect effect, double reach, long tick, BooleanSupplier stillValid) {
+        if (!stillValid.getAsBoolean()) return false;
         var from = player.getLocation();
         if (effect.key().equals("depart") && !safe(player, from)) return false;
         var to = destination(player, effect.key(), reach, tick);
-        if (!move(player, to)) return false;
+        // Teleport callbacks may clear the owner or reset the original skill chain.
+        if (!move(player, to) || !stillValid.getAsBoolean()) return false;
         if (effect.key().equals("depart")) anchors.put(player.getUniqueId(), new Anchor(from, tick + effect.duration()));
         if (effect.key().equals("return")) clear(player.getUniqueId());
         return true;

@@ -19,6 +19,8 @@ MobArena 是 Minecraft Java 版的职业对战插件套件。玩家在大厅购�
 3. **施法。** 第 2–5 格对应技能槽 1–4。`SkillItems` 接收切栏和右键，为选中的主动技能准备右键确认，指向技能会显示本人可见的瞄准范围。引擎根据当前 Buff 决定这个槽位使用哪个技能。`SkillEngine.activate` 检查阶数、数据包依赖、冷却和起手条件，获取合法落点后扣资源并启动冷却。直施按顺序执行效果；区域技保存范围、生命周期与命中策略，在各次扫描时对候选者判定。范围技成功起手后仍可被对手躲掉。[输入与技能卡](../mob-core/src/main/java/dev/mobarena/core/SkillItems.java) · [发动与范围扫描](../mob-core/src/main/java/dev/mobarena/core/SkillEngine.java) · [范围与选目标](../mob-core/src/main/java/dev/mobarena/core/SkillSpace.java)
 4. **命中与成长。** 内置伤害通过 `StatCombat` 进入 Bukkit 伤害事件，再结算抗性、护盾等。后续吸血和命中反应等到原伤害处理后再分派，并复核取消状态。有效普攻可触发攻击者的 `attack` 被动，受击者可触发 `hurt`。有效击杀按职业配置授予经验。等级、技能点、技能阶数和战斗资源由 `CombatState` 保存。猪灵的战斗金粒也走战斗资源逻辑，商店钱包由 MobShop 单独保存。[伤害与击杀](../mob-core/src/main/java/dev/mobarena/core/StatCombat.java) · [属性和成长](../mob-core/src/main/java/dev/mobarena/core/CombatState.java)
 
+5. **承受状态与光环。** `SkillStatus` 在有界仓库中保存共享状态的来源、强度、层数、真实到期时间和周期伤害时钟；`StatusApplyEvent` 在新增/改变状态时提供取消入口。`AuraFields` 复用区域空间判定，按区域/效果发独立 lease；距离强度与条件按 `area.every` 更新，几何退出逐 tick 释放成零或 `linger` 时长。`StatusPresentation` 统一整理状态、原版药水和盾，`StatusHud` 向本人发送两条私有 BossBar，`StatusParticles` 按预算绘制受术者机制特效。`RenderMask` 只改旁观者包，不改变原版药水与服务器实体旗标。[状态仓库](../mob-core/src/main/java/dev/mobarena/core/SkillStatus.java) · [来源光环](../mob-core/src/main/java/dev/mobarena/core/AuraFields.java) · [状态指南](status-effects.zh-CN.md)
+
 ## 内容从仓库怎样进入服务器
 
 内置职业的可编辑源文件是 `mob-core/src/main/resources/professions.json`，包含 professions、buffs、visuals、models 四组条目。构建工具把每项拆成独立资源，连同手写的原版函数和方块标签生成服务端 ZIP。客户端 ZIP 另行生成，内容包括技能图标、升阶方格、冷却数字和玩家心形材质。修改职业后也要同步离线编辑器的内嵌示例与图标，完整构建顺序见 README。[内置配置](../mob-core/src/main/resources/professions.json) · [服务端包构建器](../tools/build_datapack.py) · [客户端包构建器](../tools/build_skill_pack.py) · [编辑器同步](../tools/sync-editor-icons.py) · [构建步骤](../README.md#从源码构建)
@@ -26,6 +28,10 @@ MobArena 是 Minecraft Java 版的职业对战插件套件。玩家在大厅购�
 服务器启动或重载职业时，`PackRoster` 从 Mojang 当前启用的数据包读取条目。同一路径的覆盖顺序由原版资源管理器决定。MobCore 对照捆绑原件保留本地已修改或已删除的内置条目。只由数据包新增的职业会随包停用而消失，除非它已被写为本地配置。解析、引用和 Paper 材质等校验通过后，MobCore 向工坊发布模型与绑定，向商店发布职业展示信息，再切换战斗目录。成功重载会重置临时战斗状态并重新应用在线玩家的职业。[资源覆盖](../mob-core/src/main/java/dev/mobarena/core/PackRoster.java) · [目录解析](../mob-core/src/main/java/dev/mobarena/core/CatalogReader.java) · [旧配置迁移](../mob-core/src/main/java/dev/mobarena/core/RosterUpgrade.java) · [数据包扩展说明](datapack.md)
 
 **以史莱姆的折墙跳弹为例。** 职业 JSON 中的 `slime.skills.bank_shot` 配置施法方式、冷却、各阶伤害和函数 ID。原版函数召唤带种类、归属和强度标签的 `item_display`。MobCore 收到实体加入事件后登记胶弹，在后续 tick 沿轨迹检查命中，根据被撞击的方块面计算反射方向，再交给战斗结算。调整冷却改职业配置，调整召唤表现改函数，调整折射或碰撞规则改 `ArenaObjects`。网页中的演示单独绘制，修改轨迹时也要更新相应预览。[胶弹函数](../datapack/data/mobarena/function/skills/slime/bank_shot.mcfunction) · [函数分派](../mob-core/src/main/java/dev/mobarena/core/PackSkills.java) · [机关行为](../mob-core/src/main/java/dev/mobarena/core/ArenaObjects.java) · [离线编辑器](../mob-core/src/main/resources/editor.html)
+
+机关附带状态定义在数据包 `mobarena.status/...` 标签中，出生时冻结本次 AD/AP 强度，仅在受保护伤害成功后按 direct/bank/fooled/return 等作用域施加，不在创建时给准星目标提前挂状态。浏览器素材导出读取同一份标签，碰撞后写独立示意状态，函数并不被当成真实执行。普通玩家合法反弹可走包内受控 `applyObjectStatus`，不放宽公开英雄施法入口。伤害与状态事件能同步切职，回调后须复核 Field、Zone、待施状态和触发链，防止旧逻辑继续执行。
+
+公共实体造型绑定在 `cast-models.json`，网格由美术生成器生成，运动 profile 由 `CastVisuals` 与网页渲染器分别执行同一公式。表现实体没有攻击权威，模型缩放、抬升、旋转不能替代 `area` 的命中/遮挡；特殊骨镖折返与环桩分支保留。编辑普通粒子用职业 `visuals`，修改三维网格或运动则更新美术源与资源包，随后同步 HTML。[特效绑定](../mob-core/src/main/resources/cast-models.json) · [公共展示](../mob-core/src/main/java/dev/mobarena/core/CastVisuals.java)
 
 ## 哪些数据需要随服务器迁移
 
@@ -43,6 +49,7 @@ MobArena 是 Minecraft Java 版的职业对战插件套件。玩家在大厅购�
 | --- | --- |
 | 新增触发条件、效果类型或范围 | `Model` 定义结构，`CatalogReader` 校验字段和引用，`SkillEngine` 执行，`SkillSpace` 和 `AreaMarker` 提供空间判定与预览。同步修改 HTML 的编辑控件、输入校验及演示，并更新作者使用的契约。[数据模型](../mob-core/src/main/java/dev/mobarena/core/Model.java) · [范围轮廓](../mob-core/src/main/java/dev/mobarena/core/AreaMarker.java) · [技能规则](../mob-core/SKILL-RULES.md) |
 | 修改血条、攻击或治疗公式 | 属性和成长在 `CombatState`，伤害与护盾在 `StatCombat`。数字血条从实际生命值、原版吸收和职业护盾组合显示。图标与数值显示可分别核对。[HealthHud](../mob-core/src/main/java/dev/mobarena/core/HealthHud.java) · [属性配置](../mob-core/CONTRACT.md) |
+| 新增状态机制、免疫/净化或受术者 UI | 修改 `SkillStatus` 的动作与数值结算入口，同步 `CatalogReader`、`StatusPresentation`、`StatusParticles` 和 HTML 编辑/沙盘；只新增名称不代表该机制可执行。光环归属由 `AuraFields` 管理，同步 `tools/object_status_rules.py` 时确认与机关标签格式一致。[状态事件](../mob-core/src/main/java/dev/mobarena/core/StatusApplyEvent.java) |
 | 增加时装部件或改变其他玩家看到的外观 | `RenderRig` 为体素创建 `BlockDisplay` 并更新姿态；`RenderEngine` 按跟踪关系选取观察者；`RenderMask` 通过 ProtocolLib 向相应观察者发送遮蔽真人与装备的显示数据。战斗始终作用于玩家实体，模型尺寸不会改变原版玩家碰撞箱。[体素渲染](../mob-wardrobe/src/main/java/dev/mobarena/wardrobe/RenderRig.java) · [观察者遮蔽](../mob-wardrobe/src/main/java/dev/mobarena/wardrobe/RenderMask.java) |
 | 修改交易、加入货币或新的实物交付方式 | 从 `ShopStore` 的表和事务开始，核对 `MobShopPlugin` 确认页、领物流程及重试路径。当前货币在 SQLite 内部结算。[商店持久化](../mob-shop/src/main/java/dev/mobarena/shop/ShopStore.java) |
 
@@ -54,7 +61,7 @@ MobArena 是 Minecraft Java 版的职业对战插件套件。玩家在大厅购�
 
 名册通过独立的 InventoryHolder 路由每位玩家的点击。浏览不写入存档，确认时重新检查商店所有权或当前 OP 身份，按原装备途径切职。OP 试用只改变当前选择。六格职业栏和 OP 的训练、退出两个槽位各有暂存记录，角色退出时回填。[单人名册](../mob-core/src/main/java/dev/mobarena/core/HeroSelection.java) · [快捷栏暂存](../mob-core/src/main/java/dev/mobarena/core/FixedHotbar.java)
 
-技能命中和外观有不同的职责。骷髅 Q 的可见骨镖缩小 25%，实际命中半径仍为 0.8 格。R 中央柱和环带共享一次命中记录。对中央、间隙、环带及外侧四个站位的同场测试中，只有中央和环带受伤。双客户端还验证了 OP 试用、普通玩家锁定状态、升级按钮，以及退出时原第 8、9 格恢复。
+技能命中和外观有不同的职责。骷髅 Q 的可见骨镖缩小 25%，实际命中半径仍为 0.8 格。R 中央柱和环带共享一次命中记录。以下客户端/同场结果是状态重做前的历史阶段记录，不代表本轮新 Buff、实体造型、UI 或迁移已经实服验收：对中央、间隙、环带及外侧四个站位测试，只有中央和环带受伤；双客户端检查过 OP 试用、普通玩家锁定、升级按钮以及原第 8、9 格恢复。本轮验证范围另见[状态阶段交接](handoff-status-v2.zh-CN.md)。
 
 ### 0.8.0 技能显示与实测
 
