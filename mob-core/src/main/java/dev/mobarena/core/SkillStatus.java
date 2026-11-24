@@ -16,6 +16,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.util.Vector;
+import dev.mobarena.combat.api.scope.ScopeLease;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -50,7 +51,7 @@ final class SkillStatus implements Listener {
     private static final Set<String> OFFENSIVE_MECHANICS = Set.of("attack_haste", "lifesteal", "spellvamp", "damage_boost");
 
     /** Leased aura layers never dominate or delete another source's ordinary application. */
-    private static final class Layer {
+    static final class Layer {
         final long until;
         final UUID source;
         final boolean reaction, passive, objectSource;
@@ -78,7 +79,7 @@ final class SkillStatus implements Listener {
         double score() { return strength > 0 ? strength * stacks : statScale * stacks; }
     }
 
-    private static final class BuffStack {
+    static final class BuffStack {
         final List<Layer> layers = new ArrayList<>();
         boolean friendly;
 
@@ -92,7 +93,7 @@ final class SkillStatus implements Listener {
 
     private record TagGate(String tag, String activationBuff, double window) {}
     private record Procs(Set<String> buffs, List<TagGate> tags) {}
-    private record Slow(double strength, long until) {}
+    private record Slow(double strength, long until, UUID source) {}
     private record Applying(UUID target, UUID source, String key, String lease) {}
     static final int WEAPON = 1, AURA = 2;
 
@@ -159,6 +160,8 @@ final class SkillStatus implements Listener {
             duration = plugin.combat().controlTicks(entity, duration);
         if (duration <= 0 && (lease.isEmpty() && !stance || duration != -1)) return false;
         UUID owner = source == null ? entity.getUniqueId() : source.getUniqueId();
+        ScopeLease targetLife = plugin.combatActor(entity).classScope().lease();
+        ScopeLease sourceLife = source == null ? null : plugin.combatActor(source).classScope().lease();
         String sourceProfession = source == null ? "" : plugin.state().profession(source);
         Map<String, BuffStack> previousStates = buffs.get(entity.getUniqueId());
         BuffStack existing = previousStates == null ? null : previousStates.get(key);
@@ -174,7 +177,7 @@ final class SkillStatus implements Listener {
         boolean current;
         try { Bukkit.getPluginManager().callEvent(event); current = applying.contains(token); }
         finally { applying.remove(token); }
-        if (!current) return false;
+        if (!current || !targetLife.valid() || sourceLife != null && !sourceLife.valid()) return false;
         if (event.isCancelled()) {
             if (!lease.isEmpty()) clearAuraLease(entity, lease, now);
             return false;
@@ -553,20 +556,23 @@ final class SkillStatus implements Listener {
         if (entity.getAttribute(Attribute.MOVEMENT_SPEED) == null || strength <= 0 || ticks <= 0 || immune(entity, "slow", now)) return false;
         double capped = Math.min(1, strength);
         String profession = source == null ? "" : plugin.state().profession(source);
+        ScopeLease targetLife = plugin.combatActor(entity).classScope().lease();
+        ScopeLease sourceLife = source == null ? null : plugin.combatActor(source).classScope().lease();
         StatusApplyEvent event = new StatusApplyEvent(source, entity, "legacy_slow", "slow", capped, ticks, 1, "", 1);
         Applying token = new Applying(entity.getUniqueId(), source == null ? entity.getUniqueId() : source.getUniqueId(), "legacy_slow", "");
         if (applying.size() >= 64 || !applying.add(token)) return false;
         boolean current;
         try { Bukkit.getPluginManager().callEvent(event); current = applying.contains(token); }
         finally { applying.remove(token); }
-        if (!current || event.isCancelled() || !entity.isValid() || entity.isDead() || immune(entity, "slow", now)
+        if (!current || !targetLife.valid() || sourceLife != null && !sourceLife.valid()
+                || event.isCancelled() || !entity.isValid() || entity.isDead() || immune(entity, "slow", now)
                 || source != null && !sourceValid(source, entity, profession, false)) return false;
         long until = now + ticks;
         List<Slow> active = slows.computeIfAbsent(entity.getUniqueId(), ignored -> new ArrayList<>());
         for (Slow slow : active) if (slow.strength >= capped && slow.until >= until) return false;
         active.removeIf(slow -> slow.until <= now || slow.strength <= capped && slow.until <= until);
         if (active.size() >= 32) return false;
-        active.add(new Slow(capped, until));
+        active.add(new Slow(capped, until, token.source()));
         refreshMovement(entity, now);
         return true;
     }
@@ -812,6 +818,33 @@ final class SkillStatus implements Listener {
         passiveBlockedUntil.remove(id);
         if (entity instanceof Player player) plugin.combatVisibility(player, false, false);
         if (removed != null) sync(entity);
+    }
+
+    void clearClass(LivingEntity entity, long now) {
+        UUID id = entity.getUniqueId();
+        applying.removeIf(token -> token.target().equals(id) || token.source().equals(id));
+        var active = buffs.get(id);
+        if (active != null) {
+            count -= removeOwnLayers(active, id);
+            if (active.isEmpty()) buffs.remove(id);
+        }
+        tags.remove(id);
+        var legacy = slows.get(id);
+        if (legacy != null && legacy.removeIf(row -> row.source.equals(id)) && legacy.isEmpty()) slows.remove(id);
+        refreshMovement(entity, now);
+        updateVisibility(entity, now);
+        sync(entity);
+    }
+
+    static int removeOwnLayers(Map<String, BuffStack> active, UUID owner) {
+        int removed = 0;
+        var groups = active.entrySet().iterator();
+        while (groups.hasNext()) {
+            BuffStack group = groups.next().getValue();
+            group.layers.removeIf(row -> row.source.equals(owner));
+            if (group.layers.isEmpty()) { groups.remove(); removed++; }
+        }
+        return removed;
     }
 
     private void sync(Entity entity) {

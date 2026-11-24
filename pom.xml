@@ -8,6 +8,9 @@
   <version>0.9.0</version>
   <packaging>pom</packaging>
   <modules>
+    <module>mob-combat-api</module>
+    <module>mob-combat-engine</module>
+    <module>mob-platform-paper</module>
     <module>mob-wardrobe</module>
     <module>mob-shop</module>
     <module>mob-core</module>
@@ -15,7 +18,9 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>21</maven.compiler.release>
-    <paper.version>1.21.4-R0.1-SNAPSHOT</paper.version>
+    <maven.compiler.proc>none</maven.compiler.proc>
+    <paper.version>1.21.11-R0.1-SNAPSHOT</paper.version>
+    <protocollib.version>5.5.0-dev-20261124</protocollib.version>
   </properties>
   <repositories>
     <repository>
@@ -28,12 +33,6 @@
       <url>https://repo.papermc.io/repository/maven-public/</url>
     </repository>
   </repositories>
-  <dependencies>
-    <dependency>
-      <groupId>io.papermc.paper</groupId><artifactId>paper-api</artifactId>
-      <version>${paper.version}</version><scope>provided</scope>
-    </dependency>
-  </dependencies>
   <build>
     <pluginManagement>
       <plugins>
@@ -44,6 +43,14 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId>
           <version>3.4.2</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId>
+          <version>3.2.5</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId><artifactId>maven-shade-plugin</artifactId>
+          <version>3.6.0</version>
         </plugin>
       </plugins>
     </pluginManagement>

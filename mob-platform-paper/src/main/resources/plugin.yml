@@ -1,0 +1,14 @@
+name: MobPlatform
+version: '0.9.0'
+main: dev.mobarena.platform.MobPlatformPlugin
+api-version: '1.21.11'
+description: Shared combat clock, lifecycle scopes, and packet-only display rendering.
+depend: [ProtocolLib]
+commands:
+  mobplatform:
+    description: Inspect the shared combat runtime.
+    permission: mobplatform.admin
+    usage: /mobplatform [status]
+permissions:
+  mobplatform.admin:
+    default: op

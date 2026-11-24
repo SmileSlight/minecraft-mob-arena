@@ -1,0 +1,30 @@
+{
+  "professions": {
+    "skeleton": {"weapon": null, "fallback": {"name": "白骨弓", "model": "bow", "mode": "arrow"}, "attackRange": 9.33},
+    "zombie": {"weapon": null, "fallback": {"name": "尸爪", "model": "rotten_flesh", "mode": "melee"}, "attackRange": 2.8},
+    "creeper": {"weapon": null, "fallback": {"name": "火药撞角", "model": "gunpowder", "mode": "melee"}, "attackRange": 2.5},
+    "ender_dragon": {"weapon": null, "fallback": {"name": "黑曜龙爪", "model": "dragon_breath", "mode": "melee"}, "attackRange": 3.8},
+    "wither": {"weapon": null, "fallback": {"name": "凋骨爪", "model": "wither_skeleton_skull", "mode": "melee"}, "attackRange": 3.2},
+    "elder_guardian": {"weapon": null, "fallback": {"name": "海晶棘", "model": "prismarine_shard", "mode": "melee"}, "attackRange": 3.1},
+    "warden": {"weapon": null, "fallback": {"name": "幽匿重爪", "model": "echo_shard", "mode": "melee"}, "attackRange": 3.7},
+    "stray": {"weapon": {"name": "寒骨弓", "model": "bow", "mode": "arrow"}, "attackRange": 10.67},
+    "wither_skeleton": {"weapon": {"name": "炭脊石剑", "model": "stone_sword", "mode": "melee"}, "attackRange": 3.3},
+    "drowned": {"weapon": {"name": "溺水三叉戟", "model": "trident", "mode": "melee"}, "attackRange": 3.6},
+    "zombified_piglin": {"weapon": {"name": "旧金剑", "model": "golden_sword", "mode": "melee"}, "attackRange": 3},
+    "spider": {"weapon": {"name": "蛛螯", "model": "spider_eye", "mode": "melee"}, "attackRange": 2.7},
+    "cave_spider": {"weapon": {"name": "矿蛛毒牙", "model": "fermented_spider_eye", "mode": "melee"}, "attackRange": 2.3},
+    "silverfish": {"weapon": {"name": "碎石颚", "model": "flint", "mode": "melee"}, "attackRange": 2.1},
+    "bee": {"weapon": {"name": "蜂针", "model": "honeycomb", "mode": "melee"}, "attackRange": 2.2},
+    "magma_cube": {"weapon": {"name": "熔核拳", "model": "magma_cream", "mode": "melee"}, "attackRange": 2.6},
+    "blaze": {"weapon": {"name": "炽棒弦", "model": "blaze_rod", "mode": "arrow"}, "attackRange": 6.67},
+    "guardian": {"weapon": {"name": "棱晶射器", "model": "prismarine_shard", "mode": "arrow"}, "attackRange": 7.33},
+    "piglin_brute": {"weapon": {"name": "守堡金斧", "model": "golden_axe", "mode": "melee"}, "attackRange": 3.2},
+    "phantom": {"weapon": {"name": "幻膜翼刃", "model": "phantom_membrane", "mode": "melee"}, "attackRange": 3.1},
+    "iron_golem": {"weapon": {"name": "锻铁巨腕", "model": "iron_ingot", "mode": "melee"}, "attackRange": 3.8},
+    "panda": {"weapon": {"name": "竹节掌", "model": "bamboo", "mode": "melee"}, "attackRange": 2.9},
+    "enderman": {"weapon": {"name": "虚空长臂", "model": "ender_pearl", "mode": "melee"}, "attackRange": 3.4},
+    "piglin": {"weapon": {"name": "黑石猎弩", "model": "crossbow", "mode": "arrow"}, "attackRange": 8},
+    "ghast": {"weapon": {"name": "泪晶", "model": "ghast_tear", "mode": "melee"}, "attackRange": 3.3},
+    "slime": {"weapon": {"name": "凝胶", "model": "slime_ball", "mode": "melee"}, "attackRange": 2.4}
+  }
+}

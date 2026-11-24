@@ -210,10 +210,17 @@ final class CatalogReader {
     }
 
     private Weapon weapon() {
-        keys("model name mode");
+        keys("model name mode projectile projectileSpeed damageType empoweredProjectile");
         String model = required("model");
         if (!model.matches("[a-z0-9_]+")) throw fail("model", "请输入原版物品 ID");
-        return new Weapon(required("name"), model, choice("mode", "melee", "melee arrow"));
+        String kinds = "arrow fireball wither_skull prismarine dragon_breath snowball slime ink";
+        String projectile = choice("projectile", "arrow", kinds);
+        String empowered = text("empoweredProjectile", "");
+        if (!empowered.isEmpty() && !Set.of(kinds.split(" ")).contains(empowered))
+            throw fail("empoweredProjectile", "未知强化弹体类型");
+        return new Weapon(required("name"), model, choice("mode", "melee", "melee ranged arrow"),
+                projectile, n("projectileSpeed", 3, .25, 4),
+                choice("damageType", "physical", "physical magic"), empowered);
     }
 
     private Skill skill() {

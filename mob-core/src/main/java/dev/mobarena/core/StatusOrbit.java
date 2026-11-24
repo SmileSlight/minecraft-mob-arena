@@ -1,12 +1,13 @@
 package dev.mobarena.core;
 
+import dev.mobarena.combat.api.scope.LifecycleScope;
+import dev.mobarena.platform.MobPlatformPlugin;
+import dev.mobarena.platform.display.PacketDisplayRenderer;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
-import org.bukkit.entity.Display;
-import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -17,17 +18,21 @@ import java.util.Map;
 import java.util.Set;
 
 /** A single cosmetic rig per affected player. Only packed viewers receive its model. */
-final class StatusOrbit {
+final class StatusOrbit implements AutoCloseable {
     private static final Particle.DustOptions[] DUST = {
             dust(0x66bbef), dust(0xa9b4bc), dust(0xf0c45e), dust(0x86d5b2)};
     private final MobCorePlugin plugin;
     private final SkillItems items;
+    private final PacketDisplayRenderer renderer;
+    private final LifecycleScope scope;
     private final Map<Integer, ItemStack> models = new HashMap<>();
     private final Map<Player, Orbit> active = new HashMap<>();
 
     StatusOrbit(MobCorePlugin plugin, SkillItems items) {
         this.plugin = plugin;
         this.items = items;
+        renderer = MobPlatformPlugin.require(plugin).displays();
+        scope = plugin.loop().scope().child("status-orbit");
     }
 
     private static Particle.DustOptions dust(int rgb) {
@@ -40,8 +45,8 @@ final class StatusOrbit {
             return;
         }
         Location at = owner.getLocation();
-        var orbit = active.computeIfAbsent(owner, ignored -> new Orbit());
-        if (orbit.display != null && (!orbit.display.isValid() || orbit.display.getWorld() != at.getWorld()))
+        var orbit = active.computeIfAbsent(owner, ignored -> new Orbit(scope.child("actor-" + owner.getUniqueId())));
+        if (orbit.display != null && !orbit.display.alive())
             orbit.remove();
 
         // The user's own invisibility and every observer's visibility permissions apply to the rig.
@@ -62,34 +67,27 @@ final class StatusOrbit {
         at.setYaw(0);
         at.setPitch(0);
         if (orbit.display == null) {
-            orbit.display = at.getWorld().spawn(at, ItemDisplay.class, display -> {
-                display.setVisibleByDefault(false);
-                display.setPersistent(false);
-                display.setGravity(false);
-                display.setShadowRadius(0);
-                display.setDisplayHeight(2);
-                display.setDisplayWidth(2);
-                display.setBrightness(new Display.Brightness(13, 13));
-                display.setTeleportDuration(2);
-                display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                display.setItemStack(models.computeIfAbsent(flags, StatusOrbit::model));
-            });
+            orbit.display = renderer.item(orbit.scope, at, models.computeIfAbsent(flags, StatusOrbit::model),
+                    PacketDisplayRenderer.Audience.explicit(orbit.wanted).observing(owner, true));
+            if (!orbit.display.alive()) { orbit.display = null; return; }
+            orbit.display.settings(PacketDisplayRenderer.Settings.defaults().culling(2, 2)
+                    .brightness(13, 13).teleportDuration(2));
             orbit.at = at;
             orbit.flags = flags;
         } else {
             if (orbit.flags != flags) {
-                orbit.display.setItemStack(models.computeIfAbsent(flags, StatusOrbit::model));
+                orbit.display.item(models.computeIfAbsent(flags, StatusOrbit::model));
                 orbit.flags = flags;
             }
-            if (at.distanceSquared(orbit.at) > .0001 && orbit.display.teleport(at))
+            if (at.getWorld() != orbit.at.getWorld() || at.distanceSquared(orbit.at) > .0001) {
+                orbit.display.move(at);
                 orbit.at = at;
+            }
         }
-        orbit.shown.removeIf(viewer -> {
-            if (orbit.wanted.contains(viewer)) return false;
-            if (viewer.isOnline()) viewer.hideEntity(plugin, orbit.display);
-            return true;
-        });
-        for (var viewer : orbit.wanted) if (orbit.shown.add(viewer)) viewer.showEntity(plugin, orbit.display);
+        if (!orbit.shown.equals(orbit.wanted)) {
+            orbit.display.audience(PacketDisplayRenderer.Audience.explicit(orbit.wanted).observing(owner, true));
+            orbit.shown.clear(); orbit.shown.addAll(orbit.wanted);
+        }
     }
 
     private void visit(Player owner, Player viewer, Orbit orbit, Location at, int flags, int tick) {
@@ -120,17 +118,25 @@ final class StatusOrbit {
 
     void clear(Player owner) {
         Orbit orbit = active.remove(owner);
-        if (orbit != null) orbit.remove();
+        if (orbit != null) { orbit.remove(); orbit.scope.close(); }
+    }
+
+    @Override public void close() {
+        active.values().forEach(Orbit::remove);
+        active.clear(); models.clear(); scope.close();
     }
 
     private static final class Orbit {
-        ItemDisplay display;
+        final LifecycleScope scope;
+        PacketDisplayRenderer.Handle display;
         int flags;
         Location at;
         final Set<Player> wanted = new HashSet<>(), shown = new HashSet<>();
 
+        Orbit(LifecycleScope scope) { this.scope = scope; }
+
         void remove() {
-            if (display != null) display.remove();
+            if (display != null) display.close();
             display = null;
             shown.clear();
         }

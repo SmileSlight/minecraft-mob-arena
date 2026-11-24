@@ -15,7 +15,10 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
-import org.bukkit.scheduler.BukkitTask;
+import dev.mobarena.combat.api.Registration;
+import dev.mobarena.combat.api.scope.ScopeLease;
+import dev.mobarena.combat.api.tick.TickPhase;
+import dev.mobarena.combat.api.vfx.VfxCue;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -66,6 +69,7 @@ public final class SkillEngine implements Listener {
         final String skillId;
         final Model.Skill skill;
         final String profession;
+        final ScopeLease sourceLease;
         int rank;
         final long born;
         long until;
@@ -78,6 +82,7 @@ public final class SkillEngine implements Listener {
         int pathSegment;
         boolean returning;
         double returnSpeed;
+        boolean releasePlayed;
 
         final CastResult result = new CastResult();
         Location anchor, lastScan;
@@ -92,11 +97,13 @@ public final class SkillEngine implements Listener {
                 long tick,
                 boolean reaction,
                 Location origin,
-                LivingEntity lock) {
+                LivingEntity lock,
+                ScopeLease sourceLease) {
             this.lock = lock;
             this.reaction = reaction;
             this.owner = owner;
             this.profession = profession;
+            this.sourceLease = sourceLease;
             this.skillId = skillId;
             this.skill = skill;
             this.rank = rank;
@@ -106,6 +113,7 @@ public final class SkillEngine implements Listener {
             this.origin = anchor.clone();
             this.lastScan = anchor.clone();
             this.direction = SkillSpace.heading(owner);
+            this.releasePlayed = skill.area().delay() == 0;
         }
     }
 
@@ -126,13 +134,14 @@ public final class SkillEngine implements Listener {
     private final java.util.PriorityQueue<Pulse> pulses = new java.util.PriorityQueue<>(
             java.util.Comparator.comparingLong(Pulse::due).thenComparing(Pulse::player).thenComparing(Pulse::id));
     private final Map<UUID, Model.Profession> periodicOwners = new HashMap<>();
-    private final BukkitTask timer;
+    private final Registration timer, statusTimer, projectileTimer, presentationTimer;
     private Chain chain;
     private long tick;
     private int tickEffects;
 
     public SkillEngine(MobCorePlugin plugin) {
         this.plugin = plugin;
+        this.tick = plugin.loop().now();
         this.status = new SkillStatus(plugin);
         this.visuals = new SkillVisuals(plugin);
         this.castVisuals = new CastVisuals(plugin);
@@ -140,7 +149,13 @@ public final class SkillEngine implements Listener {
         this.pack = new PackSkills(plugin);
         this.objects = new ArenaObjects(plugin);
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        this.timer = Bukkit.getScheduler().runTaskTimer(plugin, this::advance, 1L, 1L);
+        statusTimer = plugin.loop().repeat(TickPhase.STATUS, "skill-status", 1, this::advanceStatus);
+        projectileTimer = plugin.loop().repeat(TickPhase.PROJECTILE, "skill-regions", 1, this::advanceZones);
+        timer = plugin.loop().repeat(TickPhase.SKILL, "skill-timelines", 1, this::advance);
+        presentationTimer = plugin.loop().repeat(TickPhase.PRESENTATION, "skill-visuals", 1, () -> {
+            visuals.tick(tick);
+            castVisuals.tick(tick);
+        });
     }
 
     /** Resolve one public input slot against its owner's current buffs in declaration order. */
@@ -558,6 +573,8 @@ public final class SkillEngine implements Listener {
         double haste = Math.max(0, plugin.state().stat(owner, "ability_haste"));
         long delay = (long) Math.ceil(skill.cooldown() * 20.0 / (1.0 + haste / 100.0));
         if (delay > 0) clocks.put(clockKey, tick + delay);
+        if (manual) plugin.combatCue(owner, plugin.state().profession(owner) + "/" + id,
+                skill.area() != null && skill.area().delay() > 0 ? VfxCue.Phase.CHARGE : VfxCue.Phase.RELEASE);
         if (skill.area() == null) {
             CastResult result = new CastResult();
             String profession = plugin.state().profession(owner);
@@ -586,7 +603,8 @@ public final class SkillEngine implements Listener {
                             tick,
                             chain.reaction,
                             origin,
-                            target);
+                            target,
+                            plugin.combatActor(owner).classScope().lease());
             boolean persistent = skill.area().duration() > 1;
             if (persistent) zones.add(zone);
             if (skill.area().delay() == 0) scan(zone);
@@ -727,10 +745,12 @@ public final class SkillEngine implements Listener {
             Location center,
             CastResult result) {
         boolean done = false;
+        ScopeLease sourceLease = plugin.combatActor(owner).classScope().lease();
+        ScopeLease targetLease = other == null ? null : plugin.combatActor(other).classScope().lease();
         if (!skill.trigger().equals("cast") && !skill.trigger().equals("variant")
                 && status.has(owner, "break_passive", tick)) return false;
         for (Model.Effect effect : skill.effects()) {
-            if (!active(owner)) break;
+            if (!sourceLease.valid() || targetLease != null && !targetLease.valid() || !active(owner)) break;
             boolean isSelf = effect.target().equals("self");
             if (isSelf ? !self : !targeted) continue;
             if (!recipient(owner, other, effect.target())) continue;
@@ -744,7 +764,7 @@ public final class SkillEngine implements Listener {
             if (effect(owner, entity, effect, rank, center, result,
                     !skill.trigger().equals("cast") && !skill.trigger().equals("variant"))) {
                 done = true;
-                if (!active(owner)) break;
+                if (!sourceLease.valid() || targetLease != null && !targetLease.valid() || !active(owner)) break;
                 if (skill.area() == null && (result.recipient == null || !isSelf)) result.recipient = entity;
                 if (!effect.tag().isEmpty() && entity.isValid() && !entity.isDead())
                     status.tag(entity, effect.tag(), tick);
@@ -952,6 +972,12 @@ public final class SkillEngine implements Listener {
     }
 
     private void scan(Zone zone) {
+        if (!zone.sourceLease.valid() || !active(zone.owner)) return;
+        if (!zone.releasePlayed && tick - zone.born >= zone.skill.area().delay()) {
+            zone.releasePlayed = true;
+            if (Set.of("cast", "variant").contains(zone.skill.trigger()))
+                plugin.combatCue(zone.owner, zone.profession + "/" + zone.skillId, VfxCue.Phase.RELEASE);
+        }
         Model.Area area = zone.skill.area();
         if (area.aura() != null) {
             auras.scan(zone, zone.owner, zone.skill, zone.anchor, zone.direction,
@@ -959,11 +985,12 @@ public final class SkillEngine implements Listener {
                         LivingEntity other = target.equals(zone.owner) ? null : target;
                         boolean selected = target.equals(zone.owner) ? effect.target().equals("self")
                                 : !effect.target().equals("self") && recipient(zone.owner, target, effect.target());
-                        return selected && active(zone.owner) && matchesSkill(zone.skill, zone.owner, other)
+                        return selected && zone.sourceLease.valid() && active(zone.owner) && matchesSkill(zone.skill, zone.owner, other)
                                 && matches(effect.condition(), zone.owner, other);
                     },
                     (target, effect, lease, scale) -> {
-                        if (chain.effects >= 2048 || tickEffects >= 8192) return false;
+                        if (!zone.sourceLease.valid() || !active(zone.owner)
+                                || chain.effects >= 2048 || tickEffects >= 8192) return false;
                         chain.effects++;
                         tickEffects++;
                         Model.Buff rule = plugin.catalog().buffs().get(effect.key());
@@ -1004,7 +1031,7 @@ public final class SkillEngine implements Listener {
         boolean allowSelf = !once || !zone.selfHit;
         boolean selfVisited = false;
         for (LivingEntity other : targets) {
-            if (!active(zone.owner) || !zone.profession.equals(plugin.state().profession(zone.owner))
+            if (!zone.sourceLease.valid() || !active(zone.owner) || !zone.profession.equals(plugin.state().profession(zone.owner))
                     || area.duration() > 1 && !zones.contains(zone)) break;
             if (!matchesSkill(zone.skill, zone.owner, other)) continue;
             if (once) {
@@ -1033,24 +1060,16 @@ public final class SkillEngine implements Listener {
         zone.lastScan = zone.anchor.clone();
     }
 
-    private void advance() {
-        objects.tick();
-        tick++;
+    private void advanceStatus() {
+        tick = plugin.loop().now();
         while (!pendingArt.isEmpty()) pendingArt.remove().show().run();
         tickEffects = 0;
         status.tick(tick);
+    }
+
+    private void advanceZones() {
+        objects.tick();
         walls.tick(tick);
-        visuals.tick(tick);
-        castVisuals.tick(tick);
-        if (tick % 100 == 0) {
-            cooldowns
-                    .values()
-                    .removeIf(
-                            timers -> {
-                                timers.values().removeIf(until -> until <= tick);
-                                return timers.isEmpty();
-                            });
-        }
         // Damage callbacks may start or remove zones synchronously during a scan.
         for (Zone zone : List.copyOf(zones)) {
             if (!zones.contains(zone)) continue;
@@ -1059,6 +1078,13 @@ public final class SkillEngine implements Listener {
                 zone.result.visual.close();
             }
         }
+    }
+
+    private void advance() {
+        if (tick % 100 == 0) cooldowns.values().removeIf(clocks -> {
+            clocks.values().removeIf(until -> until <= tick);
+            return clocks.isEmpty();
+        });
         while (!pulses.isEmpty() && pulses.peek().due() <= tick) {
             Pulse pulse = pulses.remove();
             Player player = Bukkit.getPlayer(pulse.player());
@@ -1090,6 +1116,7 @@ public final class SkillEngine implements Listener {
         long age = tick - zone.born;
         Model.Area area = zone.skill.area();
         if (tick >= zone.until
+                || !zone.sourceLease.valid()
                 || !active(zone.owner)
                 || !zone.owner.getWorld().equals(zone.anchor.getWorld())
                 || !zone.profession.equals(plugin.state().profession(zone.owner))) return false;
@@ -1237,6 +1264,16 @@ public final class SkillEngine implements Listener {
     }
 
     public void clear(Player owner) {
+        clearOwnedEffects(owner);
+        status.clear(owner);
+    }
+
+    void clearClass(Player owner) {
+        clearOwnedEffects(owner);
+        status.clearClass(owner, tick);
+    }
+
+    private void clearOwnedEffects(Player owner) {
         UUID id = owner.getUniqueId();
         if (chain != null) chain.stopped.add(id);
         // Cooldowns are keyed by profession and keep running across switches, death and reconnects.
@@ -1247,7 +1284,6 @@ public final class SkillEngine implements Listener {
         auras.clear(owner);
         pendingArt.removeIf(art -> art.owner().equals(id));
         zones.removeIf(zone -> zone.owner.equals(owner));
-        status.clear(owner);
         visuals.clear(id);
         castVisuals.clear(id);
     }
@@ -1289,7 +1325,10 @@ public final class SkillEngine implements Listener {
     }
 
     public void close() {
-        timer.cancel();
+        timer.close();
+        statusTimer.close();
+        projectileTimer.close();
+        presentationTimer.close();
         status.unregister();
         HandlerList.unregisterAll(pack);
         HandlerList.unregisterAll(objects);

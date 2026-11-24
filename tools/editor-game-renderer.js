@@ -97,6 +97,21 @@
     return [16 - high[2], 16 - high[1], 16 - low[2], 16 - low[1]];
   }
 
+  function weaponFrame(weapon, progress, empowered = false) {
+    if (!weapon) return {phase: '', model: null, frame: -1};
+    if (progress == null) {
+      const phase = empowered ? 'charged' : 'idle';
+      return {phase, model: weapon.states?.[phase], frame: -1};
+    }
+    const prefix = empowered ? 'charged_attack' : 'attack';
+    const fractions = weapon.animation?.frameFractions || [0, .16, .32, .48, .68, .84];
+    const age = clamp(finite(progress, 0), 0, .999999);
+    let frame = 0;
+    for (let index = 1; index < fractions.length; index++) if (age >= fractions[index]) frame = index;
+    const phase = prefix + '_' + frame;
+    return {phase, model: weapon.states?.[phase] || weapon.states?.[prefix], frame};
+  }
+
   function create(canvas, assets = {}) {
     let gl, program, uniforms, attributes, dynamicBuffer, whiteTexture, lost = false, disposed = false;
     let camera = {}, projection = identity();
@@ -611,5 +626,5 @@
     return api;
   }
 
-  global.MobGameRenderer = {version: 1, create};
+  global.MobGameRenderer = {version: 1, create, weaponFrame};
 })(typeof window === 'object' ? window : globalThis);

@@ -37,7 +37,12 @@ public final class Model {
         }
     }
 
-    public record Weapon(String name, String model, String mode) {}
+    public record Weapon(String name, String model, String mode, String projectile,
+                         double projectileSpeed, String damageType, String empoweredProjectile) {
+        public Weapon(String name, String model, String mode) {
+            this(name, model, mode, "arrow", 3, "physical", "");
+        }
+    }
 
     public record Resource(String type, double max, double regen) {}
 

@@ -1,4 +1,4 @@
-"""Build the personal combat HUD for the unmodified Java 1.21.4 client."""
+"""Build the personal combat HUD for the unmodified Java 1.21.11 client."""
 from skill_hud import DIGITS, png
 from progression_art import bar_rows
 from status_art import shield_glyphs, status_assets
@@ -38,7 +38,7 @@ def add_combat_hud(entries, encode):
     status_assets(entries, encode)
     prefix = "assets/mobarena/"
     providers = []
-    # 1.21.4 centres overlay messages at (guiWidth/2, guiHeight-68), text starts 4 px above.
+    # 1.21.11 still centres overlay messages at (guiWidth/2, guiHeight-68), text starts 4 px above.
     # Bitmap bearing is 7-ascent; ascent -26 puts the panel exactly at guiHeight-39.
     def bitmap(name, rows, chars, height, ascent):
         entries[prefix + "textures/font/" + name + ".png"] = png(rows)

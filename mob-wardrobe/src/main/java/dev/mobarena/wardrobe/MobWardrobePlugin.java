@@ -48,13 +48,18 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        renderer = new RenderEngine(this);
-        editor = new WardrobeCommand(this, catalog, renderer);
-        var command = Objects.requireNonNull(getCommand("wardrobe"));
-        command.setExecutor(editor);
-        command.setTabCompleter(editor);
-        getServer().getPluginManager().registerEvents(this, this);
-        refresh();
+        try {
+            renderer = new RenderEngine(this);
+            editor = new WardrobeCommand(this, catalog, renderer);
+            var command = Objects.requireNonNull(getCommand("wardrobe"));
+            command.setExecutor(editor);
+            command.setTabCompleter(editor);
+            getServer().getPluginManager().registerEvents(this, this);
+            refresh();
+        } catch (RuntimeException | LinkageError failure) {
+            getLogger().log(Level.SEVERE, "MobWardrobe 表示层初始化失败，请检查配套 MobPlatform 与 ProtocolLib。", failure);
+            getServer().getPluginManager().disablePlugin(this);
+        }
     }
 
     private static void upgradeBindings(Path path) throws IOException {

@@ -1,13 +1,13 @@
 package dev.mobarena.wardrobe;
 
+import dev.mobarena.combat.api.scope.LifecycleScope;
+import dev.mobarena.platform.display.PacketDisplayRenderer;
 import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.Display;
-import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -19,8 +19,8 @@ final class CostumeRig extends OutfitView {
     private final boolean wingMotion;
     private int lastPose = Integer.MIN_VALUE;
 
-    CostumeRig(NamespacedKey marker, String id, Location base) {
-        super(base);
+    CostumeRig(PacketDisplayRenderer renderer, LifecycleScope scope, Player owner, String id, Location base) {
+        super(renderer, scope, owner, base);
         wingMotion = switch (id) {
             case "bee", "phantom", "ender_dragon", "guardian", "elder_guardian", "spider", "cave_spider",
                  "silverfish", "magma_cube", "slime", "wither", "blaze" -> true;
@@ -33,20 +33,11 @@ final class CostumeRig extends OutfitView {
                 item.editMeta(meta -> meta.setItemModel(new NamespacedKey("mobarena", path)));
                 var at = base.clone();
                 if (part.equals("bounds")) at.setYaw(0);
-                displays.add(base.getWorld().spawn(at, ItemDisplay.class, e -> {
-                    e.setVisibleByDefault(false);
-                    e.setPersistent(false);
-                    e.setGravity(false);
-                    e.setInvulnerable(true);
-                    e.setViewRange(1.6f);
-                    e.setDisplayWidth(4f);
-                    e.setDisplayHeight(3f);
-                    e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                    e.setTeleportDuration(2);
-                    e.setInterpolationDuration(3);
-                    e.setItemStack(item);
-                    e.getPersistentDataContainer().set(marker, PersistentDataType.BYTE, (byte) 1);
-                }));
+                var display = renderer.item(scope, at, item, audience());
+                if (!display.alive()) throw new IllegalStateException("Costume display budget exhausted");
+                displays.add(display);
+                display.settings(PacketDisplayRenderer.Settings.defaults().brightness(-1, -1)
+                        .viewRange(1.6f).culling(4, 3).teleportDuration(2));
             }
         } catch (RuntimeException e) {
             remove();
@@ -63,12 +54,12 @@ final class CostumeRig extends OutfitView {
         if (!dimensions && !moved && (pose == lastPose || tick % 3 != 0)) return;
         float relative = (float)(height / 1.8);
         for (int i = 0; i < displays.size(); i++) {
-            Display display = displays.get(i);
+            var display = displays.get(i);
             boolean bounds = i == 3;
             if (moved && (!bounds || changedPosition)) {
                 Location next = at.clone();
                 if (bounds) next.setYaw(0);
-                display.teleport(next);
+                display.move(next);
             }
             boolean limb = i == 1 || i == 2;
             if (!dimensions && (!limb || tick % 3 != 0 || pose == lastPose)) continue;
@@ -77,8 +68,7 @@ final class CostumeRig extends OutfitView {
             // Body and brackets share the midpoint of the current player bounding box.
             var offset = new Vector3f(0, .9f * relative, 0);
             Vector3f scale = new Vector3f((float)(width/.6), relative, (float)(width/.6));
-            display.setTransformation(new Transformation(offset, rotation, scale, new Quaternionf()));
-            display.setInterpolationDelay(0);
+            display.transform(new Transformation(offset, rotation, scale, new Quaternionf()), 3);
         }
         if (tick % 3 == 0 || dimensions) lastPose = pose;
         if (moved) origin = at.clone();

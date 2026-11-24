@@ -18,11 +18,12 @@ from object_status_rules import impact_rules
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "mob-core/src/main/resources"
 VANILLA = ROOT / "art/preview-vanilla-1.21.4.json"
+WEAPON_ANIMATIONS = ROOT / "art/weapon-animation-profiles.json"
 CLIENT_SHA1 = "a7e5a6024bfd3cd614625aa05629adf760020304"
 WING_MOTION = {"bee", "phantom", "ender_dragon", "guardian", "elder_guardian", "spider",
                "cave_spider", "silverfish", "magma_cube", "slime", "wither", "blaze"}
 TERRAIN = ("prismarine", "dark_prismarine", "obsidian", "packed_ice")
-GROUPS = ("outfit", "weapon", "cast", "status", "aim")
+GROUPS = ("outfit", "weapon", "basic_projectile", "cast", "status", "aim")
 
 
 def resource(value):
@@ -212,6 +213,20 @@ def validate(data):
         renderable.update(rig["parts"].values())
     for weapon in data["weapons"].values():
         renderable.update(weapon["states"].values())
+        renderable.update(weapon.get("projectileModels", {}).values())
+        animation = weapon.get("animation", {})
+        fractions = animation.get("frameFractions", [])
+        if len(fractions) != animation.get("frames") or not fractions or fractions[0] != 0 \
+                or any(not isinstance(value, (int, float)) or not 0 <= value < 1 for value in fractions) \
+                or any(a >= b for a, b in zip(fractions, fractions[1:])):
+            raise ValueError("Invalid weapon animation frame fractions")
+        offset = animation.get("sampleOffset", .5)
+        if not isinstance(offset, (int, float)) or not 0 <= offset < 1:
+            raise ValueError("Invalid weapon animation sample offset")
+        for prefix in ("attack", "charged_attack"):
+            for frame in range(len(fractions)):
+                if prefix + "_" + str(frame) not in weapon["states"]:
+                    raise ValueError("Missing weapon animation frame: " + prefix + "_" + str(frame))
     for theme in data["casts"].values():
         renderable.update(binding["model"] for group in ("skills", "objects") for binding in theme[group].values())
     for key in renderable:
@@ -266,6 +281,13 @@ def sources(entries=None):
                            "pluginVersion": ET.parse(ROOT / "pom.xml").getroot().findtext("{*}version"),
                            "vanillaClientSha1": CLIENT_SHA1, "vanillaSubset": VANILLA.relative_to(ROOT).as_posix()}}
     selected = {}
+    animation_path = "assets/mobarena/weapon_animations.json"
+    animation_data = json.loads(entries[animation_path])
+    if animation_data != json.loads(WEAPON_ANIMATIONS.read_text(encoding="utf-8")):
+        raise ValueError("Client weapon animation metadata differs from the author profile")
+    selected[animation_path] = entries[animation_path]
+    if animation_data.get("version") != 1:
+        raise ValueError("Unsupported weapon animation profile version")
     for path, content in sorted(entries.items()):
         match = re.fullmatch(r"assets/mobarena/models/(item/(?:" + "|".join(GROUPS) + r")/.+)\.json", path)
         if match:
@@ -292,6 +314,28 @@ def sources(entries=None):
         data["weapons"][hero] = {"carrier": kit.get("weapon", {}).get("model", FALLBACKS.get(hero, "iron_sword")),
             "states": {phase: f"mobarena:item/weapon/{hero}/{phase}" for phase in PHASES},
             "hand": "thirdperson_righthand"}
+        profile = animation_data["profiles"].get(hero)
+        if profile is None:
+            raise ValueError("Missing weapon animation profile: " + hero)
+        data["weapons"][hero]["animation"] = {
+            "version": animation_data["version"], "frames": animation_data["frames"],
+            "frameFractions": animation_data["frameFractions"],
+            "sampleOffset": animation_data.get("sampleOffset", .5), **profile}
+        projectile = profile.get("projectile", {})
+        projectile_models = {}
+        for phase, key in (("normal", "model"), ("charged", "chargedModel")):
+            if not projectile.get(key):
+                continue
+            item = resource(projectile[key])
+            path = asset_path(item, "items", ".json")
+            definition = json.loads(entries[path])
+            model = definition.get("model", {})
+            if model.get("type") != "minecraft:model" or not model.get("model"):
+                raise ValueError("Unsupported basic projectile item graph: " + item)
+            projectile_models[phase] = resource(model["model"])
+            data["items"][item] = definition
+            selected[path] = entries[path]
+        data["weapons"][hero]["projectileModels"] = projectile_models
         theme = theme_data[hero]
         data["casts"][hero] = {
             group: {key: {"shape": shape, "model": f"mobarena:item/cast/{hero}/{shape}",
@@ -323,6 +367,8 @@ def sources(entries=None):
 def summary(data):
     return {"models": len(data["models"]), "textures": len(data["textures"]),
             "costumes": len(data["costumes"]), "weaponStates": sum(len(w["states"]) for w in data["weapons"].values()),
+            "weaponCycles": len(data["weapons"]) * 2,
+            "basicProjectiles": sum(len(w.get("projectileModels", {})) for w in data["weapons"].values()),
             "castSkills": sum(len(c["skills"]) for c in data["casts"].values()),
             "blocks": len(data["blocks"]), "particles": len(data["particles"])}
 

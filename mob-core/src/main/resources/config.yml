@@ -7,3 +7,8 @@ status-effects:
   max-statuses: 3
   max-viewers: 16
   radius: 24
+combat-presentation:
+  damage-numbers: true
+  audio: true
+  # Optional charge/release/hit/cancel/kill entries: {key, volume, pitch}; key: none disables a layer.
+  sounds: {}

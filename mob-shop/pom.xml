@@ -4,5 +4,8 @@
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>dev.mobarena</groupId><artifactId>mob-plugins</artifactId><version>0.9.0</version></parent>
   <artifactId>mob-shop</artifactId>
+  <dependencies>
+    <dependency><groupId>io.papermc.paper</groupId><artifactId>paper-api</artifactId><version>${paper.version}</version><scope>provided</scope></dependency>
+  </dependencies>
   <build><finalName>MobShop-${project.version}</finalName></build>
 </project>

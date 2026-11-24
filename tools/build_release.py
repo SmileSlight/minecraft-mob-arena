@@ -1,4 +1,4 @@
-"""Build and verify the complete distribution from the compiled plugins and generated packs."""
+"""Build a version-isolated development candidate from compiled plugins and generated packs."""
 import argparse
 import hashlib
 import io
@@ -19,10 +19,13 @@ import build_skill_pack
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = ET.parse(ROOT / "pom.xml").getroot().findtext("{*}version")
 DOWNLOAD = f"https://github.com/SmileSlight/minecraft-mob-arena/blob/v{VERSION}/"
-OUT = ROOT / "target" / f"release-{VERSION}"
+MINECRAFT = build_skill_pack.MINECRAFT
+CANDIDATE = f"{VERSION}-paper-{MINECRAFT}"
+OUT = ROOT / "target" / f"release-{CANDIDATE}"
+PLAYTEST = ROOT / "playtest" / f"bundle-paper-{MINECRAFT}"
 CORE = ROOT / "mob-core/src/main/resources"
 LINK = re.compile(r"(\]\()([^\s)]+)(\))")
-MODULES = {"mob-core": "MobCore", "mob-shop": "MobShop", "mob-wardrobe": "MobWardrobe"}
+MODULES = {"mob-platform-paper": "MobPlatform", "mob-core": "MobCore", "mob-shop": "MobShop", "mob-wardrobe": "MobWardrobe"}
 
 
 def check(condition, message):
@@ -38,8 +41,19 @@ def plugin_assets():
         with ZipFile(io.BytesIO(binary)) as jar:
             check(jar.testzip() is None, f"Invalid plugin JAR: {filename}")
             info = jar.read("plugin.yml").decode()
-            check(f"version: {VERSION}" in info.splitlines(), f"Wrong version: {filename}")
+            check(re.search(r"(?m)^version:\s*['\"]?" + re.escape(VERSION) + r"['\"]?\s*$", info),
+                  f"Wrong version: {filename}")
             check(f"name: {name}" in info.splitlines(), f"Wrong plugin: {filename}")
+            check(f"api-version: '{MINECRAFT}'" in info.splitlines(), f"Wrong Paper API target: {filename}")
+            if name in {"MobCore", "MobWardrobe"}:
+                check("depend: [MobPlatform, ProtocolLib]" in info.splitlines(), f"Missing platform dependency: {filename}")
+            if name != "MobPlatform":
+                check(not any(entry.startswith(("dev/mobarena/combat/api/", "dev/mobarena/combat/engine/"))
+                              for entry in jar.namelist()), f"Duplicated platform classes: {filename}")
+            if name == "MobPlatform":
+                check("depend: [ProtocolLib]" in info.splitlines(), "Platform must depend on ProtocolLib")
+                check("dev/mobarena/combat/api/actor/CombatActor.class" in jar.namelist(), "Platform must embed the shared API")
+                check("dev/mobarena/combat/engine/damage/DamagePipeline.class" in jar.namelist(), "Platform must embed the engine")
             resources = ROOT / module / "src/main/resources"
             for source in resources.rglob("*"):
                 if source.is_file() and not source.name.startswith("."):
@@ -50,10 +64,12 @@ def plugin_assets():
 
 
 def checked_packs():
-    resource = ROOT / "target/MobArena-SkillIcons-1.21.4.zip"
-    data = ROOT / "target/MobArena-Gameplay-1.21.4.zip"
+    resource = build_skill_pack.TARGET
+    data = build_datapack.OUTPUT
     packs = {p.name: p.read_bytes() for p in (resource, data)}
     with ZipFile(io.BytesIO(packs[data.name])) as archive:
+        check(archive.testzip() is None, "Corrupt gameplay pack")
+        build_datapack.validate_metadata(archive.read("pack.mcmeta"))
         expected = build_datapack.sources()
         check(len(archive.namelist()) == len(expected) and set(archive.namelist()) == set(expected),
               "Gameplay pack path mismatch. Rebuild tools/build_datapack.py")
@@ -61,7 +77,7 @@ def checked_packs():
             check(archive.read(name) == content, f"Stale gameplay pack entry: {name}")
     with ZipFile(io.BytesIO(packs[resource.name])) as archive:
         check(archive.testzip() is None, "Corrupt skill icon pack")
-        check(json.loads(archive.read("pack.mcmeta"))["pack"]["pack_format"] == 46, "Wrong resource pack format")
+        build_skill_pack.validate_metadata(archive.read("pack.mcmeta"))
         skills, weapons, expected = build_skill_pack.sources()
         check((CORE / "hand-weapons.txt").read_text().splitlines() == weapons, "Stale hand model index")
         check(set((CORE / "skill-icons.txt").read_text().splitlines()) == set(skills), "Stale skill icon index")
@@ -85,6 +101,7 @@ def documentation_files():
         ROOT / "mob-wardrobe/src/main/resources/config.yml": "examples/MobWardrobe/config.yml",
         ROOT / "art/README.md": "art/README.md",
         ROOT / "art/skill-texture-sources.json": "art/skill-texture-sources.json",
+        ROOT / "art/weapon-animation-profiles.json": "art/weapon-animation-profiles.json",
     }
     for path in sorted((ROOT / "docs").rglob("*")):
         if path.is_file() and path.suffix in {".md", ".png", ".jpg", ".jpeg"}:
@@ -158,7 +175,7 @@ def assemble():
     members = {"plugins/" + name: data for name, data in jars.items()} | packs
     for source, name in sources.items():
         members[name] = adjust_links(source, name, locations) if name.endswith(".md") else source.read_bytes()
-    bundle = f"MobArena-{VERSION}.zip"
+    bundle = f"MobArena-{CANDIDATE}.zip"
     assets = jars | packs | {
         bundle: zip_bytes(members),
         "editor.html": members["editor.html"],
@@ -173,19 +190,74 @@ def assemble():
     return assets
 
 
+def playtest_assets(assets, source_ref):
+    names = [f"{name}-{VERSION}.jar" for name in MODULES.values()]
+    names += [build_skill_pack.TARGET.name, build_datapack.OUTPUT.name]
+    exported = {name: assets[name] for name in names}
+    manifest = {
+        "candidate": CANDIDATE,
+        "development_candidate": True,
+        "source_ref": source_ref,
+        "source_ref_is_mutable": re.fullmatch(r"[0-9a-fA-F]{40}", source_ref) is None,
+        "minecraft": MINECRAFT,
+        "paper": MINECRAFT,
+        "java": 21,
+        "protocollib": {
+            "maven_version": "5.5.0-dev-20261124",
+            "plugin_version": "5.5.0-SNAPSHOT",
+            "sha256": "89aa87c43b771fe0e7b469a601ee06f615394ec6aab90864555e59481a88c28b",
+            "bundled": False,
+            "provenance": "docs/dependencies-1.21.11.zh-CN.md",
+        },
+        "validation": {
+            "plugin_resources": "byte-matched to source resources",
+            "shared_classes": "API and Engine embedded in MobPlatform only",
+            "packs": "metadata, CRC and generated entries matched to source",
+            "automated_tests": "not executed by exporter; see docs/handoff-basic-v3.zh-CN.md",
+            "paper_startup": "not verified by exporter",
+            "minecraft_client": "not verified by exporter",
+        },
+        "files": {name: {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                  for name, data in sorted(exported.items())},
+    }
+    for key, filename in (("resource_pack", build_skill_pack.TARGET.name),
+                          ("data_pack", build_datapack.OUTPUT.name)):
+        with ZipFile(io.BytesIO(exported[filename])) as archive:
+            manifest[key] = json.loads(archive.read("pack.mcmeta"))["pack"]
+    exported["manifest.json"] = (json.dumps(manifest, ensure_ascii=True, indent=2, sort_keys=True) + "\n").encode()
+    exported["SHA256SUMS.txt"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(exported.items())).encode()
+    return exported
+
+
+def write_assets(destination, assets):
+    destination.mkdir(exist_ok=True, parents=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
+        for name, data in assets.items():
+            (Path(temp) / name).write_bytes(data)
+        for name in assets:
+            os.replace(Path(temp) / name, destination / name)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Validate in memory without replacing local artifacts")
-    parser.add_argument("--source-ref", default=f"v{VERSION}",
+    parser.add_argument("--source-ref", default="codex/continue-20261124",
                         help="GitHub source ref for guide links; use a branch or commit for development candidates")
+    parser.add_argument("--export-playtest", action="store_true",
+                        help="Export four plugins, two packs and checksums into a version-isolated tracked bundle")
     args = parser.parse_args()
     DOWNLOAD = "https://github.com/SmileSlight/minecraft-mob-arena/blob/" + quote(args.source_ref, safe="/-._~") + "/"
     assets = assemble()
     if not args.check:
-        OUT.mkdir(exist_ok=True, parents=True)
-        with tempfile.TemporaryDirectory(dir=OUT.parent) as temp:
-            for name, data in assets.items():
-                (Path(temp) / name).write_bytes(data)
-            for name in assets:
-                os.replace(Path(temp) / name, OUT / name)
+        write_assets(OUT, assets)
+    if args.export_playtest:
+        exported = playtest_assets(assets, args.source_ref)
+        if args.check:
+            for name, data in exported.items():
+                check((PLAYTEST / name).is_file() and (PLAYTEST / name).read_bytes() == data,
+                      f"Missing or stale playtest candidate: {name}; rebuild with --export-playtest")
+        else:
+            write_assets(PLAYTEST, exported)
+        print(f"{'Checked' if args.check else 'Exported'} playtest candidate: {PLAYTEST.relative_to(ROOT)}")
     print("\n".join(f"{name} {len(data):,} bytes" for name, data in sorted(assets.items())))

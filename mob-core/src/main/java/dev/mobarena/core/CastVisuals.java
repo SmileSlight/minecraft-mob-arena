@@ -1,10 +1,11 @@
 package dev.mobarena.core;
 
 import com.google.gson.JsonParser;
+import dev.mobarena.combat.api.scope.LifecycleScope;
+import dev.mobarena.platform.MobPlatformPlugin;
+import dev.mobarena.platform.display.PacketDisplayRenderer;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.entity.Display;
-import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
@@ -25,7 +26,6 @@ import java.util.UUID;
 /** Public, non-persistent cast art. Only the combat engine decides movement, hits and expiry. */
 final class CastVisuals implements AutoCloseable {
     private static final int DISPLAY_LIMIT = 160;
-    private static final Display.Brightness LIGHT = new Display.Brightness(13, 13);
     private record Bounds(float x, float y, float z) {
         static Bounds read(com.google.gson.JsonArray values) {
             if (values == null) return new Bounds(1, 1, 1.1f);
@@ -63,10 +63,15 @@ final class CastVisuals implements AutoCloseable {
 
     private final Map<String, Map<String, Asset>> professions = new HashMap<>();
     private final List<Handle> active = new ArrayList<>();
+    private final Map<UUID, LifecycleScope> owners = new HashMap<>();
+    private final PacketDisplayRenderer renderer;
+    private final LifecycleScope scope;
     private int displays;
     private long now;
 
     CastVisuals(MobCorePlugin plugin) {
+        renderer = MobPlatformPlugin.require(plugin).displays();
+        scope = plugin.loop().scope().child("cast-visuals");
         try (var stream = Objects.requireNonNull(plugin.getResource("cast-models.json"));
              var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             JsonParser.parseReader(reader).getAsJsonObject().entrySet().forEach(entry -> {
@@ -114,7 +119,7 @@ final class CastVisuals implements AutoCloseable {
         for (var it = active.iterator(); it.hasNext();) {
             Handle handle = it.next();
             handle.age = tick - handle.born;
-            if (tick >= handle.expires || !handle.pieces[0].isValid()) {
+            if (tick >= handle.expires || !handle.pieces[0].alive()) {
                 handle.remove();
                 it.remove();
             } else if (handle.profile != null && !handle.closed && handle.age % 2 == 0) {
@@ -133,11 +138,16 @@ final class CastVisuals implements AutoCloseable {
             handle.remove();
             return true;
         });
+        LifecycleScope previous = owners.remove(owner);
+        if (previous != null) previous.close();
     }
 
     @Override public void close() {
         active.forEach(Handle::remove);
         active.clear();
+        owners.values().forEach(LifecycleScope::close);
+        owners.clear();
+        scope.close();
     }
 
     private static boolean loaded(Location at) {
@@ -154,7 +164,8 @@ final class CastVisuals implements AutoCloseable {
         private final long born;
         private final boolean flash, mobile, stakes, grounded;
         private final float width, height, depth, forward, cullingDrop, cullingWidth, cullingHeight;
-        private final ItemDisplay[] pieces;
+        private final PacketDisplayRenderer.Handle[] pieces;
+        private Location lastPosition;
         private float yaw, spin;
         private long expires;
         private long age;
@@ -164,7 +175,7 @@ final class CastVisuals implements AutoCloseable {
             service = null; owner = null; shape = ""; profile = null; area = null; born = 0;
             flash = mobile = stakes = grounded = false;
             width = height = depth = forward = cullingDrop = cullingWidth = cullingHeight = 0;
-            pieces = new ItemDisplay[0];
+            pieces = new PacketDisplayRenderer.Handle[0];
         }
 
         private Handle(CastVisuals service, UUID owner, Asset asset, Model.Area area,
@@ -217,44 +228,44 @@ final class CastVisuals implements AutoCloseable {
             yaw = heading(direction);
             Location at = position(anchor, direction);
             if (!loaded(at)) {
-                pieces = new ItemDisplay[0];
+                pieces = new PacketDisplayRenderer.Handle[0];
                 return;
             }
-            pieces = new ItemDisplay[count];
+            lastPosition = at;
+            var allocated = new PacketDisplayRenderer.Handle[count];
+            LifecycleScope ownerScope = service.owners.computeIfAbsent(owner,
+                    ignored -> service.scope.child("actor-" + owner));
+            var audience = PacketDisplayRenderer.Audience.nearby(org.bukkit.Bukkit.getEntity(owner), true, 48);
             for (int i = 0; i < count; i++) {
-                final int index = i;
-                pieces[i] = at.getWorld().spawn(at, ItemDisplay.class, display -> {
-                    display.setPersistent(false);
-                    display.setGravity(false);
-                    display.setInvulnerable(true);
-                    display.setSilent(true);
-                    display.setBrightness(LIGHT);
-                    display.setViewRange(.8f);
-                    display.setDisplayWidth(cullingWidth);
-                    display.setDisplayHeight(cullingHeight);
-                    display.setTeleportDuration(1);
-                    display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                    ItemStack model = asset.item();
-                    if (stakes && index == 2) {
-                        model = model.clone();
-                        model.editMeta(meta -> {
-                            var data = meta.getCustomModelDataComponent();
-                            data.setStrings(List.of("mobarena:skeleton/palisade_core"));
-                            meta.setCustomModelDataComponent(data);
-                        });
-                    }
-                    display.setItemStack(model);
-                    display.setTransformation(transform(index, flash ? .45f : 1, stakes && area.delay() > 0 ? .035f : 1));
-                });
+                ItemStack model = asset.item();
+                if (stakes && i == 2) {
+                    model = model.clone();
+                    model.editMeta(meta -> {
+                        var data = meta.getCustomModelDataComponent();
+                        data.setStrings(List.of("mobarena:skeleton/palisade_core"));
+                        meta.setCustomModelDataComponent(data);
+                    });
+                }
+                allocated[i] = service.renderer.item(ownerScope, at, model, audience);
+                if (!allocated[i].alive()) {
+                    for (var piece : allocated) if (piece != null) piece.close();
+                    pieces = new PacketDisplayRenderer.Handle[0];
+                    return;
+                }
+                allocated[i].settings(PacketDisplayRenderer.Settings.defaults().brightness(13, 13)
+                        .viewRange(.8f).culling(cullingWidth, cullingHeight).teleportDuration(2));
+                allocated[i].transform(transform(i, flash ? .45f : 1,
+                        stakes && area.delay() > 0 ? .035f : 1), 0);
             }
+            pieces = allocated;
         }
 
-        boolean modeled() { return pieces.length > 0 && !removed; }
+        boolean modeled() { return pieces.length > 0 && !removed && pieces[0].alive(); }
 
         boolean replacesOutline() { return modeled() && (stakes || shape.equals("boomerang")); }
 
         java.util.Set<Player> stakeViewers() {
-            return stakes && modeled() ? pieces[0].getTrackedBy() : java.util.Set.of();
+            return stakes && modeled() ? pieces[0].viewers() : java.util.Set.of();
         }
 
         void dismiss() {
@@ -303,10 +314,7 @@ final class CastVisuals implements AutoCloseable {
         }
 
         private void frame(int index, float scale, float growth, int duration) {
-            ItemDisplay display = pieces[index];
-            display.setInterpolationDuration(duration);
-            display.setInterpolationDelay(0);
-            display.setTransformation(transform(index, scale, growth));
+            pieces[index].transform(transform(index, scale, growth), duration);
         }
 
         void pose(Location anchor, Vector direction, long age) {
@@ -326,8 +334,11 @@ final class CastVisuals implements AutoCloseable {
                     close();
                     return;
                 }
-                ItemDisplay display = pieces[0];
-                if (display.getLocation().distanceSquared(at) > .0001) display.teleport(at);
+                var display = pieces[0];
+                if (lastPosition.distanceSquared(at) > .0001) {
+                    display.move(at);
+                    lastPosition = at;
+                }
                 float nextYaw = heading(direction);
                 if (shape.equals("boomerang") && age % 3 == 1) {
                     spin = age * .52f;
@@ -353,7 +364,7 @@ final class CastVisuals implements AutoCloseable {
 
         private void remove() {
             if (removed) return;
-            for (var piece : pieces) piece.remove();
+            for (var piece : pieces) piece.close();
             service.displays -= pieces.length;
             removed = true;
         }

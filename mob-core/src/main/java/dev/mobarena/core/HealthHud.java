@@ -12,7 +12,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.scheduler.BukkitTask;
+import dev.mobarena.combat.api.Registration;
+import dev.mobarena.combat.api.tick.TickPhase;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,7 +27,7 @@ final class HealthHud implements Listener {
     private final StatusHud statuses;
     private final StatusParticles statusParticles;
     private final Map<UUID, View> views = new HashMap<>();
-    private final BukkitTask timer;
+    private final Registration timer;
     private int ticks;
 
     HealthHud(MobCorePlugin plugin, SkillItems items) {
@@ -37,7 +38,7 @@ final class HealthHud implements Listener {
         statusParticles = new StatusParticles(plugin);
         heads = new OverheadHealth(plugin);
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        timer = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 2);
+        timer = plugin.loop().repeat(TickPhase.PRESENTATION, "health-hud", 2, this::tick);
     }
 
     void hint(Player player, String text) {
@@ -232,9 +233,10 @@ final class HealthHud implements Listener {
     @EventHandler public void respawn(PlayerRespawnEvent event) { remove(event.getPlayer()); }
 
     void close() {
-        timer.cancel();
+        timer.close();
         HandlerList.unregisterAll(this);
         for (Player p : Bukkit.getOnlinePlayers()) remove(p);
         heads.close();
+        orbits.close();
     }
 }

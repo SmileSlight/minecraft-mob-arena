@@ -1,10 +1,11 @@
 package dev.mobarena.core;
 
+import dev.mobarena.combat.api.scope.LifecycleScope;
+import dev.mobarena.platform.MobPlatformPlugin;
+import dev.mobarena.platform.display.PacketDisplayRenderer;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.Display;
-import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
@@ -13,6 +14,7 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /** Reusable geometry visible exclusively to the player who is currently aiming. */
 final class AimOverlay implements AutoCloseable {
@@ -35,28 +37,28 @@ final class AimOverlay implements AutoCloseable {
         }
     }
 
-    private static final Display.Brightness GUIDE_LIGHT = new Display.Brightness(12, 12);
     private static final Quaternionf IDENTITY = new Quaternionf();
     private static final Vector3f UNIT = new Vector3f(1);
     private static final Vector3f DOT = new Vector3f(.18f);
     private static final Vector3f ZERO = new Vector3f();
-    private final MobCorePlugin plugin;
     private final Player viewer;
+    private final PacketDisplayRenderer renderer;
+    private final LifecycleScope scope;
+    private final PacketDisplayRenderer.Audience audience;
     private final List<Piece> pieces = new ArrayList<>();
     private Location eye;
     private int used;
     private boolean packed;
 
-    // Own the last values sent. CraftDisplay getters reconstruct a Bukkit item or decompose a
-    // matrix, even on the many frames where the marker has not changed.
+    // Retain the last brush and pose to avoid needless matrix/item allocations while aiming.
     private static final class Piece {
-        final ItemDisplay display;
+        final PacketDisplayRenderer.Handle display;
         Location at;
         ItemStack brush;
         Quaternionf rotation;
         Vector3f size;
 
-        Piece(ItemDisplay display, Location at, ItemStack brush, Quaternionf rotation, Vector3f size) {
+        Piece(PacketDisplayRenderer.Handle display, Location at, ItemStack brush, Quaternionf rotation, Vector3f size) {
             this.display = display;
             this.at = at;
             this.brush = brush;
@@ -66,8 +68,10 @@ final class AimOverlay implements AutoCloseable {
     }
 
     AimOverlay(MobCorePlugin plugin, Player viewer) {
-        this.plugin = plugin;
         this.viewer = viewer;
+        renderer = MobPlatformPlugin.require(plugin).displays();
+        scope = plugin.loop().scope().child("aim-" + viewer.getUniqueId() + "-" + UUID.randomUUID());
+        audience = PacketDisplayRenderer.Audience.privateTo(viewer);
     }
 
     void begin(boolean hasPack) {
@@ -77,13 +81,14 @@ final class AimOverlay implements AutoCloseable {
     }
 
     void finish() {
-        while (pieces.size() > used) pieces.removeLast().display.remove();
+        while (pieces.size() > used) pieces.removeLast().display.close();
     }
 
     @Override
     public void close() {
         used = 0;
         finish();
+        scope.close();
     }
 
     void trace(Location from, Location to) {
@@ -177,38 +182,32 @@ final class AimOverlay implements AutoCloseable {
 
     private void piece(Location at, Brush brush, Quaternionf rotation, Vector3f size) {
         // Do not cause an unloaded chunk to be generated for a visual aid.
-        if (used >= 128 || at.getWorld() != viewer.getWorld()
+        if (scope.closed() || used >= 128 || at.getWorld() != viewer.getWorld()
                 || !at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) return;
         Piece current = used < pieces.size() ? pieces.get(used) : null;
         ItemStack item = packed ? brush.packed : brush.vanilla;
-        if (current == null || !current.display.isValid() || current.at.getWorld() != at.getWorld()) {
-            if (current != null) current.display.remove();
+        if (current == null || !current.display.alive() || current.at.getWorld() != at.getWorld()) {
+            if (current != null) current.display.close();
             Location position = neutralPosition(at);
-            ItemDisplay display = at.getWorld().spawn(position, ItemDisplay.class, entity -> {
-                // Set this before tracking starts: no public spawn packet, even for one tick.
-                entity.setVisibleByDefault(false);
-                entity.setPersistent(false);
-                entity.setInvulnerable(true);
-                entity.setBrightness(GUIDE_LIGHT);
-                entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                entity.setItemStack(item);
-                entity.setTransformation(new Transformation(ZERO, rotation, size, IDENTITY));
-            });
+            var display = renderer.item(scope, position, item, audience);
+            if (!display.alive()) return;
+            display.settings(PacketDisplayRenderer.Settings.defaults().brightness(12, 12).teleportDuration(0));
+            display.transform(new Transformation(ZERO, rotation, size, IDENTITY), 0);
             current = new Piece(display, position, item, rotation, size);
             if (used == pieces.size()) pieces.add(current);
             else pieces.set(used, current);
-            viewer.showEntity(plugin, display);
         } else {
             if (current.at.distanceSquared(at) > .000001) {
                 Location position = neutralPosition(at);
-                if (current.display.teleport(position)) current.at = position;
+                current.display.move(position);
+                current.at = position;
             }
             if (current.brush != item) {
-                current.display.setItemStack(item);
+                current.display.item(item);
                 current.brush = item;
             }
             if (!current.rotation.equals(rotation) || !current.size.equals(size)) {
-                current.display.setTransformation(new Transformation(ZERO, rotation, size, IDENTITY));
+                current.display.transform(new Transformation(ZERO, rotation, size, IDENTITY), 0);
                 current.rotation = rotation;
                 current.size = size;
             }

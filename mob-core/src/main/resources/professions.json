@@ -321,7 +321,15 @@
           }
         }
       },
-      "attackVisual": "bone_sparks"
+      "attackVisual": "bone_sparks",
+      "weapon": {
+        "name": "白骨弓",
+        "model": "bow",
+        "mode": "ranged",
+        "projectile": "arrow",
+        "projectileSpeed": 3,
+        "damageType": "physical"
+      }
     },
     "zombie": {
       "name": "僵尸",
@@ -691,7 +699,12 @@
           }
         }
       },
-      "attackVisual": "rot_bite"
+      "attackVisual": "rot_bite",
+      "weapon": {
+        "name": "腐皮尸爪",
+        "model": "rotten_flesh",
+        "mode": "melee"
+      }
     },
     "creeper": {
       "name": "苦力怕",
@@ -1042,7 +1055,12 @@
           }
         }
       },
-      "attackVisual": "fuse_spark"
+      "attackVisual": "fuse_spark",
+      "weapon": {
+        "name": "火药撞角",
+        "model": "gunpowder",
+        "mode": "melee"
+      }
     },
     "ender_dragon": {
       "name": "末影龙",
@@ -1495,7 +1513,12 @@
           }
         }
       },
-      "attackVisual": "ender_mark"
+      "attackVisual": "ender_mark",
+      "weapon": {
+        "name": "黑曜龙爪",
+        "model": "dragon_breath",
+        "mode": "melee"
+      }
     },
     "wither": {
       "name": "凋零",
@@ -1523,7 +1546,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 3.2,
+        "attack_range": 8,
         "move_speed": 0.097
       },
       "growth": {
@@ -1885,7 +1908,15 @@
           "input": "instant_buff"
         }
       },
-      "attackVisual": "black_bloom"
+      "attackVisual": "black_bloom",
+      "weapon": {
+        "name": "三首凋骨杖",
+        "model": "wither_skeleton_skull",
+        "mode": "ranged",
+        "projectile": "wither_skull",
+        "projectileSpeed": 2.1,
+        "damageType": "physical"
+      }
     },
     "elder_guardian": {
       "name": "远古守卫者",
@@ -1913,7 +1944,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0.1,
-        "attack_range": 3.1,
+        "attack_range": 7.67,
         "move_speed": 0.095
       },
       "growth": {
@@ -2208,7 +2239,15 @@
           }
         }
       },
-      "attackVisual": "prism_ray"
+      "attackVisual": "prism_ray",
+      "weapon": {
+        "name": "远古棘眼杖",
+        "model": "prismarine_shard",
+        "mode": "ranged",
+        "projectile": "prismarine",
+        "projectileSpeed": 3,
+        "damageType": "physical"
+      }
     },
     "warden": {
       "name": "坚守者",
@@ -2540,7 +2579,12 @@
           }
         }
       },
-      "attackVisual": "sculk_wave"
+      "attackVisual": "sculk_wave",
+      "weapon": {
+        "name": "幽匿重爪",
+        "model": "echo_shard",
+        "mode": "melee"
+      }
     },
     "stray": {
       "name": "流浪者",
@@ -2862,7 +2906,10 @@
       "weapon": {
         "model": "bow",
         "name": "寒骨弓",
-        "mode": "arrow"
+        "mode": "ranged",
+        "projectile": "arrow",
+        "projectileSpeed": 3,
+        "damageType": "physical"
       }
     },
     "wither_skeleton": {
@@ -5157,7 +5204,7 @@
       "attackVisual": "bee_hit",
       "weapon": {
         "model": "honeycomb",
-        "name": "蜂针",
+        "name": "倒刺蜂针",
         "mode": "melee"
       }
     },
@@ -5741,8 +5788,11 @@
       "attackVisual": "blaze_hit",
       "weapon": {
         "model": "blaze_rod",
-        "name": "炽棒弦",
-        "mode": "arrow"
+        "name": "火焰权杖",
+        "mode": "ranged",
+        "projectile": "fireball",
+        "projectileSpeed": 2.1,
+        "damageType": "physical"
       }
     },
     "guardian": {
@@ -6064,7 +6114,10 @@
       "weapon": {
         "model": "prismarine_shard",
         "name": "棱晶射器",
-        "mode": "arrow"
+        "mode": "ranged",
+        "projectile": "prismarine",
+        "projectileSpeed": 3,
+        "damageType": "physical"
       }
     },
     "piglin_brute": {
@@ -7348,7 +7401,7 @@
       "attackVisual": "panda_hit",
       "weapon": {
         "model": "bamboo",
-        "name": "竹节掌",
+        "name": "黑白拳",
         "mode": "melee"
       }
     },
@@ -8390,9 +8443,12 @@
       },
       "attackVisual": "piglin_bolt_060",
       "weapon": {
-        "mode": "arrow",
+        "mode": "ranged",
         "name": "黑石猎弩",
-        "model": "crossbow"
+        "model": "crossbow",
+        "projectile": "arrow",
+        "projectileSpeed": 3,
+        "damageType": "physical"
       }
     },
     "ghast": {
@@ -8421,7 +8477,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 3.3,
+        "attack_range": 8,
         "move_speed": 0.095
       },
       "growth": {
@@ -8609,9 +8665,12 @@
       },
       "attackVisual": "",
       "weapon": {
-        "name": "泪晶",
-        "mode": "melee",
-        "model": "ghast_tear"
+        "name": "哭魂泪晶杖",
+        "mode": "ranged",
+        "model": "ghast_tear",
+        "projectile": "fireball",
+        "projectileSpeed": 2.1,
+        "damageType": "physical"
       }
     },
     "slime": {
@@ -8874,7 +8933,7 @@
       },
       "attackVisual": "",
       "weapon": {
-        "name": "凝胶",
+        "name": "凝胶掌",
         "mode": "melee",
         "model": "slime_ball"
       }

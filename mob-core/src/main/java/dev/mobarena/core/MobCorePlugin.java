@@ -1,9 +1,14 @@
 package dev.mobarena.core;
 
 import com.google.gson.*;
+import dev.mobarena.combat.api.actor.CombatActor;
+import dev.mobarena.combat.api.event.EventBus;
+import dev.mobarena.combat.api.scope.LifecycleScope;
+import dev.mobarena.combat.engine.damage.DamagePipeline;
 
 import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.*;
 import org.bukkit.event.player.*;
 import org.bukkit.persistence.PersistentDataType;
@@ -32,6 +37,10 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
     private SkillEngine engine;
     private SkillItems skillItems;
     private HealthHud healthHud;
+    private PaperCombatLoop loop;
+    private PaperActors actors;
+    private DamagePipeline damagePipeline;
+    private CombatFeedback feedback;
     private Path file, historyFile;
     private Set<String> managed = Set.of();
     private NamespacedKey soloSelection, selectionSource, legacyPendingSelection;
@@ -55,6 +64,25 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     public SkillEngine engine() {
         return engine;
+    }
+
+    PaperCombatLoop loop() { return loop; }
+    PaperActors actors() { return actors; }
+    public DamagePipeline damagePipeline() { return damagePipeline; }
+    public CombatActor combatActor(LivingEntity entity) { return actors.get(entity); }
+    public EventBus combatEvents() { return loop.platform().events(); }
+    public LifecycleScope combatScope(String id) { return loop.scope().child(id); }
+
+    void basicAnimation(Player player, int intervalTicks, boolean empowered, String mode) {
+        if (skillItems != null) skillItems.basicAnimation(player, intervalTicks, empowered, mode);
+    }
+
+    void combatFeedback(Player source, LivingEntity target, Location position, dev.mobarena.combat.api.damage.DamageResult result) {
+        if (feedback != null) feedback.hit(source, target, position, result);
+    }
+
+    void combatCue(Player source, String appearance, dev.mobarena.combat.api.vfx.VfxCue.Phase phase) {
+        if (feedback != null) feedback.phase(source, appearance, phase);
     }
 
     void hint(Player player, String text) {
@@ -92,8 +120,13 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         selectionSource = new NamespacedKey(this, "selection-source");
         legacyPendingSelection = new NamespacedKey(this, "legacy-pending-profession");
         try {
+            loop = new PaperCombatLoop(this);
+            damagePipeline = new DamagePipeline(loop.platform().guard(), loop.platform().events(),
+                    failure -> getLogger().log(Level.SEVERE, "Combat hook failed", failure));
+            actors = new PaperActors(this);
             Files.createDirectories(dir);
             saveDefaultConfig();
+            feedback = new CombatFeedback(this);
             wardrobe = PluginLinks.wardrobe(this, enabled("MobWardrobe"));
             shop = PluginLinks.shop(this, enabled("MobShop"));
             boolean fresh = Files.notExists(file);
@@ -163,13 +196,15 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         Path heightMarker = dir.resolve("roster-0.8.0-cast-height.applied");
         Path weaponsMarker = dir.resolve("roster-0.9.0.applied");
         Path statusMarker = dir.resolve("roster-0.9.0-status-v2.applied");
+        Path basicMarker = dir.resolve("roster-0.9.0-basic-v3.applied");
         boolean needsStatus = Files.notExists(statusMarker);
+        boolean needsBasic = Files.notExists(basicMarker);
         boolean needsWeapons = Files.notExists(weaponsMarker);
         boolean needsRoster = Files.notExists(marker);
         boolean needsReach = Files.notExists(reachMarker);
         boolean needsBlade = Files.notExists(bladeMarker);
         boolean needsHeight = Files.notExists(heightMarker);
-        if (!needsRoster && !needsReach && !needsBlade && !needsHeight && !needsWeapons && !needsStatus) {
+        if (!needsRoster && !needsReach && !needsBlade && !needsHeight && !needsWeapons && !needsStatus && !needsBasic) {
             reloadCatalog();
             return;
         }
@@ -180,6 +215,10 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         Files.createDirectories(example.getParent());
         if (Files.notExists(example)) {
             atomic(example, PRETTY.toJson(bundled) + "\n");
+        }
+        if (needsBasic) {
+            example = dir.resolve("examples/professions-0.9.0-basic-v3.json");
+            if (Files.notExists(example)) atomic(example, PRETTY.toJson(bundled) + "\n");
         }
         if (fresh) {
             reloadCatalog();
@@ -214,6 +253,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
             }
             if (needsStatus) merged = RosterUpgrade.statusRevision(
                     merged, intermediate, bundled);
+            if (needsBasic) merged = RosterUpgrade.basicWeapons(
+                    merged, bundledJson("migrations/basic-weapons-090.json"), bundled);
             if (merged.equals(current)) {
                 reloadCatalog();
             } else {
@@ -221,14 +262,16 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                 try {
                     Files.writeString(candidate, PRETTY.toJson(merged) + "\n");
                     var validated = effective(candidate);
-                    Path backup = dir.resolve("professions.before-0.9.0-status-v2.json");
+                    Path backup = dir.resolve(needsBasic ? "professions.before-0.9.0-basic-v3.json"
+                            : "professions.before-0.9.0-status-v2.json");
                     apply(validated, () -> {
                         if (Files.notExists(backup)) Files.copy(file, backup);
                         replace(candidate, file);
                     });
                     getLogger().info("已更新竞技场职业目录。旧配置保存在 " + backup.getFileName() + "。");
                 } catch (IOException | RuntimeException ex) {
-                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.9.0-status-v2.json。", ex);
+                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/"
+                            + example.getFileName() + "。", ex);
                     reloadCatalog();
                     return;
                 } finally {
@@ -240,6 +283,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         if (needsReach) atomic(reachMarker, "0.7.0\n");
         if (needsWeapons) atomic(weaponsMarker, "0.9.0\n");
         if (needsStatus) atomic(statusMarker, "0.9.0-status-v2\n");
+        if (needsBasic) atomic(basicMarker, "0.9.0-basic-v3\n");
         if (needsBlade) atomic(bladeMarker, "0.8.0\n");
         if (needsHeight) atomic(heightMarker, "0.8.0\n");
     }
@@ -512,7 +556,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void respawn(PlayerRespawnEvent e) {
-        Bukkit.getScheduler().runTask(this, () -> restore(e.getPlayer()));
+        loop.nextTick(() -> restore(e.getPlayer()));
     }
 
     public boolean castFabled(Player p, String key) {
@@ -535,6 +579,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         if (state != null) state.close();
         if (engine != null) engine.close();
         if (combat != null) combat.close();
+        if (actors != null) actors.close();
+        if (loop != null) loop.close();
         if (linked) {
             if (wardrobe != null && enabled("MobWardrobe") != null)
                 wardrobe.publish(null, Set.of());

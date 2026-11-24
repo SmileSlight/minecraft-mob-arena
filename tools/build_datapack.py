@@ -1,4 +1,5 @@
-"""Build the vanilla 1.21.4 gameplay pack and per-entry MobCore registries."""
+"""Build the vanilla 1.21.11 gameplay pack and per-entry MobCore registries."""
+import argparse
 import hashlib
 import json
 import re
@@ -10,7 +11,16 @@ from object_status_rules import impact_rules
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "datapack"
 ROSTER = ROOT / "mob-core/src/main/resources/professions.json"
-OUTPUT = ROOT / "target/MobArena-Gameplay-1.21.4.zip"
+OUTPUT = ROOT / "target/MobArena-Gameplay-1.21.11.zip"
+MINECRAFT = "1.21.11"
+DATA_FORMAT = (94, 1)
+
+
+def validate_metadata(raw):
+    pack = json.loads(raw).get("pack", {})
+    if (pack.get("min_format") != list(DATA_FORMAT) or pack.get("max_format") != list(DATA_FORMAT)
+            or "pack_format" in pack or "supported_formats" in pack):
+        raise ValueError("Minecraft 1.21.11 data packs require min_format/max_format [94,1]")
 
 
 def sources():
@@ -31,8 +41,7 @@ def sources():
             else:
                 raise ValueError(f"Unexpected pack resource: {name}")
         entries[name] = data
-    if json.loads(entries["pack.mcmeta"])["pack"]["pack_format"] != 61:
-        raise ValueError("Minecraft 1.21.4 requires data pack format 61")
+    validate_metadata(entries["pack.mcmeta"])
     roster = json.loads(ROSTER.read_bytes())
     impact_rules(ROOT, roster["buffs"])
     for group in ("professions", "buffs", "visuals", "models"):
@@ -47,7 +56,15 @@ def sources():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Validate sources in memory without replacing pack artifacts")
+    args = parser.parse_args()
     entries = sources()
+    if args.check:
+        functions = sum(name.endswith(".mcfunction") for name in entries)
+        professions = sum(name.startswith("data/mobarena/mobarena/professions/") for name in entries)
+        print(f"{professions} professions, {functions} functions, {len(entries)} data entries; Minecraft {MINECRAFT} format 94.1 validated (no files written)")
+        return
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=OUTPUT.parent, suffix=".zip", delete=False) as staging:
         temp_path = Path(staging.name)

@@ -168,6 +168,41 @@ final class RosterUpgrade {
         return next;
     }
 
+    static JsonObject basicWeapons(JsonObject live, JsonObject previous, JsonObject stock) {
+        JsonObject next = live.deepCopy();
+        JsonObject heroes = next.getAsJsonObject("professions");
+        JsonObject defaults = stock.getAsJsonObject("professions");
+        for (var row : previous.getAsJsonObject("professions").entrySet()) {
+            String id = row.getKey();
+            if (!heroes.has(id) || !defaults.has(id)) continue;
+            JsonObject hero = heroes.getAsJsonObject(id);
+            JsonObject old = row.getValue().getAsJsonObject();
+            JsonElement current = hero.get("weapon");
+            JsonElement prior = old.get("weapon");
+            boolean absent = current == null || current.isJsonNull();
+            boolean editable = absent && prior.isJsonNull();
+            JsonObject priorWeapon = prior.isJsonNull() ? old.getAsJsonObject("fallback") : prior.getAsJsonObject();
+            if (!absent && current.isJsonObject() && priorWeapon != null) {
+                JsonObject localRules = current.getAsJsonObject().deepCopy();
+                JsonObject oldRules = priorWeapon.deepCopy();
+                localRules.remove("name");
+                oldRules.remove("name");
+                editable = localRules.equals(oldRules);
+            }
+            if (!editable) continue;
+            JsonObject replacement = defaults.getAsJsonObject(id).getAsJsonObject("weapon").deepCopy();
+            if (!absent && current.getAsJsonObject().has("name") && priorWeapon != null
+                    && !current.getAsJsonObject().get("name").equals(priorWeapon.get("name")))
+                replacement.add("name", current.getAsJsonObject().get("name").deepCopy());
+            hero.add("weapon", replacement);
+            JsonObject stats = hero.getAsJsonObject("stats");
+            if (stats != null && old.get("attackRange").equals(stats.get("attack_range")))
+                stats.add("attack_range", defaults.getAsJsonObject(id).getAsJsonObject("stats")
+                        .get("attack_range").deepCopy());
+        }
+        return next;
+    }
+
     static JsonObject palisadeCore(JsonObject source, JsonObject old, JsonObject stock) {
         var kit = source.getAsJsonObject("professions").getAsJsonObject("skeleton");
         if (kit == null || !kit.has("skills")) return source;

@@ -242,7 +242,7 @@ final class HeroSelection implements Listener {
         int slot = event.getRawSlot();
         if (slot<0 || slot>=54 || event.getWhoClicked()!=page.viewer
                 || (event.getClick()!=ClickType.LEFT && event.getClick()!=ClickType.RIGHT)) return;
-        Bukkit.getScheduler().runTask(core, () -> {
+        core.loop().nextTick(() -> {
             if (page.viewer.isOnline() && page.viewer.getOpenInventory().getTopInventory().getHolder()==page) page.act(slot);
         });
     }

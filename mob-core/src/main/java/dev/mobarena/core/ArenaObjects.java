@@ -122,7 +122,7 @@ final class ArenaObjects implements Listener {
 
     private void discardNew(Entity entity) {
         // Do not remove an entity from within the world's add callback.
-        Bukkit.getScheduler().runTask(plugin, entity::remove);
+        plugin.loop().nextTick(entity::remove);
     }
 
     private static String value(Set<String> tags, String suffix) {
