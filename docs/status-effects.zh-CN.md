@@ -1,6 +1,6 @@
 # 状态与光环作者指南
 
-本指南对应 `codex/continue-20261124` 的状态重做。当前默认目录有 26 个职业、140 个稳定技能 ID 和 72 个 Buff 模板；多个模板可以复用同一种机制，72 不是机制种类数。所有效果以[职业配置](../mob-core/src/main/resources/professions.json)和服务端实现为准。[灵感附件](design/mob-profession-design-ideas.zh-CN.md)中的候选机制不等于已实现功能。
+本指南对应已合入 `main` 的状态重做。当前默认目录有 26 个职业、140 个稳定技能 ID 和 72 个 Buff 模板；多个模板可以复用同一种机制，72 不是机制种类数。所有效果以[职业配置](../mob-core/src/main/resources/professions.json)和服务端实现为准。[灵感附件](design/mob-profession-design-ideas.zh-CN.md)中的候选机制不等于已实现功能。
 
 这里的 Buff 是共享状态条目，既能表达增益，也能表达减益、姿态和标记。它不是原版药水效果的别名。字段总表见[配置格式](../mob-core/CONTRACT.md)，区域命中和技能输入见[运行规则](../mob-core/SKILL-RULES.md)，全职业连招与反制见[状态重设计](status-roster-v2.zh-CN.md)。
 

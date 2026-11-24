@@ -1,5 +1,7 @@
 # 状态、光环与实体特效阶段交接
 
+当前源码已合入 `main`，新电脑先读[当前进度](progress.zh-CN.md)和[1.21.11 详细交接](handoff-basic-v3.zh-CN.md)。下文保留状态 v2 阶段的历史分支、产物与验证记录。
+
 记录日期：2026-11-24。适用分支为 `codex/continue-20261124`，基于此前网页预览提交 `d9eaa21` 继续开发。仍沿用 **0.9.0 开发版**的插件版本号；本阶段不是正式 Release，也没有部署到服务器。[开发 PR](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)
 
 [此前交接](handoff-0.9.0.zh-CN.md)中的权限实服记录、资源哈希和网页截图只证明当时的产物，不能作为这轮状态或实体美术的运行证明。当前玩法以职业 JSON、Java、数据包和本阶段文档为准；[原始灵感](design/mob-profession-design-ideas.zh-CN.md)保留候选设计，不是全部已经实现的功能清单。

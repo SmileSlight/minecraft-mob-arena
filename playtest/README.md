@@ -7,7 +7,7 @@
 | 目录或产物 | 用途与边界 |
 | --- | --- |
 | `playtest/bundle/` | 历史 1.21.4 / 0.9.0 三插件和旧 ZIP；旧启动器正常启动仅使用这一目录。 |
-| `playtest/bundle-paper-1.21.11/` | 新四插件候选的隔离归档目录；原 bundle 不被覆盖。旧启动器不会读取这里，不代表已有 1.21.11 真服或客户端验收。具体候选件以同次校验清单为准。 |
+| `playtest/bundle-paper-1.21.11/` | `main` 跟踪的四插件、两个包、完整安装 ZIP 与校验清单。[候选件说明](bundle-paper-1.21.11/README.md)列出下载、核对与安装位置。 |
 | `target/release-0.9.0-paper-1.21.11/` | 当前候选构建目录，安装包为 `MobArena-0.9.0-paper-1.21.11.zip`；旧 `target/release-0.9.0/` 不是新版。 |
 | `MobArena-1.21.4.mrpack` 与 `Start-Server` / `Start-Client` | 原固定 1.21.4 客户端与服务端入口，不会自动升级成新目标。 |
 
