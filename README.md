@@ -1,6 +1,8 @@
 # 生物职业大乱斗 · 战斗平台、核心、商店与时装工坊
 
-本轮开发目标是 **Minecraft Java 原版客户端 1.21.11、Paper 1.21.11、Java 21**，不需要客户端 Mod。玩家用商店金币解锁职业，装备生物外观，在有掩体、地形高差与可破临时墙的地图上对战。开发版 0.9.0 保留 **26 个可玩职业、140 项技能**，每个职业有一个被动和四个主动，另有十个同槽变招。本轮为架构迁移候选版，编译和离线校验不代表已经通过 1.21.11 真服或客户端验收。
+**当前试玩入口**　[骷髅双端 Fabric 模组](fullmod/README.md)提供独立客户端、专用服务端、训练假人和可直接安装的模组 JAR。新路线先做一个英雄，目标版本为 **Minecraft Java 1.21.11、Java 21**。
+
+原有 **Paper 1.21.11 / 原版客户端** 路线保留 **26 个可玩职业、140 项技能**。玩家用商店金币解锁职业，装备生物外观，在有掩体、地形高差与可破临时墙的地图上对战。下文记录该路线的产物与开发历史。
 
 **换电脑继续开发**　当前实现已通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)合入 **`main`**。新电脑直接克隆 `main`，先读 [当前进度、产物与待办](docs/progress.zh-CN.md)和[本轮架构、右键输入与安装交接](docs/handoff-basic-v3.zh-CN.md)。[状态阶段](docs/handoff-status-v2.zh-CN.md)和[此前 0.9.0 交接](docs/handoff-0.9.0.zh-CN.md)保留各自产物的验证记录。[v0.8.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.8.0) 是此前 1.21.4 正式发行记录。
 

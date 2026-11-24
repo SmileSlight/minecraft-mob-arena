@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/bone_kick",
+  "textures": {
+    "ink": "mobarena:item/cast/skeleton",
+    "particle": "mobarena:item/cast/skeleton"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/aim/fine_circle",
+  "textures": {
+    "ink": "mobarena:item/aim/stride",
+    "particle": "#ink"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "mobarena",
+  "version": "0.1.0",
+  "name": "MobArena · 骷髅试玩",
+  "environment": "*",
+  "mixins": ["mobarena-server.mixins.json", {"config": "mobarena.client.mixins.json", "environment": "client"}],
+  "entrypoints": {
+    "main": ["dev.mobarena.fullmod.MobArena"],
+    "client": ["dev.mobarena.fullmod.client.SkeletonClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

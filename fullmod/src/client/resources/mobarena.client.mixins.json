@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.mobarena.fullmod.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["KeyboardMixin", "MouseMixin", "SelectedSlotSync", "BowHandMixin", "BowPoseMixin", "BowModelMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:block/bone_block_side",
+      "sprite": "mobarena:item/weapon_surface/bone_block_side"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:block/bone_block_top",
+      "sprite": "mobarena:item/weapon_surface/bone_block_top"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:block/quartz_block_side",
+      "sprite": "mobarena:item/weapon_surface/quartz_block_side"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:block/spruce_planks",
+      "sprite": "mobarena:item/weapon_surface/spruce_planks"
+    }
+  ]
+}
