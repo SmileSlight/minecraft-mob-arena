@@ -1,11 +1,13 @@
 package dev.mobarena.core;
 
+import dev.mobarena.combat.api.scope.LifecycleScope;
+import dev.mobarena.platform.MobPlatformPlugin;
+import dev.mobarena.platform.display.PacketDisplayRenderer;
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import io.papermc.paper.event.player.PlayerUntrackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
@@ -13,7 +15,6 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
@@ -28,16 +29,20 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
-/** One non-persistent label per observed mob, using Paper's existing entity tracking pairs. */
+/** Packet-only labels discover living targets through Paper's existing body-tracking pairs. */
 final class OverheadHealth implements Listener {
     private static final int SEGMENTS = 12;
     private static final TextColor FILL = TextColor.color(0x54E49F);
     private static final TextColor EMPTY = TextColor.color(0x454F53);
     private final MobCorePlugin plugin;
+    private final PacketDisplayRenderer renderer;
+    private final LifecycleScope scope;
     private final Map<UUID, Tracked> targets = new HashMap<>();
-    // Paper raises tracking events inside ChunkMap.newTrackerTick. Never change entity visibility
-    // or remove/spawn a display while Paper is iterating that collection.
+    // Fold tracking transitions on the presentation phase rather than inside ChunkMap iteration.
     private final ArrayDeque<Runnable> changes = new ArrayDeque<>();
     private final ArrayList<Tracked> replaced = new ArrayList<>();
 
@@ -45,23 +50,34 @@ final class OverheadHealth implements Listener {
         final LivingEntity owner;
         final Set<Player> tracking = new HashSet<>();
         final Set<Player> visible = new HashSet<>();
-        TextDisplay label;
-        int fill = -1;
+        final LifecycleScope scope;
+        PacketDisplayRenderer.Handle label;
+        Reading reading;
+        Location at;
 
-        Tracked(LivingEntity owner) {
+        Tracked(LivingEntity owner, LifecycleScope parent) {
             this.owner = owner;
+            scope = parent.child("entity-" + owner.getUniqueId());
         }
 
         void clearLabel() {
-            if (label != null) label.remove();
+            if (label != null) label.close();
             label = null;
-            fill = -1;
+            reading = null;
+            at = null;
             visible.clear();
         }
+
+        void close() { clearLabel(); scope.close(); }
     }
+
+    private record Reading(long hp, long max, int fill, long absorption, long timed,
+                           long decaying, long charged, int charges) {}
 
     OverheadHealth(MobCorePlugin plugin) {
         this.plugin = plugin;
+        renderer = MobPlatformPlugin.require(plugin).displays();
+        scope = plugin.loop().scope().child("overhead-health");
         Bukkit.getPluginManager().registerEvents(this, plugin);
         // Also initialise a hot-enabled plugin. Subsequent discovery is entirely event driven.
         for (var world : Bukkit.getWorlds()) {
@@ -84,7 +100,7 @@ final class OverheadHealth implements Listener {
         Tracked target = targets.get(living.getUniqueId());
         if (target == null || target.owner != living) {
             if (target != null) replaced.add(target);
-            target = new Tracked(living);
+            target = new Tracked(living, scope);
             targets.put(living.getUniqueId(), target);
         }
         target.tracking.add(viewer);
@@ -124,55 +140,77 @@ final class OverheadHealth implements Listener {
     void update() {
         // Fold all transitions first. Untrack -> track in one tick keeps the original display.
         while (!changes.isEmpty()) changes.remove().run();
-        replaced.forEach(Tracked::clearLabel);
+        replaced.forEach(Tracked::close);
         replaced.clear();
         targets.values().removeIf(target -> {
             var living = target.owner;
             if (target.tracking.isEmpty() || !living.isValid()) {
-                target.clearLabel();
+                target.close();
                 return true;
             }
-            if (target.label != null && (!target.label.isValid() || target.label.getWorld() != living.getWorld()))
+            if (target.label != null && (!target.label.alive() || target.at.getWorld() != living.getWorld()))
                 target.clearLabel();
-            if (living.isDead() || living.isInvisible() || (living instanceof Player p && p.getGameMode() == GameMode.SPECTATOR)) {
+            if (living.isDead() || living.isInvisible() || (living instanceof Player p
+                    && (p.getGameMode() == GameMode.SPECTATOR || plugin.engine().isConcealed(p)))) {
                 target.clearLabel();
                 return false;
             }
-            // This loop runs on the HUD scheduler with the complete desired observer set.
-            target.visible.removeIf(viewer -> {
-                if (target.tracking.contains(viewer) && canObserve(viewer, living)) return false;
-                if (viewer.isOnline() && target.label != null) viewer.hideEntity(plugin, target.label);
-                return true;
-            });
+            Set<Player> wanted = new HashSet<>();
             for (var viewer : target.tracking) {
-                if (!target.visible.contains(viewer) && canObserve(viewer, living)) {
-                    if (target.label == null) target.label = spawn(living);
-                    viewer.showEntity(plugin, target.label);
-                    target.visible.add(viewer);
+                if (canObserve(viewer, living)) wanted.add(viewer);
+            }
+            if (wanted.isEmpty()) target.clearLabel();
+            else {
+                if (target.label == null) spawn(target, wanted);
+                if (target.label != null) {
+                    if (!target.visible.equals(wanted)) {
+                        target.label.audience(PacketDisplayRenderer.Audience.explicit(wanted).observing(living, false));
+                        target.visible.clear(); target.visible.addAll(wanted);
+                    }
+                    refreshLabel(target);
                 }
             }
-            if (target.visible.isEmpty()) target.clearLabel();
-            else refreshLabel(target);
             return false;
         });
     }
 
     private static boolean canObserve(Player viewer, LivingEntity living) {
-        return viewer.isOnline() && viewer.getWorld() == living.getWorld() && viewer.canSee(living);
+        return viewer.isOnline() && viewer.getWorld() == living.getWorld() && viewer.canSee(living)
+                && viewer.getLocation().distanceSquared(living.getLocation()) <= 48 * 48;
     }
 
-    private static void refreshLabel(Tracked target) {
+    private void refreshLabel(Tracked target) {
         LivingEntity living = target.owner;
         Location next = anchor(living);
-        if (target.label.getLocation().distanceSquared(next) > 0.0004) target.label.teleport(next);
+        if (target.at.distanceSquared(next) > 0.0004) { target.label.move(next); target.at = next; }
         var max = living.getAttribute(Attribute.MAX_HEALTH);
         int filled = max == null || max.getValue() <= 0 ? 0 :
                 Math.clamp((int) Math.ceil(SEGMENTS * living.getHealth() / max.getValue()), 0, SEGMENTS);
-        if (filled != target.fill) {
-            target.fill = filled;
-            target.label.text(Component.text("▰".repeat(filled), FILL)
-                    .append(Component.text("▰".repeat(SEGMENTS - filled), EMPTY)));
+        var shield = plugin.combat().shieldReading(living);
+        var reading = new Reading(tenths(living.getHealth()), tenths(max == null ? 0 : max.getValue()), filled,
+                tenths(living.getAbsorptionAmount()), tenths(shield.timed()), tenths(shield.decaying()),
+                tenths(shield.charged()), shield.charges());
+        if (!reading.equals(target.reading)) {
+            target.reading = reading;
+            Component label = Component.text("▰".repeat(filled), FILL)
+                    .append(Component.text("▰".repeat(SEGMENTS - filled), EMPTY))
+                    .append(Component.newline()).append(Component.text(number(reading.hp()) + "/" + number(reading.max()), FILL));
+            if (reading.absorption() > 0) label = label.append(amount(reading.absorption(), 0xE7C45E));
+            if (reading.timed() > 0) label = label.append(amount(reading.timed(), 0x79C9FA));
+            if (reading.decaying() > 0) label = label.append(amount(reading.decaying(), 0xC2CAD0));
+            if (reading.charged() > 0) label = label.append(amount(reading.charged(), 0xF8D47B))
+                    .append(Component.text("x" + reading.charges(), TextColor.color(0xF8D47B)));
+            target.label.text(label);
         }
+    }
+
+    private static Component amount(long value, int rgb) {
+        return Component.text(" +" + number(value), TextColor.color(rgb));
+    }
+
+    private static long tenths(double value) { return value > 0 ? Math.max(1, Math.round(value * 10)) : 0; }
+    private static String number(long value) {
+        return value % 10 == 0 ? Long.toString(value / 10) : value / 10 + "." + value % 10;
     }
 
     private static Location anchor(LivingEntity target) {
@@ -183,33 +221,25 @@ final class OverheadHealth implements Listener {
         return at;
     }
 
-    private TextDisplay spawn(LivingEntity living) {
-        return living.getWorld().spawn(anchor(living), TextDisplay.class, display -> {
-            display.setVisibleByDefault(false);
-            display.setPersistent(false);
-            display.setGravity(false);
-            display.setInvulnerable(true);
-            display.setBillboard(Display.Billboard.CENTER);
-            display.setSeeThrough(false);
-            display.setShadowed(false);
-            display.setBackgroundColor(Color.fromARGB(165, 14, 20, 22));
-            display.setBrightness(new Display.Brightness(15, 15));
-            display.setTeleportDuration(2);
-            display.setViewRange(8);
-            display.setDisplayWidth(1.6f);
-            display.setDisplayHeight(0.4f);
-            var transform = display.getTransformation();
-            transform.getScale().set(0.54f);
-            display.setTransformation(transform);
-        });
+    private void spawn(Tracked target, Set<Player> wanted) {
+        target.at = anchor(target.owner);
+        var label = renderer.text(target.scope, target.at, Component.empty(),
+                PacketDisplayRenderer.Audience.explicit(wanted).observing(target.owner, false));
+        if (!label.alive()) return;
+        label.settings(PacketDisplayRenderer.Settings.defaults().billboard(Display.Billboard.CENTER)
+                .brightness(15, 15).teleportDuration(2).viewRange(1.6f).culling(2.8f, .8f)
+                .textStyle(0xA50E1416, (byte) 255, false, false, 256));
+        label.transform(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(.54f), new Quaternionf()), 0);
+        target.label = label;
     }
 
     void close() {
         HandlerList.unregisterAll(this);
         changes.clear();
-        replaced.forEach(Tracked::clearLabel);
+        replaced.forEach(Tracked::close);
         replaced.clear();
-        targets.values().forEach(Tracked::clearLabel);
+        targets.values().forEach(Tracked::close);
         targets.clear();
+        scope.close();
     }
 }

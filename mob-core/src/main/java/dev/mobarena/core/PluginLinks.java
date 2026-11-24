@@ -30,6 +30,10 @@ final class PluginLinks {
         void publish(Model.Catalog catalog, Set<String> managed);
 
         void wear(Player p, String profession);
+        void restore(Player p, String profession);
+        void clear(Player p, String profession);
+        default boolean supportsVisibility() { return false; }
+        default void visibility(Player p, boolean concealed, boolean revealed) {}
     }
 
     static Shop shop(MobCorePlugin core, Plugin plugin) {
@@ -37,7 +41,15 @@ final class PluginLinks {
     }
 
     static Wardrobe wardrobe(MobCorePlugin core, Plugin plugin) {
-        return plugin == null ? null : new WardrobeAdapter(core, (MobWardrobePlugin) plugin);
+        if (plugin == null) return null;
+        boolean visibility;
+        try {
+            plugin.getClass().getMethod("setCombatVisibility", Player.class, boolean.class, boolean.class);
+            visibility = true;
+        } catch (NoSuchMethodException olderVersion) {
+            visibility = false;
+        }
+        return new WardrobeAdapter(core, (MobWardrobePlugin) plugin, visibility);
     }
 
     private record ShopAdapter(MobCorePlugin core, MobShopPlugin shop) implements Shop, Listener {
@@ -45,7 +57,7 @@ final class PluginLinks {
         public void select(Player p, String id) { shop.selectHero(p, id); }
 
         public String selected(Player p) {
-            return shop.getEquippedProfession(p.getUniqueId());
+            return shop.getPermittedEquippedProfession(p);
         }
 
         public void publish(Model.Catalog catalog, Set<String> managed) {
@@ -74,7 +86,7 @@ final class PluginLinks {
         }
     }
 
-    private record WardrobeAdapter(MobCorePlugin core, MobWardrobePlugin wardrobe)
+    private record WardrobeAdapter(MobCorePlugin core, MobWardrobePlugin wardrobe, boolean supportsVisibility)
             implements Wardrobe {
         public List<String> originalSkins(String id) {
             return wardrobe.modelsForProfession(id);
@@ -97,6 +109,18 @@ final class PluginLinks {
         public void wear(Player player, String id) {
             if (id.isEmpty() || !wardrobe.equipForProfession(player, id))
                 wardrobe.clearOutfit(player);
+        }
+
+        public void restore(Player player, String id) {
+            wardrobe.restoreForProfession(player, id);
+        }
+
+        public void clear(Player player, String id) {
+            wardrobe.clearForProfession(player, id);
+        }
+
+        public void visibility(Player player, boolean concealed, boolean revealed) {
+            if (supportsVisibility) wardrobe.setCombatVisibility(player, concealed, revealed);
         }
     }
 

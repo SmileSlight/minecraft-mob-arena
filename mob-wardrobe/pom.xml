@@ -5,9 +5,11 @@
   <parent><groupId>dev.mobarena</groupId><artifactId>mob-plugins</artifactId><version>0.9.0</version></parent>
   <artifactId>mob-wardrobe</artifactId>
   <dependencies>
+    <dependency><groupId>io.papermc.paper</groupId><artifactId>paper-api</artifactId><version>${paper.version}</version><scope>provided</scope></dependency>
+    <dependency><groupId>dev.mobarena</groupId><artifactId>mob-platform-paper</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
     <dependency>
       <groupId>net.dmulloy2</groupId><artifactId>ProtocolLib</artifactId>
-      <version>5.4.0</version><scope>provided</scope>
+      <version>${protocollib.version}</version><scope>provided</scope>
     </dependency>
   </dependencies>
   <build><finalName>MobWardrobe-${project.version}</finalName></build>

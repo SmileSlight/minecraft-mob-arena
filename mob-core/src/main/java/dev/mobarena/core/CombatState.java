@@ -15,7 +15,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleSprintEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.scheduler.BukkitTask;
+import dev.mobarena.combat.api.Registration;
+import dev.mobarena.combat.api.tick.TickPhase;
 
 import java.util.HashMap;
 import java.util.List;
@@ -65,7 +66,7 @@ public final class CombatState implements Listener {
     private final Map<UUID, PersistentDataContainer> loadedProgress = new HashMap<>();
     private final NamespacedKey progressKey;
     private final NamespacedKey sprintCorrection;
-    private final BukkitTask task;
+    private final Registration task;
     private int ticks;
 
     public CombatState(MobCorePlugin plugin) {
@@ -73,7 +74,7 @@ public final class CombatState implements Listener {
         this.progressKey = new NamespacedKey(plugin, "progress");
         this.sprintCorrection = new NamespacedKey(plugin, "combat_stride");
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 5L, 5L);
+        this.task = plugin.loop().repeat(TickPhase.RESOURCE, "actor-resources", 5, 5, this::tick);
     }
 
     public String profession(Player player) {
@@ -86,7 +87,7 @@ public final class CombatState implements Listener {
 
     boolean ranged(Player player) {
         var kit = definition(player);
-        return kit != null && (kit.weapon() != null ? kit.weapon().mode().equals("arrow")
+        return kit != null && (kit.weapon() != null ? !kit.weapon().mode().equals("melee")
                 : profession(player).equals("skeleton"));
     }
 
@@ -103,6 +104,9 @@ public final class CombatState implements Listener {
         if (!id.isEmpty() && !plugin.catalog().professions().containsKey(id)) {
             throw new IllegalArgumentException("未知职业 " + id);
         }
+        if (plugin.actors() != null) plugin.actors().invalidateClass(player);
+        if (plugin.engine() != null) plugin.engine().clearClass(player);
+        if (plugin.combat() != null) plugin.combat().invalidateClass(player);
         boolean changed = !id.equals(profession(player));
         boolean fresh = !resources.containsKey(player.getUniqueId());
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
@@ -111,7 +115,6 @@ public final class CombatState implements Listener {
                         ? 1d
                         : Math.clamp(player.getHealth() / maxHealth.getValue(), 0d, 1d);
         if (id.isEmpty() || changed) {
-            if (plugin.engine() != null) plugin.engine().clear(player);
             if (plugin.combat() != null) plugin.combat().clear(player);
             resources.remove(player.getUniqueId());
             resourceTypes.remove(player.getUniqueId());
@@ -312,12 +315,18 @@ public final class CombatState implements Listener {
     }
 
     public double stat(Player player, String key) {
+        double value = ruleStat(player, key);
+        return plugin.actors() == null ? value : plugin.actors().stat(player, key, value);
+    }
+
+    double ruleStat(Player player, String key) {
         Model.Profession definition = definition(player);
         if (definition == null) return 0;
         double base = definition.stats().getOrDefault(key, DEFAULTS.getOrDefault(key, 0d));
         double growth = definition.growth().getOrDefault(key, 0d);
         double bonus = plugin.engine() == null ? 0 : plugin.engine().buffBonus(player, key);
-        return base + growth * (level(player) - 1d) + bonus;
+        double result = base + growth * (level(player) - 1d) + bonus;
+        return plugin.engine() == null ? result : result * plugin.engine().statusStatMultiplier(player, key);
     }
 
     public double maxResource(Player player) {
@@ -475,7 +484,7 @@ public final class CombatState implements Listener {
     }
 
     public void close() {
-        task.cancel();
+        task.close();
         HandlerList.unregisterAll(this);
         for (Player player : Bukkit.getOnlinePlayers()) select(player, "");
         selected.clear();

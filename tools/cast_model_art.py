@@ -1,14 +1,19 @@
 """Public cast models. Model coordinates are sixteenths of a block around (8,8,8)."""
+import argparse
 from collections import defaultdict
+from itertools import product
 import json
 import math
+from pathlib import Path
 
 from skill_hud import canvas, png
+from cast_motifs import PROFILES, species_motifs
 
 
 FACES = ("down", "up", "north", "south", "east", "west")
 # Four 16x16 pixel samples in one 32px atlas: carved body, pale edge, bindings and luminous inset.
 SWATCHES = ((0, 0, 8, 8), (8, 0, 16, 8), (0, 8, 8, 16), (8, 8, 16, 16))
+MOTIONS = {"pulse", "rise", "orbit", "thrust", "wing", "coil", "shatter", "bloom"}
 
 
 def swatches(colors):
@@ -145,7 +150,7 @@ def shapes():
     springpad = [b(8, 8.7, 8, 16, 1.4, 15, 2), b(8, 9.9, 8, 12, 1.2, 12, 0),
                  b(8, 11, 8, 14.6, 1.6, 13.6, 0), b(8, 12.3, 8, 10.5, 1.3, 10, 1),
                  b(8, 13, 8, 4.6, .3, 4.6, 3, ("y", 45))]
-    return {
+    geometry = {
         "fireball": fireball, "glob": glob, "pickup": pickup, "springpad": springpad,
         "boomerang": boomerang(), "palisade": palisade(), "palisade_core": [
             b(8,9.5,8,15,3,14,2), b(8,12.5,8,12,5,12,0,("y",22.5)),
@@ -165,6 +170,83 @@ def shapes():
         "axe": [b(8, 8, 8, 1.9, 16, 1.9, 2), b(5.8, 12.8, 8, 5.6, 3.4, 2.4, 0),
                 b(3, 11.6, 8, 2.8, 6.5, 2.3, 1, ("z", -22.5)), b(10, 13, 8, 3, 2.4, 2.5, 3)]
     }
+    motifs = species_motifs(b, geometry)
+    for name, pieces in motifs.items():
+        if PROFILES.get(name, {}).get("grounded"):
+            # Ground art uses y=8 as its floor; translate rotation pivots with the mesh.
+            lift = -model_bounds(pieces)[1]*16
+            for piece in pieces:
+                for key in ("from", "to"):
+                    piece[key][1] = round(piece[key][1] + lift, 6)
+                if "rotation" in piece:
+                    piece["rotation"]["origin"][1] = round(piece["rotation"]["origin"][1] + lift, 6)
+    geometry.update(motifs)
+    return geometry
+
+
+def model_bounds(pieces):
+    vertices = []
+    for piece in pieces:
+        for point in product(*zip(piece["from"], piece["to"])):
+            rotation = piece.get("rotation")
+            if rotation:
+                origin = rotation["origin"]
+                x, y, z = (point[i] - origin[i] for i in range(3))
+                angle = math.radians(rotation["angle"])
+                c, s = math.cos(angle), math.sin(angle)
+                if rotation["axis"] == "x":
+                    point = (x, c*y-s*z, s*y+c*z)
+                elif rotation["axis"] == "y":
+                    point = (c*x+s*z, y, -s*x+c*z)
+                else:
+                    point = (c*x-s*y, s*x+c*y, z)
+                point = tuple(point[i] + origin[i] for i in range(3))
+            vertices.append(tuple((point[i]-8)/16 for i in range(3)))
+    # Expand rather than round inward: these bounds are used for client display culling.
+    low = [math.floor(min(point[i] for point in vertices)*1e6)/1e6 for i in range(3)]
+    high = [math.ceil(max(point[i] for point in vertices)*1e6)/1e6 for i in range(3)]
+    return low + high
+
+
+def validate_cast_assets(catalog, geometry):
+    for shape, pieces in geometry.items():
+        if not 1 <= len(pieces) <= 64:
+            raise ValueError(f"{shape}: expected 1..64 elements")
+        for piece in pieces:
+            if len(piece["from"]) != 3 or len(piece["to"]) != 3:
+                raise ValueError(f"{shape}: expected three element coordinates")
+            for low, high in zip(piece["from"], piece["to"]):
+                if not math.isfinite(low) or not math.isfinite(high) or not -16 <= low < high <= 32:
+                    raise ValueError(f"{shape}: invalid element coordinates {piece}")
+            rotation = piece.get("rotation")
+            if rotation and (rotation["axis"] not in ("x", "y", "z") or
+                             rotation["angle"] not in (-45, -22.5, 0, 22.5, 45) or
+                             len(rotation["origin"]) != 3 or
+                             not all(math.isfinite(v) for v in rotation["origin"])):
+                raise ValueError(f"{shape}: invalid element rotation {rotation}")
+    for hero, theme in catalog.items():
+        materials = set(theme["skills"].values()) | set(theme.get("objects", {}))
+        if materials - set(geometry):
+            raise ValueError(f"{hero}: unknown cast shapes {materials - set(geometry)}")
+        for shape, profile in theme.get("profiles", {}).items():
+            if shape not in theme["skills"].values():
+                raise ValueError(f"{hero}/{shape}: profile does not belong to a skill binding")
+            scale = profile.get("scale")
+            lift = profile.get("lift")
+            if (type(profile.get("grounded")) is not bool or profile.get("motion") not in MOTIONS or
+                    type(lift) not in (int, float) or not math.isfinite(lift) or not 0 <= lift <= 1 or
+                    not isinstance(scale, list) or len(scale) != 3 or
+                    not all(type(v) in (int, float) and math.isfinite(v) and .2 <= v <= 2 for v in scale)):
+                raise ValueError(f"{hero}/{shape}: invalid motion profile {profile}")
+            bounds = profile.get("bounds")
+            if bounds is not None:
+                if (not isinstance(bounds, list) or len(bounds) != 6 or
+                        not all(type(v) in (int, float) and math.isfinite(v) for v in bounds) or
+                        any(bounds[i] >= bounds[i+3] for i in range(3))):
+                    raise ValueError(f"{hero}/{shape}: invalid culling bounds {bounds}")
+                actual = model_bounds(geometry[shape])
+                if any(bounds[i] > actual[i]+1e-6 or bounds[i+3] < actual[i+3]-1e-6 for i in range(3)):
+                    raise ValueError(f"{hero}/{shape}: culling bounds exclude part of its mesh; expected {actual}")
 
 
 def add_cast_models(entries, encode, core, roster):
@@ -176,6 +258,7 @@ def add_cast_models(entries, encode, core, roster):
     if expected != bound:
         raise ValueError(f"Cast bindings differ from playable skills: {expected ^ bound}")
     geometry = shapes()
+    validate_cast_assets(catalog, geometry)
     for shape, pieces in geometry.items():
         entries[root+f"models/item/cast/shape/{shape}.json"] = encode({"ambientocclusion": False, "elements": pieces})
     by_item = defaultdict(list)
@@ -197,3 +280,24 @@ def add_cast_models(entries, encode, core, roster):
         entries[f"assets/minecraft/items/{item}.json"] = encode({"model": {
             "type":"minecraft:select", "property":"minecraft:custom_model_data", "cases":cases,
             "fallback":{"type":"minecraft:model", "model":f"minecraft:{fallback}"}}})
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Inspect cast geometry without generating a pack or editing files")
+    parser.add_argument("--bounds", action="store_true", help="Print current raw culling bounds by bound skill shape")
+    args = parser.parse_args()
+    core = Path(__file__).resolve().parents[1] / "mob-core/src/main/resources"
+    catalog = json.loads((core / "cast-models.json").read_text(encoding="utf8"))
+    geometry = shapes()
+    if args.bounds:
+        names = {shape for theme in catalog.values() for shape in theme["skills"].values()
+                 if shape not in ("boomerang", "palisade")}
+        print(json.dumps({shape: model_bounds(geometry[shape]) for shape in sorted(names)}, indent=2))
+        return
+    validate_cast_assets(catalog, geometry)
+    bindings = sum(len(theme["skills"]) for theme in catalog.values())
+    print(f"{len(catalog)} professions, {bindings} cast bindings, {len(geometry)} shapes: valid")
+
+
+if __name__ == "__main__":
+    main()

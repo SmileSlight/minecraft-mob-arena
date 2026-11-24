@@ -1,0 +1,66 @@
+{
+  "candidate": "0.9.0-paper-1.21.11",
+  "data_pack": {
+    "description": "MobArena \u00b7 \u751f\u7269\u804c\u4e1a\u51fd\u6570\u4e0e\u7ade\u6280\u573a\u5730\u8868 \u00b7 Java 1.21.11",
+    "max_format": [
+      94,
+      1
+    ],
+    "min_format": [
+      94,
+      1
+    ]
+  },
+  "development_candidate": true,
+  "files": {
+    "MobArena-Gameplay-1.21.11.zip": {
+      "bytes": 462714,
+      "sha256": "0c64c9a60c2955a76e523870834e66fcbea9e4d050758635f6f621397ec9e39d"
+    },
+    "MobArena-SkillIcons-1.21.11.zip": {
+      "bytes": 10007364,
+      "sha256": "a38ab7dc584402b86a38cac9c7094daedfd85d3520108b381c97d48cffccc712"
+    },
+    "MobCore-0.9.0.jar": {
+      "bytes": 1153364,
+      "sha256": "fd8758f438466305c705180dcc5df4bec2d4b473eb3b6d3972c953c9e7dac346"
+    },
+    "MobPlatform-0.9.0.jar": {
+      "bytes": 179976,
+      "sha256": "b79e61aa2c95c4b5e7ef388bb6e6705e5c8e2c3f63dc311fd2e585161cf81935"
+    },
+    "MobShop-0.9.0.jar": {
+      "bytes": 49900,
+      "sha256": "c86a7ebc0e69912f4bd5f42a5277bb5964949e1a4dcbc3168cd22d0e97946b0b"
+    },
+    "MobWardrobe-0.9.0.jar": {
+      "bytes": 69259,
+      "sha256": "abbb4bdebceca3236b97c86df564a76367f223bc50d498750eab9948ce37b133"
+    }
+  },
+  "java": 21,
+  "minecraft": "1.21.11",
+  "paper": "1.21.11",
+  "protocollib": {
+    "bundled": false,
+    "maven_version": "5.5.0-dev-20261124",
+    "plugin_version": "5.5.0-SNAPSHOT",
+    "provenance": "docs/dependencies-1.21.11.zh-CN.md",
+    "sha256": "89aa87c43b771fe0e7b469a601ee06f615394ec6aab90864555e59481a88c28b"
+  },
+  "resource_pack": {
+    "description": "\u751f\u7269\u804c\u4e1a\u5927\u4e71\u6597 \u00b7 \u6280\u80fd\u56fe\u6807\u4e0e\u6570\u5b57\u751f\u547d\u6761 \u00b7 Minecraft Java 1.21.11",
+    "max_format": 75,
+    "min_format": 75
+  },
+  "source_ref": "codex/continue-20261124",
+  "source_ref_is_mutable": true,
+  "validation": {
+    "automated_tests": "not executed by exporter; see docs/handoff-basic-v3.zh-CN.md",
+    "minecraft_client": "not verified by exporter",
+    "packs": "metadata, CRC and generated entries matched to source",
+    "paper_startup": "not verified by exporter",
+    "plugin_resources": "byte-matched to source resources",
+    "shared_classes": "API and Engine embedded in MobPlatform only"
+  }
+}

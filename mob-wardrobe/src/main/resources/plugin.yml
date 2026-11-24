@@ -1,8 +1,8 @@
 name: MobWardrobe
 version: 0.9.0
 main: dev.mobarena.wardrobe.MobWardrobePlugin
-api-version: '1.21.4'
-depend: [ProtocolLib]
+api-version: '1.21.11'
+depend: [MobPlatform, ProtocolLib]
 description: 生物职业时装的方块建模、动作与装备
 commands:
   wardrobe:

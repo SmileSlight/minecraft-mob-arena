@@ -1,28 +1,301 @@
 {
-  "skeleton": {"item":"bone","colors":["544439","9a8468","d0bd96","ffefd0","614436","55c6c4"],"skills":{"shaft":"boomerang","shove":"wing","draw":"bow","palisade":"palisade"},"objects":{"palisade_core":"bone"}},
-  "zombie": {"item":"rotten_flesh","colors":["30362b","53653b","829154","b6b87c","412d28","ab694d"],"skills":{"lunge":"fang","rend":"fault","ironhide":"crown","carrion":"swarm"}},
-  "creeper": {"item":"gunpowder","colors":["263c27","46783a","77a551","c8e787","34412b","ffba42"],"skills":{"spark":"mine","leap":"burst","defuse":"ward","overload":"burst"}},
-  "ender_dragon": {"item":"amethyst_shard","colors":["272034","463051","76418a","cf9fdb","3c2649","ed7cff"],"skills":{"breath":"rift","landed_jaws":"fang","sweep":"wing","seam":"slash","glide":"crystal","cloud":"wing"}},
-  "wither": {"item":"coal","colors":["242435","38394a","5a6079","9da2b0","292c43","83d7ff"],"skills":{"skull":"skull","chorus_skull":"skull","brand":"crest","ward":"ward","chorus_break":"crown","storm":"skull"}},
-  "elder_guardian": {"item":"prismarine_crystals","colors":["414741","888b74","beb89c","f6e5b8","624d44","f68e60"],"skills":{"ray":"crystal","reef":"reef","warding_tide":"ward","sanctum":"reef"}},
-  "warden": {"item":"echo_shard","colors":["12262e","194149","2d7379","89c3a8","332737","77f4d5"],"skills":{"tap":"fault","listen":"rift","pursue":"chain","sonic":"beam"}},
-  "stray": {"item":"prismarine_shard","colors":["324b60","537e96","84bac6","ddf5ee","3a5465","b3ffff"],"skills":{"fletch":"bolt","iceblind":"crystal","snowshoe":"wing","thaw":"reef"}},
-  "wither_skeleton": {"item":"charcoal","colors":["29272a","4b4344","766760","b2a08c","432a27","ff8543"],"skills":{"edge":"slash","sidestep":"wing","scabbard":"fang","sentence":"sword"}},
-  "drowned": {"item":"prismarine_shard","colors":["1a4147","2e696f","519696","afcdb4","5c4438","92f7cb"],"skills":{"tines":"trident","riptide":"wing","shore":"slash","surge":"trident"}},
-  "zombified_piglin": {"item":"gold_nugget","colors":["51352f","92614c","ba8f66","ebca8e","5e432f","ffce56"],"skills":{"sword":"sword","rally":"crown","drag":"chain","warrant":"seal"}},
-  "spider": {"item":"string","colors":["28262d","514652","908487","dedbd5","572330","ff6675"],"skills":{"pounce":"fang","spool":"web","molt":"ward","snare":"web"}},
-  "cave_spider": {"item":"spider_eye","colors":["21343a","35555b","689393","b7cbbd","592e43","b1ed58"],"skills":{"pinch":"fang","burrow":"fault","sac":"mine","mine":"web"}},
-  "silverfish": {"item":"flint","colors":["3f4040","636663","989d95","d2cdbd","4c504c","c4d886"],"skills":{"gnaw":"fang","sidetrack":"swarm","masonry":"fault","fault":"swarm"}},
-  "bee": {"item":"honeycomb","colors":["59351e","a76825","e4a73e","ffdb85","533624","fff0ad"],"skills":{"dust":"bloom","wingbeat":"wing","flower":"bloom","sting":"bolt"}},
-  "magma_cube": {"item":"magma_cream","colors":["3b272a","7a3432","be4e30","f98a3e","442d2f","ffe067"],"skills":{"splash":"burst","spring":"block","vent":"beam","caldera":"rift"}},
-  "blaze": {"item":"blaze_powder","colors":["683425","a55424","de8a34","ffe398","663d28","fff39e"],"skills":{"salvo":"beam","updraft":"burst","stoke":"crown","furnace":"beam"}},
-  "guardian": {"item":"prismarine_shard","colors":["284c48","3d7971","6ca297","b5d9bc","6d5038","fe9c55"],"skills":{"thread":"crystal","flick":"wing","scale":"ward","prism":"crystal"}},
-  "piglin_brute": {"item":"gold_nugget","colors":["54382d","906538","be954e","edc983","4d3630","ffdb78"],"skills":{"axe":"axe","stamp":"fault","stride":"ward","fervor":"crown"}},
-  "phantom": {"item":"phantom_membrane","colors":["23283f","334464","546d8a","a0b3bd","33334a","a3ff8a"],"skills":{"climb":"wing","dive":"fang","bank":"wing","flyby":"wing"}},
-  "iron_golem": {"item":"iron_nugget","colors":["494a43","7c8071","acae96","e7e6cf","625248","df574b"],"skills":{"uppercut":"block","poppy":"bloom","repair":"crest","watch":"seal"}},
-  "panda": {"item":"stick","colors":["343530","546347","849169","c2c9a3","494236","aeda71"],"skills":{"roll":"block","nap":"ward","sneeze":"beam","grove":"reef"}},
-  "enderman": {"item":"ender_pearl","colors":["211d29","3b2e4a","5f486c","a58caf","46234c","ee86ff"],"skills":{"ambush":"rift","borrow":"block","hurl":"block","afterimage":"crest","return_image":"rift","court":"seal","frenzy_step":"wing"}},
-  "piglin": {"item":"gold_nugget","colors":["57362d","92593c","c18650","f2c682","53322c","ffe077"],"skills":{"bolt":"bolt","barter":"crest","warrant":"crown","payout":"burst","bargain_bolt":"trident","bargain_ward":"ward","bargain_pearl":"crystal"}},
-  "ghast": {"item":"ghast_tear","colors":["62616b","97949c","c7c1be","f9f2e6","68373c","ffac73"],"skills":{"tear":"burst","feint":"crest","updraft":"wing","salvo":"beam"},"objects":{"fireball":"fire_charge"}},
-  "slime": {"item":"slime_ball","colors":["2d593d","488956","79b56c","c9e6a2","3a714c","d2fa85"],"skills":{"bank_shot":"burst","body_slam":"block","springboard":"seal","quiver":"burst"},"objects":{"glob":"slime_ball","pickup":"slime_ball","springpad":"slime_block"}}
+  "skeleton": {
+    "item":"bone",
+    "colors":["544439","9a8468","d0bd96","ffefd0","614436","55c6c4"],
+    "skills":{"shaft":"boomerang","shove":"bone_kick","draw":"bone_draw","palisade":"palisade"},
+    "profiles": {
+      "boomerang":{"grounded":false,"motion":"orbit","lift":0,"scale":[1,1,1]},
+      "bone_kick":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.517646,-0.16875,-0.398438,0.517646,0.265625,0.398438]},
+      "bone_draw":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.251795,-0.505308,-0.167813,0.09375,0.505308,0.413125]},
+      "palisade":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1]}
+    },
+    "objects":{"palisade_core":"bone"}
+  },
+  "zombie": {
+    "item":"rotten_flesh",
+    "colors":["30362b","53653b","829154","b6b87c","412d28","ab694d"],
+    "skills":{"lunge":"zombie_gate","rend":"zombie_hands","ironhide":"zombie_horde","carrion":"zombie_tide"},
+    "profiles": {
+      "zombie_gate":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.390625,-0.3125,-0.175,0.390625,0.6125,0.28125]},
+      "zombie_hands":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.554312,0.000001,-0.523438,0.523438,0.913704,0.523438]},
+      "zombie_horde":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.5375,-0.259376,-0.523438,0.537501,0.484375,0.523438]},
+      "zombie_tide":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.525,-0.178125,-0.275,0.525,0.431592,0.252887]}
+    }
+  },
+  "creeper": {
+    "item":"gunpowder",
+    "colors":["263c27","46783a","77a551","c8e787","34412b","ffba42"],
+    "skills":{"spark":"creeper_powder","leap":"creeper_jet","defuse":"creeper_pressure","overload":"creeper_cross"},
+    "profiles": {
+      "creeper_powder":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.406,0,-0.44375,0.406,0.46875,0.44375]},
+      "creeper_jet":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.245907,-0.412295,-0.21875,0.245907,0.159376,0.321852]},
+      "creeper_pressure":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.325,-0.28125,-0.325,0.325,0.40625,0.325]},
+      "creeper_cross":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.884375,-0.15625,-0.884375,0.884375,0.212501,0.884375]}
+    }
+  },
+  "ender_dragon": {
+    "item":"amethyst_shard",
+    "colors":["272034","463051","76418a","cf9fdb","3c2649","ed7cff"],
+    "skills":{"breath":"dragon_breath","landed_jaws":"dragon_jaw","sweep":"dragon_wing","seam":"dragon_nest","glide":"dragon_crystal","cloud":"dragon_rift"},
+    "profiles": {
+      "dragon_breath":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.523438,-0.159375,-0.523438,0.523438,0.234375,0.523438]},
+      "dragon_jaw":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.385323,-0.228126,-0.375,0.385323,0.624075,0.35]},
+      "dragon_wing":{"grounded":false,"motion":"wing","lift":0.1,"scale":[1.1,0.85,1],"bounds":[-0.873246,-0.088847,-0.448246,0.873246,0.3375,0.25]},
+      "dragon_nest":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.6625,-0.1625,-0.523438,0.662501,0.393751,0.523438]},
+      "dragon_crystal":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.460938,-0.403125,-0.460938,0.460938,0.403125,0.460938]},
+      "dragon_rift":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.622188,-0.209688,-0.29313,0.622188,0.459688,0.23475]}
+    }
+  },
+  "wither": {
+    "item":"coal",
+    "colors":["242435","38394a","5a6079","9da2b0","292c43","83d7ff"],
+    "skills":{"skull":"wither_skull","chorus_skull":"wither_triskull","brand":"wither_soul","ward":"wither_casket","chorus_break":"wither_breakcrown","storm":"wither_chorus"},
+    "profiles": {
+      "wither_skull":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.2695,-0.180438,-0.6,0.2695,0.381938,0.264126]},
+      "wither_triskull":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.578125,-0.290625,-0.172625,0.578125,0.377438,0.195251]},
+      "wither_soul":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.398438,-0.34875,-0.398438,0.398438,0.372875,0.398438]},
+      "wither_casket":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.474188,-0.375,-0.091438,0.47425,0.375,0.103375]},
+      "wither_breakcrown":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.523438,0.009375,-0.523438,0.523438,0.5625,0.540875]},
+      "wither_chorus":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.608625,-0.325,-0.182813,0.608625,0.638563,0.20675]}
+    }
+  },
+  "elder_guardian": {
+    "item":"prismarine_crystals",
+    "colors":["414741","888b74","beb89c","f6e5b8","624d44","f68e60"],
+    "skills":{"ray":"elder_eye","reef":"elder_temple","warding_tide":"elder_spines","sanctum":"elder_tide"},
+    "profiles": {
+      "elder_eye":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.498438,-0.227188,-0.498438,0.498438,0.477188,0.561244]},
+      "elder_temple":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.59375,0.000001,-0.3125,0.59375,0.806251,0.3125]},
+      "elder_spines":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.578125,-0.134376,-0.578125,0.578125,0.362501,0.578125]},
+      "elder_tide":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.585938,-0.171875,-0.585938,0.585938,0.366875,0.585938]}
+    }
+  },
+  "warden": {
+    "item":"echo_shard",
+    "colors":["12262e","194149","2d7379","89c3a8","332737","77f4d5"],
+    "skills":{"tap":"sculk_ribs","listen":"sculk_ear","pursue":"sculk_lash","sonic":"sculk_sonic"},
+    "profiles": {
+      "sculk_ribs":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.4125,0,-0.375,0.4125,0.518751,0.465625]},
+      "sculk_ear":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.523438,-0.209375,-0.523438,0.523438,0.609375,0.523438]},
+      "sculk_lash":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.233134,-0.028126,-0.545265,0.233134,0.1375,0.545265]},
+      "sculk_sonic":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.389611,-0.128125,-0.375,0.389611,0.452702,0.710938]}
+    }
+  },
+  "stray": {
+    "item":"prismarine_shard",
+    "colors":["324b60","537e96","84bac6","ddf5ee","3a5465","b3ffff"],
+    "skills":{"fletch":"stray_frostarrow","iceblind":"stray_mirror","snowshoe":"stray_snowstep","thaw":"stray_frosttombs"},
+    "profiles": {
+      "stray_frostarrow":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.345083,-0.16125,-0.507583,0.345083,0.16125,0.631067]},
+      "stray_mirror":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.431067,0,-0.106067,0.431067,0.930126,0.106067]},
+      "stray_snowstep":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.460938,0,-0.460938,0.460938,0.284376,0.460938]},
+      "stray_frosttombs":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.646875,0,-0.646875,0.646876,0.48125,0.646876]}
+    }
+  },
+  "wither_skeleton": {
+    "item":"charcoal",
+    "colors":["29272a","4b4344","766760","b2a08c","432a27","ff8543"],
+    "skills":{"edge":"wsk_edge","sidestep":"wsk_guard","scabbard":"wsk_sheath","sentence":"wsk_execution"},
+    "profiles": {
+      "wsk_edge":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.616938,-0.043751,-0.572813,0.623938,0.04375,0.637188]},
+      "wsk_guard":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.340625,-0.328125,-0.0625,0.340625,0.328125,0.09]},
+      "wsk_sheath":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.523438,-0.370373,-0.523438,0.523438,0.477501,0.523438]},
+      "wsk_execution":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.489277,-0.601251,-0.176777,0.489277,0.86175,0.176777]}
+    }
+  },
+  "drowned": {
+    "item":"prismarine_shard",
+    "colors":["1a4147","2e696f","519696","afcdb4","5c4438","92f7cb"],
+    "skills":{"tines":"drowned_anchor","riptide":"drowned_riptide","shore":"drowned_tidegate","surge":"drowned_thunder"},
+    "profiles": {
+      "drowned_anchor":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.442188,-0.140625,-0.442188,0.442188,0.056251,0.824817]},
+      "drowned_riptide":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.245688,-0.253125,-0.66875,0.245688,0.253126,0.64375]},
+      "drowned_tidegate":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.492188,-0.171875,-0.492188,0.492188,0.2875,0.492188]},
+      "drowned_thunder":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.480752,-0.40625,-0.398438,0.480752,0.9375,0.398438]}
+    }
+  },
+  "zombified_piglin": {
+    "item":"gold_nugget",
+    "colors":["51352f","92614c","ba8f66","ebca8e","5e432f","ffce56"],
+    "skills":{"sword":"zpig_goldblade","rally":"zpig_rally","drag":"zpig_grudgechain","warrant":"zpig_warrant"},
+    "profiles": {
+      "zpig_goldblade":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.331445,-0.48125,-0.075938,0.206251,0.570625,0.088625]},
+      "zpig_rally":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.4875,-0.4375,-0.16875,0.487501,0.537501,0.196876]},
+      "zpig_grudgechain":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.150001,-0.111688,-0.5,0.150001,0.111688,0.753]},
+      "zpig_warrant":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.56875,-0.178125,-0.523438,0.568751,0.550625,0.523438]}
+    }
+  },
+  "spider": {
+    "item":"string",
+    "colors":["28262d","514652","908487","dedbd5","572330","ff6675"],
+    "skills":{"pounce":"spider_pounce","spool":"spider_tether","molt":"spider_exuvia","snare":"spider_fourweb"},
+    "profiles": {
+      "spider_pounce":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.497452,-0.26875,-0.271563,0.497452,0.127188,0.409376]},
+      "spider_tether":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.53125,-0.017188,-0.53125,0.53125,0.195813,0.9375]},
+      "spider_exuvia":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.474869,-0.079223,-0.25925,0.474811,0.254688,0.380625]},
+      "spider_fourweb":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.68125,0,-0.68125,0.68125,0.317188,0.68125]}
+    }
+  },
+  "cave_spider": {
+    "item":"spider_eye",
+    "colors":["21343a","35555b","689393","b7cbbd","592e43","b1ed58"],
+    "skills":{"pinch":"cave_venomfang","burrow":"cave_gap","sac":"cave_sac","mine":"cave_veins"},
+    "profiles": {
+      "cave_venomfang":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.384123,-0.284375,-0.3125,0.384123,0.171875,0.475]},
+      "cave_gap":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.46875,-0.21875,-0.375,0.46875,0.3125,0.375]},
+      "cave_sac":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.233188,-0.296875,-0.165626,0.233188,0.625,0.25625]},
+      "cave_veins":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.640625,-0.20625,-0.486309,0.640625,0.331251,0.471876]}
+    }
+  },
+  "silverfish": {
+    "item":"flint",
+    "colors":["3f4040","636663","989d95","d2cdbd","4c504c","c4d886"],
+    "skills":{"gnaw":"fish_mandibles","sidetrack":"fish_burrowswarm","masonry":"fish_crackedbrick","fault":"fish_fault"},
+    "profiles": {
+      "fish_mandibles":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.280923,-0.061876,-0.382813,0.280923,0.092813,0.5625]},
+      "fish_burrowswarm":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.534398,-0.07625,-0.375,0.525021,0.209375,0.359375]},
+      "fish_crackedbrick":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.480914,0,-0.203125,0.5,0.5625,0.42575]},
+      "fish_fault":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.609991,0,-0.3125,0.641084,0.622691,0.390625]}
+    }
+  },
+  "bee": {
+    "item":"honeycomb",
+    "colors":["59351e","a76825","e4a73e","ffdb85","533624","fff0ad"],
+    "skills":{"dust":"bee_pollen","wingbeat":"bee_wing","flower":"bee_hive","sting":"bee_stinger"},
+    "profiles": {
+      "bee_pollen":{"grounded":true,"motion":"bloom","lift":0.03,"scale":[1,1,1],"bounds":[-0.434375,0,-0.434375,0.434375,0.484375,0.434375]},
+      "bee_wing":{"grounded":false,"motion":"wing","lift":0.1,"scale":[1.1,0.85,1],"bounds":[-0.567146,-0.084375,-0.319645,0.567146,0.103126,0.453125]},
+      "bee_hive":{"grounded":true,"motion":"bloom","lift":0.03,"scale":[1,1,1],"bounds":[-0.556084,0,-0.1875,0.556084,1.04875,0.459375]},
+      "bee_stinger":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.201647,-0.150001,-0.40625,0.201647,0.150001,0.5625]}
+    }
+  },
+  "magma_cube": {
+    "item":"magma_cream",
+    "colors":["3b272a","7a3432","be4e30","f98a3e","442d2f","ffe067"],
+    "skills":{"splash":"magma_press","spring":"magma_spring","vent":"magma_vent","caldera":"magma_caldera"},
+    "profiles": {
+      "magma_press":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.490625,-0.203125,-0.40625,0.490625,0.331251,0.40625]},
+      "magma_spring":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.34375,0,-0.34375,0.34375,0.7375,0.34375]},
+      "magma_vent":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.409375,-0.140625,-0.515625,0.409376,0.212501,0.453125]},
+      "magma_caldera":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.66875,0,-0.66875,0.66875,0.278125,0.66875]}
+    }
+  },
+  "blaze": {
+    "item":"blaze_powder",
+    "colors":["683425","a55424","de8a34","ffe398","663d28","fff39e"],
+    "skills":{"salvo":"blaze_triplet","updraft":"blaze_funnel","stoke":"blaze_rodshield","furnace":"blaze_furnace"},
+    "profiles": {
+      "blaze_triplet":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.39375,-0.08125,-0.46875,0.393751,0.268751,0.578125]},
+      "blaze_funnel":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.353125,-0.265625,-0.353125,0.353125,0.409376,0.353125]},
+      "blaze_rodshield":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.446938,0,-0.429688,0.446938,0.675,0.453125]},
+      "blaze_furnace":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.557597,0,-0.33125,0.557597,0.721612,0.609375]}
+    }
+  },
+  "guardian": {
+    "item":"prismarine_shard",
+    "colors":["284c48","3d7971","6ca297","b5d9bc","6d5038","fe9c55"],
+    "skills":{"thread":"guardian_beam","flick":"guardian_tailkick","scale":"guardian_thorns","prism":"guardian_prismroute"},
+    "profiles": {
+      "guardian_beam":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.317813,-0.150625,-0.48125,0.317813,0.400625,0.690978]},
+      "guardian_tailkick":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.596285,-0.08125,-0.421585,0.596285,0.078125,0.440035]},
+      "guardian_thorns":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.4625,-0.104688,-0.4625,0.4625,0.354688,0.4625]},
+      "guardian_prismroute":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.578922,-0.215001,-0.554688,0.578922,0.58125,0.554688]}
+    }
+  },
+  "piglin_brute": {
+    "item":"gold_nugget",
+    "colors":["54382d","906538","be954e","edc983","4d3630","ffdb78"],
+    "skills":{"axe":"brute_axe","stamp":"brute_breach","stride":"brute_march","fervor":"brute_berserk"},
+    "profiles": {
+      "brute_axe":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.499165,-0.5,-0.090626,0.21875,0.568751,0.107813]},
+      "brute_breach":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.710326,-0.16875,-0.710326,0.710326,0.253126,0.710326]},
+      "brute_march":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.479688,-0.309375,-0.479688,0.479688,0.196876,0.479688]},
+      "brute_berserk":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.600592,-0.258463,-0.523438,0.600592,0.565612,0.523438]}
+    }
+  },
+  "phantom": {
+    "item":"phantom_membrane",
+    "colors":["23283f","334464","546d8a","a0b3bd","33334a","a3ff8a"],
+    "skills":{"climb":"phantom_climb","dive":"phantom_dive","bank":"phantom_sleep","flyby":"phantom_formation"},
+    "profiles": {
+      "phantom_climb":{"grounded":false,"motion":"wing","lift":0.1,"scale":[1.1,0.85,1],"bounds":[-0.712531,-0.126563,-0.5625,0.712531,0.0675,0.396563]},
+      "phantom_dive":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.445841,-0.150001,-0.375765,0.445841,0.122501,0.625]},
+      "phantom_sleep":{"grounded":true,"motion":"bloom","lift":0.03,"scale":[1,1,1],"bounds":[-0.47325,0,-0.46075,0.49375,0.551563,0.40125]},
+      "phantom_formation":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.780582,0.001562,-0.391034,0.780582,0.227501,0.4225]}
+    }
+  },
+  "iron_golem": {
+    "item":"iron_nugget",
+    "colors":["494a43","7c8071","acae96","e7e6cf","625248","df574b"],
+    "skills":{"uppercut":"golem_uppercut","poppy":"golem_poppy","repair":"golem_forge","watch":"golem_clamp"},
+    "profiles": {
+      "golem_uppercut":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.550801,-0.185938,-0.15625,0.456251,0.61976,0.15625]},
+      "golem_poppy":{"grounded":true,"motion":"bloom","lift":0.03,"scale":[1,1,1],"bounds":[-0.415625,0,-0.08125,0.415625,0.591563,0.331251]},
+      "golem_forge":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.40625,-0.228126,-0.21875,0.474254,0.769473,0.21875]},
+      "golem_clamp":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.484375,-0.240625,-0.253125,0.484375,0.41875,0.334375]}
+    }
+  },
+  "panda": {
+    "item":"stick",
+    "colors":["343530","546347","849169","c2c9a3","494236","aeda71"],
+    "skills":{"roll":"panda_roll","nap":"panda_taiji","sneeze":"panda_sneeze","grove":"panda_bamboo"},
+    "profiles": {
+      "panda_roll":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.460938,0,-0.460938,0.460938,0.631251,0.460938]},
+      "panda_taiji":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.554688,0,-0.554688,0.554688,0.178126,0.554688]},
+      "panda_sneeze":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.584397,0,-0.34375,0.584397,0.235938,0.433075]},
+      "panda_bamboo":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.658996,0,-0.548438,0.658996,0.560188,0.548438]}
+    }
+  },
+  "enderman": {
+    "item":"ender_pearl",
+    "colors":["211d29","3b2e4a","5f486c","a58caf","46234c","ee86ff"],
+    "skills":{"ambush":"enderman_backrift","borrow":"enderman_cargo","hurl":"enderman_shards","afterimage":"enderman_depart","return_image":"enderman_return","court":"enderman_court","frenzy_step":"enderman_chainstep"},
+    "profiles": {
+      "enderman_backrift":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.317813,-0.305313,-0.0625,0.317813,0.555313,0.598744]},
+      "enderman_cargo":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.303125,-0.13125,-0.1875,0.303125,0.359375,0.271875]},
+      "enderman_shards":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.363829,-0.196876,-0.306403,0.363829,0.259376,0.71875]},
+      "enderman_depart":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.370813,-0.314563,-0.049188,0.370813,0.689563,0.062375]},
+      "enderman_return":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.517313,-0.157813,-0.429688,0.517313,0.402313,0.429688]},
+      "enderman_court":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.625,0,-0.554688,0.625,0.875,0.554688]},
+      "enderman_chainstep":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.502688,-0.152688,-0.269946,0.502688,0.277688,0.276751]}
+    }
+  },
+  "piglin": {
+    "item":"gold_nugget",
+    "colors":["57362d","92593c","c18650","f2c682","53322c","ffe077"],
+    "skills":{"bolt":"piglin_blackbolt","barter":"piglin_trade","warrant":"piglin_bounty","payout":"piglin_payout","bargain_bolt":"piglin_cursebolt","bargain_ward":"piglin_fireward","bargain_pearl":"piglin_pearl"},
+    "profiles": {
+      "piglin_blackbolt":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.275215,-0.115875,-0.431313,0.275215,0.115875,0.656625]},
+      "piglin_trade":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.384663,-0.21875,-0.25,0.39205,0.308438,0.25]},
+      "piglin_bounty":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.442188,-0.26875,-0.442188,0.442188,0.46925,0.442188]},
+      "piglin_payout":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.541173,-0.3125,-0.46875,0.541173,0.205625,0.475625]},
+      "piglin_cursebolt":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.21875,-0.106875,-0.397813,0.21875,0.106876,0.605626]},
+      "piglin_fireward":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.334375,-0.396875,-0.071876,0.334375,0.4,0.10625]},
+      "piglin_pearl":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.485938,-0.3225,-0.485938,0.485938,0.3225,0.485938]}
+    }
+  },
+  "ghast": {
+    "item":"ghast_tear",
+    "colors":["62616b","97949c","c7c1be","f9f2e6","68373c","ffac73"],
+    "skills":{"tear":"ghast_truecast","feint":"ghast_feintcast","updraft":"ghast_updraft","salvo":"ghast_salvocast"},
+    "profiles": {
+      "ghast_truecast":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.25,-0.240625,-0.1875,0.25,0.390625,0.5625]},
+      "ghast_feintcast":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.398573,-0.262,-0.109375,0.398573,0.400751,0.115625]},
+      "ghast_updraft":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.398438,-0.246875,-0.398438,0.398438,0.393751,0.398438]},
+      "ghast_salvocast":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.575,-0.1105,-0.165626,0.575,0.382063,0.4375]}
+    },
+    "objects":{"fireball":"fire_charge"}
+  },
+  "slime": {
+    "item":"slime_ball",
+    "colors":["2d593d","488956","79b56c","c9e6a2","3a714c","d2fa85"],
+    "skills":{"bank_shot":"slime_globcast","body_slam":"slime_slam","springboard":"slime_springpadcast","quiver":"slime_quiver"},
+    "profiles": {
+      "slime_globcast":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.259376,-0.19375,-0.259376,0.259376,0.25625,0.509375]},
+      "slime_slam":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.55625,0,-0.55,0.55625,0.36875,0.55]},
+      "slime_springpadcast":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.4375,0.000001,-0.4375,0.4375,0.418751,0.4375]},
+      "slime_quiver":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.573438,0,-0.573438,0.573438,0.453125,0.573438]}
+    },
+    "objects":{"glob":"slime_ball","pickup":"slime_ball","springpad":"slime_block"}
+  }
 }

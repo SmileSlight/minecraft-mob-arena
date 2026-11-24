@@ -1,9 +1,14 @@
 package dev.mobarena.core;
 
 import com.google.gson.*;
+import dev.mobarena.combat.api.actor.CombatActor;
+import dev.mobarena.combat.api.event.EventBus;
+import dev.mobarena.combat.api.scope.LifecycleScope;
+import dev.mobarena.combat.engine.damage.DamagePipeline;
 
 import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.*;
 import org.bukkit.event.player.*;
 import org.bukkit.persistence.PersistentDataType;
@@ -17,6 +22,7 @@ import java.util.*;
 import java.util.logging.Level;
 
 public final class MobCorePlugin extends JavaPlugin implements Listener {
+    private static final Set<String> STARTER_HEROES = Set.of("skeleton", "zombie", "creeper");
     private static final Gson PRETTY =
             new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
     private Model.Catalog catalog;
@@ -31,9 +37,14 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
     private SkillEngine engine;
     private SkillItems skillItems;
     private HealthHud healthHud;
+    private PaperCombatLoop loop;
+    private PaperActors actors;
+    private DamagePipeline damagePipeline;
+    private CombatFeedback feedback;
     private Path file, historyFile;
     private Set<String> managed = Set.of();
-    private NamespacedKey soloSelection;
+    private NamespacedKey soloSelection, selectionSource, legacyPendingSelection;
+    private boolean legacyAssignments;
     private PluginLinks.Shop shop;
     private PluginLinks.Wardrobe wardrobe;
     private PluginLinks.Fabled fabled;
@@ -55,12 +66,49 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         return engine;
     }
 
+    PaperCombatLoop loop() { return loop; }
+    PaperActors actors() { return actors; }
+    public DamagePipeline damagePipeline() { return damagePipeline; }
+    public CombatActor combatActor(LivingEntity entity) { return actors.get(entity); }
+    public EventBus combatEvents() { return loop.platform().events(); }
+    public LifecycleScope combatScope(String id) { return loop.scope().child(id); }
+
+    void basicAnimation(Player player, int intervalTicks, boolean empowered, String mode) {
+        if (skillItems != null) skillItems.basicAnimation(player, intervalTicks, empowered, mode);
+    }
+
+    void combatFeedback(Player source, LivingEntity target, Location position, dev.mobarena.combat.api.damage.DamageResult result) {
+        if (feedback != null) feedback.hit(source, target, position, result);
+    }
+
+    void combatCue(Player source, String appearance, dev.mobarena.combat.api.vfx.VfxCue.Phase phase) {
+        if (feedback != null) feedback.phase(source, appearance, phase);
+    }
+
     void hint(Player player, String text) {
         healthHud.hint(player, text);
     }
 
+    boolean supportsCombatVisibility() {
+        return wardrobe != null && wardrobe.supportsVisibility() && enabled("MobWardrobe") != null;
+    }
+
+    boolean combatVisibility(Player player, boolean concealed, boolean revealed) {
+        if (!supportsCombatVisibility()) return false;
+        wardrobe.visibility(player, concealed, revealed);
+        return true;
+    }
+
+    boolean toggleStatusHud(Player player) {
+        return healthHud.toggleStatusHud(player);
+    }
+
     boolean usesShop() {
         return shop != null;
+    }
+
+    boolean hasActiveHeroPermission(Player player) {
+        return skillItems == null || skillItems.checkPermissionChanges(player);
     }
 
     @Override
@@ -69,11 +117,26 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         file = dir.resolve("professions.json");
         historyFile = dir.resolve("managed-ids.json");
         soloSelection = new NamespacedKey(this, "assigned-profession");
+        selectionSource = new NamespacedKey(this, "selection-source");
+        legacyPendingSelection = new NamespacedKey(this, "legacy-pending-profession");
         try {
+            loop = new PaperCombatLoop(this);
+            damagePipeline = new DamagePipeline(loop.platform().guard(), loop.platform().events(),
+                    failure -> getLogger().log(Level.SEVERE, "Combat hook failed", failure));
+            actors = new PaperActors(this);
             Files.createDirectories(dir);
+            saveDefaultConfig();
+            feedback = new CombatFeedback(this);
             wardrobe = PluginLinks.wardrobe(this, enabled("MobWardrobe"));
             shop = PluginLinks.shop(this, enabled("MobShop"));
             boolean fresh = Files.notExists(file);
+            Path assignmentMarker = dir.resolve("selection-before-0.9.applied");
+            legacyAssignments = Files.exists(assignmentMarker);
+            if (!fresh && Files.notExists(dir.resolve("roster-0.9.0.applied"))) {
+                // Before the selector existed, only the administrator's assign command wrote this key.
+                atomic(assignmentMarker, "Source-less selections predate the hero selector.\n");
+                legacyAssignments = true;
+            }
             if (fresh) {
                 saveResource("professions.json", false);
                 importExistingSkins();
@@ -132,20 +195,30 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         Path bladeMarker = dir.resolve("roster-0.8.0.applied");
         Path heightMarker = dir.resolve("roster-0.8.0-cast-height.applied");
         Path weaponsMarker = dir.resolve("roster-0.9.0.applied");
+        Path statusMarker = dir.resolve("roster-0.9.0-status-v2.applied");
+        Path basicMarker = dir.resolve("roster-0.9.0-basic-v3.applied");
+        boolean needsStatus = Files.notExists(statusMarker);
+        boolean needsBasic = Files.notExists(basicMarker);
         boolean needsWeapons = Files.notExists(weaponsMarker);
         boolean needsRoster = Files.notExists(marker);
         boolean needsReach = Files.notExists(reachMarker);
         boolean needsBlade = Files.notExists(bladeMarker);
         boolean needsHeight = Files.notExists(heightMarker);
-        if (!needsRoster && !needsReach && !needsBlade && !needsHeight && !needsWeapons) {
+        if (!needsRoster && !needsReach && !needsBlade && !needsHeight && !needsWeapons && !needsStatus && !needsBasic) {
             reloadCatalog();
             return;
         }
         JsonObject bundled = stock;
-        Path example = dir.resolve("examples/professions-0.9.0.json");
+        // Earlier migrations must target the exact pre-status kit, not the new skill descriptions.
+        JsonObject intermediate = needsStatus ? bundledJson("migrations/status-090.json") : bundled;
+        Path example = dir.resolve("examples/professions-0.9.0-status-v2.json");
         Files.createDirectories(example.getParent());
         if (Files.notExists(example)) {
             atomic(example, PRETTY.toJson(bundled) + "\n");
+        }
+        if (needsBasic) {
+            example = dir.resolve("examples/professions-0.9.0-basic-v3.json");
+            if (Files.notExists(example)) atomic(example, PRETTY.toJson(bundled) + "\n");
         }
         if (fresh) {
             reloadCatalog();
@@ -166,18 +239,22 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                     }
                     source = RosterUpgrade.healthScale(source, previous, prior);
                 }
-                source = RosterUpgrade.merge(source, prior, bundled, new JsonObject());
+                source = RosterUpgrade.merge(source, prior, intermediate, new JsonObject());
             }
-            JsonObject merged = needsRoster ? RosterUpgrade.experienceCurve(source, bundled) : source;
+            JsonObject merged = needsRoster ? RosterUpgrade.experienceCurve(source, intermediate) : source;
             if (needsReach) merged = RosterUpgrade.attackRanges(
-                    merged, bundledJson("migrations/attack-ranges-060.json"), bundled);
-            if (needsBlade) merged = RosterUpgrade.returningBlade(merged, bundledJson("migrations/shaft-070.json"), bundled);
-            if (needsHeight) merged = RosterUpgrade.castHeights(merged, bundled);
+                    merged, bundledJson("migrations/attack-ranges-060.json"), intermediate);
+            if (needsBlade) merged = RosterUpgrade.returningBlade(merged, bundledJson("migrations/shaft-070.json"), intermediate);
+            if (needsHeight) merged = RosterUpgrade.castHeights(merged, intermediate);
             if (needsWeapons) {
                 var previous = bundledJson("migrations/weapons-080.json");
-                merged = RosterUpgrade.weapons(merged, previous, bundled);
-                merged = RosterUpgrade.palisadeCore(merged, previous.getAsJsonObject("palisade"), bundled);
+                merged = RosterUpgrade.weapons(merged, previous, intermediate);
+                merged = RosterUpgrade.palisadeCore(merged, previous.getAsJsonObject("palisade"), intermediate);
             }
+            if (needsStatus) merged = RosterUpgrade.statusRevision(
+                    merged, intermediate, bundled);
+            if (needsBasic) merged = RosterUpgrade.basicWeapons(
+                    merged, bundledJson("migrations/basic-weapons-090.json"), bundled);
             if (merged.equals(current)) {
                 reloadCatalog();
             } else {
@@ -185,14 +262,16 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                 try {
                     Files.writeString(candidate, PRETTY.toJson(merged) + "\n");
                     var validated = effective(candidate);
-                    Path backup = dir.resolve("professions.before-0.9.0.json");
+                    Path backup = dir.resolve(needsBasic ? "professions.before-0.9.0-basic-v3.json"
+                            : "professions.before-0.9.0-status-v2.json");
                     apply(validated, () -> {
                         if (Files.notExists(backup)) Files.copy(file, backup);
                         replace(candidate, file);
                     });
                     getLogger().info("已更新竞技场职业目录。旧配置保存在 " + backup.getFileName() + "。");
                 } catch (IOException | RuntimeException ex) {
-                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/professions-0.9.0.json。", ex);
+                    getLogger().log(Level.WARNING, "未能应用职业目录，将继续读取原配置。完整新目录在 examples/"
+                            + example.getFileName() + "。", ex);
                     reloadCatalog();
                     return;
                 } finally {
@@ -203,6 +282,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         if (needsRoster) atomic(marker, "0.7.0\n");
         if (needsReach) atomic(reachMarker, "0.7.0\n");
         if (needsWeapons) atomic(weaponsMarker, "0.9.0\n");
+        if (needsStatus) atomic(statusMarker, "0.9.0-status-v2\n");
+        if (needsBasic) atomic(basicMarker, "0.9.0-basic-v3\n");
         if (needsBlade) atomic(bladeMarker, "0.8.0\n");
         if (needsHeight) atomic(heightMarker, "0.8.0\n");
     }
@@ -366,21 +447,27 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     boolean canChooseHero(Player player, String id) {
         var hero = catalog.professions().get(id);
-        if (hero == null || (hero.hidden() && !player.isOp())) return false;
+        if (hero == null) return false;
         return shop != null ? shop.canSelect(player, id) : player.isOp()
-                || Set.of("skeleton", "zombie", "creeper").contains(id)
-                || id.equals(state.profession(player));
+                || STARTER_HEROES.contains(id) || assignedHero(player, id);
+    }
+
+    private boolean assignedHero(Player player, String id) {
+        var data = player.getPersistentDataContainer();
+        if (!id.equals(data.getOrDefault(soloSelection, PersistentDataType.STRING, ""))) return false;
+        String source = data.getOrDefault(selectionSource, PersistentDataType.STRING, "");
+        return source.equals("assigned") || source.isEmpty() && legacyAssignments;
     }
 
     void chooseHero(Player player, String id) {
-        if (id.isEmpty() && state.profession(player).isEmpty()) {
-            skillItems.refresh(player);
-            return;
-        }
         if (!id.isEmpty() && !canChooseHero(player, id))
             throw new IllegalArgumentException("请先在职业商店解锁这个英雄。");
         if (shop != null) shop.select(player, id);
-        else assign(player, id);
+        else {
+            String source = STARTER_HEROES.contains(id) ? "starter"
+                    : assignedHero(player, id) ? "assigned" : "trial";
+            setSoloSelection(player, id, source);
+        }
         skillItems.refresh(player);
     }
 
@@ -390,10 +477,35 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                     "已接入 MobShop，请使用 /mobshop mine 或 /mobshop equip 装备已购职业。");
         if (!id.isEmpty() && !catalog.professions().containsKey(id))
             throw new IllegalArgumentException("职业不存在");
-        if (id.isEmpty()) p.getPersistentDataContainer().remove(soloSelection);
-        else p.getPersistentDataContainer().set(soloSelection, PersistentDataType.STRING, id);
+        setSoloSelection(p, id, "assigned");
+        if (!id.isEmpty()) p.getPersistentDataContainer().remove(legacyPendingSelection);
+    }
+
+    private void setSoloSelection(Player p, String id, String source) {
+        String previous = p.getPersistentDataContainer().getOrDefault(soloSelection, PersistentDataType.STRING, "");
+        var data = p.getPersistentDataContainer();
+        if (id.isEmpty()) {
+            data.remove(soloSelection);
+            data.remove(selectionSource);
+        } else {
+            data.set(soloSelection, PersistentDataType.STRING, id);
+            data.set(selectionSource, PersistentDataType.STRING, source);
+        }
         select(p, id);
-        if (wardrobe != null) wardrobe.wear(p, id);
+        if (wardrobe != null) {
+            if (id.isEmpty()) wardrobe.clear(p, previous);
+            else if (id.equals(previous)) wardrobe.restore(p, id);
+            else wardrobe.wear(p, id);
+        }
+    }
+
+    boolean revalidateSelection(Player player) {
+        String id = state.profession(player);
+        if (id.isEmpty() || canChooseHero(player, id)) return true;
+        if (shop != null) shop.select(player, "");
+        else setSoloSelection(player, "", "");
+        player.sendMessage("当前英雄的试用权限已结束，请选择已解锁英雄。");
+        return false;
     }
 
     void select(Player p, String id) {
@@ -417,9 +529,24 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
                         ? shop.selected(p)
                         : p.getPersistentDataContainer()
                                 .getOrDefault(soloSelection, PersistentDataType.STRING, "");
+        if (shop == null && !id.isEmpty()) {
+            var data = p.getPersistentDataContainer();
+            String source = data.getOrDefault(selectionSource, PersistentDataType.STRING, "");
+            if (!canChooseHero(p, id)) {
+                if (source.isEmpty()) data.set(legacyPendingSelection, PersistentDataType.STRING, id);
+                setSoloSelection(p, "", "");
+                p.sendMessage("保存的英雄缺少当前使用权限，已卸下。管理员可通过 /mobcore assign 重新分配。");
+                return;
+            }
+            if (source.isEmpty()) {
+                String restoredSource = legacyAssignments ? "assigned"
+                        : STARTER_HEROES.contains(id) ? "starter" : "trial";
+                data.set(selectionSource, PersistentDataType.STRING, restoredSource);
+            }
+        }
         select(p, id);
         if (shop == null && wardrobe != null && !id.isEmpty())
-            wardrobe.wear(p, state.profession(p));
+            wardrobe.restore(p, state.profession(p));
     }
 
     @EventHandler
@@ -429,7 +556,7 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void respawn(PlayerRespawnEvent e) {
-        Bukkit.getScheduler().runTask(this, () -> restore(e.getPlayer()));
+        loop.nextTick(() -> restore(e.getPlayer()));
     }
 
     public boolean castFabled(Player p, String key) {
@@ -452,6 +579,8 @@ public final class MobCorePlugin extends JavaPlugin implements Listener {
         if (state != null) state.close();
         if (engine != null) engine.close();
         if (combat != null) combat.close();
+        if (actors != null) actors.close();
+        if (loop != null) loop.close();
         if (linked) {
             if (wardrobe != null && enabled("MobWardrobe") != null)
                 wardrobe.publish(null, Set.of());

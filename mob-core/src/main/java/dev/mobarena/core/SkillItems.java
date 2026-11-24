@@ -1,6 +1,11 @@
 package dev.mobarena.core;
 
+import dev.mobarena.combat.api.Registration;
+import dev.mobarena.combat.api.scope.ScopeLease;
+import dev.mobarena.combat.api.tick.TickPhase;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import io.papermc.paper.event.player.PlayerStopUsingItemEvent;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
@@ -18,6 +23,8 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
@@ -32,13 +39,15 @@ import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 /**
  * The wand and cards are bound to a player's input slots, so a traded card cannot grant a skill.
  */
 final class SkillItems implements Listener {
     static final UUID PACK_ID = UUID.fromString("07299f6b-110b-4c50-8f66-46bfa01c04ac");
-    private static final Material CARD = Material.KNOWLEDGE_BOOK;
+    private static final Material CARD = Material.PAPER;
+    private static final double[] ATTACK_FRAMES = {0, .16, .32, .48, .68, .84};
     private final MobCorePlugin core;
     final HeroSelection heroes;
     private final NamespacedKey focus, selected, binding, appearance, localPack, handWeapon;
@@ -48,22 +57,66 @@ final class SkillItems implements Listener {
     private final Set<Player> firstEquip = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<Player> changed = Collections.newSetFromMap(new IdentityHashMap<>());
     private final FixedHotbar bar;
+    private final RightUsePackets packets;
+    private final Registration inputTick;
 
-    private record Aim(int slot, String id, AimOverlay overlay, long started) {}
+    private static final class RightUse {
+        final Model.Profession definition;
+        final Object epoch;
+        final ScopeLease life;
+        int slot;
+        boolean held = true;
+        boolean ready, aborted;
 
-    private record Selection(int cell, boolean sprintKey, boolean clicked) {}
+        RightUse(Model.Profession definition, int slot, Object epoch, ScopeLease life) {
+            this.definition = definition;
+            this.slot = slot;
+            this.epoch = epoch;
+            this.life = life;
+        }
+    }
+
+    private static final class AttackCycle {
+        final Model.Profession definition;
+        final int started, duration;
+        final boolean empowered;
+        final ScopeLease life;
+        String shown = "";
+
+        AttackCycle(Model.Profession definition, int duration, boolean empowered, ScopeLease life) {
+            this.definition = definition;
+            this.started = Bukkit.getCurrentTick();
+            this.duration = Math.max(1, duration);
+            this.empowered = empowered;
+            this.life = life;
+        }
+    }
+
+    private record Aim(int slot, String id, String appearance, AimOverlay overlay, long started, RightUse use) {}
+    private record Selection(int cell, boolean sprintKey, RightUse use, boolean released,
+                             Model.Profession definition, Object epoch, ScopeLease life) {}
+    private record Release(int slot, String id, RightUse use) {}
+    private record Press(int cell, RightUse use, BooleanSupplier allowed) {}
 
     private final Map<Player, Selection> selections = new IdentityHashMap<>();
 
+    private final Map<Player, Press> presses = new IdentityHashMap<>();
     private final Map<Player, Aim> aiming = new IdentityHashMap<>();
+    private final Map<Player, RightUse> rightUses = new IdentityHashMap<>();
+    private final Map<Player, Release> releases = new IdentityHashMap<>();
+    private final Map<Player, AttackCycle> attackCycles = new IdentityHashMap<>();
+    private final Map<Player, Object> inputEpochs = new IdentityHashMap<>();
     private final Map<Player, Long> nextDigit = new IdentityHashMap<>();
     private final Map<Player, Integer> lastConfirm = new IdentityHashMap<>();
-    private final Map<Player, Long> swingUntil = new IdentityHashMap<>();
+    private final Map<Player, Boolean> operatorState = new IdentityHashMap<>();
+    private final Set<Player> checkingPermissions = Collections.newSetFromMap(new IdentityHashMap<>());
     private long ticks;
     private Model.Catalog lastCatalog;
     private String revision;
 
     SkillItems(MobCorePlugin core) throws IOException {
+        if (!NoSlowUse.available() || !NoSlowUse.configure(new ItemStack(CARD)))
+            throw new IOException(NoSlowUse.unavailableReason());
         this.core = core;
         focus = new NamespacedKey(core, "focus");
         selected = new NamespacedKey(core, "active-slot");
@@ -75,8 +128,9 @@ final class SkillItems implements Listener {
         handWeapon = new NamespacedKey(core, "hand-weapon");
         models = index(core, "skill-icons.txt");
         handWeapons = index(core, "hand-weapons.txt");
+        packets = new RightUsePackets(core, this);
         Bukkit.getPluginManager().registerEvents(this, core);
-        Bukkit.getScheduler().runTaskTimer(core, this::tick, 1L, 1L);
+        inputTick = core.loop().repeat(TickPhase.INPUT, "skill-items", 1, this::tick);
     }
 
     private static Set<String> index(MobCorePlugin core, String name) throws IOException {
@@ -91,29 +145,71 @@ final class SkillItems implements Listener {
     }
 
     void equipped(Player p) {
-        swingUntil.remove(p);
-        selections.remove(p);
+        operatorState.putIfAbsent(p, p.isOp());
+        clearInput(p);
         changed(p);
         firstEquip.add(p);
         cancelAim(p);
+    }
+
+    boolean checkPermissionChanges(Player player) {
+        // Shop equip events are synchronous; an external listener may query this guard again.
+        if (!checkingPermissions.add(player)) return false;
+        try {
+            boolean operator = player.isOp();
+            Boolean previous = operatorState.get(player);
+            if (previous != null && previous != operator) {
+                clearInput(player);
+                heroes.permissionsChanged(player);
+                if (!operator) core.revalidateSelection(player);
+                changed(player);
+            }
+            operatorState.put(player, operator);
+            return core.state().definition(player) != null;
+        } finally {
+            checkingPermissions.remove(player);
+        }
     }
 
     private void tick() {
         // Shop equips can fire from an inventory click. Apply grants only after the transaction
         // returns.
         ticks++;
-        swingUntil.entrySet().removeIf(entry -> {
-            if (entry.getValue() > ticks) return false;
-            changed.add(entry.getKey());
-            return true;
-        });
+        for (Player p : List.copyOf(presses.keySet())) {
+            Press press = presses.remove(p);
+            if (press != null) confirmPress(p, press);
+        }
+        for (Player p : List.copyOf(attackCycles.keySet())) {
+            var cycle = attackCycles.get(p);
+            if (cycle == null) continue;
+            String phase = cyclePhase(p, cycle);
+            if (phase.isEmpty()) {
+                attackCycles.remove(p, cycle);
+                changed.add(p);
+            } else if (!phase.equals(cycle.shown)) {
+                cycle.shown = phase;
+                changed.add(p);
+            }
+        }
         for (Player p : List.copyOf(selections.keySet())) {
             var input = selections.remove(p);
             if (input != null && p.isOnline() && !p.isDead()
                     && p.getInventory().getHeldItemSlot() == input.cell()
-                    && core.state().definition(p) != null && bar.reserved(p)) {
+                    && core.state().definition(p) == input.definition() && bar.reserved(p)) {
                 handleSelection(p, input);
             }
+        }
+        for (Player p : List.copyOf(releases.keySet())) {
+            var release = releases.remove(p);
+            if (release == null) continue;
+            Aim aim = aiming.get(p);
+            if (release.use().life.valid() && aim != null && aim.use() == release.use() && aim.slot() == release.slot()
+                    && aim.id().equals(release.id()) && p.isOnline() && !p.isDead()
+                    && core.state().definition(p) == release.use().definition
+                    && p.getInventory().getHeldItemSlot() == release.slot()
+                    && aim.id().equals(core.engine().activeSkillId(p, release.slot())))
+                castCell(p, release.slot(), release.use().epoch, release.use().life);
+            else if (aim != null && aim.use() == release.use()) cancelAim(p);
         }
         if (!firstEquip.isEmpty()) {
             var pending = List.copyOf(firstEquip);
@@ -137,6 +233,24 @@ final class SkillItems implements Listener {
                 back(p);
             } else repaintAim(p, aim);
         }
+        for (Player p : List.copyOf(rightUses.keySet())) {
+            RightUse use = rightUses.get(p);
+            if (!validUse(p, use)) {
+                stopUse(p);
+                cancelAim(p);
+                continue;
+            }
+            int cell = p.getInventory().getHeldItemSlot();
+            if (selections.containsKey(p)) continue;
+            if (cell != use.slot || cell > 4) {
+                stopUse(p);
+                continue;
+            }
+            if (!use.ready) continue;
+            if (cell == 0 && !aiming.containsKey(p)) core.combat().basicAttack(p);
+            if (rightUses.get(p) == use && (!p.hasActiveItem() || p.getActiveItemRemainingTime() < 40))
+                resumeUse(p, use);
+        }
         nextDigit.forEach(
                 (p, time) -> {
                     if (time <= ticks) changed.add(p);
@@ -147,8 +261,16 @@ final class SkillItems implements Listener {
     }
 
     private Aim cancelAim(Player player) {
+        return cancelAim(player, true);
+    }
+
+    private Aim cancelAim(Player player, boolean cancelled) {
         Aim aim = aiming.remove(player);
-        if (aim != null) aim.overlay().close();
+        if (aim != null) {
+            aim.overlay().close();
+            if (cancelled) core.combatCue(player, aim.appearance(),
+                    dev.mobarena.combat.api.vfx.VfxCue.Phase.CANCEL);
+        }
         return aim;
     }
 
@@ -163,6 +285,9 @@ final class SkillItems implements Listener {
 
     private void back(Player player) {
         cancelAim(player);
+        selections.remove(player);
+        releases.remove(player);
+        stopUse(player);
         player.getInventory().setHeldItemSlot(0);
     }
 
@@ -201,10 +326,14 @@ final class SkillItems implements Listener {
     @EventHandler
     public void quit(PlayerQuitEvent event) {
         var p = event.getPlayer();
+        packets.forget(p);
         var applied = loaded.get(p.getUniqueId());
         if (applied != null && applied.get() == p) loaded.remove(p.getUniqueId());
         clearInput(p);
+        operatorState.remove(p);
+        checkingPermissions.remove(p);
         bar.release(p);
+        inputEpochs.remove(p);
     }
 
     boolean isFocus(ItemStack item) {
@@ -214,7 +343,7 @@ final class SkillItems implements Listener {
     }
 
     private int cardSlot(ItemStack item) {
-        if (item == null || item.getType() != CARD) return 0;
+        if (item == null || item.getType() != CARD && item.getType() != Material.KNOWLEDGE_BOOK) return 0;
         int index =
                 item.getPersistentDataContainer()
                         .getOrDefault(binding, PersistentDataType.INTEGER, 0);
@@ -294,13 +423,14 @@ final class SkillItems implements Listener {
 
     private ItemStack shell(int position) {
         ItemStack item = new ItemStack(position == FixedHotbar.TRAINING_SLOT ? Material.AMETHYST_SHARD
-                : position == FixedHotbar.EXIT_SLOT ? Material.OAK_DOOR : position == 0 ? Material.STICK : CARD);
+                : position == FixedHotbar.EXIT_SLOT ? Material.OAK_DOOR : CARD);
         item.editMeta(
                 meta -> {
                     meta.getPersistentDataContainer()
                             .set(bar.position, PersistentDataType.INTEGER, position);
                     meta.setMaxStackSize(1);
                 });
+        if (position >= 0 && position <= 4) NoSlowUse.configure(item);
         return item;
     }
 
@@ -309,6 +439,7 @@ final class SkillItems implements Listener {
     }
 
     void refresh(Player player) {
+        checkPermissionChanges(player);
         if (core.catalog() != lastCatalog) {
             lastCatalog = core.catalog();
             revision = UUID.randomUUID().toString();
@@ -322,11 +453,11 @@ final class SkillItems implements Listener {
         nextDigit.remove(player);
         if (def == null) {
             cancelAim(player);
+            stopUse(player);
+            selections.remove(player);
+            releases.remove(player);
+            attackCycles.remove(player);
             bar.release(player);
-            return;
-        }
-        if (!player.isOp() && bar.hasOperatorSlots(player) && !core.canChooseHero(player, profession)) {
-            core.chooseHero(player, "");
             return;
         }
         boolean first = bar.ensure(player, this::shell);
@@ -335,6 +466,7 @@ final class SkillItems implements Listener {
             player.sendMessage("职业栏已装备。1 普攻，2–5 主动技能，6 被动。原栏物品已暂存，卸职时归还。");
         }
         boolean pack = packed(player);
+        boolean heldInput = nativeInput(player);
         if (player.isOp()) {
             ItemStack token = inventory.getItem(FixedHotbar.TRAINING_SLOT);
             String stamp = revision + "/training/" + pack;
@@ -363,6 +495,11 @@ final class SkillItems implements Listener {
             }
         }
         ItemStack weapon = inventory.getItem(0);
+        boolean weaponMigrated = weapon.getType() != CARD;
+        if (weaponMigrated) weapon = weapon.withType(CARD);
+        if (heldInput) NoSlowUse.configure(weapon);
+        else NoSlowUse.clear(weapon);
+        if (weaponMigrated) inventory.setItem(0, weapon);
         Model.Weapon configured = def.weapon();
         double reach = core.state().attackRange(player);
         String vanillaModel = configured == null ? weaponModel(profession) : configured.model();
@@ -381,8 +518,9 @@ final class SkillItems implements Listener {
                                 List.of(
                                         Component.text(
                                                 core.state().ranged(player)
-                                                        ? "右键直射 · 无需弹药"
-                                                        : "左键近战"),
+                                                        ? "右键远程普攻 · 无需弹药"
+                                                        : "右键近战普攻"),
+                                        Component.text("按住右键连续攻击 · 动画随攻速变化"),
                                         Component.text("攻击范围  " + java.math.BigDecimal.valueOf(reach)
                                                 .setScale(2, java.math.RoundingMode.HALF_UP)
                                                 .stripTrailingZeros().toPlainString() + " 格")));
@@ -407,6 +545,13 @@ final class SkillItems implements Listener {
                 // A creative clone or a foreign plugin copied a transient kit item outside the bar.
                 inventory.clear(i);
                 continue;
+            }
+            if (i >= 1 && i <= 4 && bar.position(item) == i) {
+                boolean migrated = item.getType() != CARD;
+                if (migrated) item = item.withType(CARD);
+                if (heldInput) NoSlowUse.configure(item);
+                else NoSlowUse.clear(item);
+                if (migrated) inventory.setItem(i, item);
             }
             int slot = i == 5 ? 0 : (i < FixedHotbar.SIZE ? i : input(player, item));
             if (i >= FixedHotbar.SIZE && slot == 0) continue;
@@ -448,6 +593,8 @@ final class SkillItems implements Listener {
                 inventory.setItem(i, item);
             }
         }
+        RightUse use = rightUses.get(player);
+        if (validUse(player, use)) resumeUse(player, use);
     }
 
     private String weaponArt(String profession, String vanillaModel) {
@@ -456,9 +603,31 @@ final class SkillItems implements Listener {
     }
 
     private String weaponPhase(Player player) {
+        AttackCycle cycle = attackCycles.get(player);
+        if (cycle != null) {
+            String phase = cyclePhase(player, cycle);
+            if (!phase.isEmpty()) return phase;
+        }
         boolean charged = core.engine().weaponEmpowered(player);
-        if (swingUntil.containsKey(player)) return charged ? "charged_attack" : "attack";
         return charged ? "charged" : "idle";
+    }
+
+    private String cyclePhase(Player player, AttackCycle cycle) {
+        int elapsed = Bukkit.getCurrentTick() - cycle.started;
+        if (!cycle.life.valid() || !player.isOnline() || player.isDead() || cycle.definition != core.state().definition(player)
+                || elapsed < 0 || elapsed >= cycle.duration || !bar.reserved(player)) return "";
+        double fraction = (elapsed + .5) / cycle.duration;
+        int frame = 0;
+        while (frame + 1 < ATTACK_FRAMES.length && fraction >= ATTACK_FRAMES[frame + 1]) frame++;
+        return (cycle.empowered ? "charged_attack_" : "attack_") + frame;
+    }
+
+    void basicAnimation(Player player, int intervalTicks, boolean empowered, String mode) {
+        var definition = core.state().definition(player);
+        if (definition == null || !bar.reserved(player) || player.isDead()) return;
+        attackCycles.put(player, new AttackCycle(definition, intervalTicks, empowered,
+                core.combatActor(player).classScope().lease()));
+        changed(player);
     }
 
     private static void setHand(ItemMeta meta, List<String> state) {
@@ -472,19 +641,6 @@ final class SkillItems implements Listener {
         if (data != null && data.strings().equals(state)) return false;
         item.editMeta(meta -> setHand(meta, state));
         return true;
-    }
-
-    private void attackFlash(Player player) {
-        swingUntil.put(player, ticks + 6);
-        changed(player);
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void meleeSwing(PlayerAnimationEvent event) {
-        Player p = event.getPlayer();
-        if (event.getAnimationType() == PlayerAnimationType.ARM_SWING
-                && p.getInventory().getHeldItemSlot() == 0 && bar.reserved(p)
-                && !core.state().ranged(p)) attackFlash(p);
     }
 
     private void draw(
@@ -604,29 +760,84 @@ final class SkillItems implements Listener {
     }
 
     void close() {
+        inputTick.close();
+        packets.close();
         heroes.close();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (player.getOpenInventory().getTopInventory().getHolder() instanceof Gallery)
                 player.closeInventory();
+            clearInput(player);
             bar.release(player);
         }
         for (Player player : List.copyOf(aiming.keySet())) cancelAim(player);
         selections.clear();
+        presses.clear();
+        rightUses.clear();
+        releases.clear();
+        attackCycles.clear();
+        inputEpochs.clear();
         nextDigit.clear();
         lastConfirm.clear();
+        operatorState.clear();
+        checkingPermissions.clear();
         loaded.clear();
         firstEquip.clear();
         changed.clear();
     }
 
     private void clearInput(Player p) {
+        inputEpochs.put(p, new Object());
         cancelAim(p);
+        stopUse(p);
         selections.remove(p);
+        releases.remove(p);
         nextDigit.remove(p);
         lastConfirm.remove(p);
-        swingUntil.remove(p);
+        attackCycles.remove(p);
         changed.remove(p);
         firstEquip.remove(p);
+    }
+
+    private Object inputEpoch(Player p) {
+        return inputEpochs.computeIfAbsent(p, ignored -> new Object());
+    }
+
+    private boolean inputScreen(Player p) {
+        InventoryType type = p.getOpenInventory().getTopInventory().getType();
+        return type == InventoryType.CRAFTING || type == InventoryType.CREATIVE;
+    }
+
+    private boolean nativeInput(Player player) {
+        return NoSlowUse.available() && NoSlowUse.supportsClient(packets.clientProtocol(player));
+    }
+
+    private boolean validUse(Player p, RightUse use) {
+        return use != null && use.life.valid() && use.held && !use.aborted && rightUses.get(p) == use
+                && inputEpochs.get(p) == use.epoch && p.isOnline() && !p.isDead()
+                && bar.reserved(p) && inputScreen(p) && nativeInput(p) && checkPermissionChanges(p)
+                && rightUses.get(p) == use && core.state().definition(p) == use.definition && use.life.valid();
+    }
+
+    private void stopUse(Player p) {
+        RightUse use = rightUses.remove(p);
+        if (use != null) {
+            use.held = false;
+            use.aborted = true;
+        }
+        Press press = presses.remove(p);
+        if (press != null) press.use().aborted = true;
+        if (p.hasActiveItem() && bar.position(p.getActiveItem()) >= 0) p.clearActiveItem();
+    }
+
+    private void resumeUse(Player p, RightUse use) {
+        if (!validUse(p, use) || !use.ready
+                || p.getInventory().getHeldItemSlot() != use.slot || use.slot > 4) return;
+        ItemStack item = p.getInventory().getItemInMainHand();
+        if (bar.position(item) != use.slot || !item.hasData(DataComponentTypes.CONSUMABLE)) return;
+        // Paper validates a release against the active NMS stack reference. Rebind after a
+        // held-slot or model-frame update; stopUsingItem does not emit a mouse-release event.
+        p.clearActiveItem();
+        p.startUsingItem(EquipmentSlot.HAND);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -634,25 +845,48 @@ final class SkillItems implements Listener {
         Player p = e.getPlayer();
         cancelAim(p);
         selections.remove(p);
+        releases.remove(p);
         int cell = e.getNewSlot();
         if (!bar.reserved(p)
                 || core.state().definition(p) == null
-                || cell == 0
-                || cell >= FixedHotbar.SIZE) return;
-        if (bar.position(p.getInventory().getItem(cell)) != cell) return;
+                || cell >= FixedHotbar.SIZE || bar.position(p.getInventory().getItem(cell)) != cell) {
+            stopUse(p);
+            return;
+        }
+        if (cell != 0) {
+            attackCycles.remove(p);
+            changed(p);
+        }
+        RightUse use = rightUses.get(p);
+        if (!validUse(p, use)) {
+            stopUse(p);
+            use = null;
+        } else use.slot = cell;
         // Input and held-slot updates are separate packets. Wait one server tick so a sprint-key
         // packet sent in the same client tick can arrive even when the player is standing still.
-        selections.put(p, new Selection(cell, p.getCurrentInput().isSprint(), false));
+        selections.put(p, new Selection(cell, p.getCurrentInput().isSprint(), use, false,
+                core.state().definition(p), inputEpoch(p), core.combatActor(p).classScope().lease()));
     }
 
     @EventHandler
     public void inputChanged(PlayerInputEvent event) {
         if (event.getInput().isSprint()) selections.computeIfPresent(event.getPlayer(),
-                (p, selection) -> new Selection(selection.cell(), true, selection.clicked()));
+                (p, selection) -> new Selection(selection.cell(), true, selection.use(), selection.released(),
+                        selection.definition(), selection.epoch(), selection.life()));
     }
 
     private void handleSelection(Player p, Selection input) {
+        if (!input.life().valid() || !checkPermissionChanges(p) || !input.life().valid() || inputEpochs.get(p) != input.epoch()
+                || core.state().definition(p) != input.definition()) return;
+        if (input.use() != null && (!input.use().ready || input.use().aborted)) {
+            back(p);
+            return;
+        }
         int cell = input.cell();
+        if (cell == 0) {
+            if (input.use() != null) resumeUse(p, input.use());
+            return;
+        }
         if (input.sprintKey() || p.getCurrentInput().isSprint()) {
             var kit = core.state().definition(p);
             String id = cell == 5 ? kit.skills().entrySet().stream()
@@ -675,20 +909,81 @@ final class SkillItems implements Listener {
             back(p);
             return;
         }
-        var aim = new Aim(cell, id, new AimOverlay(core, p), ticks);
-        aiming.put(p, aim);
-        repaintAim(p, aim);
-        core.hint(p, skill.name() + " · 右键施放，切换栏位取消");
-        if (input.clicked()) confirm(p, cell);
-    }
-
-
-    private void confirm(Player p, int cell) {
-        Selection pending = selections.get(p);
-        if (pending != null && pending.cell() == cell) {
-            selections.put(p, new Selection(cell, pending.sprintKey(), true));
+        if (input.use() == null || input.released()) {
+            castCell(p, cell, input.epoch(), input.life());
             return;
         }
+        if (!validUse(p, input.use())) {
+            back(p);
+            return;
+        }
+        var aim = new Aim(cell, id, core.state().profession(p) + "/" + id, new AimOverlay(core, p), ticks, input.use());
+        aiming.put(p, aim);
+        core.combatCue(p, core.state().profession(p) + "/" + id,
+                dev.mobarena.combat.api.vfx.VfxCue.Phase.CHARGE);
+        repaintAim(p, aim);
+        resumeUse(p, input.use());
+        core.hint(p, skill.name() + " · 松开右键施放，切回 1 取消");
+    }
+
+    private void castCell(Player p, int cell, Object epoch, ScopeLease life) {
+        if (!life.valid() || !checkPermissionChanges(p) || !life.valid() || inputEpochs.get(p) != epoch || !p.isOnline() || p.isDead()
+                || !bar.reserved(p) || p.getInventory().getHeldItemSlot() != cell) return;
+        if (Objects.equals(lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) return;
+        Aim previous = cancelAim(p, false);
+        var cast = core.engine().tryCast(p, Integer.toString(cell));
+        if (!cast.spent() && previous != null) core.combatCue(p, previous.appearance(),
+                dev.mobarena.combat.api.vfx.VfxCue.Phase.CANCEL);
+        if (inputEpochs.get(p) != epoch) return;
+        back(p);
+        core.hint(p, cast.message());
+    }
+
+    private void discardPress(Player p, RightUse use) {
+        use.aborted = true;
+        Selection selection = selections.get(p);
+        if (selection != null && selection.use() == use) selections.remove(p);
+        Aim aim = aiming.get(p);
+        if (aim != null && aim.use() == use) cancelAim(p);
+        Release release = releases.get(p);
+        if (release != null && release.use() == use) releases.remove(p);
+        if (rightUses.get(p) == use) stopUse(p);
+    }
+
+    private void confirmPress(Player p, Press press) {
+        RightUse use = press.use();
+        if (!use.life.valid() || use.aborted || inputEpochs.get(p) != use.epoch
+                || !p.isOnline() || p.isDead() || !bar.reserved(p) || !inputScreen(p)
+                || core.state().definition(p) != use.definition || !press.allowed().getAsBoolean()) {
+            discardPress(p, use);
+            return;
+        }
+        if (!checkPermissionChanges(p) || !use.life.valid() || inputEpochs.get(p) != use.epoch
+                || core.state().definition(p) != use.definition) return;
+        use.ready = true;
+        int cell = p.getInventory().getHeldItemSlot();
+        Selection pending = selections.get(p);
+        // Retain a permitted quick tap after its release, but never attack from a skill slot.
+        if (press.cell() == 0 && cell == 0 && (pending == null || pending.cell() == 0)) {
+            if (!Objects.equals(lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick()))
+                core.combat().basicAttack(p);
+        } else if (validUse(p, use) && cell == press.cell()
+                && !selections.containsKey(p) && !aiming.containsKey(p)) {
+            String id = core.engine().activeSkillId(p, cell);
+            if (id != null) {
+                var aim = new Aim(cell, id, core.state().profession(p) + "/" + id, new AimOverlay(core, p), ticks, use);
+                aiming.put(p, aim);
+                core.combatCue(p, core.state().profession(p) + "/" + id,
+                        dev.mobarena.combat.api.vfx.VfxCue.Phase.CHARGE);
+                repaintAim(p, aim);
+            }
+        }
+        if (validUse(p, use)) resumeUse(p, use);
+    }
+
+    private boolean rightPress(Player p, int cell, BooleanSupplier allowed) {
+        if (!checkPermissionChanges(p) || !bar.reserved(p) || !inputScreen(p)
+                || p.getInventory().getHeldItemSlot() != cell) return false;
         if (cell == FixedHotbar.TRAINING_SLOT || cell == FixedHotbar.EXIT_SLOT) {
             if (p.isOp() && core.state().definition(p) != null
                     && !Objects.equals(lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) {
@@ -698,28 +993,78 @@ final class SkillItems implements Listener {
                     p.sendMessage("已退出英雄，已归还原快捷栏物品。");
                 }
             }
-            return;
+            return false;
         }
-        if (cell == 0) {
-            if (!core.state().ranged(p)) return;
-            if (Objects.equals(
-                    lastConfirm.put(p, Bukkit.getCurrentTick()), Bukkit.getCurrentTick())) return;
-            if (core.combat().shootBasic(p)) attackFlash(p);
-            return;
+        if (cell < 0 || cell > 4) return false;
+        if (!nativeInput(p)) {
+            clearInput(p);
+            core.hint(p, "右键普攻与按住施法需要原版客户端 1.21.11 或更新版本。");
+            return false;
         }
+        RightUse use = rightUses.get(p);
+        if (!validUse(p, use) || use.slot != cell) {
+            use = new RightUse(core.state().definition(p), cell, inputEpoch(p), core.combatActor(p).classScope().lease());
+            rightUses.put(p, use);
+        }
+        Press previous = presses.put(p, new Press(cell, use, allowed));
+        if (previous != null && previous.use() != use) discardPress(p, previous.use());
+        use.ready = false;
+        // Latch before the slot packet, then resolve the final interaction result next tick.
+        return rightUses.get(p) == use;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void release(PlayerStopUsingItemEvent event) {
+        releaseSignal(event.getPlayer(), bar.position(event.getItem()), true);
+    }
+
+    void packetReleased(Player player, boolean allowCast) {
+        RightUse use = rightUses.get(player);
+        if (use != null) releaseSignal(player, use.slot, allowCast);
+    }
+
+    private void releaseSignal(Player p, int cell, boolean allowCast) {
+        RightUse use = rightUses.get(p);
+        if (use != null && !use.life.valid()) { stopUse(p); cancelAim(p); return; }
+        if (use == null || !use.held || cell != use.slot || cell != p.getInventory().getHeldItemSlot()
+                || inputEpochs.get(p) != use.epoch) return;
+        use.held = false;
+        rightUses.remove(p, use);
+        Selection pending = selections.get(p);
         Aim aim = aiming.get(p);
-        if (aim != null
-                && aim.slot() == cell
-                && aim.id().equals(core.engine().activeSkillId(p, cell))) {
-            int now = Bukkit.getCurrentTick();
-            if (Objects.equals(lastConfirm.put(p, now), now)) return;
-            var cast = core.engine().tryCast(p, Integer.toString(cell));
-            if (cast.spent()) back(p);
-            core.hint(p, cast.message());
+        if (!allowCast) {
+            use.aborted = true;
+            Press press = presses.get(p);
+            if (press != null && press.use() == use) presses.remove(p);
+            if (pending != null && pending.use() == use) selections.remove(p);
+            if (aim != null && aim.use() == use) cancelAim(p);
+            Release prior = releases.get(p);
+            if (prior != null && prior.use() == use) releases.remove(p);
+            if (p.hasActiveItem() && bar.position(p.getActiveItem()) >= 0) p.clearActiveItem();
+            return;
+        }
+        if (pending != null && pending.cell() == cell && pending.use() == use)
+            selections.put(p, new Selection(cell, pending.sprintKey(), use, true,
+                    pending.definition(), pending.epoch(), pending.life()));
+        if (aim != null && aim.use() == use && aim.slot() == cell)
+            releases.put(p, new Release(cell, aim.id(), use));
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void preventConsume(PlayerItemConsumeEvent event) {
+        int cell = bar.position(event.getItem());
+        if (cell >= 0 && cell <= 4) {
+            event.setCancelled(true);
+            clearInput(event.getPlayer());
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void openInventory(InventoryOpenEvent event) {
+        if (event.getPlayer() instanceof Player p && (bar.reserved(p) || rightUses.containsKey(p))) clearInput(p);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void use(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK)
             return;
@@ -737,18 +1082,17 @@ final class SkillItems implements Listener {
             e.setUseItemInHand(Event.Result.DENY);
             return;
         }
-        if (cell == 0 && !core.state().ranged(p)) {
-            // A melee weapon can still open doors, chests, or a bound shop.
-            e.setUseItemInHand(Event.Result.DENY);
+        if (e.useItemInHand() == Event.Result.DENY) {
+            stopUse(p);
+            cancelAim(p);
             return;
         }
-        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.useItemInHand() == Event.Result.DENY)
-            return;
-        e.setCancelled(true);
-        confirm(p, cell);
+        boolean holding = rightPress(p, cell, () -> e.useItemInHand() != Event.Result.DENY);
+        e.setUseInteractedBlock(Event.Result.DENY);
+        e.setUseItemInHand(holding ? Event.Result.ALLOW : Event.Result.DENY);
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void useEntity(PlayerInteractEntityEvent e) {
         Player p = e.getPlayer();
         if (heroes.isSelector(p.getInventory().getItem(e.getHand()))) {
@@ -762,10 +1106,10 @@ final class SkillItems implements Listener {
         e.setCancelled(true);
         if (e.getHand() == EquipmentSlot.HAND
                 && bar.reserved(p)
-                && p.getInventory().getHeldItemSlot() == cell) confirm(p, cell);
+                && p.getInventory().getHeldItemSlot() == cell) rightPress(p, cell, () -> true);
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void useAtEntity(PlayerInteractAtEntityEvent e) {
         useEntity(e);
     }
@@ -778,8 +1122,10 @@ final class SkillItems implements Listener {
     @EventHandler
     public void changeWorld(PlayerChangedWorldEvent e) {
         Player player = e.getPlayer();
-        if (aiming.containsKey(player)) back(player);
-        selections.remove(player);
+        boolean armed = aiming.containsKey(player);
+        clearInput(player);
+        if (armed && bar.reserved(player)) player.getInventory().setHeldItemSlot(0);
+        changed(player);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

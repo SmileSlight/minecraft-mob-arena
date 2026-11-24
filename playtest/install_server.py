@@ -82,6 +82,11 @@ def bundled():
 
 
 def build_files(java):
+    project = ET.parse(ROOT / "pom.xml").getroot()
+    paper = project.findtext("{*}properties/{*}paper.version", "")
+    if not paper.startswith("1.21.4-"):
+        raise ValueError("此启动器仅用于已保留的 1.21.4 历史试玩包，不能构建/加载当前 1.21.11 插件。"
+                         "请按 docs/handoff-basic-v3.zh-CN.md 在独立目录验证新候选版，勿直接升级旧世界。")
     for script in ("build_datapack.py", "build_skill_pack.py"):
         subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "tools" / script)], cwd=ROOT, check=True)
     env = os.environ.copy()

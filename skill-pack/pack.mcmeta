@@ -1,6 +1,7 @@
 {
   "pack": {
-    "pack_format": 46,
-    "description": "生物职业大乱斗 · 技能图标与数字生命条 · Minecraft Java 1.21.4"
+    "min_format": 75,
+    "max_format": 75,
+    "description": "生物职业大乱斗 · 技能图标与数字生命条 · Minecraft Java 1.21.11"
   }
 }

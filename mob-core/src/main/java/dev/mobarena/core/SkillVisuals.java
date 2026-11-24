@@ -1,10 +1,11 @@
 package dev.mobarena.core;
 
+import dev.mobarena.platform.MobPlatformPlugin;
+import dev.mobarena.platform.display.PacketDisplayRenderer;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
-import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -15,6 +16,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.Set;
 
 final class SkillVisuals {
     private static final int PARTICLES_PER_TICK = 768;
@@ -29,6 +31,7 @@ final class SkillVisuals {
             long start) {}
 
     private final MobCorePlugin plugin;
+    private final PacketDisplayRenderer renderer;
     private final List<Trail> trails = new ArrayList<>();
     private final IdentityHashMap<Model.Visual, Brush> brushes = new IdentityHashMap<>();
     private Model.Catalog catalog;
@@ -36,6 +39,7 @@ final class SkillVisuals {
 
     SkillVisuals(MobCorePlugin plugin) {
         this.plugin = plugin;
+        renderer = MobPlatformPlugin.require(plugin).displays();
     }
 
     void playCast(Player owner, String id, long now, boolean modeled) {
@@ -48,10 +52,14 @@ final class SkillVisuals {
         Brush brush = brush(visual);
         if (brush == null) return;
         Location at = owner.getLocation().add(0, 1, 0);
-        if (!visual.sound().isBlank()) owner.getWorld().playSound(at, visual.sound(), 1f, 1f);
-        int count = Math.min(3, Math.min(visual.count(), remainingParticles));
-        owner.getWorld().spawnParticle(brush.particle(), at, count, .15, .15, .15, 0, brush.data());
-        remainingParticles -= count;
+        var audience = PacketDisplayRenderer.Audience.nearby(owner, true, 48);
+        if (!visual.sound().isBlank()) renderer.playSound(at, visual.sound(), 1f, 1f, audience);
+        var viewers = renderer.observers(at, audience);
+        if (viewers.isEmpty()) return;
+        int count = Math.min(3, Math.min(visual.count(), remainingParticles / viewers.size()));
+        if (count <= 0) return;
+        for (var viewer : viewers) viewer.spawnParticle(brush.particle(), at, count, .15, .15, .15, 0, brush.data());
+        remainingParticles -= count * viewers.size();
     }
 
     private Brush brush(Model.Visual visual) {
@@ -88,9 +96,9 @@ final class SkillVisuals {
         if (visual == null || remainingParticles <= 0 || owner.getWorld() != target.getWorld()) return false;
         Brush brush = brush(visual);
         if (brush == null) return false;
+        var audience = audience(owner, target, personal);
         if (!visual.sound().isBlank()) {
-            if (personal) owner.playSound(target.getLocation(), visual.sound(), 1f, 1f);
-            else target.getWorld().playSound(target.getLocation(), visual.sound(), 1f, 1f);
+            renderer.playSound(target.getLocation(), visual.sound(), 1f, 1f, audience);
         }
         Trail trail =
                 new Trail(
@@ -127,23 +135,23 @@ final class SkillVisuals {
     }
 
     private void draw(Trail trail, Player owner, LivingEntity target) {
+        Location middle = target.getLocation().add(0, target.getHeight() * .5, 0);
+        var viewers = renderer.observers(middle, audience(owner, target, trail.personal()));
+        if (viewers.isEmpty() || remainingParticles < viewers.size()) return;
         int count =
                 Math.clamp(
-                        trail.visual().count(), 1, Math.min(64, Math.max(1, remainingParticles)));
-        if (remainingParticles < count) return;
-        remainingParticles -= count;
-        Player viewer = trail.personal() ? owner : null;
-        Location middle = target.getLocation().add(0, target.getHeight() * .5, 0);
+                        trail.visual().count(), 1, Math.min(64, remainingParticles / viewers.size()));
+        remainingParticles -= count * viewers.size();
         double extent = Math.clamp(trail.visual().size(), 0.05, 12.0);
         switch (trail.visual().pattern()) {
             case "burst" ->
-                    emit(viewer, trail, middle, count, extent * .35, extent * .35, extent * .35);
+                    emit(viewers, trail, middle, count, extent * .35, extent * .35, extent * .35);
             case "ring" -> {
                 for (int i = 0; i < count; i++) {
                     double a = 2 * Math.PI * i / count;
                     Location point =
                             middle.clone().add(Math.cos(a) * extent, 0, Math.sin(a) * extent);
-                    emit(viewer, trail, point, 1, 0, 0, 0);
+                    emit(viewers, trail, point, 1, 0, 0, 0);
                 }
             }
             case "beam" -> {
@@ -154,26 +162,28 @@ final class SkillVisuals {
                                 : middle.toVector().subtract(from.toVector());
                 for (int i = 1; i <= count; i++) {
                     Location point = from.clone().add(span.clone().multiply((double) i / count));
-                    emit(viewer, trail, point, 1, 0, 0, 0);
+                    emit(viewers, trail, point, 1, 0, 0, 0);
                 }
             }
             default -> throw new IllegalArgumentException("未知视觉图案 " + trail.visual().pattern());
         }
     }
 
+    private static PacketDisplayRenderer.Audience audience(Player owner, LivingEntity target, boolean personal) {
+        return personal ? PacketDisplayRenderer.Audience.privateTo(owner).observing(target, true)
+                : PacketDisplayRenderer.Audience.nearby(target, true, 48);
+    }
+
     private static void emit(
-            Player viewer,
+            Set<Player> viewers,
             Trail trail,
             Location position,
             int count,
             double x,
             double y,
             double z) {
-        if (viewer != null) {
+        for (var viewer : viewers) {
             viewer.spawnParticle(trail.particle(), position, count, x, y, z, 0, trail.data());
-        } else {
-            World world = position.getWorld();
-            world.spawnParticle(trail.particle(), position, count, x, y, z, 0, trail.data());
         }
     }
 

@@ -48,13 +48,18 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        renderer = new RenderEngine(this);
-        editor = new WardrobeCommand(this, catalog, renderer);
-        var command = Objects.requireNonNull(getCommand("wardrobe"));
-        command.setExecutor(editor);
-        command.setTabCompleter(editor);
-        getServer().getPluginManager().registerEvents(this, this);
-        refresh();
+        try {
+            renderer = new RenderEngine(this);
+            editor = new WardrobeCommand(this, catalog, renderer);
+            var command = Objects.requireNonNull(getCommand("wardrobe"));
+            command.setExecutor(editor);
+            command.setTabCompleter(editor);
+            getServer().getPluginManager().registerEvents(this, this);
+            refresh();
+        } catch (RuntimeException | LinkageError failure) {
+            getLogger().log(Level.SEVERE, "MobWardrobe 表示层初始化失败，请检查配套 MobPlatform 与 ProtocolLib。", failure);
+            getServer().getPluginManager().disablePlugin(this);
+        }
     }
 
     private static void upgradeBindings(Path path) throws IOException {
@@ -96,6 +101,12 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
         refresh();
     }
 
+    /** Observer-only combat concealment; never changes the saved outfit or vanilla potion state. */
+    public void setCombatVisibility(Player player, boolean concealed, boolean revealed) {
+        requireMainThread();
+        if (renderer != null) renderer.setCombatVisibility(player, concealed, revealed);
+    }
+
     /** Administrative model bindings, with the default skin first. Call on the server thread. */
     public List<String> modelsForProfession(String professionId) {
         return catalog.skins(professionId);
@@ -120,6 +131,23 @@ public final class MobWardrobePlugin extends JavaPlugin implements Listener {
     public boolean equipForProfession(Player player, String professionId) {
         List<String> skins = catalog.skins(professionId);
         return !skins.isEmpty() && equip(player, professionId, null, skins.getFirst());
+    }
+
+    /** Restore a saved skin for the same profession, including a custom model override. */
+    public boolean restoreForProfession(Player player, String professionId) {
+        requireMainThread();
+        String current = selections.getString(player.getUniqueId() + ".profession");
+        if (!professionId.equals(current)) return equipForProfession(player, professionId);
+        if (catalog.skins(professionId).isEmpty()) return false;
+        restore(player);
+        return true;
+    }
+
+    /** Clear only the outfit belonging to the removed combat profession. */
+    public void clearForProfession(Player player, String professionId) {
+        requireMainThread();
+        if (!professionId.isEmpty() && professionId.equals(selections.getString(player.getUniqueId() + ".profession")))
+            clearOutfit(player);
     }
 
     /** Only a model bound to this profession may be applied. The caller owns entitlement checks. */

@@ -37,13 +37,16 @@ final class ArenaObjects implements Listener {
         Location pos;
         int age;
         boolean redirected;
+        boolean fooled;
         double remaining;
+        final List<Impact> impacts;
 
-        Field(ItemDisplay model, Player actor, Kind kind, double power) {
+        Field(ItemDisplay model, Player actor, Kind kind, double power, List<Impact> impacts) {
             this.model = model;
             caster = controller = actor.getUniqueId();
             this.kind = kind;
             this.power = power;
+            this.impacts = impacts;
             pos = model.getLocation();
             heading = actor.getEyeLocation().getDirection().normalize();
             remaining = kind == Kind.BANK ? 12 : kind == Kind.FEINT ? 18 : 24;
@@ -51,6 +54,8 @@ final class ArenaObjects implements Listener {
     }
 
     private static final String PREFIX = "mobarena.";
+    private static final String STATUS_PREFIX = "mobarena.status/";
+    private record Impact(String scope, String key, int duration, double strength, int stacks) {}
     private final MobCorePlugin plugin;
     private final Map<UUID, Field> fields = new LinkedHashMap<>();
     private record Watch(UUID owner, Runnable notifyCast) {}
@@ -94,7 +99,7 @@ final class ArenaObjects implements Listener {
             }
             // Validate macro-derived ownership before entering the active set.
             display.setTeleportDuration(1);
-            fields.put(display.getUniqueId(), new Field(display, actor, kind, power));
+            fields.put(display.getUniqueId(), new Field(display, actor, kind, power, impacts(tags, actor)));
             // Native /function can enqueue its commands until an outer command returns.
             // Older, synchronously summoned map objects can still use the active call.
             Watch watch = currentWatch;
@@ -117,13 +122,67 @@ final class ArenaObjects implements Listener {
 
     private void discardNew(Entity entity) {
         // Do not remove an entity from within the world's add callback.
-        Bukkit.getScheduler().runTask(plugin, entity::remove);
+        plugin.loop().nextTick(entity::remove);
     }
 
     private static String value(Set<String> tags, String suffix) {
         String prefix = PREFIX + suffix;
         for (String tag : tags) if (tag.startsWith(prefix)) return tag.substring(prefix.length());
         throw new IllegalArgumentException("Incomplete arena object");
+    }
+
+    private List<Impact> impacts(Set<String> tags, Player actor) {
+        List<Impact> rules = new ArrayList<>();
+        for (String tag : new TreeSet<>(tags)) {
+            if (!tag.startsWith(STATUS_PREFIX)) continue;
+            String[] parts = tag.substring(STATUS_PREFIX.length()).split("/", -1);
+            if (parts.length != 7 || !Set.of("hit", "direct", "bank", "fooled", "return").contains(parts[0])
+                    || !parts[1].matches("[a-z0-9][a-z0-9_-]{0,47}"))
+                throw new IllegalArgumentException("Invalid object status rule");
+            int duration = Integer.parseInt(parts[2]), stacks = Integer.parseInt(parts[6]);
+            double base = Double.parseDouble(parts[3]), ap = Double.parseDouble(parts[4]), ad = Double.parseDouble(parts[5]);
+            if (rules.size() >= 8 || duration < 1 || duration > 1200 || stacks < 1 || stacks > 100
+                    || !Double.isFinite(base) || base < 0 || base > 1_000_000
+                    || !Double.isFinite(ap) || ap < 0 || ap > 10
+                    || !Double.isFinite(ad) || ad < 0 || ad > 10
+                    || !plugin.catalog().buffs().containsKey(parts[1]))
+                throw new IllegalArgumentException("Invalid object status magnitude");
+            double strength = base + ap * plugin.state().stat(actor, "ability_power")
+                    + ad * plugin.state().stat(actor, "attack_damage");
+            if (!Double.isFinite(strength) || strength > 1_000_000)
+                throw new IllegalArgumentException("Invalid object status strength");
+            rules.add(new Impact(parts[0], parts[1], duration, strength, stacks));
+        }
+        return List.copyOf(rules);
+    }
+
+    private void applyImpacts(Field field, Player source, LivingEntity target) {
+        for (Impact impact : field.impacts) {
+            if (!active(field, source)) return;
+            boolean accepted = switch (impact.scope()) {
+                case "hit" -> true;
+                case "direct" -> !field.redirected && !field.fooled;
+                case "bank" -> field.kind == Kind.BANK && field.redirected;
+                case "fooled" -> field.kind == Kind.FEINT && field.fooled;
+                case "return" -> field.redirected && field.caster.equals(target.getUniqueId());
+                default -> false;
+            };
+            if (accepted) plugin.engine().applyObjectStatus(source, target, impact.key(), impact.strength(),
+                    impact.duration(), impact.stacks());
+        }
+    }
+
+    private boolean active(Field field, Player source) {
+        if (fields.get(field.model.getUniqueId()) != field || !field.model.isValid()
+                || !field.controller.equals(source.getUniqueId()) || !source.isOnline() || source.isDead()
+                || !source.getWorld().equals(field.pos.getWorld())) return false;
+        // Permission checks may synchronously remove an expired OP trial's fields.
+        plugin.hasActiveHeroPermission(source);
+        if (!field.caster.equals(field.controller)) {
+            Player caster = Bukkit.getPlayer(field.caster);
+            if (caster != null) plugin.hasActiveHeroPermission(caster);
+        }
+        return fields.get(field.model.getUniqueId()) == field;
     }
 
     @EventHandler
@@ -167,12 +226,22 @@ final class ArenaObjects implements Listener {
         if (fields.isEmpty()) return;
         for (Field f : List.copyOf(fields.values())) {
             // Combat callbacks can cause death or class changes, which clear other fields mid-tick.
-            if (!fields.containsKey(f.model.getUniqueId())) continue;
+            if (fields.get(f.model.getUniqueId()) != f) continue;
             Player owner = Bukkit.getPlayer(f.controller);
             f.age++;
             if (!f.model.isValid() || owner == null || owner.isDead() || !owner.getWorld().equals(f.pos.getWorld())) {
                 discard(f);
-            } else if (f.kind.missile()) {
+                continue;
+            }
+            // A player without a hero can deflect a fireball. Reconcile both actors so an
+            // expired trial clears its objects, without requiring the deflector to select a hero.
+            plugin.hasActiveHeroPermission(owner);
+            if (!f.caster.equals(f.controller)) {
+                Player caster = Bukkit.getPlayer(f.caster);
+                if (caster != null) plugin.hasActiveHeroPermission(caster);
+            }
+            if (fields.get(f.model.getUniqueId()) != f) continue;
+            if (f.kind.missile()) {
                 fly(f, owner);
             } else if (f.age > (f.kind == Kind.PAD ? 100 : 140)) {
                 discard(f);
@@ -207,8 +276,11 @@ final class ArenaObjects implements Listener {
                 return;
             }
             if (f.kind == Kind.BANK) {
-                if (hit.getHitEntity() instanceof LivingEntity victim)
-                    plugin.combat().hit(owner, victim, f.power * (f.redirected ? 1.35 : 1), "magic");
+                if (hit.getHitEntity() instanceof LivingEntity victim
+                        && plugin.combat().hit(owner, victim, f.power * (f.redirected ? 1.35 : 1), "magic")
+                        && active(f, owner))
+                    applyImpacts(f, owner, victim);
+                if (!active(f, owner)) return;
                 world.spawnParticle(Particle.ITEM_SLIME, f.pos, 8, .2, .2, .2, .04);
             } else {
                 burst(f, owner, f.kind == Kind.FEINT ? .40 : f.redirected ? 1.55 : 1);
@@ -234,9 +306,12 @@ final class ArenaObjects implements Listener {
         // Move the visibility origin a little off the impact face to permit near-side splash.
         Location origin = f.pos.clone().subtract(f.heading.clone().multiply(.10));
         for (var victim : world.getNearbyLivingEntities(f.pos, radius, e -> foe(owner, e))) {
+            if (!active(f, owner)) return;
             if (victim.getBoundingBox().getCenter().distanceSquared(f.pos.toVector()) > radius * radius
                     || !visible(origin, victim.getEyeLocation())) continue;
-            plugin.combat().hit(owner, victim, f.power * multiplier, "magic");
+            boolean landed = plugin.combat().hit(owner, victim, f.power * multiplier, "magic");
+            if (!active(f, owner)) return;
+            if (landed) applyImpacts(f, owner, victim);
         }
     }
 
@@ -281,6 +356,7 @@ final class ArenaObjects implements Listener {
         if (event.getHand() != EquipmentSlot.HAND || fields.isEmpty()) return;
         Player player = event.getPlayer();
         if (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) return;
+        if (!plugin.engine().canBasicAttack(player)) return;
         Location eye = player.getEyeLocation();
         Vector look = eye.getDirection();
         Field selected = null;
@@ -303,6 +379,7 @@ final class ArenaObjects implements Listener {
             if (owner != null) {
                 // The player may swing from outside the normal splash radius. The feint snaps to the hitter.
                 shot.pos = player.getEyeLocation();
+                shot.fooled = true;
                 burst(shot, owner, 1);
             }
             discard(shot);

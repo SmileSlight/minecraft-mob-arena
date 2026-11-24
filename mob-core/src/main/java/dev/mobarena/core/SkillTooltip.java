@@ -49,6 +49,10 @@ final class SkillTooltip {
             if (skill.area() != null)
                 lines.add(text("范围  ", MUTED).append(text(footprint(skill.area()), BODY)));
             if (seconds > 0) lines.add(text("冷却中   " + seconds + " 秒", AMBER));
+            if (slot > 0 && !wand) {
+                lines.add(text("切格即放 · 按住右键切格瞄准", MUTED));
+                lines.add(text("松开施放 · 切回第 1 格取消", MUTED));
+            }
             if (!skill.description().isBlank()) {
                 lines.add(Component.empty());
                 describe(lines, skill.description());
@@ -72,9 +76,9 @@ final class SkillTooltip {
             default -> "被动 · 自动触发";
         };
         return switch (skill.input()) {
-            case "instant_buff" -> "增益 · 右键确认";
-            case "instant_area" -> "范围 · 右键确认";
-            default -> "瞄准 · 右键确认";
+            case "instant_buff" -> "增益 · 双模式释放";
+            case "instant_area" -> "范围 · 双模式释放";
+            default -> "指向 · 双模式释放";
         };
     }
 
