@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.TrainingTokens;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
@@ -26,7 +27,8 @@ public final class HeroKit {
     }
     public static boolean isKit(ItemStack item) {
         var id = item.get(DataComponents.ITEM_MODEL);
-        return Wardrobe.isCostume(item) || id != null && id.getNamespace().equals("mobarena") && List.of(IDS).contains(id.getPath());
+        return Wardrobe.isCostume(item) || TrainingTokens.of(item) != null
+                || id != null && id.getNamespace().equals("mobarena") && List.of(IDS).contains(id.getPath());
     }
     static void giveSelector(ServerPlayer p) {
         var inventory = p.getInventory();
@@ -56,12 +58,13 @@ public final class HeroKit {
             inv.setItem(i,i<count ? item(IDS[i],NAMES[i]) : ItemStack.EMPTY);
             if (!s.isEmpty() && !isKit(s)) relocate(p,s);
         }
+        OpTraining.ensure(p);
         Wardrobe.ensure(p);
     }
     static void relocate(ServerPlayer p, ItemStack item) {
         // Only use non-reserved slots while equipped. Never overwrite picked-up items.
         var inv = p.getInventory();
-        for (int i=9; i<36 && !item.isEmpty(); i++) {
+        for (int i=op(p) ? 11 : 9; i<36 && !item.isEmpty(); i++) {
             var current=inv.getItem(i);
             if (current.isEmpty() || ItemStack.isSameItemSameComponents(item,current) && current.getCount()<current.getMaxStackSize())
                 inv.add(i,item);
@@ -78,6 +81,7 @@ public final class HeroKit {
             inv.setItem(i,profile.escrow().get(i).copy());
         }
         profile.equip(List.of(),profile.originalSlot()).save(p);
+        OpTraining.restore(p);
         for (var item : extras) inv.placeItemBackInInventory(item);
         selectWeapon(p,profile.originalSlot());
         Wardrobe.restore(p);

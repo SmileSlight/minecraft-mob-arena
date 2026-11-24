@@ -1,10 +1,10 @@
 # 生物职业大乱斗 · 战斗平台、核心、商店与时装工坊
 
-**当前试玩入口**　[骷髅双端 Fabric 模组](fullmod/README.md)提供独立客户端、专用服务端、训练假人和可直接安装的模组 JAR。新路线先做一个英雄，目标版本为 **Minecraft Java 1.21.11、Java 21**。
+**开发主线为双端 Fabric 模组。** 0.2.0 提供完整可玩的骷髅、8 位远程英雄的新普攻参数、23 位英雄的自动被动成长配置和 OP 训练道具。目标为 Minecraft Java 1.21.11、Java 21。[跨电脑接续与验证记录](docs/handoff-fabric-0.2.0.zh-CN.md) · [本机启动](fullmod/README.md) · [JAR、整合包与校验值](fullmod/dist/)
 
 原有 **Paper 1.21.11 / 原版客户端** 路线保留 **26 个可玩职业、140 项技能**。玩家用商店金币解锁职业，装备生物外观，在有掩体、地形高差与可破临时墙的地图上对战。下文记录该路线的产物与开发历史。
 
-**换电脑继续开发**　当前实现已通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)合入 **`main`**。新电脑直接克隆 `main`，先读 [当前进度、产物与待办](docs/progress.zh-CN.md)和[本轮架构、右键输入与安装交接](docs/handoff-basic-v3.zh-CN.md)。[状态阶段](docs/handoff-status-v2.zh-CN.md)和[此前 0.9.0 交接](docs/handoff-0.9.0.zh-CN.md)保留各自产物的验证记录。[v0.8.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.8.0) 是此前 1.21.4 正式发行记录。
+**Paper 历史交接**　该实现已通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)合入 `main`。[架构、右键输入与安装交接](docs/handoff-basic-v3.zh-CN.md)、[状态阶段](docs/handoff-status-v2.zh-CN.md)和[此前 0.9.0 交接](docs/handoff-0.9.0.zh-CN.md)保留各自产物的验证记录。[v0.8.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/v0.8.0) 是此前 1.21.4 正式发行记录。
 
 **历史试玩快照**　[双端启动文件、试玩服存档和使用说明](playtest/README.md)、`playtest/bundle/` 与旧 `target/release-0.9.0/` 对应此前 1.21.4 / 0.9.0 检查点。本轮不更新这些插件包或世界，不要将它们当作新版验收环境。新的候选安装包使用 `target/release-0.9.0-paper-1.21.11/` 和 `MobArena-0.9.0-paper-1.21.11.zip`。[固定依赖与准备](docs/dependencies-1.21.11.zh-CN.md)
 

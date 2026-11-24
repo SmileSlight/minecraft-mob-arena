@@ -2,62 +2,80 @@ package dev.mobarena.fullmod.server;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.mobarena.fullmod.HeroRoster;
+import dev.mobarena.fullmod.Progression;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-/** Stored inside the same player save as the inventory. Escrow is empty when unequipped. */
-record SkeletonProfile(int level, int xp, int points, List<Integer> ranks, List<ItemStack> escrow,
-                       int originalSlot, float energy, List<Long> cooldownEnds) {
-    static final int[] XP = {280,340,460,640,880,1180,1150,1270,1350,1425,1495,1565,1685,1705,1775,1870,1915};
-    private static final SkeletonProfile NEW = new SkeletonProfile(1,0,0,List.of(1,1,1,1),
-            List.of(),0,80f,List.of(0L,0L,0L,0L));
-    private static final Codec<SkeletonProfile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.intRange(1,18).fieldOf("level").forGetter(SkeletonProfile::level),
+/** Inventory escrow and progression are committed together in the player save. */
+record SkeletonProfile(Progression build, List<ItemStack> escrow, int originalSlot, float energy,
+                       List<Long> cooldownEnds, Optional<Progression> beforeTraining) {
+    private static final List<Long> READY = List.of(0L, 0L, 0L, 0L);
+    private static final SkeletonProfile NEW = new SkeletonProfile(Progression.fresh(), List.of(), 0, 80f, READY, Optional.empty());
+    private static final Codec<Integer> LEVEL = Codec.intRange(0, Progression.MAX_LEVEL);
+    private static final Codec<List<Integer>> RANKS = Codec.intRange(0, Progression.MAX_RANK).listOf(4,4);
+    private static final Codec<Progression> BUILD = RecordCodecBuilder.create(i -> i.group(
+            LEVEL.fieldOf("level").forGetter(Progression::level),
+            Codec.INT.fieldOf("xp").forGetter(Progression::xp),
+            RANKS.fieldOf("ranks").forGetter(Progression::ranks)
+    ).apply(i, Progression::new));
+    private static final Codec<SkeletonProfile> CODEC = RecordCodecBuilder.create(i -> i.group(
+            LEVEL.fieldOf("level").forGetter(SkeletonProfile::level),
             Codec.INT.fieldOf("xp").forGetter(SkeletonProfile::xp),
-            Codec.INT.fieldOf("points").forGetter(SkeletonProfile::points),
-            Codec.intRange(1,4).listOf(4,4).fieldOf("ranks").forGetter(SkeletonProfile::ranks),
+            RANKS.fieldOf("ranks").forGetter(p -> p.build().ranks()),
             ItemStack.OPTIONAL_CODEC.listOf(0,9).fieldOf("escrow").forGetter(SkeletonProfile::escrow),
             Codec.intRange(0,8).fieldOf("selected").forGetter(SkeletonProfile::originalSlot),
             Codec.FLOAT.fieldOf("energy").forGetter(SkeletonProfile::energy),
-            Codec.LONG.listOf(4,4).fieldOf("cooldowns").forGetter(SkeletonProfile::cooldownEnds)
-    ).apply(instance, SkeletonProfile::new));
+            Codec.LONG.listOf(4,4).fieldOf("cooldowns").forGetter(SkeletonProfile::cooldownEnds),
+            Codec.INT.optionalFieldOf("learning_version", 0).forGetter(p -> 1),
+            BUILD.optionalFieldOf("before_training").forGetter(SkeletonProfile::beforeTraining)
+    ).apply(i, SkeletonProfile::decode));
     private static AttachmentType<SkeletonProfile> data;
 
+    private static SkeletonProfile decode(int level, int xp, List<Integer> ranks, List<ItemStack> escrow, int slot,
+                                          float energy, List<Long> cooldowns, int version, Optional<Progression> original) {
+        Progression progress = version == 0 ? Progression.fromLegacy(level, xp, ranks) : new Progression(level, xp, ranks);
+        return new SkeletonProfile(progress, escrow, slot, energy, cooldowns, original);
+    }
+
     static void register() {
-        // Player NBT is decoded before the JOIN event, including on the first login after a restart.
         data = AttachmentRegistry.create(Identifier.fromNamespaceAndPath("mobarena", "skeleton"),
                 builder -> builder.persistent(CODEC).copyOnDeath());
     }
-
     static SkeletonProfile get(ServerPlayer p) { return p.getAttachedOrElse(data, NEW); }
     void save(ServerPlayer p) { p.setAttached(data, this); }
     boolean active() { return escrow.size() == 9; }
-    int rank(int i) { return i == 3 && level < 3 ? 0 : ranks.get(i); }
-    int need() { return level < 18 ? XP[level-1] : 0; }
-    double ad() { return 67.2 + 4.48 * (level-1); }
-    double hp() { return 294 + 17.5 * (level-1); }
-    double speed() { return 1.65 + .024 * (level-1); }
+    int rank(int i) { return build.ranks().get(i); }
+    int level() { return build.level(); }
+    int xp() { return build.xp(); }
+    int points() { return build.points(); }
+    int need() { return build.xpNeeded(); }
+    double ad() { return 67.2 + 4.48 * Math.max(0, level() - 1); }
+    double hp() { return 294 + 17.5 * Math.max(0, level() - 1); }
+    double speed() { return HeroRoster.SKELETON.attackSpeed(level()); }
 
     SkeletonProfile equip(List<ItemStack> originals, int slot) {
-        return new SkeletonProfile(level,xp,points,ranks,List.copyOf(originals),slot,energy,cooldownEnds);
+        return new SkeletonProfile(build,List.copyOf(originals),slot,energy,cooldownEnds,beforeTraining);
     }
     SkeletonProfile combat(float resource, List<Long> until) {
-        return new SkeletonProfile(level,xp,points,ranks,escrow,originalSlot,resource,List.copyOf(until));
+        return new SkeletonProfile(build,escrow,originalSlot,resource,List.copyOf(until),beforeTraining);
     }
-    SkeletonProfile gain(int amount) {
-        int next = level, progress = xp + amount;
-        while (next < 18 && progress >= XP[next-1]) progress -= XP[next++-1];
-        return new SkeletonProfile(next,next == 18 ? 0 : progress,points + next-level,ranks,escrow,originalSlot,energy,cooldownEnds);
+    SkeletonProfile progress(Progression next) {
+        return new SkeletonProfile(next,escrow,originalSlot,energy,cooldownEnds,beforeTraining);
     }
-    SkeletonProfile improve(int i) {
-        var updated = new ArrayList<>(ranks);
-        updated.set(i,ranks.get(i)+1);
-        return new SkeletonProfile(level,xp,points-1,List.copyOf(updated),escrow,originalSlot,energy,cooldownEnds);
+    SkeletonProfile toggleTraining() {
+        var origin = beforeTraining.isPresent() ? beforeTraining : Optional.of(build);
+        var next = level() == Progression.MAX_LEVEL ? Progression.trainingZero() : Progression.trainingFull();
+        return new SkeletonProfile(next,escrow,originalSlot,80f,READY,origin);
+    }
+    SkeletonProfile restoreTraining() {
+        if (beforeTraining.isEmpty()) return this;
+        return new SkeletonProfile(beforeTraining.get(),escrow,originalSlot,80f,READY,Optional.empty());
     }
 }

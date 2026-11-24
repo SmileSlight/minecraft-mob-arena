@@ -3,6 +3,8 @@ package dev.mobarena.fullmod.server.mixin;
 import dev.mobarena.fullmod.server.HeroKit;
 import dev.mobarena.fullmod.server.SkeletonServer;
 import dev.mobarena.fullmod.server.Wardrobe;
+import dev.mobarena.fullmod.server.OpTraining;
+import dev.mobarena.fullmod.TrainingTokens;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +25,13 @@ abstract class KitSlotsMixin {
         boolean lock=type==ClickType.SWAP && button>=0 && button<count;
         if (slotId>=0 && slotId<menu.slots.size()) {
             var slot=menu.getSlot(slotId);
+            var token = TrainingTokens.of(slot.getItem());
+            if (token != null) {
+                if (type == ClickType.PICKUP && menu == p.inventoryMenu && menu.getCarried().isEmpty()
+                        && slot.container == p.getInventory() && slot.getContainerSlot() == token.index)
+                    OpTraining.use(p, token);
+                lock = true;
+            }
             lock |= slot.container==p.getInventory() && slot.getContainerSlot()<count;
             lock |= Wardrobe.isCostume(slot.getItem());
         }

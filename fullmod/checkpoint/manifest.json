@@ -1,0 +1,10 @@
+{
+  "archive": "skeleton-practice-2026-11-25.zip",
+  "sha256": "19eb5d981d7b12f50222b068c9774e97035439ea9469d62fa0b9c2927586240b",
+  "bytes": 1249039,
+  "files": 32,
+  "minecraft": "1.21.11",
+  "savedWithMod": "0.1.1",
+  "playtestRelease": "0.2.0",
+  "world": "skeleton-practice"
+}

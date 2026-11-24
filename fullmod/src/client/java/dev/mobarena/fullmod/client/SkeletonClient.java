@@ -165,7 +165,9 @@ public final class SkeletonClient implements ClientModInitializer {
             interrupt();
             selectWeapon(client);
             if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0) send(Wire.UPGRADE, slot);
-            else if (!wasAttacking) preview = slot;
+            else if (SkeletonGuide.rank(state, slot) == 0) {
+                client.player.displayClientMessage(SkeletonGuide.text(SkeletonGuide.learningHint(state, slot), 0xffda89), true);
+            } else if (!wasAttacking) preview = slot;
         } else if (use) {
             switch (model(client.player.getMainHandItem())) {
                 case "select" -> client.setScreen(new SkeletonScreen(false));

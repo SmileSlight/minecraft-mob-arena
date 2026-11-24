@@ -1,6 +1,6 @@
 # MobArena 开发交接
 
-当前双端模组路线从 [Fabric 骷髅试玩](fullmod/README.md)接续，使用独立 Gradle 工程、客户端、服务端和存档。下文的 Maven、Paper 和原版输入约定适用于原有 26 英雄插件线。
+开发主线为双端 Fabric。新电脑先读 [0.2.0 跨电脑交接](docs/handoff-fabric-0.2.0.zh-CN.md)及[骷髅试玩](fullmod/README.md)。Fabric 数值由 `HeroRoster` 两端共读，`Progression` 负责等级门槛与旧档迁移。改动后在 `fullmod/` 运行 Gradle 构建和测试，使用 `package_playtest.py` 导出 JAR、MRPACK 与校验值。下文的 Maven、Paper 和原版输入约定适用于原有插件线。
 
 第一次在新电脑或新会话打开仓库，先读 [当前进度](docs/progress.zh-CN.md)、[README](README.md)、[跨电脑开发指南](docs/development.zh-CN.md)和[本轮交接](docs/handoff-basic-v3.zh-CN.md)。本轮面向 **Paper / Minecraft Java 原版客户端 1.21.11、Java 21**；MobCore 与 MobWardrobe 均硬依赖 **MobPlatform + 指定 ProtocolLib**，独立核心为 MobCore + MobPlatform + ProtocolLib，不要求商店、工坊或 Fabled。ProtocolLib 编译坐标固定为 `5.5.0-dev-20261124`，不是 Maven Central 稳定版；下载和 SHA-256 见[依赖页](docs/dependencies-1.21.11.zh-CN.md)。新会话优先在独立目录克隆对应仓库，再从最新 `main` 建功能分支；检查 `git status -sb`、`git log -1` 和远端 SHA，不复用其他项目的通用工作区。
 

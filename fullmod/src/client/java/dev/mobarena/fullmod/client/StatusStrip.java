@@ -80,7 +80,8 @@ public final class StatusStrip {
         lastTick = now;
         List<Badge> result = new ArrayList<>();
         int age = (int)Math.clamp(now - stateTime, 0, Integer.MAX_VALUE);
-        hero(result, "skeleton_stride_040", "猎手步伐", s.strideTicks() - age, GOOD, "远距普攻命中后，移动速度提高 15%。");
+        hero(result, "skeleton_stride_040", "猎手步伐", s.strideTicks() - age, GOOD,
+                "远距普攻命中后，移动速度提高 " + SkeletonGuide.value(dev.mobarena.fullmod.HeroRoster.SKELETON.passiveValue("move_percent", s.level())) + "%。");
         hero(result, "attack_haste", "急弦", s.hasteTicks() - age, GOOD, "攻击速度提高 35%，缩短两次射击的间隔。");
         if (guards != null && s.shield() > 0) {
             int shieldAge = (int)Math.clamp(now - guardTime, 0, Integer.MAX_VALUE);

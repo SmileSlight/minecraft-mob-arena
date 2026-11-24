@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.HeroRoster;
+import dev.mobarena.fullmod.Progression;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -29,7 +31,7 @@ final class SkeletonCombat {
             this.dir = dir;
             this.damage = damage;
             this.basic = basic;
-            remaining = basic ? 9.33 : 8;
+            remaining = basic ? HeroRoster.SKELETON.attackRange() : 8;
         }
     }
     private record Field(Vec3 center, long start, double damage, Set<Integer> hits) {}
@@ -79,9 +81,16 @@ final class SkeletonCombat {
     void cast(int index, long now) {
         var profile = SkeletonProfile.get(owner);
         int rank = profile.rank(index);
-        if (rank == 0) { SkeletonServer.tip(owner,"白骨猎场在英雄 3 级解锁"); return; }
-        if (cooldown[index]>now || energy<COST[index]) {
-            SkeletonServer.tip(owner,cooldown[index]>now ? "技能正在冷却" : "能量不足");
+        if (rank == 0) {
+            int required = Progression.requiredLevel(index, 1);
+            SkeletonServer.tip(owner, profile.level() < required ? "需要英雄 " + required + " 级"
+                    : "尚未学习 " + HeroKit.NAMES[index + 1] + " · Ctrl + " + (index + 2) + " 加点");
+            return;
+        }
+        boolean freeCooldown = OpTraining.freeCooldown(owner);
+        boolean waiting = !freeCooldown && cooldown[index] > now;
+        if (waiting || energy<COST[index]) {
+            SkeletonServer.tip(owner,waiting ? "技能正在冷却" : "能量不足");
             return;
         }
         Vec3 direction = owner.getLookAngle();
@@ -110,7 +119,7 @@ final class SkeletonCombat {
             fields.add(new Field(center,now+12,56+16.8*(rank-1)+.55*profile.ad(),new HashSet<>()));
             fx(owner,"r_warn",center,Vec3.ZERO,12);
         }
-        cooldown[index]=now+COOLDOWN[index];
+        if (!freeCooldown) cooldown[index]=now+COOLDOWN[index];
         energy-=COST[index];
         cancelDraw();
         persist();
@@ -218,10 +227,11 @@ final class SkeletonCombat {
             // A swept radius must not hit through the wall that stops the central ray.
             if (clip(pair.getValue().orElseThrow(),t.getBoundingBox().getCenter()).getType()!=HitResult.Type.MISS) continue;
             if (hit(t,f.damage)) {
-                if (f.basic && now>=passiveReady && owner.distanceToSqr(t)>=49) {
-                    energy=Math.min(80,energy+6);
+                int level = SkeletonProfile.get(owner).level();
+                if (f.basic && now>=passiveReady && owner.distanceToSqr(t)>=49 && HeroRoster.SKELETON.passiveRank(level)>0) {
+                    energy=(float)Math.min(80,energy+HeroRoster.SKELETON.passiveValue("energy",level));
                     strideEnd=now+30; passiveReady=now+40;
-                    SkeletonServer.mod(owner,Attributes.MOVEMENT_SPEED,"stride",.105*.15);
+                    SkeletonServer.mod(owner,Attributes.MOVEMENT_SPEED,"stride",.105*HeroRoster.SKELETON.passiveValue("move_percent",level)/100.0);
                     fx(owner,"stride",owner.position(),dir,30);
                 } else if (!f.basic && t.isAlive() && SkeletonServer.marked(t,now)) {
                     SkeletonServer.rootAndBreak(t,now);

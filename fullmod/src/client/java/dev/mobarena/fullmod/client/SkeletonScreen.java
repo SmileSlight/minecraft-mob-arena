@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.HeroRoster;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -87,7 +88,7 @@ final class SkeletonScreen extends Screen {
         g.drawString(font, "游射射手  ·  物理伤害", left + 21, top + 33, 0xffa8c1bb);
         Wire.State s = SkeletonClient.state();
         String statline = training && s != null && s.active() ? "等级 " + s.level() + "    技能点 " + s.points()
-                + "    生命上限 " + Math.round(s.maxHp()) : "初始生命 294    能量 80    普攻射程 9.33 格";
+                + "    生命上限 " + Math.round(s.maxHp()) : "初始生命 294    能量 80    普攻射程 " + SkeletonGuide.value(HeroRoster.SKELETON.attackRange()) + " 格";
         g.drawString(font, statline, left + 12, top + 59, 0xffe4dac3);
         int hovered = -1;
         for (int i = 0; i < icons.size(); i++) {
@@ -97,11 +98,12 @@ final class SkeletonScreen extends Screen {
             g.fill(x, y, x + 42, y + 35, over ? 0xffd7b77c : 0xff52605d);
             g.fill(x + 1, y + 1, x + 41, y + 34, 0xff1a2428);
             g.renderItem(icons.get(i), x + 13, y + 3);
+            if (training && s != null && s.active() && i > 0) SkillBadges.draw(g, s, i + 1, x + 13, y + 3);
             String label = SkeletonGuide.ENTRIES.get(i).title();
             g.drawString(font, label, x + 21 - font.width(label) / 2, y + 22, 0xffdfd4ae, false);
         }
         g.drawString(font, "悬停查看技能，按住 Ctrl 展开详细数据。", left + 12, top + 121, 0xffb5c8bf);
-        g.drawString(font, training ? "Ctrl + 技能键加点，3 级解锁大招。" : "右键普攻。按住技能键瞄准，松开施放，右键取消。",
+        g.drawString(font, training ? "Ctrl + 数字键学习或升阶，6 级可学习大招。" : "初始 1 技能点，Ctrl + 2 / 3 / 4 学习首个技能。",
                 left + 12, top + 136, 0xffaaadb0);
         super.render(g, mouseX, mouseY, partialTick);
         if (hovered >= 0) g.setTooltipForNextFrame(font, icons.get(hovered), mouseX, mouseY);

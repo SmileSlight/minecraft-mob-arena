@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.TrainingTokens;
+import dev.mobarena.fullmod.Progression;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -32,6 +34,7 @@ public final class SkeletonServer {
     public static void init() {
         SkeletonProfile.register();
         Wardrobe.register();
+        OpTraining.register();
         ServerPlayNetworking.registerGlobalReceiver(Wire.Input.TYPE,(input,ctx)->input(ctx.player(),input));
         ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->{
             var p=handler.player;
@@ -79,7 +82,10 @@ public final class SkeletonServer {
             for (var p:server.getPlayerList().getPlayers()) {
                 if (!p.isAlive() || !active(p)) continue;
                 var h=HEROES.get(p.getUUID());
-                if (h==null || h.world!=p.level() || h.owner!=p) { clear(p); resume(p,false); h=HEROES.get(p.getUUID()); }
+                boolean lostTrainingPermission = SkeletonProfile.get(p).beforeTraining().isPresent() && !HeroKit.op(p);
+                if (h==null || h.world!=p.level() || h.owner!=p || lostTrainingPermission) {
+                    clear(p); resume(p,false); h=HEROES.get(p.getUUID());
+                }
                 p.setSprinting(false);
                 if (p.getFoodData().getFoodLevel()<20) p.getFoodData().setFoodLevel(20);
                 if (now%10==0) HeroKit.repair(p);
@@ -101,6 +107,11 @@ public final class SkeletonServer {
         if (h==null || h.world!=p.level()) return;
         int i=input.slot()-2;
         switch(input.action()) {
+            case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL -> {
+                var token = input.action() == Wire.TEST_COOLDOWN ? TrainingTokens.COOLDOWN : TrainingTokens.LEVEL;
+                if (input.slot() == token.index && p.containerMenu == p.inventoryMenu) OpTraining.use(p, token);
+                return;
+            }
             case Wire.BASIC_START -> { if (p.containerMenu==p.inventoryMenu && p.getInventory().getSelectedSlot()==0) h.pressBasic(now(p)); }
             case Wire.BASIC_STOP -> h.held=false;
             case Wire.CAST -> {
@@ -129,6 +140,8 @@ public final class SkeletonServer {
         sync(p);
     }
     private static void resume(ServerPlayer p,boolean full) {
+        var profile = SkeletonProfile.get(p);
+        if (profile.beforeTraining().isPresent() && !HeroKit.op(p)) profile.restoreTraining().save(p);
         HEROES.put(p.getUUID(),new SkeletonCombat(p));
         attributes(p,full);
         HeroKit.repair(p);
@@ -142,6 +155,8 @@ public final class SkeletonServer {
     private static void leave(ServerPlayer p) {
         if (!active(p)) return;
         clear(p);
+        var profile = SkeletonProfile.get(p);
+        if (profile.beforeTraining().isPresent()) profile.restoreTraining().save(p);
         float fraction=p.getHealth()/p.getMaxHealth();
         p.getAttribute(Attributes.MAX_HEALTH).removeModifier(HeroKit.id("health"));
         mod(p,Attributes.MOVEMENT_SPEED,"speed",0);
@@ -171,7 +186,7 @@ public final class SkeletonServer {
     }
     private static void gain(ServerPlayer p,int amount) {
         var old=SkeletonProfile.get(p);
-        var updated=old.gain(amount);
+        var updated=old.progress(old.build().gain(amount));
         updated.save(p);
         if (updated.level()>old.level()) {
             attributes(p,false);
@@ -185,28 +200,39 @@ public final class SkeletonServer {
         if (profile.need()==0) { tip(p,"英雄已满级"); return; }
         gain(p,profile.need()-profile.xp());
     }
+    static void toggleTrainingLevel(ServerPlayer p) {
+        if (!active(p) || !HeroKit.op(p)) return;
+        clear(p);
+        var profile = SkeletonProfile.get(p).toggleTraining();
+        profile.save(p);
+        resume(p, true);
+        say(p, "训练等级 " + profile.level() + " · 退出英雄后恢复原进度");
+        sync(p);
+    }
     private static void upgrade(ServerPlayer p,int i) {
         var profile=SkeletonProfile.get(p);
         int rank=profile.rank(i);
-        int required=i==3 ? 3+rank*3 : 1+rank*2;
-        if (rank>=4) tip(p,"此技能已满阶");
+        int required=Progression.requiredLevel(i,rank+1);
+        if (rank>=Progression.MAX_RANK) tip(p,"此技能已满阶");
         else if (profile.level()<required) tip(p,"需要英雄 "+required+" 级");
         else if (profile.points()<1) tip(p,"技能点不足");
         else {
-            profile.improve(i).save(p);
+            profile.progress(profile.build().learn(i)).save(p);
             tip(p,HeroKit.NAMES[i+1]+" · "+(rank+1)+" 阶");
         }
     }
     private static int left(long until,long now) { return (int)Math.clamp(until-now,0,Integer.MAX_VALUE); }
-    private static void sync(ServerPlayer p) {
+    static void sync(ServerPlayer p) {
         if (!ServerPlayNetworking.canSend(p,Wire.State.TYPE)) return;
         var profile=SkeletonProfile.get(p);
         var h=HEROES.get(p.getUUID());
         long now=now(p);
         boolean on=profile.active() && h!=null;
+        boolean showCooldown = on && !OpTraining.freeCooldown(p);
         var s=new Wire.State(on,profile.level(),profile.xp(),profile.need(),profile.points(),p.getHealth(),p.getMaxHealth(),on?h.energy:0,80,
                 on?h.shieldW+h.shieldE:0,profile.rank(0),profile.rank(1),profile.rank(2),profile.rank(3),
-                on?left(h.cooldown[0],now):0,on?left(h.cooldown[1],now):0,on?left(h.cooldown[2],now):0,on?left(h.cooldown[3],now):0,
+                showCooldown?left(h.cooldown[0],now):0,showCooldown?left(h.cooldown[1],now):0,
+                showCooldown?left(h.cooldown[2],now):0,showCooldown?left(h.cooldown[3],now):0,
                 on?left(h.strideEnd,now):0,on?left(h.hasteEnd,now):0,
                 on?left(Math.max(h.shieldW>0?h.shieldWEnd:0,h.shieldE>0?h.shieldEEnd:0),now):0);
         if (on && ServerPlayNetworking.canSend(p,Wire.Guards.TYPE)) {
@@ -256,7 +282,7 @@ public final class SkeletonServer {
     }
     static double defense(LivingEntity t) {
         var d=DEBUFFS.get(t);
-        return t instanceof ServerPlayer p && active(p) ? 8+.85*(SkeletonProfile.get(p).level()-1)
+        return t instanceof ServerPlayer p && active(p) ? 8+.85*Math.max(0,SkeletonProfile.get(p).level()-1)
                 -(d!=null && d.broken>now(p)?12:0) : 0;
     }
     private static boolean expire(LivingEntity t,Debuffs d,long now) {

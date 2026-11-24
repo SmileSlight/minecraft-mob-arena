@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import uuid
 
 
@@ -49,9 +50,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("side", choices=["server", "client"])
     parser.add_argument("--accept-eula", action="store_true", help="accept the Minecraft server EULA")
+    parser.add_argument("--restore-checkpoint", action="store_true", help="restore the bundled practice world into a new instance")
     args = parser.parse_args()
+    if args.restore_checkpoint and args.side != "server":
+        parser.error("--restore-checkpoint applies to the server")
     if args.side == "server":
         prepare_server(args.accept_eula)
+        if args.restore_checkpoint:
+            sys.path.insert(0, str(ROOT.parent / "playtest"))
+            from savegame import restore_if_new
+            restored = restore_if_new(SERVER / "skeleton-practice", ROOT / "checkpoint")
+            print("已恢复仓库中的练习世界。" if restored else "检测到本机练习世界，继续使用本机进度。", flush=True)
     wrapper = str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew"))
     command = [wrapper, "--console=plain", "runServer" if args.side == "server" else "runClient"]
     raise SystemExit(subprocess.call(command, cwd=ROOT))

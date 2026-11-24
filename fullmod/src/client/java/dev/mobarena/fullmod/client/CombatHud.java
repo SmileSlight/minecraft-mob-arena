@@ -56,9 +56,9 @@ final class CombatHud {
         for (int slot = 2; slot <= 5; slot++) {
             int left = x + 1 + (slot - 1) * 20, bottom = g.guiHeight() - 2;
             int cd = SkeletonGuide.cooldown(s, slot);
-            if (cd > 0 || SkeletonGuide.rank(s, slot) == 0) {
+            if (cd > 0 && SkeletonGuide.rank(s, slot) > 0) {
                 g.fill(left + 2, bottom - 17, left + 18, bottom - 1, 0x99090912);
-                if (cd > 0) center(g, font, Integer.toString((cd + 19) / 20), left + 10, bottom - 13);
+                center(g, font, Integer.toString((cd + 19) / 20), left + 10, bottom - 13);
             }
             if (SkeletonClient.previewSlot() == slot) g.fill(left + 2, bottom - 1, left + 18, bottom, 0xffe3d3a0);
         }

@@ -11,14 +11,14 @@ from zipfile import ZipFile
 SAVES = Path(__file__).resolve().parent / "saves"
 
 
-def restore_if_new(server: Path) -> bool:
+def restore_if_new(server: Path, saves: Path = SAVES) -> bool:
     """Install the bundled save once. An existing nonempty server takes precedence."""
     if server.exists() and any(server.iterdir()):
         return False
 
-    manifest = json.loads((SAVES / "manifest.json").read_text(encoding="utf-8"))
-    archive = SAVES / manifest["archive"]
-    if archive.parent != SAVES or archive.stat().st_size != manifest["bytes"]:
+    manifest = json.loads((saves / "manifest.json").read_text(encoding="utf-8"))
+    archive = saves / manifest["archive"]
+    if archive.parent != saves or archive.stat().st_size != manifest["bytes"]:
         raise ValueError("测试存档文件或大小与清单不符，请重新拉取仓库。")
 
     server.parent.mkdir(parents=True, exist_ok=True)

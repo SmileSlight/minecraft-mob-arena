@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 /** Versioned play channels shared by the dedicated server and the client. Slots are one-based. */
 public final class Wire {
     public static final int CAST = 1, UPGRADE = 2, BASIC_START = 3, BASIC_STOP = 4,
-            SELECT = 5, LEAVE = 6, LEVEL_UP = 7;
+            SELECT = 5, LEAVE = 6, LEVEL_UP = 7, TEST_COOLDOWN = 8, TEST_LEVEL = 9;
 
     private Wire() {}
 

@@ -197,7 +197,7 @@ public final class SkeletonVisuals {
                     Quaternionf spin = facing(t.direction).rotateZ(.16f).rotateY(age*.72f);
                     piece(Mesh.BOOMERANG,at,spin,.96f,.96f,.96f);
                 }
-                case "basic" -> piece(Mesh.ARROW,pos.add(t.direction.scale(Math.min(9.33,age*3))),
+                case "basic" -> piece(Mesh.ARROW,pos.add(t.direction.scale(Math.min(dev.mobarena.fullmod.HeroRoster.SKELETON.attackRange(),age*3))),
                         facing(t.direction),1.15f,1.15f,1.15f);
                 case "w" -> {
                     if (age < 8) piece(Mesh.KICK,pos.add(0,.29,0),facing(t.direction),1.3f,1,1);

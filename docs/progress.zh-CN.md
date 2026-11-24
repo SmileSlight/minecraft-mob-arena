@@ -1,6 +1,6 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-25**。开发入口为 **`main`**，当前试玩为 **Fabric 0.1.1 骷髅**，使用 Minecraft Java 1.21.11 和 Java 21。[双端启动与操作](../fullmod/README.md)。原有 Paper 插件版本为 **0.9.0**，下方保留其源码、配置和构建交接。
+更新日期 **2026-11-25**。开发入口为 **`main`**，正式采用双端 Fabric 路线，当前为 **0.2.0 骷髅试玩**，使用 Minecraft Java 1.21.11 和 Java 21。[0.2.0 产物、进度与换电脑接续](handoff-fabric-0.2.0.zh-CN.md) · [双端启动与操作](../fullmod/README.md)。原有 Paper 插件版本为 **0.9.0**，下方保留其历史交接。
 
 战斗平台及右键输入实现的源码基线为 `6ed90e5c0ab3a96e2b2c36b835884c0a11bd1d47`。该实现于北京时间 **2026-11-24 23:14:27** 经 PR #1 合入 `main`，合并提交为 `3da0b63d1e5ff167fef878d79a0fec9b80c0ee0a`。后续进度说明与安装归档更新通过 `main` 接续。[已合并 PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)
 
@@ -15,9 +15,9 @@ git status --short --branch
 git rev-parse HEAD origin/main
 ```
 
-下一位开发者或编程助手依次读取本页、根目录 `AGENTS.md`、源码导读和详细交接。构建前安装 JDK 21 与固定 Paper API / ProtocolLib 依赖，macOS/Linux 和 Windows 的命令均已提供。[项目约定](../AGENTS.md) · [源码导读](architecture.zh-CN.md) · [详细交接](handoff-basic-v3.zh-CN.md) · [依赖准备](dependencies-1.21.11.zh-CN.md) · [跨电脑构建](development.zh-CN.md)
+当前开发进入 `fullmod/`。0.2.0 已打包双端 JAR、可导入启动器的 MRPACK、SHA-256 以及可选的本地练习世界。完整可玩英雄为骷髅；26 位英雄已入模组数值表，其他英雄仍待移植。旧 Paper 构建的固定依赖和流程见历史文档。[项目约定](../AGENTS.md) · [Fabric 交接](handoff-fabric-0.2.0.zh-CN.md) · [历史 Paper 构建](development.zh-CN.md)
 
-## 已实现的范围
+## 历史 Paper 实现范围
 
 | 部分 | 当前实现 |
 | --- | --- |
@@ -31,7 +31,7 @@ git rev-parse HEAD origin/main
 
 [实际职业与数值](roster-guide.md) · [字段契约](../mob-core/CONTRACT.md) · [技能行为](../mob-core/SKILL-RULES.md) · [状态作者指南](status-effects.zh-CN.md) · [伤害适配边界](combat-adapter-boundaries.zh-CN.md)
 
-## 当前产物
+## 历史 Paper 产物
 
 随 `main` 一起下载的文件位于 `playtest/bundle-paper-1.21.11/`。完整安装包也已归档，另一台电脑可以直接获取。
 
