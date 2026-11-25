@@ -44,6 +44,7 @@ public final class SkeletonClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        MobaCamera.init();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Appearance.TYPE, (value, context) -> HeroAppearance.set(value.entity(), value.hero()));
         ClientPlayNetworking.registerGlobalReceiver(Wire.Catalog.TYPE, (value, context) -> {
             interrupt();
@@ -94,6 +95,7 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.TYPE, (value, context) -> ClientMotion.receive(value));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            MobaCamera.reset(client);
             state = null;
             heroState = null;
             ArenaCatalog.clearClient();
@@ -108,6 +110,7 @@ public final class SkeletonClient implements ClientModInitializer {
             consumed.clear();
         });
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
+            MobaCamera.reset(client);
             HeroAppearance.clear();
             interrupt();
             consumed.clear();
@@ -116,6 +119,7 @@ public final class SkeletonClient implements ClientModInitializer {
             clearVisuals();
             debuffs = null;
         });
+        ClientTickEvents.START_CLIENT_TICK.register(MobaCamera::tick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientControl.tick(); ClientMotion.tick(); ClientRegions.tick(); ClientObjects.tick(); PlayerActions.tick(); GpuSkillFx.tick();
             if (client.level != null) BowCycle.tick(client.level.getGameTime());
@@ -129,6 +133,7 @@ public final class SkeletonClient implements ClientModInitializer {
         SkeletonVisuals.init();
         PlayerActions.init(); GpuSkillFx.init(); ClientMotion.init();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> GpuSkillFx.close());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(MobaCamera::reset);
     }
 
     public static Wire.State state() { return state; }
@@ -159,6 +164,7 @@ public final class SkeletonClient implements ClientModInitializer {
         var player = Minecraft.getInstance().player;
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
         if (player != null && (action == Wire.CAST || action == Wire.BASIC_START)) {
+            MobaCamera.aim(Minecraft.getInstance());
             player.connection.send(new ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(),
                     player.onGround(), player.horizontalCollision));
         }

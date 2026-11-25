@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.client.ClientMotion;
+import dev.mobarena.fullmod.client.MobaCamera;
 import dev.mobarena.fullmod.visual.CameraImpact;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -18,11 +19,20 @@ public abstract class CameraFxMixin {
     @Shadow public abstract Entity entity();
     @Shadow public abstract Vec3 position();
     @Shadow protected abstract void setPosition(Vec3 position);
+    @Shadow protected abstract void setRotation(float yaw, float pitch);
+    @Shadow protected abstract void move(float forward, float up, float left);
+    @Shadow private float getMaxZoom(float distance) { throw new AssertionError(); }
 
     @Inject(method = "setup", at = @At("TAIL"))
     private void mobarena$visualCamera(Level world, Entity entity, boolean detached, boolean mirrored,
                                        float partialTick, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
+        if (MobaCamera.active() && detached && entity == client.player && world == client.level) {
+            setPosition(entity.getEyePosition(partialTick));
+            setRotation(MobaCamera.YAW, MobaCamera.PITCH);
+            move(-getMaxZoom(MobaCamera.DISTANCE), 0, 0);
+            return;
+        }
         if (world != client.level || entity != client.player || client.player == null || !client.player.isAlive()
                 || client.player.isSpectator() || client.screen != null || client.getOverlay() != null) return;
         Vec3 offset = ClientMotion.cameraOffset().add(CameraImpact.offset());

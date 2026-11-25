@@ -36,7 +36,9 @@ void main() {
     float alpha = clamp(skillColor.a * mask, 0.0, 0.85);
     if (alpha < 0.008) discard;
 #ifdef SKILL_EMISSION
-    fragColor = vec4(skillColor.rgb * (0.45 + mask * 0.75), alpha);
+    // The emission target uses ONE + ONE blending. Its radiance must follow the
+    // same coverage and lifetime as the translucent surface before the bloom blur.
+    fragColor = vec4(skillColor.rgb * alpha * (0.30 + mask * 0.50), alpha);
 #elif defined(SKILL_FLAT)
     fragColor = vec4(skillColor.rgb, alpha);
 #else

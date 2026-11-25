@@ -1,6 +1,6 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-25**。当前主线为 **Fabric 0.4.1 开发候选 / 协议 v3**，游戏版本 Minecraft Java 1.21.11，Java 21。26 个职业、140 个技能和 72 个状态已接入通用战斗系统。原生动作、26 套默认外观、GPU 技能效果和位移预测沿用 0.4.0。[动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)
+更新日期 **2026-11-25**。当前主线为 **Fabric 0.4.2 开发候选 / 协议 v3**，游戏版本 Minecraft Java 1.21.11，Java 21。26 个职业、140 个技能和 72 个状态已接入通用战斗系统。原生动作、26 套默认外观、GPU 技能效果和位移预测沿用 0.4.0。[动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)
 
 Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3)交付到 `main`，实现与产物提交为 [`8f3b5a1953999938890ffbf1e4767b49447ed4d6`](https://github.com/SmileSlight/minecraft-mob-arena/commit/8f3b5a1953999938890ffbf1e4767b49447ed4d6)，不是后续合并提交；真实合入记录与 merge SHA 以 PR 为准。候选下载采用独立标签 [fabric-v0.4.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)，不覆盖历史插件版本。
 
@@ -8,7 +8,7 @@ Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/p
 
 ## 新电脑直接接续
 
-新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.4.1.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
+新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.4.2.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
 
 使用有私库访问权限的 GitHub 账号，在独立目录克隆。已有克隆时先确认工作区，再切 `main` 并执行 `git pull --ff-only`。两台电脑继续同一项功能时，从最新 `main` 创建功能分支，在离开电脑前提交并推送。
 
@@ -19,7 +19,15 @@ git status --short --branch
 git rev-parse HEAD origin/main
 ```
 
-当前交付包含完整源码与 0.4.1 安装文件，可选练习世界来自历史检查点。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.4.0 战斗平台交接](handoff-fabric-0.4.0.zh-CN.md)
+当前交付包含完整源码与 0.4.2 安装文件，可选练习世界来自历史检查点。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.4.0 战斗平台交接](handoff-fabric-0.4.0.zh-CN.md)
+
+## Fabric 0.4.2 俯视视角与战斗特效
+
+选职后按 V 开关跟随英雄的斜俯视角，鼠标瞄准，WASD 按屏幕方向移动。普攻为本人显示低饱和灰蓝虚线，俯视时技能预览沿地形绘制。26 个英雄使用各自的默认特效色，数据包可覆盖技能颜色。普通攻击通过武器动作、弹体和命中位置的小范围反馈呈现。
+
+26 个大招中，23 个带区域或轨迹，3 个为即时施法。区域模型按形状、尺寸及生效时间显示。骷髅重新使用外圈骨桩和独立中央骨柱，中间保留可站立的空隙。美术调整参考了 Riot 对普通攻击、大招和控制技能视觉强度的区分。[Riot 的战斗可读性说明](https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/)
+
+Windows 图形客户端与独立练习服逐个选取 26 位英雄，均收到服务端确认的普攻与大招。逐项核对全部 114 个主动及变招的模型引用。另用骷髅验证 V 键来回切换、鼠标移动、按住预览与松键定点施放，用守卫者验证路径大招。凋零、坚守者、恶魂和末影人的贴脸大招另做了第一人称复测。多人团战性能与全部技能组合仍待实机验证。[骨桩俯视实机图](assets/fabric-0.4.2-moba-palisade.jpg) · [鼠标地面预览实机图](assets/fabric-0.4.2-moba-preview.jpg)
 
 ## Fabric 0.4.1 技能图标
 

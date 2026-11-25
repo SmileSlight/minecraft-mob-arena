@@ -1,10 +1,10 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-当前版本 **0.4.1 开发候选**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 26 个职业、140 个技能和 72 个状态。0.4.1 恢复二维技能图标，沿用 0.4.0 的战斗、角色动画和网络协议 v3。
+当前版本 **0.4.2 开发候选**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 26 个职业、140 个技能和 72 个状态。本版加入可切换的 MOBA 俯视镜头，并调整普攻、射程线和技能区域的显示。
 
 [全英雄技能图鉴 · 二维图标与简略效果](../docs/fabric-skill-gallery.zh-CN.md)
 
-[双端模组 JAR](dist/mobarena-0.4.1.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.4.1.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
+[双端模组 JAR](dist/mobarena-0.4.2.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.4.2.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
 ## 安装
 
@@ -22,6 +22,8 @@
 4. 第 **2–5** 格对应 Q/W/E/R。按住数字键预览，松键释放；预览期间点右键会**取消范围并立即切回第 1 格**，之后松数字键不会补放，取消用的这次右键也不会触发普攻。**Ctrl + 2/3/4/5** 只加点，不施法。此处是双端模组输入，不是旧 Paper 的切格/右键持用方案。
 5. 第 **6** 格为被动说明，第 **7** 格显示技能点。主动未学习时显示锁；技能冷却以独立数字贴图倒计时，不用字体或物品数量充当计时。默认四阶技能右上角有三个升级方块，首学为全黑，再投入技能点依次变成一、二、三个金格。
 6. OP 的第 **8** 格打开训练界面，第 **9** 格为「管理员调试退出」；`/mobarena leave` 也仅限 OP。普通玩家的退出流程等待后续定义，客户端发出退出数据包同样会被服务端权限检查拦截。调试退出归还原九格快捷栏与原装备，切换职业不覆盖其他职业的成长。
+
+**MOBA 视角**　选职后按 **V** 切换，再按一次回到原视角。可在「选项 → 控制 → 按键绑定」中改键。镜头固定朝向并跟随英雄，WASD 按屏幕方向移动。鼠标指向地面确定方向或落点，指向可见生物可对其瞄准。右键普攻，按住 2–5 在地面预览技能，松键释放，预览中右键取消。射程、墙壁遮挡及命中由服务端按英雄所在位置判断。
 
 默认新角色 1 级有 1 个技能点，主动技能尚未学习。Q/W/E 的四阶门槛为 1/3/5/7 级，R 为 6/9/12/15 级；大部分被动在 1/6/11/16 级自动成长。服主可以通过数据包调整这些规则。
 
@@ -71,7 +73,7 @@
 
 ```sh
 ./gradlew compileJava compileClientJava validateCatalog remapJar -x test
-python3 package_playtest.py build/libs/mobarena-0.4.1.jar
+python3 package_playtest.py build/libs/mobarena-0.4.2.jar
 ```
 
 发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。`validateCatalog` 检查默认目录、技能、状态、函数、方块标签引用和网络预算。在 `fullmod/` 运行 `python3 art/import_roster.py --check` 可另外核对技能图标和手持模型的绑定。[本版验证记录](../docs/progress.zh-CN.md)

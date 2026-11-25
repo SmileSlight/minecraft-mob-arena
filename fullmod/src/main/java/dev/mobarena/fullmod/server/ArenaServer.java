@@ -481,7 +481,7 @@ public final class ArenaServer {
         CombatSounds.hit(source, target, critical);
         if (!periodic) cue(source, skill, Wire.CUE_IMPACT, nextCueSerial(), target.getBoundingBox().getCenter(),
                 source.getLookAngle(), 6, critical ? Wire.CUE_CRITICAL : 0);
-        fx(source, critical ? "crit:" + heroId(source) : "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), 8);
+        if (!basic) fx(source, "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), 8);
         if (!periodic) ArenaStatuses.wake(target);
         FabricPlatform.get().events().publish(new ArenaEvents.DamageApplied(source.getUUID(), target.getUUID(), heroId(source), dealt, kind, critical));
         if (basic) {

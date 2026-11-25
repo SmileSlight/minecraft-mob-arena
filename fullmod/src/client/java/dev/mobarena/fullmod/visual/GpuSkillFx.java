@@ -84,10 +84,10 @@ public final class GpuSkillFx {
         JsonObject skill = skillId.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
         CameraImpact.cue(cue, skill);
         if (cue.duration() <= 0) return;
-        // Melee release is a semantic hit node inside the speed-scaled basic cycle, not a second animation.
-        if (cue.skill() < 0 && cue.phase() == Wire.CUE_CAST) return;
-        if (cue.phase() == Wire.CUE_BASIC)
-            EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.phase() == Wire.CUE_BASIC);
+        // PlayerActions animates the actual weapon and SkeletonVisuals draws the species' projectile.
+        // The only extra light for a basic attack belongs at its confirmed point of contact.
+        if (cue.skill() < 0 && cue.phase() != Wire.CUE_IMPACT) return;
+        if (cue.phase() != Wire.CUE_IMPACT && SkeletonVisuals.isPalisade(hero, skillId, ClientRoster.object(skill, "area"))) return;
         if (cue.phase() == Wire.CUE_CAST)
             EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
                     && effect.cue.phase() == Wire.CUE_WINDUP);
@@ -141,8 +141,12 @@ public final class GpuSkillFx {
         Vec3 eye = context.camera().position();
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
         Map<Long, ClientRegions.Sample> regions = new HashMap<>();
-        for (ClientRegions.Sample sample : ClientRegions.sample(world.getGameTime() + partial))
+        for (ClientRegions.Sample sample : ClientRegions.sample(world.getGameTime() + partial)) {
+            // Replayed regions can reach this renderer without ever receiving their original cast cue.
+            if (sample.skill().equals("palisade") && SkeletonVisuals.isPalisade(sample.hero(), sample.skill(),
+                    ClientRoster.object(ClientRoster.skill(sample.hero(), sample.skill()), "area"))) continue;
             regions.put(series(sample.actor(), sample.serial()), sample);
+        }
         FIELDS.keySet().removeIf(key -> !regions.containsKey(key));
         List<ClientRegions.Sample> nearestFields = new ArrayList<>(regions.values());
         nearestFields.sort((a, b) -> Double.compare(a.center().distanceToSqr(eye), b.center().distanceToSqr(eye)));
@@ -286,11 +290,10 @@ public final class GpuSkillFx {
             g.ring(actorAt.add(0, 0.045, 0), new Vec3(0, 1, 0), 0.75 + progress * 0.55, 0.035, color, 48);
             return;
         }
-        if (effect.cue.phase() == Wire.CUE_BASIC || effect.profile.equals("ribbon")
-                || effect.profile.equals("thrust") || effect.profile.equals("wing")) {
+        if (effect.profile.equals("ribbon") || effect.profile.equals("thrust") || effect.profile.equals("wing")) {
             double swipe = Math.sin(progress * Math.PI);
             double angle = -1.5 + progress * 3.0;
-            double reach = effect.basic ? Math.min(2.8, effect.ranged ? 0.8 : effect.radius) : Math.min(3.3, effect.length);
+            double reach = Math.min(3.3, effect.length);
             Vec3 ray = front.scale(Math.cos(angle)).add(side.scale(Math.sin(angle)));
             Vec3 inner = pivot.add(ray.scale(0.25));
             Vec3 outer = pivot.add(ray.scale(0.65 + reach * swipe));
@@ -320,10 +323,6 @@ public final class GpuSkillFx {
                 }
                 previous = point;
             }
-        }
-        if (effect.basic) {
-            if (effect.ranged) g.ring(pivot.add(front.scale(0.55)), front, 0.15 + Math.sin(progress * Math.PI) * 0.14, 0.025, color, 24);
-            return;
         }
         switch (effect.profile) {
             case "beam" -> {
@@ -371,6 +370,18 @@ public final class GpuSkillFx {
     }
 
     private static void impact(Geometry g, Effect effect, double progress, float alpha) {
+        if (effect.basic) {
+            int color = withAlpha(effect.color, alpha * (effect.critical ? 0.48f : 0.32f));
+            double travel = 0.06 + progress * (effect.critical ? 0.32 : 0.20);
+            int count = effect.critical ? 4 : 2;
+            for (int i = 0; i < count; i++) {
+                double angle = effect.cue.serial() * 0.71 + i * 2.4;
+                Vec3 ray = new Vec3(Math.cos(angle), 0.4 + 0.18 * i, Math.sin(angle)).normalize();
+                Vec3 tip = effect.origin.add(ray.scale(travel)).add(0, -0.09 * progress * progress, 0);
+                g.line(tip.subtract(ray.scale(0.065)), tip, 0.012, color);
+            }
+            return;
+        }
         int color = withAlpha(effect.color, alpha * 0.75f);
         double radius = 0.1 + progress * (effect.critical ? 1.0 : 0.55);
         Vec3 normal = effect.direction.lengthSqr() < 0.001 ? new Vec3(0, 1, 0) : effect.direction;
@@ -393,18 +404,32 @@ public final class GpuSkillFx {
 
     private static int palette(String hero) {
         return switch (ClientRoster.artHero(hero)) {
-            case "skeleton", "iron_golem" -> 0xffe5dbbd;
-            case "zombie", "slime" -> 0xff80b853;
-            case "creeper" -> 0xffabdc61;
-            case "ender_dragon", "enderman" -> 0xffb66ade;
-            case "wither", "wither_skeleton" -> 0xff81acc6;
-            case "elder_guardian", "guardian", "drowned" -> 0xff66d3ba;
-            case "warden" -> 0xff30e9dc;
-            case "stray", "phantom" -> 0xff9addec;
-            case "zombified_piglin", "piglin", "piglin_brute", "bee" -> 0xfff4bf54;
-            case "magma_cube", "blaze", "ghast" -> 0xfffa9144;
-            case "spider", "cave_spider" -> 0xffb7dfa0;
-            case "panda" -> 0xffe9e0c5;
+            case "skeleton" -> 0xffc5c7c4;
+            case "stray" -> 0xff95bac4;
+            case "wither_skeleton" -> 0xff918596;
+            case "iron_golem" -> 0xffb4b7aa;
+            case "zombie" -> 0xff96a56f;
+            case "slime" -> 0xff89b66c;
+            case "creeper" -> 0xffa0b96e;
+            case "ender_dragon" -> 0xffaf89c3;
+            case "enderman" -> 0xffaa80bc;
+            case "wither" -> 0xff97a8b5;
+            case "elder_guardian" -> 0xff9ab7b0;
+            case "guardian" -> 0xff75af9e;
+            case "drowned" -> 0xff70a99c;
+            case "warden" -> 0xff67b9ac;
+            case "phantom" -> 0xff899bc9;
+            case "zombified_piglin" -> 0xffbc9787;
+            case "piglin" -> 0xffc8a26b;
+            case "piglin_brute" -> 0xffba945e;
+            case "bee" -> 0xffd0b15e;
+            case "magma_cube" -> 0xffd48c60;
+            case "blaze" -> 0xffdfb06a;
+            case "ghast" -> 0xffcbbac1;
+            case "spider" -> 0xffb76f66;
+            case "cave_spider" -> 0xff7fa39a;
+            case "panda" -> 0xffc6c8bc;
+            case "silverfish" -> 0xffa9a9a0;
             default -> 0xffbac3ca;
         };
     }
@@ -428,7 +453,7 @@ public final class GpuSkillFx {
         final Vec3 origin, direction;
         final int color;
         final double radius, innerRadius, coreRadius, boxWidth, length, angle, projectileSpeed;
-        final boolean basic, ranged, empowered, critical, groundAnchored;
+        final boolean basic, empowered, critical, groundAnchored;
         final ArrayDeque<TrailPoint> trail = new ArrayDeque<>();
         List<GroundTile> ground;
         Vec3 groundAt;
@@ -442,7 +467,6 @@ public final class GpuSkillFx {
             this.origin = new Vec3(cue.x(), cue.y(), cue.z());
             this.direction = new Vec3(cue.dx(), cue.dy(), cue.dz());
             this.basic = cue.skill() < 0;
-            this.ranged = ClientRoster.ranged(hero);
             this.empowered = (cue.flags() & Wire.CUE_EMPOWERED) != 0;
             this.critical = (cue.flags() & Wire.CUE_CRITICAL) != 0;
             this.family = ClientRoster.weaponFamily(hero, empowered);

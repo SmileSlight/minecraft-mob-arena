@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "fullmod/src/main/resources"
 ARCHIVE = ROOT / "playtest/bundle-paper-1.21.11/MobArena-SkillIcons-1.21.11.zip"
 sys.path.insert(0, str(ROOT / "tools"))
-from cast_motifs import DEFAULT_BINDINGS, PROFILES
+from cast_motifs import DEFAULT_BINDINGS
 from skill_hud import canvas, png
 
 
@@ -178,11 +178,13 @@ def main():
                             "pad": "slime/springpad"}.items():
             write(f"assets/mobarena/items/fx/object/{name}.json", item(f"mobarena:item/cast/{model}"))
     profiles = json.loads((ROOT / "art/weapon-animation-profiles.json").read_text(encoding="utf-8"))["profiles"]
+    cast_models = json.loads((ROOT / "mob-core/src/main/resources/cast-models.json").read_text(encoding="utf-8"))
+    cast_profiles = {motif: profile for hero in cast_models.values() for motif, profile in hero["profiles"].items()}
     for status_id, definition in roster["buffs"].items():
         status_art(status_id, definition)
         status_icon_art(status_id, definition)
     write("assets/mobarena/arena_art.json", {"version": 1, "archiveSha256": hashlib.sha256(ARCHIVE.read_bytes()).hexdigest(),
-                                           "castBindings": DEFAULT_BINDINGS, "castProfiles": PROFILES, "weapons": profiles,
+                                           "castBindings": DEFAULT_BINDINGS, "castProfiles": cast_profiles, "weapons": profiles,
                                            "statusIds": list(roster["buffs"]),
                                            "skillSlots": {hero: kit_skills(definition)
                                                for hero,definition in roster["professions"].items()}})

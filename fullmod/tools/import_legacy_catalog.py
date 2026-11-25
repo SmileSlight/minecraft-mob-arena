@@ -86,6 +86,11 @@ def main():
     source = REPO / "mob-core/src/main/resources/professions.json"
     catalog = json.loads(source.read_text(encoding="utf-8"))
     normalize_native_descriptions(catalog)
+    # The Fabric bone effects use the weapon's ash-white tone for both outlined skills.
+    for skill in catalog["professions"]["skeleton"]["skills"].values():
+        area = skill.get("area", {})
+        if area.get("outline") == "#E2CB8E":
+            area["outline"] = "#C5C7C4"
     growth = json.loads((DATA / "hero_roster.json").read_text(encoding="utf-8"))
     vibration = catalog["professions"]["warden"]["skills"]["vibration"]
     for condition in vibration["condition"]["children"]:
