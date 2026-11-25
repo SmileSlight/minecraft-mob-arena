@@ -1,6 +1,6 @@
 {
-  "name": "法力流失",
-  "description": "每秒削减强度指定的职业资源；无资源职业不会凭空获得蓝条。",
+  "name": "资源流失",
+  "description": "每秒减少当前职业资源，例如法力、能量或怒气。没有职业资源的目标不会损失生命来抵扣。净化负面状态可解除。",
   "kind": "debuff",
   "mechanic": "resource_drain",
   "strength": 4,

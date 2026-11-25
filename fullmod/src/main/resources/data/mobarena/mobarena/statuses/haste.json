@@ -1,6 +1,6 @@
 {
   "name": "加速",
-  "description": "按强度比例提高移动速度。",
+  "description": "提高移动速度。",
   "kind": "buff",
   "mechanic": "haste",
   "strength": 0.15,

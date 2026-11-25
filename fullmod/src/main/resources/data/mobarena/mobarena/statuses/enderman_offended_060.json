@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 80,
   "stats": {},
-  "description": "持续4秒。末影人可对带有印记的目标施放裂隙背袭或夜庭 · 折影。",
+  "description": "末影人可用「裂隙背袭」或「夜庭 · 折影」闪到目标身后。净化负面状态可清除印记。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

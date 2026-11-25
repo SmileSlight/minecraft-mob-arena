@@ -1,6 +1,6 @@
 {
   "name": "破坏",
-  "description": "暂停被动触发与本人的被动增益，计时仍继续；已经生成的独立机关不会凭空删除。",
+  "description": "暂时停用目标的被动技能，以及已由这些被动施加的效果。净化负面状态可解除。",
   "kind": "debuff",
   "mechanic": "break_passive",
   "strength": 0,

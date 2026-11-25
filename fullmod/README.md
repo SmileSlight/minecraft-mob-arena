@@ -1,10 +1,10 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-当前版本 **0.4.5 开发候选**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 26 个职业、140 个技能和 72 个状态。末影人现在通过普攻命中和技能瞬移给敌人留下裂隙印记，可用 Q 从背后追击。
+当前版本 **0.4.6 开发候选**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 26 个职业、140 个技能和 72 个状态。背包、选角和训练界面的技能说明支持按住 Ctrl 阅读中文效果、状态和施放数据。
 
 [全英雄技能图鉴 · 二维图标与简略效果](../docs/fabric-skill-gallery.zh-CN.md)
 
-[双端模组 JAR](dist/mobarena-0.4.5.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.4.5.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
+[双端模组 JAR](dist/mobarena-0.4.6.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.4.6.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
 ## 安装
 
@@ -79,7 +79,7 @@
 
 ```sh
 ./gradlew compileJava compileClientJava validateCatalog remapJar -x test
-python3 package_playtest.py build/libs/mobarena-0.4.5.jar
+python3 package_playtest.py build/libs/mobarena-0.4.6.jar
 ```
 
 发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。`validateCatalog` 检查默认目录、技能、状态、函数、方块标签引用和网络预算。在 `fullmod/` 运行 `python3 art/import_roster.py --check` 可另外核对技能图标和手持模型的绑定。[本版验证记录](../docs/progress.zh-CN.md)

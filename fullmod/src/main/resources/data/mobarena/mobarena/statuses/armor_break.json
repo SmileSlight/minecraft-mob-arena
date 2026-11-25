@@ -1,6 +1,6 @@
 {
   "name": "破甲",
-  "description": "降低由强度指定的固定护甲点数，仍受核心抗性下限规则约束。",
+  "description": "降低护甲，使目标承受更多物理伤害。",
   "kind": "debuff",
   "mechanic": "armor_break",
   "strength": 12,

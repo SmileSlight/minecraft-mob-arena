@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.AutoAimToken;
 import dev.mobarena.fullmod.TrainingTokens;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.data.ArenaCatalog;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,75 +14,58 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.ToIntFunction;
+import java.util.regex.Pattern;
 
 /** Inventory, selection and combat all describe the validated server catalog. */
 final class SkeletonGuide {
     private static final int TITLE = 0xedcd8c, CATEGORY = 0x8ea8ae, DESCRIPTION = 0xe6e5d9;
     private static final int STAT = 0x90c8dc, DETAIL = 0xc7d0c9, HINT = 0x9c967f;
     private static final DecimalFormat VALUE = new DecimalFormat("0.###", DecimalFormatSymbols.getInstance(Locale.ROOT));
+    private static final Pattern WRAP_TOKEN = Pattern.compile(
+            "[（(「『【《“]*(?:[+−-]?\\d+(?:\\.\\d+)?(?:[/／]\\d+(?:\\.\\d+)?)*"
+            + "(?:\\s*(?:%攻击力|%法术强度|%|次/秒|格/秒|点职业资源|点资源|点生命|点护盾|秒|格|层|级|点|次|°))?"
+            + "|[A-Za-z]+|\\s+|\\X)[，。！？、；：）)」』】》”]*");
     private static final String[] ROLES = {"basic", "q", "w", "e", "r", "passive"};
     private static final String[] LABELS = {"普通攻击", "Q", "W", "E", "R", "被动"};
-    private static final Map<String,List<Entry>> CACHE=new HashMap<>();
-    private static long cacheRevision=Long.MIN_VALUE;
+    private record Card(String hero, int slot, String skill) {}
+    private static final Map<Card, Entry> CACHE = new HashMap<>();
+    private static ArenaCatalog.Snapshot cachedCatalog;
     static String value(double number) { return VALUE.format(number); }
-    record Entry(String model, String title, String kind, String summary, String stats, List<String> effects) {}
+    record Entry(String title, String kind, String summary, String description, String stats,
+                 List<String> effects, List<SkillTooltipDetails.Term> glossary) {}
 
-    static List<Entry> entries(String hero) {
-        long revision=dev.mobarena.fullmod.data.ArenaCatalog.clientSnapshot().revision();
-        if(cacheRevision!=revision) {CACHE.clear();cacheRevision=revision;}
-        String cacheKey=hero;
-        for(int slot=2;slot<=5;slot++) cacheKey+="|"+ClientRoster.skillId(hero,slot,true);
-        List<Entry> cached=CACHE.get(cacheKey);
-        if(cached!=null) return cached;
-        JsonObject definition = ClientRoster.hero(hero);
-        List<Entry> result = new ArrayList<>();
+    private static Entry entry(Card card) {
+        var catalog = ArenaCatalog.clientSnapshot();
+        if (cachedCatalog != catalog) {
+            CACHE.clear();
+            cachedCatalog = catalog;
+        }
+        return CACHE.computeIfAbsent(card, key -> {
+            JsonObject definition = ClientRoster.hero(key.hero());
+            if (key.slot() == 1) return basic(key.hero(), definition);
+            var skill = ClientRoster.skill(key.hero(), key.skill());
+            String role = LABELS[key.slot() - 1];
+            var details = SkillTooltipDetails.lines(key.hero(), definition, key.skill(), skill, catalog.buffs());
+            String body = ClientRoster.string(skill, "description", "");
+            String summary = ClientRoster.string(skill, "summary", "");
+            return new Entry(ClientRoster.string(skill, "name", role + "技能"), role,
+                    summary.isBlank() ? body : summary, body, SkillTooltipDetails.stats(skill, definition),
+                    details, SkillTooltipDetails.glossary(skill, catalog.buffs()));
+        });
+    }
+
+    private static Entry basic(String hero, JsonObject definition) {
         JsonObject weapon = ClientRoster.object(definition, "weapon");
         JsonObject stats = ClientRoster.object(definition, "stats");
-        result.add(new Entry("kit/" + ClientRoster.assetKey(hero) + "/basic", ClientRoster.string(weapon, "name", "普通攻击"),
+        return new Entry(ClientRoster.string(weapon, "name", "普通攻击"),
                 "普通攻击  ·  " + (ClientRoster.ranged(hero) ? "远程" : "近战"),
                 ClientRoster.ranged(hero) ? "右键发射生物专属弹体，按住按当前攻速连续攻击。" : "右键挥动生物专属武器，按住按当前攻速连续攻击。",
+                "",
                 "射程 " + value(ClientRoster.number(stats, "attack_range", 3)) + " 格  ·  攻速 " + value(ClientRoster.number(stats, "attack_speed", 1)) + " 次/秒",
                 List.of("基础攻击力 " + value(ClientRoster.number(stats, "attack_damage", 0)) + "，每级增长 "
                         + value(ClientRoster.number(ClientRoster.object(definition, "growth"), "attack_damage", 0)) + "。",
-                        "拿取武器时显示仅自己可见的地面射程，墙后目标仍受碰撞与视线限制。")));
-        for (int slot = 2; slot <= 6; slot++) {
-            String id = ClientRoster.skillId(hero, slot, hero.equals(SkeletonClient.hero()));
-            JsonObject skill = ClientRoster.skill(hero, id);
-            JsonObject area = ClientRoster.object(skill, "area");
-            List<String> detail = new ArrayList<>();
-            if (skill.has("effects")) for (var effect : skill.getAsJsonArray("effects")) {
-                JsonObject e = effect.getAsJsonObject();
-                String type = ClientRoster.string(e, "type", "");
-                if (type.equals("visual") || type.equals("sound")) continue;
-                String line = type + "  " + ClientRoster.string(e, "target", "self");
-                String key = ClientRoster.string(e, "key", "");
-                if (!key.isEmpty()) line += "  " + key;
-                if (e.has("amount")) {
-                    double base = ClientRoster.number(e, "amount", 0), growth = ClientRoster.number(e, "perRank", 0);
-                    line += "  " + value(base);
-                    int ranks = Math.max(1, (int)ClientRoster.number(skill,"maxRank",slot==6?1:4));
-                    if (growth != 0) {
-                        for (int rank = 1; rank < Math.min(ranks,8); rank++) line += " / " + value(base + growth * rank);
-                        if (ranks > 8) line += " … 至 " + value(base + growth * (ranks - 1)) + " (" + ranks + " 阶)";
-                    }
-                }
-                double ad = ClientRoster.number(e, "adRatio", 0), ap = ClientRoster.number(e, "apRatio", 0);
-                if (ad != 0) line += " + " + value(ad * 100) + "% AD";
-                if (ap != 0) line += " + " + value(ap * 100) + "% AP";
-                if (e.has("duration")) line += "  持续 " + value(ClientRoster.number(e, "duration", 0) / 20) + " 秒";
-                detail.add(line);
-            }
-            String range = area.has("range") ? "射程 " + value(ClientRoster.number(area, "range", 0)) + " 格"
-                    : area.has("radius") ? "半径 " + value(ClientRoster.number(area, "radius", 0)) + " 格" : "自身 / 条件范围";
-            result.add(new Entry("kit/" + ClientRoster.assetKey(hero) + "/" + ROLES[slot - 1], ClientRoster.string(skill, "name", id), LABELS[slot - 1],
-                    ClientRoster.string(skill, "description", ""),
-                    "消耗 " + value(ClientRoster.number(skill, "cost", 0)) + "  ·  冷却 " + value(ClientRoster.number(skill, "cooldown", 0)) + " 秒  ·  " + range,
-                    List.copyOf(detail)));
-        }
-        List<Entry> built=List.copyOf(result);
-        if(CACHE.size()>=256) CACHE.clear();
-        CACHE.put(cacheKey,built);
-        return built;
+                        "拿取武器时显示仅自己可见的地面射程，墙后目标仍受碰撞与视线限制。"), List.of());
     }
     static int rank(Wire.State s, int slot) {
         return switch (slot) { case 2 -> s.q(); case 3 -> s.w(); case 4 -> s.e(); case 5 -> s.r();
@@ -131,33 +116,49 @@ final class SkeletonGuide {
         if(!model.startsWith("kit/") && !model.startsWith("skill_icon/")
                 && java.util.Arrays.stream(ROLES).noneMatch(model::equals)) return;
         String hero = ClientRoster.heroOfModel(model);
-        List<Entry> entries = entries(hero);
-        int index = -1;
-        for (int i = 0; i < entries.size(); i++) {
-            if (entries.get(i).model().equals(model) || ROLES[i].equals(model)) { index = i; break; }
-        }
+        String role = ClientRoster.role(model);
+        int slot;
+        String id;
         if (model.startsWith("skill_icon/")) {
-            String id = ClientRoster.skillOfModel(model,hero);
-            for (int i = 1; i < entries.size(); i++) if (ClientRoster.skillId(hero, i + 1, true).equals(id)) { index = i; break; }
+            id = ClientRoster.skillOfModel(model, hero);
+            if (id.isEmpty()) return;
+            int skillSlot = (int) ClientRoster.number(ClientRoster.skill(hero, id), "slot", -1);
+            if (skillSlot < 0 || skillSlot > 4) return;
+            slot = skillSlot == 0 ? 6 : skillSlot + 1;
+        } else {
+            slot = java.util.Arrays.asList(ROLES).indexOf(role) + 1;
+            if (slot == 0) return;
+            id = slot == 1 ? "" : ClientRoster.skillId(hero, slot, true);
         }
-        if (index < 0) return;
-        Entry entry = entries.get(index);
+        Entry entry = entry(new Card(hero, slot, id));
         lines.clear();
         lines.add(text(entry.title(), TITLE));
         Wire.State s = SkeletonClient.state();
         boolean equipped = s != null && s.active() && hero.equals(SkeletonClient.hero());
-        int slot = index + 1;
+        int index = slot - 1;
         String rankText = equipped && index > 0 ? rank(s, slot) == 0 ? "    未学习" : "    " + rank(s, slot) + " 阶" : "";
         lines.add(text(entry.kind() + rankText, CATEGORY));
         if (equipped && index > 0) lines.add(text(learningHint(s, slot), canLearn(s, slot) ? 0xffdc87 : 0xbab296));
-        wrap(lines, entry.summary(), DESCRIPTION);
-        if (SkeletonClient.ctrl()) {
-            lines.add(Component.empty());
-            wrap(lines, entry.stats(), STAT);
+        boolean expanded = SkeletonClient.ctrl();
+        String body = expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
+        if (!body.isBlank()) wrap(lines, body, DESCRIPTION);
+        else if (!expanded && !entry.effects().isEmpty()) wrap(lines, entry.effects().getFirst(), DESCRIPTION);
+        if (expanded) {
+            if (!entry.stats().isEmpty()) {
+                lines.add(Component.empty());
+                wrap(lines, entry.stats(), STAT);
+            }
             if (equipped && index == 0 && SkeletonClient.heroState() != null) {
                 lines.add(text("当前攻速 " + value(SkeletonClient.heroState().attackSpeed()) + " 次/秒 · 射程 " + value(SkeletonClient.attackRange()) + " 格", STAT));
             }
             for (String line : entry.effects()) wrap(lines, line, DETAIL);
+            if (!entry.glossary().isEmpty()) {
+                lines.add(Component.empty());
+                for (var term : entry.glossary()) {
+                    lines.add(text(term.name(), STAT));
+                    wrap(lines, term.explanation(), DETAIL);
+                }
+            }
         } else lines.add(text("按住 Ctrl 查看详细数据", HINT));
     }
 
@@ -200,8 +201,61 @@ final class SkeletonGuide {
         } else lines.add(text("按住 Ctrl 查看详细说明", HINT));
     }
     private static void wrap(List<Component> lines, String value, int color) {
-        var font = net.minecraft.client.Minecraft.getInstance().font;
-        for (var part : font.getSplitter().splitLines(text(value, color), 235, net.minecraft.network.chat.Style.EMPTY))
-            lines.add(text(part.getString(), color));
+        var client = Minecraft.getInstance();
+        int width = Math.max(64, Math.min(280, client.getWindow().getGuiScaledWidth() - 24));
+        for (String line : wrapText(value, width, client.font::width)) lines.add(text(line, color));
+    }
+
+    static List<String> wrapText(String value, int width, ToIntFunction<String> measure) {
+        List<String> lines = new ArrayList<>();
+        if (value.contains("  ·  ")) {
+            String row = "";
+            for (String field : value.split("  ·  ")) {
+                String next = row.isEmpty() ? field : row + "  ·  " + field;
+                if (!row.isEmpty() && measure.applyAsInt(next) > width) {
+                    lines.addAll(wrapText(row.replace("  ·  ", " · "), width, measure));
+                    row = field;
+                } else row = next;
+            }
+            if (!row.isEmpty()) lines.addAll(wrapText(row.replace("  ·  ", " · "), width, measure));
+            return lines;
+        }
+        for (String sentence : value.split("\\R|(?<=[。！？；])(?=[^）)」』】》”])")) {
+            var matcher = WRAP_TOKEN.matcher(sentence.strip());
+            List<String> tokens = new ArrayList<>();
+            while (matcher.find()) {
+                String token = matcher.group();
+                if (measure.applyAsInt(token) > width)
+                    tokens.addAll(List.of(token.split("(?<=[/／])(?=\\d)")));
+                else tokens.add(token);
+            }
+            var line = new StringBuilder();
+            int used = 0, clauseEnd = 0, clauseWidth = 0;
+            for (String token : tokens) {
+                if (line.isEmpty() && token.isBlank()) continue;
+                int size = measure.applyAsInt(token);
+                if (used + size > width && !line.isEmpty()) {
+                    if (clauseWidth >= width / 2 && used - clauseWidth + size <= width) {
+                        lines.add(line.substring(0, clauseEnd).stripTrailing());
+                        line.delete(0, clauseEnd);
+                        used -= clauseWidth;
+                    } else {
+                        lines.add(line.toString().stripTrailing());
+                        line.setLength(0);
+                        used = 0;
+                    }
+                    clauseEnd = clauseWidth = 0;
+                    if (line.isEmpty() && token.isBlank()) continue;
+                }
+                line.append(token);
+                used += size;
+                if (token.endsWith("，") || token.endsWith("：")) {
+                    clauseEnd = line.length();
+                    clauseWidth = used;
+                }
+            }
+            if (!line.isEmpty()) lines.add(line.toString().stripTrailing());
+        }
+        return lines;
     }
 }

@@ -1,6 +1,6 @@
 {
   "name": "隐身",
-  "description": "隐藏外观与装备；普攻或施法解除，标记临时揭露，受伤不解除。不改变服务器碰撞体。",
+  "description": "隐藏身形和装备。普攻或施法会结束隐身，带有标记期间会现形。",
   "kind": "buff",
   "mechanic": "invisible",
   "strength": 0,

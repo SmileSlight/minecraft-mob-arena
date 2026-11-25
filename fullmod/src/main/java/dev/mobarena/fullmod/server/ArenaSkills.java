@@ -1,5 +1,7 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.data.SkillValues;
+
 import com.google.gson.*;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.CueIds;
@@ -390,26 +392,12 @@ public final class ArenaSkills implements AutoCloseable {
         };
     }
     private double passiveValue(String key, int rank, double fallback) {
-        var values = obj(hero, "passiveValues"); if (!values.has(key)) return fallback;
-        var list = values.getAsJsonArray(key); return list.size() >= rank ? list.get(rank - 1).getAsDouble() : fallback;
+        return SkillValues.passiveValue(hero, key, rank, fallback);
     }
     private double magnitude(String id, JsonObject effect, int rank) {
-        double amount = num(effect, "amount", 0) + (rank - 1) * num(effect, "perRank", 0);
-        if (id.equals(str(hero, "passiveId", str(hero, "passive", "")))) {
-            String type = str(effect, "type", ""), key = str(effect, "key", "");
-            if (type.equals("resource")) {
-                String resource = switch (str(obj(hero, "resource"), "type", "energy")) { case "rage" -> "rage"; case "mana" -> "mana"; default -> heroId.equals("piglin") ? "gold_nuggets" : "energy"; };
-                amount = passiveValue(resource, rank, amount);
-            } else if (type.equals("heal") || heroId.equals("slime") && (type.equals("function") || type.equals("object") && key.equals("blob"))) amount = passiveValue("heal", rank, amount);
-            else if (type.equals("shield")) amount = passiveValue("shield", rank, amount);
-            else if (type.equals("damage")) amount = passiveValue("retaliation_damage", rank, amount);
-            else if (type.equals("break_shield")) amount = passiveValue("shield_break", rank, amount);
-            else if (type.equals("buff") && key.equals("poison")) amount = passiveValue("damage_per_stack", rank, amount);
-            else if (type.equals("buff") && key.equals("wither")) amount = passiveValue("damage_per_tick", rank, amount);
-            else if (type.equals("buff") && key.equals("attack_haste")) amount = passiveValue("attack_speed_percent", rank, amount * 100) / 100;
-            else if (type.equals("buff") && key.equals("skeleton_stride_040")) amount = passiveValue("move_percent", rank, 15) / 100;
-        }
-        return amount + num(effect, "adRatio", 0) * ArenaServer.stat(owner, "attack_damage") + num(effect, "apRatio", 0) * ArenaServer.stat(owner, "ability_power");
+        return SkillValues.baseMagnitude(hero, heroId, id, effect, rank)
+                + num(effect, "adRatio", 0) * ArenaServer.stat(owner, "attack_damage")
+                + num(effect, "apRatio", 0) * ArenaServer.stat(owner, "ability_power");
     }
     private void apply(String id, JsonObject skill, LivingEntity other, int rank, boolean self, boolean targeted, Vec3 center, Zone aura, long now) {
         boolean passive = !MANUAL.contains(str(skill, "trigger", "cast")); int index = 0;

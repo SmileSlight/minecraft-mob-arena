@@ -1,6 +1,6 @@
 {
   "name": "缴械",
-  "description": "禁止职业普通攻击，仍可移动与使用技能。",
+  "description": "可以移动和施法，无法普攻。控制净化或负面净化可解除。",
   "kind": "debuff",
   "mechanic": "disarm",
   "strength": 0,

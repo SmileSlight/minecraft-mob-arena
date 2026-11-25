@@ -1,6 +1,6 @@
 {
   "name": "凋零",
-  "description": "每秒暗影魔法持续伤害，可以致死；不会遮住数字血条。",
+  "description": "凋零可以击杀目标。净化负面状态可提前解除。",
   "kind": "debuff",
   "mechanic": "wither",
   "strength": 12,

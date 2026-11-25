@@ -1,6 +1,6 @@
 {
   "name": "致盲",
-  "description": "普通攻击无法命中；主动技能仍可使用，不自动施加原版失明黑屏。",
+  "description": "可以移动和施法，无法普攻。队友可用「潮甲分流」解除致盲。控制净化或负面净化也可解除。",
   "kind": "debuff",
   "mechanic": "blind",
   "strength": 0,

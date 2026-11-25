@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 100,
   "stats": {},
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "末影龙在栖落时可用龙颚削减目标魔抗，或用鼓翼使目标虚弱。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

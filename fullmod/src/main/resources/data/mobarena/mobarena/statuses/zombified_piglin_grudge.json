@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 80,
   "stats": {},
-  "description": "四秒仇敌标记；所有同职业的讨债与金链技能共享此标记。",
+  "description": "僵尸猪灵可以用金剑对仇敌造成额外伤害，或用金链将其拖近。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

@@ -1,6 +1,6 @@
 {
   "name": "恐惧",
-  "description": "不能普攻或施法，强制缓慢背离施法者。",
+  "description": "被迫远离施法者，无法普攻或施法。控制净化或负面净化可解除。",
   "kind": "debuff",
   "mechanic": "fear",
   "strength": 0,

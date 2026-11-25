@@ -1,6 +1,6 @@
 {
   "name": "引燃",
-  "description": "每秒结算由强度指定的魔法持续伤害；入水或原版抗火会提前熄灭。",
+  "description": "进入水中、获得抗火或净化负面状态可熄灭引燃，免去后续伤害。",
   "kind": "debuff",
   "mechanic": "ignite",
   "strength": 14,

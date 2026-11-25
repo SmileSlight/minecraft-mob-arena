@@ -5,7 +5,7 @@
   "stats": {
     "magic_resist": -2
   },
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "每层凋印降低2点魔法抗性，最多叠加3层。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

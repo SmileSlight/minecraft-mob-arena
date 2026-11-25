@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 60,
   "stats": {},
-  "description": "尸潮留下的三秒标记；破门撕咬对其追加护甲削减。",
+  "description": "僵尸的「破门撕咬」命中带有尸味的目标时，会额外削减护甲。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

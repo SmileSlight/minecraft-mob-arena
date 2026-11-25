@@ -1,6 +1,6 @@
 {
   "name": "增伤",
-  "description": "全部输出伤害按强度比例提高。",
+  "description": "提高自己造成的伤害。",
   "kind": "buff",
   "mechanic": "damage_boost",
   "strength": 0.15,

@@ -5,7 +5,7 @@
   "stats": {
     "armor": -13
   },
-  "description": "开炉后3.5秒护甲-13，E可以提前归拢炉棒移除。",
+  "description": "护甲降低13点。施放「炉棒归位」可提前合拢炉棒。",
   "kind": "debuff",
   "mechanic": "none",
   "strength": 0,

@@ -5,7 +5,7 @@
   "stats": {
     "ability_power": 56
   },
-  "description": "六秒合唱：+56法强，Q和E切换为强化招式。",
+  "description": "法术强度提高56点，Q与E切换为合唱变招。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

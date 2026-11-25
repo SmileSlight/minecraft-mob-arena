@@ -5,7 +5,7 @@
   "stats": {
     "armor": 10
   },
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "抱起影砖，提高10点护甲。再次施放W可投出影砖，击中敌人时使其眩晕。",
   "kind": "buff",
   "mechanic": "none",
   "strength": 0,

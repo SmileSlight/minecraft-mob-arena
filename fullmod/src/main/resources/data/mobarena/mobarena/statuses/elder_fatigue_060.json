@@ -6,7 +6,7 @@
     "attack_speed": -0.45,
     "ability_haste": -18
   },
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "攻速降低0.45次/秒，技能急速降低18点。",
   "kind": "debuff",
   "mechanic": "none",
   "strength": 0,

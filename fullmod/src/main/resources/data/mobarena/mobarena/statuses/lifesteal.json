@@ -1,6 +1,6 @@
 {
   "name": "吸血",
-  "description": "普通攻击物理伤害增加强度比例的生命偷取，受重伤与治疗属性影响。",
+  "description": "普通攻击造成伤害时，按实际伤害的一定比例回复生命。",
   "kind": "buff",
   "mechanic": "lifesteal",
   "strength": 0.18,

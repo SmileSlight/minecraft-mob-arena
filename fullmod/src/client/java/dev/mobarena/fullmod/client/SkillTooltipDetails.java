@@ -1,0 +1,333 @@
+package dev.mobarena.fullmod.client;
+
+import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.data.SkillValues;
+import dev.mobarena.fullmod.movement.MotionCurve;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.IntToDoubleFunction;
+import java.util.regex.Pattern;
+
+import static dev.mobarena.fullmod.data.DataJson.*;
+import static dev.mobarena.fullmod.client.SkeletonGuide.value;
+
+/** Spellbook text describes observable outcomes; effect IDs are only used for catalog lookups. */
+final class SkillTooltipDetails {
+    private SkillTooltipDetails() {}
+
+    record Term(String name, String explanation) {}
+
+    // These mechanics change what the affected player can do or how they can counter the effect.
+    private static final Set<String> TERMS = Set.of("slow", "root", "tether", "grounded", "stun", "silence",
+            "disarm", "suppression", "airborne", "grab", "charm", "fear", "taunt", "sleep", "blind",
+            "attack_slow", "break_passive", "cc_immune", "magic_immune", "invulnerable", "ethereal",
+            "poison", "wither", "ignite", "grievous", "camouflage", "invisible");
+
+    static boolean authored(JsonObject skill) {
+        return !str(skill, "summary", "").isBlank() && !str(skill, "description", "").isBlank();
+    }
+
+    static List<Term> glossary(JsonObject skill, Map<String, JsonObject> statuses) {
+        Map<String, Term> terms = new LinkedHashMap<>();
+        String body = str(skill, "description", "").replaceAll("\\s+", "");
+        for (var item : array(skill, "effects")) {
+            var effect = item.getAsJsonObject();
+            String key = str(effect, "key", "");
+            switch (str(effect, "type", "")) {
+                case "slow" -> addTerm(terms, statuses, "slow", body);
+                case "buff", "toggle_buff" -> addTerm(terms, statuses, key, body);
+                case "object" -> {
+                    for (var impact : SkillValues.objectStatuses(key, obj(effect, "object")))
+                        addTerm(terms, statuses, str(impact, "key", ""), body);
+                }
+            }
+        }
+        return List.copyOf(terms.values());
+    }
+
+    private static void addTerm(Map<String, Term> terms, Map<String, JsonObject> statuses, String id, String body) {
+        var rule = statuses.get(id);
+        String mechanic = str(rule, "mechanic", "");
+        if (terms.containsKey(id) || !TERMS.contains(mechanic)) return;
+        var standard = statuses.get(mechanic);
+        String name = str(rule, "name", "");
+        if (name.isBlank()) name = str(standard, "name", "");
+        String definition = str(rule, "description", "");
+        if (definition.isBlank()) definition = str(standard, "description", "");
+        StringBuilder missing = new StringBuilder();
+        for (String sentence : definition.split("(?<=[。！？；])")) {
+            if (!sentence.isBlank() && !body.contains(sentence.strip().replaceAll("\\s+", ""))) missing.append(sentence);
+        }
+        if (!name.isBlank() && !missing.isEmpty()) terms.put(id, new Term(name, missing.toString()));
+    }
+
+    static String stats(JsonObject skill, JsonObject hero) {
+        List<String> stats = new ArrayList<>();
+        double cost = num(skill, "cost", 0), cooldown = num(skill, "cooldown", 0);
+        if (integer(skill, "slot", 0) != 0 || cost > 0 || cooldown > 0) {
+            stats.add(cost == 0 ? "无消耗" : "消耗 " + value(cost) + " " + resource(hero));
+            stats.add("冷却 " + value(cooldown) + " 秒");
+        }
+        var area = obj(skill, "area");
+        String body = str(skill, "description", "").replaceAll("\\s+", "");
+        String shape = str(area, "shape", "sphere");
+        if (area.has("range") || skill.has("targetRange")) {
+            addDistance(stats, "射程", num(area, "range", num(skill, "targetRange", 0)), body,
+                    "(?:射程|锁定?|选取|瞄准|准星)(?:为|最多)?#格|(?:^|[。，；])(?:在)?#格(?:内|选)");
+        }
+        if (area.has("length")) addDistance(stats, "长度", num(area, "length", 0), body,
+                "(?:长度?|臂长|前方|前|四臂|四臂伸展)#(?:格|半宽)|#格(?:长|火线|[0-9.]+°)");
+        if (area.has("radius") && !shape.equals("cone") && !shape.equals("box")) {
+            boolean halfWidth = shape.equals("cross") || shape.equals("line");
+            String role = halfWidth ? "半宽" : "半径";
+            String context = halfWidth ? "半宽#(?:格)?"
+                    : "半径#|(?:身边|身旁|周围|附近|脚下|贴身|落点|至)#格|#格(?:内(?:敌人|造成|逆鳞|移动|的敌人|队友)|同队|队友|范围|随身|落点|翼尘|落影|裂缝|黏团|棱光)";
+            double radius = num(area, "radius", 0);
+            boolean projectile = shape.equals("sphere") && Set.of("path", "projectile").contains(str(area, "anchor", ""));
+            if (!projectile || !describesDistance(body, radius * 2, "(?:弹体宽|重矢宽|直径)#格"))
+                addDistance(stats, role, radius, body, context);
+        }
+        if (skill.has("blinkRadius")) addDistance(stats, "落点半径", num(skill, "blinkRadius", 0), body,
+                "落点(?:半径|周围)?#格");
+        return String.join("  ·  ", stats);
+    }
+
+    private static void addDistance(List<String> stats, String label, double distance, String body, String context) {
+        if (!describesDistance(body, distance, context)) stats.add(label + " " + value(distance) + " 格");
+    }
+
+    private static boolean describesDistance(String body, double distance, String context) {
+        // A different measurement can have the same value. Match both the number and its spatial role.
+        String token = "(?<![0-9.])" + Pattern.quote(value(distance)) + "(?![0-9.])";
+        return !body.isEmpty() && Pattern.compile(context.replace("#", token)).matcher(body).find();
+    }
+
+    static List<String> lines(String heroId, JsonObject hero, String id, JsonObject skill,
+                              Map<String, JsonObject> statuses) {
+        if (authored(skill)) return List.of();
+        var lines = new LinkedHashSet<String>();
+        boolean passive = id.equals(str(hero, "passiveId", ""));
+        int ranks = passive && !obj(hero, "passiveValues").isEmpty() ? 4 : Math.max(1, integer(skill, "maxRank", 1));
+        for (var item : array(skill, "effects")) {
+            var effect = item.getAsJsonObject();
+            String type = str(effect, "type", ""), key = str(effect, "key", "");
+            String who = recipient(effect);
+            String lead = condition(obj(effect, "condition"), skill, statuses);
+            IntToDoubleFunction base = rank -> SkillValues.baseMagnitude(hero, heroId, id, effect, rank);
+            if (type.equals("buff") || type.equals("toggle_buff") || type.equals("slow")) {
+                String statusId = type.equals("slow") ? "slow" : key;
+                var rule = statuses.get(statusId);
+                if (rule == null) continue;
+                String timing = type.equals("toggle_buff") ? "切换姿态" : statusTime(effect, rule, obj(skill, "area"));
+                lines.add(statusLine(lead + who, effect, rule, statuses, base, ranks, timing, !obj(obj(skill, "area"), "aura").isEmpty()));
+            } else if (type.equals("object")) {
+                String label = switch (key) {
+                    case "bank", "tear", "feint", "salvo" -> "弹体基础" + damageType(str(obj(effect, "object"), "damageType", "magic"), type);
+                    case "blob", "hop_blob" -> "胶团治疗量";
+                    default -> "";
+                };
+                if (!label.isEmpty()) lines.add(lead + label + " " + formula(base, ranks, effect, false));
+                for (var impact : SkillValues.objectStatuses(key, obj(effect, "object"))) {
+                    var rule = statuses.get(str(impact, "key", ""));
+                    if (rule == null) continue;
+                    String scope = switch (str(impact, "scope", "hit")) {
+                        case "direct" -> "直接命中";
+                        case "bank" -> "折射命中";
+                        case "fooled" -> "误拍假弹";
+                        case "return" -> "反弹击中原施法者";
+                        default -> "命中敌人";
+                    };
+                    String timing = duration(integer(impact, "duration", 20));
+                    lines.add(statusLine(scope, impact, rule, statuses, r -> num(impact, "strength", 0), 1, timing, false));
+                }
+            } else {
+                String amounts = formula(base, ranks, effect, false);
+                String line = switch (type) {
+                    case "damage", "blink_strike", "chain_damage" ->
+                            who + (type.equals("blink_strike") ? " · 背袭" : type.equals("chain_damage") ? " · 连锁" : " · ")
+                                    + damageType(key, type) + " " + amounts;
+                    case "heal" -> who + " · 回复 " + amounts + " 生命";
+                    case "resource" -> who + " · " + (base.applyAsDouble(1) < 0 ? "消耗 " : "回复 ")
+                            + formula(r -> Math.abs(base.applyAsDouble(r)), ranks, effect, false) + " " + resource(hero);
+                    case "break_shield" -> base.applyAsDouble(1) == 0 && !effect.has("perRank")
+                            ? who + " · 击破全部护盾" : who + " · 最多击破 " + amounts + " 点护盾";
+                    case "shield" -> who + " · 获得 " + amounts + " 点护盾" + shieldTime(effect);
+                    case "remove_buff" -> {
+                        String name = str(statuses.get(key), "name", "");
+                        yield name.isBlank() ? "" : who + " · 移除「" + name + "」";
+                    }
+                    case "cleanse" -> who + " · " + switch (key) {
+                        case "soft" -> "净化软控制";
+                        case "control" -> "净化可解除的控制";
+                        default -> "净化可解除的负面效果";
+                    };
+                    case "pull", "knockback", "dash", "recoil" -> {
+                        String action = switch (type) {
+                            case "pull" -> "被拉向中心";
+                            case "knockback" -> "被击退";
+                            case "recoil" -> "后跃";
+                            default -> "突进";
+                        };
+                        boolean scaled = num(effect, "adRatio", 0) != 0 || num(effect, "apRatio", 0) != 0;
+                        if (scaled) yield who + " · " + action;
+                        String distance = formula(r -> MotionCurve.dashDistance(base.applyAsDouble(r)), ranks, effect, false);
+                        yield who + " · " + action + (who.equals("自身") ? "，最多移动 " : "，对玩家最多移动 ") + distance + " 格";
+                    }
+                    case "blink" -> key.equals("return") ? "自身 · 瞬移回锚点"
+                            : "自身 · 向前瞬移至多 " + amounts + " 格";
+                    case "break_wall" -> "拆除前方技能生成的掩体";
+                    default -> ""; // Function calls, visuals and bookkeeping do not have standalone tooltip rows.
+                };
+                if (!line.isEmpty()) lines.add(lead + line);
+            }
+        }
+        // Older packs may have only one authored paragraph. Keep unspecified numeric details; drop literal repeats.
+        String written = str(skill, "description", "").replaceAll("\\s+", "");
+        return lines.stream().filter(line -> !written.contains(line.replaceAll("\\s+", ""))).toList();
+    }
+
+    private static String statusTime(JsonObject effect, JsonObject rule, JsonObject area) {
+        if (area.has("aura")) {
+            int linger = integer(obj(area, "aura"), "linger", 0);
+            return linger == 0 ? "光环范围内生效" : "离开光环后保留 " + value(linger / 20.0) + " 秒";
+        }
+        int ticks = integer(effect, "duration", 0);
+        return duration(ticks > 0 ? ticks : integer(rule, "duration", 20));
+    }
+
+    private static String duration(int ticks) {
+        return "持续 " + value(ticks / 20.0) + " 秒";
+    }
+
+    private static String shieldTime(JsonObject effect) {
+        return switch (str(effect, "shieldMode", "timed")) {
+            case "decay" -> "，每秒衰减 " + value(num(effect, "decayPerSecond", 0)) + " 点";
+            case "charges" -> "，可抵挡 " + integer(effect, "stacks", 1) + " 次攻击";
+            default -> effect.has("duration") ? "，" + duration(integer(effect, "duration", 0)) : "";
+        };
+    }
+
+    private static String statusLine(String who, JsonObject effect, JsonObject rule, Map<String, JsonObject> statuses,
+                                     IntToDoubleFunction base, int ranks, String timing, boolean aura) {
+        String mechanic = str(rule, "mechanic", "");
+        var standard = statuses.get(mechanic);
+        String name = str(rule, "name", "");
+        if (name.isBlank()) name = str(standard, "name", "");
+        if (name.isBlank()) name = "状态效果";
+        boolean percent = switch (mechanic) {
+            case "slow", "haste", "grievous", "weaken", "exposed", "damage_boost", "grounded", "attack_haste",
+                    "attack_slow", "lifesteal", "spellvamp" -> true;
+            default -> false;
+        };
+        IntToDoubleFunction power = r -> {
+            double amount = base.applyAsDouble(r);
+            return amount > 0 ? amount : num(rule, "strength", 0);
+        };
+        String strength = formula(power, ranks, effect, percent);
+        String measure = switch (mechanic) {
+            case "resource_drain" -> pulseInterval(rule) + "流失 " + strength + " 点职业资源";
+            case "armor_break" -> "护甲降低 " + strength + " 点";
+            case "mr_break" -> "魔抗降低 " + strength + " 点";
+            case "ignite", "wither" -> pulseInterval(rule) + "造成 " + strength + " 魔法伤害";
+            case "poison" -> "每层" + pulseInterval(rule) + "造成 " + strength + " 魔法伤害";
+            default -> percent && !aura ? strength : "";
+        };
+        int stacks = integer(rule, "maxStacks", 1);
+        StringBuilder line = new StringBuilder(who).append(" · ").append(name);
+        if (!measure.isEmpty()) line.append(" ").append(measure);
+        if (stacks > 1) line.append("（").append(Math.clamp(integer(effect, "stacks", 1), 1, stacks)).append(" 层，最多 ").append(stacks).append(" 层）");
+        line.append("，").append(timing).append("。");
+        if (!TERMS.contains(mechanic)) {
+            String description = str(rule, "description", "");
+            if (description.isBlank()) description = str(standard, "description", "");
+            line.append(description);
+        }
+        return line.toString();
+    }
+
+    private static String pulseInterval(JsonObject rule) {
+        int ticks = Math.max(1, integer(rule, "interval", 20));
+        return ticks == 20 ? "每秒" : "每 " + value(ticks / 20.0) + " 秒";
+    }
+
+    private static String formula(IntToDoubleFunction base, int ranks, JsonObject effect, boolean percent) {
+        double multiplier = percent ? 100 : 1;
+        List<String> numbers = new ArrayList<>();
+        // The catalog permits long custom progressions; keep these readable at inventory width.
+        for (int r = 1; r <= Math.min(8, ranks); r++) numbers.add(value(base.applyAsDouble(r) * multiplier));
+        if (ranks > 8) {
+            String last = value(base.applyAsDouble(ranks) * multiplier);
+            if (numbers.stream().anyMatch(n -> !n.equals(last))) numbers.add("… " + last);
+        }
+        String result = numbers.stream().distinct().count() == 1 ? numbers.getFirst() : String.join("/", numbers);
+        if (percent) result += "%";
+        double ad = num(effect, "adRatio", 0), ap = num(effect, "apRatio", 0);
+        if (ad != 0) result += (ad > 0 ? " + " : " − ") + value(Math.abs(ad) * 100) + "%攻击力";
+        if (ap != 0) result += (ap > 0 ? " + " : " − ") + value(Math.abs(ap) * 100) + "%法术强度";
+        return result;
+    }
+
+    private static String resource(JsonObject hero) {
+        if ("piglin".equals(str(hero, "id", ""))) return "金粒";
+        return switch (str(obj(hero, "resource"), "type", "")) {
+            case "rage" -> "怒气";
+            case "mana" -> "法力";
+            case "energy" -> "能量";
+            default -> "职业资源";
+        };
+    }
+
+    private static String recipient(JsonObject effect) {
+        return switch (str(effect, "target", "self")) {
+            case "self" -> "自身";
+            case "enemy" -> "敌人";
+            case "ally" -> "队友";
+            default -> "目标";
+        };
+    }
+
+    private static String damageType(String key, String type) {
+        if ("true".equals(key)) return "真实伤害";
+        if ("magic".equals(key) || key.isEmpty() && "chain_damage".equals(type)) return "魔法伤害";
+        return "物理伤害";
+    }
+
+    private static String condition(JsonObject cond, JsonObject skill, Map<String, JsonObject> statuses) {
+        String subject = "target".equals(str(cond, "subject", "self")) ? "目标" : "自身";
+        double threshold = num(cond, "value", 1);
+        return switch (str(cond, "type", "always")) {
+            case "always" -> "";
+            case "buff" -> {
+                String name = str(statuses.get(str(cond, "key", "")), "name", "");
+                if (name.isEmpty()) yield "附加效果  ";
+                yield subject + "带有" + (threshold > 1 ? value(threshold) + "层" : "") + "「" + name + "」时，";
+            }
+            case "health_below" -> subject + "生命低于 " + value(threshold * 100) + "% 时，";
+            case "resource_at_least" -> subject + "资源达到 " + value(threshold) + " 时，";
+            case "distance_at_least" -> "目标距离至少 " + value(threshold) + " 格时，";
+            case "distance_at_most" -> "目标距离不超过 " + value(threshold) + " 格时，";
+            case "effect" -> {
+                String key = str(cond, "key", ""), label = "附加效果  ";
+                for (var candidate : array(skill, "effects")) {
+                    var cause = candidate.getAsJsonObject();
+                    if (key.isEmpty() || !key.equals(str(cause, "tag", ""))) continue;
+                    label = switch (str(cause, "type", "")) {
+                        case "blink_strike" -> "背袭命中后，";
+                        case "damage", "chain_damage" -> "造成伤害后，";
+                        case "blink" -> "瞬移成功后，";
+                        case "break_wall" -> "拆除掩体后，";
+                        default -> label;
+                    };
+                    break;
+                }
+                yield label;
+            }
+            default -> "附加效果  ";
+        };
+    }
+}

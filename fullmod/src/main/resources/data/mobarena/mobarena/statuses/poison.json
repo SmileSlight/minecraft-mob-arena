@@ -1,6 +1,6 @@
 {
   "name": "毒伤",
-  "description": "每层每秒魔法持续伤害，最多四层；只由该毒伤结算时最低保留1HP。",
+  "description": "最多叠加4层。毒伤最多将目标降至1点生命。净化负面状态可一次清除全部层数。",
   "kind": "debuff",
   "mechanic": "poison",
   "strength": 8.4,

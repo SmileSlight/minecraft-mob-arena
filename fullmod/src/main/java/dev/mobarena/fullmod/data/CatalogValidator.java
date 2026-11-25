@@ -96,6 +96,7 @@ public final class CatalogValidator {
                 id(skillEntry.getKey(), skillPath);
                 JsonObject skill = object(skillEntry.getValue(), skillPath);
                 text(skill, "name", 256, skillPath);
+                text(skill, "summary", 1024, skillPath);
                 text(skill, "description", 4096, skillPath);
                 String trigger = str(skill, "trigger", "cast");
                 choice(trigger, TRIGGERS, skillPath + ".trigger");

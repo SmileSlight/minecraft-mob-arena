@@ -1,6 +1,6 @@
 {
   "name": "重伤",
-  "description": "受到的治疗与新增护盾按强度比例减少；已有护盾不消失，100%为禁疗禁新盾。",
+  "description": "降低受到的治疗和新获得的护盾量，已有护盾保留。净化负面状态可解除。",
   "kind": "debuff",
   "mechanic": "grievous",
   "strength": 0.4,

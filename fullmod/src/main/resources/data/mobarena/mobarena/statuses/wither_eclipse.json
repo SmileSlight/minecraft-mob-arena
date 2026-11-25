@@ -5,7 +5,7 @@
   "stats": {
     "ability_power": 4
   },
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "法术强度提高4点。",
   "kind": "buff",
   "mechanic": "none",
   "strength": 0,

@@ -98,7 +98,7 @@ public final class StatusStrip {
         String hero = ClientRoster.string(row, "hero", "");
         String skillId = ClientRoster.string(row, "skill", id);
         JsonObject source = hero.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
-        String fallbackName = shield > 0 ? ClientRoster.string(source, "name", "护盾") : ClientRoster.string(definition, "name", id);
+        String fallbackName = shield > 0 ? ClientRoster.string(source, "name", "护盾") : ClientRoster.string(definition, "name", "状态效果");
         if (shield > 0 && !fallbackName.endsWith("护盾")) fallbackName += "护盾";
         String name = ClientRoster.string(row, "name", fallbackName);
         String details = ClientRoster.string(row, "description", shield > 0

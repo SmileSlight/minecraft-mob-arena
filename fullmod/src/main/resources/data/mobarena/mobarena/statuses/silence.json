@@ -1,6 +1,6 @@
 {
   "name": "沉默",
-  "description": "禁止全部主动技能，移动与普通攻击不受影响。",
+  "description": "无法施放主动技能，仍可移动和普攻。控制净化或负面净化可解除。",
   "kind": "debuff",
   "mechanic": "silence",
   "strength": 0,

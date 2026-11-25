@@ -1,6 +1,6 @@
 {
   "name": "睡眠",
-  "description": "失去行动；下一次成功的直接伤害解除睡眠，持续伤害不唤醒。",
+  "description": "无法主动移动、普攻或施法。受到直接职业伤害会醒来，持续伤害不会唤醒。控制净化或负面净化也可解除。",
   "kind": "debuff",
   "mechanic": "sleep",
   "strength": 0,

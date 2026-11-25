@@ -1,6 +1,6 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-25**。当前主线为 **Fabric 0.4.5 开发候选 / 协议 v3**，游戏版本 Minecraft Java 1.21.11，Java 21。26 个职业、140 个技能和 72 个状态已接入通用战斗系统。原生动作、26 套默认外观、GPU 技能效果和位移预测沿用 0.4.0。[动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)
+更新日期 **2026-11-26**。当前主线为 **Fabric 0.4.6 开发候选 / 协议 v3**，游戏版本 Minecraft Java 1.21.11，Java 21。26 个职业、140 个技能和 72 个状态已接入通用战斗系统。原生动作、26 套默认外观、GPU 技能效果和位移预测沿用 0.4.0。[动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)
 
 Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3)交付到 `main`，实现与产物提交为 [`8f3b5a1953999938890ffbf1e4767b49447ed4d6`](https://github.com/SmileSlight/minecraft-mob-arena/commit/8f3b5a1953999938890ffbf1e4767b49447ed4d6)，不是后续合并提交；真实合入记录与 merge SHA 以 PR 为准。候选下载采用独立标签 [fabric-v0.4.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)，不覆盖历史插件版本。
 
@@ -8,7 +8,7 @@ Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/p
 
 ## 新电脑直接接续
 
-新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.4.5.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
+新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.4.6.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
 
 使用有私库访问权限的 GitHub 账号，在独立目录克隆。已有克隆时先确认工作区，再切 `main` 并执行 `git pull --ff-only`。两台电脑继续同一项功能时，从最新 `main` 创建功能分支，在离开电脑前提交并推送。
 
@@ -19,7 +19,13 @@ git status --short --branch
 git rev-parse HEAD origin/main
 ```
 
-当前交付包含完整源码与 0.4.5 安装文件，可选练习世界来自历史检查点。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.4.0 战斗平台交接](handoff-fabric-0.4.0.zh-CN.md)
+当前交付包含完整源码与 0.4.6 安装文件，可选练习世界来自历史检查点。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.4.0 战斗平台交接](handoff-fabric-0.4.0.zh-CN.md)
+
+## Fabric 0.4.6 技能详情与状态说明
+
+普通悬停显示技能图鉴中的简述。按住 Ctrl 会切换到完整说明，每个效果分句换行，数值只在对应效果处出现。控制词条另起一段，交代玩家还能做什么、队友怎样解控。例如末影人 Q「裂隙背袭」分行列出 12 格锁定、命中后的伤害、减速 30% 持续 1 秒，以及每秒流失 5 点职业资源持续 2 秒。减速词条补充同类减速的取值规则，并给出队友用「潮甲分流」解控的例子。
+
+静音客户端已逐项读取 26 个职业的 140 张技能图标和 156 个职业栏位，核对普通与 Ctrl 两种视图。实机检查了生存背包、创造背包、选角和训练页，并热加载缺少文案的数据包验证数值回退。截图采用 1440 × 960 窗口、界面缩放 3。[末影人训练页实机图](assets/fabric-0.4.6-enderman-tooltip.png)
 
 ## Fabric 0.4.5 末影人 · 裂隙回响
 

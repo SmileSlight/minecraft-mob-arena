@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 30,
   "stats": {},
-  "description": "远距离普攻后的1.5秒游射窗口，提高15%移动速度。",
+  "description": "远距离普攻命中后暂时提高移动速度，加速幅度随被动阶数成长。",
   "kind": "buff",
   "mechanic": "haste",
   "strength": 0.15,

@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 60,
   "stats": {},
-  "description": "骨桩留下的三秒标记；折返骨镖可将带骨刺者短暂禁锢并破甲。",
+  "description": "骷髅的骨镖命中带骨刺的敌人时，会附加禁锢并削减护甲。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

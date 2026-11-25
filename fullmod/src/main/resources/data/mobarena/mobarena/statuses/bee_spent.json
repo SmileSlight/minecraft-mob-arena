@@ -5,7 +5,7 @@
   "stats": {
     "attack_damage": -22
   },
-  "description": "四秒失针：攻击力-22，普攻转为回春带粉循环。",
+  "description": "攻击力降低22点。蜜蜂此时可通过普攻触发带粉，回复生命和法力。",
   "kind": "debuff",
   "mechanic": "none",
   "strength": 0,

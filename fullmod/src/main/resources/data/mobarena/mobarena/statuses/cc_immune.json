@@ -1,6 +1,6 @@
 {
   "name": "免疫控制",
-  "description": "拒绝除压制之外的控制和强制位移，不免疫正常伤害。",
+  "description": "获得时解除已有控制，持续期间免疫新的控制和强制位移。压制可穿过免控，也无法用免控解除。",
   "kind": "buff",
   "mechanic": "cc_immune",
   "strength": 0,

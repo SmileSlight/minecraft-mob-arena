@@ -1,6 +1,6 @@
 {
   "name": "魔抗降低",
-  "description": "降低由强度指定的固定魔抗点数。",
+  "description": "降低魔法抗性，使目标承受更多魔法伤害。",
   "kind": "debuff",
   "mechanic": "mr_break",
   "strength": 12,

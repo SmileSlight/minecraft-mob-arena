@@ -1,5 +1,7 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.data.SkillValues;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
@@ -151,22 +153,13 @@ public final class ArenaObjects implements AutoCloseable {
     private static void apply(ServerPlayer source, LivingEntity target, String key, double amount, int duration, long now) {
         ArenaStatuses.apply(source, target, key, amount, duration, 1, "", 1, false, now);
     }
-    private static JsonObject impact(String scope, String key, double strength, int duration) {
-        var row = new JsonObject(); row.addProperty("scope", scope); row.addProperty("key", key); row.addProperty("strength", strength); row.addProperty("duration", duration); return row;
-    }
     private static List<JsonObject> impacts(ServerPlayer source, Kind kind, JsonObject options) {
         var out = new ArrayList<JsonObject>();
-        if (options.has("statuses")) {
-            for (var value : arr(options, "statuses")) {
-                var row = value.getAsJsonObject().deepCopy();
-                row.addProperty("strength", num(row, "strength", 0) + num(row, "apRatio", 0) * ArenaServer.stat(source, "ability_power") + num(row, "adRatio", 0) * ArenaServer.stat(source, "attack_damage")); out.add(row);
-            }
-        } else if (kind == Kind.BANK) {
-            out.add(impact("direct", "slow", .35, 24)); out.add(impact("bank", "root", 0, 20));
-        } else if (kind == Kind.FEINT) {
-            out.add(impact("direct", "slow", .2, 20)); out.add(impact("fooled", "blind", 0, 24)); out.add(impact("fooled", "slow", .35, 24));
-        } else if (kind == Kind.TEAR || kind == Kind.SALVO) {
-            out.add(impact("hit", "ignite", 14 + .1 * ArenaServer.stat(source, "ability_power"), 40)); out.add(impact("return", "stun", 0, 16));
+        for (var definition : SkillValues.objectStatuses(kind.name().toLowerCase(Locale.ROOT), options)) {
+            var row = definition.deepCopy();
+            row.addProperty("strength", num(row, "strength", 0) + num(row, "apRatio", 0) * ArenaServer.stat(source, "ability_power")
+                    + num(row, "adRatio", 0) * ArenaServer.stat(source, "attack_damage"));
+            out.add(row);
         }
         return List.copyOf(out);
     }

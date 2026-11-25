@@ -6,7 +6,7 @@
     "attack_speed": 0.35,
     "move_speed": 0.008
   },
-  "description": "群聚3秒：攻速+0.35次/秒、移速+0.008，到期自动结束。",
+  "description": "攻速提高0.35次/秒，同时提高移动速度。",
   "kind": "buff",
   "mechanic": "none",
   "strength": 0,

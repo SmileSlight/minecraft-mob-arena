@@ -1,6 +1,6 @@
 {
   "name": "攻速加成",
-  "description": "按强度比例提高职业普通攻击速度。",
+  "description": "提高普通攻击速度。",
   "kind": "buff",
   "mechanic": "attack_haste",
   "strength": 0.25,

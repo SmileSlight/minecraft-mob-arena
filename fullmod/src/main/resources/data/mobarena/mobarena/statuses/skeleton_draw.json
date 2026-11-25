@@ -5,7 +5,7 @@
   "stats": {
     "attack_speed": 0.55
   },
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "攻速提高0.55次/秒。",
   "kind": "buff",
   "mechanic": "none",
   "strength": 0,

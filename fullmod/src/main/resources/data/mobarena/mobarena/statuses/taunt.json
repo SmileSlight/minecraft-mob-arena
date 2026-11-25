@@ -1,6 +1,6 @@
 {
   "name": "嘲讽",
-  "description": "强制接近并尝试普通攻击施法者，不能主动施法。",
+  "description": "被迫靠近施法者并尝试普攻对方，期间无法主动施法。控制净化或负面净化可解除。",
   "kind": "debuff",
   "mechanic": "taunt",
   "strength": 0,

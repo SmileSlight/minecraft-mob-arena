@@ -5,7 +5,7 @@
   "stats": {
     "attack_damage": -1
   },
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "攻击力降低1点。",
   "kind": "debuff",
   "mechanic": "none",
   "strength": 0,

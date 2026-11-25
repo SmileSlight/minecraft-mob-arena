@@ -1,6 +1,6 @@
 {
   "name": "花粉回春",
-  "description": "每秒增加7点生命恢复，持续三秒，受重伤影响。",
+  "description": "持续回复生命，受重伤影响。",
   "kind": "buff",
   "mechanic": "none",
   "strength": 0,

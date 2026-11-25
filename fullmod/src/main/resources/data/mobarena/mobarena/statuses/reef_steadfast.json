@@ -5,7 +5,7 @@
   "stats": {
     "tenacity": 0.25
   },
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "韧性提高25%，缩短眩晕、禁锢等控制的持续时间。击飞、抓取和压制的时长固定。",
   "kind": "buff",
   "mechanic": "none",
   "strength": 0,

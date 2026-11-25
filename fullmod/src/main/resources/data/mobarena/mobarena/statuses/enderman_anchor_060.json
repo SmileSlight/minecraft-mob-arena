@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 50,
   "stats": {},
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "保留瞬移前的位置。在锚点32格内再次施放E可返回，落地后获得护盾并清除软控制。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

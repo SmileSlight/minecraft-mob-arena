@@ -5,7 +5,7 @@
   "stats": {
     "projectile_resist": 0.55
   },
-  "description": "四秒蓝甲：职业箭矢与三叉戟物理伤害降低55%，可由E提前收起。",
+  "description": "减轻远程普攻与弹射物造成的物理伤害，减伤比例随被动阶数成长。可用E提前收甲换盾。",
   "kind": "buff",
   "mechanic": "none",
   "strength": 0,

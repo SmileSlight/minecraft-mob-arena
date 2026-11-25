@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 100,
   "stats": {},
-  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "description": "强化「十字爆芯」。爆炸削减敌人护甲，外端命中时额外造成魔法伤害并向中心拉拢。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

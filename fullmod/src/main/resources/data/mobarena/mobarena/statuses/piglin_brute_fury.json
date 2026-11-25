@@ -7,7 +7,7 @@
     "armor": -18,
     "magic_resist": -12
   },
-  "description": "四秒死斗：+0.6次/秒攻速，但护甲-18、魔抗-12。免控与魔免是同期独立状态。",
+  "description": "攻速提高0.6次/秒，护甲降低18点，魔抗降低12点。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

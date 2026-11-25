@@ -1,6 +1,6 @@
 {
   "name": "无敌",
-  "description": "拒绝伤害与新控制，通常只用于很短的回避窗口。",
+  "description": "获得时清除负面状态和标记。持续期间免疫伤害及新的负面状态，包括压制。已经生效的压制无法净化。",
   "kind": "buff",
   "mechanic": "invulnerable",
   "strength": 0,

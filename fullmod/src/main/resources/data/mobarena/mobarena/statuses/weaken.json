@@ -1,6 +1,6 @@
 {
   "name": "虚弱",
-  "description": "所有输出伤害按强度比例降低。",
+  "description": "普攻和技能造成的伤害都会降低。净化负面状态可解除。",
   "kind": "debuff",
   "mechanic": "weaken",
   "strength": 0.2,

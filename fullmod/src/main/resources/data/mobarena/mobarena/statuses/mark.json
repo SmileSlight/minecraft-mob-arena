@@ -1,6 +1,6 @@
 {
   "name": "标记",
-  "description": "显眼状态提示与发光反馈；职业独有标记另有稳定ID供组合技能读取。",
+  "description": "带有标记时，隐身或潜行仍会被敌人看见。净化负面状态可清除标记。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

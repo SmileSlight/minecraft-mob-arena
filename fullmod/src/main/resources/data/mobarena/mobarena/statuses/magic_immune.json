@@ -1,6 +1,6 @@
 {
   "name": "魔免",
-  "description": "免疫魔法伤害与常规敌方技能减益；不免疫物理伤害或压制。",
+  "description": "获得时净化身上的负面状态和标记，持续期间免疫魔法伤害与新的负面状态。压制仍可生效，已有压制无法解除。",
   "kind": "buff",
   "mechanic": "magic_immune",
   "strength": 0,

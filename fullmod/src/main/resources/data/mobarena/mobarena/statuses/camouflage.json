@@ -1,6 +1,6 @@
 {
   "name": "潜行",
-  "description": "远距隐藏，敌方五格警戒圈或标记暂时揭露；离开后剩余时间内可再隐藏，攻击或施法解除。",
+  "description": "隐藏身形。敌方玩家进入5格内或受到标记时现形，警戒解除后可再次隐蔽。普攻或施法会结束潜行。",
   "kind": "buff",
   "mechanic": "camouflage",
   "strength": 0,

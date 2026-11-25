@@ -1,6 +1,6 @@
 {
   "name": "易伤",
-  "description": "全部受到伤害按强度比例提高。",
+  "description": "提高目标受到的伤害。",
   "kind": "debuff",
   "mechanic": "exposed",
   "strength": 0.15,

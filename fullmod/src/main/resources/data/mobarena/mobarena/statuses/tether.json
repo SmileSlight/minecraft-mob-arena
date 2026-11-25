@@ -1,6 +1,6 @@
 {
   "name": "缠绕",
-  "description": "固定水平位置并禁止位移技能；不同于只限制走路的减速。",
+  "description": "无法主动移动或使用位移技能，仍可转向、普攻和施放其他技能。控制净化或负面净化可解除。",
   "kind": "debuff",
   "mechanic": "tether",
   "strength": 0,

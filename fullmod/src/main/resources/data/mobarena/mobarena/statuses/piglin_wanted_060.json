@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 100,
   "stats": {},
-  "description": "五秒黄金悬赏；猪灵重矢和清算共用，不直接给商店加金币。",
+  "description": "猪灵的黑石重矢会对悬赏目标造成额外伤害，清算只可对悬赏目标施放。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

@@ -3,6 +3,7 @@
 
 import json
 from pathlib import Path
+import re
 import shutil
 
 
@@ -82,6 +83,18 @@ def normalize_native_descriptions(value):
             normalize_native_descriptions(item)
 
 
+def localize_skill_units(text):
+    def speed_per_second(match):
+        speeds = (float(speed) * 20 for speed in match[1].split("/"))
+        return "/".join(f"{speed:g}" for speed in speeds) + "格/秒"
+
+    text = re.sub(r"(\d+(?:\.\d+)?(?:/\d+(?:\.\d+)?)*)格/tick", speed_per_second, text)
+    for short, full in (("AD", "攻击力"), ("AP", "法术强度"), ("HP", "点生命"),
+                        ("飘浮III", "三级飘浮"), ("飘浮II", "二级飘浮"), ("抗性提升I", "一级抗性提升")):
+        text = text.replace(short, full)
+    return text
+
+
 def configure_enderman(catalog):
     hero = catalog["professions"]["enderman"]
     hero["description"] = "以裂隙印记追猎的近战刺客。普攻或瞬移留下印记，借印记背袭敌人，再循锚点撤回。"
@@ -112,11 +125,32 @@ def configure_enderman(catalog):
     catalog["visuals"]["enderman_offense_060"]["name"] = "裂隙余辉"
 
 
+def gallery_summaries(professions):
+    """Use the published skill gallery as the single source of the short in-game cards."""
+    gallery = REPO / "docs/fabric-skill-gallery.zh-CN.md"
+    rows = {}
+    pattern = re.compile(r"/textures/item/skill/([a-z0-9_]+/[a-z0-9_]+)\.png\)\s*\|[^|]+\|\s*([^|]+?)\s*\|\s*$")
+    for line in gallery.read_text(encoding="utf-8").splitlines():
+        row = pattern.search(line)
+        if row:
+            key, summary = row.groups()
+            if key in rows:
+                raise ValueError(f"Duplicate skill in {gallery.name}: {key}")
+            rows[key] = summary.strip()
+    expected = {f"{hero_id}/{skill_id}" for hero_id, hero in professions.items() for skill_id in hero["skills"]}
+    if rows.keys() != expected:
+        raise ValueError(f"Skill gallery differs from the roster: missing {sorted(expected - rows.keys())}, "
+                         f"unexpected {sorted(rows.keys() - expected)}")
+    return rows
+
+
 def main():
     source = REPO / "mob-core/src/main/resources/professions.json"
     catalog = json.loads(source.read_text(encoding="utf-8"))
     normalize_native_descriptions(catalog)
     configure_enderman(catalog)
+    summaries = gallery_summaries(catalog["professions"])
+    descriptions = json.loads(Path(__file__).with_name("player_descriptions.zh-CN.json").read_text(encoding="utf-8"))
     # The Fabric bone effects use the weapon's ash-white tone for both outlined skills.
     for skill in catalog["professions"]["skeleton"]["skills"].values():
         area = skill.get("area", {})
@@ -127,18 +161,20 @@ def main():
     for condition in vibration["condition"]["children"]:
         if condition.get("type") == "sprinting":
             condition["type"] = "moving"
-    vibration["description"] = (
-        "每秒监听6格内正在移动且未潜行的敌人，叠1层声纹6秒、最多3层；"
-        "声纹作为标记可见并供R读取。潜行或站在羊毛/羊毛毯等消声地表时不留下新的被动声纹。"
-    )
     for hero_id, hero in catalog["professions"].items():
         hero["id"] = hero_id
         hero["passiveId"] = growth[hero_id]["passive"]
         hero["passiveValues"] = growth[hero_id]["passiveValues"]
+        hero["description"] = descriptions["professions"].get(hero_id, hero["description"])
+        rank_values = {key: "/".join(f"{number:g}" for number in ranks)
+                       for key, ranks in hero["passiveValues"].items()}
         names = ("windup", "release", "hit", "cast", "kill")
         hero["sounds"] = {key: "minecraft:" + value for key, value in zip(names, SOUNDS[hero_id])}
         hero["sounds"]["cancel"] = "minecraft:block.tripwire.click_off"
-        for skill in hero["skills"].values():
+        for skill_id, skill in hero["skills"].items():
+            skill["summary"] = summaries[f"{hero_id}/{skill_id}"]
+            wording = descriptions["skills"].get(f"{hero_id}/{skill_id}", skill["description"])
+            skill["description"] = localize_skill_units(wording.format_map(rank_values))
             for effect in skill.get("effects", []):
                 old_key = effect.get("key", "")
                 if effect.get("type") == "function" and old_key in OBJECT_EFFECTS:
@@ -148,6 +184,10 @@ def main():
                         effect["anchor"] = "ground"
         write_json(CATALOG / "professions" / (hero_id + ".json"), hero)
     for status_id, status in catalog["buffs"].items():
+        if status_id in descriptions["statuses"]:
+            status["description"] = descriptions["statuses"][status_id]
+        if status_id == "resource_drain":
+            status["name"] = "资源流失"
         write_json(CATALOG / "statuses" / (status_id + ".json"), status)
     for group in ("visuals", "models"):
         for entry_id, entry in catalog.get(group, {}).items():
