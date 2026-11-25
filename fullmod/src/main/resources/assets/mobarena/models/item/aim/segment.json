@@ -1,0 +1,1 @@
+{"textures":{"ink":"mobarena:item/aim/edge","particle":"#ink"},"elements":[{"from":[7.5,7.8,0],"to":[8.5,8.2,16],"shade":false,"faces":{"up":{"texture":"#ink"},"down":{"texture":"#ink"},"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"}}}]}

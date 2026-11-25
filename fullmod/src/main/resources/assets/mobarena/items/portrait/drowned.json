@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/drowned/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/drowned/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/drowned/right"}]},"hand_animation_on_swap":false}

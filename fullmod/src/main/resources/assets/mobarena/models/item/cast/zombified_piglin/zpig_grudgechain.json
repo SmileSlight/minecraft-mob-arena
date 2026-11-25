@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/zpig_grudgechain",
+  "textures": {
+    "ink": "mobarena:item/cast/zombified_piglin",
+    "particle": "mobarena:item/cast/zombified_piglin"
+  }
+}

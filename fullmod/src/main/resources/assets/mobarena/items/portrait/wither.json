@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/wither/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/wither/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/wither/right"}]},"hand_animation_on_swap":false}

@@ -1,0 +1,209 @@
+package dev.mobarena.fullmod.server;
+
+import com.google.gson.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.*;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+
+import static dev.mobarena.fullmod.server.ArenaJson.*;
+
+/** Shared geometry and crash-recoverable, compare-before-restore temporary terrain. */
+public final class ArenaFields {
+    private record Cell(ServerLevel world, BlockPos pos, BlockState before, BlockState placed, UUID owner, long wall, long until) {}
+    private static final Map<String, Cell> CELLS = new LinkedHashMap<>();
+    private static final int MAX_CELLS = 384, MAX_JOURNAL_BYTES = 1_048_576;
+    private static final Set<String> COVER = Set.of("prismarine", "dark_prismarine", "packed_ice", "obsidian");
+    private static MinecraftServer server;
+    private static Path journal;
+    private static long wallSequence;
+    private ArenaFields() {}
+
+    public static boolean candidate(ServerPlayer owner, LivingEntity target) {
+        return aimCandidate(owner, target)
+                && (!(target instanceof Player p) || !p.getAbilities().invulnerable && owner.canHarmPlayer(p));
+    }
+    private static boolean aimCandidate(ServerPlayer owner, LivingEntity target) {
+        return target != owner && target.isAlive() && !target.isRemoved() && !target.isSpectator() && !(target instanceof ArmorStand);
+    }
+    public static boolean recipient(ServerPlayer owner, LivingEntity target, String selection) {
+        if (selection.equals("self")) return true;
+        if (target == null || !target.isAlive() || target.level() != owner.level()) return false;
+        if (selection.equals("target")) return target == owner || candidate(owner, target);
+        boolean ally = target == owner || owner.isAlliedTo(target);
+        return selection.equals("ally") ? target instanceof Player && target != owner && ally : !ally && candidate(owner, target);
+    }
+    public static BlockHitResult clip(ServerPlayer owner, Vec3 from, Vec3 to) {
+        return owner.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+    }
+    public static boolean sight(ServerPlayer owner, Vec3 from, Vec3 to) {
+        return clip(owner, from, to).getType() == HitResult.Type.MISS;
+    }
+    public static LivingEntity aim(ServerPlayer owner, double range) {
+        Vec3 from = owner.getEyePosition(), to = from.add(owner.getLookAngle().scale(range));
+        var block = clip(owner, from, to); if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
+        final Vec3 end = to;
+        return owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(.35), t -> aimCandidate(owner, t))
+                .stream().map(t -> Map.entry(t, t.getBoundingBox().inflate(.15).contains(from) ? Optional.of(from) : t.getBoundingBox().inflate(.15).clip(from, end)))
+                .filter(e -> e.getValue().isPresent()).min(Comparator.comparingDouble(e -> from.distanceToSqr(e.getValue().orElseThrow())))
+                .map(Map.Entry::getKey).orElse(null);
+    }
+    public static Vec3 ground(ServerPlayer owner, double range) {
+        Vec3 from = owner.getEyePosition(), to = from.add(owner.getLookAngle().scale(range));
+        var hit = clip(owner, from, to);
+        if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation().subtract(owner.getLookAngle().scale(.02));
+        var floor = clip(owner, to.add(0, .05, 0), to.add(0, -8, 0));
+        return floor.getType() != HitResult.Type.MISS && floor.getDirection() == Direction.UP ? floor.getLocation().add(0, .015, 0) : null;
+    }
+    public static boolean onSurface(LivingEntity target, String tag) {
+        return target.level().getBlockState(BlockPos.containing(target.position().add(0, -.05, 0)))
+                .is(TagKey.create(Registries.BLOCK, Identifier.parse(tag)));
+    }
+    public static Vec3 heading(ServerPlayer owner, JsonObject area) {
+        return num(area, "originHeight", -1) >= 0 ? owner.getLookAngle().normalize() : owner.getLookAngle().multiply(1, 0, 1).normalize();
+    }
+    public static Vec3 origin(ServerPlayer owner, JsonObject area, LivingEntity lock) {
+        String anchor = str(area, "anchor", "fixed");
+        if (anchor.equals("ground")) return ground(owner, num(area, "range", 10));
+        if (anchor.equals("lock")) return lock == null ? null : lock.position();
+        return owner.position().add(0, num(area, "originHeight", 0), 0);
+    }
+    public static boolean inside(JsonObject area, Vec3 center, Vec3 previous, Vec3 dir, LivingEntity entity) {
+        var b = entity.getBoundingBox(); Vec3 p = b.getCenter();
+        String shape = str(area, "shape", "sphere"); double r = num(area, "radius", 2.5), length = num(area, "length", 5);
+        if (shape.equals("sphere")) {
+            Vec3 closest = new Vec3(Math.clamp(center.x, b.minX, b.maxX), Math.clamp(center.y, b.minY, b.maxY), Math.clamp(center.z, b.minZ, b.maxZ));
+            if (center.distanceToSqr(previous) > .000001) {
+                Vec3 delta = center.subtract(previous);
+                double t = Math.clamp(closest.subtract(previous).dot(delta) / delta.lengthSqr(), 0, 1);
+                Vec3 point = previous.add(delta.scale(t));
+                closest = new Vec3(Math.clamp(point.x, b.minX, b.maxX), Math.clamp(point.y, b.minY, b.maxY), Math.clamp(point.z, b.minZ, b.maxZ));
+                return point.distanceToSqr(closest) <= r * r;
+            }
+            return center.distanceToSqr(closest) <= r * r;
+        }
+        if (b.maxY < center.y - .3 || b.minY > center.y + num(area, "height", 2.5)) return false;
+        Vec3 delta = p.subtract(center).multiply(1, 0, 1), forward = dir.multiply(1, 0, 1).normalize();
+        double along = delta.dot(forward), across = delta.dot(new Vec3(forward.z, 0, -forward.x));
+        double extent = Math.max(b.getXsize(), b.getZsize()) / 2;
+        if (shape.equals("ring")) {
+            double nearX = Math.max(0, Math.max(b.minX - center.x, center.x - b.maxX));
+            double nearZ = Math.max(0, Math.max(b.minZ - center.z, center.z - b.maxZ));
+            double farX = Math.max(Math.abs(b.minX - center.x), Math.abs(b.maxX - center.x));
+            double farZ = Math.max(Math.abs(b.minZ - center.z), Math.abs(b.maxZ - center.z));
+            double near = nearX * nearX + nearZ * nearZ, far = farX * farX + farZ * farZ;
+            double inner = num(area, "innerRadius", r * .5), core = num(area, "centerRadius", 0);
+            return core > 0 && near <= core * core || near <= r * r && far >= inner * inner;
+        }
+        if (shape.equals("cross")) return Math.abs(along) <= length + extent && Math.abs(across) <= r + extent || Math.abs(across) <= length + extent && Math.abs(along) <= r + extent;
+        if (shape.equals("line")) return along >= -extent && along <= length + extent && Math.abs(across) <= r + extent;
+        if (shape.equals("box")) return Math.abs(across) <= num(area, "width", r * 2) / 2 + extent && along >= -extent && along <= length + extent;
+        if (shape.equals("cone")) {
+            double distance = delta.length();
+            return distance <= length + extent && (distance < extent || along / distance >= Math.cos(Math.toRadians(num(area, "angle", 70) / 2)) - extent / Math.max(1, distance));
+        }
+        return false;
+    }
+    public static List<LivingEntity> targets(ServerPlayer owner, JsonObject area, Vec3 center, Vec3 previous, Vec3 dir) {
+        double extent = Math.max(num(area, "radius", 2.5), num(area, "length", 0));
+        var box = new AABB(center, previous).inflate(extent + 1);
+        return owner.level().getEntitiesOfClass(LivingEntity.class, box, t -> t.isAlive() && !t.isSpectator() && !(t instanceof ArmorStand))
+                .stream().filter(t -> inside(area, center, previous, dir, t)).sorted(Comparator.comparingDouble(t -> t.distanceToSqr(center))).limit(64).toList();
+    }
+    public static boolean move(ServerPlayer owner, Vec3 to) {
+        return ServerMotion.move(owner, to, 0, 0, ArenaServer.inputSequence(owner), true);
+    }
+    private static String key(ServerLevel level, BlockPos pos) { return level.dimension().identifier() + "/" + pos.asLong(); }
+    public static void init(MinecraftServer running) {
+        server = running; journal = server.getWorldPath(LevelResource.ROOT).resolve("mobarena-temporary-cover.json");
+        if (!Files.exists(journal)) return;
+        try {
+            byte[] bytes;
+            try (var input = Files.newInputStream(journal)) { bytes = input.readNBytes(MAX_JOURNAL_BYTES + 1); }
+            if (bytes.length > MAX_JOURNAL_BYTES) throw new IOException("Temporary arena terrain journal exceeds size limit");
+            var rows = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonArray();
+            if (rows.size() > MAX_CELLS) throw new IOException("Temporary arena terrain journal exceeds cell limit");
+            for (var value : rows) {
+                var row = value.getAsJsonObject(); String dimension = str(row, "dimension", "");
+                for (var level : server.getAllLevels()) if (level.dimension().identifier().toString().equals(dimension)) {
+                    BlockPos pos = new BlockPos(integer(row, "x", 0), integer(row, "y", 0), integer(row, "z", 0));
+                    String placedId = str(row, "placed", "air"); if (!COVER.contains(placedId)) continue;
+                    var placed = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(placedId)).defaultBlockState();
+                    // Load only journalled cells on recovery, never chunks while ordinary skills scan.
+                    if (level.getBlockState(pos).equals(placed)) level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+            Files.deleteIfExists(journal);
+        } catch (IOException | RuntimeException error) { throw new IllegalStateException("Cannot recover temporary arena terrain", error); }
+    }
+    private static boolean persist() {
+        if (journal == null) return false; var rows = new JsonArray();
+        for (var cell : CELLS.values()) {
+            var row = new JsonObject(); row.addProperty("dimension", cell.world.dimension().identifier().toString());
+            row.addProperty("x", cell.pos.getX()); row.addProperty("y", cell.pos.getY()); row.addProperty("z", cell.pos.getZ());
+            row.addProperty("placed", BuiltInRegistries.BLOCK.getKey(cell.placed.getBlock()).getPath()); rows.add(row);
+        }
+        try {
+            var temp = journal.resolveSibling(journal.getFileName() + ".tmp"); Files.writeString(temp, rows.toString(), StandardCharsets.UTF_8);
+            try { Files.move(temp, journal, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
+            catch (AtomicMoveNotSupportedException unsupported) { Files.move(temp, journal, StandardCopyOption.REPLACE_EXISTING); }
+            return true;
+        } catch (IOException error) { return false; }
+    }
+    public static Vec3 terrain(ServerPlayer owner, String material, int duration, long now) {
+        if (journal == null) init(owner.level().getServer());
+        material = material.replace("minecraft:", "").toLowerCase(Locale.ROOT);
+        if (!COVER.contains(material) || CELLS.size() + 6 > MAX_CELLS || CELLS.values().stream().filter(c -> c.owner.equals(owner.getUUID())).count() >= 24) return null;
+        var level = owner.level(); var feet = owner.blockPosition(); Direction front = owner.getDirection(), side = front.getClockWise();
+        var planned = new ArrayList<Cell>(); long wall = ++wallSequence;
+        BlockState placed = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(material)).defaultBlockState();
+        for (int x = -1; x <= 1; x++) {
+            var low = feet.relative(front, 3).relative(side, x); var high = low.above();
+            if (!level.hasChunkAt(low) || !level.getWorldBorder().isWithinBounds(low) || server.isUnderSpawnProtection(level, low, owner)) continue;
+            if (!level.getBlockState(low).isAir() || !level.getBlockState(high).isAir() || level.getBlockState(low.below()).isAir()) continue;
+            if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(low).expandTowards(0, 1, 0)).isEmpty()) continue;
+            planned.add(new Cell(level, low.immutable(), level.getBlockState(low), placed, owner.getUUID(), wall, now + Math.max(1, duration)));
+            planned.add(new Cell(level, high.immutable(), level.getBlockState(high), placed, owner.getUUID(), wall, now + Math.max(1, duration)));
+        }
+        if (planned.isEmpty()) return null;
+        for (var cell : planned) CELLS.put(key(level, cell.pos), cell);
+        if (!persist()) { for (var cell : planned) CELLS.remove(key(level, cell.pos)); return null; }
+        for (var cell : planned) level.setBlock(cell.pos, placed, 3);
+        var first = planned.getFirst().pos; return new Vec3(first.getX() + .5, first.getY(), first.getZ() + .5);
+    }
+    public static Vec3 breakWall(ServerPlayer owner) {
+        var hit = clip(owner, owner.getEyePosition(), owner.getEyePosition().add(owner.getLookAngle().scale(4)));
+        if (hit.getType() == HitResult.Type.MISS) return null;
+        var first = CELLS.get(key(owner.level(), hit.getBlockPos()));
+        if (first == null || first.owner.equals(owner.getUUID()) || !owner.level().getBlockState(first.pos).equals(first.placed)) return null;
+        var other = owner.level().getServer().getPlayerList().getPlayer(first.owner); if (other != null && owner.isAlliedTo(other)) return null;
+        restore(c -> c.wall == first.wall); return Vec3.atCenterOf(first.pos);
+    }
+    private static void restore(java.util.function.Predicate<Cell> predicate) {
+        for (var cell : List.copyOf(CELLS.values())) if (predicate.test(cell)) {
+            if (cell.world.getBlockState(cell.pos).equals(cell.placed)) cell.world.setBlock(cell.pos, cell.before, 3);
+            CELLS.remove(key(cell.world, cell.pos));
+        }
+        persist();
+    }
+    public static void tick(long now) { if (CELLS.values().stream().anyMatch(c -> c.until <= now)) restore(c -> c.until <= now); }
+    public static void clearSource(ServerPlayer owner) { restore(c -> c.owner.equals(owner.getUUID())); }
+    public static void reset() { restore(c -> true); }
+}

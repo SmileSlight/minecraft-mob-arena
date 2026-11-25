@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/wsk_edge",
+  "textures": {
+    "ink": "mobarena:item/cast/wither_skeleton",
+    "particle": "mobarena:item/cast/wither_skeleton"
+  }
+}

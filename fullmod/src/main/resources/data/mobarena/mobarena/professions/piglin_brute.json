@@ -1,0 +1,320 @@
+{
+  "name": "猪灵蛮兵",
+  "description": "反盾破机制决斗战士。重斧破盾/破甲，满怒追加破坏；死斗免控魔免但双抗下降，压制和物理拉扯可解它。",
+  "icon": "GOLDEN_AXE",
+  "hidden": false,
+  "skins": [
+    "piglin_brute"
+  ],
+  "stats": {
+    "health": 392,
+    "attack_damage": 74,
+    "ability_power": 21,
+    "armor": 25,
+    "magic_resist": 14,
+    "attack_speed": 1.15,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.68,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 3.2,
+    "move_speed": 0.1
+  },
+  "growth": {
+    "health": 24.5,
+    "attack_damage": 4.9,
+    "ability_power": 3.5,
+    "armor": 0.85,
+    "magic_resist": 0.8
+  },
+  "resource": {
+    "type": "rage",
+    "max": 100,
+    "regen": 3
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "breach": {
+      "name": "裂盾刃",
+      "description": "普攻结算后每3秒削去敌人至多23剩余职业盾，自己获15%吸血2秒与8怒气。护盾有真实容量，不把可挡次数当物品数量。",
+      "trigger": "attack",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 3,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "break_shield",
+          "target": "enemy",
+          "amount": 23
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "lifesteal",
+          "amount": 0.15,
+          "duration": 40
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 8
+        }
+      ]
+    },
+    "axe": {
+      "name": "开盾重斧",
+      "description": "前3.8格75°斧弧预警0.35秒，先破35/47/59/71职业盾，打32/41/50/59（+48%AD）物伤并破甲18点3秒。命中时扣费后仍至少92怒气，另封被动2秒；满100怒气起手可满足，期间资源变化按实际值再判，不删除已在场机关。",
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 6,
+      "cost": 8,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "break_shield",
+          "target": "enemy",
+          "amount": 35,
+          "perRank": 12
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 32,
+          "perRank": 9,
+          "adRatio": 0.48,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 18,
+          "duration": 60
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "break_passive",
+          "condition": {
+            "type": "resource_at_least",
+            "subject": "self",
+            "value": 92
+          },
+          "duration": 40
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "cone",
+        "anchor": "fixed",
+        "originHeight": 1.2,
+        "radius": 1,
+        "outline": "#DE9D51",
+        "delay": 7,
+        "duration": 8,
+        "every": 1,
+        "hit": "once",
+        "length": 3.8,
+        "angle": 75
+      }
+    },
+    "stamp": {
+      "name": "踏出壕线",
+      "description": "8格内选十字壕线，臂长4半宽0.8，0.35秒后27/34/41/48（+25%AD）物伤与35%残废1.2秒。只封位移不封施法，对手可沿斜角避开。",
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 8,
+      "cost": 10,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 27,
+          "perRank": 7,
+          "adRatio": 0.25,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grounded",
+          "amount": 0.35,
+          "duration": 24
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "cross",
+        "anchor": "ground",
+        "radius": 0.8,
+        "outline": "#DE9D51",
+        "delay": 7,
+        "duration": 8,
+        "every": 1,
+        "hit": "once",
+        "length": 4,
+        "range": 8
+      }
+    },
+    "stride": {
+      "name": "巡堡",
+      "description": "获29/37/45/53盾2秒，解除可净化控制与软减益，随后25%加速1.5秒。纯增益能在缠绕中尝试，但眩晕、沉默或压制禁止施法时不能反向用它解除；压制本身永远不被普通净化移除。",
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 10,
+      "cost": 10,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 29,
+          "perRank": 8,
+          "apRatio": 0,
+          "duration": 40
+        },
+        {
+          "type": "cleanse",
+          "target": "self",
+          "key": "control"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.25,
+          "duration": 30
+        }
+      ],
+      "input": "instant_buff"
+    },
+    "fervor": {
+      "name": "赤金战嚎",
+      "description": "4秒死斗：攻速+0.6次/秒、护甲-18、魔抗-12，同时免控与魔免4秒，获18%吸血4秒；附近3格受43/54/65/76（+42%AD）物伤。物理仍正常伤它，压制绕过免控，拖过窗口可反打。",
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 17,
+      "cost": 20,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "piglin_brute_fury"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "cc_immune",
+          "duration": 80
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "magic_immune",
+          "duration": 80
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "lifesteal",
+          "amount": 0.18,
+          "duration": 80
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 43,
+          "perRank": 11,
+          "adRatio": 0.42,
+          "apRatio": 0
+        }
+      ],
+      "input": "instant_buff",
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3,
+        "outline": "#DE9D51",
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once"
+      }
+    }
+  },
+  "attackVisual": "piglin_brute_hit",
+  "weapon": {
+    "model": "golden_axe",
+    "name": "守堡金斧",
+    "mode": "melee"
+  },
+  "id": "piglin_brute",
+  "passiveId": "breach",
+  "passiveValues": {
+    "shield_break": [
+      17,
+      20,
+      23,
+      26
+    ]
+  },
+  "sounds": {
+    "windup": "minecraft:entity.piglin_brute.angry",
+    "release": "minecraft:entity.player.attack.strong",
+    "hit": "minecraft:entity.piglin_brute.hurt",
+    "cast": "minecraft:entity.piglin_brute.ambient",
+    "kill": "minecraft:entity.piglin_brute.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "减速",
+  "description": "移动速度按强度比例降低；多个来源取当前最强，强短结束后弱长仍可继续。",
+  "kind": "debuff",
+  "mechanic": "slow",
+  "strength": 0.3,
+  "maxStacks": 1,
+  "duration": 24,
+  "stats": {},
+  "visual": "",
+  "color": "#79BFEA",
+  "icon": "ICE",
+  "priority": 40,
+  "tenacity": true,
+  "interval": 20
+}

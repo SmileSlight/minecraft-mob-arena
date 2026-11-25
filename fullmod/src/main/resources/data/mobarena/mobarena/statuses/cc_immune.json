@@ -1,0 +1,16 @@
+{
+  "name": "免疫控制",
+  "description": "拒绝除压制之外的控制和强制位移，不免疫正常伤害。",
+  "kind": "buff",
+  "mechanic": "cc_immune",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 30,
+  "stats": {},
+  "visual": "",
+  "color": "#F4D98A",
+  "icon": "GOLD_INGOT",
+  "priority": 95,
+  "tenacity": false,
+  "interval": 20
+}

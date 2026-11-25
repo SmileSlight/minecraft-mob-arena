@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/brute_axe",
+  "textures": {
+    "ink": "mobarena:item/cast/piglin_brute",
+    "particle": "mobarena:item/cast/piglin_brute"
+  }
+}

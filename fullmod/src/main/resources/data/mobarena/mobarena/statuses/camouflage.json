@@ -1,0 +1,16 @@
+{
+  "name": "潜行",
+  "description": "远距隐藏，敌方五格警戒圈或标记暂时揭露；离开后剩余时间内可再隐藏，攻击或施法解除。",
+  "kind": "buff",
+  "mechanic": "camouflage",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 40,
+  "stats": {},
+  "visual": "",
+  "color": "#8FAD86",
+  "icon": "MOSS_BLOCK",
+  "priority": 74,
+  "tenacity": false,
+  "interval": 20
+}

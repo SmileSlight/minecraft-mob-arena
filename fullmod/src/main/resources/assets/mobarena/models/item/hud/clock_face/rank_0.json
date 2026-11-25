@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mobarena:item/hud/clock_face",
+    "layer1": "mobarena:item/hud/pips_0"
+  }
+}

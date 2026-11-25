@@ -1,0 +1,16 @@
+{
+  "name": "缠绕",
+  "description": "固定水平位置并禁止位移技能；不同于只限制走路的减速。",
+  "kind": "debuff",
+  "mechanic": "tether",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 24,
+  "stats": {},
+  "visual": "",
+  "color": "#DBDFB8",
+  "icon": "COBWEB",
+  "priority": 78,
+  "tenacity": true,
+  "interval": 20
+}

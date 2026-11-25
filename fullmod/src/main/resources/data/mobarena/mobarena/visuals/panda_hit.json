@@ -1,0 +1,10 @@
+{
+  "name": "熊猫 · 命中",
+  "color": "#CACDBC",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.panda.sneeze",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

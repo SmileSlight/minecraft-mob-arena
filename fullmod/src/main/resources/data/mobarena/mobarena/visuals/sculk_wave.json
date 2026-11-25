@@ -1,0 +1,10 @@
+{
+  "name": "幽匿波纹",
+  "color": "#65C3B7",
+  "particle": "dust",
+  "pattern": "ring",
+  "sound": "minecraft:block.sculk_sensor.clicking",
+  "count": 12,
+  "duration": 5,
+  "size": 0.8
+}

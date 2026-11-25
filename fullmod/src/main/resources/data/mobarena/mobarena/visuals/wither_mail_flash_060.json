@@ -1,0 +1,10 @@
+{
+  "name": "蓝颅甲膜",
+  "color": "#84C9FF",
+  "particle": "dust",
+  "pattern": "ring",
+  "sound": "minecraft:entity.wither.hurt",
+  "count": 10,
+  "duration": 12,
+  "size": 1
+}

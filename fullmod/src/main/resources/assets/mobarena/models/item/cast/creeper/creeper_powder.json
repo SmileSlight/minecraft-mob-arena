@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/creeper_powder",
+  "textures": {
+    "ink": "mobarena:item/cast/creeper",
+    "particle": "mobarena:item/cast/creeper"
+  }
+}

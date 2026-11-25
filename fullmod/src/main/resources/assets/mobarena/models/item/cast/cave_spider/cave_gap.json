@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/cave_gap",
+  "textures": {
+    "ink": "mobarena:item/cast/cave_spider",
+    "particle": "mobarena:item/cast/cave_spider"
+  }
+}

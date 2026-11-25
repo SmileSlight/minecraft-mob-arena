@@ -1,0 +1,76 @@
+{
+  "textures": {
+    "surface": "mobarena:item/outfit/magma_cube",
+    "particle": "#surface"
+  },
+  "elements": [
+    {
+      "from": [
+        4.0,
+        8.55,
+        2.755
+      ],
+      "to": [
+        6.4,
+        9.45,
+        3.405
+      ],
+      "faces": {
+        "east": {
+          "texture": "#surface",
+          "uv": [
+            0,
+            8,
+            4,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#surface",
+          "uv": [
+            0,
+            8,
+            4,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#surface",
+          "uv": [
+            0,
+            8,
+            4,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#surface",
+          "uv": [
+            0,
+            8,
+            4,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#surface",
+          "uv": [
+            0,
+            8,
+            4,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#surface",
+          "uv": [
+            0,
+            8,
+            4,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

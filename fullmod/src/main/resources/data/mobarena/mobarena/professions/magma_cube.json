@@ -1,0 +1,314 @@
+{
+  "name": "岩浆怪",
+  "description": "弹节熔炉近战。热地补能、起跳霸体、熔缝引燃，环心安全的火口负责逼位；不是粘液怪换个颜色。",
+  "icon": "MAGMA_CREAM",
+  "hidden": false,
+  "skins": [
+    "magma_cube"
+  ],
+  "stats": {
+    "health": 402,
+    "attack_damage": 68,
+    "ability_power": 42,
+    "armor": 27,
+    "magic_resist": 19,
+    "attack_speed": 1.15,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.68,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 2.6,
+    "move_speed": 0.095
+  },
+  "growth": {
+    "health": 26.6,
+    "attack_damage": 4.2,
+    "ability_power": 5.6,
+    "armor": 0.85,
+    "magic_resist": 0.8
+  },
+  "resource": {
+    "type": "energy",
+    "max": 90,
+    "regen": 6
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "hearth": {
+      "name": "热石心",
+      "description": "每2秒踩热地回7能量、得4秒抗火与10%增伤1秒。热地包括岩浆块/下界岩/黑石/玄武岩/下界砖；把它逼离热地能断这份补给。",
+      "trigger": "pulse",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 40,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 7
+        },
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/roster/magma_cube/hearth"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "damage_boost",
+          "amount": 0.1,
+          "duration": 20
+        }
+      ],
+      "condition": {
+        "type": "surface_tag",
+        "subject": "self",
+        "key": "mobarena:roster/hot"
+      }
+    },
+    "splash": {
+      "name": "熔壳拍地",
+      "description": "脚下2.8格于0.25秒后拍地，33/42/51/60（+42%AD）物伤、0.45水平推力；若敌人本来已引燃，则先眩晕0.45秒。先熔缝再近身拍，首次拍地不会自动眩晕。",
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 5,
+      "cost": 7,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "stun",
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "ignite",
+            "value": 1
+          },
+          "duration": 9
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 33,
+          "perRank": 9,
+          "adRatio": 0.42,
+          "apRatio": 0
+        },
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 0.45
+        }
+      ],
+      "input": "instant_area",
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 2.8,
+        "outline": "#F28739",
+        "delay": 5,
+        "duration": 6,
+        "every": 1,
+        "hit": "once"
+      }
+    },
+    "spring": {
+      "name": "伸节弹簧",
+      "description": "得到1秒飘浮III、3秒缓降、24/33/42/51（+20%AP）盾2.5秒与0.8秒免控。这是向上弹节，屋顶可限高；免控不能免伤或挡压制。",
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 8,
+      "cost": 12,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/roster/magma_cube/spring"
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 24,
+          "perRank": 9,
+          "apRatio": 0.2,
+          "duration": 50
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "cc_immune",
+          "duration": 16
+        }
+      ],
+      "input": "instant_buff"
+    },
+    "vent": {
+      "name": "泄热",
+      "description": "7格长、半宽0.9格熔缝预警0.45秒，24/32/40/48（+32%AP）魔伤与45%减速1.1秒，附引燃2秒（每秒12+8%AP）。水或抗火可灭火，解除火后Q不能吃条件眩晕。",
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 8,
+      "cost": 10,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 24,
+          "perRank": 8,
+          "adRatio": 0,
+          "apRatio": 0.32
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.45,
+          "duration": 22
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "ignite",
+          "amount": 12,
+          "apRatio": 0.08,
+          "duration": 40
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "radius": 0.9,
+        "outline": "#F28739",
+        "delay": 9,
+        "duration": 10,
+        "every": 1,
+        "hit": "once",
+        "length": 7
+      }
+    },
+    "caldera": {
+      "name": "火口避难",
+      "description": "11格选1.8至4格火口环，0.6、1.4、2.2秒各涌23/29/35/41（+20%AP）魔伤，附引燃1.5秒（每秒12+8%AP）与20%易伤1秒。环心安全；易伤时可接拍地，但不能在环边站桩。",
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 19,
+      "cost": 22,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 23,
+          "perRank": 6,
+          "adRatio": 0,
+          "apRatio": 0.2
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "ignite",
+          "amount": 12,
+          "apRatio": 0.08,
+          "duration": 30
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "exposed",
+          "amount": 0.2,
+          "duration": 20
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "ring",
+        "anchor": "ground",
+        "radius": 4,
+        "outline": "#F28739",
+        "delay": 12,
+        "duration": 45,
+        "every": 16,
+        "hit": "repeat",
+        "innerRadius": 1.8,
+        "range": 11
+      }
+    }
+  },
+  "attackVisual": "magma_cube_hit",
+  "weapon": {
+    "model": "magma_cream",
+    "name": "熔核拳",
+    "mode": "melee"
+  },
+  "id": "magma_cube",
+  "passiveId": "hearth",
+  "passiveValues": {
+    "energy": [
+      5,
+      7,
+      9,
+      11
+    ]
+  },
+  "sounds": {
+    "windup": "minecraft:entity.magma_cube.jump",
+    "release": "minecraft:entity.magma_cube.squish",
+    "hit": "minecraft:entity.magma_cube.hurt",
+    "cast": "minecraft:entity.magma_cube.squish",
+    "kill": "minecraft:entity.magma_cube.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

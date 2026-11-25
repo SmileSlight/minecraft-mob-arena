@@ -1,0 +1,10 @@
+{
+  "name": "护礁潮汐",
+  "color": "#7EE2E7",
+  "particle": "dust",
+  "pattern": "ring",
+  "sound": "minecraft:block.conduit.activate",
+  "count": 16,
+  "duration": 5,
+  "size": 0.8
+}

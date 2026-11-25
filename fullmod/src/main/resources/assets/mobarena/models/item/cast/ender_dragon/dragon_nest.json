@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/dragon_nest",
+  "textures": {
+    "ink": "mobarena:item/cast/ender_dragon",
+    "particle": "mobarena:item/cast/ender_dragon"
+  }
+}

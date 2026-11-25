@@ -31,7 +31,7 @@ def package(jar, dest):
         if mod.testzip() or metadata["id"] != "mobarena":
             raise ValueError("Expected an intact MobArena release JAR")
     version = metadata["version"]
-    if jar.name != f"mobarena-skeleton-{version}.jar":
+    if jar.name not in (f"mobarena-{version}.jar", f"mobarena-skeleton-{version}.jar"):
         raise ValueError("Use the remapped release JAR from build/libs")
     dest.mkdir(parents=True, exist_ok=True)
     raw = jar.read_bytes()
@@ -39,7 +39,7 @@ def package(jar, dest):
     release.write_bytes(raw)
     pack = dest / f"MobArena-Fabric-{version}.mrpack"
     index = {
-        "formatVersion": 1, "game": "minecraft", "versionId": version, "name": "MobArena · 骷髅试玩",
+        "formatVersion": 1, "game": "minecraft", "versionId": version, "name": metadata["name"],
         "files": [FABRIC_API],
         "dependencies": {"minecraft": metadata["depends"]["minecraft"],
                          "fabric-loader": metadata["depends"]["fabricloader"].removeprefix(">=")},
@@ -47,7 +47,8 @@ def package(jar, dest):
     with ZipFile(pack, "w") as archive:
         entry(archive, "modrinth.index.json", json.dumps(index, indent=2, ensure_ascii=False).encode("utf-8"))
         entry(archive, "overrides/mods/" + jar.name, raw)
-    checksum = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in (release, pack))
+    products = sorted([*dest.glob("*.jar"), *dest.glob("*.mrpack")])
+    checksum = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in products)
     (dest / "SHA256SUMS").write_bytes(checksum.encode("ascii"))
     print(checksum, end="")
 

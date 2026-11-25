@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/bee_stinger",
+  "textures": {
+    "ink": "mobarena:item/cast/bee",
+    "particle": "mobarena:item/cast/bee"
+  }
+}

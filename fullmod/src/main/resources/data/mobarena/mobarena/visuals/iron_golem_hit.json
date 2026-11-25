@@ -1,0 +1,10 @@
+{
+  "name": "铁傀儡 · 命中",
+  "color": "#B3BA9F",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.iron_golem.attack",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

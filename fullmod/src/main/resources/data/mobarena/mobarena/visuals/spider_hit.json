@@ -1,0 +1,10 @@
+{
+  "name": "蜘蛛 · 命中",
+  "color": "#BC3937",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.spider.hurt",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

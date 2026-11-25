@@ -1,0 +1,16 @@
+{
+  "name": "吸血",
+  "description": "普通攻击物理伤害增加强度比例的生命偷取，受重伤与治疗属性影响。",
+  "kind": "buff",
+  "mechanic": "lifesteal",
+  "strength": 0.18,
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {},
+  "visual": "",
+  "color": "#C2756C",
+  "icon": "ROTTEN_FLESH",
+  "priority": 35,
+  "tenacity": false,
+  "interval": 20
+}

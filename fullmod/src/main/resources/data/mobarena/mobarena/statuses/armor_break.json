@@ -1,0 +1,16 @@
+{
+  "name": "破甲",
+  "description": "降低由强度指定的固定护甲点数，仍受核心抗性下限规则约束。",
+  "kind": "debuff",
+  "mechanic": "armor_break",
+  "strength": 12,
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {},
+  "visual": "",
+  "color": "#D79A6C",
+  "icon": "FLINT",
+  "priority": 48,
+  "tenacity": false,
+  "interval": 20
+}

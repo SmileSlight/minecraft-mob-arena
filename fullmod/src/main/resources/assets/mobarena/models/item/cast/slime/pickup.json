@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/pickup",
+  "textures": {
+    "ink": "mobarena:item/cast/slime",
+    "particle": "mobarena:item/cast/slime"
+  }
+}

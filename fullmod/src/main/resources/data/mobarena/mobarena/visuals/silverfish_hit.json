@@ -1,0 +1,10 @@
+{
+  "name": "蠹虫 · 命中",
+  "color": "#B3ADA0",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.silverfish.hurt",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

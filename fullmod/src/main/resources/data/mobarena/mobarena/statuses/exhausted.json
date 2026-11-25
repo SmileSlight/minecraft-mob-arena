@@ -1,0 +1,18 @@
+{
+  "name": "衰弱",
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {
+    "attack_damage": -1
+  },
+  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "kind": "debuff",
+  "mechanic": "none",
+  "strength": 0,
+  "visual": "",
+  "color": "#CD877E",
+  "icon": "PAPER",
+  "priority": 25,
+  "tenacity": false,
+  "interval": 20
+}

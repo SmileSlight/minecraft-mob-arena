@@ -1,0 +1,211 @@
+package dev.mobarena.fullmod.server;
+
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.movement.MotionCurve;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+
+/** Validated, server-owned displacement. Clients receive curve semantics, not a stream of decorative transforms. */
+public final class ServerMotion {
+    private record Plan(ServerPlayer actor, ServerLevel level, int sequence, int mode, long start,
+                        int duration, Vec3 from, Vec3 to, float arc, boolean steering, boolean voluntary) {}
+    private static final Map<UUID, Plan> PLANS = new HashMap<>();
+    private static final Map<UUID, Long> STEER_RENEWALS = new HashMap<>();
+    private ServerMotion() {}
+
+    public static boolean active(ServerPlayer player) {
+        var plan = PLANS.get(player.getUUID());
+        return plan != null && plan.actor == player && plan.level == player.level();
+    }
+
+    public static boolean move(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, boolean blink) {
+        return start(player, to, duration, arc, sequence, blink ? Wire.MOTION_BLINK : Wire.MOTION_DASH);
+    }
+
+    public static boolean impulse(ServerPlayer player, Vec3 direction, double power, int sequence) {
+        return impulse(player, direction, power, sequence, true);
+    }
+    public static boolean impulse(ServerPlayer player, Vec3 direction, double power, int sequence, boolean voluntary) {
+        if (!MotionCurve.finite(direction) || direction.lengthSqr() < .0001 || !Double.isFinite(power) || power <= 0) return false;
+        Vec3 from = player.position(), dir = direction.multiply(1, 0, 1).normalize();
+        if (dir.lengthSqr() < .0001) return false;
+        double distance = MotionCurve.dashDistance(power);
+        for (double scale = 1; scale >= .1; scale -= .1) {
+            if (start(player, from.add(dir.scale(distance * scale)), MotionCurve.DASH_TICKS,
+                    MotionCurve.DASH_ARC, voluntary ? sequence : 0, Wire.MOTION_DASH, false, voluntary)) return true;
+        }
+        return false;
+    }
+
+    public static boolean launch(ServerPlayer player, double power, int requestedTicks) {
+        if (!Double.isFinite(power) || power <= 0) return false;
+        double velocity = Math.clamp(power, .12, 1.6);
+        int duration = Math.clamp((int)Math.round(velocity / .04), 4, 40);
+        float arc = (float)(velocity * duration / 4);
+        for (float scale = 1; scale >= .125f; scale *= .5f) if (start(player, player.position(),
+                Math.max(4, (int)(duration * Math.sqrt(scale))), arc * scale, 0, Wire.MOTION_LAUNCH)) return true;
+        return false;
+    }
+
+    /** Fear/charm/taunt renew intent each tick, but send one bounded plan at most every six ticks. */
+    public static boolean steer(ServerPlayer player, Vec3 direction, double speed) {
+        if (!MotionCurve.finite(direction) || direction.lengthSqr() < .0001 || !Double.isFinite(speed) || speed <= 0) return false;
+        long now = player.level().getGameTime();
+        var existing = PLANS.get(player.getUUID());
+        if (existing != null && !existing.steering) return false;
+        STEER_RENEWALS.put(player.getUUID(), now);
+        if (existing != null && now - existing.start < MotionCurve.DASH_TICKS) return true;
+        Vec3 from = player.position(), dir = direction.multiply(1, 0, 1).normalize();
+        if (dir.lengthSqr() < .0001) return false;
+        double distance = Math.clamp(speed, 0, .5) * MotionCurve.DASH_TICKS;
+        Vec3 to = from.add(dir.scale(distance));
+        float arc = 0;
+        if (!player.onGround()) {
+            double ticks = MotionCurve.DASH_TICKS;
+            to = to.add(0, Math.min(0, player.getDeltaMovement().y) * ticks - .04 * ticks * ticks, 0);
+            arc = (float)(.04 * ticks * ticks / 4);
+        }
+        return start(player, to, MotionCurve.DASH_TICKS, arc, 0, Wire.MOTION_DASH, true);
+    }
+
+    public static void stopSteering(ServerPlayer player) {
+        var plan = PLANS.get(player.getUUID());
+        if (plan != null && plan.steering) cancel(player);
+        STEER_RENEWALS.remove(player.getUUID());
+    }
+
+    /** Roots interrupt commanded movement, not gravity or a server-authorized physical knockback. */
+    public static void interruptControl(ServerPlayer player) {
+        var plan = PLANS.get(player.getUUID());
+        if (plan != null && (plan.voluntary || plan.steering)) cancel(player);
+    }
+
+    private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode) {
+        return start(player, to, duration, arc, sequence, mode, false);
+    }
+    private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode, boolean steering) {
+        return start(player, to, duration, arc, sequence, mode, steering,
+                !steering && (mode == Wire.MOTION_DASH || mode == Wire.MOTION_BLINK));
+    }
+    private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode, boolean steering, boolean voluntary) {
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
+                || !MotionCurve.finite(to) || !Float.isFinite(arc) || player.position().distanceToSqr(to) > 32 * 32) return false;
+        Vec3 from = player.position();
+        duration = mode == Wire.MOTION_BLINK ? 0 : Math.clamp(duration, 1, 40);
+        arc = Math.clamp(arc, 0, 16);
+        if (!pathFree(player, from, to, arc)) return false;
+        cancel(player, false);
+        long now = player.level().getGameTime();
+        if (mode == Wire.MOTION_BLINK) {
+            commit(player, to);
+            broadcast(player, packet(player, sequence, mode, now, 0, from, to, 0));
+            ServerControl.reanchor(player);
+            return true;
+        }
+        var plan = new Plan(player, player.level(), sequence, mode, now, duration, from, to, arc, steering, voluntary);
+        PLANS.put(player.getUUID(), plan);
+        if (steering) STEER_RENEWALS.put(player.getUUID(), now);
+        player.setDeltaMovement(Vec3.ZERO);
+        broadcast(player, packet(player, sequence, mode, now, duration, from, to, arc));
+        return true;
+    }
+
+    private static boolean positionFree(ServerPlayer player, Vec3 point) {
+        if (!MotionCurve.finite(point)) return false;
+        BlockPos feet = BlockPos.containing(point);
+        var box = player.getBoundingBox().move(point.subtract(player.position()));
+        for (int x = ((int)Math.floor(box.minX)) >> 4; x <= ((int)Math.floor(box.maxX)) >> 4; x++)
+            for (int z = ((int)Math.floor(box.minZ)) >> 4; z <= ((int)Math.floor(box.maxZ)) >> 4; z++)
+                if (!player.level().hasChunk(x, z)) return false;
+        return point.y >= player.level().getMinY() && point.y + player.getBbHeight() < player.level().getMaxY()
+                && player.level().hasChunkAt(feet) && player.level().getWorldBorder().isWithinBounds(box)
+                && player.level().noCollision(player, box);
+    }
+
+    private static boolean pathFree(ServerPlayer player, Vec3 from, Vec3 to, float arc) {
+        int samples = Math.clamp((int)Math.ceil((from.distanceTo(to) + arc * 2) / .25), 1, 256);
+        for (int index = 1; index <= samples; index++) {
+            if (!positionFree(player, MotionCurve.sample(from, to, index / (double)samples, arc))) return false;
+        }
+        return true;
+    }
+
+    private static void commit(ServerPlayer player, Vec3 position) {
+        player.setPos(position);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.setOnGround(!player.level().noCollision(player, player.getBoundingBox().move(0, -.02, 0)));
+        player.fallDistance = 0;
+        player.connection.resetPosition();
+        player.connection.resetFlyingTicks();
+        player.level().getChunkSource().move(player);
+    }
+
+    public static void tick(MinecraftServer server) {
+        for (var plan : List.copyOf(PLANS.values())) {
+            var player = plan.actor;
+            if (player.hasDisconnected() || !player.isAlive() || player.isSpectator() || player.isPassenger()
+                    || player.level() != plan.level || server.getPlayerList().getPlayer(player.getUUID()) != player
+                    || plan.steering && STEER_RENEWALS.getOrDefault(player.getUUID(), -1L) < player.level().getGameTime() - 1) {
+                cancel(player); continue;
+            }
+            long elapsed = Math.max(0, player.level().getGameTime() - plan.start);
+            Vec3 desired = MotionCurve.sample(plan.from, plan.to, elapsed / (double)plan.duration, plan.arc);
+            if (!pathFree(player, player.position(), desired, 0)) { cancel(player); continue; }
+            commit(player, desired);
+            if (elapsed >= plan.duration) {
+                PLANS.remove(player.getUUID());
+                STEER_RENEWALS.remove(player.getUUID());
+                ServerControl.reanchor(player);
+                broadcast(player, packet(player, plan.sequence, Wire.MOTION_ACK, player.level().getGameTime(),
+                        0, desired, desired, 0));
+            }
+        }
+    }
+
+    private static Wire.Motion packet(ServerPlayer player, int sequence, int mode, long now, int duration, Vec3 from, Vec3 to, float arc) {
+        return new Wire.Motion(player.getId(), sequence, mode, now, duration, from.x, from.y, from.z, to.x, to.y, to.z, arc);
+    }
+    private static void broadcast(ServerPlayer player, Wire.Motion motion) {
+        if (ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)) ServerPlayNetworking.send(player, motion);
+        for (var watcher : PlayerLookup.tracking(player)) if (watcher != player && ServerPlayNetworking.canSend(watcher, Wire.Motion.TYPE))
+            ServerPlayNetworking.send(watcher, motion);
+    }
+
+    public static void reject(ServerPlayer player, int sequence) {
+        if (sequence <= 0) return;
+        if (ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)) ServerPlayNetworking.send(player,
+                packet(player, sequence, Wire.MOTION_REJECT, player.level().getGameTime(), 0, player.position(), player.position(), 0));
+    }
+    public static void finishInput(ServerPlayer player, int sequence, boolean accepted) {
+        if (sequence <= 0) return;
+        var plan = PLANS.get(player.getUUID());
+        if (plan != null && plan.actor == player && plan.sequence == sequence) return;
+        if (ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)) ServerPlayNetworking.send(player,
+                packet(player, sequence, accepted ? Wire.MOTION_ACK : Wire.MOTION_REJECT, player.level().getGameTime(),
+                        0, player.position(), player.position(), 0));
+    }
+    public static void correct(ServerPlayer player) {
+        if (ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)) ServerPlayNetworking.send(player,
+                packet(player, 0, Wire.MOTION_ACK, player.level().getGameTime(), 0, player.position(), player.position(), 0));
+    }
+    public static void cancel(ServerPlayer player) { cancel(player, true); }
+    private static void cancel(ServerPlayer player, boolean notify) {
+        var plan = PLANS.remove(player.getUUID());
+        STEER_RENEWALS.remove(player.getUUID());
+        if (plan == null) return;
+        player.setDeltaMovement(Vec3.ZERO);
+        ServerControl.reanchor(player);
+        if (notify && !player.hasDisconnected()) broadcast(player, packet(player, plan.sequence, Wire.MOTION_CANCEL,
+                player.level().getGameTime(), 0, player.position(), player.position(), 0));
+    }
+    public static void clear() { for (var plan : List.copyOf(PLANS.values())) cancel(plan.actor); PLANS.clear(); STEER_RENEWALS.clear(); }
+}

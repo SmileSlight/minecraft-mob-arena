@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/magma_vent",
+  "textures": {
+    "ink": "mobarena:item/cast/magma_cube",
+    "particle": "mobarena:item/cast/magma_cube"
+  }
+}

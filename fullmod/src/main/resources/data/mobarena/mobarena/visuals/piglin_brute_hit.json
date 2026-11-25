@@ -1,0 +1,10 @@
+{
+  "name": "猪灵蛮兵 · 命中",
+  "color": "#DE9D51",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.piglin_brute.angry",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

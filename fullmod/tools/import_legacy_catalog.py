@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Export the tracked profession catalog into the Fabric mod's default data pack."""
+
+import json
+from pathlib import Path
+import shutil
+
+
+FULLMOD = Path(__file__).resolve().parents[1]
+REPO = FULLMOD.parent
+DATA = FULLMOD / "src/main/resources/data/mobarena"
+CATALOG = DATA / "mobarena"
+OBJECT_EFFECTS = {
+    "mobarena:skills/ghast/tear": "tear",
+    "mobarena:skills/ghast/feint": "feint",
+    "mobarena:skills/ghast/salvo": "salvo",
+    "mobarena:skills/slime/bank_shot": "bank",
+    "mobarena:skills/slime/molt": "blob",
+    "mobarena:skills/slime/body_slam": "blob",
+    "mobarena:skills/slime/quiver": "hop_blob",
+    "mobarena:skills/slime/springboard": "pad",
+}
+NATIVE_DESCRIPTION_REPLACEMENTS = (
+    ("潜行需MobWardrobe与ProtocolLib，缺依赖时位移/盾仍执行并照付费但不会隐藏。", ""),
+    ("隐身需MobWardrobe与ProtocolLib，缺依赖其他位移/锚仍执行并照付费。", ""),
+    ("潜行需MobWardrobe与ProtocolLib，缺依赖只保留回能与加速，不会钻进实心墙。", "不改变真人碰撞箱，也不会钻进实心墙。"),
+    ("需MobWardrobe与ProtocolLib，", ""),
+    ("需MobWardrobe与ProtocolLib。", ""),
+)
+
+# These are registry identifiers, not external sound files. Data packs may override them.
+SOUNDS = {
+    "skeleton": ("block.tripwire.click_on", "entity.arrow.shoot", "entity.arrow.hit_player", "entity.skeleton.ambient", "entity.skeleton.death"),
+    "zombie": ("entity.zombie.ambient", "entity.player.attack.strong", "entity.zombie.hurt", "entity.zombie.attack_wooden_door", "entity.zombie.death"),
+    "creeper": ("entity.creeper.primed", "entity.player.attack.strong", "entity.player.attack.knockback", "entity.generic.explode", "entity.creeper.death"),
+    "ender_dragon": ("entity.ender_dragon.flap", "entity.ender_dragon.growl", "entity.player.attack.strong", "entity.ender_dragon.shoot", "entity.ender_dragon.death"),
+    "wither": ("entity.wither.ambient", "entity.wither.shoot", "entity.wither.hurt", "entity.wither.spawn", "entity.wither.death"),
+    "elder_guardian": ("entity.elder_guardian.ambient", "entity.guardian.attack", "entity.elder_guardian.hurt", "entity.elder_guardian.curse", "entity.elder_guardian.death"),
+    "warden": ("entity.warden.sonic_charge", "entity.warden.attack_impact", "entity.warden.hurt", "entity.warden.sonic_boom", "entity.warden.death"),
+    "stray": ("block.tripwire.click_on", "entity.arrow.shoot", "entity.arrow.hit_player", "entity.stray.ambient", "entity.stray.death"),
+    "wither_skeleton": ("entity.wither_skeleton.ambient", "entity.player.attack.sweep", "entity.wither_skeleton.hurt", "entity.wither_skeleton.step", "entity.wither_skeleton.death"),
+    "drowned": ("entity.drowned.ambient", "entity.player.attack.sweep", "item.trident.hit", "item.trident.riptide_1", "entity.drowned.death"),
+    "zombified_piglin": ("entity.zombified_piglin.angry", "entity.player.attack.sweep", "entity.zombified_piglin.hurt", "entity.zombified_piglin.ambient", "entity.zombified_piglin.death"),
+    "spider": ("entity.spider.step", "entity.player.attack.weak", "entity.spider.hurt", "entity.spider.ambient", "entity.spider.death"),
+    "cave_spider": ("entity.spider.step", "entity.player.attack.weak", "entity.spider.hurt", "entity.spider.ambient", "entity.spider.death"),
+    "silverfish": ("entity.silverfish.step", "entity.player.attack.weak", "entity.silverfish.hurt", "entity.silverfish.ambient", "entity.silverfish.death"),
+    "bee": ("entity.bee.loop", "entity.bee.sting", "entity.bee.hurt", "entity.bee.pollinate", "entity.bee.death"),
+    "magma_cube": ("entity.magma_cube.jump", "entity.magma_cube.squish", "entity.magma_cube.hurt", "entity.magma_cube.squish", "entity.magma_cube.death"),
+    "blaze": ("entity.blaze.ambient", "entity.blaze.shoot", "entity.blaze.hurt", "entity.blaze.burn", "entity.blaze.death"),
+    "guardian": ("entity.guardian.ambient", "entity.guardian.attack", "entity.guardian.hurt", "entity.guardian.flop", "entity.guardian.death"),
+    "piglin_brute": ("entity.piglin_brute.angry", "entity.player.attack.strong", "entity.piglin_brute.hurt", "entity.piglin_brute.ambient", "entity.piglin_brute.death"),
+    "phantom": ("entity.phantom.flap", "entity.phantom.swoop", "entity.phantom.hurt", "entity.phantom.ambient", "entity.phantom.death"),
+    "iron_golem": ("entity.iron_golem.step", "entity.iron_golem.attack", "entity.iron_golem.hurt", "entity.iron_golem.repair", "entity.iron_golem.death"),
+    "panda": ("entity.panda.step", "entity.panda.bite", "entity.panda.hurt", "entity.panda.sneeze", "entity.panda.death"),
+    "enderman": ("entity.enderman.ambient", "entity.player.attack.strong", "entity.enderman.hurt", "entity.enderman.teleport", "entity.enderman.death"),
+    "piglin": ("entity.piglin.ambient", "item.crossbow.shoot", "entity.piglin.hurt", "entity.piglin.angry", "entity.piglin.death"),
+    "ghast": ("entity.ghast.warn", "entity.ghast.shoot", "entity.ghast.hurt", "entity.ghast.scream", "entity.ghast.death"),
+    "slime": ("entity.slime.jump", "entity.slime.attack", "entity.slime.hurt", "entity.slime.squish", "entity.slime.death"),
+}
+
+
+def write_json(path, value, *, compact=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(value, ensure_ascii=False, separators=(",", ":") if compact else None,
+                      indent=None if compact else 2, allow_nan=False)
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def normalize_native_descriptions(value):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key == "description" and isinstance(item, str):
+                for old, new in NATIVE_DESCRIPTION_REPLACEMENTS:
+                    item = item.replace(old, new)
+                if "MobWardrobe" in item or "ProtocolLib" in item:
+                    raise ValueError("Unmapped legacy dependency wording in description: " + item)
+                value[key] = item
+            else:
+                normalize_native_descriptions(item)
+    elif isinstance(value, list):
+        for item in value:
+            normalize_native_descriptions(item)
+
+
+def main():
+    source = REPO / "mob-core/src/main/resources/professions.json"
+    catalog = json.loads(source.read_text(encoding="utf-8"))
+    normalize_native_descriptions(catalog)
+    growth = json.loads((DATA / "hero_roster.json").read_text(encoding="utf-8"))
+    vibration = catalog["professions"]["warden"]["skills"]["vibration"]
+    for condition in vibration["condition"]["children"]:
+        if condition.get("type") == "sprinting":
+            condition["type"] = "moving"
+    vibration["description"] = (
+        "每秒监听6格内正在移动且未潜行的敌人，叠1层声纹6秒、最多3层；"
+        "声纹作为标记可见并供R读取。潜行或站在羊毛/羊毛毯等消声地表时不留下新的被动声纹。"
+    )
+    for hero_id, hero in catalog["professions"].items():
+        hero["id"] = hero_id
+        hero["passiveId"] = growth[hero_id]["passive"]
+        hero["passiveValues"] = growth[hero_id]["passiveValues"]
+        names = ("windup", "release", "hit", "cast", "kill")
+        hero["sounds"] = {key: "minecraft:" + value for key, value in zip(names, SOUNDS[hero_id])}
+        hero["sounds"]["cancel"] = "minecraft:block.tripwire.click_off"
+        for skill in hero["skills"].values():
+            for effect in skill.get("effects", []):
+                old_key = effect.get("key", "")
+                if effect.get("type") == "function" and old_key in OBJECT_EFFECTS:
+                    effect["type"] = "object"
+                    effect["key"] = OBJECT_EFFECTS[old_key]
+                    if old_key == "mobarena:skills/slime/body_slam":
+                        effect["anchor"] = "ground"
+        write_json(CATALOG / "professions" / (hero_id + ".json"), hero)
+    for status_id, status in catalog["buffs"].items():
+        write_json(CATALOG / "statuses" / (status_id + ".json"), status)
+    for group in ("visuals", "models"):
+        for entry_id, entry in catalog.get(group, {}).items():
+            write_json(CATALOG / group / (entry_id + ".json"), entry)
+    extras = {key: value for key, value in catalog.items()
+              if key not in ("professions", "buffs", "visuals", "models")}
+    write_json(CATALOG / "catalog/config.json", extras)
+    write_json(CATALOG / "catalog/default.json", catalog, compact=True)
+    for path in (REPO / "datapack/data/mobarena").rglob("*"):
+        if path.is_file():
+            target = DATA / path.relative_to(REPO / "datapack/data/mobarena")
+            relative = path.relative_to(REPO / "datapack/data/mobarena").as_posix()
+            old_functions = {"function/" + key.split(":", 1)[1] + ".mcfunction" for key in OBJECT_EFFECTS}
+            if relative in old_functions:
+                # These historical functions only spawned Paper-owned display objects.
+                target.unlink(missing_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+    damage_ids = []
+    for kind in ("physical", "magic", "true"):
+        name = "combat_" + kind
+        damage_ids.append("mobarena:" + name)
+        write_json(DATA / "damage_type" / (name + ".json"), {
+            "message_id": "player", "scaling": "when_caused_by_living_non_player", "exhaustion": 0.0,
+        })
+    for tag in ("bypasses_armor", "bypasses_enchantments", "bypasses_resistance"):
+        write_json(DATA.parent / "minecraft/tags/damage_type" / (tag + ".json"), {
+            "replace": False, "values": damage_ids,
+        })
+    print(f"Imported {len(catalog['professions'])} heroes, "
+          f"{sum(len(h['skills']) for h in catalog['professions'].values())} skills, "
+          f"{len(catalog['buffs'])} statuses into the Fabric data pack")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,16 @@
+{
+  "name": "残废",
+  "description": "降低移动速度并禁止冲刺、后跳与瞬移类技能，仍可走路及施放其他技能。",
+  "kind": "debuff",
+  "mechanic": "grounded",
+  "strength": 0.25,
+  "maxStacks": 1,
+  "duration": 30,
+  "stats": {},
+  "visual": "",
+  "color": "#9FAFA5",
+  "icon": "COBWEB",
+  "priority": 65,
+  "tenacity": true,
+  "interval": 20
+}

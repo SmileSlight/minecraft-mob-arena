@@ -1,0 +1,16 @@
+{
+  "name": "金剑寻仇",
+  "maxStacks": 1,
+  "duration": 80,
+  "stats": {},
+  "description": "四秒仇敌标记；所有同职业的讨债与金链技能共享此标记。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "visual": "",
+  "color": "#D8C080",
+  "icon": "PAPER",
+  "priority": 55,
+  "tenacity": false,
+  "interval": 20
+}

@@ -1,0 +1,16 @@
+{
+  "name": "无敌",
+  "description": "拒绝伤害与新控制，通常只用于很短的回避窗口。",
+  "kind": "buff",
+  "mechanic": "invulnerable",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 6,
+  "stats": {},
+  "visual": "",
+  "color": "#FFF2CF",
+  "icon": "NETHER_STAR",
+  "priority": 100,
+  "tenacity": false,
+  "interval": 20
+}

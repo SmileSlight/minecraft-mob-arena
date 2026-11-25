@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/guardian_tailkick",
+  "textures": {
+    "ink": "mobarena:item/cast/guardian",
+    "particle": "mobarena:item/cast/guardian"
+  }
+}

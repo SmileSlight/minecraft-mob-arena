@@ -1,0 +1,10 @@
+{
+  "name": "岩浆怪 · 命中",
+  "color": "#F28739",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.magma_cube.squish",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

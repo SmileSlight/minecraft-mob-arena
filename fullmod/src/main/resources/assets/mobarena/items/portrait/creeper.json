@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/creeper/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/creeper/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/creeper/right"}]},"hand_animation_on_swap":false}

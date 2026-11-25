@@ -1,0 +1,16 @@
+{
+  "name": "易伤",
+  "description": "全部受到伤害按强度比例提高。",
+  "kind": "debuff",
+  "mechanic": "exposed",
+  "strength": 0.15,
+  "maxStacks": 1,
+  "duration": 40,
+  "stats": {},
+  "visual": "",
+  "color": "#DA867D",
+  "icon": "REDSTONE",
+  "priority": 54,
+  "tenacity": false,
+  "interval": 20
+}

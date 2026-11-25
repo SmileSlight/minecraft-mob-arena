@@ -1,0 +1,16 @@
+{
+  "name": "攻速减缓",
+  "description": "普通攻击速度按强度比例降低，不伪装成挖掘速度减益。",
+  "kind": "debuff",
+  "mechanic": "attack_slow",
+  "strength": 0.25,
+  "maxStacks": 1,
+  "duration": 40,
+  "stats": {},
+  "visual": "",
+  "color": "#9CBBB4",
+  "icon": "PRISMARINE_SHARD",
+  "priority": 50,
+  "tenacity": true,
+  "interval": 20
+}

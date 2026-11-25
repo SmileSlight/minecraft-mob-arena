@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/magma_cube/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/magma_cube/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/magma_cube/right"}]},"hand_animation_on_swap":false}

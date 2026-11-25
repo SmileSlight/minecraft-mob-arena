@@ -1,0 +1,19 @@
+{
+  "name": "仰卧",
+  "maxStacks": 1,
+  "duration": 40,
+  "stats": {
+    "armor": 18,
+    "move_speed": -0.026
+  },
+  "description": "两秒仰卧：护甲+18、移速-0.026；期间维持3格三档太极虚弱光环，越近越强，离开立即解除该光环来源。",
+  "kind": "form",
+  "mechanic": "none",
+  "strength": 0,
+  "visual": "",
+  "color": "#B486BE",
+  "icon": "PAPER",
+  "priority": 40,
+  "tenacity": false,
+  "interval": 20
+}

@@ -1,0 +1,10 @@
+{
+  "name": "末地翼风",
+  "particle": "dust",
+  "color": "#D5A2FF",
+  "sound": "minecraft:entity.ender_dragon.flap",
+  "pattern": "ring",
+  "count": 12,
+  "size": 0.8,
+  "duration": 8
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/spider_exuvia",
+  "textures": {
+    "ink": "mobarena:item/cast/spider",
+    "particle": "mobarena:item/cast/spider"
+  }
+}

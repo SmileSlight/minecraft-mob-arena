@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "mobarena:combat_physical",
+    "mobarena:combat_magic",
+    "mobarena:combat_true"
+  ]
+}

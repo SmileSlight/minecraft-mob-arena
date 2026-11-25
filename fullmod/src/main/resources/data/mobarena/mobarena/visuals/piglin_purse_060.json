@@ -1,0 +1,10 @@
+{
+  "name": "响金币",
+  "particle": "dust",
+  "color": "#FED056",
+  "sound": "minecraft:entity.piglin.admiring_item",
+  "pattern": "ring",
+  "count": 6,
+  "size": 0.7,
+  "duration": 20
+}

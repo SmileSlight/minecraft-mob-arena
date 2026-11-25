@@ -1,0 +1,10 @@
+{
+  "name": "洞穴蜘蛛 · 命中",
+  "color": "#598F87",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.spider.ambient",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

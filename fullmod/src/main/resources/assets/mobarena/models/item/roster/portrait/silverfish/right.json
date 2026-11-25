@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/silverfish/right",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        2.1275,
+        0
+      ],
+      "scale": [
+        0.7033,
+        0.7033,
+        0.7033
+      ]
+    }
+  }
+}

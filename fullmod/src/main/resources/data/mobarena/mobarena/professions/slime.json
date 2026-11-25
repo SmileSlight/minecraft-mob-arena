@@ -1,0 +1,284 @@
+{
+  "name": "史莱姆",
+  "description": "争夺胶块与公共弹床坦克。反墙胶弹禁锢、压顶击飞、连续震胶逼位；保留可被敌踩掉的续航，不声称有未实现的分裂重生。",
+  "icon": "SLIME_BALL",
+  "hidden": false,
+  "skins": [
+    "slime"
+  ],
+  "stats": {
+    "health": 406,
+    "attack_damage": 56,
+    "ability_power": 42,
+    "armor": 28,
+    "magic_resist": 24,
+    "attack_speed": 1.2,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.5,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 2.4,
+    "move_speed": 0.096
+  },
+  "growth": {
+    "health": 26.6,
+    "attack_damage": 2.8,
+    "ability_power": 4.2,
+    "armor": 1.8,
+    "magic_resist": 1.3
+  },
+  "resource": {
+    "type": "none",
+    "max": 0,
+    "regen": 0
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "molt": {
+      "name": "遗胶",
+      "description": "受伤每6秒脚下掉一团凝胶，0.6秒后可争夺、7秒消失；自己踩回35（+15%AP）生命，敌人踩碎，同到时敌优先。触发时还得15%加速1秒帮助抢胶，不附虚构复活。",
+      "trigger": "hurt",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 6,
+      "cost": 0,
+      "input": "aimed",
+      "effects": [
+        {
+          "type": "object",
+          "target": "self",
+          "key": "blob",
+          "amount": 35,
+          "apRatio": 0.15
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.15,
+          "duration": 20
+        }
+      ]
+    },
+    "bank_shot": {
+      "name": "折墙跳弹",
+      "description": "胶弹0.9格/tick直飞12格，33.6/43.4/53.2/63（+40%AP）魔伤并减速35%1.2秒。首碰实心面按入射角折射、续8格；折射伤害135%，改附禁锢1秒。对手可站空旷处避反墙角。",
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 6,
+      "cost": 0,
+      "input": "aimed",
+      "effects": [
+        {
+          "type": "object",
+          "target": "self",
+          "key": "bank",
+          "amount": 33.6,
+          "perRank": 9.8,
+          "apRatio": 0.4
+        }
+      ]
+    },
+    "body_slam": {
+      "name": "甩胶压顶",
+      "description": "8格选地、0.45秒后2.4格黏团44.8/58.8/72.8/86.8（+48%AP）魔伤与击飞0.6秒（向上0.55初速），留可争胶块，拾回28/33.6/39.2/44.8（+15%AP）生命。不是真人必须先跳到落点。",
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 9,
+      "cost": 0,
+      "input": "aimed",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 44.8,
+          "perRank": 14,
+          "adRatio": 0,
+          "apRatio": 0.48
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "airborne",
+          "amount": 0.55,
+          "duration": 12
+        },
+        {
+          "type": "object",
+          "target": "self",
+          "key": "blob",
+          "amount": 28,
+          "perRank": 5.6,
+          "apRatio": 0.15,
+          "anchor": "ground"
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 8,
+        "radius": 2.4,
+        "delay": 9,
+        "duration": 10,
+        "outline": "#82C84D"
+      }
+    },
+    "springboard": {
+      "name": "公用弹床",
+      "description": "8格选地、0.3秒后展开两格胶垫5秒，敌我生存/冒险玩家通用，沿本人朝向弹起（水平0.25、垂直0.85），每人1.5秒一次，潜行可踏过；自己14/21/28/35盾2秒与0.4秒免控。胶床不是只弹敌人。",
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 12,
+      "cost": 0,
+      "input": "aimed",
+      "effects": [
+        {
+          "type": "object",
+          "target": "self",
+          "key": "pad"
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 14,
+          "perRank": 7,
+          "apRatio": 0,
+          "duration": 40
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "cc_immune",
+          "duration": 8
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 8,
+        "radius": 1,
+        "delay": 6,
+        "duration": 7,
+        "outline": "#B6E57E"
+      }
+    },
+    "quiver": {
+      "name": "震胶三跃",
+      "description": "0.3秒绿圈后每0.5秒脚下3.2格震一次、共3次，每次30.8/39.2/47.6/56（+32%AP）魔伤、0.45外推与20%减速0.6秒；自己小跳并各留一胶块（拾回14/16.8/19.6/22.4）。续航可争夺，仍非分裂复活。",
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 18,
+      "cost": 0,
+      "input": "instant_area",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 30.8,
+          "perRank": 8.4,
+          "adRatio": 0,
+          "apRatio": 0.32
+        },
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 0.45
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.2,
+          "duration": 12
+        },
+        {
+          "type": "object",
+          "target": "self",
+          "key": "hop_blob",
+          "amount": 14,
+          "perRank": 2.8
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "follow",
+        "radius": 3.2,
+        "delay": 6,
+        "duration": 27,
+        "every": 10,
+        "hit": "repeat",
+        "outline": "#8AD94E"
+      }
+    }
+  },
+  "attackVisual": "",
+  "weapon": {
+    "name": "凝胶掌",
+    "mode": "melee",
+    "model": "slime_ball"
+  },
+  "id": "slime",
+  "passiveId": "molt",
+  "passiveValues": {
+    "heal": [
+      25,
+      30,
+      35,
+      40
+    ]
+  },
+  "sounds": {
+    "windup": "minecraft:entity.slime.jump",
+    "release": "minecraft:entity.slime.attack",
+    "hit": "minecraft:entity.slime.hurt",
+    "cast": "minecraft:entity.slime.squish",
+    "kill": "minecraft:entity.slime.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

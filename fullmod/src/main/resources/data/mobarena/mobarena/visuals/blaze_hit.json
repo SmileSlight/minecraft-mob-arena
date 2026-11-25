@@ -1,0 +1,10 @@
+{
+  "name": "烈焰人 · 命中",
+  "color": "#F9BA48",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.blaze.shoot",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

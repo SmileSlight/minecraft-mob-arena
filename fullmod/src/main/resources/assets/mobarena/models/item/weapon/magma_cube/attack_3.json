@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/magma_cube/shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        1,
+        -23,
+        -21
+      ],
+      "translation": [
+        0.9,
+        1.95,
+        0.5
+      ],
+      "scale": [
+        0.7506,
+        0.8424,
+        0.7506
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        -2.28,
+        -11.24,
+        -12.28
+      ],
+      "translation": [
+        -0.076,
+        2.962,
+        2.14
+      ],
+      "scale": [
+        0.7024,
+        0.7884,
+        0.7024
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        1,
+        23,
+        21
+      ],
+      "translation": [
+        -0.9,
+        1.95,
+        0.5
+      ],
+      "scale": [
+        0.7506,
+        0.8424,
+        0.7506
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -2.28,
+        11.24,
+        12.28
+      ],
+      "translation": [
+        0.076,
+        2.962,
+        2.14
+      ],
+      "scale": [
+        0.7024,
+        0.7884,
+        0.7024
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/nether_bricks",
+    "surface_1": "mobarena:item/weapon_surface/magma",
+    "surface_2": "mobarena:item/weapon_surface/blackstone",
+    "surface_3": "mobarena:item/weapon_surface/shroomlight",
+    "ink": "mobarena:item/weapon/magma_cube/attack_3",
+    "particle": "mobarena:item/weapon_surface/nether_bricks"
+  }
+}

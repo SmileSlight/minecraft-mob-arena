@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/piglin_payout",
+  "textures": {
+    "ink": "mobarena:item/cast/piglin",
+    "particle": "mobarena:item/cast/piglin"
+  }
+}

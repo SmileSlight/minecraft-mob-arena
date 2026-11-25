@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/piglin_brute/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/piglin_brute/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/piglin_brute/right"}]},"hand_animation_on_swap":false}

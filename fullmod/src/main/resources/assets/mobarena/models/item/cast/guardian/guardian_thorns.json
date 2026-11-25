@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/guardian_thorns",
+  "textures": {
+    "ink": "mobarena:item/cast/guardian",
+    "particle": "mobarena:item/cast/guardian"
+  }
+}

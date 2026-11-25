@@ -1,0 +1,16 @@
+{
+  "name": "恐惧",
+  "description": "不能普攻或施法，强制缓慢背离施法者。",
+  "kind": "debuff",
+  "mechanic": "fear",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 12,
+  "stats": {},
+  "visual": "",
+  "color": "#806CA9",
+  "icon": "SOUL_SAND",
+  "priority": 82,
+  "tenacity": true,
+  "interval": 20
+}

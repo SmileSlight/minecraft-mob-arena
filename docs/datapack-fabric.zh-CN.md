@@ -1,0 +1,151 @@
+# Fabric 数据包与通用战斗平台
+
+适用于 `fullmod/` 的双端 Fabric 0.4.0 / 协议 v3、Minecraft Java 1.21.11；0.3.x 的职业数据格式保持兼容，但双端网络版本不能混用。旧职业与状态设计保留为默认数据；具体交互仍应对照本轮进度与实机验收，不能仅根据 JSON 文件或图标数量判断。玩家进入/退出职业正式流程尚未定义，名册与选职/退出命令仅供 OP 调试。
+
+0.4.0 新增 `presentation.animation` 的动作 profile/关键帧、`weapon.presentation` 普通/强化动作、`presentation.appearance` 原生外观与六骨骼 ItemModel；完整示例见[动作与默认时装指南](native-player-actions.zh-CN.md)。技能的 `clientFx` 可覆写原生特效样式、颜色、半径、长度和 FOV；它们仅影响视觉，真实几何仍来自 `area`，不能用更大的贴图获得命中。Shader 源、纹理与模型属于客户端资源，数据包只同步已验证的玩法/呈现元数据，不安装任意客户端脚本。
+
+## 管理员改规则
+
+默认目录在模组 JAR 内。服主可以用世界数据包覆盖，不必修改 JAR 或重新编译。客户端收到服务端校验后的目录，不自行决定伤害、资源和冷却。
+
+以本地练习服为例，在 `fullmod/run/server/skeleton-practice/datapacks/my-arena/` 新建下列文件。正式服替换为 `<level-name>/datapacks/my-arena/`。
+
+```text
+my-arena/
+  pack.mcmeta
+  data/
+    mobarena/
+      mobarena/
+        professions/skeleton.json
+        statuses/slow.json
+        visuals/bone_flight.json
+        models/skeleton.json
+        catalog/config.json
+      function/custom/celebrate.mcfunction
+      tags/block/custom_floor.json
+```
+
+`pack.mcmeta` 使用目标游戏的数据包格式，不沿用旧 1.21.4 元数据：
+
+```json
+{
+  "pack": {
+    "description": "My MobArena rules",
+    "min_format": [94, 1],
+    "max_format": [94, 1]
+  }
+}
+```
+
+1. 从 `fullmod/src/main/resources/data/mobarena/mobarena/` 复制要修改的完整记录。例如 `professions/skeleton.json` 包含属性、成长、资源、技能、范围、条件、效果、武器、被动成长与音效。
+2. 保持相同资源路径，Minecraft 会按已启用数据包的优先级选取覆盖文件。**这是整条记录替换，不是 JSON 字段补丁合并。** 不要只放一个伤害数字而省略技能和属性。
+3. OP 执行 `/datapack list enabled` 检查启用状态，然后执行 `/reload`。启用新目录时可用 `/datapack enable "file/my-arena"`。
+4. 查看服务端日志中的 `MobArena/Catalog`。成功会列出新代数、职业和状态数；失败会给出字段路径或缺失引用，MobArena 继续使用旧目录，不把无效配置发给客户端。其他模组或原版资源的重载并不由 MobArena 负责回滚。
+
+### 新增、隐藏与删除
+
+`data/mobarena/mobarena/professions/my_hero.json` 新增稳定 ID `my_hero`。使用其他命名空间，例如 `data/example/mobarena/professions/knight.json`，默认 ID 为 `example:knight`。文件中的 `id` 可显式指定身份，但不同资源路径不允许声明相同 ID；覆盖旧职业请沿用它的原路径。
+
+`hidden: true` 由选角列表隐藏，已有存档仍按稳定 ID 处理。删除内置记录时，用相同路径的文件覆盖，并填入：
+
+```json
+{"id": "skeleton", "deleted": true}
+```
+
+删除职业不会自动删除玩家养成。重新添加相同 ID 后，可以继续接回它的存档。删除状态或视觉时，必须同时清理仍引用它的技能，否则目录校验拒绝重载。
+
+## 配置能力
+
+原职业字段与单位保留，基础面板位于 `stats`、逐级成长位于 `growth`，包括生命、攻击力、法强、护甲、魔抗、攻速、暴击、回复、法力、技能极速、穿透、吸血、韧性、治疗护盾、攻击距离和移动速度。规则与呈现分离，武器模型放大不能扩大命中范围。
+
+职业的 `stats`、`growth` 与状态的 `stats` 必须为数值对象，字段名遵循通用平台 `StatKey` 的 `[a-z][a-z0-9_:.\-/]*` 规则。这里不设置属性名白名单，可存放自定义属性；新属性要影响实际结算仍需对应的运行时读取。字符串形式的数字、空值或非法属性名会在安装新目录之前拒绝，而不是等玩家重新绑定时才报错。
+
+所有属性还检查 `base + growth * (maxLevel - 1)` 是否为有限数值，防止单个原值合法但升级计算溢出。基础生命和攻速另有下文的全成长区间限制。
+
+### 技能与触发
+
+`trigger` 支持 `cast`、`variant`、`attack`、`hurt`、`pulse`、`area`、`sneak` 和 `kill`。主动占 `slot: 1..4`，对应快捷栏 2–5。被动或事件技能一般使用 `slot: 0`。同槽变招使用 `activationBuff`，继承基础槽的学习阶数，同时保留自身技能 ID 与冷却。
+
+`sneak` 在服务端技能阶段检测开始潜行的 false→true 边沿，不在按住期间重复触发或松开时撤销。冷却、条件、等级或被动封锁导致失败也消耗本次边沿；换职、重生、换世界或重载时已按住潜行，不产生虚假的新触发，观战时也只消费边沿。该事件仍按 20Hz 采样，不能保证捕获同一 tick 内完成的极短按下/松开。末影龙切相、蜘蛛攀墙与蠹虫隐匿使用此入口，仍遵循原通用被动规则，不自动改成主动施法。
+
+条件支持 `always`、`all`、`any`、`not`、`buff`、`effect`、`health_below`、`resource_at_least`、`level_at_least`、`chance`、`distance_at_least`、`distance_at_most`、`sprinting`、`moving`、`looking_at`、`surface_tag`。条件可叠加在技能或单项效果上。`moving` 表示未潜行的水平移动，适用于固定英雄基础移速下的脚步监听；`sprinting` 仍表示原版疾跑标志，两者不能混用。
+
+范围 `area.shape` 支持 `sphere`、`ring`、`cross`、`cone`、`line`、`box`；`anchor` 支持 `fixed`、`follow`、`ground`、`path`、`projectile`、`lock`。`hit` 为 `once`、`repeat` 或 `per_leg`；`obstacle` 为 `stop`、`return`、`bounce` 或 `ignore`。路径、持续区域和光环由服务端驱动，客户端只是显示预览和特效。
+
+逻辑条件使用 `children` 数组：`all`、`any` 至少包含一项，`not` 恰好一项；不支持 `child`、`conditions` 等别名。路径至少两个关键帧，首帧 `tick: 0`，后续严格递增并处于持续时间内。范围的 `duration` 必须大于 `delay`。光环的 `falloff` 为 `none`、`linear` 或 `steps`，`minMultiplier` 为 0–1，`steps` 为 2–32，`linger` 为离开后保留的 tick 数；`requiresBuff` 必须引用已定义的状态。
+
+效果支持 `blink`、`blink_strike`、`break_shield`、`break_wall`、`buff`、`chain_damage`、`cleanse`、`damage`、`dash`、`function`、`heal`、`knockback`、`pull`、`recoil`、`remove_buff`、`resource`、`shield`、`terrain`、`toggle_buff`、`visual`。不会把未知类型静默当作已执行；新增运行时类型时，也需同步目录校验器。
+
+可争抢或可反射的虚拟机关使用 `type: "object"`，`key` 为 `tear`、`feint`、`salvo`、`bank`、`blob`、`hop_blob`、`pad`。`effect.object` 可定义 `speed`、`range`、`radius`、`duration`、`windup`、`damageType`、`bounceRange`、四种命中倍率与状态列表。`statuses` 每项使用 `scope`（`hit/direct/bank/fooled/return`）、`key`、`strength`、`duration`、`stacks`、`adRatio`、`apRatio`；引用状态必须存在。原落地胶团用 `anchor: "ground"`。
+
+`function` 和 `surface_tag` 引用必须在当前启用数据包中存在。`function` 始终执行真正的原版函数，不根据函数 ID 偷换成 Java 技能。原恶魂/史莱姆的 8 个仅召唤 Paper 机关的函数仍保留在历史源码，默认 Fabric 不再打包；旧自改职业若继续引用它们会明确报缺失资源。作者可以用同名 ID 提供真正的原版函数，或迁移到 `object`，没有永久函数 ID 黑名单。自定义函数由受信任的数据包管理员维护，也没有将旧插件 API 或 Fabled 调用偷偷保留为模组可用能力。
+
+### 成长门槛
+
+`progression.maxLevel` 为 1–1000，`xpToNext` 需提供 `maxLevel-1` 个正整数门槛，`pointsPerLevel` 为 0–16。零级训练的第一次升级门槛由 `progression.trainingXp` 控制，默认 12。普通成长与训练升级按钮读取同一套规则，0 级通过按钮升至 1 级后，按配置取得技能点，不需要先杀敌才能继续训练。
+
+四个主动槽仍是客户端输入契约。每项技能的 `requiredLevel`、`levelStep` 为正整数，`maxRank` 为 1–4；同槽变招继承基础槽的投入。默认职业仍为 18 级、每级 1 点，Q/W/E 门槛 1、3、5、7，大招门槛 6、9、12、15。修改职业成长不会自动重新赠送已经消耗的技能点，已保存的投入按稳定职业 ID 迁移与校验。
+
+### 被动、状态与音效
+
+默认 26 位英雄保留稳定被动 ID。`passiveId` 与 `passiveValues` 来自 0.2.0 的共享名册，分阶数组为四项；普通自动成长门槛为 1、6、11、16 级。末影龙切相、坚守者听觉、蜘蛛攀墙等单阶机制仍保持单阶。新角色主动技能初始未学习，0 级训练不会绕过学习门槛。
+
+状态定义位于 `statuses/<id>.json`，保留 `mechanic`、`strength`、`duration`、`maxStacks`、`stats`、`interval`、`tenacity`、显示与视觉字段。持续时间与区间仍以服务器 tick 计；伤害与回复数值由服务端结算。同名光环按来源处理，离开一个圈不能删除另一个来源的状态。
+
+每个职业与技能都可以定义 `sounds`。职业阶段为 `windup`、`release`、`hit`、`crit`、`cast`、`kill`、`cancel`；技能施法读取自己的 `windup`、`release`，没有 `release` 时先回退自己的 `cast`，再回退职业的 `cast`。命中、暴击和击杀目前沿用施加者职业的声音，不读取技能级同名阶段。值可为声音 ID 或对象：
+
+```json
+{
+  "sounds": {
+    "windup": "minecraft:block.tripwire.click_on",
+    "release": {"sound": "minecraft:entity.arrow.shoot", "volume": 0.6, "pitch": 1.1},
+    "hit": "minecraft:entity.arrow.hit_player",
+    "crit": "minecraft:entity.player.attack.crit",
+    "cast": "minecraft:entity.skeleton.ambient",
+    "kill": "minecraft:entity.skeleton.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}
+```
+
+`minecraft:` 声音必须存在于目标版本注册表，否则拒绝目录重载；其他命名空间允许引用客户端资源包 `sounds.json` 中的自定义声音，不要求专用服提前注册。数据包不会下载音频，缺少客户端资源的自定义 ID 不会出声。`volume` 范围 0–4，`pitch` 范围 0.1–4，最终听感还受客户端混音影响。把某个阶段设为 `""` 可静音该阶段。命中或击杀声音必须依据服务端确认，预览不能触发“命中”或“击杀”反馈。
+
+## 作者边界与限制
+
+- 目录最多 256 个职业、2048 个状态，每个职业最多 64 项技能；条件嵌套最多 32 层。未知触发、效果、条件和状态机制会拒绝加载。
+- 稳定职业、技能与状态 ID 最长 96 个字符；客户端资产键把冒号转换为斜杠，真实存档 ID 不改变，资产键碰撞会拒绝加载。普通攻击距离上限 64 格，基础生命及成长全程为 1–1000000，有效基础攻速及成长全程为 0.1–20 次/秒；Buff 引起的额外变化还需服端与客户端采用相同边界。
+- 技能与状态的 `name` 最长 256 个字符，`description` 最长 4096 个字符；可省略，但提供时必须为字符串。动态状态包只同步 ID、效果、来源与剩余时间等运行时字段，客户端从已同步目录补上静态说明，不会每 tick 重发长描述。
+- 全目录客户端同步限制为 262144 个字符、750 KiB UTF-8；包括视觉元数据和内联几何，不包括纹理图片。大规模新内容应拆分资源策略后再提高限制，不能只增大一次数据包读取上限。
+- 原版数据包可以定义规则、函数、地表标签与伤害类型；**它不能单独把客户端没有的 3D 模型和 PNG 安装到客户端。** 新美术需随模组或独立资源包交付。规则重载与客户端资源重载是不同流程。
+- 仅数据包引用正确不等于模型、界面或多人性能完成验收。此文档描述作者接口，实机状态见本轮进度文档。
+
+## 平台源码与生成
+
+`ArenaCatalog` 使用 Fabric ResourceLoader v1。后台 `prepare` 读取完整启用资源集、校验并检查引用；主线程 `apply` 一次替换目录，并通过 `onChange` 通知服务端重新绑定和同步。服务端目录与客户端接收目录分别存放，整合服务器不会因客户端解析而覆盖服务端权威。
+
+`FabricPlatform` 直接使用仓库已有的 `CombatTicker`、`DefaultLifecycleScope`、`ScopedEventBus`、`DirtyStatBlock` 和 `DamageMath`。每服一套时钟，按 INPUT、STATUS、PROJECTILE、SKILL、RESOURCE、PRESENTATION、CALLBACK、NETWORK_FLUSH 分阶段；角色退出、换职、重生、重载和停服关闭对应 scope，旧租约失效。这里复用纯 Java 规则，不依赖 Paper 或 ProtocolLib。
+
+英雄对英雄使用 `mobarena:combat_physical`、`mobarena:combat_magic`、`mobarena:combat_true` 伤害类型，并通过数据包标签绕过原版护甲、附魔及抗性结算，让通用战斗平台的防御计算只应用一次。伤害来源仍保留施加者，不加入绕过创造或无敌的标签。攻击原版非英雄实体的适配边界由服务端处理。
+
+默认资料的作者配方是 `fullmod/tools/import_legacy_catalog.py`。它导出完整历史名册、最新被动成长、声音、函数、地表标签和三个战斗伤害类型。不属于日常启动或 `/reload`；它会恢复默认设计，不能用来覆盖服主已编辑的外部数据包。
+
+```sh
+python3 fullmod/tools/import_legacy_catalog.py
+```
+
+修改默认数据后，另行构建并打包 `fullmod/`。HTML 与旧 Paper 编辑器本轮不同步。
+
+## 离线配置诊断
+
+在 `fullmod/` 执行：
+
+```sh
+./gradlew validateCatalog
+./gradlew validateCatalog -PcatalogFile=/absolute/path/catalog.json -PcatalogDataRoot=/absolute/path/my-arena/data
+```
+
+`catalogFile` 必须是含 `professions`、`buffs` 等顶层字段的完整目录，而不是单项职业文件；不指定时读取模组默认目录。`catalogDataRoot` 指向自定义数据包的 `data/` 目录，函数与地表标签先在该目录查找，缺失时回退至 classpath 中的默认资源。它不是已启用数据包的优先级模拟器，不会读取或拼装世界内的全部数据包。
+
+此任务只编译主源集并运行纯 Gson 命令行诊断，不运行 JUnit、不启动 Minecraft、不创建世界、不接触 EULA。它验证技能/状态/对象引用、JSON 中引用的 `function` 与 `surface_tag` 文件存在及紧凑目录的字符/UTF-8 同步预算，输出英雄、技能、状态和引用数量；非零退出码表示配置不通过。可直接调用 `CatalogCheck -` 从标准输入读完整 JSON。
+
+诊断不会执行 `.mcfunction` 中的原版命令，也不初始化 Minecraft 声音注册表；声音这里只检查 ID 与音量/音高的配置格式。声音是否存在、函数命令语法是否适配当前版本及实际交互仍需目标服 `/reload` 和实机验收，不能将此诊断当作已验证游戏内效果。

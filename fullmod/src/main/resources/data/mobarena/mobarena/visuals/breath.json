@@ -1,0 +1,10 @@
+{
+  "name": "紫晶龙息",
+  "particle": "dust",
+  "color": "#AE58EF",
+  "sound": "minecraft:entity.ender_dragon.shoot",
+  "pattern": "beam",
+  "count": 12,
+  "size": 0.8,
+  "duration": 8
+}

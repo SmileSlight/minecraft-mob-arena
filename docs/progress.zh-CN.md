@@ -1,21 +1,41 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-25**。开发入口为 **`main`**，正式采用双端 Fabric 路线，当前为 **0.2.0 骷髅试玩**，使用 Minecraft Java 1.21.11 和 Java 21。[0.2.0 产物、进度与换电脑接续](handoff-fabric-0.2.0.zh-CN.md) · [双端启动与操作](../fullmod/README.md)。原有 Paper 插件版本为 **0.9.0**，下方保留其历史交接。
+更新日期 **2026-11-25**。正式采用双端 Fabric 路线，当前主线交付版本为 **0.4.0 原生动作/渲染/预测候选版，协议 v3**，使用 Minecraft Java 1.21.11 和 Java 21。本次发布分支 `codex/fabric-platform-roster-20261125`，开发基线为 `ec73e89`；源码、产物和文档统一交付到 `main`。26 职业、140 技能和 72 状态沿用，增加原生骨骼动作、全部默认外观、语义区域同步、GPU 特效、双端控制与有界位移预测，以及运行时实体 `CombatActor` 附件。服务端战斗仍 20Hz；客户端帧率呈现与立即预测不代表零延迟、零纠偏或性能验收。OP-only 选职/退出、1.45 倍战斗栏和右键取消立即回 1 保持，正式玩家流程待定义。[本轮完整交接](handoff-fabric-0.4.0.zh-CN.md) · [动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)。历史 [0.2.0](handoff-fabric-0.2.0.zh-CN.md)、[0.3.0](handoff-fabric-0.3.0.zh-CN.md)、[0.3.1](handoff-fabric-0.3.1.zh-CN.md)保留各自证据，不代表本轮实机验收。
 
-战斗平台及右键输入实现的源码基线为 `6ed90e5c0ab3a96e2b2c36b835884c0a11bd1d47`。该实现于北京时间 **2026-11-24 23:14:27** 经 PR #1 合入 `main`，合并提交为 `3da0b63d1e5ff167fef878d79a0fec9b80c0ee0a`。后续进度说明与安装归档更新通过 `main` 接续。[已合并 PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)
+历史 Paper 战斗平台及右键输入实现的源码基线为 `6ed90e5c0ab3a96e2b2c36b835884c0a11bd1d47`。该实现于北京时间 **2026-11-24 23:14:27** 经 PR #1 合入 `main`，合并提交为 `3da0b63d1e5ff167fef878d79a0fec9b80c0ee0a`。此记录不是 Fabric 0.3.0 的提交记录。[已合并 PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)
 
 ## 新电脑直接接续
+
+新电脑从最新 `main` 获取 0.4.0 完整源码、默认配置、产物和进度，无需依赖原对话记忆。Fabric 的定向编译、交付文件和接续边界见[最新交接](handoff-fabric-0.4.0.zh-CN.md)。历史 JAR/MRPACK 随库归档，当前源码构建目标为 0.4.0，不要混装旧版。
 
 使用有私库访问权限的 GitHub 账号，在独立目录克隆。已有克隆时先确认工作区，再切 `main` 并执行 `git pull --ff-only`。两台电脑继续同一项功能时，从最新 `main` 创建功能分支，在离开电脑前提交并推送。
 
 ```sh
-git clone --branch main https://github.com/SmileSlight/minecraft-mob-arena.git minecraft-mob-arena-20261124
-cd minecraft-mob-arena-20261124
+git clone --branch main https://github.com/SmileSlight/minecraft-mob-arena.git minecraft-mob-arena-fabric-20261125
+cd minecraft-mob-arena-fabric-20261125
 git status --short --branch
 git rev-parse HEAD origin/main
 ```
 
-当前开发进入 `fullmod/`。0.2.0 已打包双端 JAR、可导入启动器的 MRPACK、SHA-256 以及可选的本地练习世界。完整可玩英雄为骷髅；26 位英雄已入模组数值表，其他英雄仍待移植。旧 Paper 构建的固定依赖和流程见历史文档。[项目约定](../AGENTS.md) · [Fabric 交接](handoff-fabric-0.2.0.zh-CN.md) · [历史 Paper 构建](development.zh-CN.md)
+当前开发进入 `fullmod/`，先核对 `main` 和远端 SHA。0.4.0 不宣称真实 Shader、动作握持、控制预测、逐技能或多人验收完成；JAR、MRPACK 与校验值见最新交接。可选练习世界仍来自历史检查点，首次进入会迁移旧骷髅档。旧 Paper 构建流程、职业手册与素材是设计和迁移参考，不是当前安装步骤。[项目约定](../AGENTS.md) · [当前 Fabric 交接](handoff-fabric-0.4.0.zh-CN.md) · [历史 Paper 构建](development.zh-CN.md)
+
+## Fabric 0.4.0 进展
+
+原生六骨骼/整身/双手动作、114 主动/变招绑定、24 武器动作 family、26 原版默认时装和旧三段/新六骨骼 ItemModel 兼容已实现。GPU 使用五条原生管线与五个 GLSL 源做 Ribbon、地形贴花、淡出、独立 bloom 和 scene-copy 局部折射；相机晃动、短视觉顿帧与大招 FOV 不改变准星或暂停战斗。持续区域和七类特殊物件不再每两 tick 发送视觉位置。
+
+控制同时在客户端输入与服务端包/行为层执行，支持即时安全位移本地预测、权威轨迹、范围/碰撞校验、序号覆盖和有限视觉纠偏；固定强控压过恐惧/抓举 steering，保留外部击退与击飞。真正共享 `CombatActor` 挂到 runtime attachment，原生健康观察端不重复扣 HP；每次 native hurt 调用独立归属帧，输入捕获 world/generation/scope 防跨生命周期续跑。收尾修复训练按钮零序号、缺失的潜行被动、晚 tracking 弹道重播，以及原版受击计时/差额基准污染。
+
+最终双端定向编译、目录诊断和发行映射成功，26 职业、140 技能、72 状态及引用闭合；0.4.0 JAR 与 MRPACK 已导出，八件历史/当前产物 SHA-256 清单通过。250 个 Java 21 类、4,417 个源资源、28 个 Mixin、归档 CRC 与内嵌 JAR 一致性审计通过。完整审计和精确校验值集中记录于[0.4.0 交接](handoff-fabric-0.4.0.zh-CN.md)。本次仓库发布包含完整源码、各阶段产物和进度，不包含 HTML 同步、游戏/EULA、部署或实机验收。
+
+## 历史 Fabric 0.3.1 进展
+
+已完成默认 1.45 倍战斗快捷栏、最大 28 px 选角/训练图标、140 个原生三维技能图标、右上升级方块、纹理数字冷却，以及 OP-only 的命令/网络入口。最终双端定向编译、配置诊断和发布映射成功；140 图标几何、2085 模型/1090 选择器引用、JAR/MRPACK 字节一致性、CRC 与六件 SHA-256 清单检查通过。极长冷却溢出和短卡标签越界两处边界修复已纳入，最终结果及校验值见 [0.3.1 交接](handoff-fabric-0.3.1.zh-CN.md)。该阶段当时未发布，产物现随 0.4.0 归档交付；没有运行单测或启动游戏，HTML 继续冻结。
+
+## 历史 Fabric 0.3.0 验证
+
+双端定向编译、发布映射和配置诊断通过：26 职业、140 技能、72 状态；20 个唯一引用函数与 7 个方块标签闭合。模型、图标、音效 ID 静态映射、JAR/MRPACK 一致性、CRC、SHA-256 和文档链接检查通过。产物为 `fullmod/dist/mobarena-0.3.0.jar` 与 `MobArena-Fabric-0.3.0.mrpack`，精确校验值在[交接验证表](handoff-fabric-0.3.0.zh-CN.md#验证边界)。
+
+没有运行单测、Minecraft 客户端/服务端或设置 EULA。当前下一步是授权后的双端实机验收：全英雄技能/连招、零级按钮、多玩家私有范围、原生伤害/上限 Mixin、音效/模型、重连/重载与临时地形恢复，以及多人性能。HTML 继续冻结。
 
 ## 历史 Paper 实现范围
 
@@ -45,7 +65,7 @@ git rev-parse HEAD origin/main
 
 在该产物目录执行 `shasum -a 256 -c SHA256SUMS.txt` 或 `sha256sum -c SHA256SUMS.txt` 即可检查下载。Windows 使用 `Get-FileHash -Algorithm SHA256` 对照清单。校验已有归档无需 Java 或 Maven。[产物目录说明](../playtest/bundle-paper-1.21.11/README.md) · [安装与玩家操作](operations.zh-CN.md)
 
-## 验证记录
+## 历史 Paper 验证
 
 以下是源码基线 `6ed90e5` 的实际验证快照。测试结束于北京时间 **2026-11-24 22:17:18**，四插件定向打包结束于 **22:19:46**。
 
@@ -64,9 +84,9 @@ git rev-parse HEAD origin/main
 
 新版资源包在 Windows 原版 1.21.11 上的实际进服、图集、HUD 和快捷栏检查见[实机试玩记录](playtest-1.21.11-client.zh-CN.md)。
 
-## 11 月 25 日试玩反馈待办
+## 11 月 25 日反馈验收待办
 
-已选定双端 Fabric 模组路线。第一位试玩英雄为骷髅，以下清单继续跟踪全名册。骷髅的按键、HUD、普攻、四个主动、被动、特效和双层说明见[独立试玩与验收](../fullmod/README.md)。其他英雄仍在原 Paper 版本。
+已选定双端 Fabric 模组路线。0.2.0 的第一位试玩英雄为骷髅，本轮 0.3.0 已把全名册接入共享运行时与客户端。以下清单继续跟踪逐项图形与手感验收，不表示其他英雄仍只有 Paper 源码。当前按键、HUD、普攻、训练和说明见[双端使用说明](../fullmod/README.md)。
 
 - [ ] **战斗 HUD**　把增益和减益移到血条与资源条正上方，两条稍加高。移除单独显示等级、经验和技能点的白字，技能点放入第 7 格，沿用原物品暂存归还规则。在经验槽的填充动画上叠加本级经验和升级所需经验，检查满级显示。
 - [ ] **施法输入和普攻动作**　第 2–5 格按对应数字键，短按松开即施放，按住时仅自己看见技能范围。预览中按右键即取消并回第 1 格，此后松键也不补放。移除原先右键配合切格的预览入口，保留 Ctrl 加技能键升级且不施法。修正连续普攻反复播放装备抬手的问题，逐类检查第一人称与第三人称的攻击周期、握持和朝向，尤其是斧头。
@@ -76,7 +96,7 @@ git rev-parse HEAD origin/main
 
 输入验收要覆盖轻点、长按、右键取消后松键，以及背包内单独按 Ctrl。现行原版客户端的切格消息只包含所选格子，这些操作需要可区分按下和松开的输入来源。
 
-## 下一阶段工作
+## 历史 Paper 后续
 
 **Windows 首次实服验证（2026-11-24）。** 在独立世界启动 Paper 1.21.11 #132 时，MobCore 因禁锢图标沿用旧物品名 `CHAIN` 而停用。把活动目录、内置默认值和数据包中的图标改为 `IRON_CHAIN` 后，四个项目插件及指定 ProtocolLib 均启用，`/mobcore datapack` 确认 28 个职业函数和 7 个标签已加载。原版 1.21.11 客户端已用原账号进入并加载服务器资源包。仓库解析器也兼容旧图标名。此前 144 项为原实现基线的测试记录；以下手感、联动和性能仍待逐项试玩。
 

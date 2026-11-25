@@ -1,0 +1,10 @@
+{
+  "name": "尸群呼号",
+  "color": "#BDCC71",
+  "particle": "dust",
+  "pattern": "ring",
+  "sound": "minecraft:entity.zombie.ambient",
+  "count": 14,
+  "duration": 8,
+  "size": 0.8
+}

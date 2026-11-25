@@ -1,0 +1,10 @@
+{
+  "name": "膨胀气浪",
+  "color": "#EDD399",
+  "particle": "dust",
+  "pattern": "ring",
+  "sound": "minecraft:entity.generic.explode",
+  "count": 22,
+  "duration": 8,
+  "size": 0.8
+}

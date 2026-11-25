@@ -1,0 +1,16 @@
+{
+  "name": "法力流失",
+  "description": "每秒削减强度指定的职业资源；无资源职业不会凭空获得蓝条。",
+  "kind": "debuff",
+  "mechanic": "resource_drain",
+  "strength": 4,
+  "maxStacks": 1,
+  "duration": 40,
+  "stats": {},
+  "visual": "",
+  "color": "#7991DF",
+  "icon": "LAPIS_LAZULI",
+  "priority": 46,
+  "tenacity": false,
+  "interval": 20
+}

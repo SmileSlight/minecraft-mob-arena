@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/elder_spines",
+  "textures": {
+    "ink": "mobarena:item/cast/elder_guardian",
+    "particle": "mobarena:item/cast/elder_guardian"
+  }
+}

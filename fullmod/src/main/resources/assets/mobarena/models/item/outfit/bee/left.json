@@ -1,0 +1,85 @@
+{
+  "textures": {
+    "surface": "mobarena:item/outfit/bee",
+    "particle": "#surface"
+  },
+  "elements": [
+    {
+      "from": [
+        10.0,
+        14.675,
+        6.825
+      ],
+      "to": [
+        16.2,
+        15.425,
+        11.875
+      ],
+      "faces": {
+        "east": {
+          "texture": "#surface",
+          "uv": [
+            12,
+            8,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#surface",
+          "uv": [
+            12,
+            8,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#surface",
+          "uv": [
+            12,
+            8,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#surface",
+          "uv": [
+            12,
+            8,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#surface",
+          "uv": [
+            12,
+            8,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#surface",
+          "uv": [
+            12,
+            8,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "axis": "z",
+        "angle": 22.5,
+        "origin": [
+          13.1,
+          15.05,
+          9.35
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "重伤",
+  "description": "受到的治疗与新增护盾按强度比例减少；已有护盾不消失，100%为禁疗禁新盾。",
+  "kind": "debuff",
+  "mechanic": "grievous",
+  "strength": 0.4,
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {},
+  "visual": "",
+  "color": "#BC4858",
+  "icon": "FERMENTED_SPIDER_EYE",
+  "priority": 64,
+  "tenacity": false,
+  "interval": 20
+}

@@ -1,0 +1,452 @@
+{
+  "parts": {
+    "head": {
+      "voxels": [
+        {
+          "at": [
+            -0.205,
+            1.795,
+            -0.205
+          ],
+          "size": 0.41,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.1875,
+            1.9575,
+            0.1645
+          ],
+          "size": 0.085,
+          "block": "minecraft:magenta_concrete"
+        },
+        {
+          "at": [
+            -0.1155,
+            1.9575,
+            0.1645
+          ],
+          "size": 0.085,
+          "block": "minecraft:magenta_concrete"
+        },
+        {
+          "at": [
+            0.0305,
+            1.9575,
+            0.1645
+          ],
+          "size": 0.085,
+          "block": "minecraft:magenta_concrete"
+        },
+        {
+          "at": [
+            0.1025,
+            1.9575,
+            0.1645
+          ],
+          "size": 0.085,
+          "block": "minecraft:magenta_concrete"
+        }
+      ],
+      "pivot": [
+        0,
+        1.83,
+        0
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 5,
+        "period": 72,
+        "phase": 0
+      }
+    },
+    "chest": {
+      "voxels": [
+        {
+          "at": [
+            -0.22,
+            1.2,
+            -0.12
+          ],
+          "size": 0.24,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.22,
+            1.4,
+            -0.12
+          ],
+          "size": 0.24,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.22,
+            1.6,
+            -0.12
+          ],
+          "size": 0.24,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.02,
+            1.2,
+            -0.12
+          ],
+          "size": 0.24,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.02,
+            1.4,
+            -0.12
+          ],
+          "size": 0.24,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.02,
+            1.6,
+            -0.12
+          ],
+          "size": 0.24,
+          "block": "minecraft:black_concrete"
+        }
+      ]
+    },
+    "arm_0": {
+      "voxels": [
+        {
+          "at": [
+            -0.399,
+            1.601,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.399,
+            1.47,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.399,
+            1.339,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.399,
+            1.208,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.399,
+            1.077,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.399,
+            0.946,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.399,
+            0.815,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        }
+      ],
+      "pivot": [
+        -0.33,
+        1.76,
+        0
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 6,
+        "period": 44,
+        "phase": 0
+      }
+    },
+    "leg_0": {
+      "voxels": [
+        {
+          "at": [
+            -0.205,
+            1.055,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.205,
+            0.91,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.205,
+            0.765,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.205,
+            0.62,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.205,
+            0.475,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.205,
+            0.33,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.205,
+            0.185,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.205,
+            0.04,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        }
+      ],
+      "pivot": [
+        -0.13,
+        1.2,
+        0
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 11,
+        "period": 42,
+        "phase": 0
+      }
+    },
+    "arm_1": {
+      "voxels": [
+        {
+          "at": [
+            0.261,
+            1.601,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.261,
+            1.47,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.261,
+            1.339,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.261,
+            1.208,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.261,
+            1.077,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.261,
+            0.946,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.261,
+            0.815,
+            -0.049
+          ],
+          "size": 0.138,
+          "block": "minecraft:black_concrete"
+        }
+      ],
+      "pivot": [
+        0.33,
+        1.76,
+        0
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 6,
+        "period": 44,
+        "phase": 180
+      }
+    },
+    "leg_1": {
+      "voxels": [
+        {
+          "at": [
+            0.055,
+            1.055,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.055,
+            0.91,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.055,
+            0.765,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.055,
+            0.62,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.055,
+            0.475,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.055,
+            0.33,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.055,
+            0.185,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.055,
+            0.04,
+            -0.075
+          ],
+          "size": 0.15,
+          "block": "minecraft:black_concrete"
+        }
+      ],
+      "pivot": [
+        0.13,
+        1.2,
+        0
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 11,
+        "period": 42,
+        "phase": 180
+      }
+    }
+  }
+}

@@ -3,7 +3,12 @@ plugins {
 }
 
 group = 'dev.mobarena'
-version = '0.2.0'
+version = '0.4.0'
+
+sourceSets.main.java.srcDirs += [
+    '../mob-combat-api/src/main/java',
+    '../mob-combat-engine/src/main/java'
+]
 
 loom {
     splitEnvironmentSourceSets()
@@ -45,6 +50,18 @@ java {
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
+}
+
+tasks.register('validateCatalog', JavaExec) {
+    group = 'verification'
+    description = 'Validate the full Fabric catalog and data references without starting Minecraft.'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.mobarena.fullmod.data.CatalogCheck'
+    def catalogInput = providers.gradleProperty('catalogFile')
+    def dataRoot = providers.gradleProperty('catalogDataRoot')
+    if (catalogInput.isPresent() || dataRoot.isPresent()) args catalogInput.getOrElse('--default')
+    if (dataRoot.isPresent()) args dataRoot.get()
 }
 
 tasks.named('test') {

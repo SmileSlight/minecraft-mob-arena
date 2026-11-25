@@ -1,0 +1,10 @@
+{
+  "name": "黄金悬赏",
+  "particle": "dust",
+  "color": "#FFD946",
+  "sound": "",
+  "pattern": "ring",
+  "count": 6,
+  "size": 0.48,
+  "duration": 100
+}

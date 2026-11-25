@@ -1,0 +1,16 @@
+{
+  "name": "抓取",
+  "description": "短暂拉至施法者前方的安全位置，期间失去行动；遇障碍或传送取消不强塞入方块。",
+  "kind": "debuff",
+  "mechanic": "grab",
+  "strength": 1.2,
+  "maxStacks": 1,
+  "duration": 10,
+  "stats": {},
+  "visual": "",
+  "color": "#B9A790",
+  "icon": "LEAD",
+  "priority": 90,
+  "tenacity": false,
+  "interval": 20
+}

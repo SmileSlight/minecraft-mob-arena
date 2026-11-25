@@ -1,0 +1,298 @@
+{
+  "name": "溺尸",
+  "description": "潮汐缠绕战士。海晶路线回蓝，掷戟钉地控制、激流破圈，雷击先打资源再接近身；不凭空生成未经实现的相连水网络。",
+  "icon": "TRIDENT",
+  "hidden": false,
+  "skins": [
+    "drowned"
+  ],
+  "stats": {
+    "health": 350,
+    "attack_damage": 67,
+    "ability_power": 49,
+    "armor": 18,
+    "magic_resist": 20,
+    "attack_speed": 1.3,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.68,
+    "mana": 105,
+    "mana_regen": 3.5,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 3.6,
+    "move_speed": 0.101
+  },
+  "growth": {
+    "health": 22.4,
+    "attack_damage": 4.2,
+    "ability_power": 6.3,
+    "armor": 0.85,
+    "magic_resist": 0.8
+  },
+  "resource": {
+    "type": "mana",
+    "max": 105,
+    "regen": 3.5
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "shoal": {
+      "name": "巡礁",
+      "description": "每2秒踩海晶类或海晶灯回9法力、给4秒水下呼吸与15%加速1秒。固有海底地表是补给点，不需要在全场维持叠层。",
+      "trigger": "pulse",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 40,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 9
+        },
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/roster/drowned/breathe"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.15,
+          "duration": 20
+        }
+      ],
+      "condition": {
+        "type": "surface_tag",
+        "subject": "self",
+        "key": "mobarena:roster/reef"
+      }
+    },
+    "tines": {
+      "name": "投锚",
+      "description": "10格选地，半径2.5格于0.4秒后造成32/42/52/62（+45%AD）物伤，以最多0.58水平初速拉向落点并缠绕0.65秒。缠绕锁走步与位移，但目标仍可还击或使用非位移技能。",
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 6,
+      "cost": 9,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "pull",
+          "target": "enemy",
+          "amount": 0.58
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 32,
+          "perRank": 10,
+          "adRatio": 0.45,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "tether",
+          "duration": 13
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 2.5,
+        "outline": "#56C7A9",
+        "delay": 8,
+        "duration": 9,
+        "every": 1,
+        "hit": "once",
+        "range": 10
+      }
+    },
+    "riptide": {
+      "name": "入水换气",
+      "description": "沿准星突进0.68/0.76/0.84/0.92格/tick，获15%增伤1.5秒；起步脚部在水中时另有4秒海豚恩惠。用E先推开再换气，缠绕和残废不能靠这一招逃脱。",
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 8,
+      "cost": 11,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/roster/drowned/riptide"
+        },
+        {
+          "type": "dash",
+          "target": "self",
+          "amount": 0.68,
+          "perRank": 0.08
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "damage_boost",
+          "amount": 0.15,
+          "duration": 30
+        }
+      ],
+      "input": "aimed"
+    },
+    "shore": {
+      "name": "返潮",
+      "description": "返潮推开3.5格内敌人（0.75水平初速），自己和同队玩家回22/29/36/43（+20%AP）生命并净化减速、残废、致盲与攻速减缓。不会解除引燃、压制或完整硬控；引燃要靠水或抗火熄灭。",
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 11,
+      "cost": 15,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 0.75
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 22,
+          "perRank": 7,
+          "apRatio": 0.2
+        },
+        {
+          "type": "heal",
+          "target": "ally",
+          "amount": 22,
+          "perRank": 7,
+          "apRatio": 0.2
+        },
+        {
+          "type": "cleanse",
+          "target": "self",
+          "key": "soft"
+        },
+        {
+          "type": "cleanse",
+          "target": "ally",
+          "key": "soft"
+        }
+      ],
+      "input": "instant_area",
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3.5,
+        "outline": "#56C7A9",
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once"
+      }
+    },
+    "surge": {
+      "name": "戟尖接雷",
+      "description": "锁首敌、每跳需视线、4格接力至多3敌，每敌47/59/71/83（+48%AP）魔伤。首敌再受30%减速1.5秒与资源流失3秒（每秒6）；接力敌只承受伤害，不假称逐跳自动附上同一减益。",
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 19,
+      "cost": 23,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "chain_damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 47,
+          "perRank": 12,
+          "apRatio": 0.48
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.3,
+          "duration": 30
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "resource_drain",
+          "amount": 6,
+          "duration": 60
+        }
+      ],
+      "input": "aimed"
+    }
+  },
+  "attackVisual": "drowned_hit",
+  "weapon": {
+    "model": "trident",
+    "name": "溺水三叉戟",
+    "mode": "melee"
+  },
+  "id": "drowned",
+  "passiveId": "shoal",
+  "passiveValues": {
+    "mana": [
+      6,
+      8,
+      10,
+      12
+    ]
+  },
+  "sounds": {
+    "windup": "minecraft:entity.drowned.ambient",
+    "release": "minecraft:entity.player.attack.sweep",
+    "hit": "minecraft:item.trident.hit",
+    "cast": "minecraft:item.trident.riptide_1",
+    "kill": "minecraft:entity.drowned.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

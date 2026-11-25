@@ -1,0 +1,345 @@
+{
+  "name": "流浪者",
+  "description": "寒霜禁疗狙击。对走位者减速，对已经减速仍冲刺者缚地；大招的满额重伤能封治疗和新盾，但不是永久冻结。",
+  "icon": "BOW",
+  "hidden": false,
+  "skins": [
+    "stray"
+  ],
+  "stats": {
+    "health": 294,
+    "attack_damage": 64,
+    "ability_power": 35,
+    "armor": 10,
+    "magic_resist": 15,
+    "attack_speed": 0.9,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.68,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 13,
+    "move_speed": 0.105
+  },
+  "growth": {
+    "health": 17.5,
+    "attack_damage": 4.2,
+    "ability_power": 5.6,
+    "armor": 0.85,
+    "magic_resist": 0.8,
+    "attack_speed": 0.027
+  },
+  "resource": {
+    "type": "energy",
+    "max": 90,
+    "regen": 6
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "rime": {
+      "name": "霜上收息",
+      "description": "每2秒在冰雪地表回9能量、获12盾1.5秒及15%加速1秒。寒地资源路线公开，敌人可堵住冰面而不是陪你站桩。",
+      "trigger": "pulse",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 40,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 9
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 12,
+          "perRank": 0,
+          "apRatio": 0,
+          "duration": 30
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.15,
+          "duration": 20
+        }
+      ],
+      "condition": {
+        "type": "surface_tag",
+        "subject": "self",
+        "key": "mobarena:roster/frost"
+      }
+    },
+    "fletch": {
+      "name": "追猎箭",
+      "description": "寒矢最多飞12格，造成32/40/48/56（+45%AD）物伤；本来已减速且还在冲刺者先获25%残废1.3秒。所有命中者减速30%与攻速减缓20%1.5秒，冲刺者另受18/22/26/30魔伤。先后顺序不会让首箭自动缚地。",
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 5,
+      "cost": 8,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grounded",
+          "amount": 0.25,
+          "condition": {
+            "type": "all",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "slow",
+                "value": 1
+              },
+              {
+                "type": "sprinting",
+                "subject": "target",
+                "value": 1
+              }
+            ]
+          },
+          "duration": 26
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 32,
+          "perRank": 8,
+          "adRatio": 0.45,
+          "apRatio": 0
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 18,
+          "perRank": 4,
+          "adRatio": 0,
+          "apRatio": 0,
+          "condition": {
+            "type": "sprinting",
+            "subject": "target",
+            "value": 1
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.3,
+          "duration": 30
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "attack_slow",
+          "amount": 0.2,
+          "duration": 30
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "projectile",
+        "originHeight": 1.4,
+        "radius": 0.7,
+        "outline": "#A9E6F2",
+        "delay": 0,
+        "duration": 16,
+        "every": 1,
+        "hit": "once",
+        "speed": 0.8
+      }
+    },
+    "iceblind": {
+      "name": "雪垛",
+      "description": "面前三格建三宽两高浮冰墙4秒，获得20/27/34/41盾2秒。墙能截断视线和骨镖去程；不会假称有尚未实现的友军弹道折射。",
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 11,
+      "cost": 13,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "terrain",
+          "target": "self",
+          "key": "packed_ice",
+          "duration": 80
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 20,
+          "perRank": 7,
+          "apRatio": 0,
+          "duration": 40
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "cc_immune",
+          "duration": 5
+        }
+      ],
+      "input": "instant_buff"
+    },
+    "snowshoe": {
+      "name": "雪地换步",
+      "description": "后跳初速0.58/0.65/0.72/0.79格/tick，得到3秒缓降和20%加速1.5秒，并解除软控制。禁锢、缠绕和残废仍会阻止起跳，不能靠净化顺序绕过位移门禁。",
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 8,
+      "cost": 9,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "recoil",
+          "target": "self",
+          "amount": 0.58,
+          "perRank": 0.07
+        },
+        {
+          "type": "cleanse",
+          "target": "self",
+          "key": "soft"
+        },
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/roster/stray/snowshoe"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.2,
+          "duration": 30
+        }
+      ],
+      "input": "aimed"
+    },
+    "thaw": {
+      "name": "融雪边界",
+      "description": "12格内划1.8至3.8格霜环，0.65秒后留场3秒；首次踩环受53/66/79/92（+50%AP）魔伤、55%减速1.5秒及100%重伤2秒，期间治疗和新增盾归零。环心仍安全，已有护盾不被直接消除。",
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 19,
+      "cost": 22,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 53,
+          "perRank": 13,
+          "adRatio": 0,
+          "apRatio": 0.5
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.55,
+          "duration": 30
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grievous",
+          "amount": 1,
+          "duration": 40
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "ring",
+        "anchor": "ground",
+        "radius": 3.8,
+        "outline": "#A9E6F2",
+        "delay": 13,
+        "duration": 74,
+        "every": 3,
+        "hit": "once",
+        "innerRadius": 1.8,
+        "range": 12
+      }
+    }
+  },
+  "attackVisual": "stray_hit",
+  "weapon": {
+    "model": "bow",
+    "name": "寒骨弓",
+    "mode": "ranged",
+    "projectile": "arrow",
+    "projectileSpeed": 3,
+    "damageType": "physical"
+  },
+  "id": "stray",
+  "passiveId": "rime",
+  "passiveValues": {
+    "shield": [
+      9,
+      12,
+      15,
+      18
+    ]
+  },
+  "sounds": {
+    "windup": "minecraft:block.tripwire.click_on",
+    "release": "minecraft:entity.arrow.shoot",
+    "hit": "minecraft:entity.arrow.hit_player",
+    "cast": "minecraft:entity.stray.ambient",
+    "kill": "minecraft:entity.stray.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

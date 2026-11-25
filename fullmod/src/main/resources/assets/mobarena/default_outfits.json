@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contract": "Cosmetic vanilla ModelPart rigs on the player; no collision or world entities",
+  "outfits": {
+    "skeleton": {"model":"skeleton","texture":"minecraft:textures/entity/skeleton/skeleton.png","scale":1},
+    "zombie": {"model":"zombie","texture":"minecraft:textures/entity/zombie/zombie.png","scale":1},
+    "creeper": {"model":"creeper","texture":"minecraft:textures/entity/creeper/creeper.png","scale":1},
+    "ender_dragon": {"model":"ender_dragon","texture":"minecraft:textures/entity/enderdragon/dragon.png","scale":0.16,"anchorPixels":24,"heightOffset":0.12},
+    "wither": {"model":"wither","texture":"minecraft:textures/entity/wither/wither.png","scale":1,"heightOffset":0.18},
+    "elder_guardian": {"model":"elder_guardian","texture":"minecraft:textures/entity/guardian_elder.png","scale":0.72,"heightOffset":0.2},
+    "warden": {"model":"warden","texture":"minecraft:textures/entity/warden/warden.png","scale":0.72},
+    "stray": {"model":"stray","texture":"minecraft:textures/entity/skeleton/stray.png","scale":1,"overlayModel":"stray_outer","overlayTexture":"minecraft:textures/entity/skeleton/stray_overlay.png"},
+    "wither_skeleton": {"model":"wither_skeleton","texture":"minecraft:textures/entity/skeleton/wither_skeleton.png","scale":1.05},
+    "drowned": {"model":"drowned","texture":"minecraft:textures/entity/zombie/drowned.png","scale":1,"overlayModel":"drowned_outer","overlayTexture":"minecraft:textures/entity/zombie/drowned_outer_layer.png"},
+    "zombified_piglin": {"model":"zombified_piglin","texture":"minecraft:textures/entity/piglin/zombified_piglin.png","scale":1},
+    "spider": {"model":"spider","texture":"minecraft:textures/entity/spider/spider.png","scale":1.1},
+    "cave_spider": {"model":"cave_spider","texture":"minecraft:textures/entity/spider/cave_spider.png","scale":1.2},
+    "silverfish": {"model":"silverfish","texture":"minecraft:textures/entity/silverfish.png","scale":2},
+    "bee": {"model":"bee","texture":"minecraft:textures/entity/bee/bee.png","scale":1.6,"heightOffset":0.45},
+    "magma_cube": {"model":"magma_cube","texture":"minecraft:textures/entity/slime/magmacube.png","scale":1.65},
+    "blaze": {"model":"blaze","texture":"minecraft:textures/entity/blaze.png","scale":1,"heightOffset":0.05},
+    "guardian": {"model":"guardian","texture":"minecraft:textures/entity/guardian.png","scale":1.1,"heightOffset":0.2},
+    "piglin_brute": {"model":"piglin_brute","texture":"minecraft:textures/entity/piglin/piglin_brute.png","scale":1},
+    "phantom": {"model":"phantom","texture":"minecraft:textures/entity/phantom.png","scale":1.1,"anchorPixels":12,"heightOffset":0.75},
+    "iron_golem": {"model":"iron_golem","texture":"minecraft:textures/entity/iron_golem/iron_golem.png","scale":0.75},
+    "panda": {"model":"panda","texture":"minecraft:textures/entity/panda/panda.png","scale":0.95},
+    "enderman": {"model":"enderman","texture":"minecraft:textures/entity/enderman/enderman.png","scale":0.72},
+    "piglin": {"model":"piglin","texture":"minecraft:textures/entity/piglin/piglin.png","scale":1},
+    "ghast": {"model":"ghast","texture":"minecraft:textures/entity/ghast/ghast.png","scale":1.25,"heightOffset":0.3},
+    "slime": {"model":"slime","texture":"minecraft:textures/entity/slime/slime.png","scale":1.65,"overlayModel":"slime_outer","overlayTexture":"minecraft:textures/entity/slime/slime.png"}
+  }
+}

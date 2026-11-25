@@ -1,0 +1,439 @@
+{
+  "parts": {
+    "head": {
+      "pivot": [
+        0,
+        1.4336000000000002,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.215,
+            1.465,
+            -0.215
+          ],
+          "size": 0.43,
+          "block": "minecraft:polished_blackstone"
+        },
+        {
+          "at": [
+            -0.165,
+            1.6786,
+            0.183
+          ],
+          "size": 0.07,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.095,
+            1.6786,
+            0.183
+          ],
+          "size": 0.07,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.04,
+            1.5504,
+            0.18
+          ],
+          "size": 0.08,
+          "block": "minecraft:black_concrete"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 7,
+        "period": 72,
+        "phase": 0
+      }
+    },
+    "ribs": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.215,
+            0.81,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.07,
+            0.81,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            0.075,
+            0.81,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.215,
+            0.95,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.07,
+            0.95,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            0.075,
+            0.95,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.215,
+            1.1,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.07,
+            1.1,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            0.075,
+            1.1,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.06,
+            0.71,
+            -0.06
+          ],
+          "size": 0.12,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            -0.06,
+            0.925,
+            -0.06
+          ],
+          "size": 0.12,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            -0.06,
+            1.14,
+            -0.06
+          ],
+          "size": 0.12,
+          "block": "minecraft:blackstone"
+        }
+      ]
+    },
+    "leg_l": {
+      "pivot": [
+        -0.12,
+        0.73,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.19,
+            0.06,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            -0.19,
+            0.2367,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            -0.19,
+            0.4133,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            -0.19,
+            0.59,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            -0.205,
+            0.015,
+            -0.05
+          ],
+          "size": 0.17,
+          "block": "minecraft:blackstone"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": -11,
+        "period": 38,
+        "phase": 0
+      }
+    },
+    "arm_l": {
+      "pivot": [
+        -0.27,
+        1.2,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.36,
+            1.09,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            -0.37,
+            0.91,
+            -0.0525
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            -0.38,
+            0.73,
+            -0.035
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            -0.355,
+            0.765,
+            0.055
+          ],
+          "size": 0.09,
+          "block": "minecraft:stone"
+        },
+        {
+          "at": [
+            -0.355,
+            0.873,
+            0.127
+          ],
+          "size": 0.09,
+          "block": "minecraft:stone"
+        },
+        {
+          "at": [
+            -0.355,
+            0.981,
+            0.199
+          ],
+          "size": 0.09,
+          "block": "minecraft:stone"
+        },
+        {
+          "at": [
+            -0.355,
+            1.089,
+            0.271
+          ],
+          "size": 0.09,
+          "block": "minecraft:stone"
+        },
+        {
+          "at": [
+            -0.355,
+            1.197,
+            0.343
+          ],
+          "size": 0.09,
+          "block": "minecraft:stone"
+        },
+        {
+          "at": [
+            -0.355,
+            1.305,
+            0.415
+          ],
+          "size": 0.09,
+          "block": "minecraft:stone"
+        },
+        {
+          "at": [
+            -0.38,
+            0.77,
+            0.09
+          ],
+          "size": 0.14,
+          "block": "minecraft:polished_blackstone"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": -8,
+        "period": 42,
+        "phase": 0
+      }
+    },
+    "leg_r": {
+      "pivot": [
+        0.12,
+        0.73,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.05,
+            0.06,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            0.05,
+            0.2367,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            0.05,
+            0.4133,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            0.05,
+            0.59,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            0.035,
+            0.015,
+            -0.05
+          ],
+          "size": 0.17,
+          "block": "minecraft:blackstone"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 11,
+        "period": 38,
+        "phase": 0
+      }
+    },
+    "arm_r": {
+      "pivot": [
+        0.27,
+        1.2,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.22,
+            1.09,
+            -0.07
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            0.23,
+            0.91,
+            -0.0525
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        },
+        {
+          "at": [
+            0.24,
+            0.73,
+            -0.035
+          ],
+          "size": 0.14,
+          "block": "minecraft:blackstone"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 8,
+        "period": 42,
+        "phase": 0
+      }
+    }
+  }
+}

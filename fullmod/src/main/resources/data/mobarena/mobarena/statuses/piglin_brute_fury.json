@@ -1,0 +1,20 @@
+{
+  "name": "赤金狂呼",
+  "maxStacks": 1,
+  "duration": 80,
+  "stats": {
+    "attack_speed": 0.6,
+    "armor": -18,
+    "magic_resist": -12
+  },
+  "description": "四秒死斗：+0.6次/秒攻速，但护甲-18、魔抗-12。免控与魔免是同期独立状态。",
+  "kind": "form",
+  "mechanic": "none",
+  "strength": 0,
+  "visual": "",
+  "color": "#B486BE",
+  "icon": "PAPER",
+  "priority": 40,
+  "tenacity": false,
+  "interval": 20
+}

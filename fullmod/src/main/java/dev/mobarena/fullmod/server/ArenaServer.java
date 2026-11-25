@@ -1,0 +1,610 @@
+package dev.mobarena.fullmod.server;
+
+import com.google.gson.JsonObject;
+import dev.mobarena.combat.api.tick.TickPhase;
+import dev.mobarena.fullmod.Progression;
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.CueIds;
+import dev.mobarena.fullmod.TrainingTokens;
+import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.platform.FabricPlatform;
+import dev.mobarena.fullmod.platform.ArenaEvents;
+import dev.mobarena.fullmod.platform.NativeCombatActor;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
+
+import static dev.mobarena.fullmod.server.ArenaJson.*;
+
+/** Fabric adapters own native HP; all heroes share the same clock and state paths. */
+public final class ArenaServer {
+    private static final Map<UUID, ServerPlayer> ACTORS = new HashMap<>();
+    private static final Map<UUID, Mob> DUMMIES = new HashMap<>();
+    private static final Map<UUID, Wire.State> LAST = new HashMap<>();
+    private static final Map<UUID, Wire.HeroState> META = new HashMap<>();
+    private static final Map<UUID, String> EFFECTS = new HashMap<>();
+    private static final ArrayDeque<Runnable> INPUTS = new ArrayDeque<>();
+    private static final Map<UUID, Integer> INPUT_LAST = new HashMap<>();
+    private static final Map<UUID, Integer> INPUT_CURRENT = new HashMap<>();
+    private static int cueSequence;
+    private static MinecraftServer server;
+    private static int reactionDepth;
+    private static final ArrayDeque<PreparedNativeHit> PREPARED_HITS = new ArrayDeque<>();
+    private static final ArrayDeque<NativeDamageCall> DAMAGE_CALLS = new ArrayDeque<>();
+
+    private static final class PreparedNativeHit {
+        final LivingEntity target;
+        final DamageSource source;
+        final String kind;
+        boolean entered;
+        PreparedNativeHit(LivingEntity target, DamageSource source, String kind) {
+            this.target = target; this.source = source; this.kind = kind;
+        }
+    }
+    public static final class NativeDamageCall implements AutoCloseable {
+        private final LivingEntity target;
+        private final DamageSource source;
+        private final boolean owned;
+        private final String kind;
+        private boolean closed;
+        private NativeDamageCall(LivingEntity target, DamageSource source, boolean owned, String kind) {
+            this.target = target; this.source = source; this.owned = owned; this.kind = kind;
+        }
+        public boolean bypassWindow() {
+            if (owned) return true;
+            for (String kind : new String[]{"physical", "magic", "true"})
+                if (source.is(ResourceKey.create(Registries.DAMAGE_TYPE, HeroKit.id("combat_" + kind)))) return true;
+            return false;
+        }
+        @Override public void close() {
+            if (closed) return;
+            closed = true;
+            if (DAMAGE_CALLS.peek() != this) throw new IllegalStateException("Native damage call order was violated");
+            DAMAGE_CALLS.pop();
+        }
+    }
+    private ArenaServer() {}
+
+    public static void init() {
+        NativeCombatActor.register(); HeroProfile.register(); Wardrobe.register(); OpTraining.register(); ArenaCatalog.register();
+        ServerPlayNetworking.registerGlobalReceiver(Wire.Input.TYPE, (input, context) -> queue(context.player(), input, () -> input(context.player(), input)));
+        ServerPlayNetworking.registerGlobalReceiver(Wire.Choose.TYPE, (choice, context) -> queue(context.player(), null, () -> select(context.player(), choice.hero())));
+        ServerLifecycleEvents.SERVER_STARTING.register(s -> {
+            server = s; FabricPlatform.start(s);
+            var platform = FabricPlatform.get();
+            var ticker = platform.ticker(); var scope = platform.rootScope();
+            ticker.register(TickPhase.INPUT, "fabric-input", tick -> {
+                int count = 0;
+                while (!INPUTS.isEmpty() && count++ < 4096) INPUTS.removeFirst().run();
+            }, scope);
+            ticker.register(TickPhase.STATUS, "fabric-status", tick -> {
+                ArenaStatuses.tick(now());
+                ServerMotion.tick(server);
+            }, scope);
+            ticker.register(TickPhase.PROJECTILE, "fabric-attacks", tick -> {
+                for (var combat : combats())
+                    if (current(combat)) combat.tickAttack(now());
+            }, scope);
+            ticker.register(TickPhase.SKILL, "fabric-skills", tick -> {
+                ArenaFields.tick(now());
+                for (var combat : combats())
+                    if (current(combat)) combat.tickSkills(now());
+                    else combat.sampleSneakState();
+            }, scope);
+            ticker.register(TickPhase.RESOURCE, "fabric-resources", tick -> {
+                for (var combat : combats())
+                    if (current(combat)) combat.tickResource(now());
+            }, scope);
+            ticker.register(TickPhase.NETWORK_FLUSH, "fabric-hud", tick -> {
+                if (now() % 4 == 0) for (var player : server.getPlayerList().getPlayers()) sync(player);
+            }, scope);
+        });
+        ServerLifecycleEvents.SERVER_STARTED.register(ArenaFields::init);
+        ServerTickEvents.END_SERVER_TICK.register(s -> {
+            for (var player : s.getPlayerList().getPlayers()) {
+                if (!active(player) || !player.isAlive()) continue;
+                var combat = combat(player);
+                boolean permissionLost = HeroProfile.get(player).beforeTraining().isPresent() && !HeroKit.op(player);
+                if (combat == null || combat.owner != player || world(player) != player.level() || permissionLost) {
+                    clear(player); resume(player, false); combat = combat(player);
+                }
+                if (combat == null) continue;
+                player.setSprinting(false);
+                player.getFoodData().setFoodLevel(20);
+                if (now() % 10 == 0) HeroKit.repair(player);
+            }
+            FabricPlatform.get().tick();
+        });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, s) -> {
+            var player = handler.player;
+            if (!ServerPlayNetworking.canSend(player, Wire.Catalog.TYPE) || !ServerPlayNetworking.canSend(player, Wire.HeroState.TYPE)
+                    || !ServerPlayNetworking.canSend(player, Wire.Cue.TYPE) || !ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)
+                    || !ServerPlayNetworking.canSend(player, Wire.Control.TYPE)) {
+                player.connection.disconnect(Component.literal("请在客户端和服务器安装同版本 MobArena Fabric 模组（0.4.0 / 协议 v3）。"));
+                return;
+            }
+            sendCatalog(player);
+            if (active(player)) resume(player, false); else HeroKit.giveSelector(player);
+            sync(player);
+            for (var other : player.level().players()) sendAppearance(player, other);
+        });
+        EntityTrackingEvents.START_TRACKING.register((entity, viewer) -> {
+            if (entity instanceof ServerPlayer owner) {
+                sendAppearance(viewer, owner);
+                var combat = combat(owner); if (combat != null) combat.skills().replay(viewer);
+            }
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {
+            clear(handler.player); removeDummy(handler.player); forget(handler.player);
+            ServerControl.forget(handler.player);
+            INPUT_LAST.remove(handler.player.getUUID()); INPUT_CURRENT.remove(handler.player.getUUID());
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> {
+            clear(old); ArenaStatuses.clear(old); forget(old); sendCatalog(player);
+            if (active(player)) resume(player, !alive);
+            sync(player);
+        });
+        ServerLivingEntityEvents.AFTER_DEATH.register((dead, source) -> {
+            if (dead instanceof ServerPlayer player) clear(player);
+            ArenaStatuses.clear(dead);
+            NativeCombatActor.remove(dead);
+            if (source.getEntity() instanceof ServerPlayer player && active(player) && player != dead) {
+                var hero = definition(player);
+                gain(player, integer(obj(hero, "progression"), "killXp", 12));
+                var combat = combat(player);
+                if (combat != null) combat.skills().trigger("kill", dead, now());
+                CombatSounds.basic(player, "kill");
+                fx(player, "kill:" + heroId(player), dead.position(), Vec3.ZERO, 16);
+            }
+        });
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((target, source, amount) ->
+                source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !ArenaStatuses.immune(target, damageKind(target, source)));
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((target, source, base, taken, blocked) -> {
+            if (!ownedDamage(target, source) && taken > 0 && target instanceof ServerPlayer player && active(player) && player.isAlive()) {
+                LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
+                var combat = combat(player); if (combat != null) combat.skills().trigger("hurt", attacker, now());
+            }
+        });
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof ItemEntity item && HeroKit.isKit(item.getItem())) item.discard();
+        });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            if (entity instanceof LivingEntity living) {
+                ArenaStatuses.clear(living);
+                if (living instanceof ServerPlayer player) { clear(player); ServerControl.remove(player); ServerMotion.cancel(player); }
+                NativeCombatActor.remove(living);
+            }
+        });
+        AttackEntityCallback.EVENT.register((player, level, hand, target, hit) ->
+                player instanceof ServerPlayer p && (active(p) || !ArenaStatuses.canAttack(p)) ? InteractionResult.FAIL : InteractionResult.PASS);
+        ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
+            for (var combat : combats()) clear(combat.owner);
+            ArenaFields.reset(); ArenaStatuses.reset(); INPUTS.clear();
+            ServerMotion.clear(); ServerControl.reset(); NativeCombatActor.reset();
+            FabricPlatform.get().closeAll();
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
+            ACTORS.clear(); DUMMIES.clear(); LAST.clear(); META.clear(); EFFECTS.clear(); INPUT_LAST.clear(); INPUT_CURRENT.clear();
+            PREPARED_HITS.clear(); DAMAGE_CALLS.clear(); server = null;
+        });
+        ArenaCatalog.onChange(snapshot -> {
+            if (server == null) return;
+            for (var combat : combats()) clear(combat.owner);
+            ArenaFields.reset(); ArenaStatuses.reset();
+            ServerMotion.clear(); ServerControl.clear(); NativeCombatActor.reset();
+            for (var player : server.getPlayerList().getPlayers()) {
+                sendCatalog(player);
+                if (active(player)) resume(player, false);
+                sync(player);
+            }
+        });
+        CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(
+                Commands.literal("mobarena")
+                        .then(Commands.literal("kit").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                                .executes(c -> { HeroKit.giveSelector(c.getSource().getPlayerOrException()); return 1; }))
+                        .then(Commands.literal("select").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                                .executes(c -> { select(c.getSource().getPlayerOrException(), "skeleton"); return 1; })
+                                .then(Commands.argument("hero", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .executes(c -> { select(c.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "hero")); return 1; })))
+                        .then(Commands.literal("leave").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                                .executes(c -> { requestDebugLeave(c.getSource().getPlayerOrException()); return 1; }))
+                        .then(Commands.literal("level").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                                .executes(c -> { levelUp(c.getSource().getPlayerOrException()); return 1; }))
+                        .then(Commands.literal("dummy").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                                .executes(c -> { dummy(c.getSource().getPlayerOrException()); return 1; }))));
+    }
+    private static void queue(ServerPlayer player, Wire.Input request, Runnable input) {
+        if (INPUTS.size() >= 4096) { if (request != null && request.action() == Wire.CAST) ServerMotion.reject(player, request.sequence()); return; }
+        ServerLevel world = player.level();
+        long generation = ArenaCatalog.snapshot().revision();
+        var actor = NativeCombatActor.peek(player);
+        var lease = request != null && request.action() != Wire.SELECT && actor != null ? actor.classScope().lease() : null;
+        ArenaCombat expected = request == null || request.action() == Wire.SELECT ? null : combat(player);
+        INPUTS.addLast(() -> {
+            if (player.isRemoved() || player.connection == null || player.hasDisconnected() || server == null
+                    || server.getPlayerList().getPlayer(player.getUUID()) != player) return;
+            boolean stale = player.level() != world || ArenaCatalog.snapshot().revision() != generation
+                    || lease != null && !lease.valid() || request != null && request.action() != Wire.SELECT && combat(player) != expected;
+            if (stale) { if (request != null && request.action() == Wire.CAST) ServerMotion.reject(player, request.sequence()); return; }
+            input.run();
+        });
+    }
+    private static boolean current(ArenaCombat combat) {
+        return combat(combat.owner) == combat && combat.owner.isAlive() && !combat.owner.isSpectator() && active(combat.owner)
+                && combat.owner.level() == combat.world;
+    }
+    private static ArenaCombat[] combats() {
+        return ACTORS.values().stream().map(ArenaServer::combat).filter(java.util.Objects::nonNull).toArray(ArenaCombat[]::new);
+    }
+    public static long now() { return server == null ? 0 : server.overworld().getGameTime(); }
+    public static boolean active(ServerPlayer player) { return HeroProfile.get(player).active(); }
+    public static String heroId(ServerPlayer player) { return HeroProfile.get(player).hero(); }
+    public static ArenaCombat combat(ServerPlayer player) {
+        var actor = NativeCombatActor.peek(player);
+        return actor == null ? null : actor.combat();
+    }
+    public static int inputSequence(ServerPlayer player) { return INPUT_CURRENT.getOrDefault(player.getUUID(), 0); }
+    public static NativeDamageCall beginNativeDamage(LivingEntity target, DamageSource source) {
+        PreparedNativeHit expected = PREPARED_HITS.peek();
+        boolean owned = expected != null && !expected.entered && expected.target == target && expected.source == source;
+        if (owned) expected.entered = true;
+        NativeDamageCall call = new NativeDamageCall(target, source, owned, owned ? expected.kind : nativeKind(source));
+        DAMAGE_CALLS.push(call);
+        return call;
+    }
+    public static boolean ownedDamage(LivingEntity target, DamageSource source) {
+        NativeDamageCall call = DAMAGE_CALLS.peek();
+        return call != null && call.owned && call.target == target && call.source == source;
+    }
+    private static String damageKind(LivingEntity target, DamageSource source) {
+        NativeDamageCall call = DAMAGE_CALLS.peek();
+        return call != null && call.target == target && call.source == source ? call.kind : nativeKind(source);
+    }
+    public static ServerLevel world(ServerPlayer player) { var combat = combat(player); return combat == null ? player.level() : combat.world; }
+    public static JsonObject definition(ServerPlayer player) { return ArenaCatalog.snapshot().hero(heroId(player)); }
+    public static int rank(ServerPlayer player, int slot) { return HeroProfile.get(player).rank(slot); }
+    public static int level(ServerPlayer player) { return HeroProfile.get(player).level(); }
+    public static double resource(ServerPlayer player) { var combat = combat(player); return combat == null ? 0 : combat.resource(); }
+    public static void resource(ServerPlayer player, double delta) { var combat = combat(player); if (combat != null) combat.resource(delta); }
+    public static double stat(ServerPlayer player, String key) {
+        var combat = combat(player);
+        return combat == null ? 0 : combat.stat(key);
+    }
+    public static void tip(ServerPlayer player, String message) { player.displayClientMessage(Component.literal(message), true); }
+    private static void input(ServerPlayer player, Wire.Input input) {
+        int sequence = input.sequence(), last = INPUT_LAST.getOrDefault(player.getUUID(), 0);
+        if (sequence <= 0 || sequence <= last && !(last == Integer.MAX_VALUE && sequence == 1)) return;
+        INPUT_LAST.put(player.getUUID(), sequence);
+        if (!player.isAlive() || player.isSpectator()) { if (input.action() == Wire.CAST) ServerMotion.reject(player, sequence); return; }
+        if (input.action() == Wire.SELECT) { select(player, "skeleton"); return; }
+        var combat = combat(player);
+        if (!active(player) || combat == null || !current(combat)) { if (input.action() == Wire.CAST) ServerMotion.reject(player, sequence); return; }
+        int index = input.slot() - 2;
+        switch (input.action()) {
+            case Wire.BASIC_START -> { if (player.containerMenu == player.inventoryMenu && player.getInventory().getSelectedSlot() == 0) combat.start(now()); }
+            case Wire.BASIC_STOP -> combat.releaseHold();
+            case Wire.BASIC_CANCEL -> combat.stop();
+            case Wire.CAST -> {
+                if (index < 0 || index > 3 || player.containerMenu != player.inventoryMenu) { ServerMotion.reject(player, sequence); return; }
+                boolean accepted = false;
+                INPUT_CURRENT.put(player.getUUID(), sequence);
+                try { combat.stop(); accepted = combat.skills().cast(index, now()); HeroKit.selectWeapon(player, 0); }
+                finally { INPUT_CURRENT.remove(player.getUUID()); ServerMotion.finishInput(player, sequence, accepted); }
+            }
+            case Wire.UPGRADE -> {
+                if (index < 0 || index > 3) return;
+                upgrade(player, index); HeroKit.selectWeapon(player, 0);
+            }
+            case Wire.LEAVE -> { if (input.slot() == 9) requestDebugLeave(player); }
+            case Wire.LEVEL_UP -> { if (HeroKit.op(player)) levelUp(player); }
+            case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL -> {
+                var token = input.action() == Wire.TEST_COOLDOWN ? TrainingTokens.COOLDOWN : TrainingTokens.LEVEL;
+                if (input.slot() == token.index && player.containerMenu == player.inventoryMenu) OpTraining.use(player, token);
+            }
+            default -> { return; }
+        }
+        sync(player);
+    }
+    private static void select(ServerPlayer player, String id) {
+        if (!HeroKit.op(player)) { tip(player, "职业进入/退出流程尚未开放；仅管理员可调试选职。"); return; }
+        if (!player.isAlive() || player.isSpectator() || player.containerMenu != player.inventoryMenu) return;
+        var hero = ArenaCatalog.snapshot().hero(id);
+        if (hero == null || bool(hero, "hidden", false) && !HeroKit.op(player)) { tip(player, "职业不存在或已隐藏"); return; }
+        if (!ServerPlayNetworking.canSend(player, Wire.Catalog.TYPE)) { tip(player, "请使用同版本 MobArena Fabric 客户端"); return; }
+        var before = HeroProfile.get(player);
+        if (before.active() && before.hero().equals(id)) return;
+        clear(player); ArenaStatuses.clearSource(player);
+        HeroProfile.get(player).choose(id).save(player);
+        if (!before.active()) HeroKit.equip(player); else HeroKit.repair(player);
+        resume(player, !before.active());
+        tip(player, "已选择 " + str(hero, "name", id)); sync(player);
+    }
+    private static void resume(ServerPlayer player, boolean full) {
+        var profile = HeroProfile.get(player);
+        var hero = ArenaCatalog.snapshot().hero(profile.hero());
+        if (hero == null) { leave(player); return; }
+        if (profile.beforeTraining().isPresent() && !HeroKit.op(player)) profile.restoreTraining().save(player);
+        HeroProfile.get(player).reconcile().save(player);
+        var combat = new ArenaCombat(player, profile.hero(), hero);
+        var actor = NativeCombatActor.get(player);
+        actor.bind(combat);
+        ACTORS.put(player.getUUID(), player);
+        actor.actorScope().onClose(() -> {
+            ACTORS.remove(player.getUUID(), player);
+            forget(player);
+        });
+        attributes(player, full); HeroKit.repair(player); forget(player);
+        for (var viewer : player.level().players()) sendAppearance(viewer, player);
+    }
+    private static void clear(ServerPlayer player) {
+        var indexed = ACTORS.get(player.getUUID());
+        if (indexed != null && indexed != player) return;
+        var combat = combat(player);
+        if (combat != null) combat.close(now());
+        ACTORS.remove(player.getUUID(), player);
+        ServerMotion.cancel(player); ServerControl.remove(player);
+        fx(player, "clear", player.position(), Vec3.ZERO, 0);
+        NativeCombatActor.remove(player); forget(player);
+    }
+    private static void requestDebugLeave(ServerPlayer player) {
+        if (!HeroKit.op(player)) { tip(player, "职业进入/退出流程尚未开放；仅管理员可调试退出。"); return; }
+        leave(player);
+    }
+    private static void leave(ServerPlayer player) {
+        if (!active(player)) return;
+        clear(player); ArenaStatuses.clearSource(player); ArenaStatuses.clear(player);
+        HeroProfile.get(player).restoreTraining().save(player);
+        float fraction = player.getHealth() / player.getMaxHealth();
+        player.getAttribute(Attributes.MAX_HEALTH).removeModifier(HeroKit.id("health"));
+        modifier(player, Attributes.MOVEMENT_SPEED, "speed", 0);
+        modifier(player, Attributes.ARMOR, "native_armor", 0);
+        modifier(player, Attributes.MAX_ABSORPTION, "shields", 0);
+        player.setHealth(Math.max(1, player.getMaxHealth() * fraction));
+        HeroKit.restore(player); HeroKit.giveSelector(player); sync(player);
+        for (var viewer : player.level().players()) sendAppearance(viewer, player);
+    }
+    public static void modifier(LivingEntity target, Holder<Attribute> key, String name, double value) {
+        var attribute = target.getAttribute(key); if (attribute == null) return;
+        if (value == 0) attribute.removeModifier(HeroKit.id(name));
+        else attribute.addOrUpdateTransientModifier(new AttributeModifier(HeroKit.id(name), value, AttributeModifier.Operation.ADD_VALUE));
+    }
+    private static void attributes(ServerPlayer player, boolean full) {
+        var combat = combat(player); if (combat == null) return;
+        float fraction = player.getHealth() / player.getMaxHealth();
+        var health = player.getAttribute(Attributes.MAX_HEALTH);
+        health.addOrReplacePermanentModifier(new AttributeModifier(HeroKit.id("health"), Math.clamp(combat.base("health"), 1, 1_000_000)
+                - health.getBaseValue(), AttributeModifier.Operation.ADD_VALUE));
+        player.setHealth(full ? player.getMaxHealth() : Math.max(1, player.getMaxHealth() * fraction));
+        modifier(player, Attributes.MOVEMENT_SPEED, "speed", combat.base("move_speed") - player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
+        neutralizeNativeArmor(player);
+        modifier(player, Attributes.MAX_ABSORPTION, "shields", 1_000_000);
+    }
+    private static void gain(ServerPlayer player, int amount) {
+        var before = HeroProfile.get(player); var next = before.gain(amount); next.save(player);
+        if (next.level() != before.level()) {
+            var combat = combat(player); if (combat != null) combat.rebuildStats();
+            attributes(player, false); HeroKit.repair(player);
+        }
+        sync(player);
+    }
+    private static void levelUp(ServerPlayer player) {
+        if (!active(player) || !HeroKit.op(player)) return;
+        var profile = HeroProfile.get(player);
+        if (profile.need() <= 0) { tip(player, "英雄已满级"); sync(player); return; }
+        gain(player, Math.max(1, profile.need() - profile.xp()));
+    }
+    static void toggleTrainingLevel(ServerPlayer player) {
+        if (!active(player) || !HeroKit.op(player)) return;
+        clear(player); HeroProfile.get(player).toggleTraining().save(player); resume(player, true);
+        tip(player, "训练等级 " + level(player) + " · 退出英雄后恢复真实养成"); sync(player);
+    }
+    private static void upgrade(ServerPlayer player, int slot) {
+        var profile = HeroProfile.get(player); int required = profile.requiredLevel(slot, profile.rank(slot) + 1);
+        if (profile.rank(slot) >= profile.maxRank(slot)) tip(player, "技能已满阶");
+        else if (profile.level() < required) tip(player, "需要英雄 " + required + " 级");
+        else if (profile.points() < 1) tip(player, "技能点不足");
+        else { profile.learn(slot).save(player); tip(player, "技能升阶成功"); }
+    }
+    public static boolean damage(ServerPlayer source, LivingEntity target, double raw, String type, boolean basic) {
+        return damage(source, target, raw, type, basic, null);
+    }
+    public static boolean damage(ServerPlayer source, LivingEntity target, double raw, String type, boolean basic, String skill) {
+        if (reactionDepth >= 8 || !Double.isFinite(raw) || raw <= 0 || source.level() != target.level()
+                || !source.isAlive() || source.isSpectator() || !ArenaCombat.target(source, target)) return false;
+        reactionDepth++;
+        try {
+        boolean periodic = type.endsWith("_periodic");
+        String kind = type.startsWith("magic") ? "magic" : type.equals("true") ? "true" : "physical";
+        if (ArenaStatuses.immune(target, kind)) return false;
+        boolean critical = basic && source.getRandom().nextDouble() < Math.clamp(stat(source, "crit_chance"), 0, 1);
+        double amount = raw * (critical ? Math.max(1, stat(source, "crit_multiplier")) : 1) * ArenaStatuses.outgoing(source)
+                * ArenaStatuses.incoming(target, kind);
+        boolean projectile = type.contains("_projectile") || basic && str(obj(definition(source), "weapon"), "mode", "melee").equals("ranged");
+        if (projectile && target instanceof ServerPlayer player && kind.equals("physical"))
+            amount *= 1 - Math.clamp(stat(player, "projectile_resist"), 0, .95);
+        if (!kind.equals("true") && target instanceof ServerPlayer player && active(player)) {
+            String resistance = kind.equals("magic") ? "magic_resist" : "armor";
+            String penetration = kind.equals("magic") ? "magic_penetration" : "armor_penetration";
+            amount *= FabricPlatform.get().damageMultiplier(stat(player, resistance) - Math.max(0, stat(source, penetration)));
+        }
+        if (!Double.isFinite(amount) || amount <= 0) return false;
+        if (type.equals("magic_poison_periodic")) amount = Math.min(amount, Math.max(0, target.getHealth() - 1) + target.getAbsorptionAmount());
+        if (amount <= 0) return false;
+        float before = target.getHealth() + target.getAbsorptionAmount();
+        NativeCombatActor.get(source); NativeCombatActor.get(target);
+        boolean result;
+        DamageSource damage = source.damageSources().playerAttack(source);
+        if (target instanceof ServerPlayer player && active(player)) {
+            var key = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath("mobarena", "combat_" + kind));
+            damage = new DamageSource(source.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(key), source, source);
+        }
+        PreparedNativeHit prepared = new PreparedNativeHit(target, damage, kind);
+        PREPARED_HITS.push(prepared);
+        try { result = target.hurtServer(source.level(), damage, (float)Math.min(amount, 1_000_000)); }
+        finally { PREPARED_HITS.pop(); }
+        double dealt = Math.max(0, before - target.getHealth() - target.getAbsorptionAmount());
+        if (!result || dealt <= 0) return false;
+        CombatSounds.hit(source, target, critical);
+        if (!periodic) cue(source, skill, Wire.CUE_IMPACT, nextCueSerial(), target.getBoundingBox().getCenter(),
+                source.getLookAngle(), 6, critical ? Wire.CUE_CRITICAL : 0);
+        fx(source, critical ? "crit:" + heroId(source) : "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), 8);
+        if (!periodic) ArenaStatuses.wake(target);
+        FabricPlatform.get().events().publish(new ArenaEvents.DamageApplied(source.getUUID(), target.getUUID(), heroId(source), dealt, kind, critical));
+        if (basic) {
+            var combat = combat(source); if (combat != null) combat.skills().trigger("attack", target, now());
+        }
+        if (!periodic && target instanceof ServerPlayer player && target.isAlive()) {
+            var combat = combat(player); if (combat != null) combat.skills().trigger("hurt", source, now());
+        }
+        double vamp = stat(source, basic ? "life_steal" : "spell_vamp");
+        if (vamp > 0) heal(source, source, dealt * Math.clamp(vamp, 0, 1));
+        return true;
+        } finally { reactionDepth--; }
+    }
+    public static void heal(ServerPlayer source, LivingEntity target, double raw) {
+        if (!Double.isFinite(raw) || raw <= 0 || !target.isAlive()) return;
+        target.heal((float) Math.min(1_000_000, raw * (1 + Math.max(0, stat(source, "heal_shield_power"))) * ArenaStatuses.recovery(target)));
+    }
+    private static String nativeKind(DamageSource source) {
+        for (String kind : new String[]{"physical", "magic", "true"})
+            if (source.is(ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath("mobarena", "combat_" + kind)))) return kind;
+        return source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_LIGHTNING) || source.is(DamageTypes.MAGIC)
+                || source.is(DamageTypes.INDIRECT_MAGIC) || source.is(DamageTypes.WITHER) || source.is(DamageTypes.DRAGON_BREATH) ? "magic" : "physical";
+    }
+    public static float nativeDamage(LivingEntity target, DamageSource source, float raw) {
+        if (ownedDamage(target, source) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !Float.isFinite(raw) || raw <= 0) return raw;
+        NativeCombatActor.get(target);
+        String kind = nativeKind(source);
+        double amount = raw * ArenaStatuses.incoming(target, kind);
+        var attacker = source.getEntity();
+        if (attacker instanceof ServerPlayer player && source.is(DamageTypes.PLAYER_ATTACK) && !ArenaStatuses.canAttack(player)) return 0;
+        if (attacker instanceof LivingEntity living) amount *= ArenaStatuses.outgoing(living);
+        if (target instanceof ServerPlayer player && active(player)) {
+            neutralizeNativeArmor(player);
+            if (ArenaStatuses.immune(player, kind)) return 0;
+            double penetration = attacker instanceof ServerPlayer owner
+                    ? stat(owner, kind.equals("magic") ? "magic_penetration" : "armor_penetration") : 0;
+            boolean combatPhysical = source.is(ResourceKey.create(Registries.DAMAGE_TYPE, HeroKit.id("combat_physical")));
+            if (kind.equals("magic") || kind.equals("physical") && (!source.is(DamageTypeTags.BYPASSES_ARMOR) || combatPhysical))
+                amount *= FabricPlatform.get().damageMultiplier(stat(player, kind.equals("magic") ? "magic_resist" : "armor") - Math.max(0, penetration));
+            if (kind.equals("physical") && source.is(DamageTypeTags.IS_PROJECTILE))
+                amount *= 1 - Math.clamp(stat(player, "projectile_resist"), 0, .95);
+        }
+        return (float) Math.clamp(amount, 0, 1_000_000);
+    }
+    private static void neutralizeNativeArmor(ServerPlayer player) {
+        var armor = player.getAttribute(Attributes.ARMOR);
+        armor.removeModifier(HeroKit.id("native_armor"));
+        modifier(player, Attributes.ARMOR, "native_armor", -Math.max(0, armor.getValue()));
+    }
+    public static void fx(ServerPlayer source, String kind, Vec3 position, Vec3 direction, int duration) {
+        fxOn(source, source, kind, position, direction, duration);
+    }
+    public static void fxOn(ServerPlayer source, LivingEntity target, String kind, Vec3 position, Vec3 direction, int duration) {
+        var message = new Wire.Fx(kind, target.getId(), position.x, position.y, position.z,
+                (float) direction.x, (float) direction.y, (float) direction.z, duration);
+        for (var viewer : source.level().players())
+            if (viewer.distanceToSqr(position) <= 96 * 96 && ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) ServerPlayNetworking.send(viewer, message);
+    }
+    public static int nextCueSerial() { return cueSequence = cueSequence == Integer.MAX_VALUE ? 1 : cueSequence + 1; }
+    public static void cue(ServerPlayer source, String skill, int phase, int serial, Vec3 origin, Vec3 direction, int duration, int flags) {
+        var snapshot = ArenaCatalog.snapshot();
+        String hero = heroId(source);
+        int heroIndex = CueIds.hero(snapshot, hero), skillIndex = skill == null ? -1 : CueIds.skill(snapshot, hero, skill);
+        if (heroIndex < 0 || skill != null && skillIndex < 0) return;
+        Vec3 dir = direction.lengthSqr() < .00001 ? Vec3.ZERO : direction.normalize();
+        var message = new Wire.Cue(snapshot.revision(), source.getId(), heroIndex, skillIndex, phase, serial, now(),
+                origin.x, origin.y, origin.z, (float)dir.x, (float)dir.y, (float)dir.z, Math.clamp(duration, 0, 12000), flags);
+        for (var viewer : source.level().players())
+            if (viewer.distanceToSqr(source) <= 96 * 96 || viewer.distanceToSqr(origin) <= 96 * 96)
+                sendCue(viewer, message);
+    }
+    public static void sendCue(ServerPlayer viewer, Wire.Cue message) {
+        if (ServerPlayNetworking.canSend(viewer, Wire.Cue.TYPE)) ServerPlayNetworking.send(viewer, message);
+    }
+    public static void region(ServerPlayer source, Wire.Region message) {
+        Vec3 at = new Vec3(message.x(), message.y(), message.z());
+        for (var viewer : source.level().players())
+            if (viewer.distanceToSqr(source) <= 96 * 96 || viewer.distanceToSqr(at) <= 96 * 96) sendRegion(viewer, message);
+    }
+    public static void sendRegion(ServerPlayer viewer, Wire.Region message) {
+        if (ServerPlayNetworking.canSend(viewer, Wire.Region.TYPE)) ServerPlayNetworking.send(viewer, message);
+    }
+    private static void sendCatalog(ServerPlayer player) {
+        if (ServerPlayNetworking.canSend(player, Wire.Catalog.TYPE)) ServerPlayNetworking.send(player, new Wire.Catalog(ArenaCatalog.snapshot().json()));
+    }
+    private static void sendAppearance(ServerPlayer viewer, ServerPlayer owner) {
+        if (ServerPlayNetworking.canSend(viewer, Wire.Appearance.TYPE))
+            ServerPlayNetworking.send(viewer, new Wire.Appearance(owner.getId(), active(owner) ? heroId(owner) : ""));
+    }
+    private static void forget(ServerPlayer player) { LAST.remove(player.getUUID()); META.remove(player.getUUID()); EFFECTS.remove(player.getUUID()); }
+    public static void sync(ServerPlayer player) {
+        if (!ServerPlayNetworking.canSend(player, Wire.State.TYPE)) return;
+        var profile = HeroProfile.get(player); var combat = combat(player); boolean on = profile.active() && combat != null;
+        if (ServerPlayNetworking.canSend(player, Wire.Statuses.TYPE)) {
+            var rows = ArenaStatuses.reading(player);
+            for (var row : rows) { row.getAsJsonObject().remove("name"); row.getAsJsonObject().remove("description"); }
+            String json = rows.toString();
+            if (!json.equals(EFFECTS.put(player.getUUID(), json))) ServerPlayNetworking.send(player, new Wire.Statuses(json));
+        }
+        if (on && ServerPlayNetworking.canSend(player, Wire.HeroState.TYPE)) {
+            var skills = combat.skills();
+            var meta = new Wire.HeroState(profile.hero(), (float) stat(player, "attack_range"), (float) stat(player, "attack_speed"),
+                    str(obj(combat.hero, "resource"), "type", "none"), skills.activeSkill(0), skills.activeSkill(1), skills.activeSkill(2), skills.activeSkill(3));
+            if (!meta.equals(META.put(player.getUUID(), meta))) ServerPlayNetworking.send(player, meta);
+        }
+        boolean cooldowns = on && !OpTraining.freeCooldown(player);
+        int q = cooldowns ? combat.skills().cooldownTicks(0, now()) : 0, w = cooldowns ? combat.skills().cooldownTicks(1, now()) : 0;
+        int e = cooldowns ? combat.skills().cooldownTicks(2, now()) : 0, r = cooldowns ? combat.skills().cooldownTicks(3, now()) : 0;
+        var state = new Wire.State(on, profile.level(), profile.xp(), profile.need(), profile.points(), player.getHealth(), player.getMaxHealth(),
+                on ? (float) combat.resource() : 0, on ? (float) combat.maximumResource() : 0, (float) ArenaStatuses.shieldAmount(player),
+                profile.rank(0), profile.rank(1), profile.rank(2), profile.rank(3), q, w, e, r, 0, 0, 0);
+        if (!state.equals(LAST.put(player.getUUID(), state))) ServerPlayNetworking.send(player, state);
+    }
+    private static void removeDummy(ServerPlayer player) { var dummy = DUMMIES.remove(player.getUUID()); if (dummy != null) dummy.discard(); }
+    private static void dummy(ServerPlayer player) {
+        var position = ArenaFields.ground(player, 12);
+        if (position == null) { tip(player, "请瞄准地面"); return; }
+        var dummy = EntityType.HUSK.create(player.level(), EntitySpawnReason.COMMAND); if (dummy == null) return;
+        dummy.snapTo(position); if (!player.level().noCollision(dummy)) return;
+        removeDummy(player); dummy.setNoAi(true);
+        dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        dummy.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); dummy.setHealth(1000);
+        dummy.setCustomName(Component.literal("训练傀儡 · 1000生命")); dummy.setCustomNameVisible(true);
+        if (player.level().addFreshEntity(dummy)) DUMMIES.put(player.getUUID(), dummy);
+    }
+}

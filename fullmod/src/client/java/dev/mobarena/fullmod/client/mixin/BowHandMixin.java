@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.mobarena.fullmod.client.BowCycle;
 import dev.mobarena.fullmod.client.SkeletonClient;
+import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.PlayerActions;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -26,12 +28,36 @@ abstract class BowHandMixin {
     private void mobarena$draw(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand,
                               float swing, ItemStack item, float equip, PoseStack pose, SubmitNodeCollector collector,
                               int light, CallbackInfo ci) {
-        if (hand != InteractionHand.MAIN_HAND || !SkeletonClient.model(item).equals("basic")) return;
+        String model = SkeletonClient.model(item);
+        if (hand != InteractionHand.MAIN_HAND || !ClientRoster.basic(model)) return;
+        HumanoidArm arm = player.getMainArm();
+        if (PlayerActions.active(player.getId())) {
+            if (!player.isInvisible()) {
+                pose.pushPose();
+                PlayerActions.hand(player.getId(), arm, pose);
+                renderPlayerArm(pose, collector, light, 0, 0, arm);
+                pose.popPose();
+                if (player.getOffhandItem().isEmpty()) {
+                    pose.pushPose();
+                    PlayerActions.hand(player.getId(), arm.getOpposite(), pose);
+                    renderPlayerArm(pose, collector, light, 0, 0, arm.getOpposite());
+                    pose.popPose();
+                }
+            }
+            PlayerActions.hand(player.getId(), arm, pose);
+            return;
+        }
         var shot = BowCycle.pose(player.getId(), partialTick);
         if (shot.frame() < 0) return;
-        HumanoidArm arm = player.getMainArm();
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         float lift = shot.raise(), draw = shot.draw(), recoil = shot.recoil();
+        String hero = ClientRoster.heroOfModel(model);
+        if (!ClientRoster.bow(hero)) {
+            // The mesh supplies the species-specific swing. This small grip motion keeps the arm attached.
+            pose.translate(side * -.035F * lift, .055F * lift, -.07F * lift + .035F * recoil);
+            pose.mulPose(Axis.ZP.rotationDegrees(side * -5 * lift));
+            return;
+        }
         if (!player.isInvisible() && player.getOffhandItem().isEmpty()) {
             // Only the empty draw hand enters the sight line, from below the resting weapon.
             pose.pushPose();

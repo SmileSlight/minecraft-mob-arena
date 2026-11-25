@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.TrainingTokens;
+import dev.mobarena.fullmod.data.ArenaCatalog;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
@@ -15,7 +16,7 @@ import java.util.List;
 
 public final class HeroKit {
     static final String[] IDS = {"basic","q","w","e","r","passive","points","upgrade","exit"};
-    static final String[] NAMES = {"白骨战弓","白骨回锋","断弦脱身","急弦","白骨猎场","猎手步伐","技能点","训练徽记","退出英雄"};
+    static final String[] NAMES = {"白骨战弓","白骨回锋","断弦脱身","急弦","白骨猎场","猎手步伐","技能点","训练徽记","管理员调试退出"};
     static Identifier id(String path) { return Identifier.fromNamespaceAndPath("mobarena",path); }
     public static boolean op(ServerPlayer p) { return p.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER); }
     static ItemStack item(String model, String name) {
@@ -28,9 +29,11 @@ public final class HeroKit {
     public static boolean isKit(ItemStack item) {
         var id = item.get(DataComponents.ITEM_MODEL);
         return Wardrobe.isCostume(item) || TrainingTokens.of(item) != null
-                || id != null && id.getNamespace().equals("mobarena") && List.of(IDS).contains(id.getPath());
+                || id != null && id.getNamespace().equals("mobarena")
+                && (List.of(IDS).contains(id.getPath()) || id.getPath().startsWith("kit/"));
     }
     static void giveSelector(ServerPlayer p) {
+        if (!op(p)) return;
         var inventory = p.getInventory();
         if (inventory.contains(s -> id("select").equals(s.get(DataComponents.ITEM_MODEL)))) return;
         inventory.placeItemBackInInventory(item("select","英雄名册"));
@@ -43,19 +46,36 @@ public final class HeroKit {
         Inventory inv = p.getInventory();
         List<ItemStack> escrow = new ArrayList<>();
         for (int i=0; i<9; i++) escrow.add(inv.getItem(i).copy());
-        SkeletonProfile.get(p).equip(escrow,inv.getSelectedSlot()).save(p);
+        HeroProfile.get(p).equip(escrow,inv.getSelectedSlot()).save(p);
         for (int i=0; i<9; i++) inv.setItem(i, ItemStack.EMPTY);
         repair(p);
         selectWeapon(p,0);
     }
     static void repair(ServerPlayer p) {
         Inventory inv = p.getInventory();
+        String hero = HeroProfile.get(p).hero();
+        var definition = ArenaCatalog.snapshot().hero(hero);
         int count = op(p) ? 9 : 7;
         for (int i=0; i<9; i++) {
             var s = inv.getItem(i);
-            if (i < count && id(IDS[i]).equals(s.get(DataComponents.ITEM_MODEL))) continue;
+            String model = i < 6 ? "kit/" + hero.replace(':', '/') + "/" + IDS[i] : IDS[i];
+            String name = NAMES[i];
+            if (i == 0) name = ArenaJson.str(ArenaJson.obj(definition, "weapon"), "name", hero);
+            else if (i < 6) {
+                var combat = ArenaServer.combat(p);
+                String skillId = i == 5 ? ArenaJson.str(definition, "passiveId", "") : combat != null ? combat.skills().activeSkill(i - 1) : null;
+                if (skillId == null) {
+                    for (var entry : ArenaJson.obj(definition, "skills").entrySet()) {
+                        var skill = entry.getValue().getAsJsonObject();
+                        if (ArenaJson.integer(skill, "slot", -1) == i && ArenaJson.str(skill, "trigger", "cast").equals("cast")) { skillId = entry.getKey(); break; }
+                    }
+                }
+                name = ArenaJson.str(ArenaCatalog.snapshot().skill(hero, skillId == null ? "" : skillId), "name", name);
+            }
+            if (i < count && id(model).equals(s.get(DataComponents.ITEM_MODEL))
+                    && s.get(DataComponents.ITEM_NAME) != null && name.equals(s.get(DataComponents.ITEM_NAME).getString())) continue;
             if (i >= count && !isKit(s)) continue;
-            inv.setItem(i,i<count ? item(IDS[i],NAMES[i]) : ItemStack.EMPTY);
+            inv.setItem(i,i<count ? item(model,name) : ItemStack.EMPTY);
             if (!s.isEmpty() && !isKit(s)) relocate(p,s);
         }
         OpTraining.ensure(p);
@@ -72,7 +92,7 @@ public final class HeroKit {
         if (!item.isEmpty()) p.drop(item,false);
     }
     static void restore(ServerPlayer p) {
-        var profile = SkeletonProfile.get(p);
+        var profile = HeroProfile.get(p);
         var inv = p.getInventory();
         var extras = new ArrayList<ItemStack>();
         for (int i=0; i<9; i++) {
@@ -80,7 +100,7 @@ public final class HeroKit {
             if (!s.isEmpty() && !isKit(s)) extras.add(s);
             inv.setItem(i,profile.escrow().get(i).copy());
         }
-        profile.equip(List.of(),profile.originalSlot()).save(p);
+        profile.unequip().save(p);
         OpTraining.restore(p);
         for (var item : extras) inv.placeItemBackInInventory(item);
         selectWeapon(p,profile.originalSlot());

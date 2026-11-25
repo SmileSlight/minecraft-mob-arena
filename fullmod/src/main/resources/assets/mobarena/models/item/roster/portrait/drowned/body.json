@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/drowned/body",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        0.1811,
+        0
+      ],
+      "scale": [
+        0.4828,
+        0.4828,
+        0.4828
+      ]
+    }
+  }
+}

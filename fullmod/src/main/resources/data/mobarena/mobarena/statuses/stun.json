@@ -1,0 +1,16 @@
+{
+  "name": "眩晕",
+  "description": "无法主动移动、普攻或施法。",
+  "kind": "debuff",
+  "mechanic": "stun",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 14,
+  "stats": {},
+  "visual": "",
+  "color": "#F5D25E",
+  "icon": "GLOWSTONE_DUST",
+  "priority": 85,
+  "tenacity": true,
+  "interval": 20
+}

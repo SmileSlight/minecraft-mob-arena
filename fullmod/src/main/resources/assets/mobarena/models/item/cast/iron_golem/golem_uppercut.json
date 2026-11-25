@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/golem_uppercut",
+  "textures": {
+    "ink": "mobarena:item/cast/iron_golem",
+    "particle": "mobarena:item/cast/iron_golem"
+  }
+}

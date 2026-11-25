@@ -1,0 +1,10 @@
+{
+  "name": "骨刺露白",
+  "color": "#F3EBCE",
+  "particle": "dust",
+  "pattern": "ring",
+  "sound": "",
+  "count": 6,
+  "duration": 60,
+  "size": 0.44
+}

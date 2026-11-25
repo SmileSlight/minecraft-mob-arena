@@ -1,0 +1,16 @@
+{
+  "name": "声纹",
+  "maxStacks": 3,
+  "duration": 120,
+  "stats": {},
+  "description": "最多三层、六秒声纹；R要求满三层并在成功伤害后消耗。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "visual": "",
+  "color": "#D8C080",
+  "icon": "PAPER",
+  "priority": 55,
+  "tenacity": false,
+  "interval": 20
+}

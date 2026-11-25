@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/phantom/charged_shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        9.65,
+        -13.83,
+        -43.99
+      ],
+      "translation": [
+        -0.13,
+        1.774,
+        -0.096
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        4.294,
+        -4.271,
+        -29.752
+      ],
+      "translation": [
+        -0.859,
+        2.828,
+        1.687
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        9.65,
+        13.83,
+        43.99
+      ],
+      "translation": [
+        0.13,
+        1.774,
+        -0.096
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        4.294,
+        4.271,
+        29.752
+      ],
+      "translation": [
+        0.859,
+        2.828,
+        1.687
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/blue_terracotta",
+    "surface_1": "mobarena:item/weapon_surface/bone_block_side",
+    "surface_2": "mobarena:item/weapon_surface/black_wool",
+    "surface_3": "mobarena:item/weapon_surface/light_blue_terracotta",
+    "ink": "mobarena:item/weapon/phantom/charged_attack_3",
+    "particle": "mobarena:item/weapon_surface/blue_terracotta"
+  }
+}

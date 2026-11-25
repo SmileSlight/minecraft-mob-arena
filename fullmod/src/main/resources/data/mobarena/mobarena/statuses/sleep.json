@@ -1,0 +1,16 @@
+{
+  "name": "睡眠",
+  "description": "失去行动；下一次成功的直接伤害解除睡眠，持续伤害不唤醒。",
+  "kind": "debuff",
+  "mechanic": "sleep",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 40,
+  "stats": {},
+  "visual": "",
+  "color": "#8B9BDA",
+  "icon": "BLUE_DYE",
+  "priority": 84,
+  "tenacity": true,
+  "interval": 20
+}

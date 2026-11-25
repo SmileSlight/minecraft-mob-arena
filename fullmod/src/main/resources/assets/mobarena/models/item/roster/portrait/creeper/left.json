@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/creeper/left",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        0.1903,
+        0
+      ],
+      "scale": [
+        0.4912,
+        0.4912,
+        0.4912
+      ]
+    }
+  }
+}

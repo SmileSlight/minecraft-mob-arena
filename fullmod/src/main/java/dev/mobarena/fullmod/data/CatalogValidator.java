@@ -1,0 +1,292 @@
+package dev.mobarena.fullmod.data;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Pattern;
+import static dev.mobarena.fullmod.data.DataJson.*;
+
+/** Validate the complete transaction before any online hero sees new rules. */
+public final class CatalogValidator {
+    public static final Set<String> EFFECTS = Set.of("blink", "blink_strike", "break_shield", "break_wall", "buff",
+            "chain_damage", "cleanse", "damage", "dash", "function", "heal", "knockback", "pull", "recoil",
+            "remove_buff", "resource", "shield", "terrain", "toggle_buff", "visual", "object");
+    private static final Set<String> OBJECTS = Set.of("tear", "feint", "salvo", "bank", "blob", "hop_blob", "pad");
+    public static final Set<String> CONDITIONS = Set.of("always", "all", "any", "not", "buff", "effect",
+            "health_below", "resource_at_least", "level_at_least", "chance", "distance_at_least", "distance_at_most",
+            "sprinting", "moving", "looking_at", "surface_tag");
+    public static final Set<String> TRIGGERS = Set.of("cast", "variant", "attack", "hurt", "pulse", "area", "sneak", "kill");
+    private static final Set<String> SHAPES = Set.of("sphere", "ring", "cross", "cone", "line", "box");
+    private static final Set<String> ANCHORS = Set.of("fixed", "follow", "ground", "path", "projectile", "lock");
+    private static final Set<String> MECHANICS = Set.of("airborne", "armor_break", "attack_haste", "attack_slow", "blind",
+            "break_passive", "camouflage", "cc_immune", "charm", "damage_boost", "disarm", "ethereal", "exposed",
+            "fear", "grab", "grievous", "grounded", "haste", "ignite", "invisible", "invulnerable", "lifesteal",
+            "magic_immune", "mark", "mr_break", "none", "poison", "resource_drain", "root", "silence", "sleep",
+            "slow", "spellvamp", "stun", "suppression", "taunt", "tether", "weaken", "wither");
+    private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+(?::[a-z0-9_./-]+)?");
+    private static final Pattern STAT_KEY = Pattern.compile("[a-z][a-z0-9_:.\\-/]*");
+    private CatalogValidator() {}
+
+    public static void validate(JsonObject root) {
+        finite(root, "$", 0);
+        JsonObject heroes = obj(root, "professions"), buffs = obj(root, "buffs");
+        require(!heroes.isEmpty() && heroes.size() <= 256, "professions", "requires 1..256 heroes");
+        require(buffs.size() <= 2048, "buffs", "too many statuses");
+        for (var entry : buffs.entrySet()) {
+            String path = "buffs." + entry.getKey();
+            id(entry.getKey(), path);
+            JsonObject buff = object(entry.getValue(), path);
+            text(buff, "name", 256, path);
+            text(buff, "description", 4096, path);
+            numericStats(buff, "stats", path);
+            choice(str(buff, "mechanic", "none"), MECHANICS, path + ".mechanic");
+            require(integer(buff, "duration", 20) >= 0, path + ".duration", "cannot be negative");
+            require(integer(buff, "interval", 20) > 0, path + ".interval", "must be positive");
+            require(integer(buff, "maxStacks", 1) > 0, path + ".maxStacks", "must be positive");
+        }
+        Set<String> assetKeys = new HashSet<>();
+        for (var entry : heroes.entrySet()) {
+            String path = "professions." + entry.getKey();
+            id(entry.getKey(), path);
+            require(assetKeys.add(entry.getKey().replace(':', '/')), path, "hero asset key collides with another stable ID");
+            JsonObject hero = object(entry.getValue(), path);
+            numericStats(hero, "stats", path);
+            numericStats(hero, "growth", path);
+            JsonObject stats = obj(hero, "stats");
+            require(num(stats, "health", 0) > 0, path + ".stats.health", "must be positive");
+            require(num(stats, "attack_speed", 0) > 0, path + ".stats.attack_speed", "must be positive");
+            require(num(stats, "attack_range", 0) > 0 && num(stats, "attack_range", 0) <= 64,
+                    path + ".stats.attack_range", "requires 0..64 blocks");
+            require(num(stats, "move_speed", 0) > 0, path + ".stats.move_speed", "must be positive");
+            JsonObject progression = obj(hero, "progression");
+            int maximum = exactInteger(progression, "maxLevel", 18, 1, 1000, path + ".progression");
+            JsonObject growth = obj(hero, "growth");
+            Set<String> statKeys = new HashSet<>(stats.keySet());
+            statKeys.addAll(growth.keySet());
+            for (String key : statKeys) {
+                double last = num(stats, key, 0) + num(growth, key, 0) * (maximum - 1);
+                require(Double.isFinite(last), path + ".stats/growth." + key,
+                        "non-finite growth result at configured maximum level " + maximum);
+            }
+            for (String key : new String[]{"health", "attack_speed"}) {
+                double first = num(stats, key, 0);
+                double last = first + num(growth, key, 0) * (maximum - 1);
+                double minimum = key.equals("health") ? 1 : .1, upper = key.equals("health") ? 1_000_000 : 20;
+                require(first >= minimum && first <= upper && last >= minimum && last <= upper,
+                        path + ".stats/growth." + key, "all configured levels must remain in " + minimum + ".." + upper);
+            }
+            String resource = str(obj(hero, "resource"), "type", "none");
+            require(!resource.isEmpty() && resource.length() <= 32, path + ".resource.type", "requires 1..32 characters");
+            exactInteger(progression, "pointsPerLevel", 1, 0, 16, path + ".progression");
+            exactInteger(progression, "trainingXp", 12, 1, Integer.MAX_VALUE, path + ".progression");
+            var xp = array(progression, "xpToNext");
+            require(xp.size() == maximum - 1, path + ".progression.xpToNext", "requires maxLevel-1 experience thresholds");
+            for (JsonElement threshold : xp) {
+                require(threshold.isJsonPrimitive() && threshold.getAsJsonPrimitive().isNumber(), path + ".progression.xpToNext", "requires integer experience thresholds");
+                double amount = threshold.getAsDouble();
+                require(amount >= 1 && amount <= Integer.MAX_VALUE && amount == Math.rint(amount), path + ".progression.xpToNext", "requires positive integer thresholds");
+            }
+            sounds(obj(hero, "sounds"), path + ".sounds");
+            JsonObject skills = obj(hero, "skills");
+            require(!skills.isEmpty() && skills.size() <= 64, path + ".skills", "requires 1..64 skills");
+            Set<Integer> activeSlots = new HashSet<>();
+            for (var skillEntry : skills.entrySet()) {
+                String skillPath = path + ".skills." + skillEntry.getKey();
+                id(skillEntry.getKey(), skillPath);
+                JsonObject skill = object(skillEntry.getValue(), skillPath);
+                text(skill, "name", 256, skillPath);
+                text(skill, "description", 4096, skillPath);
+                String trigger = str(skill, "trigger", "cast");
+                choice(trigger, TRIGGERS, skillPath + ".trigger");
+                int slot = integer(skill, "slot", 0);
+                require(slot >= 0 && slot <= 4, skillPath + ".slot", "requires slot 0..4");
+                if (trigger.equals("cast")) {
+                    require(slot > 0 && activeSlots.add(slot), skillPath + ".slot", "duplicate or invalid active slot");
+                }
+                require(num(skill, "cooldown", 0) >= 0, skillPath + ".cooldown", "cannot be negative");
+                require(num(skill, "cost", 0) >= 0, skillPath + ".cost", "cannot be negative");
+                require(integer(skill, "maxRank", 1) >= 1 && integer(skill, "maxRank", 1) <= 4,
+                        skillPath + ".maxRank", "requires 1..4 ranks");
+                exactInteger(skill, "requiredLevel", 1, 1, 1_000_000, skillPath);
+                exactInteger(skill, "levelStep", 2, 1, 1_000_000, skillPath);
+                if (skill.has("condition")) condition(skill.get("condition"), buffs, skillPath + ".condition", 0);
+                require(integer(skill, "interval", 20) > 0 && integer(skill, "interval", 20) <= 72000,
+                        skillPath + ".interval", "requires 1..72000 ticks");
+                if (skill.has("area")) area(obj(skill, "area"), buffs, skillPath + ".area");
+                String activation = str(skill, "activationBuff", "");
+                if (!activation.isBlank()) require(buffs.has(activation), skillPath + ".activationBuff", "unknown status " + activation);
+                sounds(obj(skill, "sounds"), skillPath + ".sounds");
+                for (JsonElement item : array(skill, "effects")) {
+                    JsonObject effect = object(item, skillPath + ".effects");
+                    String type = str(effect, "type", "");
+                    choice(type, EFFECTS, skillPath + ".effects.type");
+                    String key = str(effect, "key", "");
+                    if (Set.of("buff", "toggle_buff", "remove_buff").contains(type))
+                        require(buffs.has(key), skillPath + ".effects.key", "unknown status " + key);
+                    if (type.equals("visual") && !key.isBlank())
+                        require(obj(root, "visuals").has(key), skillPath + ".effects.key", "unknown visual " + key);
+                    if (type.equals("object")) objectEffect(effect, buffs, skillPath + ".effects.object");
+                    if (effect.has("condition")) condition(effect.get("condition"), buffs, skillPath + ".effects.condition", 0);
+                }
+                if (skill.has("aura")) {
+                    JsonObject aura = obj(skill, "aura");
+                    for (String key : new String[]{"selfBuff", "allyBuff", "enemyBuff"}) {
+                        String value = str(aura, key, "");
+                        if (!value.isBlank()) require(buffs.has(value), skillPath + ".aura." + key, "unknown status " + value);
+                    }
+                }
+            }
+            for (var skillEntry : skills.entrySet()) {
+                JsonObject skill = skillEntry.getValue().getAsJsonObject();
+                if (str(skill, "trigger", "").equals("variant"))
+                    require(activeSlots.contains(integer(skill, "slot", 0)), path + ".skills." + skillEntry.getKey(), "variant requires a base active skill");
+            }
+        }
+    }
+
+    private static void area(JsonObject area, JsonObject buffs, String path) {
+        choice(str(area, "shape", "sphere"), SHAPES, path + ".shape");
+        choice(str(area, "anchor", "fixed"), ANCHORS, path + ".anchor");
+        for (String key : new String[]{"radius", "length", "width", "height"})
+            require(num(area, key, 1) >= 0 && num(area, key, 1) <= 128, path + "." + key, "requires 0..128 blocks");
+        int duration = integer(area, "duration", 1), delay = integer(area, "delay", 0);
+        require(duration > delay && duration <= 72000 && delay >= 0, path, "duration must exceed delay and be at most 72000 ticks");
+        require(integer(area, "every", 1) > 0 && integer(area, "every", 1) <= 72000, path + ".every", "requires 1..72000 ticks");
+        if (area.has("hit")) choice(str(area, "hit", "once"), Set.of("once", "repeat", "per_leg"), path + ".hit");
+        if (area.has("obstacle")) choice(str(area, "obstacle", "stop"), Set.of("stop", "return", "bounce", "ignore"), path + ".obstacle");
+        if (str(area, "anchor", "fixed").equals("path")) {
+            var points = array(area, "path");
+            require(points.size() >= 2 && points.size() <= 256, path + ".path", "requires 2..256 points");
+            int previous = -1;
+            for (int index = 0; index < points.size(); index++) {
+                JsonObject point = object(points.get(index), path + ".path[" + index + "]");
+                int tick = integer(point, "tick", -1);
+                require(tick > previous && (index != 0 || tick == 0) && tick < duration,
+                        path + ".path[" + index + "].tick", "ticks must start at zero, increase strictly and stay inside duration");
+                for (String axis : new String[]{"x", "y", "z"})
+                    require(Math.abs(num(point, axis, 0)) <= 128, path + ".path[" + index + "]." + axis, "coordinate exceeds 128 blocks");
+                previous = tick;
+            }
+        }
+        if (area.has("aura")) {
+            JsonObject aura = obj(area, "aura");
+            choice(str(aura, "falloff", "none"), Set.of("none", "linear", "steps"), path + ".aura.falloff");
+            require(num(aura, "minMultiplier", 1) >= 0 && num(aura, "minMultiplier", 1) <= 1, path + ".aura.minMultiplier", "requires 0..1");
+            require(integer(aura, "steps", 3) >= 2 && integer(aura, "steps", 3) <= 32, path + ".aura.steps", "requires 2..32 steps");
+            require(integer(aura, "linger", 0) >= 0 && integer(aura, "linger", 0) <= 72000, path + ".aura.linger", "requires 0..72000 ticks");
+            String status = str(aura, "requiresBuff", "");
+            if (!status.isEmpty()) require(buffs.has(status), path + ".aura.requiresBuff", "unknown status " + status);
+        }
+    }
+
+    private static void condition(JsonElement value, JsonObject buffs, String path, int depth) {
+        require(depth <= 32, path, "condition nesting exceeds 32");
+        JsonObject condition = object(value, path);
+        String type = str(condition, "type", "always");
+        choice(type, CONDITIONS, path + ".type");
+        if (type.equals("buff")) require(buffs.has(str(condition, "key", "")), path + ".key", "unknown status");
+        require(!condition.has("condition") && !condition.has("child") && !condition.has("conditions"), path,
+                "logical conditions use the canonical children array");
+        if (Set.of("all", "any", "not").contains(type)) {
+            var children = array(condition, "children");
+            require(children.size() > 0 && children.size() <= 128 && (!type.equals("not") || children.size() == 1),
+                    path + ".children", "all/any require non-empty children; not requires exactly one child");
+            for (JsonElement child : children) condition(child, buffs, path + ".children", depth + 1);
+        } else require(!condition.has("children"), path + ".children", "only logical conditions accept children");
+    }
+
+    private static void objectEffect(JsonObject effect, JsonObject buffs, String path) {
+        choice(str(effect, "key", ""), OBJECTS, path + ".key");
+        if (effect.has("anchor")) choice(str(effect, "anchor", ""), Set.of("owner", "ground"), path + ".anchor");
+        JsonObject options = obj(effect, "object");
+        for (String key : new String[]{"range", "radius", "bounceRange"}) {
+            double value = num(options, key, 1);
+            require(value >= 0 && value <= 64, path + "." + key, "requires 0..64 blocks");
+        }
+        require(num(options, "speed", 1) >= .05 && num(options, "speed", 1) <= 10, path + ".speed", "requires 0.05..10 blocks per tick");
+        if (options.has("duration")) exactInteger(options, "duration", 200, 1, 72000, path);
+        if (options.has("windup")) exactInteger(options, "windup", 0, 0, 72000, path);
+        if (options.has("duration") && options.has("windup"))
+            require(integer(options, "duration", 200) > integer(options, "windup", 0), path, "duration must exceed windup");
+        for (String key : new String[]{"directMultiplier", "returnMultiplier", "bankMultiplier", "feintMultiplier"})
+            require(num(options, key, 1) >= 0 && num(options, key, 1) <= 10, path + "." + key, "requires 0..10 multiplier");
+        if (options.has("damageType")) choice(str(options, "damageType", "physical"), Set.of("physical", "magic", "true"), path + ".damageType");
+        var statuses = array(options, "statuses");
+        require(statuses.size() <= 32, path + ".statuses", "at most 32 status bindings");
+        for (JsonElement row : statuses) {
+            JsonObject status = object(row, path + ".statuses");
+            choice(str(status, "scope", "hit"), Set.of("hit", "direct", "bank", "fooled", "return"), path + ".statuses.scope");
+            require(buffs.has(str(status, "key", "")), path + ".statuses.key", "unknown status");
+            require(num(status, "strength", 0) >= 0, path + ".statuses.strength", "cannot be negative");
+            exactInteger(status, "duration", 20, 1, 72000, path + ".statuses");
+            exactInteger(status, "stacks", 1, 1, 64, path + ".statuses");
+        }
+    }
+
+    private static void sounds(JsonObject sounds, String path) {
+        for (var entry : sounds.entrySet()) {
+            JsonElement value = entry.getValue();
+            if (entry.getKey().equals("volume") || entry.getKey().equals("pitch")) {
+                double amount = value.getAsDouble();
+                require(amount >= (entry.getKey().equals("pitch") ? .1 : 0) && amount <= 4,
+                        path + "." + entry.getKey(), "invalid sound scalar");
+                continue;
+            }
+            if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
+                require(value.getAsString().isEmpty() || ID.matcher(value.getAsString()).matches(), path + "." + entry.getKey(), "invalid sound identifier");
+            } else if (value.isJsonObject()) {
+                JsonObject sound = value.getAsJsonObject();
+                String key = str(sound, "sound", "");
+                require(key.isEmpty() || ID.matcher(key).matches(), path + "." + entry.getKey(), "invalid sound identifier");
+                require(num(sound, "volume", .65) >= 0 && num(sound, "volume", .65) <= 4, path, "volume requires 0..4");
+                require(num(sound, "pitch", 1) >= .1 && num(sound, "pitch", 1) <= 4, path, "pitch requires 0.1..4");
+            } else require(false, path + "." + entry.getKey(), "requires sound identifier or object");
+        }
+    }
+
+    private static void finite(JsonElement value, String path, int depth) {
+        require(depth <= 64, path, "JSON nesting exceeds 64");
+        if (value.isJsonObject()) {
+            for (var entry : value.getAsJsonObject().entrySet()) finite(entry.getValue(), path + "." + entry.getKey(), depth + 1);
+        } else if (value.isJsonArray()) {
+            for (var child : value.getAsJsonArray()) finite(child, path + "[]", depth + 1);
+        } else if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
+            require(Double.isFinite(value.getAsDouble()), path, "non-finite number");
+    }
+
+    private static JsonObject object(JsonElement value, String path) {
+        require(value != null && value.isJsonObject(), path, "requires JSON object");
+        return value.getAsJsonObject();
+    }
+    private static int exactInteger(JsonObject object, String key, int fallback, int minimum, int maximum, String path) {
+        JsonElement value = object.get(key);
+        if (value == null) return fallback;
+        require(value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber(), path + "." + key, "requires integer");
+        double amount = value.getAsDouble();
+        require(amount >= minimum && amount <= maximum && amount == Math.rint(amount), path + "." + key,
+                "requires integer " + minimum + ".." + maximum);
+        return (int) amount;
+    }
+    private static void text(JsonObject object, String key, int maximum, String path) {
+        JsonElement value = object.get(key);
+        if (value == null) return;
+        require(value.isJsonPrimitive() && value.getAsJsonPrimitive().isString(), path + "." + key, "requires a string");
+        require(value.getAsString().length() <= maximum, path + "." + key, "exceeds " + maximum + " characters");
+    }
+    private static void numericStats(JsonObject object, String key, String path) {
+        JsonElement value = object.get(key);
+        if (value == null) return;
+        JsonObject stats = object(value, path + "." + key);
+        for (var entry : stats.entrySet()) {
+            String field = path + "." + key + "." + entry.getKey();
+            require(STAT_KEY.matcher(entry.getKey()).matches(), field, "invalid combat-platform stat key");
+            require(entry.getValue().isJsonPrimitive() && entry.getValue().getAsJsonPrimitive().isNumber(), field, "requires a number");
+        }
+    }
+    private static void id(String id, String path) { require(id.length() <= 96 && ID.matcher(id).matches(), path, "stable identifier requires at most 96 characters"); }
+    private static void choice(String value, Set<String> choices, String path) { require(choices.contains(value), path, "unsupported value " + value); }
+    private static void require(boolean valid, String path, String reason) {
+        if (!valid) throw new IllegalArgumentException(path + ": " + reason);
+    }
+}

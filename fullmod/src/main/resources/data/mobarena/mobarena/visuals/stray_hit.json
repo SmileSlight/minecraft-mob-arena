@@ -1,0 +1,10 @@
+{
+  "name": "流浪者 · 命中",
+  "color": "#A9E6F2",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.stray.shoot",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

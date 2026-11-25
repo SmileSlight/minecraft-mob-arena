@@ -1,0 +1,10 @@
+{
+  "name": "白矢弹道",
+  "color": "#EADDA4",
+  "particle": "dust",
+  "pattern": "beam",
+  "sound": "minecraft:entity.skeleton.shoot",
+  "count": 12,
+  "duration": 5,
+  "size": 0.8
+}

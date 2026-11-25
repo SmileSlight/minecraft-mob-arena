@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/phantom_dive",
+  "textures": {
+    "ink": "mobarena:item/cast/phantom",
+    "particle": "mobarena:item/cast/phantom"
+  }
+}

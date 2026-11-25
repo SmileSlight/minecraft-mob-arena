@@ -1,0 +1,18 @@
+{
+  "name": "花粉回春",
+  "description": "每秒增加7点生命恢复，持续三秒，受重伤影响。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {
+    "health_regen": 7
+  },
+  "visual": "",
+  "color": "#B8D98A",
+  "icon": "DANDELION",
+  "priority": 30,
+  "tenacity": false,
+  "interval": 20
+}

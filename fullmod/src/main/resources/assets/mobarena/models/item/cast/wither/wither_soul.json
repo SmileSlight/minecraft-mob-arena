@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/wither_soul",
+  "textures": {
+    "ink": "mobarena:item/cast/wither",
+    "particle": "mobarena:item/cast/wither"
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/guardian/charged_shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        13.04,
+        -10.44,
+        -23.65
+      ],
+      "translation": [
+        0.831,
+        1.887,
+        0.695
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        6.87,
+        -1.694,
+        -14.294
+      ],
+      "translation": [
+        -0.129,
+        2.914,
+        2.288
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        13.04,
+        10.44,
+        23.65
+      ],
+      "translation": [
+        -0.831,
+        1.887,
+        0.695
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        6.87,
+        1.694,
+        14.294
+      ],
+      "translation": [
+        0.129,
+        2.914,
+        2.288
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/prismarine",
+    "surface_1": "mobarena:item/weapon_surface/prismarine_bricks",
+    "surface_2": "mobarena:item/weapon_surface/dark_prismarine",
+    "surface_3": "mobarena:item/weapon_surface/sea_lantern",
+    "ink": "mobarena:item/weapon/guardian/charged_attack_2",
+    "particle": "mobarena:item/weapon_surface/prismarine"
+  }
+}

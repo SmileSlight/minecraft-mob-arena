@@ -1,0 +1,46 @@
+package dev.mobarena.fullmod.client;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.Collections;
+import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.world.entity.player.Player;
+
+/** Server-authored hero identities; appearance never changes player hitboxes. */
+public final class HeroAppearance {
+    private static final Map<Integer, String> HEROES = new HashMap<>();
+    private static final Set<EntityRenderState> GUI_STATES = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<>()));
+    private static Map<Integer,String> published=Map.of();
+    private HeroAppearance() {}
+    static void set(int entity, String hero) {
+        if (!hero.equals(HEROES.get(entity))) PlayerActions.clear(entity);
+        if (hero.isEmpty()) HEROES.remove(entity);
+        else HEROES.put(entity, hero);
+        published=Map.copyOf(HEROES);
+    }
+    static void clear() { HEROES.clear();published=Map.of();GUI_STATES.clear(); }
+    public static Map<Integer, String> all() { return published; }
+    public static void inventoryPreview(EntityRenderState state) { GUI_STATES.add(state); }
+    public static boolean inventoryState(EntityRenderState state) { return GUI_STATES.contains(state); }
+    public static boolean disguised(AvatarRenderState state) { return !inventoryState(state) && disguised(state.id); }
+    public static boolean concealed(AvatarRenderState state) {
+        var mc = Minecraft.getInstance();
+        return !GUI_STATES.contains(state) && HEROES.containsKey(state.id) && mc.level != null
+                && mc.level.getEntity(state.id) instanceof Player player && player.isInvisible();
+    }
+    public static boolean disguised(int entity) {
+        String hero = HEROES.get(entity);
+        if (hero == null) return false;
+        var mc = Minecraft.getInstance();
+        if(!DefaultCostumes.available(hero)) return false;
+        if (mc.level == null || !(mc.level.getEntity(entity) instanceof Player player) || !player.isAlive()
+                || player.isSpectator() || player.isInvisible() || mc.player != null && player.isInvisibleTo(mc.player)) return false;
+        var camera = mc.gameRenderer.getMainCamera();
+        if (camera.entity() != null && camera.entity().getId() == entity && !camera.isDetached()) return false;
+        return !camera.isInitialized() || player.distanceToSqr(camera.position()) <= 96 * 96;
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/sculk_lash",
+  "textures": {
+    "ink": "mobarena:item/cast/warden",
+    "particle": "mobarena:item/cast/warden"
+  }
+}

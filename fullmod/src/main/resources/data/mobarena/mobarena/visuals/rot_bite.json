@@ -1,0 +1,10 @@
+{
+  "name": "腐味孢子",
+  "color": "#9CCA69",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.zombie.attack_wooden_door",
+  "count": 9,
+  "duration": 5,
+  "size": 0.8
+}

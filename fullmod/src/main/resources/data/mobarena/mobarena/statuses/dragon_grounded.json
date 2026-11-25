@@ -1,0 +1,20 @@
+{
+  "name": "栖落相",
+  "maxStacks": 1,
+  "duration": 72000,
+  "stats": {
+    "armor": 16,
+    "magic_resist": 12,
+    "move_speed": -0.015
+  },
+  "description": "栖落相：+16护甲、+12魔抗、-0.015移速；潜行切回盘旋后消失。",
+  "kind": "form",
+  "mechanic": "none",
+  "strength": 0,
+  "visual": "",
+  "color": "#B486BE",
+  "icon": "PAPER",
+  "priority": 40,
+  "tenacity": false,
+  "interval": 20
+}

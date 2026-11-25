@@ -1,0 +1,16 @@
+{
+  "name": "魔抗降低",
+  "description": "降低由强度指定的固定魔抗点数。",
+  "kind": "debuff",
+  "mechanic": "mr_break",
+  "strength": 12,
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {},
+  "visual": "",
+  "color": "#CA91D9",
+  "icon": "AMETHYST_SHARD",
+  "priority": 48,
+  "tenacity": false,
+  "interval": 20
+}

@@ -1,0 +1,10 @@
+{
+  "name": "裂晶辉光",
+  "color": "#D69AFF",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:block.amethyst_block.hit",
+  "count": 9,
+  "duration": 5,
+  "size": 0.8
+}

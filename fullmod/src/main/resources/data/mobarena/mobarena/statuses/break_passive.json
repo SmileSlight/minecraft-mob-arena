@@ -1,0 +1,16 @@
+{
+  "name": "破坏",
+  "description": "暂停被动触发与本人的被动增益，计时仍继续；已经生成的独立机关不会凭空删除。",
+  "kind": "debuff",
+  "mechanic": "break_passive",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 40,
+  "stats": {},
+  "visual": "",
+  "color": "#BE76B2",
+  "icon": "CRACKED_STONE_BRICKS",
+  "priority": 80,
+  "tenacity": false,
+  "interval": 20
+}
