@@ -1,6 +1,6 @@
 # 生物职业大乱斗 · 战斗平台、核心、商店与时装工坊
 
-**开发主线为双端 Fabric 模组，当前候选版 0.4.2 / 协议 v3。** 26 个职业、140 个技能和 72 个状态共用战斗运行时。选职后按 V 切换斜俯视角，鼠标瞄准，WASD 按屏幕方向移动。技能栏使用二维图标，普攻射程用贴地虚线显示。Minecraft Java 1.21.11，Java 21。[当前进展与换机说明](docs/progress.zh-CN.md) · [双端操作](fullmod/README.md) · [试玩产物](fullmod/dist/)
+**开发主线为双端 Fabric 模组，当前候选版 0.4.3 / 协议 v3。** 26 个职业、140 个技能和 72 个状态共用战斗运行时。选职后按 V 切换斜俯视角，鼠标瞄准，WASD 按屏幕方向移动。按 E 点击主背包右下角的准星，可开关俯视轻点自动瞄准。技能栏使用二维图标，普攻射程用贴地虚线显示。Minecraft Java 1.21.11，Java 21。[当前进展与换机说明](docs/progress.zh-CN.md) · [双端操作](fullmod/README.md) · [试玩产物](fullmod/dist/)
 
 0.4.0 的完整源码、默认数据包、制作配方、JAR/MRPACK、校验清单和进度文档统一通过 `main` 交付。本次发布分支为 `codex/fabric-platform-roster-20261125`，开发基线为 `ec73e89`。新电脑从最新 `main` 进入 `fullmod/` 接续，不能只复制模组 JAR；精确发布记录与验证边界见[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)。
 

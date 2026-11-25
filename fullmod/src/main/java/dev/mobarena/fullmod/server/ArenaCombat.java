@@ -36,6 +36,7 @@ public final class ArenaCombat {
     private DirtyStatBlock stats;
     private double resource;
     private boolean held, closed, sneaking;
+    private Vec3 tapDirection;
     private long nextAttack, releaseAt = -1;
     private double remainder;
     private String series = "";
@@ -77,7 +78,10 @@ public final class ArenaCombat {
     }
     void start(long now) {
         held = true;
-        if (releaseAt < 0 && now >= nextAttack) draw(now);
+        if (releaseAt < 0 && now >= nextAttack) draw(now, null);
+    }
+    void tap(long now, Vec3 direction) {
+        if (releaseAt < 0 && now >= nextAttack) draw(now, direction);
     }
     void stop() { held = false; cancelDraw(); }
     void releaseHold() { held = false; }
@@ -87,8 +91,9 @@ public final class ArenaCombat {
             CombatSounds.basic(owner, "cancel");
         }
         releaseAt = -1;
+        tapDirection = null;
     }
-    private void draw(long now) {
+    private void draw(long now, Vec3 direction) {
         if (!canAttack()) return;
         if (str(obj(hero, "weapon"), "mode", "melee").equals("ranged") && flights.size() >= 64) return;
         skills.deflect();
@@ -103,6 +108,7 @@ public final class ArenaCombat {
                 || ArenaStatuses.bonus(owner, "attack_damage") > 0 || ArenaStatuses.bonus(owner, "attack_speed") > 0;
         series = heroId + (charged ? "|charged" : "");
         attackSerial = ArenaServer.nextCueSerial();
+        tapDirection = direction;
         ArenaServer.cue(owner, null, Wire.CUE_BASIC, attackSerial, owner.getEyePosition(), attackDirection(), period,
                 charged ? Wire.CUE_EMPOWERED : 0);
         CombatSounds.basic(owner, "windup");
@@ -112,7 +118,7 @@ public final class ArenaCombat {
         else if (!canAttack()) cancelDraw();
         else {
             if (releaseAt >= 0 && now >= releaseAt) release(now);
-            if ((held || forcedTarget() != null) && releaseAt < 0 && now >= nextAttack) draw(now);
+            if ((held || forcedTarget() != null) && releaseAt < 0 && now >= nextAttack) draw(now, null);
         }
         if (flights.isEmpty()) return;
         var next = new ArrayList<Flight>();
@@ -155,7 +161,8 @@ public final class ArenaCombat {
     }
     private Vec3 attackDirection() {
         var target = forcedTarget();
-        return target == null ? owner.getLookAngle() : target.getEyePosition().subtract(owner.getEyePosition()).normalize();
+        if (target != null) return target.getEyePosition().subtract(owner.getEyePosition()).normalize();
+        return tapDirection == null ? owner.getLookAngle() : tapDirection;
     }
     private Flight step(Flight flight) {
         Vec3 from = flight.position, to = from.add(flight.direction.scale(Math.min(flight.speed, flight.left)));

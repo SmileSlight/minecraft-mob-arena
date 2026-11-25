@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.Progression;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.TrainingTokens;
+import dev.mobarena.fullmod.AutoAimToken;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.platform.FabricPlatform;
 import dev.mobarena.fullmod.platform.ArenaEvents;
@@ -101,7 +102,13 @@ public final class ArenaServer {
 
     public static void init() {
         NativeCombatActor.register(); HeroProfile.register(); Wardrobe.register(); OpTraining.register(); ArenaCatalog.register();
-        ServerPlayNetworking.registerGlobalReceiver(Wire.Input.TYPE, (input, context) -> queue(context.player(), input, () -> input(context.player(), input)));
+        AutoAimControl.register();
+        ServerPlayNetworking.registerGlobalReceiver(Wire.Input.TYPE, (request, context) -> {
+            var player = context.player();
+            // The rotation packet immediately before this input belongs to this release.
+            float yaw = player.getYRot(), pitch = player.getXRot();
+            queue(player, request, () -> input(player, request, yaw, pitch));
+        });
         ServerPlayNetworking.registerGlobalReceiver(Wire.Choose.TYPE, (choice, context) -> queue(context.player(), null, () -> select(context.player(), choice.hero())));
         ServerLifecycleEvents.SERVER_STARTING.register(s -> {
             server = s; FabricPlatform.start(s);
@@ -305,7 +312,7 @@ public final class ArenaServer {
         return combat == null ? 0 : combat.stat(key);
     }
     public static void tip(ServerPlayer player, String message) { player.displayClientMessage(Component.literal(message), true); }
-    private static void input(ServerPlayer player, Wire.Input input) {
+    private static void input(ServerPlayer player, Wire.Input input, float yaw, float pitch) {
         int sequence = input.sequence(), last = INPUT_LAST.getOrDefault(player.getUUID(), 0);
         if (sequence <= 0 || sequence <= last && !(last == Integer.MAX_VALUE && sequence == 1)) return;
         INPUT_LAST.put(player.getUUID(), sequence);
@@ -316,14 +323,29 @@ public final class ArenaServer {
         int index = input.slot() - 2;
         switch (input.action()) {
             case Wire.BASIC_START -> { if (player.containerMenu == player.inventoryMenu && player.getInventory().getSelectedSlot() == 0) combat.start(now()); }
+            case Wire.BASIC_TAP -> {
+                if (input.slot() == 1 && player.containerMenu == player.inventoryMenu && player.getInventory().getSelectedSlot() == 0)
+                    combat.tap(now(), Vec3.directionFromRotation(pitch, yaw));
+            }
             case Wire.BASIC_STOP -> combat.releaseHold();
             case Wire.BASIC_CANCEL -> combat.stop();
             case Wire.CAST -> {
                 if (index < 0 || index > 3 || player.containerMenu != player.inventoryMenu) { ServerMotion.reject(player, sequence); return; }
                 boolean accepted = false;
                 INPUT_CURRENT.put(player.getUUID(), sequence);
-                try { combat.stop(); accepted = combat.skills().cast(index, now()); HeroKit.selectWeapon(player, 0); }
-                finally { INPUT_CURRENT.remove(player.getUUID()); ServerMotion.finishInput(player, sequence, accepted); }
+                float latestYaw = player.getYRot(), latestPitch = player.getXRot();
+                try {
+                    player.setYRot(yaw);
+                    player.setXRot(pitch);
+                    combat.stop();
+                    accepted = combat.skills().cast(index, now());
+                    HeroKit.selectWeapon(player, 0);
+                } finally {
+                    player.setYRot(latestYaw);
+                    player.setXRot(latestPitch);
+                    INPUT_CURRENT.remove(player.getUUID());
+                    ServerMotion.finishInput(player, sequence, accepted);
+                }
             }
             case Wire.UPGRADE -> {
                 if (index < 0 || index > 3) return;
@@ -331,6 +353,9 @@ public final class ArenaServer {
             }
             case Wire.LEAVE -> { if (input.slot() == 9) requestDebugLeave(player); }
             case Wire.LEVEL_UP -> { if (HeroKit.op(player)) levelUp(player); }
+            case Wire.TOGGLE_AUTO_AIM -> {
+                if (input.slot() == AutoAimToken.SLOT) AutoAimControl.toggle(player);
+            }
             case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL -> {
                 var token = input.action() == Wire.TEST_COOLDOWN ? TrainingTokens.COOLDOWN : TrainingTokens.LEVEL;
                 if (input.slot() == token.index && player.containerMenu == player.inventoryMenu) OpTraining.use(player, token);

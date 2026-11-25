@@ -38,6 +38,10 @@ public final class SkeletonClient implements ClientModInitializer {
     private static final Map<Integer, Long> charged = new HashMap<>();
     private static int preview;
     private static boolean firing;
+    private static final long TAP_NANOS = 180_000_000L;
+    // Only gestures begun with MOBA auto-aim enabled need to distinguish a tap from a hold.
+    private static int tapSlot;
+    private static long pressedAt;
     private static int inputSequence;
     // A consumed press owns its release, even after a cancel or a change of screen.
     private static final Set<Integer> consumed = new HashSet<>();
@@ -106,6 +110,7 @@ public final class SkeletonClient implements ClientModInitializer {
             clearVisuals();
             inputSequence = 0;
             preview = 0;
+            tapSlot = 0;
             firing = false;
             consumed.clear();
         });
@@ -124,8 +129,9 @@ public final class SkeletonClient implements ClientModInitializer {
             ClientControl.tick(); ClientMotion.tick(); ClientRegions.tick(); ClientObjects.tick(); PlayerActions.tick(); GpuSkillFx.tick();
             if (client.level != null) BowCycle.tick(client.level.getGameTime());
             if (client.level != null && !charged.isEmpty()) charged.values().removeIf(end -> end <= client.level.getGameTime());
-            if ((preview != 0 || firing) && (!playable(client) || client.player.getInventory().getSelectedSlot() != 0)) {
-                interrupt();
+            if (preview != 0 || firing || tapSlot != 0) {
+                if (!playable(client) || client.player.getInventory().getSelectedSlot() != 0) interrupt();
+                else if (tapSlot == 1 && !withinTapWindow()) startHeldAttack();
             }
         });
         ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> SkeletonGuide.tooltip(model(stack), lines));
@@ -143,7 +149,9 @@ public final class SkeletonClient implements ClientModInitializer {
         return heroState == null ? (float)ClientRoster.number(ClientRoster.object(ClientRoster.hero(hero()), "stats"), "attack_range", 3)
                 : heroState.attackRange();
     }
-    public static int previewSlot() { return preview; }
+    public static int previewSlot() {
+        return tapSlot != 0 && tapSlot == preview && withinTapWindow() ? 0 : preview;
+    }
     public static boolean active() { return state != null && state.active(); }
     static Wire.Debuffs debuffs() { return debuffs; }
     static int debuffAge(long now) { return (int)Math.clamp(now - debuffStart, 0, Integer.MAX_VALUE); }
@@ -159,12 +167,19 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     public static void send(int action, int slot) {
+        send(action, slot, false);
+    }
+
+    private static void send(int action, int slot, boolean quickAim) {
         if (!ClientPlayNetworking.canSend(Wire.Input.TYPE)) return;
-        if (action == Wire.CAST && !ClientControl.allowsCast() || action == Wire.BASIC_START && !ClientControl.allowsAttack()) return;
-        var player = Minecraft.getInstance().player;
+        boolean attack = action == Wire.BASIC_START || action == Wire.BASIC_TAP;
+        if (action == Wire.CAST && !ClientControl.allowsCast() || attack && !ClientControl.allowsAttack()) return;
+        Minecraft client = Minecraft.getInstance();
+        var player = client.player;
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
-        if (player != null && (action == Wire.CAST || action == Wire.BASIC_START)) {
-            MobaCamera.aim(Minecraft.getInstance());
+        if (player != null && (action == Wire.CAST || attack)) {
+            if (!quickAim || !autoAimEnabled() || !AutoCastTarget.aim(client, attack ? Wire.BASIC_START : Wire.CAST, slot))
+                MobaCamera.aim(client);
             player.connection.send(new ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(),
                     player.onGround(), player.horizontalCollision));
         }
@@ -189,6 +204,27 @@ public final class SkeletonClient implements ClientModInitializer {
                 && client.screen == null && client.getOverlay() == null && client.isWindowActive();
     }
 
+    private static boolean autoAimEnabled() {
+        return MobaCamera.active() && AutoAimPreference.enabled();
+    }
+
+    private static void armTap(int slot) {
+        tapSlot = slot;
+        pressedAt = System.nanoTime();
+    }
+
+    private static boolean withinTapWindow() {
+        return System.nanoTime() - pressedAt < TAP_NANOS;
+    }
+
+    private static void startHeldAttack() {
+        tapSlot = 0;
+        if (ClientControl.allowsAttack()) {
+            firing = true;
+            send(Wire.BASIC_START, 1);
+        }
+    }
+
     public static boolean key(long window, int action, KeyEvent event) {
         return route(window, event.key(), action, event.modifiers(), binding -> binding.matches(event), false);
     }
@@ -211,8 +247,17 @@ public final class SkeletonClient implements ClientModInitializer {
         if (action == GLFW.GLFW_RELEASE) {
             if (!consumed.remove(code)) return false;
             if (preview != 0 && preview == slot) {
+                boolean quick = tapSlot == slot && withinTapWindow();
                 preview = 0;
-                if (active() && playable(client)) send(Wire.CAST, slot);
+                tapSlot = 0;
+                if (active() && playable(client) && client.player.getInventory().getSelectedSlot() == 0)
+                    send(Wire.CAST, slot, quick);
+            }
+            if (use && tapSlot == 1) {
+                boolean quick = withinTapWindow();
+                tapSlot = 0;
+                if (active() && playable(client) && client.player.getInventory().getSelectedSlot() == 0)
+                    send(Wire.BASIC_TAP, 1, quick);
             }
             if (use && firing) {
                 firing = false;
@@ -230,13 +275,16 @@ public final class SkeletonClient implements ClientModInitializer {
             interrupt();
             selectWeapon(client);
         } else if (active() && slot >= 2 && slot <= 5) {
-            boolean wasAttacking = firing;
+            boolean wasAttacking = firing || tapSlot == 1;
             interrupt();
             selectWeapon(client);
             if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0) send(Wire.UPGRADE, slot);
             else if (SkeletonGuide.rank(state, slot) == 0) {
                 client.player.displayClientMessage(SkeletonGuide.text(SkeletonGuide.learningHint(state, slot), 0xffda89), true);
-            } else if (!wasAttacking) preview = slot;
+            } else if (!wasAttacking) {
+                preview = slot;
+                if (autoAimEnabled()) armTap(slot);
+            }
         } else if (use) {
             switch (ClientRoster.role(model(client.player.getMainHandItem()))) {
                 case "select" -> client.setScreen(new SkeletonScreen(false));
@@ -245,7 +293,10 @@ public final class SkeletonClient implements ClientModInitializer {
                 case "basic" -> {
                     if (!active()) return false;
                     selectWeapon(client);
-                    if (ClientControl.allowsAttack()) { firing = true; send(Wire.BASIC_START, 1); }
+                    if (ClientControl.allowsAttack()) {
+                        if (autoAimEnabled()) armTap(1);
+                        else startHeldAttack();
+                    }
                 }
                 default -> { return false; }
             }
@@ -264,6 +315,7 @@ public final class SkeletonClient implements ClientModInitializer {
 
     static void interrupt() {
         preview = 0;
+        tapSlot = 0;
         if (firing) {
             firing = false;
             send(Wire.BASIC_CANCEL, 1);

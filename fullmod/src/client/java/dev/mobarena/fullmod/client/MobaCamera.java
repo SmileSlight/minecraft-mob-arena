@@ -16,7 +16,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** A local follow camera. Combat still aims and checks obstruction from the hero. */
 public final class MobaCamera {
-    public static final float YAW = 0, PITCH = 55, DISTANCE = 21;
+    public static final float YAW = 0, PITCH = 55, DISTANCE = 16;
     private static KeyMapping toggleKey;
     private static CameraType previousView;
     private static boolean cursorShown;
