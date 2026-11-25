@@ -2,6 +2,8 @@ package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.client.SkeletonClient;
 import dev.mobarena.fullmod.client.BowCycle;
+import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.PlayerActions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -12,37 +14,46 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(ItemModelResolver.class)
 abstract class BowModelMixin {
-    @Unique private static final Identifier mobarena$basic = Identifier.fromNamespaceAndPath("mobarena", "basic");
-    @Unique private static final Identifier mobarena$charged = Identifier.fromNamespaceAndPath("mobarena", "bow/charged");
-    @Unique private static final Identifier[][] mobarena$frames = mobarena$makeFrames();
-
-    @Unique private static Identifier[][] mobarena$makeFrames() {
-        Identifier[][] result = new Identifier[2][6];
-        for (int i = 0; i < 6; i++) {
-            result[0][i] = Identifier.fromNamespaceAndPath("mobarena", "bow/attack_" + i);
-            result[1][i] = Identifier.fromNamespaceAndPath("mobarena", "bow/charged_attack_" + i);
-        }
-        return result;
-    }
-
     @ModifyVariable(method = "appendItemLayers", at = @At("STORE"), ordinal = 0)
     private Identifier mobarena$model(Identifier model, ItemStackRenderState state, ItemStack stack,
                                      ItemDisplayContext display, Level level, ItemOwner owner, int seed) {
-        if (!mobarena$basic.equals(model) || owner == null) return model;
+        if (model == null || !model.getNamespace().equals("mobarena")) return model;
+        String path=model.getPath(), hero=ClientRoster.heroOfModel(path);
+        if (display==ItemDisplayContext.GUI && path.startsWith("kit/")) {
+            int slot=switch(ClientRoster.role(path)){case "q"->2;case "w"->3;case "e"->4;case "r"->5;case "passive"->6;default->0;};
+            if (slot>0) {
+                String id=ClientRoster.skillId(hero,slot,SkeletonClient.active() && hero.equals(SkeletonClient.hero()));
+                if (!id.isEmpty()) return Identifier.fromNamespaceAndPath("mobarena",ClientRoster.skillSelector(hero,id,slot));
+            }
+        }
+        if (path.startsWith("skill_icon/")) {
+            String id=ClientRoster.skillOfModel(path,hero);
+            if (!id.isEmpty()) return Identifier.fromNamespaceAndPath("mobarena",ClientRoster.skillSelector(hero,id,
+                    (int)ClientRoster.number(ClientRoster.skill(hero,id),"slot",0)+1));
+        }
+        if (!ClientRoster.basic(path)) {
+            if (path.startsWith("kit/") && display!=ItemDisplayContext.GUI)
+                return Identifier.fromNamespaceAndPath("mobarena",ClientRoster.weaponSelector(hero,false,-1));
+            return model;
+        }
+        if (owner == null) return Identifier.fromNamespaceAndPath("mobarena",ClientRoster.weaponSelector(hero,false,-1));
         LivingEntity living = owner.asLivingEntity();
         if (living == null) return model;
-        boolean charged = SkeletonClient.charged(living.getId());
+        boolean charged = PlayerActions.empowered(living.getId()) || BowCycle.charged(living.getId())
+                || hero.equals("skeleton") && SkeletonClient.charged(living.getId());
         if (display.firstPerson() || display == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 || display == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) {
+            // The authored grip mesh is transformed continuously by the accepted skeletal clip.
+            if (PlayerActions.active(living.getId()))
+                return Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero,charged,-1));
             int frame = BowCycle.pose(living.getId(), Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)).frame();
-            if (frame >= 0) return mobarena$frames[charged ? 1 : 0][frame];
+            if (frame >= 0) return Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero,charged,frame));
         }
-        return charged ? mobarena$charged : model;
+        return Identifier.fromNamespaceAndPath("mobarena",ClientRoster.weaponSelector(hero,charged,-1));
     }
 }

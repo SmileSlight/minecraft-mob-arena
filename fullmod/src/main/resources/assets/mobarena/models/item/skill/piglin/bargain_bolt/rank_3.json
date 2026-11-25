@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mobarena:item/skill/piglin/bargain_bolt",
+    "layer1": "mobarena:item/hud/pips_3"
+  }
+}

@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/zombified_piglin/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/zombified_piglin/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/zombified_piglin/right"}]},"hand_animation_on_swap":false}

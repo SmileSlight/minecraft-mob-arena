@@ -1,0 +1,292 @@
+{
+  "parts": {
+    "belly": {
+      "pivot": [
+        0,
+        0.66,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.345,
+            0.445,
+            -0.575
+          ],
+          "size": 0.35,
+          "block": "minecraft:white_wool"
+        },
+        {
+          "at": [
+            -0.005,
+            0.445,
+            -0.575
+          ],
+          "size": 0.35,
+          "block": "minecraft:white_wool"
+        },
+        {
+          "at": [
+            -0.345,
+            0.445,
+            -0.305
+          ],
+          "size": 0.35,
+          "block": "minecraft:white_wool"
+        },
+        {
+          "at": [
+            -0.005,
+            0.445,
+            -0.305
+          ],
+          "size": 0.35,
+          "block": "minecraft:white_wool"
+        },
+        {
+          "at": [
+            -0.345,
+            0.445,
+            -0.035
+          ],
+          "size": 0.35,
+          "block": "minecraft:black_wool"
+        },
+        {
+          "at": [
+            -0.005,
+            0.445,
+            -0.035
+          ],
+          "size": 0.35,
+          "block": "minecraft:black_wool"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 3,
+        "period": 63,
+        "phase": 0
+      }
+    },
+    "head": {
+      "pivot": [
+        0,
+        0.9,
+        0.3
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.25,
+            0.66,
+            0.18
+          ],
+          "size": 0.5,
+          "block": "minecraft:white_wool"
+        },
+        {
+          "at": [
+            -0.2975,
+            1.0975,
+            0.2975
+          ],
+          "size": 0.145,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.195,
+            0.878,
+            0.625
+          ],
+          "size": 0.12,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.148,
+            0.931,
+            0.73
+          ],
+          "size": 0.036,
+          "block": "minecraft:white_concrete"
+        },
+        {
+          "at": [
+            0.1525,
+            1.0975,
+            0.2975
+          ],
+          "size": 0.145,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.075,
+            0.878,
+            0.625
+          ],
+          "size": 0.12,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.112,
+            0.931,
+            0.73
+          ],
+          "size": 0.036,
+          "block": "minecraft:white_concrete"
+        },
+        {
+          "at": [
+            -0.033,
+            0.807,
+            0.667
+          ],
+          "size": 0.066,
+          "block": "minecraft:black_concrete"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 6,
+        "period": 56,
+        "phase": 0
+      }
+    },
+    "leg_lback": {
+      "pivot": [
+        -0.22,
+        0.56,
+        -0.36
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.325,
+            0.355,
+            -0.465
+          ],
+          "size": 0.21,
+          "block": "minecraft:black_wool"
+        },
+        {
+          "at": [
+            -0.325,
+            0.075,
+            -0.44
+          ],
+          "size": 0.21,
+          "block": "minecraft:black_wool"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 8,
+        "period": 47,
+        "phase": 0
+      }
+    },
+    "leg_lfront": {
+      "pivot": [
+        -0.22,
+        0.56,
+        0.26
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.325,
+            0.355,
+            0.155
+          ],
+          "size": 0.21,
+          "block": "minecraft:black_wool"
+        },
+        {
+          "at": [
+            -0.325,
+            0.075,
+            0.18
+          ],
+          "size": 0.21,
+          "block": "minecraft:black_wool"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": -8,
+        "period": 47,
+        "phase": 0
+      }
+    },
+    "leg_rback": {
+      "pivot": [
+        0.22,
+        0.56,
+        -0.36
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.115,
+            0.355,
+            -0.465
+          ],
+          "size": 0.21,
+          "block": "minecraft:black_wool"
+        },
+        {
+          "at": [
+            0.115,
+            0.075,
+            -0.44
+          ],
+          "size": 0.21,
+          "block": "minecraft:black_wool"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": -8,
+        "period": 47,
+        "phase": 0
+      }
+    },
+    "leg_rfront": {
+      "pivot": [
+        0.22,
+        0.56,
+        0.26
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.115,
+            0.355,
+            0.155
+          ],
+          "size": 0.21,
+          "block": "minecraft:black_wool"
+        },
+        {
+          "at": [
+            0.115,
+            0.075,
+            0.18
+          ],
+          "size": 0.21,
+          "block": "minecraft:black_wool"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 8,
+        "period": 47,
+        "phase": 0
+      }
+    }
+  }
+}

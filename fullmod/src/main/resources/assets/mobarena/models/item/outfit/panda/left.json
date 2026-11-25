@@ -1,0 +1,144 @@
+{
+  "textures": {
+    "surface": "mobarena:item/outfit/panda",
+    "particle": "#surface"
+  },
+  "elements": [
+    {
+      "from": [
+        9.25,
+        -5.925,
+        8.925
+      ],
+      "to": [
+        12.95,
+        2.525,
+        13.375
+      ],
+      "faces": {
+        "east": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9.25,
+        -5.925,
+        2.625
+      ],
+      "to": [
+        12.95,
+        2.525,
+        7.075
+      ],
+      "faces": {
+        "east": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#surface",
+          "uv": [
+            4,
+            0,
+            8,
+            8
+          ]
+        }
+      }
+    }
+  ]
+}

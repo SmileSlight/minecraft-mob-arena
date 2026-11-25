@@ -1,0 +1,16 @@
+{
+  "name": "毒伤",
+  "description": "每层每秒魔法持续伤害，最多四层；只由该毒伤结算时最低保留1HP。",
+  "kind": "debuff",
+  "mechanic": "poison",
+  "strength": 8.4,
+  "maxStacks": 4,
+  "duration": 80,
+  "stats": {},
+  "visual": "",
+  "color": "#70BA63",
+  "icon": "SPIDER_EYE",
+  "priority": 60,
+  "tenacity": false,
+  "interval": 20
+}

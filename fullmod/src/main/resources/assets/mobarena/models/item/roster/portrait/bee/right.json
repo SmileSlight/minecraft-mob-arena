@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/bee/right",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        -1.8248,
+        0
+      ],
+      "scale": [
+        0.811,
+        0.811,
+        0.811
+      ]
+    }
+  }
+}

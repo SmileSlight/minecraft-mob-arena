@@ -1,0 +1,406 @@
+{
+  "parts": {
+    "plate_0": {
+      "pivot": [
+        0,
+        0.24,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.312,
+            0.128,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.312,
+            0.128,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.312,
+            0.128,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.102,
+            0.128,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.102,
+            0.128,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.102,
+            0.128,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            0.108,
+            0.128,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            0.108,
+            0.128,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            0.108,
+            0.128,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 3,
+        "period": 48,
+        "phase": 0
+      }
+    },
+    "plate_1": {
+      "pivot": [
+        0,
+        0.45999999999999996,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.312,
+            0.348,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.312,
+            0.348,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.312,
+            0.348,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.102,
+            0.348,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.102,
+            0.348,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.102,
+            0.348,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            0.108,
+            0.348,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            0.108,
+            0.348,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            0.108,
+            0.348,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": -4,
+        "period": 48,
+        "phase": 22
+      }
+    },
+    "plate_2": {
+      "pivot": [
+        0,
+        0.6799999999999999,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.312,
+            0.568,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.312,
+            0.568,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.312,
+            0.568,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.102,
+            0.568,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.102,
+            0.568,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.102,
+            0.568,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            0.108,
+            0.568,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            0.108,
+            0.568,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            0.108,
+            0.568,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:magma_block"
+        },
+        {
+          "at": [
+            -0.1815,
+            0.6185,
+            0.2665
+          ],
+          "size": 0.103,
+          "block": "minecraft:shroomlight"
+        },
+        {
+          "at": [
+            0.0785,
+            0.6185,
+            0.2665
+          ],
+          "size": 0.103,
+          "block": "minecraft:shroomlight"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 5,
+        "period": 48,
+        "phase": 44
+      }
+    },
+    "plate_3": {
+      "pivot": [
+        0,
+        0.9,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.312,
+            0.788,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.312,
+            0.788,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.312,
+            0.788,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.102,
+            0.788,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.102,
+            0.788,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            -0.102,
+            0.788,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            0.108,
+            0.788,
+            -0.312
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            0.108,
+            0.788,
+            -0.102
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        },
+        {
+          "at": [
+            0.108,
+            0.788,
+            0.108
+          ],
+          "size": 0.204,
+          "block": "minecraft:nether_bricks"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": -6,
+        "period": 48,
+        "phase": 66
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/enderman/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/enderman/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/enderman/right"}]},"hand_animation_on_swap":false}

@@ -38,18 +38,18 @@ public final class OpTraining {
     }
 
     public static void use(ServerPlayer p, TrainingTokens token) {
-        if (!p.isAlive() || p.isSpectator() || !HeroKit.op(p) || !SkeletonServer.active(p)) return;
+        if (!p.isAlive() || p.isSpectator() || !HeroKit.op(p) || !ArenaServer.active(p)) return;
         if (TrainingTokens.of(p.getInventory().getItem(token.index)) != token) return;
         if (token == TrainingTokens.COOLDOWN) {
             boolean next = !freeCooldown(p);
             if (next) p.setAttached(free, true);
             else p.removeAttached(free);
-            SkeletonServer.tip(p, next ? "训练 · 主动技能无冷却" : "训练 · 已恢复正常冷却");
+            ArenaServer.tip(p, next ? "训练 · 主动技能无冷却" : "训练 · 已恢复正常冷却");
         } else {
-            SkeletonServer.toggleTrainingLevel(p);
+            ArenaServer.toggleTrainingLevel(p);
         }
         ensure(p);
-        SkeletonServer.sync(p);
+        ArenaServer.sync(p);
         p.containerMenu.broadcastChanges();
     }
 
@@ -67,7 +67,8 @@ public final class OpTraining {
         }
         for (var token : TrainingTokens.values()) {
             var current = inv.getItem(token.index);
-            boolean alternate = token == TrainingTokens.COOLDOWN ? freeCooldown(p) : SkeletonProfile.get(p).level() == 18;
+            var profile = HeroProfile.get(p);
+            boolean alternate = token == TrainingTokens.COOLDOWN ? freeCooldown(p) : profile.level() >= profile.maxLevel();
             String model = token.model(alternate);
             if (HeroKit.id(model).equals(current.get(DataComponents.ITEM_MODEL))) continue;
             var replacement = token == TrainingTokens.COOLDOWN

@@ -1,0 +1,20 @@
+package dev.mobarena.fullmod.client.mixin;
+
+import dev.mobarena.fullmod.client.ClientControl;
+import dev.mobarena.fullmod.client.ClientMotion;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.world.phys.Vec2;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(KeyboardInput.class)
+public abstract class ControlInputMixin extends ClientInput {
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void mobarena$lockInput(CallbackInfo ci) {
+        keyPresses = ClientControl.clamp(keyPresses);
+        if (ClientControl.locksMove() || ClientMotion.driving()) moveVector = Vec2.ZERO;
+    }
+}

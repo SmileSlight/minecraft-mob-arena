@@ -1,0 +1,10 @@
+{
+  "name": "海晶折光",
+  "color": "#77F0DF",
+  "particle": "dust",
+  "pattern": "beam",
+  "sound": "minecraft:entity.guardian.attack",
+  "count": 12,
+  "duration": 5,
+  "size": 0.8
+}

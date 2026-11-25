@@ -1,0 +1,10 @@
+{
+  "name": "腐蚀孢子",
+  "particle": "dust",
+  "color": "#9BC657",
+  "sound": "minecraft:entity.zombie.hurt",
+  "pattern": "burst",
+  "count": 12,
+  "size": 0.8,
+  "duration": 8
+}

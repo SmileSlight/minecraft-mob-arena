@@ -1,0 +1,16 @@
+{
+  "name": "虚弱",
+  "description": "所有输出伤害按强度比例降低。",
+  "kind": "debuff",
+  "mechanic": "weaken",
+  "strength": 0.2,
+  "maxStacks": 1,
+  "duration": 50,
+  "stats": {},
+  "visual": "",
+  "color": "#9AA79D",
+  "icon": "GRAY_DYE",
+  "priority": 52,
+  "tenacity": true,
+  "interval": 20
+}

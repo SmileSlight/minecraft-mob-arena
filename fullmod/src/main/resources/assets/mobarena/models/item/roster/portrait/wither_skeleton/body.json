@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/wither_skeleton/body",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        0.1257,
+        0
+      ],
+      "scale": [
+        0.4788,
+        0.4788,
+        0.4788
+      ]
+    }
+  }
+}

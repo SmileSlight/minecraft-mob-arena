@@ -1,0 +1,16 @@
+{
+  "name": "标记",
+  "description": "显眼状态提示与发光反馈；职业独有标记另有稳定ID供组合技能读取。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {},
+  "visual": "",
+  "color": "#E9D785",
+  "icon": "GLOW_INK_SAC",
+  "priority": 45,
+  "tenacity": false,
+  "interval": 20
+}

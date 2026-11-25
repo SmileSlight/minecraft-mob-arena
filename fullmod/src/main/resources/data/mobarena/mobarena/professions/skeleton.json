@@ -1,0 +1,354 @@
+{
+  "name": "骷髅",
+  "description": "新手游射射手。七格距离给游射，骨桩留下骨刺，折返骨镖把标记转成短禁锢和破甲；先练横移与回程预判。",
+  "icon": "SKELETON_SKULL",
+  "hidden": false,
+  "skins": [
+    "skeleton"
+  ],
+  "stats": {
+    "health": 294,
+    "attack_damage": 67.2,
+    "ability_power": 0,
+    "armor": 8,
+    "magic_resist": 12,
+    "attack_speed": 1.0,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.68,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 12,
+    "move_speed": 0.105
+  },
+  "growth": {
+    "health": 17.5,
+    "attack_damage": 4.48,
+    "attack_speed": 0.025,
+    "armor": 0.85,
+    "magic_resist": 0.65
+  },
+  "resource": {
+    "type": "energy",
+    "max": 80,
+    "regen": 7
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "notch": {
+      "name": "七格准星",
+      "description": "普攻命中距自己至少7格的敌人，回复6能量并获得15%加速1.5秒。不是叠层被动；贴身时没有这份回能与游射。",
+      "trigger": "attack",
+      "slot": 0,
+      "cooldown": 2,
+      "cost": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 6
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "skeleton_stride_040"
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "bone_sparks"
+        }
+      ],
+      "condition": {
+        "type": "distance_at_least",
+        "subject": "target",
+        "value": 7
+      }
+    },
+    "shaft": {
+      "name": "折返骨镖",
+      "description": "胸高骨镖半径0.8格，0.5秒飞至前方8格，再用0.5秒返回；去、回程各造成28/36.4/44.8/53.2（+36%AD）物伤。命中带骨刺的敌人时，附加0.45秒禁锢与3秒破甲12点。去程撞墙提前折返，回程再撞墙消散。",
+      "trigger": "cast",
+      "slot": 1,
+      "cooldown": 5,
+      "cost": 10,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 28,
+          "perRank": 8.4,
+          "adRatio": 0.36,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "root",
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "bone_notch",
+            "value": 1
+          },
+          "duration": 9
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 12,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "bone_notch",
+            "value": 1
+          },
+          "duration": 60
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "bone_flight"
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "path",
+        "originHeight": 1.25,
+        "radius": 0.8,
+        "outline": "#E2CB8E",
+        "duration": 21,
+        "every": 1,
+        "hit": "per_leg",
+        "obstacle": "return",
+        "path": [
+          {
+            "tick": 0,
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          {
+            "tick": 10,
+            "x": 0,
+            "y": 0,
+            "z": 8
+          },
+          {
+            "tick": 20,
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        ]
+      }
+    },
+    "shove": {
+      "name": "反弓跳",
+      "description": "反向跃出，水平初速0.85/0.95/1.05/1.15格/tick，获得28盾1.5秒，并解除自身软控制。不能用这招逃离禁锢、缠绕或压制。",
+      "trigger": "cast",
+      "slot": 2,
+      "cooldown": 8,
+      "cost": 10,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "recoil",
+          "target": "self",
+          "amount": 0.85,
+          "perRank": 0.1
+        },
+        {
+          "type": "cleanse",
+          "target": "self",
+          "key": "soft"
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 28,
+          "perRank": 0,
+          "apRatio": 0,
+          "duration": 30
+        },
+        {
+          "type": "visual",
+          "target": "self",
+          "key": "bone_sparks"
+        }
+      ],
+      "input": "aimed"
+    },
+    "draw": {
+      "name": "连弦架势",
+      "description": "绷弦3秒：获得35%攻速加成及28/39.2/50.4/61.6盾。与游射的加速独立显示；适合利用骨桩禁锢窗口打出连续普攻。",
+      "trigger": "cast",
+      "slot": 3,
+      "cooldown": 10,
+      "cost": 12,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "attack_haste",
+          "amount": 0.35,
+          "duration": 60
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 28,
+          "perRank": 11.2,
+          "apRatio": 0,
+          "duration": 60
+        },
+        {
+          "type": "visual",
+          "target": "self",
+          "key": "bone_sparks"
+        }
+      ],
+      "input": "instant_buff"
+    },
+    "palisade": {
+      "name": "骨桩围猎",
+      "description": "在12格内选地，0.6秒后竖起2至3.4格骨桩环和中央0.65格骨柱，持续3秒。首次触桩者受56/72.8/89.6/106.4（+55%AD）物伤、50%减速1.2秒和骨刺标记3秒。柱与环之间可安全站立；Q可把骨刺换成短禁锢和破甲。",
+      "trigger": "cast",
+      "slot": 4,
+      "cooldown": 17,
+      "cost": 22,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 56,
+          "perRank": 16.8,
+          "adRatio": 0.55,
+          "apRatio": 0,
+          "tag": "bone_splinter_060"
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.5,
+          "duration": 24
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "bone_notch"
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "bone_sparks"
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "bone_splinter_glint_060"
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "ring",
+        "anchor": "ground",
+        "radius": 3.4,
+        "outline": "#E2CB8E",
+        "centerRadius": 0.65,
+        "innerRadius": 2,
+        "range": 12,
+        "delay": 12,
+        "duration": 73,
+        "every": 2,
+        "hit": "once"
+      }
+    }
+  },
+  "attackVisual": "bone_sparks",
+  "weapon": {
+    "name": "白骨弓",
+    "model": "bow",
+    "mode": "ranged",
+    "projectile": "arrow",
+    "projectileSpeed": 3,
+    "damageType": "physical"
+  },
+  "id": "skeleton",
+  "passiveId": "notch",
+  "passiveValues": {
+    "energy": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "move_percent": [
+      10,
+      12,
+      15,
+      18
+    ]
+  },
+  "sounds": {
+    "windup": "minecraft:block.tripwire.click_on",
+    "release": "minecraft:entity.arrow.shoot",
+    "hit": "minecraft:entity.arrow.hit_player",
+    "cast": "minecraft:entity.skeleton.ambient",
+    "kill": "minecraft:entity.skeleton.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

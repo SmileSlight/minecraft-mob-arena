@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/zombie_gate",
+  "textures": {
+    "ink": "mobarena:item/cast/zombie",
+    "particle": "mobarena:item/cast/zombie"
+  }
+}

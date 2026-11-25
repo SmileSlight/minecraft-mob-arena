@@ -1,0 +1,241 @@
+{
+  "name": "恶魂",
+  "description": "虚无与真假弹反炮台。真球可拍、假球骗拍致盲，虚无废普攻却吃更疼魔法；恐惧先驱开近身敌人再三炮。",
+  "icon": "GHAST_TEAR",
+  "hidden": false,
+  "skins": [
+    "ghast"
+  ],
+  "stats": {
+    "health": 280,
+    "attack_damage": 44.8,
+    "ability_power": 84,
+    "armor": 7,
+    "magic_resist": 16,
+    "attack_speed": 0.78,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.4,
+    "mana": 110,
+    "mana_regen": 4,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 11.5,
+    "move_speed": 0.095
+  },
+  "growth": {
+    "health": 16.8,
+    "attack_damage": 2.24,
+    "ability_power": 5.6,
+    "armor": 0.7,
+    "magic_resist": 0.95,
+    "attack_speed": 0.017
+  },
+  "resource": {
+    "type": "mana",
+    "max": 110,
+    "regen": 4
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "return_to_sender": {
+      "name": "还泪",
+      "description": "普攻命中每1秒回2法力；敌人在3.75格内对准真球挥主手可改向一次，改向后伤害155%并归拍球者。若反弹真球成功打中原恶魂，它眩晕0.8秒；保持距离才不会误拍假球。",
+      "trigger": "attack",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 1,
+      "cost": 0,
+      "input": "aimed",
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 2
+        }
+      ]
+    },
+    "tear": {
+      "name": "泣弹",
+      "description": "真火球蓄势0.3秒，以0.65格/tick飞24格，爆点2.6格内无遮挡敌人56/70/84/98（+60%AP）魔伤，成功受伤者引燃2秒（每秒14+10%AP）。拍后1.1格/tick再飞24格；伤害归属随反弹改变。",
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 5,
+      "cost": 14,
+      "input": "aimed",
+      "effects": [
+        {
+          "type": "object",
+          "target": "self",
+          "key": "tear",
+          "amount": 56,
+          "perRank": 14,
+          "apRatio": 0.6
+        }
+      ]
+    },
+    "feint": {
+      "name": "空哭",
+      "description": "假弹同哭声、0.3秒蓄势、飞18格。误拍时在挥手者身边炸42/53.2/64.4/75.6（+45%AP）魔伤，附致盲1.2秒和35%减速1.2秒；正常撞击只有40%伤害与20%减速1秒。必须真的命中后才挂减益。",
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 9,
+      "cost": 12,
+      "input": "aimed",
+      "effects": [
+        {
+          "type": "object",
+          "target": "self",
+          "key": "feint",
+          "amount": 42,
+          "perRank": 11.2,
+          "apRatio": 0.45
+        }
+      ]
+    },
+    "updraft": {
+      "name": "白烟托身",
+      "description": "获1秒飘浮II、4秒缓降、35/44.8/54.6/64.4（+25%AP）盾3秒，同期进入虚无2.2秒：不能普攻且免物伤，但多承受35%魔伤。虚无是战术取舍，不是魔免或无敌。",
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 12,
+      "cost": 15,
+      "input": "instant_buff",
+      "effects": [
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/ghast/updraft"
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 35,
+          "perRank": 9.8,
+          "apRatio": 0.25,
+          "duration": 60
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "ethereal",
+          "duration": 44
+        }
+      ]
+    },
+    "salvo": {
+      "name": "三声长恸",
+      "description": "0、0.5、1秒各向当时准星发真球，30.8/39.2/47.6/56（+34%AP）魔伤、爆点2格，每球可拍且命中引燃2秒。公开恐惧波使3.5格内敌人恐惧0.6秒，同一目标本次窗口不会连续刷新；本体不假称五炮悬停或自动免反弹。",
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 21,
+      "cost": 30,
+      "input": "instant_area",
+      "effects": [
+        {
+          "type": "object",
+          "target": "self",
+          "key": "salvo",
+          "amount": 30.8,
+          "perRank": 8.4,
+          "apRatio": 0.34
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "fear",
+          "tag": "ghast_fear_090",
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "effect",
+                "subject": "target",
+                "key": "ghast_fear_090",
+                "value": 21
+              }
+            ]
+          },
+          "duration": 12
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "follow",
+        "radius": 3.5,
+        "duration": 21,
+        "every": 10,
+        "hit": "repeat",
+        "outline": "#DFB7C1"
+      }
+    }
+  },
+  "attackVisual": "",
+  "weapon": {
+    "name": "哭魂泪晶杖",
+    "mode": "ranged",
+    "model": "ghast_tear",
+    "projectile": "fireball",
+    "projectileSpeed": 2.1,
+    "damageType": "physical"
+  },
+  "id": "ghast",
+  "passiveId": "return_to_sender",
+  "passiveValues": {
+    "mana": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "sounds": {
+    "windup": "minecraft:entity.ghast.warn",
+    "release": "minecraft:entity.ghast.shoot",
+    "hit": "minecraft:entity.ghast.hurt",
+    "cast": "minecraft:entity.ghast.scream",
+    "kill": "minecraft:entity.ghast.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

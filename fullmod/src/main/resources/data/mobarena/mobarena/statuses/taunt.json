@@ -1,0 +1,16 @@
+{
+  "name": "嘲讽",
+  "description": "强制接近并尝试普通攻击施法者，不能主动施法。",
+  "kind": "debuff",
+  "mechanic": "taunt",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 18,
+  "stats": {},
+  "visual": "",
+  "color": "#E87863",
+  "icon": "RED_DYE",
+  "priority": 83,
+  "tenacity": true,
+  "interval": 20
+}

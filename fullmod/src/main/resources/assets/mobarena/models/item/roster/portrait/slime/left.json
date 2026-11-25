@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/slime/left",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        1.4241,
+        0
+      ],
+      "scale": [
+        1.0172,
+        1.0172,
+        1.0172
+      ]
+    }
+  }
+}

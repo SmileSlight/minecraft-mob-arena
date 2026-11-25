@@ -1,0 +1,16 @@
+{
+  "name": "攻速加成",
+  "description": "按强度比例提高职业普通攻击速度。",
+  "kind": "buff",
+  "mechanic": "attack_haste",
+  "strength": 0.25,
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {},
+  "visual": "",
+  "color": "#E6D698",
+  "icon": "ARROW",
+  "priority": 32,
+  "tenacity": false,
+  "interval": 20
+}

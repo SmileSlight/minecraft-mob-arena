@@ -1,0 +1,16 @@
+{
+  "name": "魔免",
+  "description": "免疫魔法伤害与常规敌方技能减益；不免疫物理伤害或压制。",
+  "kind": "buff",
+  "mechanic": "magic_immune",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 30,
+  "stats": {},
+  "visual": "",
+  "color": "#9ED7EA",
+  "icon": "DIAMOND",
+  "priority": 96,
+  "tenacity": false,
+  "interval": 20
+}

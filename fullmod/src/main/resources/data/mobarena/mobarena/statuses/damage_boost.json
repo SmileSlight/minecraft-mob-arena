@@ -1,0 +1,16 @@
+{
+  "name": "增伤",
+  "description": "全部输出伤害按强度比例提高。",
+  "kind": "buff",
+  "mechanic": "damage_boost",
+  "strength": 0.15,
+  "maxStacks": 1,
+  "duration": 40,
+  "stats": {},
+  "visual": "",
+  "color": "#F2BA60",
+  "icon": "BLAZE_ROD",
+  "priority": 34,
+  "tenacity": false,
+  "interval": 20
+}

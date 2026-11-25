@@ -1,0 +1,412 @@
+{
+  "parts": {
+    "head": {
+      "pivot": [
+        0,
+        1.28,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.215,
+            1.285,
+            -0.215
+          ],
+          "size": 0.43,
+          "block": "minecraft:oxidized_copper"
+        },
+        {
+          "at": [
+            -0.165,
+            1.495,
+            0.183
+          ],
+          "size": 0.07,
+          "block": "minecraft:sea_lantern"
+        },
+        {
+          "at": [
+            0.095,
+            1.495,
+            0.183
+          ],
+          "size": 0.07,
+          "block": "minecraft:sea_lantern"
+        },
+        {
+          "at": [
+            -0.225,
+            1.585,
+            -0.075
+          ],
+          "size": 0.11,
+          "block": "minecraft:moss_block"
+        },
+        {
+          "at": [
+            0.115,
+            1.585,
+            -0.075
+          ],
+          "size": 0.11,
+          "block": "minecraft:moss_block"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 7,
+        "period": 72,
+        "phase": 0
+      }
+    },
+    "ribs": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.2325,
+            0.7375,
+            -0.1225
+          ],
+          "size": 0.245,
+          "block": "minecraft:moss_block"
+        },
+        {
+          "at": [
+            -0.2325,
+            0.9475,
+            -0.1225
+          ],
+          "size": 0.245,
+          "block": "minecraft:moss_block"
+        },
+        {
+          "at": [
+            -0.0125,
+            0.7375,
+            -0.1225
+          ],
+          "size": 0.245,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.0125,
+            0.9475,
+            -0.1225
+          ],
+          "size": 0.245,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.105,
+            0.635,
+            -0.105
+          ],
+          "size": 0.21,
+          "block": "minecraft:moss_block"
+        }
+      ]
+    },
+    "leg_l": {
+      "pivot": [
+        -0.12,
+        0.73,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.2175,
+            0.0325,
+            -0.0975
+          ],
+          "size": 0.195,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            -0.2175,
+            0.2092,
+            -0.0975
+          ],
+          "size": 0.195,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            -0.2175,
+            0.3858,
+            -0.0975
+          ],
+          "size": 0.195,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            -0.2175,
+            0.5625,
+            -0.0975
+          ],
+          "size": 0.195,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            -0.225,
+            -0.005,
+            -0.07
+          ],
+          "size": 0.21,
+          "block": "minecraft:moss_block"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": -11,
+        "period": 38,
+        "phase": 0
+      }
+    },
+    "arm_l": {
+      "pivot": [
+        -0.27,
+        1.2,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.385,
+            1.065,
+            -0.095
+          ],
+          "size": 0.19,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            -0.395,
+            0.885,
+            -0.0775
+          ],
+          "size": 0.19,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            -0.405,
+            0.705,
+            -0.06
+          ],
+          "size": 0.19,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            -0.339,
+            0.671,
+            0.101
+          ],
+          "size": 0.058,
+          "block": "minecraft:prismarine"
+        },
+        {
+          "at": [
+            -0.339,
+            0.7927,
+            0.121
+          ],
+          "size": 0.058,
+          "block": "minecraft:prismarine"
+        },
+        {
+          "at": [
+            -0.339,
+            0.9143,
+            0.141
+          ],
+          "size": 0.058,
+          "block": "minecraft:prismarine"
+        },
+        {
+          "at": [
+            -0.339,
+            1.036,
+            0.161
+          ],
+          "size": 0.058,
+          "block": "minecraft:prismarine"
+        },
+        {
+          "at": [
+            -0.339,
+            1.1577,
+            0.181
+          ],
+          "size": 0.058,
+          "block": "minecraft:prismarine"
+        },
+        {
+          "at": [
+            -0.339,
+            1.2793,
+            0.201
+          ],
+          "size": 0.058,
+          "block": "minecraft:prismarine"
+        },
+        {
+          "at": [
+            -0.339,
+            1.401,
+            0.221
+          ],
+          "size": 0.058,
+          "block": "minecraft:prismarine"
+        },
+        {
+          "at": [
+            -0.4235,
+            1.4765,
+            0.2365
+          ],
+          "size": 0.067,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.3435,
+            1.4765,
+            0.2365
+          ],
+          "size": 0.067,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.2635,
+            1.4765,
+            0.2365
+          ],
+          "size": 0.067,
+          "block": "minecraft:dark_prismarine"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": -8,
+        "period": 42,
+        "phase": 0
+      }
+    },
+    "leg_r": {
+      "pivot": [
+        0.12,
+        0.73,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.0225,
+            0.0325,
+            -0.0975
+          ],
+          "size": 0.195,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            0.0225,
+            0.2092,
+            -0.0975
+          ],
+          "size": 0.195,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            0.0225,
+            0.3858,
+            -0.0975
+          ],
+          "size": 0.195,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            0.0225,
+            0.5625,
+            -0.0975
+          ],
+          "size": 0.195,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            0.015,
+            -0.005,
+            -0.07
+          ],
+          "size": 0.21,
+          "block": "minecraft:moss_block"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 11,
+        "period": 38,
+        "phase": 0
+      }
+    },
+    "arm_r": {
+      "pivot": [
+        0.27,
+        1.2,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.195,
+            1.065,
+            -0.095
+          ],
+          "size": 0.19,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            0.205,
+            0.885,
+            -0.0775
+          ],
+          "size": 0.19,
+          "block": "minecraft:weathered_copper"
+        },
+        {
+          "at": [
+            0.215,
+            0.705,
+            -0.06
+          ],
+          "size": 0.19,
+          "block": "minecraft:weathered_copper"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 8,
+        "period": 42,
+        "phase": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "骨刺",
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {},
+  "description": "骨桩留下的三秒标记；折返骨镖可将带骨刺者短暂禁锢并破甲。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "visual": "",
+  "color": "#D8C080",
+  "icon": "PAPER",
+  "priority": 55,
+  "tenacity": false,
+  "interval": 20
+}

@@ -1,0 +1,16 @@
+{
+  "name": "沉默",
+  "description": "禁止全部主动技能，移动与普通攻击不受影响。",
+  "kind": "debuff",
+  "mechanic": "silence",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 20,
+  "stats": {},
+  "visual": "",
+  "color": "#527EBD",
+  "icon": "ECHO_SHARD",
+  "priority": 72,
+  "tenacity": true,
+  "interval": 20
+}

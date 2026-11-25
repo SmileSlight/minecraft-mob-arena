@@ -1,0 +1,16 @@
+{
+  "name": "击飞",
+  "description": "施加向上初速度，期间禁止主动移动、普攻和施法；时长不受韧性缩短。",
+  "kind": "debuff",
+  "mechanic": "airborne",
+  "strength": 0.65,
+  "maxStacks": 1,
+  "duration": 12,
+  "stats": {},
+  "visual": "",
+  "color": "#E2F1F0",
+  "icon": "FEATHER",
+  "priority": 88,
+  "tenacity": false,
+  "interval": 20
+}

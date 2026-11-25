@@ -1,0 +1,10 @@
+{
+  "name": "凋零骷髅 · 命中",
+  "color": "#8C7998",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.wither_skeleton.hurt",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

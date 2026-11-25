@@ -1,0 +1,16 @@
+{
+  "name": "黄金悬赏",
+  "maxStacks": 1,
+  "duration": 100,
+  "stats": {},
+  "description": "五秒黄金悬赏；猪灵重矢和清算共用，不直接给商店加金币。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "visual": "",
+  "color": "#D8C080",
+  "icon": "PAPER",
+  "priority": 55,
+  "tenacity": false,
+  "interval": 20
+}

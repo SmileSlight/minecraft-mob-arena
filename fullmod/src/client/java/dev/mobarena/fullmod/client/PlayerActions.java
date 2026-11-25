@@ -1,0 +1,531 @@
+package dev.mobarena.fullmod.client;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.mobarena.fullmod.CueIds;
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.SkillPresentation;
+import dev.mobarena.fullmod.visual.GpuSkillFx;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.TreeMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/** Semantic cues start local frame-clock clips; animation cannot create attacks or movement. */
+public final class PlayerActions {
+    private record Clip(String hero, String skill, String profile, double start, int duration,
+                        int serial, float power, boolean windup, boolean empowered, List<Keyframe> keyframes, BonePose entry) {}
+    private record Keyframe(float time, BonePose pose) {}
+    private record Prediction(String hero, String skill, int sequence, double expires, Clip clip) {}
+    private static final Map<Integer, Clip> CLIPS = new HashMap<>();
+    private static final JsonObject DEFAULTS = readDefaults();
+    private static ClientLevel world;
+    private static boolean initialized;
+    private static Prediction prediction;
+
+    private PlayerActions() {}
+
+    public static void init() {
+        if (initialized) return;
+        initialized = true;
+        DefaultCostumes.init();
+    }
+
+    public static void cue(Wire.Cue cue) {
+        var mc = Minecraft.getInstance();
+        var snapshot = ArenaCatalog.clientSnapshot();
+        if (mc.level == null || !CueIds.valid(cue, snapshot)) return;
+        checkWorld();
+        if (cue.phase() == Wire.CUE_CANCEL) {
+            Clip previous = CLIPS.get(cue.actor());
+            if (previous != null && (cue.serial() == 0 || previous.serial == cue.serial())) CLIPS.remove(cue.actor());
+            return;
+        }
+        if (cue.phase() != Wire.CUE_BASIC && cue.phase() != Wire.CUE_WINDUP && cue.phase() != Wire.CUE_CAST) return;
+        String hero = CueIds.hero(snapshot, cue.hero());
+        if (hero == null || hero.isEmpty()) return;
+        String skill = cue.skill() < 0 ? "" : CueIds.skill(snapshot, hero, cue.skill());
+        if (skill == null || cue.skill() >= 0 && skill.isEmpty()) return;
+        boolean basic = cue.skill() < 0;
+        JsonObject binding = basic ? basicBinding(hero, (cue.flags() & 256) != 0) : binding(hero, skill);
+        String profile = ClientRoster.string(binding, "profile", basic ? "punch" : "cast");
+        if (!knownProfile(profile)) profile = "cast";
+        int acceptedDuration = Math.clamp(cue.duration(), 1, 1200);
+        int duration = basic || cue.phase() == Wire.CUE_WINDUP ? acceptedDuration
+                : Math.min(acceptedDuration, (int) bounded(binding, "duration", 18, 2, 120));
+        float power = (float) bounded(binding, "power", 1, .1, 2);
+        Clip previous = CLIPS.get(cue.actor());
+        BonePose entry = previous == null ? BonePose.REST : sample(cue.actor());
+        if (previous != null && previous.serial == cue.serial() && previous.skill.equals(skill)
+                && previous.windup == (cue.phase() == Wire.CUE_WINDUP)) return;
+        // A skill release takes priority over a simultaneous basic clip, but never blocks combat input.
+        if (basic && previous != null && !previous.skill.isEmpty() && now() < previous.start + previous.duration) return;
+        double start = now();
+        if (cue.phase() == Wire.CUE_CAST && mc.player != null && cue.actor() == mc.player.getId()
+                && prediction != null && prediction.hero.equals(hero) && prediction.skill.equals(skill)
+                && start < prediction.expires) {
+            start = prediction.clip.start;
+            prediction = null;
+        }
+        CLIPS.put(cue.actor(), new Clip(hero, skill, profile, start, duration, cue.serial(), power,
+                cue.phase() == Wire.CUE_WINDUP, (cue.flags() & 256) != 0, keyframes(binding), entry));
+    }
+
+    public static void tick() {
+        checkWorld();
+        var level = Minecraft.getInstance().level;
+        double now = now();
+        CLIPS.entrySet().removeIf(entry -> level == null || now >= entry.getValue().start + entry.getValue().duration + (entry.getValue().windup ? 8 : 0)
+                || level.getEntity(entry.getKey()) == null || !level.getEntity(entry.getKey()).isAlive());
+        if (prediction != null && now >= prediction.expires) rejectMobility(prediction.sequence);
+    }
+
+    public static void clear() { CLIPS.clear(); prediction = null; world = Minecraft.getInstance().level; }
+    public static void clear(int actor) {
+        CLIPS.remove(actor);
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.getId() == actor) prediction = null;
+    }
+
+    public static void predictMobility(String hero, String skill, int sequence) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.player.isAlive() || mc.player.isSpectator() || mc.level == null
+                || !hero.equals(HeroAppearance.all().get(mc.player.getId()))) return;
+        checkWorld();
+        JsonObject binding = binding(hero, skill);
+        String profile = ClientRoster.string(binding, "profile", "blink");
+        if (!knownProfile(profile)) profile = "blink";
+        int duration = (int) bounded(binding, "duration", 18, 2, 120);
+        double start = now();
+        Clip clip = new Clip(hero, skill, profile, start, duration, -sequence,
+                (float) bounded(binding, "power", 1, .1, 2), false, false, keyframes(binding), sample(mc.player.getId()));
+        prediction = new Prediction(hero, skill, sequence, start + 20, clip);
+        CLIPS.put(mc.player.getId(), clip);
+    }
+
+    public static void rejectMobility(int sequence) {
+        if (prediction == null || prediction.sequence != sequence) return;
+        var player = Minecraft.getInstance().player;
+        if (player != null && CLIPS.get(player.getId()) == prediction.clip) CLIPS.remove(player.getId());
+        prediction = null;
+    }
+
+    private static void checkWorld() {
+        var current = Minecraft.getInstance().level;
+        if (current == world) return;
+        CLIPS.clear();
+        prediction = null;
+        world = current;
+    }
+
+    private static double now() { return GpuSkillFx.visualTimeNanos() / 50_000_000.0; }
+
+    public static BonePose sample(int actor) {
+        checkWorld();
+        Clip clip = CLIPS.get(actor);
+        var mc = Minecraft.getInstance();
+        if (clip == null || mc.level == null || mc.level.getEntity(actor) == null
+                || !mc.level.getEntity(actor).isAlive()) return BonePose.REST;
+        double elapsed = now() - clip.start;
+        if (elapsed >= clip.duration + (clip.windup ? 8 : 0)) return BonePose.REST;
+        float phase = (float) Math.clamp(elapsed / clip.duration, 0, 1);
+        float weight = smooth(Math.min(1, phase / .12F)) * (clip.windup ? 1 : 1 - smooth(Math.max(0, (phase - .78F) / .22F)));
+        float blend = smooth(Math.min(1, phase / .12F));
+        if (clip.windup) phase = Math.min(.3F, phase * .3F);
+        BonePose result = clip.keyframes.isEmpty() ? pose(clip.profile, phase, weight, clip.power)
+                : keyedPose(clip.keyframes, phase, weight, clip.power);
+        return clip.entry.active() && blend < 1 ? blend(clip.entry, result, blend) : result;
+    }
+
+    public static BonePose rigSample(int actor) {
+        BonePose pose = sample(actor);
+        return new BonePose(pose.head(), pose.body(), armJoint(actor, HumanoidArm.RIGHT, pose),
+                armJoint(actor, HumanoidArm.LEFT, pose), pose.rightLeg(), pose.leftLeg(),
+                pose.x(), pose.y(), pose.z(), pose.pitch(), pose.yaw(), pose.roll(), pose.weight());
+    }
+
+    public static void apply(PlayerModel model, AvatarRenderState state) {
+        if (HeroAppearance.inventoryState(state) || state.isSpectator || state.deathTime > 0) return;
+        BonePose pose = sample(state.id);
+        if (!pose.active()) return;
+        pose.head().apply(model.head, pose.weight());
+        pose.body().apply(model.body, pose.weight());
+        if (state.mainArm == HumanoidArm.LEFT) {
+            mirror(pose.rightArm()).apply(model.leftArm, pose.weight());
+            mirror(pose.leftArm()).apply(model.rightArm, pose.weight());
+        } else {
+            pose.rightArm().apply(model.rightArm, pose.weight());
+            pose.leftArm().apply(model.leftArm, pose.weight());
+        }
+        pose.rightLeg().apply(model.rightLeg, pose.weight());
+        pose.leftLeg().apply(model.leftLeg, pose.weight());
+        // Overlay meshes share the animated joints instead of lagging behind the base skin.
+        model.hat.loadPose(model.head.storePose());
+        model.jacket.loadPose(model.body.storePose());
+        model.rightSleeve.loadPose(model.rightArm.storePose());
+        model.leftSleeve.loadPose(model.leftArm.storePose());
+        model.rightPants.loadPose(model.rightLeg.storePose());
+        model.leftPants.loadPose(model.leftLeg.storePose());
+    }
+
+    public static void root(AvatarRenderState state, PoseStack stack) {
+        if (HeroAppearance.inventoryState(state) || state.isSpectator || state.deathTime > 0) return;
+        BonePose pose = sample(state.id);
+        if (!pose.active()) return;
+        float weight = pose.weight();
+        stack.translate(pose.x() * weight, pose.y() * weight, pose.z() * weight);
+        stack.translate(0, .9, 0);
+        stack.mulPose(Axis.XP.rotation(pose.pitch() * weight));
+        stack.mulPose(Axis.YP.rotation(pose.yaw() * weight));
+        stack.mulPose(Axis.ZP.rotation(pose.roll() * weight));
+        stack.translate(0, -.9, 0);
+    }
+
+    public static boolean hand(int actor, HumanoidArm arm, PoseStack stack) {
+        BonePose pose = sample(actor);
+        if (!pose.active()) return false;
+        BonePose.Joint joint = armJoint(actor, arm, pose);
+        float side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        float weight = pose.weight();
+        // First-person exaggeration is deliberately smaller than the third-person body pose.
+        stack.translate(joint.x() * weight / 32 + side * -.05F * weight,
+                -joint.y() * weight / 32 + .055F * weight, -joint.z() * weight / 24 - .08F * weight);
+        stack.mulPose(Axis.XP.rotation(joint.pitch() * weight * .28F));
+        stack.mulPose(Axis.YP.rotation(joint.yaw() * weight * .48F));
+        stack.mulPose(Axis.ZP.rotation(joint.roll() * weight * .4F));
+        return true;
+    }
+
+    public static boolean active(int actor) { return sample(actor).active(); }
+    public static boolean empowered(int actor) { Clip clip = CLIPS.get(actor); return clip != null && clip.empowered; }
+
+    /** Render-only weapon endpoints, relative to the avatar's feet in world axes. */
+    public static Vec3 weaponOffset(int actor, boolean right, boolean tip) {
+        return weaponOffset(actor, right, tip, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    }
+
+    public static Vec3 weaponOffset(int actor, boolean right, boolean tip, float partialTick) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getEntity(actor) instanceof LivingEntity entity)) return Vec3.ZERO;
+        BonePose pose = sample(actor);
+        JointView joint = new JointView(armJoint(actor, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, pose), pose.weight());
+        Vector3f hand = new Vector3f(0, tip ? 13 : 9, tip ? -8 : 0);
+        new Quaternionf().rotationZYX(joint.roll(), joint.yaw(), joint.pitch()).transform(hand);
+        hand.add((right ? -5 : 5) + joint.x(), 2 + joint.y(), joint.z());
+        // ModelPart Y points down; avatar rendering flips X/Y before its body-yaw transform.
+        hand.set(-hand.x / 16, 1.5F - hand.y / 16, hand.z / 16);
+        hand.y -= .9F;
+        new Quaternionf().rotationXYZ(pose.pitch() * pose.weight(), pose.yaw() * pose.weight(), pose.roll() * pose.weight()).transform(hand);
+        hand.y += .9F + pose.y() * pose.weight();
+        hand.x += pose.x() * pose.weight();
+        hand.z += pose.z() * pose.weight();
+        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        new Quaternionf().rotationY((float) Math.toRadians(180 - bodyYaw)).transform(hand);
+        return new Vec3(hand.x, hand.y, hand.z);
+    }
+
+    private record JointView(BonePose.Joint source, float weight) {
+        float x() { return source.x() * weight; } float y() { return source.y() * weight; }
+        float z() { return source.z() * weight; } float pitch() { return source.pitch() * weight; }
+        float yaw() { return source.yaw() * weight; } float roll() { return source.roll() * weight; }
+    }
+
+    private static BonePose.Joint armJoint(int actor, HumanoidArm arm, BonePose pose) {
+        var level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(actor) instanceof LivingEntity living && living.getMainArm() == HumanoidArm.LEFT)
+            return mirror(arm == HumanoidArm.LEFT ? pose.rightArm() : pose.leftArm());
+        return arm == HumanoidArm.RIGHT ? pose.rightArm() : pose.leftArm();
+    }
+
+    private static BonePose.Joint mirror(BonePose.Joint joint) {
+        return new BonePose.Joint(-joint.x(), joint.y(), joint.z(), joint.pitch(), -joint.yaw(), -joint.roll());
+    }
+
+    private static JsonObject binding(String hero, String skill) {
+        JsonObject definition = ClientRoster.skill(hero, skill);
+        JsonObject configured = ClientRoster.object(ClientRoster.object(definition, "presentation"), "animation");
+        JsonObject defaults = ClientRoster.object(ClientRoster.object(ClientRoster.object(DEFAULTS, "skills"), hero), skill);
+        JsonObject result = mergeBinding(defaults, configured, "cast");
+        // Use the server's exact legacy-field/override/builtin precedence, including prediction clips.
+        result.addProperty("duration", SkillPresentation.duration(hero, skill, definition));
+        return result;
+    }
+
+    private static JsonObject basicBinding(String hero, boolean empowered) {
+        JsonObject presentation = ClientRoster.object(ClientRoster.object(ClientRoster.hero(hero), "weapon"), "presentation");
+        JsonObject configured = ClientRoster.object(presentation, empowered ? "empoweredAnimation" : "animation");
+        String family = ClientRoster.weaponFamily(hero, empowered);
+        JsonObject defaults = ClientRoster.object(ClientRoster.object(DEFAULTS, "basic"), family);
+        JsonObject result = mergeBinding(defaults, configured, "punch");
+        result.remove("duration");
+        return result;
+    }
+
+    private static JsonObject mergeBinding(JsonObject defaults, JsonObject configured, String fallback) {
+        JsonObject result = defaults.deepCopy();
+        for (var entry : configured.entrySet()) result.add(entry.getKey(), entry.getValue().deepCopy());
+        String builtin = ClientRoster.string(defaults, "profile", fallback);
+        if (!knownProfile(builtin)) builtin = fallback;
+        String requested = ClientRoster.string(result, "profile", builtin);
+        result.addProperty("profile", knownProfile(requested) ? requested : builtin);
+        return result;
+    }
+
+    private static double bounded(JsonObject object, String key, double fallback, double min, double max) {
+        try {
+            double value = ClientRoster.number(object, key, fallback);
+            return Double.isFinite(value) ? Math.clamp(value, min, max) : fallback;
+        } catch (RuntimeException ignored) { return fallback; }
+    }
+
+    private static boolean knownProfile(String id) {
+        return switch (id) {
+            case "punch", "claw", "slash", "great_slash", "thrust", "bow", "crossbow", "throw", "cast", "breath",
+                 "backflip", "shield_charge", "levitate", "slam", "uppercut", "roar", "guard", "pull", "spin",
+                 "roll", "burrow", "plant", "sweep", "sneeze", "sleep", "blink", "wingbeat", "channel" -> true;
+            default -> false;
+        };
+    }
+
+    private static List<Keyframe> keyframes(JsonObject binding) {
+        if (!binding.has("keyframes") || !binding.get("keyframes").isJsonArray()) return List.of();
+        var values = binding.getAsJsonArray("keyframes");
+        if (values.size() < 2 || values.size() > 64) return List.of();
+        float unit = ClientRoster.string(binding, "angleUnit", "degrees").equals("radians") ? 1 : (float) (Math.PI / 180);
+        var sorted = new TreeMap<Float, BonePose>();
+        try {
+            for (int i = 0; i < values.size(); i++) {
+                if (!values.get(i).isJsonObject()) return List.of();
+                JsonObject frame = values.get(i).getAsJsonObject();
+                JsonObject root = ClientRoster.object(frame, "root");
+                float time = (float) bounded(frame, "time", (double) i / (values.size() - 1), 0, 1);
+                BonePose pose = new BonePose(keyJoint(frame, "head", unit), keyJoint(frame, "body", unit),
+                        keyJoint(frame, "rightArm", unit), keyJoint(frame, "leftArm", unit),
+                        keyJoint(frame, "rightLeg", unit), keyJoint(frame, "leftLeg", unit),
+                        (float) bounded(root, "x", 0, -3, 3), (float) bounded(root, "y", 0, -3, 3),
+                        (float) bounded(root, "z", 0, -3, 3), angle(root, "pitch", unit),
+                        angle(root, "yaw", unit), angle(root, "roll", unit), 1);
+                sorted.put(time, pose);
+            }
+        } catch (RuntimeException ignored) { return List.of(); }
+        if (sorted.size() < 2) return List.of();
+        List<Keyframe> result = new ArrayList<>();
+        sorted.forEach((time, pose) -> result.add(new Keyframe(time, pose)));
+        return List.copyOf(result);
+    }
+
+    private static BonePose.Joint keyJoint(JsonObject frame, String name, float unit) {
+        JsonObject joint = ClientRoster.object(frame, name);
+        return new BonePose.Joint((float) bounded(joint, "x", 0, -32, 32),
+                (float) bounded(joint, "y", 0, -32, 32), (float) bounded(joint, "z", 0, -32, 32),
+                angle(joint, "pitch", unit), angle(joint, "yaw", unit), angle(joint, "roll", unit));
+    }
+    private static float angle(JsonObject joint, String key, float unit) {
+        double limit = Math.PI * 4 / unit;
+        return (float) bounded(joint, key, 0, -limit, limit) * unit;
+    }
+
+    private static BonePose keyedPose(List<Keyframe> frames, float phase, float weight, float power) {
+        Keyframe first = frames.getFirst(), last = frames.getLast();
+        for (int i = 1; i < frames.size(); i++) {
+            if (phase <= frames.get(i).time) { first = frames.get(i - 1); last = frames.get(i); break; }
+        }
+        float amount = smooth(Math.clamp((phase - first.time) / Math.max(.0001F, last.time - first.time), 0, 1));
+        BonePose a = first.pose, b = last.pose;
+        return new BonePose(mix(a.head(), b.head(), amount, power), mix(a.body(), b.body(), amount, power),
+                mix(a.rightArm(), b.rightArm(), amount, power), mix(a.leftArm(), b.leftArm(), amount, power),
+                mix(a.rightLeg(), b.rightLeg(), amount, power), mix(a.leftLeg(), b.leftLeg(), amount, power),
+                lerp(a.x(), b.x(), amount), lerp(a.y(), b.y(), amount), lerp(a.z(), b.z(), amount),
+                wrap(lerp(a.pitch(), b.pitch(), amount)), wrap(lerp(a.yaw(), b.yaw(), amount)),
+                wrap(lerp(a.roll(), b.roll(), amount)), weight);
+    }
+
+    private static BonePose.Joint mix(BonePose.Joint a, BonePose.Joint b, float amount, float power) {
+        return new BonePose.Joint(lerp(a.x(), b.x(), amount) * power, lerp(a.y(), b.y(), amount) * power,
+                lerp(a.z(), b.z(), amount) * power, lerp(a.pitch(), b.pitch(), amount) * power,
+                lerp(a.yaw(), b.yaw(), amount) * power, lerp(a.roll(), b.roll(), amount) * power);
+    }
+    private static float wrap(float angle) { return (float) Math.IEEEremainder(angle, Math.PI * 2); }
+    private static float lerp(float a, float b, float amount) { return a + (b - a) * amount; }
+
+    private static BonePose blend(BonePose a, BonePose b, float amount) {
+        return new BonePose(mix(scale(a.head(), a.weight()), scale(b.head(), b.weight()), amount, 1),
+                mix(scale(a.body(), a.weight()), scale(b.body(), b.weight()), amount, 1),
+                mix(scale(a.rightArm(), a.weight()), scale(b.rightArm(), b.weight()), amount, 1),
+                mix(scale(a.leftArm(), a.weight()), scale(b.leftArm(), b.weight()), amount, 1),
+                mix(scale(a.rightLeg(), a.weight()), scale(b.rightLeg(), b.weight()), amount, 1),
+                mix(scale(a.leftLeg(), a.weight()), scale(b.leftLeg(), b.weight()), amount, 1),
+                lerp(a.x() * a.weight(), b.x() * b.weight(), amount), lerp(a.y() * a.weight(), b.y() * b.weight(), amount),
+                lerp(a.z() * a.weight(), b.z() * b.weight(), amount), lerp(a.pitch() * a.weight(), b.pitch() * b.weight(), amount),
+                lerp(a.yaw() * a.weight(), b.yaw() * b.weight(), amount), lerp(a.roll() * a.weight(), b.roll() * b.weight(), amount), 1);
+    }
+
+    private static BonePose pose(String kind, float phase, float weight, float power) {
+        float strike = smooth(Math.clamp((phase - .25F) / .32F, 0, 1));
+        float wave = (float) Math.sin(Math.PI * phase);
+        float wind = smooth(Math.min(1, phase / .28F));
+        float recovery = 1 - smooth(Math.max(0, (phase - .6F) / .4F));
+        float turn = (1 - 2 * strike) * recovery;
+        BonePose.Joint head = BonePose.Joint.ZERO, body = BonePose.Joint.ZERO;
+        BonePose.Joint right = BonePose.Joint.ZERO, left = BonePose.Joint.ZERO;
+        BonePose.Joint rightLeg = BonePose.Joint.ZERO, leftLeg = BonePose.Joint.ZERO;
+        float x = 0, y = 0, z = 0, pitch = 0, yaw = 0, roll = 0;
+        switch (kind) {
+            case "slash", "great_slash" -> {
+                float size = kind.equals("great_slash") ? 1.35F : 1;
+                right = joint(-1.8F * strike, 0, -2 * strike, -1.65F * wind, 1.15F * turn * size, -.45F * turn);
+                left = joint(0, 0, -1, -.95F * wind, .55F * turn, .25F * wave);
+                body = rotation(.12F * wave, -.48F * turn * size, 0);
+                rightLeg = rotation(.22F * wave, 0, .12F * wave);
+                leftLeg = rotation(-.28F * wave, 0, -.1F * wave);
+                yaw = -.25F * turn * size;
+            }
+            case "punch", "claw", "thrust", "uppercut" -> {
+                float drive = (float) Math.sin(Math.PI * strike) * recovery;
+                right = joint(0, 0, -5.5F * drive, -1.5F * wind + (kind.equals("uppercut") ? -1.15F * strike : .25F * strike),
+                        -.35F * turn, kind.equals("claw") ? -.65F * turn : -.1F * wave);
+                left = rotation(-1.05F * wave, .35F * wave, .3F * wave);
+                body = rotation(.16F * drive, -.4F * turn, -.1F * drive);
+                head = rotation(-.08F * drive, .18F * turn, 0);
+                rightLeg = rotation(.32F * wave, 0, 0);
+                leftLeg = rotation(-.18F * wave, 0, 0);
+            }
+            case "bow", "crossbow" -> {
+                float draw = smooth(Math.clamp((phase - .13F) / .52F, 0, 1));
+                right = rotation(-1.5F * wind, -.12F, 0);
+                left = joint(0, 0, 2.4F * draw, -1.42F * wind, .9F - .46F * draw, 0);
+                body = rotation(0, -.15F * wave, 0);
+                if (kind.equals("crossbow")) left = rotation(-1.32F * wind, .45F * wave, .13F * wave);
+            }
+            case "throw" -> {
+                right = joint(0, 0, -3 * strike, -2.55F * wind + 1.45F * strike, -.5F * turn, -.24F * wave);
+                left = rotation(-.4F * wave, .45F * wave, .35F * wave);
+                body = rotation(.16F * strike, -.5F * turn, 0);
+            }
+            case "backflip" -> {
+                pitch = (float) Math.IEEEremainder(Math.PI * 2 * smooth(phase), Math.PI * 2);
+                y = .16F * wave;
+                right = rotation(-1.7F * wave, -.35F * wave, -.6F * wave);
+                left = rotation(-1.7F * wave, .35F * wave, .6F * wave);
+                rightLeg = rotation(-1.2F * wave, 0, .12F * wave);
+                leftLeg = rotation(-1.2F * wave, 0, -.12F * wave);
+                head = rotation(.4F * wave, 0, 0);
+            }
+            case "shield_charge" -> {
+                right = rotation(-1.3F * wave, -.3F * wave, -.15F * wave);
+                left = joint(0, 0, -2 * wave, -1.4F * wave, .75F * wave, .18F * wave);
+                body = rotation(.3F * wave, -.18F * wave, 0);
+                rightLeg = rotation(-.7F * wave, 0, 0);
+                leftLeg = rotation(.7F * wave, 0, 0);
+                pitch = .12F * wave;
+            }
+            case "levitate", "wingbeat", "sweep" -> {
+                float flap = kind.equals("wingbeat") ? (float) Math.sin(phase * Math.PI * 4) : wave;
+                right = rotation(-.45F * wave, -.3F * wave, -1.3F * wave + .3F * flap);
+                left = rotation(-.45F * wave, .3F * wave, 1.3F * wave - .3F * flap);
+                body = rotation(-.15F * wave, kind.equals("sweep") ? .65F * turn : 0, 0);
+                rightLeg = rotation(.35F * wave, 0, .12F * wave);
+                leftLeg = rotation(.35F * wave, 0, -.12F * wave);
+                y = .12F * wave;
+                roll = kind.equals("sweep") ? .3F * turn : 0;
+            }
+            case "slam", "plant" -> {
+                float lift = -2.8F * wind + 2.35F * strike;
+                right = rotation(lift, -.2F * wave, -.2F * wave);
+                left = rotation(lift, .2F * wave, .2F * wave);
+                body = rotation(.55F * strike - .18F * wind, 0, 0);
+                rightLeg = rotation(-.3F * wave, 0, .2F * wave);
+                leftLeg = rotation(-.3F * wave, 0, -.2F * wave);
+                y = -.06F * (float) Math.sin(Math.PI * strike);
+                if (kind.equals("plant")) { right = rotation(-1.25F * wave, -.5F * wave, 0); left = rotation(-1.1F * wave, .5F * wave, 0); }
+            }
+            case "breath", "channel", "roar", "sneeze" -> {
+                float bend = kind.equals("sneeze") ? .65F * strike - .3F * wind : -.18F * wind;
+                body = rotation(bend, 0, 0);
+                head = rotation(-.35F * wind + .45F * strike, 0, 0);
+                right = rotation(-.85F * wave, -.7F * wave, -.7F * wave);
+                left = rotation(-.85F * wave, .7F * wave, .7F * wave);
+                if (kind.equals("channel")) { right = rotation(-1.6F * wind, -.2F * wave, -.12F * wave); left = rotation(-1.6F * wind, .2F * wave, .12F * wave); }
+                if (kind.equals("roar")) { right = rotation(-2.25F * wave, -.55F * wave, -.55F * wave); left = rotation(-2.25F * wave, .55F * wave, .55F * wave); }
+            }
+            case "guard" -> {
+                right = rotation(-1.35F * wave, -.75F * wave, -.28F * wave);
+                left = rotation(-1.35F * wave, .75F * wave, .28F * wave);
+                body = rotation(.2F * wave, 0, 0);
+                head = rotation(.12F * wave, 0, 0);
+            }
+            case "pull" -> {
+                right = joint(0, 0, -3 * (1 - strike), -1.5F * wind + .7F * strike, -.35F * wave, -.15F * wave);
+                left = rotation(-.8F * wave, .4F * wave, .3F * wave);
+                body = rotation(-.2F * strike, -.35F * turn, 0);
+            }
+            case "spin", "roll" -> {
+                float full = (float) Math.IEEEremainder(Math.PI * 2 * smooth(phase), Math.PI * 2);
+                if (kind.equals("spin")) yaw = full;
+                else { pitch = -full; y = -.06F * wave; }
+                right = rotation(-1.3F * wave, -.4F * wave, -.9F * wave);
+                left = rotation(-1.3F * wave, .4F * wave, .9F * wave);
+                rightLeg = rotation(-.95F * wave, 0, .15F * wave);
+                leftLeg = rotation(-.95F * wave, 0, -.15F * wave);
+            }
+            case "burrow", "sleep" -> {
+                right = rotation(-.5F * wave, -.3F * wave, -.2F * wave);
+                left = rotation(-.5F * wave, .3F * wave, .2F * wave);
+                rightLeg = rotation(-.7F * wave, 0, .3F * wave);
+                leftLeg = rotation(-.7F * wave, 0, -.3F * wave);
+                body = rotation(.5F * wave, 0, 0);
+                pitch = kind.equals("sleep") ? -1.35F * wave : .55F * wave;
+                y = -.16F * wave;
+            }
+            case "blink" -> {
+                right = rotation(-1.3F * wave, -.6F * turn, -.35F * wave);
+                left = rotation(-.6F * wave, .3F * wave, .2F * wave);
+                body = rotation(.15F * wave, -.65F * turn, 0);
+                roll = -.1F * turn;
+            }
+            default -> {
+                right = rotation(-1.65F * wave, -.55F * wave, -.25F * wave);
+                left = rotation(-1.35F * wave, .6F * wave, .3F * wave);
+                body = rotation(-.12F * wave, -.18F * turn, 0);
+                head = rotation(-.12F * wave, 0, 0);
+            }
+        }
+        return new BonePose(scale(head, power), scale(body, power), scale(right, power), scale(left, power),
+                scale(rightLeg, power), scale(leftLeg, power), x, y, z, pitch, yaw, roll, weight);
+    }
+
+    private static BonePose.Joint scale(BonePose.Joint joint, float scale) {
+        return new BonePose.Joint(joint.x() * scale, joint.y() * scale, joint.z() * scale,
+                joint.pitch() * scale, joint.yaw() * scale, joint.roll() * scale);
+    }
+
+    private static BonePose.Joint rotation(float pitch, float yaw, float roll) { return BonePose.Joint.rotation(pitch, yaw, roll); }
+    private static BonePose.Joint joint(float x, float y, float z, float pitch, float yaw, float roll) {
+        return new BonePose.Joint(x, y, z, pitch, yaw, roll);
+    }
+    private static float smooth(float value) { return value * value * (3 - 2 * value); }
+
+    private static JsonObject readDefaults() {
+        var stream = PlayerActions.class.getResourceAsStream("/assets/mobarena/player_actions.json");
+        if (stream == null) return new JsonObject();
+        try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (java.io.IOException exception) { throw new IllegalStateException("Cannot load player actions", exception); }
+    }
+}

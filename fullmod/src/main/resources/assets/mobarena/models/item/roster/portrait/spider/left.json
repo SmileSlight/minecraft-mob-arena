@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/spider/left",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        -0.6195,
+        0
+      ],
+      "scale": [
+        0.6453,
+        0.6453,
+        0.6453
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "裂晶",
+  "maxStacks": 1,
+  "duration": 100,
+  "stats": {},
+  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "visual": "",
+  "color": "#D8C080",
+  "icon": "PAPER",
+  "priority": 55,
+  "tenacity": false,
+  "interval": 20
+}

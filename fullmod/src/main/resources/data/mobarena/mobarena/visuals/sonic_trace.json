@@ -1,0 +1,10 @@
+{
+  "name": "音爆残线",
+  "color": "#94F5EC",
+  "particle": "dust",
+  "pattern": "beam",
+  "sound": "minecraft:entity.warden.sonic_boom",
+  "count": 18,
+  "duration": 8,
+  "size": 0.8
+}

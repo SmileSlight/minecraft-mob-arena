@@ -1,0 +1,521 @@
+{
+  "name": "猪灵",
+  "description": "交易悬赏弩手。金粒在战斗内循环，选择重矢缴械/抗火盾/珍珠；诱赏短魅惑、清算吃钱，黄金诅咒不假称改变真人猪模型。",
+  "icon": "GOLD_INGOT",
+  "hidden": false,
+  "skins": [
+    "piglin"
+  ],
+  "stats": {
+    "attack_range": 11,
+    "health": 315,
+    "attack_damage": 64.4,
+    "ability_power": 28,
+    "armor": 14,
+    "magic_resist": 14,
+    "attack_speed": 1.02,
+    "move_speed": 0.106,
+    "health_regen": 1.4
+  },
+  "growth": {
+    "health": 18.9,
+    "attack_damage": 4.2,
+    "ability_power": 4.2,
+    "armor": 1,
+    "magic_resist": 0.9,
+    "attack_speed": 0.023
+  },
+  "resource": {
+    "type": "energy",
+    "max": 100,
+    "regen": 2.5
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "nugget": {
+      "name": "弩手钱袋",
+      "description": "普攻命中回5金粒，每秒自然回2.5，最多100、20粒一锭；命中有黄金悬赏者再给10%加速1秒。金粒与商店货币严格分开，不触发虚构掉金拾取。",
+      "trigger": "attack",
+      "input": "aimed",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 5
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.1,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "piglin_wanted_060",
+            "value": 1
+          },
+          "duration": 20
+        }
+      ]
+    },
+    "bolt": {
+      "name": "黑石穿弩",
+      "description": "黑石重矢半径0.55、最多14格，每敌32.2/42/51.8/61.6（+48%AD）物伤与破甲10点2秒；黄金悬赏者先加14/18.2/22.4/26.6物伤。中心碰墙停，同名破甲取更强不会无限叠。",
+      "trigger": "cast",
+      "input": "aimed",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 5,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 14,
+          "perRank": 4.2,
+          "adRatio": 0,
+          "apRatio": 0,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "piglin_wanted_060",
+            "value": 1
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 32.2,
+          "perRank": 9.8,
+          "adRatio": 0.48,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 10,
+          "duration": 40
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "piglin_bolt_060"
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "projectile",
+        "originHeight": 1.25,
+        "radius": 0.55,
+        "speed": 1.4,
+        "duration": 11,
+        "every": 1,
+        "hit": "once",
+        "outline": "#E5B65A"
+      }
+    },
+    "barter": {
+      "name": "以物易物",
+      "description": "付20金粒开3秒交易：Q选禁金重矢（缴械）、W选抗火短盾、E选安全珍珠。只有一次成交，超时丢订金；金色状态与剩余时间提示交易窗口，不随机强迫玩家切牌。",
+      "trigger": "cast",
+      "input": "instant_buff",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 9,
+      "cost": 20,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "piglin_trade_060"
+        },
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/piglin/trade"
+        }
+      ]
+    },
+    "warrant": {
+      "name": "黄金悬赏",
+      "description": "对14格敌人挂黄金悬赏5秒，施0.45秒魅惑让其短步朝你靠近；自己得15%加速1秒。所有猪灵Q共享标记加伤，R必须挂赏；掩体能截后续兑现。不是朝未实现落地金锭的魅惑。",
+      "trigger": "cast",
+      "input": "aimed",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 9,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "piglin_wanted_060"
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "charm",
+          "duration": 9
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.15,
+          "duration": 20
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "piglin_warrant_060"
+        }
+      ],
+      "condition": {
+        "type": "not",
+        "children": [
+          {
+            "type": "distance_at_least",
+            "subject": "target",
+            "value": 14.001
+          }
+        ]
+      }
+    },
+    "payout": {
+      "name": "堡垒总清算",
+      "description": "锁14格悬赏敌人且至少有20金粒，每整锭打16.8/21/25.2/29.4（+18%AD）物伤，最多五段；末后施缴械0.6秒并清空整个钱袋（含零头）。爆发代价可从资源条看见，不当成商店扣款。",
+      "trigger": "cast",
+      "input": "aimed",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 19,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 16.8,
+          "perRank": 4.2,
+          "adRatio": 0.18,
+          "apRatio": 0,
+          "condition": {
+            "type": "resource_at_least",
+            "subject": "self",
+            "value": 20
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 16.8,
+          "perRank": 4.2,
+          "adRatio": 0.18,
+          "apRatio": 0,
+          "condition": {
+            "type": "resource_at_least",
+            "subject": "self",
+            "value": 40
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 16.8,
+          "perRank": 4.2,
+          "adRatio": 0.18,
+          "apRatio": 0,
+          "condition": {
+            "type": "resource_at_least",
+            "subject": "self",
+            "value": 60
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 16.8,
+          "perRank": 4.2,
+          "adRatio": 0.18,
+          "apRatio": 0,
+          "condition": {
+            "type": "resource_at_least",
+            "subject": "self",
+            "value": 80
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 16.8,
+          "perRank": 4.2,
+          "adRatio": 0.18,
+          "apRatio": 0,
+          "condition": {
+            "type": "resource_at_least",
+            "subject": "self",
+            "value": 100
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "disarm",
+          "duration": 12
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": -100
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "piglin_purse_060"
+        }
+      ],
+      "condition": {
+        "type": "all",
+        "children": [
+          {
+            "type": "buff",
+            "subject": "target",
+            "key": "piglin_wanted_060",
+            "value": 1
+          },
+          {
+            "type": "not",
+            "children": [
+              {
+                "type": "distance_at_least",
+                "subject": "target",
+                "value": 14.001
+              }
+            ]
+          },
+          {
+            "type": "resource_at_least",
+            "subject": "self",
+            "value": 20
+          }
+        ]
+      }
+    },
+    "bargain_bolt": {
+      "name": "换物 · 禁金重矢",
+      "description": "成交，禁金重矢宽1格、最多11格，每敌49/61.6/74.2/86.8（+52%AD）物伤、缴械0.8秒与40%减速1.2秒。与W抗火或E珍珠互斥；不会把敌人模型假变成猪。",
+      "trigger": "variant",
+      "input": "aimed",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 1,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "remove_buff",
+          "target": "self",
+          "key": "piglin_trade_060"
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 49,
+          "perRank": 12.6,
+          "adRatio": 0.52,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "disarm",
+          "duration": 16
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.4,
+          "duration": 24
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "piglin_bolt_060"
+        }
+      ],
+      "activationBuff": "piglin_trade_060",
+      "area": {
+        "shape": "sphere",
+        "anchor": "projectile",
+        "originHeight": 1.25,
+        "radius": 0.5,
+        "speed": 1.1,
+        "duration": 11,
+        "every": 1,
+        "hit": "once",
+        "outline": "#F6A43D"
+      }
+    },
+    "bargain_ward": {
+      "name": "换物 · 抗火短盾",
+      "description": "成交，49/61.6/74.2/86.8（+24%AD）盾3秒、原版抗火3秒，并解除软控制。占用同一易物窗口，不能再同时领珍珠与重矢；抗火會熄灭受支持引燃。",
+      "trigger": "variant",
+      "input": "instant_buff",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 1,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "remove_buff",
+          "target": "self",
+          "key": "piglin_trade_060"
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 49,
+          "perRank": 12.6,
+          "adRatio": 0.24,
+          "duration": 60
+        },
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/piglin/fire_ward"
+        },
+        {
+          "type": "cleanse",
+          "target": "self",
+          "key": "soft"
+        }
+      ],
+      "activationBuff": "piglin_trade_060"
+    },
+    "bargain_pearl": {
+      "name": "换物 · 末影珍珠",
+      "description": "成交后水平安全闪现5/5.5/6/6.5格，成功取得20%加速1秒。必须有可站位置，墙截短；无落脚也会消费交易机会，但失败不额外发加速。",
+      "trigger": "variant",
+      "input": "aimed",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 1,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "remove_buff",
+          "target": "self",
+          "key": "piglin_trade_060"
+        },
+        {
+          "type": "blink",
+          "target": "self",
+          "key": "forward",
+          "amount": 5,
+          "perRank": 0.5,
+          "tag": "piglin_pearl_090"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.2,
+          "condition": {
+            "type": "effect",
+            "subject": "self",
+            "key": "piglin_pearl_090",
+            "value": 1
+          },
+          "duration": 20
+        }
+      ],
+      "activationBuff": "piglin_trade_060"
+    }
+  },
+  "attackVisual": "piglin_bolt_060",
+  "weapon": {
+    "mode": "ranged",
+    "name": "黑石猎弩",
+    "model": "crossbow",
+    "projectile": "arrow",
+    "projectileSpeed": 3,
+    "damageType": "physical"
+  },
+  "id": "piglin",
+  "passiveId": "nugget",
+  "passiveValues": {
+    "gold_nuggets": [
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "sounds": {
+    "windup": "minecraft:entity.piglin.ambient",
+    "release": "minecraft:item.crossbow.shoot",
+    "hit": "minecraft:entity.piglin.hurt",
+    "cast": "minecraft:entity.piglin.angry",
+    "kill": "minecraft:entity.piglin.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

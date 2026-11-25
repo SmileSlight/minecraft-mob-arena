@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/slime_globcast",
+  "textures": {
+    "ink": "mobarena:item/cast/slime",
+    "particle": "mobarena:item/cast/slime"
+  }
+}

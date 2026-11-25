@@ -1,10 +1,14 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.CueIds;
+import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.client.mixin.SelectedSlotSync;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
+import dev.mobarena.fullmod.visual.GpuSkillFx;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -28,21 +32,38 @@ import java.util.function.Predicate;
 
 public final class SkeletonClient implements ClientModInitializer {
     private static Wire.State state;
+    private static Wire.HeroState heroState;
     private static Wire.Debuffs debuffs;
     private static long debuffStart;
     private static final Map<Integer, Long> charged = new HashMap<>();
     private static int preview;
     private static boolean firing;
+    private static int inputSequence;
     // A consumed press owns its release, even after a cancel or a change of screen.
     private static final Set<Integer> consumed = new HashSet<>();
 
     @Override
     public void onInitializeClient() {
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Appearance.TYPE, (value, context) -> HeroAppearance.set(value.entity(), value.hero()));
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Catalog.TYPE, (value, context) -> {
+            interrupt();
+            clearVisuals();
+            ArenaCatalog.installClientJson(value.json());
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Wire.HeroState.TYPE, (value, context) -> {
+            if (heroState != null && !heroState.hero().equals(value.hero())) {
+                interrupt();
+                ClientMotion.clear();
+                if (context.client().player != null) clearActor(context.client().player.getId());
+            }
+            heroState = value;
+        });
         ClientPlayNetworking.registerGlobalReceiver(Wire.State.TYPE, (value, context) -> {
             if (!value.active()) {
                 interrupt();
                 debuffs = null;
-                if (context.client().player != null) BowCycle.clear(context.client().player.getId());
+                ClientMotion.clear();
+                if (context.client().player != null) clearActor(context.client().player.getId());
             }
             state = value;
         });
@@ -51,29 +72,52 @@ public final class SkeletonClient implements ClientModInitializer {
             debuffStart = context.client().level == null ? 0 : context.client().level.getGameTime();
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Fx.TYPE, (effect, context) -> {
+            if (effect.kind().equals("clear")) clearActor(effect.owner());
             if (context.client().level != null) BowCycle.effect(effect, context.client().level.getGameTime());
             if (effect.kind().equals("e") && context.client().level != null) {
                 charged.put(effect.owner(), context.client().level.getGameTime() + effect.duration());
             }
             SkeletonVisuals.effect(effect);
         });
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Cue.TYPE, (value, context) -> {
+            if (!CueIds.valid(value, ArenaCatalog.clientSnapshot())) return;
+            BowCycle.cue(value);
+            PlayerActions.cue(value);
+            GpuSkillFx.cue(value);
+            SkeletonVisuals.cue(value);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Region.TYPE, (value, context) -> ClientRegions.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(Wire.ObjectCue.TYPE, (value, context) -> ClientObjects.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Control.TYPE, (value, context) -> {
+            ClientControl.receive(value);
+            if (!ClientControl.allowsCast() || !ClientControl.allowsAttack()) interrupt();
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.TYPE, (value, context) -> ClientMotion.receive(value));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             state = null;
+            heroState = null;
+            ArenaCatalog.clearClient();
+            HeroAppearance.clear();
             debuffs = null;
             charged.clear();
             BowCycle.clear();
+            clearVisuals();
+            inputSequence = 0;
             preview = 0;
             firing = false;
             consumed.clear();
         });
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
+            HeroAppearance.clear();
             interrupt();
             consumed.clear();
             charged.clear();
             BowCycle.clear();
+            clearVisuals();
             debuffs = null;
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            ClientControl.tick(); ClientMotion.tick(); ClientRegions.tick(); ClientObjects.tick(); PlayerActions.tick(); GpuSkillFx.tick();
             if (client.level != null) BowCycle.tick(client.level.getGameTime());
             if (client.level != null && !charged.isEmpty()) charged.values().removeIf(end -> end <= client.level.getGameTime());
             if ((preview != 0 || firing) && (!playable(client) || client.player.getInventory().getSelectedSlot() != 0)) {
@@ -83,9 +127,17 @@ public final class SkeletonClient implements ClientModInitializer {
         ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> SkeletonGuide.tooltip(model(stack), lines));
         CombatHud.init();
         SkeletonVisuals.init();
+        PlayerActions.init(); GpuSkillFx.init(); ClientMotion.init();
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> GpuSkillFx.close());
     }
 
     public static Wire.State state() { return state; }
+    public static Wire.HeroState heroState() { return heroState; }
+    public static String hero() { return heroState == null ? "skeleton" : heroState.hero(); }
+    public static float attackRange() {
+        return heroState == null ? (float)ClientRoster.number(ClientRoster.object(ClientRoster.hero(hero()), "stats"), "attack_range", 3)
+                : heroState.attackRange();
+    }
     public static int previewSlot() { return preview; }
     public static boolean active() { return state != null && state.active(); }
     static Wire.Debuffs debuffs() { return debuffs; }
@@ -101,15 +153,23 @@ public final class SkeletonClient implements ClientModInitializer {
         return id != null && id.getNamespace().equals("mobarena") ? id.getPath() : "";
     }
 
-    static void send(int action, int slot) {
+    public static void send(int action, int slot) {
         if (!ClientPlayNetworking.canSend(Wire.Input.TYPE)) return;
+        if (action == Wire.CAST && !ClientControl.allowsCast() || action == Wire.BASIC_START && !ClientControl.allowsAttack()) return;
         var player = Minecraft.getInstance().player;
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
         if (player != null && (action == Wire.CAST || action == Wire.BASIC_START)) {
             player.connection.send(new ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(),
                     player.onGround(), player.horizontalCollision));
         }
-        ClientPlayNetworking.send(new Wire.Input(action, slot));
+        if (inputSequence == Integer.MAX_VALUE) { inputSequence = 0; ClientMotion.clear(); }
+        int sequence = ++inputSequence;
+        ClientPlayNetworking.send(new Wire.Input(action, slot, sequence));
+        if (action == Wire.CAST) ClientMotion.predict(sequence, slot);
+    }
+
+    static void choose(String hero) {
+        if (ClientPlayNetworking.canSend(Wire.Choose.TYPE)) ClientPlayNetworking.send(new Wire.Choose(hero));
     }
 
     static boolean ctrl() {
@@ -148,7 +208,10 @@ public final class SkeletonClient implements ClientModInitializer {
                 preview = 0;
                 if (active() && playable(client)) send(Wire.CAST, slot);
             }
-            if (use && firing) interrupt();
+            if (use && firing) {
+                firing = false;
+                send(Wire.BASIC_STOP, 1);
+            }
             return true;
         }
         if (action == GLFW.GLFW_REPEAT) return consumed.contains(code);
@@ -169,15 +232,14 @@ public final class SkeletonClient implements ClientModInitializer {
                 client.player.displayClientMessage(SkeletonGuide.text(SkeletonGuide.learningHint(state, slot), 0xffda89), true);
             } else if (!wasAttacking) preview = slot;
         } else if (use) {
-            switch (model(client.player.getMainHandItem())) {
+            switch (ClientRoster.role(model(client.player.getMainHandItem()))) {
                 case "select" -> client.setScreen(new SkeletonScreen(false));
                 case "upgrade" -> client.setScreen(new SkeletonScreen(true));
                 case "exit" -> send(Wire.LEAVE, 9);
                 case "basic" -> {
                     if (!active()) return false;
                     selectWeapon(client);
-                    firing = true;
-                    send(Wire.BASIC_START, 1);
+                    if (ClientControl.allowsAttack()) { firing = true; send(Wire.BASIC_START, 1); }
                 }
                 default -> { return false; }
             }
@@ -198,7 +260,14 @@ public final class SkeletonClient implements ClientModInitializer {
         preview = 0;
         if (firing) {
             firing = false;
-            send(Wire.BASIC_STOP, 1);
+            send(Wire.BASIC_CANCEL, 1);
         }
+    }
+    private static void clearActor(int actor) {
+        BowCycle.clear(actor); PlayerActions.clear(actor); GpuSkillFx.end(actor); ClientRegions.clear(actor); ClientObjects.clear(actor);
+    }
+    private static void clearVisuals() {
+        ClientMotion.clear(); ClientControl.clear(); ClientRegions.clear(); ClientObjects.clear(); PlayerActions.clear();
+        GpuSkillFx.clear(); SkeletonVisuals.clear();
     }
 }

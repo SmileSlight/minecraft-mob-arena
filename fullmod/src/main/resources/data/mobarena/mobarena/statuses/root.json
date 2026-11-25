@@ -1,0 +1,16 @@
+{
+  "name": "禁锢",
+  "description": "锁住水平移动，仍可转向、普攻和使用非位移技能。",
+  "kind": "debuff",
+  "mechanic": "root",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 16,
+  "stats": {},
+  "visual": "",
+  "color": "#C1D9E8",
+  "icon": "IRON_CHAIN",
+  "priority": 75,
+  "tenacity": true,
+  "interval": 20
+}

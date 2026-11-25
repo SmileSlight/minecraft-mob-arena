@@ -1,0 +1,10 @@
+{
+  "name": "三首共鸣",
+  "color": "#B9CCCE",
+  "particle": "dust",
+  "pattern": "ring",
+  "sound": "minecraft:entity.wither.ambient",
+  "count": 20,
+  "duration": 8,
+  "size": 0.8
+}

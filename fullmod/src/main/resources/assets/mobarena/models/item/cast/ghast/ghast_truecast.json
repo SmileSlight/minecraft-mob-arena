@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/ghast_truecast",
+  "textures": {
+    "ink": "mobarena:item/cast/ghast",
+    "particle": "mobarena:item/cast/ghast"
+  }
+}

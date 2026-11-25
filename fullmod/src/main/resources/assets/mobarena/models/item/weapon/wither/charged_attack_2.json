@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/wither/charged_shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        19.82,
+        -14.96,
+        -28.17
+      ],
+      "translation": [
+        0.774,
+        1.718,
+        0.921
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        12.023,
+        -5.13,
+        -17.729
+      ],
+      "translation": [
+        -0.172,
+        2.785,
+        2.46
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        19.82,
+        14.96,
+        28.17
+      ],
+      "translation": [
+        -0.774,
+        1.718,
+        0.921
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        12.023,
+        5.13,
+        17.729
+      ],
+      "translation": [
+        0.172,
+        2.785,
+        2.46
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/blackstone",
+    "surface_1": "mobarena:item/weapon_surface/bone_block_side",
+    "surface_2": "mobarena:item/weapon_surface/polished_blackstone",
+    "surface_3": "mobarena:item/weapon_surface/gray_concrete",
+    "ink": "mobarena:item/weapon/wither/charged_attack_2",
+    "particle": "mobarena:item/weapon_surface/blackstone"
+  }
+}

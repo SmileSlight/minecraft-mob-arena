@@ -1,6 +1,12 @@
 # 生物职业大乱斗 · 战斗平台、核心、商店与时装工坊
 
-**开发主线为双端 Fabric 模组。** 0.2.0 提供完整可玩的骷髅、8 位远程英雄的新普攻参数、23 位英雄的自动被动成长配置和 OP 训练道具。目标为 Minecraft Java 1.21.11、Java 21。[跨电脑接续与验证记录](docs/handoff-fabric-0.2.0.zh-CN.md) · [本机启动](fullmod/README.md) · [JAR、整合包与校验值](fullmod/dist/)
+**开发主线为双端 Fabric 模组，当前候选版 0.4.0 / 协议 v3。** 26 职业、140 技能、72 状态沿用通用运行时；本轮增加原生玩家骨骼与第一人称动作、全部默认生物时装、GPU Ribbon/贴花/泛光/局部折射、客户端控制锁和有界位移预测，以及真正实现共享 `CombatActor` 的实体 Data Attachment。持续区域与特殊弹体通过开始/重定向/结束节点在客户端按帧重建，不再定期广播视觉位置。服务端战斗仍为 20Hz 权威，客户端高帧率视觉和立即预测不保证零延迟或零纠偏。保留 1.45 倍战斗栏、140 立体图标、右键取消立即回 1 及 OP-only 选职/退出，正式玩家流程仍等待定义。Minecraft Java 1.21.11、Java 21，双端必须同版；源码和编译不代表真实 GPU、全技能或多人验收。[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md) · [动作与时装作者指南](docs/native-player-actions.zh-CN.md) · [数据包指南](docs/datapack-fabric.zh-CN.md) · [操作](fullmod/README.md) · [产物](fullmod/dist/)
+
+0.4.0 的完整源码、默认数据包、制作配方、JAR/MRPACK、校验清单和进度文档统一通过 `main` 交付。本次发布分支为 `codex/fabric-platform-roster-20261125`，开发基线为 `ec73e89`。新电脑从最新 `main` 进入 `fullmod/` 接续，不能只复制模组 JAR；精确发布记录与验证边界见[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)。
+
+[发布 PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3) · [Fabric 0.4.0 候选下载](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)。Fabric 使用独立标签，不覆盖历史插件的 `v0.4.0`；预发布不代表实机验收通过。
+
+[Fabric 0.2.0](docs/handoff-fabric-0.2.0.zh-CN.md)保留此前骷髅的 Windows 实机与训练验收，[0.3.0](docs/handoff-fabric-0.3.0.zh-CN.md)和[0.3.1](docs/handoff-fabric-0.3.1.zh-CN.md)保留此前编译/产物快照，均不代表 0.4.0 全职业已实机重测。当前迁移的是战斗平台与全英雄，不包含 Paper 商店余额/购买记录或游戏内时装建模工坊的迁移。
 
 原有 **Paper 1.21.11 / 原版客户端** 路线保留 **26 个可玩职业、140 项技能**。玩家用商店金币解锁职业，装备生物外观，在有掩体、地形高差与可破临时墙的地图上对战。下文记录该路线的产物与开发历史。
 
@@ -42,23 +48,27 @@ OP 试用不等于永久解锁。在线撤 OP 或离线撤 OP 后重登，会收
 
 ## 第一次接手这个仓库
 
+当前开发入口为 Fabric 0.4.0。先取最新 `main`，再读[本轮交接](docs/handoff-fabric-0.4.0.zh-CN.md)和[双端模组说明](fullmod/README.md)。上文及下文的 Paper 商店、插件安装、旧技能手册和 HTML 内容均保留历史意义，不是当前模组的安装或操作要求。
+
 开发用源码在私有仓库。新电脑使用有访问权的 GitHub 账号，克隆并检出 `main`。以下是使用 GitHub CLI 的方式，也可以用开发指南里的 Git HTTPS 或 SSH 方式。
 
 ```sh
 gh auth login
-gh repo clone SmileSlight/minecraft-mob-arena
-cd minecraft-mob-arena
+gh repo clone SmileSlight/minecraft-mob-arena minecraft-mob-arena-fabric
+cd minecraft-mob-arena-fabric
 git switch main
+git pull --ff-only
 git status -sb
 git rev-parse HEAD origin/main
 ```
 
 | 你要做什么 | 从这里开始 |
 | --- | --- |
-| 在第二台电脑开发 | [开发与构建指南](docs/development.zh-CN.md)包括环境版本、Windows 与 macOS/Linux 命令、定向编译、生成发行包，以及两台电脑如何接力同一个分支。 |
-| 让新开发者或编程助手接手 | 先读项目约定与设计取舍，再从一次购买和施法追到具体 Java 类。[开发交接](AGENTS.md) · [源码导读](docs/architecture.zh-CN.md) |
-| 安装服务器并教玩家上手 | [玩家与服主操作手册](docs/operations.zh-CN.md)覆盖安装、购买、升级、开店、自制服装、资源包诊断和旧服迁移。 |
-| 浏览技能或设计新职业 | [26 职业手册](docs/roster-guide.md)从配置生成实际技能数值。[状态重做](docs/status-roster-v2.zh-CN.md)和[状态作者指南](docs/status-effects.zh-CN.md)说明当前实现。克隆后打开[离线编辑器](mob-core/src/main/resources/editor.html)，查看同源模型、武器、状态和技能演练。原始灵感稿保留候选方案，不是实现清单。 |
+| 在第二台电脑开发 | [0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)说明来源、产物和剩余验收；[模组说明](fullmod/README.md)包含 Java 21、双端安装、Windows/macOS/Linux 定向构建与导出命令。 |
+| 让新开发者或编程助手接手 | 先读[项目约定](AGENTS.md)，再读[动作/时装配置](docs/native-player-actions.zh-CN.md)和[数据包作者指南](docs/datapack-fabric.zh-CN.md)。源码从 `fullmod/` 的 Catalog、Server、Combat、PlayerActions 与 NativeCombatActor 追踪。 |
+| 安装服务器并教玩家上手 | 使用[双端操作说明](fullmod/README.md)：Minecraft 1.21.11、Java 21、同版 Fabric 模组和 API。正式玩家选职/退出仍未开放，Paper 商店货币与购买档尚未迁移。 |
+| 浏览技能或设计新职业 | 当前生效默认记录在[Fabric 职业目录](fullmod/src/main/resources/data/mobarena/mobarena/professions/)，字段与单位见[数据包指南](docs/datapack-fabric.zh-CN.md)。HTML 冻结，不作为 0.4.0 游戏效果或实际配置的验收依据。 |
+| 维护历史 Paper 或浏览旧编辑器 | [旧开发指南](docs/development.zh-CN.md)、[旧服操作](docs/operations.zh-CN.md)、[历史职业手册](docs/roster-guide.md)和[离线编辑器](mob-core/src/main/resources/editor.html)只作历史运行/迁移参考。 |
 
 开发进度通过 Git 分支和提交同步。如果还要把正在运营的服一起迁走，商店数据库、玩家存档和世界需要单独备份。[跨机恢复步骤](docs/operations.zh-CN.md#六升级备份与跨电脑恢复)
 

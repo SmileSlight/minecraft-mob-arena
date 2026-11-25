@@ -1,0 +1,16 @@
+{
+  "name": "尸味",
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {},
+  "description": "尸潮留下的三秒标记；破门撕咬对其追加护甲削减。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "visual": "",
+  "color": "#8ECEAE",
+  "icon": "PAPER",
+  "priority": 25,
+  "tenacity": false,
+  "interval": 20
+}

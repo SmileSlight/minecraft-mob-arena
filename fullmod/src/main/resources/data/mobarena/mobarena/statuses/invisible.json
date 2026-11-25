@@ -1,0 +1,16 @@
+{
+  "name": "隐身",
+  "description": "隐藏外观与装备；普攻或施法解除，标记临时揭露，受伤不解除。不改变服务器碰撞体。",
+  "kind": "buff",
+  "mechanic": "invisible",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 24,
+  "stats": {},
+  "visual": "",
+  "color": "#9E8CB8",
+  "icon": "ENDER_PEARL",
+  "priority": 76,
+  "tenacity": false,
+  "interval": 20
+}

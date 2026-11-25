@@ -1,0 +1,16 @@
+{
+  "name": "压制",
+  "description": "锁住行动，穿过免控与魔免；普通净化不能解除，无敌会阻止新压制。",
+  "kind": "debuff",
+  "mechanic": "suppression",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 24,
+  "stats": {},
+  "visual": "",
+  "color": "#6F778C",
+  "icon": "NETHERITE_SCRAP",
+  "priority": 100,
+  "tenacity": false,
+  "interval": 20
+}

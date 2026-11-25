@@ -32,7 +32,7 @@ abstract class TrainingTokenClickMixin {
         if (slot == null || !ClientPlayNetworking.canSend(Wire.Input.TYPE)) return;
         var token = TrainingTokens.of(slot.getItem());
         if (token == null) return;
-        ClientPlayNetworking.send(new Wire.Input(token.action, token.index));
+        SkeletonClient.send(token.action, token.index);
         mobarena$pressedTokenButton = event.button();
         ci.setReturnValue(true);
     }

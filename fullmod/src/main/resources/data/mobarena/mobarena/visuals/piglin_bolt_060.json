@@ -1,0 +1,10 @@
+{
+  "name": "黑石锻纹",
+  "particle": "dust",
+  "color": "#DF923D",
+  "sound": "minecraft:item.crossbow.shoot",
+  "pattern": "ring",
+  "count": 6,
+  "size": 0.7,
+  "duration": 20
+}

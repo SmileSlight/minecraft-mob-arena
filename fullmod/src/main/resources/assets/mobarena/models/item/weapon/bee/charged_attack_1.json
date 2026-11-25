@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/bee/charged_shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        -5.04,
+        -29.65,
+        -4.44
+      ],
+      "translation": [
+        1.339,
+        2.226,
+        -3.034
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        -6.87,
+        -16.294,
+        0.306
+      ],
+      "translation": [
+        0.258,
+        3.172,
+        -0.546
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -5.04,
+        29.65,
+        4.44
+      ],
+      "translation": [
+        -1.339,
+        2.226,
+        -3.034
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -6.87,
+        16.294,
+        -0.306
+      ],
+      "translation": [
+        -0.258,
+        3.172,
+        -0.546
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/brown_wool",
+    "surface_1": "mobarena:item/weapon_surface/yellow_terracotta",
+    "surface_2": "mobarena:item/weapon_surface/black_wool",
+    "surface_3": "mobarena:item/weapon_surface/shroomlight",
+    "ink": "mobarena:item/weapon/bee/charged_attack_1",
+    "particle": "mobarena:item/weapon_surface/brown_wool"
+  }
+}

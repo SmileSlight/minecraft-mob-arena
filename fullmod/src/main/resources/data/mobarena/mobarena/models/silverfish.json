@@ -1,0 +1,319 @@
+{
+  "parts": {
+    "segment_0": {
+      "pivot": [
+        0,
+        0.24,
+        0.44
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.11,
+            0.114,
+            0.33
+          ],
+          "size": 0.22,
+          "block": "minecraft:smooth_stone"
+        },
+        {
+          "at": [
+            -0.1716,
+            0.0848,
+            0.4048
+          ],
+          "size": 0.0704,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            0.1012,
+            0.0848,
+            0.4048
+          ],
+          "size": 0.0704,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.093,
+            0.219,
+            0.529
+          ],
+          "size": 0.042,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            0.051,
+            0.219,
+            0.529
+          ],
+          "size": 0.042,
+          "block": "minecraft:black_concrete"
+        },
+        {
+          "at": [
+            -0.0875,
+            0.2325,
+            0.4825
+          ],
+          "size": 0.035,
+          "block": "minecraft:polished_andesite"
+        },
+        {
+          "at": [
+            -0.1425,
+            0.2675,
+            0.5525
+          ],
+          "size": 0.035,
+          "block": "minecraft:polished_andesite"
+        },
+        {
+          "at": [
+            -0.1975,
+            0.3025,
+            0.6225
+          ],
+          "size": 0.035,
+          "block": "minecraft:polished_andesite"
+        },
+        {
+          "at": [
+            0.0525,
+            0.2325,
+            0.4825
+          ],
+          "size": 0.035,
+          "block": "minecraft:polished_andesite"
+        },
+        {
+          "at": [
+            0.1075,
+            0.2675,
+            0.5525
+          ],
+          "size": 0.035,
+          "block": "minecraft:polished_andesite"
+        },
+        {
+          "at": [
+            0.1625,
+            0.3025,
+            0.6225
+          ],
+          "size": 0.035,
+          "block": "minecraft:polished_andesite"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 4,
+        "period": 27,
+        "phase": 0
+      }
+    },
+    "segment_1": {
+      "pivot": [
+        0,
+        0.24,
+        0.21
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.16,
+            0.084,
+            0.05
+          ],
+          "size": 0.32,
+          "block": "minecraft:andesite"
+        },
+        {
+          "at": [
+            -0.2496,
+            0.0688,
+            0.1588
+          ],
+          "size": 0.1024,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            0.1472,
+            0.0688,
+            0.1588
+          ],
+          "size": 0.1024,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.0528,
+            0.3612,
+            0.1572
+          ],
+          "size": 0.10560000000000001,
+          "block": "minecraft:cobblestone"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 5,
+        "period": 27,
+        "phase": 24
+      }
+    },
+    "segment_2": {
+      "pivot": [
+        0,
+        0.24,
+        -0.05
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.17,
+            0.078,
+            -0.22
+          ],
+          "size": 0.34,
+          "block": "minecraft:smooth_stone"
+        },
+        {
+          "at": [
+            -0.2652,
+            0.0656,
+            -0.1044
+          ],
+          "size": 0.10880000000000001,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            0.1564,
+            0.0656,
+            -0.1044
+          ],
+          "size": 0.10880000000000001,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.0561,
+            0.3719,
+            -0.1061
+          ],
+          "size": 0.11220000000000001,
+          "block": "minecraft:cobblestone"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 6,
+        "period": 27,
+        "phase": 48
+      }
+    },
+    "segment_3": {
+      "pivot": [
+        0,
+        0.24,
+        -0.31
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.125,
+            0.105,
+            -0.435
+          ],
+          "size": 0.25,
+          "block": "minecraft:andesite"
+        },
+        {
+          "at": [
+            -0.195,
+            0.08,
+            -0.35
+          ],
+          "size": 0.08,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            0.115,
+            0.08,
+            -0.35
+          ],
+          "size": 0.08,
+          "block": "minecraft:gray_concrete"
+        },
+        {
+          "at": [
+            -0.0413,
+            0.3237,
+            -0.3513
+          ],
+          "size": 0.0825,
+          "block": "minecraft:cobblestone"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 7,
+        "period": 27,
+        "phase": 72
+      }
+    },
+    "segment_4": {
+      "pivot": [
+        0,
+        0.24,
+        -0.5
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.075,
+            0.135,
+            -0.575
+          ],
+          "size": 0.15,
+          "block": "minecraft:smooth_stone"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 8,
+        "period": 27,
+        "phase": 96
+      }
+    },
+    "segment_5": {
+      "pivot": [
+        0,
+        0.24,
+        -0.62
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.0475,
+            0.1515,
+            -0.6675
+          ],
+          "size": 0.095,
+          "block": "minecraft:andesite"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 9,
+        "period": 27,
+        "phase": 120
+      }
+    }
+  }
+}

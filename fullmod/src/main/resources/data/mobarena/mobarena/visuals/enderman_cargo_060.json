@@ -1,0 +1,10 @@
+{
+  "name": "影砖碎屑",
+  "particle": "dust",
+  "color": "#BE9072",
+  "sound": "minecraft:block.gravel.hit",
+  "pattern": "ring",
+  "count": 6,
+  "size": 0.7,
+  "duration": 20
+}

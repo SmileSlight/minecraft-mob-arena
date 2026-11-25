@@ -1,7 +1,7 @@
 package dev.mobarena.fullmod.server.mixin;
 
 import dev.mobarena.fullmod.server.HeroKit;
-import dev.mobarena.fullmod.server.SkeletonServer;
+import dev.mobarena.fullmod.server.ArenaServer;
 import dev.mobarena.fullmod.server.Wardrobe;
 import dev.mobarena.fullmod.server.OpTraining;
 import dev.mobarena.fullmod.TrainingTokens;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class KitSlotsMixin {
     @Inject(method="clicked",at=@At("HEAD"),cancellable=true)
     private void mobarena$lockKit(int slotId,int button,ClickType type,Player player,CallbackInfo ci) {
-        if (!(player instanceof ServerPlayer p) || !SkeletonServer.active(p)) return;
+        if (!(player instanceof ServerPlayer p) || !ArenaServer.active(p)) return;
         AbstractContainerMenu menu=(AbstractContainerMenu)(Object)this;
         int count=HeroKit.op(p)?9:7;
         boolean lock=type==ClickType.SWAP && button>=0 && button<count;

@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/blaze_rodshield",
+  "textures": {
+    "ink": "mobarena:item/cast/blaze",
+    "particle": "mobarena:item/cast/blaze"
+  }
+}

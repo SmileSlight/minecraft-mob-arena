@@ -1,0 +1,525 @@
+package dev.mobarena.fullmod.visual;
+
+import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.CueIds;
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.ClientRegions;
+import dev.mobarena.fullmod.client.PlayerActions;
+import dev.mobarena.fullmod.data.ArenaCatalog;
+import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Semantic cues become local-frame geometry; there are no world entities or per-frame network packets. */
+public final class GpuSkillFx {
+    static final int MAX_QUADS = 8192;
+    private static final int MAX_CUES = 128;
+    private static final int MAX_GROUND_QUERIES = 100;
+    private static final double MAX_DISTANCE_SQUARED = 96 * 96;
+    private static final RenderStateDataKey<Frame> FRAME = RenderStateDataKey.create();
+    private static final List<Effect> EFFECTS = new ArrayList<>();
+    private static final Map<Long, Effect> FIELDS = new LinkedHashMap<>();
+    private static ClientLevel world;
+    private static boolean registered;
+
+    private GpuSkillFx() {}
+
+    public static long visualTimeNanos() { return CombatVisualClock.now(); }
+    public static long hitStopUntilNanos() { return CombatVisualClock.frozenUntil(); }
+
+    public static void init() {
+        if (registered) return;
+        registered = true;
+        SkillRenderPipelines.init();
+        WorldRenderEvents.END_EXTRACTION.register(GpuSkillFx::extract);
+        WorldRenderEvents.END_MAIN.register(GpuSkillFx::render);
+        InvalidateRenderStateCallback.EVENT.register(() -> {
+            // A resource/chunk renderer reload does not end server-owned ongoing fields.
+            SkillGpuRenderer.clear();
+            for (Effect effect : EFFECTS) { effect.ground = null; effect.trail.clear(); }
+            for (Effect effect : FIELDS.values()) effect.ground = null;
+        });
+    }
+
+    public static void cue(Wire.Cue cue) {
+        sameWorld();
+        var snapshot = ArenaCatalog.clientSnapshot();
+        if (world == null || !CueIds.valid(cue, snapshot)) return;
+        if (cue.phase() == Wire.CUE_CANCEL) {
+            if (cue.serial() == 0) end(cue.actor());
+            else {
+                EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial());
+                FIELDS.remove(series(cue.actor(), cue.serial()));
+            }
+            return;
+        }
+        if (cue.phase() == Wire.CUE_FIELD_END) {
+            // Ending a one-tick hit region must not truncate its longer skeletal follow-through.
+            EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
+                    && effect.cue.phase() == Wire.CUE_PROJECTILE);
+            FIELDS.remove(series(cue.actor(), cue.serial()));
+            return;
+        }
+        String hero = CueIds.hero(snapshot, cue.hero());
+        String skillId = CueIds.skill(snapshot, hero, cue.skill());
+        JsonObject skill = skillId.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
+        CameraImpact.cue(cue, skill);
+        if (cue.duration() <= 0) return;
+        // Melee release is a semantic hit node inside the speed-scaled basic cycle, not a second animation.
+        if (cue.skill() < 0 && cue.phase() == Wire.CUE_CAST) return;
+        if (cue.phase() == Wire.CUE_BASIC)
+            EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.phase() == Wire.CUE_BASIC);
+        if (cue.phase() == Wire.CUE_CAST)
+            EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
+                    && effect.cue.phase() == Wire.CUE_WINDUP);
+        if (cue.phase() == Wire.CUE_FIELD_START) {
+            if (FIELDS.size() >= MAX_CUES) FIELDS.remove(FIELDS.keySet().iterator().next());
+            FIELDS.put(series(cue.actor(), cue.serial()), new Effect(cue, hero, skill, visualTimeNanos()));
+            return;
+        }
+        EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
+                && effect.cue.phase() == cue.phase());
+        if (EFFECTS.size() >= MAX_CUES) EFFECTS.removeFirst();
+        EFFECTS.add(new Effect(cue, hero, skill, visualTimeNanos()));
+    }
+
+    public static void end(int actor) {
+        EFFECTS.removeIf(effect -> effect.cue.actor() == actor);
+        FIELDS.values().removeIf(effect -> effect.cue.actor() == actor);
+    }
+
+    public static void tick() {
+        sameWorld();
+        long now = visualTimeNanos();
+        EFFECTS.removeIf(effect -> !effect.field() && now >= effect.end);
+    }
+
+    public static void clear() {
+        EFFECTS.clear();
+        FIELDS.clear();
+        CameraImpact.clear();
+        CombatVisualClock.clear();
+        SkillGpuRenderer.clear();
+    }
+
+    public static void close() {
+        clear();
+        SkillGpuRenderer.close();
+    }
+
+    private static void sameWorld() {
+        ClientLevel next = Minecraft.getInstance().level;
+        if (world == next) return;
+        clear();
+        world = next;
+    }
+
+    private static void extract(WorldExtractionContext context) {
+        sameWorld();
+        long now = visualTimeNanos();
+        if (world == null) return;
+        EFFECTS.removeIf(effect -> !effect.field() && now >= effect.end);
+        Vec3 eye = context.camera().position();
+        float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
+        Map<Long, ClientRegions.Sample> regions = new HashMap<>();
+        for (ClientRegions.Sample sample : ClientRegions.sample(world.getGameTime() + partial))
+            regions.put(series(sample.actor(), sample.serial()), sample);
+        FIELDS.keySet().removeIf(key -> !regions.containsKey(key));
+        List<ClientRegions.Sample> nearestFields = new ArrayList<>(regions.values());
+        nearestFields.sort((a, b) -> Double.compare(a.center().distanceToSqr(eye), b.center().distanceToSqr(eye)));
+        List<Effect> visible = new ArrayList<>(EFFECTS);
+        for (int i = 0; i < Math.min(64, nearestFields.size()); i++) {
+            ClientRegions.Sample sample = nearestFields.get(i);
+            if (sample.center().distanceToSqr(eye) > MAX_DISTANCE_SQUARED) break;
+            long key = series(sample.actor(), sample.serial());
+            Effect effect = FIELDS.get(key);
+            if (effect == null) {
+                var catalog = ArenaCatalog.clientSnapshot();
+                Vec3 at = sample.center(), direction = sample.direction();
+                Wire.Cue field = new Wire.Cue(catalog.revision(), sample.actor(), CueIds.hero(catalog, sample.hero()),
+                        CueIds.skill(catalog, sample.hero(), sample.skill()), Wire.CUE_FIELD_START, sample.serial(), world.getGameTime(),
+                        at.x, at.y, at.z, (float)direction.x, (float)direction.y, (float)direction.z, Math.min(12000, sample.remaining()), 0);
+                effect = new Effect(field, sample.hero(), ClientRoster.skill(sample.hero(), sample.skill()), now);
+                if (FIELDS.size() >= MAX_CUES) FIELDS.remove(FIELDS.keySet().iterator().next());
+                FIELDS.put(key, effect);
+            }
+            visible.add(effect);
+        }
+        Geometry geometry = new Geometry(eye);
+        int groundQueries = 0;
+        for (Effect effect : visible) {
+            Entity actor = world.getEntity(effect.cue.actor());
+            boolean followsRig = !effect.field() && !effect.projectile() && !effect.impact();
+            if (followsRig && (actor == null || actor.isInvisible() || actor.isSpectator()
+                    || actor instanceof LivingEntity living && !living.isAlive())) continue;
+            Vec3 actorAt = actor == null ? effect.origin : actor.getPosition(partial);
+            ClientRegions.Sample region = regions.get(series(effect.cue.actor(), effect.cue.serial()));
+            Vec3 at = effect.field() && region != null ? region.center()
+                    : effect.projectile() || effect.impact() ? effect.origin : actorAt;
+            if (at.distanceToSqr(eye) > MAX_DISTANCE_SQUARED || geometry.quads.size() >= MAX_QUADS) continue;
+            double age = Math.max(0, now - effect.start) / 1_000_000_000.0;
+            double progress = Math.clamp((double)(now - effect.start) / Math.max(1, effect.end - effect.start), 0, 1);
+            float alpha = (float)Math.min(1, Math.min(progress * 9 + 0.12, (1 - progress) * 6));
+            if (effect.field()) {
+                Vec3 direction = region == null ? effect.direction : region.direction();
+                boolean moved = effect.groundAt == null || effect.groundAt.distanceToSqr(at) > 0.36;
+                boolean refreshGround = effect.ground == null || moved && world.getGameTime() - effect.groundTick >= 4;
+                if (refreshGround && groundQueries + 25 <= MAX_GROUND_QUERIES) {
+                    Entity contextActor = actor == null ? Minecraft.getInstance().player : actor;
+                    effect.ground = contextActor == null ? List.of() : ground(effect, at, contextActor);
+                    effect.groundAt = at;
+                    effect.groundTick = world.getGameTime();
+                    groundQueries += 25;
+                }
+                alpha = region == null ? 0 : (float)Math.min(1, region.remaining() / 5.0);
+                field(geometry, effect, at, direction, alpha);
+            } else if (effect.projectile()) projectile(geometry, effect, age, alpha);
+            else if (effect.impact()) impact(geometry, effect, progress, alpha);
+            else action(geometry, effect, actorAt, now, age, progress, alpha, partial,
+                    !(actor instanceof LivingEntity living) || living.getMainArm() == HumanoidArm.RIGHT);
+        }
+        geometry.quads.sort((a, b) -> Double.compare(quadDistance(b), quadDistance(a)));
+        // Only immutable geometry and scalars cross the extraction/drawing boundary.
+        float warp = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
+        context.worldState().setData(FRAME, new Frame(List.copyOf(geometry.quads), (float)(now / 1_000_000_000.0 % 4096), warp));
+    }
+
+    private static long series(int actor, int serial) { return ((long)actor << 32) | (serial & 0xffffffffL); }
+
+    private static double quadDistance(Quad quad) {
+        double x = quad.a.x + quad.b.x + quad.c.x + quad.d.x;
+        double y = quad.a.y + quad.b.y + quad.c.y + quad.d.y;
+        double z = quad.a.z + quad.b.z + quad.c.z + quad.d.z;
+        return x * x + y * y + z * z;
+    }
+
+    private static void render(WorldRenderContext context) {
+        Frame frame = context.worldState().getData(FRAME);
+        SkillGpuRenderer.render(frame, context);
+    }
+
+    private static List<GroundTile> ground(Effect effect, Vec3 center, Entity actor) {
+        List<GroundTile> result = new ArrayList<>();
+        double radius = Math.clamp(effect.radius, 0.15, 24);
+        Vec3[][] vertices = new Vec3[5][5];
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+            Vec3 point = center.add((x / 4.0 * 2 - 1) * radius, 0, (z / 4.0 * 2 - 1) * radius);
+            var hit = world.clip(new ClipContext(point.add(0, 2.5, 0), point.add(0, -4, 0),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, actor));
+            if (hit.getType() != HitResult.Type.MISS && hit.getDirection() == Direction.UP)
+                vertices[x][z] = hit.getLocation().add(0, 0.018, 0);
+        }
+        for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) {
+            Vec3 a = vertices[x][z], b = vertices[x + 1][z], c = vertices[x + 1][z + 1], d = vertices[x][z + 1];
+            if (a == null || b == null || c == null || d == null) continue;
+            double low = Math.min(Math.min(a.y, b.y), Math.min(c.y, d.y));
+            double high = Math.max(Math.max(a.y, b.y), Math.max(c.y, d.y));
+            if (high - low > 0.6) continue;
+            result.add(new GroundTile(a, b, c, d, 2 + x * 0.5f, 2 + z * 0.5f));
+        }
+        return List.copyOf(result);
+    }
+
+    private static void field(Geometry g, Effect effect, Vec3 origin, Vec3 direction, float alpha) {
+        int color = withAlpha(effect.color, alpha * 0.54f);
+        Vec3 center = origin.add(0, 0.03, 0);
+        Vec3 forward = horizontal(direction), side = new Vec3(-forward.z, 0, forward.x);
+        double width = effect.radius;
+        switch (effect.shape) {
+            case "line" -> g.rectangle(center, center.add(forward.scale(effect.length)), side.scale(width), color);
+            case "box" -> g.rectangle(center, center.add(forward.scale(effect.length)), side.scale(effect.boxWidth / 2), color);
+            case "cross" -> {
+                g.rectangle(center.add(forward.scale(-effect.length)), center.add(forward.scale(effect.length)), side.scale(width), color);
+                g.rectangle(center.add(side.scale(-effect.length)), center.add(side.scale(effect.length)), forward.scale(width), color);
+            }
+            case "cone" -> {
+                double angle = effect.angle * Math.PI / 180;
+                Vec3 previous = null;
+                for (int i = 0; i <= 32; i++) {
+                    double theta = -angle / 2 + angle * i / 32;
+                    Vec3 point = center.add(forward.scale(Math.cos(theta) * effect.length)).add(side.scale(Math.sin(theta) * effect.length));
+                    if (previous != null) g.line(previous, point, 0.045, color);
+                    previous = point;
+                    if (i == 0 || i == 32) g.line(center, point, 0.045, color);
+                }
+            }
+            default -> {
+                if (effect.ground != null && effect.groundAt != null && effect.groundAt.distanceToSqr(origin) <= 0.36)
+                    for (GroundTile tile : effect.ground) g.decal(tile, color);
+                g.ring(center, new Vec3(0, 1, 0), width, 0.045, color, 64);
+                if (effect.shape.equals("ring")) g.ring(center, new Vec3(0, 1, 0), effect.innerRadius, 0.035, color, 48);
+                if (effect.shape.equals("ring") && effect.coreRadius > 0)
+                    g.ring(center, new Vec3(0, 1, 0), effect.coreRadius, 0.035, color, 32);
+                if (effect.shape.equals("sphere") && !effect.groundAnchored) {
+                    g.ring(center, new Vec3(1, 0, 0), width, 0.022, withAlpha(effect.color, alpha * 0.2f), 48);
+                    g.ring(center, new Vec3(0, 0, 1), width, 0.022, withAlpha(effect.color, alpha * 0.2f), 48);
+                }
+            }
+        }
+    }
+
+    private static void action(Geometry g, Effect effect, Vec3 actorAt, long now, double age, double progress, float alpha, float partial,
+                               boolean rightHand) {
+        Vec3 front = horizontal(effect.direction), side = new Vec3(-front.z, 0, front.x);
+        Vec3 pivot = actorAt.add(0, 1.18, 0).add(front.scale(0.28));
+        int color = withAlpha(effect.color, alpha * (effect.empowered ? 0.85f : 0.62f));
+        if (effect.cue.phase() == Wire.CUE_WINDUP) {
+            g.ring(actorAt.add(0, 0.045, 0), new Vec3(0, 1, 0), 0.75 + progress * 0.55, 0.035, color, 48);
+            return;
+        }
+        if (effect.cue.phase() == Wire.CUE_BASIC || effect.profile.equals("ribbon")
+                || effect.profile.equals("thrust") || effect.profile.equals("wing")) {
+            double swipe = Math.sin(progress * Math.PI);
+            double angle = -1.5 + progress * 3.0;
+            double reach = effect.basic ? Math.min(2.8, effect.ranged ? 0.8 : effect.radius) : Math.min(3.3, effect.length);
+            Vec3 ray = front.scale(Math.cos(angle)).add(side.scale(Math.sin(angle)));
+            Vec3 inner = pivot.add(ray.scale(0.25));
+            Vec3 outer = pivot.add(ray.scale(0.65 + reach * swipe));
+            if (effect.profile.equals("thrust") || effect.family.equals("spear")) {
+                inner = pivot.add(front.scale(0.15 + swipe * 0.4));
+                outer = pivot.add(front.scale(0.5 + reach * swipe));
+                inner = inner.add(side.scale(-0.12));
+                outer = outer.add(side.scale(0.12));
+            } else if (effect.family.contains("fist") || effect.family.contains("combo")) {
+                inner = pivot.add(front.scale(0.1 + swipe * 0.3)).add(side.scale(-0.18));
+                outer = pivot.add(front.scale(0.35 + swipe * 1.3)).add(side.scale(0.22));
+            }
+            // The same interpolated six-bone rig drives the hand, weapon and trail endpoints.
+            if (PlayerActions.active(effect.cue.actor())) {
+                inner = actorAt.add(PlayerActions.weaponOffset(effect.cue.actor(), rightHand, false, partial));
+                outer = actorAt.add(PlayerActions.weaponOffset(effect.cue.actor(), rightHand, true, partial));
+            }
+            TrailPoint current = new TrailPoint(inner, outer, now);
+            if (effect.trail.isEmpty() || now - effect.trail.getLast().time > 2_000_000L) effect.trail.addLast(current);
+            while (effect.trail.size() > 48 || !effect.trail.isEmpty() && now - effect.trail.getFirst().time > 240_000_000L)
+                effect.trail.removeFirst();
+            TrailPoint previous = null;
+            for (TrailPoint point : effect.trail) {
+                if (previous != null) {
+                    float freshness = (float)Math.clamp(1 - (now - previous.time) / 240_000_000.0, 0, 1);
+                    g.ribbon(previous.inner, previous.outer, point.outer, point.inner, withAlpha(effect.color, alpha * freshness * 0.7f));
+                }
+                previous = point;
+            }
+        }
+        if (effect.basic) {
+            if (effect.ranged) g.ring(pivot.add(front.scale(0.55)), front, 0.15 + Math.sin(progress * Math.PI) * 0.14, 0.025, color, 24);
+            return;
+        }
+        switch (effect.profile) {
+            case "beam" -> {
+                Vec3 end = pivot.add(effect.direction.normalize().scale(Math.min(24, effect.length)));
+                g.line(pivot, end, 0.045 + Math.sin(progress * Math.PI) * 0.07, color);
+                for (int i = 1; i <= 5; i++) g.ring(pivot.lerp(end, i / 6.0), effect.direction, 0.18 + i * 0.07, 0.028, color, 24);
+            }
+            case "coil", "orbit" -> {
+                double radius = 0.65 + Math.sin(progress * Math.PI) * 0.65;
+                for (int n = 0; n < 2; n++) {
+                    Vec3 old = null;
+                    for (int i = 0; i <= 24; i++) {
+                        double angle = i / 24.0 * Math.PI * 1.5 + age * 4 + n * Math.PI;
+                        Vec3 p = actorAt.add(Math.cos(angle) * radius, 0.3 + i / 24.0 * 1.8, Math.sin(angle) * radius);
+                        if (old != null) g.line(old, p, 0.038, color);
+                        old = p;
+                    }
+                }
+            }
+            case "burst", "rise", "decal" -> {
+                g.ring(actorAt.add(0, 0.045, 0), new Vec3(0, 1, 0), 0.25 + progress * Math.min(3.5, effect.radius), 0.065, color, 48);
+                if (effect.profile.equals("rise")) for (int i = 0; i < 6; i++) {
+                    double angle = i * Math.PI / 3;
+                    Vec3 from = actorAt.add(Math.cos(angle) * 0.9, 0.05, Math.sin(angle) * 0.9);
+                    g.line(from, from.add(0, Math.sin(progress * Math.PI) * 1.4, 0), 0.065, color);
+                }
+            }
+            default -> {
+                if (effect.profile.equals("wing")) {
+                    g.line(pivot.add(side.scale(-2.0 * Math.sin(progress * Math.PI))), pivot.add(front.scale(0.4)), 0.085, color);
+                    g.line(pivot.add(side.scale(2.0 * Math.sin(progress * Math.PI))), pivot.add(front.scale(0.4)), 0.085, color);
+                }
+            }
+        }
+    }
+
+    private static void projectile(Geometry g, Effect effect, double age, float alpha) {
+        Vec3 velocity = effect.direction;
+        if (velocity.lengthSqr() < 1.01) velocity = velocity.normalize().scale(effect.projectileSpeed);
+        Vec3 at = effect.origin.add(velocity.scale(age * 20));
+        Vec3 tail = at.subtract(velocity.scale(Math.min(0.7, age * 20)));
+        int color = withAlpha(effect.color, alpha * 0.7f);
+        g.line(tail, at, 0.07, color);
+        g.ring(at, velocity, 0.14, 0.035, color, 16);
+    }
+
+    private static void impact(Geometry g, Effect effect, double progress, float alpha) {
+        int color = withAlpha(effect.color, alpha * 0.75f);
+        double radius = 0.1 + progress * (effect.critical ? 1.0 : 0.55);
+        Vec3 normal = effect.direction.lengthSqr() < 0.001 ? new Vec3(0, 1, 0) : effect.direction;
+        g.ring(effect.origin, normal, radius, 0.045, color, 32);
+        for (int i = 0; i < 4; i++) {
+            double angle = i * Math.PI / 2 + progress;
+            Vec3 delta = new Vec3(Math.cos(angle), 0.4, Math.sin(angle)).normalize();
+            g.line(effect.origin.add(delta.scale(radius * 0.6)), effect.origin.add(delta.scale(radius * 1.5)), 0.03, color);
+        }
+    }
+
+    private static Vec3 horizontal(Vec3 value) {
+        Vec3 result = new Vec3(value.x, 0, value.z);
+        return result.lengthSqr() < 0.00001 ? new Vec3(0, 0, 1) : result.normalize();
+    }
+
+    private static int withAlpha(int color, float alpha) {
+        return (Math.clamp((int)(alpha * 255), 0, 255) << 24) | (color & 0x00ffffff);
+    }
+
+    private static int palette(String hero) {
+        return switch (ClientRoster.artHero(hero)) {
+            case "skeleton", "iron_golem" -> 0xffe5dbbd;
+            case "zombie", "slime" -> 0xff80b853;
+            case "creeper" -> 0xffabdc61;
+            case "ender_dragon", "enderman" -> 0xffb66ade;
+            case "wither", "wither_skeleton" -> 0xff81acc6;
+            case "elder_guardian", "guardian", "drowned" -> 0xff66d3ba;
+            case "warden" -> 0xff30e9dc;
+            case "stray", "phantom" -> 0xff9addec;
+            case "zombified_piglin", "piglin", "piglin_brute", "bee" -> 0xfff4bf54;
+            case "magma_cube", "blaze", "ghast" -> 0xfffa9144;
+            case "spider", "cave_spider" -> 0xffb7dfa0;
+            case "panda" -> 0xffe9e0c5;
+            default -> 0xffbac3ca;
+        };
+    }
+
+    private static int color(String value, int fallback) {
+        try {
+            if (value.matches("#[0-9a-fA-F]{6}")) return 0xff000000 | Integer.parseInt(value.substring(1), 16);
+        } catch (NumberFormatException ignored) { }
+        return fallback;
+    }
+
+    private static double bounded(JsonObject definition, String key, double fallback, double min, double max) {
+        double value = ClientRoster.number(definition, key, fallback);
+        return Double.isFinite(value) ? Math.clamp(value, min, max) : fallback;
+    }
+
+    private static final class Effect {
+        final Wire.Cue cue;
+        final String hero, family, profile, shape;
+        final long start, end;
+        final Vec3 origin, direction;
+        final int color;
+        final double radius, innerRadius, coreRadius, boxWidth, length, angle, projectileSpeed;
+        final boolean basic, ranged, empowered, critical, groundAnchored;
+        final ArrayDeque<TrailPoint> trail = new ArrayDeque<>();
+        List<GroundTile> ground;
+        Vec3 groundAt;
+        long groundTick;
+
+        Effect(Wire.Cue cue, String hero, JsonObject skill, long start) {
+            this.cue = cue;
+            this.hero = hero;
+            this.start = start;
+            this.end = start + Math.clamp((long)cue.duration(), 1, 12000) * 50_000_000L;
+            this.origin = new Vec3(cue.x(), cue.y(), cue.z());
+            this.direction = new Vec3(cue.dx(), cue.dy(), cue.dz());
+            this.basic = cue.skill() < 0;
+            this.ranged = ClientRoster.ranged(hero);
+            this.empowered = (cue.flags() & Wire.CUE_EMPOWERED) != 0;
+            this.critical = (cue.flags() & Wire.CUE_CRITICAL) != 0;
+            this.family = ClientRoster.weaponFamily(hero, empowered);
+            JsonObject area = ClientRoster.object(skill, "area"), fx = ClientRoster.object(skill, "clientFx");
+            String motion = ClientRoster.string(ClientRoster.castProfile(hero, CueIds.skill(ArenaCatalog.clientSnapshot(), hero, cue.skill())), "motion", "burst");
+            if (ClientRoster.string(area, "shape", "").equals("line") && !basic) motion = "beam";
+            this.profile = ClientRoster.string(fx, "profile", motion);
+            this.shape = ClientRoster.string(area, "shape", "sphere");
+            this.color = color(ClientRoster.string(fx, "color", ClientRoster.string(area, "outline", "")), palette(hero));
+            this.radius = bounded(area, "radius", basic ? bounded(ClientRoster.object(ClientRoster.hero(hero), "stats"), "attack_range", 2, 0.15, 4) : 2.5, 0.15, 64);
+            this.innerRadius = bounded(area, "innerRadius", radius * 0.5, 0, radius);
+            this.coreRadius = bounded(area, "centerRadius", 0, 0, radius);
+            this.boxWidth = bounded(area, "width", radius * 2, 0.1, 128);
+            this.groundAnchored = ClientRoster.string(area, "anchor", "fixed").equals("ground");
+            this.length = bounded(area, "length", basic ? radius : 5, 0.1, 64);
+            this.angle = bounded(area, "angle", 80, 1, 360);
+            this.projectileSpeed = bounded(ClientRoster.object(ClientRoster.hero(hero), "weapon"), "projectileSpeed", 2.5, 0.05, 8);
+        }
+
+        boolean field() { return cue.phase() == Wire.CUE_FIELD_START; }
+        boolean projectile() { return cue.phase() == Wire.CUE_PROJECTILE; }
+        boolean impact() { return cue.phase() == Wire.CUE_IMPACT; }
+    }
+
+    record Frame(List<Quad> quads, float time, float warp) {}
+    record Vertex(float x, float y, float z, float u, float v, int color) {}
+    record Quad(Vertex a, Vertex b, Vertex c, Vertex d) {}
+    private record TrailPoint(Vec3 inner, Vec3 outer, long time) {}
+    private record GroundTile(Vec3 a, Vec3 b, Vec3 c, Vec3 d, float u, float v) {}
+
+    private static final class Geometry {
+        final Vec3 eye;
+        final List<Quad> quads = new ArrayList<>();
+        Geometry(Vec3 eye) { this.eye = eye; }
+
+        Vertex vertex(Vec3 p, float u, float v, int color) {
+            return new Vertex((float)(p.x - eye.x), (float)(p.y - eye.y), (float)(p.z - eye.z), u, v, color);
+        }
+
+        void ribbon(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {
+            if (quads.size() < MAX_QUADS) quads.add(new Quad(vertex(a, 0, 0, color), vertex(b, 0, 1, color),
+                    vertex(c, 1, 1, color), vertex(d, 1, 0, color)));
+        }
+
+        void decal(GroundTile tile, int color) {
+            if (quads.size() < MAX_QUADS) quads.add(new Quad(vertex(tile.a, tile.u, tile.v, color),
+                    vertex(tile.b, tile.u + 0.5f, tile.v, color), vertex(tile.c, tile.u + 0.5f, tile.v + 0.5f, color),
+                    vertex(tile.d, tile.u, tile.v + 0.5f, color)));
+        }
+
+        void line(Vec3 a, Vec3 b, double width, int color) {
+            Vec3 delta = b.subtract(a);
+            if (delta.lengthSqr() < 0.000001) return;
+            Vec3 midpoint = a.add(b).scale(0.5);
+            Vec3 side = delta.cross(eye.subtract(midpoint)).normalize().scale(width);
+            if (side.lengthSqr() < 0.000001) side = new Vec3(width, 0, 0);
+            ribbon(a.subtract(side), a.add(side), b.add(side), b.subtract(side), color);
+        }
+
+        void ring(Vec3 center, Vec3 normal, double radius, double width, int color, int segments) {
+            if (radius <= 0) return;
+            Vec3 n = normal.lengthSqr() < 0.000001 ? new Vec3(0, 1, 0) : normal.normalize();
+            Vec3 a = n.cross(Math.abs(n.y) > 0.8 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
+            Vec3 b = n.cross(a).normalize();
+            for (int i = 0; i < segments; i++) {
+                double angle1 = i * Math.PI * 2 / segments, angle2 = (i + 1) * Math.PI * 2 / segments;
+                Vec3 direction1 = a.scale(Math.cos(angle1)).add(b.scale(Math.sin(angle1)));
+                Vec3 direction2 = a.scale(Math.cos(angle2)).add(b.scale(Math.sin(angle2)));
+                ribbon(center.add(direction1.scale(radius - width)), center.add(direction1.scale(radius + width)),
+                        center.add(direction2.scale(radius + width)), center.add(direction2.scale(radius - width)), color);
+            }
+        }
+
+        void rectangle(Vec3 a, Vec3 b, Vec3 halfWidth, int color) {
+            Vec3 aLeft = a.subtract(halfWidth), aRight = a.add(halfWidth), bLeft = b.subtract(halfWidth), bRight = b.add(halfWidth);
+            line(aLeft, aRight, 0.04, color); line(aRight, bRight, 0.04, color);
+            line(bRight, bLeft, 0.04, color); line(bLeft, aLeft, 0.04, color);
+        }
+    }
+}

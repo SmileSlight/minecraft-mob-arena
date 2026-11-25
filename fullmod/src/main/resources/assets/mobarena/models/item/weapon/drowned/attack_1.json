@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/drowned/shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        -1,
+        -28,
+        -11
+      ],
+      "translation": [
+        1.2,
+        2.2,
+        -3.2
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        -3.8,
+        -15.04,
+        -4.68
+      ],
+      "translation": [
+        0.152,
+        3.152,
+        -0.672
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -1,
+        28,
+        11
+      ],
+      "translation": [
+        -1.2,
+        2.2,
+        -3.2
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -3.8,
+        15.04,
+        4.68
+      ],
+      "translation": [
+        -0.152,
+        3.152,
+        -0.672
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/prismarine",
+    "surface_1": "mobarena:item/weapon_surface/oxidized_copper",
+    "surface_2": "mobarena:item/weapon_surface/weathered_copper",
+    "surface_3": "mobarena:item/weapon_surface/sea_lantern",
+    "ink": "mobarena:item/weapon/drowned/attack_1",
+    "particle": "mobarena:item/weapon_surface/prismarine"
+  }
+}

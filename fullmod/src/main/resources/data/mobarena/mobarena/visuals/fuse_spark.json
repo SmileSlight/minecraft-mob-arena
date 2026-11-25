@@ -1,0 +1,10 @@
+{
+  "name": "引信火星",
+  "color": "#BDE651",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.creeper.primed",
+  "count": 10,
+  "duration": 5,
+  "size": 0.8
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/piglin_bounty",
+  "textures": {
+    "ink": "mobarena:item/cast/piglin",
+    "particle": "mobarena:item/cast/piglin"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/blaze/body",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        -2.9341,
+        0
+      ],
+      "scale": [
+        0.9063,
+        0.9063,
+        0.9063
+      ]
+    }
+  }
+}

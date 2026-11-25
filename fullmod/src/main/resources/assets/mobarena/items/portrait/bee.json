@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/bee/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/bee/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/bee/right"}]},"hand_animation_on_swap":false}

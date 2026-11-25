@@ -1,0 +1,221 @@
+package dev.mobarena.fullmod.server;
+
+import com.google.gson.JsonObject;
+import dev.mobarena.combat.api.stat.StatKey;
+import dev.mobarena.combat.api.stat.StatBlock;
+import dev.mobarena.combat.engine.stat.DirtyStatBlock;
+import dev.mobarena.fullmod.platform.FabricPlatform;
+import dev.mobarena.fullmod.Wire;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import static dev.mobarena.fullmod.server.ArenaJson.*;
+
+/** Server-owned attacks: a model frame never awards a hit. */
+public final class ArenaCombat {
+    private record Flight(int serial, Vec3 position, Vec3 direction, double left, double speed, double damage,
+                          String kind, String hero) {}
+    public final ServerPlayer owner;
+    public final ServerLevel world;
+    public final String heroId;
+    public final JsonObject hero;
+    private final ArenaSkills skills;
+    private final List<Flight> flights = new ArrayList<>();
+    private DirtyStatBlock stats;
+    private double resource;
+    private boolean held, closed, sneaking;
+    private long nextAttack, releaseAt = -1;
+    private double remainder;
+    private String series = "";
+    private int attackSerial;
+
+    ArenaCombat(ServerPlayer owner, String heroId, JsonObject hero) {
+        this.owner = owner; this.world = owner.level(); this.heroId = heroId; this.hero = hero;
+        sneaking = owner.isShiftKeyDown();
+        resource = HeroProfile.get(owner).entry().energy();
+        rebuildStats();
+        resource = Math.clamp(resource, 0, maximumResource());
+        skills = new ArenaSkills(owner, heroId, hero);
+        var profile = HeroProfile.get(owner).entry();
+        if (profile.skillCooldowns().isEmpty()) skills.restoreCooldowns(profile.cooldowns());
+        else {
+            var saved = new JsonObject(); profile.skillCooldowns().forEach(saved::addProperty); skills.restoreCooldowns(saved);
+        }
+    }
+    public ArenaSkills skills() { return skills; }
+    public StatBlock statBlock() { return stats; }
+    public double resource() { return resource; }
+    public double maximumResource() {
+        var config = obj(hero, "resource");
+        return str(config, "type", "none").equals("mana")
+                ? Math.max(num(config, "max", 0), base("mana")) : Math.max(0, num(config, "max", 0));
+    }
+    public void resource(double delta) { if (Double.isFinite(delta)) resource = Math.clamp(resource + delta, 0, maximumResource()); }
+    public void rebuildStats() {
+        var values = new HashMap<String, Double>();
+        int growth = Math.max(0, HeroProfile.get(owner).level() - 1);
+        obj(hero, "stats").entrySet().forEach(e -> values.put(e.getKey(), e.getValue().getAsDouble()
+                + num(obj(hero, "growth"), e.getKey(), 0) * growth));
+        obj(hero, "growth").entrySet().forEach(e -> values.putIfAbsent(e.getKey(), e.getValue().getAsDouble() * growth));
+        stats = FabricPlatform.get().stats(values);
+    }
+    public double base(String key) { return stats.value(new StatKey(key)); }
+    public double stat(String key) {
+        return (base(key) + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
+    }
+    void start(long now) {
+        held = true;
+        if (releaseAt < 0 && now >= nextAttack) draw(now);
+    }
+    void stop() { held = false; cancelDraw(); }
+    void releaseHold() { held = false; }
+    void cancelDraw() {
+        if (releaseAt >= 0) {
+            ArenaServer.cue(owner, null, Wire.CUE_CANCEL, attackSerial, owner.position(), Vec3.ZERO, 0, 0);
+            CombatSounds.basic(owner, "cancel");
+        }
+        releaseAt = -1;
+    }
+    private void draw(long now) {
+        if (!canAttack()) return;
+        if (str(obj(hero, "weapon"), "mode", "melee").equals("ranged") && flights.size() >= 64) return;
+        skills.deflect();
+        double cycle = 20 / Math.clamp(stat("attack_speed"), .1, 20);
+        double ticks = cycle + (now == nextAttack ? remainder : 0);
+        int period = Math.max(1, (int) Math.floor(ticks));
+        remainder = ticks - period;
+        nextAttack = now + period;
+        boolean ranged = str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
+        releaseAt = now + Math.max(0, (int) Math.floor(period * (ranged ? .66 : .45)));
+        boolean charged = ArenaStatuses.has(owner, "attack_haste") || ArenaStatuses.has(owner, "damage_boost")
+                || ArenaStatuses.bonus(owner, "attack_damage") > 0 || ArenaStatuses.bonus(owner, "attack_speed") > 0;
+        series = heroId + (charged ? "|charged" : "");
+        attackSerial = ArenaServer.nextCueSerial();
+        ArenaServer.cue(owner, null, Wire.CUE_BASIC, attackSerial, owner.getEyePosition(), attackDirection(), period,
+                charged ? Wire.CUE_EMPOWERED : 0);
+        CombatSounds.basic(owner, "windup");
+    }
+    public void tickAttack(long now) {
+        if (!owner.isAlive() || owner.containerMenu != owner.inventoryMenu || owner.getInventory().getSelectedSlot() != 0) stop();
+        else if (!canAttack()) cancelDraw();
+        else {
+            if (releaseAt >= 0 && now >= releaseAt) release(now);
+            if ((held || forcedTarget() != null) && releaseAt < 0 && now >= nextAttack) draw(now);
+        }
+        if (flights.isEmpty()) return;
+        var next = new ArrayList<Flight>();
+        for (Flight flight : List.copyOf(flights)) {
+            if (owner.level() != ArenaServer.world(owner)) break;
+            var updated = step(flight);
+            if (updated != null) next.add(updated);
+        }
+        flights.clear(); flights.addAll(next);
+    }
+    private void release(long now) {
+        releaseAt = -1;
+        if (!canAttack()) return;
+        var weapon = obj(hero, "weapon");
+        double damage = Math.max(0, stat("attack_damage"));
+        Vec3 start = owner.getEyePosition().add(0, -.18, 0), direction = attackDirection();
+        int serial = attackSerial;
+        boolean ranged = str(weapon, "mode", "melee").equals("ranged");
+        double range = Math.clamp(stat("attack_range"), .1, 64), speed = Math.clamp(num(weapon, "projectileSpeed", 3), .05, 10);
+        String suffix = series.contains("|charged") ? "|charged" : "";
+        CombatSounds.basic(owner, "release");
+        ArenaServer.cue(owner, null, ranged ? Wire.CUE_PROJECTILE : Wire.CUE_CAST, serial, start, direction,
+                ranged ? (int)Math.ceil(range / speed) : 4, suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
+        if (ranged) {
+            flights.add(new Flight(serial, start, direction, range, speed, damage,
+                    str(weapon, "damageType", "physical"), heroId));
+        } else {
+            Vec3 end = start.add(direction.scale(range));
+            var hit = swept(start, end, .28).stream().findFirst();
+            hit.ifPresent(target -> ArenaServer.damage(owner, target, damage, str(weapon, "damageType", "physical"), true));
+        }
+        ArenaStatuses.breakConceal(owner);
+    }
+    private LivingEntity forcedTarget() {
+        var target = ArenaStatuses.forcedTarget(owner);
+        return target != null && target(owner, target) && target.level() == owner.level() ? target : null;
+    }
+    private boolean canAttack() {
+        return forcedTarget() != null ? ArenaStatuses.canForcedAttack(owner) : ArenaStatuses.canAttack(owner);
+    }
+    private Vec3 attackDirection() {
+        var target = forcedTarget();
+        return target == null ? owner.getLookAngle() : target.getEyePosition().subtract(owner.getEyePosition()).normalize();
+    }
+    private Flight step(Flight flight) {
+        Vec3 from = flight.position, to = from.add(flight.direction.scale(Math.min(flight.speed, flight.left)));
+        var wall = owner.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        boolean blocked = wall.getType() != HitResult.Type.MISS;
+        if (blocked) to = wall.getLocation().subtract(flight.direction.scale(.002));
+        var targets = swept(from, to, .12);
+        if (!targets.isEmpty()) {
+            var target = targets.getFirst();
+            ArenaServer.damage(owner, target, flight.damage, flight.kind, true);
+            ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, target.getBoundingBox().getCenter(), Vec3.ZERO, 0, 0);
+            return null;
+        }
+        double remaining = flight.left - from.distanceTo(to);
+        if (blocked || remaining <= .001) {
+            ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, to, Vec3.ZERO, 0, 0);
+            return null;
+        }
+        return new Flight(flight.serial, to, flight.direction, remaining, flight.speed, flight.damage, flight.kind, flight.hero);
+    }
+    private List<LivingEntity> swept(Vec3 from, Vec3 to, double radius) {
+        return owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(radius), t -> target(owner, t))
+                .stream().filter(t -> {
+                    var box = t.getBoundingBox().inflate(radius);
+                    return (box.contains(from) || box.clip(from, to).isPresent())
+                            && owner.level().clip(new ClipContext(from, t.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER,
+                            ClipContext.Fluid.NONE, owner)).getType() == HitResult.Type.MISS;
+                }).sorted(Comparator.comparingDouble(t -> from.distanceToSqr(t.getBoundingBox().getCenter()))).toList();
+    }
+    public static boolean target(ServerPlayer source, LivingEntity target) {
+        return target != source && target.isAlive() && !target.isSpectator() && !(target instanceof ArmorStand)
+                && (!(target instanceof Player player) || !player.getAbilities().invulnerable && source.canHarmPlayer(player));
+    }
+    void sampleSneakState() { sneaking = owner.isShiftKeyDown(); }
+    void tickSkills(long now) {
+        boolean pressed = owner.isShiftKeyDown();
+        boolean rising = pressed && !sneaking;
+        sneaking = pressed;
+        if (rising) skills.trigger("sneak", null, now);
+        skills.tick(now);
+    }
+    void tickResource(long now) {
+        if (now % 20 != 0) return;
+        double regeneration = str(obj(hero, "resource"), "type", "none").equals("mana")
+                ? stat("mana_regen") : num(obj(hero, "resource"), "regen", 0);
+        resource(regeneration);
+        double regenerationHealth = stat("health_regen") * ArenaStatuses.recovery(owner);
+        if (regenerationHealth > 0) owner.heal((float) regenerationHealth);
+        persist(now);
+    }
+    void persist(long now) {
+        var saved = new HashMap<String, Long>();
+        skills.cooldownState().entrySet().forEach(e -> saved.put(e.getKey(), e.getValue().getAsLong()));
+        HeroProfile.get(owner).combat((float) resource, skills.cooldownEnds(), saved).save(owner);
+    }
+    public void close(long now) {
+        if (closed) return;
+        closed = true;
+        stop(); persist(now);
+        for (var flight : flights) ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, flight.position, Vec3.ZERO, 0, 0);
+        flights.clear(); skills.close();
+    }
+}

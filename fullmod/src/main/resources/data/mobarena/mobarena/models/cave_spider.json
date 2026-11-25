@@ -1,0 +1,736 @@
+{
+  "parts": {
+    "abdomen": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.2331,
+            0.1857,
+            -0.4779
+          ],
+          "size": 0.4661,
+          "block": "minecraft:warped_wart_block"
+        },
+        {
+          "at": [
+            -0.1382,
+            0.2726,
+            -0.0671
+          ],
+          "size": 0.27649999999999997,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.158,
+            0.237,
+            0.1501
+          ],
+          "size": 0.31600000000000006,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.1153,
+            0.414,
+            0.4511
+          ],
+          "size": 0.04108,
+          "block": "minecraft:red_concrete"
+        },
+        {
+          "at": [
+            -0.0679,
+            0.4535,
+            0.4511
+          ],
+          "size": 0.04108,
+          "block": "minecraft:red_concrete"
+        },
+        {
+          "at": [
+            -0.1311,
+            0.3587,
+            0.4511
+          ],
+          "size": 0.04108,
+          "block": "minecraft:red_concrete"
+        },
+        {
+          "at": [
+            -0.1185,
+            0.2488,
+            0.3911
+          ],
+          "size": 0.0711,
+          "block": "minecraft:bone_block"
+        }
+      ]
+    },
+    "leg_l0": {
+      "pivot": [
+        -0.1185,
+        0.40290000000000004,
+        -0.237
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.1785,
+            0.3587,
+            -0.2733
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.3049,
+            0.3903,
+            -0.3326
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4313,
+            0.4219,
+            -0.3918
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4432,
+            0.3942,
+            -0.3879
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4827,
+            0.2889,
+            -0.3879
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.5222,
+            0.1835,
+            -0.3879
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.5617,
+            0.0782,
+            -0.3879
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        }
+      ],
+      "motion": {
+        "axis": "z",
+        "degrees": -6,
+        "period": 34,
+        "phase": 0
+      }
+    },
+    "leg_l1": {
+      "pivot": [
+        -0.1185,
+        0.40290000000000004,
+        -0.08689999999999999
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.1785,
+            0.3587,
+            -0.1232
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.3049,
+            0.3903,
+            -0.143
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4313,
+            0.4219,
+            -0.1627
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4432,
+            0.3942,
+            -0.1588
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4827,
+            0.2889,
+            -0.1588
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.5222,
+            0.1835,
+            -0.1588
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.5617,
+            0.0782,
+            -0.1588
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        }
+      ],
+      "motion": {
+        "axis": "z",
+        "degrees": 6,
+        "period": 34,
+        "phase": 0
+      }
+    },
+    "leg_l2": {
+      "pivot": [
+        -0.1185,
+        0.40290000000000004,
+        0.06320000000000002
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.1785,
+            0.3587,
+            0.0269
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.3049,
+            0.3903,
+            0.0466
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4313,
+            0.4219,
+            0.0664
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4432,
+            0.3942,
+            0.0703
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4827,
+            0.2889,
+            0.0703
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.5222,
+            0.1835,
+            0.0703
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.5617,
+            0.0782,
+            0.0703
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        }
+      ],
+      "motion": {
+        "axis": "z",
+        "degrees": -6,
+        "period": 34,
+        "phase": 0
+      }
+    },
+    "leg_l3": {
+      "pivot": [
+        -0.1185,
+        0.40290000000000004,
+        0.21330000000000007
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.1785,
+            0.3587,
+            0.177
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.3049,
+            0.3903,
+            0.2362
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4313,
+            0.4219,
+            0.2955
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4432,
+            0.3942,
+            0.2994
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.4827,
+            0.2889,
+            0.2994
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.5222,
+            0.1835,
+            0.2994
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            -0.5617,
+            0.0782,
+            0.2994
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.0743,
+            0.414,
+            0.4511
+          ],
+          "size": 0.04108,
+          "block": "minecraft:red_concrete"
+        },
+        {
+          "at": [
+            0.0269,
+            0.4535,
+            0.4511
+          ],
+          "size": 0.04108,
+          "block": "minecraft:red_concrete"
+        },
+        {
+          "at": [
+            0.0901,
+            0.3587,
+            0.4511
+          ],
+          "size": 0.04108,
+          "block": "minecraft:red_concrete"
+        },
+        {
+          "at": [
+            0.0474,
+            0.2488,
+            0.3911
+          ],
+          "size": 0.0711,
+          "block": "minecraft:bone_block"
+        }
+      ],
+      "motion": {
+        "axis": "z",
+        "degrees": 6,
+        "period": 34,
+        "phase": 0
+      }
+    },
+    "leg_r0": {
+      "pivot": [
+        0.1185,
+        0.40290000000000004,
+        -0.237
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.1059,
+            0.3587,
+            -0.2733
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.2323,
+            0.3903,
+            -0.3326
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.3587,
+            0.4219,
+            -0.3918
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.3784,
+            0.3942,
+            -0.3879
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4179,
+            0.2889,
+            -0.3879
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4574,
+            0.1835,
+            -0.3879
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4969,
+            0.0782,
+            -0.3879
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        }
+      ],
+      "motion": {
+        "axis": "z",
+        "degrees": 6,
+        "period": 34,
+        "phase": 0
+      }
+    },
+    "leg_r1": {
+      "pivot": [
+        0.1185,
+        0.40290000000000004,
+        -0.08689999999999999
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.1059,
+            0.3587,
+            -0.1232
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.2323,
+            0.3903,
+            -0.143
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.3587,
+            0.4219,
+            -0.1627
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.3784,
+            0.3942,
+            -0.1588
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4179,
+            0.2889,
+            -0.1588
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4574,
+            0.1835,
+            -0.1588
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4969,
+            0.0782,
+            -0.1588
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        }
+      ],
+      "motion": {
+        "axis": "z",
+        "degrees": -6,
+        "period": 34,
+        "phase": 0
+      }
+    },
+    "leg_r2": {
+      "pivot": [
+        0.1185,
+        0.40290000000000004,
+        0.06320000000000002
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.1059,
+            0.3587,
+            0.0269
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.2323,
+            0.3903,
+            0.0466
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.3587,
+            0.4219,
+            0.0664
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.3784,
+            0.3942,
+            0.0703
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4179,
+            0.2889,
+            0.0703
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4574,
+            0.1835,
+            0.0703
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4969,
+            0.0782,
+            0.0703
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        }
+      ],
+      "motion": {
+        "axis": "z",
+        "degrees": 6,
+        "period": 34,
+        "phase": 0
+      }
+    },
+    "leg_r3": {
+      "pivot": [
+        0.1185,
+        0.40290000000000004,
+        0.21330000000000007
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.1059,
+            0.3587,
+            0.177
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.2323,
+            0.3903,
+            0.2362
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.3587,
+            0.4219,
+            0.2955
+          ],
+          "size": 0.07268000000000001,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.3784,
+            0.3942,
+            0.2994
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4179,
+            0.2889,
+            0.2994
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4574,
+            0.1835,
+            0.2994
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        },
+        {
+          "at": [
+            0.4969,
+            0.0782,
+            0.2994
+          ],
+          "size": 0.06478,
+          "block": "minecraft:dark_prismarine"
+        }
+      ],
+      "motion": {
+        "axis": "z",
+        "degrees": -6,
+        "period": 34,
+        "phase": 0
+      }
+    }
+  }
+}

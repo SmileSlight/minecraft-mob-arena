@@ -1,0 +1,10 @@
+{
+  "name": "蜜蜂 · 命中",
+  "color": "#F2CA50",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.bee.hurt",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

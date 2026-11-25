@@ -1,0 +1,18 @@
+{
+  "name": "炉心外露",
+  "maxStacks": 1,
+  "duration": 70,
+  "stats": {
+    "armor": -13
+  },
+  "description": "开炉后3.5秒护甲-13，E可以提前归拢炉棒移除。",
+  "kind": "debuff",
+  "mechanic": "none",
+  "strength": 0,
+  "visual": "",
+  "color": "#CD877E",
+  "icon": "PAPER",
+  "priority": 25,
+  "tenacity": false,
+  "interval": 20
+}

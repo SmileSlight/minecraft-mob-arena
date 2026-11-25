@@ -1,0 +1,421 @@
+{
+  "parts": {
+    "chest": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.3375,
+            0.9025,
+            -0.1275
+          ],
+          "size": 0.255,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            -0.3375,
+            1.1425,
+            -0.1275
+          ],
+          "size": 0.255,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            -0.3375,
+            1.3725,
+            -0.1275
+          ],
+          "size": 0.255,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            -0.1275,
+            0.9025,
+            -0.1275
+          ],
+          "size": 0.255,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            -0.1275,
+            1.1425,
+            -0.1275
+          ],
+          "size": 0.255,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            -0.1275,
+            1.3725,
+            -0.1275
+          ],
+          "size": 0.255,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            0.0825,
+            0.9025,
+            -0.1275
+          ],
+          "size": 0.255,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            0.0825,
+            1.1425,
+            -0.1275
+          ],
+          "size": 0.255,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            0.0825,
+            1.3725,
+            -0.1275
+          ],
+          "size": 0.255,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            0.1325,
+            1.3725,
+            0.1025
+          ],
+          "size": 0.075,
+          "block": "minecraft:moss_block"
+        },
+        {
+          "at": [
+            0.1475,
+            1.2175,
+            0.0975
+          ],
+          "size": 0.085,
+          "block": "minecraft:moss_block"
+        }
+      ]
+    },
+    "head": {
+      "pivot": [
+        0,
+        1.53,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.225,
+            1.555,
+            -0.175
+          ],
+          "size": 0.45,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            -0.068,
+            1.662,
+            0.242
+          ],
+          "size": 0.136,
+          "block": "minecraft:smooth_stone"
+        },
+        {
+          "at": [
+            -0.168,
+            1.786,
+            0.246
+          ],
+          "size": 0.068,
+          "block": "minecraft:red_terracotta"
+        },
+        {
+          "at": [
+            0.1,
+            1.786,
+            0.246
+          ],
+          "size": 0.068,
+          "block": "minecraft:red_terracotta"
+        }
+      ],
+      "motion": {
+        "axis": "y",
+        "degrees": 5,
+        "period": 67,
+        "phase": 0
+      }
+    },
+    "arm_l": {
+      "pivot": [
+        -0.48,
+        1.52,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.597,
+            1.393,
+            -0.107
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            -0.5995,
+            1.183,
+            -0.097
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            -0.602,
+            0.973,
+            -0.087
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            -0.6045,
+            0.763,
+            -0.077
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            -0.607,
+            0.553,
+            -0.067
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            -0.615,
+            0.475,
+            -0.045
+          ],
+          "size": 0.23,
+          "block": "minecraft:polished_andesite"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": -8,
+        "period": 58,
+        "phase": 0
+      }
+    },
+    "leg_l": {
+      "pivot": [
+        -0.185,
+        0.99,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            -0.297,
+            0.743,
+            -0.117
+          ],
+          "size": 0.234,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            -0.297,
+            0.513,
+            -0.117
+          ],
+          "size": 0.234,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            -0.297,
+            0.283,
+            -0.117
+          ],
+          "size": 0.234,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            -0.297,
+            0.053,
+            -0.117
+          ],
+          "size": 0.234,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            -0.29,
+            0.006,
+            -0.069
+          ],
+          "size": 0.22,
+          "block": "minecraft:iron_block"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 7,
+        "period": 58,
+        "phase": 0
+      }
+    },
+    "arm_r": {
+      "pivot": [
+        0.48,
+        1.52,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.383,
+            1.393,
+            -0.107
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            0.3855,
+            1.183,
+            -0.097
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            0.388,
+            0.973,
+            -0.087
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            0.3905,
+            0.763,
+            -0.077
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            0.393,
+            0.553,
+            -0.067
+          ],
+          "size": 0.214,
+          "block": "minecraft:iron_block"
+        },
+        {
+          "at": [
+            0.385,
+            0.475,
+            -0.045
+          ],
+          "size": 0.23,
+          "block": "minecraft:polished_andesite"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": 8,
+        "period": 58,
+        "phase": 0
+      }
+    },
+    "leg_r": {
+      "pivot": [
+        0.185,
+        0.99,
+        0
+      ],
+      "voxels": [
+        {
+          "at": [
+            0.063,
+            0.743,
+            -0.117
+          ],
+          "size": 0.234,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            0.063,
+            0.513,
+            -0.117
+          ],
+          "size": 0.234,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            0.063,
+            0.283,
+            -0.117
+          ],
+          "size": 0.234,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            0.063,
+            0.053,
+            -0.117
+          ],
+          "size": 0.234,
+          "block": "minecraft:light_gray_concrete"
+        },
+        {
+          "at": [
+            0.07,
+            0.006,
+            -0.069
+          ],
+          "size": 0.22,
+          "block": "minecraft:iron_block"
+        }
+      ],
+      "motion": {
+        "axis": "x",
+        "degrees": -7,
+        "period": 58,
+        "phase": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/panda_roll",
+  "textures": {
+    "ink": "mobarena:item/cast/panda",
+    "particle": "mobarena:item/cast/panda"
+  }
+}

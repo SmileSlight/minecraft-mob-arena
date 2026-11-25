@@ -1,0 +1,18 @@
+{
+  "name": "三首合唱",
+  "maxStacks": 1,
+  "duration": 120,
+  "stats": {
+    "ability_power": 4
+  },
+  "description": "按本职业技能说明增加或降低列出的属性，到期自动结束。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0,
+  "visual": "",
+  "color": "#8ECEAE",
+  "icon": "PAPER",
+  "priority": 25,
+  "tenacity": false,
+  "interval": 20
+}

@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/drowned/charged_shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        5.13,
+        -24.0,
+        -16.87
+      ],
+      "translation": [
+        1.0,
+        2.034,
+        -1.113
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0.859,
+        -12.0,
+        -9.141
+      ],
+      "translation": [
+        0.0,
+        3.026,
+        0.914
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        5.13,
+        24.0,
+        16.87
+      ],
+      "translation": [
+        -1.0,
+        2.034,
+        -1.113
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0.859,
+        12.0,
+        9.141
+      ],
+      "translation": [
+        0.0,
+        3.026,
+        0.914
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/prismarine",
+    "surface_1": "mobarena:item/weapon_surface/oxidized_copper",
+    "surface_2": "mobarena:item/weapon_surface/weathered_copper",
+    "surface_3": "mobarena:item/weapon_surface/sea_lantern",
+    "ink": "mobarena:item/weapon/drowned/charged_attack_5",
+    "particle": "mobarena:item/weapon_surface/prismarine"
+  }
+}

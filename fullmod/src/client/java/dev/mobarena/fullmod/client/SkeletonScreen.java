@@ -1,7 +1,6 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.Wire;
-import dev.mobarena.fullmod.HeroRoster;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,104 +9,180 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-
 import java.util.ArrayList;
 import java.util.List;
 
 final class SkeletonScreen extends Screen {
     private final boolean training;
     private final List<ItemStack> icons = new ArrayList<>();
-    private int left, top;
+    private ItemStack portrait;
+    private String selected;
+    private int page, left, top, panelWidth, panelHeight, details;
+    private int gridTop, cellWidth, cellHeight, cardWidth, cardHeight, iconSize, helpRows;
+    private boolean showSkillLabels;
     private Button levelButton;
-    private int requestedAtLevel;
+    private int requestedAtLevel = -1;
     private long retryAfter;
+    private Wire.HeroState renderedMeta;
 
     SkeletonScreen(boolean training) {
-        super(Component.literal(training ? "骷髅训练" : "选择英雄"));
+        super(Component.literal(training ? "英雄训练" : "选择英雄"));
         this.training = training;
-        for (SkeletonGuide.Entry entry : SkeletonGuide.ENTRIES) {
-            ItemStack icon = new ItemStack(Items.PAPER);
-            icon.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", entry.model()));
-            icons.add(icon);
-        }
+        selected = training ? SkeletonClient.hero() : ClientRoster.visibleHeroes().stream().findFirst().orElse("skeleton");
+        rebuildIcons();
     }
-
+    private static ItemStack icon(String model) {
+        var icon = new ItemStack(Items.PAPER);
+        icon.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", model));
+        return icon;
+    }
+    private void rebuildIcons() {
+        icons.clear();
+        portrait = icon(ClientRoster.portrait(selected));
+        icons.add(icon("kit/" + ClientRoster.assetKey(selected) + "/basic"));
+        for (int slot = 2; slot <= 6; slot++) {
+            icons.add(icon("skill_icon/" + ClientRoster.assetKey(selected) + "/" + ClientRoster.assetKey(ClientRoster.skillId(selected, slot, training))));
+        }
+        renderedMeta = SkeletonClient.heroState();
+    }
     @Override
     protected void init() {
-        left = (width - 296) / 2;
-        top = (height - 185) / 2;
-        int y = top + 155;
-        if (training) {
+        panelWidth = Math.min(480, width - 12);
+        panelHeight = Math.min(274, height - 12);
+        left = (width - panelWidth) / 2;
+        top = (height - panelHeight) / 2;
+        details = training ? left + 12 : left + 122;
+        int bottom = top + panelHeight - 29;
+        int contentWidth = left + panelWidth - 12 - details;
+        int returnWidth = Math.min(69, training ? Math.max(32, (panelWidth - 38) / 3)
+                : Math.max(24, (contentWidth - 8) / 2));
+        gridTop = top + Math.min(panelHeight >= 210 ? 75 : 60, Math.max(29, panelHeight / 3));
+        helpRows = panelHeight >= 258 ? 2 : panelHeight >= 205 ? 1 : 0;
+        cellWidth = Math.max(1, Math.min(104, (left + panelWidth - details - 12) / 3));
+        cellHeight = Math.max(10, Math.min(60, (bottom - gridTop - helpRows * 14 - 8) / 2));
+        cardWidth = Math.max(1, cellWidth - 4);
+        cardHeight = Math.max(1, cellHeight - 4);
+        showSkillLabels = cardHeight >= font.lineHeight + 14
+                && cardWidth >= Math.max(font.width("普攻"), font.width("被动")) + 4;
+        int labelSpace = showSkillLabels ? font.lineHeight + 2 : 0;
+        iconSize = Math.max(1, Math.min(28, Math.min(Math.max(1, cardWidth - 4), Math.max(1, cardHeight - 4 - labelSpace))));
+        if (!training) {
+            List<String> heroes = ClientRoster.visibleHeroes();
+            int count = Math.max(1, (panelHeight - 65) / 24);
+            int pages = Math.max(1, (heroes.size() + count - 1) / count);
+            page = Math.clamp(page, 0, pages - 1);
+            for (int i = page * count; i < Math.min(heroes.size(), (page + 1) * count); i++) {
+                String hero = heroes.get(i);
+                addRenderableWidget(Button.builder(Component.literal(ClientRoster.name(hero)), b -> {
+                    selected = hero;
+                    rebuildIcons();
+                }).bounds(left + 8, top + 29 + (i % count) * 24, 102, 20).build());
+            }
+            Button previous = addRenderableWidget(Button.builder(Component.literal("<"), b -> {
+                page--;
+                clearWidgets();
+                init();
+            }).bounds(left + 8, bottom, 25, 20).build());
+            previous.active = page > 0;
+            Button next = addRenderableWidget(Button.builder(Component.literal(">"), b -> {
+                page++;
+                clearWidgets();
+                init();
+            }).bounds(left + 84, bottom, 26, 20).build());
+            next.active = page + 1 < pages;
+            addRenderableWidget(Button.builder(Component.literal("选择"), b -> {
+                SkeletonClient.choose(selected);
+                onClose();
+            }).bounds(details, bottom, Math.max(24, Math.min(168, contentWidth - returnWidth - 8)), 20).build());
+        } else {
+            int trainingWidth = Math.min(87, Math.max(32, (panelWidth - 38) / 3));
             levelButton = addRenderableWidget(Button.builder(Component.literal("升一级"), b -> requestLevel())
-                    .bounds(left + 10, y, 87, 20).build());
+                    .bounds(details, bottom, trainingWidth, 20).build());
             updateLevelButton();
             addRenderableWidget(Button.builder(Component.literal("召唤木桩"), b -> {
                 if (minecraft.getConnection() != null) minecraft.getConnection().sendCommand("mobarena dummy");
                 onClose();
-            }).bounds(left + 104, y, 86, 20).build());
-        } else {
-            addRenderableWidget(Button.builder(Component.literal("选择骷髅"), b -> {
-                SkeletonClient.send(Wire.SELECT, 0);
-                onClose();
-            }).bounds(left + 10, y, 180, 20).build());
+            }).bounds(details + trainingWidth + 7, bottom, trainingWidth, 20).build());
         }
-        addRenderableWidget(Button.builder(Component.literal("返回"), b -> onClose()).bounds(left + 199, y, 86, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("返回"), b -> onClose())
+                .bounds(left + panelWidth - 12 - returnWidth, bottom, returnWidth, 20).build());
     }
-
     private void requestLevel() {
         Wire.State state = SkeletonClient.state();
-        if (state == null || !state.active() || state.xpNeeded() <= 0 || requestedAtLevel == state.level()) return;
+        if (state == null || !state.active() || state.xpNeeded() <= 0 || requestedAtLevel >= 0) return;
         requestedAtLevel = state.level();
         retryAfter = System.nanoTime() + 2_000_000_000L;
         updateLevelButton();
         SkeletonClient.send(Wire.LEVEL_UP, 8);
     }
-
     private void updateLevelButton() {
         Wire.State state = SkeletonClient.state();
         boolean available = state != null && state.active();
-        if (available && (requestedAtLevel < state.level() || System.nanoTime() >= retryAfter)) requestedAtLevel = 0;
+        // Level zero is a real level, not the sentinel for an idle request.
+        if (requestedAtLevel >= 0 && (!available || state.level() != requestedAtLevel || System.nanoTime() >= retryAfter))
+            requestedAtLevel = -1;
         boolean full = available && state.xpNeeded() <= 0;
-        levelButton.active = available && !full && requestedAtLevel == 0;
-        String label = full ? "已满级" : requestedAtLevel > 0 ? "升级中…" : "升一级";
+        levelButton.active = available && !full && requestedAtLevel < 0;
+        String label = full ? "已满级" : requestedAtLevel >= 0 ? "升级中…" : "升一级";
         if (!levelButton.getMessage().getString().equals(label)) levelButton.setMessage(Component.literal(label));
     }
-
     @Override
     public void tick() {
         super.tick();
         if (levelButton != null) updateLevelButton();
+        if (training && renderedMeta != SkeletonClient.heroState()) rebuildIcons();
     }
-
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fill(left, top, left + 296, top + 185, 0xff928062);
-        g.fillGradient(left + 1, top + 1, left + 295, top + 184, 0xff263333, 0xff141a20);
-        g.fill(left + 12, top + 14, left + 14, top + 49, 0xffd0ae74);
-        g.drawString(font, training ? "骷髅  /  训练场" : "骷髅", left + 21, top + 16, 0xffffdf9d);
-        g.drawString(font, "游射射手  ·  物理伤害", left + 21, top + 33, 0xffa8c1bb);
-        Wire.State s = SkeletonClient.state();
-        String statline = training && s != null && s.active() ? "等级 " + s.level() + "    技能点 " + s.points()
-                + "    生命上限 " + Math.round(s.maxHp()) : "初始生命 294    能量 80    普攻射程 " + SkeletonGuide.value(HeroRoster.SKELETON.attackRange()) + " 格";
-        g.drawString(font, statline, left + 12, top + 59, 0xffe4dac3);
+        g.fill(left, top, left + panelWidth, top + panelHeight, 0xff928062);
+        g.fillGradient(left + 1, top + 1, left + panelWidth - 1, top + panelHeight - 1, 0xff263333, 0xff141a20);
+        if (!training) {
+            g.drawString(font, "英雄名册", left + 12, top + 12, 0xffd0ae74);
+            g.fill(left + 115, top + 8, left + 116, top + panelHeight - 8, 0xff52605d);
+        }
+        drawIcon(g, portrait, details, top + 9, 22, null, 0);
+        g.drawString(font, ClientRoster.name(selected) + (training ? " / 训练场" : ""), details + 29, top + 16, 0xffffdf9d);
+        var definition = ClientRoster.hero(selected);
+        var stats = ClientRoster.object(definition, "stats");
+        Wire.State state = SkeletonClient.state();
+        String statsLine = training && state != null && state.active() ? "等级 " + state.level() + "    技能点 " + state.points()
+                + "    生命 " + Math.round(state.maxHp()) : "生命 " + Math.round(ClientRoster.number(stats, "health", 0))
+                + "   射程 " + SkeletonGuide.value(ClientRoster.number(stats, "attack_range", 3)) + " 格";
+        if (gridTop - top >= 60) g.drawString(font, statsLine, details, top + 40, 0xffe4dac3);
+        if (gridTop - top >= 75)
+            g.drawString(font, ClientRoster.ranged(selected) ? "远程普攻 · 原版生物专属弹体" : "近战普攻 · 原版生物专属武器", details, top + 54, 0xffa8c1bb);
         int hovered = -1;
         for (int i = 0; i < icons.size(); i++) {
-            int x = left + 12 + i * 46, y = top + 78;
-            boolean over = mouseX >= x && mouseX < x + 42 && mouseY >= y && mouseY < y + 35;
+            int x = details + i % 3 * cellWidth, y = gridTop + i / 3 * cellHeight;
+            boolean over = mouseX >= x && mouseX < x + cardWidth && mouseY >= y && mouseY < y + cardHeight;
             if (over) hovered = i;
-            g.fill(x, y, x + 42, y + 35, over ? 0xffd7b77c : 0xff52605d);
-            g.fill(x + 1, y + 1, x + 41, y + 34, 0xff1a2428);
-            g.renderItem(icons.get(i), x + 13, y + 3);
-            if (training && s != null && s.active() && i > 0) SkillBadges.draw(g, s, i + 1, x + 13, y + 3);
-            String label = SkeletonGuide.ENTRIES.get(i).title();
-            g.drawString(font, label, x + 21 - font.width(label) / 2, y + 22, 0xffdfd4ae, false);
+            g.fill(x, y, x + cardWidth, y + cardHeight, over ? 0xffd7b77c : 0xff52605d);
+            if (cardWidth > 2 && cardHeight > 2)
+                g.fillGradient(x + 1, y + 1, x + cardWidth - 1, y + cardHeight - 1, 0xff263739, 0xff152025);
+            int iconX = x + (cardWidth - iconSize) / 2;
+            int contentHeight = iconSize + (showSkillLabels ? font.lineHeight + 2 : 0);
+            int iconY = y + (cardHeight - contentHeight) / 2;
+            drawIcon(g, icons.get(i), iconX, iconY, iconSize,
+                    training && state != null && state.active() && i > 0 ? state : null, i + 1);
+            String label = switch (i) { case 0 -> "普攻"; case 1 -> "Q"; case 2 -> "W"; case 3 -> "E"; case 4 -> "R"; default -> "被动"; };
+            if (showSkillLabels)
+                g.drawString(font, label, x + (cardWidth - font.width(label)) / 2, iconY + iconSize + 2, 0xffdfd4ae, false);
         }
-        g.drawString(font, "悬停查看技能，按住 Ctrl 展开详细数据。", left + 12, top + 121, 0xffb5c8bf);
-        g.drawString(font, training ? "Ctrl + 数字键学习或升阶，6 级可学习大招。" : "初始 1 技能点，Ctrl + 2 / 3 / 4 学习首个技能。",
-                left + 12, top + 136, 0xffaaadb0);
+        if (helpRows > 0) {
+            int helpY = top + panelHeight - 34 - helpRows * 14;
+            g.drawString(font, "Ctrl 展开数值；右键取消回1。", details, helpY, 0xffb5c8bf);
+            if (helpRows > 1) g.drawString(font, "按住 2–5 预览，松键施法。", details, helpY + 14, 0xffaaadb0);
+        }
         super.render(g, mouseX, mouseY, partialTick);
         if (hovered >= 0) g.setTooltipForNextFrame(font, icons.get(hovered), mouseX, mouseY);
     }
-
+    private static void drawIcon(GuiGraphics g, ItemStack icon, int x, int y, int size, Wire.State state, int slot) {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(size / 16f, size / 16f);
+        g.renderItem(icon, 0, 0);
+        if (state != null) SkillBadges.draw(g, state, slot, 0, 0);
+        g.pose().popMatrix();
+    }
     @Override public boolean isPauseScreen() { return false; }
 }

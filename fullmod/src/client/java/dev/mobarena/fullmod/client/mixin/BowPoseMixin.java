@@ -2,6 +2,8 @@ package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.client.BowCycle;
 import dev.mobarena.fullmod.client.SkeletonClient;
+import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.PlayerActions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -23,8 +25,9 @@ abstract class BowPoseMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void mobarena$bowPose(HumanoidRenderState state, CallbackInfo ci) {
-        if (!(state instanceof AvatarRenderState avatar)
-                || !SkeletonClient.model(state.getMainHandItemStack()).equals("basic")) return;
+        String model = SkeletonClient.model(state.getMainHandItemStack());
+        if (!(state instanceof AvatarRenderState avatar) || !ClientRoster.basic(model)) return;
+        if (PlayerActions.active(avatar.id)) return;
         var shot = BowCycle.pose(avatar.id, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         if (shot.frame() < 0) return;
         boolean right = state.mainArm == HumanoidArm.RIGHT;
@@ -32,6 +35,13 @@ abstract class BowPoseMixin {
         ModelPart string = right ? leftArm : rightArm;
         float amount = shot.raise();
         float side = right ? 1 : -1;
+        String hero = ClientRoster.heroOfModel(model);
+        if (!ClientRoster.bow(hero)) {
+            bow.xRot += amount * (head.xRot - (ClientRoster.ranged(hero) ? 1.35F : .95F) - bow.xRot);
+            bow.yRot += amount * (head.yRot - side * .12F - bow.yRot);
+            bow.zRot += side * .12F * amount;
+            return;
+        }
         bow.xRot += amount * (head.xRot - 1.55F - .14F * shot.recoil() - bow.xRot);
         bow.yRot += amount * (head.yRot - side * 0.12F - bow.yRot);
         string.xRot += amount * (head.xRot - 1.42F - .12F * shot.draw() - string.xRot);

@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/elder_guardian/charged_shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        8.52,
+        -17.22,
+        -21.39
+      ],
+      "translation": [
+        0.887,
+        2.0,
+        -0.096
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        3.435,
+        -6.847,
+        -12.576
+      ],
+      "translation": [
+        -0.086,
+        3.0,
+        1.687
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        8.52,
+        17.22,
+        21.39
+      ],
+      "translation": [
+        -0.887,
+        2.0,
+        -0.096
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        3.435,
+        6.847,
+        12.576
+      ],
+      "translation": [
+        0.086,
+        3.0,
+        1.687
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/prismarine_bricks",
+    "surface_1": "mobarena:item/weapon_surface/quartz_block_side",
+    "surface_2": "mobarena:item/weapon_surface/dark_prismarine",
+    "surface_3": "mobarena:item/weapon_surface/sea_lantern",
+    "ink": "mobarena:item/weapon/elder_guardian/charged_attack_3",
+    "particle": "mobarena:item/weapon_surface/prismarine_bricks"
+  }
+}

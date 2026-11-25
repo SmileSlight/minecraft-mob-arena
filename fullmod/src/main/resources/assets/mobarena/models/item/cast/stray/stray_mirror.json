@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/stray_mirror",
+  "textures": {
+    "ink": "mobarena:item/cast/stray",
+    "particle": "mobarena:item/cast/stray"
+  }
+}

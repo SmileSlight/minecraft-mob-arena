@@ -42,7 +42,7 @@ public final class Wardrobe {
                 builder -> builder.persistent(ItemStack.OPTIONAL_CODEC.listOf(4,4)).copyOnDeath());
         // Prevent right-clicking a normal helmet or elytra over a reserved armor slot.
         UseItemCallback.EVENT.register((player,level,hand) -> {
-            if (player instanceof ServerPlayer p && SkeletonServer.active(p)) {
+            if (player instanceof ServerPlayer p && ArenaServer.active(p)) {
                 var equippable = p.getItemInHand(hand).get(DataComponents.EQUIPPABLE);
                 if (equippable != null && isCostume(p.getItemBySlot(equippable.slot()))) {
                     p.containerMenu.sendAllDataToRemote();
@@ -59,6 +59,7 @@ public final class Wardrobe {
     }
 
     static void ensure(ServerPlayer p) {
+        if (!ArenaServer.heroId(p).equals("skeleton")) { restore(p); return; }
         boolean first = !p.hasAttached(escrow);
         if (first) {
             p.setAttached(escrow,PARTS.stream().map(part -> {

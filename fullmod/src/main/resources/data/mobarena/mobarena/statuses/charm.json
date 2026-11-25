@@ -1,0 +1,16 @@
+{
+  "name": "魅惑",
+  "description": "不能普攻或施法，强制缓慢走向施法者。",
+  "kind": "debuff",
+  "mechanic": "charm",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 12,
+  "stats": {},
+  "visual": "",
+  "color": "#F7A9CB",
+  "icon": "PINK_DYE",
+  "priority": 82,
+  "tenacity": true,
+  "interval": 20
+}

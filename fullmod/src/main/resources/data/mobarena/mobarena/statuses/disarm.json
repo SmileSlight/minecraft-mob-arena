@@ -1,0 +1,16 @@
+{
+  "name": "缴械",
+  "description": "禁止职业普通攻击，仍可移动与使用技能。",
+  "kind": "debuff",
+  "mechanic": "disarm",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 20,
+  "stats": {},
+  "visual": "",
+  "color": "#D0CED7",
+  "icon": "IRON_NUGGET",
+  "priority": 70,
+  "tenacity": true,
+  "interval": 20
+}

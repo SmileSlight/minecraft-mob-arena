@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mobarena",
   "version": "${modVersion}",
-  "name": "MobArena · 骷髅试玩",
+  "name": "MobArena · 全英雄战斗平台",
   "environment": "*",
   "mixins": ["mobarena-server.mixins.json", {"config": "mobarena.client.mixins.json", "environment": "client"}],
   "entrypoints": {

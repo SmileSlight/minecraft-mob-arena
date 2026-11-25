@@ -1,0 +1,10 @@
+{
+  "name": "护盾符环",
+  "particle": "dust",
+  "color": "#E6CA80",
+  "sound": "minecraft:block.amethyst_block.chime",
+  "pattern": "ring",
+  "count": 12,
+  "size": 0.8,
+  "duration": 8
+}

@@ -1,0 +1,291 @@
+{
+  "name": "蜘蛛",
+  "description": "爬壁网控刺客。保留真实近墙飘浮攀壁，蛛丝锁位移、落点逼走位，空蜕的远距潜行给侧翼选择；不声称改变真人碰撞箱。",
+  "icon": "SPIDER_EYE",
+  "hidden": false,
+  "skins": [
+    "spider"
+  ],
+  "stats": {
+    "health": 315,
+    "attack_damage": 64,
+    "ability_power": 35,
+    "armor": 13,
+    "magic_resist": 16,
+    "attack_speed": 1.65,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.68,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 2.7,
+    "move_speed": 0.112
+  },
+  "growth": {
+    "health": 19.6,
+    "attack_damage": 4.2,
+    "ability_power": 4.9,
+    "armor": 0.85,
+    "magic_resist": 0.8
+  },
+  "resource": {
+    "type": "energy",
+    "max": 90,
+    "regen": 6
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "feet": {
+      "name": "八足攀壁",
+      "description": "开始潜行时探测周围0.55格可攀墙面，近墙给1秒飘浮II；每1.5秒可尝试一次。真人碰撞箱不改变，也不会自动进入未实现的墙顶潜行。",
+      "trigger": "sneak",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 1.5,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/roster/spider/climb"
+        }
+      ]
+    },
+    "pounce": {
+      "name": "伏檐咬",
+      "description": "8格内选2格落点，0.3秒后34/44/54/64（+45%AD）物伤与25%残废1秒，自身以0.55初速跃出并获18%吸血2秒。绊住位移后继续咬才有续航。",
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 6,
+      "cost": 9,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 34,
+          "perRank": 10,
+          "adRatio": 0.45,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grounded",
+          "amount": 0.25,
+          "duration": 20
+        },
+        {
+          "type": "dash",
+          "target": "self",
+          "amount": 0.55
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "lifesteal",
+          "amount": 0.18,
+          "duration": 40
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 2,
+        "outline": "#BC3937",
+        "delay": 6,
+        "duration": 7,
+        "every": 1,
+        "hit": "once",
+        "range": 8
+      }
+    },
+    "spool": {
+      "name": "抽丝",
+      "description": "锁定无遮挡敌人，0.38/0.46/0.54/0.62水平初速向自己牵引，随后缠绕0.75秒并标记3秒。缠绕固定水平位置、禁止位移；敌人仍能转身还击，非完整眩晕。",
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 8,
+      "cost": 10,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "pull",
+          "target": "enemy",
+          "amount": 0.38,
+          "perRank": 0.08
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "tether",
+          "duration": 15
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "mark",
+          "duration": 60
+        }
+      ],
+      "input": "aimed"
+    },
+    "molt": {
+      "name": "空蜕",
+      "description": "后撤初速0.7，获得23/31/39/47盾2秒、2秒缓降、15%加速1秒与潜行1.5秒。敌方五格内或标记暂时揭露；攻击/施法解除。缠绕/残废会禁起手位移。",
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 10,
+      "cost": 13,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "recoil",
+          "target": "self",
+          "amount": 0.7
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 23,
+          "perRank": 8,
+          "apRatio": 0,
+          "duration": 40
+        },
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/roster/spider/silkfall"
+        },
+        {
+          "type": "cleanse",
+          "target": "self",
+          "key": "soft"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.15,
+          "duration": 20
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "camouflage",
+          "duration": 30
+        }
+      ],
+      "input": "aimed"
+    },
+    "snare": {
+      "name": "巢边四绊",
+      "description": "10格内选十字网，0.55秒预警、四臂4格半宽0.7格，留场3秒。首次触网48/60/72/84（+45%AD）物伤、缠绕0.7秒及35%残废1.4秒；斜角可走，网并非未经实现的可破坏实体。",
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 19,
+      "cost": 20,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 48,
+          "perRank": 12,
+          "adRatio": 0.45,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "tether",
+          "duration": 14
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grounded",
+          "amount": 0.35,
+          "duration": 28
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "cross",
+        "anchor": "ground",
+        "radius": 0.7,
+        "outline": "#BC3937",
+        "delay": 11,
+        "duration": 72,
+        "every": 3,
+        "hit": "once",
+        "length": 4,
+        "range": 10
+      }
+    }
+  },
+  "attackVisual": "spider_hit",
+  "weapon": {
+    "model": "spider_eye",
+    "name": "蛛螯",
+    "mode": "melee"
+  },
+  "id": "spider",
+  "passiveId": "feet",
+  "passiveValues": {},
+  "sounds": {
+    "windup": "minecraft:entity.spider.step",
+    "release": "minecraft:entity.player.attack.weak",
+    "hit": "minecraft:entity.spider.hurt",
+    "cast": "minecraft:entity.spider.ambient",
+    "kill": "minecraft:entity.spider.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

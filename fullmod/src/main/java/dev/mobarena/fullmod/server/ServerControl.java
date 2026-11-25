@@ -1,0 +1,111 @@
+package dev.mobarena.fullmod.server;
+
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.movement.NativeAttackItems;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec3;
+
+/** Server-enforced control anchors. Horizontal roots never freeze falling or replace movement attributes. */
+public final class ServerControl {
+    private static final class Lease {
+        final ServerPlayer player;
+        final ServerLevel level;
+        int flags;
+        long until, sent;
+        Vec3 anchor;
+        Lease(ServerPlayer player) { this.player = player; level = player.level(); anchor = player.position(); }
+    }
+    private static final Map<UUID, Lease> LEASES = new HashMap<>();
+    private static final Map<UUID, Integer> SERIALS = new HashMap<>();
+    private ServerControl() {}
+
+    public static void update(ServerPlayer player, int flags, int duration) {
+        flags &= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST;
+        long now = player.level().getGameTime();
+        var previous = LEASES.get(player.getUUID());
+        if (previous != null && (previous.player != player || previous.level != player.level())) {
+            LEASES.remove(player.getUUID()); previous = null;
+        }
+        if (flags == 0 || duration <= 0 || !player.isAlive() || player.isSpectator()) {
+            if (previous != null) { LEASES.remove(player.getUUID()); send(player, 0, 0, now); ServerMotion.stopSteering(player); }
+            return;
+        }
+        var lease = previous == null ? new Lease(player) : previous;
+        boolean newlyAnchored = (flags & Wire.CONTROL_MOVE) != 0 && (lease.flags & Wire.CONTROL_MOVE) == 0;
+        boolean newlyDisarmed = (flags & Wire.CONTROL_ATTACK) != 0 && (lease.flags & Wire.CONTROL_ATTACK) == 0;
+        boolean changed = lease.flags != flags;
+        if (newlyAnchored) lease.anchor = player.position();
+        lease.flags = flags;
+        lease.until = now + Math.clamp(duration, 1, 1200);
+        LEASES.put(player.getUUID(), lease);
+        if (newlyDisarmed && player.isUsingItem() && NativeAttackItems.offensive(player.getUseItem())) player.stopUsingItem();
+        // Remaining time changes each tick. Refresh a bounded lease rather than broadcasting every countdown step.
+        if (previous == null || changed || now - lease.sent >= 20) {
+            lease.sent = now;
+            send(player, flags, (int)(lease.until - now) + 2, now);
+            if (newlyAnchored && !ServerMotion.active(player)) ServerMotion.correct(player);
+        }
+    }
+
+    private static void send(ServerPlayer player, int flags, int duration, long now) {
+        int serial = SERIALS.compute(player.getUUID(), (id, previous) -> previous == null || previous == Integer.MAX_VALUE ? 1 : previous + 1);
+        if (ServerPlayNetworking.canSend(player, Wire.Control.TYPE))
+            ServerPlayNetworking.send(player, new Wire.Control(player.getId(), serial, flags, duration));
+    }
+
+    public static int flags(ServerPlayer player) {
+        var lease = LEASES.get(player.getUUID());
+        return lease != null && lease.player == player && lease.level == player.level()
+                && lease.until > player.level().getGameTime() ? lease.flags : 0;
+    }
+
+    public static void reanchor(ServerPlayer player) {
+        var lease = LEASES.get(player.getUUID());
+        if (lease != null && lease.player == player) lease.anchor = player.position();
+    }
+
+    public static ServerboundMovePlayerPacket clamp(ServerPlayer player, ServerboundMovePlayerPacket packet) {
+        if (!Double.isFinite(packet.getX(0)) || !Double.isFinite(packet.getY(0)) || !Double.isFinite(packet.getZ(0))
+                || !Float.isFinite(packet.getYRot(0)) || !Float.isFinite(packet.getXRot(0))) return packet;
+        if (ServerMotion.active(player)) return new ServerboundMovePlayerPacket.Rot(
+                packet.getYRot(player.getYRot()), packet.getXRot(player.getXRot()), player.onGround(), player.horizontalCollision);
+        int mask = flags(player);
+        if (mask == 0 || !packet.hasPosition()) return packet;
+        var lease = LEASES.get(player.getUUID());
+        boolean lock = (mask & Wire.CONTROL_MOVE) != 0;
+        double y = packet.getY(player.getY());
+        // No jump may be initiated, but existing upward impulses and ordinary falling stay native.
+        if ((mask & Wire.CONTROL_JUMP) != 0 && player.getDeltaMovement().y <= 0 && y > player.getY() + .03) y = player.getY();
+        return new ServerboundMovePlayerPacket.PosRot(lock ? lease.anchor.x : packet.getX(player.getX()), y,
+                lock ? lease.anchor.z : packet.getZ(player.getZ()), packet.getYRot(player.getYRot()),
+                packet.getXRot(player.getXRot()), packet.isOnGround(), packet.horizontalCollision());
+    }
+
+    public static Input clamp(ServerPlayer player, Input input) {
+        int flags = flags(player);
+        boolean move = (flags & Wire.CONTROL_MOVE) != 0 || ServerMotion.active(player);
+        boolean jump = (flags & Wire.CONTROL_JUMP) != 0 || ServerMotion.active(player);
+        return !move && !jump ? input : new Input(!move && input.forward(), !move && input.backward(),
+                !move && input.left(), !move && input.right(), !jump && input.jump(), input.shift(), !move && input.sprint());
+    }
+
+    public static void remove(ServerPlayer player) {
+        var lease = LEASES.remove(player.getUUID());
+        if (lease != null) send(player, 0, 0, player.level().getGameTime());
+        if (player.hasDisconnected()) SERIALS.remove(player.getUUID());
+    }
+    public static void forget(ServerPlayer player) { remove(player); SERIALS.remove(player.getUUID()); }
+    public static void clear() {
+        for (var lease : LEASES.values()) if (!lease.player.hasDisconnected())
+            send(lease.player, 0, 0, lease.player.level().getGameTime());
+        LEASES.clear();
+    }
+    public static void reset() { clear(); SERIALS.clear(); }
+}

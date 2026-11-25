@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/enderman_cargo",
+  "textures": {
+    "ink": "mobarena:item/cast/enderman",
+    "particle": "mobarena:item/cast/enderman"
+  }
+}

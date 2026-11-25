@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/slime/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/slime/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/slime/right"}]},"hand_animation_on_swap":false}

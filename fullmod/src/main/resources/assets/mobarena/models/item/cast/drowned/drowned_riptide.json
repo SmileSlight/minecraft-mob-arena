@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/drowned_riptide",
+  "textures": {
+    "ink": "mobarena:item/cast/drowned",
+    "particle": "mobarena:item/cast/drowned"
+  }
+}

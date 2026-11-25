@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/wither/left",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        -2.1931,
+        0
+      ],
+      "scale": [
+        0.7018,
+        0.7018,
+        0.7018
+      ]
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/slime/charged_shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        -6.17,
+        -21.74,
+        -24.78
+      ],
+      "translation": [
+        0.774,
+        1.774,
+        2.051
+      ],
+      "scale": [
+        0.7242,
+        0.9048,
+        0.7242
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        -7.729,
+        -10.282,
+        -15.153
+      ],
+      "translation": [
+        -0.172,
+        2.828,
+        3.319
+      ],
+      "scale": [
+        0.6778,
+        0.8468,
+        0.6778
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -6.17,
+        21.74,
+        24.78
+      ],
+      "translation": [
+        -0.774,
+        1.774,
+        2.051
+      ],
+      "scale": [
+        0.7242,
+        0.9048,
+        0.7242
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -7.729,
+        10.282,
+        15.153
+      ],
+      "translation": [
+        0.172,
+        2.828,
+        3.319
+      ],
+      "scale": [
+        0.6778,
+        0.8468,
+        0.6778
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/lime_concrete",
+    "surface_1": "mobarena:item/weapon_surface/slime_block",
+    "surface_2": "mobarena:item/weapon_surface/green_terracotta",
+    "surface_3": "mobarena:item/weapon_surface/lime_concrete",
+    "ink": "mobarena:item/weapon/slime/charged_attack",
+    "particle": "mobarena:item/weapon_surface/lime_concrete"
+  }
+}

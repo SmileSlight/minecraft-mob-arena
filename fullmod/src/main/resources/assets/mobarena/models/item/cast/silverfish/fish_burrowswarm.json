@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/fish_burrowswarm",
+  "textures": {
+    "ink": "mobarena:item/cast/silverfish",
+    "particle": "mobarena:item/cast/silverfish"
+  }
+}

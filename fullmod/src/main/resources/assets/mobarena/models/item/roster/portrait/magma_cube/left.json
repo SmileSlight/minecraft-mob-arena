@@ -1,0 +1,22 @@
+{
+  "parent": "mobarena:item/outfit/magma_cube/left",
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        2.2605,
+        0
+      ],
+      "scale": [
+        0.7535,
+        0.7535,
+        0.7535
+      ]
+    }
+  }
+}

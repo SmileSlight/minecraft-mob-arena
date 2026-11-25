@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/ender_dragon/charged_shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        4.0,
+        -29.65,
+        -11.22
+      ],
+      "translation": [
+        1.226,
+        2.113,
+        -1.0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0.0,
+        -16.294,
+        -4.847
+      ],
+      "translation": [
+        0.172,
+        3.086,
+        1.0
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        4.0,
+        29.65,
+        11.22
+      ],
+      "translation": [
+        -1.226,
+        2.113,
+        -1.0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0.0,
+        16.294,
+        4.847
+      ],
+      "translation": [
+        -0.172,
+        3.086,
+        1.0
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/obsidian",
+    "surface_1": "mobarena:item/weapon_surface/polished_blackstone",
+    "surface_2": "mobarena:item/weapon_surface/black_wool",
+    "surface_3": "mobarena:item/weapon_surface/amethyst_block",
+    "ink": "mobarena:item/weapon/ender_dragon/charged_attack_0",
+    "particle": "mobarena:item/weapon_surface/obsidian"
+  }
+}

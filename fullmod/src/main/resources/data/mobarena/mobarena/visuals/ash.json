@@ -1,0 +1,10 @@
+{
+  "name": "灵魂灰烬",
+  "particle": "dust",
+  "color": "#70C9D1",
+  "sound": "minecraft:entity.wither.shoot",
+  "pattern": "burst",
+  "count": 12,
+  "size": 0.8,
+  "duration": 8
+}

@@ -1,0 +1,10 @@
+{
+  "name": "凋萎孢云",
+  "color": "#788FA5",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.wither.shoot",
+  "count": 10,
+  "duration": 5,
+  "size": 0.8
+}

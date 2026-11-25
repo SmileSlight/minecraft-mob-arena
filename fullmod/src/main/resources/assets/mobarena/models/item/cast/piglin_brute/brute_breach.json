@@ -1,0 +1,7 @@
+{
+  "parent": "mobarena:item/cast/shape/brute_breach",
+  "textures": {
+    "ink": "mobarena:item/cast/piglin_brute",
+    "particle": "mobarena:item/cast/piglin_brute"
+  }
+}

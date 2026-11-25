@@ -1,0 +1,10 @@
+{
+  "name": "僵尸猪灵 · 命中",
+  "color": "#DB9179",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.zombified_piglin.angry",
+  "count": 7,
+  "duration": 5,
+  "size": 0.72
+}

@@ -1,7 +1,7 @@
 package dev.mobarena.fullmod.server.mixin;
 
 import dev.mobarena.fullmod.server.HeroKit;
-import dev.mobarena.fullmod.server.SkeletonServer;
+import dev.mobarena.fullmod.server.ArenaServer;
 
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,7 +17,7 @@ abstract class KitActionMixin {
     @Shadow public ServerPlayer player;
     @Inject(method="handlePlayerAction",at=@At(value="INVOKE",target="Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket;getAction()Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;",ordinal=0),cancellable=true)
     private void mobarena$lockAction(ServerboundPlayerActionPacket packet,CallbackInfo ci) {
-        if (!SkeletonServer.active(player) || !HeroKit.isKit(player.getMainHandItem())) return;
+        if (!ArenaServer.active(player) || !HeroKit.isKit(player.getMainHandItem())) return;
         switch (packet.getAction()) {
             case DROP_ITEM, DROP_ALL_ITEMS, SWAP_ITEM_WITH_OFFHAND -> {
                 ci.cancel();

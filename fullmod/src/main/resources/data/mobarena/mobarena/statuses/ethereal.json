@@ -1,0 +1,16 @@
+{
+  "name": "虚无",
+  "description": "免疫物理伤害且无法普攻，承受额外35%魔法伤害，技能仍可使用。",
+  "kind": "form",
+  "mechanic": "ethereal",
+  "strength": 0.35,
+  "maxStacks": 1,
+  "duration": 44,
+  "stats": {},
+  "visual": "",
+  "color": "#B3D8E9",
+  "icon": "PHANTOM_MEMBRANE",
+  "priority": 94,
+  "tenacity": false,
+  "interval": 20
+}

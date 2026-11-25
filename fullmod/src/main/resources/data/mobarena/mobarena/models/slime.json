@@ -1,0 +1,68 @@
+{
+  "parts": {
+    "gel": {
+      "voxels": [
+        {
+          "at": [
+            -0.53,
+            0.11,
+            -0.53
+          ],
+          "size": 1.06,
+          "block": "minecraft:lime_stained_glass"
+        }
+      ]
+    },
+    "nucleus": {
+      "voxels": [
+        {
+          "at": [
+            -0.34,
+            0.25,
+            -0.34
+          ],
+          "size": 0.68,
+          "block": "minecraft:slime_block"
+        },
+        {
+          "at": [
+            -0.3175,
+            0.6325,
+            0.4325
+          ],
+          "size": 0.175,
+          "block": "minecraft:green_concrete"
+        },
+        {
+          "at": [
+            0.1025,
+            0.6325,
+            0.4325
+          ],
+          "size": 0.175,
+          "block": "minecraft:green_concrete"
+        },
+        {
+          "at": [
+            -0.011,
+            0.424,
+            0.464
+          ],
+          "size": 0.112,
+          "block": "minecraft:green_terracotta"
+        }
+      ],
+      "pivot": [
+        0,
+        0.47,
+        0
+      ],
+      "motion": {
+        "axis": "z",
+        "degrees": 6,
+        "period": 28,
+        "phase": 0
+      }
+    }
+  }
+}

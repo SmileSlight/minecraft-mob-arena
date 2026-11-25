@@ -1,0 +1,349 @@
+{
+  "name": "僵尸猪灵",
+  "description": "记仇团战战士。受伤给共享仇敌，金链定目标、红眼嘲讽迫近身；追击增益与反复战吼有持续时间，拖过仇恨就能拆连招。",
+  "icon": "GOLDEN_SWORD",
+  "hidden": false,
+  "skins": [
+    "zombified_piglin"
+  ],
+  "stats": {
+    "health": 375,
+    "attack_damage": 68,
+    "ability_power": 28,
+    "armor": 23,
+    "magic_resist": 16,
+    "attack_speed": 1.25,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.68,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 3,
+    "move_speed": 0.101
+  },
+  "growth": {
+    "health": 23.1,
+    "attack_damage": 4.2,
+    "ability_power": 4.2,
+    "armor": 0.85,
+    "magic_resist": 0.8
+  },
+  "resource": {
+    "type": "energy",
+    "max": 90,
+    "regen": 6
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "feud": {
+      "name": "惹怒尸群",
+      "description": "受攻击给敌方来源记仇4秒、同职业共享；自己获20%加速和25%攻速加成2秒，每4秒一次。仇敌会有标记与倒计时，不因一次伤害永久全图追杀。",
+      "trigger": "hurt",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 4,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "zombified_piglin_grudge"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.2,
+          "duration": 40
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "attack_haste",
+          "amount": 0.25,
+          "duration": 40
+        }
+      ]
+    },
+    "sword": {
+      "name": "讨债",
+      "description": "前方3.6格80°剑弧30/39/48/57（+46%AD）物伤；已有仇敌先受额外21/26/31/36物伤和10点破甲2秒。Q本身不给无辜者自动记仇。",
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 5,
+      "cost": 6,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 21,
+          "perRank": 5,
+          "adRatio": 0,
+          "apRatio": 0,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "zombified_piglin_grudge",
+            "value": 1
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 30,
+          "perRank": 9,
+          "adRatio": 0.46,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 10,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "zombified_piglin_grudge",
+            "value": 1
+          },
+          "duration": 40
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "cone",
+        "anchor": "fixed",
+        "originHeight": 1.1,
+        "radius": 1,
+        "outline": "#DB9179",
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "length": 3.6,
+        "angle": 80
+      }
+    },
+    "rally": {
+      "name": "红眼相招",
+      "description": "自己及5格同队玩家获3秒同群追击（移速+0.022）和19/25/31/37盾2秒；周围敌人被嘲讽0.6秒，强制接近并尝试普攻你，不能主动施法。可绕开圈再集火。",
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 10,
+      "cost": 12,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "zombified_piglin_march"
+        },
+        {
+          "type": "buff",
+          "target": "ally",
+          "key": "zombified_piglin_march"
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 19,
+          "perRank": 6,
+          "apRatio": 0,
+          "duration": 40
+        },
+        {
+          "type": "shield",
+          "target": "ally",
+          "amount": 19,
+          "perRank": 6,
+          "apRatio": 0,
+          "duration": 40
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "taunt",
+          "duration": 12
+        }
+      ],
+      "input": "instant_buff",
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 5,
+        "outline": "#DB9179",
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once"
+      }
+    },
+    "drag": {
+      "name": "金链催债",
+      "description": "准星选32格无遮挡仇敌，以0.6/0.7/0.8/0.9水平初速牵向自己，并施35%残废1秒。它还能移动但不能靠后跳/瞬移立刻逃离金链；无仇恨目标不能起手。",
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 8,
+      "cost": 8,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "pull",
+          "target": "enemy",
+          "amount": 0.6,
+          "perRank": 0.1
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grounded",
+          "amount": 0.35,
+          "duration": 20
+        }
+      ],
+      "input": "aimed",
+      "condition": {
+        "type": "buff",
+        "subject": "target",
+        "key": "zombified_piglin_grudge",
+        "value": 1
+      }
+    },
+    "warrant": {
+      "name": "群怒踏营",
+      "description": "4格随身金环在立即、1秒、2秒踏三次，每次13/17/21/25（+14%AD）物伤，原有仇敌额外10魔伤。每次给圈内敌人记仇4秒与20%减速0.6秒；自己每拍获20%攻速加成0.8秒。退到圈外能断续航，不生成假幻象追砍。",
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 20,
+      "cost": 21,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 10,
+          "perRank": 0,
+          "adRatio": 0,
+          "apRatio": 0,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "zombified_piglin_grudge",
+            "value": 1
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 13,
+          "perRank": 4,
+          "adRatio": 0.14,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "zombified_piglin_grudge"
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.2,
+          "duration": 12
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "attack_haste",
+          "amount": 0.2,
+          "duration": 16
+        }
+      ],
+      "input": "instant_area",
+      "area": {
+        "shape": "sphere",
+        "anchor": "follow",
+        "radius": 4,
+        "outline": "#DB9179",
+        "delay": 0,
+        "duration": 51,
+        "every": 20,
+        "hit": "repeat"
+      }
+    }
+  },
+  "attackVisual": "zombified_piglin_hit",
+  "weapon": {
+    "model": "golden_sword",
+    "name": "旧金剑",
+    "mode": "melee"
+  },
+  "id": "zombified_piglin",
+  "passiveId": "feud",
+  "passiveValues": {
+    "attack_speed_percent": [
+      15,
+      20,
+      25,
+      30
+    ]
+  },
+  "sounds": {
+    "windup": "minecraft:entity.zombified_piglin.angry",
+    "release": "minecraft:entity.player.attack.sweep",
+    "hit": "minecraft:entity.zombified_piglin.hurt",
+    "cast": "minecraft:entity.zombified_piglin.ambient",
+    "kill": "minecraft:entity.zombified_piglin.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}
