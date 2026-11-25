@@ -4,6 +4,8 @@
 
 0.4.0 的完整源码、默认数据包、制作配方、JAR/MRPACK、校验清单和进度文档统一通过 `main` 交付。本次发布分支为 `codex/fabric-platform-roster-20261125`，开发基线为 `ec73e89`。新电脑从最新 `main` 进入 `fullmod/` 接续，不能只复制模组 JAR；精确发布记录与验证边界见[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)。
 
+[发布 PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3) · [Fabric 0.4.0 候选下载](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)。Fabric 使用独立标签，不覆盖历史插件的 `v0.4.0`；预发布不代表实机验收通过。
+
 [Fabric 0.2.0](docs/handoff-fabric-0.2.0.zh-CN.md)保留此前骷髅的 Windows 实机与训练验收，[0.3.0](docs/handoff-fabric-0.3.0.zh-CN.md)和[0.3.1](docs/handoff-fabric-0.3.1.zh-CN.md)保留此前编译/产物快照，均不代表 0.4.0 全职业已实机重测。当前迁移的是战斗平台与全英雄，不包含 Paper 商店余额/购买记录或游戏内时装建模工坊的迁移。
 
 原有 **Paper 1.21.11 / 原版客户端** 路线保留 **26 个可玩职业、140 项技能**。玩家用商店金币解锁职业，装备生物外观，在有掩体、地形高差与可破临时墙的地图上对战。下文记录该路线的产物与开发历史。

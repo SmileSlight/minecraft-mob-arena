@@ -2,6 +2,8 @@
 
 更新日期 **2026-11-25**。正式采用双端 Fabric 路线，当前主线交付版本为 **0.4.0 原生动作/渲染/预测候选版，协议 v3**，使用 Minecraft Java 1.21.11 和 Java 21。本次发布分支 `codex/fabric-platform-roster-20261125`，开发基线为 `ec73e89`；源码、产物和文档统一交付到 `main`。26 职业、140 技能和 72 状态沿用，增加原生骨骼动作、全部默认外观、语义区域同步、GPU 特效、双端控制与有界位移预测，以及运行时实体 `CombatActor` 附件。服务端战斗仍 20Hz；客户端帧率呈现与立即预测不代表零延迟、零纠偏或性能验收。OP-only 选职/退出、1.45 倍战斗栏和右键取消立即回 1 保持，正式玩家流程待定义。[本轮完整交接](handoff-fabric-0.4.0.zh-CN.md) · [动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)。历史 [0.2.0](handoff-fabric-0.2.0.zh-CN.md)、[0.3.0](handoff-fabric-0.3.0.zh-CN.md)、[0.3.1](handoff-fabric-0.3.1.zh-CN.md)保留各自证据，不代表本轮实机验收。
 
+Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3)交付到 `main`，实现与产物提交为 [`8f3b5a1953999938890ffbf1e4767b49447ed4d6`](https://github.com/SmileSlight/minecraft-mob-arena/commit/8f3b5a1953999938890ffbf1e4767b49447ed4d6)，不是后续合并提交；真实合入记录与 merge SHA 以 PR 为准。候选下载采用独立标签 [fabric-v0.4.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)，不覆盖历史插件版本。
+
 历史 Paper 战斗平台及右键输入实现的源码基线为 `6ed90e5c0ab3a96e2b2c36b835884c0a11bd1d47`。该实现于北京时间 **2026-11-24 23:14:27** 经 PR #1 合入 `main`，合并提交为 `3da0b63d1e5ff167fef878d79a0fec9b80c0ee0a`。此记录不是 Fabric 0.3.0 的提交记录。[已合并 PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)
 
 ## 新电脑直接接续

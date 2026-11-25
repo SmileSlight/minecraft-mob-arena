@@ -4,6 +4,14 @@
 
 [使用说明](../fullmod/README.md) · [数据包指南](datapack-fabric.zh-CN.md) · [动作/时装作者指南](native-player-actions.zh-CN.md) · [项目约定](../AGENTS.md)
 
+## 仓库发布
+
+- 实现与产物提交为 [`8f3b5a1953999938890ffbf1e4767b49447ed4d6`](https://github.com/SmileSlight/minecraft-mob-arena/commit/8f3b5a1953999938890ffbf1e4767b49447ed4d6)，后续发布元数据只修改文档，不重构已验证 Java 或改写二进制。
+- 发布经 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3)交付到 `main`；合入状态和准确 merge SHA 从该 PR 查询，不将实现提交冒充合并提交。新电脑克隆最新 `main` 后进入 `fullmod/`，默认编译目标为 0.4.0。
+- 候选下载使用独立 [fabric-v0.4.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0) 预发布标签，不覆盖旧 Paper `v0.4.0`。该 Release 的 `SHA256SUMS.txt` 只核对当前 JAR/MRPACK 两件；仓库 `fullmod/dist/SHA256SUMS` 核对八件历史/当前产物。
+
+仓库保留全部源码、数据包和美术制作脚本、0.3.0/0.3.1/0.4.0 产物与各阶段验证记录。旧 0.2.0 和 Paper 文件/世界不被替换。无需依赖聊天记忆，但跨机继续开发时必须核对最新主线与工作区状态；Shader、客户端与多人验收仍另行安排。
+
 ## 已接入范围
 
 沿用 26 职业、140 技能、72 状态、数字 HUD、分层声音、独立成长、140 立体图标、1.45 倍战斗栏和原物品暂存。选职/退出仍只供 OP 调试，不能提前开放普通玩家的进入/退出或购买流程。HTML/编辑器没有同步。
