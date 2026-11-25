@@ -2,6 +2,8 @@
 
 当前版本 **0.4.1 开发候选**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 26 个职业、140 个技能和 72 个状态。0.4.1 恢复二维技能图标，沿用 0.4.0 的战斗、角色动画和网络协议 v3。
 
+[全英雄技能图鉴 · 二维图标与简略效果](../docs/fabric-skill-gallery.zh-CN.md)
+
 [双端模组 JAR](dist/mobarena-0.4.1.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.4.1.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
 ## 安装
