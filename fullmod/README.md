@@ -1,10 +1,10 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-当前版本 **0.4.3 开发候选**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 26 个职业、140 个技能和 72 个状态。本版拉近 V 键俯视镜头，并为每位已选英雄的玩家增加自动瞄准开关。
+当前版本 **0.4.4 开发候选**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 26 个职业、140 个技能和 72 个状态。选职后按特殊物品清单过滤地面拾取。背包中的自动瞄准、冷却沙漏和等级刻盘使用与技能一致的悬停说明。
 
 [全英雄技能图鉴 · 二维图标与简略效果](../docs/fabric-skill-gallery.zh-CN.md)
 
-[双端模组 JAR](dist/mobarena-0.4.3.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.4.3.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
+[双端模组 JAR](dist/mobarena-0.4.4.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.4.4.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
 ## 安装
 
@@ -27,6 +27,8 @@
 
 **自动瞄准**　按 **E** 打开背包，点击主背包第三排最右格的准星（快捷栏第九格正上方），再点一次关闭。默认关闭，开关状态随玩家保存。选职时该格原物暂存，退选后原格归还。开启后，在 V 俯视中轻点右键普攻或轻点已学的进攻技能键，松开时优先瞄准射程内可见的最近敌方玩家，其次是最近怪物。没有合适目标时沿鼠标方向施放。按住技能键约 0.18 秒即可手动预览，松开施放，右键取消。按住右键则按鼠标方向持续普攻。
 
+**地面拾取**　装备职业期间，只有特殊物品清单中的物品能被自动拾取。默认清单为空，普通掉落物留在地上。退出职业后恢复原版拾取。[特殊物品清单配置](../docs/datapack-fabric.zh-CN.md#职业拾取清单)
+
 默认新角色 1 级有 1 个技能点，主动技能尚未学习。Q/W/E 的四阶门槛为 1/3/5/7 级，R 为 6/9/12/15 级；大部分被动在 1/6/11/16 级自动成长。服主可以通过数据包调整这些规则。
 
 职业战斗快捷栏首选 **1.45 倍**：格子从 20 px 增至约 29 px，图标从 16 px 增至约 23.2 px，生命、资源、经验和状态同步对齐。小窗口/副手会限制倍率，选角与训练图标最大 **28 px**。**E 背包的真实点击槽仍为原版 16 px**，没有为了视觉放大而错改容器点击坐标。
@@ -47,7 +49,7 @@
 
 ## OP 训练与零级修复
 
-按 **E** 打开背包，主背包第一排第一格「冷却沙漏」切换正常/无主动冷却，第二格「等级刻盘」切换满级全技能与 0 级。普攻间隔、资源和被动冷却不因主动无冷却而取消。
+按 **E** 打开背包，主背包第一排第一格「冷却沙漏」切换正常/无主动冷却，第二格「等级刻盘」切换满级全技能与 0 级。普攻间隔、资源和被动冷却不因主动无冷却而取消。将鼠标移到沙漏、刻盘或自动瞄准准星上，可看到当前状态和点击用途。按住 Ctrl 展开详细说明。
 
 背包训练按钮与技能按键共用 v3 输入序号，服务端仍检查 OP 权限与当前职业生命周期；不使用旧的零序号兼容包。
 
@@ -75,7 +77,7 @@
 
 ```sh
 ./gradlew compileJava compileClientJava validateCatalog remapJar -x test
-python3 package_playtest.py build/libs/mobarena-0.4.3.jar
+python3 package_playtest.py build/libs/mobarena-0.4.4.jar
 ```
 
 发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。`validateCatalog` 检查默认目录、技能、状态、函数、方块标签引用和网络预算。在 `fullmod/` 运行 `python3 art/import_roster.py --check` 可另外核对技能图标和手持模型的绑定。[本版验证记录](../docs/progress.zh-CN.md)

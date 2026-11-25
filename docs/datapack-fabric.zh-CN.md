@@ -42,6 +42,14 @@ my-arena/
 3. OP 执行 `/datapack list enabled` 检查启用状态，然后执行 `/reload`。启用新目录时可用 `/datapack enable "file/my-arena"`。
 4. 查看服务端日志中的 `MobArena/Catalog`。成功会列出新代数、职业和状态数；失败会给出字段路径或缺失引用，MobArena 继续使用旧目录，不把无效配置发给客户端。其他模组或原版资源的重载并不由 MobArena 负责回滚。
 
+### 职业拾取清单
+
+从 0.4.4 起，`#mobarena:hero_pickups` 决定装备职业时允许自动拾取的物品类型。默认清单为空。确定特殊物品后，在世界数据包的 `data/mobarena/tags/item/hero_pickups.json` 中把它的注册 ID 加入 `values`，再执行 `/reload` 即可生效。
+
+```json
+{"replace": false, "values": []}
+```
+
 ### 新增、隐藏与删除
 
 `data/mobarena/mobarena/professions/my_hero.json` 新增稳定 ID `my_hero`。使用其他命名空间，例如 `data/example/mobarena/professions/knight.json`，默认 ID 为 `example:knight`。文件中的 `id` 可显式指定身份，但不同资源路径不允许声明相同 ID；覆盖旧职业请沿用它的原路径。

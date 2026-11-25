@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.mobarena.fullmod.server.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["KitSlotsMixin", "KitActionMixin", "AttributeLimits", "NativeDamageMixin", "ControlPacketsMixin"],
+  "mixins": ["KitSlotsMixin", "KitActionMixin", "AttributeLimits", "NativeDamageMixin", "ControlPacketsMixin", "HeroPickupMixin"],
   "injectors": {"defaultRequire": 1}
 }

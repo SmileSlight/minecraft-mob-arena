@@ -1,6 +1,6 @@
 # MobArena 开发交接
 
-开发主线为双端 Fabric，当前工作版本 **0.4.3 / 协议 v3**。先读[当前进度](docs/progress.zh-CN.md)、[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)、[动作与时装](docs/native-player-actions.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；`ArenaServer`、`ArenaCombat`、`ArenaSkills`、`ArenaStatuses` 驱动 26 职业，`HeroProfile` 保存独立成长和旧档迁移。`NativeCombatActor` 真正实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引；scope、属性视图和原生健康观察端均随实体清理，不复制运行时状态到重生实体。`NativeDamageMixin` 为每次 `hurtServer` 包装独立调用帧，只有目标与伤害源匹配的首次 prepared hit 才跳过再次职业计算；无关同步伤害不得继承父调用归属。HP 仍由原版唯一扣减，`HealthBackend.commit` 拒绝 owned 提交。
+开发主线为双端 Fabric，当前工作版本 **0.4.4 / 协议 v3**。先读[当前进度](docs/progress.zh-CN.md)、[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)、[动作与时装](docs/native-player-actions.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；`ArenaServer`、`ArenaCombat`、`ArenaSkills`、`ArenaStatuses` 驱动 26 职业，`HeroProfile` 保存独立成长和旧档迁移。`NativeCombatActor` 真正实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引；scope、属性视图和原生健康观察端均随实体清理，不复制运行时状态到重生实体。`NativeDamageMixin` 为每次 `hurtServer` 包装独立调用帧，只有目标与伤害源匹配的首次 prepared hit 才跳过再次职业计算；无关同步伤害不得继承父调用归属。HP 仍由原版唯一扣减，`HealthBackend.commit` 拒绝 owned 提交。
 
 `PlayerActions` 驱动玩家六骨骼/整身/双手，114 主动变招与 24 武器 family 默认绑定；`DefaultCostumes` 为全部 26 英雄绘制唯一原生 Avatar layer，`presentation.appearance.parts` 支持六骨骼 ItemModel，旧三段自定义模型仅作降级兼容。禁止恢复 `SkeletonVisuals.appearances` 重复时装拼装。`GpuSkillFx` 使用原生管线、帧时钟、骨骼 Ribbon、贴花、独立 bloom 和 scene-copy 局部折射；`ClientRegions` / `ClientObjects` 从语义开始、重定向、续租和结束节点重建持续视觉，不恢复每两 tick 广播位置。只有视觉按帧更新，服务端伤害/碰撞仍 20Hz；视觉顿帧不得冻结输入/网络/规则。
 
@@ -12,7 +12,7 @@
 
 ## 新电脑接续
 
-Fabric 0.4.3 源码、默认规则、制作配方、候选产物和交接文档随 `main` 提供。新会话优先在独立目录克隆仓库，再从最新 `main` 建功能分支；检查 `git status -sb`、`git log -1` 和远端 SHA，不复用其他项目的通用工作区。先读[当前进度](docs/progress.zh-CN.md)、[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)和[Fabric 使用/构建指南](fullmod/README.md)，不需要旧 Paper、ProtocolLib 或 Fabled。完整源码不能用单独 JAR 替代，真实客户端与多人验收仍未完成。
+Fabric 0.4.4 源码、默认规则、制作配方、候选产物和交接文档随 `main` 提供。新会话优先在独立目录克隆仓库，再从最新 `main` 建功能分支；检查 `git status -sb`、`git log -1` 和远端 SHA，不复用其他项目的通用工作区。先读[当前进度](docs/progress.zh-CN.md)、[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)和[Fabric 使用/构建指南](fullmod/README.md)，不需要旧 Paper、ProtocolLib 或 Fabled。完整源码不能用单独 JAR 替代，真实客户端与多人验收仍未完成。
 
 ## 历史 Paper 约定
 
