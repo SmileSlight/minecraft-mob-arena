@@ -1,6 +1,6 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-25**。当前主线为 **Fabric 0.4.4 开发候选 / 协议 v3**，游戏版本 Minecraft Java 1.21.11，Java 21。26 个职业、140 个技能和 72 个状态已接入通用战斗系统。原生动作、26 套默认外观、GPU 技能效果和位移预测沿用 0.4.0。[动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)
+更新日期 **2026-11-25**。当前主线为 **Fabric 0.4.5 开发候选 / 协议 v3**，游戏版本 Minecraft Java 1.21.11，Java 21。26 个职业、140 个技能和 72 个状态已接入通用战斗系统。原生动作、26 套默认外观、GPU 技能效果和位移预测沿用 0.4.0。[动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)
 
 Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3)交付到 `main`，实现与产物提交为 [`8f3b5a1953999938890ffbf1e4767b49447ed4d6`](https://github.com/SmileSlight/minecraft-mob-arena/commit/8f3b5a1953999938890ffbf1e4767b49447ed4d6)，不是后续合并提交；真实合入记录与 merge SHA 以 PR 为准。候选下载采用独立标签 [fabric-v0.4.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)，不覆盖历史插件版本。
 
@@ -8,7 +8,7 @@ Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/p
 
 ## 新电脑直接接续
 
-新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.4.4.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
+新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.4.5.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
 
 使用有私库访问权限的 GitHub 账号，在独立目录克隆。已有克隆时先确认工作区，再切 `main` 并执行 `git pull --ff-only`。两台电脑继续同一项功能时，从最新 `main` 创建功能分支，在离开电脑前提交并推送。
 
@@ -19,7 +19,15 @@ git status --short --branch
 git rev-parse HEAD origin/main
 ```
 
-当前交付包含完整源码与 0.4.4 安装文件，可选练习世界来自历史检查点。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.4.0 战斗平台交接](handoff-fabric-0.4.0.zh-CN.md)
+当前交付包含完整源码与 0.4.5 安装文件，可选练习世界来自历史检查点。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.4.0 战斗平台交接](handoff-fabric-0.4.0.zh-CN.md)
+
+## Fabric 0.4.5 末影人 · 裂隙回响
+
+末影人普攻对敌人造成伤害，或用职业技能完成瞬移，可以施加 4 秒的裂隙印记。瞬移在落点 4 格内选择至多一名可见、未标记的敌人，优先敌方玩家，其次敌对生物。成功施加新印记回复 5/7/9/11 能量，随被动阶数成长。普攻打中已有印记的敌人会正常造成伤害，印记沿用原到期时间。印记以目标头顶的紫色裂片显示，空场待机时只显示普攻射程虚线。
+
+普通 Q「裂隙背袭」可追击 12 格内已标记的敌人；夜庭 Q 的追击距离为 8 格。俯视轻点 Q 会在满足印记条件的敌人中选目标。E 可用来接近敌人或返回残影，R 可一次标记范围内的敌人。职业与技能沿用原存档 ID。[技能图鉴](fabric-skill-gallery.zh-CN.md#末影人)
+
+两轮静音双人实测验证了不同被动阶数的回能、命中已有印记时沿用 80 tick 到期时间，以及空场、被注视、打空和免疫标记时的行为。E 和返影在落点选取一人，R 可标记多人。俯视轻点 Q 时，玩家越过了 1.9 格处的未标记敌人，背袭 10.6 格外的已标记敌人。后来进入视野的观察者也能看到印记，且与原观察者同时看到它到期。[目标头顶的裂隙印记实机图](assets/fabric-0.4.5-rift-mark.png)
 
 ## Fabric 0.4.4 职业拾取与背包说明
 
@@ -29,7 +37,7 @@ git rev-parse HEAD origin/main
 
 已在独立练习服验证选职前后拾取、退出恢复、落地箭矢与三叉戟，并通过数据包热重载验证允许清单、原版拾取延迟及箭矢回收权限。静音客户端实测三个道具的悬停、点击后状态更新和 Ctrl 详情。[背包道具实机图](assets/fabric-0.4.4-control-tooltip.png)
 
-末影人的被动「冒犯凝视」每 10 tick 检查周围 12 格的视线。当前每次扫描都会在地面画出光圈，即使没有目标被标记也会闪。角色脚边的小虚线表示普攻射程。
+0.4.4 的「冒犯凝视」每 10 tick 绘制一次 12 格的大圈。0.4.5 已将此被动改为「裂隙回响」。
 
 ## Fabric 0.4.3 俯视自动瞄准
 

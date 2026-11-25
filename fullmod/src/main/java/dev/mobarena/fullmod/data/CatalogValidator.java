@@ -16,7 +16,7 @@ public final class CatalogValidator {
     public static final Set<String> CONDITIONS = Set.of("always", "all", "any", "not", "buff", "effect",
             "health_below", "resource_at_least", "level_at_least", "chance", "distance_at_least", "distance_at_most",
             "sprinting", "moving", "looking_at", "surface_tag");
-    public static final Set<String> TRIGGERS = Set.of("cast", "variant", "attack", "hurt", "pulse", "area", "sneak", "kill");
+    public static final Set<String> TRIGGERS = Set.of("cast", "variant", "attack", "basic_hit_or_blink", "hurt", "pulse", "area", "sneak", "kill");
     private static final Set<String> SHAPES = Set.of("sphere", "ring", "cross", "cone", "line", "box");
     private static final Set<String> ANCHORS = Set.of("fixed", "follow", "ground", "path", "projectile", "lock");
     private static final Set<String> MECHANICS = Set.of("airborne", "armor_break", "attack_haste", "attack_slow", "blind",
@@ -99,6 +99,19 @@ public final class CatalogValidator {
                 text(skill, "description", 4096, skillPath);
                 String trigger = str(skill, "trigger", "cast");
                 choice(trigger, TRIGGERS, skillPath + ".trigger");
+                if (skill.has("targetRange")) {
+                    JsonElement range = skill.get("targetRange");
+                    require(range.isJsonPrimitive() && range.getAsJsonPrimitive().isNumber()
+                                    && range.getAsDouble() > 0 && range.getAsDouble() <= 64,
+                            skillPath + ".targetRange", "requires a number greater than 0 and at most 64 blocks");
+                }
+                if (trigger.equals("basic_hit_or_blink")) {
+                    require(!skill.has("area"), skillPath + ".area", "this trigger acts on one event target");
+                    JsonElement radius = skill.get("blinkRadius");
+                    require(radius != null && radius.isJsonPrimitive() && radius.getAsJsonPrimitive().isNumber()
+                                    && radius.getAsDouble() > 0 && radius.getAsDouble() <= 32,
+                            skillPath + ".blinkRadius", "requires a number greater than 0 and at most 32 blocks");
+                }
                 int slot = integer(skill, "slot", 0);
                 require(slot >= 0 && slot <= 4, skillPath + ".slot", "requires slot 0..4");
                 if (trigger.equals("cast")) {

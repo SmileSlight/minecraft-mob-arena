@@ -1,8 +1,10 @@
-# 全英雄技能图鉴 · Fabric 0.4.1
+# 全英雄技能图鉴 · Fabric
 
 26 位英雄，140 张技能图标。Q、W、E、R 分别对应快捷栏 2、3、4、5，被动在第 6 格。标有「变招」的技能与同键技能共用栏位，满足对应条件时切换。
 
-![26 位英雄的被动、主动技能与同键变招](assets/fabric-0.4.1-all-skill-icons.png)
+0.4.1 图标总览保留如下。新版末影人的裂隙图标与连招见[末影人](#末影人)。
+
+![0.4.1 版 26 位英雄的被动、主动技能与同键变招](assets/fabric-0.4.1-all-skill-icons.png)
 
 ## 按英雄查看
 
@@ -178,14 +180,14 @@
 
 | 图标 | 技能 | 简略效果 |
 | :---: | --- | --- |
-| ![冒犯凝视](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/gaze.png) | **被动**　冒犯凝视 | 视线内未被标记的敌人直视你的眼睛时，会被标为冒犯者，并为你回复能量。 |
-| ![循眸背袭](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/ambush.png) | **Q**　循眸背袭 | 瞬移到冒犯者背后造成物理伤害，使其减速并持续流失职业资源，背后须有落脚处。 |
-| ![夜庭 · 折影](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/frenzy_step.png) | **Q 变招**　夜庭 · 折影 | 夜庭期间，以低消耗、短冷却闪至冒犯者背后，造成伤害、减速并使其流失资源。 |
+| ![裂隙回响](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/gaze.png) | **被动**　裂隙回响 | 普攻击中敌人时留下4秒裂隙印记。瞬移成功也会标记落点4格内最近的可见敌人，优先敌方玩家。每次新标记回复5/7/9/11能量，已有印记不会刷新。 |
+| ![裂隙背袭](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/ambush.png) | **Q**　裂隙背袭 | 闪至12格内带有裂隙印记的敌人身后，造成伤害和减速，令其流失资源。目标身后须有安全落点。 |
+| ![夜庭 · 折影](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/frenzy_step.png) | **Q 变招**　夜庭 · 折影 | 夜庭期间，以较低消耗和较短冷却背袭8格内带有裂隙印记的敌人。 |
 | ![顺手牵砖](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/borrow.png) | **W**　顺手牵砖 | 抱起影砖获得护甲，再按 W 可投掷，瞄准近处敌方临时墙还能整面拆下，强化下次投砖。 |
 | ![借砖 · 抛掷](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/hurl.png) | **W 变招**　借砖 · 抛掷 | 掷出手中影砖，造成物理伤害并眩晕沿途敌人，刚拆过敌方临时墙时伤害更高。 |
-| ![紫雾留影](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/afterimage.png) | **E**　紫雾留影 | 向前闪现并留下返程锚点，短暂隐身且免控，再按 E 可返回。 |
-| ![回影](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/return_image.png) | **E 变招**　回影 | 传送回锚点，成功返回后获得护盾并解除软控制。 |
-| ![夜庭公审](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/court.png) | **R**　夜庭公审 | 在脚下展开夜庭，使圈内敌人成为冒犯者并流失资源，自身加速且 Q 暂时变为折影。 |
+| ![紫雾留影](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/afterimage.png) | **E**　紫雾留影 | 闪现并留下返程锚点，短暂隐身且免控。可用落点触发裂隙回响，随后用 Q 追击。 |
+| ![回影](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/return_image.png) | **E 变招**　回影 | 返回锚点，获得护盾并解除软控制。成功返回时也可触发裂隙回响。 |
+| ![夜庭公审](../fullmod/src/main/resources/assets/mobarena/textures/item/skill/enderman/court.png) | **R**　夜庭公审 | 短暂预警后，直接给圈内敌人施加裂隙印记并使其流失资源，此次群体标记不回能。自身加速，Q 暂时变为折影。 |
 
 [返回英雄目录](#按英雄查看)
 

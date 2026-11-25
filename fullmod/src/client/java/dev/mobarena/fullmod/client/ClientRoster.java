@@ -25,6 +25,9 @@ public final class ClientRoster {
     public static double number(JsonObject object, String key, double fallback) {
         return object != null && object.has(key) && object.get(key).isJsonPrimitive() ? object.get(key).getAsDouble() : fallback;
     }
+    public static double targetRange(JsonObject skill, JsonObject area) {
+        return number(area, "range", number(skill, "targetRange", Math.max(8, SkeletonClient.attackRange())));
+    }
     public static boolean flag(JsonObject object, String key) {
         return object != null && object.has(key) && object.get(key).isJsonPrimitive() && object.get(key).getAsBoolean();
     }

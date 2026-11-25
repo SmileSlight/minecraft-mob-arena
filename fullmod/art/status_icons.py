@@ -6,7 +6,7 @@ from PIL import Image, ImageColor, ImageDraw
 
 
 PROJECT = Path(__file__).resolve().parents[1]
-CATALOG = PROJECT.parent / "mob-core/src/main/resources/professions.json"
+STATUSES = PROJECT / "src/main/resources/data/mobarena/mobarena/statuses"
 SPRITES = PROJECT / "src/main/resources/assets/mobarena/textures/gui/sprites/status"
 
 # Each stroke is a polyline. A closed silhouette begins with '*'.
@@ -39,6 +39,7 @@ GLYPHS = {
     "bolt": "*10,2 16,2 11,8 15,8 6,18 8,11 4,11",
     "bars": "4,15 4,9|9,16 9,4|14,14 14,6",
     "eye": "2,10 6,6 12,5 17,9 14,13 8,14 2,10|8,9 10,7 12,9 11,12 9,12 8,9",
+    "rift": "*14,2 12,8 14,8 6,18 8,12 6,12|4,7 5,5|15,14 17,11",
     "coin": "6,3 13,3 16,6 16,13 13,16 7,16 3,13 3,7 6,3|8,6 11,6 12,10 9,13 7,11",
     "target": "4,8 5,5 8,4|12,4 15,5 16,8|16,12 15,15 12,16|8,16 5,15 4,12|9,10 11,10",
     "block": "3,6 10,2 17,6 10,10 3,6 3,13 10,17 17,13 17,6|10,10 10,17",
@@ -75,7 +76,7 @@ DESIGNS = {
     "wither_chorus_050":"skull/double", "charged_fuse_060":"fuse", "wither_blue_mail_060":"shield/spark",
     "elder_fatigue_060":"eye/down", "zombified_piglin_grudge":"sword/gem", "zombified_piglin_march":"foot/double",
     "bee_spent":"spike/cut", "blaze_rods":"rod", "blaze_open":"flame/down", "piglin_brute_fury":"voice/up",
-    "panda_prone":"foot/down", "enderman_offended_060":"eye/gem", "enderman_cargo_060":"block",
+    "panda_prone":"foot/down", "enderman_offended_060":"rift", "enderman_cargo_060":"block",
     "enderman_anchor_060":"moon/double", "enderman_court_060":"crown/gem", "piglin_trade_060":"coin/double",
     "piglin_wanted_060":"target/gem", "slow":"boot_down", "root":"lock", "tether":"chain", "grounded":"wing/cut",
     "stun":"star", "silence":"voice/cut", "disarm":"sword/cut", "suppression":"hand/down", "airborne":"up",
@@ -118,9 +119,25 @@ def draw_sprite(shape, tint):
     return canvas
 
 
+def rift_skill_icon():
+    canvas = Image.new("RGBA", (32, 32), "#322940")
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle((1, 1, 30, 30), fill="#221d32", outline="#574663")
+    draw.polygon([(2, 3), (28, 3), (24, 10), (3, 20)], fill="#312740")
+    draw.polygon([(6, 28), (14, 16), (26, 13), (18, 25)], fill="#423253")
+    # A split obsidian shard, with a pale seam and two smaller echoes.
+    draw.polygon([(22, 3), (19, 13), (22, 13), (10, 28), (13, 18), (10, 18)], fill="#9576b6")
+    draw.polygon([(22, 3), (16, 14), (19, 14), (10, 28), (12, 18), (10, 18)], fill="#e4ccfb")
+    draw.line([(6, 16), (9, 11), (8, 11), (12, 6)], fill="#9c7eba", width=2)
+    draw.line([(20, 26), (24, 20), (23, 20), (26, 15)], fill="#8971a9", width=2)
+    draw.point((25, 8), fill="#dbc8eb")
+    draw.point((6, 23), fill="#b69fcf")
+    return canvas
+
+
 if __name__ == "__main__":
-    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))["buffs"]
-    palette = {key: value["color"] for key, value in catalog.items()}
+    palette = {path.stem: json.loads(path.read_text(encoding="utf-8"))["color"]
+               for path in STATUSES.glob("*.json")}
     palette.update(retreat_guard="#87cbf3", volley_guard="#86d8dc")
     if set(DESIGNS) != set(palette):
         raise ValueError(f"Status catalogue drift: {set(DESIGNS) ^ set(palette)}")
@@ -132,3 +149,4 @@ if __name__ == "__main__":
             raise ValueError("Duplicate status sprite: " + key)
         images.add(sprite.tobytes())
         sprite.save(SPRITES / (key + ".png"))
+    rift_skill_icon().save(PROJECT / "src/main/resources/assets/mobarena/textures/item/skill/enderman/gaze.png")

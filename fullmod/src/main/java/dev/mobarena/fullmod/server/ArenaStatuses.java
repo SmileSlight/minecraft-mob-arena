@@ -236,10 +236,21 @@ public final class ArenaStatuses {
             if (CONCEALED.contains(target)) target.setInvisible(true);
         } else if (CONCEALED.remove(target)) target.setInvisible(target.hasEffect(MobEffects.INVISIBILITY));
     }
+    private static Wire.Fx statusMessage(LivingEntity target, String kind, int duration) {
+        var p = target.position();
+        return new Wire.Fx(kind, target.getId(), p.x, p.y, p.z, 0, 0, 0, duration);
+    }
+    static void replayRiftMark(LivingEntity target, ServerPlayer viewer) {
+        String key = "enderman_offended_060";
+        var mark = best(target, key);
+        if (mark == null) return;
+        long remaining = mark.until - ArenaServer.now();
+        if (remaining > 0 && ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE))
+            ServerPlayNetworking.send(viewer, statusMessage(target, "status:" + key, (int) Math.min(remaining, Integer.MAX_VALUE)));
+    }
     private static void statusCue(LivingEntity target, String kind, int duration) {
         if (!(target.level() instanceof ServerLevel level)) return;
-        var p = target.position();
-        var cue = new Wire.Fx(kind, target.getId(), p.x, p.y, p.z, 0, 0, 0, duration);
+        var cue = statusMessage(target, kind, duration);
         for (var viewer : level.players()) if (viewer.distanceToSqr(target) < 96 * 96 && ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) ServerPlayNetworking.send(viewer, cue);
     }
     private static void present(LivingEntity target) {

@@ -82,6 +82,18 @@ public final class SkeletonVisuals {
     private static final RenderStateDataKey<List<Piece>> FRAME = RenderStateDataKey.create();
     private static final List<Timed> active = new ArrayList<>();
     private static ClientLevel timeline;
+    public static final String RIFT_MARK = "enderman_offended_060";
+    private static final String RIFT_STATUS = "status:" + RIFT_MARK;
+
+    public static boolean hasRiftMark(Entity target) {
+        if (target.level() != timeline) return false;
+        long now = timeline.getGameTime();
+        for (Timed t : active) {
+            if (t.fx.owner() == target.getId() && RIFT_STATUS.equals(t.kind)
+                    && now - t.updated < t.fx.duration()) return true;
+        }
+        return false;
+    }
     private static final Map<String, ItemStack> ITEM_CACHE = new HashMap<>();
     private static RangeCache range;
     private static GuideCache skillGuide;
@@ -458,7 +470,7 @@ public final class SkeletonVisuals {
                     targeted |= ClientRoster.string(effect,"target","self").equals("enemy");
                 }
                 if (targeted) {
-                    double reach = Math.max(8,SkeletonClient.attackRange());
+                    double reach = ClientRoster.targetRange(skill, area);
                     var target = aimedEnemy(player, reach);
                     line(player.getEyePosition(),target == null ? aim(player,reach,false) : target.position(),true);
                     if (target != null) circle(target.position(),target.getBbWidth()*.5+.1);
@@ -471,7 +483,7 @@ public final class SkeletonVisuals {
             if (anchor.equals("ground") || anchor.equals("lock")) {
                 Vec3 center;
                 if (anchor.equals("lock")) {
-                    Entity target=aimedEnemy(player,ClientRoster.number(area,"range",Math.max(8,SkeletonClient.attackRange())));
+                    Entity target=aimedEnemy(player,ClientRoster.targetRange(skill, area));
                     center=target == null ? null : target.position();
                 } else center=aim(player,ClientRoster.number(area,"range",10),true);
                 if (center!=null) {
@@ -609,6 +621,12 @@ public final class SkeletonVisuals {
                 if(owner==null || !owner.isAlive() || owner.isInvisible()) return;
                 String requested=t.kind.substring("status:".length());
                 String id=ClientRoster.statusModel(requested)?requested:"mark";
+                if (RIFT_MARK.equals(requested)) {
+                    var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+                    piece("fx/status/" + ClientRoster.assetKey(id), feet.add(0, owner.getBbHeight() + .36, 0),
+                            new Quaternionf(camera.rotation()), .85f, .85f, .85f);
+                    return;
+                }
                 var status=dev.mobarena.fullmod.data.ArenaCatalog.clientSnapshot().buffs().get(requested);
                 String mechanic=ClientRoster.string(status,"mechanic","");
                 boolean fixed=List.of("root","grounded","grab","tether","silence","stun","sleep","suppression").contains(mechanic);

@@ -18,7 +18,7 @@ from skill_hud import canvas, png
 def write(path, value):
     target = DEST / path
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    target.write_bytes((json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
 
 
 def item(model):
@@ -47,11 +47,14 @@ def status_icon_art(status_id, definition):
         "control": ("10000001", "01000010", "00100100", "00011000", "00011000", "00100100", "01000010", "10000001"),
         "dot": ("00011000", "00111100", "00111100", "01111110", "01111110", "11111111", "11111111", "01111110"),
         "mark": ("01011010", "01011010", "01011010", "01011010", "01011010", "01011010", "00011000", "00011000"),
+        "rift": ("00000110", "00001100", "10011000", "00111101", "00001100", "00011000", "00110001", "01100000"),
         "shield": ("11111111", "10000001", "10111101", "10111101", "10111101", "01011010", "00100100", "00011000"),
         "up": ("00011000", "00111100", "01111110", "11111111", "00011000", "00011000", "00011000", "00011000"),
         "down": ("00011000", "00011000", "00011000", "00011000", "11111111", "01111110", "00111100", "00011000"),
     }
-    if mechanic in ("root", "grounded", "grab", "tether"):
+    if status_id == "enderman_offended_060":
+        motif = "rift"
+    elif mechanic in ("root", "grounded", "grab", "tether"):
         motif = "chain"
     elif mechanic in ("silence", "sleep", "stun", "suppression", "fear", "charm"):
         motif = "control"
@@ -93,12 +96,21 @@ def status_art(status_id, definition):
     texture.write_bytes(png(rows))
     pieces = []
 
-    def box(x, y, z, w, h, d):
-        pieces.append({"from": [x-w/2, y-h/2, z-d/2], "to": [x+w/2, y+h/2, z+d/2], "shade": False,
-                       "faces": {face: {"texture": "#ink"} for face in ("up", "down", "east", "west", "north", "south")}})
+    def box(x, y, z, w, h, d, angle=0):
+        part = {"from": [x-w/2, y-h/2, z-d/2], "to": [x+w/2, y+h/2, z+d/2], "shade": False,
+                "faces": {face: {"texture": "#ink"} for face in ("up", "down", "east", "west", "north", "south")}}
+        if angle:
+            part["rotation"] = {"origin": [x, y, z], "axis": "z", "angle": angle}
+        pieces.append(part)
 
     mechanic = definition.get("mechanic", definition.get("kind", "buff"))
-    if mechanic in ("root", "grounded", "grab", "tether") or status_id == "root":
+    if status_id == "enderman_offended_060":
+        box(9.4, 11.2, 8, 1.9, 7, 1, -22.5)
+        box(7.5, 8.4, 8, 3.8, 1.7, 1)
+        box(6.5, 5.3, 8, 1.7, 6.8, 1, -22.5)
+        box(3.1, 8.6, 8.3, 1.25, 2.7, .8, -22.5)
+        box(12.9, 6.6, 8.3, 1.1, 2.25, .8, -22.5)
+    elif mechanic in ("root", "grounded", "grab", "tether") or status_id == "root":
         for x in (2, 14):
             box(x, 4, 8, 1, 7, 1)
             box(8, .8, x, 12, 1, 1)
@@ -180,7 +192,9 @@ def main():
     profiles = json.loads((ROOT / "art/weapon-animation-profiles.json").read_text(encoding="utf-8"))["profiles"]
     cast_models = json.loads((ROOT / "mob-core/src/main/resources/cast-models.json").read_text(encoding="utf-8"))
     cast_profiles = {motif: profile for hero in cast_models.values() for motif, profile in hero["profiles"].items()}
-    for status_id, definition in roster["buffs"].items():
+    status_dir = DEST / "data/mobarena/mobarena/statuses"
+    for status_id in roster["buffs"]:
+        definition = json.loads((status_dir / (status_id + ".json")).read_text(encoding="utf-8"))
         status_art(status_id, definition)
         status_icon_art(status_id, definition)
     write("assets/mobarena/arena_art.json", {"version": 1, "archiveSha256": hashlib.sha256(ARCHIVE.read_bytes()).hexdigest(),

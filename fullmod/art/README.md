@@ -14,8 +14,10 @@ python3 art/import_roster.py --check
 
 ## Skill icons
 
-The hotbar, inventory and hero and training menus use the original 32×32 pixel
-art from Fabric 0.3.0. The shipped roster covers 114 active skills and alternate
+The hotbar, inventory and hero and training menus use 32×32 pixel art. Most
+sprites come from Fabric 0.3.0. Run `python3 art/status_icons.py` to regenerate
+the Enderman's Rift Echo passive icon and the HUD status sprites using the
+current Fabric palette. The shipped roster covers 114 active skills and alternate
 casts plus 26 passives. Each `skill_icon/<hero>/<id>` selector points to a
 `minecraft:item/generated` model in `models/item/skill`. Its layer0 texture
 is the matching PNG under `textures/item/skill`. Kit slots use the same flat

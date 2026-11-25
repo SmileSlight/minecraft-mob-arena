@@ -1,6 +1,6 @@
 {
   "name": "末影人",
-  "description": "凝视与返影刺客。冒犯者决定背袭，抱砖眩晕、成功瞬移后隐身短窗；保留安全落脚与返程，不把普通紫雾叫可战斗幻象。",
+  "description": "以裂隙印记追猎的近战刺客。普攻或瞬移留下印记，借印记背袭敌人，再循锚点撤回。",
   "icon": "ENDER_PEARL",
   "hidden": false,
   "skins": [
@@ -54,17 +54,16 @@
   },
   "skills": {
     "gaze": {
-      "name": "冒犯凝视",
-      "description": "每0.5秒察看12格内敌人，视线直看你的眼（12°内无遮挡）且没有冒犯者标记时，给4秒冒犯者并回8能量。标记可见但不眩晕；低头/掩体能回避。",
-      "trigger": "area",
-      "input": "aimed",
+      "name": "裂隙回响",
+      "description": "普攻命中敌人时留下裂隙印记。职业技能成功瞬移后，也会给落点4格内最近的可见敌人留下印记，优先敌方玩家。印记持续4秒，每次新标记回复5/7/9/11能量。目标已有印记时，持续时间与能量均保持原值。",
+      "trigger": "basic_hit_or_blink",
+      "blinkRadius": 4,
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 0,
       "cost": 0,
-      "interval": 10,
       "effects": [
         {
           "type": "buff",
@@ -74,44 +73,31 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 8
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "enderman_offense_060"
+          "amount": 5,
+          "perRank": 2,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "enderman_offended_060",
+            "value": 1
+          }
         }
       ],
-      "area": {
-        "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 12
-      },
       "condition": {
-        "type": "all",
+        "type": "not",
         "children": [
           {
-            "type": "looking_at",
+            "type": "buff",
             "subject": "target",
-            "value": 12
-          },
-          {
-            "type": "not",
-            "children": [
-              {
-                "type": "buff",
-                "subject": "target",
-                "key": "enderman_offended_060",
-                "value": 1
-              }
-            ]
+            "key": "enderman_offended_060",
+            "value": 1
           }
         ]
       }
     },
     "ambush": {
-      "name": "循眸背袭",
-      "description": "锁12格冒犯者，安全瞬移至其背后1.5格，成功后35/46.2/57.4/68.6（+45%AD）物伤、30%减速1秒与资源流失2秒（每秒5）。落点受阻或传送取消时，伤害与后续减益均不发生。",
+      "name": "裂隙背袭",
+      "description": "锁定12格内带有裂隙印记的敌人，闪至其身后1.5格。成功背袭造成35/46.2/57.4/68.6（+45%AD）物理伤害，减速30%持续1秒，并使目标每秒流失5点资源，持续2秒。身后须有安全落点。",
       "trigger": "cast",
       "input": "aimed",
       "slot": 1,
@@ -178,7 +164,8 @@
             ]
           }
         ]
-      }
+      },
+      "targetRange": 12
     },
     "borrow": {
       "name": "顺手牵砖",
@@ -279,7 +266,7 @@
     },
     "afterimage": {
       "name": "紫雾留影",
-      "description": "安全闪现最多7格，成功后保留2.5秒返程锚、0.3秒免控与1.2秒隐身，E换回影。攻击/施法解除隐身，标记临时揭露，受伤不解除。失败不给状态，紫雾不是分身。",
+      "description": "向前闪现最多7格，留下可维持2.5秒的返程锚点，并获得0.3秒免控和1.2秒隐身。可再次施放E返回。去程与返程成功落地时都可触发裂隙回响。攻击或施法会解除隐身。",
       "trigger": "cast",
       "input": "aimed",
       "slot": 3,
@@ -353,7 +340,7 @@
     },
     "return_image": {
       "name": "回影",
-      "description": "安全返回返程锚，成功后得35/44.8/54.6/64.4盾1.5秒并解除软控制，再消费返影状态。锚被占、跨世界或超32格时失败；不会失败也净化/发盾。",
+      "description": "闪回32格内的返程锚点。成功返回时触发裂隙回响，解除软控制，并获得35/44.8/54.6/64.4点护盾，持续1.5秒。锚点须与自己处于同一世界，且有安全落点。",
       "trigger": "variant",
       "input": "instant_buff",
       "slot": 3,
@@ -411,7 +398,7 @@
     },
     "court": {
       "name": "夜庭公审",
-      "description": "脚下7格夜庭预警0.5秒，随后一次判定圈内敌人：冒犯者4秒及资源流失2秒（每秒4）；自己随后获3.4秒夜庭变招窗口，Q换6能量、1.4秒冷却折影并获15%加速3.4秒。走出预警圈可避开，仍需后续背袭安全落脚。",
+      "description": "在脚下展开半径7格的夜庭。预警0.5秒后，圈内敌人获得4秒裂隙印记，并在2秒内每秒流失4点资源。自身移速提高15%，Q变为「夜庭 · 折影」，持续3.4秒。夜庭直接施加的印记不会触发回能。",
       "trigger": "cast",
       "input": "instant_area",
       "slot": 4,
@@ -464,7 +451,7 @@
     },
     "frenzy_step": {
       "name": "夜庭 · 折影",
-      "description": "夜庭Q：锁8格冒犯者，安全背袭21/28/35/42（+28%AD）物伤，成功后30%减速0.6秒与资源流失1秒（每秒5）。耗6能量、1.4秒冷却；每次都检查背后落脚，不穿墙硬追。",
+      "description": "夜庭期间，锁定8格内带有裂隙印记的敌人，闪至其身后造成21/28/35/42（+28%AD）物理伤害，减速30%持续0.6秒，并使目标流失5点资源。每次背袭都须有安全落点。",
       "trigger": "variant",
       "input": "aimed",
       "slot": 1,
@@ -532,7 +519,8 @@
             ]
           }
         ]
-      }
+      },
+      "targetRange": 8
     }
   },
   "attackVisual": "enderman_offense_060",

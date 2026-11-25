@@ -170,6 +170,7 @@ public final class ArenaServer {
             for (var other : player.level().players()) sendAppearance(player, other);
         });
         EntityTrackingEvents.START_TRACKING.register((entity, viewer) -> {
+            if (entity instanceof LivingEntity living) ArenaStatuses.replayRiftMark(living, viewer);
             if (entity instanceof ServerPlayer owner) {
                 sendAppearance(viewer, owner);
                 var combat = combat(owner); if (combat != null) combat.skills().replay(viewer);

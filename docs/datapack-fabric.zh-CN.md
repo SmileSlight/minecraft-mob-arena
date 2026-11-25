@@ -72,9 +72,11 @@ my-arena/
 
 ### 技能与触发
 
-`trigger` 支持 `cast`、`variant`、`attack`、`hurt`、`pulse`、`area`、`sneak` 和 `kill`。主动占 `slot: 1..4`，对应快捷栏 2–5。被动或事件技能一般使用 `slot: 0`。同槽变招使用 `activationBuff`，继承基础槽的学习阶数，同时保留自身技能 ID 与冷却。
+`trigger` 支持 `cast`、`variant`、`attack`、`basic_hit_or_blink`、`hurt`、`pulse`、`area`、`sneak` 和 `kill`。主动占 `slot: 1..4`，对应快捷栏 2–5。被动或事件技能一般使用 `slot: 0`。同槽变招使用 `activationBuff`，继承基础槽的学习阶数，同时保留自身技能 ID 与冷却。
 
 `sneak` 在服务端技能阶段检测开始潜行的 false→true 边沿，不在按住期间重复触发或松开时撤销。冷却、条件、等级或被动封锁导致失败也消耗本次边沿；换职、重生、换世界或重载时已按住潜行，不产生虚假的新触发，观战时也只消费边沿。该事件仍按 20Hz 采样，不能保证捕获同一 tick 内完成的极短按下/松开。末影龙切相、蜘蛛攀墙与蠹虫隐匿使用此入口，仍遵循原通用被动规则，不自动改成主动施法。
+
+`basic_hit_or_blink` 将普攻成功造成伤害或技能成功瞬移作为单目标被动的触发时机。配置 `blinkRadius` 指定瞬移落点的选敌半径，取值大于 0 且不超过 32 格，此触发不配置 `area`。即时指向技能可设置 `targetRange`（大于 0 且不超过 64 格）决定锁定射程。技能带 `area.range` 时优先采用范围内的配置。
 
 条件支持 `always`、`all`、`any`、`not`、`buff`、`effect`、`health_below`、`resource_at_least`、`level_at_least`、`chance`、`distance_at_least`、`distance_at_most`、`sprinting`、`moving`、`looking_at`、`surface_tag`。条件可叠加在技能或单项效果上。`moving` 表示未潜行的水平移动，适用于固定英雄基础移速下的脚步监听；`sprinting` 仍表示原版疾跑标志，两者不能混用。
 

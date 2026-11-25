@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.server.ArenaFields;
+import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.util.Comparator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -36,8 +37,9 @@ final class AutoCastTarget {
         Shot shot = profile(owner, action, slot);
         if (shot == null || shot.range <= 0) return false;
         double scan = Math.min(shot.range + 1, (client.options.getEffectiveRenderDistance() + 2) * 16.0);
+        boolean riftStrike = shot.kind == Kind.LOCK && "enderman".equals(SkeletonClient.hero());
         var candidates = client.level.getEntitiesOfClass(LivingEntity.class,
-                owner.getBoundingBox().inflate(scan), entity -> eligible(client, owner, entity));
+                owner.getBoundingBox().inflate(scan), entity -> eligible(client, owner, entity, riftStrike));
         candidates.sort(Comparator.<LivingEntity, Boolean>comparing(e -> !(e instanceof Player))
                 .thenComparingDouble(owner::distanceToSqr).thenComparingInt(LivingEntity::getId));
         for (LivingEntity candidate : candidates) {
@@ -51,7 +53,7 @@ final class AutoCastTarget {
         return false;
     }
 
-    private static boolean eligible(Minecraft client, LocalPlayer owner, LivingEntity target) {
+    private static boolean eligible(Minecraft client, LocalPlayer owner, LivingEntity target, boolean riftStrike) {
         if (target == owner || !target.isAlive() || target.isRemoved() || target.isSpectator()
                 || target.isInvisibleTo(owner) || owner.isAlliedTo(target)) return false;
         if (target instanceof Player other) {
@@ -59,7 +61,8 @@ final class AutoCastTarget {
             return !other.getAbilities().invulnerable && owner.canHarmPlayer(other)
                     && (info == null || (info.getGameMode() != GameType.CREATIVE && info.getGameMode() != GameType.SPECTATOR));
         }
-        return target instanceof Enemy || target.getType().getCategory() == MobCategory.MONSTER;
+        return target instanceof Enemy || target.getType().getCategory() == MobCategory.MONSTER
+                || riftStrike && SkeletonVisuals.hasRiftMark(target);
     }
 
     private static Shot profile(LocalPlayer owner, int action, int slot) {
@@ -89,7 +92,7 @@ final class AutoCastTarget {
         double height = number(area, "originHeight", 0);
         double extent = Math.max(number(area, "radius", 2.5), number(area, "length", 0));
         if (!skill.has("area") || anchor.equals("lock"))
-            return new Shot(Kind.LOCK, skill, area, number(area, "range", Math.max(8, basic)), eye);
+            return new Shot(Kind.LOCK, skill, area, ClientRoster.targetRange(skill, area), eye);
         if (anchor.equals("ground")) return new Shot(Kind.GROUND, skill, area, number(area, "range", 10), eye);
         if (anchor.equals("projectile")) return new Shot(Kind.MISSILE, skill, area,
                 number(area, "speed", .8) * (number(area, "duration", 1) - 1) + extent, height);
@@ -122,6 +125,8 @@ final class AutoCastTarget {
         LivingEntity subject = other ? target : owner;
         return switch (type) {
             case "always" -> true;
+            case "buff" -> other && value == 1 && SkeletonVisuals.RIFT_MARK.equals(string(condition, "key", ""))
+                    ? SkeletonVisuals.hasRiftMark(target) : null;
             case "distance_at_least" -> owner.distanceToSqr(target) >= value * value;
             case "distance_at_most" -> owner.distanceToSqr(target) <= value * value;
             case "health_below" -> subject.getHealth() < subject.getMaxHealth() * value;

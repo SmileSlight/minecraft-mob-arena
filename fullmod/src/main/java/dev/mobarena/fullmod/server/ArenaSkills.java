@@ -8,6 +8,9 @@ import dev.mobarena.fullmod.data.SkillPresentation;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -105,16 +108,40 @@ public final class ArenaSkills implements AutoCloseable {
             ArenaServer.tip(owner, "禁锢或残废期间无法使用位移"); return false;
         }
         if (!OpTraining.freeCooldown(owner) && cooldownTicks(index, now) > 0) { ArenaServer.tip(owner, "技能正在冷却"); return false; }
-        var area = obj(skill, "area"); var target = ArenaFields.aim(owner, num(area, "range", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
+        var area = obj(skill, "area");
+        double range = num(area, "range", num(skill, "targetRange", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
+        var target = ArenaFields.aim(owner, range);
         return inChain(() -> activate(id, skill, target, now));
     }
     public void trigger(String trigger, LivingEntity target, long now) {
         if (!valid() || ArenaStatuses.has(owner, "break_passive")) return;
         clock = now;
         inChain(() -> {
-            for (var row : skills.entrySet()) if (str(row.getValue().getAsJsonObject(), "trigger", "").equals(trigger)) activate(row.getKey(), row.getValue().getAsJsonObject(), target, now);
+            for (var row : skills.entrySet()) {
+                var skill = row.getValue().getAsJsonObject();
+                String event = str(skill, "trigger", "");
+                if (event.equals(trigger)) activate(row.getKey(), skill, target, now);
+                else if (event.equals("basic_hit_or_blink")) {
+                    if (trigger.equals("attack") && hostile(target)) activate(row.getKey(), skill, target, now);
+                    else if (trigger.equals("skill_blink")) triggerAtLanding(row.getKey(), skill, now);
+                }
+            }
             return true;
         });
+    }
+    private boolean hostile(LivingEntity target) {
+        return ArenaFields.recipient(owner, target, "enemy") && (target instanceof ServerPlayer
+                || target instanceof Enemy || target.getType().getCategory() == MobCategory.MONSTER
+                || target instanceof Mob mob && mob.getTarget() == owner);
+    }
+    private void triggerAtLanding(String id, JsonObject skill, long now) {
+        double range = num(skill, "blinkRadius", 0);
+        var candidates = owner.level().getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(range),
+                target -> hostile(target) && !target.isInvisibleTo(owner) && owner.distanceToSqr(target) <= range * range
+                        && ArenaFields.sight(owner, owner.getEyePosition(), target.getEyePosition()));
+        candidates.sort(Comparator.<LivingEntity, Boolean>comparing(target -> !(target instanceof ServerPlayer))
+                .thenComparingDouble(owner::distanceToSqr).thenComparingInt(LivingEntity::getId));
+        for (var target : candidates) if (activate(id, skill, target, now)) return;
     }
     private static boolean inChain(java.util.function.BooleanSupplier work) {
         boolean outer = chainDepth == 0;
@@ -452,7 +479,7 @@ public final class ArenaSkills implements AutoCloseable {
             case "blink_strike" -> {
                 if (target == owner || !ArenaFields.sight(owner, owner.getEyePosition(), target.getEyePosition())) yield false;
                 var dir = target.getLookAngle().multiply(1, 0, 1).normalize(); Vec3 to = floor(target.position().subtract(dir.scale(1.5)));
-                yield to != null && ArenaFields.move(owner, to) && target.isAlive() && owner.distanceToSqr(target) <= 16 && ArenaServer.damage(owner, target, amount, key.isEmpty() ? "physical" : key, false, id);
+                yield to != null && skillBlink(to, now) && target.isAlive() && owner.distanceToSqr(target) <= 16 && ArenaServer.damage(owner, target, amount, key.isEmpty() ? "physical" : key, false, id);
             }
             case "function" -> objects.function(target, key, rank, amount, center, now);
             case "object" -> objects.create(key, amount, center, obj(e, "object"), now);
@@ -477,18 +504,24 @@ public final class ArenaSkills implements AutoCloseable {
     private boolean blink(String mode, double amount, int duration, long now) {
         if (mode.equals("return")) {
             if (returnAnchor == null || returnUntil <= now || owner.position().distanceToSqr(returnAnchor) > 32 * 32) return false;
-            boolean done = ArenaFields.move(owner, returnAnchor); if (done) returnAnchor = null; return done;
+            boolean done = skillBlink(returnAnchor, now); if (done) returnAnchor = null; return done;
         }
         Vec3 from = owner.position(), direction = owner.getLookAngle().multiply(1, 0, 1).normalize();
         for (double distance = Math.min(32, amount); distance >= 1; distance -= .5) {
             var guess = from.add(direction.scale(distance));
             if (!owner.level().hasChunkAt(net.minecraft.core.BlockPos.containing(guess)) || !ArenaFields.sight(owner, from.add(0, .9, 0), guess.add(0, .9, 0))) continue;
-            Vec3 to = floor(guess); if (to != null && ArenaFields.move(owner, to)) {
+            Vec3 to = floor(guess); if (to != null && skillBlink(to, now)) {
                 if (mode.equals("depart")) { returnAnchor = from; returnUntil = now + Math.max(1, duration); }
                 return true;
             }
         }
         return false;
+    }
+    private boolean skillBlink(Vec3 to, long now) {
+        Vec3 from = owner.position();
+        if (!ArenaFields.move(owner, to)) return false;
+        if (owner.position().distanceToSqr(from) > 1.0e-4) trigger("skill_blink", null, now);
+        return true;
     }
     private double auraScale(Zone z, LivingEntity target, int rank) {
         var aura = obj(z.area, "aura"); double r = Math.max(.01, num(z.area, "radius", 3)), distance = Math.clamp(target.position().distanceTo(z.center) / r, 0, 1);

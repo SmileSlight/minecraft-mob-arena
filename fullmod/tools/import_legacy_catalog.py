@@ -63,7 +63,7 @@ def write_json(path, value, *, compact=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(value, ensure_ascii=False, separators=(",", ":") if compact else None,
                       indent=None if compact else 2, allow_nan=False)
-    path.write_text(text + "\n", encoding="utf-8")
+    path.write_bytes((text + "\n").encode("utf-8"))
 
 
 def normalize_native_descriptions(value):
@@ -82,10 +82,41 @@ def normalize_native_descriptions(value):
             normalize_native_descriptions(item)
 
 
+def configure_enderman(catalog):
+    hero = catalog["professions"]["enderman"]
+    hero["description"] = "以裂隙印记追猎的近战刺客。普攻或瞬移留下印记，借印记背袭敌人，再循锚点撤回。"
+    mark = "enderman_offended_060"
+    marked = {"type": "buff", "subject": "target", "key": mark, "value": 1}
+    skills = hero["skills"]
+    skills["gaze"] = {
+        "name": "裂隙回响",
+        "description": "普攻命中敌人时留下裂隙印记。职业技能成功瞬移后，也会给落点4格内最近的可见敌人留下印记，优先敌方玩家。印记持续4秒，每次新标记回复5/7/9/11能量。目标已有印记时，持续时间与能量均保持原值。",
+        "trigger": "basic_hit_or_blink", "blinkRadius": 4, "slot": 0, "maxRank": 4,
+        "requiredLevel": 1, "levelStep": 5, "cooldown": 0, "cost": 0,
+        "effects": [
+            {"type": "buff", "target": "enemy", "key": mark},
+            {"type": "resource", "target": "self", "amount": 5, "perRank": 2, "condition": marked},
+        ],
+        "condition": {"type": "not", "children": [marked]},
+    }
+    skills["ambush"]["name"] = "裂隙背袭"
+    skills["ambush"]["targetRange"] = 12
+    skills["ambush"]["description"] = "锁定12格内带有裂隙印记的敌人，闪至其身后1.5格。成功背袭造成35/46.2/57.4/68.6（+45%AD）物理伤害，减速30%持续1秒，并使目标每秒流失5点资源，持续2秒。身后须有安全落点。"
+    skills["afterimage"]["description"] = "向前闪现最多7格，留下可维持2.5秒的返程锚点，并获得0.3秒免控和1.2秒隐身。可再次施放E返回。去程与返程成功落地时都可触发裂隙回响。攻击或施法会解除隐身。"
+    skills["return_image"]["description"] = "闪回32格内的返程锚点。成功返回时触发裂隙回响，解除软控制，并获得35/44.8/54.6/64.4点护盾，持续1.5秒。锚点须与自己处于同一世界，且有安全落点。"
+    skills["court"]["description"] = "在脚下展开半径7格的夜庭。预警0.5秒后，圈内敌人获得4秒裂隙印记，并在2秒内每秒流失4点资源。自身移速提高15%，Q变为「夜庭 · 折影」，持续3.4秒。夜庭直接施加的印记不会触发回能。"
+    skills["frenzy_step"]["targetRange"] = 8
+    skills["frenzy_step"]["description"] = "夜庭期间，锁定8格内带有裂隙印记的敌人，闪至其身后造成21/28/35/42（+28%AD）物理伤害，减速30%持续0.6秒，并使目标流失5点资源。每次背袭都须有安全落点。"
+    catalog["buffs"][mark].update(name="裂隙印记", color="#C49CE9",
+        description="持续4秒。末影人可对带有印记的目标施放裂隙背袭或夜庭 · 折影。")
+    catalog["visuals"]["enderman_offense_060"]["name"] = "裂隙余辉"
+
+
 def main():
     source = REPO / "mob-core/src/main/resources/professions.json"
     catalog = json.loads(source.read_text(encoding="utf-8"))
     normalize_native_descriptions(catalog)
+    configure_enderman(catalog)
     # The Fabric bone effects use the weapon's ash-white tone for both outlined skills.
     for skill in catalog["professions"]["skeleton"]["skills"].values():
         area = skill.get("area", {})
