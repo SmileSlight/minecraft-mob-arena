@@ -1,4 +1,4 @@
-"""Build native, shaded relief icons without repainting any released bitmap."""
+"""Rebuild the archived relief models and previews independently of the live 2D icons."""
 import argparse
 import copy
 import hashlib
@@ -22,7 +22,7 @@ DISPLAY = {"gui": {"rotation": [12, -18, 0], "translation": [0, 0, 0], "scale": 
 
 def save(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    path.write_bytes((json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
 
 
 def asset_key(value):
@@ -365,10 +365,6 @@ def reference(hero, skill):
     return f"mobarena:item/icon3d/{asset_key(hero)}/{asset_key(skill)}"
 
 
-def selector(model):
-    return {"hand_animation_on_swap": False, "model": {"type": "minecraft:model", "model": model}}
-
-
 def roster():
     return [json.loads(path.read_text(encoding="utf-8")) for path in sorted(DATA.glob("*.json"))]
 
@@ -379,11 +375,8 @@ def build():
     for hero in roster():
         hero_id = hero["id"]
         key = asset_key(hero_id)
-        slots = {}
         for skill_id, skill in hero["skills"].items():
             slot = int(skill.get("slot", 0))
-            if slot not in slots and skill.get("trigger", "cast") != "variant":
-                slots[slot] = skill_id
             motif = metadata["castBindings"].get(hero_id, {}).get(skill_id)
             if motif:
                 source_ref = f"mobarena:item/cast/{key}/{motif}"
@@ -402,15 +395,9 @@ def build():
             model_ref = reference(hero_id, skill_id)
             path = ART / "models" / (model_ref.split(":", 1)[1] + ".json")
             save(path, model)
-            save(ART / f"items/skill_icon/{key}/{asset_key(skill_id)}.json", selector(model_ref))
             records.append({"hero": hero_id, "skill": skill_id, "name": skill.get("name", skill_id), "source": source_ref,
                             "model": model_ref, "elements": len(model["elements"]),
                             "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
-        for slot, label in ((0, "passive"), (1, "q"), (2, "w"), (3, "e"), (4, "r")):
-            path = ART / f"items/kit/{key}/{label}.json"
-            value = json.loads(path.read_text(encoding="utf-8"))
-            value["model"]["fallback"] = selector(reference(hero_id, slots[slot]))["model"]
-            save(path, value)
     save(HERE / "icons-3d-manifest.json", {"version": 1, "geometry": "native-relief", "icons": records})
     check()
 
@@ -443,20 +430,6 @@ def check():
         geometry = [{key: element[key] for key in ("from", "to", "rotation") if key in element}
                     for element in model["elements"]]
         shape_hashes.add(hashlib.sha256(json.dumps(geometry, sort_keys=True).encode()).hexdigest())
-        key = asset_key(record["hero"])
-        icon = json.loads((ART / f"items/skill_icon/{key}/{asset_key(record['skill'])}.json").read_text())
-        if icon != selector(record["model"]):
-            raise ValueError(f"Native icon selector not installed: {record['model']}")
-    for hero in roster():
-        for slot, label in ((0, "passive"), (1, "q"), (2, "w"), (3, "e"), (4, "r")):
-            skill = next(key for key, definition in hero["skills"].items()
-                         if int(definition.get("slot", 0)) == slot and definition.get("trigger", "cast") != "variant")
-            value = json.loads((ART / f"items/kit/{asset_key(hero['id'])}/{label}.json").read_text())
-            if value["model"]["fallback"] != selector(reference(hero["id"], skill))["model"]:
-                raise ValueError(f"Native kit icon not installed: {hero['id']}/{label}")
-            for case in value["model"].get("cases", []):
-                if case["model"].get("model") != f"mobarena:item/weapon/{asset_key(hero['id'])}/idle":
-                    raise ValueError(f"Kit icon changed the held weapon: {hero['id']}/{label}")
     if len(shape_hashes) != len(actual):
         raise ValueError("Native skill reliefs share coordinate geometry; do not count recolors as distinct shapes")
     print(f"Native icon geometry OK: {len(actual)} stable skills, {len(shape_hashes)} distinct relief geometries; "
@@ -465,7 +438,7 @@ def check():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Verify native geometry and all stable bindings without rewriting files")
+    parser.add_argument("--check", action="store_true", help="Verify the archived relief geometry without rewriting files")
     parser.add_argument("--preview", action="store_true", help="Render geometric contact sheets; not a Minecraft screenshot")
     args = parser.parse_args()
     check() if args.check else build()

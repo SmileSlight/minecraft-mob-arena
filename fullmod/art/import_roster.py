@@ -25,11 +25,18 @@ def item(model):
     return {"hand_animation_on_swap": False, "model": {"type": "minecraft:model", "model": model}}
 
 
-def skill_icon_model(hero, skill):
-    relief = f"item/icon3d/{hero}/{skill}"
-    if (DEST / f"assets/mobarena/models/{relief}.json").is_file():
-        return "mobarena:" + relief
-    return f"mobarena:item/skill/{hero}/{skill}"
+def kit_skills(definition):
+    by_slot = {int(skill.get("slot", 0)): key for key, skill in definition["skills"].items()
+               if skill.get("trigger") != "variant"}
+    return {label: by_slot[slot] for slot, label in enumerate(("passive", "q", "w", "e", "r"))}
+
+
+def kit_skill_item(hero, skill):
+    choice = {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [
+        {"when": ["firstperson_lefthand", "firstperson_righthand", "thirdperson_lefthand", "thirdperson_righthand"],
+         "model": item(f"mobarena:item/weapon/{hero}/idle")["model"]}],
+        "fallback": item(f"mobarena:item/skill/{hero}/{skill}")["model"]}
+    return {"hand_animation_on_swap": False, "model": choice}
 
 
 def status_icon_art(status_id, definition):
@@ -156,23 +163,14 @@ def main():
             write(f"assets/mobarena/items/kit/{hero}/basic.json", item(idle))
             for frame in ["idle", "charged"] + [f"{prefix}attack_{i}" for prefix in ("", "charged_") for i in range(6)]:
                 write(f"assets/mobarena/items/weapon/{hero}/{frame}.json", item(f"mobarena:item/weapon/{hero}/{frame}"))
-            active = {}
-            for skill_id, skill in definition["skills"].items():
+            for skill_id in definition["skills"]:
                 flat = DEST / f"assets/mobarena/models/item/skill/{hero}/{skill_id}.json"
                 if not flat.exists():
                     write(f"assets/mobarena/models/item/skill/{hero}/{skill_id}.json", {
                         "parent": "minecraft:item/generated", "textures": {"layer0": f"mobarena:item/skill/{hero}/{skill_id}"}})
-                write(f"assets/mobarena/items/skill_icon/{hero}/{skill_id}.json", item(skill_icon_model(hero, skill_id)))
-                slot = int(skill.get("slot", 0))
-                if slot not in active:
-                    active[slot] = skill_id
-            for slot, label in [(0, "passive"), (1, "q"), (2, "w"), (3, "e"), (4, "r")]:
-                skill_id = active[slot]
-                choice = {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [
-                    {"when": ["firstperson_lefthand", "firstperson_righthand", "thirdperson_lefthand", "thirdperson_righthand"],
-                     "model": {"type": "minecraft:model", "model": idle}}],
-                    "fallback": {"type": "minecraft:model", "model": skill_icon_model(hero, skill_id)}}
-                write(f"assets/mobarena/items/kit/{hero}/{label}.json", {"hand_animation_on_swap": False, "model": choice})
+                write(f"assets/mobarena/items/skill_icon/{hero}/{skill_id}.json", item(f"mobarena:item/skill/{hero}/{skill_id}"))
+            for label, skill_id in kit_skills(definition).items():
+                write(f"assets/mobarena/items/kit/{hero}/{label}.json", kit_skill_item(hero, skill_id))
             for skill_id, motif in DEFAULT_BINDINGS.get(hero, {}).items():
                 write(f"assets/mobarena/items/fx/cast/{hero}/{skill_id}.json", item(f"mobarena:item/cast/{hero}/{motif}"))
         for name, model in {"tear": "ghast/fireball", "feint": "ghast/fireball", "salvo": "ghast/fireball",
@@ -186,8 +184,7 @@ def main():
     write("assets/mobarena/arena_art.json", {"version": 1, "archiveSha256": hashlib.sha256(ARCHIVE.read_bytes()).hexdigest(),
                                            "castBindings": DEFAULT_BINDINGS, "castProfiles": PROFILES, "weapons": profiles,
                                            "statusIds": list(roster["buffs"]),
-                                           "skillSlots": {hero: {label: next(key for key, skill in definition["skills"].items() if skill.get("slot",0)==slot and skill.get("trigger")!="variant")
-                                               for slot,label in [(0,"passive"),(1,"q"),(2,"w"),(3,"e"),(4,"r")]}
+                                           "skillSlots": {hero: kit_skills(definition)
                                                for hero,definition in roster["professions"].items()}})
     print(f"Imported {imported} artwork files; {len(roster['professions'])} hero kits; "
           f"{sum(len(hero['skills']) for hero in roster['professions'].values())} skill icons.")
@@ -201,15 +198,18 @@ def check():
     selectors = list((DEST / "assets/mobarena/items").rglob("*.json"))
     roster = json.loads((ROOT / "mob-core/src/main/resources/professions.json").read_text(encoding="utf-8"))
 
-    def selector(reference):
+    def selector(reference, expected=None):
         target = DEST / f"assets/mobarena/items/{reference}.json"
         if not target.is_file():
             errors.append(f"Roster bindings: missing item selector {reference}")
+        elif expected is not None and json.loads(target.read_text(encoding="utf-8")) != expected:
+            errors.append(f"Roster bindings: incorrect item selector {reference}")
 
     for hero, definition in roster["professions"].items():
         selector(f"portrait/{hero}")
-        for slot in ("basic", "q", "w", "e", "r", "passive"):
-            selector(f"kit/{hero}/{slot}")
+        selector(f"kit/{hero}/basic")
+        for label, skill in kit_skills(definition).items():
+            selector(f"kit/{hero}/{label}", kit_skill_item(hero, skill))
         for frame in ["idle", "charged"] + [f"{prefix}attack_{i}" for prefix in ("", "charged_") for i in range(6)]:
             selector(f"weapon/{hero}/{frame}")
         for part in ("body", "left", "right"):
@@ -218,7 +218,13 @@ def check():
             for variant in ("normal", "charged"):
                 selector(f"basic_projectile/{hero}/{variant}")
         for skill in definition["skills"]:
-            selector(f"skill_icon/{hero}/{skill}")
+            reference = f"mobarena:item/skill/{hero}/{skill}"
+            selector(f"skill_icon/{hero}/{skill}", item(reference))
+            flat = DEST / f"assets/mobarena/models/item/skill/{hero}/{skill}.json"
+            if flat.is_file():
+                flat_model = json.loads(flat.read_text(encoding="utf-8"))
+                if flat_model != {"parent": "minecraft:item/generated", "textures": {"layer0": reference}}:
+                    errors.append(f"Roster bindings: incorrect 2D model for {hero}/{skill}")
     for status in roster["buffs"]:
         selector(f"fx/status/{status}")
         selector(f"status_icon/{status}")

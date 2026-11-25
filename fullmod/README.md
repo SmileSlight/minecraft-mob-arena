@@ -1,8 +1,8 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-当前版本 **0.4.0 开发候选**，面向 Minecraft Java **1.21.11**、Java **21**。客户端负责输入、界面、私有范围、原生骨骼、GPU 特效和有界位移预测，服务端负责命中、伤害、控制授权、资源、冷却、成长与存档。默认包含历史 **26 个职业、140 个技能 ID、72 个 Buff/Debuff**。本轮未启动游戏，真实着色器、动作握持、全技能、多人性能和平衡均未完成实机验收。
+当前版本 **0.4.1 开发候选**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 26 个职业、140 个技能和 72 个状态。0.4.1 恢复二维技能图标，沿用 0.4.0 的战斗、角色动画和网络协议 v3。
 
-[双端模组 JAR](dist/mobarena-0.4.0.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.4.0.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [版本交接与验证边界](../docs/handoff-fabric-0.4.0.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
+[双端模组 JAR](dist/mobarena-0.4.1.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.4.1.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
 ## 安装
 
@@ -25,7 +25,7 @@
 
 职业战斗快捷栏首选 **1.45 倍**：格子从 20 px 增至约 29 px，图标从 16 px 增至约 23.2 px，生命、资源、经验和状态同步对齐。小窗口/副手会限制倍率，选角与训练图标最大 **28 px**。**E 背包的真实点击槽仍为原版 16 px**，没有为了视觉放大而错改容器点击坐标。
 
-140 个技能/被动图标采用真正带厚度、倒角和凸起主体的原生 Minecraft 三维物品模型，使用对应生物材质与技能语义造型，保持原稳定 ID。较长弹道和地面造型使用图标专用投影与厚度，不反向修改世界里的技能模型。[原生模型软件预览](art/previews/icons-3d.png)只用于检查造型，不是 Minecraft 实机截图；作者配方见[美术说明](art/README.md)。
+选角、训练、战斗快捷栏和背包使用 0.3.0 原有的 32×32 像素画，覆盖 114 个主动技能及变招、26 个被动。选择技能时，本人和其他玩家在角色手上仍看到该英雄的三维普攻武器。锁定遮罩、冷却数字和升级角标绘制在图标上方。[二维技能图标示例](art/previews/icons-2d.png) · [美术制作说明](art/README.md)
 
 生命、护盾和职业资源使用数字 HUD，不以原版红心作为高血量面板。生效的 Buff/Debuff 和每层护盾显示剩余时间，受术者身上有对应跟随特效；在背包中悬停状态图标查看说明。全部默认时装复用原版生物模型，随玩家骨骼/原生生物部件动作，不修改玩家碰撞箱。自定义时装支持六骨骼 ItemModel，旧三段模型作为降级兼容。
 
@@ -69,10 +69,10 @@
 
 ```sh
 ./gradlew compileJava compileClientJava validateCatalog remapJar -x test
-python3 package_playtest.py build/libs/mobarena-0.4.0.jar
+python3 package_playtest.py build/libs/mobarena-0.4.1.jar
 ```
 
-发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。`validateCatalog` 检查默认目录、技能/状态/函数/方块标签引用和网络预算，不启动游戏、不执行 `.mcfunction`、不进行 GLSL 编译、音效听感或 Mixin 实机验证。最终检查结果见[本轮交接](../docs/handoff-fabric-0.4.0.zh-CN.md)。
+发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。`validateCatalog` 检查默认目录、技能、状态、函数、方块标签引用和网络预算。在 `fullmod/` 运行 `python3 art/import_roster.py --check` 可另外核对技能图标和手持模型的绑定。[本版验证记录](../docs/progress.zh-CN.md)
 
 需要启动本地练习服时，先自行阅读并同意 [Minecraft EULA](https://www.minecraft.net/eula)，再运行 `python3 play.py server --accept-eula`；后续可省略该参数。第二个终端运行 `python3 play.py client`，本地开发角色 `ArenaTester` 连接 `127.0.0.1:25566`，仅回环监听。启动工具会编译开发源集并下载发行源资源，不等于已发布 JAR 的安装验证。**本轮没有启动服务端/客户端，也没有设置 EULA。**
 

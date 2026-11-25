@@ -10,47 +10,24 @@ From `fullmod/`:
 ```sh
 python3 art/import_roster.py
 python3 art/import_roster.py --check
-python3 art/icons_3d.py
-python3 art/icons_3d.py --check --preview
 ```
 
-## Native relief skill icons
+## Skill icons
 
-The current 140 skills use native JSON cuboid models, not a new painted shadow
-layer on the historical PNGs. Each square icon has a two-unit backing, beveled
-species-colored rim, raised semantic geometry and side-lit GUI presentation.
-The inventory view is tilted 12 degrees around X and -18 degrees around Y.
-Every relief has distinct geometry, using 14-63 elements including the backing.
-The existing flat bitmaps, weapon meshes, world cast meshes and costumes are
-not repainted or changed by this recipe.
+The hotbar, inventory and hero and training menus use the original 32×32 pixel
+art from Fabric 0.3.0. The shipped roster covers 114 active skills and alternate
+casts plus 26 passives. Each `skill_icon/<hero>/<id>` selector points to a
+`minecraft:item/generated` model in `models/item/skill`. Its layer0 texture
+is the matching PNG under `textures/item/skill`. Kit slots use the same flat
+model for their inventory fallback. Left and right hands in first and third person
+all select the hero’s 3D basic weapon. Cooldowns and rank badges are drawn over
+the item by the client. [Skeleton and phantom icon samples](previews/icons-2d.png)
 
-`icons_3d.py` reads the current Fabric default professions and the shipped
-semantic cast bindings. The 114 active/variant reliefs adapt their matching
-cast silhouette for inventory use: long paths and flat floor shapes choose
-a readable front/top projection, depth is compressed for shallow relief, and small
-parts have a readable minimum thickness. Nonplanar rotations are voxelized
-only in the icon copy; this does not change the original effect or collision.
-The 26 passives have dedicated sculptures, such as the skeleton crosshair,
-creeper fuse, dragon paired wings/crystal, warden ears/ribs, bee pollen cell,
-piglin purse and slime recovery gel.
-
-Native output lives in `assets/mobarena/models/item/icon3d/<hero>/<skill>.json`.
-Stable `skill_icon/<hero>/<skill>` and kit inventory fallbacks select the new
-reliefs; their first-/third-person branches still show the basic weapon.
-The legacy importer retains installed native relief bindings when run again.
-`icons-3d-manifest.json` records the identity, semantic source, geometry budget
-and SHA-256 of every generated model. The check verifies all 140 identities,
-finite positive-volume geometry, distinct shapes and installed selectors.
-
-[All native model previews](previews/icons-3d.png) and
-[direct 24-pixel model projections](previews/icons-3d-24px.png) are author
-contact sheets. The latter rasterizes the geometry at 24 pixels directly; it
-does not shrink the larger contact sheet. Index labels follow the manifest's
-icon order. Per-hero sheets are under `previews/icons-3d/`.
-These software projections average each face's original texture region for
-legibility review. They are **not Minecraft screenshots** and do not prove
-the exact game lighting, client filtering, GUI placement or runtime model
-loading. The game uses the original sampled textures and native renderer.
+The reliefs from 0.3.1 and 0.4.0 remain available to artists.
+`python3 art/icons_3d.py --check --preview` checks the archived models and
+renders their [software contact sheet](previews/icons-3d.png).
+The relief recipe only regenerates its models and manifest. The roster importer
+owns the live skill and kit selectors.
 
 The importer adds all 26 species weapons, normal/empowered six-frame series,
 140 skill icons, 72 mechanic/color status icons and body symbols, public cast

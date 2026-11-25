@@ -1,6 +1,6 @@
 # MobArena 开发交接
 
-开发主线为双端 Fabric，当前工作版本 **0.4.0 / 协议 v3**。先读 [0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)、[动作与时装](docs/native-player-actions.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；`ArenaServer`、`ArenaCombat`、`ArenaSkills`、`ArenaStatuses` 驱动 26 职业，`HeroProfile` 保存独立成长和旧档迁移。`NativeCombatActor` 真正实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引；scope、属性视图和原生健康观察端均随实体清理，不复制运行时状态到重生实体。`NativeDamageMixin` 为每次 `hurtServer` 包装独立调用帧，只有目标与伤害源匹配的首次 prepared hit 才跳过再次职业计算；无关同步伤害不得继承父调用归属。HP 仍由原版唯一扣减，`HealthBackend.commit` 拒绝 owned 提交。
+开发主线为双端 Fabric，当前工作版本 **0.4.1 / 协议 v3**。先读[当前进度](docs/progress.zh-CN.md)、[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)、[动作与时装](docs/native-player-actions.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；`ArenaServer`、`ArenaCombat`、`ArenaSkills`、`ArenaStatuses` 驱动 26 职业，`HeroProfile` 保存独立成长和旧档迁移。`NativeCombatActor` 真正实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引；scope、属性视图和原生健康观察端均随实体清理，不复制运行时状态到重生实体。`NativeDamageMixin` 为每次 `hurtServer` 包装独立调用帧，只有目标与伤害源匹配的首次 prepared hit 才跳过再次职业计算；无关同步伤害不得继承父调用归属。HP 仍由原版唯一扣减，`HealthBackend.commit` 拒绝 owned 提交。
 
 `PlayerActions` 驱动玩家六骨骼/整身/双手，114 主动变招与 24 武器 family 默认绑定；`DefaultCostumes` 为全部 26 英雄绘制唯一原生 Avatar layer，`presentation.appearance.parts` 支持六骨骼 ItemModel，旧三段自定义模型仅作降级兼容。禁止恢复 `SkeletonVisuals.appearances` 重复时装拼装。`GpuSkillFx` 使用原生管线、帧时钟、骨骼 Ribbon、贴花、独立 bloom 和 scene-copy 局部折射；`ClientRegions` / `ClientObjects` 从语义开始、重定向、续租和结束节点重建持续视觉，不恢复每两 tick 广播位置。只有视觉按帧更新，服务端伤害/碰撞仍 20Hz；视觉顿帧不得冻结输入/网络/规则。
 
@@ -8,11 +8,11 @@
 
 数字键 2–5 持住预览、松键释放，右键取消立即回 1、不补放且不触发普攻；Ctrl 加点。第 1 格右键短按一轮、持住按攻速循环，本人看见贴地普攻范围。所有客户端输入包括 E 背包训练按钮共用 `SkeletonClient.send` 的正序号，禁止恢复零序号构造。潜行被动只在 false→true 边沿派发，失败/观战消费输入，生命周期重建不补触发。名册、选职和退出仍只供 OP 调试，命令/网络服务端鉴权；不提前设计正式玩家进入/退出流程。默认跳过单测，在 `fullmod/` 定向执行 `compileJava compileClientJava validateCatalog remapJar -x test` 后用 `package_playtest.py` 导出。真服、真实 Shader/Mixin 加载、客户端和多人验收另行安排；构建/发布不授予 Minecraft/EULA、HTML 同步或部署权限，提交/推送/合入需用户明确授权。
 
-0.3.1 的职业热栏由 `CombatHud` 通过 Fabric 正式 HOTBAR 层绘制，首选 1.45 倍；原版 E 容器点击槽不改。`SkillBadges` 统一库存/热栏的右上升级方块和数字 PNG 冷却，秒数必须先升为 long 防溢出，避免在手动角标与 `renderItemDecorations` 两条路径重复绘制。140 个技能图标为真正有厚度的 JSON 模型：`fullmod/art/icons_3d.py` 生成/检查，`art/import_roster.py` 重导入时保留绑定；世界施法、武器和旧 PNG 不反向改写。软件预览不是 Minecraft 截图。[原生图标作者说明](fullmod/art/README.md)
+职业战斗栏由 `CombatHud` 通过 Fabric HOTBAR 层绘制，首选 1.45 倍。`SkillBadges` 统一库存/热栏的升级方块和数字 PNG 冷却，秒数先升为 long；角标只绘制一次。0.4.1 的 140 个技能界面图标使用历史 `item/skill/<hero>/<id>` 平面模型与 32×32 PNG，技能手持选择器的四个视角使用所属英雄的三维普攻武器。重导入后运行 `python3 art/import_roster.py --check` 核对绑定。[美术制作说明](fullmod/art/README.md)
 
 ## 新电脑接续
 
-Fabric 0.4.0 源码、默认规则、制作配方、候选产物和交接文档随 `main` 提供。新会话优先在独立目录克隆仓库，再从最新 `main` 建功能分支；检查 `git status -sb`、`git log -1` 和远端 SHA，不复用其他项目的通用工作区。先读[当前进度](docs/progress.zh-CN.md)、[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)和[Fabric 使用/构建指南](fullmod/README.md)，不需要旧 Paper、ProtocolLib 或 Fabled。完整源码不能用单独 JAR 替代，真实客户端与多人验收仍未完成。
+Fabric 0.4.1 源码、默认规则、制作配方、候选产物和交接文档随 `main` 提供。新会话优先在独立目录克隆仓库，再从最新 `main` 建功能分支；检查 `git status -sb`、`git log -1` 和远端 SHA，不复用其他项目的通用工作区。先读[当前进度](docs/progress.zh-CN.md)、[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)和[Fabric 使用/构建指南](fullmod/README.md)，不需要旧 Paper、ProtocolLib 或 Fabled。完整源码不能用单独 JAR 替代，真实客户端与多人验收仍未完成。
 
 ## 历史 Paper 约定
 

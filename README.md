@@ -1,6 +1,6 @@
 # 生物职业大乱斗 · 战斗平台、核心、商店与时装工坊
 
-**开发主线为双端 Fabric 模组，当前候选版 0.4.0 / 协议 v3。** 26 职业、140 技能、72 状态沿用通用运行时；本轮增加原生玩家骨骼与第一人称动作、全部默认生物时装、GPU Ribbon/贴花/泛光/局部折射、客户端控制锁和有界位移预测，以及真正实现共享 `CombatActor` 的实体 Data Attachment。持续区域与特殊弹体通过开始/重定向/结束节点在客户端按帧重建，不再定期广播视觉位置。服务端战斗仍为 20Hz 权威，客户端高帧率视觉和立即预测不保证零延迟或零纠偏。保留 1.45 倍战斗栏、140 立体图标、右键取消立即回 1 及 OP-only 选职/退出，正式玩家流程仍等待定义。Minecraft Java 1.21.11、Java 21，双端必须同版；源码和编译不代表真实 GPU、全技能或多人验收。[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md) · [动作与时装作者指南](docs/native-player-actions.zh-CN.md) · [数据包指南](docs/datapack-fabric.zh-CN.md) · [操作](fullmod/README.md) · [产物](fullmod/dist/)
+**开发主线为双端 Fabric 模组，当前候选版 0.4.1 / 协议 v3。** 26 个职业共用战斗运行时，包含 140 个技能和 72 个状态。本版将主动、变招与被动的界面图标恢复为 0.3.0 的二维像素画。玩家动作、默认生物时装、三维武器、技能特效和位移预测沿用 0.4.0。Minecraft Java 1.21.11，Java 21。[当前进展与换机说明](docs/progress.zh-CN.md) · [双端操作](fullmod/README.md) · [试玩产物](fullmod/dist/)
 
 0.4.0 的完整源码、默认数据包、制作配方、JAR/MRPACK、校验清单和进度文档统一通过 `main` 交付。本次发布分支为 `codex/fabric-platform-roster-20261125`，开发基线为 `ec73e89`。新电脑从最新 `main` 进入 `fullmod/` 接续，不能只复制模组 JAR；精确发布记录与验证边界见[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)。
 

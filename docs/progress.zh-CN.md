@@ -1,6 +1,6 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-25**。正式采用双端 Fabric 路线，当前主线交付版本为 **0.4.0 原生动作/渲染/预测候选版，协议 v3**，使用 Minecraft Java 1.21.11 和 Java 21。本次发布分支 `codex/fabric-platform-roster-20261125`，开发基线为 `ec73e89`；源码、产物和文档统一交付到 `main`。26 职业、140 技能和 72 状态沿用，增加原生骨骼动作、全部默认外观、语义区域同步、GPU 特效、双端控制与有界位移预测，以及运行时实体 `CombatActor` 附件。服务端战斗仍 20Hz；客户端帧率呈现与立即预测不代表零延迟、零纠偏或性能验收。OP-only 选职/退出、1.45 倍战斗栏和右键取消立即回 1 保持，正式玩家流程待定义。[本轮完整交接](handoff-fabric-0.4.0.zh-CN.md) · [动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)。历史 [0.2.0](handoff-fabric-0.2.0.zh-CN.md)、[0.3.0](handoff-fabric-0.3.0.zh-CN.md)、[0.3.1](handoff-fabric-0.3.1.zh-CN.md)保留各自证据，不代表本轮实机验收。
+更新日期 **2026-11-25**。当前主线为 **Fabric 0.4.1 开发候选 / 协议 v3**，游戏版本 Minecraft Java 1.21.11，Java 21。26 个职业、140 个技能和 72 个状态已接入通用战斗系统。原生动作、26 套默认外观、GPU 技能效果和位移预测沿用 0.4.0。[动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)
 
 Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3)交付到 `main`，实现与产物提交为 [`8f3b5a1953999938890ffbf1e4767b49447ed4d6`](https://github.com/SmileSlight/minecraft-mob-arena/commit/8f3b5a1953999938890ffbf1e4767b49447ed4d6)，不是后续合并提交；真实合入记录与 merge SHA 以 PR 为准。候选下载采用独立标签 [fabric-v0.4.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)，不覆盖历史插件版本。
 
@@ -8,7 +8,7 @@ Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/p
 
 ## 新电脑直接接续
 
-新电脑从最新 `main` 获取 0.4.0 完整源码、默认配置、产物和进度，无需依赖原对话记忆。Fabric 的定向编译、交付文件和接续边界见[最新交接](handoff-fabric-0.4.0.zh-CN.md)。历史 JAR/MRPACK 随库归档，当前源码构建目标为 0.4.0，不要混装旧版。
+新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.4.1.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
 
 使用有私库访问权限的 GitHub 账号，在独立目录克隆。已有克隆时先确认工作区，再切 `main` 并执行 `git pull --ff-only`。两台电脑继续同一项功能时，从最新 `main` 创建功能分支，在离开电脑前提交并推送。
 
@@ -19,7 +19,11 @@ git status --short --branch
 git rev-parse HEAD origin/main
 ```
 
-当前开发进入 `fullmod/`，先核对 `main` 和远端 SHA。0.4.0 不宣称真实 Shader、动作握持、控制预测、逐技能或多人验收完成；JAR、MRPACK 与校验值见最新交接。可选练习世界仍来自历史检查点，首次进入会迁移旧骷髅档。旧 Paper 构建流程、职业手册与素材是设计和迁移参考，不是当前安装步骤。[项目约定](../AGENTS.md) · [当前 Fabric 交接](handoff-fabric-0.4.0.zh-CN.md) · [历史 Paper 构建](development.zh-CN.md)
+当前交付包含完整源码与 0.4.1 安装文件，可选练习世界来自历史检查点。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.4.0 战斗平台交接](handoff-fabric-0.4.0.zh-CN.md)
+
+## Fabric 0.4.1 技能图标
+
+快捷栏、背包、选角和训练界面恢复 0.3.0 的二维技能图，包含 114 个主动技能及变招、26 个被动。原来的 32×32 PNG、图标模型与手持武器各自的显示分支按历史产物核对。冷却、锁定、升级角标继续叠在图标上。验证覆盖资源引用、目录诊断、发行包及嵌入的模组。图标在游戏里的最终布局和 0.4.0 战斗呈现仍待实机验收。[图标示例](../fullmod/art/previews/icons-2d.png)
 
 ## Fabric 0.4.0 进展
 

@@ -154,7 +154,7 @@ public final class ArenaServer {
             if (!ServerPlayNetworking.canSend(player, Wire.Catalog.TYPE) || !ServerPlayNetworking.canSend(player, Wire.HeroState.TYPE)
                     || !ServerPlayNetworking.canSend(player, Wire.Cue.TYPE) || !ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)
                     || !ServerPlayNetworking.canSend(player, Wire.Control.TYPE)) {
-                player.connection.disconnect(Component.literal("请在客户端和服务器安装同版本 MobArena Fabric 模组（0.4.0 / 协议 v3）。"));
+                player.connection.disconnect(Component.literal("请在客户端和服务器安装支持协议 v3 的 MobArena Fabric 模组。"));
                 return;
             }
             sendCatalog(player);
