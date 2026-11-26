@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.client;
 
+import dev.mobarena.fullmod.CombatFeedback;
 import dev.mobarena.fullmod.Wire;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
@@ -30,6 +32,14 @@ final class CombatHud {
     static void init() {
         ClientStats.init();
         StatusStrip.init();
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+            if (!overlay || !CombatPreferences.details()) return true;
+            if (CombatFeedback.RESOURCE_SHORTAGE.matches(message)) {
+                CombatPanels.resourceShortage();
+                return false;
+            }
+            return !CombatFeedback.NOTICE.matches(message);
+        });
         for (Identifier layer : List.of(VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR,
                 VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.ARMOR_BAR,
                 VanillaHudElements.HELD_ITEM_TOOLTIP, VanillaHudElements.STATUS_EFFECTS)) {

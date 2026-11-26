@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.client;
 
+import dev.mobarena.fullmod.CombatFeedback;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.data.ArenaCatalog;
@@ -451,7 +452,8 @@ public final class SkeletonClient implements ClientModInitializer {
             selectWeapon(client);
             if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0) send(Wire.UPGRADE, slot);
             else if (SkeletonGuide.rank(state, slot) == 0) {
-                client.player.displayClientMessage(SkeletonGuide.text(SkeletonGuide.learningHint(state, slot), 0xffda89), true);
+                client.player.displayClientMessage(
+                        CombatFeedback.NOTICE.message(SkeletonGuide.learningHint(state, slot)).withColor(0xffda89), true);
             } else {
                 preview = slot;
                 previewStarted = System.nanoTime();

@@ -45,6 +45,7 @@ final class HumanoidCostumes {
     }
 
     static ModelPart bake(String style) {
+        if (style.equals("skeleton")) return SkeletonArcherCostume.bake();
         Design design = DESIGNS.get(style);
         var mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();

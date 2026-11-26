@@ -39,9 +39,9 @@ public final class ServerNavigation {
         final ServerLevel world;
         final ScopeLease lease;
         final long revision;
-        final int sequence;
         final Vec3 destination;
         final boolean attackMove, explicit;
+        int sequence;
         long until, sent, routed, budgetTick = -1;
         double spent;
         LivingEntity target;
@@ -65,17 +65,31 @@ public final class ServerNavigation {
         if (!CombatSettings.leagueControls(player) || !ArenaServer.active(player) || !player.isAlive() || player.isSpectator()
                 || player.containerMenu != player.inventoryMenu || player.isPassenger()
                 || (ServerControl.flags(player) & Wire.CONTROL_MOVE) != 0 || ServerMotion.active(player)) return;
-        cancel(player);
-        if (now - REQUESTS.getOrDefault(player.getUUID(), -10L) < 2) { reject(player, request.sequence()); return; }
+        var current = PLANS.get(player.getUUID());
+        if (now - REQUESTS.getOrDefault(player.getUUID(), -10L) < 2) {
+            keepCurrent(player, current, request.sequence(), now); return;
+        }
         REQUESTS.put(player.getUUID(), now);
         Vec3 point = new Vec3(request.x(), request.y(), request.z());
         if (!MotionCurve.finite(point) || player.position().distanceToSqr(point) > MAX_RANGE * MAX_RANGE
-                || !loaded(player.level(), point) || !CombatVision.region(player, point)) { reject(player, request.sequence()); return; }
+                || !loaded(player.level(), point) || !CombatVision.region(player, point)) {
+            keepCurrent(player, current, request.sequence(), now); return;
+        }
         LivingEntity target = request.target() < 0 ? null : player.level().getEntity(request.target()) instanceof LivingEntity living ? living : null;
         if (request.target() >= 0 && (target == null || !ServerAutoTarget.visible(player, target)
-                || player.distanceToSqr(target) > MAX_RANGE * MAX_RANGE)) { reject(player, request.sequence()); return; }
-        Vec3 goal = target == null ? floor(player, point) : approach(player, target);
-        if (goal == null || PLANS.size() >= 256) { reject(player, request.sequence()); return; }
+                || player.distanceToSqr(target) > MAX_RANGE * MAX_RANGE)) {
+            keepCurrent(player, current, request.sequence(), now); return;
+        }
+        // Both mouse buttons can select the same enemy within a single attack windup.
+        if (target != null && valid(current) && current.explicit && current.target == target) {
+            keepCurrent(player, current, request.sequence(), now); return;
+        }
+        Vec3 goal = target == null ? floor(player, point) : player.position();
+        if (target != null && ServerAutoTarget.basicDirection(player, target) == null) goal = approach(player, target);
+        if (goal == null || current == null && PLANS.size() >= 256) {
+            keepCurrent(player, current, request.sequence(), now); return;
+        }
+        cancel(player);
         var plan = new Plan(player, request.sequence(), goal, request.attackMove(), target);
         PLANS.put(player.getUUID(), plan);
         update(plan, now, true);
@@ -327,8 +341,11 @@ public final class ServerNavigation {
                 new Wire.NavPath(player.getId(), plan.sequence, plan.revision, 0, -1, false, "[]"));
     }
 
-    private static void reject(ServerPlayer player, int sequence) {
-        if (ServerPlayNetworking.canSend(player, Wire.NavPath.TYPE)) ServerPlayNetworking.send(player,
+    private static void keepCurrent(ServerPlayer player, Plan plan, int sequence, long now) {
+        if (valid(plan)) {
+            plan.sequence = sequence;
+            send(plan, now);
+        } else if (ServerPlayNetworking.canSend(player, Wire.NavPath.TYPE)) ServerPlayNetworking.send(player,
                 new Wire.NavPath(player.getId(), sequence, ArenaCatalog.snapshot().revision(), 0, -1, false, "[]"));
     }
 

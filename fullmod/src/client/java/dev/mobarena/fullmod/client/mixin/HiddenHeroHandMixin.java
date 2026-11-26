@@ -1,22 +1,90 @@
 package dev.mobarena.fullmod.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.mobarena.fullmod.client.BowCycle;
+import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.HeroAppearance;
+import dev.mobarena.fullmod.client.PlayerActions;
+import dev.mobarena.fullmod.client.SkeletonClient;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Mixin(ItemInHandLayer.class)
 abstract class HiddenHeroHandMixin {
+    @Unique private static final Map<Identifier, ItemStack> mobarena$bows = new HashMap<>();
+
     @Inject(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/EntityRenderState;FF)V",
             at = @At("HEAD"), cancellable = true)
     private void mobarena$hideConcealedWeapon(PoseStack pose, SubmitNodeCollector collector, int light,
                                             EntityRenderState state, float yaw, float pitch, CallbackInfo ci) {
         if (state instanceof AvatarRenderState avatar && HeroAppearance.concealed(avatar)) ci.cancel();
+    }
+
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void mobarena$holdLongbow(ArmedEntityRenderState state, ItemStackRenderState original, ItemStack stack,
+                                     HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light,
+                                     CallbackInfo ci) {
+        if (!(state instanceof AvatarRenderState avatar) || arm != avatar.mainArm || original.isEmpty()
+                || !"skeleton".equals(HeroAppearance.all().get(avatar.id))
+                || !HeroAppearance.disguised(avatar) || !ClientRoster.basic(SkeletonClient.model(stack))) return;
+        if (!(((RenderLayer<?, ?>)(Object)this).getParentModel() instanceof PlayerModel player)) return;
+        var client = Minecraft.getInstance();
+        if (client.level == null) return;
+        var shot = BowCycle.pose(avatar.id, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        boolean charged = PlayerActions.empowered(avatar.id) || BowCycle.charged(avatar.id)
+                || SkeletonClient.charged(avatar.id);
+        Identifier id = Identifier.fromNamespaceAndPath("mobarena",
+                ClientRoster.weaponSelector("skeleton", charged, shot.frame()));
+        ItemStack bow = mobarena$bows.computeIfAbsent(id, identifier -> {
+            var item = new ItemStack(Items.PAPER);
+            item.set(DataComponents.ITEM_MODEL, identifier);
+            return item;
+        });
+        var renderedBow = new ItemStackRenderState();
+        client.getItemModelResolver().updateForTopItem(renderedBow, bow, ItemDisplayContext.NONE,
+                client.level, null, avatar.id);
+        if (renderedBow.isEmpty()) return;
+
+        boolean left = arm == HumanoidArm.LEFT;
+        float side = left ? 1 : -1;
+        var hand = left ? player.leftArm : player.rightArm;
+        pose.pushPose();
+        hand.translateAndRotate(pose);
+        // Anchor the bow at the costume's palm. Unwind the arm rotation after positioning,
+        // so a raised wrist cannot turn the bow sideways during the draw.
+        pose.translate(side * .94F / 16, 9.16F / 16, -1.16F / 16);
+        pose.mulPose(new Quaternionf().rotationZYX(hand.zRot, hand.yRot, hand.xRot).conjugate());
+        pose.mulPose(Axis.XP.rotationDegrees(avatar.xRot * shot.raise()));
+        pose.mulPose(Axis.YP.rotationDegrees(-side * 38 * (1 - shot.raise())));
+        pose.scale(-.87F, -1.19F, .95F);
+        // Local grip is (.5, .5, 7.35/16) in the authored bow models.
+        pose.translate(0, 0, .65F / 16);
+        renderedBow.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, avatar.outlineColor);
+        pose.popPose();
+        ci.cancel();
     }
 }

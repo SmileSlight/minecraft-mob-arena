@@ -148,6 +148,10 @@ def portrait(texture, head, geometry):
             quads.append((tuple(project(*corner) for corner in corners),
                           ((u, v), (u + width, v), (u + width, v + height), (u, v + height)), light))
 
+    return render_portrait(texture, quads, DENSITY)
+
+
+def render_portrait(texture, quads, density):
     points = [point for corners, _, _ in quads for point in corners]
     left, right = min(p[0] for p in points), max(p[0] for p in points)
     top, bottom = min(p[1] for p in points), max(p[1] for p in points)
@@ -186,8 +190,8 @@ def portrait(texture, head, geometry):
                 if z >= z_buffer[index]:
                     continue
                 z_buffer[index] = z
-                texel = palette[int(DENSITY * (uv[0][0] + horizontal * (uv[1][0] - uv[0][0]))),
-                                int(DENSITY * (uv[0][1] + vertical * (uv[3][1] - uv[0][1])))]
+                texel = palette[int(density * (uv[0][0] + horizontal * (uv[1][0] - uv[0][0]))),
+                                int(density * (uv[0][1] + vertical * (uv[3][1] - uv[0][1])))]
                 pixels[x, y] = (*[min(255, int(channel * light)) for channel in texel], 255)
     stream = BytesIO()
     output.save(stream, "PNG")
@@ -195,6 +199,8 @@ def portrait(texture, head, geometry):
 
 
 def main():
+    from skeleton_costume import bake_archer
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
@@ -215,9 +221,14 @@ def main():
         if len(design["palette"]) != 8:
             raise ValueError(f"{style} requires exactly eight material tiles")
         path = output / (style + ".png")
-        texture = atlas(style, design["palette"], reference(boards[style]))
-        artwork = portrait(texture, design["helmet"], heads)
-        for target, data in ((path, texture), (portraits / path.name, artwork)):
+        if style == "skeleton":
+            mesh, texture, artwork = bake_archer(boards[style], render_portrait)
+            assets = ((ASSETS / "skeleton_archer.json", mesh),)
+        else:
+            texture = atlas(style, design["palette"], reference(boards[style]))
+            artwork = portrait(texture, design["helmet"], heads)
+            assets = ()
+        for target, data in ((path, texture), (portraits / path.name, artwork), *assets):
             if args.check:
                 if not target.is_file() or target.read_bytes() != data:
                     raise ValueError(f"Costume artwork is missing or stale: {target}")

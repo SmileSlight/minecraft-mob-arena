@@ -121,7 +121,7 @@ public final class SkillBadges {
                 g.fill(left, y + 15, left + 1, y + 16, i < rank ? 0xffffdd82 : 0xff73644e);
             }
         }
-        if (SkeletonGuide.canLearn(s, slot)) {
+        if (compact && SkeletonGuide.canLearn(s, slot)) {
             g.fill(x, y, x + 7, y + 7, 0xff3c3023);
             g.fill(x + 3, y + 1, x + 4, y + 6, 0xffffde8a);
             g.fill(x + 1, y + 3, x + 6, y + 4, 0xffffde8a);

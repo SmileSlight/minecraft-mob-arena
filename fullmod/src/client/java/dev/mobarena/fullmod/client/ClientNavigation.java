@@ -22,7 +22,7 @@ public final class ClientNavigation {
 
     private ClientNavigation() {}
 
-    static void pending(int request) { sequence = request; path = List.of(); encoded = ""; index = 0; attacking = false; }
+    static void pending(int request) { sequence = request; }
 
     static void receive(Wire.NavPath packet) {
         var client = Minecraft.getInstance();

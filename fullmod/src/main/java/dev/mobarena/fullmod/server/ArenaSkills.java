@@ -243,16 +243,16 @@ public final class ArenaSkills implements AutoCloseable {
                 area.addProperty("shape", "line"); area.addProperty("anchor", "fixed"); area.addProperty("length", dragDirection.length());
             }
         }
-        if (rank(id, skill) < 1) { ArenaServer.tip(owner, "尚未学习技能 · Ctrl + " + (index + 2) + " 加点"); return false; }
-        if (!ArenaStatuses.canCast(owner)) { ArenaServer.tip(owner, "当前控制状态无法施法"); return false; }
+        if (rank(id, skill) < 1) { ArenaServer.combatTip(owner, "尚未学习技能 · Ctrl + " + (index + 2) + " 加点"); return false; }
+        if (!ArenaStatuses.canCast(owner)) { ArenaServer.combatTip(owner, "当前控制状态无法施法"); return false; }
         if (bool(hero, "riderInertia", false) && id.equals("edge") && ArenaStatuses.stacks(owner, "horse_dismounted_v6") > 0) {
-            ArenaServer.tip(owner, "重新上马才能使用马上旋矛扫");
+            ArenaServer.combatTip(owner, "重新上马才能使用马上旋矛扫");
             return false;
         }
         if ((skill.has("travel") || arr(skill, "effects").asList().stream().anyMatch(e -> MOBILITY.contains(str(e.getAsJsonObject(), "type", "")))) && !ArenaStatuses.canDash(owner)) {
-            ArenaServer.tip(owner, "禁锢或残废期间无法使用位移"); return false;
+            ArenaServer.combatTip(owner, "禁锢或残废期间无法使用位移"); return false;
         }
-        if (!OpTraining.freeCooldown(owner) && cooldownTicks(index, now) > 0) { ArenaServer.tip(owner, "技能正在冷却"); return false; }
+        if (!OpTraining.freeCooldown(owner) && cooldownTicks(index, now) > 0) { ArenaServer.combatTip(owner, "技能正在冷却"); return false; }
         var area = obj(skill, "area");
         double range = num(area, "range", num(skill, "targetRange", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
         var target = ArenaFields.aim(owner, range);
@@ -336,7 +336,7 @@ public final class ArenaSkills implements AutoCloseable {
         if (!regional && arr(skill, "effects").asList().stream().noneMatch(e -> ArenaFields.recipient(owner, target, str(e.getAsJsonObject(), "target", "self")))) return false;
         if (regional && area.has("aura") && !auraEnabled(area)) return false;
         Vec3 origin = explicitOrigin != null ? explicitOrigin : regional ? ArenaFields.origin(owner, area, target) : owner.position();
-        if (origin == null) { if (manual) ArenaServer.tip(owner, "请瞄准范围内可站立的地面或无遮挡目标"); return false; }
+        if (origin == null) { if (manual) ArenaServer.combatTip(owner, "请瞄准范围内可站立的地面或无遮挡目标"); return false; }
         if (str(area, "anchor", "fixed").equals("lock") && (target == null || !ArenaFields.recipient(owner, target, "enemy") || !ArenaFields.sight(owner, owner.getEyePosition(), target.getEyePosition()))) return false;
         if (regional && area.has("aura") && !manual) for (var zone : zones) if (zone.id.equals(id)) {
             zone.until = now + Math.max(1, integer(area, "duration", 20)); zone.rank = rank; FIRED.add(token);
@@ -350,9 +350,9 @@ public final class ArenaSkills implements AutoCloseable {
         }
         double cost = num(skill, "cost", 0);
         double resourceBeforeCost = ArenaServer.resource(owner);
-        if (resourceBeforeCost < cost) { if (manual) ArenaServer.tip(owner, "资源不足"); return false; }
+        if (resourceBeforeCost < cost) { if (manual) ArenaServer.resourceShortage(owner); return false; }
         double healthCost = num(skill, "healthCost", 0);
-        if (owner.getHealth() <= healthCost) { if (manual) ArenaServer.tip(owner, "生命不足，无法支付技能消耗"); return false; }
+        if (owner.getHealth() <= healthCost) { if (manual) ArenaServer.combatTip(owner, "生命不足，无法支付技能消耗"); return false; }
         FIRED.add(token); ArenaServer.resource(owner, -cost);
         if (healthCost > 0) owner.setHealth((float)(owner.getHealth() - healthCost));
         String consumed = str(skill, "consumeBuff", "");

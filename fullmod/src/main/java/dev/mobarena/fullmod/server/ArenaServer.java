@@ -7,6 +7,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.TrainingTokens;
 import dev.mobarena.fullmod.AutoAimToken;
+import dev.mobarena.fullmod.CombatFeedback;
 import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.platform.FabricPlatform;
@@ -407,6 +408,12 @@ public final class ArenaServer {
         return combat == null ? 0 : combat.stat(key);
     }
     public static void tip(ServerPlayer player, String message) { player.displayClientMessage(Component.literal(message), true); }
+    static void combatTip(ServerPlayer player, String message) {
+        player.displayClientMessage(CombatFeedback.NOTICE.message(message), true);
+    }
+    static void resourceShortage(ServerPlayer player) {
+        player.displayClientMessage(CombatFeedback.RESOURCE_SHORTAGE.message("资源不足"), true);
+    }
     private static boolean casting(int action) { return action == Wire.CAST || action == Wire.CAST_RELEASE; }
     private static boolean ready(ServerPlayer player) {
         var combat = combat(player);
@@ -586,10 +593,10 @@ public final class ArenaServer {
     }
     private static void upgrade(ServerPlayer player, int slot) {
         var profile = HeroProfile.get(player); int required = profile.requiredLevel(slot, profile.rank(slot) + 1);
-        if (profile.rank(slot) >= profile.maxRank(slot)) tip(player, "技能已满阶");
-        else if (profile.level() < required) tip(player, "需要英雄 " + required + " 级");
-        else if (profile.points() < 1) tip(player, "技能点不足");
-        else { profile.learn(slot).save(player); tip(player, "技能升阶成功"); }
+        if (profile.rank(slot) >= profile.maxRank(slot)) combatTip(player, "技能已满阶");
+        else if (profile.level() < required) combatTip(player, "需要英雄 " + required + " 级");
+        else if (profile.points() < 1) combatTip(player, "技能点不足");
+        else { profile.learn(slot).save(player); combatTip(player, "技能升阶成功"); }
     }
     public static boolean damage(ServerPlayer source, LivingEntity target, double raw, String type, boolean basic) {
         return damage(source, target, raw, type, basic, null);
