@@ -1,0 +1,654 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        3.5,
+        5.5,
+        4.0
+      ],
+      "to": [
+        12.5,
+        12.5,
+        13.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.6,
+        0.0,
+        3.9
+      ],
+      "to": [
+        5.8,
+        6.4,
+        6.1
+      ],
+      "faces": {
+        "down": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.6,
+        0.0,
+        10.9
+      ],
+      "to": [
+        5.8,
+        6.4,
+        13.1
+      ],
+      "faces": {
+        "down": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10.2,
+        0.0,
+        3.9
+      ],
+      "to": [
+        12.4,
+        6.4,
+        6.1
+      ],
+      "faces": {
+        "down": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10.2,
+        0.0,
+        10.9
+      ],
+      "to": [
+        12.4,
+        6.4,
+        13.1
+      ],
+      "faces": {
+        "down": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.25,
+        11.5,
+        0.9
+      ],
+      "to": [
+        11.75,
+        18.5,
+        6.3
+      ],
+      "faces": {
+        "down": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "mobarena:item/weapon_surface/light_gray_concrete",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.0,
+        12.0,
+        -1.1
+      ],
+      "to": [
+        11.0,
+        15.0,
+        2.1
+      ],
+      "faces": {
+        "down": {
+          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.1,
+        16.5,
+        3.3
+      ],
+      "to": [
+        4.5,
+        21.5,
+        4.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          3.8,
+          19,
+          4
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        11.5,
+        16.5,
+        3.3
+      ],
+      "to": [
+        12.9,
+        21.5,
+        4.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          12.2,
+          19,
+          4
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        8,
+        157,
+        0
+      ],
+      "translation": [
+        0,
+        -1,
+        0
+      ],
+      "scale": [
+        0.56,
+        0.56,
+        0.56
+      ]
+    }
+  }
+}

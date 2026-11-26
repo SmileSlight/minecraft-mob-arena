@@ -1,13 +1,13 @@
 {
   "name": "僵尸",
-  "description": "新手续航前排。破门、尸手抓取、群聚呼号；先用尸潮挂尸味，再撕咬破甲。吸血必须继续命中，重伤与拉扯能克制它。",
+  "description": "越战越狂的不死重装战士。僵尸不依赖蓝量，敢于以自身生命换取越残血越凶猛的掘地撕裂，凭借低血护盾、近身肉搏韧性与呼群增益死死粘住前排，最终唤起尸潮踏平敌阵。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
     "zombie"
   ],
   "stats": {
-    "health": 386.4,
+    "health": 940,
     "attack_damage": 64.4,
     "ability_power": 0,
     "armor": 38,
@@ -28,7 +28,7 @@
     "move_speed": 0.1
   },
   "growth": {
-    "health": 27.44,
+    "health": 46.65,
     "attack_damage": 3.08,
     "attack_speed": 0.023,
     "armor": 2.1,
@@ -38,7 +38,8 @@
   "resource": {
     "type": "none",
     "max": 0,
-    "regen": 0
+    "regen": 0,
+    "initial": 0
   },
   "progression": {
     "maxLevel": 18,
@@ -66,48 +67,41 @@
   },
   "skills": {
     "frenzy": {
-      "name": "腐肉续命",
-      "description": "生命低于55%时，普攻命中回复16/21/26/31（+12%攻击力）点生命，并获得18%吸血，持续3秒。每5秒可触发一次。",
-      "trigger": "attack",
+      "name": "腐躯不死",
+      "description": "自身生命低于35%时受到伤害触发：立刻获得100/100/100/100点白盾（+8%自身最大生命），持续4秒。\n同名被动护盾不叠加。",
+      "trigger": "hurt",
       "slot": 0,
-      "cooldown": 5,
+      "cooldown": 28,
       "cost": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "interval": 20,
       "effects": [
         {
-          "type": "heal",
+          "type": "shield",
           "target": "self",
-          "amount": 21,
-          "perRank": 0,
-          "apRatio": 0,
-          "adRatio": 0.12
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "lifesteal",
-          "amount": 0.18,
-          "duration": 60
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "rot_bite"
+          "amount": 100,
+          "duration": 80,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "shieldKey": "passive_guard",
+          "scaling": {
+            "ownerMaxHealth": 0.08
+          }
         }
       ],
       "condition": {
         "type": "health_below",
         "subject": "self",
-        "value": 0.55
+        "value": 0.35
       },
-      "summary": "生命低于 55% 时，普攻命中可为自己回血，并暂时获得吸血。"
+      "summary": "生命值较低时受到攻击会自动生成一道厚实白盾，为反打争取窗口。"
     },
     "lunge": {
       "name": "破门撕咬",
-      "description": "撕咬身边2.4格，造成33.6/44.8/56/67.2（+55%攻击力）物伤与25%减速1秒；带尸味者再失去12护甲3秒。准星4格内的敌方临时墙可整面拆除，成功拆墙留下3秒破门先机，原地图不拆。",
+      "description": "猛力挥爪撕咬自身周围半径2.4格区域，并拆毁前方敌方临时掩体，对敌人造成60.48/80.64/100.8/120.96点物理伤害（+55%攻击力），附加「减速」（持续1秒）。若目标带有「尸味」，额外附加「破甲」（持续3秒）。\n本次成功命中敌人后，减少自身「掘墓裂爪」剩余冷却2秒。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 5,
@@ -120,14 +114,14 @@
         {
           "type": "break_wall",
           "target": "self",
-          "tag": "gate_breach_060"
+          "tag": "v5_wall_zombie_lunge"
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 33.6,
-          "perRank": 11.2,
+          "amount": 60.48,
+          "perRank": 20.16,
           "adRatio": 0.55,
           "apRatio": 0
         },
@@ -155,6 +149,15 @@
           "type": "visual",
           "target": "enemy",
           "key": "rot_bite"
+        },
+        {
+          "type": "cooldown",
+          "target": "enemy",
+          "key": "rend",
+          "seconds": 2,
+          "percent": 0,
+          "recipient": "self",
+          "requireHit": true
         }
       ],
       "input": "instant_area",
@@ -164,11 +167,11 @@
         "radius": 2.4,
         "outline": "#ACBF71"
       },
-      "summary": "撕咬近敌并减速，带尸味的敌人还会被破甲，瞄准敌方临时墙可将其拆除。"
+      "summary": "凶狠撕咬周围敌人并可砸碎前方敌方临时掩体，命中后缩短「掘墓裂爪」冷却；对带有「尸味」的目标还会「破甲」。"
     },
     "rend": {
-      "name": "挖坟翻土",
-      "description": "8格内选半径1.8格泥坑，0.4秒后尸手造成28/39.2/50.4/61.6（+30%攻击力）物伤，将敌人安全抓向你身前0.4秒，结束后留40%减速1秒。抓取不穿保护区或实心墙。",
+      "name": "掘墓裂爪",
+      "description": "向选定地面（半径1.8格）掘地横撕，预警0.4秒后首次生效，对范围内敌人造成50.4/70.56/90.72/110.88点物理伤害（+30%攻击力），另加12%自身已损生命，同时将其向中心「抓取」（持续0.4秒）并附加「减速」（持续1.4秒）。\n消耗：施放消耗45点生命，生命不足时不能施放。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 8,
@@ -182,10 +185,13 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 28,
-          "perRank": 11.2,
+          "amount": 50.4,
+          "perRank": 20.16,
           "adRatio": 0.3,
-          "apRatio": 0
+          "apRatio": 0,
+          "scaling": {
+            "ownerMissingHealth": 0.12
+          }
         },
         {
           "type": "buff",
@@ -217,11 +223,12 @@
         "delay": 8,
         "duration": 9
       },
-      "summary": "在目标地点掘出泥坑，尸手抓伤敌人、拖向自己，随后令其减速。"
+      "summary": "消耗自身生命翻掘目标地面，自身血量越低伤害越高，并将敌人拉向中心与「减速」。",
+      "healthCost": 45
     },
     "ironhide": {
-      "name": "尸群呼号",
-      "description": "自己与5格内队友回复21/29.4/37.8/46.2点生命，随后获得群聚3秒，攻速提高0.35次/秒，移动加快。拆除敌方临时墙后的3秒内施放，还会为每人提供21/28/35/42点护盾，持续3秒。",
+      "name": "尸群战嚎",
+      "description": "在自身周围半径5格内发出尸群战嚎：为自身与范围内的友方队友各恢复生命37.8/52.92/68.04/83.16点，并各自附加「群聚」，持续3秒；同时自身立即获得120/120/120/120点物理橙盾，持续2秒。\n满足破门联动条件时，自身与范围内友方队友还会各自额外获得37.8/50.4/63/75.6点白盾，持续3秒。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 11,
@@ -234,15 +241,15 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 21,
-          "perRank": 8.4,
+          "amount": 37.8,
+          "perRank": 15.12,
           "apRatio": 0
         },
         {
           "type": "heal",
           "target": "ally",
-          "amount": 21,
-          "perRank": 8.4,
+          "amount": 37.8,
+          "perRank": 15.12,
           "apRatio": 0
         },
         {
@@ -263,8 +270,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 21,
-          "perRank": 7,
+          "amount": 37.8,
+          "perRank": 12.6,
           "apRatio": 0,
           "duration": 60,
           "condition": {
@@ -277,8 +284,8 @@
         {
           "type": "shield",
           "target": "ally",
-          "amount": 21,
-          "perRank": 7,
+          "amount": 37.8,
+          "perRank": 12.6,
           "apRatio": 0,
           "duration": 60,
           "condition": {
@@ -287,6 +294,15 @@
             "key": "gate_breach_060",
             "value": 60
           }
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 120,
+          "duration": 40,
+          "shieldType": "physical",
+          "shieldMode": "timed",
+          "stackPolicy": "replace"
         }
       ],
       "input": "instant_buff",
@@ -296,11 +312,11 @@
         "radius": 5,
         "outline": "#ACBF71"
       },
-      "summary": "为自己与附近队友回血并提高攻速、移速，刚拆过敌墙时还会给全体加盾。"
+      "summary": "发出嚎叫振奋自身与周围友军，回复生命并提升攻速与移速，同时为自己披上物理橙盾硬抗近身肉搏。"
     },
     "carrion": {
-      "name": "尸潮过巷",
-      "description": "6格长、半宽0.75格的尸手先在0.5秒内扫向左3格，再在1秒内扫向右3格。每敌一次70/89.6/109.2/128.8（+75%攻击力）物伤、35%减速1.2秒和尸味3秒；Q追咬尸味可破甲。中心撞墙停止。",
+      "name": "尸潮碾境",
+      "description": "引导预警2秒后向前释放尸潮冲击（长度6格，宽1.5格），对命中敌人造成126/161.28/196.56/231.84点物理伤害（+75%攻击力），附加「减速」（持续1.2秒）与「尸味」（持续3秒）。\n召唤单位：同时召唤2名僵尸协助进攻，存续9秒，每个生命120，每1秒伤害25；可以被敌人击毁。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。\n引导说明：引导2秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。召唤节点按每次施法执行一次，不随多段效果重复。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 16,
@@ -314,8 +330,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 70,
-          "perRank": 19.6,
+          "amount": 126,
+          "perRank": 35.28,
           "adRatio": 0.75,
           "apRatio": 0
         },
@@ -335,6 +351,21 @@
           "type": "visual",
           "target": "enemy",
           "key": "rot_bite"
+        },
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:zombie",
+          "count": 2,
+          "duration": 180,
+          "summon": {
+            "behavior": "attack",
+            "health": 120,
+            "damage": 25,
+            "range": 12,
+            "intervalTicks": 20
+          },
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
@@ -344,7 +375,7 @@
         "radius": 0.75,
         "outline": "#ACBF71",
         "length": 6,
-        "duration": 31,
+        "duration": 41,
         "every": 1,
         "hit": "once",
         "path": [
@@ -366,27 +397,34 @@
             "y": 0,
             "z": 0
           }
-        ]
+        ],
+        "delay": 40
       },
-      "summary": "召出横扫巷道的尸手，伤害并减速敌人，同时留下供撕咬破甲的尸味标记。"
+      "summary": "短暂引导后放出横扫巷道的尸潮冲击，造成高额物理伤害、「减速」与「尸味」标记，并召出两名僵尸帮手追击敌军。",
+      "channel": {
+        "durationTicks": 40,
+        "intervalTicks": 0,
+        "interruptible": true,
+        "interruptOnDamage": true
+      }
     }
   },
   "attackVisual": "rot_bite",
   "weapon": {
     "name": "腐皮尸爪",
     "model": "rotten_flesh",
-    "mode": "melee"
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "zombie",
   "passiveId": "frenzy",
-  "passiveValues": {
-    "heal": [
-      16,
-      21,
-      26,
-      31
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.zombie.ambient",
     "release": "minecraft:entity.player.attack.strong",

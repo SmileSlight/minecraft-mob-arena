@@ -1,0 +1,343 @@
+{
+  "name": "变异巨尸",
+  "description": "身躯如山的巨型尸王重坦。变异巨尸坐拥顶尖的基础生命与低血巨盾，既能蓄力抡出威势翻倍的巨臂重锤、召出耐打的腐尸守卫顶线，也能耗血引导吞腐再生稳住续航，最后凭三连撼墓附带的「恐惧」冲击碾垮敌阵。",
+  "icon": "ZOMBIE_HEAD",
+  "hidden": false,
+  "skins": [
+    "mutant_zombie"
+  ],
+  "stats": {
+    "health": 1650,
+    "attack_damage": 64.4,
+    "ability_power": 0,
+    "armor": 38,
+    "magic_resist": 32,
+    "attack_speed": 1.25,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 0.896,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 2.8,
+    "move_speed": 0.1
+  },
+  "growth": {
+    "health": 46.65,
+    "attack_damage": 3.08,
+    "attack_speed": 0.023,
+    "armor": 2.1,
+    "magic_resist": 0.775,
+    "health_regen": 0.028
+  },
+  "resource": {
+    "type": "none",
+    "max": 0,
+    "regen": 0,
+    "initial": 0
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "frenzy": {
+      "name": "巨躯死盾",
+      "description": "自身生命低于30%时受到伤害触发：获得200/200/200/200点白盾（+8%自身最大生命），持续4秒。\n同名被动护盾不叠加。",
+      "trigger": "hurt",
+      "slot": 0,
+      "cooldown": 45,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 200,
+          "duration": 80,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "shieldKey": "passive_guard",
+          "scaling": {
+            "ownerMaxHealth": 0.08
+          }
+        }
+      ],
+      "condition": {
+        "type": "health_below",
+        "subject": "self",
+        "value": 0.3
+      },
+      "summary": "血量跌入危急线受击时自动迸发厚重白盾，硬扛集火不退半步。"
+    },
+    "lunge": {
+      "name": "巨臂重锤",
+      "description": "挥动巨臂横扫自身周围半径2.4格区域，可拆毁前方敌方临时掩体，对敌人造成60.48/80.64/100.8/120.96点物理伤害（+55%攻击力），附加「减速」（持续1秒）；若目标带有「尸味」，额外附加「破甲」（持续3秒）。\n蓄力：最多蓄力2.25秒，伤害与范围倍率从1倍提升至2倍。",
+      "trigger": "cast",
+      "slot": 1,
+      "cooldown": 5,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "break_wall",
+          "target": "self",
+          "tag": "v5_wall_mutant_zombie_lunge"
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 60.48,
+          "perRank": 20.16,
+          "adRatio": 0.55,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.25,
+          "duration": 20
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 12,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "zombie_scent",
+            "value": 1
+          },
+          "duration": 60
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "rot_bite"
+        }
+      ],
+      "input": "instant_area",
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 2.4,
+        "outline": "#ACBF71"
+      },
+      "summary": "蓄力抡出巨臂重击周围敌人并可砸碎敌方临时掩体，蓄满可将伤害与范围放大至两倍；对带有「尸味」的敌人还会「破甲」。",
+      "charge": {
+        "maxTicks": 45,
+        "minMultiplier": 1,
+        "maxMultiplier": 2,
+        "scaleRadius": true
+      }
+    },
+    "rend": {
+      "name": "腐卫唤阵",
+      "description": "召唤2名强化僵尸守卫协助作战，存续10秒，每个生命220，每1秒伤害30；可以被敌人击毁。\n消耗：施放消耗45点生命，生命不足时不能施放。召唤节点按每次施法执行一次，不随多段效果重复。",
+      "trigger": "cast",
+      "slot": 2,
+      "cooldown": 8,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:zombie",
+          "count": 2,
+          "duration": 200,
+          "summon": {
+            "behavior": "guard",
+            "health": 220,
+            "damage": 30,
+            "range": 12,
+            "intervalTicks": 20
+          },
+          "oncePerCast": true
+        }
+      ],
+      "input": "aimed",
+      "summary": "消耗自身生命唤出两名高血量僵尸守卫护阵扛线并持续撕咬敌人。",
+      "healthCost": 45
+    },
+    "ironhide": {
+      "name": "吞腐再生",
+      "description": "消耗40点生命（生命不足时不能施放），开始持续2秒的吞腐蓄势，引导完成后立即为自身恢复生命150/190/230/270点。\n引导说明：引导2秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。",
+      "trigger": "cast",
+      "slot": 3,
+      "cooldown": 11,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 150,
+          "perRank": 40
+        }
+      ],
+      "input": "instant_buff",
+      "summary": "先消耗少量生命蓄势引导，引导完成后大幅恢复自身生命；引导期间受击或吃硬控会被打断。",
+      "healthCost": 40,
+      "channel": {
+        "durationTicks": 40,
+        "intervalTicks": 0,
+        "interruptible": true,
+        "interruptOnDamage": true
+      }
+    },
+    "carrion": {
+      "name": "三连撼墓",
+      "description": "朝目标方向震出直线冲击（长度6格，宽1.5格），预警2秒后首次生效：造成126/161.28/196.56/231.84点物理伤害（+75%攻击力），附加「减速」（持续1.2秒）、「尸味」（持续3秒）与「恐惧」（持续1秒）。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。\n多段施放：6秒内共可施放3段，每段按常规施法消耗结算。",
+      "trigger": "cast",
+      "slot": 4,
+      "cooldown": 16,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 126,
+          "perRank": 35.28,
+          "adRatio": 0.75,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.35,
+          "duration": 24
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "zombie_scent"
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "rot_bite"
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "fear",
+          "duration": 20
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "line",
+        "anchor": "path",
+        "radius": 0.75,
+        "outline": "#ACBF71",
+        "length": 6,
+        "duration": 41,
+        "every": 1,
+        "hit": "once",
+        "path": [
+          {
+            "tick": 0,
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          {
+            "tick": 10,
+            "x": -3,
+            "y": 0,
+            "z": 0
+          },
+          {
+            "tick": 30,
+            "x": 3,
+            "y": 0,
+            "z": 0
+          }
+        ],
+        "delay": 40
+      },
+      "summary": "宽阔窗口内可连续施放最多三段震地冲击，每段经预警后造成高额物理伤害、「减速」、「尸味」与「恐惧」。",
+      "recast": {
+        "count": 3,
+        "windowTicks": 120
+      }
+    }
+  },
+  "attackVisual": "rot_bite",
+  "weapon": {
+    "name": "裂躯巨爪",
+    "model": "rotten_flesh",
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
+  },
+  "id": "mutant_zombie",
+  "passiveId": "frenzy",
+  "sounds": {
+    "windup": "minecraft:entity.zombie.ambient",
+    "release": "minecraft:entity.player.attack.strong",
+    "hit": "minecraft:entity.zombie.hurt",
+    "cast": "minecraft:entity.zombie.attack_wooden_door",
+    "kill": "minecraft:entity.zombie.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "presentation": {
+    "appearance": {
+      "model": "mutant_zombie"
+    }
+  }
+}

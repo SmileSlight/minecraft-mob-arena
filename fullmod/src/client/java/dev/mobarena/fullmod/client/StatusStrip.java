@@ -8,6 +8,10 @@ import com.google.gson.JsonParser;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -27,8 +31,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.core.component.DataComponents;
 
 public final class StatusStrip {
-    private record Badge(Identifier sprite, String clock, List<Component> description, ItemStack item) {
-        Badge(Identifier sprite, String clock, List<Component> description) { this(sprite,clock,description,null); }
+    private record Badge(Identifier sprite, String clock, List<Component> description, ItemStack item,
+                         int remaining, int duration, int color) {
+        Badge(Identifier sprite, String clock, List<Component> description) { this(sprite,clock,description,null,0,0,GOOD); }
     }
 
     private static final int CELL = 24;
@@ -42,15 +47,23 @@ public final class StatusStrip {
     private static List<Badge> current = List.of();
     private static JsonArray statuses;
     private static long statusTime;
+    private static final Map<Identifier, Integer> nativeDurations = new HashMap<>();
+    private record HudBounds(int left, int bottom, int cell, int row, int columns, int count) {}
+    private static HudBounds hudBounds;
 
     private StatusStrip() {}
 
     static void init() {
         ClientPlayNetworking.registerGlobalReceiver(Wire.Statuses.TYPE, (value, context) -> {
-            var parsed = JsonParser.parseString(value.json());
-            statuses = parsed.isJsonArray() ? parsed.getAsJsonArray() : new JsonArray();
-            statusTime = context.client().level == null ? 0 : context.client().level.getGameTime();
-            lastTick = Long.MIN_VALUE;
+            try {
+                var parsed = JsonParser.parseString(value.json());
+                if (!parsed.isJsonArray()) return;
+                statuses = parsed.getAsJsonArray();
+                statusTime = context.client().level == null ? 0 : context.client().level.getGameTime();
+                lastTick = Long.MIN_VALUE;
+            } catch (RuntimeException ignored) {
+                // A malformed optional snapshot must not discard the last complete status list.
+            }
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Guards.TYPE, (value, context) -> {
             guards = value;
@@ -67,13 +80,15 @@ public final class StatusStrip {
         lastState = null;
         current = List.of();
         statuses = null;
+        nativeDurations.clear();
+        hudBounds = null;
     }
 
     private static String clock(int ticks) {
         if (ticks < 0) return "∞";
-        int tenths = (ticks + 1) / 2;
+        long tenths = (ticks + 1L) / 2;
         if (tenths < 100) return (tenths / 10) + "." + (tenths % 10) + "s";
-        int seconds = (ticks + 19) / 20;
+        long seconds = (ticks + 19L) / 20;
         return seconds < 60 ? seconds + "s" : (seconds / 60) + "m";
     }
 
@@ -81,14 +96,14 @@ public final class StatusStrip {
         if (ticks <= 0) return;
         String remaining = clock(ticks);
         result.add(new Badge(Identifier.fromNamespaceAndPath("mobarena", "status/" + id), remaining,
-                List.of(Component.literal(name).withColor(color), Component.literal(effect),
-                        Component.literal("剩余 " + remaining).withColor(0xa7b6bc))));
+                List.of(Component.literal(name).withColor(color), SkeletonGuide.colored(effect, 0xe6e5d9),
+                        SkeletonGuide.colored("剩余 " + remaining, 0xa7b6bc))));
     }
 
     private static Badge fromJson(JsonObject row, int elapsed, Minecraft mc) {
         String id = ClientRoster.string(row, "id", "mark");
         double shield = ClientRoster.number(row, "shield", 0);
-        int remaining = (int)ClientRoster.number(row, "remaining", 0);
+        int remaining = (int)Math.clamp(ClientRoster.number(row, "remaining", 0), -1, Integer.MAX_VALUE);
         if (remaining == 0 && shield > 0 && ClientRoster.number(row, "duration", 1) == 0) remaining = -1;
         if (remaining >= 0) {
             remaining -= elapsed;
@@ -108,9 +123,9 @@ public final class StatusStrip {
         var description = new ArrayList<Component>();
         int stacks = (int)ClientRoster.number(row, "stacks", 1);
         description.add(Component.literal(name + (stacks > 1 ? " ×" + stacks : "")).withColor(color));
-        if (!details.isEmpty()) description.add(Component.literal(details));
-        if (shield > 0) description.add(Component.literal("还可吸收 " + (int)Math.ceil(shield) + " 点伤害").withColor(0x9bdcff));
-        description.add(Component.literal("剩余 " + clock(remaining)).withColor(0xa7b6bc));
+        if (!details.isEmpty()) description.add(SkeletonGuide.colored(details, 0xe6e5d9));
+        if (shield > 0) description.add(SkeletonGuide.colored("还可吸收 " + (int)Math.ceil(shield) + " 点伤害", 0x9bdcff));
+        description.add(SkeletonGuide.colored("剩余 " + clock(remaining), 0xa7b6bc));
         Identifier sprite = Identifier.fromNamespaceAndPath("mobarena", "status/" + ClientRoster.assetKey(id));
         ItemStack item = null;
         if (mc.getResourceManager().getResource(sprite.withPath("textures/gui/sprites/" + sprite.getPath() + ".png")).isEmpty()) {
@@ -126,7 +141,8 @@ public final class StatusStrip {
             int slot = (int)ClientRoster.number(source, "slot", 0) + 1;
             item.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", ClientRoster.skillSelector(hero, skillId, slot)));
         }
-        return new Badge(sprite, clock(remaining), List.copyOf(description), item);
+        int duration = Math.max(remaining, (int)Math.clamp(ClientRoster.number(row, "duration", remaining), 0, Integer.MAX_VALUE));
+        return new Badge(sprite, clock(remaining), List.copyOf(description), item, remaining, duration, color);
     }
 
     private static List<Badge> entries(Minecraft mc) {
@@ -145,8 +161,12 @@ public final class StatusStrip {
             int elapsed = (int)Math.clamp(now - statusTime, 0, Integer.MAX_VALUE);
             for (var raw : statuses) {
                 if (!raw.isJsonObject()) continue;
-                Badge badge = fromJson(raw.getAsJsonObject(), elapsed, mc);
-                if (badge != null) result.add(badge);
+                try {
+                    Badge badge = fromJson(raw.getAsJsonObject(), elapsed, mc);
+                    if (badge != null) result.add(badge);
+                } catch (RuntimeException ignored) {
+                    // One extension-provided row must not hide valid badges from other sources.
+                }
             }
         } else if (s != null && s.active()) {
         int age = (int)Math.clamp(now - stateTime, 0, Integer.MAX_VALUE);
@@ -169,15 +189,20 @@ public final class StatusStrip {
             hero(result, "slow", "减速", d.slowTicks() - elapsed, BAD, "移动速度降低 50%，可用断弦脱身解除。");
         }
         }
+        Set<Identifier> nativeIds = new HashSet<>();
         mc.player.getActiveEffects().stream().filter(MobEffectInstance::showIcon)
                 .sorted(Comparator.comparing(effect -> BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value())))
                 .forEach(effect -> {
                     Identifier id = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value());
+                    nativeIds.add(id);
                     int ticks = effect.isInfiniteDuration() ? -1 : effect.getDuration();
+                    int duration = ticks < 0 ? 0 : nativeDurations.merge(id, ticks, Math::max);
                     var lines = new ArrayList<Component>();
                     PotionContents.addPotionTooltip(List.of(effect), lines::add, 1f, mc.level.tickRateManager().tickrate());
-                    result.add(new Badge(id.withPrefix("mob_effect/"), clock(ticks), lines));
+                    result.add(new Badge(id.withPrefix("mob_effect/"), clock(ticks), lines, null, ticks, duration,
+                            effect.getEffect().value().isBeneficial() ? GOOD : BAD));
                 });
+        nativeDurations.keySet().retainAll(nativeIds);
         current = result;
         return current;
     }
@@ -187,6 +212,11 @@ public final class StatusStrip {
     }
 
     static void drawHud(GuiGraphics g, int left, int bottom, int availableWidth, float scale) {
+        drawHud(g, left, bottom, availableWidth, scale, -1, -1);
+    }
+
+    static void drawHud(GuiGraphics g, int left, int bottom, int availableWidth, float scale, int mouseX, int mouseY) {
+        hudBounds = null;
         List<Badge> badges = entries(Minecraft.getInstance());
         if (badges.isEmpty()) return;
         int cell = Math.max(1, Math.round(CELL * scale)), row = Math.max(1, Math.round(ROW * scale));
@@ -195,13 +225,17 @@ public final class StatusStrip {
         int maximum = Math.max(0, (bottom - 2) / row) * columns;
         if (maximum == 0) return;
         boolean overflow = badges.size() > maximum;
+        hudBounds = new HudBounds(start, bottom, cell, row, columns, Math.min(badges.size(), maximum));
         int visible = Math.min(badges.size(), maximum) - (overflow ? 1 : 0);
         for (int i = 0; i < visible; i++) {
+            int x = start + i % columns * cell, y = bottom - row * (1 + i / columns);
+            boolean hover = mouseX >= x && mouseX < x + cell && mouseY >= y && mouseY < y + row;
             g.pose().pushMatrix();
-            g.pose().translate(start + i % columns * cell, bottom - row * (1 + i / columns));
+            g.pose().translate(x, y);
             g.pose().scale(scale, scale);
-            draw(g, badges.get(i), 0, 0, false);
+            draw(g, badges.get(i), 0, 0, hover);
             g.pose().popMatrix();
+            if (hover) g.setComponentTooltipForNextFrame(Minecraft.getInstance().font, badges.get(i).description(), mouseX, mouseY);
         }
         if (overflow) {
             int x = start + visible % columns * cell, y = bottom - row * (1 + visible / columns);
@@ -214,6 +248,14 @@ public final class StatusStrip {
             g.drawString(font, more, (CELL - font.width(more)) / 2, (ROW - 9) / 2, 0xfff7efe4, true);
             g.pose().popMatrix();
         }
+    }
+
+    static boolean hudContains(double mouseX, double mouseY) {
+        var bounds = hudBounds;
+        if (bounds == null || mouseX < bounds.left() || mouseY < 0 || mouseY >= bounds.bottom()) return false;
+        int column = (int)Math.floor((mouseX - bounds.left()) / bounds.cell());
+        int row = (int)Math.floor((bounds.bottom() - 1 - mouseY) / bounds.row());
+        return column < bounds.columns() && row >= 0 && (long)row * bounds.columns() + column < bounds.count();
     }
 
     public static void inventory(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
@@ -242,8 +284,13 @@ public final class StatusStrip {
     private static void draw(GuiGraphics g, Badge badge, int x, int y, boolean hover) {
         int cx = x + CELL / 2;
         g.fill(cx - 9, y, cx + 9, y + 18, hover ? 0xfff2cf8f : 0xec292a2a);
+        g.fill(cx - 9, y, cx + 9, y + 1, 0xff000000 | badge.color());
         if (badge.item()!=null) g.renderItem(badge.item(),cx-ICON/2,y+1);
         else g.blitSprite(RenderPipelines.GUI_TEXTURED, badge.sprite(), cx - ICON / 2, y + 1, ICON, ICON);
+        if (badge.remaining() > 0 && badge.duration() > 0) {
+            float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            RadialCooldown.draw(g, cx - ICON / 2, y + 1, ICON, (badge.remaining() - partial) / badge.duration(), 0xb10a1019);
+        }
         var font = Minecraft.getInstance().font;
         g.drawString(font, badge.clock(), cx - font.width(badge.clock()) / 2, y + 17, 0xfff7efe4, true);
     }

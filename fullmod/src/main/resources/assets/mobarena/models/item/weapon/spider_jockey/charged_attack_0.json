@@ -1,0 +1,6 @@
+{
+  "parent": "mobarena:item/weapon/spider_jockey/charged_shape",
+  "textures": {
+    "surface": "mobarena:item/weapon/skeleton/marrow_charged"
+  }
+}

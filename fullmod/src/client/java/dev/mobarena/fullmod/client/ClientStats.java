@@ -1,0 +1,119 @@
+package dev.mobarena.fullmod.client;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.Wire;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Server-effective attributes; catalog base values are not presented as current combat stats. */
+public final class ClientStats {
+    public record Slot(String id, String name, boolean enabled, int cooldownTicks, int totalCooldownTicks) {}
+    public record SkillState(int charges, int maxCharges) {}
+    public record Snapshot(boolean active, String hero, String name, int level, int maxLevel,
+                           long xp, long xpNeeded, int skillPoints, double hp, double maxHp, double shield,
+                           double resource, double maxResource, String resourceType,
+                           double healthRegenPer5, double resourceRegenPer5, Map<String, Double> stats,
+                           Map<String, SkillState> skillStates,
+                           List<Slot> equipment, List<Slot> summoners, double gold,
+                           boolean goldAvailable, boolean equipmentAvailable, boolean summonersAvailable) {
+        public double stat(String id) { return stats.getOrDefault(id, 0.0); }
+        public SkillState skillState(String id) { return skillStates.get(id); }
+        public boolean synced() { return !stats.isEmpty(); }
+    }
+
+    private static Snapshot snapshot;
+    private static boolean initialized;
+
+    private ClientStats() {}
+
+    static void init() {
+        if (initialized) return;
+        initialized = true;
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
+        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, level) -> reset());
+    }
+
+    public static void reset() { snapshot = null; SkillBadges.resetClocks(); }
+
+    public static void accept(String json) {
+        try {
+            var parsed = JsonParser.parseString(json);
+            if (!parsed.isJsonObject()) return;
+            var row = parsed.getAsJsonObject();
+            if (!flag(row, "active")) {
+                reset();
+                return;
+            }
+            var stats = new LinkedHashMap<String, Double>();
+            for (var entry : ClientRoster.object(row, "stats").entrySet()) {
+                if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isNumber()) continue;
+                double value = entry.getValue().getAsDouble();
+                if (Double.isFinite(value)) stats.put(entry.getKey(), value);
+            }
+            snapshot = new Snapshot(true, text(row, "hero", ""), text(row, "name", ""),
+                    integer(row, "level", 0), integer(row, "maxLevel", 18),
+                    (long)number(row, "xp", 0), (long)number(row, "xpNeeded", 0), integer(row, "skillPoints", 0),
+                    number(row, "hp", 0), number(row, "maxHp", 0), number(row, "shield", 0),
+                    number(row, "resource", 0), number(row, "maxResource", 0), text(row, "resourceType", "none"),
+                    number(row, "healthRegenPer5", 0), number(row, "resourceRegenPer5", 0),
+                    Map.copyOf(stats), skillStates(row), slots(row, "equipment", 6), slots(row, "summoners", 2),
+                    number(row, "gold", 0), flag(row, "goldAvailable"), flag(row, "equipmentAvailable"), flag(row, "summonersAvailable"));
+        } catch (RuntimeException ignored) {
+            // Keep the last complete snapshot when an optional provider sends malformed data.
+        }
+    }
+
+    public static Snapshot current() {
+        Wire.State state = SkeletonClient.state();
+        String hero = SkeletonClient.hero();
+        if (snapshot != null && state != null && state.active() && snapshot.hero().equals(hero)) return snapshot;
+        if (state == null) return null;
+        var meta = SkeletonClient.heroState();
+        return new Snapshot(state.active(), hero, ClientRoster.name(hero), state.level(),
+                (int)ClientRoster.number(ClientRoster.object(ClientRoster.hero(hero), "progression"), "maxLevel", 18),
+                state.xp(), state.xpNeeded(), state.points(), state.hp(), state.maxHp(), state.shield(),
+                state.energy(), state.maxEnergy(), meta == null ? "none" : meta.resourceType(),
+                0, 0, Map.of(), Map.of(), List.of(), List.of(), 0, false, false, false);
+    }
+
+    private static Map<String, SkillState> skillStates(JsonObject row) {
+        Map<String, SkillState> result = new LinkedHashMap<>();
+        for (var entry : ClientRoster.object(row, "skillStates").entrySet()) {
+            if (!entry.getValue().isJsonObject()) continue;
+            var skill = entry.getValue().getAsJsonObject();
+            int maximum = integer(skill, "maxCharges", 0);
+            if (maximum > 0)
+                result.put(entry.getKey(), new SkillState(Math.clamp(integer(skill, "charges", 0), 0, maximum), maximum));
+        }
+        return Map.copyOf(result);
+    }
+
+    private static List<Slot> slots(JsonObject row, String key, int limit) {
+        List<Slot> result = new ArrayList<>();
+        if (!row.has(key) || !row.get(key).isJsonArray()) return List.of();
+        for (var raw : row.getAsJsonArray(key)) {
+            if (result.size() >= limit) break;
+            if (!raw.isJsonObject()) continue;
+            var item = raw.getAsJsonObject();
+            result.add(new Slot(text(item, "id", ""), text(item, "name", ""), flag(item, "enabled"),
+                    Math.max(0, integer(item, "cooldownTicks", 0)), Math.max(0, integer(item, "totalCooldownTicks", 0))));
+        }
+        return List.copyOf(result);
+    }
+
+    private static String text(JsonObject row, String key, String fallback) { return ClientRoster.string(row, key, fallback); }
+    private static boolean flag(JsonObject row, String key) { return ClientRoster.flag(row, key); }
+    private static double number(JsonObject row, String key, double fallback) {
+        double value = ClientRoster.number(row, key, fallback);
+        return Double.isFinite(value) ? value : fallback;
+    }
+    private static int integer(JsonObject row, String key, int fallback) {
+        return (int)Math.clamp(number(row, key, fallback), Integer.MIN_VALUE, Integer.MAX_VALUE);
+    }
+}

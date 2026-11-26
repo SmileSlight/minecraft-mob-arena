@@ -1,126 +1,1021 @@
 {
   "version": 1,
   "basic": {
-    "bow":{"profile":"bow"}, "claw":{"profile":"claw"}, "rake":{"profile":"slash","power":1.15},
-    "ram":{"profile":"shield_charge"}, "wing_claw":{"profile":"sweep"}, "skull_staff":{"profile":"cast"},
-    "chorus_staff":{"profile":"channel","power":1.2}, "eye_staff":{"profile":"channel"},
-    "fist":{"profile":"punch"}, "sonic_fist":{"profile":"uppercut"}, "sword":{"profile":"slash"},
-    "spear":{"profile":"thrust"}, "mandible":{"profile":"claw"}, "venom_bite":{"profile":"thrust","power":1.2},
-    "sting":{"profile":"thrust"}, "squash_fist":{"profile":"slam"}, "fire_staff":{"profile":"throw"},
-    "axe":{"profile":"great_slash"}, "wing_blade":{"profile":"sweep"}, "heavy_fist":{"profile":"uppercut"},
-    "panda_combo":{"profile":"uppercut","power":1.2}, "long_arm":{"profile":"claw","power":1.25},
-    "crossbow":{"profile":"crossbow"}, "tear_staff":{"profile":"breath"}
+    "bow": {
+      "profile": "bow"
+    },
+    "claw": {
+      "profile": "claw"
+    },
+    "rake": {
+      "profile": "slash",
+      "power": 1.15
+    },
+    "ram": {
+      "profile": "shield_charge"
+    },
+    "wing_claw": {
+      "profile": "sweep"
+    },
+    "skull_staff": {
+      "profile": "cast"
+    },
+    "chorus_staff": {
+      "profile": "channel",
+      "power": 1.2
+    },
+    "eye_staff": {
+      "profile": "channel"
+    },
+    "fist": {
+      "profile": "punch"
+    },
+    "sonic_fist": {
+      "profile": "uppercut"
+    },
+    "sword": {
+      "profile": "slash"
+    },
+    "spear": {
+      "profile": "thrust"
+    },
+    "mandible": {
+      "profile": "claw"
+    },
+    "venom_bite": {
+      "profile": "thrust",
+      "power": 1.2
+    },
+    "sting": {
+      "profile": "thrust"
+    },
+    "squash_fist": {
+      "profile": "slam"
+    },
+    "fire_staff": {
+      "profile": "throw"
+    },
+    "axe": {
+      "profile": "great_slash"
+    },
+    "wing_blade": {
+      "profile": "sweep"
+    },
+    "heavy_fist": {
+      "profile": "uppercut"
+    },
+    "panda_combo": {
+      "profile": "uppercut",
+      "power": 1.2
+    },
+    "long_arm": {
+      "profile": "claw",
+      "power": 1.25
+    },
+    "crossbow": {
+      "profile": "crossbow"
+    },
+    "tear_staff": {
+      "profile": "breath"
+    }
   },
   "skills": {
     "skeleton": {
-      "shaft":{"profile":"throw","duration":14}, "shove":{"profile":"backflip","duration":18},
-      "draw":{"profile":"bow","duration":18}, "palisade":{"profile":"plant","duration":24}
+      "shaft": {
+        "profile": "throw",
+        "duration": 14
+      },
+      "shove": {
+        "profile": "backflip",
+        "duration": 18
+      },
+      "draw": {
+        "profile": "bow",
+        "duration": 18
+      },
+      "palisade": {
+        "profile": "plant",
+        "duration": 24
+      },
+      "notch": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "kill_return": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "zombie": {
-      "lunge":{"profile":"claw","duration":15,"power":1.2}, "rend":{"profile":"slam","duration":22},
-      "ironhide":{"profile":"roar","duration":25}, "carrion":{"profile":"shield_charge","duration":26}
+      "lunge": {
+        "profile": "claw",
+        "duration": 15,
+        "power": 1.2
+      },
+      "rend": {
+        "profile": "slam",
+        "duration": 22
+      },
+      "ironhide": {
+        "profile": "roar",
+        "duration": 25
+      },
+      "carrion": {
+        "profile": "shield_charge",
+        "duration": 26
+      },
+      "frenzy": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "creeper": {
-      "spark":{"profile":"throw","duration":14}, "leap":{"profile":"backflip","duration":20},
-      "defuse":{"profile":"guard","duration":22}, "overload":{"profile":"roar","duration":30,"power":1.2}
+      "spark": {
+        "profile": "throw",
+        "duration": 14
+      },
+      "leap": {
+        "profile": "backflip",
+        "duration": 20
+      },
+      "defuse": {
+        "profile": "guard",
+        "duration": 22
+      },
+      "overload": {
+        "profile": "roar",
+        "duration": 30,
+        "power": 1.2
+      },
+      "fuse": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "anger_hit": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "anger_hurt": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "detonation_refund": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "ender_dragon": {
-      "breath":{"profile":"breath","duration":30}, "landed_jaws":{"profile":"thrust","duration":18,"power":1.3},
-      "sweep":{"profile":"sweep","duration":22}, "seam":{"profile":"wingbeat","duration":26},
-      "glide":{"profile":"levitate","duration":28}, "cloud":{"profile":"spin","duration":32}
+      "breath": {
+        "profile": "breath",
+        "duration": 30
+      },
+      "landed_jaws": {
+        "profile": "thrust",
+        "duration": 18,
+        "power": 1.3
+      },
+      "sweep": {
+        "profile": "sweep",
+        "duration": 22
+      },
+      "seam": {
+        "profile": "wingbeat",
+        "duration": 26
+      },
+      "glide": {
+        "profile": "levitate",
+        "duration": 28
+      },
+      "cloud": {
+        "profile": "spin",
+        "duration": 32
+      },
+      "crystal": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "wither": {
-      "skull":{"profile":"throw","duration":16}, "chorus_skull":{"profile":"channel","duration":22},
-      "brand":{"profile":"pull","duration":22}, "ward":{"profile":"guard","duration":22},
-      "chorus_break":{"profile":"roar","duration":22,"power":1.25}, "storm":{"profile":"levitate","duration":35}
+      "skull": {
+        "profile": "throw",
+        "duration": 16
+      },
+      "chorus_skull": {
+        "profile": "channel",
+        "duration": 22
+      },
+      "brand": {
+        "profile": "pull",
+        "duration": 22
+      },
+      "ward": {
+        "profile": "guard",
+        "duration": 22
+      },
+      "chorus_break": {
+        "profile": "roar",
+        "duration": 22,
+        "power": 1.25
+      },
+      "storm": {
+        "profile": "levitate",
+        "duration": 35
+      },
+      "armor": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "elder_guardian": {
-      "ray":{"profile":"channel","duration":30}, "reef":{"profile":"plant","duration":26},
-      "warding_tide":{"profile":"guard","duration":25}, "sanctum":{"profile":"pull","duration":32}
+      "ray": {
+        "profile": "channel",
+        "duration": 30
+      },
+      "reef": {
+        "profile": "plant",
+        "duration": 26
+      },
+      "warding_tide": {
+        "profile": "guard",
+        "duration": 25
+      },
+      "sanctum": {
+        "profile": "pull",
+        "duration": 32
+      },
+      "spines": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "spine_guard": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "warden": {
-      "tap":{"profile":"slam","duration":22,"power":1.2}, "listen":{"profile":"burrow","duration":26},
-      "pursue":{"profile":"pull","duration":22}, "sonic":{"profile":"channel","duration":30,"power":1.2}
+      "tap": {
+        "profile": "slam",
+        "duration": 22,
+        "power": 1.2
+      },
+      "listen": {
+        "profile": "burrow",
+        "duration": 26
+      },
+      "pursue": {
+        "profile": "pull",
+        "duration": 22
+      },
+      "sonic": {
+        "profile": "channel",
+        "duration": 30,
+        "power": 1.2
+      },
+      "vibration": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "stray": {
-      "fletch":{"profile":"bow","duration":18}, "iceblind":{"profile":"plant","duration":24},
-      "snowshoe":{"profile":"backflip","duration":18}, "thaw":{"profile":"sweep","duration":28}
+      "fletch": {
+        "profile": "bow",
+        "duration": 18
+      },
+      "iceblind": {
+        "profile": "plant",
+        "duration": 24
+      },
+      "snowshoe": {
+        "profile": "backflip",
+        "duration": 18
+      },
+      "thaw": {
+        "profile": "sweep",
+        "duration": 28
+      },
+      "rime": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "frost_refund": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "wither_skeleton": {
-      "edge":{"profile":"spin","duration":24}, "sidestep":{"profile":"guard","duration":18},
-      "scabbard":{"profile":"great_slash","duration":24}, "sentence":{"profile":"slam","duration":30,"power":1.3}
+      "edge": {
+        "profile": "spin",
+        "duration": 24
+      },
+      "sidestep": {
+        "profile": "guard",
+        "duration": 18
+      },
+      "scabbard": {
+        "profile": "great_slash",
+        "duration": 24
+      },
+      "sentence": {
+        "profile": "slam",
+        "duration": 30,
+        "power": 1.3
+      },
+      "soot": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "execution_refund": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "drowned": {
-      "tines":{"profile":"throw","duration":18}, "riptide":{"profile":"spin","duration":22},
-      "shore":{"profile":"sweep","duration":24}, "surge":{"profile":"thrust","duration":28,"power":1.2}
+      "tines": {
+        "profile": "throw",
+        "duration": 18
+      },
+      "riptide": {
+        "profile": "spin",
+        "duration": 22
+      },
+      "shore": {
+        "profile": "sweep",
+        "duration": 24
+      },
+      "surge": {
+        "profile": "thrust",
+        "duration": 28,
+        "power": 1.2
+      },
+      "shoal": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "zombified_piglin": {
-      "sword":{"profile":"slash","duration":18}, "rally":{"profile":"roar","duration":24},
-      "drag":{"profile":"pull","duration":22}, "warrant":{"profile":"shield_charge","duration":30}
+      "sword": {
+        "profile": "slash",
+        "duration": 18
+      },
+      "rally": {
+        "profile": "roar",
+        "duration": 24
+      },
+      "drag": {
+        "profile": "pull",
+        "duration": 22
+      },
+      "warrant": {
+        "profile": "shield_charge",
+        "duration": 30
+      },
+      "feud": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "feud_return": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "spider": {
-      "pounce":{"profile":"claw","duration":18}, "spool":{"profile":"pull","duration":22},
-      "molt":{"profile":"backflip","duration":20}, "snare":{"profile":"plant","duration":26}
+      "pounce": {
+        "profile": "claw",
+        "duration": 18
+      },
+      "spool": {
+        "profile": "pull",
+        "duration": 22
+      },
+      "molt": {
+        "profile": "backflip",
+        "duration": 20
+      },
+      "snare": {
+        "profile": "plant",
+        "duration": 26
+      },
+      "feet": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "cave_spider": {
-      "pinch":{"profile":"thrust","duration":18}, "burrow":{"profile":"burrow","duration":22},
-      "sac":{"profile":"plant","duration":24}, "mine":{"profile":"channel","duration":28}
+      "pinch": {
+        "profile": "thrust",
+        "duration": 18
+      },
+      "burrow": {
+        "profile": "burrow",
+        "duration": 22
+      },
+      "sac": {
+        "profile": "plant",
+        "duration": 24
+      },
+      "mine": {
+        "profile": "channel",
+        "duration": 28
+      },
+      "poison": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "silverfish": {
-      "gnaw":{"profile":"claw","duration":16}, "sidetrack":{"profile":"burrow","duration":20},
-      "masonry":{"profile":"pull","duration":24}, "fault":{"profile":"slam","duration":30}
+      "gnaw": {
+        "profile": "claw",
+        "duration": 16
+      },
+      "sidetrack": {
+        "profile": "burrow",
+        "duration": 20
+      },
+      "masonry": {
+        "profile": "pull",
+        "duration": 24
+      },
+      "fault": {
+        "profile": "slam",
+        "duration": 30
+      },
+      "hide": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "bee": {
-      "dust":{"profile":"sweep","duration":20}, "wingbeat":{"profile":"wingbeat","duration":24},
-      "flower":{"profile":"plant","duration":22}, "sting":{"profile":"thrust","duration":18,"power":1.3}
+      "dust": {
+        "profile": "sweep",
+        "duration": 20
+      },
+      "wingbeat": {
+        "profile": "wingbeat",
+        "duration": 24
+      },
+      "flower": {
+        "profile": "plant",
+        "duration": 22
+      },
+      "sting": {
+        "profile": "thrust",
+        "duration": 18,
+        "power": 1.3
+      },
+      "nectar": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "nectar_return": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "magma_cube": {
-      "splash":{"profile":"slam","duration":22}, "spring":{"profile":"levitate","duration":24},
-      "vent":{"profile":"breath","duration":26}, "caldera":{"profile":"plant","duration":32}
+      "splash": {
+        "profile": "slam",
+        "duration": 22
+      },
+      "spring": {
+        "profile": "levitate",
+        "duration": 24
+      },
+      "vent": {
+        "profile": "breath",
+        "duration": 26
+      },
+      "caldera": {
+        "profile": "plant",
+        "duration": 32
+      },
+      "hearth": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "blaze": {
-      "salvo":{"profile":"throw","duration":26}, "updraft":{"profile":"levitate","duration":24},
-      "stoke":{"profile":"guard","duration":22}, "furnace":{"profile":"breath","duration":35,"power":1.2}
+      "salvo": {
+        "profile": "throw",
+        "duration": 26
+      },
+      "updraft": {
+        "profile": "levitate",
+        "duration": 24
+      },
+      "stoke": {
+        "profile": "guard",
+        "duration": 22
+      },
+      "furnace": {
+        "profile": "breath",
+        "duration": 35,
+        "power": 1.2
+      },
+      "cage": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "guardian": {
-      "thread":{"profile":"channel","duration":26}, "flick":{"profile":"sweep","duration":18},
-      "scale":{"profile":"guard","duration":22}, "prism":{"profile":"spin","duration":30}
+      "thread": {
+        "profile": "channel",
+        "duration": 26
+      },
+      "flick": {
+        "profile": "sweep",
+        "duration": 18
+      },
+      "scale": {
+        "profile": "guard",
+        "duration": 22
+      },
+      "prism": {
+        "profile": "spin",
+        "duration": 30
+      },
+      "quill": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "piglin_brute": {
-      "axe":{"profile":"great_slash","duration":24,"power":1.2}, "stamp":{"profile":"slam","duration":24},
-      "stride":{"profile":"shield_charge","duration":24}, "fervor":{"profile":"roar","duration":30}
+      "axe": {
+        "profile": "great_slash",
+        "duration": 24,
+        "power": 1.2
+      },
+      "stamp": {
+        "profile": "slam",
+        "duration": 24
+      },
+      "stride": {
+        "profile": "shield_charge",
+        "duration": 24
+      },
+      "fervor": {
+        "profile": "roar",
+        "duration": 30
+      },
+      "breach": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "anger_hit": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "anger_hurt": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "full_anger": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "axe_return": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "phantom": {
-      "climb":{"profile":"levitate","duration":24}, "dive":{"profile":"thrust","duration":22},
-      "bank":{"profile":"wingbeat","duration":26}, "flyby":{"profile":"sweep","duration":30}
+      "climb": {
+        "profile": "levitate",
+        "duration": 24
+      },
+      "dive": {
+        "profile": "thrust",
+        "duration": 22
+      },
+      "bank": {
+        "profile": "wingbeat",
+        "duration": 26
+      },
+      "flyby": {
+        "profile": "sweep",
+        "duration": 30
+      },
+      "nightfall": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "iron_golem": {
-      "uppercut":{"profile":"uppercut","duration":22,"power":1.3}, "poppy":{"profile":"plant","duration":22},
-      "repair":{"profile":"guard","duration":24}, "watch":{"profile":"slam","duration":32,"power":1.2}
+      "uppercut": {
+        "profile": "uppercut",
+        "duration": 22,
+        "power": 1.3
+      },
+      "poppy": {
+        "profile": "plant",
+        "duration": 22
+      },
+      "repair": {
+        "profile": "guard",
+        "duration": 24
+      },
+      "watch": {
+        "profile": "slam",
+        "duration": 32,
+        "power": 1.2
+      },
+      "cracks": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "panda": {
-      "roll":{"profile":"roll","duration":28}, "nap":{"profile":"sleep","duration":32},
-      "sneeze":{"profile":"sneeze","duration":22}, "grove":{"profile":"plant","duration":28}
+      "roll": {
+        "profile": "roll",
+        "duration": 28
+      },
+      "nap": {
+        "profile": "sleep",
+        "duration": 32
+      },
+      "sneeze": {
+        "profile": "sneeze",
+        "duration": 22
+      },
+      "grove": {
+        "profile": "plant",
+        "duration": 28
+      },
+      "belly": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "enderman": {
-      "ambush":{"profile":"blink","duration":16}, "borrow":{"profile":"pull","duration":20},
-      "hurl":{"profile":"throw","duration":18}, "afterimage":{"profile":"blink","duration":18},
-      "return_image":{"profile":"guard","duration":16}, "court":{"profile":"channel","duration":30},
-      "frenzy_step":{"profile":"slash","duration":14,"power":1.3}
+      "ambush": {
+        "profile": "blink",
+        "duration": 16
+      },
+      "borrow": {
+        "profile": "pull",
+        "duration": 20
+      },
+      "hurl": {
+        "profile": "throw",
+        "duration": 18
+      },
+      "afterimage": {
+        "profile": "blink",
+        "duration": 18
+      },
+      "return_image": {
+        "profile": "guard",
+        "duration": 16
+      },
+      "court": {
+        "profile": "channel",
+        "duration": 30
+      },
+      "frenzy_step": {
+        "profile": "slash",
+        "duration": 14,
+        "power": 1.3
+      },
+      "gaze": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "rift_return": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "piglin": {
-      "bolt":{"profile":"crossbow","duration":18}, "barter":{"profile":"plant","duration":20},
-      "warrant":{"profile":"throw","duration":20}, "payout":{"profile":"roar","duration":28},
-      "bargain_bolt":{"profile":"crossbow","duration":22,"power":1.2},
-      "bargain_ward":{"profile":"guard","duration":22}, "bargain_pearl":{"profile":"throw","duration":16}
+      "bolt": {
+        "profile": "crossbow",
+        "duration": 18
+      },
+      "barter": {
+        "profile": "plant",
+        "duration": 20
+      },
+      "warrant": {
+        "profile": "throw",
+        "duration": 20
+      },
+      "payout": {
+        "profile": "roar",
+        "duration": 28
+      },
+      "bargain_bolt": {
+        "profile": "crossbow",
+        "duration": 22,
+        "power": 1.2
+      },
+      "bargain_ward": {
+        "profile": "guard",
+        "duration": 22
+      },
+      "bargain_pearl": {
+        "profile": "throw",
+        "duration": 16
+      },
+      "nugget": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "credit_return": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "ghast": {
-      "tear":{"profile":"breath","duration":22}, "feint":{"profile":"sneeze","duration":18},
-      "updraft":{"profile":"levitate","duration":25}, "salvo":{"profile":"roar","duration":32}
+      "tear": {
+        "profile": "breath",
+        "duration": 22
+      },
+      "feint": {
+        "profile": "sneeze",
+        "duration": 18
+      },
+      "updraft": {
+        "profile": "levitate",
+        "duration": 25
+      },
+      "salvo": {
+        "profile": "roar",
+        "duration": 32
+      },
+      "return_to_sender": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "cry_guard": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
     },
     "slime": {
-      "bank_shot":{"profile":"throw","duration":20}, "body_slam":{"profile":"slam","duration":24},
-      "springboard":{"profile":"plant","duration":24}, "quiver":{"profile":"levitate","duration":32}
+      "bank_shot": {
+        "profile": "throw",
+        "duration": 20
+      },
+      "body_slam": {
+        "profile": "slam",
+        "duration": 24
+      },
+      "springboard": {
+        "profile": "plant",
+        "duration": 24
+      },
+      "quiver": {
+        "profile": "levitate",
+        "duration": 32
+      },
+      "molt": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "gel_guard": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
+    },
+    "charged_creeper": {
+      "fuse": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "spark": {
+        "profile": "channel",
+        "duration": 22,
+        "power": 1.05
+      },
+      "leap": {
+        "profile": "shield_charge",
+        "duration": 14,
+        "power": 0.9
+      },
+      "defuse": {
+        "profile": "guard",
+        "duration": 16,
+        "power": 1.15
+      },
+      "overload": {
+        "profile": "roar",
+        "duration": 28,
+        "power": 1.45
+      },
+      "anger_hit": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "anger_hurt": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      }
+    },
+    "chicken_jockey": {
+      "frenzy": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "lunge": {
+        "profile": "claw",
+        "duration": 12,
+        "power": 0.75
+      },
+      "rend": {
+        "profile": "plant",
+        "duration": 16,
+        "power": 0.75
+      },
+      "ironhide": {
+        "profile": "blink",
+        "duration": 12,
+        "power": 0.85
+      },
+      "carrion": {
+        "profile": "roar",
+        "duration": 20,
+        "power": 0.95
+      }
+    },
+    "killer_rabbit": {
+      "belly": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "roll": {
+        "profile": "claw",
+        "duration": 12,
+        "power": 0.95
+      },
+      "nap": {
+        "profile": "claw",
+        "duration": 14,
+        "power": 1.2
+      },
+      "sneeze": {
+        "profile": "backflip",
+        "duration": 16,
+        "power": 0.75
+      },
+      "grove": {
+        "profile": "slam",
+        "duration": 22,
+        "power": 1.25
+      }
+    },
+    "mutant_zombie": {
+      "frenzy": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "lunge": {
+        "profile": "slam",
+        "duration": 24,
+        "power": 1.3
+      },
+      "rend": {
+        "profile": "plant",
+        "duration": 20,
+        "power": 1
+      },
+      "ironhide": {
+        "profile": "channel",
+        "duration": 28,
+        "power": 0.95
+      },
+      "carrion": {
+        "profile": "slam",
+        "duration": 26,
+        "power": 1.5
+      }
+    },
+    "ravager": {
+      "cracks": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "uppercut": {
+        "profile": "sweep",
+        "duration": 14,
+        "power": 1.25
+      },
+      "poppy": {
+        "profile": "roar",
+        "duration": 18,
+        "power": 1.1
+      },
+      "repair": {
+        "profile": "guard",
+        "duration": 14,
+        "power": 0.85
+      },
+      "watch": {
+        "profile": "shield_charge",
+        "duration": 24,
+        "power": 1.25
+      }
+    },
+    "skeleton_horse_rider": {
+      "soot": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "edge": {
+        "profile": "thrust",
+        "duration": 20,
+        "power": 1.15
+      },
+      "sidestep": {
+        "profile": "plant",
+        "duration": 16,
+        "power": 0.65
+      },
+      "scabbard": {
+        "profile": "shield_charge",
+        "duration": 20,
+        "power": 1.05
+      },
+      "sentence": {
+        "profile": "thrust",
+        "duration": 28,
+        "power": 1.35
+      }
+    },
+    "spider_jockey": {
+      "notch": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "shaft": {
+        "profile": "bow",
+        "duration": 18,
+        "power": 0.95
+      },
+      "shove": {
+        "profile": "plant",
+        "duration": 20,
+        "power": 0.85
+      },
+      "draw": {
+        "profile": "blink",
+        "duration": 12,
+        "power": 0.8
+      },
+      "palisade": {
+        "profile": "pull",
+        "duration": 24,
+        "power": 1.05
+      }
     }
   }
 }

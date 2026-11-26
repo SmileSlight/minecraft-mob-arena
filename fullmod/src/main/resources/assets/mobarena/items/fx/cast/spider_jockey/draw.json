@@ -1,0 +1,7 @@
+{
+  "hand_animation_on_swap": false,
+  "model": {
+    "type": "minecraft:model",
+    "model": "mobarena:item/cast/spider_jockey/v5_spider_jockey_draw"
+  }
+}

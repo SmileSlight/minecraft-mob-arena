@@ -1,0 +1,350 @@
+{
+  "name": "蜘蛛骑士",
+  "description": "箭网兼备的亡灵骑射猎手。蜘蛛骑士兼具远距游射与蛛群控场能力：既能用双充能缚网折箭折返穿透并禁锢敌人、召出蛛侍护驾压迫走位，又能借两段带物理橙盾的幻影换位敏捷闪现，以绝路蛛网封锁整片退路。",
+  "icon": "SKELETON_SKULL",
+  "hidden": false,
+  "skins": [
+    "spider_jockey"
+  ],
+  "stats": {
+    "health": 850,
+    "attack_damage": 67.2,
+    "ability_power": 0,
+    "armor": 8,
+    "magic_resist": 12,
+    "attack_speed": 1,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.68,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 12,
+    "move_speed": 0.105
+  },
+  "growth": {
+    "health": 29.75,
+    "attack_damage": 4.48,
+    "attack_speed": 0.025,
+    "armor": 0.85,
+    "magic_resist": 0.65
+  },
+  "resource": {
+    "type": "energy",
+    "max": 80,
+    "regen": 7,
+    "initial": 80
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "notch": {
+      "name": "驰蛛游射",
+      "description": "普通攻击命中距离自身至少7格的敌人时触发：回复6/6/6/6点能量，并为自身附加「游射」（持续1.5秒）。",
+      "trigger": "attack",
+      "slot": 0,
+      "cooldown": 2,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 6
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "skeleton_stride_040"
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "bone_sparks"
+        }
+      ],
+      "condition": {
+        "type": "distance_at_least",
+        "subject": "target",
+        "value": 7
+      },
+      "summary": "远距离普攻命中敌人时回复能量并获得短暂「游射」移速加成，轻松风筝拉扯。"
+    },
+    "shaft": {
+      "name": "缚网折箭",
+      "description": "朝目标方向射出缚网折箭（碰撞半径0.8格），飞行一段后折返，去程与回程均可对命中敌人造成50.4/65.52/80.64/95.76点物理伤害（+36%攻击力），并附加「禁锢」（持续0.75秒）。若目标带有「骨刺」标记，还会额外触发「禁锢」（持续0.45秒）与「破甲」（持续3秒）。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。首个目标后可再穿透1个目标，每次命中保留前次75%伤害。\n充能：最多储存2次充能，每7秒回复一次。",
+      "trigger": "cast",
+      "slot": 1,
+      "cooldown": 5,
+      "cost": 10,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 50.4,
+          "perRank": 15.12,
+          "adRatio": 0.36,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "root",
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "bone_notch",
+            "value": 1
+          },
+          "duration": 9
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 12,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "bone_notch",
+            "value": 1
+          },
+          "duration": 60
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "bone_flight"
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "root",
+          "duration": 15
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "path",
+        "originHeight": 1.25,
+        "radius": 0.8,
+        "outline": "#C5C7C4",
+        "duration": 21,
+        "every": 1,
+        "hit": "per_leg",
+        "obstacle": "return",
+        "path": [
+          {
+            "tick": 0,
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          {
+            "tick": 10,
+            "x": 0,
+            "y": 0,
+            "z": 8
+          },
+          {
+            "tick": 20,
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        ],
+        "projectile": {
+          "blockByActors": true,
+          "blockByWalls": true,
+          "hitPlayers": true,
+          "hitMobs": true,
+          "penetration": 1,
+          "falloff": 0.75
+        }
+      },
+      "summary": "储存两次充能射出可穿透并折返的缚网折箭，对沿途敌人造成物理伤害并直接施加「禁锢」。",
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 7
+      }
+    },
+    "shove": {
+      "name": "蛛侍护驾",
+      "description": "召唤2只蜘蛛守卫协助作战，存续8秒，每个生命100，每1秒伤害20；可以被敌人击毁。\n召唤节点按每次施法执行一次，不随多段效果重复。",
+      "trigger": "cast",
+      "slot": 2,
+      "cooldown": 8,
+      "cost": 10,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:spider",
+          "count": 2,
+          "duration": 160,
+          "summon": {
+            "behavior": "guard",
+            "health": 100,
+            "damage": 20,
+            "range": 12,
+            "intervalTicks": 20
+          },
+          "oncePerCast": true
+        }
+      ],
+      "input": "aimed",
+      "summary": "唤出两只蜘蛛护卫镇守近处，协助拦截贴脸刺客并补足持续输出。"
+    },
+    "draw": {
+      "name": "幻影换位",
+      "description": "向前闪现最多5格，同时获得70/70/70/70点物理橙盾（持续1.5秒）。\n多段施放：4秒内共可施放2段，每段仍支付能量（实际路径仍受碰撞与地形校验限制）。",
+      "trigger": "cast",
+      "slot": 3,
+      "cooldown": 10,
+      "cost": 12,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "blink",
+          "target": "self",
+          "amount": 5
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 70,
+          "duration": 30,
+          "shieldType": "physical",
+          "shieldMode": "timed",
+          "stackPolicy": "replace"
+        }
+      ],
+      "input": "instant_buff",
+      "summary": "短窗口内可连续闪现换位两段，每次瞬移均附带短暂物理橙盾。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 80
+      }
+    },
+    "palisade": {
+      "name": "绝路蛛网",
+      "description": "沿选定轨迹铺设围猎蛛网（长度12格，宽1.4格），预警0.6秒后首次生效，对线上敌人造成30/38/46/54点物理伤害并附加「减速」（持续1.5秒）。\n拖拽定型：起点需在自身8格内，拖线最长12格；直接按键则立即施放默认直线。",
+      "trigger": "cast",
+      "slot": 4,
+      "cooldown": 17,
+      "cost": 22,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "duration": 30
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 30,
+          "perRank": 8
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "line",
+        "anchor": "ground",
+        "range": 8,
+        "length": 12,
+        "radius": 0.7,
+        "width": 1.4,
+        "height": 3,
+        "duration": 73,
+        "delay": 12,
+        "every": 2,
+        "hit": "once",
+        "maxTargets": 16
+      },
+      "summary": "拖拽划定一条狭长围猎蛛网，短暂预警后对线上敌人造成物理伤害与持续「减速」。",
+      "drag": {
+        "startRange": 8,
+        "maxLength": 12
+      }
+    }
+  },
+  "attackVisual": "bone_sparks",
+  "weapon": {
+    "name": "蛛网骨弓",
+    "model": "bow",
+    "mode": "ranged",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
+    "projectileSpeed": 3,
+    "damageType": "physical"
+  },
+  "id": "spider_jockey",
+  "passiveId": "notch",
+  "sounds": {
+    "windup": "minecraft:block.tripwire.click_on",
+    "release": "minecraft:entity.arrow.shoot",
+    "hit": "minecraft:entity.arrow.hit_player",
+    "cast": "minecraft:entity.skeleton.ambient",
+    "kill": "minecraft:entity.skeleton.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "presentation": {
+    "appearance": {
+      "model": "spider_jockey"
+    }
+  }
+}

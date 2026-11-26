@@ -81,12 +81,17 @@ public final class GpuSkillFx {
         }
         String hero = CueIds.hero(snapshot, cue.hero());
         String skillId = CueIds.skill(snapshot, hero, cue.skill());
-        JsonObject skill = skillId.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
+        JsonObject runtime = ClientRegions.definition(cue.actor(), cue.serial());
+        JsonObject skill = runtime != null ? runtime : skillId.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
         CameraImpact.cue(cue, skill);
         if (cue.duration() <= 0) return;
         // PlayerActions animates the actual weapon and SkeletonVisuals draws the species' projectile.
         // The only extra light for a basic attack belongs at its confirmed point of contact.
         if (cue.skill() < 0 && cue.phase() != Wire.CUE_IMPACT) return;
+        boolean runtimeWorldFx = runtime != null && runtime.has("area")
+                && (ClientRoster.flag(runtime, "_dragged") || Math.abs(ClientRoster.number(runtime, "_castScale", 1) - 1) > .0001);
+        // Runtime regions own world-space range geometry; action cues still drive bones, sound and camera feedback.
+        if (cue.phase() == Wire.CUE_CAST && runtimeWorldFx) return;
         if (cue.phase() != Wire.CUE_IMPACT && SkeletonVisuals.isPalisade(hero, skillId, ClientRoster.object(skill, "area"))) return;
         if (cue.phase() == Wire.CUE_CAST)
             EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
@@ -144,7 +149,7 @@ public final class GpuSkillFx {
         for (ClientRegions.Sample sample : ClientRegions.sample(world.getGameTime() + partial)) {
             // Replayed regions can reach this renderer without ever receiving their original cast cue.
             if (sample.skill().equals("palisade") && SkeletonVisuals.isPalisade(sample.hero(), sample.skill(),
-                    ClientRoster.object(ClientRoster.skill(sample.hero(), sample.skill()), "area"))) continue;
+                    sample.area())) continue;
             regions.put(series(sample.actor(), sample.serial()), sample);
         }
         FIELDS.keySet().removeIf(key -> !regions.containsKey(key));
@@ -156,14 +161,14 @@ public final class GpuSkillFx {
             if (sample.center().distanceToSqr(eye) > MAX_DISTANCE_SQUARED) break;
             long key = series(sample.actor(), sample.serial());
             Effect effect = FIELDS.get(key);
-            if (effect == null) {
+            if (effect == null || effect.definition != sample.definition()) {
                 var catalog = ArenaCatalog.clientSnapshot();
                 Vec3 at = sample.center(), direction = sample.direction();
                 Wire.Cue field = new Wire.Cue(catalog.revision(), sample.actor(), CueIds.hero(catalog, sample.hero()),
                         CueIds.skill(catalog, sample.hero(), sample.skill()), Wire.CUE_FIELD_START, sample.serial(), world.getGameTime(),
                         at.x, at.y, at.z, (float)direction.x, (float)direction.y, (float)direction.z, Math.min(12000, sample.remaining()), 0);
-                effect = new Effect(field, sample.hero(), ClientRoster.skill(sample.hero(), sample.skill()), now);
-                if (FIELDS.size() >= MAX_CUES) FIELDS.remove(FIELDS.keySet().iterator().next());
+                effect = new Effect(field, sample.hero(), sample.definition(), effect == null ? now : effect.start);
+                if (!FIELDS.containsKey(key) && FIELDS.size() >= MAX_CUES) FIELDS.remove(FIELDS.keySet().iterator().next());
                 FIELDS.put(key, effect);
             }
             visible.add(effect);
@@ -448,6 +453,7 @@ public final class GpuSkillFx {
 
     private static final class Effect {
         final Wire.Cue cue;
+        final JsonObject definition;
         final String hero, family, profile, shape;
         final long start, end;
         final Vec3 origin, direction;
@@ -461,6 +467,7 @@ public final class GpuSkillFx {
 
         Effect(Wire.Cue cue, String hero, JsonObject skill, long start) {
             this.cue = cue;
+            this.definition = skill;
             this.hero = hero;
             this.start = start;
             this.end = start + Math.clamp((long)cue.duration(), 1, 12000) * 50_000_000L;

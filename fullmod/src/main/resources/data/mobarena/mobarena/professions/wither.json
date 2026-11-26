@@ -1,13 +1,13 @@
 {
   "name": "凋零",
-  "description": "可致死凋零与三首连锁法坦。Q持续腐蚀，W对凋零残血者噤声；R变招和法吸让它能换血，重伤与物理近身仍可反制。",
+  "description": "三首同啸的亡灵毁灭法坦。凋零兼具低血骨甲、法术格挡与免控黑盾的多重自保手段，既能用穿透魔颅远程腐蚀敌阵、借摄魂低语续航沉默，更能吟唱三首葬歌解锁合唱变招并唤出凋零骷髅守卫压场。",
   "icon": "WITHER_SKELETON_SKULL",
   "hidden": false,
   "skins": [
     "wither"
   ],
   "stats": {
-    "health": 350,
+    "health": 1080,
     "attack_damage": 53.2,
     "ability_power": 77,
     "armor": 14,
@@ -28,7 +28,7 @@
     "move_speed": 0.097
   },
   "growth": {
-    "health": 21,
+    "health": 35.7,
     "attack_damage": 2.52,
     "ability_power": 10.5,
     "armor": 1.15,
@@ -38,7 +38,8 @@
   "resource": {
     "type": "energy",
     "max": 80,
-    "regen": 6
+    "regen": 6,
+    "initial": 80
   },
   "progression": {
     "maxLevel": 18,
@@ -66,32 +67,29 @@
   },
   "skills": {
     "armor": {
-      "name": "半血蓝甲",
-      "description": "受到伤害后生命低于50%时，获得蓝颅甲膜4秒，远程普攻与弹射物造成的物理伤害降低40/45/50/55%，并获得0.8秒魔法免疫。每12秒可触发一次。E可提前收甲换盾。",
+      "name": "凋骨护甲",
+      "description": "自身生命低于50%时受到伤害触发：立刻获得120/120/120/120点物理橙盾（+8%自身最大生命），持续4秒。\n同名被动护盾不叠加。",
       "trigger": "hurt",
       "slot": 0,
-      "cooldown": 12,
+      "cooldown": 25,
       "cost": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
+          "type": "shield",
           "target": "self",
-          "key": "wither_blue_mail_060"
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "magic_immune",
-          "duration": 16
-        },
-        {
-          "type": "visual",
-          "target": "self",
-          "key": "wither_mail_flash_060"
+          "amount": 120,
+          "duration": 80,
+          "shieldType": "physical",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "shieldKey": "passive_guard",
+          "scaling": {
+            "ownerMaxHealth": 0.08
+          }
         }
       ],
       "condition": {
@@ -99,11 +97,11 @@
         "subject": "self",
         "value": 0.5
       },
-      "summary": "受伤后生命低于一半时展开蓝甲，减轻后续箭矢和三叉戟的物理伤害，并短暂免疫魔法伤害。"
+      "summary": "生命值降至半血以下受击时，自动凝结一层厚重的物理橙盾抵御攻势。"
     },
     "skull": {
-      "name": "主首 · 墨颅",
-      "description": "黑颅半径0.85格、水平最多12格，穿过每敌造成37.8/49/60.2/71.4（+42%法术强度）魔伤，并施凋零3秒（每秒10+8%法术强度、可致死）及魔抗降低10点3秒。中心撞墙结束。",
+      "name": "主首 · 凋亡魔颅",
+      "description": "向前发射一枚凋亡魔颅（碰撞半径0.85格），对命中敌人造成68.04/88.2/108.36/128.52点魔法伤害（+42%法术强度），附加「凋零」（持续3秒）与「魔抗降低」（持续3秒）。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。首个目标后可再穿透2个目标，每次命中保留前次70%伤害。\n充能：最多储存3次充能，每8秒回复一次。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 3.5,
@@ -117,8 +115,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 37.8,
-          "perRank": 11.2,
+          "amount": 68.04,
+          "perRank": 20.16,
           "adRatio": 0,
           "apRatio": 0.42
         },
@@ -152,13 +150,25 @@
         "outline": "#A1B6C5",
         "speed": 0.6,
         "duration": 21,
-        "every": 1
+        "every": 1,
+        "projectile": {
+          "blockByActors": true,
+          "blockByWalls": true,
+          "hitPlayers": true,
+          "hitMobs": true,
+          "penetration": 2,
+          "falloff": 0.7
+        }
       },
-      "summary": "射出可贯穿敌人的黑颅，造成魔法伤害、施加凋零并削减魔抗，撞墙停止。"
+      "summary": "储存独立充能发射穿透魔颅，对沿途敌人造成魔法伤害、「凋零」与「魔抗降低」，贯穿后续目标时伤害递减。",
+      "charges": {
+        "max": 3,
+        "rechargeSeconds": 8
+      }
     },
     "chorus_skull": {
-      "name": "侧首 · 三首接力",
-      "description": "合唱中Q接力，首敌32格内，再从它跳向4格内最近敌人、最多3个不同目标。每跳42/53.2/64.4/75.6（+45%法术强度）魔伤；首目标另受凋零2秒（每秒10+8%法术强度），接力目标只承受伤害。每段需视线，可用墙拆开链条。",
+      "name": "侧首 · 厄颅连弹",
+      "description": "处于「三首合唱」期间可用：发射连锁黑颅，在敌人间最多弹射至3名目标，对每名命中目标造成75.6/95.76/115.92/136.08点魔法伤害（+45%法术强度），并对首个目标附加「凋零」，持续2秒。",
       "trigger": "variant",
       "slot": 1,
       "cooldown": 4,
@@ -172,8 +182,8 @@
           "type": "chain_damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 42,
-          "perRank": 11.2,
+          "amount": 75.6,
+          "perRank": 20.16,
           "apRatio": 0.45
         },
         {
@@ -187,11 +197,11 @@
       ],
       "activationBuff": "wither_chorus_050",
       "input": "aimed",
-      "summary": "合唱期间黑颅最多弹向三名敌人，首个目标还会受到持续凋零伤害。"
+      "summary": "处于「三首合唱」期间，掷出可在最多三名敌人间弹射的黑颅，对首个目标额外施加持续「凋零」。"
     },
     "brand": {
       "name": "摄魂低语",
-      "description": "锁定32格内低于60%生命的敌人，造成53.2/67.2/81.2/95.2（+50%法术强度）魔伤，自己回复28/33.6/39.2/44.8生命；若目标正在凋零，先让其沉默0.7秒。血线或视线不满足不扣资源与冷却。",
+      "description": "对生命低于60%的目标降下摄魂低语，造成95.76/120.96/146.16/171.36点魔法伤害（+50%法术强度），同时为自身恢复生命50.4/60.48/70.56/80.64点。若目标正带有「凋零」，额外对其附加「沉默」，持续0.7秒。\n本次成功命中后，减少自身「凋骨圣盾」剩余冷却2秒。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 9,
@@ -217,17 +227,26 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 53.2,
-          "perRank": 14,
+          "amount": 95.76,
+          "perRank": 25.2,
           "adRatio": 0,
           "apRatio": 0.5
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 28,
-          "perRank": 5.6,
+          "amount": 50.4,
+          "perRank": 10.08,
           "apRatio": 0
+        },
+        {
+          "type": "cooldown",
+          "target": "enemy",
+          "key": "ward",
+          "seconds": 2,
+          "percent": 0,
+          "recipient": "self",
+          "requireHit": true
         }
       ],
       "input": "aimed",
@@ -236,11 +255,11 @@
         "subject": "target",
         "value": 0.6
       },
-      "summary": "锁定生命低于 60% 的敌人，造成魔法伤害并为自己回血，目标正在凋零时还会被沉默。"
+      "summary": "侵蚀中低血量目标的灵魂，造成魔法伤害并回复自身生命，命中后缩短「凋骨圣盾」冷却；对带有「凋零」的敌人还会附加「沉默」。"
     },
     "ward": {
-      "name": "收颅护体",
-      "description": "收颅获49/63/77/91（+25%法术强度）盾3秒，取得15%法术吸血2秒；蓝甲仍在时另加28/35/42/49盾3秒并主动收掉甲膜。盾不会替你免疫持续凋零，重伤会削弱新增盾。",
+      "name": "凋骨圣盾",
+      "description": "收拢凋颅护持周身，为自身提供88.2/113.4/138.6/163.8点白盾（+25%法术强度，持续3秒）与「法术吸血」（持续2秒），并同时获得法术格挡（抵挡1次完整技能，持续3秒）以及70/70/70/70点免控黑盾（持续3秒）。\n若施放时自身带有「蓝颅甲膜」，则会收拢甲膜并额外获得50.4/63/75.6/88.2点白盾，持续3秒。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 9,
@@ -253,8 +272,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 49,
-          "perRank": 14,
+          "amount": 88.2,
+          "perRank": 25.2,
           "apRatio": 0.25,
           "duration": 60
         },
@@ -268,8 +287,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 28,
-          "perRank": 7,
+          "amount": 50.4,
+          "perRank": 12.6,
           "apRatio": 0,
           "duration": 60,
           "condition": {
@@ -288,14 +307,33 @@
           "type": "visual",
           "target": "self",
           "key": "crown_chord"
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 0,
+          "duration": 60,
+          "shieldType": "spell",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "stacks": 1
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 70,
+          "duration": 60,
+          "shieldType": "black",
+          "shieldMode": "timed",
+          "stackPolicy": "replace"
         }
       ],
       "input": "instant_buff",
-      "summary": "获得护盾和短暂法术吸血，蓝甲生效时会将其收起，换取额外护盾。"
+      "summary": "展开多重护命屏障，同时提供白盾、法术吸血、一次法术格挡与一层免控黑盾。"
     },
     "chorus_break": {
-      "name": "侧首 · 碎冠",
-      "description": "提前结束三首合唱，失去法术吸血与强化Q。击退4格内敌人，造成56/72.8/89.6/106.4（+55%法术强度）点魔法伤害。受击目标造成的伤害降低25%，持续2秒。",
+      "name": "侧首 · 葬歌终鸣",
+      "description": "处于「三首合唱」期间可用：主动解除自身的「三首合唱」与「法术吸血」，震爆周围半径4格范围，对敌人造成100.8/131.04/161.28/191.52点魔法伤害（+55%法术强度），将其击退并附加「虚弱」，持续2秒。",
       "trigger": "variant",
       "slot": 3,
       "cooldown": 10,
@@ -319,8 +357,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 56,
-          "perRank": 16.8,
+          "amount": 100.8,
+          "perRank": 30.24,
           "adRatio": 0,
           "apRatio": 0.55
         },
@@ -350,11 +388,11 @@
         "radius": 4,
         "outline": "#A1B6C5"
       },
-      "summary": "主动结束合唱，震伤并击退周围敌人，同时令其虚弱。"
+      "summary": "主动提前结束「三首合唱」，以强力震波炸伤并击退周围敌人，同时令其「虚弱」。"
     },
     "storm": {
-      "name": "三首合唱",
-      "description": "合唱6秒：法强+56，获得28/42/56/70盾6秒与20%法术吸血6秒。Q切接力、E切碎冠，W保持不变；强化和基础技能各计冷却。对手可用重伤克制续航，或逼你提前碎冠。",
+      "name": "三首葬歌",
+      "description": "开始持续3秒的葬歌引导，每1秒结算一轮：每轮为自身附加「三首合唱」（解锁 Q/E 合唱变招）、「法术吸血」，并获得50.4/75.6/100.8/126点白盾，均持续6秒。\n召唤单位：同时召唤2名凋零骷髅守卫，存续8秒，每个生命140，每1秒伤害20；可以被敌人击毁。\n引导说明：引导3秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。上述护盾为每轮单次数值，并非整段引导总额；召唤节点按每次施法执行一次，不随引导脉冲重复。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 21,
@@ -379,8 +417,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 28,
-          "perRank": 14,
+          "amount": 50.4,
+          "perRank": 25.2,
           "apRatio": 0,
           "duration": 120
         },
@@ -388,10 +426,31 @@
           "type": "visual",
           "target": "self",
           "key": "crown_chord"
+        },
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:wither_skeleton",
+          "count": 2,
+          "duration": 160,
+          "summon": {
+            "behavior": "guard",
+            "health": 140,
+            "damage": 20,
+            "range": 12,
+            "intervalTicks": 20
+          },
+          "oncePerCast": true
         }
       ],
       "input": "instant_buff",
-      "summary": "开启三首合唱，提高法强并获得护盾和法术吸血，期间 Q 改为连锁弹射，E 可主动结束合唱震退近敌。"
+      "summary": "持续引导吟唱三首葬歌，分轮刷新合唱形态、法术吸血与护盾，同时唤出两名凋零骷髅守卫助战；受击或硬控可打断。",
+      "channel": {
+        "durationTicks": 60,
+        "intervalTicks": 20,
+        "interruptible": true,
+        "interruptOnDamage": true
+      }
     }
   },
   "attackVisual": "black_bloom",
@@ -399,20 +458,19 @@
     "name": "三首凋骨杖",
     "model": "wither_skeleton_skull",
     "mode": "ranged",
-    "projectile": "wither_skull",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
     "projectileSpeed": 2.1,
     "damageType": "physical"
   },
   "id": "wither",
   "passiveId": "armor",
-  "passiveValues": {
-    "projectile_reduction_percent": [
-      40,
-      45,
-      50,
-      55
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.wither.ambient",
     "release": "minecraft:entity.wither.shoot",

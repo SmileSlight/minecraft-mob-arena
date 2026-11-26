@@ -1,13 +1,13 @@
 {
   "name": "流浪者",
-  "description": "寒霜禁疗狙击。对走位者减速，对已经减速仍冲刺者缚地；大招的满额重伤能封治疗和新盾，但不是永久冻结。",
+  "description": "跋涉极地冻原的寒骨控制射手。流浪者凭冰原回能盾步与三次踏雪幻步稳控交战距离，既能用越过小兵直击英雄的寒骨追猎箭严惩疾跑逃兵，也能筑起附带法术格挡的寒霜冰镜与大范围凛冬冻墓反制突进。",
   "icon": "BOW",
   "hidden": false,
   "skins": [
     "stray"
   ],
   "stats": {
-    "health": 294,
+    "health": 720,
     "attack_damage": 64,
     "ability_power": 35,
     "armor": 10,
@@ -28,7 +28,7 @@
     "move_speed": 0.105
   },
   "growth": {
-    "health": 17.5,
+    "health": 29.75,
     "attack_damage": 4.2,
     "ability_power": 5.6,
     "armor": 0.85,
@@ -38,7 +38,8 @@
   "resource": {
     "type": "energy",
     "max": 90,
-    "regen": 6
+    "regen": 6,
+    "initial": 90
   },
   "progression": {
     "maxLevel": 18,
@@ -66,13 +67,13 @@
   },
   "skills": {
     "rime": {
-      "name": "霜上收息",
-      "description": "站在冰雪地表时，每2秒回复9点能量，获得9/12/15/18点护盾1.5秒，并提高15%移速1秒。",
+      "name": "踏霜凝息",
+      "description": "立于冰块、浮冰或雪地等寒霜表面时周期性触发：回复9/9/9/9点能量，获得21.6/21.6/21.6/21.6点白盾（持续1.5秒）并附加「加速」（持续1秒）。",
       "trigger": "pulse",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 0,
       "cost": 0,
       "interval": 40,
@@ -85,7 +86,7 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 12,
+          "amount": 21.6,
           "perRank": 0,
           "apRatio": 0,
           "duration": 30
@@ -103,11 +104,11 @@
         "subject": "self",
         "key": "mobarena:roster/frost"
       },
-      "summary": "站在冰雪地面上会周期性回复能量，获得短时护盾和加速。"
+      "summary": "踏足冰雪地表时周期性回复能量，并自动获得短暂白盾与移速加成。"
     },
     "fletch": {
-      "name": "追猎箭",
-      "description": "寒矢最多飞12格，造成32/40/48/56（+45%攻击力）物伤；本来已减速且还在冲刺者先获25%残废1.3秒。所有命中者减速30%与攻速减缓20%1.5秒，冲刺者另受18/22/26/30魔伤。",
+      "name": "寒骨追猎箭",
+      "description": "向前射出穿兵寒箭（碰撞半径0.7格），造成57.6/72/86.4/100.8点物理伤害（+45%攻击力），附加「减速」（持续1.5秒）与「攻速减缓」（持续1.5秒）。\n若目标正在疾跑，额外造成32.4/39.6/46.8/54点魔法伤害；若目标同时已带有「减速」且正在疾跑，还会额外附加「残废」（持续1.3秒）。\n弹道规则：弹道伤害目标仅限玩家，穿过怪物等未被纳入伤害目标的单位；实体可拦截，队友也可挡弹；墙体可拦截。首个目标后可再穿透2个目标，每次命中保留前次75%伤害。\n充能：最多储存2次充能，每7秒回复一次。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -144,8 +145,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 32,
-          "perRank": 8,
+          "amount": 57.6,
+          "perRank": 14.4,
           "adRatio": 0.45,
           "apRatio": 0
         },
@@ -153,8 +154,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 18,
-          "perRank": 4,
+          "amount": 32.4,
+          "perRank": 7.2,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -189,13 +190,26 @@
         "duration": 16,
         "every": 1,
         "hit": "once",
-        "speed": 0.8
+        "speed": 0.8,
+        "projectile": {
+          "blockByActors": true,
+          "blockByWalls": true,
+          "hitPlayers": true,
+          "hitMobs": false,
+          "penetration": 2,
+          "falloff": 0.75,
+          "passThroughExcluded": true
+        }
       },
-      "summary": "射出寒矢降低移速和攻速，冲刺中的敌人额外受伤，若此前已被减速还会受到残废。"
+      "summary": "储存两次充能射出无视怪物、只穿透命中敌方英雄的寒箭，附带「减速」与「攻速减缓」；命中疾跑逃兵还会追加魔法伤害甚至「残废」。",
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 7
+      }
     },
     "iceblind": {
-      "name": "雪垛",
-      "description": "在身前3格处竖起3格宽、2格高的浮冰墙，持续4秒。墙可阻挡移动、截断视线，使骨镖折返。自身获得20/27/34/41点护盾2秒和0.25秒免控。",
+      "name": "寒霜冰镜",
+      "description": "在前方升起可阻挡通行与弹道的临时浮冰掩体（可被拆毁），同时自身获得36/48.6/61.2/73.8点白盾（持续2秒）、「免疫控制」（持续0.25秒），以及法术格挡（抵挡1次完整技能，持续3秒）。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -214,8 +228,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 20,
-          "perRank": 7,
+          "amount": 36,
+          "perRank": 12.6,
           "apRatio": 0,
           "duration": 40
         },
@@ -224,14 +238,24 @@
           "target": "self",
           "key": "cc_immune",
           "duration": 5
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 0,
+          "duration": 60,
+          "shieldType": "spell",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "stacks": 1
         }
       ],
       "input": "instant_buff",
-      "summary": "在前方筑起临时浮冰墙阻挡视线和弹道，同时为自己套盾。"
+      "summary": "在前方筑起临时冰墙掩体并获得短暂白盾、「免疫控制」与一次法术格挡，化解敌方关键先手。"
     },
     "snowshoe": {
-      "name": "雪地换步",
-      "description": "向后跳约2.78/3.12/3.46/3.79格，并净化自身软控。获得3秒缓降和1.5秒的20%加速。被禁锢、缠绕或残废时无法起跳。",
+      "name": "踏雪幻步",
+      "description": "净化自身软控制，向后撤步最多2.784格并获得短暂缓降，同时附加「加速」（持续1.5秒）。\n充能：最多储存3次充能，每11秒回复一次（实际后撤路径仍受碰撞与地形校验限制）。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -266,11 +290,15 @@
         }
       ],
       "input": "aimed",
-      "summary": "向后跳开，解除软控制并获得缓降和加速。"
+      "summary": "储存三次充能灵巧后撤，净化自身软控制并获得移速加成与缓降，拉扯能力拉满。",
+      "charges": {
+        "max": 3,
+        "rechargeSeconds": 11
+      }
     },
     "thaw": {
-      "name": "融雪边界",
-      "description": "12格内划1.8至3.8格霜环，0.65秒后留场3秒；首次踩环受53/66/79/92（+50%法术强度）魔伤、55%减速1.5秒及100%重伤2秒，期间治疗和新增盾归零。环心仍安全，已有护盾不被直接消除。",
+      "name": "凛冬冻墓",
+      "description": "在选定地面展开环状冻墓（外圈半径3.8格，内圈半径1.8格），预警0.65秒后首次生效：对环内敌人造成95.4/118.8/142.2/165.6点魔法伤害（+50%法术强度），附加「减速」（持续1.5秒）与「重伤」（持续2秒）。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -284,8 +312,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 53,
-          "perRank": 13,
+          "amount": 95.4,
+          "perRank": 23.4,
           "adRatio": 0,
           "apRatio": 0.5
         },
@@ -317,7 +345,29 @@
         "innerRadius": 1.8,
         "range": 12
       },
-      "summary": "在指定地点布下霜环，敌人首次踩中环带时受伤、减速，短时间内无法受治疗或获得新盾，环心安全。"
+      "summary": "在目标地点布下环状寒冰冻墓，短暂预警后开裂造成魔法伤害、强力「减速」与「重伤」；击杀目标还会联动缩减「踏雪幻步」冷却。"
+    },
+    "frost_refund": {
+      "name": "被动联动 · 踏霜追猎",
+      "summary": "击杀敌人时自动缩短「踏雪幻步」的剩余冷却，便于追击或拉扯。",
+      "description": "击杀敌人时由职业机制自动触发：减少自身「踏雪幻步」剩余冷却3秒。",
+      "trigger": "kill",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "snowshoe",
+          "seconds": 3,
+          "percent": 0
+        }
+      ]
     }
   },
   "attackVisual": "stray_hit",
@@ -325,20 +375,19 @@
     "model": "bow",
     "name": "寒骨弓",
     "mode": "ranged",
-    "projectile": "arrow",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
     "projectileSpeed": 3,
     "damageType": "physical"
   },
   "id": "stray",
   "passiveId": "rime",
-  "passiveValues": {
-    "shield": [
-      9,
-      12,
-      15,
-      18
-    ]
-  },
   "sounds": {
     "windup": "minecraft:block.tripwire.click_on",
     "release": "minecraft:entity.arrow.shoot",

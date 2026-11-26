@@ -1,0 +1,27 @@
+{
+  "version": "0.5.0",
+  "minecraft": "1.21.11",
+  "java_class_major": 65,
+  "heroes": 33,
+  "skill_records": 194,
+  "statuses": 72,
+  "source_resources_verified": 5000,
+  "java_classes_verified": 337,
+  "registered_mixins_present": 36,
+  "derived_art_outputs_verified": 564,
+  "jar": {
+    "file": "mobarena-0.5.0.jar",
+    "bytes": 3722017,
+    "sha256": "8b84e1cc1cae330f68dfba600ad281fcfce0fbe60d4be701c865e38901f3f6e7"
+  },
+  "mrpack": {
+    "file": "MobArena-Fabric-0.5.0.mrpack",
+    "bytes": 2491298,
+    "sha256": "9c32a665ff1cc0bc6b9749b90709cfa2b76aeafab1f9df50ae758a62363a3e34"
+  },
+  "embedded_jar_identical": true,
+  "runtime_validation": "not_performed",
+  "unit_tests": "not_run",
+  "publication": "not_evaluated_by_static_audit",
+  "publication_note": "Artifact validation snapshot only; check Git refs, the pull request and the release for publication status."
+}

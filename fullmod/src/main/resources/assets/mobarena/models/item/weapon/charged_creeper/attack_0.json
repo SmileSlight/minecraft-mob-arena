@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/charged_creeper/shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        6,
+        -24,
+        -17
+      ],
+      "translation": [
+        1,
+        2,
+        -1
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        1.52,
+        -12.0,
+        -9.24
+      ],
+      "translation": [
+        0.0,
+        3.0,
+        1.0
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        6,
+        24,
+        17
+      ],
+      "translation": [
+        -1,
+        2,
+        -1
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        1.52,
+        12.0,
+        9.24
+      ],
+      "translation": [
+        0.0,
+        3.0,
+        1.0
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/moss_block",
+    "surface_1": "mobarena:item/weapon_surface/green_terracotta",
+    "surface_2": "mobarena:item/weapon_surface/blackstone",
+    "surface_3": "mobarena:item/weapon_surface/yellow_terracotta",
+    "ink": "mobarena:item/weapon/creeper/attack_0",
+    "particle": "mobarena:item/weapon_surface/moss_block"
+  }
+}

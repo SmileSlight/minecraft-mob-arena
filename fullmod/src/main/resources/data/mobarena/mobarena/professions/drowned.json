@@ -1,13 +1,13 @@
 {
   "name": "溺尸",
-  "description": "依靠海晶地表补充法力。用投锚将敌人缠住，激流突进后用返潮拉开距离。",
+  "description": "巡弋水岸礁石的潮汐长兵战士。溺尸善用充能三叉戟远距掷锚留人并刷新护盾冷却，凭两段激流突进灵活进退，再以护潮退浪黑盾守护队友、借引雷三叉戟唤起连锁闪电持续压制团战阵型。",
   "icon": "TRIDENT",
   "hidden": false,
   "skins": [
     "drowned"
   ],
   "stats": {
-    "health": 350,
+    "health": 1020,
     "attack_damage": 67,
     "ability_power": 49,
     "armor": 18,
@@ -28,7 +28,7 @@
     "move_speed": 0.101
   },
   "growth": {
-    "health": 22.4,
+    "health": 38.08,
     "attack_damage": 4.2,
     "ability_power": 6.3,
     "armor": 0.85,
@@ -37,7 +37,8 @@
   "resource": {
     "type": "mana",
     "max": 105,
-    "regen": 3.5
+    "regen": 3.5,
+    "initial": 105
   },
   "progression": {
     "maxLevel": 18,
@@ -65,13 +66,13 @@
   },
   "skills": {
     "shoal": {
-      "name": "巡礁",
-      "description": "站在海晶类方块或海晶灯上时，每2秒回复6/8/10/12点法力，获得4秒水下呼吸和1秒的15%加速。",
+      "name": "礁影巡游",
+      "description": "立于海晶石等礁石表面时周期性触发：回复9/9/9/9点法力，获得短暂水下呼吸，并为自身附加「加速」，持续1秒。",
       "trigger": "pulse",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 0,
       "cost": 0,
       "interval": 40,
@@ -99,11 +100,11 @@
         "subject": "self",
         "key": "mobarena:roster/reef"
       },
-      "summary": "站在海晶类方块或海晶灯上会周期性回蓝，并获得水下呼吸和短时加速。"
+      "summary": "踏足海晶礁石地表时持续回复法力、获得短暂水下呼吸与移速加成。"
     },
     "tines": {
-      "name": "投锚",
-      "description": "在10格内选地投锚。0.4秒后将半径2.5格内的敌人拉向落点，造成32/42/52/62（+45%攻击力）点物理伤害，并缠绕0.65秒。",
+      "name": "三叉掷锚",
+      "description": "向选定地面（范围半径2.5格）投出三叉戟锚点，预警0.4秒后首次生效：将范围内敌人拉向中心，造成57.6/75.6/93.6/111.6点物理伤害（+45%攻击力）并附加「缠绕」（持续0.65秒）。\n本次成功命中敌人后，减少自身「护潮退浪」剩余冷却1.5秒。\n充能：最多储存3次充能，每8秒回复一次。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -122,8 +123,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 32,
-          "perRank": 10,
+          "amount": 57.6,
+          "perRank": 18,
           "adRatio": 0.45,
           "apRatio": 0
         },
@@ -132,6 +133,15 @@
           "target": "enemy",
           "key": "tether",
           "duration": 13
+        },
+        {
+          "type": "cooldown",
+          "target": "enemy",
+          "key": "shore",
+          "seconds": 1.5,
+          "percent": 0,
+          "recipient": "self",
+          "requireHit": true
         }
       ],
       "input": "aimed",
@@ -146,11 +156,15 @@
         "hit": "once",
         "range": 10
       },
-      "summary": "向指定地点投锚，造成范围物理伤害，将敌人拉向锚点并短暂缠住。"
+      "summary": "储存三次充能投掷三叉戟，短暂预警后拉拢并「缠绕」目标区域敌人，命中后还会缩短「护潮退浪」的剩余冷却。",
+      "charges": {
+        "max": 3,
+        "rechargeSeconds": 8
+      }
     },
     "riptide": {
-      "name": "入水换气",
-      "description": "向前突进约3.26/3.65/4.03/4.42格。造成的伤害提高15%，持续1.5秒。从水中起步时，额外获得4秒海豚恩惠。",
+      "name": "激流突进",
+      "description": "激流突进最多3.264格，为自身附加「增伤」（持续1.5秒）；若身处水中还会获得短暂海豚的恩惠。\n多段施放：4秒内共可施放2段，每段仍支付法力（实际突进路径仍受碰撞与地形校验限制）。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -180,11 +194,15 @@
         }
       ],
       "input": "aimed",
-      "summary": "沿准星突进并短暂提高伤害，在水中起步还会获得海豚的恩惠。"
+      "summary": "借激流向前突进并获得短暂「增伤」，短时间内可施放两段，留一段即可稳妥回撤；在水中施放还享额外水行助力。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 80
+      }
     },
     "shore": {
-      "name": "返潮",
-      "description": "推开3.5格内敌人。为范围内的自己和队友回复22/29/36/43（+20%法术强度）点生命，并解除减速、残废、致盲和攻速减缓。",
+      "name": "护潮退浪",
+      "description": "在自身周围半径3.5格内唤起返潮：击退范围内敌人，为自身与范围内友方队友净化软控制并各恢复生命39.6/52.2/64.8/77.4点（+20%法术强度）。\n此外，范围内友方队友还会获得120/120/120/120点免控黑盾，持续3秒。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -202,15 +220,15 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 22,
-          "perRank": 7,
+          "amount": 39.6,
+          "perRank": 12.6,
           "apRatio": 0.2
         },
         {
           "type": "heal",
           "target": "ally",
-          "amount": 22,
-          "perRank": 7,
+          "amount": 39.6,
+          "perRank": 12.6,
           "apRatio": 0.2
         },
         {
@@ -222,6 +240,15 @@
           "type": "cleanse",
           "target": "ally",
           "key": "soft"
+        },
+        {
+          "type": "shield",
+          "target": "ally",
+          "amount": 120,
+          "duration": 60,
+          "shieldType": "black",
+          "shieldMode": "timed",
+          "stackPolicy": "add"
         }
       ],
       "input": "instant_area",
@@ -235,11 +262,11 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "潮水推开近敌，同时治疗自己和附近队友，并清除减速、残废、致盲及攻速减缓。"
+      "summary": "激起浪潮震退近身敌人，为自身与周围友军净化软控制并回复生命，同时为队友披上高额免控黑盾。"
     },
     "surge": {
-      "name": "戟尖接雷",
-      "description": "锁首敌、每跳需视线、4格接力至多3敌，每敌47/59/71/83（+48%法术强度）魔伤。首敌再受30%减速1.5秒与资源流失3秒（每秒6）；接力敌只承受伤害。",
+      "name": "引雷三叉戟",
+      "description": "持续引导引雷，每0.75秒结算一轮：每轮释放可在最多3名敌人间弹射的连锁魔法雷击，造成84.6/106.2/127.8/149.4点魔法伤害（+48%法术强度），附加「减速」（持续1.5秒）与「资源流失」（持续3秒）。\n引导说明：引导3秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。上述伤害为每轮单次数值，并非整段引导总额。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -253,8 +280,8 @@
           "type": "chain_damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 47,
-          "perRank": 12,
+          "amount": 84.6,
+          "perRank": 21.6,
           "apRatio": 0.48
         },
         {
@@ -273,25 +300,31 @@
         }
       ],
       "input": "aimed",
-      "summary": "召雷在视线相通的敌人间连锁，最多命中三名，首个目标还会减速并流失资源。"
+      "summary": "持续引导雷潮，分轮降下在敌军间弹射的连锁雷击，附带「减速」与「资源流失」；受击或硬控可打断引导。",
+      "channel": {
+        "durationTicks": 60,
+        "intervalTicks": 15,
+        "interruptible": true,
+        "interruptOnDamage": true
+      }
     }
   },
   "attackVisual": "drowned_hit",
   "weapon": {
     "model": "trident",
     "name": "溺水三叉戟",
-    "mode": "melee"
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "drowned",
   "passiveId": "shoal",
-  "passiveValues": {
-    "mana": [
-      6,
-      8,
-      10,
-      12
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.drowned.ambient",
     "release": "minecraft:entity.player.attack.sweep",

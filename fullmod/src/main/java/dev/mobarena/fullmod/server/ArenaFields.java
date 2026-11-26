@@ -47,8 +47,8 @@ public final class ArenaFields {
         if (selection.equals("self")) return true;
         if (target == null || !target.isAlive() || target.level() != owner.level()) return false;
         if (selection.equals("target")) return target == owner || candidate(owner, target);
-        boolean ally = target == owner || owner.isAlliedTo(target);
-        return selection.equals("ally") ? target instanceof Player && target != owner && ally : !ally && candidate(owner, target);
+        boolean ally = target == owner || owner.isAlliedTo(target) || ArenaSummons.allied(owner, target);
+        return selection.equals("ally") ? target != owner && ally : !ally && candidate(owner, target);
     }
     public static BlockHitResult clip(ServerPlayer owner, Vec3 from, Vec3 to) {
         return owner.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
@@ -122,10 +122,25 @@ public final class ArenaFields {
         return false;
     }
     public static List<LivingEntity> targets(ServerPlayer owner, JsonObject area, Vec3 center, Vec3 previous, Vec3 dir) {
+        return targets(owner, area, center, previous, dir, target -> true);
+    }
+    static List<LivingEntity> targets(ServerPlayer owner, JsonObject area, Vec3 center, Vec3 previous, Vec3 dir,
+                                      java.util.function.Predicate<LivingEntity> eligible) {
         double extent = Math.max(num(area, "radius", 2.5), num(area, "length", 0));
-        var box = new AABB(center, previous).inflate(extent + 1);
-        return owner.level().getEntitiesOfClass(LivingEntity.class, box, t -> t.isAlive() && !t.isSpectator() && !(t instanceof ArmorStand))
-                .stream().filter(t -> inside(area, center, previous, dir, t)).sorted(Comparator.comparingDouble(t -> t.distanceToSqr(center))).limit(64).toList();
+        if (str(area, "shape", "sphere").equals("box")) extent = Math.max(extent, num(area, "width", 0) / 2);
+        double vertical = Math.max(num(area, "radius", 2.5), num(area, "height", 2.5));
+        var box = new AABB(center, previous).inflate(extent + 1, vertical + 1, extent + 1);
+        int maximum = Math.clamp(integer(area, "maxTargets", 64), 1, 64);
+        var sorted = owner.level().getEntitiesOfClass(LivingEntity.class, box, t -> t.isAlive() && !t.isSpectator() && !(t instanceof ArmorStand))
+                .stream().filter(t -> eligible.test(t) && inside(area, center, previous, dir, t))
+                .sorted(Comparator.comparingDouble(t -> t.distanceToSqr(center))).limit(maximum + 1L).toList();
+        var result = new ArrayList<LivingEntity>();
+        int others = 0;
+        for (LivingEntity target : sorted) {
+            if (target == owner) result.add(target);
+            else if (others < maximum) { result.add(target); others++; }
+        }
+        return result;
     }
     public static boolean move(ServerPlayer owner, Vec3 to) {
         return ServerMotion.move(owner, to, 0, 0, ArenaServer.inputSequence(owner), true);

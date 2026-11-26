@@ -1,13 +1,13 @@
 {
   "name": "苦力怕",
-  "description": "新手爆破。火药减速封路、W调爆心、E护盾蓄压；高压R附破甲，但十字斜角依然是安全走位。",
+  "description": "以怒火点燃引信的爆破坦克。苦力怕在缠斗中借普攻与受击快速攒怒，脱战后怒气自然衰减；他能灵活蓄力扩大爆区、两段喷跃进退自如，并以高压引信强化十字爆芯，在清晰预警中逼迫对手抉择走位。",
   "icon": "CREEPER_HEAD",
   "hidden": false,
   "skins": [
     "creeper"
   ],
   "stats": {
-    "health": 322,
+    "health": 850,
     "attack_damage": 58.8,
     "ability_power": 28,
     "armor": 13,
@@ -28,7 +28,7 @@
     "move_speed": 0.105
   },
   "growth": {
-    "health": 19.6,
+    "health": 33.32,
     "attack_damage": 2.66,
     "ability_power": 9.1,
     "armor": 1.1,
@@ -37,7 +37,8 @@
   "resource": {
     "type": "rage",
     "max": 100,
-    "regen": 3
+    "regen": -3,
+    "initial": 0
   },
   "progression": {
     "maxLevel": 18,
@@ -65,15 +66,15 @@
   },
   "skills": {
     "fuse": {
-      "name": "引信",
-      "description": "普攻命中回复12/14/16/18点怒气，并提高10%移动速度，持续1秒。怒气上限100点，每秒自然回复3点。",
+      "name": "炽燃引信",
+      "description": "普通攻击命中时获得16/16/16/16点怒气，并为自身附加「加速」，持续1秒。\n怒气随时间自然衰减；配合普攻与受击自动联动效果可迅速积攒高额怒气。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 0,
       "cost": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "interval": 20,
       "effects": [
         {
@@ -89,11 +90,11 @@
           "duration": 20
         }
       ],
-      "summary": "普攻命中积攒怒气并短暂加速，满怒时可以用 E 点燃高压引信。"
+      "summary": "普攻命中点燃引信，积累怒气并获得短暂移速加成；脱战后怒气会随时间衰减。"
     },
     "spark": {
-      "name": "散落火药",
-      "description": "脚下2.1格火药层预警0.4秒，随后留4秒；每敌首次踩入受36.4/47.6/58.8/70（+35%法术强度）魔伤和40%减速1秒。火药亮圈公开可见，可以绕行。",
+      "name": "聚药引爆",
+      "description": "在自身周围半径2.1格引爆火药，预警0.4秒后首次生效，造成65.52/85.68/105.84/126点魔法伤害（+35%法术强度），并附加「减速」，持续1秒。\n蓄力：按住技能最多蓄力2秒，伤害与范围倍率从1倍平滑提升至1.8倍；直接快捷键施放则采用基础倍率。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 8,
@@ -107,8 +108,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 36.4,
-          "perRank": 11.2,
+          "amount": 65.52,
+          "perRank": 20.16,
           "adRatio": 0,
           "apRatio": 0.35
         },
@@ -136,11 +137,17 @@
         "every": 2,
         "hit": "once"
       },
-      "summary": "在脚下撒下火药，短暂预警后，首次踏入的敌人会受到魔法伤害并减速。"
+      "summary": "在脚下引爆火药造成魔法伤害与「减速」；按住蓄力可同步扩大爆炸范围与威力，点按快捷键则以基础规模立即引爆。",
+      "charge": {
+        "maxTicks": 40,
+        "minMultiplier": 1,
+        "maxMultiplier": 1.8,
+        "scaleRadius": true
+      }
     },
     "leap": {
-      "name": "火药跳",
-      "description": "沿面朝方向跃出约3.6/3.98/4.37/4.75格，获得15%加速1秒。十字爆芯倒计时期间可用爆跳改变爆心位置。",
+      "name": "爆气喷跃",
+      "description": "向前突进最多3.6格，并为自身附加「加速」，持续1秒。\n多段施放：4秒内共可施放2段，每段按常规施法消耗结算（实际突进路径仍受碰撞与地形校验限制）。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 6,
@@ -170,11 +177,15 @@
         }
       ],
       "input": "aimed",
-      "summary": "沿准星方向爆跳并短暂加速，十字爆芯倒计时期间也能用它移动爆心。"
+      "summary": "借火药气浪向前喷跃并获得短暂「加速」，短时间内可施放两段，兼顾先手突进与留段撤离。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 80
+      }
     },
     "defuse": {
-      "name": "蓄压结壳",
-      "description": "花15怒气取得56/67.2/78.4/89.6（+25%法术强度）盾3秒并净化软控制。满100怒气起手时，另获5秒高压引信；该状态强化R外端并留下破甲。",
+      "name": "高压硬壳",
+      "description": "净化自身软控制，获得100.8/120.96/141.12/161.28点白盾（+25%法术强度），持续3秒，同时获得弹道格挡，抵挡1次飞行弹道，持续2秒。\n支付施放消耗后，自身怒气仍达到85点及以上时，额外为自身附加「高压引信」，持续5秒，强化下一次「十字爆芯」。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 9,
@@ -187,8 +198,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 56,
-          "perRank": 11.2,
+          "amount": 100.8,
+          "perRank": 20.16,
           "apRatio": 0.25,
           "duration": 60
         },
@@ -221,14 +232,24 @@
             "subject": "self",
             "value": 85
           }
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 0,
+          "duration": 40,
+          "shieldType": "projectile",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "stacks": 1
         }
       ],
       "input": "instant_buff",
-      "summary": "消耗怒气获得护盾并解除软控制，满怒施放会点燃高压引信，强化下一次大招。"
+      "summary": "解除自身软控制，举起护盾并挡下一次飞行弹道；高怒状态下施放还会进入「高压引信」，强化大招威力。"
     },
     "overload": {
       "name": "十字爆芯",
-      "description": "嘶响1秒后，十字形爆炸沿四臂伸展5格，每臂半宽0.9格。命中造成98/121.8/145.6/169.4（+85%法术强度）点魔法伤害，并击退敌人。高压引信使敌人破甲18点，持续3秒。距爆心至少3格的敌人还会受到28/35/42/49（+15%法术强度）点魔法伤害，并被拉向中心。",
+      "description": "在自身周围展开十字爆区（十字单臂长5格，宽1.8格），预警1秒后首次生效，对命中敌人造成176.4/219.24/262.08/304.92点魔法伤害（+85%法术强度）并将其击退。\n伤害结算时若自身仍带有「高压引信」：对所有命中敌人附加「破甲」（持续3秒）；对距离自身至少3格的外端敌人，不再击退而是改为拉向中心，并额外造成50.4/63/75.6/88.2点魔法伤害（+15%法术强度）。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 18,
@@ -242,8 +263,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 98,
-          "perRank": 23.8,
+          "amount": 176.4,
+          "perRank": 42.84,
           "adRatio": 0,
           "apRatio": 0.85
         },
@@ -277,8 +298,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 28,
-          "perRank": 7,
+          "amount": 50.4,
+          "perRank": 12.6,
           "adRatio": 0,
           "apRatio": 0.15,
           "condition": {
@@ -349,25 +370,87 @@
         "duration": 21,
         "castVisual": "fuse_spark"
       },
-      "summary": "倒计时后向四方引爆，伤害并击退敌人，高压时还会破甲，并对外端目标追加伤害、将其拉向中心。"
+      "summary": "短暂预警后引爆十字过载爆区，造成高额魔法伤害并击退敌人；处于「高压引信」时还会「破甲」，并将外端敌人拉回中心追加爆发。"
+    },
+    "anger_hit": {
+      "name": "被动联动 · 引信燃怒",
+      "summary": "普攻命中敌人时自动额外积攒怒气。",
+      "description": "普通攻击命中时由职业机制自动触发：为自身增加15/15/15/15点怒气。",
+      "trigger": "attack",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 15
+        }
+      ]
+    },
+    "anger_hurt": {
+      "name": "被动联动 · 受击蓄压",
+      "summary": "受到伤害时自动积攒怒气，越挨打越快蓄满爆破引信。",
+      "description": "受到伤害时由职业机制自动触发：为自身增加12/12/12/12点怒气。",
+      "trigger": "hurt",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 12
+        }
+      ]
+    },
+    "detonation_refund": {
+      "name": "被动联动 · 爆芯回流",
+      "summary": "击杀敌人时自动返还「十字爆芯」的部分剩余冷却。",
+      "description": "击杀敌人时由职业机制自动触发：减少自身「十字爆芯」剩余冷却35%。",
+      "trigger": "kill",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "overload",
+          "seconds": 0,
+          "percent": 0.35
+        }
+      ]
     }
   },
   "attackVisual": "fuse_spark",
   "weapon": {
     "name": "火药撞角",
     "model": "gunpowder",
-    "mode": "melee"
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "creeper",
   "passiveId": "fuse",
-  "passiveValues": {
-    "rage": [
-      12,
-      14,
-      16,
-      18
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.creeper.primed",
     "release": "minecraft:entity.player.attack.strong",

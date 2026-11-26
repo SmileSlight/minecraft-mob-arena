@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/ravager/charged_shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        19.82,
+        -27.39,
+        -6.7
+      ],
+      "translation": [
+        1.226,
+        2.226,
+        -3.373
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        12.023,
+        -14.576,
+        -1.412
+      ],
+      "translation": [
+        0.172,
+        3.172,
+        -0.803
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        19.82,
+        27.39,
+        6.7
+      ],
+      "translation": [
+        -1.226,
+        2.226,
+        -3.373
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        12.023,
+        14.576,
+        1.412
+      ],
+      "translation": [
+        -0.172,
+        3.172,
+        -0.803
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/iron_block",
+    "surface_1": "mobarena:item/weapon_surface/polished_andesite",
+    "surface_2": "mobarena:item/weapon_surface/brown_wool",
+    "surface_3": "mobarena:item/weapon_surface/moss_block",
+    "ink": "mobarena:item/weapon/iron_golem/charged_attack_1",
+    "particle": "mobarena:item/weapon_surface/iron_block"
+  }
+}

@@ -1,8 +1,10 @@
 # Fabric 数据包与通用战斗平台
 
-适用于 `fullmod/` 的双端 Fabric 0.4.0 / 协议 v3、Minecraft Java 1.21.11；0.3.x 的职业数据格式保持兼容，但双端网络版本不能混用。旧职业与状态设计保留为默认数据；具体交互仍应对照本轮进度与实机验收，不能仅根据 JSON 文件或图标数量判断。玩家进入/退出职业正式流程尚未定义，名册与选职/退出命令仅供 OP 调试。
+适用于 `fullmod/` 的双端 Fabric **0.5.0 / 协议 v4**、Minecraft Java 1.21.11。基本职业字段保持兼容，但双端不能与 0.4.x 混用。默认目录为 33 职业、194 技能记录、72 状态；本地候选尚未发布，配置闭合不等于实机验收。[本轮交接](handoff-fabric-0.5.0.zh-CN.md) · [同源数值手册](roster-fabric-0.5.0.zh-CN.md)。选职/退出正式流程仍未定义，只保留 OP 调试。
 
 0.4.0 新增 `presentation.animation` 的动作 profile/关键帧、`weapon.presentation` 普通/强化动作、`presentation.appearance` 原生外观与六骨骼 ItemModel；完整示例见[动作与默认时装指南](native-player-actions.zh-CN.md)。技能的 `clientFx` 可覆写原生特效样式、颜色、半径、长度和 FOV；它们仅影响视觉，真实几何仍来自 `area`，不能用更大的贴图获得命中。Shader 源、纹理与模型属于客户端资源，数据包只同步已验证的玩法/呈现元数据，不安装任意客户端脚本。
+
+0.5.0 的蓄力、拖线和引导在服务端构造运行时技能深拷贝；语义 Region 只发送实际倍率/长度等短字段。客户端 `ClientRegions.Sample.definition()` 同时供模型和 GPU 使用，不改静态目录、不逐 tick 重发几何。自定义 `presentation.appearance.layers` 可拼原生坐骑与骑手，外观不改变玩家碰撞箱。
 
 ## 管理员改规则
 
@@ -74,7 +76,7 @@ my-arena/
 
 `trigger` 支持 `cast`、`variant`、`attack`、`basic_hit_or_blink`、`hurt`、`pulse`、`area`、`sneak` 和 `kill`。主动占 `slot: 1..4`，对应快捷栏 2–5。被动或事件技能一般使用 `slot: 0`。同槽变招使用 `activationBuff`，继承基础槽的学习阶数，同时保留自身技能 ID 与冷却。
 
-`sneak` 在服务端技能阶段检测开始潜行的 false→true 边沿，不在按住期间重复触发或松开时撤销。冷却、条件、等级或被动封锁导致失败也消耗本次边沿；换职、重生、换世界或重载时已按住潜行，不产生虚假的新触发，观战时也只消费边沿。该事件仍按 20Hz 采样，不能保证捕获同一 tick 内完成的极短按下/松开。末影龙切相、蜘蛛攀墙与蠹虫隐匿使用此入口，仍遵循原通用被动规则，不自动改成主动施法。
+`sneak` 在服务端技能阶段检测开始潜行的 false→true 边沿，不在按住期间重复触发或松开时撤销。冷却、条件、等级或被动封锁导致失败也消耗本次边沿；换职、重生、换世界或重载时已按住潜行不补触发，观战只消费边沿。此事件按 20Hz 采样，不能保证捕获同 tick 内极短按下/松开。当前末影龙由 E 主动切相，不据旧默认被动示例改回潜行触发。
 
 `basic_hit_or_blink` 将普攻成功造成伤害或技能成功瞬移作为单目标被动的触发时机。配置 `blinkRadius` 指定瞬移落点的选敌半径，取值大于 0 且不超过 32 格，此触发不配置 `area`。即时指向技能可设置 `targetRange`（大于 0 且不超过 64 格）决定锁定射程。技能带 `area.range` 时优先采用范围内的配置。
 
@@ -84,21 +86,60 @@ my-arena/
 
 逻辑条件使用 `children` 数组：`all`、`any` 至少包含一项，`not` 恰好一项；不支持 `child`、`conditions` 等别名。路径至少两个关键帧，首帧 `tick: 0`，后续严格递增并处于持续时间内。范围的 `duration` 必须大于 `delay`。光环的 `falloff` 为 `none`、`linear` 或 `steps`，`minMultiplier` 为 0–1，`steps` 为 2–32，`linger` 为离开后保留的 tick 数；`requiresBuff` 必须引用已定义的状态。
 
-效果支持 `blink`、`blink_strike`、`break_shield`、`break_wall`、`buff`、`chain_damage`、`cleanse`、`damage`、`dash`、`function`、`heal`、`knockback`、`pull`、`recoil`、`remove_buff`、`resource`、`shield`、`terrain`、`toggle_buff`、`visual`。不会把未知类型静默当作已执行；新增运行时类型时，也需同步目录校验器。
+效果支持 `blink`、`blink_strike`、`break_shield`、`break_wall`、`buff`、`chain_damage`、`cleanse`、`cooldown`、`damage`、`dash`、`execute`、`function`、`heal`、`knockback`、`object`、`pull`、`recoil`、`remove_buff`、`resource`、`shield`、`summon`、`terrain`、`toggle_buff`、`visual`。未知类型明确拒绝，新增原语须同时维护运行时与校验器。伤害类型使用 `key: physical|magic|true`，AD/AP 加成使用 `adRatio/apRatio`；位移 `amount` 为瞬移格数或突进冲量（`dash/recoil` 安全曲线距离最多 `amount*4.8` 格）。不要写 `damageType/adScale/apScale/length` 充当这些效果的别名；`object.damageType` 与 `area.length` 是各自有效的独立字段。
 
 可争抢或可反射的虚拟机关使用 `type: "object"`，`key` 为 `tear`、`feint`、`salvo`、`bank`、`blob`、`hop_blob`、`pad`。`effect.object` 可定义 `speed`、`range`、`radius`、`duration`、`windup`、`damageType`、`bounceRange`、四种命中倍率与状态列表。`statuses` 每项使用 `scope`（`hit/direct/bank/fooled/return`）、`key`、`strength`、`duration`、`stacks`、`adRatio`、`apRatio`；引用状态必须存在。原落地胶团用 `anchor: "ground"`。
 
 `function` 和 `surface_tag` 引用必须在当前启用数据包中存在。`function` 始终执行真正的原版函数，不根据函数 ID 偷换成 Java 技能。原恶魂/史莱姆的 8 个仅召唤 Paper 机关的函数仍保留在历史源码，默认 Fabric 不再打包；旧自改职业若继续引用它们会明确报缺失资源。作者可以用同名 ID 提供真正的原版函数，或迁移到 `object`，没有永久函数 ID 黑名单。自定义函数由受信任的数据包管理员维护，也没有将旧插件 API 或 Fabled 调用偷偷保留为模组可用能力。
 
+### 输入生命周期与联动
+
+仅手动 `cast/variant` 技能可用以下对象，默认 QWER 四槽输入不改变：
+
+| 字段 | 规则 |
+| --- | --- |
+| `charges` | `{max,rechargeSeconds}`，最多 8 次独立充能，按时间顺序恢复；与 `recast` 互斥。HUD 的次数从服务端 `skillStates` 读取。 |
+| `recast` | `{count,windowTicks}`，窗口内可再施放，段数消耗与剩余冷却由服务端管理；各段仍付成本。无额外变招则各段执行同一效果。 |
+| `charge` | `{maxTicks,minMultiplier,maxMultiplier,scaleRadius}`，真正开始/释放包决定倍率；按键立即用最低倍率，HUD 鼠标按住蓄力。倍率放大伤害/盾与可选几何，不自动放大所有任意效果。 |
+| `channel` | `{durationTicks,intervalTicks,interruptible,interruptOnDamage}`，间隔 0 为结束释放，非零为周期结算；成本只在激活付一次。普通受击与硬控打断可独立设置。 |
+| `drag` | `{startRange,maxLength}`，起终点由鼠标确定并受服务端范围、区块、边界限制；当前为直线。`line.radius` 是半宽，`box.width` 是全宽。 |
+| `healthCost` | 消耗固定生命，生命不足不施法；引导不每轮重复扣费。 |
+| `effect.oncePerCast` | 成功节点按效果序号/目标 UUID 在本次租约只执行一次，失败不消费。默认召唤/切相/一次资源用它，不随引导伤害脉冲重复。 |
+| `effect.scaling` | 支持 `ownerMaxHealth/ownerMissingHealth/targetMaxHealth/targetMissingHealth/resource/attackSpeed`；与 amount/perRank、AD/AP 同时计算。 |
+
+命中回收片段必须放在实际伤害节点之后：
+
+```json
+{"type":"cooldown","target":"enemy","recipient":"self","requireHit":true,
+ "key":"other_skill_id","seconds":2,"percent":0.1}
+```
+
+`key` 必须是同职业真实技能 ID，或 `all`。`recipient` 为 `self` / `target`；`requireHit` 只认当前效果链此前成功伤害，包含致死命中，空放和法术格挡不返还。不要借其他施术者的同 tick 标记伪造本次命中。被动击杀可直接在 `kill` 中对 `self` 使用回收。
+
+召唤片段：
+
+```json
+{"type":"summon","target":"self","key":"minecraft:zombie","count":2,"duration":180,
+ "oncePerCast":true,"summon":{"behavior":"guard","health":140,"damage":20,"range":12,"intervalTicks":20}}
+```
+
+召唤物是有界原生实体，attack/guard 会识别敌我，decoy 停留不主动攻击；可被摧毁，结束或换职清理。它不是完整动作镜像，也不改变玩家碰撞箱。`execute` 可用生命比例 `threshold` 与 `ignoreShield`，高于阈值仍计算普通真伤，低于阈值才斩杀。
+
+### 弹道与六类盾
+
+`weapon.projectile` 与 `area.projectile` 分离碰撞规则和伤害筛选：`blockByActors/blockByWalls/hitPlayers/hitMobs/passThroughExcluded/penetration/falloff`。穿透数是首个命中之后还能穿过的数量；伤害每次乘 falloff。队友可挡弹，未被伤害筛选纳入的单位也可阻挡，只有 `passThroughExcluded` 明确放行才穿过。默认流浪者 Q 使用仅玩家伤害并穿过怪物的配置。
+
+`shieldType` 为 `universal/magic/black/physical/spell/projectile`，分别为白盾、魔法紫盾、免控黑盾、物理橙盾、整技能格挡、弹道格挡。`shieldKey` 指定共享身份，`stackPolicy` 为 `replace/add`，被动强制 replace；缺省身份由职业/技能/类型隔离。容量盾不受重伤削减，在职业防御计算前吸收原始伤害；斩杀可绕过容量盾，不能绕过原生无敌或法术盾。黑盾不自动净化既有控制，需要额外 `cleanse`；弹道盾不挡普通范围伤害。
+
 ### 成长门槛
 
 `progression.maxLevel` 为 1–1000，`xpToNext` 需提供 `maxLevel-1` 个正整数门槛，`pointsPerLevel` 为 0–16。零级训练的第一次升级门槛由 `progression.trainingXp` 控制，默认 12。普通成长与训练升级按钮读取同一套规则，0 级通过按钮升至 1 级后，按配置取得技能点，不需要先杀敌才能继续训练。
 
-四个主动槽仍是客户端输入契约。每项技能的 `requiredLevel`、`levelStep` 为正整数，`maxRank` 为 1–4；同槽变招继承基础槽的投入。默认职业仍为 18 级、每级 1 点，Q/W/E 门槛 1、3、5、7，大招门槛 6、9、12、15。修改职业成长不会自动重新赠送已经消耗的技能点，已保存的投入按稳定职业 ID 迁移与校验。
+四个主动槽仍是客户端输入契约。每项技能的 `requiredLevel`、`levelStep` 为正整数，`maxRank` 为 1–4；同槽变招继承基础槽的投入。默认职业 18 级、每级 1 点，Q/W/E 门槛 1、3、5、7，当前大招门槛 3、6、9、12；不要按历史文案的 6 级门槛替代实际配置。修改成长不会重新赠送已消耗技能点，已保存投入按稳定职业 ID 迁移与校验。
 
 ### 被动、状态与音效
 
-默认 26 位英雄保留稳定被动 ID。`passiveId` 与 `passiveValues` 来自 0.2.0 的共享名册，分阶数组为四项；普通自动成长门槛为 1、6、11、16 级。末影龙切相、坚守者听觉、蜘蛛攀墙等单阶机制仍保持单阶。新角色主动技能初始未学习，0 级训练不会绕过学习门槛。
+原 26 位英雄保留稳定 ID，被动与自动联动按实际 `requiredLevel/levelStep/maxRank` 成长。当前默认被动门槛 1、6、11、16 级，v5 已移除内置 `passiveValues` 旧覆盖数值，效果按 amount/perRank 明确编写；旧数据读取兼容不等于建议继续混写旧覆盖值。新角色主动初始未学，0 级训练不绕过学习门槛。
 
 状态定义位于 `statuses/<id>.json`，保留 `mechanic`、`strength`、`duration`、`maxStacks`、`stats`、`interval`、`tenacity`、显示与视觉字段。持续时间与区间仍以服务器 tick 计；伤害与回复数值由服务端结算。同名光环按来源处理，离开一个圈不能删除另一个来源的状态。
 
@@ -125,9 +166,9 @@ my-arena/
 - 目录最多 256 个职业、2048 个状态，每个职业最多 64 项技能；条件嵌套最多 32 层。未知触发、效果、条件和状态机制会拒绝加载。
 - 稳定职业、技能与状态 ID 最长 96 个字符；客户端资产键把冒号转换为斜杠，真实存档 ID 不改变，资产键碰撞会拒绝加载。普通攻击距离上限 64 格，基础生命及成长全程为 1–1000000，有效基础攻速及成长全程为 0.1–20 次/秒；Buff 引起的额外变化还需服端与客户端采用相同边界。
 - 技能与状态的 `name` 最长 256 个字符，`description` 最长 4096 个字符；可省略，但提供时必须为字符串。动态状态包只同步 ID、效果、来源与剩余时间等运行时字段，客户端从已同步目录补上静态说明，不会每 tick 重发长描述。
-- 技能可另写 `summary`（最多 1024 字符），供普通悬停时阅读。在 `description` 中写出按住 Ctrl 时要看的完整效果和数值。内置技能的简述取自[全英雄技能图鉴](fabric-skill-gallery.zh-CN.md)，数值文案及状态说明由[中文作者文件](../fullmod/tools/player_descriptions.zh-CN.json)维护。改完后运行 `python fullmod/tools/import_legacy_catalog.py` 生成默认目录。
+- 技能可写 `summary`（最多 1024 字符）及 `description`（4096 字符）供两层说明。v5 默认由 `tools/roster_v5.py` 与[当前数值手册](roster-fabric-0.5.0.zh-CN.md)同源；游戏已学技能只显示当前阶数数值。旧 `player_descriptions.zh-CN.json` / `import_legacy_catalog.py` 属于历史作者配方，不能覆盖 v5 默认目录。
 - 状态的 `name` 供玩家辨认。用 `description` 交代控制会限制哪些操作、何时结束或队友能怎样解除。命中标签、函数路径和视觉资源键由战斗系统读取。
-- 全目录客户端同步限制为 262144 个字符、750 KiB UTF-8；包括视觉元数据和内联几何，不包括纹理图片。大规模新内容应拆分资源策略后再提高限制，不能只增大一次数据包读取上限。
+- 全目录客户端同步限制为 **524288 个字符、750 KiB UTF-8**，字符上限与 Wire 解码共同调整，UTF-8 字节预算不变；包括视觉元数据和内联几何，不含纹理。目录诊断同时检查两项，不能只增大文件读取上限而忽略网络预算。
 - 原版数据包可以定义规则、函数、地表标签与伤害类型；**它不能单独把客户端没有的 3D 模型和 PNG 安装到客户端。** 新美术需随模组或独立资源包交付。规则重载与客户端资源重载是不同流程。
 - 仅数据包引用正确不等于模型、界面或多人性能完成验收。此文档描述作者接口，实机状态见本轮进度文档。
 
@@ -139,10 +180,14 @@ my-arena/
 
 英雄对英雄使用 `mobarena:combat_physical`、`mobarena:combat_magic`、`mobarena:combat_true` 伤害类型，并通过数据包标签绕过原版护甲、附魔及抗性结算，让通用战斗平台的防御计算只应用一次。伤害来源仍保留施加者，不加入绕过创造或无敌的标签。攻击原版非英雄实体的适配边界由服务端处理。
 
-默认资料的作者配方是 `fullmod/tools/import_legacy_catalog.py`。它导出完整历史名册、最新被动成长、声音、函数、地表标签和三个战斗伤害类型。不属于日常启动或 `/reload`；它会恢复默认设计，不能用来覆盖服主已编辑的外部数据包。
+当前默认作者配方是 `fullmod/tools/roster_v5.py`，只修改 v5 默认设计并生成同源手册；不是构建、启动或 `/reload` 迁移。`import_legacy_catalog.py` 保留历史恢复能力，不要运行它覆盖 v5，也不能用作者配方改写服主外部数据包。
 
 ```sh
-python3 fullmod/tools/import_legacy_catalog.py
+cd fullmod
+python3 tools/roster_v5.py
+python3 art/roster_v5_art.py
+python3 tools/roster_v5.py --check
+python3 art/roster_v5_art.py --check
 ```
 
 修改默认数据后，另行构建并打包 `fullmod/`。HTML 与旧 Paper 编辑器本轮不同步。

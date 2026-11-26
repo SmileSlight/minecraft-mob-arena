@@ -28,9 +28,9 @@ public abstract class CameraFxMixin {
                                        float partialTick, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
         if (MobaCamera.active() && detached && entity == client.player && world == client.level) {
-            setPosition(entity.getEyePosition(partialTick));
-            setRotation(MobaCamera.YAW, MobaCamera.PITCH);
-            move(-getMaxZoom(MobaCamera.DISTANCE), 0, 0);
+            setPosition(MobaCamera.pivot(client, partialTick));
+            setRotation(MobaCamera.YAW, MobaCamera.pitch());
+            move(-getMaxZoom(MobaCamera.distance()), 0, 0);
             return;
         }
         if (world != client.level || entity != client.player || client.player == null || !client.player.isAlive()

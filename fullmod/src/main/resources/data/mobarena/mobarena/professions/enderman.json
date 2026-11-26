@@ -1,13 +1,13 @@
 {
   "name": "末影人",
-  "description": "以裂隙印记追猎的近战刺客。普攻或瞬移留下印记，借印记背袭敌人，再循锚点撤回。",
+  "description": "踏影穿空的虚空裂隙刺客。末影人以四秒「裂隙印记」为猎杀核心，能凭两次充能的虚空背袭切入后排、攫砖掷晕并刷新闪现节奏、留下假身随时归影脱困，并在夜庭公审开启的瞬间以高频折影斩收割战场。",
   "icon": "ENDER_PEARL",
   "hidden": false,
   "skins": [
     "enderman"
   ],
   "stats": {
-    "health": 308,
+    "health": 800,
     "attack_damage": 70,
     "ability_power": 0,
     "armor": 10,
@@ -18,7 +18,7 @@
     "health_regen": 1.4
   },
   "growth": {
-    "health": 18.2,
+    "health": 30.94,
     "attack_damage": 4.62,
     "armor": 0.9,
     "magic_resist": 0.8
@@ -26,7 +26,8 @@
   "resource": {
     "type": "energy",
     "max": 80,
-    "regen": 6
+    "regen": 6,
+    "initial": 80
   },
   "progression": {
     "maxLevel": 18,
@@ -55,7 +56,7 @@
   "skills": {
     "gaze": {
       "name": "裂隙回响",
-      "description": "普攻命中敌人时留下裂隙印记。职业技能成功瞬移后，也会给落点4格内最近的可见敌人留下印记，优先敌方玩家。印记持续4秒，每次新标记回复5/7/9/11能量。目标已有印记时，持续时间与能量均保持原值。",
+      "description": "普通攻击命中或瞬移至敌人附近时，对尚未带有「裂隙印记」的目标附加「裂隙印记」（持续4秒），并在成功标记后回复5/7/9/11点能量。\n已有「裂隙印记」的目标不会触发续期或重复回能。",
       "trigger": "basic_hit_or_blink",
       "blinkRadius": 4,
       "slot": 0,
@@ -94,11 +95,11 @@
           }
         ]
       },
-      "summary": "普攻击中敌人时留下4秒裂隙印记。瞬移成功也会标记落点4格内最近的可见敌人，优先敌方玩家。每次新标记回复5/7/9/11能量，已有印记不会刷新。"
+      "summary": "普攻或瞬移落地会为未标记的敌人留下四秒「裂隙印记」并回复能量；已有印记不会被重复续期。"
     },
     "ambush": {
-      "name": "裂隙背袭",
-      "description": "锁定12格内带裂隙印记的敌人，闪到其身后1.5格处，落点须可站立。背袭造成35/46.2/57.4/68.6（+45%攻击力）点物理伤害。命中后使目标减速30%，持续1秒。目标每秒流失5点职业资源，持续2秒。",
+      "name": "虚空背袭",
+      "description": "锁定12格内带有「裂隙印记」的敌人瞬移至其背后发动背袭，造成35/46.2/57.4/68.6点物理伤害（+45%攻击力）；背袭命中后附加「减速」（持续1秒）与「资源流失」（持续2秒）。\n充能：最多储存2次充能，每8秒回复一次。",
       "trigger": "cast",
       "input": "aimed",
       "slot": 1,
@@ -167,11 +168,15 @@
         ]
       },
       "targetRange": 12,
-      "summary": "闪至12格内带有裂隙印记的敌人身后，造成伤害和减速，令其流失资源。目标身后须有安全落点。"
+      "summary": "储存两次充能，瞬间闪现至带有「裂隙印记」的目标身后发起致命背袭，附加「减速」与「资源流失」。",
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 8
+      }
     },
     "borrow": {
-      "name": "顺手牵砖",
-      "description": "抱影砖4秒（+10护甲），W可换投砖。准星4格内敌方临时墙还可整面拆下，并取得4秒拆墙碎石；原地图不破坏。",
+      "name": "虚空攫砖",
+      "description": "尝试拆毁前方敌方临时掩体并抱起影砖，为自身附加「抱砖」（持续4秒，提高护甲），同时将 W 切换为同槽变招「攫砖 · 影掷」。",
       "trigger": "cast",
       "input": "aimed",
       "slot": 2,
@@ -185,7 +190,7 @@
         {
           "type": "break_wall",
           "target": "self",
-          "tag": "enderman_stolen_060"
+          "tag": "v5_wall_enderman_borrow"
         },
         {
           "type": "buff",
@@ -198,11 +203,11 @@
           "key": "enderman_cargo_060"
         }
       ],
-      "summary": "抱起影砖获得护甲，再按 W 可投掷，瞄准近处敌方临时墙还能整面拆下，强化下次投砖。"
+      "summary": "顺手拆走前方敌方临时掩体并抱起影砖提高护甲，随后可再次施放 W 掷出影砖眩晕敌人。"
     },
     "hurl": {
-      "name": "借砖 · 抛掷",
-      "description": "掷出一枚半径0.7格的影砖，最远飞行10格，碰墙消散。命中的敌人受到35/46.2/57.4/68.6（+45%攻击力）点物理伤害，并眩晕0.55秒。若在拆墙后4秒内投掷，额外造成14/19.6/25.2/30.8点物理伤害。",
+      "name": "攫砖 · 影掷",
+      "description": "处于「抱砖」期间可用：消耗「抱砖」向前掷出影砖（碰撞半径0.7格），造成63/83.16/103.32/123.48点物理伤害（+45%攻击力）并附加「眩晕」（持续0.55秒）。刚拆过敌方临时墙触发强化条件时，额外造成25.2/35.28/45.36/55.44点物理伤害。\n本次成功命中敌人后，减少自身「紫雾留影」剩余冷却2秒。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。",
       "trigger": "variant",
       "input": "aimed",
       "slot": 2,
@@ -222,8 +227,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 35,
-          "perRank": 11.2,
+          "amount": 63,
+          "perRank": 20.16,
           "adRatio": 0.45,
           "apRatio": 0
         },
@@ -231,8 +236,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 14,
-          "perRank": 5.6,
+          "amount": 25.2,
+          "perRank": 10.08,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -252,6 +257,15 @@
           "type": "visual",
           "target": "enemy",
           "key": "enderman_cargo_060"
+        },
+        {
+          "type": "cooldown",
+          "target": "enemy",
+          "key": "afterimage",
+          "seconds": 2,
+          "percent": 0,
+          "recipient": "self",
+          "requireHit": true
         }
       ],
       "activationBuff": "enderman_cargo_060",
@@ -266,11 +280,11 @@
         "hit": "once",
         "outline": "#AA846B"
       },
-      "summary": "掷出手中影砖，造成物理伤害并眩晕沿途敌人，刚拆过敌方临时墙时伤害更高。"
+      "summary": "掷出手中影砖造成物理伤害与「眩晕」，刚拆过敌方临时墙时伤害更高；命中后缩短「紫雾留影」冷却。"
     },
     "afterimage": {
       "name": "紫雾留影",
-      "description": "向前闪现最多7格。离开的位置保留返程锚点2.5秒，再次施放E可返回。成功闪现时获得0.3秒免控和1.2秒隐身。普攻或施法会结束隐身。往返皆可触发裂隙回响。",
+      "description": "在原地召唤1具末影人假身，存续3.5秒，每个生命40，每1秒伤害0（假身不主动寻敌攻击，停留在放置处，可以被敌人击毁），随后向前闪现最多7格。\n成功闪现后，为自身附加「返影」（持续2.5秒，解锁同槽变招「归影瞬返」）、「免疫控制」（持续0.3秒）与「隐身」（持续1.2秒）。实际路径仍受碰撞与地形校验限制；召唤节点按每次施法执行一次，不随多段效果重复。",
       "trigger": "cast",
       "input": "aimed",
       "slot": 3,
@@ -281,6 +295,21 @@
       "cost": 14,
       "interval": 20,
       "effects": [
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:enderman",
+          "count": 1,
+          "duration": 70,
+          "summon": {
+            "behavior": "decoy",
+            "health": 40,
+            "damage": 0,
+            "range": 12,
+            "intervalTicks": 20
+          },
+          "oncePerCast": true
+        },
         {
           "type": "visual",
           "target": "self",
@@ -341,11 +370,11 @@
           }
         }
       ],
-      "summary": "闪现并留下返程锚点，短暂隐身且免控。可用落点触发裂隙回响，随后用 Q 追击。"
+      "summary": "在原地留下一具脆弱假身并向前长距离闪现，短时间内获得「免疫控制」与「隐身」，再次施放 E 可瞬移回锚点。"
     },
     "return_image": {
-      "name": "回影",
-      "description": "闪回32格内的返程锚点。成功返回时触发裂隙回响，解除软控制，并获得35/44.8/54.6/64.4点护盾，持续1.5秒。锚点须与自己处于同一世界，且有安全落点。",
+      "name": "归影瞬返",
+      "description": "处于「返影」期间可用：闪现返回留在32格内的锚点位置（实际落点仍受碰撞与地形校验限制）。\n成功返回后解除「返影」、净化自身软控制、获得63/80.64/98.28/115.92点白盾（持续1.5秒），并可触发「裂隙回响」。",
       "trigger": "variant",
       "input": "instant_buff",
       "slot": 3,
@@ -365,8 +394,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 35,
-          "perRank": 9.8,
+          "amount": 63,
+          "perRank": 17.64,
           "apRatio": 0,
           "duration": 30,
           "condition": {
@@ -400,11 +429,11 @@
         }
       ],
       "activationBuff": "enderman_anchor_060",
-      "summary": "返回锚点，获得护盾并解除软控制。成功返回时也可触发裂隙回响。"
+      "summary": "瞬间返回先前留下的「返影」锚点，落地获得白盾并净化软控制，同时可触发「裂隙回响」。"
     },
     "court": {
       "name": "夜庭公审",
-      "description": "在脚下展开半径7格的夜庭。预警0.5秒后，圈内敌人获得4秒裂隙印记，并在2秒内每秒流失4点资源。自身移速提高15%，Q变为「夜庭 · 折影」，持续3.4秒。夜庭直接施加的印记不会触发回能。",
+      "description": "以自身为中心展开半径7格的夜庭领域，预警0.5秒后首次生效：为自身附加「末地夜庭」（持续3.4秒，将 Q 切换为「夜庭 · 折影斩」）与「加速」（持续3.4秒）；同时对范围内所有敌人附加「裂隙印记」（持续4秒）与「资源流失」（持续2秒）。",
       "trigger": "cast",
       "input": "instant_area",
       "slot": 4,
@@ -454,11 +483,11 @@
         "outline": "#C875FF",
         "castVisual": "enderman_offense_060"
       },
-      "summary": "短暂预警后，直接给圈内敌人施加裂隙印记并使其流失资源，此次群体标记不回能。自身加速，Q 暂时变为折影。"
+      "summary": "降下末地夜庭，一口气为周围多名敌人刻上「裂隙印记」与「资源流失」，同时自身提速并开放短冷却「夜庭 · 折影斩」。"
     },
     "frenzy_step": {
-      "name": "夜庭 · 折影",
-      "description": "夜庭期间，锁定8格内带裂隙印记的敌人，闪至其身后的安全落点。背袭造成21/28/35/42（+28%攻击力）点物理伤害。命中后使目标减速30%，持续0.6秒，并使其流失5点职业资源。",
+      "name": "夜庭 · 折影斩",
+      "description": "处于「末地夜庭」期间可用：以较低消耗与较短冷却闪现至8格内带有「裂隙印记」的敌人身后发动背袭，造成21/28/35/42点物理伤害（+28%攻击力）；命中后附加「减速」（持续0.6秒）与「资源流失」（持续1秒）。",
       "trigger": "variant",
       "input": "aimed",
       "slot": 1,
@@ -528,25 +557,54 @@
         ]
       },
       "targetRange": 8,
-      "summary": "夜庭期间，以较低消耗和较短冷却背袭8格内带有裂隙印记的敌人。"
+      "summary": "在「末地夜庭」持续期间，以更低消耗与极短冷却连续背袭8格内带有「裂隙印记」的敌人。"
+    },
+    "rift_return": {
+      "name": "被动联动 · 裂隙收割",
+      "summary": "击杀敌人时自动缩短「虚空背袭」与「紫雾留影」的剩余冷却，助末影人连环穿梭收割。",
+      "description": "击杀敌人时由职业机制自动触发：减少自身「虚空背袭」剩余冷却3秒，同时减少自身「紫雾留影」剩余冷却1.5秒。",
+      "trigger": "kill",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "ambush",
+          "seconds": 3,
+          "percent": 0
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "afterimage",
+          "seconds": 1.5,
+          "percent": 0
+        }
+      ]
     }
   },
   "attackVisual": "enderman_offense_060",
   "weapon": {
     "mode": "melee",
     "name": "虚空长臂",
-    "model": "ender_pearl"
+    "model": "ender_pearl",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "enderman",
   "passiveId": "gaze",
-  "passiveValues": {
-    "energy": [
-      5,
-      7,
-      9,
-      11
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.enderman.ambient",
     "release": "minecraft:entity.player.attack.strong",

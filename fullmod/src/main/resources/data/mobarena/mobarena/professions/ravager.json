@@ -1,0 +1,321 @@
+{
+  "name": "劫掠兽",
+  "description": "踏碎城垣的灾厄巨兽重坦。劫掠兽以低血厚盾、两段双角掀阵击飞与大范围灾厄咆哮撕裂阵线，更能借御矢重蹄化解远程集火，最后蓄力巨兽镇压死死锁控并恐惧目标，让敌方阵型在惊惧中彻底瓦解。",
+  "icon": "IRON_INGOT",
+  "hidden": false,
+  "skins": [
+    "ravager"
+  ],
+  "stats": {
+    "health": 1400,
+    "attack_damage": 74,
+    "ability_power": 35,
+    "armor": 30,
+    "magic_resist": 20,
+    "attack_speed": 1.1,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.68,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 3.8,
+    "move_speed": 0.094
+  },
+  "growth": {
+    "health": 45.22,
+    "attack_damage": 4.9,
+    "ability_power": 4.9,
+    "armor": 0.85,
+    "magic_resist": 0.8
+  },
+  "resource": {
+    "type": "none",
+    "max": 0,
+    "regen": 0,
+    "initial": 0
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "cracks": {
+      "name": "铁角硬壁",
+      "description": "自身生命低于40%时受到伤害触发：立刻获得180/180/180/180点白盾（+8%自身最大生命），持续4秒。\n同名被动护盾不叠加。",
+      "trigger": "hurt",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 32,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 180,
+          "duration": 80,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "shieldKey": "passive_guard",
+          "scaling": {
+            "ownerMaxHealth": 0.08
+          }
+        }
+      ],
+      "condition": {
+        "type": "health_below",
+        "subject": "self",
+        "value": 0.4
+      },
+      "summary": "低生命值受击时自动顶出巨额白盾，为反手冲撞与吸收火力留足底气。"
+    },
+    "uppercut": {
+      "name": "双角掀阵",
+      "description": "向正前方扇形区域（扇面长度3.6格，夹角80度）横犁上挑，预警0.3秒后首次生效：造成64.8/82.8/100.8/118.8点物理伤害（+47%攻击力），附加「击飞」（持续0.7秒）与「破甲」（持续3秒）。\n多段施放：4秒内共可施放2段，每段按常规施法消耗结算。",
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 6,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 64.8,
+          "perRank": 18,
+          "adRatio": 0.47,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "airborne",
+          "amount": 0.68,
+          "duration": 14
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 15,
+          "duration": 60
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "cone",
+        "anchor": "fixed",
+        "originHeight": 0.95,
+        "radius": 1,
+        "outline": "#B3BA9F",
+        "delay": 6,
+        "duration": 7,
+        "every": 1,
+        "hit": "once",
+        "length": 3.6,
+        "angle": 80
+      },
+      "summary": "短窗口内可连挑两段双角，将前方扇形敌人高高「击飞」并削减护甲。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 80
+      }
+    },
+    "poppy": {
+      "name": "灾厄咆哮",
+      "description": "以自身为中心爆发出半径5格的咆哮冲击，对范围内敌人造成80/100/120/140点物理伤害，并附加「恐惧」（持续1.5秒）。",
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 11,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "fear",
+          "duration": 30
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 80,
+          "perRank": 20
+        }
+      ],
+      "input": "instant_buff",
+      "summary": "发出撼动周身的灾厄咆哮，震伤并「恐惧」大范围内所有敌人，强行冲散阵型。",
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 5,
+        "height": 4,
+        "duration": 2,
+        "delay": 0,
+        "every": 1,
+        "hit": "once"
+      }
+    },
+    "repair": {
+      "name": "御矢重蹄",
+      "description": "获得弹道格挡，抵挡2次飞行弹道，持续3秒（范围伤害仍可穿过）。",
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "cooldown": 12,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 0,
+          "duration": 60,
+          "shieldType": "projectile",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "stacks": 2
+        }
+      ],
+      "input": "instant_buff",
+      "summary": "沉身立蹄撑起弹道防线，在持续时间内稳稳挡下两次飞行弹道。"
+    },
+    "watch": {
+      "name": "巨兽镇压",
+      "description": "锁定目标（判定半径0.55格），预警0.25秒后首次生效，区域持续1.5秒，每0.4秒可再次结算：每轮自身附加「禁锢」（持续0.5秒），对目标施加「压制」（持续0.5秒）、「破甲」（持续2秒）与「恐惧」（持续1.5秒），造成21.6/27.9/34.2/40.5点物理伤害（+12.5%攻击力），另加14%自身已损生命。\n蓄力：最多蓄力2秒，伤害与范围倍率从1倍提升至2倍。上述伤害为每轮单次数值。",
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "cooldown": 20,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "root",
+          "duration": 10
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "suppression",
+          "duration": 10
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 21.6,
+          "perRank": 6.3,
+          "adRatio": 0.125,
+          "apRatio": 0,
+          "scaling": {
+            "ownerMissingHealth": 0.14
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 18,
+          "duration": 40
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "fear",
+          "duration": 30
+        }
+      ],
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "lock",
+        "radius": 0.55,
+        "range": 4,
+        "delay": 5,
+        "duration": 30,
+        "every": 8,
+        "hit": "repeat",
+        "outline": "#AAB3AC"
+      },
+      "summary": "蓄力放大威力与范围后死死锁控目标，分轮施加不可净化的「压制」、「破甲」与「恐惧」，并随自身已损生命强化撞击伤害。",
+      "charge": {
+        "maxTicks": 40,
+        "minMultiplier": 1,
+        "maxMultiplier": 2,
+        "scaleRadius": true
+      }
+    }
+  },
+  "attackVisual": "iron_golem_hit",
+  "weapon": {
+    "model": "iron_ingot",
+    "name": "劫掠双角",
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
+  },
+  "id": "ravager",
+  "passiveId": "cracks",
+  "sounds": {
+    "windup": "minecraft:entity.iron_golem.step",
+    "release": "minecraft:entity.iron_golem.attack",
+    "hit": "minecraft:entity.iron_golem.hurt",
+    "cast": "minecraft:entity.iron_golem.repair",
+    "kill": "minecraft:entity.iron_golem.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "presentation": {
+    "appearance": {
+      "model": "ravager"
+    }
+  }
+}

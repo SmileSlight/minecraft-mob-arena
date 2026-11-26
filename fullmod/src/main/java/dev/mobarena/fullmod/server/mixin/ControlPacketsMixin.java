@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server.mixin;
 
 import dev.mobarena.fullmod.server.ServerControl;
 import dev.mobarena.fullmod.server.ServerMotion;
+import dev.mobarena.fullmod.server.ServerNavigation;
 import dev.mobarena.fullmod.server.ArenaStatuses;
 import dev.mobarena.fullmod.movement.NativeAttackItems;
 import dev.mobarena.fullmod.Wire;
@@ -26,18 +27,18 @@ public abstract class ControlPacketsMixin {
             target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V",
             shift = At.Shift.AFTER), argsOnly = true)
     private ServerboundMovePlayerPacket mobarena$controlPosition(ServerboundMovePlayerPacket packet) {
-        return ServerControl.clamp(player, packet);
+        return ServerNavigation.clamp(player, ServerControl.clamp(player, packet));
     }
 
     @ModifyVariable(method = "handlePlayerInput", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V",
             shift = At.Shift.AFTER), argsOnly = true)
     private ServerboundPlayerInputPacket mobarena$controlInput(ServerboundPlayerInputPacket packet) {
-        return new ServerboundPlayerInputPacket(ServerControl.clamp(player, packet.input()));
+        return new ServerboundPlayerInputPacket(ServerControl.clamp(player, ServerNavigation.clampInput(player, packet.input())));
     }
 
     @Inject(method = "teleport(Lnet/minecraft/world/entity/PositionMoveRotation;Ljava/util/Set;)V", at = @At("HEAD"))
-    private void mobarena$externalTeleportStopsMotion(CallbackInfo ci) { ServerMotion.cancel(player); }
+    private void mobarena$externalTeleportStopsMotion(CallbackInfo ci) { ServerMotion.cancel(player); ServerNavigation.cancel(player); }
 
     @Inject(method = "teleport(Lnet/minecraft/world/entity/PositionMoveRotation;Ljava/util/Set;)V", at = @At("TAIL"))
     private void mobarena$externalTeleportReanchorsControl(CallbackInfo ci) { ServerControl.reanchor(player); }

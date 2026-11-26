@@ -1,13 +1,13 @@
 {
   "name": "烈焰人",
-  "description": "炉棒开合火力法师。三拍引燃接开炉减魔抗，合棒用盾换安全；开炉自降甲的代价可见且能被逼出E。",
+  "description": "游走于过热边缘的熔炉炮台法师。烈焰人每次施法都会推高自身热量，虽在脱战冷却期会自然散热，但一旦热量触顶便会遭到真实伤害反噬；他需要精准拿捏三连炽浪充能、烈焰护棒自保与高风险焚炉引导之间的控温节奏。",
   "icon": "BLAZE_ROD",
   "hidden": false,
   "skins": [
     "blaze"
   ],
   "stats": {
-    "health": 308,
+    "health": 760,
     "attack_damage": 56,
     "ability_power": 70,
     "armor": 12,
@@ -28,7 +28,7 @@
     "move_speed": 0.102
   },
   "growth": {
-    "health": 18.9,
+    "health": 32.13,
     "attack_damage": 3.5,
     "ability_power": 7,
     "armor": 0.85,
@@ -36,9 +36,10 @@
     "attack_speed": 0.018
   },
   "resource": {
-    "type": "mana",
-    "max": 110,
-    "regen": 4
+    "type": "heat",
+    "max": 100,
+    "regen": -7,
+    "initial": 0
   },
   "progression": {
     "maxLevel": 18,
@@ -66,61 +67,54 @@
   },
   "skills": {
     "cage": {
-      "name": "回炉",
-      "description": "普攻命中时归拢炉棒，护甲提高10/13/16/19点，持续3秒，并获得10%法术吸血1.5秒。每3秒可触发一次，炉心外露期间无法触发。",
-      "trigger": "attack",
+      "name": "炉心过载",
+      "description": "当自身热量达到90点及以上时周期触发过热反噬：对自身造成60/60/60/60点真实伤害，并强制排热（热量变化-60/-60/-60/-60点）。",
+      "trigger": "pulse",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 3,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
+          "type": "damage",
           "target": "self",
-          "key": "blaze_rods"
+          "amount": 60,
+          "key": "true"
         },
         {
-          "type": "buff",
+          "type": "resource",
           "target": "self",
-          "key": "spellvamp",
-          "amount": 0.1,
-          "duration": 30
+          "amount": -60
         }
       ],
       "condition": {
-        "type": "not",
-        "children": [
-          {
-            "type": "buff",
-            "subject": "self",
-            "key": "blaze_open",
-            "value": 1
-          }
-        ]
+        "type": "resource_at_least",
+        "subject": "self",
+        "value": 90
       },
-      "summary": "炉心未外露时，普攻命中可归拢炉棒，短暂提高护甲并获得法术吸血。"
+      "summary": "热量积攒到过热阈值时会触发自灼反噬并强制排热，迫使烈焰人把控施法节奏、不可无节制倾泻技能。"
     },
     "salvo": {
-      "name": "三拍齐射",
-      "description": "9格火线半宽0.75，在0.2、0.55、0.9秒各射13/17/21/25（+16%法术强度）魔伤，每拍刷新引燃1.5秒（每秒10+8%法术强度）。多次引燃同时存在时，只承受其中最强的持续伤害。",
+      "name": "三连炽浪",
+      "description": "朝正前方释放炽焰火线（长度9格，宽1.5格），预警0.2秒后首次生效，区域持续0.95秒，每0.35秒可再次结算，每轮造成23.4/30.6/37.8/45点魔法伤害（+16%法术强度）并附加「引燃」（持续1.5秒）。施放使自身热量提高18/18/18/18点。\n充能：最多储存3次充能，每6秒回复一次。\n规则说明：上述伤害为每轮单次数值；热量增加节点按每次施法执行一次，不随伤害脉冲重复。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 6,
-      "cost": 10,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 13,
-          "perRank": 4,
+          "amount": 23.4,
+          "perRank": 7.2,
           "adRatio": 0,
           "apRatio": 0.16
         },
@@ -131,6 +125,12 @@
           "amount": 10,
           "apRatio": 0.08,
           "duration": 30
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 18,
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
@@ -146,25 +146,29 @@
         "hit": "repeat",
         "length": 9
       },
-      "summary": "沿同一直线连发三轮火弹，每轮造成魔法伤害并刷新引燃。"
+      "summary": "储存三次充能朝正前方连续倾泻炽焰火浪，分轮造成魔法伤害与「引燃」，施放会推高自身热量。",
+      "charges": {
+        "max": 3,
+        "rechargeSeconds": 6
+      }
     },
     "updraft": {
-      "name": "热流浮升",
-      "description": "获得20/26/32/38盾2秒与20%加速1秒；脚部不在水中时另有1秒二级飘浮和3秒缓降。入水会阻止热浮升，也能熄掉引燃。",
+      "name": "炽流腾空",
+      "description": "引动热流托举自身升空并附带缓降（位于水中时不触发浮空），获得36/46.8/57.6/68.4点白盾（持续2秒）并附加「加速」（持续1秒），同时使自身热量提高18/18/18/18点。\n热量增加节点按每次施法执行一次，不随多段效果重复。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 8,
-      "cost": 10,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "shield",
           "target": "self",
-          "amount": 20,
-          "perRank": 6,
+          "amount": 36,
+          "perRank": 10.8,
           "apRatio": 0,
           "duration": 40
         },
@@ -179,21 +183,27 @@
           "key": "haste",
           "amount": 0.2,
           "duration": 20
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 18,
+          "oncePerCast": true
         }
       ],
       "input": "instant_buff",
-      "summary": "借热流加速并获得护盾，脚下无水时还会浮升，随后缓降。"
+      "summary": "借升腾热浪浮空移位，同时获得短暂白盾与移速加成；施放仍会推高热量。"
     },
     "stoke": {
-      "name": "炉棒归位",
-      "description": "移除炉心外露、归拢炉棒（护甲+16三秒），得到26/33/40/47（+22%法术强度）盾2秒并净化软控制。",
+      "name": "烈焰护棒",
+      "description": "合拢周身炉棒，立即移除自身的「炉心外露」并净化软控制，附加「归拢炉棒」（持续3秒，提高护甲），同时获得46.8/59.4/72/84.6点白盾（+22%法术强度，持续2秒）与130/130/130/130点魔法紫盾（持续3秒）。施放使自身热量提高18/18/18/18点。\n热量增加节点按每次施法执行一次，不随多段效果重复。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 11,
-      "cost": 12,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
@@ -209,8 +219,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 26,
-          "perRank": 7,
+          "amount": 46.8,
+          "perRank": 12.6,
           "apRatio": 0.22,
           "duration": 40
         },
@@ -218,21 +228,36 @@
           "type": "cleanse",
           "target": "self",
           "key": "soft"
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 18,
+          "oncePerCast": true
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 130,
+          "duration": 60,
+          "shieldType": "magic",
+          "shieldMode": "timed",
+          "stackPolicy": "replace"
         }
       ],
       "input": "instant_buff",
-      "summary": "收回炉棒、结束炉心外露，恢复炉棒护甲并获得护盾，同时清除软控制。"
+      "summary": "收拢烈焰棒结束「炉心外露」并净化软控制，叠加白盾与高额魔法紫盾稳住站桩窗口，同时增加热量。"
     },
     "furnace": {
-      "name": "开炉喷射",
-      "description": "0.5秒后喷9格75°扇区，63/78/93/108（+60%法术强度）魔伤；目标在本次喷发前已引燃时先失去16魔抗3秒。喷完自己失去炉棒护甲且护甲-13持续3.5秒，改用E归位或吃物理反击。",
+      "name": "焚炉倾泻",
+      "description": "解除「归拢炉棒」并使自身陷入「炉心外露」（持续3.5秒），朝前方扇形区域（扇面长度9格，夹角75度）持续引导喷射烈焰，引导预警0.75秒后首次生效，每0.75秒结算一轮：每轮造成113.4/140.4/167.4/194.4点魔法伤害（+60%法术强度），对带有「引燃」的敌人额外附加「魔抗降低」（持续3秒）。施放使自身热量提高30/30/30/30点。\n引导说明：引导3秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。上述伤害为每轮单次数值，并非整段引导总额；热量增加节点按每次施法执行一次，不随伤害脉冲重复。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
       "requiredLevel": 3,
       "levelStep": 3,
       "cooldown": 18,
-      "cost": 23,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
@@ -252,8 +277,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 63,
-          "perRank": 15,
+          "amount": 113.4,
+          "perRank": 27,
           "adRatio": 0,
           "apRatio": 0.6
         },
@@ -266,6 +291,12 @@
           "type": "buff",
           "target": "self",
           "key": "blaze_open"
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 30,
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
@@ -275,14 +306,20 @@
         "originHeight": 1.35,
         "radius": 1,
         "outline": "#F9BA48",
-        "delay": 10,
-        "duration": 11,
-        "every": 1,
-        "hit": "once",
+        "delay": 15,
+        "duration": 61,
+        "every": 15,
+        "hit": "repeat",
         "length": 9,
         "angle": 75
       },
-      "summary": "蓄势后向前方扇区喷火，对已被引燃的敌人先削魔抗，喷射后自身炉心外露、护甲降低。"
+      "summary": "敞开炉心持续引导扇形烈焰轰击，对已被「引燃」的敌人附加「魔抗降低」；自身会暂时「炉心外露」且普通受击即可打断引导。",
+      "channel": {
+        "durationTicks": 60,
+        "intervalTicks": 15,
+        "interruptible": true,
+        "interruptOnDamage": true
+      }
     }
   },
   "attackVisual": "blaze_hit",
@@ -290,20 +327,19 @@
     "model": "blaze_rod",
     "name": "火焰权杖",
     "mode": "ranged",
-    "projectile": "fireball",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
     "projectileSpeed": 2.1,
     "damageType": "physical"
   },
   "id": "blaze",
   "passiveId": "cage",
-  "passiveValues": {
-    "armor": [
-      10,
-      13,
-      16,
-      19
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.blaze.ambient",
     "release": "minecraft:entity.blaze.shoot",

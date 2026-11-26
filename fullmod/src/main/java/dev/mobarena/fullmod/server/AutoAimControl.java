@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
-final class AutoAimControl {
+public final class AutoAimControl {
     private static AttachmentType<Boolean> enabled;
     private static AttachmentType<ItemStack> original;
 
@@ -24,19 +24,23 @@ final class AutoAimControl {
                 builder -> builder.persistent(ItemStack.OPTIONAL_CODEC).copyOnDeath());
     }
 
+    public static boolean enabled(ServerPlayer player) {
+        return enabled != null && player.getAttachedOrElse(enabled, false);
+    }
+
     static void ensure(ServerPlayer player) {
         var inventory = player.getInventory();
         var current = inventory.getItem(AutoAimToken.SLOT);
         boolean first = !player.hasAttached(original);
         if (first) player.setAttached(original, AutoAimToken.matches(current) ? ItemStack.EMPTY : current.copy());
 
-        boolean on = player.getAttachedOrElse(enabled, false);
+        boolean on = enabled(player);
         var model = on ? AutoAimToken.ON : AutoAimToken.OFF;
         if (model.equals(current.get(DataComponents.ITEM_MODEL))) return;
         var item = HeroKit.item(model.getPath(), on ? "自动瞄准 · 已开启" : "自动瞄准 · 已关闭");
-        item.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("点击切换 · MOBA 俯视模式"),
-                Component.literal("轻点普攻或进攻技能，优先瞄准敌方玩家，其次怪物。"),
-                Component.literal("按住技能键由自己选择落点。"))));
+        item.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("点击切换 · 个人偏好"),
+                Component.literal("每次普攻出手和技能释放都重新寻找最近的可见敌方玩家，其次怪物。"),
+                Component.literal("包含持住右键的循环普攻；找不到可命中目标时使用自己的瞄准。"))));
         inventory.setItem(AutoAimToken.SLOT, item);
         if (!first && !current.isEmpty() && !AutoAimToken.matches(current)) HeroKit.relocate(player, current);
     }

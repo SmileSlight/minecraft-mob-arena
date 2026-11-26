@@ -8,6 +8,7 @@ import dev.mobarena.fullmod.data.ArenaCatalog;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -16,8 +17,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.animal.bee.BeeModel;
+import net.minecraft.client.model.animal.chicken.ChickenModel;
+import net.minecraft.client.model.animal.equine.HorseModel;
 import net.minecraft.client.model.animal.golem.IronGolemModel;
 import net.minecraft.client.model.animal.panda.PandaModel;
+import net.minecraft.client.model.animal.rabbit.RabbitModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -32,6 +36,7 @@ import net.minecraft.client.model.monster.guardian.GuardianModel;
 import net.minecraft.client.model.monster.phantom.PhantomModel;
 import net.minecraft.client.model.monster.piglin.PiglinModel;
 import net.minecraft.client.model.monster.piglin.ZombifiedPiglinModel;
+import net.minecraft.client.model.monster.ravager.RavagerModel;
 import net.minecraft.client.model.monster.silverfish.SilverfishModel;
 import net.minecraft.client.model.monster.skeleton.SkeletonModel;
 import net.minecraft.client.model.monster.slime.MagmaCubeModel;
@@ -50,17 +55,21 @@ import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.BeeRenderState;
 import net.minecraft.client.renderer.entity.state.CreeperRenderState;
+import net.minecraft.client.renderer.entity.state.ChickenRenderState;
 import net.minecraft.client.renderer.entity.state.EnderDragonRenderState;
 import net.minecraft.client.renderer.entity.state.EndermanRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.GhastRenderState;
 import net.minecraft.client.renderer.entity.state.GuardianRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.entity.state.HorseRenderState;
 import net.minecraft.client.renderer.entity.state.IronGolemRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.PandaRenderState;
 import net.minecraft.client.renderer.entity.state.PhantomRenderState;
 import net.minecraft.client.renderer.entity.state.PiglinRenderState;
+import net.minecraft.client.renderer.entity.state.RabbitRenderState;
+import net.minecraft.client.renderer.entity.state.RavagerRenderState;
 import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.client.renderer.entity.state.SlimeRenderState;
 import net.minecraft.client.renderer.entity.state.WardenRenderState;
@@ -79,14 +88,21 @@ import net.minecraft.world.item.Items;
 
 /** Vanilla creature meshes become cosmetic rigs on the existing avatar, never additional entities. */
 public final class DefaultCostumes {
+    private record Layer(String species, Identifier texture, float scale, float anchor, float lift,
+                         boolean mounted, boolean translucent) {}
     private record Spec(String species, Identifier texture, float scale, float anchor, float lift,
-                        String overlay, Identifier overlayTexture, boolean translucent) {}
+                        String overlay, Identifier overlayTexture, boolean translucent, List<Layer> layers) {}
     private record BoneState(PartPose pose, PartPose bind) {
         static BoneState of(ModelPart part) { return new BoneState(part.storePose(), part.getInitialPose()); }
     }
     private record Frame(float age, float stride, float speed, float headPitch, float headYaw,
                          BonePose action, BoneState head, BoneState body, BoneState rightArm, BoneState leftArm,
-                         BoneState rightLeg, BoneState leftLeg) {}
+                         BoneState rightLeg, BoneState leftLeg, boolean mounted) {
+        Frame mounted(boolean value) {
+            return new Frame(age, stride, speed, headPitch, headYaw, action, head, body,
+                    rightArm, leftArm, rightLeg, leftLeg, value);
+        }
+    }
     private record Template(Model<? extends EntityRenderState> model, Supplier<? extends EntityRenderState> state) {}
     private record ItemOutfit(Map<String, Identifier> parts, boolean legacy) {}
     private static final String[] BONES = {"head", "body", "rightArm", "leftArm", "rightLeg", "leftLeg"};
@@ -137,7 +153,23 @@ public final class DefaultCostumes {
         float lift = (float) safeNumber(configured, base, "heightOffset", 0, -3, 3);
         String overlay = ClientRoster.string(base, "overlayModel", "");
         Identifier overlayTexture = Identifier.tryParse(ClientRoster.string(base, "overlayTexture", ""));
-        return new Spec(species, id, scale, anchor, lift, overlay, overlayTexture, ClientRoster.flag(base, "translucent"));
+        var layers = new java.util.ArrayList<Layer>();
+        var layerSource = configured.has("layers") ? configured.get("layers") : base.get("layers");
+        if (layerSource != null && layerSource.isJsonArray()) {
+            for (var value : layerSource.getAsJsonArray()) {
+                if (layers.size() >= 8 || !value.isJsonObject()) break;
+                var layer = value.getAsJsonObject();
+                Identifier textureId = Identifier.tryParse(ClientRoster.string(layer, "texture", ""));
+                if (textureId == null) continue;
+                layers.add(new Layer(ClientRoster.string(layer, "model", "skeleton"), textureId,
+                        (float) safeNumber(layer, layer, "scale", 1, .05, 4),
+                        (float) safeNumber(layer, layer, "anchorPixels", 24, -64, 128),
+                        (float) safeNumber(layer, layer, "heightOffset", 0, -3, 3),
+                        ClientRoster.flag(layer, "mounted"), ClientRoster.flag(layer, "translucent")));
+            }
+        }
+        return new Spec(species, id, scale, anchor, lift, overlay, overlayTexture,
+                ClientRoster.flag(base, "translucent"), List.copyOf(layers));
     }
 
     private static ItemOutfit itemOutfit(String hero) {
@@ -221,7 +253,7 @@ public final class DefaultCostumes {
             PlayerModel player = getParentModel();
             Frame frame = new Frame(avatar.ageInTicks, avatar.walkAnimationPos, avatar.walkAnimationSpeed,
                     avatar.xRot, avatar.yRot, PlayerActions.rigSample(avatar.id), BoneState.of(player.head), BoneState.of(player.body),
-                    BoneState.of(player.rightArm), BoneState.of(player.leftArm), BoneState.of(player.rightLeg), BoneState.of(player.leftLeg));
+                    BoneState.of(player.rightArm), BoneState.of(player.leftArm), BoneState.of(player.rightLeg), BoneState.of(player.leftLeg), false);
             stack.pushPose();
             // Preserve the feet pivot while fitting even the dragon's original mesh to a player-sized visual rig.
             stack.translate(0, 1.5F - spec.lift, 0);
@@ -237,6 +269,17 @@ public final class DefaultCostumes {
                         : RenderTypes.entityCutoutNoCull(spec.overlayTexture), light, overlay, -1, null, avatar.outlineColor, null);
             }
             stack.popPose();
+            for (Layer layer : spec.layers) {
+                stack.pushPose();
+                stack.translate(0, 1.5F - layer.lift, 0);
+                stack.scale(layer.scale, layer.scale, layer.scale);
+                stack.translate(0, -layer.anchor / 16, 0);
+                NativeRig piece = rigs.computeIfAbsent(layer.species, id -> new NativeRig(template(models, id)));
+                collector.submitModel(piece, frame.mounted(layer.mounted), stack,
+                        layer.translucent ? RenderTypes.entityTranslucent(layer.texture) : RenderTypes.entityCutoutNoCull(layer.texture),
+                        light, overlay, -1, null, avatar.outlineColor, null);
+                stack.popPose();
+            }
         }
 
         private void submitItems(ItemOutfit outfit, PoseStack stack, SubmitNodeCollector collector, int light,
@@ -303,7 +346,11 @@ public final class DefaultCostumes {
             if (template.model instanceof HumanoidModel<?>) {
                 copy("head", frame.head); copy("hat", frame.head); copy("body", frame.body);
                 copy("right_arm", frame.rightArm); copy("left_arm", frame.leftArm);
-                copy("right_leg", frame.rightLeg); copy("left_leg", frame.leftLeg);
+                if (frame.mounted) {
+                    seated("right_leg", -.2F); seated("left_leg", .2F);
+                } else {
+                    copy("right_leg", frame.rightLeg); copy("left_leg", frame.leftLeg);
+                }
                 return;
             }
             BonePose pose = frame.action;
@@ -341,6 +388,10 @@ public final class DefaultCostumes {
             target.setPos(bind.x() + from.x() - source.bind.x(), bind.y() + from.y() - source.bind.y(),
                     bind.z() + from.z() - source.bind.z());
             target.setRotation(from.xRot(), from.yRot(), from.zRot());
+        }
+        private void seated(String name, float yaw) {
+            ModelPart leg = part.apply(name);
+            if (leg != null) leg.setRotation(-1.4137F, yaw, yaw * .4F);
         }
         private void add(String name, Joint pose, float weight) {
             ModelPart target = part.apply(name);
@@ -384,6 +435,11 @@ public final class DefaultCostumes {
             case "ghast" -> new Template(new GhastModel(bake(models, ModelLayers.GHAST)), GhastRenderState::new);
             case "slime" -> new Template(new SlimeModel(bake(models, ModelLayers.SLIME)), SlimeRenderState::new);
             case "slime_outer" -> new Template(new SlimeModel(bake(models, ModelLayers.SLIME_OUTER)), SlimeRenderState::new);
+            case "ravager" -> new Template(new RavagerModel(bake(models, ModelLayers.RAVAGER)), RavagerRenderState::new);
+            case "chicken" -> new Template(new ChickenModel(bake(models, ModelLayers.CHICKEN)), ChickenRenderState::new);
+            case "skeleton_horse" -> new Template(new HorseModel(bake(models, ModelLayers.SKELETON_HORSE)), HorseRenderState::new);
+            case "horse" -> new Template(new HorseModel(bake(models, ModelLayers.HORSE)), HorseRenderState::new);
+            case "rabbit" -> new Template(new RabbitModel(bake(models, ModelLayers.RABBIT)), RabbitRenderState::new);
             default -> throw new IllegalArgumentException("Unknown cosmetic species: " + species);
         };
     }

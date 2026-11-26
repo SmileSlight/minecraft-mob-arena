@@ -25,20 +25,25 @@ public final class ArenaObjects implements AutoCloseable {
         final ServerPlayer caster;
         final ServerLevel world;
         final String casterHero;
+        final String skill;
         ServerPlayer controller;
         String controllerHero;
         final Kind kind;
         final double power;
         final JsonObject options;
+        final ProjectileRules projectile;
+        final Set<UUID> hit = new HashSet<>();
         final List<JsonObject> statuses;
         final long born;
         final Map<UUID, Long> bounced = new HashMap<>();
         Vec3 position, direction;
         double remaining;
+        double impactScale = 1, health;
         boolean redirected, fooled;
-        ObjectState(int id, ServerPlayer owner, Kind kind, double power, Vec3 at, long now, JsonObject options) {
+        ObjectState(int id, ServerPlayer owner, Kind kind, double power, Vec3 at, long now, JsonObject options, String skill) {
             this.id = id; this.caster = this.controller = owner; this.kind = kind; this.power = power; this.position = at;
             this.world = owner.level(); this.casterHero = this.controllerHero = ArenaServer.heroId(owner);
+            this.skill = skill; this.projectile = ProjectileRules.of(options, true); this.health = num(options, "health", 0);
             this.direction = owner.getLookAngle().normalize(); this.born = now; this.options = options;
             this.remaining = num(options, "range", kind == Kind.BANK ? 12 : kind == Kind.FEINT ? 18 : 24);
             this.statuses = impacts(owner, kind, options);
@@ -59,10 +64,13 @@ public final class ArenaObjects implements AutoCloseable {
         return true;
     }
     boolean create(String key, double amount, Vec3 center, JsonObject options, long now) {
+        return create(key, amount, center, options, now, "");
+    }
+    boolean create(String key, double amount, Vec3 center, JsonObject options, long now, String skill) {
         Kind kind = Kind.valueOf(key.toUpperCase(Locale.ROOT));
         if (ACTIVE.size() >= 256 || owned.size() >= 12) return false;
         Vec3 at = kind.missile() ? owner.getEyePosition() : center.add(0, kind == Kind.PAD ? 0 : .19, 0);
-        var object = new ObjectState(ArenaServer.nextCueSerial(), owner, kind, amount, at, now, options); ACTIVE.put(object.id, object); owned.add(object.id);
+        var object = new ObjectState(ArenaServer.nextCueSerial(), owner, kind, amount, at, now, options, skill); ACTIVE.put(object.id, object); owned.add(object.id);
         if (kind == Kind.HOP_BLOB) ServerMotion.launch(owner, .39, 12);
         show(object, Wire.REGION_START); return true;
     }
@@ -110,13 +118,22 @@ public final class ArenaObjects implements AutoCloseable {
         double distance = Math.min(speed, object.remaining); if (distance <= .001) { remove(object); return; }
         Vec3 from = object.position, to = from.add(object.direction.scale(distance));
         if (!controller.level().hasChunkAt(net.minecraft.core.BlockPos.containing(to))) { remove(object); return; }
-        var wall = ArenaFields.clip(controller, from, to); boolean blocked = wall.getType() != HitResult.Type.MISS;
+        var wall = ArenaFields.clip(controller, from, to); boolean blocked = object.projectile.blockByWalls() && wall.getType() != HitResult.Type.MISS;
         if (blocked) to = wall.getLocation();
-        final Vec3 end = to; double radius = num(object.options, "collisionRadius", object.kind == Kind.BANK ? .28 : .5);
-        var target = controller.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(radius), t -> ArenaFields.recipient(controller, t, "enemy"))
-                .stream().map(t -> Map.entry(t, t.getBoundingBox().inflate(radius).contains(from) ? Optional.of(from) : t.getBoundingBox().inflate(radius).clip(from, end)))
-                .filter(e -> e.getValue().isPresent()).min(Comparator.comparingDouble(e -> from.distanceToSqr(e.getValue().orElseThrow())));
-        if (target.isPresent()) { object.position = target.get().getValue().orElseThrow(); impact(object, target.get().getKey(), now); remove(object); return; }
+        double radius = num(object.options, "collisionRadius", object.kind == Kind.BANK ? .28 : .5);
+        for (LivingEntity target : object.projectile.sweep(controller, from, to, radius)) {
+            if (object.hit.contains(target.getUUID())) continue;
+            boolean damaging = object.projectile.canDamage(controller, target);
+            var box = target.getBoundingBox().inflate(radius);
+            object.position = box.contains(from) ? from : box.clip(from, to).orElse(to);
+            if (!damaging && object.projectile.blockByActors()) { remove(object); return; }
+            if (!damaging) continue;
+            if (ArenaStatuses.interceptProjectile(target)) { remove(object); return; }
+            int prior = object.hit.size();
+            impact(object, target, now); object.hit.add(target.getUUID());
+            if (object.projectile.stopsAfter(prior)) { remove(object); return; }
+            object.impactScale *= object.projectile.falloff();
+        }
         if (blocked) {
             object.position = to;
             if (object.kind == Kind.BANK && !object.redirected) {
@@ -131,7 +148,8 @@ public final class ArenaObjects implements AutoCloseable {
     }
     private void impact(ObjectState object, LivingEntity victim, long now) {
         if (object.kind == Kind.BANK) {
-            if (ArenaServer.damage(object.controller, victim, object.power * (object.redirected ? num(object.options, "bankMultiplier", 1.35) : num(object.options, "directMultiplier", 1)), damageType(object), false)) {
+            if (ArenaStatuses.blockSpell(object.controller, victim)) return;
+            if (ArenaServer.damage(object.controller, victim, object.power * object.impactScale * (object.redirected ? num(object.options, "bankMultiplier", 1.35) : num(object.options, "directMultiplier", 1)), damageType(object), false, object.skill)) {
                 statusImpacts(object, victim, now);
             }
         } else burst(object, object.kind == Kind.FEINT ? num(object.options, "feintMultiplier", .4) : object.redirected ? num(object.options, "returnMultiplier", 1.55) : num(object.options, "directMultiplier", 1), now);
@@ -142,13 +160,15 @@ public final class ArenaObjects implements AutoCloseable {
         for (var victim : controller.level().getEntitiesOfClass(LivingEntity.class, new AABB(object.position, object.position).inflate(radius), t -> ArenaFields.recipient(controller, t, "enemy"))) {
             if (!valid(object)) break;
             if (victim.getBoundingBox().getCenter().distanceToSqr(object.position) > radius * radius || !ArenaFields.sight(controller, origin, victim.getEyePosition())) continue;
-            if (!ArenaServer.damage(controller, victim, object.power * multiplier, damageType(object), false)) continue;
+            if (!object.projectile.canDamage(controller, victim) || ArenaStatuses.blockSpell(controller, victim)) continue;
+            if (!ArenaServer.damage(controller, victim, object.power * multiplier * object.impactScale,
+                    str(object.options, "damageType", "magic"), false, object.skill)) continue;
             statusImpacts(object, victim, now);
         }
         ArenaServer.fx(controller, "object_burst:" + object.kind.name().toLowerCase(Locale.ROOT), object.position, Vec3.ZERO, 8);
     }
     private static String damageType(ObjectState object) {
-        String type = str(object.options, "damageType", "magic"); return type.equals("true") ? type : type + "_projectile";
+        return str(object.options, "damageType", "magic") + "_projectile";
     }
     private static void apply(ServerPlayer source, LivingEntity target, String key, double amount, int duration, long now) {
         ArenaStatuses.apply(source, target, key, amount, duration, 1, "", 1, false, now);
@@ -202,6 +222,29 @@ public final class ArenaObjects implements AutoCloseable {
         if (selected == null) return false;
         if (selected.kind == Kind.FEINT) { selected.fooled = true; selected.position = from; burst(selected, 1, now); ACTIVE.remove(selected.id); show(selected, Wire.REGION_END); }
         else { selected.controller = owner; selected.controllerHero = ArenaServer.heroId(owner); selected.direction = dir; selected.remaining = num(selected.options, "returnRange", 24); selected.redirected = true; show(selected, Wire.REGION_REDIRECT); }
+        return true;
+    }
+    public static boolean strike(ServerPlayer source, Vec3 from, Vec3 to, double damage, double radius) {
+        return strike(source, from, to, damage, radius, true);
+    }
+    static boolean strike(ServerPlayer source, Vec3 from, Vec3 to, double damage, double radius, boolean blockByWalls) {
+        ObjectState picked = null;
+        double best = Double.POSITIVE_INFINITY;
+        Vec3 ray = to.subtract(from);
+        if (ray.lengthSqr() < .0001 || damage <= 0) return false;
+        for (ObjectState object : ACTIVE.values()) {
+            if (!valid(object) || object.health <= 0 || object.world != source.level()
+                    || object.controller == source || source.isAlliedTo(object.controller)) continue;
+            double along = Math.clamp(object.position.subtract(from).dot(ray) / ray.lengthSqr(), 0, 1);
+            Vec3 point = from.add(ray.scale(along));
+            if (point.distanceToSqr(object.position) > Math.pow(num(object.options, "collisionRadius", .65) + radius, 2)
+                    || blockByWalls && !ArenaFields.sight(source, from, point) || along >= best) continue;
+            picked = object; best = along;
+        }
+        if (picked == null) return false;
+        picked.health = Math.max(0, picked.health - damage);
+        ArenaServer.fx(source, "object_hit:" + picked.kind.name().toLowerCase(Locale.ROOT), picked.position, Vec3.ZERO, 4);
+        if (picked.health <= 0) { ACTIVE.remove(picked.id); show(picked, Wire.REGION_END); }
         return true;
     }
     void replay(ServerPlayer viewer) {

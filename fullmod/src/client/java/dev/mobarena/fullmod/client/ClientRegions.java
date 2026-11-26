@@ -16,13 +16,21 @@ import net.minecraft.world.phys.Vec3;
 /** Both model and shader renderers reconstruct the same authoritative area at frame time. */
 public final class ClientRegions {
     public record Sample(int actor, int serial, String hero, String skill, Vec3 center, Vec3 direction,
-                         double age, int remaining) {}
+                         double age, int remaining, JsonObject definition) {
+        public JsonObject area() { return ClientRoster.object(definition, "area"); }
+    }
+    public record Release(JsonObject definition, Vec3 center, Vec3 direction) {}
     private record Key(int actor, int serial) {}
+    private record Recent(Release release, double until) {}
     private static final class Area {
         final String hero, skill;
         final Vec3 origin, heading;
         final long serverBorn;
         final double clientBorn;
+        JsonObject definition;
+        Release release;
+        float castScale, lengthOverride;
+        boolean dragged;
         Wire.Region checkpoint;
         double until;
         Vec3 reflectionPoint, reflectionNormal;
@@ -31,9 +39,14 @@ public final class ClientRegions {
             origin = point(message); heading = direction(message);
             serverBorn = message.serverTick() - message.age(); clientBorn = now - message.age();
             checkpoint = message; until = now + message.duration();
+            definition = runtimeDefinition(message, hero, skill);
+            castScale = message.castScale(); lengthOverride = message.lengthOverride();
+            dragged = (message.flags() & Wire.REGION_DRAGGED) != 0;
+            release = new Release(definition, origin, heading);
         }
     }
     private static final Map<Key, Area> AREAS = new LinkedHashMap<>();
+    private static final Map<Key, Recent> RECENT = new LinkedHashMap<>();
     private ClientRegions() {}
 
     public static void receive(Wire.Region message) {
@@ -43,15 +56,29 @@ public final class ClientRegions {
         if (client.level == null || message.revision() != snapshot.revision() || hero.isEmpty() || skill.isEmpty()
                 || message.duration() < 0 || message.duration() > 12000 || message.age() < 0
                 || !finite(point(message)) || !finite(direction(message)) || !Float.isFinite(message.speed())) return;
+        if (!Float.isFinite(message.castScale()) || message.castScale() < .1f || message.castScale() > 8
+                || !Float.isFinite(message.lengthOverride()) || message.lengthOverride() < -1 || message.lengthOverride() > 128) return;
         Key key = new Key(message.actor(), message.serial());
-        if (message.mode() == Wire.REGION_END) { AREAS.remove(key); return; }
         double now = client.level.getGameTime();
+        if (message.mode() == Wire.REGION_END) {
+            Area ended = AREAS.remove(key);
+            if (ended != null) remember(key, ended.release, now);
+            return;
+        }
         Area area = AREAS.get(key);
         if (message.mode() == Wire.REGION_START) {
             if (AREAS.size() >= 256 && area == null) AREAS.remove(AREAS.keySet().iterator().next());
-            AREAS.put(key, new Area(message, hero, skill, now));
+            var created = new Area(message, hero, skill, now);
+            AREAS.put(key, created); remember(key, created.release, now);
         } else if (area != null && message.serverTick() >= area.checkpoint.serverTick()) {
             area.until = now + message.duration();
+            boolean dragged = (message.flags() & Wire.REGION_DRAGGED) != 0;
+            if (message.castScale() != area.castScale || message.lengthOverride() != area.lengthOverride || dragged != area.dragged) {
+                area.definition = runtimeDefinition(message, hero, skill);
+                area.castScale = message.castScale(); area.lengthOverride = message.lengthOverride(); area.dragged = dragged;
+                area.release = new Release(area.definition, area.origin, area.heading);
+                remember(key, area.release, now);
+            }
             if (message.mode() == Wire.REGION_REDIRECT) {
                 area.checkpoint = message;
                 if ((message.flags() & Wire.REGION_REFLECTED) != 0) {
@@ -61,12 +88,31 @@ public final class ClientRegions {
             }
         }
     }
-    public static void clear() { AREAS.clear(); }
-    public static void clear(int actor) { AREAS.keySet().removeIf(key -> key.actor == actor); }
+    private static void remember(Key key, Release release, double now) {
+        if (!RECENT.containsKey(key) && RECENT.size() >= 256) RECENT.remove(RECENT.keySet().iterator().next());
+        RECENT.put(key, new Recent(release, now + 60));
+    }
+    public static Release release(int actor, int serial) {
+        var key = new Key(actor, serial); var area = AREAS.get(key);
+        if (area != null) return area.release;
+        var recent = RECENT.get(key); var level = Minecraft.getInstance().level;
+        return recent != null && level != null && recent.until > level.getGameTime() ? recent.release : null;
+    }
+    public static JsonObject definition(int actor, int serial) {
+        var release = release(actor, serial);
+        return release == null ? null : release.definition();
+    }
+    public static void clear() { AREAS.clear(); RECENT.clear(); }
+    public static void clear(int actor) { AREAS.keySet().removeIf(key -> key.actor == actor); RECENT.keySet().removeIf(key -> key.actor == actor); }
     public static void tick() {
         var level = Minecraft.getInstance().level;
         if (level == null) { clear(); return; }
-        AREAS.values().removeIf(area -> area.until <= level.getGameTime());
+        AREAS.entrySet().removeIf(entry -> {
+            if (entry.getValue().until > level.getGameTime()) return false;
+            remember(entry.getKey(), entry.getValue().release, level.getGameTime());
+            return true;
+        });
+        RECENT.values().removeIf(recent -> recent.until <= level.getGameTime());
     }
     public static List<Sample> sample(double frameTick) {
         var level = Minecraft.getInstance().level;
@@ -75,7 +121,7 @@ public final class ClientRegions {
         for (var entry : AREAS.entrySet()) {
             Area state = entry.getValue();
             if (frameTick >= state.until) continue;
-            JsonObject area = ClientRoster.object(ClientRoster.skill(state.hero, state.skill), "area");
+            JsonObject area = ClientRoster.object(state.definition, "area");
             double age = Math.max(0, frameTick - state.clientBorn);
             Wire.Region checkpoint = state.checkpoint;
             // START retains the original launch point even when replayed to a late viewer.
@@ -124,9 +170,35 @@ public final class ClientRegions {
                 }
             }
             if (finite(center)) result.add(new Sample(entry.getKey().actor, entry.getKey().serial, state.hero, state.skill,
-                    center, direction, age, (int)Math.clamp(Math.ceil(state.until - frameTick), 0, Integer.MAX_VALUE)));
+                    center, direction, age, (int)Math.clamp(Math.ceil(state.until - frameTick), 0, Integer.MAX_VALUE), state.definition));
         }
         return result;
+    }
+    private static JsonObject runtimeDefinition(Wire.Region message, String hero, String skill) {
+        var definition = ClientRoster.skill(hero, skill).deepCopy();
+        var area = ClientRoster.object(definition, "area");
+        var charge = ClientRoster.object(definition, "charge");
+        if (!charge.has("scaleRadius") || charge.get("scaleRadius").getAsBoolean())
+            for (String key : List.of("radius", "length", "width", "innerRadius", "centerRadius"))
+                if (area.has(key)) area.addProperty(key, Math.min(128, ClientRoster.number(area, key, 0) * message.castScale()));
+        if (definition.has("channel")) {
+            var channel = ClientRoster.object(definition, "channel");
+            int duration = (int)ClientRoster.number(channel, "durationTicks", 20);
+            int interval = (int)ClientRoster.number(channel, "intervalTicks", 0);
+            area.addProperty("duration", duration + 1);
+            if (interval == 0) area.addProperty("delay", duration);
+            else {
+                area.addProperty("every", Math.max(1, interval));
+                area.addProperty("delay", Math.max(interval, (int)ClientRoster.number(area, "delay", 0)));
+            }
+        }
+        if ((message.flags() & Wire.REGION_DRAGGED) != 0 && message.lengthOverride() >= 0) {
+            area.addProperty("anchor", "fixed"); area.addProperty("shape", "line");
+            area.addProperty("length", message.lengthOverride());
+            definition.addProperty("_dragged", true);
+        }
+        definition.addProperty("_castScale", message.castScale());
+        return definition;
     }
     private static Vec3 offset(Vec3 origin, Vec3 direction, JsonObject point) {
         Vec3 front = direction.multiply(1, 0, 1).normalize(), right = new Vec3(-front.z, 0, front.x);

@@ -1,0 +1,7 @@
+{
+  "hand_animation_on_swap": false,
+  "model": {
+    "type": "minecraft:model",
+    "model": "mobarena:item/cast/mutant_zombie/v5_mutant_zombie_frenzy"
+  }
+}

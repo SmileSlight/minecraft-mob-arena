@@ -1,13 +1,13 @@
 {
   "name": "熊猫",
-  "description": "仰卧时展开太极光环，削弱近身敌人的伤害。喷嚏能缴械，竹圈能治疗队友。",
+  "description": "刚柔并济的黑白武斗重装。熊猫靠蓄力滚滚冲撞切入敌阵，以可被打断的醉卧太极护盾嘲讽强行拉仇恨，反手用双充能震天喷嚏缴械退敌，更能撑起翠竹护阵在混战中持续治疗并盾护友军。",
   "icon": "BAMBOO",
   "hidden": false,
   "skins": [
     "panda"
   ],
   "stats": {
-    "health": 388,
+    "health": 1250,
     "attack_damage": 68,
     "ability_power": 35,
     "armor": 24,
@@ -28,7 +28,7 @@
     "move_speed": 0.099
   },
   "growth": {
-    "health": 24.5,
+    "health": 41.65,
     "attack_damage": 4.2,
     "ability_power": 5.6,
     "armor": 0.85,
@@ -37,7 +37,8 @@
   "resource": {
     "type": "none",
     "max": 0,
-    "regen": 0
+    "regen": 0,
+    "initial": 0
   },
   "progression": {
     "maxLevel": 18,
@@ -65,52 +66,41 @@
   },
   "skills": {
     "belly": {
-      "name": "太极软场",
-      "description": "仰卧时使周围3格内的敌人虚弱。与熊猫相距0至1格时伤害降低19/22/25/28%，1至2格时降低13/15/17.5/20%，2至3格时降低7/8.5/10/11.5%。离开光环或熊猫起身后解除。",
-      "trigger": "area",
+      "name": "太极卸力",
+      "description": "自身生命低于40%时受到伤害触发：获得120/120/120/120点物理橙盾（+8%自身最大生命），持续4秒。\n同名被动护盾不叠加。",
+      "trigger": "hurt",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
-      "cooldown": 0,
+      "levelStep": 5,
+      "cooldown": 30,
       "cost": 0,
       "interval": 10,
       "effects": [
         {
-          "type": "buff",
-          "target": "enemy",
-          "key": "weaken",
-          "amount": 0.25,
-          "duration": 5
+          "type": "shield",
+          "target": "self",
+          "amount": 120,
+          "duration": 80,
+          "shieldType": "physical",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "shieldKey": "passive_guard",
+          "scaling": {
+            "ownerMaxHealth": 0.08
+          }
         }
       ],
       "condition": {
-        "type": "buff",
+        "type": "health_below",
         "subject": "self",
-        "key": "panda_prone",
-        "value": 1
+        "value": 0.4
       },
-      "area": {
-        "shape": "sphere",
-        "anchor": "follow",
-        "radius": 3,
-        "duration": 20,
-        "every": 4,
-        "hit": "repeat",
-        "outline": "#C1CCA5",
-        "aura": {
-          "falloff": "steps",
-          "minMultiplier": 0.4,
-          "steps": 3,
-          "linger": 0,
-          "requiresBuff": "panda_prone"
-        }
-      },
-      "summary": "仰卧时展开随身软场，使圈内敌人虚弱，离熊猫越近，造成的伤害越低。"
+      "summary": "低生命值受击时卸力凝出物理橙盾，为起身反打或拉开留出缓冲窗口。"
     },
     "roll": {
-      "name": "顽皮滚",
-      "description": "向前翻滚约2.88/3.26/3.65/4.03格。起步时对身边2.3格内的敌人造成24（+36%攻击力）点物理伤害，并减速25%持续1秒。自身获得15%加速1秒。",
+      "name": "滚滚冲撞",
+      "description": "向前翻滚突进最多2.88格并附加「加速」（持续1秒），对半径2.3格内敌人造成43.2/43.2/43.2/43.2点物理伤害（+36%攻击力）并附加「减速」（持续1秒）。\n蓄力：最多蓄力2秒，伤害与范围倍率从1倍提升至1.8倍（实际突进路径仍受碰撞与地形校验限制）。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -124,7 +114,7 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 24,
+          "amount": 43.2,
           "perRank": 0,
           "adRatio": 0.36,
           "apRatio": 0
@@ -161,11 +151,17 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "沿准星翻滚并加速，起步时对身边敌人造成物理伤害和减速。"
+      "summary": "团身蓄力翻滚突进并短暂提速，碾伤并「减速」周围敌人；蓄力越久范围与冲击越猛。",
+      "charge": {
+        "maxTicks": 40,
+        "minMultiplier": 1,
+        "maxMultiplier": 1.8,
+        "scaleRadius": true
+      }
     },
     "nap": {
-      "name": "懒汉仰卧",
-      "description": "仰卧2秒，护甲提高18点，移速降低，并获得23/31/39/47点护盾2秒。嘲讽2.4格内敌人0.65秒。仰卧时太极光环使3格内敌人虚弱，靠得越近越明显。",
+      "name": "醉卧太极",
+      "description": "开始持续2秒的仰卧引导，引导预警0.5秒后每0.5秒结算一轮：每轮为自身附加「仰卧」（持续2秒）并获得41.4/55.8/70.2/84.6点白盾（持续2秒），同时对自身周围半径2.4格内敌人附加「嘲讽」（持续0.65秒）。\n引导说明：引导2秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。上述护盾为每轮单次数值，并非整段引导总额。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -183,8 +179,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 23,
-          "perRank": 8,
+          "amount": 41.4,
+          "perRank": 14.4,
           "apRatio": 0,
           "duration": 40
         },
@@ -200,16 +196,23 @@
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 2.4,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "outline": "#C1CCA5"
+        "duration": 41,
+        "every": 10,
+        "hit": "repeat",
+        "outline": "#C1CCA5",
+        "delay": 10
       },
-      "summary": "仰卧嘲讽身边敌人，获得护盾与护甲，降低自身移速并展开被动软场。"
+      "summary": "仰卧引导，分轮刷新高额护甲姿态与白盾并「嘲讽」贴身敌人；受击或硬控可打断引导。",
+      "channel": {
+        "durationTicks": 40,
+        "intervalTicks": 10,
+        "interruptible": true,
+        "interruptOnDamage": true
+      }
     },
     "sneeze": {
-      "name": "喷嚏",
-      "description": "击退前方4格、85度扇形内的敌人，造成25/32/39/46（+30%法术强度）点魔法伤害。目标被缴械0.6秒，造成的伤害降低25%持续2秒。自身后撤2.4格并缓降2秒。",
+      "name": "震天喷嚏",
+      "description": "向正前方扇形区域（扇面长度4格，夹角85度）打出一记喷嚏，造成45/57.6/70.2/82.8点魔法伤害（+30%法术强度），击退敌人并附加「虚弱」（持续2秒）与「缴械」（持续0.6秒）；同时自身向后撤步最多2.4格并获得短暂缓降。\n充能：最多储存2次充能，每9秒回复一次（实际后撤路径仍受碰撞与地形校验限制）。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -223,8 +226,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 25,
-          "perRank": 7,
+          "amount": 45,
+          "perRank": 12.6,
           "adRatio": 0,
           "apRatio": 0.3
         },
@@ -271,11 +274,15 @@
         "length": 4,
         "angle": 85
       },
-      "summary": "向前打喷嚏，造成魔法伤害，击退、虚弱并缴械敌人，自己后撤并获得缓降。"
+      "summary": "储存两次充能朝前方打出震天喷嚏，击退、削弱并「缴械」敌人，同时借反冲力向后跃退。",
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 9
+      }
     },
     "grove": {
-      "name": "竹圈护幼",
-      "description": "3.5格随身竹圈0.4、1.4、2.4秒三拍，每拍敌人18/23/28/33（+17%攻击力）物伤与30%减速0.8秒，其他队友回12（+12%法术强度）生命并获得花粉回春2秒。",
+      "name": "翠竹护阵",
+      "description": "在自身周围半径3.5格展开竹阵，预警0.4秒后首次生效，区域持续2.45秒，每1秒可再次结算：每轮对敌人造成32.4/41.4/50.4/59.4点物理伤害（+17%攻击力）与「减速」（持续0.8秒）；同时为范围内友方队友恢复生命21.6/21.6/21.6/21.6点（+12%法术强度）、附加「花粉回春」（持续2秒）以及100/100/100/100点白盾（持续3秒）。\n上述伤害与治疗均为每轮单次数值。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -289,8 +296,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 18,
-          "perRank": 5,
+          "amount": 32.4,
+          "perRank": 9,
           "adRatio": 0.17,
           "apRatio": 0
         },
@@ -304,7 +311,7 @@
         {
           "type": "heal",
           "target": "ally",
-          "amount": 12,
+          "amount": 21.6,
           "perRank": 0,
           "apRatio": 0.12
         },
@@ -313,6 +320,15 @@
           "target": "ally",
           "key": "renewal",
           "duration": 40
+        },
+        {
+          "type": "shield",
+          "target": "ally",
+          "amount": 100,
+          "duration": 60,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "add"
         }
       ],
       "input": "instant_area",
@@ -326,37 +342,25 @@
         "every": 20,
         "hit": "repeat"
       },
-      "summary": "随身竹圈连续脉动三次，伤害并减速圈内敌人，同时治疗其他队友并给予持续回血。"
+      "summary": "在身周唤起随行竹阵，分轮伤敌减速的同时，持续治疗并赋予友方队友「花粉回春」与可叠加白盾。"
     }
   },
   "attackVisual": "panda_hit",
   "weapon": {
     "model": "bamboo",
     "name": "黑白拳",
-    "mode": "melee"
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "panda",
   "passiveId": "belly",
-  "passiveValues": {
-    "inner_weaken_percent": [
-      19,
-      22,
-      25,
-      28
-    ],
-    "middle_weaken_percent": [
-      13,
-      15,
-      17.5,
-      20
-    ],
-    "outer_weaken_percent": [
-      7,
-      8.5,
-      10,
-      11.5
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.panda.step",
     "release": "minecraft:entity.panda.bite",
