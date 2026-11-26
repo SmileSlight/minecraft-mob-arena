@@ -1,4 +1,4 @@
-"""Paint the material atlas for each native humanoid costume."""
+"""Bake costume meshes, dense material atlases and matching head portraits."""
 
 import argparse
 import hashlib
@@ -9,17 +9,17 @@ from pathlib import Path
 import random
 
 from PIL import Image, ImageColor
+from costume_shapes import MATERIALS, MOUNT_PALETTES, humanoid, mount
 
 
 FULLMOD = Path(__file__).resolve().parents[1]
 ASSETS = FULLMOD / "src/main/resources/assets/mobarena"
 CATALOG = FULLMOD / "src/main/resources/data/mobarena/mobarena/catalog/default.json"
 CONCEPTS = FULLMOD.parent / "docs/art-concepts/armor-3views"
-# Minecraft's baked model uses the logical UV sizes. The texture sampler uses normalized UVs.
-TILE_WIDTH, TILE_HEIGHT = 48, 24
-DENSITY = 3
+# Integer UV coordinates are in model pixels; the actual PNG is four times as dense.
+DENSITY = 4
+ATLAS_WIDTH = 160
 PORTRAIT_SIZE = 192
-MATERIALS = ("CLOTH", "PLATE", "TRIM", "ACCENT", "MASK", "EYE", "DARK", "SECONDARY")
 
 MATERIAL_FINISHES = {
     "skeleton": "bone", "skeleton_horse_rider": "bone", "spider_jockey": "bone", "wither": "bone",
@@ -31,26 +31,28 @@ MATERIAL_FINISHES = {
 }
 
 
-def reference(front):
-    """Collect material swatches from the concept board's front figure, above the ground shadow."""
-    with Image.open(front) as original:
+def reference(board):
+    """Read actual surface variation from the front, side and rear panels."""
+    with Image.open(board) as original:
         w, h = original.size
-        figure = original.crop((w * .105, h * .065, w * .243, h * .88))
-        figure = figure.convert("RGB").resize((100, 270), Image.Resampling.LANCZOS)
-    patches = []
-    for y in range(0, figure.height - 15, 8):
-        for x in range(0, figure.width - 15, 8):
-            patch = tuple(figure.getpixel((x + dx, y + dy)) for dy in range(15) for dx in range(15))
-            colors = sorted(patch, key=luminance)
-            # Avoid borrowing shadows from neighbouring armour edges or the board's background.
-            center = colors[37:187]
-            mean = tuple(sum(c[channel] for c in center) / len(center) for channel in range(3))
-            variation = luminance(center[-1]) - luminance(center[0])
-            if variation > 4:
-                patches.append((mean, patch))
-    if not patches:
-        raise ValueError(f"Could not sample material detail from {front}")
-    return patches
+        figures = [original.crop((w * start, h * .08, w * end, h * .88)).convert("RGB")
+                   .resize((90, 228), Image.Resampling.LANCZOS)
+                   for start, end in ((.08, .27), (.415, .596), (.737, .923))]
+    views = []
+    for figure in figures:
+        patches = []
+        for y in range(0, figure.height - 15, 10):
+            for x in range(0, figure.width - 15, 9):
+                patch = tuple(figure.getpixel((x + dx, y + dy)) for dy in range(15) for dx in range(15))
+                colors = sorted(patch, key=luminance)
+                center = colors[37:187]
+                mean = tuple(sum(c[channel] for c in center) / len(center) for channel in range(3))
+                if luminance(center[-1]) - luminance(center[0]) > 4:
+                    patches.append((mean, patch))
+        if not patches:
+            raise ValueError(f"Could not sample material detail from {board}")
+        views.append(patches)
+    return views
 
 
 def luminance(rgb):
@@ -85,41 +87,82 @@ def paint_surface(x, y, material, finish):
     return 5 if (x * 2 + y // 2) % 29 == 0 else 0
 
 
-def atlas(style, palette, swatches):
-    width, height = TILE_WIDTH * DENSITY, TILE_HEIGHT * DENSITY
-    image = Image.new("RGB", (4 * width, 2 * height))
+def bake_costume(style, palette, board, shapes):
+    """Pack an independent skin for each cuboid's front, sides and rear surfaces."""
+    colors = dict(zip(MATERIALS, (ImageColor.getrgb("#" + value) for value in palette)))
+    if style == "creeper":
+        colors.update(TNT=(149, 61, 50), LABEL=(201, 175, 137))
+    references = reference(board)
+    samples = {material: [sorted(view, key=lambda patch: sum((a - b) ** 2 for a, b in zip(patch[0], rgb)))[:5]
+                          for view in references]
+               for material, rgb in colors.items()}
+    # A dense row pack keeps the longest garment and mounted legs on the same atlas.
+    x = y = 1
+    row = 0
+    pieces = []
+    bones = {}
+    for name, bone in shapes.items():
+        boxes = []
+        for material, ox, oy, oz, width, height, depth in bone["boxes"]:
+            span, tall = math.ceil(2 * (width + depth)) + 2, math.ceil(height + depth) + 2
+            if x + span >= ATLAS_WIDTH:
+                x, y, row = 1, y + row, 0
+            boxes.append([x, y, ox, oy, oz, width, height, depth])
+            pieces.append((x, y, width, height, depth, material))
+            x += span
+            row = max(row, tall)
+        bones[name] = {**bone, "boxes": boxes}
+    height = y + row + 1
+    image = Image.new("RGB", (ATLAS_WIDTH * DENSITY, height * DENSITY))
     pixels = image.load()
     seed = int.from_bytes(hashlib.sha256(style.encode("ascii")).digest()[:4], "big")
     rng = random.Random(seed)
     finish = MATERIAL_FINISHES.get(style, "metal")
-    for tile, (material, code) in enumerate(zip(MATERIALS, palette)):
-        rgb = ImageColor.getrgb("#" + code)
-        left, top = tile % 4 * width, tile // 4 * height
-        # Pick several source swatches instead of copying a single face or optical shadow.
-        matches = sorted(swatches, key=lambda s: sum((a - b) ** 2 for a, b in zip(s[0], rgb)))[:10]
-        blocks = [
-            [(rng.choice(matches), rng.randrange(15), rng.randrange(15)) for _ in range((width + 14) // 15)]
-            for _ in range((height + 14) // 15)
-        ]
-        for y in range(height):
-            for x in range(width):
-                (mean, surface), ox, oy = blocks[y // 15][x // 15]
-                source = surface[(x + ox) % 15 + ((y + oy) % 15) * 15]
-                grain = paint_surface(x, y, material, finish)
-                if isinstance(grain, int):
-                    grain = (grain, grain, grain)
-                # Centre the source's fine details around the original material colour.
-                color = tuple(round(base + max(-24, min(24, observed - tone)) * .70
-                                    + max(-15, min(15, tone - base)) * .35 + relief)
-                              for base, observed, tone, relief in zip(rgb, source, mean, grain))
-                pixels[left + x, top + y] = tuple(max(0, min(255, c)) for c in color)
+    for ox, oy, width, tall, depth, material in pieces:
+        rgb = colors[material]
+        left, top = ox * DENSITY, oy * DENSITY
+        for face in faces(0, 0, 0, width, tall, depth):
+            _, u, v, face_width, face_height, view, _ = face
+            (mean, surface), sx, sy = rng.choice(samples[material][view]), rng.randrange(15), rng.randrange(15)
+            for y in range(math.floor(v * DENSITY), math.ceil((v + face_height) * DENSITY)):
+                for x in range(math.floor(u * DENSITY), math.ceil((u + face_width) * DENSITY)):
+                    source = surface[(x + sx) % 15 + ((y + sy) % 15) * 15]
+                    grain = paint_surface(x + left, y + top, material, finish)
+                    if isinstance(grain, int):
+                        grain = (grain, grain, grain)
+                    color = tuple(round(base + max(-26, min(26, observed - tone)) * .72
+                                        + max(-15, min(15, tone - base)) * .4 + relief)
+                                  for base, observed, tone, relief in zip(rgb, source, mean, grain))
+                    pixels[left + x, top + y] = tuple(max(0, min(255, c)) for c in color)
     stream = BytesIO()
     image.save(stream, "PNG")
-    return stream.getvalue()
+    return {"width": ATLAS_WIDTH, "height": height, "bones": bones}, stream.getvalue()
 
 
-def portrait(texture, head, geometry):
-    """Rasterize the same helmet cuboids that the client puts on the humanoid head."""
+def faces(x, y, z, w, h, d):
+    right, bottom, back = x + w, y + h, z + d
+    return (
+        (((x, y, z), (right, y, z), (right, bottom, z), (x, bottom, z)), d, d, w, h, 0, .99),
+        (((right, y, z), (right, y, back), (right, bottom, back), (right, bottom, z)), d + w, d, d, h, 1, .73),
+        (((x, y, back), (right, y, back), (right, y, z), (x, y, z)), d, 0, w, d, 1, 1.12),
+        (((x, y, back), (x, y, z), (x, bottom, z), (x, bottom, back)), 0, d, d, h, 1, .8),
+        (((right, y, back), (x, y, back), (x, bottom, back), (right, bottom, back)), d * 2 + w, d, w, h, 2, .77),
+        (((x, bottom, z), (right, bottom, z), (right, bottom, back), (x, bottom, back)), d + w, 0, w, d, 1, .6),
+    )
+
+
+def transform(point, bone):
+    """The costume rig uses Minecraft's Z, Y, X application order."""
+    x, y, z = point
+    rx, ry, rz = (math.radians(a) for a in bone["rotation"])
+    y, z = y * math.cos(rx) - z * math.sin(rx), y * math.sin(rx) + z * math.cos(rx)
+    x, z = x * math.cos(ry) + z * math.sin(ry), z * math.cos(ry) - x * math.sin(ry)
+    x, y = x * math.cos(rz) - y * math.sin(rz), x * math.sin(rz) + y * math.cos(rz)
+    return tuple(a + b for a, b in zip((x, y, z), bone["offset"]))
+
+
+def portrait(texture, bones):
+    """Rasterize the exact baked head geometry and all attached ornaments."""
     yaw, pitch = math.radians(-25), math.radians(12)
     cy, sy = math.cos(yaw), math.sin(yaw)
     cp, sp = math.cos(pitch), math.sin(pitch)
@@ -129,24 +172,21 @@ def portrait(texture, head, geometry):
         return cy * x - sy * z, cp * y - sp * depth, sp * y + cp * depth
 
     quads = []
-    shape = geometry.get(head, geometry["default"])
-    boxes = geometry["base"] + ([] if head == "cyclops" else geometry["eyes"]) + shape
-    for material, x, y, z, width, height, depth in boxes:
-        right, bottom, back = x + width, y + height, z + depth
-        # Front, right and top face of the same box UV net used by CubeListBuilder.
-        material_index = MATERIALS.index(material)
-        u, v = material_index % 4 * TILE_WIDTH, material_index // 4 * TILE_HEIGHT
-        faces = (
-            (((x, y, z), (right, y, z), (right, bottom, z), (x, bottom, z)),
-             (u + depth, v + depth, width, height), .98),
-            (((right, y, z), (right, y, back), (right, bottom, back), (right, bottom, z)),
-             (u + depth + width, v + depth, depth, height), .70),
-            (((x, y, back), (right, y, back), (right, y, z), (x, y, z)),
-             (u + depth, v, width, depth), 1.14),
-        )
-        for corners, (u, v, width, height), light in faces:
-            quads.append((tuple(project(*corner) for corner in corners),
-                          ((u, v), (u + width, v), (u + width, v + height), (u, v + height)), light))
+    for name, bone in bones.items():
+        chain = []
+        parent = name
+        while parent is not None:
+            chain.append(parent)
+            parent = bones[parent]["parent"]
+        if "head" not in chain:
+            continue
+        for ox, oy, x, y, z, w, h, d in bone["boxes"]:
+            for corners, u, v, width, height, _, light in faces(x, y, z, w, h, d):
+                for node in chain:
+                    corners = tuple(transform(corner, bones[node]) for corner in corners)
+                u, v = u + ox, v + oy
+                quads.append((tuple(project(*corner) for corner in corners),
+                              ((u, v), (u + width, v), (u + width, v + height), (u, v + height)), light))
 
     return render_portrait(texture, quads, DENSITY)
 
@@ -217,24 +257,35 @@ def main():
     if not args.check:
         output.mkdir(parents=True, exist_ok=True)
         portraits.mkdir(parents=True, exist_ok=True)
+
+    def write(target, data):
+        if target.is_file() and target.read_bytes() == data:
+            return
+        if args.check:
+            raise ValueError(f"Costume artwork is missing or stale: {target}")
+        target.write_bytes(data)
+
+    meshes = {}
     for style, design in designs.items():
         if len(design["palette"]) != 8:
-            raise ValueError(f"{style} requires exactly eight material tiles")
+            raise ValueError(f"{style} requires eight base material colors")
         path = output / (style + ".png")
         if style == "skeleton":
             mesh, texture, artwork = bake_archer(boards[style], render_portrait)
-            assets = ((ASSETS / "skeleton_archer.json", mesh),)
+            write(ASSETS / "skeleton_archer.json", mesh)
         else:
-            texture = atlas(style, design["palette"], reference(boards[style]))
-            artwork = portrait(texture, design["helmet"], heads)
-            assets = ()
-        for target, data in ((path, texture), (portraits / path.name, artwork), *assets):
-            if args.check:
-                if not target.is_file() or target.read_bytes() != data:
-                    raise ValueError(f"Costume artwork is missing or stale: {target}")
-            else:
-                target.write_bytes(data)
-    print(f"{len(roster)} heroes, {len(designs)} costume atlases and circular portraits verified")
+            meshes[style], texture = bake_costume(style, design["palette"], boards[style], humanoid(style, design, heads))
+            artwork = portrait(texture, meshes[style]["bones"])
+        write(path, texture)
+        write(portraits / path.name, artwork)
+    for style, palette in MOUNT_PALETTES.items():
+        board = boards["chicken_jockey"] if style == "chicken_mount" else boards[style]
+        meshes[style], texture = bake_costume(style, palette, board, mount(style))
+        write(output / (style + ".png"), texture)
+    mesh_rows = [f"  {json.dumps(style)}: {json.dumps(shape, separators=(',', ':'))}"
+                 for style, shape in meshes.items()]
+    write(ASSETS / "costume_meshes.json", ("{\n" + ",\n".join(mesh_rows) + "\n}\n").encode("utf-8"))
+    print(f"{len(roster)} heroes, {len(designs)} costumes, {len(MOUNT_PALETTES)} mounts and circular portraits verified")
 
 
 if __name__ == "__main__":

@@ -190,16 +190,24 @@ public final class GpuSkillFx {
             float alpha = (float)Math.min(1, Math.min(progress * 9 + 0.12, (1 - progress) * 6));
             if (effect.field()) {
                 Vec3 direction = region == null ? effect.direction : region.direction();
+                alpha = region == null ? 0 : (float)Math.min(1, region.remaining() / 5.0);
+                if (effect.mobile) {
+                    // The server region places the solid projectile. A restrained wake follows its current leg.
+                    double reach = Math.clamp(effect.radius * 1.1, .36, 1.35);
+                    Vec3 tail = at.subtract(direction.scale(reach));
+                    geometry.line(tail, at, Math.clamp(effect.radius * .058, .016, .08),
+                            withAlpha(effect.color, alpha * .22f));
+                    continue;
+                }
                 boolean moved = effect.groundAt == null || effect.groundAt.distanceToSqr(at) > 0.36;
                 boolean refreshGround = effect.ground == null || moved && world.getGameTime() - effect.groundTick >= 4;
-                if (refreshGround && groundQueries + 25 <= MAX_GROUND_QUERIES) {
+                if (effect.groundPaint && refreshGround && groundQueries + 25 <= MAX_GROUND_QUERIES) {
                     Entity contextActor = actor == null ? Minecraft.getInstance().player : actor;
                     effect.ground = contextActor == null ? List.of() : ground(effect, at, contextActor);
                     effect.groundAt = at;
                     effect.groundTick = world.getGameTime();
                     groundQueries += 25;
                 }
-                alpha = region == null ? 0 : (float)Math.min(1, region.remaining() / 5.0);
                 field(geometry, effect, at, direction, alpha);
             } else if (effect.projectile()) projectile(geometry, effect, age, alpha);
             else if (effect.impact()) impact(geometry, effect, progress, alpha);
@@ -387,7 +395,7 @@ public final class GpuSkillFx {
             }
             return;
         }
-        int color = withAlpha(effect.color, alpha * 0.75f);
+        int color = withAlpha(effect.color, alpha * (effect.authoredModel ? .36f : .75f));
         double radius = 0.1 + progress * (effect.critical ? 1.0 : 0.55);
         Vec3 normal = effect.direction.lengthSqr() < 0.001 ? new Vec3(0, 1, 0) : effect.direction;
         g.ring(effect.origin, normal, radius, 0.045, color, 32);
@@ -459,7 +467,7 @@ public final class GpuSkillFx {
         final Vec3 origin, direction;
         final int color;
         final double radius, innerRadius, coreRadius, boxWidth, length, angle, projectileSpeed;
-        final boolean basic, empowered, critical, groundAnchored;
+        final boolean basic, empowered, critical, groundAnchored, groundPaint, mobile, authoredModel;
         final ArrayDeque<TrailPoint> trail = new ArrayDeque<>();
         List<GroundTile> ground;
         Vec3 groundAt;
@@ -478,16 +486,24 @@ public final class GpuSkillFx {
             this.critical = (cue.flags() & Wire.CUE_CRITICAL) != 0;
             this.family = ClientRoster.weaponFamily(hero, empowered);
             JsonObject area = ClientRoster.object(skill, "area"), fx = ClientRoster.object(skill, "clientFx");
-            String motion = ClientRoster.string(ClientRoster.castProfile(hero, CueIds.skill(ArenaCatalog.clientSnapshot(), hero, cue.skill())), "motion", "burst");
+            String skillId = CueIds.skill(ArenaCatalog.clientSnapshot(), hero, cue.skill());
+            JsonObject authored = V6SkillArt.profile(hero, skillId);
+            this.authoredModel = !authored.isEmpty();
+            String motion = ClientRoster.string(ClientRoster.castProfile(hero, skillId), "motion", "burst");
             if (ClientRoster.string(area, "shape", "").equals("line") && !basic) motion = "beam";
             this.profile = ClientRoster.string(fx, "profile", motion);
             this.shape = ClientRoster.string(area, "shape", "sphere");
-            this.color = color(ClientRoster.string(fx, "color", ClientRoster.string(area, "outline", "")), palette(hero));
+            this.color = color(ClientRoster.string(fx, "color", ClientRoster.string(authored, "color",
+                    ClientRoster.string(area, "outline", ""))), palette(hero));
             this.radius = bounded(area, "radius", basic ? bounded(ClientRoster.object(ClientRoster.hero(hero), "stats"), "attack_range", 2, 0.15, 4) : 2.5, 0.15, 64);
             this.innerRadius = bounded(area, "innerRadius", radius * 0.5, 0, radius);
             this.coreRadius = bounded(area, "centerRadius", 0, 0, radius);
             this.boxWidth = bounded(area, "width", radius * 2, 0.1, 128);
-            this.groundAnchored = ClientRoster.string(area, "anchor", "fixed").equals("ground");
+            String anchor = ClientRoster.string(area, "anchor", "fixed");
+            this.groundAnchored = anchor.equals("ground");
+            this.mobile = this.shape.equals("sphere") && (anchor.equals("projectile") || anchor.equals("path"));
+            this.groundPaint = (groundAnchored || ClientRoster.flag(authored, "grounded"))
+                    && !mobile && (this.shape.equals("sphere") || this.shape.equals("ring"));
             this.length = bounded(area, "length", basic ? radius : 5, 0.1, 64);
             this.angle = bounded(area, "angle", 80, 1, 360);
             this.projectileSpeed = bounded(ClientRoster.object(ClientRoster.hero(hero), "weapon"), "projectileSpeed", 2.5, 0.05, 8);

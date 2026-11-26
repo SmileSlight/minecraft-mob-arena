@@ -16,15 +16,15 @@ public final class CatalogValidator {
     public static final Set<String> CONDITIONS = Set.of("always", "all", "any", "not", "buff", "effect",
             "health_below", "resource_at_least", "level_at_least", "chance", "distance_at_least", "distance_at_most",
             "sprinting", "moving", "looking_at", "surface_tag", "wall_nearby", "solid_wall_nearby",
-            "cast_resource_at_least", "consumed_buff");
+            "cast_resource_at_least", "cast_strength_at_least", "cast_time_at_least", "consumed_buff", "in_water", "own_area");
     public static final Set<String> TRIGGERS = Set.of("cast", "variant", "attack", "basic_hit_or_blink", "offensive_hit",
-            "hurt", "pulse", "area", "sneak", "kill", "linked_area", "trait", "shield_absorbed");
+            "support_hit", "hurt", "health_spent", "pulse", "area", "sneak", "kill", "linked_area", "trait", "shield_absorbed");
     private static final Set<String> SHAPES = Set.of("sphere", "ring", "cross", "cone", "line", "box");
     private static final Set<String> ANCHORS = Set.of("fixed", "follow", "ground", "path", "projectile", "lock");
     private static final Set<String> MECHANICS = Set.of("airborne", "armor_break", "attack_haste", "attack_slow", "blind",
             "break_passive", "camouflage", "cc_immune", "charm", "damage_boost", "disarm", "ethereal", "exposed",
-            "fear", "grab", "grievous", "grounded", "haste", "ignite", "invisible", "invulnerable", "lifesteal",
-            "magic_immune", "mark", "mr_break", "none", "poison", "resource_drain", "root", "silence", "sleep",
+            "damage_reduction", "fear", "grab", "grievous", "grounded", "haste", "ignite", "invisible", "invulnerable", "lifesteal",
+            "magic_immune", "mark", "missing_health_regen", "mr_break", "none", "poison", "resource_drain", "root", "silence", "sleep",
             "slow", "spellvamp", "stun", "suppression", "taunt", "tether", "weaken", "wither");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+(?::[a-z0-9_./-]+)?");
     private static final Pattern STAT_KEY = Pattern.compile("[a-z][a-z0-9_:.\\-/]*");
@@ -46,6 +46,17 @@ public final class CatalogValidator {
             require(integer(buff, "duration", 20) >= 0, path + ".duration", "cannot be negative");
             require(integer(buff, "interval", 20) > 0, path + ".interval", "must be positive");
             require(integer(buff, "maxStacks", 1) > 0, path + ".maxStacks", "must be positive");
+            boolField(buff, "independentStacks", path);
+            boolField(buff, "percentStats", path);
+            if (bool(buff, "percentStats", false)) for (String stat : obj(buff, "stats").keySet()) {
+                choice(stat, Set.of("move_speed", "attack_speed"), path + ".stats");
+                scalar(obj(buff, "stats"), stat, 0, 0, 4, path + ".stats");
+            }
+            if (buff.has("decayStacksEvery")) {
+                exactInteger(buff, "decayStacksEvery", 20, 1, 72000, path);
+                require(integer(buff, "maxStacks", 1) > 1 && !bool(buff, "independentStacks", false), path,
+                        "gradual decay requires shared expiry and multiple stacks");
+            }
         }
         Set<String> assetKeys = new HashSet<>();
         for (var entry : heroes.entrySet()) {
@@ -123,6 +134,14 @@ public final class CatalogValidator {
                 for (String key : Set.of("armor", "armorPerRank", "magicResist", "magicResistPerRank"))
                     scalar(resistance, key, 0, 0, 1000, resistancePath);
             }
+            if (hero.has("resourceSpellBoost")) {
+                String boostPath = path + ".resourceSpellBoost";
+                var boost = object(hero.get("resourceSpellBoost"), boostPath);
+                double minimum = scalar(boost, "minimum", 0, 0, 1_000_000, boostPath);
+                double boostMaximum = scalar(boost, "maximum", 0, 0, 1_000_000, boostPath);
+                require(boostMaximum > minimum, boostPath, "maximum must exceed minimum");
+                scalar(boost, "multiplier", 1, 1, 10, boostPath);
+            }
             if (hero.has("periodicHealing")) {
                 String healPath = path + ".periodicHealing";
                 JsonObject healing = object(hero.get("periodicHealing"), healPath);
@@ -172,6 +191,10 @@ public final class CatalogValidator {
                                     && range.getAsDouble() > 0 && range.getAsDouble() <= 64,
                             skillPath + ".targetRange", "requires a number greater than 0 and at most 64 blocks");
                 }
+                boolField(skill, "requireInitialTarget", skillPath);
+                require(!bool(skill, "requireInitialTarget", false) || skill.has("area")
+                                && Set.of("cast", "variant").contains(trigger),
+                        skillPath + ".requireInitialTarget", "requires an active regional skill");
                 if (trigger.equals("basic_hit_or_blink")) {
                     require(!skill.has("area"), skillPath + ".area", "this trigger acts on one event target");
                     JsonElement radius = skill.get("blinkRadius");
@@ -212,6 +235,7 @@ public final class CatalogValidator {
                     text(start, "key", 96, startPath);
                     require(Set.of("cast", "variant").contains(trigger) && buffs.has(str(start, "key", "")),
                             startPath + ".key", "requires an active skill and a known status");
+                    if (start.has("remove")) require(buffs.has(str(start, "remove", "")), startPath + ".remove", "unknown status");
                     exactInteger(start, "duration", 20, 1, 72000, startPath);
                     scalar(start, "amount", 0, 0, 1_000_000, startPath);
                 }
@@ -227,7 +251,17 @@ public final class CatalogValidator {
                     scalar(travel, "arc", .45, 0, 3, travelPath);
                     exactInteger(travel, "ticks", 6, 2, 30, travelPath);
                     if (travel.has("restoreForm")) require(buffs.has(str(travel, "restoreForm", "")), travelPath, "unknown status");
+                    if (travel.has("finishRadius")) {
+                        scalar(travel, "finishRadius", 1, .1, 16, travelPath);
+                        require(str(travel, "impact", "").equals("line"), travelPath, "only line travel has a terminal impact");
+                    }
+                    boolField(travel, "targetGround", travelPath);
+                    if (bool(travel, "targetGround", false))
+                        require(str(travel, "impact", "").equals("landing") && str(obj(skill, "area"), "anchor", "").equals("ground"),
+                                travelPath, "targeted landing requires a ground sphere");
                 }
+                var channelEnd = str(obj(skill, "channel"), "endBuff", "");
+                if (!channelEnd.isEmpty()) require(buffs.has(channelEnd), skillPath + ".channel.endBuff", "unknown status");
                 String activation = str(skill, "activationBuff", "");
                 if (!activation.isBlank()) require(buffs.has(activation), skillPath + ".activationBuff", "unknown status " + activation);
                 sounds(obj(skill, "sounds"), skillPath + ".sounds");
@@ -242,11 +276,19 @@ public final class CatalogValidator {
                         require(obj(root, "visuals").has(key), skillPath + ".effects.key", "unknown visual " + key);
                     if (type.equals("object")) objectEffect(effect, buffs, skills, skillPath + ".effects.object");
                     boolField(effect, "firstPulse", skillPath + ".effects");
+                    boolField(effect, "finishOnly", skillPath + ".effects");
+                    if (bool(effect, "finishOnly", false))
+                        require(obj(skill, "travel").has("finishRadius"), skillPath + ".effects.finishOnly", "requires a terminal travel impact");
+                    if (type.equals("terrain") && effect.has("ringRadius")) {
+                        scalar(effect, "ringRadius", 3.6, 1, 5, skillPath + ".effects");
+                        require(key.equals("bamboo_block") && skill.has("area"), skillPath + ".effects", "requires a bamboo field");
+                    }
                     if (bool(effect, "firstPulse", false)) {
                         JsonObject startArea = obj(skill, "area");
-                        require(type.equals("buff") && integer(startArea, "delay", 0) > 0 && !startArea.has("aura")
+                        require((type.equals("buff") || type.equals("object") && key.equals("hop_blob"))
+                                        && integer(startArea, "delay", 0) > 0 && !startArea.has("aura")
                                         && Set.of("follow", "fixed").contains(str(startArea, "anchor", "fixed")),
-                                skillPath + ".effects.firstPulse", "requires a buff in a delayed fixed or following area");
+                                skillPath + ".effects.firstPulse", "requires a start buff or hop in a delayed fixed or following area");
                     }
                     effectOptions(effect, type, skills, buffs, skillPath + ".effects");
                     if (effect.has("condition")) condition(effect.get("condition"), buffs, skillPath + ".effects.condition", 0, consumeBuff);
@@ -318,11 +360,16 @@ public final class CatalogValidator {
         choice(type, CONDITIONS, path + ".type");
         if (type.equals("wall_nearby"))
             require(str(condition, "key", "").matches("[a-z0-9_./-]+(?::[a-z0-9_./-]+)?"), path + ".key", "requires a block tag ID");
+        if (type.equals("own_area")) id(str(condition, "key", ""), path + ".key");
         if (type.equals("solid_wall_nearby")) scalar(condition, "value", 1, .1, 1, path);
         if (type.equals("buff")) require(buffs.has(str(condition, "key", "")), path + ".key", "unknown status");
         if (type.equals("cast_resource_at_least")) {
             require(consumeBuff != null && condition.has("value"), path, "requires an effect condition and resource threshold");
             scalar(condition, "value", 0, 0, 1_000_000, path);
+        }
+        if (type.equals("cast_strength_at_least") || type.equals("cast_time_at_least")) {
+            require(consumeBuff != null && condition.has("value"), path, "requires an effect condition and threshold");
+            scalar(condition, "value", 1, 0, type.equals("cast_strength_at_least") ? 8 : 72000, path);
         }
         if (type.equals("consumed_buff")) {
             require(consumeBuff != null && !consumeBuff.isEmpty() && consumeBuff.equals(str(condition, "key", "")),
@@ -380,6 +427,17 @@ public final class CatalogValidator {
             exactInteger(status, "duration", 20, 1, 72000, path + ".statuses");
             exactInteger(status, "stacks", 1, 1, 64, path + ".statuses");
         }
+        var pickupStatuses = array(options, "pickupStatuses");
+        require(pickupStatuses.size() <= 8 && (pickupStatuses.isEmpty() || Set.of("blob", "hop_blob").contains(str(effect, "key", ""))),
+                path + ".pickupStatuses", "only collectible blobs support at most eight pickup statuses");
+        scalar(options, "scatter", 0, 0, 6, path);
+        for (JsonElement row : pickupStatuses) {
+            JsonObject status = object(row, path + ".pickupStatuses");
+            require(buffs.has(str(status, "key", "")), path + ".pickupStatuses.key", "unknown status");
+            scalar(status, "strength", 0, 0, 1_000_000, path + ".pickupStatuses");
+            exactInteger(status, "duration", 20, 1, 72000, path + ".pickupStatuses");
+            exactInteger(status, "stacks", 1, 1, 64, path + ".pickupStatuses");
+        }
     }
 
     private static void lifecycle(JsonObject skill, String trigger, String path) {
@@ -429,14 +487,32 @@ public final class CatalogValidator {
     }
     private static void effectOptions(JsonObject effect, String type, JsonObject skills, JsonObject buffs, String path) {
         boolField(effect, "oncePerCast", path);
+        boolField(effect, "onceAcrossTargets", path);
+        require(!bool(effect, "onceAcrossTargets", false) || bool(effect, "oncePerCast", false),
+                path + ".onceAcrossTargets", "requires oncePerCast");
+        if (effect.has("allyRadius")) {
+            require(str(effect, "target", "self").equals("self") && Set.of("buff", "heal", "shield").contains(type),
+                    path + ".allyRadius", "requires a self-scoped buff, heal, or shield");
+            scalar(effect, "allyRadius", 0, .25, 16, path);
+            exactInteger(effect, "allyCount", 64, 1, 64, path);
+            boolField(effect, "useCenter", path);
+        }
+        if (effect.has("summonStacks")) {
+            require(type.equals("buff") && str(effect, "target", "self").equals("self"), path + ".summonStacks", "requires a self buff");
+            String stackPath = path + ".summonStacks";
+            var summon = object(effect.get("summonStacks"), stackPath);
+            choice(str(summon, "type", ""), SummonTypes.TYPES, stackPath + ".type");
+            scalar(summon, "radius", 14, 1, 32, stackPath);
+            exactInteger(summon, "max", 5, 1, 8, stackPath);
+        }
         boolField(effect, "perMissingHealthTenth", path);
         boolField(effect, "grabToCenter", path);
         require(!bool(effect, "grabToCenter", false) || type.equals("buff"), path + ".grabToCenter", "requires a buff effect");
         if (effect.has("requireHit")) {
             boolean enemyFollowup = str(effect, "target", "self").equals("enemy")
-                    && Set.of("buff", "knockback").contains(type);
+                    && Set.of("buff", "knockback", "chain_damage").contains(type);
             require(type.equals("cooldown") || enemyFollowup, path + ".requireHit",
-                    "requires a cooldown effect or an enemy buff or knockback follow-up");
+                    "requires a cooldown effect or an enemy buff, knockback, or chain damage follow-up");
             boolField(effect, "requireHit", path);
         }
         if (effect.has("recipient")) {
@@ -446,6 +522,20 @@ public final class CatalogValidator {
         require(!effect.has("adScale") && !effect.has("apScale"), path, "use canonical adRatio/apRatio damage coefficients");
         if (Set.of("damage", "chain_damage", "blink_strike").contains(type))
             require(!effect.has("damageType"), path + ".damageType", "damage effects use key; weapon/object options use damageType");
+        if (type.equals("chain_damage")) {
+            boolField(effect, "chainSecondaryOnly", path);
+            if (effect.has("chainBuffs")) {
+                var chainBuffs = array(effect, "chainBuffs");
+                require(effect.get("chainBuffs").isJsonArray() && chainBuffs.size() <= 4, path + ".chainBuffs", "requires up to four statuses");
+                for (var entry : chainBuffs) {
+                    String buffPath = path + ".chainBuffs[]";
+                    var chainBuff = object(entry, buffPath);
+                    require(buffs.has(str(chainBuff, "key", "")), buffPath + ".key", "unknown status");
+                    scalar(chainBuff, "amount", 0, 0, 1_000_000, buffPath);
+                    exactInteger(chainBuff, "duration", 20, 1, 72000, buffPath);
+                }
+            }
+        }
         if (Set.of("blink", "dash", "recoil", "blink_strike").contains(type))
             require(!effect.has("length"), path + ".length", "movement effects use amount; length belongs to area geometry");
         if (effect.has("scaling")) {

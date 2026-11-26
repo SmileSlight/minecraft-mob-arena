@@ -16,6 +16,7 @@ import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.BowCycle;
 import com.google.gson.JsonObject;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -68,7 +69,43 @@ public final class SkeletonVisuals {
         }
     }
 
-    private record Timed(Wire.Fx fx, String kind, long start, long updated, Vec3 origin, Vec3 previous, Vec3 direction, int serial) {}
+    private record Timed(Wire.Fx fx, String kind, long start, long updated, Vec3 origin, Vec3 previous, Vec3 direction,
+                         int serial, LockTrail lock) {}
+
+    private static final class LockTrail {
+        final int target;
+        Vec3 position, direction;
+        long tick;
+        boolean tracking = true;
+
+        LockTrail(int target, Timed effect) {
+            this.target = target;
+            position = effect.origin;
+            direction = effect.direction;
+            tick = effect.start;
+        }
+
+        Vec3 offset(ClientLevel level, double speed, float partial) {
+            Entity entity = level.getEntity(target);
+            if (entity == null || !entity.isAlive() || entity.isInvisible()) tracking = false;
+            Vec3 center = tracking
+                    ? entity.getBoundingBox().getCenter().add(entity.getPosition(partial).subtract(entity.position())) : null;
+            long now = level.getGameTime();
+            for (long i = 0, elapsed = Math.min(64, now - tick); i < elapsed; i++)
+                position = position.add(step(center, speed));
+            tick = now;
+            return position.add(step(center, partial * speed));
+        }
+
+        private Vec3 step(Vec3 center, double distance) {
+            if (center == null) return direction.scale(distance);
+            var delta = center.subtract(position);
+            double left = delta.length();
+            if (left < .0001) return Vec3.ZERO;
+            direction = delta.scale(1 / left);
+            return direction.scale(Math.min(left, distance));
+        }
+    }
     private enum CastSource { CUE, REGION, LEGACY_ZONE }
 
     static boolean isPalisade(String hero, String skill, JsonObject area) {
@@ -108,8 +145,13 @@ public final class SkeletonVisuals {
     public static void init() {
         WorldRenderEvents.END_EXTRACTION.register(SkeletonVisuals::extract);
         WorldRenderEvents.BEFORE_ENTITIES.register(SkeletonVisuals::render);
+        ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            active.removeIf(t -> t.fx.owner() == entity.getId() && attached(t.kind));
+            V6SkillArt.clear(entity.getId());
+        });
     }
     public static void clear() {
+        V6SkillArt.clear();
         active.clear(); range = null; skillGuide = null; lastRangeQueryTick = Long.MIN_VALUE; timeline = Minecraft.getInstance().level;
     }
     public static void cue(Wire.Cue cue) {
@@ -125,14 +167,30 @@ public final class SkeletonVisuals {
                 default -> "";
             };
         } else {
-            if (cue.phase() != Wire.CUE_CAST) return;
-            var runtime = ClientRegions.release(cue.actor(), cue.serial());
-            JsonObject definition = runtime == null ? ClientRoster.skill(hero, skill) : runtime.definition();
-            JsonObject area = ClientRoster.object(definition, "area");
-            // Persistent casts have a region. Instant strikes use the release cue so their mesh
-            // remains visible after the one-tick gameplay region ends.
-            if (!area.isEmpty() && !instantRelease(area)) return;
-            kind = "skill:" + hero + "|" + skill;
+            var level = Minecraft.getInstance().level;
+            world(level);
+            V6SkillArt.cue(cue, hero, skill, level);
+            if (cue.phase() == Wire.CUE_CANCEL || cue.phase() == Wire.CUE_CAST)
+                active.removeIf(t -> t.fx.owner() == cue.actor() && t.serial == cue.serial() && t.kind.startsWith("skill_windup:"));
+            if (cue.phase() == Wire.CUE_IMPACT) {
+                if (!V6SkillArt.hasHero(hero)) return;
+                kind = "skill_impact:" + hero;
+            } else if (cue.phase() == Wire.CUE_WINDUP) {
+                if (V6SkillArt.profile(hero, skill).isEmpty()) return;
+                kind = "skill_windup:" + hero;
+            } else if (cue.phase() == Wire.CUE_CAST) {
+                if ((cue.flags() & Wire.CUE_TERMINAL) != 0) {
+                    effect(new Wire.Fx("skill_finish:" + hero + "|" + skill, cue.actor(), cue.x(), cue.y(), cue.z(),
+                            cue.dx(), cue.dy(), cue.dz(), Math.min(14, cue.duration())), cue.serial());
+                    return;
+                }
+                var runtime = ClientRegions.release(cue.actor(), cue.serial());
+                JsonObject definition = runtime == null ? ClientRoster.skill(hero, skill) : runtime.definition();
+                JsonObject area = ClientRoster.object(definition, "area");
+                // Persistent casts already travel with their region. A one-tick impact needs a brief release mesh.
+                if (!area.isEmpty() && !instantRelease(area)) return;
+                kind = "skill:" + hero + "|" + skill;
+            } else return;
         }
         if (!kind.isEmpty()) effect(new Wire.Fx(kind, cue.actor(), cue.x(), cue.y(), cue.z(), cue.dx(), cue.dy(), cue.dz(), cue.duration()), cue.serial());
     }
@@ -152,6 +210,18 @@ public final class SkeletonVisuals {
 
     public static void effect(Wire.Fx fx) {
         effect(fx, -1);
+    }
+    public static void basicLock(Wire.BasicLock lock) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || timeline != level) return;
+        for (int i = active.size() - 1; i >= 0; i--) {
+            var effect = active.get(i);
+            if (effect.serial != lock.serial() || effect.fx.owner() != lock.actor()
+                    || !effect.kind.startsWith("basic:")) continue;
+            active.set(i, new Timed(effect.fx, effect.kind, effect.start, effect.updated, effect.origin,
+                    effect.previous, effect.direction, effect.serial, new LockTrail(lock.target(), effect)));
+            return;
+        }
     }
     public static boolean hasStatus(int actor, String id) {
         var level = Minecraft.getInstance().level;
@@ -180,11 +250,18 @@ public final class SkeletonVisuals {
             active.removeIf(t -> t.fx.owner() == fx.owner() && t.kind.equals("status:" + id));
             return;
         }
+        if (kind.startsWith("shield_end:") || kind.startsWith("summon_end:")) {
+            String start = kind.replace("_end:", ":");
+            active.removeIf(t -> t.fx.owner() == fx.owner() && t.kind.equals(start));
+            return;
+        }
         if (kind.equals("clear")) {
+            V6SkillArt.clear(fx.owner());
             active.removeIf(t -> t.fx.owner() == fx.owner());
             return;
         }
-        boolean positioned = kind.startsWith("zone:") || kind.startsWith("object:") || kind.startsWith("status:");
+        boolean positioned = kind.startsWith("zone:") || kind.startsWith("object:")
+                || attached(kind) && !kind.startsWith("skill_windup:");
         Timed previous = positioned ? active.stream().filter(t -> t.fx.owner() == fx.owner() && t.kind.equals(kind)).findFirst().orElse(null) : null;
         if (positioned) active.removeIf(t -> t.fx.owner() == fx.owner() && t.kind.equals(kind));
         if (kind.startsWith("basic_end:")) {
@@ -208,13 +285,15 @@ public final class SkeletonVisuals {
         } else if (kind.equals("r")) {
             active.removeIf(t -> t.fx.owner() == fx.owner() && t.kind.equals("r_warn"));
         }
+        if (fx.duration() <= 0) return;
         Vec3 origin = new Vec3(fx.x(),fx.y(),fx.z());
         Vec3 dir = new Vec3(fx.dx(),fx.dy(),fx.dz());
         long tick = level.getGameTime();
         if (active.size() >= 1024) active.removeFirst();
-        active.add(new Timed(fx,kind,previous == null ? tick : previous.start,tick,origin,previous == null ? origin : previous.origin,dir,cueSerial));
+        active.add(new Timed(fx,kind,previous == null ? tick : previous.start,tick,origin,
+                previous == null ? origin : previous.origin,dir,cueSerial,null));
         if (kind.equals("w") || kind.equals("e"))
-            active.add(new Timed(fx,"ward",tick,tick,origin,origin,dir,cueSerial));
+            active.add(new Timed(fx,"ward",tick,tick,origin,origin,dir,cueSerial,null));
     }
 
     private static void extract(WorldExtractionContext context) {
@@ -223,6 +302,7 @@ public final class SkeletonVisuals {
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
         long tick = level.getGameTime();
         var frame = new Frame(level, partial, context.camera().position());
+        V6SkillArt.tick(level, tick);
         active.removeIf(t -> tick - t.updated >= t.fx.duration());
         var client = Minecraft.getInstance();
         if (client.player != null) {
@@ -233,12 +313,16 @@ public final class SkeletonVisuals {
         for (var area : ClientRegions.sample(frameTick)) if (area.center().distanceToSqr(frame.eye) < 100 * 100) frame.semanticRegion(area);
         for (var object : ClientObjects.sample(frameTick)) if (object.center().distanceToSqr(frame.eye) < 100 * 100) frame.semanticObject(object);
         for (Timed t : active) {
-            Entity subject=t.kind.startsWith("status:")?level.getEntity(t.fx.owner()):null;
+            Entity subject = attached(t.kind) ? level.getEntity(t.fx.owner()) : null;
             Vec3 visibleAt=subject==null?t.origin:subject.position();
             if (visibleAt.distanceToSqr(frame.eye) < 100 * 100) frame.effect(t, (float)(tick - t.start) + partial);
         }
         context.worldState().setData(FRAME, frame.pieces);
         context.worldState().setData(GUIDE, frame.guides);
+    }
+
+    private static boolean attached(String kind) {
+        return kind.startsWith("status:") || kind.startsWith("shield:") || kind.startsWith("summon:") || kind.startsWith("skill_windup:");
     }
 
     private static void render(WorldRenderContext context) {
@@ -659,7 +743,7 @@ public final class SkeletonVisuals {
             effectOwner = sample.actor();
             boolean pad = sample.kind().equals("pad");
             float scale = pad ? 1.8f : sample.kind().contains("blob") ? .45f : .72f;
-            piece("fx/object/" + sample.kind(), sample.center(), pad ? new Quaternionf()
+            piece(V6SkillArt.object(sample.kind()), sample.center(), pad ? new Quaternionf()
                     : facing(sample.direction()).rotateY((float)sample.age() * .12f), scale, pad ? .55f : scale, scale);
         }
         void effect(Timed t, float age) {
@@ -682,7 +766,31 @@ public final class SkeletonVisuals {
                 float blend=(float)Math.clamp((level.getGameTime()-t.updated+partial)/2,0,1);
                 boolean pad=tag[1].equals("pad");
                 float scale=pad?1.8f:tag[1].contains("blob")?.45f:.72f;
-                piece("fx/object/"+tag[1],t.previous.lerp(pos,blend),pad?new Quaternionf():facing(t.direction).rotateY(age*.12f),scale,pad?.55f:scale,scale);
+                piece(V6SkillArt.object(tag[1]),t.previous.lerp(pos,blend),pad?new Quaternionf():facing(t.direction).rotateY(age*.12f),scale,pad?.55f:scale,scale);
+                return;
+            }
+            if (t.kind.startsWith("shield:")) {
+                if (owner == null || !owner.isAlive() || owner.isInvisible()) return;
+                String id = t.kind.substring("shield:".length());
+                if (!V6SkillArt.shield(id)) return;
+                boolean facingShield = id.equals("projectile") || id.equals("spell");
+                float width = Math.max(.55f, owner.getBbWidth());
+                float height = owner.getBbHeight();
+                Vec3 heading = horizontal(owner.getViewVector(partial));
+                Vec3 center = feet.add(0, height * .53, 0);
+                Quaternionf rotation = facingShield ? facing(heading) : Axis.YP.rotation(age * .035f);
+                if (facingShield) center = center.add(heading.scale(width * (id.equals("projectile") ? .9 : .62)));
+                float pulse = .92f + .08f * (float)Math.sin(age * .19);
+                piece("fx/v6/shield/" + id, center, rotation, 2.1f * width * pulse, height * 1.35f, 2.1f * width * pulse);
+                return;
+            }
+            if (t.kind.startsWith("summon:")) {
+                if (owner == null || !owner.isAlive() || owner.isInvisible()) return;
+                String hero = t.kind.substring("summon:".length());
+                if (!V6SkillArt.summon(hero)) return;
+                float width = Math.max(.52f, owner.getBbWidth());
+                float scale = width * (1.1f + .27f * Math.max(0, 1 - age / 8));
+                piece("fx/v6/" + hero + "/summon", feet.add(0, .09, 0), Axis.YP.rotation(age * .055f), scale, .6f, scale);
                 return;
             }
             if(t.kind.startsWith("status:")) {
@@ -697,9 +805,18 @@ public final class SkeletonVisuals {
                 }
                 var status=dev.mobarena.fullmod.data.ArenaCatalog.clientSnapshot().buffs().get(requested);
                 String mechanic=ClientRoster.string(status,"mechanic","");
+                if ("form".equals(ClientRoster.string(status, "kind", "")) || mechanic.equals("invisible") || mechanic.equals("camouflage")) return;
                 boolean fixed=List.of("root","grounded","grab","tether","silence","stun","sleep","suppression").contains(mechanic);
-                Quaternionf rotation=fixed?Axis.YP.rotationDegrees(owner==null?0:180-owner.getYRot()):Axis.YP.rotation(age*.045f);
-                piece("fx/status/"+ClientRoster.assetKey(id),feet.add(0,.85,0),rotation,.8f,.8f,.8f);
+                Quaternionf rotation = fixed ? Axis.YP.rotationDegrees(180 - owner.getYRot())
+                        : Axis.YP.rotation(age * .045f + (requested.hashCode() & 31) * .2f);
+                String placement = V6SkillArt.statusPlacement(requested);
+                if (!placement.isEmpty()) {
+                    float height = owner.getBbHeight(), width = Math.max(.6f, owner.getBbWidth());
+                    double lift = switch (placement) { case "ground" -> .045; case "head" -> height + .15; default -> height * .45; };
+                    float scale = width * (placement.equals("head") ? 1 : 1.45f);
+                    piece("fx/v6/status/" + ClientRoster.assetKey(requested), feet.add(0, lift, 0), rotation,
+                            scale, placement.equals("ground") ? .5f : scale, scale);
+                } else piece("fx/status/" + ClientRoster.assetKey(id), feet.add(0, .85, 0), rotation, .8f, .8f, .8f);
                 return;
             }
             if(t.kind.startsWith("skill:")) {
@@ -713,12 +830,66 @@ public final class SkeletonVisuals {
                             runtime == null ? t.direction : runtime.direction(), age,t.fx.duration()-age,CastSource.CUE,definition);
                 return;
             }
+            if (t.kind.startsWith("skill_impact:")) {
+                String hero = t.kind.substring("skill_impact:".length());
+                float progress = Math.clamp(age / Math.min(8, t.fx.duration()), 0, 1);
+                if (progress >= 1) return;
+                for (int i = 0; i < 4; i++) {
+                    double angle = i * Math.PI / 2 + (t.serial & 7) * .26;
+                    double reach = .12 + progress * .74;
+                    Vec3 at = pos.add(Math.cos(angle) * reach, progress * (.65 - progress * .45), Math.sin(angle) * reach);
+                    float size = (1 - progress) * 1.15f;
+                    piece("fx/v6/" + hero + "/chip", at, Axis.YP.rotation((float)angle + age * .25f), size, size, size);
+                }
+                return;
+            }
+            if (t.kind.startsWith("skill_finish:")) {
+                var skill = ClientRoster.parseHeroSkill(t.kind.substring("skill_finish:".length()));
+                if (skill == null) return;
+                JsonObject rule = ClientRoster.object(ClientRoster.skill(skill.hero(), skill.skill()), "travel");
+                JsonObject style = V6SkillArt.profile(skill.hero(), skill.skill());
+                String selector = ClientRoster.string(style, "terminal", "");
+                if (selector.isEmpty()) return;
+                float radius = (float)ClientRoster.number(rule, "finishRadius", 0);
+                float rise = Math.clamp(Math.min((age + 1) / 3, (t.fx.duration() - age) / 5), .08f, 1);
+                piece(selector, pos.add(0, .035, 0), facing(horizontal(t.direction)), radius * 1.88f, rise, radius * 1.88f);
+                return;
+            }
+            if (t.kind.startsWith("skill_windup:")) {
+                if (owner == null || !owner.isAlive() || owner.isInvisible() || t.fx.duration() < 3) return;
+                String hero = t.kind.substring("skill_windup:".length());
+                float charge = Math.clamp(age / t.fx.duration(), 0, 1);
+                for (int i = 0; i < 3; i++) {
+                    double angle = age * .15 + i * Math.PI * 2 / 3;
+                    double radius = .62 - charge * .30;
+                    Vec3 at = feet.add(Math.cos(angle) * radius, owner.getBbHeight() * (.45 + charge * .22), Math.sin(angle) * radius);
+                    float size = .53f + charge * .28f;
+                    piece("fx/v6/" + hero + "/chip", at, Axis.YP.rotation((float)angle), size, size, size);
+                }
+                return;
+            }
+            if (t.kind.startsWith("visual:")) {
+                JsonObject visual = V6SkillArt.visual(t.kind.substring("visual:".length()));
+                String selector = ClientRoster.string(visual, "selector", "");
+                if (selector.isEmpty()) return;
+                boolean onGround = ClientRoster.flag(visual, "grounded");
+                float progress = Math.clamp(age / Math.max(1, t.fx.duration()), 0, 1);
+                float fade = Math.min(1, (1 - progress) * 3);
+                float scale = (.6f + progress * 1.15f) * fade;
+                Quaternionf rotation = facing(horizontal(t.direction));
+                if (ClientRoster.string(visual, "motion", "").equals("orbit")) rotation.rotateY(age * .13f);
+                piece(selector, onGround ? pos.add(0, .045, 0) : pos.add(0, .60 + progress * .38, 0),
+                        rotation, scale, (onGround ? .72f : scale) * fade, scale);
+                return;
+            }
             if(t.kind.startsWith("basic:")) {
                 var basic=ClientRoster.parseBasic(t.kind);
                 if(ClientRoster.ranged(basic.hero())) {
                     JsonObject weapon=ClientRoster.object(ClientRoster.hero(basic.hero()),"weapon");
-                    float speed=(float)ClientRoster.number(weapon,"projectileSpeed",3);
-                    piece(ClientRoster.projectileSelector(basic.hero(),basic.charged()),pos.add(t.direction.scale(age*speed)),facing(t.direction),1,1,1);
+                    double speed=ClientRoster.number(weapon,"projectileSpeed",3);
+                    Vec3 at = t.lock == null ? pos.add(t.direction.scale(age * speed)) : t.lock.offset(level, speed, partial);
+                    Vec3 direction = t.lock == null ? t.direction : t.lock.direction;
+                    piece(ClientRoster.projectileSelector(basic.hero(),basic.charged()),at,facing(direction),1,1,1);
                 }
                 return;
             }
@@ -806,7 +977,8 @@ public final class SkeletonVisuals {
                 String trigger = ClientRoster.string(definition, "trigger", "cast");
                 if (age < 0 || instantRelease(area) && ("cast".equals(trigger) || "variant".equals(trigger))) return;
             }
-            JsonObject profile=ClientRoster.castProfile(hero,skill);
+            JsonObject profile = V6SkillArt.profile(hero, skill);
+            if (profile.isEmpty()) profile = ClientRoster.castProfile(hero, skill);
             String motion=ClientRoster.string(profile,"motion","pulse");
             float x=1,y=1,z=1;
             if(profile.has("scale")) {
@@ -816,7 +988,8 @@ public final class SkeletonVisuals {
             float rise=Math.max(.06f,Math.min(1,age/4));
             String anchor = ClientRoster.string(area, "anchor", "fixed");
             boolean projectile = anchor.equals("projectile"), mobile = projectile || anchor.equals("path");
-            boolean grounded = !mobile && (ClientRoster.flag(profile, "grounded") || anchor.equals("ground"));
+            boolean grounded = !mobile && (anchor.equals("ground")
+                    || !area.has("originHeight") && ClientRoster.flag(profile, "grounded"));
             Vec3 forward = projectile ? direction.normalize() : horizontal(direction);
             Quaternionf rotation=facing(forward);
             switch(motion) {
@@ -837,6 +1010,15 @@ public final class SkeletonVisuals {
             String shape = ClientRoster.string(area, "shape", "");
             float length = (float) ClientRoster.number(area, "length", 0);
             var bounds = profile.getAsJsonArray("bounds");
+            String selector = ClientRoster.string(definition, "itemModel", ClientRoster.string(profile, "selector", ""));
+            if (selector.isEmpty() && ClientRoster.castModel(hero, skill))
+                selector = "fx/cast/" + ClientRoster.assetKey(hero) + "/" + ClientRoster.assetKey(skill);
+            if (shape.equals("ring") && ClientRoster.flag(profile, "ringPiece") && !definition.has("itemModel")) {
+                float inner = (float) ClientRoster.number(area, "innerRadius", radius * .5);
+                float core = (float) ClientRoster.number(area, "centerRadius", 0);
+                ringModels(selector, center, radius, inner, core, y, rise, remaining);
+                return;
+            }
             int copies = 1;
             Vec3 step = Vec3.ZERO;
             double lift = ClientRoster.number(profile, "lift", 0);
@@ -848,25 +1030,47 @@ public final class SkeletonVisuals {
                     // Keep the authored open center/corners at the actual terrain footprint.
                     x = z = (shape.equals("cross") ? length : radius) / extent;
                     rotation = facing(forward);
-                } else if (shape.equals("line") && length > 0 && z1 > z0 && x1 > x0) {
+                } else if ((shape.equals("line") || shape.equals("box")) && length > 0 && z1 > z0 && x1 > x0) {
                     // Tile down a long line so hands, arrows and sonic ribs retain their silhouette.
-                    x = 2 * radius / (x1 - x0);
-                    copies = Math.clamp((int) Math.ceil(length / Math.max(.8f, (z1-z0)*x)), 1, 8);
+                    x = (float)ClientRoster.number(area, "width", 2 * radius) / (x1 - x0);
+                    copies = shape.equals("box") ? 1 : Math.clamp((int) Math.ceil(length / Math.max(.8f, (z1-z0)*x)), 1, 8);
                     z = length / copies / (z1 - z0);
                     step = forward.scale(length / copies);
                     center = center.add(forward.scale(-z0 * z));
                     rotation = facing(forward);
-                } else if (shape.equals("cone")) center = center.add(forward.scale(length * .45));
+                } else if (shape.equals("cone") && length > 0 && x1 > x0 && z1 > z0) {
+                    double angle = Math.toRadians(ClientRoster.number(area, "angle", 70) * .5);
+                    float middle = length * .64f;
+                    x = Math.min(x * 2.5f, middle * (float)Math.sin(angle) * 1.48f / (x1 - x0));
+                    z = length * .42f / (z1 - z0);
+                    center = center.add(forward.scale(middle - .5 * (z1 + z0) * z));
+                } else if (shape.equals("sphere") && grounded && source != CastSource.CUE && extent > .01f) {
+                    // The 3D silhouette stays inside the actual field circumference.
+                    x = z = radius * .85f / extent;
+                }
                 if (!area.has("originHeight") && !mobile) {
                     lift += area.isEmpty() && !grounded ? 1.1 : .035 - bounds.get(1).getAsFloat() * y;
                 }
             }
             center = center.add(0, lift, 0);
-            String selector = ClientRoster.castModel(hero,skill) ? "fx/cast/"+ClientRoster.assetKey(hero)+"/"+ClientRoster.assetKey(skill)
-                    : ClientRoster.string(definition,"itemModel","");
             if (!selector.isEmpty()) for (int i = 0; i < copies; i++)
                 piece(selector, center.add(step.scale(i)), rotation, x, y, z);
             if(source == CastSource.LEGACY_ZONE) outline(area,areaCenter,direction);
+        }
+
+        private void ringModels(String selector, Vec3 center, float outer, float inner, float core, float height,
+                                float rise, float remaining) {
+            float radius = (outer + inner) * .5f;
+            float swell = Math.clamp(Math.min(rise, (remaining + .1f) / 4), .15f, 1);
+            float depth = Math.min(1.55f, Math.max(.16f, outer - inner) * 2.2f);
+            float tangential = Math.clamp(radius * .72f, .58f, 1.9f);
+            int count = Math.clamp((int)Math.ceil(radius * 4), 6, 16);
+            for (int i = 0; i < count; i++) {
+                double angle = Math.PI * 2 * i / count;
+                Vec3 at = center.add(Math.sin(angle) * radius, .04, Math.cos(angle) * radius);
+                piece(selector, at, Axis.YP.rotation((float)angle), tangential, height * swell, depth);
+            }
+            if (core > 0) piece(selector, center.add(0, .045, 0), new Quaternionf(), core * 2, height * swell, core * 2);
         }
     }
 }

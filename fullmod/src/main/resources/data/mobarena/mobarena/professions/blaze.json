@@ -71,16 +71,16 @@
   },
   "skills": {
     "cage": {
-      "name": "炉心过载",
-      "description": "当自身热量达到90点及以上时周期触发过热反噬：对自身造成60/60/60/60点真实伤害，并强制排热（热量变化-60/-60/-60/-60点）。",
+      "name": "过热回炉",
+      "description": "50至89点热量使技能伤害提高20%。到达90点热量时，自身受到60点真实伤害并强制排出60点热量。",
       "trigger": "pulse",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "cooldown": 3,
+      "cooldown": 0,
       "cost": 0,
-      "interval": 20,
+      "interval": 1,
       "effects": [
         {
           "type": "damage",
@@ -92,6 +92,11 @@
           "type": "resource",
           "target": "self",
           "amount": -60
+        },
+        {
+          "type": "visual",
+          "target": "self",
+          "key": "blaze_hit"
         }
       ],
       "condition": {
@@ -99,11 +104,11 @@
         "subject": "self",
         "value": 90
       },
-      "summary": "热量积攒到过热阈值时会触发自灼反噬并强制排热，迫使烈焰人把控施法节奏、不可无节制倾泻技能。"
+      "summary": "高温时提高技能伤害，超温则灼伤自身并排热。"
     },
     "salvo": {
-      "name": "三连炽浪",
-      "description": "朝正前方释放炽焰火线（长度9格，宽1.5格），预警0.2秒后首次生效，区域持续0.95秒，每0.35秒可再次结算，每轮造成23.4/30.6/37.8/45/52.2点魔法伤害（+16%法术强度）并附加「引燃」（持续1.5秒）。施放使自身热量提高18/18/18/18/18点。\n充能：最多储存3次充能，每6秒回复一次。\n规则说明：上述伤害为每轮单次数值；热量增加节点按每次施法执行一次，不随伤害脉冲重复。",
+      "name": "三连火浪",
+      "description": "在长9格、宽1.5格的直线内每0.35秒喷射一轮，共三轮。每轮造成26/34/42/50/58（+18%法术强度）点魔法伤害，并引燃1.5秒。每次施放增加18点热量。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 5,
@@ -117,10 +122,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 23.4,
-          "perRank": 7.2,
+          "amount": 26,
+          "perRank": 8,
           "adRatio": 0,
-          "apRatio": 0.16
+          "apRatio": 0.18
         },
         {
           "type": "buff",
@@ -150,15 +155,15 @@
         "hit": "repeat",
         "length": 9
       },
-      "summary": "储存三次充能朝正前方连续倾泻炽焰火浪，分轮造成魔法伤害与「引燃」，施放会推高自身热量。",
+      "summary": "朝前方喷出三轮火浪，伤害并引燃敌人。可储存三次。",
       "charges": {
         "max": 3,
         "rechargeSeconds": 6
       }
     },
     "updraft": {
-      "name": "炽流腾空",
-      "description": "引动热流托举自身升空并附带缓降（位于水中时不触发浮空），获得36/46.8/57.6/68.4/79.2点白盾（持续2秒）并附加「加速」（持续1秒），同时使自身热量提高18/18/18/18/18点。\n热量增加节点按每次施法执行一次，不随多段效果重复。",
+      "name": "热流升空",
+      "description": "在水外获得浮空和缓降，获得36/48/60/72/84点白盾，持续2秒，移速提高20%持续1秒。排出25点热量。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 5,
@@ -172,7 +177,7 @@
           "type": "shield",
           "target": "self",
           "amount": 36,
-          "perRank": 10.8,
+          "perRank": 12,
           "apRatio": 0,
           "duration": 40
         },
@@ -191,16 +196,17 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 18,
-          "oncePerCast": true
+          "amount": -25,
+          "oncePerCast": true,
+          "perRank": 0
         }
       ],
       "input": "instant_buff",
-      "summary": "借升腾热浪浮空移位，同时获得短暂白盾与移速加成；施放仍会推高热量。"
+      "summary": "借热流浮空，获得白盾、加速并主动散热。"
     },
     "stoke": {
-      "name": "烈焰护棒",
-      "description": "合拢周身炉棒，立即移除自身的「炉心外露」并净化软控制，附加「归拢炉棒」（持续3秒，提高护甲），同时获得46.8/59.4/72/84.6/97.2点白盾（+22%法术强度，持续2秒）与130/130/130/130/130点魔法紫盾（持续3秒）。施放使自身热量提高18/18/18/18/18点。\n热量增加节点按每次施法执行一次，不随多段效果重复。",
+      "name": "护体炉棒",
+      "description": "净化软控制，获得16点护甲持续3秒，48/60/72/84/96（+22%法术强度）点白盾持续2秒，并获得130点魔法紫盾持续3秒。增加12点热量。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 5,
@@ -223,8 +229,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 46.8,
-          "perRank": 12.6,
+          "amount": 48,
+          "perRank": 12,
           "apRatio": 0.22,
           "duration": 40
         },
@@ -236,8 +242,9 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 18,
-          "oncePerCast": true
+          "amount": 12,
+          "oncePerCast": true,
+          "perRank": 0
         },
         {
           "type": "shield",
@@ -250,11 +257,11 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "收拢烈焰棒结束「炉心外露」并净化软控制，叠加白盾与高额魔法紫盾稳住站桩窗口，同时增加热量。"
+      "summary": "封炉收拢烈焰棒，净化软控并获得双盾与护甲。"
     },
     "furnace": {
-      "name": "焚炉倾泻",
-      "description": "解除「归拢炉棒」并使自身陷入「炉心外露」（持续3.5秒），朝前方扇形区域（扇面长度9格，夹角75度）持续引导喷射烈焰，引导预警0.75秒后首次生效，每0.75秒结算一轮：每轮造成113.4/140.4/167.4/194.4/221.4点魔法伤害（+60%法术强度），对带有「引燃」的敌人额外附加「魔抗降低」（持续3秒）。施放使自身热量提高30/30/30/30/30点。\n引导说明：引导3秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。上述伤害为每轮单次数值，并非整段引导总额；热量增加节点按每次施法执行一次，不随伤害脉冲重复。",
+      "name": "开炉大喷射",
+      "description": "开启胸炉3.5秒，护甲降低13点。向前方9格、75度扇形引导3秒，每0.75秒造成115/142/169/196/223（+60%法术强度）点魔法伤害，并降低已被引燃目标16点魔抗，持续3秒。增加30点热量。受击或硬控会打断引导。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 5,
@@ -281,26 +288,17 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 113.4,
+          "amount": 115,
           "perRank": 27,
           "adRatio": 0,
           "apRatio": 0.6
         },
         {
-          "type": "remove_buff",
-          "target": "self",
-          "key": "blaze_rods"
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "blaze_open"
-        },
-        {
           "type": "resource",
           "target": "self",
           "amount": 30,
-          "oncePerCast": true
+          "oncePerCast": true,
+          "perRank": 0
         }
       ],
       "input": "aimed",
@@ -317,13 +315,54 @@
         "length": 9,
         "angle": 75
       },
-      "summary": "敞开炉心持续引导扇形烈焰轰击，对已被「引燃」的敌人附加「魔抗降低」；自身会暂时「炉心外露」且普通受击即可打断引导。",
+      "summary": "敞开胸炉持续喷火，削减着火敌人的魔抗。开炉时自身护甲降低。",
       "channel": {
         "durationTicks": 60,
         "intervalTicks": 15,
         "interruptible": true,
         "interruptOnDamage": true
+      },
+      "startBuff": {
+        "key": "blaze_open",
+        "duration": 70,
+        "remove": "blaze_rods"
       }
+    },
+    "heat_indicator_v6": {
+      "name": "高温炽燃",
+      "summary": "炉温在适当范围内时提高技能伤害。",
+      "description": "热量处于50至89点时提高20%技能伤害。",
+      "trigger": "pulse",
+      "interval": 5,
+      "condition": {
+        "type": "all",
+        "children": [
+          {
+            "type": "resource_at_least",
+            "value": 50,
+            "subject": "self"
+          },
+          {
+            "type": "not",
+            "children": [
+              {
+                "type": "resource_at_least",
+                "value": 90,
+                "subject": "self"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "blaze_hot_v6",
+          "amount": 0,
+          "duration": 7
+        }
+      ]
     }
   },
   "attackVisual": "blaze_hit",
@@ -359,5 +398,10 @@
       "bobAmplitude": 0.03,
       "bobPeriodTicks": 72
     }
+  },
+  "resourceSpellBoost": {
+    "minimum": 50,
+    "maximum": 90,
+    "multiplier": 1.2
   }
 }

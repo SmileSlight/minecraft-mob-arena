@@ -15,6 +15,11 @@ abstract class MouseMixin {
     @Inject(method = "onMove", at = @At("TAIL"))
     private void mobarena$pointer(long window, double x, double y, CallbackInfo ci) { SkeletonClient.pointerMoved(); }
 
+    @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
+    private void mobarena$zoomLockedCamera(long window, double horizontal, double vertical, CallbackInfo ci) {
+        if (MobaCamera.scrollZoom(window, vertical)) ci.cancel();
+    }
+
     @Inject(method = "grabMouse", at = @At("HEAD"), cancellable = true)
     private void mobarena$unlockedCursor(CallbackInfo ci) {
         var client = Minecraft.getInstance();

@@ -219,6 +219,41 @@ public final class ArenaFields {
         for (var cell : planned) level.setBlock(cell.pos, placed, 3);
         var first = planned.getFirst().pos; return new Vec3(first.getX() + .5, first.getY(), first.getZ() + .5);
     }
+    public static Vec3 terrainRing(ServerPlayer owner, String material, Vec3 center, double radius, int duration, long now) {
+        if (!material.equals("bamboo_block")) return null;
+        if (journal == null) init(owner.level().getServer());
+        var level = owner.level();
+        BlockState bamboo = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(material)).defaultBlockState();
+        var positions = new LinkedHashSet<BlockPos>();
+        int samples = Math.clamp((int)Math.ceil(10 * radius), 16, 64);
+        for (int i = 0; i < samples; i++) {
+            double angle = Math.PI * 2 * i / samples;
+            positions.add(BlockPos.containing(center.add(radius * Math.cos(angle), .1, radius * Math.sin(angle))));
+        }
+        long wall = ++wallSequence, until = now + Math.max(1, duration);
+        var planned = new ArrayList<Cell>();
+        for (var low : positions) {
+            var high = low.above();
+            if (!level.hasChunkAt(low) || !level.getWorldBorder().isWithinBounds(low)
+                    || server.isUnderSpawnProtection(level, low, owner) || server.isUnderSpawnProtection(level, high, owner)
+                    || CELLS.containsKey(key(level, low)) || CELLS.containsKey(key(level, high))) continue;
+            var base = level.getBlockState(low);
+            var top = level.getBlockState(high);
+            if (!base.canBeReplaced() || !top.canBeReplaced() || level.getBlockState(low.below()).isAir()
+                    || !level.getEntitiesOfClass(LivingEntity.class, new AABB(low).expandTowards(0, 1, 0)).isEmpty()) continue;
+            planned.add(new Cell(level, low, base, bamboo, owner.getUUID(), wall, until));
+            planned.add(new Cell(level, high, top, bamboo, owner.getUUID(), wall, until));
+        }
+        long owned = CELLS.values().stream().filter(cell -> cell.owner.equals(owner.getUUID())).count();
+        if (planned.isEmpty() || CELLS.size() + planned.size() > MAX_CELLS || owned + planned.size() > 64) return null;
+        for (Cell cell : planned) CELLS.put(key(level, cell.pos), cell);
+        if (!persist()) {
+            for (Cell cell : planned) CELLS.remove(key(level, cell.pos));
+            return null;
+        }
+        for (Cell cell : planned) level.setBlock(cell.pos, cell.placed, 3);
+        return center;
+    }
     public static Vec3 breakWall(ServerPlayer owner) {
         var hit = clip(owner, owner.getEyePosition(), owner.getEyePosition().add(owner.getLookAngle().scale(4)));
         if (hit.getType() == HitResult.Type.MISS) return null;

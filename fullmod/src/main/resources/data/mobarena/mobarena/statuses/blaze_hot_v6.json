@@ -1,0 +1,10 @@
+{
+  "name": "高温炽燃",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 7,
+  "description": "对敌人的技能伤害提高20%。热量离开50至89点时失去此效果。",
+  "color": "#EAB260",
+  "icon": "BLAZE_POWDER",
+  "stats": {}
+}

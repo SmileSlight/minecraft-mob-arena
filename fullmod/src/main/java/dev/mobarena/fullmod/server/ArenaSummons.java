@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.SummonTypes;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -78,6 +80,22 @@ public final class ArenaSummons implements AutoCloseable {
     public static boolean decoy(LivingEntity target) {
         Unit unit = ACTIVE.get(target.getUUID()); return unit != null && unit.behavior.equals("decoy");
     }
+    static void replay(LivingEntity target, ServerPlayer viewer) {
+        if (!ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
+        var unit = ACTIVE.get(target.getUUID());
+        long now = ArenaServer.now();
+        if (unit == null || !unit.valid(now)) return;
+        Vec3 at = target.position();
+        ServerPlayNetworking.send(viewer, new Wire.Fx("summon:" + unit.hero, target.getId(), at.x, at.y, at.z,
+                0, 0, 0, (int)(unit.until - now)));
+    }
+    int count(String type, double radius, long now) {
+        var id = Identifier.parse(type);
+        int count = 0;
+        for (Unit unit : units) if (unit.valid(now) && BuiltInRegistries.ENTITY_TYPE.getKey(unit.entity.getType()).equals(id)
+                && owner.distanceToSqr(unit.entity) <= radius * radius) count++;
+        return count;
+    }
     public boolean create(String key, String skill, JsonObject options, Vec3 center, double damage, int count, int duration, long now) {
         if (closed || !TYPES.contains(key) || !owner.isAlive() || units.size() >= 8 || ACTIVE.size() >= 128) return false;
         boolean made = false;
@@ -105,6 +123,7 @@ public final class ArenaSummons implements AutoCloseable {
                     Math.max(0, num(options, "damage", damage)), duration, now);
             ACTIVE.put(mob.getUUID(), unit); units.add(unit);
             if (!owner.level().addFreshEntity(mob)) { ACTIVE.remove(mob.getUUID()); units.remove(unit); mob.discard(); continue; }
+            ArenaServer.fxOn(owner, mob, "summon:" + unit.hero, at, Vec3.ZERO, (int)(unit.until - now));
             made = true;
         }
         return made;
@@ -170,6 +189,12 @@ public final class ArenaSummons implements AutoCloseable {
                         && ArenaFields.sight(owner, at.add(0, .6, 0), candidate.getBoundingBox().getCenter())))
             ArenaStatuses.apply(owner, target, "slow", .30, 20, 1, "", 1, false, now);
     }
-    private void remove(Unit unit) { units.remove(unit); ACTIVE.remove(unit.entity.getUUID()); unit.entity.discard(); }
+    private void remove(Unit unit) {
+        units.remove(unit);
+        ACTIVE.remove(unit.entity.getUUID());
+        if (owner.level() == unit.entity.level())
+            ArenaServer.fxOn(owner, unit.entity, "summon_end:" + unit.hero, unit.entity.position(), Vec3.ZERO, 1);
+        unit.entity.discard();
+    }
     @Override public void close() { if (closed) return; closed = true; for (Unit unit : List.copyOf(units)) remove(unit); }
 }

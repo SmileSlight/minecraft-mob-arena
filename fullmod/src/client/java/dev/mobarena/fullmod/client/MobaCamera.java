@@ -22,21 +22,35 @@ public final class MobaCamera {
     private static Vec3 pan = Vec3.ZERO;
     private static long frameTime;
     private static float renderedYaw = Float.NaN;
-    public record CursorTarget(Vec3 point, boolean valid) {}
+    private static float zoomDistance, zoomTarget;
+    public record CursorTarget(Vec3 point, boolean valid, int entity) {
+        CursorTarget(Vec3 point, boolean valid) { this(point, valid, -1); }
+    }
     private static CursorTarget worldTarget;
 
     private MobaCamera() {}
 
     static void init() {
         CameraSettings.load();
+        zoomDistance = zoomTarget = CameraSettings.distance;
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.mobarena.moba_camera", GLFW.GLFW_KEY_V, KeyMapping.Category.GAMEPLAY));
     }
 
     public static boolean active() { return previousView != null; }
     public static float pitch() { return CameraSettings.pitch; }
-    public static float distance() { return CameraSettings.distance; }
+    public static float distance() { return zoomDistance; }
     public static float yaw() { return CombatPreferences.rightSideCamera() ? -90 : 90; }
+
+    public static boolean scrollZoom(long window, double vertical) {
+        var client = Minecraft.getInstance();
+        if (!active() || window != client.getWindow().handle() || !available(client) || CombatPreferences.cameraUnlocked()
+                || client.screen != null || client.getOverlay() != null || !client.isWindowActive()
+                || !Double.isFinite(vertical) || vertical == 0 || !SkeletonClient.ctrl()) return false;
+        zoomTarget = (float)Math.clamp(zoomTarget * Math.pow(.88, Math.clamp(vertical, -8, 8)),
+                CameraSettings.MIN_DISTANCE, CameraSettings.MAX_DISTANCE);
+        return true;
+    }
 
     public static void toggle(Minecraft client) {
         if (active()) {
@@ -122,6 +136,7 @@ public final class MobaCamera {
         long now = System.nanoTime();
         double elapsed = frameTime == 0 ? 0 : Math.clamp((now - frameTime) / 1_000_000_000.0, 0, .05);
         frameTime = now;
+        zoomDistance += (zoomTarget - zoomDistance) * (float)(-Math.expm1(-16 * elapsed));
         if (!CombatPreferences.cameraUnlocked()) pan = Vec3.ZERO;
         else if (client.screen == null && client.getOverlay() == null && client.isWindowActive() && !CombatPanels.pointerOverPanel()) {
             double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();
@@ -186,6 +201,7 @@ public final class MobaCamera {
         Vec3 hit = client.level.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player)).getLocation();
         double closest = origin.distanceToSqr(hit);
         Vec3 target = hit;
+        int entityId = -1;
         for (var mob : client.level.getEntities(client.player, new AABB(origin, hit).inflate(.1),
                 entity -> entity instanceof LivingEntity living && entity.isPickable() && CombatVisibility.entity(client, living))) {
             var box = mob.getBoundingBox();
@@ -195,9 +211,10 @@ public final class MobaCamera {
             if (distance < closest) {
                 closest = distance;
                 target = box.getCenter();
+                entityId = mob.getId();
             }
         }
-        worldTarget = new CursorTarget(target, CombatVisibility.region(client, target));
+        worldTarget = new CursorTarget(target, CombatVisibility.region(client, target), entityId);
         return worldTarget;
     }
 }

@@ -1,0 +1,15 @@
+{
+  "name": "疾羽",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 8,
+  "maxStacks": 5,
+  "description": "每层提高6%移速和10%攻速，最多五层。",
+  "color": "#EABE6F",
+  "icon": "FEATHER",
+  "stats": {
+    "move_speed": 0.06,
+    "attack_speed": 0.1
+  },
+  "percentStats": true
+}

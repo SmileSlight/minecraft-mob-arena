@@ -6,10 +6,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.*;
 import java.util.*;
 
@@ -70,10 +73,27 @@ public final class ArenaObjects implements AutoCloseable {
     boolean create(String key, double amount, Vec3 center, JsonObject options, long now, String skill) {
         Kind kind = Kind.valueOf(key.toUpperCase(Locale.ROOT));
         if (ACTIVE.size() >= 256 || owned.size() >= 12) return false;
-        Vec3 at = kind.missile() ? owner.getEyePosition() : center.add(0, kind == Kind.PAD ? 0 : .19, 0);
-        var object = new ObjectState(ArenaServer.nextCueSerial(), owner, kind, amount, at, now, options, skill); ACTIVE.put(object.id, object); owned.add(object.id);
+        int serial = ArenaServer.nextCueSerial();
+        double scatter = num(options, "scatter", 0);
+        Vec3 at = kind.missile() ? owner.getEyePosition() : scatter > 0 ? scatter(center, scatter, serial)
+                : center.add(0, kind == Kind.PAD ? 0 : .19, 0);
+        var object = new ObjectState(serial, owner, kind, amount, at, now, options, skill); ACTIVE.put(object.id, object); owned.add(object.id);
         if (kind == Kind.HOP_BLOB) ServerMotion.launch(owner, .39, 12);
         show(object, Wire.REGION_START); return true;
+    }
+    private Vec3 scatter(Vec3 center, double distance, int seed) {
+        double initial = (seed & 1023) * 2.399963229728653;
+        for (int i = 0; i < 8; i++) {
+            double angle = initial + i * Math.PI / 4;
+            Vec3 at = center.add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
+            if (!owner.level().hasChunkAt(BlockPos.containing(at))) continue;
+            var floor = ArenaFields.clip(owner, at.add(0, .4, 0), at.add(0, -1.6, 0));
+            if (floor.getType() != HitResult.Type.MISS && floor.getDirection() == Direction.UP) {
+                Vec3 above = floor.getLocation().add(0, .19, 0);
+                if (ArenaFields.sight(owner, center.add(0, .2, 0), above)) return above;
+            }
+        }
+        return center.add(0, .19, 0);
     }
     private static Wire.ObjectCue message(ObjectState object, int mode) {
         long now = ArenaServer.now(), age = Math.max(0, now - object.born);
@@ -214,16 +234,30 @@ public final class ArenaObjects implements AutoCloseable {
     }
     private void contact(ObjectState object, long now) {
         double radius = num(object.options, "radius", object.kind == Kind.PAD ? 1 : .85);
-        var contacts = object.caster.level().getEntitiesOfClass(ServerPlayer.class, new AABB(object.position, object.position).inflate(radius, .9, radius), p -> p.isAlive() && !p.isSpectator() && ArenaFields.sight(object.caster, object.position.add(0, .22, 0), p.position().add(0, .3, 0)));
+        var contacts = object.world.getEntitiesOfClass(LivingEntity.class, new AABB(object.position, object.position).inflate(radius, .9, radius),
+                target -> target.isAlive() && !target.isSpectator() && !(target instanceof ArmorStand)
+                        && ArenaFields.sight(object.caster, object.position.add(0, .22, 0), target.position().add(0, .3, 0)));
         if (object.kind == Kind.PAD) {
-            for (var p : contacts) if (!p.isShiftKeyDown() && now - object.bounced.getOrDefault(p.getUUID(), -40L) >= 30) {
-                object.bounced.put(p.getUUID(), now); var dir = p.getLookAngle().multiply(1, 0, 1).normalize();
-                ServerMotion.launch(p, num(object.options, "bouncePower", .85), 24);
+            for (var target : contacts) if (!target.isShiftKeyDown() && now - object.bounced.getOrDefault(target.getUUID(), -40L) >= 30) {
+                object.bounced.put(target.getUUID(), now);
+                double power = num(object.options, "bouncePower", .85);
+                if (target instanceof ServerPlayer player) ServerMotion.launch(player, power, 24);
+                else {
+                    target.setDeltaMovement(target.getDeltaMovement().multiply(1, 0, 1).add(0, power, 0));
+                    target.hurtMarked = true;
+                }
             }
         } else {
-            boolean deny = contacts.stream().anyMatch(p -> ArenaFields.recipient(object.caster, p, "enemy"));
+            boolean deny = contacts.stream().anyMatch(target -> ServerAutoTarget.hostile(object.caster, target));
             if (deny || contacts.contains(object.caster)) {
-                if (!deny) ArenaServer.heal(object.caster, object.caster, object.power);
+                if (!deny) {
+                    ArenaServer.heal(object.caster, object.caster, object.power);
+                    for (var entry : arr(object.options, "pickupStatuses")) {
+                        var status = entry.getAsJsonObject();
+                        ArenaStatuses.apply(object.caster, object.caster, str(status, "key", ""), num(status, "strength", 0),
+                                integer(status, "duration", 20), integer(status, "stacks", 1), "", 1, false, now);
+                    }
+                }
                 remove(object);
             }
         }

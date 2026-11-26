@@ -1,0 +1,11 @@
+{
+  "name": "感电",
+  "description": "受到的伤害提高12%。可被净化解除。",
+  "kind": "debuff",
+  "mechanic": "exposed",
+  "strength": 0.12,
+  "duration": 60,
+  "color": "#76E3F5",
+  "icon": "COPPER_INGOT",
+  "stats": {}
+}

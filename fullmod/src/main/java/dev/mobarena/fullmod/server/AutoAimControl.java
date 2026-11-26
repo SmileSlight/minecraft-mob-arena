@@ -15,8 +15,8 @@ public final class AutoAimControl {
     private static final Component ON_NAME = Component.literal(AutoAimToken.LABEL + " · 已开启");
     private static final Component OFF_NAME = Component.literal(AutoAimToken.LABEL + " · 已关闭");
     private static final ItemLore LORE = new ItemLore(List.of(Component.literal("点击切换 · 个人偏好"),
-            Component.literal("进攻技能优先瞄准最近的可见敌方玩家，其次怪物。"),
-            Component.literal("找不到合适目标时，技能使用鼠标瞄准。")));
+            Component.literal("轻点进攻技能键时，优先瞄准最近的可见敌方玩家，其次怪物。"),
+            Component.literal("按住技能键可预览范围，松开时按鼠标方向施放。")));
     private static AttachmentType<Boolean> enabled;
     private static AttachmentType<ItemStack> original;
 

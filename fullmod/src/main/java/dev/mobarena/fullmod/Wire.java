@@ -17,10 +17,10 @@ public final class Wire {
     public static final int EQUIPMENT = 13, SUMMONER = 14, TOGGLE_LEAGUE = 15,
             TOGGLE_CAMERA_UNLOCK = 16, TOGGLE_DETAILS = 17,
             CAST_BEGIN = 18, CAST_RELEASE = 19, CAST_CANCEL = 20;
-    public static final int TOGGLE_CAMERA_SIDE = 21, AIM_UPDATE = 22;
+    public static final int TOGGLE_CAMERA_SIDE = 21, AIM_UPDATE = 22, CAST_RELEASE_MANUAL = 23;
     public static final int CUE_BASIC = 1, CUE_WINDUP = 2, CUE_CAST = 3, CUE_IMPACT = 4,
             CUE_FIELD_START = 5, CUE_FIELD_END = 6, CUE_PROJECTILE = 7, CUE_CANCEL = 8;
-    public static final int CUE_EMPOWERED = 1 << 8, CUE_CRITICAL = 1 << 9;
+    public static final int CUE_EMPOWERED = 1 << 8, CUE_CRITICAL = 1 << 9, CUE_TERMINAL = 1 << 10;
     public static final int CONTROL_MOVE = 1, CONTROL_JUMP = 2, CONTROL_ATTACK = 4, CONTROL_CAST = 8;
     public static final int MOTION_DASH = 1, MOTION_BLINK = 2, MOTION_LAUNCH = 3,
             MOTION_ACK = 4, MOTION_REJECT = 5, MOTION_CANCEL = 6;
@@ -75,6 +75,26 @@ public final class Wire {
                 (v, b) -> { b.writeVarInt(v.sequence); b.writeFloat(v.dx); b.writeFloat(v.dy); b.writeFloat(v.dz); },
                 b -> new Aim(b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat()));
         @Override public Type<Aim> type() { return TYPE; }
+    }
+
+    /** An explicit click on one hovered entity. The server chooses whether it is a legal lock. */
+    public record BasicTarget(int sequence, int entity, boolean manualFallback, float dx, float dy, float dz)
+            implements CustomPacketPayload {
+        public static final Type<BasicTarget> TYPE = channel("basic_target");
+        public static final StreamCodec<RegistryFriendlyByteBuf, BasicTarget> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarInt(v.sequence); b.writeVarInt(v.entity); b.writeBoolean(v.manualFallback);
+                    b.writeFloat(v.dx); b.writeFloat(v.dy); b.writeFloat(v.dz); },
+                b -> new BasicTarget(b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readFloat(), b.readFloat(), b.readFloat()));
+        @Override public Type<BasicTarget> type() { return TYPE; }
+    }
+
+    /** One optional tracking record accompanying the normal basic projectile release cue. */
+    public record BasicLock(int actor, int serial, int target) implements CustomPacketPayload {
+        public static final Type<BasicLock> TYPE = channel("basic_lock");
+        public static final StreamCodec<RegistryFriendlyByteBuf, BasicLock> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarInt(v.actor); b.writeVarInt(v.serial); b.writeVarInt(v.target); },
+                b -> new BasicLock(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+        @Override public Type<BasicLock> type() { return TYPE; }
     }
 
     /** BEGIN time is server-owned; RELEASE coordinates are validated against the skill definition. */
@@ -293,6 +313,7 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Input.TYPE, Input.CODEC);
         PayloadTypeRegistry.playC2S().register(Choose.TYPE, Choose.CODEC);
         PayloadTypeRegistry.playC2S().register(Aim.TYPE, Aim.CODEC);
+        PayloadTypeRegistry.playC2S().register(BasicTarget.TYPE, BasicTarget.CODEC);
         PayloadTypeRegistry.playC2S().register(CastIntent.TYPE, CastIntent.CODEC);
         PayloadTypeRegistry.playS2C().register(Catalog.TYPE, Catalog.CODEC);
         PayloadTypeRegistry.playS2C().register(HeroState.TYPE, HeroState.CODEC);
@@ -305,6 +326,7 @@ public final class Wire {
         PayloadTypeRegistry.playS2C().register(Guards.TYPE, Guards.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.TYPE, Fx.CODEC);
         PayloadTypeRegistry.playS2C().register(Cue.TYPE, Cue.CODEC);
+        PayloadTypeRegistry.playS2C().register(BasicLock.TYPE, BasicLock.CODEC);
         PayloadTypeRegistry.playS2C().register(Control.TYPE, Control.CODEC);
         PayloadTypeRegistry.playS2C().register(Motion.TYPE, Motion.CODEC);
         PayloadTypeRegistry.playS2C().register(Region.TYPE, Region.CODEC);

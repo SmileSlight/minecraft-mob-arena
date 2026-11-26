@@ -1,10 +1,12 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**本分支的 v6 试玩包为 0.6.0-beta.7。** 客户端和服务端使用同一份 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 v6。两端需要一起更新。[双端 JAR](dist/mobarena-0.6.0-beta.7.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.6.0-beta.7.mrpack) · [本批进度](../docs/progress.zh-CN.md#fabric-060-beta7)
+**本分支的 v6 试玩包为 0.6.0-beta.8。** 客户端和服务端使用同一份 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 v6。两端更新后可使用锁定俯视缩放、悬停普攻锁定和全名册新外观。[双端 JAR](dist/mobarena-0.6.0-beta.8.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.6.0-beta.8.mrpack) · [本批进度](../docs/progress.zh-CN.md#fabric-060-beta8)
 
 当前工作版本与发布目标 **0.5.1 / 协议 v4**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 33 个职业、194 个技能记录（含 142 个正槽位主动/变招、52 个自动记录）和 72 个状态。数值为金色、Buff 名称为绿色、Debuff 名称为红色；已学习技能显示当前阶数，未学习时保留各阶斜线数值。按住 Ctrl 展开具体效果与规则。
 
 [离线全英雄 HTML 图鉴](hero-guide.html) · [当前全职业数值与技能手册](../docs/roster-fabric-0.5.0.zh-CN.md) · [本轮交接与验收边界](../docs/handoff-fabric-0.5.1.zh-CN.md) · [v6 开发 TODO](../docs/todo/hero-redesign-v6.zh-CN.md)。[旧版图鉴](../docs/fabric-skill-gallery.zh-CN.md)保留 0.4.x 内容，不是本轮默认数值。
+
+新版外观与规则的作者入口为 `tools/roster_v6.py`、`art/hero_costumes.py` 和 `art/v6_skill_effects.py`。规则保存后依次同步职业配置、技能效果与图鉴，时装按三视图更新时重烘焙。各生成器的 `--check` 可独立检查已跟踪资源。
 
 [双端模组 JAR](dist/mobarena-0.5.1.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.5.1.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 

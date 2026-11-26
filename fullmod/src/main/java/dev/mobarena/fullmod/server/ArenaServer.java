@@ -145,6 +145,18 @@ public final class ArenaServer {
             queue(player, request, () -> input(player, request, yaw, pitch));
         });
         ServerPlayNetworking.registerGlobalReceiver(Wire.Choose.TYPE, (choice, context) -> queue(context.player(), null, () -> select(context.player(), choice.hero())));
+        ServerPlayNetworking.registerGlobalReceiver(Wire.BasicTarget.TYPE, (request, context) -> {
+            var player = context.player();
+            queue(player, new Wire.Input(Wire.BASIC_TAP, 1, request.sequence()), () -> {
+                if (!claim(player, request.sequence()) || !ready(player) || player.containerMenu != player.inventoryMenu
+                        || player.getInventory().getSelectedSlot() != 0 || request.entity() < 0) return;
+                var entity = player.level().getEntity(request.entity());
+                Vec3 fallback = new Vec3(request.dx(), request.dy(), request.dz());
+                if (!request.manualFallback() || !Double.isFinite(fallback.lengthSqr())
+                        || fallback.lengthSqr() < .0001 || fallback.lengthSqr() > 4) fallback = null;
+                combat(player).tapTarget(now(), entity instanceof LivingEntity target ? target : null, fallback);
+            });
+        });
         ServerPlayNetworking.registerGlobalReceiver(Wire.Aim.TYPE, (request, context) -> {
             var player = context.player();
             queue(player, new Wire.Input(Wire.AIM_UPDATE, 1, request.sequence()), () -> {
@@ -155,7 +167,7 @@ public final class ArenaServer {
         ServerPlayNetworking.registerGlobalReceiver(Wire.CastIntent.TYPE, (request, context) -> {
             var player = context.player();
             float yaw = player.getYRot(), pitch = player.getXRot();
-            if (!java.util.Set.of(Wire.CAST_BEGIN, Wire.CAST_RELEASE, Wire.CAST_CANCEL).contains(request.phase())) return;
+            if (!java.util.Set.of(Wire.CAST_BEGIN, Wire.CAST_RELEASE, Wire.CAST_CANCEL, Wire.CAST_RELEASE_MANUAL).contains(request.phase())) return;
             queue(player, new Wire.Input(request.phase(), request.slot(), request.sequence()), () -> {
                 if (!claim(player, request.sequence()) || !ready(player)) return;
                 var origin = new Vec3(request.x(), request.y(), request.z());
@@ -225,7 +237,11 @@ public final class ArenaServer {
             for (var other : player.level().players()) sendAppearance(player, other);
         });
         EntityTrackingEvents.START_TRACKING.register((entity, viewer) -> {
-            if (entity instanceof LivingEntity living) ArenaStatuses.replayPresentationStatus(living, viewer, "enderman_offended_060");
+            if (entity instanceof LivingEntity living) {
+                ArenaStatuses.replayPresentation(living, viewer);
+                ArenaShields.replay(living, viewer);
+                ArenaSummons.replay(living, viewer);
+            }
             if (entity instanceof ServerPlayer owner) {
                 sendAppearance(viewer, owner);
                 var combat = combat(owner); if (combat != null) combat.skills().replay(viewer);
@@ -409,7 +425,7 @@ public final class ArenaServer {
     static void unlearnedSkill(ServerPlayer player, int slot) {
         player.displayClientMessage(CombatFeedback.unlearnedSkill(slot, CombatSettings.leagueControls(player)), true);
     }
-    private static boolean casting(int action) { return action == Wire.CAST || action == Wire.CAST_RELEASE; }
+    private static boolean casting(int action) { return action == Wire.CAST || action == Wire.CAST_RELEASE || action == Wire.CAST_RELEASE_MANUAL; }
     private static boolean ready(ServerPlayer player) {
         var combat = combat(player);
         return player.isAlive() && !player.isSpectator() && active(player) && combat != null && current(combat);
@@ -423,10 +439,10 @@ public final class ArenaServer {
     private static void input(ServerPlayer player, Wire.Input input, float yaw, float pitch) {
         int sequence = input.sequence();
         if (!claim(player, sequence)) return;
-        if (!player.isAlive() || player.isSpectator()) { if (input.action() == Wire.CAST) ServerMotion.reject(player, sequence); return; }
+        if (!player.isAlive() || player.isSpectator()) { if (casting(input.action())) ServerMotion.reject(player, sequence); return; }
         if (input.action() == Wire.SELECT) { select(player, "skeleton"); return; }
         var combat = combat(player);
-        if (!active(player) || combat == null || !current(combat)) { if (input.action() == Wire.CAST) ServerMotion.reject(player, sequence); return; }
+        if (!active(player) || combat == null || !current(combat)) { if (casting(input.action())) ServerMotion.reject(player, sequence); return; }
         int index = input.slot() - 2;
         switch (input.action()) {
             case Wire.BASIC_START -> {
@@ -440,7 +456,7 @@ public final class ArenaServer {
             }
             case Wire.BASIC_STOP -> combat.releaseHold();
             case Wire.BASIC_CANCEL -> combat.stop();
-            case Wire.CAST, Wire.CAST_BEGIN, Wire.CAST_RELEASE, Wire.CAST_CANCEL ->
+            case Wire.CAST, Wire.CAST_BEGIN, Wire.CAST_RELEASE, Wire.CAST_CANCEL, Wire.CAST_RELEASE_MANUAL ->
                     castInput(player, index, sequence, input.action(), yaw, pitch, null, null);
             case Wire.UPGRADE -> {
                 if (index < 0 || index > 3) return;
@@ -481,15 +497,17 @@ public final class ArenaServer {
         INPUT_CURRENT.put(player.getUUID(), sequence);
         float latestYaw = player.getYRot(), latestPitch = player.getXRot();
         try {
-            Vec3 direction = ServerAutoTarget.skillDirection(player, index);
+            boolean manual = phase == Wire.CAST_RELEASE_MANUAL;
+            boolean fixedDrag = origin != null && end != null && (manual || !AutoAimControl.enabled(player));
+            Vec3 direction = manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
             if (direction == null || direction.lengthSqr() < .00001) direction = Vec3.directionFromRotation(pitch, yaw);
-            if (origin != null && end != null && !AutoAimControl.enabled(player)) direction = end.subtract(player.getEyePosition());
+            if (fixedDrag) direction = end.subtract(player.getEyePosition());
             if (direction.lengthSqr() > .00001) {
                 player.setYRot((float)Math.toDegrees(Math.atan2(-direction.x, direction.z)));
                 player.setXRot((float)-Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance())));
             }
             combat.stop();
-            if (origin != null && end != null && !AutoAimControl.enabled(player))
+            if (fixedDrag)
                 accepted = combat.skills().castAt(index, now(), origin, end.subtract(origin));
             else accepted = phase == Wire.CAST ? combat.skills().cast(index, now()) : combat.skills().releaseCast(index, now());
             HeroKit.selectWeapon(player, 0);
@@ -641,12 +659,7 @@ public final class ArenaServer {
             if (type.equals("magic_poison_periodic")) amount = Math.min(amount,
                     Math.max(0, target.getHealth() - 1) + target.getAbsorptionAmount());
             boolean result = shield.absorbed() > 0 && shield.remaining() <= 0;
-            if (amount > 0) {
-                PreparedNativeHit prepared = new PreparedNativeHit(target, damage, kind, skill, ignoreShield);
-                PREPARED_HITS.push(prepared);
-                try { result = target.hurtServer(source.level(), damage, (float)Math.min(amount, 1_000_000)); }
-                finally { PREPARED_HITS.pop(); }
-            }
+            if (amount > 0) result = hurtPrepared(source.level(), target, damage, amount, kind, skill, ignoreShield);
             if (!result) return false;
             shield.commit(); absorbed = shield.absorbed();
         }
@@ -690,6 +703,18 @@ public final class ArenaServer {
     public static void heal(ServerPlayer source, LivingEntity target, double raw) {
         if (!Double.isFinite(raw) || raw <= 0 || !target.isAlive()) return;
         target.heal((float) Math.min(1_000_000, raw * (1 + Math.max(0, stat(source, "heal_shield_power"))) * ArenaStatuses.recovery(target)));
+    }
+    static boolean trueSelfDamage(ServerPlayer player, double amount) {
+        if (!Double.isFinite(amount) || amount <= 0 || ArenaStatuses.immune(player, "true")) return false;
+        var key = ResourceKey.create(Registries.DAMAGE_TYPE, HeroKit.id("combat_true"));
+        var source = new DamageSource(player.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(key));
+        return nativeEligible(player, source) && hurtPrepared(player.level(), player, source, amount, "true", null, true);
+    }
+    private static boolean hurtPrepared(ServerLevel world, LivingEntity target, DamageSource source, double amount,
+                                        String kind, String skill, boolean ignoreShield) {
+        PREPARED_HITS.push(new PreparedNativeHit(target, source, kind, skill, ignoreShield));
+        try { return target.hurtServer(world, source, (float)Math.min(amount, 1_000_000)); }
+        finally { PREPARED_HITS.pop(); }
     }
     private static String nativeKind(DamageSource source) {
         for (String kind : new String[]{"physical", "magic", "true"})
@@ -760,6 +785,12 @@ public final class ArenaServer {
     }
     public static void sendCue(ServerPlayer viewer, Wire.Cue message) {
         if (ServerPlayNetworking.canSend(viewer, Wire.Cue.TYPE)) ServerPlayNetworking.send(viewer, message);
+    }
+    static void basicLock(ServerPlayer source, int serial, LivingEntity target) {
+        var message = new Wire.BasicLock(source.getId(), serial, target.getId());
+        for (var viewer : source.level().players())
+            if (viewer.distanceToSqr(source) <= 96 * 96 && ServerPlayNetworking.canSend(viewer, Wire.BasicLock.TYPE))
+                ServerPlayNetworking.send(viewer, message);
     }
     public static void region(ServerPlayer source, Wire.Region message) {
         Vec3 at = new Vec3(message.x(), message.y(), message.z());

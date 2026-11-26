@@ -69,9 +69,11 @@ final class SkillTooltipDetails {
 
     static String stats(JsonObject skill, JsonObject hero) {
         List<String> stats = new ArrayList<>();
-        double cost = num(skill, "cost", 0), cooldown = num(skill, "cooldown", 0);
-        if (integer(skill, "slot", 0) != 0 || cost > 0 || cooldown > 0) {
-            stats.add(cost == 0 ? "无消耗" : "消耗 " + value(cost) + " " + resource(hero));
+        double cost = num(skill, "cost", 0), healthCost = num(skill, "healthCost", 0), cooldown = num(skill, "cooldown", 0);
+        if (integer(skill, "slot", 0) != 0 || cost > 0 || healthCost > 0 || cooldown > 0) {
+            if (cost <= 0 && healthCost <= 0) stats.add("无消耗");
+            if (cost > 0) stats.add("消耗 " + value(cost) + " " + resource(hero));
+            if (healthCost > 0) stats.add("消耗 " + value(healthCost) + " 生命");
             stats.add("冷却 " + value(cooldown) + " 秒");
         }
         var area = obj(skill, "area");

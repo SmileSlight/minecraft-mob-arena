@@ -113,6 +113,8 @@ my-arena/
 
 `offensive_hit` 在普攻或主动技能的直接伤害节点成功后，可以对本次受击目标触发自动效果。一次主动施法最多成功触发一次。召唤物、独立飞行机关、被动伤害与周期状态走各自的结算入口。
 
+`support_hit` 在主动技能伤害敌方英雄，或直接回复友方英雄实际生命时触发，一次施法最多触发一次。`health_spent` 在主动施法确认并实际支付 `healthCost` 时触发。`linked_area` 由配置了 `linkedPassive` 的主动区域在结算时创建，可搭配 `own_area` 检查施法者是否处于该区域。`in_water` 检查实体实际浸水状态。
+
 条件支持 `always`、`all`、`any`、`not`、`buff`、`effect`、`health_below`、`resource_at_least`、`level_at_least`、`chance`、`distance_at_least`、`distance_at_most`、`sprinting`、`moving`、`looking_at`、`surface_tag`。条件可叠加在技能或单项效果上。`moving` 表示未潜行的水平移动，适用于固定英雄基础移速下的脚步监听；`sprinting` 仍表示原版疾跑标志，两者不能混用。
 
 范围 `area.shape` 支持 `sphere`、`ring`、`cross`、`cone`、`line`、`box`；`anchor` 支持 `fixed`、`follow`、`ground`、`path`、`projectile`、`lock`。`hit` 为 `once`、`repeat` 或 `per_leg`；`obstacle` 为 `stop`、`return`、`bounce` 或 `ignore`。路径、持续区域和光环由服务端驱动，客户端只是显示预览和特效。
@@ -137,9 +139,12 @@ my-arena/
 | `channel` | `{durationTicks,intervalTicks,interruptible,interruptOnDamage}`，间隔 0 为结束释放，非零为周期结算；成本只在激活付一次。普通受击与硬控打断可独立设置。 |
 | `drag` | `{startRange,maxLength}`，起终点由鼠标确定并受服务端范围、区块、边界限制；当前为直线。`line.radius` 是半宽，`box.width` 是全宽。 |
 | `healthCost` | 消耗固定生命，生命不足不施法；引导不每轮重复扣费。 |
-| `startBuff` | 施法获服务端接受时为施法者施加一个已定义的状态。字段为 `key`、`duration`（tick）、可选 `amount`，适用于预警前需要生效的短暂免控。 |
-| `effect.oncePerCast` | 成功节点按效果序号/目标 UUID 在本次租约只执行一次，失败不消费。默认召唤/切相/一次资源用它，不随引导伤害脉冲重复。 |
+| `startBuff` | 施法获服务端接受时为施法者施加一个已定义的状态。字段为 `key`、`duration`（tick）、可选 `amount` 和 `remove`。`remove` 可先移除一个已定义的互斥状态。 |
+| `effect.oncePerCast` | 成功节点按效果序号/目标 UUID 在本次租约只执行一次，失败不消费。另启用 `onceAcrossTargets` 可让同一效果在不同目标间共享一次执行机会。 |
 | `effect.scaling` | 支持 `ownerMaxHealth/ownerMissingHealth/targetMaxHealth/targetMissingHealth/resource/attackSpeed`；与 amount/perRank、AD/AP 同时计算。 |
+| `effect.allyRadius` | 将自身范围的治疗、状态或护盾施加给友方玩家。可用 `allyCount` 上限及 `useCenter` 按效果中心选人，按生命比例从低到高排序。 |
+| `effect.chainBuffs` | `chain_damage` 成功的每一跳可附加已定义状态。`chainSecondaryOnly` 从原目标旁边开始弹射，跳过原目标。 |
+| `effect.summonStacks` | 自身 `buff` 节点可用 `{type,radius,max}` 按仍存续的己方召唤物数量刷新层数。 |
 
 要求成功命中的冷却返还、敌方状态和击退节点放在实际伤害节点之后，并使用 `requireHit: true`。
 
@@ -178,6 +183,8 @@ my-arena/
 原 26 位英雄保留稳定 ID，被动与自动联动按实际 `requiredLevel/levelStep/maxRank` 成长。当前默认被动门槛 1、6、11、16 级，v5 已移除内置 `passiveValues` 旧覆盖数值，效果按 amount/perRank 明确编写；旧数据读取兼容不等于建议继续混写旧覆盖值。新角色主动初始未学，0 级训练不绕过学习门槛。
 
 状态定义位于 `statuses/<id>.json`，保留 `mechanic`、`strength`、`duration`、`maxStacks`、`stats`、`interval`、`tenacity`、显示与视觉字段。持续时间与区间仍以服务器 tick 计；伤害与回复数值由服务端结算。同名光环按来源处理，离开一个圈不能删除另一个来源的状态。
+
+状态开启 `percentStats` 后，`stats` 中的移速和攻速按比例增益。职业可设置 `resourceSpellBoost`，在当前资源达到 `minimum` 且低于 `maximum` 时，以 `multiplier` 放大对敌主动技能的直接伤害。
 
 每个职业与技能都可以定义 `sounds`。职业阶段为 `windup`、`release`、`hit`、`crit`、`cast`、`kill`、`cancel`；技能施法读取自己的 `windup`、`release`，没有 `release` 时先回退自己的 `cast`，再回退职业的 `cast`。命中、暴击和击杀目前沿用施加者职业的声音，不读取技能级同名阶段。值可为声音 ID 或对象：
 

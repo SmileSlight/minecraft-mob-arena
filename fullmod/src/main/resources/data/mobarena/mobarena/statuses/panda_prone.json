@@ -6,7 +6,7 @@
     "armor": 18,
     "move_speed": -0.026
   },
-  "description": "提高18点护甲，降低移动速度。仰卧时激活太极光环，距离越近的敌人造成的伤害越低。",
+  "description": "提高18点护甲，降低移动速度，保持醉卧太极的引导姿态。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

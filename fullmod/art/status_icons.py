@@ -1,4 +1,6 @@
 """Draw the 1.21.11 GUI sprites for hero states. Coordinates are on a 20-pixel grid."""
+import argparse
+from io import BytesIO
 import json
 from pathlib import Path
 
@@ -77,6 +79,12 @@ DESIGNS = {
     "elder_fatigue_060":"eye/down", "zombified_piglin_grudge":"sword/gem", "zombified_piglin_march":"foot/double",
     "bee_spent":"spike/cut", "blaze_rods":"rod", "blaze_open":"flame/down", "piglin_brute_fury":"voice/up",
     "panda_prone":"foot/down", "enderman_offended_060":"rift", "enderman_cargo_060":"block",
+    "mutant_zombie_frenzy_v6":"claw/double", "mutant_zombie_regeneration_v6":"heart/plus",
+    "panda_tai_chi_v6":"moon/spark", "ravager_momentum_v6":"stride/up", "slime_gel_tenacity_v6":"drop/plus",
+    "blaze_hot_v6":"flame/up", "charged_static_v6":"bolt/spark", "chicken_flock_v6":"wing/double",
+    "chicken_quarry_v6":"target/up", "spider_ambush_v6":"tooth/gem",
+    "dragon_crystal_ready_v6":"diamond/spark", "killer_rabbit_laceration_v6":"tooth/cut",
+    "guardian_prism_sear_v6":"diamond/double", "horse_dismounted_v6":"foot/cut", "zombie_resilience_v6":"shield/up",
     "enderman_anchor_060":"moon/double", "enderman_court_060":"crown/gem", "piglin_trade_060":"coin/double",
     "piglin_wanted_060":"target/gem", "slow":"boot_down", "root":"lock", "tether":"chain", "grounded":"wing/cut",
     "stun":"star", "silence":"voice/cut", "disarm":"sword/cut", "suppression":"hand/down", "airborne":"up",
@@ -119,34 +127,28 @@ def draw_sprite(shape, tint):
     return canvas
 
 
-def rift_skill_icon():
-    canvas = Image.new("RGBA", (32, 32), "#322940")
-    draw = ImageDraw.Draw(canvas)
-    draw.rectangle((1, 1, 30, 30), fill="#221d32", outline="#574663")
-    draw.polygon([(2, 3), (28, 3), (24, 10), (3, 20)], fill="#312740")
-    draw.polygon([(6, 28), (14, 16), (26, 13), (18, 25)], fill="#423253")
-    # A split obsidian shard, with a pale seam and two smaller echoes.
-    draw.polygon([(22, 3), (19, 13), (22, 13), (10, 28), (13, 18), (10, 18)], fill="#9576b6")
-    draw.polygon([(22, 3), (16, 14), (19, 14), (10, 28), (12, 18), (10, 18)], fill="#e4ccfb")
-    draw.line([(6, 16), (9, 11), (8, 11), (12, 6)], fill="#9c7eba", width=2)
-    draw.line([(20, 26), (24, 20), (23, 20), (26, 15)], fill="#8971a9", width=2)
-    draw.point((25, 8), fill="#dbc8eb")
-    draw.point((6, 23), fill="#b69fcf")
-    return canvas
-
-
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
     palette = {path.stem: json.loads(path.read_text(encoding="utf-8"))["color"]
                for path in STATUSES.glob("*.json")}
     palette.update(retreat_guard="#87cbf3", volley_guard="#86d8dc")
     if set(DESIGNS) != set(palette):
         raise ValueError(f"Status catalogue drift: {set(DESIGNS) ^ set(palette)}")
-    SPRITES.mkdir(parents=True, exist_ok=True)
+    if not args.check:
+        SPRITES.mkdir(parents=True, exist_ok=True)
     images = set()
     for key, design in DESIGNS.items():
         sprite = draw_sprite(design, ImageColor.getrgb(palette[key]))
         if sprite.tobytes() in images:
             raise ValueError("Duplicate status sprite: " + key)
         images.add(sprite.tobytes())
-        sprite.save(SPRITES / (key + ".png"))
-    rift_skill_icon().save(PROJECT / "src/main/resources/assets/mobarena/textures/item/skill/enderman/gaze.png")
+        output = SPRITES / (key + ".png")
+        data = BytesIO()
+        sprite.save(data, format="PNG")
+        if not output.is_file() or output.read_bytes() != data.getvalue():
+            if args.check:
+                raise ValueError(f"Missing or stale status icon: {key}")
+            output.write_bytes(data.getvalue())
+    print(f"{len(DESIGNS)} distinct status sprites verified")

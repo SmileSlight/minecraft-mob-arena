@@ -37,7 +37,7 @@ public final class ArenaStatuses {
         final ServerPlayer source;
         final String sourceHero, lease;
         final double power, scale;
-        final int stacks;
+        int stacks;
         final boolean passive;
         final long born;
         net.minecraft.world.phys.Vec3 anchor;
@@ -65,15 +65,22 @@ public final class ArenaStatuses {
     private static JsonObject rule(String key) { return ArenaCatalog.snapshot().buff(key); }
     private static String mechanic(String key) { return str(rule(key), "mechanic", "none"); }
     private static boolean hostile(JsonObject rule) { return Set.of("debuff", "mark").contains(str(rule, "kind", "buff")); }
+    private static boolean activeLayer(LivingEntity target, String key, Layer layer) {
+        return layer.until > clock && layer.valid() && layer.source.level() == target.level()
+                && (!layer.passive || mechanic(key).equals("break_passive") || !has(layer.source, "break_passive"));
+    }
     private static Layer best(LivingEntity target, String key) {
         var states = STATES.get(target); if (states == null) return null;
         var layers = states.get(key); if (layers == null) return null;
         // Break-passive markers bypass suppression to avoid mutual-source recursion.
-        return layers.stream().filter(l -> l.until > clock && l.valid() && l.source.level() == target.level()
-                && (!l.passive || mechanic(key).equals("break_passive") || !has(l.source, "break_passive")))
+        return layers.stream().filter(layer -> activeLayer(target, key, layer))
                 .max(Comparator.comparingDouble(Layer::score).thenComparingLong(l -> l.until)).orElse(null);
     }
-    public static int stacks(LivingEntity target, String key) { var layer = best(target, key); return layer == null ? 0 : layer.stacks; }
+    private static int stacks(LivingEntity target, String key, Layer layer) {
+        if (!bool(rule(key), "independentStacks", false)) return layer.stacks;
+        return STATES.get(target).get(key).stream().filter(other -> activeLayer(target, key, other)).mapToInt(other -> other.stacks).sum();
+    }
+    public static int stacks(LivingEntity target, String key) { var layer = best(target, key); return layer == null ? 0 : stacks(target, key, layer); }
     static boolean hasFrom(LivingEntity target, String key, ServerPlayer source) {
         var states = STATES.get(target);
         var layers = states == null ? null : states.get(key);
@@ -87,7 +94,7 @@ public final class ArenaStatuses {
         double value = 0; var states = STATES.get(target);
         if (states != null) for (String key : states.keySet()) {
             var l = best(target, key);
-            if (l != null && mechanic(key).equals(mechanic)) value = Math.max(value, l.power * l.stacks);
+            if (l != null && mechanic(key).equals(mechanic)) value = Math.max(value, l.power * stacks(target, key, l));
         }
         return value;
     }
@@ -112,7 +119,8 @@ public final class ArenaStatuses {
         double value = 0; var states = STATES.get(target);
         if (states != null) for (String key : states.keySet()) {
             var l = best(target, key); if (l == null) continue;
-            value += num(obj(rule(key), "stats"), stat, 0) * l.stacks * l.scale;
+            var config = rule(key);
+            if (!bool(config, "percentStats", false)) value += num(obj(config, "stats"), stat, 0) * stacks(target, key, l) * l.scale;
         }
         if (stat.equals("armor")) value -= strength(target, "armor_break");
         if (stat.equals("magic_resist")) value -= strength(target, "mr_break");
@@ -122,14 +130,25 @@ public final class ArenaStatuses {
         return value;
     }
     public static double multiplier(LivingEntity target, String stat) {
-        return switch (stat) {
+        double ratio = 0;
+        var states = STATES.get(target);
+        if (states != null && (stat.equals("attack_speed") || stat.equals("move_speed"))) for (String key : states.keySet()) {
+            var config = rule(key);
+            if (!bool(config, "percentStats", false)) continue;
+            var layer = best(target, key);
+            if (layer != null) ratio += num(obj(config, "stats"), stat, 0) * stacks(target, key, layer) * layer.scale;
+        }
+        return (1 + ratio) * switch (stat) {
             case "attack_speed" -> (1 + strength(target, "attack_haste")) * (1 - Math.clamp(strength(target, "attack_slow"), 0, 1));
             case "move_speed" -> (1 + strength(target, "haste")) * (1 - Math.clamp(Math.max(strength(target, "slow"), strength(target, "grounded")), 0, 1));
             default -> 1;
         };
     }
     public static double outgoing(LivingEntity target) { return (1 + strength(target, "damage_boost")) * (1 - Math.clamp(strength(target, "weaken"), 0, 1)); }
-    public static double incoming(LivingEntity target, String kind) { return (1 + strength(target, "exposed")) * (kind.equals("magic") && has(target, "ethereal") ? 1 + strength(target, "ethereal") : 1); }
+    public static double incoming(LivingEntity target, String kind) {
+        return (1 + strength(target, "exposed")) * (1 - Math.clamp(strength(target, "damage_reduction"), 0, 1))
+                * (kind.equals("magic") && has(target, "ethereal") ? 1 + strength(target, "ethereal") : 1);
+    }
     public static double recovery(LivingEntity target) { return 1 - Math.clamp(strength(target, "grievous"), 0, 1); }
     public static boolean immune(LivingEntity target, String kind) { return has(target, "invulnerable") || kind.equals("magic") && has(target, "magic_immune") || kind.equals("physical") && has(target, "ethereal"); }
 
@@ -157,6 +176,18 @@ public final class ArenaStatuses {
         long nextPulse = layers.stream().filter(l -> lease.isEmpty() ? l.lease.isEmpty() : l.lease.equals(lease)).mapToLong(l -> l.next).min().orElse(now + Math.max(1, integer(rule, "interval", 20)));
         int count = Math.clamp(stacks, 1, max);
         if (!lease.isEmpty()) layers.removeIf(l -> l.lease.equals(lease));
+        else if (bool(rule, "independentStacks", false)) {
+            var direct = layers.stream().filter(layer -> layer.lease.isEmpty()).sorted(Comparator.comparingLong(layer -> layer.until)).toList();
+            int excess = count + direct.stream().mapToInt(layer -> layer.stacks).sum() - max;
+            for (Layer layer : direct) {
+                if (excess <= 0) break;
+                int removed = Math.min(excess, layer.stacks);
+                excess -= removed;
+                layer.stacks -= removed;
+                if (layer.stacks == 0) layers.remove(layer);
+            }
+            nextPulse = now + Math.max(1, integer(rule, "interval", 20));
+        }
         else if (max > 1) {
             count = Math.min(max, count + layers.stream().filter(l -> l.lease.isEmpty()).mapToInt(l -> l.stacks).max().orElse(0));
             layers.removeIf(l -> l.lease.isEmpty());
@@ -252,12 +283,23 @@ public final class ArenaStatuses {
         var p = target.position();
         return new Wire.Fx(kind, target.getId(), p.x, p.y, p.z, 0, 0, 0, duration);
     }
+    static void replayPresentation(LivingEntity target, ServerPlayer viewer) {
+        var current = PRESENTED.get(target);
+        if (current == null || !ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
+        long now = ArenaServer.now();
+        for (var entry : current.entrySet()) {
+            if (entry.getKey().equals("horse_dismounted_v6")) continue; // Included in appearance transfer.
+            long remaining = entry.getValue() - now;
+            if (remaining > 0)
+                ServerPlayNetworking.send(viewer, statusMessage(target, "status:" + entry.getKey(), (int)Math.min(remaining, Integer.MAX_VALUE)));
+        }
+    }
     static void replayPresentationStatus(LivingEntity target, ServerPlayer viewer, String key) {
-        var mark = best(target, key);
-        if (mark == null) return;
-        long remaining = mark.until - ArenaServer.now();
-        if (remaining > 0 && ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE))
-            ServerPlayNetworking.send(viewer, statusMessage(target, "status:" + key, (int) Math.min(remaining, Integer.MAX_VALUE)));
+        var layer = best(target, key);
+        if (layer == null || !ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
+        long remaining = layer.until - ArenaServer.now();
+        if (remaining > 0)
+            ServerPlayNetworking.send(viewer, statusMessage(target, "status:" + key, (int)Math.min(remaining, Integer.MAX_VALUE)));
     }
     private static void statusCue(LivingEntity target, String kind, int duration) {
         if (!(target.level() instanceof ServerLevel level)) return;
@@ -290,10 +332,24 @@ public final class ArenaStatuses {
             for (String key : List.copyOf(states.keySet())) {
                 var r = rule(key); var layers = states.get(key);
                 if (r == null) { states.remove(key); continue; }
+                int step = integer(r, "decayStacksEvery", 0);
+                if (step > 0) for (Layer candidate : layers) if (candidate.until <= now && candidate.stacks > 1) {
+                    int lost = (int)Math.min(candidate.stacks - 1, 1 + (now - candidate.until) / step);
+                    candidate.stacks -= lost;
+                    candidate.until += (long)lost * step;
+                }
                 layers.removeIf(l -> l.until <= now || !l.valid() || l.source.level() != target.level());
                 if (layers.isEmpty()) { states.remove(key); continue; }
                 var layer = best(target, key); if (layer == null) continue;
                 String m = mechanic(key);
+                if (m.equals("missing_health_regen")) {
+                    for (Layer recovery : List.copyOf(layers)) if (now >= recovery.next && activeLayer(target, key, recovery)) {
+                        recovery.next = now + Math.max(1, integer(r, "interval", 20));
+                        double missing = Math.max(0, target.getMaxHealth() - target.getHealth());
+                        if (missing > 0) ArenaServer.heal(recovery.source, target, missing * recovery.power * recovery.stacks);
+                    }
+                    continue;
+                }
                 if (m.equals("ignite") && (target.isInWater() || target.hasEffect(MobEffects.FIRE_RESISTANCE))) { states.remove(key); continue; }
                 if (now >= layer.next) {
                     layer.next = now + Math.max(1, integer(r, "interval", 20));
@@ -390,7 +446,7 @@ public final class ArenaStatuses {
             row.addProperty("description", str(r, "description", "")); row.addProperty("duration", Math.max(1, l.until - l.born));
             row.addProperty("maxDuration", Math.max(1, l.until - l.born)); row.addProperty("started", l.born);
             row.addProperty("color", str(r, "color", hostile(r) ? "#E37575" : "#81C8A7"));
-            row.addProperty("remaining", Math.max(0, l.until - clock)); row.addProperty("stacks", l.stacks); row.addProperty("shield", 0); out.add(row);
+            row.addProperty("remaining", Math.max(0, l.until - clock)); row.addProperty("stacks", stacks(target, key, l)); row.addProperty("shield", 0); out.add(row);
         }
         for (var s : ArenaShields.layers(target)) {
             var row = new JsonObject(); row.addProperty("id", s.skill.isEmpty() ? "shield" : s.skill); row.addProperty("hero", s.hero); row.addProperty("icon", s.skill.isEmpty() ? "shield" : "skill:" + s.hero + "|" + s.skill); row.addProperty("name", s.name); row.addProperty("kind", "buff");
