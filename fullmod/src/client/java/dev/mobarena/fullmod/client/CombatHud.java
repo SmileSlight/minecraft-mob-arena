@@ -38,6 +38,11 @@ final class CombatHud {
                 CombatPanels.resourceShortage();
                 return false;
             }
+            int unlearnedSlot = CombatFeedback.unlearnedSlot(message);
+            if (unlearnedSlot != 0) {
+                CombatPanels.unlearnedSkill(unlearnedSlot);
+                return false;
+            }
             return !CombatFeedback.NOTICE.matches(message);
         });
         for (Identifier layer : List.of(VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR,

@@ -414,6 +414,9 @@ public final class ArenaServer {
     static void resourceShortage(ServerPlayer player) {
         player.displayClientMessage(CombatFeedback.RESOURCE_SHORTAGE.message("资源不足"), true);
     }
+    static void unlearnedSkill(ServerPlayer player, int slot) {
+        player.displayClientMessage(CombatFeedback.unlearnedSkill(slot), true);
+    }
     private static boolean casting(int action) { return action == Wire.CAST || action == Wire.CAST_RELEASE; }
     private static boolean ready(ServerPlayer player) {
         var combat = combat(player);

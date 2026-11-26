@@ -66,11 +66,11 @@ public final class SkillBadges {
     }
 
     static void draw(GuiGraphics g, Wire.State s, int slot, int x, int y) {
-        draw(g, s, slot, x, y, true);
+        draw(g, s, slot, x, y, true, false);
     }
 
-    static void drawDetailed(GuiGraphics g, Wire.State s, int slot) {
-        draw(g, s, slot, 0, 0, false);
+    static void drawDetailed(GuiGraphics g, Wire.State s, int slot, boolean flashLock) {
+        draw(g, s, slot, 0, 0, false, flashLock);
     }
 
     static int maxRank(int slot) {
@@ -78,7 +78,7 @@ public final class SkillBadges {
         return Math.max(1, (int) ClientRoster.number(skill, "maxRank", 5));
     }
 
-    private static void draw(GuiGraphics g, Wire.State s, int slot, int x, int y, boolean compact) {
+    private static void draw(GuiGraphics g, Wire.State s, int slot, int x, int y, boolean compact, boolean flashLock) {
         if (s == null) return;
         int rank = SkeletonGuide.rank(s, slot);
         int cooldown = remainingTicks(s, slot);
@@ -95,10 +95,10 @@ public final class SkillBadges {
             g.fill(x, y, x + 16, y + 16, 0xa10a1019);
             // A closed padlock in the lower corner remains visible in grayscale.
             g.fill(x + 9, y + 8, x + 15, y + 14, 0xff191f2a);
-            g.fill(x + 10, y + 7, x + 14, y + 11, 0xffc4c9cd);
+            g.fill(x + 10, y + 7, x + 14, y + 11, flashLock ? 0xffffefbb : 0xffc4c9cd);
             g.fill(x + 11, y + 8, x + 13, y + 10, 0xff242e39);
-            g.fill(x + 9, y + 10, x + 15, y + 14, 0xffb1b9bf);
-            g.fill(x + 11, y + 11, x + 13, y + 13, 0xff39414a);
+            g.fill(x + 9, y + 10, x + 15, y + 14, flashLock ? 0xffffbd56 : 0xffb1b9bf);
+            g.fill(x + 11, y + 11, x + 13, y + 13, flashLock ? 0xff54311d : 0xff39414a);
         }
         var charge = chargeState(slot);
         if (charge != null) {

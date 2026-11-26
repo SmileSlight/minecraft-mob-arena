@@ -452,7 +452,8 @@ public final class SkeletonClient implements ClientModInitializer {
             selectWeapon(client);
             if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0) send(Wire.UPGRADE, slot);
             else if (SkeletonGuide.rank(state, slot) == 0) {
-                client.player.displayClientMessage(
+                if (CombatPreferences.details()) CombatPanels.unlearnedSkill(slot);
+                else client.player.displayClientMessage(
                         CombatFeedback.NOTICE.message(SkeletonGuide.learningHint(state, slot)).withColor(0xffda89), true);
             } else {
                 preview = slot;

@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.joml.Vector2i;
 
@@ -26,6 +27,8 @@ public final class CombatPanels {
     private static final int FRAME = 0xff73694b, INK = 0xf5111e22, TITLE = 0xffedcd8c, TEXT = 0xe6e5d9;
     private static final long RESOURCE_FLASH_STEP = 140_000_000L;
     private static final long RESOURCE_FLASH_DURATION = 4 * RESOURCE_FLASH_STEP;
+    private static final long LOCK_FLASH_DURATION = 420_000_000L;
+    private static final long[] LOCK_FLASH_UNTIL = new long[4];
     private static double pointerX = -1, pointerY = -1;
     private static int draggingSkill;
     private static long resourceFlashUntil;
@@ -113,10 +116,13 @@ public final class CombatPanels {
                 return true;
             }
             int slot = skillAt(x, y);
-            if (slot != 0 && state != null && (SkeletonClient.ctrl()
-                    || SkeletonGuide.rank(state, slot) > 0 && SkillBadges.remainingTicks(state, slot) <= 0)) {
-                draggingSkill = slot;
-                SkeletonClient.beginSkillDrag(draggingSkill);
+            if (slot != 0 && state != null) {
+                boolean upgradeHeld = SkeletonClient.ctrl();
+                if (!upgradeHeld && SkeletonGuide.rank(state, slot) == 0) unlearnedSkill(slot);
+                else if (upgradeHeld || SkillBadges.remainingTicks(state, slot) <= 0) {
+                    draggingSkill = slot;
+                    SkeletonClient.beginSkillDrag(draggingSkill);
+                }
             }
         }
         return true;
@@ -133,7 +139,19 @@ public final class CombatPanels {
         return pointerOverPanel();
     }
 
-    static void hidden() { pointerX = pointerY = -1; draggingSkill = 0; resourceFlashUntil = 0; }
+    static void hidden() {
+        pointerX = pointerY = -1;
+        draggingSkill = 0;
+        resourceFlashUntil = 0;
+        Arrays.fill(LOCK_FLASH_UNTIL, 0);
+    }
+
+    static void unlearnedSkill(int slot) {
+        int index = slot - 2;
+        long now = System.nanoTime();
+        if (LOCK_FLASH_UNTIL[index] == 0 || now - LOCK_FLASH_UNTIL[index] >= 0)
+            LOCK_FLASH_UNTIL[index] = now + LOCK_FLASH_DURATION;
+    }
 
     static void resourceShortage() {
         long now = System.nanoTime();
@@ -199,7 +217,8 @@ public final class CombatPanels {
         graphics.pose().translate(x, SKILLS_Y);
         graphics.pose().scale(SKILL_SIZE / 16f, SKILL_SIZE / 16f);
         graphics.renderItem(kitItem(slot), 0, 0);
-        SkillBadges.drawDetailed(graphics, wire, slot);
+        long flashUntil = LOCK_FLASH_UNTIL[slot - 2];
+        SkillBadges.drawDetailed(graphics, wire, slot, flashUntil != 0 && System.nanoTime() - flashUntil < 0);
         graphics.pose().popMatrix();
         SkillBadges.drawCost(graphics, slot, x, SKILLS_Y, SKILL_SIZE, false);
     }

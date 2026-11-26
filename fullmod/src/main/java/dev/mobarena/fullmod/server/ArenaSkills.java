@@ -243,7 +243,7 @@ public final class ArenaSkills implements AutoCloseable {
                 area.addProperty("shape", "line"); area.addProperty("anchor", "fixed"); area.addProperty("length", dragDirection.length());
             }
         }
-        if (rank(id, skill) < 1) { ArenaServer.combatTip(owner, "尚未学习技能 · Ctrl + " + (index + 2) + " 加点"); return false; }
+        if (rank(id, skill) < 1) { ArenaServer.unlearnedSkill(owner, index + 2); return false; }
         if (!ArenaStatuses.canCast(owner)) { ArenaServer.combatTip(owner, "当前控制状态无法施法"); return false; }
         if (bool(hero, "riderInertia", false) && id.equals("edge") && ArenaStatuses.stacks(owner, "horse_dismounted_v6") > 0) {
             ArenaServer.combatTip(owner, "重新上马才能使用马上旋矛扫");
