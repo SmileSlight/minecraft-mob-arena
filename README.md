@@ -4,6 +4,8 @@
 
 **当前主线：双端 Fabric 0.5.1 / 协议 v4。** Minecraft Java 1.21.11、Java 21，客户端和服务端都需要安装模组。仓库主干为 `main`；根 Maven 工程、Paper 插件和旧试玩包仅保留历史参考，不是当前安装要求。
 
+本分支的试玩版为 **Fabric 0.6.0-beta.1**。33 个职业已接入人形时装，首批七位英雄可以测试 v6 技能。[试玩进度](docs/progress.zh-CN.md#fabric-060-beta1-试玩批次) · [v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)
+
 [当前产物](fullmod/dist/) · [安装与玩家操作](fullmod/README.md) · [全英雄技能图鉴](fullmod/hero-guide.html) · [开发交接](docs/handoff-fabric-0.5.1.zh-CN.md) · [进度与交付](docs/progress.zh-CN.md) · [v6 开发 TODO](docs/todo/hero-redesign-v6.zh-CN.md)
 
 ## 当前能力

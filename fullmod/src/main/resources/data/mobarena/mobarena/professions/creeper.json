@@ -1,6 +1,6 @@
 {
   "name": "苦力怕",
-  "description": "以怒火点燃引信的爆破坦克。苦力怕在缠斗中借普攻与受击快速攒怒，脱战后怒气自然衰减；他能灵活蓄力扩大爆区、两段喷跃进退自如，并以高压引信强化十字爆芯，在清晰预警中逼迫对手抉择走位。",
+  "description": "以怒火点燃引信的爆破法坦。苦力怕在近身交战中积攒怒气，借火药突进选择站位，再用高压引信封锁十字爆区。",
   "icon": "CREEPER_HEAD",
   "hidden": false,
   "skins": [
@@ -38,7 +38,8 @@
     "type": "rage",
     "max": 100,
     "regen": -3,
-    "initial": 0
+    "initial": 0,
+    "decayAfterCombatTicks": 80
   },
   "progression": {
     "maxLevel": 18,
@@ -66,8 +67,8 @@
   },
   "skills": {
     "fuse": {
-      "name": "炽燃引信",
-      "description": "普通攻击命中时获得16/16/16/16点怒气，并为自身附加「加速」，持续1秒。\n怒气随时间自然衰减；配合普攻与受击自动联动效果可迅速积攒高额怒气。",
+      "name": "引信",
+      "description": "普攻命中敌人增加18点怒气，移速提高12%，持续1秒。受到敌方伤害增加12点怒气。连续4秒未造成或受到敌对伤害后，怒气每秒衰减3点。击杀敌人使「十字过载核心」的剩余冷却缩短35%。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 0,
@@ -78,23 +79,19 @@
       "interval": 20,
       "effects": [
         {
-          "type": "resource",
-          "target": "self",
-          "amount": 16
-        },
-        {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.1,
+          "amount": 0.12,
           "duration": 20
         }
       ],
-      "summary": "普攻命中点燃引信，积累怒气并获得短暂移速加成；脱战后怒气会随时间衰减。"
+      "summary": "普攻命中敌人积攒怒气并提速，受到敌方伤害也会攒怒。击杀缩短十字过载核心的冷却。",
+      "hostileTrigger": true
     },
     "spark": {
-      "name": "聚药引爆",
-      "description": "在自身周围半径2.1格引爆火药，预警0.4秒后首次生效，造成65.52/85.68/105.84/126点魔法伤害（+35%法术强度），并附加「减速」，持续1秒。\n蓄力：按住技能最多蓄力2秒，伤害与范围倍率从1倍平滑提升至1.8倍；直接快捷键施放则采用基础倍率。",
+      "name": "火药爆",
+      "description": "在半径2.1格内引爆火药，预警0.4秒后造成66/86/106/126（+38%法术强度）点魔法伤害。敌人减速40%，持续1秒。最多蓄力2秒，伤害和半径从基础值提高至1.8倍。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 8,
@@ -108,10 +105,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 65.52,
-          "perRank": 20.16,
-          "adRatio": 0,
-          "apRatio": 0.35
+          "amount": 66,
+          "perRank": 20,
+          "apRatio": 0.38
         },
         {
           "type": "buff",
@@ -133,11 +129,11 @@
         "radius": 2.1,
         "outline": "#C6E46C",
         "delay": 8,
-        "duration": 89,
+        "duration": 9,
         "every": 2,
         "hit": "once"
       },
-      "summary": "在脚下引爆火药造成魔法伤害与「减速」；按住蓄力可同步扩大爆炸范围与威力，点按快捷键则以基础规模立即引爆。",
+      "summary": "引爆周身火药，造成魔法伤害并减速。蓄力扩大爆炸范围和威力。",
       "charge": {
         "maxTicks": 40,
         "minMultiplier": 1,
@@ -146,8 +142,8 @@
       }
     },
     "leap": {
-      "name": "爆气喷跃",
-      "description": "向前突进最多3.6格，并为自身附加「加速」，持续1秒。\n多段施放：4秒内共可施放2段，每段按常规施法消耗结算（实际突进路径仍受碰撞与地形校验限制）。",
+      "name": "气喷跳",
+      "description": "向前突进最多3.6格，地形会缩短突进距离。移速提高15%，持续1秒。4秒内最多施放两次。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 6,
@@ -160,8 +156,7 @@
         {
           "type": "dash",
           "target": "self",
-          "amount": 0.75,
-          "perRank": 0.08
+          "amount": 0.75
         },
         {
           "type": "buff",
@@ -177,15 +172,15 @@
         }
       ],
       "input": "aimed",
-      "summary": "借火药气浪向前喷跃并获得短暂「加速」，短时间内可施放两段，兼顾先手突进与留段撤离。",
+      "summary": "借火药喷气突进并提速，短时间内可再次使用。",
       "recast": {
         "count": 2,
         "windowTicks": 80
       }
     },
     "defuse": {
-      "name": "高压硬壳",
-      "description": "净化自身软控制，获得100.8/120.96/141.12/161.28点白盾（+25%法术强度），持续3秒，同时获得弹道格挡，抵挡1次飞行弹道，持续2秒。\n支付施放消耗后，自身怒气仍达到85点及以上时，额外为自身附加「高压引信」，持续5秒，强化下一次「十字爆芯」。",
+      "name": "高压壳",
+      "description": "净化自身软控制，获得100/120/140/160（+25%法术强度）点白盾，持续3秒。同时获得一次弹道格挡，持续2秒。支付15点消耗前若有至少85点怒气，获得5秒的「高压引信」。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 9,
@@ -196,42 +191,20 @@
       "interval": 20,
       "effects": [
         {
-          "type": "shield",
-          "target": "self",
-          "amount": 100.8,
-          "perRank": 20.16,
-          "apRatio": 0.25,
-          "duration": 60
-        },
-        {
           "type": "cleanse",
           "target": "self",
           "key": "soft"
         },
         {
-          "type": "visual",
+          "type": "shield",
           "target": "self",
-          "key": "fuse_spark"
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "charged_fuse_060",
-          "condition": {
-            "type": "resource_at_least",
-            "subject": "self",
-            "value": 85
-          }
-        },
-        {
-          "type": "function",
-          "target": "self",
-          "key": "mobarena:skills/charged_fuse",
-          "condition": {
-            "type": "resource_at_least",
-            "subject": "self",
-            "value": 85
-          }
+          "amount": 100,
+          "duration": 60,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "perRank": 20,
+          "apRatio": 0.25
         },
         {
           "type": "shield",
@@ -242,14 +215,38 @@
           "shieldMode": "timed",
           "stackPolicy": "replace",
           "stacks": 1
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "charged_fuse_060",
+          "duration": 100,
+          "condition": {
+            "type": "cast_resource_at_least",
+            "value": 85
+          }
+        },
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/charged_fuse",
+          "condition": {
+            "type": "cast_resource_at_least",
+            "value": 85
+          }
+        },
+        {
+          "type": "visual",
+          "target": "self",
+          "key": "fuse_spark"
         }
       ],
       "input": "instant_buff",
-      "summary": "解除自身软控制，举起护盾并挡下一次飞行弹道；高怒状态下施放还会进入「高压引信」，强化大招威力。"
+      "summary": "净化软控制，获得白盾与弹道格挡。高怒施放时点燃高压引信。"
     },
     "overload": {
-      "name": "十字爆芯",
-      "description": "在自身周围展开十字爆区（十字单臂长5格，宽1.8格），预警1秒后首次生效，对命中敌人造成176.4/219.24/262.08/304.92点魔法伤害（+85%法术强度）并将其击退。\n伤害结算时若自身仍带有「高压引信」：对所有命中敌人附加「破甲」（持续3秒）；对距离自身至少3格的外端敌人，不再击退而是改为拉向中心，并额外造成50.4/63/75.6/88.2点魔法伤害（+15%法术强度）。",
+      "name": "十字过载核心",
+      "description": "展开随身十字爆区，每臂长5格、宽1.8格。预警1秒后，造成178/220/262/304（+85%法术强度）点魔法伤害并击退敌人。施放时消耗已有的「高压引信」，使所有命中的敌人损失18点护甲，持续3秒。距自身至少3格的外端敌人改为被拉向中心，额外受到52/64/76/88（+15%法术强度）点魔法伤害。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 18,
@@ -263,9 +260,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 176.4,
-          "perRank": 42.84,
-          "adRatio": 0,
+          "amount": 178,
+          "perRank": 42,
           "apRatio": 0.85
         },
         {
@@ -279,10 +275,8 @@
                 "type": "all",
                 "children": [
                   {
-                    "type": "buff",
-                    "subject": "self",
-                    "key": "charged_fuse_060",
-                    "value": 1
+                    "type": "consumed_buff",
+                    "key": "charged_fuse_060"
                   },
                   {
                     "type": "distance_at_least",
@@ -298,18 +292,15 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 50.4,
-          "perRank": 12.6,
-          "adRatio": 0,
+          "amount": 52,
+          "perRank": 12,
           "apRatio": 0.15,
           "condition": {
             "type": "all",
             "children": [
               {
-                "type": "buff",
-                "subject": "self",
-                "key": "charged_fuse_060",
-                "value": 1
+                "type": "consumed_buff",
+                "key": "charged_fuse_060"
               },
               {
                 "type": "distance_at_least",
@@ -327,10 +318,8 @@
             "type": "all",
             "children": [
               {
-                "type": "buff",
-                "subject": "self",
-                "key": "charged_fuse_060",
-                "value": 1
+                "type": "consumed_buff",
+                "key": "charged_fuse_060"
               },
               {
                 "type": "distance_at_least",
@@ -345,13 +334,11 @@
           "target": "enemy",
           "key": "armor_break",
           "amount": 18,
+          "duration": 60,
           "condition": {
-            "type": "buff",
-            "subject": "self",
-            "key": "charged_fuse_060",
-            "value": 1
-          },
-          "duration": 60
+            "type": "consumed_buff",
+            "key": "charged_fuse_060"
+          }
         },
         {
           "type": "visual",
@@ -368,14 +355,16 @@
         "length": 5,
         "delay": 20,
         "duration": 21,
-        "castVisual": "fuse_spark"
+        "castVisual": "fuse_spark",
+        "hit": "once"
       },
-      "summary": "短暂预警后引爆十字过载爆区，造成高额魔法伤害并击退敌人；处于「高压引信」时还会「破甲」，并将外端敌人拉回中心追加爆发。"
+      "summary": "预警后引爆十字区域。高压引信使爆炸破甲，并将外端敌人拉向中心。",
+      "consumeBuff": "charged_fuse_060"
     },
     "anger_hit": {
-      "name": "被动联动 · 引信燃怒",
-      "summary": "普攻命中敌人时自动额外积攒怒气。",
-      "description": "普通攻击命中时由职业机制自动触发：为自身增加15/15/15/15点怒气。",
+      "name": "普攻引燃",
+      "summary": "普攻命中敌人时积攒怒气。",
+      "description": "普攻命中敌人增加18点怒气。",
       "trigger": "attack",
       "slot": 0,
       "maxRank": 4,
@@ -388,14 +377,15 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 15
+          "amount": 18
         }
-      ]
+      ],
+      "hostileTrigger": true
     },
     "anger_hurt": {
-      "name": "被动联动 · 受击蓄压",
-      "summary": "受到伤害时自动积攒怒气，越挨打越快蓄满爆破引信。",
-      "description": "受到伤害时由职业机制自动触发：为自身增加12/12/12/12点怒气。",
+      "name": "受击蓄压",
+      "summary": "受到敌方伤害时积攒怒气。",
+      "description": "受到敌方伤害增加12点怒气。",
       "trigger": "hurt",
       "slot": 0,
       "maxRank": 4,
@@ -410,12 +400,13 @@
           "target": "self",
           "amount": 12
         }
-      ]
+      ],
+      "hostileTrigger": true
     },
     "detonation_refund": {
-      "name": "被动联动 · 爆芯回流",
-      "summary": "击杀敌人时自动返还「十字爆芯」的部分剩余冷却。",
-      "description": "击杀敌人时由职业机制自动触发：减少自身「十字爆芯」剩余冷却35%。",
+      "name": "爆芯回流",
+      "summary": "击杀缩短大招冷却。",
+      "description": "击杀敌人使「十字过载核心」的剩余冷却缩短35%。",
       "trigger": "kill",
       "slot": 0,
       "maxRank": 4,
@@ -429,10 +420,10 @@
           "type": "cooldown",
           "target": "self",
           "key": "overload",
-          "seconds": 0,
           "percent": 0.35
         }
-      ]
+      ],
+      "hostileTrigger": true
     }
   },
   "attackVisual": "fuse_spark",

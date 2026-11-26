@@ -15,8 +15,9 @@ public final class CatalogValidator {
     private static final Set<String> OBJECTS = Set.of("tear", "feint", "salvo", "bank", "blob", "hop_blob", "pad");
     public static final Set<String> CONDITIONS = Set.of("always", "all", "any", "not", "buff", "effect",
             "health_below", "resource_at_least", "level_at_least", "chance", "distance_at_least", "distance_at_most",
-            "sprinting", "moving", "looking_at", "surface_tag");
-    public static final Set<String> TRIGGERS = Set.of("cast", "variant", "attack", "basic_hit_or_blink", "hurt", "pulse", "area", "sneak", "kill");
+            "sprinting", "moving", "looking_at", "surface_tag", "wall_nearby", "cast_resource_at_least", "consumed_buff");
+    public static final Set<String> TRIGGERS = Set.of("cast", "variant", "attack", "basic_hit_or_blink", "offensive_hit",
+            "hurt", "pulse", "area", "sneak", "kill");
     private static final Set<String> SHAPES = Set.of("sphere", "ring", "cross", "cone", "line", "box");
     private static final Set<String> ANCHORS = Set.of("fixed", "follow", "ground", "path", "projectile", "lock");
     private static final Set<String> MECHANICS = Set.of("airborne", "armor_break", "attack_haste", "attack_slow", "blind",
@@ -51,6 +52,7 @@ public final class CatalogValidator {
             id(entry.getKey(), path);
             require(assetKeys.add(entry.getKey().replace(':', '/')), path, "hero asset key collides with another stable ID");
             JsonObject hero = object(entry.getValue(), path);
+            boolField(hero, "riderInertia", path);
             numericStats(hero, "stats", path);
             numericStats(hero, "growth", path);
             JsonObject stats = obj(hero, "stats");
@@ -76,8 +78,10 @@ public final class CatalogValidator {
                 require(first >= minimum && first <= upper && last >= minimum && last <= upper,
                         path + ".stats/growth." + key, "all configured levels must remain in " + minimum + ".." + upper);
             }
-            String resource = str(obj(hero, "resource"), "type", "none");
+            JsonObject resourceDefinition = obj(hero, "resource");
+            String resource = str(resourceDefinition, "type", "none");
             require(!resource.isEmpty() && resource.length() <= 32, path + ".resource.type", "requires 1..32 characters");
+            exactInteger(resourceDefinition, "decayAfterCombatTicks", 0, 0, 72000, path + ".resource");
             exactInteger(progression, "pointsPerLevel", 1, 0, 16, path + ".progression");
             exactInteger(progression, "trainingXp", 12, 1, Integer.MAX_VALUE, path + ".progression");
             var xp = array(progression, "xpToNext");
@@ -104,6 +108,10 @@ public final class CatalogValidator {
                 text(skill, "description", 4096, skillPath);
                 String trigger = str(skill, "trigger", "cast");
                 choice(trigger, TRIGGERS, skillPath + ".trigger");
+                if (skill.has("learnedRankSlot")) {
+                    require(!Set.of("cast", "variant").contains(trigger), skillPath + ".learnedRankSlot", "only automatic records may inherit an active slot");
+                    exactInteger(skill, "learnedRankSlot", 1, 1, 4, skillPath);
+                }
                 if (skill.has("targetRange")) {
                     JsonElement range = skill.get("targetRange");
                     require(range.isJsonPrimitive() && range.getAsJsonPrimitive().isNumber()
@@ -130,10 +138,40 @@ public final class CatalogValidator {
                         skillPath + ".maxRank", "requires 1..4 ranks");
                 exactInteger(skill, "requiredLevel", 1, 1, 1_000_000, skillPath);
                 exactInteger(skill, "levelStep", 2, 1, 1_000_000, skillPath);
-                if (skill.has("condition")) condition(skill.get("condition"), buffs, skillPath + ".condition", 0);
+                if (skill.has("condition")) condition(skill.get("condition"), buffs, skillPath + ".condition", 0, null);
+                if (skill.has("hostileTrigger")) {
+                    boolField(skill, "hostileTrigger", skillPath);
+                    require(Set.of("attack", "hurt", "kill").contains(trigger), skillPath + ".hostileTrigger",
+                            "requires an attacked, attacker, or slain entity");
+                }
+                String consumeBuff = str(skill, "consumeBuff", "");
+                if (skill.has("consumeBuff")) {
+                    text(skill, "consumeBuff", 96, skillPath);
+                    require(Set.of("cast", "variant").contains(trigger) && buffs.has(consumeBuff),
+                            skillPath + ".consumeBuff", "requires an active skill and a known status");
+                }
+                if (skill.has("startBuff")) {
+                    String startPath = skillPath + ".startBuff";
+                    JsonObject start = object(skill.get("startBuff"), startPath);
+                    text(start, "key", 96, startPath);
+                    require(Set.of("cast", "variant").contains(trigger) && buffs.has(str(start, "key", "")),
+                            startPath + ".key", "requires an active skill and a known status");
+                    exactInteger(start, "duration", 20, 1, 72000, startPath);
+                    scalar(start, "amount", 0, 0, 1_000_000, startPath);
+                }
                 require(integer(skill, "interval", 20) > 0 && integer(skill, "interval", 20) <= 72000,
                         skillPath + ".interval", "requires 1..72000 ticks");
                 if (skill.has("area")) area(obj(skill, "area"), buffs, skillPath + ".area");
+                if (skill.has("travel")) {
+                    String travelPath = skillPath + ".travel";
+                    var travel = object(skill.get("travel"), travelPath);
+                    require(trigger.equals("cast") && skill.has("area"), travelPath, "requires an active regional skill");
+                    choice(str(travel, "impact", "field"), Set.of("field", "landing", "line"), travelPath + ".impact");
+                    scalar(travel, "distance", 5, .5, 16, travelPath);
+                    scalar(travel, "arc", .45, 0, 3, travelPath);
+                    exactInteger(travel, "ticks", 6, 2, 30, travelPath);
+                    if (travel.has("restoreForm")) require(buffs.has(str(travel, "restoreForm", "")), travelPath, "unknown status");
+                }
                 String activation = str(skill, "activationBuff", "");
                 if (!activation.isBlank()) require(buffs.has(activation), skillPath + ".activationBuff", "unknown status " + activation);
                 sounds(obj(skill, "sounds"), skillPath + ".sounds");
@@ -148,7 +186,7 @@ public final class CatalogValidator {
                         require(obj(root, "visuals").has(key), skillPath + ".effects.key", "unknown visual " + key);
                     if (type.equals("object")) objectEffect(effect, buffs, skillPath + ".effects.object");
                     effectOptions(effect, type, skills, skillPath + ".effects");
-                    if (effect.has("condition")) condition(effect.get("condition"), buffs, skillPath + ".effects.condition", 0);
+                    if (effect.has("condition")) condition(effect.get("condition"), buffs, skillPath + ".effects.condition", 0, consumeBuff);
                 }
                 if (skill.has("aura")) {
                     JsonObject aura = obj(skill, "aura");
@@ -177,6 +215,10 @@ public final class CatalogValidator {
         require(duration > delay && duration <= 72000 && delay >= 0, path, "duration must exceed delay and be at most 72000 ticks");
         require(integer(area, "every", 1) > 0 && integer(area, "every", 1) <= 72000, path + ".every", "requires 1..72000 ticks");
         if (area.has("hit")) choice(str(area, "hit", "once"), Set.of("once", "repeat", "per_leg"), path + ".hit");
+        boolField(area, "penetrationPerLeg", path);
+        if (bool(area, "penetrationPerLeg", false))
+            require(str(area, "anchor", "").equals("path") && str(area, "hit", "").equals("per_leg"),
+                    path + ".penetrationPerLeg", "requires a per-leg path");
         if (area.has("obstacle")) choice(str(area, "obstacle", "stop"), Set.of("stop", "return", "bounce", "ignore"), path + ".obstacle");
         if (str(area, "anchor", "fixed").equals("path")) {
             var points = array(area, "path");
@@ -203,19 +245,29 @@ public final class CatalogValidator {
         }
     }
 
-    private static void condition(JsonElement value, JsonObject buffs, String path, int depth) {
+    private static void condition(JsonElement value, JsonObject buffs, String path, int depth, String consumeBuff) {
         require(depth <= 32, path, "condition nesting exceeds 32");
         JsonObject condition = object(value, path);
         String type = str(condition, "type", "always");
         choice(type, CONDITIONS, path + ".type");
+        if (type.equals("wall_nearby"))
+            require(str(condition, "key", "").matches("[a-z0-9_./-]+(?::[a-z0-9_./-]+)?"), path + ".key", "requires a block tag ID");
         if (type.equals("buff")) require(buffs.has(str(condition, "key", "")), path + ".key", "unknown status");
+        if (type.equals("cast_resource_at_least")) {
+            require(consumeBuff != null && condition.has("value"), path, "requires an effect condition and resource threshold");
+            scalar(condition, "value", 0, 0, 1_000_000, path);
+        }
+        if (type.equals("consumed_buff")) {
+            require(consumeBuff != null && !consumeBuff.isEmpty() && consumeBuff.equals(str(condition, "key", "")),
+                    path, "requires a key matching this skill's consumeBuff");
+        }
         require(!condition.has("condition") && !condition.has("child") && !condition.has("conditions"), path,
                 "logical conditions use the canonical children array");
         if (Set.of("all", "any", "not").contains(type)) {
             var children = array(condition, "children");
             require(children.size() > 0 && children.size() <= 128 && (!type.equals("not") || children.size() == 1),
                     path + ".children", "all/any require non-empty children; not requires exactly one child");
-            for (JsonElement child : children) condition(child, buffs, path + ".children", depth + 1);
+            for (JsonElement child : children) condition(child, buffs, path + ".children", depth + 1, consumeBuff);
         } else require(!condition.has("children"), path + ".children", "only logical conditions accept children");
     }
 
@@ -295,8 +347,14 @@ public final class CatalogValidator {
     }
     private static void effectOptions(JsonObject effect, String type, JsonObject skills, String path) {
         boolField(effect, "oncePerCast", path);
+        boolField(effect, "perMissingHealthTenth", path);
+        boolField(effect, "grabToCenter", path);
+        require(!bool(effect, "grabToCenter", false) || type.equals("buff"), path + ".grabToCenter", "requires a buff effect");
         if (effect.has("requireHit")) {
-            require(type.equals("cooldown"), path + ".requireHit", "only cooldown effects use requireHit");
+            boolean enemyFollowup = str(effect, "target", "self").equals("enemy")
+                    && Set.of("buff", "knockback").contains(type);
+            require(type.equals("cooldown") || enemyFollowup, path + ".requireHit",
+                    "requires a cooldown effect or an enemy buff or knockback follow-up");
             boolField(effect, "requireHit", path);
         }
         if (effect.has("recipient")) {
@@ -326,8 +384,12 @@ public final class CatalogValidator {
             String key = str(effect, "key", "");
             require(key.isEmpty() || key.equals("all") || skills.has(key), path + ".key", "cooldown key must identify a skill or all");
             scalar(effect, "seconds", 0, 0, 3600, path); scalar(effect, "percent", 0, 0, 1, path);
+            boolField(effect, "refillCharge", path);
+            if (bool(effect, "refillCharge", false))
+                require(skills.has(key) && obj(skills, key).has("charges"), path + ".refillCharge", "requires a specific skill with charges");
         } else if (type.equals("execute")) {
             scalar(effect, "threshold", .15, 0, 1, path); boolField(effect, "ignoreShield", path);
+            boolField(effect, "exclusiveThreshold", path);
         } else if (type.equals("summon")) {
             choice(str(effect, "key", ""), SummonTypes.TYPES, path + ".key");
             exactInteger(effect, "count", 1, 1, 6, path); exactInteger(effect, "duration", 200, 1, 1200, path);
@@ -336,6 +398,10 @@ public final class CatalogValidator {
             choice(str(summon, "damageType", "physical"), Set.of("physical", "magic", "true"), path + ".summon.damageType");
             scalar(summon, "health", 100, 1, 1_000_000, path + ".summon"); scalar(summon, "damage", 0, 0, 1_000_000, path + ".summon");
             scalar(summon, "range", 12, 1, 32, path + ".summon"); exactInteger(summon, "intervalTicks", 20, 5, 200, path + ".summon");
+            scalar(summon, "spawnAhead", 0, 0, 4, path + ".summon");
+            scalar(summon, "hitSlow", 0, 0, 1, path + ".summon");
+            scalar(summon, "deathSlowRadius", 0, 0, 4, path + ".summon");
+            exactInteger(summon, "rushTicks", 0, 0, 30, path + ".summon");
         }
     }
     private static double scalar(JsonObject object, String key, double fallback, double minimum, double maximum, String path) {

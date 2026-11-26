@@ -13,6 +13,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
 import static dev.mobarena.fullmod.server.ArenaJson.*;
@@ -124,6 +125,10 @@ public final class ArenaStatuses {
     public static boolean immune(LivingEntity target, String kind) { return has(target, "invulnerable") || kind.equals("magic") && has(target, "magic_immune") || kind.equals("physical") && has(target, "ethereal"); }
 
     public static boolean apply(ServerPlayer source, LivingEntity target, String key, double amount, int duration, int stacks, String lease, double scale, boolean passive, long now) {
+        return apply(source, target, key, amount, duration, stacks, lease, scale, passive, now, null);
+    }
+
+    static boolean apply(ServerPlayer source, LivingEntity target, String key, double amount, int duration, int stacks, String lease, double scale, boolean passive, long now, Vec3 grabCenter) {
         clock = Math.max(clock, now); var rule = rule(key);
         if (rule == null || source == null || !source.isAlive() || !target.isAlive() || source.level() != target.level() || !Double.isFinite(amount) || !Double.isFinite(scale)) return false;
         String m = mechanic(key);
@@ -154,7 +159,7 @@ public final class ArenaStatuses {
         if (layers.size() >= 16) return false;
         NativeCombatActor.get(target);
         var added = new Layer(source, power, count, lease, scale, passive, now + duration, now, Math.max(1, integer(rule, "interval", 20)));
-        added.anchor = target.position();
+        added.anchor = m.equals("grab") ? grabCenter : target.position();
         added.next = nextPulse;
         layers.add(added);
         if (m.equals("cc_immune")) cleanse(target, "control");
@@ -238,8 +243,7 @@ public final class ArenaStatuses {
         var p = target.position();
         return new Wire.Fx(kind, target.getId(), p.x, p.y, p.z, 0, 0, 0, duration);
     }
-    static void replayRiftMark(LivingEntity target, ServerPlayer viewer) {
-        String key = "enderman_offended_060";
+    static void replayPresentationStatus(LivingEntity target, ServerPlayer viewer, String key) {
         var mark = best(target, key);
         if (mark == null) return;
         long remaining = mark.until - ArenaServer.now();
@@ -291,7 +295,8 @@ public final class ArenaStatuses {
                     } else if (m.equals("resource_drain") && target instanceof ServerPlayer p) ArenaServer.resource(p, -layer.power * layer.stacks);
                 }
                 if (Set.of("charm", "fear", "taunt", "grab").contains(m) && !fixed && !has(target, "airborne")) {
-                    var direction = layer.source.position().subtract(target.position()).multiply(1, 0, 1).normalize();
+                    Vec3 destination = m.equals("grab") && layer.anchor != null ? layer.anchor : layer.source.position();
+                    var direction = destination.subtract(target.position()).multiply(1, 0, 1).normalize();
                     if (m.equals("fear")) direction = direction.scale(-1);
                     if (target instanceof ServerPlayer player) ServerMotion.steer(player, direction, m.equals("grab") ? .35 : .09);
                     else { target.setDeltaMovement(direction.scale(m.equals("grab") ? .35 : .09).add(0, target.getDeltaMovement().y, 0)); target.hurtMarked = true; }

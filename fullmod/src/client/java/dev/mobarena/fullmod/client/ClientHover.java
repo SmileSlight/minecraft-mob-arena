@@ -96,6 +96,16 @@ public final class ClientHover {
         });
     }
 
+    /** Logical form, independent of the current visual lift and pose suppression. */
+    static boolean active(int actor) {
+        checkContext();
+        Hover hover = ACTORS.get(actor);
+        if (hover == null || !hover.active || world == null
+                || !hover.hero.equals(HeroAppearance.all().get(actor))) return false;
+        var entity = world.getEntity(actor);
+        return entity instanceof Player && (hover.owner == null || hover.owner == entity);
+    }
+
     /** World-Y displacement shared by the avatar root, held model and ribbon endpoints. */
     public static double offset(int actor) {
         checkContext();

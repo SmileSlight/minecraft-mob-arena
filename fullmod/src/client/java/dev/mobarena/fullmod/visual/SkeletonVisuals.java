@@ -150,6 +150,13 @@ public final class SkeletonVisuals {
     public static void effect(Wire.Fx fx) {
         effect(fx, -1);
     }
+    public static boolean hasStatus(int actor, String id) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || level != timeline) return false;
+        String kind = "status:" + id;
+        long tick = level.getGameTime();
+        return active.stream().anyMatch(t -> t.fx.owner() == actor && t.kind.equals(kind) && tick - t.updated < t.fx.duration());
+    }
     private static void effect(Wire.Fx fx, int cueSerial) {
         var level = Minecraft.getInstance().level;
         world(level);

@@ -1,3 +1,6 @@
 {
-  "parent": "mobarena:item/skill/wither_skeleton/sentence"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mobarena:item/skill/skeleton_horse_rider/sentence"
+  }
 }

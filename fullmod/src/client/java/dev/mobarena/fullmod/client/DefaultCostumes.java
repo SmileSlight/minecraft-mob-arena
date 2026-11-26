@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.mobarena.fullmod.client.BonePose.Joint;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -86,7 +87,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Vanilla creature meshes become cosmetic rigs on the existing avatar, never additional entities. */
+/** Humanoid costumes and optional creature rigs render on the existing avatar. */
 public final class DefaultCostumes {
     private record Layer(String species, Identifier texture, float scale, float anchor, float lift,
                          boolean mounted, boolean translucent) {}
@@ -106,6 +107,7 @@ public final class DefaultCostumes {
     private record Template(Model<? extends EntityRenderState> model, Supplier<? extends EntityRenderState> state) {}
     private record ItemOutfit(Map<String, Identifier> parts, boolean legacy) {}
     private static final String[] BONES = {"head", "body", "rightArm", "leftArm", "rightLeg", "leftLeg"};
+    private static final String ARMOR_PREFIX = "hero/";
     private static final JsonObject MANIFEST = readManifest();
     private static final Map<String, Spec> SPECS = new HashMap<>();
     private static final Map<String, ItemOutfit> ITEM_OUTFITS = new HashMap<>();
@@ -143,6 +145,8 @@ public final class DefaultCostumes {
         if (configured.has("parts")) return null;
         String model = ClientRoster.string(configured, "model", hero);
         JsonObject base = ClientRoster.object(ClientRoster.object(MANIFEST, "outfits"), model);
+        if (model.equals(hero) && configured.size() == (configured.has("model") ? 1 : 0)
+                && HumanoidCostumes.has(hero)) return humanoid(hero, base);
         if (base.size() == 0) return null;
         String species = ClientRoster.string(base, "model", model);
         String texture = ClientRoster.string(configured, "texture", ClientRoster.string(base, "texture", ""));
@@ -171,6 +175,27 @@ public final class DefaultCostumes {
         return new Spec(species, id, scale, anchor, lift, overlay, overlayTexture,
                 ClientRoster.flag(base, "translucent"), List.copyOf(layers));
     }
+
+    private static Spec humanoid(String hero, JsonObject legacy) {
+        Layer mount = switch (hero) {
+            case "skeleton_horse_rider", "spider_jockey", "chicken_jockey" -> new Layer(
+                    ClientRoster.string(legacy, "model", ""),
+                    Identifier.parse(ClientRoster.string(legacy, "texture", "")),
+                    hero.equals("chicken_jockey") ? 1.3F : hero.equals("spider_jockey") ? .85F : .6F,
+                    24, 0, false, false);
+            default -> null;
+        };
+        return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero), 1, 24, 0,
+                "", null, false, mount == null ? List.of() : List.of(mount));
+    }
+
+    private static Spec activeForm(Spec spec, int entity) {
+        if (spec == null || !spec.species.equals(ARMOR_PREFIX + "ender_dragon") || ClientHover.active(entity)) return spec;
+        return GROUNDED_DRAGON;
+    }
+
+    private static final Spec GROUNDED_DRAGON = new Spec(ARMOR_PREFIX + "ender_dragon_grounded",
+            HumanoidCostumes.texture("ender_dragon_grounded"), 1, 24, 0, "", null, false, List.of());
 
     private static ItemOutfit itemOutfit(String hero) {
         if (hero == null) return null;
@@ -244,16 +269,19 @@ public final class DefaultCostumes {
             if (!HeroAppearance.disguised(avatar)) return;
             String hero = HeroAppearance.all().get(avatar.id);
             if (hero == null) return;
-            Spec spec = spec(hero);
+            Spec spec = activeForm(spec(hero), avatar.id);
             if (spec == null) {
                 ItemOutfit outfit = itemOutfit(hero);
                 if (outfit != null) submitItems(outfit, stack, collector, light, avatar);
                 return;
             }
             PlayerModel player = getParentModel();
+            boolean humanoid = spec.species.startsWith(ARMOR_PREFIX);
+            boolean seated = humanoid && !spec.layers.isEmpty() && (!hero.equals("skeleton_horse_rider")
+                    || !SkeletonVisuals.hasStatus(avatar.id, "horse_dismounted_v6"));
             Frame frame = new Frame(avatar.ageInTicks, avatar.walkAnimationPos, avatar.walkAnimationSpeed,
                     avatar.xRot, avatar.yRot, PlayerActions.rigSample(avatar.id), BoneState.of(player.head), BoneState.of(player.body),
-                    BoneState.of(player.rightArm), BoneState.of(player.leftArm), BoneState.of(player.rightLeg), BoneState.of(player.leftLeg), false);
+                    BoneState.of(player.rightArm), BoneState.of(player.leftArm), BoneState.of(player.rightLeg), BoneState.of(player.leftLeg), seated);
             stack.pushPose();
             // Preserve the feet pivot while fitting even the dragon's original mesh to a player-sized visual rig.
             stack.translate(0, 1.5F - spec.lift, 0);
@@ -269,6 +297,7 @@ public final class DefaultCostumes {
                         : RenderTypes.entityCutoutNoCull(spec.overlayTexture), light, overlay, -1, null, avatar.outlineColor, null);
             }
             stack.popPose();
+            if (humanoid && !seated) return;
             for (Layer layer : spec.layers) {
                 stack.pushPose();
                 stack.translate(0, 1.5F - layer.lift, 0);
@@ -351,6 +380,7 @@ public final class DefaultCostumes {
                 } else {
                     copy("right_leg", frame.rightLeg); copy("left_leg", frame.leftLeg);
                 }
+                if (template.model instanceof CostumeModel) HumanoidCostumes.animate(root, frame.age, frame.action);
                 return;
             }
             BonePose pose = frame.action;
@@ -405,6 +435,9 @@ public final class DefaultCostumes {
     private static ModelPart bake(EntityModelSet models, ModelLayerLocation layer) { return models.bakeLayer(layer); }
 
     private static Template template(EntityModelSet models, String species) {
+        if (species.startsWith(ARMOR_PREFIX))
+            return new Template(new CostumeModel(HumanoidCostumes.bake(species.substring(ARMOR_PREFIX.length()))),
+                    HumanoidRenderState::new);
         return switch (species) {
             case "skeleton" -> new Template(new SkeletonModel<>(bake(models, ModelLayers.SKELETON)), SkeletonRenderState::new);
             case "stray" -> new Template(new SkeletonModel<>(bake(models, ModelLayers.STRAY)), SkeletonRenderState::new);
@@ -444,12 +477,16 @@ public final class DefaultCostumes {
         };
     }
 
+    private static final class CostumeModel extends HumanoidModel<HumanoidRenderState> {
+        CostumeModel(ModelPart root) { super(root); }
+    }
+
     public static boolean hand(PoseStack stack, SubmitNodeCollector collector, int light, HumanoidArm arm) {
         var mc = Minecraft.getInstance();
         if (mc.player == null || handModels == null || !mc.player.isAlive() || mc.player.isInvisible()
                 || mc.player.isSpectator()) return false;
         String hero = HeroAppearance.all().get(mc.player.getId());
-        Spec spec = hero == null ? null : spec(hero);
+        Spec spec = hero == null ? null : activeForm(spec(hero), mc.player.getId());
         if (spec == null) {
             ItemOutfit outfit = hero == null ? null : itemOutfit(hero);
             if (outfit == null) return false;

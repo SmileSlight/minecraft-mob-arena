@@ -1,6 +1,6 @@
 {
   "name": "骷髅",
-  "description": "白骨挽弓，步步游射。作为上手直观的远程游射射手，骷髅擅长借远距命中维持拉扯节奏，以两段折返骨镖与骨桩围阵封锁走位，并用连弦爆发与击杀返冷却掌控中远距离火力压制。",
+  "description": "白骨挽弓，步步游射。骷髅靠远距普攻、折返骨镖和骨桩封锁战场，避开贴脸交战。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
@@ -66,8 +66,8 @@
   },
   "skills": {
     "notch": {
-      "name": "百步游弦",
-      "description": "普通攻击命中距离自身至少7格的敌人时，回复6/6/6/6点能量，并为自身附加「游射」，持续1.5秒。\n配合自动联动效果，击杀敌人时还会缩短「折返骨镖」的冷却并回复能量。",
+      "name": "七步穿杨",
+      "description": "普攻命中至少7格外的敌人时，回复8点能量并提高15%移速，持续1.5秒。该效果每2秒可触发一次。击杀敌人回复15点能量，并使「折返镖」剩余冷却缩短2.5秒。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 2,
@@ -80,12 +80,15 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 6
+          "amount": 8,
+          "perRank": 0
         },
         {
           "type": "buff",
           "target": "self",
-          "key": "skeleton_stride_040"
+          "key": "skeleton_stride_040",
+          "amount": 0.15,
+          "duration": 30
         },
         {
           "type": "visual",
@@ -98,11 +101,11 @@
         "subject": "target",
         "value": 7
       },
-      "summary": "远距离普攻命中敌人时回复能量并获得短暂加速；击杀敌人时还会缩减「折返骨镖」的冷却。"
+      "summary": "远距离普攻命中回复能量并提速。击杀敌人回复能量并加快折返镖。"
     },
     "shaft": {
-      "name": "折返骨镖",
-      "description": "朝目标方向掷出骨镖（碰撞半径0.8格），飞行一段距离后折返，去程与回程均可对路径上的敌人造成50.4/65.52/80.64/95.76点物理伤害（+36%攻击力）。命中带有「骨刺」标记的敌人时，额外对其附加「禁锢」（持续0.45秒）与「破甲」（持续3秒）。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。首个目标后可再穿透1个目标，每次命中保留前次75%伤害。\n多段施放：2.5秒内共可施放2段，每段仍需支付能量。",
+      "name": "折返镖",
+      "description": "掷出半径0.8格的骨镖，飞至前方8格或撞墙后折返。去程和回程各造成52/68/84/100（+40%攻击力）点物理伤害。每段可穿过一个敌人，第二个目标承受该段75%的伤害。命中带「骨刺」的敌人时，禁锢0.5秒并削减14点护甲，持续3秒。2.5秒内可连掷两次。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 5,
@@ -116,9 +119,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50.4,
-          "perRank": 15.12,
-          "adRatio": 0.36,
+          "amount": 52,
+          "perRank": 16,
+          "adRatio": 0.4,
           "apRatio": 0
         },
         {
@@ -131,13 +134,13 @@
             "key": "bone_notch",
             "value": 1
           },
-          "duration": 9
+          "duration": 10
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 12,
+          "amount": 14,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -192,18 +195,18 @@
           "falloff": 0.75
         }
       },
-      "summary": "掷出一枚可穿透一名敌人并在终点折返的骨镖，去程与回程均可造成伤害；短时间内可连续施放两段，命中带「骨刺」的敌人还会触发「禁锢」与「破甲」。",
+      "summary": "掷出可折返的骨镖。命中带骨刺的敌人时禁锢并破甲。",
       "recast": {
         "count": 2,
         "windowTicks": 50
       }
     },
     "shove": {
-      "name": "反弦跃退",
-      "description": "立即向后撤步最多4.08格，净化自身软控制，并获得50.4/50.4/50.4/50.4点白盾，持续1.5秒。\n实际后撤路径仍受碰撞与地形校验限制。",
+      "name": "后跃",
+      "description": "向后跃出最多4.2格，净化自身软控制。地形会缩短跃退距离。禁锢与残废会阻止起跳。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 8,
+      "cooldown": 9,
       "cost": 10,
       "maxRank": 4,
       "requiredLevel": 1,
@@ -213,21 +216,12 @@
         {
           "type": "recoil",
           "target": "self",
-          "amount": 0.85,
-          "perRank": 0.1
+          "amount": 0.875
         },
         {
           "type": "cleanse",
           "target": "self",
           "key": "soft"
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 50.4,
-          "perRank": 0,
-          "apRatio": 0,
-          "duration": 30
         },
         {
           "type": "visual",
@@ -236,14 +230,14 @@
         }
       ],
       "input": "aimed",
-      "summary": "借弓势向后跃退拉开身位，解除自身软控制并获得短暂白盾保护。"
+      "summary": "借弓弦反震向后撤步并净化软控制。"
     },
     "draw": {
-      "name": "连弦疾射",
-      "description": "摆出连弦速射架势，为自身附加「攻速加成」并获得50.4/70.56/90.72/110.88点白盾，均持续3秒。\n充能：最多储存3次充能，每9秒回复一次。",
+      "name": "连弦箭雨",
+      "description": "开启3秒速射。攻速提高40/45/50/55%，普攻命中附加10/14/18/22点物理伤害。最多储存3次充能，每9秒回复1次。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 10,
+      "cooldown": 9,
       "cost": 12,
       "maxRank": 4,
       "requiredLevel": 1,
@@ -253,17 +247,10 @@
         {
           "type": "buff",
           "target": "self",
-          "key": "attack_haste",
-          "amount": 0.35,
-          "duration": 60
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 50.4,
-          "perRank": 20.16,
-          "apRatio": 0,
-          "duration": 60
+          "key": "skeleton_draw",
+          "amount": 0.4,
+          "duration": 60,
+          "perRank": 0.05
         },
         {
           "type": "visual",
@@ -272,18 +259,18 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "消耗一次充能进入速射架势，在短时间内大幅提升攻速并获得护盾；最多可储存三次充能。",
+      "summary": "进入速射状态，提高攻速并强化普攻。可储存三次充能。",
       "charges": {
         "max": 3,
         "rechargeSeconds": 9
       }
     },
     "palisade": {
-      "name": "骨桩围猎",
-      "description": "在选定地面唤起环状骨桩（外圈半径3.4格，内圈半径2格；中央另有半径0.65格的独立命中区），预警0.6秒后首次生效，对命中敌人造成100.8/131.04/161.28/191.52点物理伤害（+55%攻击力），附加「减速」（持续1.2秒）与「骨刺」（持续3秒）。\n多段施放：2秒内共可施放2段，每段仍需支付能量。",
+      "name": "骨桩阵",
+      "description": "在12格内选地，预警0.6秒后升起外圈半径3.4格、内圈半径2格的骨桩阵。中央另有0.65格半径的骨柱，柱与环之间有空隙。首次触桩造成105/135/165/195（+58%攻击力）点物理伤害，使敌人减速50%持续1.2秒，并留下3.5秒的「骨刺」。2.5秒内可施放两次。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 17,
+      "cooldown": 18,
       "cost": 22,
       "maxRank": 4,
       "requiredLevel": 3,
@@ -294,9 +281,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 100.8,
-          "perRank": 30.24,
-          "adRatio": 0.55,
+          "amount": 105,
+          "perRank": 30,
+          "adRatio": 0.58,
           "apRatio": 0,
           "tag": "bone_splinter_060"
         },
@@ -310,7 +297,8 @@
         {
           "type": "buff",
           "target": "enemy",
-          "key": "bone_notch"
+          "key": "bone_notch",
+          "duration": 70
         },
         {
           "type": "visual",
@@ -337,16 +325,16 @@
         "every": 2,
         "hit": "once"
       },
-      "summary": "在目标区域降下环状骨桩阵，短暂预警后造成伤害、「减速」并留下「骨刺」标记；短时间内可补放第二轮封锁退路。",
+      "summary": "唤起环状骨桩和中央骨柱，伤害、减速敌人并留下骨刺。",
       "recast": {
         "count": 2,
-        "windowTicks": 40
+        "windowTicks": 50
       }
     },
     "kill_return": {
-      "name": "被动联动 · 猎骨回收",
-      "summary": "击杀敌人时自动缩短「折返骨镖」的剩余冷却并回复能量。",
-      "description": "击杀敌人时由职业机制自动触发：减少自身「折返骨镖」剩余冷却2秒，并回复12/12/12/12点能量。",
+      "name": "猎骨回收",
+      "summary": "击杀回能并加快折返镖。",
+      "description": "击杀敌人回复15点能量，使「折返镖」剩余冷却缩短2.5秒。",
       "trigger": "kill",
       "slot": 0,
       "maxRank": 4,
@@ -360,15 +348,45 @@
           "type": "cooldown",
           "target": "self",
           "key": "shaft",
-          "seconds": 2,
+          "seconds": 2.5,
           "percent": 0
         },
         {
           "type": "resource",
           "target": "self",
-          "amount": 12
+          "amount": 15,
+          "perRank": 0
         }
       ]
+    },
+    "draw_impact": {
+      "name": "连弦骨矢",
+      "summary": "速射期间普攻附带额外物理伤害。",
+      "description": "「连弦箭雨」存续期间，普攻附加10/14/18/22点物理伤害，随E的阶数成长。",
+      "trigger": "attack",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 10,
+          "perRank": 4
+        }
+      ],
+      "condition": {
+        "type": "buff",
+        "subject": "self",
+        "value": 1,
+        "key": "skeleton_draw"
+      },
+      "learnedRankSlot": 3
     }
   },
   "attackVisual": "bone_sparks",

@@ -8,14 +8,16 @@
       "draw": "bone_draw",
       "palisade": "palisade",
       "notch": "bone_draw",
-      "kill_return": "bone_draw"
+      "kill_return": "bone_draw",
+      "draw_impact": "bone_draw"
     },
     "zombie": {
       "lunge": "zombie_gate",
       "rend": "zombie_hands",
       "ironhide": "zombie_horde",
       "carrion": "zombie_tide",
-      "frenzy": "zombie_horde"
+      "frenzy": "zombie_horde",
+      "rot_resilience": "zombie_horde"
     },
     "creeper": {
       "spark": "creeper_powder",
@@ -34,7 +36,8 @@
       "seam": "dragon_nest",
       "glide": "dragon_crystal",
       "cloud": "dragon_rift",
-      "crystal": "dragon_crystal"
+      "crystal": "dragon_crystal",
+      "crystal_followup": "dragon_crystal"
     },
     "wither": {
       "skull": "wither_skull",
@@ -260,7 +263,8 @@
       "shaft": "v5_spider_jockey_shaft",
       "shove": "v5_spider_jockey_shove",
       "draw": "v5_spider_jockey_draw",
-      "palisade": "v5_spider_jockey_palisade"
+      "palisade": "v5_spider_jockey_palisade",
+      "wall_ride_v6": "v5_spider_jockey_wall_ride_v6"
     }
   },
   "castProfiles": {
@@ -2861,10 +2865,10 @@
         1
       ],
       "bounds": [
-        -0.360625,
+        -0.340625,
         -0.328125,
         -0.0625,
-        0.360625,
+        0.340625,
         0.665625,
         0.09
       ],
@@ -3002,6 +3006,25 @@
         1.453125
       ],
       "derivedFrom": "skeleton/palisade"
+    },
+    "v5_spider_jockey_wall_ride_v6": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.251794,
+        -0.505308,
+        -0.167812,
+        0.09375,
+        0.505308,
+        0.413125
+      ],
+      "derivedFrom": "skeleton/bone_draw"
     }
   },
   "weapons": {
@@ -3783,8 +3806,8 @@
     "skeleton_horse_rider": {
       "passive": "soot",
       "q": "edge",
-      "w": "sidestep",
-      "e": "scabbard",
+      "e": "sidestep",
+      "w": "scabbard",
       "r": "sentence"
     },
     "slime": {
@@ -3853,8 +3876,8 @@
   },
   "rosterV5": {
     "heroes": 33,
-    "skills": 194,
-    "rulesSha256": "f4d0c62212782b3c8056d88493f0cdbc3361fc5dacc30477d7da5a4880a72544",
+    "skills": 198,
+    "rulesSha256": "4f065fbed875b95c5bee352a8e8d30874e8d7a99e867b8cf04c21455988ec1aa",
     "derivedHeroes": {
       "ravager": "iron_golem",
       "chicken_jockey": "zombie",
@@ -3864,7 +3887,7 @@
       "killer_rabbit": "panda",
       "mutant_zombie": "zombie"
     },
-    "iconPolicy": "Same-family flat PNG inheritance; no existing PNG changed",
+    "iconPolicy": "Use a dedicated flat PNG where available, with same-family fallback",
     "iconSources": {
       "bee/nectar": "bee/nectar",
       "bee/dust": "bee/dust",
@@ -3901,7 +3924,7 @@
       "creeper/overload": "creeper/overload",
       "creeper/anger_hit": "creeper/fuse",
       "creeper/anger_hurt": "creeper/fuse",
-      "creeper/detonation_refund": "creeper/fuse",
+      "creeper/detonation_refund": "creeper/detonation_refund",
       "drowned/shoal": "drowned/shoal",
       "drowned/tines": "drowned/tines",
       "drowned/riptide": "drowned/riptide",
@@ -3920,6 +3943,7 @@
       "ender_dragon/seam": "ender_dragon/seam",
       "ender_dragon/glide": "ender_dragon/glide",
       "ender_dragon/cloud": "ender_dragon/cloud",
+      "ender_dragon/crystal_followup": "ender_dragon/crystal",
       "enderman/gaze": "enderman/gaze",
       "enderman/ambush": "enderman/ambush",
       "enderman/borrow": "enderman/borrow",
@@ -3945,11 +3969,11 @@
       "iron_golem/poppy": "iron_golem/poppy",
       "iron_golem/repair": "iron_golem/repair",
       "iron_golem/watch": "iron_golem/watch",
-      "killer_rabbit/belly": "panda/belly",
-      "killer_rabbit/roll": "panda/roll",
-      "killer_rabbit/nap": "panda/nap",
-      "killer_rabbit/sneeze": "panda/sneeze",
-      "killer_rabbit/grove": "panda/grove",
+      "killer_rabbit/belly": "killer_rabbit/belly",
+      "killer_rabbit/roll": "killer_rabbit/roll",
+      "killer_rabbit/nap": "killer_rabbit/nap",
+      "killer_rabbit/sneeze": "killer_rabbit/sneeze",
+      "killer_rabbit/grove": "killer_rabbit/grove",
       "magma_cube/hearth": "magma_cube/hearth",
       "magma_cube/splash": "magma_cube/splash",
       "magma_cube/spring": "magma_cube/spring",
@@ -4003,12 +4027,13 @@
       "skeleton/shove": "skeleton/shove",
       "skeleton/draw": "skeleton/draw",
       "skeleton/palisade": "skeleton/palisade",
-      "skeleton/kill_return": "skeleton/notch",
-      "skeleton_horse_rider/soot": "wither_skeleton/soot",
-      "skeleton_horse_rider/edge": "wither_skeleton/edge",
-      "skeleton_horse_rider/sidestep": "wither_skeleton/sidestep",
-      "skeleton_horse_rider/scabbard": "wither_skeleton/scabbard",
-      "skeleton_horse_rider/sentence": "wither_skeleton/sentence",
+      "skeleton/kill_return": "skeleton/kill_return",
+      "skeleton/draw_impact": "skeleton/notch",
+      "skeleton_horse_rider/soot": "skeleton_horse_rider/soot",
+      "skeleton_horse_rider/edge": "skeleton_horse_rider/edge",
+      "skeleton_horse_rider/sidestep": "skeleton_horse_rider/sidestep",
+      "skeleton_horse_rider/scabbard": "skeleton_horse_rider/scabbard",
+      "skeleton_horse_rider/sentence": "skeleton_horse_rider/sentence",
       "slime/molt": "slime/molt",
       "slime/bank_shot": "slime/bank_shot",
       "slime/body_slam": "slime/body_slam",
@@ -4020,11 +4045,12 @@
       "spider/spool": "spider/spool",
       "spider/molt": "spider/molt",
       "spider/snare": "spider/snare",
-      "spider_jockey/notch": "skeleton/notch",
-      "spider_jockey/shaft": "skeleton/shaft",
-      "spider_jockey/shove": "skeleton/shove",
-      "spider_jockey/draw": "skeleton/draw",
-      "spider_jockey/palisade": "skeleton/palisade",
+      "spider_jockey/notch": "spider_jockey/notch",
+      "spider_jockey/shaft": "spider_jockey/shaft",
+      "spider_jockey/shove": "spider_jockey/shove",
+      "spider_jockey/draw": "spider_jockey/draw",
+      "spider_jockey/palisade": "spider_jockey/palisade",
+      "spider_jockey/wall_ride_v6": "skeleton/notch",
       "stray/rime": "stray/rime",
       "stray/fletch": "stray/fletch",
       "stray/iceblind": "stray/iceblind",
@@ -4054,6 +4080,7 @@
       "zombie/rend": "zombie/rend",
       "zombie/ironhide": "zombie/ironhide",
       "zombie/carrion": "zombie/carrion",
+      "zombie/rot_resilience": "zombie/frenzy",
       "zombified_piglin/feud": "zombified_piglin/feud",
       "zombified_piglin/sword": "zombified_piglin/sword",
       "zombified_piglin/rally": "zombified_piglin/rally",

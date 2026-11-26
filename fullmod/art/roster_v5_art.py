@@ -211,6 +211,32 @@ def flatten(reference, ancestry=()):
     return merged
 
 
+def face_textures(model):
+    return [face for element in model.get("elements", []) for face in element.get("faces", {}).values()]
+
+
+def bind_geometry_materials(model):
+    """Minecraft resolves each cuboid face through the model's named texture slots."""
+    faces = face_textures(model)
+    if not faces:
+        return
+    textures = model.setdefault("textures", {})
+    by_reference = {reference: slot for slot, reference in textures.items() if slot != "particle"}
+    slot_index = 0
+    for face in faces:
+        reference = face["texture"]
+        if reference.startswith("#"):
+            continue
+        if reference not in by_reference:
+            while f"feature_{slot_index}" in textures:
+                slot_index += 1
+            slot = f"feature_{slot_index}"
+            by_reference[reference] = slot
+            textures[slot] = reference
+        face["texture"] = "#" + by_reference[reference]
+    textures.setdefault("particle", faces[0]["texture"])
+
+
 def model_references(value):
     found = []
     if isinstance(value, dict):
@@ -258,6 +284,8 @@ def slots(definition):
 
 
 def icon_source(hero, skill, roster, art):
+    if (ASSETS / f"textures/item/skill/{asset_key(hero)}/{asset_key(skill)}.png").is_file():
+        return hero, skill
     base = DERIVED.get(hero, hero)
     choices = [skill]
     slot = int(roster[hero]["skills"][skill].get("slot", 0))
@@ -329,6 +357,8 @@ def portrait(hero):
 
 
 def build():
+    from v6_skill_icons import CONCEPT_SPRITES
+
     roster = {path.stem: read(path) for path in sorted(RULES.glob("*.json"))}
     missing = set(DERIVED) - roster.keys()
     if missing:
@@ -338,7 +368,10 @@ def build():
     outfits = read(ASSETS / "default_outfits.json")
     outputs = {}
     icon_sources = {}
-    put = lambda path, value: outputs.__setitem__(ASSETS / path, value)
+    def put(path, value):
+        if path.startswith("models/"):
+            bind_geometry_materials(value)
+        outputs[ASSETS / path] = value
     art["skillSlots"] = {hero: slots(definition) for hero, definition in roster.items()}
 
     for hero, base in DERIVED.items():
@@ -391,9 +424,16 @@ def build():
         for skill_id, skill in definition["skills"].items():
             source_hero, source_skill = icon_source(hero, skill_id, roster, art)
             icon_sources[f"{hero}/{skill_id}"] = f"{source_hero}/{source_skill}"
-            if hero in DERIVED or not (ASSETS / f"textures/item/skill/{asset_key(hero)}/{asset_key(skill_id)}.png").is_file():
-                put(f"models/item/skill/{asset_key(hero)}/{asset_key(skill_id)}.json", {"parent": f"mobarena:item/skill/{asset_key(source_hero)}/{asset_key(source_skill)}"})
+            if (hero, skill_id) != (source_hero, source_skill):
+                put(f"models/item/skill/{asset_key(hero)}/{asset_key(skill_id)}.json",
+                    {"parent": f"mobarena:item/skill/{asset_key(source_hero)}/{asset_key(source_skill)}"})
                 put(f"items/skill_icon/{asset_key(hero)}/{asset_key(skill_id)}.json", item(f"mobarena:item/skill/{asset_key(hero)}/{asset_key(skill_id)}"))
+            else:
+                model = f"models/item/skill/{asset_key(hero)}/{asset_key(skill_id)}.json"
+                texture = f"mobarena:item/skill/{asset_key(hero)}/{asset_key(skill_id)}"
+                if hero in DERIVED or (hero, skill_id) in CONCEPT_SPRITES:
+                    put(model, {"parent": "minecraft:item/generated", "textures": {"layer0": texture}})
+                    put(f"items/skill_icon/{asset_key(hero)}/{asset_key(skill_id)}.json", item(texture))
             slot = int(skill.get("slot", 0))
             source_id = skill_id if skill_id in base_bindings and slot > 0 else art["skillSlots"][base].get(ROLES.get(slot, "e"), art["skillSlots"][base]["e"])
             source_motif = base_bindings.get(source_id, fallback) if slot > 0 else fallback
@@ -433,7 +473,7 @@ def build():
     rules_digest = hashlib.sha256(encoded(roster)).hexdigest()
     art["rosterV5"] = {"heroes": len(roster), "skills": sum(len(row["skills"]) for row in roster.values()),
                        "rulesSha256": rules_digest, "derivedHeroes": DERIVED,
-                       "iconPolicy": "Same-family flat PNG inheritance; no existing PNG changed", "iconSources": icon_sources}
+                       "iconPolicy": "Use a dedicated flat PNG where available, with same-family fallback", "iconSources": icon_sources}
     put("arena_art.json", art)
     put("player_actions.json", actions)
     put("default_outfits.json", outfits)
@@ -450,6 +490,7 @@ def verify(outputs, roster, art, actions, outfits, vanilla):
     atlas = read(RESOURCES / "assets/minecraft/atlases/items.json")
     sprites = {entry.get("sprite", entry.get("resource")) for entry in atlas["sources"]}
     visited = set()
+    validated_geometry = set()
 
     def model(reference):
         if not reference.startswith("mobarena:") or reference in visited:
@@ -468,6 +509,33 @@ def verify(outputs, roster, art, actions, outfits, vanilla):
                 if not (RESOURCES / f"assets/mobarena/textures/{texture.split(':', 1)[1]}.png").is_file():
                     errors.append(f"Missing local texture: {texture}")
 
+    def validate_geometry(reference):
+        if not reference.startswith("mobarena:") or reference in validated_geometry or not model_path(reference).is_file():
+            return
+        validated_geometry.add(reference)
+        geometry = flatten(reference)
+        textures = geometry.get("textures", {})
+        atlases = set()
+        for key in {face["texture"] for face in face_textures(geometry)}:
+            if not key.startswith("#"):
+                errors.append(f"Use a named texture slot in {reference}: {key}")
+                continue
+            original = key
+            visited_slots = set()
+            while key.startswith("#") and key not in visited_slots:
+                visited_slots.add(key)
+                key = textures.get(key[1:], "")
+            if not key or key.startswith("#"):
+                errors.append(f"Unresolved texture slot in {reference}: {original}")
+                continue
+            texture_path = key.split(":")[-1]
+            if key in sprites or texture_path.startswith("item/"):
+                atlases.add("items")
+            elif texture_path.startswith("block/"):
+                atlases.add("blocks")
+        if len(atlases) > 1:
+            errors.append(f"Mixed texture atlases in {reference}: {', '.join(sorted(atlases))}")
+
     def selector(key):
         path = ASSETS / f"items/{key}.json"
         if not path.is_file():
@@ -475,6 +543,7 @@ def verify(outputs, roster, art, actions, outfits, vanilla):
             return
         for reference in model_references(read(path)):
             model(reference)
+            validate_geometry(reference)
 
     for hero, definition in roster.items():
         if hero not in art["weapons"] or hero not in outfits["outfits"]:
@@ -498,6 +567,9 @@ def verify(outputs, roster, art, actions, outfits, vanilla):
                 errors.append(f"Missing cast binding/profile: {hero}/{skill_id}")
             if skill_id not in actions["skills"].get(hero, {}):
                 errors.append(f"Missing player action: {hero}/{skill_id}")
+        if hero in DERIVED:
+            for part in ("body", "left", "right"):
+                selector(f"outfit/{asset_key(hero)}/{part}")
     for path, expected in outputs.items():
         if not path.is_file() or path.read_bytes() != encoded(expected):
             errors.append(f"Generated JSON differs: {path.relative_to(ROOT)}")

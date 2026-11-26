@@ -1,1 +1,6 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"mobarena:item/skill/ender_dragon/seam"}}
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mobarena:item/skill/ender_dragon/seam"
+  }
+}

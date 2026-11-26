@@ -77,5 +77,14 @@ final class SkillLifecycle {
         spent.put(id, next);
         return changed;
     }
+    boolean refillCharge(String id, long now) {
+        var queue = spent.get(id);
+        if (queue == null) return false;
+        while (!queue.isEmpty() && queue.peekFirst() <= now) queue.removeFirst();
+        if (queue.isEmpty()) return false;
+        long elapsed = queue.removeFirst() - now;
+        spent.put(id, new ArrayDeque<>(queue.stream().map(ready -> ready - elapsed).toList()));
+        return true;
+    }
     void clear() { spent.clear(); recasts.clear(); }
 }

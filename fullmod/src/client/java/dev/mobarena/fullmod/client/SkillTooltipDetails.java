@@ -35,6 +35,7 @@ final class SkillTooltipDetails {
     static List<Term> glossary(JsonObject skill, Map<String, JsonObject> statuses) {
         Map<String, Term> terms = new LinkedHashMap<>();
         String body = str(skill, "description", "").replaceAll("\\s+", "");
+        addTerm(terms, statuses, str(obj(skill, "startBuff"), "key", ""), body);
         for (var item : array(skill, "effects")) {
             var effect = item.getAsJsonObject();
             String key = str(effect, "key", "");
@@ -116,6 +117,10 @@ final class SkillTooltipDetails {
                               Map<String, JsonObject> statuses, int selectedRank) {
         if (authored(skill)) return List.of();
         var lines = new LinkedHashSet<String>();
+        var start = obj(skill, "startBuff");
+        var startRule = statuses.get(str(start, "key", ""));
+        if (startRule != null) lines.add(statusLine("施法时自身", start, startRule, statuses,
+                r -> num(start, "amount", 0), 1, duration(integer(start, "duration", 20)), false));
         boolean passive = id.equals(str(hero, "passiveId", ""));
         int ranks = passive && !obj(hero, "passiveValues").isEmpty() ? 4 : Math.max(1, integer(skill, "maxRank", 1));
         if (selectedRank > 0) ranks = 1;

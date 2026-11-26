@@ -19,7 +19,7 @@
     ],
     "fallback": {
       "type": "minecraft:model",
-      "model": "mobarena:item/skill/skeleton_horse_rider/sidestep"
+      "model": "mobarena:item/skill/skeleton_horse_rider/scabbard"
     }
   }
 }

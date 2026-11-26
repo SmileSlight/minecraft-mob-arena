@@ -105,6 +105,9 @@ public final class ArenaServer {
                 if (accepted || blocked) shieldHit.commit();
                 else shieldHit.close();
             }
+            if (!owned && (healthBefore > target.getHealth() || blocked
+                    || accepted && shieldHit != null && shieldHit.absorbed() > 0)
+                    && source.getEntity() instanceof LivingEntity attacker) recordCombat(attacker, target);
             if (!owned && (accepted || blocked) && reactionDepth < 8 && target instanceof ServerPlayer player && player.isAlive()) {
                 var combat = combat(player);
                 if (combat != null) {
@@ -226,7 +229,7 @@ public final class ArenaServer {
             for (var other : player.level().players()) sendAppearance(player, other);
         });
         EntityTrackingEvents.START_TRACKING.register((entity, viewer) -> {
-            if (entity instanceof LivingEntity living) ArenaStatuses.replayRiftMark(living, viewer);
+            if (entity instanceof LivingEntity living) ArenaStatuses.replayPresentationStatus(living, viewer, "enderman_offended_060");
             if (entity instanceof ServerPlayer owner) {
                 sendAppearance(viewer, owner);
                 var combat = combat(owner); if (combat != null) combat.skills().replay(viewer);
@@ -378,6 +381,20 @@ public final class ArenaServer {
     public static int level(ServerPlayer player) { return HeroProfile.get(player).level(); }
     public static double resource(ServerPlayer player) { var combat = combat(player); return combat == null ? 0 : combat.resource(); }
     public static void resource(ServerPlayer player, double delta) { var combat = combat(player); if (combat != null) combat.resource(delta); }
+    static boolean hostilePair(ServerPlayer owner, LivingEntity other) {
+        return other != null && other != owner && owner.level() == other.level()
+                && !owner.isAlliedTo(other) && !ArenaSummons.allied(owner, other);
+    }
+    private static void recordCombat(LivingEntity attacker, LivingEntity defender) {
+        if (attacker instanceof ServerPlayer player && hostilePair(player, defender)) {
+            ArenaCombat active = combat(player);
+            if (active != null) active.recordCombat(now());
+        }
+        if (defender instanceof ServerPlayer player && hostilePair(player, attacker)) {
+            ArenaCombat active = combat(player);
+            if (active != null) active.recordCombat(now());
+        }
+    }
     public static double stat(ServerPlayer player, String key) {
         var combat = combat(player);
         return combat == null ? 0 : combat.stat(key);
@@ -619,6 +636,7 @@ public final class ArenaServer {
         double healthDealt = Math.max(0, before - target.getHealth() - target.getAbsorptionAmount());
         double dealt = healthDealt + absorbed;
         if (dealt <= 0) return false;
+        recordCombat(source, target);
         CombatSounds.hit(source, target, critical);
         if (!periodic) cue(source, skill, Wire.CUE_IMPACT, nextCueSerial(), target.getBoundingBox().getCenter(),
                 source.getLookAngle(), 6, critical ? Wire.CUE_CRITICAL : 0);
@@ -626,7 +644,11 @@ public final class ArenaServer {
         if (!periodic) ArenaStatuses.wake(target);
         FabricPlatform.get().events().publish(new ArenaEvents.DamageApplied(source.getUUID(), target.getUUID(), heroId(source), dealt, kind, critical));
         if (basic) {
-            var combat = combat(source); if (combat != null) combat.skills().trigger("attack", target, now());
+            var combat = combat(source);
+            if (combat != null) {
+                combat.skills().trigger("attack", target, now());
+                combat.skills().offensiveHit(target, now());
+            }
         }
         if (!periodic && target instanceof ServerPlayer player && target.isAlive()) {
             var combat = combat(player); if (combat != null) {
@@ -728,6 +750,7 @@ public final class ArenaServer {
         if (ServerPlayNetworking.canSend(viewer, Wire.Appearance.TYPE))
             ServerPlayNetworking.send(viewer, new Wire.Appearance(owner.getId(), active(owner) ? heroId(owner) : ""));
         ServerHeroHover.replay(viewer, owner);
+        ArenaStatuses.replayPresentationStatus(owner, viewer, "horse_dismounted_v6");
     }
     private static void forget(ServerPlayer player) { LAST.remove(player.getUUID()); META.remove(player.getUUID()); EFFECTS.remove(player.getUUID()); ATTRIBUTES.remove(player.getUUID()); ServerHeroHover.forget(player); }
     public static void sync(ServerPlayer player) {

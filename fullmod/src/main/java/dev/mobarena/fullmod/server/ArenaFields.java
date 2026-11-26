@@ -79,6 +79,15 @@ public final class ArenaFields {
     public static Vec3 heading(ServerPlayer owner, JsonObject area) {
         return num(area, "originHeight", -1) >= 0 ? owner.getLookAngle().normalize() : owner.getLookAngle().multiply(1, 0, 1).normalize();
     }
+    static boolean nearTaggedWall(LivingEntity owner, String id) {
+        if (id.isEmpty()) return false;
+        var tag = TagKey.create(Registries.BLOCK, Identifier.parse(id));
+        Vec3 body = owner.position().add(0, .5, 0);
+        return Direction.Plane.HORIZONTAL.stream().anyMatch(direction -> {
+            var face = direction.getUnitVec3();
+            return owner.level().getBlockState(BlockPos.containing(body.add(face.scale(.55)))).is(tag);
+        });
+    }
     public static Vec3 origin(ServerPlayer owner, JsonObject area, LivingEntity lock) {
         String anchor = str(area, "anchor", "fixed");
         if (anchor.equals("ground")) return ground(owner, num(area, "range", 10));

@@ -38,6 +38,7 @@ public final class ArenaCombat {
     private final List<Flight> flights = new ArrayList<>();
     private DirtyStatBlock stats;
     private double resource;
+    private long keepResourceUntil;
     private boolean held, closed, sneaking;
     private Vec3 tapDirection;
     private long nextAttack, releaseAt = -1;
@@ -67,6 +68,10 @@ public final class ArenaCombat {
                 ? Math.max(num(config, "max", 0), base("mana")) : Math.max(0, num(config, "max", 0));
     }
     public void resource(double delta) { if (Double.isFinite(delta)) resource = Math.clamp(resource + delta, 0, maximumResource()); }
+    void recordCombat(long now) {
+        int grace = integer(obj(hero, "resource"), "decayAfterCombatTicks", 0);
+        if (grace > 0) keepResourceUntil = now + grace;
+    }
     public void rebuildStats() {
         var values = new HashMap<String, Double>();
         int growth = Math.max(0, HeroProfile.get(owner).level() - 1);
@@ -77,7 +82,8 @@ public final class ArenaCombat {
     }
     public double base(String key) { return stats.value(new StatKey(key)); }
     public double stat(String key) {
-        return (base(key) + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
+        double value = (base(key) + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
+        return key.equals("attack_damage") && skills != null ? value * skills.riderAttackMultiplier() : value;
     }
     void start(long now) {
         held = true;
@@ -237,7 +243,7 @@ public final class ArenaCombat {
         if (now % 20 != 0) return;
         double regeneration = str(obj(hero, "resource"), "type", "none").equals("mana")
                 ? stat("mana_regen") : num(obj(hero, "resource"), "regen", 0);
-        resource(regeneration);
+        if (regeneration >= 0 || now >= keepResourceUntil) resource(regeneration);
         double regenerationHealth = stat("health_regen") * ArenaStatuses.recovery(owner);
         if (regenerationHealth > 0) owner.heal((float) regenerationHealth);
         persist(now);

@@ -1,0 +1,10 @@
+{
+  "name": "裂口",
+  "description": "杀人兔的「噬喉」可消耗裂口获得额外伤害，并对目标施加重伤。",
+  "kind": "debuff",
+  "mechanic": "none",
+  "duration": 80,
+  "stats": {},
+  "color": "#CD4659",
+  "icon": "RED_DYE"
+}

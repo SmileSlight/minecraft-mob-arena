@@ -1,0 +1,16 @@
+{
+  "name": "裂晶蓄势",
+  "kind": "buff",
+  "mechanic": "none",
+  "description": "切相后的下一次普攻或主动技能命中会附加魔伤与裂晶。",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 80,
+  "stats": {},
+  "visual": "",
+  "color": "#D78AF0",
+  "icon": "AMETHYST_SHARD",
+  "priority": 56,
+  "tenacity": false,
+  "interval": 20
+}

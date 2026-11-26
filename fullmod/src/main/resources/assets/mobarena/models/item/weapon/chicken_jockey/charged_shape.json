@@ -1063,7 +1063,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1072,7 +1072,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1081,7 +1081,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1090,7 +1090,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1099,7 +1099,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1108,7 +1108,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1131,7 +1131,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/yellow_terracotta",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1140,7 +1140,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/yellow_terracotta",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1149,7 +1149,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/yellow_terracotta",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1158,7 +1158,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/yellow_terracotta",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1167,7 +1167,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/yellow_terracotta",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1176,7 +1176,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/yellow_terracotta",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1199,7 +1199,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1208,7 +1208,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1217,7 +1217,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1226,7 +1226,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1235,7 +1235,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1244,7 +1244,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1267,7 +1267,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1276,7 +1276,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1285,7 +1285,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1294,7 +1294,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1303,7 +1303,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1312,7 +1312,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1335,7 +1335,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1344,7 +1344,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1353,7 +1353,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1362,7 +1362,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1371,7 +1371,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1380,7 +1380,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/magma",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1403,7 +1403,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1412,7 +1412,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1421,7 +1421,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1430,7 +1430,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1439,7 +1439,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1448,7 +1448,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1471,7 +1471,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1480,7 +1480,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1489,7 +1489,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1498,7 +1498,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1507,7 +1507,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1516,7 +1516,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_3",
           "uv": [
             0,
             0,
@@ -1533,6 +1533,10 @@
     "surface_2": "mobarena:item/weapon_surface/brown_wool",
     "surface_3": "mobarena:item/weapon_surface/green_terracotta",
     "ink": "mobarena:item/weapon/zombie/charged",
-    "particle": "mobarena:item/weapon_surface/moss_block"
+    "particle": "mobarena:item/weapon_surface/moss_block",
+    "feature_0": "mobarena:item/weapon_surface/white_wool",
+    "feature_1": "mobarena:item/weapon_surface/yellow_terracotta",
+    "feature_2": "mobarena:item/weapon_surface/magma",
+    "feature_3": "mobarena:item/weapon_surface/sea_lantern"
   }
 }

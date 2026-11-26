@@ -105,11 +105,13 @@ my-arena/
 
 ### 技能与触发
 
-`trigger` 支持 `cast`、`variant`、`attack`、`basic_hit_or_blink`、`hurt`、`pulse`、`area`、`sneak` 和 `kill`。主动占 `slot: 1..4`，对应快捷栏 2–5。被动或事件技能一般使用 `slot: 0`。同槽变招使用 `activationBuff`，继承基础槽的学习阶数，同时保留自身技能 ID 与冷却。
+`trigger` 支持 `cast`、`variant`、`attack`、`basic_hit_or_blink`、`offensive_hit`、`hurt`、`pulse`、`area`、`sneak` 和 `kill`。主动占 `slot: 1..4`，对应快捷栏 2–5。被动或事件技能一般使用 `slot: 0`。同槽变招使用 `activationBuff`，继承基础槽的学习阶数，同时保留自身技能 ID 与冷却。
 
 `sneak` 在服务端技能阶段检测开始潜行的 false→true 边沿，不在按住期间重复触发或松开时撤销。冷却、条件、等级或被动封锁导致失败也消耗本次边沿；换职、重生、换世界或重载时已按住潜行不补触发，观战只消费边沿。此事件按 20Hz 采样，不能保证捕获同 tick 内极短按下/松开。当前末影龙由 E 主动切相，不据旧默认被动示例改回潜行触发。
 
 `basic_hit_or_blink` 将普攻成功造成伤害或技能成功瞬移作为单目标被动的触发时机。配置 `blinkRadius` 指定瞬移落点的选敌半径，取值大于 0 且不超过 32 格，此触发不配置 `area`。即时指向技能可设置 `targetRange`（大于 0 且不超过 64 格）决定锁定射程。技能带 `area.range` 时优先采用范围内的配置。
+
+`offensive_hit` 在普攻或主动技能的直接伤害节点成功后，可以对本次受击目标触发自动效果。一次主动施法最多成功触发一次。召唤物、独立飞行机关、被动伤害与周期状态走各自的结算入口。
 
 条件支持 `always`、`all`、`any`、`not`、`buff`、`effect`、`health_below`、`resource_at_least`、`level_at_least`、`chance`、`distance_at_least`、`distance_at_most`、`sprinting`、`moving`、`looking_at`、`surface_tag`。条件可叠加在技能或单项效果上。`moving` 表示未潜行的水平移动，适用于固定英雄基础移速下的脚步监听；`sprinting` 仍表示原版疾跑标志，两者不能混用。
 
@@ -135,10 +137,11 @@ my-arena/
 | `channel` | `{durationTicks,intervalTicks,interruptible,interruptOnDamage}`，间隔 0 为结束释放，非零为周期结算；成本只在激活付一次。普通受击与硬控打断可独立设置。 |
 | `drag` | `{startRange,maxLength}`，起终点由鼠标确定并受服务端范围、区块、边界限制；当前为直线。`line.radius` 是半宽，`box.width` 是全宽。 |
 | `healthCost` | 消耗固定生命，生命不足不施法；引导不每轮重复扣费。 |
+| `startBuff` | 施法获服务端接受时为施法者施加一个已定义的状态。字段为 `key`、`duration`（tick）、可选 `amount`，适用于预警前需要生效的短暂免控。 |
 | `effect.oncePerCast` | 成功节点按效果序号/目标 UUID 在本次租约只执行一次，失败不消费。默认召唤/切相/一次资源用它，不随引导伤害脉冲重复。 |
 | `effect.scaling` | 支持 `ownerMaxHealth/ownerMissingHealth/targetMaxHealth/targetMissingHealth/resource/attackSpeed`；与 amount/perRank、AD/AP 同时计算。 |
 
-命中回收片段必须放在实际伤害节点之后：
+要求成功命中的冷却返还、敌方状态和击退节点放在实际伤害节点之后，并使用 `requireHit: true`。
 
 ```json
 {"type":"cooldown","target":"enemy","recipient":"self","requireHit":true,

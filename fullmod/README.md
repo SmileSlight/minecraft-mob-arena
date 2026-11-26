@@ -1,5 +1,7 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
+**本分支的 v6 试玩包为 0.6.0-beta.1。** 客户端和服务端使用同一份 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 v4。[双端 JAR](dist/mobarena-0.6.0-beta.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.6.0-beta.1.mrpack) · [首批进度](../docs/progress.zh-CN.md#fabric-060-beta1-试玩批次)
+
 当前工作版本与发布目标 **0.5.1 / 协议 v4**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 33 个职业、194 个技能记录（含 142 个正槽位主动/变招、52 个自动记录）和 72 个状态。数值为金色、Buff 名称为绿色、Debuff 名称为红色；已学习技能显示当前阶数，未学习时保留各阶斜线数值。按住 Ctrl 展开具体效果与规则。
 
 [离线全英雄 HTML 图鉴](hero-guide.html) · [当前全职业数值与技能手册](../docs/roster-fabric-0.5.0.zh-CN.md) · [本轮交接与验收边界](../docs/handoff-fabric-0.5.1.zh-CN.md) · [v6 开发 TODO](../docs/todo/hero-redesign-v6.zh-CN.md)。[旧版图鉴](../docs/fabric-skill-gallery.zh-CN.md)保留 0.4.x 内容，不是本轮默认数值。

@@ -77,7 +77,7 @@ THEMES = {
 def write(path, value, compact=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False,
-                    indent=None if compact else 2, separators=(",", ":") if compact else None) + "\n", encoding="utf-8")
+                    indent=None if compact else 2, separators=(",", ":") if compact else None) + "\n", encoding="utf-8", newline="\n")
 
 
 def apply_copywriting(catalog, check=False):
