@@ -329,6 +329,11 @@
         "profile": "guard",
         "duration": 8,
         "power": 0.35
+      },
+      "frost_third_hit": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
       }
     },
     "wither_skeleton": {
@@ -355,6 +360,11 @@
         "power": 0.35
       },
       "execution_refund": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "parry_counter": {
         "profile": "guard",
         "duration": 8,
         "power": 0.35

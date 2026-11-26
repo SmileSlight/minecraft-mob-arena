@@ -57,6 +57,7 @@ public final class ArenaStatuses {
         public double absorbed() { return hit.absorbed(); }
         public boolean blocked() { return hit.blocked(); }
         public void commit() { hit.commit(); }
+        void notifyAbsorption(LivingEntity attacker) { hit.notifyAbsorption(attacker); }
         @Override public void close() { hit.close(); }
     }
 
@@ -73,6 +74,11 @@ public final class ArenaStatuses {
                 .max(Comparator.comparingDouble(Layer::score).thenComparingLong(l -> l.until)).orElse(null);
     }
     public static int stacks(LivingEntity target, String key) { var layer = best(target, key); return layer == null ? 0 : layer.stacks; }
+    static boolean hasFrom(LivingEntity target, String key, ServerPlayer source) {
+        var states = STATES.get(target);
+        var layers = states == null ? null : states.get(key);
+        return layers != null && layers.stream().anyMatch(layer -> layer.source == source && layer.until > clock && layer.valid());
+    }
     public static boolean has(LivingEntity target, String mechanic) {
         if (mechanic.equals("cc_immune") && ArenaShields.controlImmune(target)) return true;
         var states = STATES.get(target); return states != null && states.keySet().stream().anyMatch(k -> mechanic(k).equals(mechanic) && best(target, k) != null);
@@ -86,6 +92,9 @@ public final class ArenaStatuses {
         return value;
     }
     public static boolean canCast(LivingEntity target) { return !has(target, "silence") && HARD.stream().noneMatch(m -> has(target, m)); }
+    static boolean canChannel(LivingEntity target, boolean interruptOnSilence) {
+        return (!interruptOnSilence || !has(target, "silence")) && HARD.stream().noneMatch(m -> has(target, m));
+    }
     public static boolean canAttack(LivingEntity target) { return !has(target, "disarm") && !has(target, "blind") && !has(target, "ethereal") && HARD.stream().noneMatch(m -> has(target, m)); }
     public static boolean canForcedAttack(LivingEntity target) { return !has(target, "disarm") && !has(target, "blind") && !has(target, "ethereal") && HARD.stream().filter(m -> !m.equals("taunt")).noneMatch(m -> has(target, m)); }
     public static LivingEntity forcedTarget(LivingEntity target) {
@@ -291,7 +300,11 @@ public final class ArenaStatuses {
                     if (DOT.contains(m)) {
                         double amount = layer.power * layer.stacks;
                         if (m.equals("poison")) amount = Math.min(amount, Math.max(0, target.getHealth() - 1));
-                        if (amount > 0) ArenaServer.damage(layer.source, target, amount, m.equals("poison") ? "magic_poison_periodic" : "magic_periodic", false);
+                        if (amount > 0) ArenaServer.damage(layer.source, target, amount, switch (m) {
+                            case "poison" -> "magic_poison_periodic";
+                            case "wither" -> "magic_wither_periodic";
+                            default -> "magic_periodic";
+                        }, false);
                     } else if (m.equals("resource_drain") && target instanceof ServerPlayer p) ArenaServer.resource(p, -layer.power * layer.stacks);
                 }
                 if (Set.of("charm", "fear", "taunt", "grab").contains(m) && !fixed && !has(target, "airborne")) {
@@ -327,17 +340,22 @@ public final class ArenaStatuses {
         shield(source, target, amount, duration, mode, decay, charges, now, "");
     }
     public static void shield(ServerPlayer source, LivingEntity target, double amount, int duration, String mode, double decay, int charges, long now, String skill) {
-        shield(source, target, amount, duration, mode, decay, charges, now, skill, "", "universal", "replace", false);
+        shield(source, target, amount, duration, mode, decay, charges, now, skill, "", "universal", "replace", false, false);
     }
     public static boolean shield(ServerPlayer source, LivingEntity target, double amount, int duration, String mode,
                                  double decay, int charges, long now, String skill, String key, String type,
                                  String stackPolicy, boolean passive) {
+        return shield(source, target, amount, duration, mode, decay, charges, now, skill, key, type, stackPolicy, passive, false);
+    }
+    public static boolean shield(ServerPlayer source, LivingEntity target, double amount, int duration, String mode,
+                                 double decay, int charges, long now, String skill, String key, String type,
+                                 String stackPolicy, boolean passive, boolean projectileOnly) {
         // Anti-heal affects healing, not the strength of newly created shields.
         amount *= 1 + Math.max(-1, ArenaServer.stat(source, "heal_shield_power"));
         String hero = ArenaServer.heroId(source); var definition = ArenaCatalog.snapshot().skill(hero, skill);
         String name = definition == null ? "护盾" : str(definition, "name", "技能") + " · 护盾";
         boolean added = ArenaShields.add(source, target, amount, duration, mode, decay, charges, now, skill, key,
-                type, stackPolicy, passive, name);
+                type, stackPolicy, passive, name, projectileOnly);
         return added;
     }
     public static boolean breakShield(LivingEntity target, double amount) {
@@ -380,7 +398,7 @@ public final class ArenaStatuses {
                 case UNIVERSAL -> "吸收物理、魔法与真实伤害。";
                 case MAGIC -> "仅吸收魔法伤害。";
                 case BLACK -> "仅吸收魔法伤害，存续时阻止新控制，不解除已生效控制。";
-                case PHYSICAL -> "仅吸收物理伤害。";
+                case PHYSICAL -> s.projectileOnly ? "仅吸收飞行弹道造成的物理伤害。" : "仅吸收物理伤害。";
                 case SPELL -> "抵挡一次敌方技能及其附带效果。";
                 case PROJECTILE -> "拦截命中自己的敌方弹道。";
             });

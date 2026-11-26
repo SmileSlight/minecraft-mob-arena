@@ -5,8 +5,10 @@ import com.mojang.math.Axis;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientObjects;
+import dev.mobarena.fullmod.client.ClientControl;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import dev.mobarena.fullmod.client.SkeletonClient;
 import dev.mobarena.fullmod.client.MobaCamera;
@@ -23,6 +25,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -80,6 +83,7 @@ public final class SkeletonVisuals {
 
     public static boolean renderingOwnCloseEffect() { return renderingOwnCloseEffect; }
     private static final RenderStateDataKey<List<Piece>> FRAME = RenderStateDataKey.create();
+    private static final RenderStateDataKey<List<GroundSkillGuide.Quad>> GUIDE = RenderStateDataKey.create();
     private static final List<Timed> active = new ArrayList<>();
     private static ClientLevel timeline;
     public static final String RIFT_MARK = "enderman_offended_060";
@@ -98,9 +102,8 @@ public final class SkeletonVisuals {
     private static RangeCache range;
     private static GuideCache skillGuide;
     private static long lastRangeQueryTick = Long.MIN_VALUE;
-    private record GuideCache(long tick, JsonObject skill, List<GroundSkillGuide.Stroke> strokes) {}
-    private record RangeDash(Vec3 center, Quaternionf rotation, float length, int packedLight) {}
-    private record RangeCache(long tick, List<RangeDash> dashes) {}
+    private record GuideCache(long tick, JsonObject skill, boolean projected, List<GroundSkillGuide.Quad> quads) {}
+    private record RangeCache(long tick, List<GroundSkillGuide.Quad> quads) {}
 
     public static void init() {
         WorldRenderEvents.END_EXTRACTION.register(SkeletonVisuals::extract);
@@ -235,6 +238,7 @@ public final class SkeletonVisuals {
             if (visibleAt.distanceToSqr(frame.eye) < 100 * 100) frame.effect(t, (float)(tick - t.start) + partial);
         }
         context.worldState().setData(FRAME, frame.pieces);
+        context.worldState().setData(GUIDE, frame.guides);
     }
 
     private static void render(WorldRenderContext context) {
@@ -242,6 +246,17 @@ public final class SkeletonVisuals {
         if (pieces == null) return;
         Vec3 eye = context.worldState().cameraRenderState.pos;
         PoseStack poses = context.matrices();
+        var guides = context.worldState().getData(GUIDE);
+        if (guides != null && !guides.isEmpty()) {
+            context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
+                for (GroundSkillGuide.Quad quad : guides) {
+                    guideVertex(pose, buffer, quad.a(), eye, quad.startColor());
+                    guideVertex(pose, buffer, quad.b(), eye, quad.startColor());
+                    guideVertex(pose, buffer, quad.c(), eye, quad.endColor());
+                    guideVertex(pose, buffer, quad.d(), eye, quad.endColor());
+                }
+            });
+        }
         for (Piece piece : pieces) {
             poses.pushPose();
             poses.translate(piece.at.x - eye.x, piece.at.y - eye.y, piece.at.z - eye.z);
@@ -257,6 +272,11 @@ public final class SkeletonVisuals {
         }
     }
 
+    private static void guideVertex(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buffer,
+                                    Vec3 point, Vec3 eye, int color) {
+        buffer.addVertex(pose, (float) (point.x - eye.x), (float) (point.y - eye.y), (float) (point.z - eye.z)).setColor(color);
+    }
+
     private static final class Frame {
         final ClientLevel level;
         final float partial;
@@ -264,6 +284,7 @@ public final class SkeletonVisuals {
         final int firstPersonActor;
         int effectOwner = -1;
         final List<Piece> pieces = new ArrayList<>();
+        final List<GroundSkillGuide.Quad> guides = new ArrayList<>();
         final EnumMap<Mesh,ItemStackRenderState> models = new EnumMap<>(Mesh.class);
         final Map<String,ItemStackRenderState> catalogModels = new HashMap<>();
         GroundSkillGuide projection;
@@ -343,40 +364,12 @@ public final class SkeletonVisuals {
                 if (lastRangeQueryTick != Long.MIN_VALUE && now - lastRangeQueryTick < 2) return;
                 lastRangeQueryTick = now;
                 float radius = Math.clamp(SkeletonClient.attackRange(), .1f, 64);
-                range = new RangeCache(now, sampleRange(player, radius));
+                var guide = new GroundSkillGuide(level, player, true, true);
+                guide.sightFrom(player.getEyePosition(partial));
+                guide.attackRange(player.getPosition(partial), radius);
+                range = new RangeCache(now, guide.geometry());
             }
-            // The elevated camera sees the far edge at a shallow angle. Keep dashes legible there.
-            float width = MobaCamera.active() ? 1.35f : .80f;
-            for (RangeDash dash : range.dashes) {
-                piece(Mesh.SEGMENT, dash.center, dash.rotation, width, .42f, dash.length, dash.packedLight);
-            }
-        }
-        private List<RangeDash> sampleRange(Player player, float radius) {
-            int samples = Math.clamp((int) Math.ceil(2 * Math.PI * radius / 1.2), 12, 64);
-            Vec3[] points = new Vec3[samples];
-            Vec3 base = player.getPosition(partial), eyes = player.getEyePosition(partial);
-            for (int i = 0; i < samples; i++) {
-                double theta = 2 * Math.PI * i / samples;
-                Vec3 edge = base.add(Math.sin(theta) * radius, 0, Math.cos(theta) * radius);
-                var ground = level.clip(new ClipContext(edge.add(0,2.5,0), edge.add(0,-3.5,0),
-                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-                if (ground.getType() == HitResult.Type.MISS || ground.getDirection() != Direction.UP
-                        || Math.abs(ground.getLocation().y - base.y) > 2.5) continue;
-                Vec3 floor = ground.getLocation().add(0,.035,0);
-                if (clip(player, eyes, floor.add(0,.12,0)).getType() == HitResult.Type.MISS) points[i] = floor;
-            }
-            List<RangeDash> dashes = new ArrayList<>(samples);
-            for (int i = 0; i < samples; i++) {
-                Vec3 from = points[i], to = points[(i + 1) % samples];
-                if (from == null || to == null || Math.abs(from.y - to.y) >= .75) continue;
-                Vec3 center = from.lerp(to, .5);
-                Vec3 delta = to.subtract(from);
-                // Shorten each chord symmetrically so the break persists at every viewing angle.
-                float length = (float) Math.min(delta.length() * .58, 1.1);
-                int light = LevelRenderer.getLightColor(level, BlockPos.containing(center));
-                dashes.add(new RangeDash(center, facing(delta), length, LightTexture.lightCoordsWithEmission(light, 5)));
-            }
-            return dashes;
+            guides.addAll(range.quads);
         }
         private Vec3 aim(Player player, double distance, boolean floor) {
             Vec3 from = player.getEyePosition(), look = MobaCamera.active()
@@ -407,13 +400,21 @@ public final class SkeletonVisuals {
             return origin.add(direction.x*z-direction.z*x,y,direction.z*z+direction.x*x);
         }
         private void circle(Vec3 center, double radius) {
-            int count = projection == null ? 40 : Math.clamp((int)Math.ceil(2 * Math.PI * radius / .8), 10, 48);
+            if (projection != null) {
+                projection.circle(center, radius);
+                return;
+            }
+            int count = 40;
             for (int i=0;i<count;i++) {
                 double a=Math.PI*2*i/count, b=Math.PI*2*(i+1)/count;
                 line(center.add(Math.sin(a)*radius,0,Math.cos(a)*radius),center.add(Math.sin(b)*radius,0,Math.cos(b)*radius),false);
             }
         }
         private void rectangle(Vec3 center, Vec3 forward, double start, double end, double width) {
+            if (projection != null) {
+                projection.channel(center.add(forward.scale(start)), center.add(forward.scale(end)), width, forward, false);
+                return;
+            }
             Vec3 side = new Vec3(-forward.z,0,forward.x).scale(width);
             Vec3 a=center.add(forward.scale(start)), b=center.add(forward.scale(end));
             line(a.add(side),b.add(side),false); line(a.subtract(side),b.subtract(side),false);
@@ -424,12 +425,20 @@ public final class SkeletonVisuals {
             String shape=ClientRoster.string(area,"shape","sphere");
             double radius=ClientRoster.number(area,"radius",2.5), length=ClientRoster.number(area,"length",5);
             if (shape.equals("cross")) {
+                if (projection != null) {
+                    projection.cross(center, direction, length, radius);
+                    return;
+                }
                 rectangle(center,direction,-length,length,radius);
                 rectangle(center,new Vec3(-direction.z,0,direction.x),-length,length,radius);
             } else if (shape.equals("line") || shape.equals("box")) {
                 rectangle(center,direction,0,length,shape.equals("box")?ClientRoster.number(area,"width",radius*2)/2:radius);
             } else if (shape.equals("cone")) {
                 double half=Math.toRadians(ClientRoster.number(area,"angle",70)/2), heading=Math.atan2(direction.x,direction.z);
+                if (projection != null) {
+                    projection.cone(center, direction, length, half);
+                    return;
+                }
                 Vec3 previous=center.add(Math.sin(heading-half)*length,0,Math.cos(heading-half)*length);
                 line(center,previous,false);
                 for (int i=1;i<=24;i++) {
@@ -439,6 +448,11 @@ public final class SkeletonVisuals {
                 }
                 line(center,previous,false);
             } else {
+                if (projection != null && shape.equals("ring")) {
+                    projection.disc(center, radius, ClientRoster.number(area,"innerRadius",radius*.5),
+                            ClientRoster.number(area,"centerRadius",0));
+                    return;
+                }
                 circle(center,radius);
                 if (shape.equals("ring")) {
                     double inner=ClientRoster.number(area,"innerRadius",radius*.5), core=ClientRoster.number(area,"centerRadius",0);
@@ -447,9 +461,8 @@ public final class SkeletonVisuals {
                 }
             }
         }
-        private void genericPreview(Player player, int slot) {
-            String hero=SkeletonClient.hero(), id=ClientRoster.skillId(hero,slot,true);
-            JsonObject skill=ClientRoster.skill(hero,id), area=ClientRoster.object(skill,"area");
+        private void genericPreview(Player player, int slot, JsonObject skill) {
+            JsonObject area = ClientRoster.object(skill, "area");
             JsonObject charge = ClientRoster.object(skill, "charge");
             if (!charge.isEmpty() && (!charge.has("scaleRadius") || ClientRoster.flag(charge, "scaleRadius"))) {
                 double low = ClientRoster.number(charge, "minMultiplier", 1);
@@ -464,15 +477,24 @@ public final class SkeletonVisuals {
             Vec3 base=player.position(), look=MobaCamera.active()
                     ? SkeletonClient.previewDirection() : player.getLookAngle(), direction=horizontal(look);
             boolean sight = !ClientRoster.string(area, "occlusion", "sight").equals("ignore");
-            if (projection != null && sight) projection.sightOrigin = player.getEyePosition();
+            if (sight) projection.sightFrom(player.getEyePosition());
+            var drag = ClientRoster.object(skill, "drag");
+            var travel = ClientRoster.object(skill, "travel");
+            String travelImpact = ClientRoster.string(travel, "impact", "");
+            if (travelImpact.equals("landing")) {
+                mobility(base, ClientRoster.number(travel, "distance", 5) * SkillValues.movementScale(skill));
+                return;
+            }
             if (skill.has("drag") && SkeletonClient.previewOrigin() != null) {
                 var lineArea = area.deepCopy();
                 Vec3 start = SkeletonClient.previewOrigin(), end = MobaCamera.aimPoint();
-                double maximum = ClientRoster.number(ClientRoster.object(skill, "drag"), "maxLength", 12);
+                double maximum = ClientRoster.number(drag, "maxLength", 12);
                 Vec3 delta = end.subtract(start).multiply(1, 0, 1);
-                lineArea.addProperty("shape", "line");
-                lineArea.addProperty("length", Math.min(maximum, delta.length()));
-                outline(lineArea, start.add(0, .045, 0), horizontal(delta));
+                Vec3 heading = horizontal(delta);
+                Vec3 finish = start.add(heading.scale(Math.min(maximum, delta.length())));
+                lane(start.add(0, .045, 0), finish.add(0, .045, 0),
+                        ClientRoster.number(lineArea, "radius", 2.5), heading);
+                projection.castRange(base.add(0, .045, 0), ClientRoster.number(drag, "startRange", 10));
                 return;
             }
             if (area.size()==0) {
@@ -481,13 +503,13 @@ public final class SkeletonVisuals {
                     var effect=element.getAsJsonObject();
                     String type=ClientRoster.string(effect,"type","");
                     if (type.equals("dash") || type.equals("recoil") || type.equals("blink") && !ClientRoster.string(effect,"key","forward").equals("return")) {
-                        double amount=ClientRoster.number(effect,"amount",.5);
                         var state = SkeletonClient.state();
                         int rank = switch(slot) { case 2 -> state.q(); case 3 -> state.w(); case 4 -> state.e(); default -> state.r(); };
-                        amount += ClientRoster.number(effect,"perRank",0)*Math.max(0,rank-1);
-                        double distance = type.equals("blink") ? Math.min(32,amount) : MotionCurve.dashDistance(amount);
-                        Vec3 delta=direction.scale(distance*(type.equals("recoil")?-1:1));
-                        line(base.add(0,.12,0),clip(player,base.add(0,.12,0),base.add(delta).add(0,.12,0)).getLocation(),true);
+                        double amount = (ClientRoster.number(effect, "amount", .5)
+                                + ClientRoster.number(effect, "perRank", 0) * Math.max(0, rank - 1))
+                                * SkillValues.movementScale(skill);
+                        double distance = type.equals("blink") ? amount : MotionCurve.dashDistance(amount);
+                        mobility(base, distance);
                         return;
                     }
                     if (type.equals("terrain")) {
@@ -507,8 +529,8 @@ public final class SkeletonVisuals {
                 if (targeted) {
                     double reach = ClientRoster.targetRange(skill, area);
                     var target = aimedEnemy(player, reach);
-                    line(player.getEyePosition(),target == null ? aim(player,reach,false) : target.position(),true);
                     if (target != null) circle(target.position(),target.getBbWidth()*.5+.1);
+                    projection.castRange(base.add(0, .045, 0), reach);
                 }
                 else circle(base.add(0,.06,0),.72);
                 return;
@@ -516,15 +538,18 @@ public final class SkeletonVisuals {
             String anchor=ClientRoster.string(area,"anchor","fixed");
             Vec3 origin=base.add(0,ClientRoster.number(area,"originHeight",.045),0);
             if (anchor.equals("ground") || anchor.equals("lock")) {
+                double reach = anchor.equals("lock") ? ClientRoster.targetRange(skill, area)
+                        : ClientRoster.number(drag, "startRange", ClientRoster.number(area, "range", 10));
                 Vec3 center;
                 if (anchor.equals("lock")) {
-                    Entity target=aimedEnemy(player,ClientRoster.targetRange(skill, area));
+                    Entity target=aimedEnemy(player,reach);
                     center=target == null ? null : target.position();
-                } else center=aim(player,ClientRoster.number(area,"range",10),true);
+                } else center=aim(player,reach,true);
                 if (center!=null) {
-                    if (projection!=null && sight) projection.sightOrigin = center.add(0,.35,0);
+                    if (sight) projection.sightFrom(center.add(0,.35,0));
                     outline(area,center,direction);
                 }
+                projection.castRange(base.add(0, .045, 0), reach);
             } else if (anchor.equals("projectile")) {
                 // Age zero is at the origin; the server retires a zone before advancing at duration.
                 double distance=ClientRoster.number(area,"speed",.8)*Math.max(0,ClientRoster.number(area,"duration",1)-1);
@@ -552,6 +577,13 @@ public final class SkeletonVisuals {
                     previous=point;
                 }
             } else outline(area,origin,direction);
+            if (travelImpact.equals("field"))
+                mobility(base, ClientRoster.number(travel, "distance", 5) * SkillValues.movementScale(skill));
+        }
+
+        private void mobility(Vec3 origin, double distance) {
+            projection.mobility(origin.add(0, .048, 0), Math.clamp(distance, 0, 32),
+                    ClientControl.allowsCast() && !ClientControl.locksMove());
         }
         private Vec3 travelEnd(Player player, JsonObject area, Vec3 from, Vec3 to) {
             if (ClientRoster.string(area, "obstacle", "stop").equals("ignore")) return to;
@@ -559,6 +591,10 @@ public final class SkeletonVisuals {
             return clip(player, from.add(0,height,0), to.add(0,height,0)).getLocation().add(0,-height,0);
         }
         private void lane(Vec3 from, Vec3 to, double radius, Vec3 heading) {
+            if (projection != null) {
+                projection.channel(from, to, radius, heading, true);
+                return;
+            }
             Vec3 side=new Vec3(-heading.z,0,heading.x).scale(radius);
             line(from,to,true);
             line(from.add(side),to.add(side),false);
@@ -569,20 +605,17 @@ public final class SkeletonVisuals {
             if (slot < 2 || slot > 5 || !SkeletonClient.active() || !player.isAlive() || player.isSpectator()
                     || client.screen != null || client.getOverlay() != null || !client.isWindowActive()) return;
             if (ClientRoster.hero(SkeletonClient.hero()).size()>0) {
-                if (!MobaCamera.active()) { genericPreview(player,slot); return; }
                 String hero = SkeletonClient.hero();
                 JsonObject skill = ClientRoster.skill(hero, ClientRoster.skillId(hero,slot,true));
+                boolean projected = MobaCamera.active();
                 long tick = level.getGameTime();
                 if (skillGuide == null || skillGuide.tick != tick) {
-                    projection = new GroundSkillGuide(level,player);
-                    genericPreview(player,slot);
-                    skillGuide = new GuideCache(tick, skill, projection.strokes());
+                    projection = new GroundSkillGuide(level, player, projected, false);
+                    genericPreview(player, slot, skill);
+                    skillGuide = new GuideCache(tick, skill, projected, projection.geometry());
                     projection = null;
                 }
-                if (skillGuide.skill == skill) for (var stroke : skillGuide.strokes) {
-                    Vec3 delta = stroke.to().subtract(stroke.from());
-                    piece(Mesh.SEGMENT, stroke.from().lerp(stroke.to(),.5), facing(delta), 1.9f, .40f, (float)delta.length());
-                }
+                if (skillGuide.skill == skill && skillGuide.projected == projected) guides.addAll(skillGuide.quads);
                 return;
             }
             Vec3 base = player.getPosition(partial), look = player.getViewVector(partial);

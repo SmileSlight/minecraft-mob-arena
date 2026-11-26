@@ -64,7 +64,11 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "crystal": {
@@ -102,12 +106,12 @@
     },
     "breath": {
       "name": "盘旋 · 龙息",
-      "description": "选定13格内半径2.8格的区域并引导2秒。预警0.5秒后每0.5秒灼烧一轮。\n每轮造成36/46/56/66点（+18%法术强度）魔法伤害，使敌人减速20%持续0.6秒，并施加「裂晶」3秒。",
+      "description": "选定13格内半径2.8格的区域并引导2秒。预警0.5秒后每0.5秒灼烧一轮。\n每轮造成36/46/56/66/76点（+18%法术强度）魔法伤害，使敌人减速20%持续0.6秒，并施加「裂晶」3秒。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 8,
       "cost": 13,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -162,12 +166,12 @@
     },
     "landed_jaws": {
       "name": "栖落 · 裂晶咬",
-      "description": "撕咬前方长3.6格、夹角85°的扇形，造成102/124/146/168点（+62%攻击力）物理伤害。\n对已经带有「裂晶」的目标削减16点魔抗，持续3秒。",
+      "description": "撕咬前方长3.6格、夹角85°的扇形，造成102/124/146/168/190点（+62%攻击力）物理伤害。\n对已经带有「裂晶」的目标削减16点魔抗，持续3秒。",
       "trigger": "variant",
       "slot": 1,
       "cooldown": 4,
       "cost": 7,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -216,12 +220,12 @@
     },
     "sweep": {
       "name": "盘旋 · 掠空",
-      "description": "向前突进最多4格，免疫控制0.45秒，并缩短「栖落切换」剩余冷却2秒。",
+      "description": "向前突进最多5.2格，免疫控制0.45秒，并缩短「栖落切换」剩余冷却2秒。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 8,
       "cost": 10,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -253,16 +257,17 @@
         }
       ],
       "input": "aimed",
-      "summary": "振翼突进并短暂免控，加快下次切相。"
+      "summary": "振翼突进并短暂免控，加快下次切相。",
+      "movementRangeScale": 1.3
     },
     "seam": {
       "name": "栖落 · 震巢翼风",
-      "description": "横扫周围半径4格，造成72/92/112/132点（+35%法术强度）魔法伤害并击退敌人。\n已经带有「裂晶」的敌人造成的伤害降低20%，持续2秒。",
+      "description": "横扫周围半径4格，造成72/92/112/132/152点（+35%法术强度）魔法伤害并击退敌人。\n已经带有「裂晶」的敌人造成的伤害降低20%，持续2秒。",
       "trigger": "variant",
       "slot": 2,
       "cooldown": 8,
       "cost": 10,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -319,7 +324,7 @@
       "slot": 3,
       "cooldown": 8,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -351,12 +356,12 @@
     },
     "cloud": {
       "name": "终界大裂隙",
-      "description": "施放时获得0.45秒免控。拖拽起点可选在10格内，最长13格，裂隙宽1.4格。直接按键施放默认直线。\n预警0.5秒后，裂隙存续2秒，每0.5秒灼烧一轮。每轮造成80/105/130/155点（+45%法术强度）魔法伤害，并使敌人受到的伤害提高15%，持续2秒。",
+      "description": "施放时获得0.45秒免控。拖拽起点可选在10格内，最长13格，裂隙宽1.4格。直接按键施放默认直线。\n预警0.5秒后，裂隙存续2秒，每0.5秒灼烧一轮。每轮造成80/105/130/155/180点（+45%法术强度）魔法伤害，并使敌人受到的伤害提高15%，持续2秒。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 18,
       "cost": 21,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "interval": 20,

@@ -35,13 +35,14 @@ public final class ArenaObjects implements AutoCloseable {
         final Set<UUID> hit = new HashSet<>();
         final List<JsonObject> statuses;
         final long born;
+        final Vec3 origin;
         final Map<UUID, Long> bounced = new HashMap<>();
         Vec3 position, direction;
         double remaining;
         double impactScale = 1, health;
-        boolean redirected, fooled;
+        boolean redirected, fooled, hitCooldownAwarded, hitResourceAwarded;
         ObjectState(int id, ServerPlayer owner, Kind kind, double power, Vec3 at, long now, JsonObject options, String skill) {
-            this.id = id; this.caster = this.controller = owner; this.kind = kind; this.power = power; this.position = at;
+            this.id = id; this.caster = this.controller = owner; this.kind = kind; this.power = power; this.position = this.origin = at;
             this.world = owner.level(); this.casterHero = this.controllerHero = ArenaServer.heroId(owner);
             this.skill = skill; this.projectile = ProjectileRules.of(options, true); this.health = num(options, "health", 0);
             this.direction = owner.getLookAngle().normalize(); this.born = now; this.options = options;
@@ -150,6 +151,7 @@ public final class ArenaObjects implements AutoCloseable {
         if (object.kind == Kind.BANK) {
             if (ArenaStatuses.blockSpell(object.controller, victim)) return;
             if (ArenaServer.damage(object.controller, victim, object.power * object.impactScale * (object.redirected ? num(object.options, "bankMultiplier", 1.35) : num(object.options, "directMultiplier", 1)), damageType(object), false, object.skill)) {
+                awardHit(object, victim, now);
                 statusImpacts(object, victim, now);
             }
         } else burst(object, object.kind == Kind.FEINT ? num(object.options, "feintMultiplier", .4) : object.redirected ? num(object.options, "returnMultiplier", 1.55) : num(object.options, "directMultiplier", 1), now);
@@ -163,9 +165,26 @@ public final class ArenaObjects implements AutoCloseable {
             if (!object.projectile.canDamage(controller, victim) || ArenaStatuses.blockSpell(controller, victim)) continue;
             if (!ArenaServer.damage(controller, victim, object.power * multiplier * object.impactScale,
                     str(object.options, "damageType", "magic"), false, object.skill)) continue;
+            awardHit(object, victim, now);
             statusImpacts(object, victim, now);
         }
         ArenaServer.fx(controller, "object_burst:" + object.kind.name().toLowerCase(Locale.ROOT), object.position, Vec3.ZERO, 8);
+    }
+    private static void awardHit(ObjectState object, LivingEntity victim, long now) {
+        var options = object.options;
+        if (object.redirected || object.fooled || !options.has("hitCooldownSkill") && !options.has("hitResource") || !valid(object)) return;
+        String skill = str(options, "hitCooldownSkill", "");
+        if (!object.hitCooldownAwarded && !skill.isEmpty()) {
+            object.hitCooldownAwarded = true;
+            var combat = ArenaServer.combat(object.caster);
+            if (combat != null) combat.skills().reduceCooldown(skill, num(options, "hitCooldownSeconds", 0), 0, now);
+        }
+        double resource = num(options, "hitResource", 0), range = num(options, "hitResourceMinRange", 0);
+        if (!object.hitResourceAwarded && resource > 0 && victim.getBoundingBox().getCenter().distanceToSqr(object.origin) >= range * range
+                && !ArenaStatuses.has(object.caster, "break_passive")) {
+            object.hitResourceAwarded = true;
+            ArenaServer.resource(object.caster, resource);
+        }
     }
     private static String damageType(ObjectState object) {
         return str(object.options, "damageType", "magic") + "_projectile";

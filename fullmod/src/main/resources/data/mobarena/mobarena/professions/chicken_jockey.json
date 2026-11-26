@@ -63,7 +63,11 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "frenzy": {
@@ -101,12 +105,12 @@
     },
     "lunge": {
       "name": "三连疾扑",
-      "description": "向自身周围半径2.4格区域猛烈扑咬，可拆毁前方敌方临时掩体，对敌人造成60.48/80.64/100.8/120.96点物理伤害（+55%攻击力）并附加「减速」（持续1秒）；若目标带有「尸味」，额外附加「破甲」（持续3秒）。\n多段施放：3.5秒内共可施放3段，每段按常规施法消耗结算。",
+      "description": "向自身周围半径2.4格区域猛烈扑咬，可拆毁前方敌方临时掩体，对敌人造成60.48/80.64/100.8/120.96/141.12点物理伤害（+55%攻击力）并附加「减速」（持续1秒）；若目标带有「尸味」，额外附加「破甲」（持续3秒）。\n多段施放：3.5秒内共可施放3段，每段按常规施法消耗结算。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 5,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -171,7 +175,7 @@
       "slot": 2,
       "cooldown": 8,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -203,7 +207,7 @@
       "slot": 3,
       "cooldown": 11,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -240,7 +244,7 @@
       "slot": 4,
       "cooldown": 16,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "interval": 20,

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.mobarena.fullmod.Progression;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.SkillValues;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,7 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
     private static final Codec<Progression> BUILD = RecordCodecBuilder.create(i -> i.group(
             Codec.intRange(0, 1000).fieldOf("level").forGetter(Progression::level),
             Codec.intRange(0, Integer.MAX_VALUE).fieldOf("xp").forGetter(Progression::xp),
-            Codec.intRange(0, 4).listOf(4, 4).fieldOf("ranks").forGetter(Progression::ranks)
+            Codec.intRange(0, SkillValues.MAX_LEARNED_RANK).listOf(4, 4).fieldOf("ranks").forGetter(Progression::ranks)
     ).apply(i, Progression::new));
     public record Entry(Progression build, float energy, List<Long> cooldowns, Map<String, Long> skillCooldowns,
                         boolean riderV6Slots) {
@@ -109,10 +110,14 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
     public int rank(int slot) { return build().ranks().get(slot); }
     public int maxLevel() { return Math.max(1, ArenaJson.integer(ArenaJson.obj(ArenaCatalog.snapshot().hero(hero), "progression"), "maxLevel", 18)); }
     public int points() {
-        int perLevel = Math.max(0, ArenaJson.integer(ArenaJson.obj(ArenaCatalog.snapshot().hero(hero), "progression"), "pointsPerLevel", 1));
-        int maximum = 0;
-        for (int i = 0; i < 4; i++) maximum += maxRank(i);
-        return Math.max(0, Math.min(maximum, level() * perLevel) - build().ranks().stream().mapToInt(Integer::intValue).sum());
+        return Math.max(0, pointBudget(level()) - build().ranks().stream().mapToInt(Integer::intValue).sum());
+    }
+    private int pointBudget(int level) {
+        var rules = ArenaJson.obj(ArenaCatalog.snapshot().hero(hero), "progression");
+        int granted = level * Math.max(0, ArenaJson.integer(rules, "pointsPerLevel", 1));
+        for (var threshold : ArenaJson.arr(rules, "bonusPointLevels"))
+            if (level >= threshold.getAsInt()) granted++;
+        return Math.min(granted, maxRank(0) + maxRank(1) + maxRank(2) + maxRank(3));
     }
     public int xp() { return build().xp(); }
     public int need() { return need(level()); }
@@ -150,14 +155,12 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         if (ArenaCatalog.snapshot().hero(hero) == null) return this;
         int legalLevel = Math.min(level(), maxLevel());
         var ranks = new java.util.ArrayList<>(build().ranks());
-        int maximum = 0;
         for (int i = 0; i < 4; i++) {
-            maximum += maxRank(i);
             int rank = Math.min(ranks.get(i), maxRank(i));
             while (rank > 0 && requiredLevel(i, rank) > legalLevel) rank--;
             ranks.set(i, rank);
         }
-        int available = Math.min(maximum, legalLevel * Math.max(0, ArenaJson.integer(ArenaJson.obj(ArenaCatalog.snapshot().hero(hero), "progression"), "pointsPerLevel", 1)));
+        int available = pointBudget(legalLevel);
         int spent = ranks.stream().mapToInt(Integer::intValue).sum();
         for (int i = 3; i >= 0 && spent > available; i--) {
             int remove = Math.min(ranks.get(i), spent - available); ranks.set(i, ranks.get(i) - remove); spent -= remove;

@@ -73,11 +73,12 @@ public final class ArenaServer {
         final LivingEntity target;
         final DamageSource source;
         final String kind;
+        final String skill;
         final boolean ignoreShield;
         boolean entered;
-        PreparedNativeHit(LivingEntity target, DamageSource source, String kind, boolean ignoreShield) {
+        PreparedNativeHit(LivingEntity target, DamageSource source, String kind, String skill, boolean ignoreShield) {
             this.target = target; this.source = source; this.kind = kind;
-            this.ignoreShield = ignoreShield;
+            this.skill = skill; this.ignoreShield = ignoreShield;
         }
     }
     public static final class NativeDamageCall implements AutoCloseable {
@@ -114,7 +115,9 @@ public final class ArenaServer {
                     reactionDepth++;
                     try {
                         if (healthBefore > target.getHealth()) combat.skills().interruptDamage(now());
-                        combat.skills().trigger("hurt", source.getEntity() instanceof LivingEntity living ? living : null, now());
+                        LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
+                        combat.skills().trigger("hurt", attacker, now());
+                        if (shieldHit != null) shieldHit.notifyAbsorption(attacker);
                     } finally { reactionDepth--; }
                 }
             }
@@ -220,7 +223,7 @@ public final class ArenaServer {
                     || !ServerPlayNetworking.canSend(player, Wire.Cue.TYPE) || !ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)
                     || !ServerPlayNetworking.canSend(player, Wire.Control.TYPE) || !ServerPlayNetworking.canSend(player, Wire.Stats.TYPE)
                     || !ServerPlayNetworking.canSend(player, Wire.NavPath.TYPE)) {
-                player.connection.disconnect(Component.literal("请在客户端和服务器安装支持协议 v4 的 MobArena Fabric 模组。"));
+                player.connection.disconnect(Component.literal("请在客户端和服务器安装支持协议 v" + Wire.PROTOCOL + " 的 MobArena Fabric 模组。"));
                 return;
             }
             sendCatalog(player);
@@ -256,7 +259,11 @@ public final class ArenaServer {
                 var hero = definition(player);
                 gain(player, integer(obj(hero, "progression"), "killXp", 12));
                 var combat = combat(player);
-                if (combat != null) combat.skills().trigger("kill", dead, now());
+                if (combat != null) {
+                    var hit = PREPARED_HITS.peek();
+                    String skill = hit != null && hit.target == dead && hit.source == source ? hit.skill : null;
+                    combat.skills().trigger("kill", dead, now(), skill);
+                }
                 CombatSounds.basic(player, "kill");
                 fx(player, "kill:" + heroId(player), dead.position(), Vec3.ZERO, 16);
             }
@@ -610,7 +617,8 @@ public final class ArenaServer {
         float before = target.getHealth() + target.getAbsorptionAmount();
         NativeCombatActor.get(source); NativeCombatActor.get(target);
         double absorbed;
-        try (var shield = ArenaStatuses.planShield(target, amount, kind, !basic && !periodic && skill != null, projectile, ignoreShield)) {
+        var shield = ArenaStatuses.planShield(target, amount, kind, !basic && !periodic && skill != null, projectile, ignoreShield);
+        try (shield) {
             amount = shield.remaining();
             if (projectile && target instanceof ServerPlayer player && kind.equals("physical"))
                 amount *= 1 - Math.clamp(stat(player, "projectile_resist"), 0, .95);
@@ -625,7 +633,7 @@ public final class ArenaServer {
                     Math.max(0, target.getHealth() - 1) + target.getAbsorptionAmount());
             boolean result = shield.absorbed() > 0 && shield.remaining() <= 0;
             if (amount > 0) {
-                PreparedNativeHit prepared = new PreparedNativeHit(target, damage, kind, ignoreShield);
+                PreparedNativeHit prepared = new PreparedNativeHit(target, damage, kind, skill, ignoreShield);
                 PREPARED_HITS.push(prepared);
                 try { result = target.hurtServer(source.level(), damage, (float)Math.min(amount, 1_000_000)); }
                 finally { PREPARED_HITS.pop(); }
@@ -646,8 +654,10 @@ public final class ArenaServer {
         if (basic) {
             var combat = combat(source);
             if (combat != null) {
-                combat.skills().trigger("attack", target, now());
-                combat.skills().offensiveHit(target, now());
+                ArenaSkills skills = combat.skills();
+                if (skills.earlyOffensiveHit()) skills.offensiveHit(target, now());
+                skills.trigger("attack", target, now());
+                if (!skills.earlyOffensiveHit()) skills.offensiveHit(target, now());
             }
         }
         if (!periodic && target instanceof ServerPlayer player && target.isAlive()) {
@@ -657,7 +667,14 @@ public final class ArenaServer {
             }
         }
         double vamp = stat(source, basic ? "life_steal" : "spell_vamp");
+        if (type.equals("magic_wither_periodic") && !ArenaStatuses.has(source, "break_passive")) {
+            JsonObject sustain = obj(definition(source), "periodicHealing");
+            double range = num(sustain, "range", 0);
+            if (str(sustain, "mechanic", "").equals("wither") && range > 0 && source.distanceToSqr(target) <= range * range)
+                vamp += num(sustain, "fraction", 0);
+        }
         if (vamp > 0 && healthDealt > 0) heal(source, source, healthDealt * Math.clamp(vamp, 0, 1));
+        if (!periodic) shield.notifyAbsorption(source);
         return true;
         } finally { reactionDepth--; }
     }

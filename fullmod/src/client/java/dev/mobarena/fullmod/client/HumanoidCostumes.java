@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.client.BonePose.Joint;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -20,9 +21,20 @@ final class HumanoidCostumes {
     // The author tool paints these tiles in the same order. Each tile holds a complete box UV net.
     private enum Material { CLOTH, PLATE, TRIM, ACCENT, MASK, EYE, DARK, SECONDARY }
 
-    private record Design(String helmet, String chest, String back, String weight) {}
+    private record Design(String helmet, String chest, String back, String weight, Map<String, List<Box>> geometry) {
+        void add(String joint, CubeListBuilder cubes, boolean mirror) {
+            geometry.getOrDefault(joint, List.of()).forEach(cube -> cube.add(cubes, mirror));
+        }
+    }
+
+    private record Box(Material material, float x, float y, float z, float width, float height, float depth) {
+        void add(CubeListBuilder cubes, boolean mirror) {
+            box(cubes, material, mirror ? -x - width : x, y, z, width, height, depth);
+        }
+    }
 
     private static final Map<String, Design> DESIGNS = load();
+    private static final Map<String, List<Box>> HEADS = loadHeads();
 
     private HumanoidCostumes() {}
 
@@ -38,74 +50,38 @@ final class HumanoidCostumes {
         PartDefinition root = mesh.getRoot();
         root.addOrReplaceChild("head", head(design.helmet), PartPose.ZERO)
                 .addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
-        PartDefinition body = root.addOrReplaceChild("body", chest(design.chest, design.weight), PartPose.ZERO);
-        back(body, design.back);
+        PartDefinition body = root.addOrReplaceChild("body", chest(design), PartPose.ZERO);
+        back(body, design);
         for (int side : new int[] {-1, 1}) {
             String name = side < 0 ? "right" : "left";
-            root.addOrReplaceChild(name + "_arm", arm(side, design.weight), PartPose.offset(side * 5, 2, 0));
-            root.addOrReplaceChild(name + "_leg", leg(design.weight), PartPose.offset(side * 1.9F, 12, 0));
+            root.addOrReplaceChild(name + "_arm", arm(side, design), PartPose.offset(side * 5, 2, 0));
+            root.addOrReplaceChild(name + "_leg", leg(side, design), PartPose.offset(side * 1.9F, 12, 0));
         }
         return LayerDefinition.create(mesh, 192, 48).bakeRoot();
     }
 
     private static CubeListBuilder head(String shape) {
         var cubes = CubeListBuilder.create();
-        box(cubes, Material.DARK, -4.25F, -8.25F, -4.25F, 8.5F, 8.5F, 8.5F);
-        box(cubes, Material.PLATE, -4.5F, -8.5F, -4.5F, 9, 2, 9);
-        box(cubes, Material.MASK, -3, -6.3F, -4.51F, 6, 5, .75F);
-        box(cubes, Material.TRIM, -4.5F, -1.5F, -4.5F, 9, 1.4F, 9);
-        if (shape.equals("cyclops")) {
-            box(cubes, Material.DARK, -2.1F, -5.9F, -5.4F, 4.2F, 3.5F, 1.2F);
-            box(cubes, Material.EYE, -1.35F, -5.4F, -5.6F, 2.7F, 2.25F, 1.1F);
-        } else {
-            for (int side : new int[] {-1, 1})
-                box(cubes, Material.EYE, side * 1.75F - .85F, -5.55F, -5, 1.7F, .85F, .55F);
-        }
-        switch (shape) {
-            case "skull" -> {
-                box(cubes, Material.DARK, -.5F, -4.4F, -5, 1, .9F, .6F);
-                for (int i = -1; i < 2; i++)
-                    box(cubes, Material.TRIM, i * 1.15F - .38F, -2.55F, -5, .76F, 1.15F, .65F);
-            }
-            case "creeper" -> {
-                box(cubes, Material.DARK, -1, -4.5F, -5.05F, 2, 2.65F, .7F);
-                box(cubes, Material.DARK, -2, -3.4F, -5.05F, 4, 1.55F, .7F);
-            }
-            case "antenna", "ear", "horn" -> {
-                float height = shape.equals("ear") ? 5 : 3;
-                float width = shape.equals("antenna") ? 1 : 1.65F;
-                for (int side : new int[] {-1, 1}) {
-                    float x = side * 3.25F;
-                    box(cubes, Material.TRIM, x - width / 2, -8.4F - height, -.9F, width, height, 2);
-                    box(cubes, Material.ACCENT, x + side * .7F - width / 2, -9.2F - height, -.9F, width, 1, 2);
-                }
-            }
-            case "tusk" -> {
-                box(cubes, Material.SECONDARY, -2, -4.5F, -5.9F, 4, 2.4F, 1.5F);
-                for (int side : new int[] {-1, 1}) {
-                    box(cubes, Material.PLATE, side * 5 - 1, -6.5F, -1.5F, 2, 3.6F, 3);
-                    box(cubes, Material.TRIM, side * 2.7F - .5F, -3.2F, -6, 1, 2.2F, 1.15F);
-                }
-            }
-            case "hat" -> {
-                box(cubes, Material.TRIM, -5.6F, -8.9F, -5.6F, 11.2F, .9F, 11.2F);
-                box(cubes, Material.SECONDARY, -3.3F, -10.1F, -3.3F, 6.6F, 1.5F, 6.6F);
-            }
-            case "crest" -> box(cubes, Material.ACCENT, -1, -11, -3.4F, 2, 3, 5.2F);
-            case "spider" -> {
-                for (int side : new int[] {-1, 1})
-                    box(cubes, Material.EYE, side * 2.5F - .7F, -4.35F, -5, 1.4F, .8F, .55F);
-            }
-            default -> box(cubes, Material.ACCENT, -.65F, -7.4F, -4.83F, 1.3F, 1.15F, .5F);
-        }
+        HEADS.get("base").forEach(cube -> cube.add(cubes, false));
+        if (!shape.equals("cyclops")) HEADS.get("eyes").forEach(cube -> cube.add(cubes, false));
+        HEADS.getOrDefault(shape, HEADS.get("default")).forEach(cube -> cube.add(cubes, false));
         return cubes;
     }
 
-    private static CubeListBuilder chest(String shape, String weight) {
+    private static CubeListBuilder chest(Design design) {
         var cubes = CubeListBuilder.create();
-        boolean heavy = weight.equals("heavy");
-        float width = heavy ? 9 : weight.equals("light") ? 7.6F : 8;
+        String shape = design.chest;
+        float width = switch (design.weight) {
+            case "heavy" -> 9;
+            case "light" -> 7.6F;
+            case "slim" -> 7;
+            default -> 8;
+        };
         box(cubes, Material.CLOTH, -width / 2, 0, -2, width, 12, 4);
+        if (design.geometry.containsKey("body")) {
+            design.add("body", cubes, false);
+            return cubes;
+        }
         box(cubes, Material.PLATE, -width / 2 - .2F, .3F, -2.4F, width + .4F, 7, 4.8F);
         box(cubes, Material.TRIM, -width / 2 - .2F, 9.3F, -2.35F, width + .4F, 1.45F, 4.7F);
         box(cubes, Material.ACCENT, -.9F, 9.15F, -2.8F, 1.8F, 1.75F, .75F);
@@ -142,11 +118,20 @@ final class HumanoidCostumes {
         return cubes;
     }
 
-    private static CubeListBuilder arm(int side, String weight) {
+    private static CubeListBuilder arm(int side, Design design) {
         var cubes = CubeListBuilder.create();
-        float width = weight.equals("heavy") ? 4.5F : weight.equals("light") ? 3.4F : 4;
+        float width = switch (design.weight) {
+            case "heavy" -> 4.5F;
+            case "light" -> 3.4F;
+            case "slim" -> 2.7F;
+            default -> 4;
+        };
         float x = side < 0 ? 1 - width : -1;
         box(cubes, Material.CLOTH, x, -2, -2, width, 12, 4);
+        if (design.geometry.containsKey("arm")) {
+            design.add("arm", cubes, side < 0);
+            return cubes;
+        }
         box(cubes, Material.PLATE, x - .25F, -2.4F, -2.32F, width + .5F, 3.4F, 4.64F);
         box(cubes, Material.TRIM, x - .2F, .5F, -2.3F, width + .4F, .9F, 4.6F);
         box(cubes, Material.PLATE, x - .18F, 4.8F, -2.2F, width + .36F, 3.4F, 4.4F);
@@ -155,19 +140,42 @@ final class HumanoidCostumes {
         return cubes;
     }
 
-    private static CubeListBuilder leg(String weight) {
+    private static CubeListBuilder leg(int side, Design design) {
         var cubes = CubeListBuilder.create();
-        float width = weight.equals("heavy") ? 4 : 3.7F;
+        float width = switch (design.weight) {
+            case "heavy" -> 4;
+            case "slim" -> 3.1F;
+            default -> 3.7F;
+        };
         box(cubes, Material.CLOTH, -width / 2, 0, -2, width, 12, 4);
+        if (design.geometry.containsKey("leg")) {
+            design.add("leg", cubes, side < 0);
+            return cubes;
+        }
         box(cubes, Material.PLATE, -1.75F, 4.9F, -2.3F, 3.5F, 3.25F, 4.5F);
         box(cubes, Material.TRIM, -1.85F, 7.7F, -2.4F, 3.7F, 1.1F, 4.65F);
         box(cubes, Material.SECONDARY, -1.88F, 8.65F, -2.68F, 3.76F, 3.45F, 4.75F);
         return cubes;
     }
 
-    private static void back(PartDefinition body, String shape) {
+    private static void back(PartDefinition body, Design design) {
+        String shape = design.back;
+        if (shape.equals("archer_quiver")) {
+            var cubes = CubeListBuilder.create();
+            design.add("ornament", cubes, false);
+            body.addOrReplaceChild("quiver", cubes, PartPose.offsetAndRotation(.65F, 1.7F, 2.1F, .10F, 0, .48F));
+            return;
+        }
         for (int side : new int[] {-1, 1}) {
             var cubes = CubeListBuilder.create();
+            if (shape.equals("dragon_wings") || shape.equals("folded_wings")) {
+                boolean spread = shape.equals("dragon_wings");
+                design.add("ornament", cubes, side < 0);
+                body.addOrReplaceChild(side < 0 ? "ornament_right" : "ornament_left", cubes,
+                        PartPose.offsetAndRotation(side * 2.6F, 2, 2.18F, .10F, spread ? side * -.16F : side * -.28F,
+                                spread ? side * -.27F : side * .04F));
+                continue;
+            }
             switch (shape) {
                 case "wings" -> {
                     float x = side < 0 ? -7.25F : 0;
@@ -235,10 +243,37 @@ final class HumanoidCostumes {
         var gson = new Gson();
         try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             var styles = gson.fromJson(reader, JsonObject.class);
-            styles.entrySet().forEach(entry -> design.put(entry.getKey(), gson.fromJson(entry.getValue(), Design.class)));
+            styles.entrySet().forEach(entry -> {
+                JsonObject style = entry.getValue().getAsJsonObject();
+                Map<String, List<Box>> geometry = style.has("geometry") ? readGeometry(style.getAsJsonObject("geometry")) : Map.of();
+                design.put(entry.getKey(), new Design(style.get("helmet").getAsString(), style.get("chest").getAsString(),
+                        style.get("back").getAsString(), style.get("weight").getAsString(), geometry));
+            });
         } catch (java.io.IOException exception) {
             throw new IllegalStateException("Cannot load humanoid costumes", exception);
         }
         return Map.copyOf(design);
+    }
+
+    private static Map<String, List<Box>> loadHeads() {
+        var stream = HumanoidCostumes.class.getResourceAsStream("/assets/mobarena/humanoid_heads.json");
+        if (stream == null) throw new IllegalStateException("Missing humanoid helmet geometry");
+        try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            return readGeometry(new Gson().fromJson(reader, JsonObject.class));
+        } catch (java.io.IOException exception) {
+            throw new IllegalStateException("Cannot load humanoid helmet geometry", exception);
+        }
+    }
+
+    private static Map<String, List<Box>> readGeometry(JsonObject geometry) {
+        var shapes = new HashMap<String, List<Box>>();
+        geometry.entrySet().forEach(entry -> shapes.put(entry.getKey(), entry.getValue().getAsJsonArray().asList()
+                .stream().map(value -> {
+                    var row = value.getAsJsonArray();
+                    return new Box(Material.valueOf(row.get(0).getAsString()),
+                            row.get(1).getAsFloat(), row.get(2).getAsFloat(), row.get(3).getAsFloat(),
+                            row.get(4).getAsFloat(), row.get(5).getAsFloat(), row.get(6).getAsFloat());
+                }).toList()));
+        return Map.copyOf(shapes);
     }
 }

@@ -62,7 +62,11 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "notch": {
@@ -115,12 +119,12 @@
     },
     "shaft": {
       "name": "缚网折箭",
-      "description": "射出碰撞半径0.8格的缚网折箭，飞行8格后折返。去回程各可命中两名敌人，第二次命中保留75%伤害。\n每次命中造成50/66/82/98（+36%攻击力）点物理伤害，并禁锢0.75秒。储存2次，每7秒回复1次。",
+      "description": "射出碰撞半径0.8格的缚网折箭，飞行8格后折返。去回程各可命中两名敌人，第二次命中保留75%伤害。\n每次命中造成50/66/82/98/114（+36%攻击力）点物理伤害，并禁锢0.75秒。储存2次，每7秒回复1次。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 5,
       "cost": 10,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -195,7 +199,7 @@
       "slot": 2,
       "cooldown": 11,
       "cost": 10,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -223,12 +227,12 @@
     },
     "draw": {
       "name": "蛛跃换位",
-      "description": "猎蛛向前跃出最多5格，可翻过低矮障碍。起跳处留下半径1.8格的粘网，维持1.5秒，减速踏入的敌人25%。\n人蛛获得55点物理盾，持续1.2秒。4秒内可再次跃迁，每次独立扣费。",
+      "description": "猎蛛向前跃出最多6.5格，可翻过低矮障碍。起跳处留下半径1.8格的粘网，维持1.5秒，减速踏入的敌人25%。\n人蛛获得55点物理盾，持续1.2秒。4秒内可再次跃迁，每次独立扣费。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 11,
       "cost": 12,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -251,6 +255,7 @@
       ],
       "input": "instant_area",
       "summary": "载着骑手弧线跃迁，在起跳处留网，并撑起物理护盾。",
+      "movementRangeScale": 1.3,
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
@@ -274,12 +279,12 @@
     },
     "palisade": {
       "name": "绝路天罗围猎",
-      "description": "在8格内拖出最长12格、宽1.8格的蛛网带。预警0.6秒后生效，持续3秒，每秒结算一轮。\n每轮造成36/46/56/66（+22%攻击力）点物理伤害，并减速45%持续1.5秒。",
+      "description": "在8格内拖出最长12格、宽1.8格的蛛网带。预警0.6秒后生效，持续3秒，每秒结算一轮。\n每轮造成36/46/56/66/76（+22%攻击力）点物理伤害，并减速45%持续1.5秒。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 17,
       "cost": 22,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "interval": 20,

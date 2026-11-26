@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.data.CatalogLimits;
 
 /** Versioned play channels shared by the dedicated server and the client. Slots are one-based. */
 public final class Wire {
+    public static final int PROTOCOL = 5;
     public static final int BASIC_TAP = 11;
     public static final int CAST = 1, UPGRADE = 2, BASIC_START = 3, BASIC_STOP = 4,
             SELECT = 5, LEAVE = 6, LEVEL_UP = 7, TEST_COOLDOWN = 8, TEST_LEVEL = 9, BASIC_CANCEL = 10;
@@ -30,7 +31,7 @@ public final class Wire {
     private Wire() {}
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> channel(String name) {
-        return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mobarena", "v4/" + name));
+        return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mobarena", "v" + PROTOCOL + "/" + name));
     }
 
     public record Input(int action, int slot, int sequence) implements CustomPacketPayload {
@@ -139,7 +140,7 @@ public final class Wire {
         @Override public Type<Appearance> type() { return TYPE; }
     }
 
-    /** Optional v4 presentation extension; form changes do not create a skill or movement lease. */
+    /** Form changes do not create a skill or movement lease. */
     public record HoverState(long revision, int entity, String hero, boolean active) implements CustomPacketPayload {
         public static final Type<HoverState> TYPE = channel("hover_state");
         public static final StreamCodec<RegistryFriendlyByteBuf, HoverState> CODEC = StreamCodec.ofMember(

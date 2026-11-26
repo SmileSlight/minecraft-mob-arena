@@ -30,7 +30,7 @@ public final class ArenaSummons implements AutoCloseable {
     private static final class Unit {
         final ServerPlayer owner;
         final Mob entity;
-        final String hero, skill, behavior, damageType;
+        final String hero, skill, behavior, damageType, targetPriorityBuff;
         final long until;
         final Vec3 origin;
         final double damage, range;
@@ -43,6 +43,7 @@ public final class ArenaSummons implements AutoCloseable {
         Unit(ServerPlayer owner, Mob entity, String skill, JsonObject options, Vec3 origin, double damage, int duration, long now) {
             this.owner = owner; this.entity = entity; this.hero = ArenaServer.heroId(owner); this.skill = skill;
             this.behavior = str(options, "behavior", "attack"); this.damageType = str(options, "damageType", "physical");
+            this.targetPriorityBuff = str(options, "targetPriorityBuff", "");
             this.origin = origin; this.damage = damage; this.range = Math.clamp(num(options, "range", 12), 1, 32);
             this.interval = Math.clamp(integer(options, "intervalTicks", 20), 5, 200);
             this.slow = num(options, "hitSlow", 0);
@@ -138,7 +139,9 @@ public final class ArenaSummons implements AutoCloseable {
                 unit.target = owner.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(unit.range),
                         target -> ArenaFields.recipient(owner, target, "enemy") && target.position().distanceToSqr(anchor) <= unit.range * unit.range
                                 && ArenaFields.sight(owner, mob.getEyePosition(), target.getEyePosition()))
-                        .stream().min(Comparator.<LivingEntity, Boolean>comparing(target -> !(target instanceof ServerPlayer))
+                        .stream().min(Comparator.<LivingEntity, Boolean>comparing(target -> unit.targetPriorityBuff.isEmpty()
+                                        || !ArenaStatuses.hasFrom(target, unit.targetPriorityBuff, owner))
+                                .thenComparing(target -> !(target instanceof ServerPlayer))
                                 .thenComparingDouble(mob::distanceToSqr)).orElse(null);
             }
             Vec3 goal = unit.target == null ? anchor : unit.target.position();

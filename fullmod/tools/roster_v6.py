@@ -9,7 +9,11 @@ from roster_v5 import DATA, effect, helper, shield, write
 from riders_v6 import configure_riders
 from v6_creeper import update as update_creeper
 from v6_dragon import update as update_dragon
+from v6_fourth_batch import update as update_fourth_batch
 from v6_killer_rabbit import update as update_killer_rabbit
+from v6_second_batch import update as update_second_batch
+from v6_third_batch import update as update_third_batch
+from v6_progression_and_mobility import update as update_progression_and_mobility
 
 
 def text(skill, name, summary, description):
@@ -141,6 +145,10 @@ def main():
     update_dragon(catalog)
     update_killer_rabbit(catalog)
     configure_riders(catalog)
+    update_second_batch(catalog)
+    update_third_batch(catalog)
+    update_fourth_batch(catalog)
+    update_progression_and_mobility(catalog)
 
     records = [(path, catalog, True)]
     records += [(DATA / f"professions/{key}.json", row, False) for key, row in heroes.items()]

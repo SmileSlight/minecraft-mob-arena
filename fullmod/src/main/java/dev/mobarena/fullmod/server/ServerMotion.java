@@ -31,6 +31,18 @@ public final class ServerMotion {
         return start(player, to, duration, arc, sequence, blink ? Wire.MOTION_BLINK : Wire.MOTION_DASH);
     }
 
+    static Vec3 wallBlinkDestination(ServerPlayer player, Vec3 direction, double reach, java.util.function.Function<Vec3, Vec3> ground) {
+        Vec3 origin = player.position();
+        return MotionCurve.wallBlink(reach, distance -> positionFree(player, origin.add(direction.scale(distance))), distance -> {
+            Vec3 landing = ground.apply(origin.add(direction.scale(distance)));
+            return landing != null && positionFree(player, landing) ? landing : null;
+        });
+    }
+
+    static boolean commitWallBlink(ServerPlayer player, Vec3 to, int sequence) {
+        return start(player, to, 0, 0, sequence, Wire.MOTION_BLINK, false, true, true);
+    }
+
     static Vec3 travel(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc) {
         Vec3 from = player.position();
         Vec3 heading = direction.multiply(1, 0, 1).normalize();
@@ -113,12 +125,16 @@ public final class ServerMotion {
                 !steering && (mode == Wire.MOTION_DASH || mode == Wire.MOTION_BLINK));
     }
     private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode, boolean steering, boolean voluntary) {
+        return start(player, to, duration, arc, sequence, mode, steering, voluntary, false);
+    }
+    private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode, boolean steering,
+                                 boolean voluntary, boolean endpointOnly) {
         if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
                 || !MotionCurve.finite(to) || !Float.isFinite(arc) || player.position().distanceToSqr(to) > 32 * 32) return false;
         Vec3 from = player.position();
         duration = mode == Wire.MOTION_BLINK ? 0 : Math.clamp(duration, 1, 40);
         arc = Math.clamp(arc, 0, 16);
-        if (!pathFree(player, from, to, arc)) return false;
+        if (endpointOnly ? !positionFree(player, to) : !pathFree(player, from, to, arc)) return false;
         cancel(player, false);
         long now = player.level().getGameTime();
         if (mode == Wire.MOTION_BLINK) {

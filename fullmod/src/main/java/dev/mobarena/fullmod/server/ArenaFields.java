@@ -88,6 +88,13 @@ public final class ArenaFields {
             return owner.level().getBlockState(BlockPos.containing(body.add(face.scale(.55)))).is(tag);
         });
     }
+    static boolean nearSolidWall(LivingEntity entity, double range) {
+        var body = entity.getBoundingBox();
+        double padding = Math.clamp(range, .1, 1);
+        var sideProbe = new AABB(body.minX - padding, body.minY + .1, body.minZ - padding,
+                body.maxX + padding, body.minY + 1, body.maxZ + padding);
+        return entity.level().getBlockCollisions(entity, sideProbe).iterator().hasNext();
+    }
     public static Vec3 origin(ServerPlayer owner, JsonObject area, LivingEntity lock) {
         String anchor = str(area, "anchor", "fixed");
         if (anchor.equals("ground")) return ground(owner, num(area, "range", 10));

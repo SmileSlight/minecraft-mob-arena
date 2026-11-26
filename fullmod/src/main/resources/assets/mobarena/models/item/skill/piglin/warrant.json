@@ -1,1 +1,6 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"mobarena:item/skill/piglin/warrant"}}
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mobarena:item/skill/piglin/warrant"
+  }
+}

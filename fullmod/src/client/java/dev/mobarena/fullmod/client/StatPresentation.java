@@ -44,6 +44,7 @@ final class StatPresentation {
         return switch (key) {
             case "crit_multiplier" -> SkeletonGuide.value(amount) + "x";
             case "health_regen" -> SkeletonGuide.value(state.healthRegenPer5()) + "/5s";
+            case "mana" -> SkeletonGuide.value(state.maxResource());
             case "mana_regen" -> SkeletonGuide.value(state.resourceRegenPer5()) + "/5s";
             case "attack_speed" -> SkeletonGuide.value(amount) + "/s";
             case "attack_range" -> SkeletonGuide.value(amount) + "格";

@@ -82,7 +82,12 @@ public final class ArenaCombat {
     }
     public double base(String key) { return stats.value(new StatKey(key)); }
     public double stat(String key) {
-        double value = (base(key) + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
+        double resistance = skills == null ? 0 : switch (key) {
+            case "armor" -> skills.healthResistance("armor");
+            case "magic_resist" -> skills.healthResistance("magicResist");
+            default -> 0;
+        };
+        double value = (base(key) + resistance + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
         return key.equals("attack_damage") && skills != null ? value * skills.riderAttackMultiplier() : value;
     }
     void start(long now) {

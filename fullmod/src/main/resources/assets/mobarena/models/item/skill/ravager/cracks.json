@@ -1,3 +1,6 @@
 {
-  "parent": "mobarena:item/skill/iron_golem/cracks"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mobarena:item/skill/ravager/cracks"
+  }
 }

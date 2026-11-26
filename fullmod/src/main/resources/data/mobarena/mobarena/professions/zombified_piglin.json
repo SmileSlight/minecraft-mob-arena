@@ -1,6 +1,6 @@
 {
   "name": "僵尸猪灵",
-  "description": "睚眦必报的复仇团战战士。只要敢动僵尸猪灵一根汗毛，攻击者便会被刻上「金剑寻仇」：随后他会赤瞳号群带队友顶盾冲锋、甩出索命金链拖回仇敌、以两段血债金斩破甲讨债，更能怒群踏阵唤出守卫围殴，一旦雪恨便刷新全技能冷却。",
+  "description": "被攻击后标记仇敌的复仇战士。用金链拽回仇敌，让双段利刃和守卫围攻。",
   "icon": "GOLDEN_SWORD",
   "hidden": false,
   "skins": [
@@ -62,12 +62,16 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "feud": {
-      "name": "血仇铭记",
-      "description": "受到伤害时触发：对攻击者附加「金剑寻仇」（持续4秒），同时为自身附加「加速」（持续2秒）与「攻速加成」（持续2秒）。\n配合自动联动效果，击杀敌人时可按比例缩短全部技能冷却。",
+      "name": "血仇",
+      "description": "受到敌人伤害时，给攻击者施加「金剑寻仇」5秒，自己移速提高22%、攻速提高25%，均持续2.5秒。每4秒可触发一次。击杀敌人后缩短全部技能剩余冷却30%。",
       "trigger": "hurt",
       "slot": 0,
       "maxRank": 4,
@@ -80,31 +84,34 @@
         {
           "type": "buff",
           "target": "enemy",
-          "key": "zombified_piglin_grudge"
+          "key": "zombified_piglin_grudge",
+          "amount": 0,
+          "duration": 100
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.2,
-          "duration": 40
+          "amount": 0.22,
+          "duration": 50
         },
         {
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
           "amount": 0.25,
-          "duration": 40
+          "duration": 50
         }
       ],
-      "summary": "受击时立刻向攻击者刻下「金剑寻仇」并激发自身移速与攻速；击杀目标还会联动缩减全部技能冷却。"
+      "summary": "受击时标记攻击者并提高速度，守卫优先追杀仇敌。击杀缩短自身技能冷却。",
+      "hostileTrigger": true
     },
     "sword": {
-      "name": "血债金斩",
-      "description": "向正前方扇形区域（扇面长度3.6格，夹角80度）挥剑劈斩，造成54/70.2/86.4/102.6点物理伤害（+46%攻击力）；若目标带有「金剑寻仇」，额外造成37.8/46.8/55.8/64.8点物理伤害并附加「破甲」（持续2秒）。\n多段施放：4秒内共可施放2段，每段仍支付能量。",
+      "name": "讨债金斩",
+      "description": "斩向前方长3.6格、夹角80°的扇形，造成55/72/89/106/123（+48%攻击力）点物理伤害。对带有「金剑寻仇」的敌人额外造成40/50/60/70/80点物理伤害，并削减14点护甲2.5秒。4秒内可施放两次。",
       "trigger": "cast",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 5,
@@ -115,8 +122,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 37.8,
-          "perRank": 9,
+          "amount": 40,
+          "perRank": 10,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -130,23 +137,23 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 54,
-          "perRank": 16.2,
-          "adRatio": 0.46,
+          "amount": 55,
+          "perRank": 17,
+          "adRatio": 0.48,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 10,
+          "amount": 14,
           "condition": {
             "type": "buff",
             "subject": "target",
             "key": "zombified_piglin_grudge",
             "value": 1
           },
-          "duration": 40
+          "duration": 50
         }
       ],
       "input": "aimed",
@@ -163,18 +170,18 @@
         "length": 3.6,
         "angle": 80
       },
-      "summary": "挥舞旧金剑连劈两段扇形重斩，命中带有「金剑寻仇」的仇敌时造成额外物理伤害并「破甲」。",
+      "summary": "挥斩前方敌人，标记中的仇敌会受到额外伤害和破甲。",
       "recast": {
         "count": 2,
         "windowTicks": 80
       }
     },
     "rally": {
-      "name": "赤瞳号群",
-      "description": "在自身周围半径5格内发出集结怒吼：对范围内敌人附加「嘲讽」（持续0.6秒）；同时为自身与范围内友方队友各自附加「同群追击」（持续3秒）与34.2/45/55.8/66.6点白盾（持续2秒）。\n此外，范围内友方队友还会额外获得100/100/100/100点可叠加白盾（持续3秒；同名被动护盾仍不叠加）。",
+      "name": "红眼怒吼",
+      "description": "嘲讽周围4.5格内敌人0.7秒，同时标记「金剑寻仇」4秒。自身获得85/105/125/145/165点白盾2.5秒与「同群追击」3秒。",
       "trigger": "cast",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 10,
@@ -183,65 +190,55 @@
       "effects": [
         {
           "type": "buff",
-          "target": "self",
-          "key": "zombified_piglin_march"
-        },
-        {
-          "type": "buff",
-          "target": "ally",
-          "key": "zombified_piglin_march"
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 34.2,
-          "perRank": 10.8,
-          "apRatio": 0,
-          "duration": 40
-        },
-        {
-          "type": "shield",
-          "target": "ally",
-          "amount": 34.2,
-          "perRank": 10.8,
-          "apRatio": 0,
-          "duration": 40
+          "target": "enemy",
+          "key": "taunt",
+          "amount": 0,
+          "duration": 14
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "taunt",
-          "duration": 12
+          "key": "zombified_piglin_grudge",
+          "amount": 0,
+          "duration": 80
         },
         {
           "type": "shield",
-          "target": "ally",
-          "amount": 100,
-          "duration": 60,
+          "target": "self",
+          "amount": 85,
+          "duration": 50,
           "shieldType": "universal",
           "shieldMode": "timed",
-          "stackPolicy": "add"
+          "stackPolicy": "replace",
+          "perRank": 20
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "zombified_piglin_march",
+          "amount": 0,
+          "duration": 60
         }
       ],
       "input": "instant_buff",
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 5,
+        "radius": 4.5,
         "outline": "#DB9179",
         "delay": 0,
         "duration": 1,
         "every": 1,
         "hit": "once"
       },
-      "summary": "振臂呼群「嘲讽」周围敌人，为自身与友军赋予追击移速与护盾，并额外为队友叠加厚实白盾。"
+      "summary": "嘲讽并标记周围敌人，为自己附上白盾并提速。"
     },
     "drag": {
       "name": "索命金链",
-      "description": "对带有「金剑寻仇」的敌方目标甩出锁链，将其拉向自身并附加「残废」（持续1秒）。\n触发时减少自身「血债金斩」剩余冷却2秒。",
+      "description": "锁定10格内带有「金剑寻仇」的敌人，拉向自己，使其残废1.2秒。期间无法突进或闪现，移速降低35%。缩短「讨债金斩」剩余冷却2秒。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 8,
@@ -259,14 +256,13 @@
           "target": "enemy",
           "key": "grounded",
           "amount": 0.35,
-          "duration": 20
+          "duration": 24
         },
         {
           "type": "cooldown",
           "target": "self",
           "key": "sword",
           "seconds": 2,
-          "percent": 0,
           "recipient": "self"
         }
       ],
@@ -277,14 +273,15 @@
         "key": "zombified_piglin_grudge",
         "value": 1
       },
-      "summary": "对带有「金剑寻仇」的仇敌甩出金链，将其强行拖回并施加「残废」，同时缩短「血债金斩」冷却。"
+      "summary": "拉回被标记的仇敌，使敌人残废并缩短讨债金斩冷却。",
+      "targetRange": 10
     },
     "warrant": {
-      "name": "怒群踏阵",
-      "description": "以自身为中心展开半径4格的复仇战阵，区域持续2.55秒，每1秒可再次结算：每轮对范围内敌人造成23.4/30.6/37.8/45点物理伤害（+14%攻击力），对带有「金剑寻仇」的敌人额外造成18/18/18/18点魔法伤害，同时附加「金剑寻仇」（持续4秒）与「减速」（持续0.6秒），并为自身附加「攻速加成」（持续0.8秒）。\n召唤单位：同时召唤2名僵尸猪灵守卫协助进攻，存续9秒，每个生命120，每1秒伤害25；可以被敌人击毁。上述伤害为每轮单次数值；召唤节点按每次施法执行一次，不随伤害脉冲重复。",
+      "name": "怒群踏营",
+      "description": "在周围4格展开战阵，持续2.55秒，每1秒对敌人造成26/34/42/50/58（+16%攻击力）点物理伤害。对原本被标记的敌人额外造成22/28/34/40/46点魔法伤害。每轮刷新「金剑寻仇」4秒、减速25%持续0.6秒，自己获得25%攻速1秒。召唤两名守卫，优先攻击仇敌，各有125点生命，每1秒可造成26点伤害，持续9秒。",
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "cooldown": 20,
@@ -295,8 +292,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 18,
-          "perRank": 0,
+          "amount": 22,
+          "perRank": 6,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -310,29 +307,30 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 23.4,
-          "perRank": 7.2,
-          "adRatio": 0.14,
+          "amount": 26,
+          "perRank": 8,
+          "adRatio": 0.16,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "zombified_piglin_grudge"
+          "key": "zombified_piglin_grudge",
+          "duration": 80
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
+          "amount": 0.25,
           "duration": 12
         },
         {
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.2,
-          "duration": 16
+          "amount": 0.25,
+          "duration": 20
         },
         {
           "type": "summon",
@@ -342,10 +340,11 @@
           "duration": 180,
           "summon": {
             "behavior": "guard",
-            "health": 120,
-            "damage": 25,
+            "health": 125,
+            "damage": 26,
             "range": 12,
-            "intervalTicks": 20
+            "intervalTicks": 20,
+            "targetPriorityBuff": "zombified_piglin_grudge"
           },
           "oncePerCast": true
         }
@@ -361,7 +360,7 @@
         "every": 20,
         "hit": "repeat"
       },
-      "summary": "开启随身复仇战阵分轮斩击、标记并「减速」周围敌人，同时唤出两名僵尸猪灵守卫围攻敌军。"
+      "summary": "展开随身复仇阵，攻击敌人并刷新标记，召唤两名守卫袭击仇敌。"
     },
     "feud_return": {
       "name": "被动联动 · 血仇清算",
@@ -383,7 +382,8 @@
           "seconds": 0,
           "percent": 0.3
         }
-      ]
+      ],
+      "hostileTrigger": true
     }
   },
   "attackVisual": "zombified_piglin_hit",

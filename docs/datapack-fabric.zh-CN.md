@@ -167,9 +167,11 @@ my-arena/
 
 ### 成长门槛
 
-`progression.maxLevel` 为 1–1000，`xpToNext` 需提供 `maxLevel-1` 个正整数门槛，`pointsPerLevel` 为 0–16。零级训练的第一次升级门槛由 `progression.trainingXp` 控制，默认 12。普通成长与训练升级按钮读取同一套规则，0 级通过按钮升至 1 级后，按配置取得技能点，不需要先杀敌才能继续训练。
+`progression.maxLevel` 为 1–1000，`xpToNext` 需提供 `maxLevel-1` 个正整数门槛，`pointsPerLevel` 为 0–16。可用递增的 `progression.bonusPointLevels` 为指定等级各发 1 个额外技能点。零级训练的第一次升级门槛由 `progression.trainingXp` 控制，默认 12。普通成长与训练升级按钮读取同一套规则。
 
-四个主动槽仍是客户端输入契约。每项技能的 `requiredLevel`、`levelStep` 为正整数，`maxRank` 为 1–4；同槽变招继承基础槽的投入。默认职业 18 级、每级 1 点，Q/W/E 门槛 1、3、5、7，当前大招门槛 3、6、9、12；不要按历史文案的 6 级门槛替代实际配置。修改成长不会重新赠送已消耗技能点，已保存投入按稳定职业 ID 迁移与校验。
+四个主动槽的 `requiredLevel`、`levelStep` 为正整数，`maxRank` 为 1–5。同槽变招继承基础槽的投入。默认角色每级获得 1 点技能点，另在 17 和 18 级各获得 1 点。Q/W/E 学习门槛为 1、3、5、7、9 级，R 为 3、6、9、12、15 级。升阶仍按稳定职业 ID 记录。
+
+可用技能级 `movementRangeScale` 为主动突进、后撤、向前闪现和指定落点位移配置距离倍率，范围 0.5–1.6，默认 1。向前闪现可启用 `blinkOverWall`。过薄墙中线后才可尝试落在墙后，仍须通过实体体积、地面、边界和加载区块检查。技能定义的拖线冲锋按线路长度结算。
 
 ### 被动、状态与音效
 

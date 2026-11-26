@@ -194,6 +194,12 @@ public final class DefaultCostumes {
         return GROUNDED_DRAGON;
     }
 
+    static Identifier hudPortrait(String hero, int entity) {
+        Spec active = activeForm(spec(hero), entity);
+        if (active == null || !active.species.startsWith(ARMOR_PREFIX)) return null;
+        return CostumePortrait.texture(active.species.substring(ARMOR_PREFIX.length()));
+    }
+
     private static final Spec GROUNDED_DRAGON = new Spec(ARMOR_PREFIX + "ender_dragon_grounded",
             HumanoidCostumes.texture("ender_dragon_grounded"), 1, 24, 0, "", null, false, List.of());
 

@@ -1,1 +1,7 @@
-{"hand_animation_on_swap":false,"model":{"type":"minecraft:model","model":"mobarena:item/skill/slime/quiver"}}
+{
+  "hand_animation_on_swap": false,
+  "model": {
+    "type": "minecraft:model",
+    "model": "mobarena:item/skill/slime/quiver"
+  }
+}
