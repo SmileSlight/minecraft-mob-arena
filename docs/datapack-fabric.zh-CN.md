@@ -1,6 +1,6 @@
 # Fabric 数据包与通用战斗平台
 
-适用于 `fullmod/` 的双端 Fabric **0.5.0 / 协议 v4**、Minecraft Java 1.21.11。基本职业字段保持兼容，但双端不能与 0.4.x 混用。默认目录为 33 职业、194 技能记录、72 状态；本地候选尚未发布，配置闭合不等于实机验收。[本轮交接](handoff-fabric-0.5.0.zh-CN.md) · [同源数值手册](roster-fabric-0.5.0.zh-CN.md)。选职/退出正式流程仍未定义，只保留 OP 调试。
+适用于 `fullmod/` 的双端 Fabric **0.5.1 / 协议 v4**、Minecraft Java 1.21.11。基本职业字段保持兼容，但双端不能与 0.4.x 混用。默认目录为 33 职业、194 技能记录、72 状态；配置闭合不等于实机验收。下文低空漂浮接口已包含在 0.5.1 产物中，只调整客户端外观，不改变物理或技能数值。[本轮交接](handoff-fabric-0.5.1.zh-CN.md) · [同源数值手册](roster-fabric-0.5.0.zh-CN.md)。选职/退出正式流程仍未定义，只保留 OP 调试。
 
 0.4.0 新增 `presentation.animation` 的动作 profile/关键帧、`weapon.presentation` 普通/强化动作、`presentation.appearance` 原生外观与六骨骼 ItemModel；完整示例见[动作与默认时装指南](native-player-actions.zh-CN.md)。技能的 `clientFx` 可覆写原生特效样式、颜色、半径、长度和 FOV；它们仅影响视觉，真实几何仍来自 `area`，不能用更大的贴图获得命中。Shader 源、纹理与模型属于客户端资源，数据包只同步已验证的玩法/呈现元数据，不安装任意客户端脚本。
 
@@ -71,6 +71,37 @@ my-arena/
 职业的 `stats`、`growth` 与状态的 `stats` 必须为数值对象，字段名遵循通用平台 `StatKey` 的 `[a-z][a-z0-9_:.\-/]*` 规则。这里不设置属性名白名单，可存放自定义属性；新属性要影响实际结算仍需对应的运行时读取。字符串形式的数字、空值或非法属性名会在安装新目录之前拒绝，而不是等玩家重新绑定时才报错。
 
 所有属性还检查 `base + growth * (maxLevel - 1)` 是否为有限数值，防止单个原值合法但升级计算溢出。基础生命和攻速另有下文的全成长区间限制。
+
+### 低空漂浮
+
+从 Fabric 0.5.1 起，职业记录的 `presentation.hover` 为 `HeroHover` 提供低空漂浮呈现。它不新增技能、Buff 图标、玩家描述或属性，也不授予真飞行。下面只是职业记录片段；数据包覆盖仍须提供完整职业 JSON：
+
+```json
+{
+  "presentation": {
+    "hover": {
+      "enabled": true,
+      "height": 0.35,
+      "bobAmplitude": 0.03,
+      "bobPeriodTicks": 72,
+      "disabledBuff": "dragon_grounded"
+    }
+  }
+}
+```
+
+| 字段 | 默认与约束 |
+| --- | --- |
+| `enabled` | 布尔值，默认 `false`；未配置的职业不漂浮。 |
+| `height` | 默认 `0.35` 格，范围 `0..0.75`，只抬高渲染。 |
+| `bobAmplitude` | 默认 `0.03` 格，范围 `0..0.08`，且不能大于 `height`。将高度设为零时也应将此值设为零。 |
+| `bobPeriodTicks` | 默认 `72`，整数 `20..400`，表示轻微上下浮动的周期。 |
+| `requiredBuff` | 可省略；提供时须为已定义的精确 Buff ID，持有它才允许漂浮，不填玩家可见名称。 |
+| `disabledBuff` | 可省略；提供时须为已定义的精确 Buff ID，持有它时停用漂浮。 |
+
+默认启用 `bee`、`blaze`、`ghast`、`phantom`、`wither`、`ender_dragon`；末影龙设置 `disabledBuff: "dragon_grounded"`，栖落时停用。其它职业须显式配置才能启用。
+
+服务端只在状态变化时发送可选 v4 `hover_state(revision, entity, hero, active)`，不逐 tick 广播位置或骨骼；高度与浮动参数来自已同步的职业配置。客户端按本地帧时钟约 6 tick 平滑切换，整身、手持与拖尾采用一致的视觉偏移。它不改变碰撞箱、重力、基础移速或真实攻击原点，GUI 与第一人称相机不整体抬高。死亡、隐身、观战、睡眠、游泳、骑乘、滑翔以及击飞/位移表现期间需要抑制或避让，详见[动作呈现边界](native-player-actions.zh-CN.md#低空漂浮)。
 
 ### 技能与触发
 

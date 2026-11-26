@@ -18,11 +18,12 @@ public final class HeroAppearance {
     private HeroAppearance() {}
     static void set(int entity, String hero) {
         if (!hero.equals(HEROES.get(entity))) PlayerActions.clear(entity);
+        ClientHover.appearanceChanged(entity, hero);
         if (hero.isEmpty()) HEROES.remove(entity);
         else HEROES.put(entity, hero);
         published=Map.copyOf(HEROES);
     }
-    static void clear() { HEROES.clear();published=Map.of();GUI_STATES.clear(); }
+    static void clear() { HEROES.clear();published=Map.of();GUI_STATES.clear();ClientHover.clear(); }
     public static Map<Integer, String> all() { return published; }
     public static void inventoryPreview(EntityRenderState state) { GUI_STATES.add(state); }
     public static boolean inventoryState(EntityRenderState state) { return GUI_STATES.contains(state); }

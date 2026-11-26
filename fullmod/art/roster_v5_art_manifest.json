@@ -1,7 +1,7 @@
 {
   "format": 1,
   "generator": "art/roster_v5_art.py",
-  "rulesSha256": "ec5d6111aa89c5c450c52a4f1802291be0f5781b5bd7da1b059bd82984653764",
+  "rulesSha256": "f4d0c62212782b3c8056d88493f0cdbc3361fc5dacc30477d7da5a4880a72544",
   "heroes": 33,
   "skills": 194,
   "derivedHeroes": {
@@ -16,7 +16,7 @@
   "pngWrites": 0,
   "outfits": "Native vanilla rigs; voxel portraits and three-part models are presentation fallbacks",
   "files": {
-    "src/main/resources/assets/mobarena/arena_art.json": "a862f92924ba22e7b9e063a1d9509b33c510b4ca33d9db03c1d1beca60acff94",
+    "src/main/resources/assets/mobarena/arena_art.json": "a740d96bd22ffc3c5e29ecd455125cae89822503a4e775a279f0a169f2b60657",
     "src/main/resources/assets/mobarena/default_outfits.json": "d5169bc8d155b1ea056c29aaf688e06be8940144a456de367b458d8dde2a109b",
     "src/main/resources/assets/mobarena/items/basic_projectile/charged_creeper/charged.json": "6ce7aa15f9e2d9b5ad2dc47920af1bf6f8588056ce65914ec7d3e90d7777794d",
     "src/main/resources/assets/mobarena/items/basic_projectile/charged_creeper/normal.json": "5b041be0e30f0d0e1a2235be26a08958a791c519626890f74cd70a921038e1e3",

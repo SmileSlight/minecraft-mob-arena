@@ -89,6 +89,9 @@ public final class CatalogValidator {
             }
             sounds(obj(hero, "sounds"), path + ".sounds");
             projectile(obj(hero, "weapon"), path + ".weapon");
+            HeroHover hover = HeroHover.read(hero, path);
+            if (!hover.requiredBuff().isEmpty()) require(buffs.has(hover.requiredBuff()), path + ".presentation.hover.requiredBuff", "unknown status " + hover.requiredBuff());
+            if (!hover.disabledBuff().isEmpty()) require(buffs.has(hover.disabledBuff()), path + ".presentation.hover.disabledBuff", "unknown status " + hover.disabledBuff());
             JsonObject skills = obj(hero, "skills");
             require(!skills.isEmpty() && skills.size() <= 64, path + ".skills", "requires 1..64 skills");
             Set<Integer> activeSlots = new HashSet<>();

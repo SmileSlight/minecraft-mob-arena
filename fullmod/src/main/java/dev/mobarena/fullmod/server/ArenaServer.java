@@ -242,6 +242,8 @@ public final class ArenaServer {
             clear(old); ArenaStatuses.clear(old); forget(old); sendCatalog(player);
             if (active(player)) resume(player, !alive);
             sync(player);
+            // The catalog reset clears all client form states, including already tracked peers.
+            for (var other : player.level().players()) sendAppearance(player, other);
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, source) -> {
             if (dead instanceof ServerPlayer player) clear(player);
@@ -269,8 +271,8 @@ public final class ArenaServer {
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof LivingEntity living) {
-                ArenaStatuses.clear(living);
                 if (living instanceof ServerPlayer player) { clear(player); ServerControl.remove(player); ServerMotion.cancel(player); }
+                ArenaStatuses.clear(living);
                 NativeCombatActor.remove(living);
             }
         });
@@ -281,11 +283,13 @@ public final class ArenaServer {
             ArenaFields.reset(); ArenaStatuses.reset(); INPUTS.clear();
             ServerMotion.clear(); ServerControl.reset(); NativeCombatActor.reset();
             ServerNavigation.clear(); ServerAimIntent.clear();
+            ServerHeroHover.clear();
             FabricPlatform.get().closeAll();
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             ACTORS.clear(); DUMMIES.clear(); LAST.clear(); META.clear(); EFFECTS.clear(); ATTRIBUTES.clear(); INPUT_LAST.clear(); INPUT_CURRENT.clear();
             PREPARED_HITS.clear(); DAMAGE_CALLS.clear(); server = null;
+            ServerHeroHover.clear();
         });
         ArenaCatalog.onChange(snapshot -> {
             if (server == null) return;
@@ -293,8 +297,10 @@ public final class ArenaServer {
             ArenaFields.reset(); ArenaStatuses.reset();
             ServerMotion.clear(); ServerControl.clear(); NativeCombatActor.reset();
             ServerNavigation.clear(); ServerAimIntent.clear();
+            ServerHeroHover.clear();
+            // Every observer must know the new revision before resumed actors broadcast visual state.
+            for (var player : server.getPlayerList().getPlayers()) sendCatalog(player);
             for (var player : server.getPlayerList().getPlayers()) {
-                sendCatalog(player);
                 if (active(player)) resume(player, false);
                 sync(player);
             }
@@ -382,6 +388,7 @@ public final class ArenaServer {
         var combat = combat(player);
         return player.isAlive() && !player.isSpectator() && active(player) && combat != null && current(combat);
     }
+    static boolean hoverReady(ServerPlayer player) { return ACTORS.get(player.getUUID()) == player && ready(player); }
     private static boolean claim(ServerPlayer player, int sequence) {
         int last = INPUT_LAST.getOrDefault(player.getUUID(), 0);
         if (sequence <= 0 || sequence <= last && !(last == Integer.MAX_VALUE && sequence == 1)) return false;
@@ -492,10 +499,11 @@ public final class ArenaServer {
     private static void clear(ServerPlayer player) {
         var indexed = ACTORS.get(player.getUUID());
         if (indexed != null && indexed != player) return;
+        ACTORS.remove(player.getUUID(), player);
+        ServerHeroHover.forget(player);
         ServerNavigation.cancel(player); ServerAimIntent.forget(player);
         var combat = combat(player);
         if (combat != null) combat.close(now());
-        ACTORS.remove(player.getUUID(), player);
         ServerMotion.cancel(player); ServerControl.remove(player);
         fx(player, "clear", player.position(), Vec3.ZERO, 0);
         NativeCombatActor.remove(player); forget(player);
@@ -719,9 +727,11 @@ public final class ArenaServer {
     private static void sendAppearance(ServerPlayer viewer, ServerPlayer owner) {
         if (ServerPlayNetworking.canSend(viewer, Wire.Appearance.TYPE))
             ServerPlayNetworking.send(viewer, new Wire.Appearance(owner.getId(), active(owner) ? heroId(owner) : ""));
+        ServerHeroHover.replay(viewer, owner);
     }
-    private static void forget(ServerPlayer player) { LAST.remove(player.getUUID()); META.remove(player.getUUID()); EFFECTS.remove(player.getUUID()); ATTRIBUTES.remove(player.getUUID()); }
+    private static void forget(ServerPlayer player) { LAST.remove(player.getUUID()); META.remove(player.getUUID()); EFFECTS.remove(player.getUUID()); ATTRIBUTES.remove(player.getUUID()); ServerHeroHover.forget(player); }
     public static void sync(ServerPlayer player) {
+        ServerHeroHover.refresh(player);
         if (!ServerPlayNetworking.canSend(player, Wire.State.TYPE)) return;
         if (ServerPlayNetworking.canSend(player, Wire.Stats.TYPE)) {
             String stats = CombatStats.snapshot(player);

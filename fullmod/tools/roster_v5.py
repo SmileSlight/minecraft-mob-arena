@@ -311,6 +311,8 @@ def tune(catalog):
     low_guard(h, "magic", .4, 90, 24); channel(h, 1, 40, 10)
     append_once(h, 2, cd("glide", 2))
     active(h, 3).pop("area", None)
+    if active(h, 3).get("condition") == dict(type="buff", subject="self", value=1, key="dragon_grounded"):
+        active(h, 3).pop("condition")
     active(h, 3)["effects"] = [effect("toggle_buff", key="dragon_grounded"), shield("universal", 90, 40)]
     drag(h, 4, 13, 10)
     h = heroes["wither"]
@@ -443,13 +445,19 @@ NEW = {
 
 def new_heroes(catalog):
     for hero_id, (name, base, health, model, texture, names) in NEW.items():
+        existing_presentation = catalog["professions"].get(hero_id, {}).get("presentation", {})
         h = deepcopy(catalog["professions"][base])
         h["id"] = hero_id
         h["name"] = name
         h["description"] = "变种与组合职业。外观使用原版网格与独立动作，玩家碰撞体积仍与普通玩家相同。"
         h["stats"]["health"] = health
         h["weapon"]["name"] = WEAPON_NAMES[hero_id]
-        h.setdefault("presentation", {})["appearance"] = dict(model=model)
+        presentation = h.setdefault("presentation", {})
+        # Hover belongs to this hero, not its authoring prototype.
+        presentation.pop("hover", None)
+        if "hover" in existing_presentation:
+            presentation["hover"] = deepcopy(existing_presentation["hover"])
+        presentation["appearance"] = dict(model=model)
         h["skins"] = [hero_id]
         h["skills"] = {key: skill for key, skill in h["skills"].items()
                        if skill.get("trigger") in ("cast", "variant") or key == next(iter(h["skills"]))}
@@ -513,6 +521,14 @@ def new_heroes(catalog):
         for slot in range(1, 5):
             skill = active(hero, slot)
             skill["summary"] = skill["name"] + "：" + mechanism_summary(skill)
+
+
+def configure_hover(catalog):
+    for hero_id in ("bee", "blaze", "ghast", "phantom", "wither", "ender_dragon"):
+        hover = dict(enabled=True, height=.35, bobAmplitude=.03, bobPeriodTicks=72)
+        if hero_id == "ender_dragon":
+            hover["disabledBuff"] = "dragon_grounded"
+        catalog["professions"][hero_id].setdefault("presentation", {}).setdefault("hover", hover)
 
 
 def values(item, ranks):
@@ -724,6 +740,7 @@ def main():
     normalize_additions(catalog)
     tune(catalog)
     new_heroes(catalog)
+    configure_hover(catalog)
     configure_refunds(catalog)
     descriptions(catalog)
     apply_copywriting(catalog)

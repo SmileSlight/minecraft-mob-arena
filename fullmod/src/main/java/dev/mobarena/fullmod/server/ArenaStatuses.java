@@ -265,6 +265,7 @@ public final class ArenaStatuses {
             }
         }
         if (before.isEmpty()) PRESENTED.remove(target);
+        if (target instanceof ServerPlayer player) ServerHeroHover.refresh(player);
     }
     public static void tick(long now) {
         clock = now;

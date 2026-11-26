@@ -139,6 +139,15 @@ public final class Wire {
         @Override public Type<Appearance> type() { return TYPE; }
     }
 
+    /** Optional v4 presentation extension; form changes do not create a skill or movement lease. */
+    public record HoverState(long revision, int entity, String hero, boolean active) implements CustomPacketPayload {
+        public static final Type<HoverState> TYPE = channel("hover_state");
+        public static final StreamCodec<RegistryFriendlyByteBuf, HoverState> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarLong(v.revision); b.writeVarInt(v.entity); b.writeUtf(v.hero, 128); b.writeBoolean(v.active); },
+                b -> new HoverState(b.readVarLong(), b.readVarInt(), b.readUtf(128), b.readBoolean()));
+        @Override public Type<HoverState> type() { return TYPE; }
+    }
+
     public record State(boolean active, int level, int xp, int xpNeeded, int points,
                         float hp, float maxHp, float energy, float maxEnergy, float shield,
                         int q, int w, int e, int r, int qCd, int wCd, int eCd, int rCd,
@@ -311,6 +320,7 @@ public final class Wire {
         PayloadTypeRegistry.playS2C().register(HeroState.TYPE, HeroState.CODEC);
         PayloadTypeRegistry.playS2C().register(Statuses.TYPE, Statuses.CODEC);
         PayloadTypeRegistry.playS2C().register(Appearance.TYPE, Appearance.CODEC);
+        PayloadTypeRegistry.playS2C().register(HoverState.TYPE, HoverState.CODEC);
         PayloadTypeRegistry.playS2C().register(State.TYPE, State.CODEC);
         PayloadTypeRegistry.playS2C().register(Stats.TYPE, Stats.CODEC);
         PayloadTypeRegistry.playS2C().register(NavPath.TYPE, NavPath.CODEC);
