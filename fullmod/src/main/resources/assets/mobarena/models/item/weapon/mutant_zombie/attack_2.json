@@ -1,0 +1,122 @@
+{
+  "parent": "mobarena:item/weapon/mutant_zombie/shape",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        -4,
+        -14,
+        -46
+      ],
+      "translation": [
+        -0.3,
+        1.7,
+        0.8
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        -6.08,
+        -4.4,
+        -31.28
+      ],
+      "translation": [
+        -0.988,
+        2.772,
+        2.368
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -4,
+        14,
+        46
+      ],
+      "translation": [
+        0.3,
+        1.7,
+        0.8
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -6.08,
+        4.4,
+        31.28
+      ],
+      "translation": [
+        0.988,
+        2.772,
+        2.368
+      ],
+      "scale": [
+        0.73,
+        0.73,
+        0.73
+      ]
+    },
+    "gui": {
+      "rotation": [
+        21,
+        -35,
+        -17
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "textures": {
+    "surface_0": "mobarena:item/weapon_surface/moss_block",
+    "surface_1": "mobarena:item/weapon_surface/bone_block_side",
+    "surface_2": "mobarena:item/weapon_surface/brown_wool",
+    "surface_3": "mobarena:item/weapon_surface/green_terracotta",
+    "ink": "mobarena:item/weapon/zombie/attack_2",
+    "particle": "mobarena:item/weapon_surface/moss_block"
+  }
+}

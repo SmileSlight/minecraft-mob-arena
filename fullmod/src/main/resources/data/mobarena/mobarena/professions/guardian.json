@@ -1,13 +1,13 @@
 {
   "name": "守卫者",
-  "description": "持续光束吸血法师。减魔抗打开三拍光丝，逆鳞推回棱光轨迹；后撤可以保持光束，墙和缴械要用不同方式应对。",
+  "description": "操控深海棱光的持续激光法师。守卫者擅长在拉扯中不断削减敌方魔抗：近身冒犯者会先尝到海晶逆刺反伤与逆鳞障壁击退，远处目标则要承受棱光焦束的锁定炙烤与拖拽定型的棱镜折光。",
   "icon": "PRISMARINE_SHARD",
   "hidden": false,
   "skins": [
     "guardian"
   ],
   "stats": {
-    "health": 327,
+    "health": 880,
     "attack_damage": 55,
     "ability_power": 63,
     "armor": 17,
@@ -28,7 +28,7 @@
     "move_speed": 0.106
   },
   "growth": {
-    "health": 20.3,
+    "health": 34.51,
     "attack_damage": 3.5,
     "ability_power": 6.3,
     "armor": 0.85,
@@ -38,7 +38,8 @@
   "resource": {
     "type": "mana",
     "max": 105,
-    "regen": 4
+    "regen": 4,
+    "initial": 105
   },
   "progression": {
     "maxLevel": 18,
@@ -66,13 +67,13 @@
   },
   "skills": {
     "quill": {
-      "name": "棱刺外翻",
-      "description": "受到敌人攻击时反弹10/12/14/16（+16%法术强度）点魔法伤害，标记攻击者并削减其8点魔抗，持续2秒。每5秒可触发一次。",
+      "name": "海晶逆刺",
+      "description": "受到攻击时触发：对攻击者造成25.2/25.2/25.2/25.2点魔法伤害（+16%法术强度），并附加「标记」（持续2秒）与「魔抗降低」（持续2秒）。",
       "trigger": "hurt",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 5,
       "cost": 0,
       "interval": 20,
@@ -81,7 +82,7 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 14,
+          "amount": 25.2,
           "perRank": 0,
           "adRatio": 0,
           "apRatio": 0.16
@@ -100,11 +101,11 @@
           "duration": 40
         }
       ],
-      "summary": "受伤时可反刺攻击者，造成魔法伤害，标记目标并削减其魔抗。"
+      "summary": "受到攻击时自动反刺敌人，造成魔法伤害并附加「标记」与「魔抗降低」。"
     },
     "thread": {
-      "name": "逐拍牵丝",
-      "description": "锁定12格内的敌人。光丝在0.4、1.1和1.8秒各照射目标脚下半径0.9格的区域。每次照射造成14/18/22/26（+18%法术强度）点魔法伤害，并削减10点魔抗2秒。每次照射前，自身获得15%法术吸血0.8秒。目标藏入掩体或超出射程会中断后续照射。",
+      "name": "棱光焦束",
+      "description": "锁定目标（判定半径0.9格），引导预警0.5秒后每0.5秒结算一轮：每轮为自身附加「法术吸血」（持续0.8秒），对目标造成25.2/32.4/39.6/46.8点魔法伤害（+18%法术强度）并附加「魔抗降低」（持续2秒）。\n引导说明：引导2秒，受击、脱离视线或硬控制均会打断（换职、死亡或重载仍会清理）。上述伤害为每轮单次数值，并非整段引导总额。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -125,8 +126,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 14,
-          "perRank": 4,
+          "amount": 25.2,
+          "perRank": 7.2,
           "adRatio": 0,
           "apRatio": 0.18
         },
@@ -144,17 +145,23 @@
         "anchor": "lock",
         "radius": 0.9,
         "outline": "#7CD5B4",
-        "delay": 8,
-        "duration": 37,
-        "every": 14,
+        "delay": 10,
+        "duration": 41,
+        "every": 10,
         "hit": "repeat",
         "range": 12
       },
-      "summary": "锁定敌人发出三次光丝脉冲，造成魔法伤害并削减魔抗，每拍获得法术吸血，超出射程或被墙遮挡会断线。"
+      "summary": "锁定目标持续引导棱镜激光，逐轮造成魔法伤害、削减魔抗并为自身提供「法术吸血」；受击、断视线或硬控会中止引导。",
+      "channel": {
+        "durationTicks": 40,
+        "intervalTicks": 10,
+        "interruptible": true,
+        "interruptOnDamage": true
+      }
     },
     "flick": {
-      "name": "折尾游开",
-      "description": "后撤约2.74/3.12/3.5/3.89格，获得18点护盾1.5秒和20%加速1秒。后撤时只要目标仍在视线与射程内，光丝就可继续攻击。",
+      "name": "摆尾急退",
+      "description": "向后撤步最多2.736格，获得32.4/32.4/32.4/32.4点白盾（持续1.5秒）并附加「加速」（持续1秒）。\n多段施放：4秒内共可施放2段，每段仍支付法力（实际后撤路径仍受碰撞与地形校验限制）。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -173,7 +180,7 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 18,
+          "amount": 32.4,
           "perRank": 0,
           "apRatio": 0,
           "duration": 30
@@ -187,11 +194,15 @@
         }
       ],
       "input": "aimed",
-      "summary": "向后弹开并获得护盾与加速，可在牵丝期间调整位置以保持视线。"
+      "summary": "双段甩尾急退拉开身位，同时套上短暂白盾并提速，灵活维持激光射程。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 80
+      }
     },
     "scale": {
-      "name": "逆鳞",
-      "description": "击退3格内的敌人，造成25/32/39/46（+32%法术强度）点魔法伤害。受击目标造成的伤害降低20%，持续1.5秒。",
+      "name": "逆鳞障壁",
+      "description": "张开逆鳞冲击自身周围半径3格范围，对敌人造成45/57.6/70.2/82.8点魔法伤害（+32%法术强度），将其击退并附加「虚弱」（持续1.5秒）。\n同时自身获得法术格挡（抵挡1次完整技能，持续2秒）以及90/90/90/90点魔法紫盾（持续2秒）。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -205,8 +216,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 25,
-          "perRank": 7,
+          "amount": 45,
+          "perRank": 12.6,
           "adRatio": 0,
           "apRatio": 0.32
         },
@@ -221,6 +232,25 @@
           "key": "weaken",
           "amount": 0.2,
           "duration": 30
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 0,
+          "duration": 40,
+          "shieldType": "spell",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "stacks": 1
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 90,
+          "duration": 40,
+          "shieldType": "magic",
+          "shieldMode": "timed",
+          "stackPolicy": "replace"
         }
       ],
       "input": "instant_area",
@@ -234,11 +264,11 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "逆鳞向外迸发，对周围敌人造成魔法伤害并将其推开、虚弱。"
+      "summary": "震伤、击退并「虚弱」周身敌人，同时展开一次法术格挡与一层魔法紫盾，化解敌方强突反扑。"
     },
     "prism": {
-      "name": "菱面航迹",
-      "description": "1格棱光1.6秒走右3前4→前8→左3前4→起点，每敌一次51/65/79/93（+55%法术强度）魔伤与魔抗降低14点3秒；释放者得20%法术吸血3秒。棱光撞墙后消失。",
+      "name": "棱镜折光",
+      "description": "为自身附加「法术吸血」（持续3秒），并沿选定光路（长度14格，宽1.4格）折射棱光，对沿途敌人造成91.8/117/142.2/167.4点魔法伤害（+55%法术强度）与「魔抗降低」（持续3秒）。\n拖拽定型：起点需在自身10格内，拖线最长14格；直接按键则立即施放默认直线。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -259,8 +289,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 51,
-          "perRank": 14,
+          "amount": 91.8,
+          "perRank": 25.2,
           "adRatio": 0,
           "apRatio": 0.55
         },
@@ -274,49 +304,24 @@
       ],
       "input": "aimed",
       "area": {
-        "shape": "sphere",
-        "anchor": "path",
-        "originHeight": 1.35,
-        "radius": 1,
-        "outline": "#7CD5B4",
-        "delay": 0,
+        "shape": "line",
+        "anchor": "ground",
+        "range": 10,
+        "length": 14,
+        "radius": 0.7,
+        "width": 1.4,
+        "height": 3,
         "duration": 33,
+        "delay": 0,
         "every": 1,
         "hit": "once",
-        "path": [
-          {
-            "tick": 0,
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          {
-            "tick": 8,
-            "x": 3,
-            "y": 0,
-            "z": 4
-          },
-          {
-            "tick": 16,
-            "x": 0,
-            "y": 0,
-            "z": 8
-          },
-          {
-            "tick": 24,
-            "x": -3,
-            "y": 0,
-            "z": 4
-          },
-          {
-            "tick": 32,
-            "x": 0,
-            "y": 0,
-            "z": 0
-          }
-        ]
+        "maxTargets": 16
       },
-      "summary": "棱光沿菱形路线折回，对沿途敌人造成魔法伤害并削减魔抗，自身获得法术吸血。"
+      "summary": "拖拽划定一条狭长棱镜光路，沿路径爆发魔法伤害并削减魔抗，同时赋予自身「法术吸血」。",
+      "drag": {
+        "startRange": 10,
+        "maxLength": 14
+      }
     }
   },
   "attackVisual": "guardian_hit",
@@ -324,20 +329,19 @@
     "model": "prismarine_shard",
     "name": "棱晶射器",
     "mode": "ranged",
-    "projectile": "prismarine",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
     "projectileSpeed": 3,
     "damageType": "physical"
   },
   "id": "guardian",
   "passiveId": "quill",
-  "passiveValues": {
-    "retaliation_damage": [
-      10,
-      12,
-      14,
-      16
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.guardian.ambient",
     "release": "minecraft:entity.guardian.attack",

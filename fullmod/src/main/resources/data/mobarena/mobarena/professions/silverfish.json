@@ -1,13 +1,13 @@
 {
   "name": "蠹虫",
-  "description": "依靠石材隐蔽身形并补充能量。短距离突进可躲避攻击，虫潮能消耗敌人的职业资源。",
+  "description": "蛰伏石砖罅隙的机关缠斗士。蠹虫深谙借石作战之道，立于石质地表不仅可石纹匿影回能、强化蓄力碎岩利颚伤害，更能穿隙唤出蠹群骚扰、震砖击飞刷新冷却，最终拖拽撕开连锁震裂的石隙断层线。",
   "icon": "FLINT",
   "hidden": false,
   "skins": [
     "silverfish"
   ],
   "stats": {
-    "health": 292,
+    "health": 800,
     "attack_damage": 61,
     "ability_power": 42,
     "armor": 18,
@@ -28,7 +28,7 @@
     "move_speed": 0.111
   },
   "growth": {
-    "health": 19.6,
+    "health": 33.32,
     "attack_damage": 3.5,
     "ability_power": 5.6,
     "armor": 0.85,
@@ -37,7 +37,8 @@
   "resource": {
     "type": "energy",
     "max": 90,
-    "regen": 6
+    "regen": 6,
+    "initial": 90
   },
   "progression": {
     "maxLevel": 18,
@@ -65,13 +66,13 @@
   },
   "skills": {
     "hide": {
-      "name": "石纹匿迹",
-      "description": "站在可钻的石材上开始潜行时，回复5/7/9/11点能量，获得20%加速和潜行，持续2秒。敌方玩家进入5格内或受到标记时会现形，普攻或施法会结束潜行。每5秒可触发一次。",
+      "name": "石纹匿影",
+      "description": "站在石质表面潜行时触发：回复7/7/7/7点能量，并为自身附加「加速」（持续2秒）与「潜行」（持续2秒）。",
       "trigger": "sneak",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 5,
       "cost": 0,
       "interval": 20,
@@ -100,11 +101,11 @@
         "subject": "self",
         "key": "mobarena:roster/burrow"
       },
-      "summary": "在可钻石材上开始潜行可回能、加速并短暂隐身，近敌或标记可将你揭露，攻击或施法会现身。"
+      "summary": "立于石头、石砖或深板岩等石质地表潜行时，回复能量并获得短暂「加速」与「潜行」隐匿。"
     },
     "gnaw": {
-      "name": "砾齿",
-      "description": "撕咬身边2.4格内的敌人，造成30/39/48/57（+43%攻击力）点物理伤害，并使其每秒流失5点职业资源，持续2秒。自己站在可钻的石材上时，额外造成12/15/18/21点魔法伤害。",
+      "name": "碎岩利颚",
+      "description": "啃噬自身周围半径2.4格区域，造成54/70.2/86.4/102.6点物理伤害（+43%攻击力）并附加「资源流失」（持续2秒）；若自身正立于石质表面，额外造成21.6/27/32.4/37.8点魔法伤害。\n蓄力：最多蓄力1.75秒，伤害与范围倍率从1倍提升至1.7倍；快捷键点按则以基础倍率立即释放。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -118,8 +119,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 30,
-          "perRank": 9,
+          "amount": 54,
+          "perRank": 16.2,
           "adRatio": 0.43,
           "apRatio": 0
         },
@@ -127,8 +128,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 12,
-          "perRank": 3,
+          "amount": 21.6,
+          "perRank": 5.4,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -156,11 +157,17 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "砾齿对近敌造成物理伤害并持续消耗其职业资源，站在可钻石材上时追加魔法伤害。"
+      "summary": "蓄力扩大啃咬范围与伤害并令敌人「资源流失」；站在石质地表施放还会追加魔法伤害，点按快捷键则立即小范围咬击。",
+      "charge": {
+        "maxTicks": 35,
+        "minMultiplier": 1,
+        "maxMultiplier": 1.7,
+        "scaleRadius": true
+      }
     },
     "sidetrack": {
-      "name": "弃石换穴",
-      "description": "向前突进约2.93/3.26/3.6/3.94格，在起点留下碎石声。获得0.4秒免控和1.2秒的15%加速。实心墙会阻挡突进。",
+      "name": "穿隙唤蠹",
+      "description": "向前突进最多2.928格，为自身附加「免疫控制」（持续0.4秒）与「加速」（持续1.2秒）。\n召唤单位：同时召唤2只蠹虫主动搜索攻击近处敌人，存续7秒，每个生命70，每1秒伤害16；可以被敌人击毁。实际突进路径仍受碰撞与地形校验限制；召唤节点按每次施法执行一次，不随多段效果重复。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -193,14 +200,29 @@
           "type": "visual",
           "target": "self",
           "key": "silverfish_hit"
+        },
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:silverfish",
+          "count": 2,
+          "duration": 140,
+          "summon": {
+            "behavior": "attack",
+            "health": 70,
+            "damage": 16,
+            "range": 12,
+            "intervalTicks": 20
+          },
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
-      "summary": "沿准星突进，获得短暂免控与加速，并在起点留下碎石声。"
+      "summary": "伴随短暂「免疫控制」与「加速」向前钻隙突进，并唤出两只蠹虫追咬附近敌人。"
     },
     "masonry": {
-      "name": "叩砖求援",
-      "description": "在8格内制造半径2格的裂缝。预警0.4秒后，将敌人拉向中心并击飞0.5秒。自身获得22/29/36/43点护盾，持续2秒。",
+      "name": "震砖掀土",
+      "description": "震击选定地面（范围半径2格），预警0.4秒后首次生效：将范围内敌人拉向中心并附加「击飞」（持续0.5秒），同时自身获得39.6/52.2/64.8/77.4点白盾（持续2秒）。\n触发时减少自身「碎岩利颚」剩余冷却2秒。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -225,10 +247,18 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 22,
-          "perRank": 7,
+          "amount": 39.6,
+          "perRank": 12.6,
           "apRatio": 0,
           "duration": 40
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "gnaw",
+          "seconds": 2,
+          "percent": 0,
+          "recipient": "self"
         }
       ],
       "input": "aimed",
@@ -243,11 +273,11 @@
         "hit": "once",
         "range": 8
       },
-      "summary": "在指定地点震开裂缝，先将附近敌人拉向中心再击飞，自身获得护盾。"
+      "summary": "在目标地点震裂地砖，短暂预警后拉拢并「击飞」敌人，同时为自身套盾并缩短「碎岩利颚」冷却。"
     },
     "fault": {
-      "name": "折脊虫潮",
-      "description": "虫潮1.5秒内走左3前4→右3前8→前10，每敌一次51/64/77/90（+48%法术强度）魔伤、20%减速1秒与资源流失3秒（每秒8）。中心撞墙停，空旷地上不能靠石纹无限补能。",
+      "name": "石隙断层",
+      "description": "沿选定断层线（长度11格，宽1.4格）引爆连锁震裂，造成91.8/115.2/138.6/162点魔法伤害（+48%法术强度），附加「减速」（持续1秒）与「资源流失」（持续3秒）。\n拖拽定型：起点需在自身8格内，拖线最长11格；直接按键则立即施放默认直线。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -261,8 +291,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 51,
-          "perRank": 13,
+          "amount": 91.8,
+          "perRank": 23.4,
           "adRatio": 0,
           "apRatio": 0.48
         },
@@ -283,60 +313,42 @@
       ],
       "input": "aimed",
       "area": {
-        "shape": "sphere",
-        "anchor": "path",
-        "radius": 1.15,
-        "outline": "#B3ADA0",
-        "delay": 0,
+        "shape": "line",
+        "anchor": "ground",
+        "range": 8,
+        "length": 11,
+        "radius": 0.7,
+        "width": 1.4,
+        "height": 3,
         "duration": 31,
+        "delay": 0,
         "every": 1,
         "hit": "once",
-        "path": [
-          {
-            "tick": 0,
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          {
-            "tick": 10,
-            "x": -3,
-            "y": 0,
-            "z": 4
-          },
-          {
-            "tick": 22,
-            "x": 3,
-            "y": 0,
-            "z": 8
-          },
-          {
-            "tick": 30,
-            "x": 0,
-            "y": 0,
-            "z": 10
-          }
-        ]
+        "maxTargets": 16
       },
-      "summary": "虫潮沿之字路线推进，造成魔法伤害、减速并持续消耗敌方职业资源，遇墙停止。"
+      "summary": "拖拽划定一条石隙断层线，沿线引爆魔法震裂并施加「减速」与持续「资源流失」。",
+      "drag": {
+        "startRange": 8,
+        "maxLength": 11
+      }
     }
   },
   "attackVisual": "silverfish_hit",
   "weapon": {
     "model": "flint",
     "name": "碎石颚",
-    "mode": "melee"
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "silverfish",
   "passiveId": "hide",
-  "passiveValues": {
-    "energy": [
-      5,
-      7,
-      9,
-      11
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.silverfish.step",
     "release": "minecraft:entity.player.attack.weak",

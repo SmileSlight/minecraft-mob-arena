@@ -1,13 +1,13 @@
 {
   "name": "猪灵蛮兵",
-  "description": "反盾破机制决斗战士。重斧破盾/破甲，满怒追加破坏；死斗免控魔免但双抗下降，压制和物理拉扯可解它。",
+  "description": "寸步不让的堡垒破盾狂战士。猪灵蛮兵在浴血搏杀中借普攻与受击飞速攒怒，怒意沸腾时自动化身攻速狂飙的赤金狂徒；他以破盾重斧、双段残废践踏与解控橙盾撕开前排，更能在战嚎之下免疫控制与魔法伤害强斩敌阵。",
   "icon": "GOLDEN_AXE",
   "hidden": false,
   "skins": [
     "piglin_brute"
   ],
   "stats": {
-    "health": 392,
+    "health": 1100,
     "attack_damage": 74,
     "ability_power": 21,
     "armor": 25,
@@ -28,7 +28,7 @@
     "move_speed": 0.1
   },
   "growth": {
-    "health": 24.5,
+    "health": 41.65,
     "attack_damage": 4.9,
     "ability_power": 3.5,
     "armor": 0.85,
@@ -37,7 +37,8 @@
   "resource": {
     "type": "rage",
     "max": 100,
-    "regen": 3
+    "regen": -3,
+    "initial": 0
   },
   "progression": {
     "maxLevel": 18,
@@ -65,13 +66,13 @@
   },
   "skills": {
     "breach": {
-      "name": "裂盾刃",
-      "description": "普攻命中后削去敌人最多17/20/23/26点剩余护盾，自己回复8点怒气，并获得15%吸血2秒。每3秒可触发一次。",
+      "name": "裂盾战刃",
+      "description": "普通攻击命中时触发：最多击破目标41.4/41.4/41.4/41.4点护盾，为自身附加「吸血」（持续2秒）并增加8/8/8/8点怒气。\n怒气随时间自然衰减；配合普攻、受击与满怒联动效果可持续维系狂战压迫。",
       "trigger": "attack",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 3,
       "cost": 0,
       "interval": 20,
@@ -79,7 +80,7 @@
         {
           "type": "break_shield",
           "target": "enemy",
-          "amount": 23
+          "amount": 41.4
         },
         {
           "type": "buff",
@@ -94,11 +95,11 @@
           "amount": 8
         }
       ],
-      "summary": "普攻可周期性削去敌人剩余护盾，同时积攒怒气并获得短暂吸血。"
+      "summary": "普攻劈碎敌方护盾并获得短暂「吸血」与怒气；怒气随时间衰减，积攒至高阈值时自动触发「赤金狂呼」。"
     },
     "axe": {
-      "name": "开盾重斧",
-      "description": "前3.8格75°斧弧预警0.35秒，先破35/47/59/71职业盾，打32/41/50/59（+48%攻击力）物伤并破甲18点3秒。命中时扣费后仍至少92怒气，另封被动2秒；满100怒气起手可满足。",
+      "name": "破盾重斧",
+      "description": "向正前方扇形区域（扇面长度3.8格，夹角75度）劈出重斧，预警0.35秒后首次生效：先击破敌人最多63/84.6/106.2/127.8点护盾，再造成57.6/73.8/90/106.2点物理伤害（+48%攻击力）并附加「破甲」（持续3秒）。\n若命中结算时，自身剩余怒气仍达到92点及以上，还会额外附加「破坏」（持续2秒）。\n多段施放：4秒内共可施放2段，每段仍支付怒气。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -111,15 +112,15 @@
         {
           "type": "break_shield",
           "target": "enemy",
-          "amount": 35,
-          "perRank": 12
+          "amount": 63,
+          "perRank": 21.6
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 32,
-          "perRank": 9,
+          "amount": 57.6,
+          "perRank": 16.2,
           "adRatio": 0.48,
           "apRatio": 0
         },
@@ -156,11 +157,15 @@
         "length": 3.8,
         "angle": 75
       },
-      "summary": "重斧劈向前方扇区，先破盾再造成物理伤害并破甲，命中时仍有至少92怒气还会封住敌方被动。"
+      "summary": "短时间内可连劈两段重斧，先削护盾再造成物理伤害与「破甲」；极高怒气下劈出还会触发「破坏」停用目标被动。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 80
+      }
     },
     "stamp": {
-      "name": "踏出壕线",
-      "description": "8格内选十字壕线，臂长4半宽0.8，0.35秒后27/34/41/48（+25%攻击力）物伤与35%残废1.2秒。只封位移不封施法，对手可沿斜角避开。",
+      "name": "裂地重踏",
+      "description": "在选定地面展开十字重踏（十字单臂长4格，宽1.6格），预警0.35秒后首次生效：造成48.6/61.2/73.8/86.4点物理伤害（+25%攻击力）并附加「残废」（持续1.2秒）。\n本次成功命中敌人后，减少自身「堡垒强突」剩余冷却1.5秒。\n多段施放：4秒内共可施放2段，每段仍支付怒气。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -174,8 +179,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 27,
-          "perRank": 7,
+          "amount": 48.6,
+          "perRank": 12.6,
           "adRatio": 0.25,
           "apRatio": 0
         },
@@ -185,6 +190,15 @@
           "key": "grounded",
           "amount": 0.35,
           "duration": 24
+        },
+        {
+          "type": "cooldown",
+          "target": "enemy",
+          "key": "stride",
+          "seconds": 1.5,
+          "percent": 0,
+          "recipient": "self",
+          "requireHit": true
         }
       ],
       "input": "aimed",
@@ -200,11 +214,15 @@
         "length": 4,
         "range": 8
       },
-      "summary": "在指定地点踏出十字壕线，短暂预警后造成物理伤害并封住敌人的位移技。"
+      "summary": "双段十字重踏封锁位移，对范围内敌人造成物理伤害与「残废」，命中后缩短「堡垒强突」冷却。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 80
+      }
     },
     "stride": {
-      "name": "巡堡",
-      "description": "净化自身控制，获得29/37/45/53点护盾2秒，并加速25%持续1.5秒。禁锢和缠绕期间也可施放。被眩晕或沉默时无法主动施放，压制无法净化。",
+      "name": "堡垒强突",
+      "description": "净化自身可解除的控制效果，获得52.2/66.6/81/95.4点白盾（持续2秒）、130/130/130/130点物理橙盾（持续2.5秒），并附加「加速」（持续1.5秒）。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -217,8 +235,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 29,
-          "perRank": 8,
+          "amount": 52.2,
+          "perRank": 14.4,
           "apRatio": 0,
           "duration": 40
         },
@@ -233,14 +251,23 @@
           "key": "haste",
           "amount": 0.25,
           "duration": 30
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 130,
+          "duration": 50,
+          "shieldType": "physical",
+          "shieldMode": "timed",
+          "stackPolicy": "replace"
         }
       ],
       "input": "instant_buff",
-      "summary": "获得护盾，净化可解除的控制与软减益，随后加速。"
+      "summary": "立即净化自身控制并提速，同时叠加白盾与厚实物理橙盾强行突破火力网。"
     },
     "fervor": {
       "name": "赤金战嚎",
-      "description": "4秒死斗：攻速+0.6次/秒、护甲-18、魔抗-12，同时免控与魔免4秒，获18%吸血4秒；附近3格受43/54/65/76（+42%攻击力）物伤。物理仍正常伤它，压制绕过免控，拖过窗口可反打。",
+      "description": "以自身为中心爆发半径3格战嚎冲击，对范围内敌人造成77.4/97.2/117/136.8点物理伤害（+42%攻击力）。\n同时为自身附加「赤金狂呼」、「免疫控制」、「魔免」与「吸血」，均持续4秒。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -278,8 +305,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 43,
-          "perRank": 11,
+          "amount": 77.4,
+          "perRank": 19.8,
           "adRatio": 0.42,
           "apRatio": 0
         }
@@ -295,25 +322,113 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "战嚎震伤近敌，以降低双抗换取攻速、吸血、免控与魔法免疫，期间仍怕物理伤害和压制。"
+      "summary": "仰天战嚎震伤周身敌人，瞬间赋予自身「赤金狂呼」、「免疫控制」、「魔免」与「吸血」，化身不可阻挡的攻城狂徒。"
+    },
+    "anger_hit": {
+      "name": "被动联动 · 劈斩攒怒",
+      "summary": "普攻命中敌人时自动额外积攒怒气。",
+      "description": "普通攻击命中时由职业机制自动触发：为自身增加14/14/14/14点怒气。",
+      "trigger": "attack",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 14
+        }
+      ]
+    },
+    "anger_hurt": {
+      "name": "被动联动 · 浴血激怒",
+      "summary": "受到伤害时自动积攒怒气，越受围攻越快沸腾。",
+      "description": "受到伤害时由职业机制自动触发：为自身增加12/12/12/12点怒气。",
+      "trigger": "hurt",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 12
+        }
+      ]
+    },
+    "full_anger": {
+      "name": "被动联动 · 怒极狂呼",
+      "summary": "怒气积攒到高阈值时自动进入「赤金狂呼」，大幅提升攻速但降低双抗。",
+      "description": "自身怒气达到85点及以上时由职业机制自动触发：为自身附加「赤金狂呼」，持续2秒。",
+      "trigger": "pulse",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "piglin_brute_fury",
+          "duration": 40
+        }
+      ],
+      "condition": {
+        "type": "resource_at_least",
+        "subject": "self",
+        "value": 85
+      }
+    },
+    "axe_return": {
+      "name": "被动联动 · 嗜血回斧",
+      "summary": "击杀敌人时自动返还「破盾重斧」的大半剩余冷却，助蛮兵乘胜追斩。",
+      "description": "击杀敌人时由职业机制自动触发：减少自身「破盾重斧」剩余冷却60%。",
+      "trigger": "kill",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "axe",
+          "seconds": 0,
+          "percent": 0.6
+        }
+      ]
     }
   },
   "attackVisual": "piglin_brute_hit",
   "weapon": {
     "model": "golden_axe",
     "name": "守堡金斧",
-    "mode": "melee"
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "piglin_brute",
   "passiveId": "breach",
-  "passiveValues": {
-    "shield_break": [
-      17,
-      20,
-      23,
-      26
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.piglin_brute.angry",
     "release": "minecraft:entity.player.attack.strong",

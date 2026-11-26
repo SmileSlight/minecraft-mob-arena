@@ -1,5 +1,44 @@
 # Fabric artwork
 
+## Active 0.5.0 recipe
+
+The local 0.5.0 catalog is authored by `tools/roster_v5.py`. Do not run the
+historical importer below to restore a 26-hero catalog over it. After an explicit
+rule edit, use these commands from `fullmod/`:
+
+```sh
+python3 tools/roster_v5.py --check
+python3 art/roster_v5_art.py
+python3 art/roster_v5_art.py --check
+```
+
+The v5 art recipe writes JSON only. It covers 33 heroes, 194 skill records,
+142 active/alternate action bindings, 462 normal/empowered weapon frames,
+33 portraits, 1178 reachable local models and 565 reproducible JSON outputs.
+Seven new species/variants receive explicit horns, web braces, bone lances,
+electrode cages, incisors and oversized claw geometry. GUI icons explicitly
+inherit same-family existing PNGs; portraits use species-specific JSON geometry.
+No PNG was repainted.
+`roster_v5_art_manifest.json` records rule hashes and every derived output.
+An optional local official 1.21.11 client JAR checks native outfit texture paths
+without downloading or launching Minecraft.
+
+The active costume renderer is `DefaultCostumes`: native mob rigs, seated rider
+layers and variant overlays keep the original player collision box. The legacy
+three-part costumes below are only a fallback, not the default 0.5.0 renderer.
+Runtime regions provide the actual charge scale, drag length and channel timing
+to both the GPU and model renderer. Instant release uses the original world
+origin/direction cached by actor/serial for 60 ticks after the lease ends; the
+cache is visual only. League controls show private attack range only while A is
+held. Skill/status cooldowns use radial masks plus existing number/rank artwork;
+charge stock is a separate client overlay, never an item-count cooldown.
+
+These checks prove reproducibility and local reference closure, not graphical
+Minecraft, Mixin loading, correct mounting poses, shaders, FPS or multiplayer.
+HTML remains frozen. See [the 0.5.0 handoff](../../docs/handoff-fabric-0.5.0.zh-CN.md).
+
+## Historical import and legacy presentation
+
 The full roster reuses the released Java 1.21.11 artwork in
 `playtest/bundle-paper-1.21.11/MobArena-SkillIcons-1.21.11.zip`. It does not
 rebuild or synchronize the historical HTML editor. Hand-authored 0.2.0

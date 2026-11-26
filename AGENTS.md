@@ -1,18 +1,28 @@
 # MobArena 开发交接
 
-开发主线为双端 Fabric，当前工作版本 **0.4.6 / 协议 v3**。先读[当前进度](docs/progress.zh-CN.md)、[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)、[动作与时装](docs/native-player-actions.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；`ArenaServer`、`ArenaCombat`、`ArenaSkills`、`ArenaStatuses` 驱动 26 职业，`HeroProfile` 保存独立成长和旧档迁移。`NativeCombatActor` 真正实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引；scope、属性视图和原生健康观察端均随实体清理，不复制运行时状态到重生实体。`NativeDamageMixin` 为每次 `hurtServer` 包装独立调用帧，只有目标与伤害源匹配的首次 prepared hit 才跳过再次职业计算；无关同步伤害不得继承父调用归属。HP 仍由原版唯一扣减，`HealthBackend.commit` 拒绝 owned 提交。
+开发主线为双端 Fabric，当前工作版本与发布目标为 **0.5.0 / 协议 v4**，源码合入通道为 `main`。先读[本轮交接](docs/handoff-fabric-0.5.0.zh-CN.md)、[当前进度](docs/progress.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；默认 33 职业、194 技能记录、72 状态。`HeroProfile` 保存各职业成长，新七职业 ID 必须与各自资源路径一致，不能保留来源职业 ID。`NativeCombatActor` 实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引。HP 只由原版扣减；`NativeDamageMixin` 和 `PlayerNativeDamageMixin` 在原生许可的 `actuallyHurt` 增量处规划外来伤害，prepared owned hit 不再重算，原生玩家独立 HP 路径也必须覆盖。
 
-`PlayerActions` 驱动玩家六骨骼/整身/双手，114 主动变招与 24 武器 family 默认绑定；`DefaultCostumes` 为全部 26 英雄绘制唯一原生 Avatar layer，`presentation.appearance.parts` 支持六骨骼 ItemModel，旧三段自定义模型仅作降级兼容。禁止恢复 `SkeletonVisuals.appearances` 重复时装拼装。`GpuSkillFx` 使用原生管线、帧时钟、骨骼 Ribbon、贴花、独立 bloom 和 scene-copy 局部折射；`ClientRegions` / `ClientObjects` 从语义开始、重定向、续租和结束节点重建持续视觉，不恢复每两 tick 广播位置。只有视觉按帧更新，服务端伤害/碰撞仍 20Hz；视觉顿帧不得冻结输入/网络/规则。
+`PlayerActions` 驱动玩家六骨骼/整身/双手，142 个正槽位主动/变招与 33 套武器动作有绑定。`DefaultCostumes` 支持原生模型、骑手图层、变种覆盖层及六骨骼 ItemModel；装饰不改变玩家碰撞箱或创建真实骑乘。新七职业 GUI PNG 明确继承同族旧图，不声称新绘图标。`GpuSkillFx` 使用原生管线、帧时钟、Ribbon、贴花、独立 bloom 和局部折射；`ClientRegions.Sample.definition()` 为模型/GPU 提供同一份蓄力倍率、拖线长度与引导时间的运行时几何。即时释放使用带 actor/serial 的 `ClientRegions.Release`，结束后 60 tick 缓存只供视觉，不能延长伤害租约。只有视觉按帧更新，规则仍 20Hz，禁止恢复高频视觉实体位置广播。
 
 `ClientControl` 拦截移动/跳跃/攻击，服务端包与行为同时校验；玩家禁锢不能每 tick teleport，物品使用不能补偿基础移速。`ClientMotion` 只在真正 CAST 的安全即时自主位移预测，preview/延迟/光环/目标依赖/状态条件不先移动；预测期间只发送旋转，不发送预测坐标。`ServerMotion` 校验整个碰撞体、路径、边界和已加载 chunk；小误差仅视觉平滑。固定强控优先于 fear/grab steering，打断 voluntary motion，但保留外部击退、击飞及重力。队列输入捕获 world、catalog generation 与 classScope lease，重载/换职/换世界不得续跑旧 CAST。
 
-俯视自动瞄准由主背包槽 35 的常驻开关控制，默认关闭。短按普攻固定本次出手方向；长按保留鼠标瞄准。数字键 2–5 持住预览、松键释放，右键取消立即回 1、不补放且不触发普攻；Ctrl 加点。第 1 格右键短按一轮、持住按攻速循环，本人看见贴地普攻范围。所有客户端输入包括 E 背包训练按钮共用 `SkeletonClient.send` 的正序号，禁止恢复零序号构造。潜行被动只在 false→true 边沿派发，失败/观战消费输入，生命周期重建不补触发。名册、选职和退出仍只供 OP 调试，命令/网络服务端鉴权；不提前设计正式玩家进入/退出流程。默认跳过单测，在 `fullmod/` 定向执行 `compileJava compileClientJava validateCatalog remapJar -x test` 后用 `package_playtest.py` 导出。真服、真实 Shader/Mixin 加载、客户端和多人验收另行安排；构建/发布不授予 Minecraft/EULA、HTML 同步或部署权限，提交/推送/合入需用户明确授权。
+俯视自动瞄准槽 35 默认关闭；开启后每次普攻及技能释放都在服务端重新按玩家优先、怪物其次、队伍/射程/条件/弹道/可见性选目标，不能只替换短按方向。`actionFacing` 短租约保证真实出手朝向优先于默认屏幕 W。默认数字键 2–5 持住预览、松键释放，右键取消立即回 1、不补放。League 模式改 QWER/DF、装备 123456、C 背包、A 持住射程、鼠标攻击移动；键盘按下边沿即施法，只有 HUD 鼠标可拖拽/蓄力。主背包新槽 27 详细 HUD、17 League 控制、16 镜头解锁均默认关闭，16 只在 League 显示；独立偏好/原物 escrow 不扩大原九格保存格式。真正解锁光标，HUD/状态点击不能穿透为世界指令。45° / 11 格相机可配置；边缘平移与 visibility provider 不是完整战争迷雾。
 
-职业战斗栏由 `CombatHud` 通过 Fabric HOTBAR 层绘制，首选 1.45 倍。`SkillBadges` 统一库存/热栏的升级方块和数字 PNG 冷却，秒数先升为 long；角标只绘制一次。0.4.1 的 140 个技能界面图标使用历史 `item/skill/<hero>/<id>` 平面模型与 32×32 PNG，技能手持选择器的四个视角使用所属英雄的三维普攻武器。重导入后运行 `python3 art/import_roster.py --check` 核对绑定。[美术制作说明](fullmod/art/README.md)
+`CombatStats` 读取权威 actor 有效属性与实际每 5 秒恢复。个人背包只隐藏护甲槽绘制/点击，不删除原装备或改槽索引。`BattleLoadout.Provider` 预留六装备、两召唤师技能与金币，默认禁用；不得给占位授予玩法。`ServerNavigation` 批准有界原生步行路径，不逐 tick teleport；当前限 32 格、64 路点、512 节点/次、全服每 tick 8 次搜索、一格步差，水/飞行/车辆/跨世界与拥挤/高延迟另验收。
+
+`SkillLifecycle` 支持充能与多段冷却，`ArenaSkills` 支持蓄力、定型直线、可中断引导、生命成本、属性联动、命中/击杀冷却返还、真实伤害和斩杀；`ArenaSummons` 提供有界原生实体 AI/脆弱假身。`oncePerCast` 防止召唤、切相或一次性资源节点随区域/引导脉冲重复。`cooldown` 的 `target:enemy,recipient:self,requireHit:true` 只认本次成功伤害，不能靠另一人的同 tick tag。`ArenaShields` 支持六种盾；黑盾阻止新控制、不自动净化，法术盾抵挡整次技能，弹道盾不挡普通范围伤害，同名被动容量盾不叠加，重伤不削盾。死亡续战/复活、完整分身镜像、敌方技能复制尚未实现，不把灵感当验收清单。
+
+所有输入共用正序号与 world/generation/scope 校验。选职/退出仍仅 OP 调试，普通玩家流程不提前开放。默认跳过单测，只在 `fullmod/` 定向执行 `compileJava compileClientJava validateCatalog remapJar -x test`，再做作者/资源/归档检查与导出。用户已授权本轮 0.5.0 全部源码与产物的推送、PR 合入 `main` 和发布流程；最终提交、合入与发布状态以[当前进度](docs/progress.zh-CN.md)所列 PR/release 为准。静态报告的 `publication` 为 `not_evaluated_by_static_audit`，不能据此判断实际交付状态。真服、Shader/Mixin、客户端和多人仍另行验收；不启动 Minecraft、不接受 EULA、不部署，除非用户另行明确安排。
+
+用户后续已授权将 HTML 改为全英雄只读技能介绍，不恢复模型、WebGL、动画或演练。主入口 `fullmod/hero-guide.html` 与兼容入口 `mob-core/src/main/resources/editor.html` 由 `node fullmod/tools/build_hero_guide.mjs` 同源生成，模板为 `fullmod/tools/hero-guide.template.html`，`--check` 只读比对。读取当前 Fabric 完整职业/状态资源，内嵌现有 2D PNG，不能改回旧 Paper 数据或配置编辑/导出；禁止运行历史 `sync-editor-icons.py` 覆盖它。网页可做定向语法/同源/浏览器检查，不用重建或改变现有模组产物，也不把网页检查当作 Minecraft 实机证据。
+
+用户又批准将 `docs/hero-copywriting.zh-CN.md` 回填模组与网页；当前产物已随文字资源定向重打包。文案流程见[工作流](docs/hero-copywriting-workflow.zh-CN.md)：`node fullmod/tools/import_hero_copy.mjs` 默认只读预览，`--apply` 才写文字，`--check` 校验稿件、默认目录、独立资源、覆盖、手册与报告。角色/技能正文仅按稳定 ID 解析，附录和提示不执行；7 个状态说明的8处明确技能引用精确更名，不改 Buff 名或玩法。持久覆盖 `fullmod/tools/hero-copywriting.zh-CN.json` 在 `roster_v5.py` 的自动描述后应用，含角色/技能字段及状态 `description`；不要运行 `export_hero_copy.mjs --force` 覆盖人工稿。单独更新 HTML 仍不重建游戏包，但回填游戏资源后须 `validateCatalog remapJar -x test`、导出及资源校验。当前 655 个文字字段同源、玩法非文案投影摘要不变；源码/产物发布已获授权，真服与客户端验收仍需另行安排。
+
+`CombatHud` 的简版保持 1.45 倍，`CombatPanels` 提供可缩放的详细 HUD、鼠标命中区和状态区。`SkillBadges` / `RadialCooldown` 共用数字 PNG、饼图与升级角标，时间运算用 long。当前作者配方是 `python3 tools/roster_v5.py`，手册与默认目录必须同源；派生美术用 `python3 art/roster_v5_art.py`，再各自 `--check`。这些是显式作者工具，不属于构建/启动迁移。禁止运行历史 `import_legacy_catalog.py` 或 `import_roster.main` 覆盖 v5 默认名册。[美术说明](fullmod/art/README.md)
 
 ## 新电脑接续
 
-Fabric 0.4.6 源码、默认规则、制作配方、候选产物和交接文档随 `main` 提供。新会话优先在独立目录克隆仓库，再从最新 `main` 建功能分支；检查 `git status -sb`、`git log -1` 和远端 SHA，不复用其他项目的通用工作区。先读[当前进度](docs/progress.zh-CN.md)、[0.4.0 交接](docs/handoff-fabric-0.4.0.zh-CN.md)和[Fabric 使用/构建指南](fullmod/README.md)，不需要旧 Paper、ProtocolLib 或 Fabled。完整源码不能用单独 JAR 替代，真实客户端与多人验收仍未完成。
+本版交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`），完整实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，不是最终合并提交。跨电脑接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)与[0.5.0 发布入口](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)，最终 merge SHA、合入状态与下载资产以该 PR/release 为准。`codex/league-controls-platform-20261126` 和开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8` 仅作开发溯源，不是新机器固定基线。新会话在独立目录克隆 `main`，核对 PR 已合入、版本为 0.5.0、工作区及远端 SHA，再接续开发。先读[0.5.0 交接](docs/handoff-fabric-0.5.0.zh-CN.md)和[Fabric 使用指南](fullmod/README.md)，不需要旧 Paper/ProtocolLib/Fabled。完整源码不能用单个 JAR 代替，0.4.x 的历史实机证据不等于当前验收。
 
 ## 历史 Paper 约定
 
@@ -22,7 +32,7 @@ Fabric 0.4.6 源码、默认规则、制作配方、候选产物和交接文档�
 
 本轮实现已通过 [PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)合入 `main`，Java 实现基线为 `6ed90e5`，合并提交为 `3da0b63`。新电脑从 `main` 接续。[当前进度](docs/progress.zh-CN.md)列出已实现内容、验证快照与待办；四 JAR、两个包及完整安装 ZIP 在 `playtest/bundle-paper-1.21.11/`，本机构建输出在 `target/release-0.9.0-paper-1.21.11/`。[状态阶段](docs/handoff-status-v2.zh-CN.md)和[此前交接](docs/handoff-0.9.0.zh-CN.md)、旧 `playtest/bundle/` 与试玩世界保留各自历史含义。用户已授权合并与仓库发布，Paper 启动、EULA 接受、部署和 Minecraft 客户端验收仍按用户安排执行。
 
-## 开始改动前
+## 历史 Paper 开始改动前
 
 | 任务 | 先看哪里 |
 | --- | --- |
@@ -36,7 +46,7 @@ Fabric 0.4.6 源码、默认规则、制作配方、候选产物和交接文档�
 | 理解职业特色、选择新的设计方向 | [当前配置生成的职业手册](docs/roster-guide.md)列实际数值；[状态重设计](docs/status-roster-v2.zh-CN.md)列连招与反制。原四份职业专题是历史设计，不能据此改回旧技能。[原始灵感附件](docs/design/mob-profession-design-ideas.zh-CN.md)保留候选机制及当时的排期，不是全部实现的要求。 |
 | 操作真实服务器、迁移商店存档或排查资源包 | [玩家与服主操作手册](docs/operations.zh-CN.md)列出了文件、命令、预期结果和排查入口。 |
 
-## 延续现有设计
+## 历史 Paper 延续设计
 
 - 优先考虑 Minecraft 生物自身的习性、方块地形、视线、高低差及对手的反制机会。骷髅、僵尸、苦力怕承担新手教学。盖伦的面板为僵尸数值提供参照，其他职业按定位和技能定数。[设计背景](docs/skill-design-brief.zh-CN.md)
 - 六格职业栏是玩家输入契约。第 1 格所有职业右键普攻，按住按有效攻速循环。第 2–5 格直接选中在下一 tick 尝试施法并回 1；先在第 1 格按住右键再切技能格只预览，松开施法，切回 1 即取消范围及待释放请求。Ctrl+选格只升级，第 6 格只说明。固定第 1–5 格用 PAPER 底层与原版 ItemModel 选择器，3D 外观不依赖原版弓/弩使用逻辑；旧固定物品刷新时转换，暂存原物不动。保留三个阶数角标和独立数字冷却纹理。职业生命使用数字血条。[玩家操作](docs/operations.zh-CN.md)

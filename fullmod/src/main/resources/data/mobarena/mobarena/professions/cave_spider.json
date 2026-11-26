@@ -1,13 +1,13 @@
 {
   "name": "洞穴蜘蛛",
-  "description": "以毒伤逼迫敌人退却的游击者。叠满四层毒后能封锁敌方被动并削弱治疗，再用末牙或毒脉完成击杀。",
+  "description": "潜伏于废弃矿道的剧毒伏击刺客。洞穴蜘蛛围绕四层「毒伤」展开压迫，敢于消耗生命打出逐层引爆的萃毒噬咬并刷新位移冷却，再借剧毒爆囊封路与成群矿蛛包夹，在满毒时以「破坏」和「重伤」彻底摧垮对手续航。",
   "icon": "FERMENTED_SPIDER_EYE",
   "hidden": false,
   "skins": [
     "cave_spider"
   ],
   "stats": {
-    "health": 285,
+    "health": 740,
     "attack_damage": 59,
     "ability_power": 49,
     "armor": 12,
@@ -28,7 +28,7 @@
     "move_speed": 0.114
   },
   "growth": {
-    "health": 18.2,
+    "health": 30.94,
     "attack_damage": 3.5,
     "ability_power": 6.3,
     "armor": 0.85,
@@ -37,7 +37,8 @@
   "resource": {
     "type": "energy",
     "max": 90,
-    "regen": 6
+    "regen": 6,
+    "initial": 90
   },
   "progression": {
     "maxLevel": 18,
@@ -65,13 +66,13 @@
   },
   "skills": {
     "poison": {
-      "name": "未尽之毒",
-      "description": "普攻命中每秒可施加一层毒伤，持续4秒，最多4层。每层每秒造成6.4/7.4/8.4/9.4（+8%法术强度）点魔法伤害，最多将目标降至1点生命。达到4层时封锁目标的被动2秒，并施加50%重伤3秒。",
+      "name": "蚀骨剧毒",
+      "description": "普通攻击命中时为敌人附加1层「毒伤」（持续4秒，最多叠加4层）。\n当目标叠满4层「毒伤」时，额外对其附加「破坏」（持续2秒）与「重伤」（持续3秒）。",
       "trigger": "attack",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -110,11 +111,11 @@
           "duration": 60
         }
       ],
-      "summary": "普攻叠加最多四层持续毒伤，毒伤最低留一血，叠满会封锁目标被动并施加重伤。"
+      "summary": "普攻为敌人注入上限四层的「毒伤」；一旦叠满四层，还会立刻触发「破坏」与「重伤」。"
     },
     "pinch": {
-      "name": "末牙",
-      "description": "撕咬身边2.4格内的敌人，造成25/32/39/46（+35%攻击力）点物理伤害。目标原有的每层毒使撕咬额外造成7/9/11/13（+4%法术强度）点魔法伤害，最多4层。咬下前获得25%法术吸血1秒。命中后再叠1层毒，持续4秒，每秒造成8.4（+8%法术强度）点魔法伤害。达到4层时，封锁被动2秒并施加50%重伤3秒。",
+      "name": "萃毒噬咬",
+      "description": "为自身附加「法术吸血」（持续1秒），毒咬自身周围半径2.4格范围：对敌人造成45/57.6/70.2/82.8点物理伤害（+35%攻击力），且目标每带有1层「毒伤」（1/2/3/4层分别结算，最多4段），额外造成12.6/16.2/19.8/23.4点魔法伤害（+4%法术强度）。\n随后再为目标附加1层「毒伤」（持续4秒）；若目标达到4层「毒伤」，额外附加「破坏」（持续2秒）与「重伤」（持续3秒）。本次成功命中敌人后，减少自身「暗隙穿影」剩余冷却1.5秒。\n消耗：施放消耗25点生命，生命不足时不能施放。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -135,8 +136,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 7,
-          "perRank": 2,
+          "amount": 12.6,
+          "perRank": 3.6,
           "adRatio": 0,
           "apRatio": 0.04,
           "condition": {
@@ -150,8 +151,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 7,
-          "perRank": 2,
+          "amount": 12.6,
+          "perRank": 3.6,
           "adRatio": 0,
           "apRatio": 0.04,
           "condition": {
@@ -165,8 +166,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 7,
-          "perRank": 2,
+          "amount": 12.6,
+          "perRank": 3.6,
           "adRatio": 0,
           "apRatio": 0.04,
           "condition": {
@@ -180,8 +181,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 7,
-          "perRank": 2,
+          "amount": 12.6,
+          "perRank": 3.6,
           "adRatio": 0,
           "apRatio": 0.04,
           "condition": {
@@ -195,8 +196,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 25,
-          "perRank": 7,
+          "amount": 45,
+          "perRank": 12.6,
           "adRatio": 0.35,
           "apRatio": 0
         },
@@ -232,6 +233,15 @@
             "value": 4
           },
           "duration": 60
+        },
+        {
+          "type": "cooldown",
+          "target": "enemy",
+          "key": "burrow",
+          "seconds": 1.5,
+          "percent": 0,
+          "recipient": "self",
+          "requireHit": true
         }
       ],
       "input": "instant_area",
@@ -245,11 +255,12 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "近身撕咬并触发法术吸血，目标已有的每层毒都会追加魔法伤害，咬后再叠一层毒。"
+      "summary": "消耗自身生命撕咬周围敌人并短暂获得「法术吸血」，目标身上每有一层「毒伤」都会引爆额外魔法伤害；命中后缩短「暗隙穿影」冷却。",
+      "healthCost": 25
     },
     "burrow": {
-      "name": "矿车底",
-      "description": "向前突进约2.64/2.98/3.31/3.65格。获得12秒夜视、1.4秒的25%加速，以及0.25秒无敌。",
+      "name": "暗隙穿影",
+      "description": "向前疾穿突进最多2.64格，获得短暂夜视、「加速」（持续1.4秒）与瞬间「无敌」（持续0.25秒）。\n充能：最多储存2次充能，每9秒回复一次（实际突进路径仍受碰撞与地形校验限制）。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -285,11 +296,15 @@
         }
       ],
       "input": "aimed",
-      "summary": "沿准星短突进，获得短暂无敌、加速和夜视。"
+      "summary": "储存两次充能快速钻隙突进，瞬间进入短暂「无敌」并获得移速加成，便于躲避致命爆发或穿插追击。",
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 9
+      }
     },
     "sac": {
-      "name": "悬挂毒囊",
-      "description": "在9格内设置半径1.9格的毒囊区。预警0.5秒后持续4秒。每个敌人首次踏入时受到27/35/43/51（+35%法术强度）点魔法伤害，并减速45%持续1.3秒。目标叠加2层毒伤，持续4秒，每层每秒造成8.4（+8%法术强度）点魔法伤害。满毒时再封锁被动2秒，并施加50%重伤3秒。",
+      "name": "剧毒爆囊",
+      "description": "向选定地面（范围半径1.9格）悬落毒囊，预警0.5秒后首次生效：造成48.6/63/77.4/91.8点魔法伤害（+35%法术强度），附加2层「毒伤」（持续4秒）与「减速」（持续1.3秒）。\n若目标达到4层「毒伤」，额外对其附加「破坏」（持续2秒）与「重伤」（持续3秒）。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -303,8 +318,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 27,
-          "perRank": 8,
+          "amount": 48.6,
+          "perRank": 14.4,
           "adRatio": 0,
           "apRatio": 0.35
         },
@@ -362,11 +377,11 @@
         "hit": "once",
         "range": 9
       },
-      "summary": "埋下毒囊，敌人首次踏入时受到魔法伤害、减速并叠两层毒，满毒会封锁被动并施加重伤。"
+      "summary": "在目标地点投下延迟炸裂的毒囊，造成魔法伤害、一次叠加两层「毒伤」并「减速」敌人，窄道封锁效果极佳。"
     },
     "mine": {
-      "name": "毒脉痉挛",
-      "description": "在10格内铺开半径3.3格的毒脉。于0.5、1.5和2.5秒各造成19/25/31/37（+18%法术强度）点魔法伤害，并叠1层毒伤。每层毒持续4秒，每秒造成8.4（+8%法术强度）点魔法伤害。每次震击前已满4层的敌人额外受到14/18/22/26（+12%法术强度）点魔法伤害。震击后达到4层时，封锁目标被动2秒，并施加50%重伤3秒。",
+      "name": "毒蛛巢涌",
+      "description": "在选定地面（范围半径3.3格）催动毒脉，预警0.5秒后首次生效，区域持续2.55秒，每1秒可再次结算：每轮造成34.2/45/55.8/66.6点魔法伤害（+18%法术强度），对带有4层「毒伤」的敌人额外造成25.2/32.4/39.6/46.8点魔法伤害（+12%法术强度），并附加「毒伤」（持续4秒）；若目标达到4层「毒伤」，额外附加「破坏」（持续2秒）与「重伤」（持续3秒）。\n召唤单位：同时召唤3只洞穴蜘蛛进攻敌人，存续7.5秒，每个生命65，每1秒伤害15；可以被敌人击毁。\n规则说明：上述伤害为每轮单次数值；召唤节点按每次施法执行一次，不随伤害脉冲重复。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -380,8 +395,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 14,
-          "perRank": 4,
+          "amount": 25.2,
+          "perRank": 7.2,
           "adRatio": 0,
           "apRatio": 0.12,
           "condition": {
@@ -395,8 +410,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 19,
-          "perRank": 6,
+          "amount": 34.2,
+          "perRank": 10.8,
           "adRatio": 0,
           "apRatio": 0.18
         },
@@ -432,6 +447,21 @@
             "value": 4
           },
           "duration": 60
+        },
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:cave_spider",
+          "count": 3,
+          "duration": 150,
+          "summon": {
+            "behavior": "attack",
+            "health": 65,
+            "damage": 15,
+            "range": 12,
+            "intervalTicks": 20
+          },
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
@@ -446,25 +476,25 @@
         "hit": "repeat",
         "range": 10
       },
-      "summary": "毒脉连续爆发三次，每波造成直接魔法伤害并叠毒，已满毒者额外受伤，满毒还会封锁被动并施加重伤。"
+      "summary": "在目标区域引爆持续脉动的毒阵并召出三只矿蛛围攻敌人；对满四层「毒伤」的猎物造成额外魔法伤害并附加「破坏」与「重伤」。"
     }
   },
   "attackVisual": "cave_spider_hit",
   "weapon": {
     "model": "fermented_spider_eye",
     "name": "矿蛛毒牙",
-    "mode": "melee"
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "cave_spider",
   "passiveId": "poison",
-  "passiveValues": {
-    "damage_per_stack": [
-      6.4,
-      7.4,
-      8.4,
-      9.4
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.spider.step",
     "release": "minecraft:entity.player.attack.weak",

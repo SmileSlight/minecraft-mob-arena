@@ -1,25 +1,45 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-26**。当前主线为 **Fabric 0.4.6 开发候选 / 协议 v3**，游戏版本 Minecraft Java 1.21.11，Java 21。26 个职业、140 个技能和 72 个状态已接入通用战斗系统。原生动作、26 套默认外观、GPU 技能效果和位移预测沿用 0.4.0。[动作/时装配置](native-player-actions.zh-CN.md) · [数据包指南](datapack-fabric.zh-CN.md) · [双端操作](../fullmod/README.md)
+更新日期 **2026-11-26**。当前工作版本与发布目标 **Fabric 0.5.0 / 协议 v4**，Minecraft Java 1.21.11、Java 21，33 职业、194 技能记录、72 状态。本版交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`）；最终 merge SHA、合入和 release 资产以该 PR/release 为准。开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8`（0.4.6）与来源分支 `codex/league-controls-platform-20261126` 仅作溯源。[0.5.0 交接](handoff-fabric-0.5.0.zh-CN.md) · [同源技能数值](roster-fabric-0.5.0.zh-CN.md) · [双端操作](../fullmod/README.md)。下方 0.4.x 实机记录属于对应历史版本，不代表 0.5.0 验收。
 
-Fabric 发布通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3)交付到 `main`，实现与产物提交为 [`8f3b5a1953999938890ffbf1e4767b49447ed4d6`](https://github.com/SmileSlight/minecraft-mob-arena/commit/8f3b5a1953999938890ffbf1e4767b49447ed4d6)，不是后续合并提交；真实合入记录与 merge SHA 以 PR 为准。候选下载采用独立标签 [fabric-v0.4.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)，不覆盖历史插件版本。
+## Fabric 0.5.0 工作进度
+
+本轮实现技能数值/Buff/Debuff 分色、当前学习阶数取值、背包有效属性、可交互的类 LoL 详细 HUD 与技能/状态饼图；三项个人开关默认关闭。默认 V 镜头降至 45° / 11 格并解锁鼠标，WASD 空闲面向屏幕 W，出手方向优先。League 开关启用后自动维持俯视，点击攻击移动/追近攻击，QWER/DF 即时、装备 123456、C 背包、A 持住射程；可独立开启边缘平移。装备/召唤师技能/金币为服务端接口，占位默认禁用，不迁移 Paper 商店。
+
+全体职业重新配置为多种机制：充能、多段、服务端蓄力、拖拽直线、可中断引导、生命代价、生命/资源/攻速联动、命中/击杀冷却回收、恐惧、真伤与斩杀、同槽姿态、假身和有界召唤 AI。新增劫掠兽及六个组合/变种职业，一级生命约 660–1650。六类盾按伤害/格挡语义区分，同名被动不叠、黑盾不自动净化。自动瞄准每次出手与技能都按合法敌方玩家优先重新筛选。
+
+修复了新增职业 ID 继承、空放冷却返还、致死命中回收、重复作者节点、引导路径/持续时间不匹配、引导反复召唤/切相/加热、实际蓄力/拖线模型与判定不一致、玩家独立原生伤害路径及 i-frame 前预扣盾等边界。默认规则与[数值手册](roster-fabric-0.5.0.zh-CN.md)同源；首轮规则阶段验证过作者配方幂等。本次文案通过独立覆盖与只读同源检查维护，不为回填而重跑规则配方。技能 GUI PNG 继续复用同族旧图，七个新职业已有三维武器/肖像/施法几何与原生组合外观，未声称新画集完成。
+
+文案回填后的最终定向构建、目录诊断和发行映射通过（12s，Java 编译任务为 `UP-TO-DATE`）：33 / 194 / 72，17 个函数、5 个方块标签、8 类对象；网络预算 289118/524288 字符、352040/768000 UTF-8 字节。作者/美术检查通过，565 JSON、1178 可达模型、462 武器帧、33 肖像及 33 原生纹理路径。JAR/MRPACK 已重新导出，5000 源资源逐字节匹配、337 个 Java 21 类、36 个注册 Mixin 类闭合，CRC/内嵌 JAR/22 个当前及历史产物 SHA-256 全部通过。[交接验证表](handoff-fabric-0.5.0.zh-CN.md#构建与验证) · [结构化报告](../fullmod/dist/verification-0.5.0.json)。仅静态检查，不代表游戏或发布验收。
+
+后续按用户授权将 [HTML](../fullmod/hero-guide.html) 更新为只读全英雄技能图鉴；旧 `editor.html` 路径同内容。移除内嵌模型、WebGL、动画、演练、旧 Paper 编辑/导出，改用当前 Fabric 33 / 194 / 72 配置与本地 2D 图标。提供搜索/筛选、等级/阶数切换、变招与自动节点、完整状态参数与规则。新 Node 构建器同源生成双入口，网页不写游戏配置；首次网页改版未改变游戏包，本次文案回填则已同步重打包。语法、同源、浏览器交互与窄屏检查通过，[网页使用与检查记录](html-guide.zh-CN.md)列出实际覆盖和文件协议限制。
+
+全英雄润色稿已回填：33 个角色介绍、194 条技能名称/简述/详述，175 个技能名称改名；648 个角色/技能字段加 7 个状态说明字段同源，共 655 个校验字段、603 个实际变化字段。仅对 10 个技能的 11 个措辞字段澄清结算时序、免控刷新和斩杀边界，8 处旧技能引用更新为新名，Buff 名、稳定 ID 和玩法字段不变。文末配置遗留问题不在本轮修规则。[批准稿](hero-copywriting.zh-CN.md) · [回填及防覆盖工作流](hero-copywriting-workflow.zh-CN.md) · [非文案投影报告](hero-copywriting-import-report.json)。当前网页数据摘要为 `951ad03c7e86c946bb8f703061c695171ef4bc8373ffbf0a7b743ef6e3f4bd14`；浏览器验证了完整 33/194、改名搜索、正负阶数、390px 窄屏、无画布/失败已加载图标/控制台错误，临时预览服务已停止。
+
+未跑单测、Minecraft 客户端/服务端，也未接受 EULA。本轮源码/产物发布已获授权，其完成状态按下述 PR/release 核对，不与这些未执行的游戏验收混为一谈。死亡续战/条件复活、完整镜像分身、技能复制、战争迷雾未实现；召唤与导航仅简化有界步行，虚拟物件目前由普攻破坏。真实 HUD/鼠标、Mixin/Shader、全职业实战、保护/免疫/原生伤害组合、多人拥挤与高延迟仍待用户安排验收。HTML 浏览器检查与游戏验收分别记录，不互相替代。
+
+0.5.0 交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`），已推送的完整实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，不是最终合并提交。源码接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，发布标签为 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)；merge SHA、最终合入状态和资产以该 PR/release 为准。上面的构建/文案/归档报告只评估静态产物，其 `publication` 为 `not_evaluated_by_static_audit`，没有 Git 发布断言。
+
+历史 Fabric **0.4.0** 通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3)交付到 `main`，实现与产物提交为 [`8f3b5a1953999938890ffbf1e4767b49447ed4d6`](https://github.com/SmileSlight/minecraft-mob-arena/commit/8f3b5a1953999938890ffbf1e4767b49447ed4d6)，不是后续合并提交；真实合入记录与 merge SHA 以该历史 PR 为准。历史下载采用独立标签 [fabric-v0.4.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)，不是本轮 0.5.0 的 PR 或发布入口。
 
 历史 Paper 战斗平台及右键输入实现的源码基线为 `6ed90e5c0ab3a96e2b2c36b835884c0a11bd1d47`。该实现于北京时间 **2026-11-24 23:14:27** 经 PR #1 合入 `main`，合并提交为 `3da0b63d1e5ff167fef878d79a0fec9b80c0ee0a`。此记录不是 Fabric 0.3.0 的提交记录。[已合并 PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)
 
-## 新电脑直接接续
+## 0.5.0 发布通道与换机接续
 
-新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.4.6.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
+本轮 PR 合入后，从 `main` 取得完整 0.5.0 源码，并核对 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0) 的同版 JAR/MRPACK 与校验值。开始接续前先确认 PR 已合入、主干版本及本地/远端 SHA 一致，不把开工的 0.4.6 SHA 或发布前静态报告当作当前主干状态。
+
+新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.5.0.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
 
 使用有私库访问权限的 GitHub 账号，在独立目录克隆。已有克隆时先确认工作区，再切 `main` 并执行 `git pull --ff-only`。两台电脑继续同一项功能时，从最新 `main` 创建功能分支，在离开电脑前提交并推送。
 
 ```sh
-git clone --branch main https://github.com/SmileSlight/minecraft-mob-arena.git minecraft-mob-arena-fabric-20261125
-cd minecraft-mob-arena-fabric-20261125
+git clone --branch main https://github.com/SmileSlight/minecraft-mob-arena.git minecraft-mob-arena-fabric-20261126
+cd minecraft-mob-arena-fabric-20261126
 git status --short --branch
 git rev-parse HEAD origin/main
 ```
 
-当前交付包含完整源码与 0.4.6 安装文件，可选练习世界来自历史检查点。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.4.0 战斗平台交接](handoff-fabric-0.4.0.zh-CN.md)
+本轮发布范围包含完整 0.5.0 源码、HTML、说明文档与同版安装文件，可选练习世界来自历史检查点，不是本轮游戏验收。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.5.0 交接](handoff-fabric-0.5.0.zh-CN.md)
 
 ## Fabric 0.4.6 技能详情与状态说明
 

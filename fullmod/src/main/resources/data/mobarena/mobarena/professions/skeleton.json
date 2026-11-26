@@ -1,18 +1,18 @@
 {
   "name": "骷髅",
-  "description": "新手游射射手。七格距离给游射，骨桩留下骨刺，折返骨镖把标记转成短禁锢和破甲；先练横移与回程预判。",
+  "description": "白骨挽弓，步步游射。作为上手直观的远程游射射手，骷髅擅长借远距命中维持拉扯节奏，以两段折返骨镖与骨桩围阵封锁走位，并用连弦爆发与击杀返冷却掌控中远距离火力压制。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
     "skeleton"
   ],
   "stats": {
-    "health": 294,
+    "health": 700,
     "attack_damage": 67.2,
     "ability_power": 0,
     "armor": 8,
     "magic_resist": 12,
-    "attack_speed": 1.0,
+    "attack_speed": 1,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.68,
@@ -28,7 +28,7 @@
     "move_speed": 0.105
   },
   "growth": {
-    "health": 17.5,
+    "health": 29.75,
     "attack_damage": 4.48,
     "attack_speed": 0.025,
     "armor": 0.85,
@@ -37,7 +37,8 @@
   "resource": {
     "type": "energy",
     "max": 80,
-    "regen": 7
+    "regen": 7,
+    "initial": 80
   },
   "progression": {
     "maxLevel": 18,
@@ -65,15 +66,15 @@
   },
   "skills": {
     "notch": {
-      "name": "七格准星",
-      "description": "普攻命中至少7格外的敌人时，回复4/5/6/7点能量，移动速度提高10/12/15/18%，持续1.5秒。",
+      "name": "百步游弦",
+      "description": "普通攻击命中距离自身至少7格的敌人时，回复6/6/6/6点能量，并为自身附加「游射」，持续1.5秒。\n配合自动联动效果，击杀敌人时还会缩短「折返骨镖」的冷却并回复能量。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 2,
       "cost": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "interval": 20,
       "effects": [
         {
@@ -97,11 +98,11 @@
         "subject": "target",
         "value": 7
       },
-      "summary": "普攻命中至少 7 格外的敌人时，回复能量并短暂提高移速。"
+      "summary": "远距离普攻命中敌人时回复能量并获得短暂加速；击杀敌人时还会缩减「折返骨镖」的冷却。"
     },
     "shaft": {
       "name": "折返骨镖",
-      "description": "胸高骨镖半径0.8格，0.5秒飞至前方8格，再用0.5秒返回；去、回程各造成28/36.4/44.8/53.2（+36%攻击力）物伤。命中带骨刺的敌人时，附加0.45秒禁锢与3秒破甲12点。去程撞墙提前折返，回程再撞墙消散。",
+      "description": "朝目标方向掷出骨镖（碰撞半径0.8格），飞行一段距离后折返，去程与回程均可对路径上的敌人造成50.4/65.52/80.64/95.76点物理伤害（+36%攻击力）。命中带有「骨刺」标记的敌人时，额外对其附加「禁锢」（持续0.45秒）与「破甲」（持续3秒）。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。首个目标后可再穿透1个目标，每次命中保留前次75%伤害。\n多段施放：2.5秒内共可施放2段，每段仍需支付能量。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 5,
@@ -115,8 +116,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 28,
-          "perRank": 8.4,
+          "amount": 50.4,
+          "perRank": 15.12,
           "adRatio": 0.36,
           "apRatio": 0
         },
@@ -181,13 +182,25 @@
             "y": 0,
             "z": 0
           }
-        ]
+        ],
+        "projectile": {
+          "blockByActors": true,
+          "blockByWalls": true,
+          "hitPlayers": true,
+          "hitMobs": true,
+          "penetration": 1,
+          "falloff": 0.75
+        }
       },
-      "summary": "向前掷出折返的骨镖，去回各能造成一次物理伤害，去程撞墙提前折返，命中带骨刺的敌人会禁锢并破甲。"
+      "summary": "掷出一枚可穿透一名敌人并在终点折返的骨镖，去程与回程均可造成伤害；短时间内可连续施放两段，命中带「骨刺」的敌人还会触发「禁锢」与「破甲」。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 50
+      }
     },
     "shove": {
-      "name": "反弓跳",
-      "description": "向后跃出4.08/4.56/5.04/5.52格。获得28点护盾，持续1.5秒，并净化自身软控。被禁锢、缠绕或残废时无法起跳。",
+      "name": "反弦跃退",
+      "description": "立即向后撤步最多4.08格，净化自身软控制，并获得50.4/50.4/50.4/50.4点白盾，持续1.5秒。\n实际后撤路径仍受碰撞与地形校验限制。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 8,
@@ -211,7 +224,7 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 28,
+          "amount": 50.4,
           "perRank": 0,
           "apRatio": 0,
           "duration": 30
@@ -223,11 +236,11 @@
         }
       ],
       "input": "aimed",
-      "summary": "向后跃开，获得护盾并解除自身软控制。"
+      "summary": "借弓势向后跃退拉开身位，解除自身软控制并获得短暂白盾保护。"
     },
     "draw": {
-      "name": "连弦架势",
-      "description": "绷紧弓弦，攻速提高35%，并获得28/39.2/50.4/61.6点护盾。两项效果持续3秒。",
+      "name": "连弦疾射",
+      "description": "摆出连弦速射架势，为自身附加「攻速加成」并获得50.4/70.56/90.72/110.88点白盾，均持续3秒。\n充能：最多储存3次充能，每9秒回复一次。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 10,
@@ -247,8 +260,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 28,
-          "perRank": 11.2,
+          "amount": 50.4,
+          "perRank": 20.16,
           "apRatio": 0,
           "duration": 60
         },
@@ -259,11 +272,15 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "绷紧弓弦，短暂提高攻速并获得护盾。"
+      "summary": "消耗一次充能进入速射架势，在短时间内大幅提升攻速并获得护盾；最多可储存三次充能。",
+      "charges": {
+        "max": 3,
+        "rechargeSeconds": 9
+      }
     },
     "palisade": {
       "name": "骨桩围猎",
-      "description": "在12格内选地。预警0.6秒后竖起骨桩，外环距中心2至3.4格，中央骨柱半径0.65格，持续3秒。每名敌人首次触桩时受到56/72.8/89.6/106.4（+55%攻击力）点物理伤害，减速50%持续1.2秒，留下骨刺3秒。柱与环之间可安全站立。",
+      "description": "在选定地面唤起环状骨桩（外圈半径3.4格，内圈半径2格；中央另有半径0.65格的独立命中区），预警0.6秒后首次生效，对命中敌人造成100.8/131.04/161.28/191.52点物理伤害（+55%攻击力），附加「减速」（持续1.2秒）与「骨刺」（持续3秒）。\n多段施放：2秒内共可施放2段，每段仍需支付能量。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 17,
@@ -277,8 +294,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 56,
-          "perRank": 16.8,
+          "amount": 100.8,
+          "perRank": 30.24,
           "adRatio": 0.55,
           "apRatio": 0,
           "tag": "bone_splinter_060"
@@ -320,7 +337,38 @@
         "every": 2,
         "hit": "once"
       },
-      "summary": "在目标地点升起一圈骨桩和一根中央骨柱，敌人首次触桩时受伤、减速并被标记骨刺。"
+      "summary": "在目标区域降下环状骨桩阵，短暂预警后造成伤害、「减速」并留下「骨刺」标记；短时间内可补放第二轮封锁退路。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 40
+      }
+    },
+    "kill_return": {
+      "name": "被动联动 · 猎骨回收",
+      "summary": "击杀敌人时自动缩短「折返骨镖」的剩余冷却并回复能量。",
+      "description": "击杀敌人时由职业机制自动触发：减少自身「折返骨镖」剩余冷却2秒，并回复12/12/12/12点能量。",
+      "trigger": "kill",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "shaft",
+          "seconds": 2,
+          "percent": 0
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 12
+        }
+      ]
     }
   },
   "attackVisual": "bone_sparks",
@@ -328,26 +376,19 @@
     "name": "白骨弓",
     "model": "bow",
     "mode": "ranged",
-    "projectile": "arrow",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
     "projectileSpeed": 3,
     "damageType": "physical"
   },
   "id": "skeleton",
   "passiveId": "notch",
-  "passiveValues": {
-    "energy": [
-      4,
-      5,
-      6,
-      7
-    ],
-    "move_percent": [
-      10,
-      12,
-      15,
-      18
-    ]
-  },
   "sounds": {
     "windup": "minecraft:block.tripwire.click_on",
     "release": "minecraft:entity.arrow.shoot",

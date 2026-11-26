@@ -11,6 +11,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,7 +29,7 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 /** Server-owned attacks: a model frame never awards a hit. */
 public final class ArenaCombat {
     private record Flight(int serial, Vec3 position, Vec3 direction, double left, double speed, double damage,
-                          String kind, String hero) {}
+                          String kind, String hero, ProjectileRules rules, Set<UUID> hit) {}
     public final ServerPlayer owner;
     public final ServerLevel world;
     public final String heroId;
@@ -144,10 +147,12 @@ public final class ArenaCombat {
                 ranged ? (int)Math.ceil(range / speed) : 4, suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
         if (ranged) {
             flights.add(new Flight(serial, start, direction, range, speed, damage,
-                    str(weapon, "damageType", "physical"), heroId));
+                    str(weapon, "damageType", "physical"), heroId, ProjectileRules.of(weapon, true), new HashSet<>()));
         } else {
             Vec3 end = start.add(direction.scale(range));
             var hit = swept(start, end, .28).stream().findFirst();
+            Vec3 objectEnd = hit.map(target -> target.getBoundingBox().inflate(.28).clip(start, end).orElse(start)).orElse(end);
+            if (ArenaObjects.strike(owner, start, objectEnd, damage, .28)) { ArenaStatuses.breakConceal(owner); return; }
             hit.ifPresent(target -> ArenaServer.damage(owner, target, damage, str(weapon, "damageType", "physical"), true));
         }
         ArenaStatuses.breakConceal(owner);
@@ -162,18 +167,41 @@ public final class ArenaCombat {
     private Vec3 attackDirection() {
         var target = forcedTarget();
         if (target != null) return target.getEyePosition().subtract(owner.getEyePosition()).normalize();
+        Vec3 automatic = ServerAutoTarget.direction(owner);
+        if (automatic != null) return automatic;
         return tapDirection == null ? owner.getLookAngle() : tapDirection;
     }
     private Flight step(Flight flight) {
         Vec3 from = flight.position, to = from.add(flight.direction.scale(Math.min(flight.speed, flight.left)));
         var wall = owner.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
-        boolean blocked = wall.getType() != HitResult.Type.MISS;
+        boolean blocked = flight.rules.blockByWalls() && wall.getType() != HitResult.Type.MISS;
         if (blocked) to = wall.getLocation().subtract(flight.direction.scale(.002));
-        var targets = swept(from, to, .12);
-        if (!targets.isEmpty()) {
-            var target = targets.getFirst();
-            ArenaServer.damage(owner, target, flight.damage, flight.kind, true);
-            ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, target.getBoundingBox().getCenter(), Vec3.ZERO, 0, 0);
+        var collision = flight.rules.sweep(owner, from, to, .12);
+        Vec3 cursor = from;
+        double damage = flight.damage;
+        for (var target : collision) {
+            if (flight.hit.contains(target.getUUID())) continue;
+            boolean damaging = flight.rules.canDamage(owner, target);
+            if (!damaging && !flight.rules.blockByActors()) continue;
+            var box = target.getBoundingBox().inflate(.12);
+            Vec3 impact = box.contains(from) ? from : box.clip(from, to).orElse(to);
+            if (ArenaObjects.strike(owner, cursor, impact, damage, .12, flight.rules.blockByWalls())) {
+                ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, impact, Vec3.ZERO, 0, 0);
+                return null;
+            }
+            boolean intercepted = damaging && ArenaStatuses.interceptProjectile(target);
+            int priorHits = flight.hit.size();
+            if (damaging && !intercepted) ArenaServer.damage(owner, target, damage, flight.kind + "_projectile", true);
+            flight.hit.add(target.getUUID());
+            if (!damaging || intercepted || flight.rules.stopsAfter(priorHits)) {
+                ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, target.getBoundingBox().getCenter(), Vec3.ZERO, 0, 0);
+                return null;
+            }
+            damage *= flight.rules.falloff();
+            cursor = impact;
+        }
+        if (ArenaObjects.strike(owner, cursor, to, damage, .12, flight.rules.blockByWalls())) {
+            ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, to, Vec3.ZERO, 0, 0);
             return null;
         }
         double remaining = flight.left - from.distanceTo(to);
@@ -181,7 +209,7 @@ public final class ArenaCombat {
             ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, to, Vec3.ZERO, 0, 0);
             return null;
         }
-        return new Flight(flight.serial, to, flight.direction, remaining, flight.speed, flight.damage, flight.kind, flight.hero);
+        return new Flight(flight.serial, to, flight.direction, remaining, flight.speed, damage, flight.kind, flight.hero, flight.rules, flight.hit);
     }
     private List<LivingEntity> swept(Vec3 from, Vec3 to, double radius) {
         return owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(radius), t -> target(owner, t))
@@ -193,7 +221,8 @@ public final class ArenaCombat {
                 }).sorted(Comparator.comparingDouble(t -> from.distanceToSqr(t.getBoundingBox().getCenter()))).toList();
     }
     public static boolean target(ServerPlayer source, LivingEntity target) {
-        return target != source && target.isAlive() && !target.isSpectator() && !(target instanceof ArmorStand)
+        return target != source && !source.isAlliedTo(target) && !ArenaSummons.allied(source, target)
+                && target.isAlive() && !target.isSpectator() && !(target instanceof ArmorStand)
                 && (!(target instanceof Player player) || !player.getAbilities().invulnerable && source.canHarmPlayer(player));
     }
     void sampleSneakState() { sneaking = owner.isShiftKeyDown(); }

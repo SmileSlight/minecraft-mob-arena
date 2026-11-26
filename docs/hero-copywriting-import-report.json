@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "sourceDocument": "docs/hero-copywriting.zh-CN.md",
+  "sourceSha256": "f5731fb49fda9be718fee815e50cfcfc2c55408b76dfcaac363d8700058db6a2",
+  "heroCount": 33,
+  "skillCount": 194,
+  "heroSkillCopyFieldCount": 648,
+  "statusReferenceCount": 7,
+  "statusSkillReferenceCount": 8,
+  "copyFieldCount": 655,
+  "mechanicsSha256": "f4c063bad32124ec5b5d99e9691eacc6e0353324e925fd28576f5a5b535e9542",
+  "copySha256": "25034a43c086939d4a6d9ad2694ba67ef4d10a7667377c517d1ad3317a200abb",
+  "excludedTextFields": [
+    "profession.name",
+    "profession.description",
+    "skill.name",
+    "skill.summary",
+    "skill.description",
+    "status.description"
+  ],
+  "protectedFieldsUnchanged": true
+}

@@ -19,6 +19,7 @@ final class CombatHud {
     private static long frameTime;
 
     static void init() {
+        ClientStats.init();
         StatusStrip.init();
         for (Identifier layer : List.of(VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR,
                 VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.ARMOR_BAR,
@@ -30,7 +31,7 @@ final class CombatHud {
         HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, original -> (graphics, tick) -> {
             Minecraft mc = Minecraft.getInstance();
             if (!combatVisible(mc)) original.render(graphics, tick);
-            else drawHotbar(graphics, mc, SkeletonClient.state());
+            else if (!CombatPreferences.details()) drawHotbar(graphics, mc, SkeletonClient.state());
         });
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR,
                 Identifier.fromNamespaceAndPath("mobarena", "skeleton_hud"), CombatHud::draw);
@@ -86,11 +87,18 @@ final class CombatHud {
     private static void draw(GuiGraphics g, DeltaTracker tick) {
         Wire.State s = SkeletonClient.state();
         Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui) { CombatPanels.hidden(); return; }
         if (s == null || !s.active() || mc.player == null || mc.player.isSpectator()) {
             experienceLevel = -1;
+            CombatPanels.hidden();
             if (mc.player != null && !mc.player.isSpectator()) StatusStrip.drawHud(g, g.guiWidth() / 2 - 91, g.guiHeight() - 51);
             return;
         }
+        if (CombatPreferences.details()) {
+            CombatPanels.draw(g, mc, s);
+            return;
+        }
+        CombatPanels.hidden();
         float scale = scale(g, mc);
         float left = left(g, scale), top = top(g, scale);
         g.pose().pushMatrix();

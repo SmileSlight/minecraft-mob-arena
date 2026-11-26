@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -16,26 +15,35 @@ import org.lwjgl.glfw.GLFW;
 
 /** A local follow camera. Combat still aims and checks obstruction from the hero. */
 public final class MobaCamera {
-    public static final float YAW = 0, PITCH = 55, DISTANCE = 16;
+    public static final float YAW = 0;
     private static KeyMapping toggleKey;
     private static CameraType previousView;
-    private static boolean cursorShown;
+    private static boolean mouseReleased;
+    private static Vec3 pan = Vec3.ZERO;
+    private static long frameTime;
+    public record CursorTarget(Vec3 point, int entity, boolean valid) {}
+    private static CursorTarget worldTarget;
 
     private MobaCamera() {}
 
     static void init() {
+        CameraSettings.load();
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.mobarena.moba_camera", GLFW.GLFW_KEY_V, KeyMapping.Category.GAMEPLAY));
     }
 
     public static boolean active() { return previousView != null; }
+    public static float pitch() { return CameraSettings.pitch; }
+    public static float distance() { return CameraSettings.distance; }
 
     public static void toggle(Minecraft client) {
         if (active()) {
+            if (CombatPreferences.leagueControls()) return;
             reset(client);
         } else if (available(client) && client.screen == null && client.getOverlay() == null) {
             SkeletonClient.interrupt();
             previousView = client.options.getCameraType();
+            pan = Vec3.ZERO; frameTime = 0; worldTarget = null;
             setView(client, CameraType.THIRD_PERSON_BACK);
             syncCursor(client);
         }
@@ -54,16 +62,19 @@ public final class MobaCamera {
             reset(client);
         }
         while (toggleKey.consumeClick()) toggle(client);
+        if (!active() && CombatPreferences.leagueControls() && available(client) && client.screen == null) toggle(client);
         if (active()) {
             syncCursor(client);
-            aim(client);
+            restoreFacing(client);
         }
     }
 
     static void reset(Minecraft client) {
         if (!active()) return;
-        setView(client, previousView);
+        CameraType restore = previousView;
         previousView = null;
+        setView(client, restore);
+        pan = Vec3.ZERO; frameTime = 0; worldTarget = null;
         syncCursor(client);
         SkeletonClient.interrupt();
     }
@@ -80,19 +91,43 @@ public final class MobaCamera {
 
     private static void syncCursor(Minecraft client) {
         long window = client.getWindow().handle();
-        boolean ownsMouse = client.screen == null && client.getOverlay() == null
-                && client.isWindowActive() && client.mouseHandler.isMouseGrabbed();
-        if (active() && ownsMouse) {
-            if (GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR) != GLFW.GLFW_CURSOR_NORMAL)
-                GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
-            cursorShown = true;
-        } else if (cursorShown) {
-            if (ownsMouse) {
-                GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
-                client.mouseHandler.setIgnoreFirstMove();
-            }
-            cursorShown = false;
+        boolean worldInput = client.screen == null && client.getOverlay() == null && client.isWindowActive();
+        if (active() && worldInput) {
+            if (client.mouseHandler.isMouseGrabbed()) { mouseReleased = true; client.mouseHandler.releaseMouse(); }
+            GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
+        } else if (!active() && mouseReleased) {
+            if (worldInput) client.mouseHandler.grabMouse();
+            mouseReleased = false;
         }
+    }
+
+    public static void restoreFacing(Minecraft client) {
+        if (active() && client.player != null && client.screen == null) {
+            Vec3 facing = SkeletonClient.actionFacing();
+            if (facing != null) pointAim(client, client.player.getEyePosition().add(facing));
+            else if (!CombatPreferences.leagueControls()) { client.player.setYRot(YAW); client.player.setXRot(0); }
+        }
+    }
+
+    public static Vec3 pivot(Minecraft client, float partialTick) {
+        long now = System.nanoTime();
+        double elapsed = frameTime == 0 ? 0 : Math.clamp((now - frameTime) / 1_000_000_000.0, 0, .05);
+        frameTime = now;
+        if (!CombatPreferences.cameraUnlocked()) pan = Vec3.ZERO;
+        else if (client.screen == null && client.getOverlay() == null && client.isWindowActive() && !CombatPanels.pointerOverPanel()) {
+            double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();
+            int width = client.getWindow().getScreenWidth(), height = client.getWindow().getScreenHeight();
+            double margin = CameraSettings.edgeMargin;
+            double horizontal = x < margin ? -1 : x > width - margin ? 1 : 0;
+            double vertical = y < margin ? -1 : y > height - margin ? 1 : 0;
+            Vec3 velocity = new Vec3(-horizontal, 0, -vertical);
+            if (velocity.lengthSqr() > 0 && x >= 0 && y >= 0 && x <= width && y <= height) {
+                Vec3 requested = pan.add(velocity.normalize().scale(CameraSettings.panSpeed * elapsed));
+                if (requested.length() > CameraSettings.panLimit) requested = requested.normalize().scale(CameraSettings.panLimit);
+                if (CombatVisibility.region(client, client.player.position().add(requested))) pan = requested;
+            }
+        }
+        return client.player.getEyePosition(partialTick).add(pan);
     }
 
     public static Vec2 movement(Vec2 input, float playerYaw) {
@@ -103,14 +138,37 @@ public final class MobaCamera {
 
     /** Project the cursor through the rendered lens, including aspect ratio and current FOV. */
     public static void aim(Minecraft client) {
-        if (!active() || !available(client) || client.screen != null || client.getOverlay() != null || !client.isWindowActive()) return;
+        var cursor = cursorTarget(client);
+        if (!cursor.valid()) return;
+        pointAim(client, cursor.point());
+    }
+
+    public static Vec3 aimPoint() { return cursorTarget(Minecraft.getInstance()).point(); }
+    public static CursorTarget cursorTarget() { return cursorTarget(Minecraft.getInstance()); }
+
+    public static void pointAim(Minecraft client, Vec3 target) {
+        if (client.player == null || target == null) return;
+        Vec3 delta = target.subtract(client.player.getEyePosition());
+        if (delta.lengthSqr() < .0001) return;
+        if (delta.horizontalDistanceSqr() > .0025)
+            client.player.setYRot((float)Math.toDegrees(Math.atan2(-delta.x, delta.z)));
+        client.player.setXRot((float)Math.toDegrees(Math.atan2(-delta.y, delta.horizontalDistance())));
+    }
+
+    private static CursorTarget cursorTarget(Minecraft client) {
+        Vec3 fallback = client.player == null ? Vec3.ZERO : client.player.getEyePosition().add(client.player.getLookAngle().scale(16));
+        if (!active() || !available(client) || client.screen != null || client.getOverlay() != null || !client.isWindowActive())
+            return new CursorTarget(fallback, -1, false);
+        if (CombatPanels.pointerOverPanel()) return worldTarget != null
+                ? new CursorTarget(worldTarget.point(), worldTarget.entity(), CombatVisibility.region(client, worldTarget.point()))
+                : new CursorTarget(fallback, -1, CombatVisibility.region(client, fallback));
         var camera = client.gameRenderer.getMainCamera();
-        if (!camera.isInitialized() || !camera.isDetached() || camera.entity() != client.player) return;
+        if (!camera.isInitialized() || !camera.isDetached() || camera.entity() != client.player) return new CursorTarget(fallback, -1, false);
         var window = client.getWindow();
         int width = window.getScreenWidth(), height = window.getScreenHeight();
-        if (width <= 0 || height <= 0) return;
+        if (width <= 0 || height <= 0) return new CursorTarget(fallback, -1, false);
         double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();
-        if (x < 0 || x > width || y < 0 || y > height) return;
+        if (x < 0 || x > width || y < 0 || y > height) return new CursorTarget(fallback, -1, false);
         float fov = ((CameraFovAccess)client.gameRenderer).mobarena$fov(camera, camera.getPartialTickTime(), true);
         Vector3f ray = new Vector3f((float)(2*x/width-1), (float)(1-2*y/height), -1);
         client.gameRenderer.getProjectionMatrix(fov).invert().transformProject(ray);
@@ -118,10 +176,9 @@ public final class MobaCamera {
         Vec3 origin = camera.position(), end = origin.add(new Vec3(ray).scale(96));
         Vec3 hit = client.level.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player)).getLocation();
         double closest = origin.distanceToSqr(hit);
-        Vec3 target = hit;
+        Vec3 target = hit; int entityId = -1;
         for (var mob : client.level.getEntities(client.player, new AABB(origin, hit).inflate(.1),
-                entity -> entity instanceof LivingEntity && entity.isPickable() && entity.isAlive()
-                        && !entity.isSpectator() && !entity.isInvisibleTo(client.player))) {
+                entity -> entity instanceof LivingEntity living && entity.isPickable() && CombatVisibility.entity(client, living))) {
             var box = mob.getBoundingBox();
             var entry = box.clip(origin, hit);
             if (entry.isEmpty()) continue;
@@ -129,12 +186,10 @@ public final class MobaCamera {
             if (distance < closest) {
                 closest = distance;
                 target = box.getCenter();
+                entityId = mob.getId();
             }
         }
-        Vec3 delta = target.subtract(client.player.getEyePosition());
-        if (delta.lengthSqr() < .0001) return;
-        if (delta.horizontalDistanceSqr() > .0025)
-            client.player.setYRot((float)Math.toDegrees(Math.atan2(-delta.x, delta.z)));
-        client.player.setXRot((float)Math.toDegrees(Math.atan2(-delta.y, delta.horizontalDistance())));
+        worldTarget = new CursorTarget(target, entityId, CombatVisibility.region(client, target));
+        return worldTarget;
     }
 }

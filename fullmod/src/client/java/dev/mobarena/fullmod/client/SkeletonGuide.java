@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.AutoAimToken;
+import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.TrainingTokens;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
@@ -14,6 +15,7 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 
@@ -21,16 +23,24 @@ import java.util.regex.Pattern;
 final class SkeletonGuide {
     private static final int TITLE = 0xedcd8c, CATEGORY = 0x8ea8ae, DESCRIPTION = 0xe6e5d9;
     private static final int STAT = 0x90c8dc, DETAIL = 0xc7d0c9, HINT = 0x9c967f;
+    static final int NUMBER = 0xf3cf7b, BUFF = 0x7edab3, DEBUFF = 0xf39999;
+    private static final String SIGNED_NUMBER = "[+−-]?\\d+(?:\\.\\d+)?";
+    private static final String NUMBER_PATTERN = SIGNED_NUMBER + "(?:[/／]" + SIGNED_NUMBER + ")*%?";
+    private static final Pattern RANK_VALUES = Pattern.compile("(?<![0-9.+−/／-])" + SIGNED_NUMBER
+            + "(?:[/／]" + SIGNED_NUMBER + ")+(?![0-9./／])");
     private static final DecimalFormat VALUE = new DecimalFormat("0.###", DecimalFormatSymbols.getInstance(Locale.ROOT));
     private static final Pattern WRAP_TOKEN = Pattern.compile(
-            "[（(「『【《“]*(?:[+−-]?\\d+(?:\\.\\d+)?(?:[/／]\\d+(?:\\.\\d+)?)*"
+            "[（(「『【《“]*(?:" + SIGNED_NUMBER + "(?:[/／]" + SIGNED_NUMBER + ")*"
             + "(?:\\s*(?:%攻击力|%法术强度|%|次/秒|格/秒|点职业资源|点资源|点生命|点护盾|秒|格|层|级|点|次|°))?"
             + "|[A-Za-z]+|\\s+|\\X)[，。！？、；：）)」』】》”]*");
     private static final String[] ROLES = {"basic", "q", "w", "e", "r", "passive"};
     private static final String[] LABELS = {"普通攻击", "Q", "W", "E", "R", "被动"};
-    private record Card(String hero, int slot, String skill) {}
+    private record Card(String hero, int slot, String skill, int rank) {}
     private static final Map<Card, Entry> CACHE = new HashMap<>();
     private static ArenaCatalog.Snapshot cachedCatalog;
+    private static ArenaCatalog.Snapshot colorCatalog;
+    private static Map<String, Integer> statusColors = Map.of();
+    private static Pattern coloredTokens = Pattern.compile(NUMBER_PATTERN);
     static String value(double number) { return VALUE.format(number); }
     record Entry(String title, String kind, String summary, String description, String stats,
                  List<String> effects, List<SkillTooltipDetails.Term> glossary) {}
@@ -46,11 +56,11 @@ final class SkeletonGuide {
             if (key.slot() == 1) return basic(key.hero(), definition);
             var skill = ClientRoster.skill(key.hero(), key.skill());
             String role = LABELS[key.slot() - 1];
-            var details = SkillTooltipDetails.lines(key.hero(), definition, key.skill(), skill, catalog.buffs());
-            String body = ClientRoster.string(skill, "description", "");
-            String summary = ClientRoster.string(skill, "summary", "");
+            var details = SkillTooltipDetails.lines(key.hero(), definition, key.skill(), skill, catalog.buffs(), key.rank());
+            String body = selectRank(ClientRoster.string(skill, "description", ""), key.rank());
+            String summary = selectRank(ClientRoster.string(skill, "summary", ""), key.rank());
             return new Entry(ClientRoster.string(skill, "name", role + "技能"), role,
-                    summary.isBlank() ? body : summary, body, SkillTooltipDetails.stats(skill, definition),
+                    summary.isBlank() ? body : summary, body, selectRank(SkillTooltipDetails.stats(skill, definition), key.rank()),
                     details, SkillTooltipDetails.glossary(skill, catalog.buffs()));
         });
     }
@@ -130,15 +140,20 @@ final class SkeletonGuide {
             if (slot == 0) return;
             id = slot == 1 ? "" : ClientRoster.skillId(hero, slot, true);
         }
-        Entry entry = entry(new Card(hero, slot, id));
-        lines.clear();
-        lines.add(text(entry.title(), TITLE));
         Wire.State s = SkeletonClient.state();
         boolean equipped = s != null && s.active() && hero.equals(SkeletonClient.hero());
+        Entry entry = entry(new Card(hero, slot, id, equipped && slot > 1 ? rank(s, slot) : 0));
+        lines.clear();
+        lines.add(text(entry.title(), TITLE));
         int index = slot - 1;
         String rankText = equipped && index > 0 ? rank(s, slot) == 0 ? "    未学习" : "    " + rank(s, slot) + " 阶" : "";
         lines.add(text(entry.kind() + rankText, CATEGORY));
         if (equipped && index > 0) lines.add(text(learningHint(s, slot), canLearn(s, slot) ? 0xffdc87 : 0xbab296));
+        if (equipped && slot >= 2 && slot <= 5 && id.equals(ClientRoster.skillId(hero, slot, true))) {
+            var charges = SkillBadges.chargeState(slot);
+            if (charges != null)
+                lines.add(colored("剩余 " + charges.charges() + " / 最大 " + charges.maxCharges() + " 充能", DETAIL));
+        }
         boolean expanded = SkeletonClient.ctrl();
         String body = expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
         if (!body.isBlank()) wrap(lines, body, DESCRIPTION);
@@ -155,7 +170,7 @@ final class SkeletonGuide {
             if (!entry.glossary().isEmpty()) {
                 lines.add(Component.empty());
                 for (var term : entry.glossary()) {
-                    lines.add(text(term.name(), STAT));
+                    lines.add(colored(term.name(), STAT));
                     wrap(lines, term.explanation(), DETAIL);
                 }
             }
@@ -163,6 +178,24 @@ final class SkeletonGuide {
     }
 
     private static boolean controlTooltip(String model, List<Component> lines) {
+        for (var token : ControlTokens.values()) if (model.equals(token.on.getPath()) || model.equals(token.off.getPath())) {
+            boolean on = model.equals(token.on.getPath());
+            switch (token) {
+                case DETAILS -> controlCard(lines, token.label, "界面设置", on ? "已开启" : "已关闭",
+                        on ? "点击恢复常规战斗栏。" : "点击展开属性、英雄肖像与技能的详细战斗面板。",
+                        "面板读取服务端当前有效属性，包含增益与减益；状态位于技能上方。",
+                        "D/F、六格装备与金币为扩展预留，尚未接入，不会授予技能或改变数值。");
+                case LEAGUE -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
+                        on ? "点击关闭此俯视控制方案。" : "点击开启类英雄联盟控制方案。",
+                        "点击地面移动、点击敌人自动普攻；Q/W/E/R 释放技能，C 打开背包。",
+                        "技能范围、碰撞、伤害与职业权限仍由服务端检查；开启后可使用镜头解锁开关。");
+                case CAMERA_UNLOCK -> controlCard(lines, token.label, "战斗设置  ·  仅类英雄联盟模式", on ? "已开启" : "已关闭",
+                        on ? "点击恢复镜头跟随英雄。" : "点击开启镜头边缘平移。",
+                        "只有类英雄联盟控制开启时才显示此开关。",
+                        "将鼠标移至屏幕边缘可平移镜头，是否跟随镜头不影响技能栏的鼠标交互。");
+            }
+            return true;
+        }
         if (model.equals(AutoAimToken.ON.getPath()) || model.equals(AutoAimToken.OFF.getPath())) {
             boolean on = model.equals(AutoAimToken.ON.getPath());
             controlCard(lines, "自动瞄准", "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
@@ -203,7 +236,44 @@ final class SkeletonGuide {
     private static void wrap(List<Component> lines, String value, int color) {
         var client = Minecraft.getInstance();
         int width = Math.max(64, Math.min(280, client.getWindow().getGuiScaledWidth() - 24));
-        for (String line : wrapText(value, width, client.font::width)) lines.add(text(line, color));
+        for (String line : wrapText(value, width, client.font::width)) lines.add(colored(line, color));
+    }
+
+    static String selectRank(String body, int rank) {
+        if (rank <= 0 || body.isEmpty()) return body;
+        return RANK_VALUES.matcher(body).replaceAll(match -> {
+            String[] values = match.group().split("[/／]");
+            return values[Math.min(values.length - 1, rank - 1)];
+        });
+    }
+
+    static Component colored(String body, int defaultColor) {
+        var catalog = ArenaCatalog.clientSnapshot();
+        if (colorCatalog != catalog) {
+            var colors = new LinkedHashMap<String, Integer>();
+            catalog.buffs().values().stream()
+                    .sorted(java.util.Comparator.comparingInt((JsonObject row) -> ClientRoster.string(row, "name", "").length()).reversed())
+                    .forEach(row -> {
+                        String name = ClientRoster.string(row, "name", "");
+                        if (!name.isBlank()) colors.putIfAbsent(name,
+                                ClientRoster.string(row, "kind", "buff").toLowerCase(Locale.ROOT).contains("debuff") ? DEBUFF : BUFF);
+                    });
+            statusColors = Map.copyOf(colors);
+            String names = colors.keySet().stream().map(Pattern::quote).collect(java.util.stream.Collectors.joining("|"));
+            coloredTokens = Pattern.compile(names.isEmpty() ? NUMBER_PATTERN : names + "|" + NUMBER_PATTERN);
+            colorCatalog = catalog;
+        }
+        var result = Component.empty();
+        var matcher = coloredTokens.matcher(body);
+        int end = 0;
+        while (matcher.find()) {
+            if (matcher.start() > end) result.append(text(body.substring(end, matcher.start()), defaultColor));
+            String token = matcher.group();
+            result.append(text(token, statusColors.getOrDefault(token, NUMBER)));
+            end = matcher.end();
+        }
+        if (end < body.length()) result.append(text(body.substring(end), defaultColor));
+        return result;
     }
 
     static List<String> wrapText(String value, int width, ToIntFunction<String> measure) {

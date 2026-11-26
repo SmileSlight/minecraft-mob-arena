@@ -66,8 +66,10 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         var found = entries.get(id);
         if (found != null) return found;
         var definition = ArenaCatalog.snapshot().hero(id);
-        float maximum = (float) ArenaJson.num(ArenaJson.obj(definition, "resource"), "max", 0);
-        return new Entry(Progression.fresh(), maximum, READY);
+        var resource = ArenaJson.obj(definition, "resource");
+        float maximum = (float) Math.max(0, ArenaJson.num(resource, "max", 0));
+        float initial = (float) Math.clamp(ArenaJson.num(resource, "initial", maximum), 0, maximum);
+        return new Entry(Progression.fresh(), initial, READY);
     }
     public Progression build() { return entry().build(); }
     public int level() { return build().level(); }

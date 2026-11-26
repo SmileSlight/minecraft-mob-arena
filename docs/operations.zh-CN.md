@@ -1,5 +1,7 @@
 # MobArena 服主与玩家使用手册
 
+> **历史 Paper 文档，不适用于当前 Fabric 主线。** 本文的网页编辑与模型预览操作指旧 Paper 安装归档内的编辑器快照；当前仓库的 `fullmod/hero-guide.html` 与 `mob-core/src/main/resources/editor.html` 均为只读技能介绍，不提供编辑或预览。当前双端模组的安装与操作请阅读 [Fabric 使用说明](../fullmod/README.md)。
+
 适用于本轮 MobArena 0.9.0 候选版、**Minecraft Java 原版客户端 / Paper 1.21.11、Java 21**。管理员维护四个 MobArena 插件和指定 ProtocolLib，玩家无需客户端 Mod。本轮没有启动 Paper、接受 EULA、部署或连接客户端；以下是服主获授权后的操作步骤，不是已通过的验收结果。本文用 Alex 演示，控制台输入指令时去掉开头 `/`。[本轮交接](handoff-basic-v3.zh-CN.md) · [固定依赖](dependencies-1.21.11.zh-CN.md)
 
 当前分支直接附带[隔离的 1.21.11 候选件](../playtest/bundle-paper-1.21.11/README.md)，四插件和两个包均有 SHA-256 清单；不要用旧 `playtest/bundle/` 或 1.21.4 启动器安装它们。验证原生取消、复活和其他保护插件之前，先读[伤害适配边界](combat-adapter-boundaries.zh-CN.md)。

@@ -28,10 +28,9 @@ public final class ArenaStatuses {
     private static final Set<String> CONCEAL = Set.of("invisible", "camouflage");
     private static final Map<LivingEntity, Map<String, List<Layer>>> STATES = new LinkedHashMap<>();
     private static final Map<LivingEntity, Map<String, Long>> TAGS = new HashMap<>();
-    private static final Map<LivingEntity, List<Shield>> SHIELDS = new HashMap<>();
     private static final Map<LivingEntity, Map<String, Long>> PRESENTED = new HashMap<>();
     private static final Set<LivingEntity> CONCEALED = new HashSet<>();
-    private static long clock, sequence;
+    private static long clock;
 
     private static final class Layer {
         final ServerPlayer source;
@@ -50,17 +49,14 @@ public final class ArenaStatuses {
         double score() { return (power > 0 ? power : scale) * stacks; }
         boolean valid() { return source.isAlive() && !source.isRemoved() && sourceHero.equals(ArenaServer.heroId(source)); }
     }
-    private static final class Shield {
-        final String id, hero, skill, name;
-        final long born, until;
-        final double decay;
-        double amount;
-        int charges;
-        Shield(String id, String hero, String skill, String name, double amount, int duration, double decay, int charges, long now) {
-            this.id = id; this.hero = hero; this.skill = skill; this.name = name;
-            this.amount = amount; this.born = now; this.until = duration > 0 ? now + duration : Long.MAX_VALUE;
-            this.decay = decay; this.charges = charges;
-        }
+    public static final class ShieldHit implements AutoCloseable {
+        private final ArenaShields.Hit hit;
+        private ShieldHit(ArenaShields.Hit hit) { this.hit = hit; }
+        public double remaining() { return hit.remaining(); }
+        public double absorbed() { return hit.absorbed(); }
+        public boolean blocked() { return hit.blocked(); }
+        public void commit() { hit.commit(); }
+        @Override public void close() { hit.close(); }
     }
 
     private ArenaStatuses() {}
@@ -77,6 +73,7 @@ public final class ArenaStatuses {
     }
     public static int stacks(LivingEntity target, String key) { var layer = best(target, key); return layer == null ? 0 : layer.stacks; }
     public static boolean has(LivingEntity target, String mechanic) {
+        if (mechanic.equals("cc_immune") && ArenaShields.controlImmune(target)) return true;
         var states = STATES.get(target); return states != null && states.keySet().stream().anyMatch(k -> mechanic(k).equals(mechanic) && best(target, k) != null);
     }
     private static double strength(LivingEntity target, String mechanic) {
@@ -131,7 +128,8 @@ public final class ArenaStatuses {
         if (rule == null || source == null || !source.isAlive() || !target.isAlive() || source.level() != target.level() || !Double.isFinite(amount) || !Double.isFinite(scale)) return false;
         String m = mechanic(key);
         boolean alreadyControlled = has(target, m);
-        if (hostile(rule) && (has(target, "invulnerable") || !m.equals("suppression") && (has(target, "magic_immune") || CONTROL.contains(m) && has(target, "cc_immune")))) return false;
+        if (hostile(rule) && (has(target, "invulnerable") || CONTROL.contains(m) && has(target, "cc_immune")
+                || !m.equals("suppression") && has(target, "magic_immune"))) return false;
         if (STATES.size() >= 1024 && !STATES.containsKey(target)) return false;
         if (duration <= 0) duration = integer(rule, "duration", 20);
         if (lease.isEmpty() && bool(rule, "tenacity", false) && !FIXED.contains(m) && target instanceof ServerPlayer p)
@@ -317,55 +315,48 @@ public final class ArenaStatuses {
         }
         TAGS.entrySet().removeIf(e -> !e.getKey().isAlive() || e.getKey().isRemoved());
         for (var tags : TAGS.values()) tags.entrySet().removeIf(e -> now - e.getValue() > 2400);
-        for (var target : List.copyOf(SHIELDS.keySet())) {
-            if (!target.isAlive() || target.isRemoved()) { clearShields(target); continue; }
-            reconcile(target); var shields = SHIELDS.get(target);
-            double before = total(shields);
-            for (var shield : shields) if (now % 20 == 0) shield.amount = Math.max(0, shield.amount - shield.decay);
-            shields.removeIf(s -> s.amount <= 0 || s.until <= now || s.charges == 0);
-            target.setAbsorptionAmount((float) Math.max(0, target.getAbsorptionAmount() - before + total(shields)));
-            if (shields.isEmpty()) SHIELDS.remove(target);
-        }
-    }
-    private static double total(List<Shield> shields) { return shields.stream().mapToDouble(s -> s.amount).sum(); }
-    private static void reconcile(LivingEntity target) {
-        var shields = SHIELDS.get(target); if (shields == null) return;
-        double used = Math.max(0, total(shields) - target.getAbsorptionAmount());
-        shields.sort(Comparator.comparingLong(s -> s.until));
-        for (var shield : shields) {
-            double consumed = Math.min(used, shield.amount);
-            shield.amount -= consumed; used -= consumed;
-            if (consumed > 0 && shield.charges > 0) shield.charges--;
-        }
+        ArenaShields.tick(now);
     }
     public static void shield(ServerPlayer source, LivingEntity target, double amount, int duration, String mode, double decay, int charges, long now) {
         shield(source, target, amount, duration, mode, decay, charges, now, "");
     }
     public static void shield(ServerPlayer source, LivingEntity target, double amount, int duration, String mode, double decay, int charges, long now, String skill) {
-        reconcile(target); amount *= recovery(target) * (1 + ArenaServer.stat(source, "heal_shield_power"));
-        if (amount <= 0 || !Double.isFinite(amount)) return;
-        var list = SHIELDS.computeIfAbsent(target, ignored -> new ArrayList<>()); if (list.size() >= 32) return;
+        shield(source, target, amount, duration, mode, decay, charges, now, skill, "", "universal", "replace", false);
+    }
+    public static boolean shield(ServerPlayer source, LivingEntity target, double amount, int duration, String mode,
+                                 double decay, int charges, long now, String skill, String key, String type,
+                                 String stackPolicy, boolean passive) {
+        // Anti-heal affects healing, not the strength of newly created shields.
+        amount *= 1 + Math.max(-1, ArenaServer.stat(source, "heal_shield_power"));
         String hero = ArenaServer.heroId(source); var definition = ArenaCatalog.snapshot().skill(hero, skill);
-        String name = definition == null ? "护盾" : str(definition, "name", skill) + " · 护盾";
-        list.add(new Shield("shield_" + ++sequence, hero, skill, name, amount, mode.equals("timed") ? Math.max(1, duration) : 0, Math.max(0, decay), mode.equals("charges") ? Math.max(1, charges) : -1, now));
-        target.setAbsorptionAmount((float) (target.getAbsorptionAmount() + amount));
+        String name = definition == null ? "护盾" : str(definition, "name", "技能") + " · 护盾";
+        boolean added = ArenaShields.add(source, target, amount, duration, mode, decay, charges, now, skill, key,
+                type, stackPolicy, passive, name);
+        return added;
     }
     public static boolean breakShield(LivingEntity target, double amount) {
-        reconcile(target); var list = SHIELDS.get(target); if (list == null || list.isEmpty()) return false;
-        double before = total(list), remaining = amount > 0 ? amount : before;
-        for (var shield : list) { double remove = Math.min(remaining, shield.amount); shield.amount -= remove; remaining -= remove; }
-        target.setAbsorptionAmount((float) Math.max(0, target.getAbsorptionAmount() - before + total(list))); return true;
+        return ArenaShields.breakShield(target, amount);
     }
-    public static double shieldAmount(LivingEntity target) { reconcile(target); return total(SHIELDS.getOrDefault(target, List.of())); }
-    private static void clearShields(LivingEntity target) { var list = SHIELDS.remove(target); if (list != null) target.setAbsorptionAmount((float) Math.max(0, target.getAbsorptionAmount() - total(list))); }
+    public static double shieldAmount(LivingEntity target) { return ArenaShields.amount(target); }
+    public static ShieldHit planShield(LivingEntity target, double amount, String kind, boolean spell,
+                                       boolean projectile, boolean ignoreShield) {
+        return new ShieldHit(ArenaShields.plan(target, amount, kind, spell, projectile, ignoreShield));
+    }
+    public static boolean blockSpell(ServerPlayer source, LivingEntity target) {
+        return source != target && ArenaFields.recipient(source, target, "enemy") && ArenaShields.block(target, ArenaShields.Type.SPELL);
+    }
+    public static boolean interceptProjectile(LivingEntity target) {
+        return ArenaShields.block(target, ArenaShields.Type.PROJECTILE);
+    }
     public static void clearSource(ServerPlayer source) {
         for (var target : List.copyOf(STATES.keySet())) {
             for (var layers : STATES.get(target).values()) layers.removeIf(l -> l.source == source);
             movement(target); visibility(target); present(target);
         }
+        ArenaShields.clearSource(source);
     }
-    public static void clear(LivingEntity target) { STATES.remove(target); TAGS.remove(target); clearShields(target); movement(target); visibility(target); present(target); }
-    public static void reset() { for (var target : List.copyOf(STATES.keySet())) clear(target); for (var target : List.copyOf(SHIELDS.keySet())) clearShields(target); for (var target : List.copyOf(CONCEALED)) visibility(target); TAGS.clear(); PRESENTED.clear(); }
+    public static void clear(LivingEntity target) { STATES.remove(target); TAGS.remove(target); ArenaShields.clear(target); movement(target); visibility(target); present(target); }
+    public static void reset() { for (var target : List.copyOf(STATES.keySet())) clear(target); ArenaShields.reset(); for (var target : List.copyOf(CONCEALED)) visibility(target); TAGS.clear(); PRESENTED.clear(); }
     public static JsonArray reading(LivingEntity target) {
         var out = new JsonArray(); var states = STATES.get(target);
         if (states != null) for (String key : states.keySet()) {
@@ -373,13 +364,25 @@ public final class ArenaStatuses {
             var r = rule(key); var row = new JsonObject(); row.addProperty("id", key);
             row.addProperty("name", str(r, "name", key)); row.addProperty("kind", str(r, "kind", "buff"));
             row.addProperty("description", str(r, "description", "")); row.addProperty("duration", Math.max(1, l.until - l.born));
+            row.addProperty("maxDuration", Math.max(1, l.until - l.born)); row.addProperty("started", l.born);
+            row.addProperty("color", str(r, "color", hostile(r) ? "#E37575" : "#81C8A7"));
             row.addProperty("remaining", Math.max(0, l.until - clock)); row.addProperty("stacks", l.stacks); row.addProperty("shield", 0); out.add(row);
         }
-        reconcile(target);
-        for (var s : SHIELDS.getOrDefault(target, List.of())) if (s.amount > 0) {
+        for (var s : ArenaShields.layers(target)) {
             var row = new JsonObject(); row.addProperty("id", s.skill.isEmpty() ? "shield" : s.skill); row.addProperty("hero", s.hero); row.addProperty("icon", s.skill.isEmpty() ? "shield" : "skill:" + s.hero + "|" + s.skill); row.addProperty("name", s.name); row.addProperty("kind", "buff");
-            row.addProperty("description", "吸收伤害；各层护盾按到期顺序消耗。"); row.addProperty("duration", s.until == Long.MAX_VALUE ? 0 : s.until - s.born);
-            row.addProperty("remaining", s.until == Long.MAX_VALUE ? -1 : Math.max(0, s.until - clock)); row.addProperty("stacks", 1); row.addProperty("shield", s.amount); out.add(row);
+            row.addProperty("description", switch (s.type) {
+                case UNIVERSAL -> "吸收物理、魔法与真实伤害。";
+                case MAGIC -> "仅吸收魔法伤害。";
+                case BLACK -> "仅吸收魔法伤害，存续时阻止新控制，不解除已生效控制。";
+                case PHYSICAL -> "仅吸收物理伤害。";
+                case SPELL -> "抵挡一次敌方技能及其附带效果。";
+                case PROJECTILE -> "拦截命中自己的敌方弹道。";
+            });
+            row.addProperty("duration", s.until == Long.MAX_VALUE ? 0 : s.until - s.born);
+            row.addProperty("maxDuration", s.until == Long.MAX_VALUE ? 0 : s.until - s.born); row.addProperty("started", s.born);
+            row.addProperty("shieldType", s.type.key); row.addProperty("color", s.type.color); row.addProperty("maxShield", s.maximum);
+            row.addProperty("remaining", s.until == Long.MAX_VALUE ? -1 : Math.max(0, s.until - clock));
+            row.addProperty("stacks", s.charges > 0 ? s.charges : 1); row.addProperty("shield", s.type.capacity() ? s.amount : 0); out.add(row);
         }
         return out;
     }

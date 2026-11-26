@@ -5,6 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import dev.mobarena.fullmod.data.CatalogLimits;
 
 /** Versioned play channels shared by the dedicated server and the client. Slots are one-based. */
 public final class Wire {
@@ -12,6 +13,10 @@ public final class Wire {
     public static final int CAST = 1, UPGRADE = 2, BASIC_START = 3, BASIC_STOP = 4,
             SELECT = 5, LEAVE = 6, LEVEL_UP = 7, TEST_COOLDOWN = 8, TEST_LEVEL = 9, BASIC_CANCEL = 10;
     public static final int TOGGLE_AUTO_AIM = 12;
+    public static final int EQUIPMENT = 13, SUMMONER = 14, TOGGLE_LEAGUE = 15,
+            TOGGLE_CAMERA_UNLOCK = 16, TOGGLE_DETAILS = 17,
+            CAST_BEGIN = 18, CAST_RELEASE = 19, CAST_CANCEL = 20;
+    public static final int NAVIGATE = 21, AIM_UPDATE = 22, NAVIGATION_CANCEL = 23;
     public static final int CUE_BASIC = 1, CUE_WINDUP = 2, CUE_CAST = 3, CUE_IMPACT = 4,
             CUE_FIELD_START = 5, CUE_FIELD_END = 6, CUE_PROJECTILE = 7, CUE_CANCEL = 8;
     public static final int CUE_EMPOWERED = 1 << 8, CUE_CRITICAL = 1 << 9;
@@ -20,11 +25,12 @@ public final class Wire {
             MOTION_ACK = 4, MOTION_REJECT = 5, MOTION_CANCEL = 6;
     public static final int REGION_START = 1, REGION_REDIRECT = 2, REGION_END = 3, REGION_REFRESH = 4;
     public static final int REGION_RETURNING = 1 << 8, REGION_REFLECTED = 1 << 9;
+    public static final int REGION_DRAGGED = 1 << 3;
 
     private Wire() {}
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> channel(String name) {
-        return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mobarena", "v3/" + name));
+        return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mobarena", "v4/" + name));
     }
 
     public record Input(int action, int slot, int sequence) implements CustomPacketPayload {
@@ -49,8 +55,60 @@ public final class Wire {
     public record Catalog(String json) implements CustomPacketPayload {
         public static final Type<Catalog> TYPE = channel("catalog");
         public static final StreamCodec<RegistryFriendlyByteBuf, Catalog> CODEC =
-                StreamCodec.ofMember((v, b) -> b.writeUtf(v.json, 262144), b -> new Catalog(b.readUtf(262144)));
+                StreamCodec.ofMember((v, b) -> b.writeUtf(v.json, CatalogLimits.MAX_SYNC_CHARACTERS),
+                        b -> new Catalog(b.readUtf(CatalogLimits.MAX_SYNC_CHARACTERS)));
         @Override public Type<Catalog> type() { return TYPE; }
+    }
+
+    public record Stats(String json) implements CustomPacketPayload {
+        public static final Type<Stats> TYPE = channel("stats");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Stats> CODEC =
+                StreamCodec.ofMember((v, b) -> b.writeUtf(v.json, 32768), b -> new Stats(b.readUtf(32768)));
+        @Override public Type<Stats> type() { return TYPE; }
+    }
+
+    /** Cursor intent never contains a position to apply to the player. */
+    public record Aim(int sequence, float dx, float dy, float dz) implements CustomPacketPayload {
+        public static final Type<Aim> TYPE = channel("aim");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Aim> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarInt(v.sequence); b.writeFloat(v.dx); b.writeFloat(v.dy); b.writeFloat(v.dz); },
+                b -> new Aim(b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat()));
+        @Override public Type<Aim> type() { return TYPE; }
+    }
+
+    public record Navigate(int sequence, int target, double x, double y, double z, boolean attackMove)
+            implements CustomPacketPayload {
+        public static final Type<Navigate> TYPE = channel("navigate");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Navigate> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarInt(v.sequence); b.writeVarInt(v.target + 1); b.writeDouble(v.x);
+                    b.writeDouble(v.y); b.writeDouble(v.z); b.writeBoolean(v.attackMove); },
+                b -> new Navigate(b.readVarInt(), b.readVarInt() - 1, b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean()));
+        @Override public Type<Navigate> type() { return TYPE; }
+    }
+
+    /** A bounded server-approved route; the client follows it using native movement input. */
+    public record NavPath(int actor, int sequence, long revision, int duration, int target, boolean attacking, String json)
+            implements CustomPacketPayload {
+        public static final Type<NavPath> TYPE = channel("nav_path");
+        public static final StreamCodec<RegistryFriendlyByteBuf, NavPath> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarInt(v.actor); b.writeVarInt(v.sequence); b.writeVarLong(v.revision);
+                    b.writeVarInt(v.duration); b.writeVarInt(v.target + 1); b.writeBoolean(v.attacking); b.writeUtf(v.json, 16384); },
+                b -> new NavPath(b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarInt(), b.readVarInt() - 1,
+                        b.readBoolean(), b.readUtf(16384)));
+        @Override public Type<NavPath> type() { return TYPE; }
+    }
+
+    /** BEGIN time is server-owned; RELEASE coordinates are validated against the skill definition. */
+    public record CastIntent(int sequence, int slot, int phase, double x, double y, double z,
+                             double tx, double ty, double tz) implements CustomPacketPayload {
+        public static final Type<CastIntent> TYPE = channel("cast_intent");
+        public static final StreamCodec<RegistryFriendlyByteBuf, CastIntent> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarInt(v.sequence); b.writeVarInt(v.slot); b.writeVarInt(v.phase);
+                    b.writeDouble(v.x); b.writeDouble(v.y); b.writeDouble(v.z);
+                    b.writeDouble(v.tx); b.writeDouble(v.ty); b.writeDouble(v.tz); },
+                b -> new CastIntent(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(),
+                        b.readDouble(), b.readDouble(), b.readDouble(), b.readDouble()));
+        @Override public Type<CastIntent> type() { return TYPE; }
     }
 
     public record HeroState(String hero, float attackRange, float attackSpeed, String resourceType,
@@ -198,13 +256,19 @@ public final class Wire {
     /** One persistent-area definition plus exceptional collision/redirect/expiry checkpoints. */
     public record Region(long revision, int actor, int hero, int skill, int serial, long serverTick, int mode,
                          double x, double y, double z, float dx, float dy, float dz,
-                         int duration, int target, int flags, int age, float speed) implements CustomPacketPayload {
+                         int duration, int target, int flags, int age, float speed, float castScale, float lengthOverride) implements CustomPacketPayload {
         public static final Type<Region> TYPE = channel("region");
         public static final StreamCodec<RegistryFriendlyByteBuf, Region> CODEC = StreamCodec.ofMember(Region::write,
                 b -> new Region(b.readVarLong(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
                         b.readVarLong(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(),
                         b.readShort() / 32767f, b.readShort() / 32767f, b.readShort() / 32767f,
-                        b.readVarInt(), b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readFloat()));
+                        b.readVarInt(), b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat()));
+        public Region(long revision, int actor, int hero, int skill, int serial, long serverTick, int mode,
+                      double x, double y, double z, float dx, float dy, float dz,
+                      int duration, int target, int flags, int age, float speed) {
+            this(revision, actor, hero, skill, serial, serverTick, mode, x, y, z, dx, dy, dz,
+                    duration, target, flags, age, speed, 1, -1);
+        }
         private void write(RegistryFriendlyByteBuf b) {
             b.writeVarLong(revision); b.writeVarInt(actor); b.writeVarInt(hero); b.writeVarInt(skill); b.writeVarInt(serial);
             b.writeVarLong(serverTick); b.writeVarInt(mode); b.writeDouble(x); b.writeDouble(y); b.writeDouble(z);
@@ -212,6 +276,7 @@ public final class Wire {
             b.writeShort(Math.round(Math.clamp(dy, -1, 1) * 32767));
             b.writeShort(Math.round(Math.clamp(dz, -1, 1) * 32767));
             b.writeVarInt(duration); b.writeVarInt(target + 1); b.writeVarInt(flags); b.writeVarInt(age); b.writeFloat(speed);
+            b.writeFloat(castScale); b.writeFloat(lengthOverride);
         }
         @Override public Type<Region> type() { return TYPE; }
     }
@@ -239,11 +304,16 @@ public final class Wire {
     public static void init() {
         PayloadTypeRegistry.playC2S().register(Input.TYPE, Input.CODEC);
         PayloadTypeRegistry.playC2S().register(Choose.TYPE, Choose.CODEC);
+        PayloadTypeRegistry.playC2S().register(Aim.TYPE, Aim.CODEC);
+        PayloadTypeRegistry.playC2S().register(Navigate.TYPE, Navigate.CODEC);
+        PayloadTypeRegistry.playC2S().register(CastIntent.TYPE, CastIntent.CODEC);
         PayloadTypeRegistry.playS2C().register(Catalog.TYPE, Catalog.CODEC);
         PayloadTypeRegistry.playS2C().register(HeroState.TYPE, HeroState.CODEC);
         PayloadTypeRegistry.playS2C().register(Statuses.TYPE, Statuses.CODEC);
         PayloadTypeRegistry.playS2C().register(Appearance.TYPE, Appearance.CODEC);
         PayloadTypeRegistry.playS2C().register(State.TYPE, State.CODEC);
+        PayloadTypeRegistry.playS2C().register(Stats.TYPE, Stats.CODEC);
+        PayloadTypeRegistry.playS2C().register(NavPath.TYPE, NavPath.CODEC);
         PayloadTypeRegistry.playS2C().register(Debuffs.TYPE, Debuffs.CODEC);
         PayloadTypeRegistry.playS2C().register(Guards.TYPE, Guards.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.TYPE, Fx.CODEC);

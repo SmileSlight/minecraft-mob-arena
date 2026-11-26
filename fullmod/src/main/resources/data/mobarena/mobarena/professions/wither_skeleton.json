@@ -1,13 +1,13 @@
 {
   "name": "凋零骷髅",
-  "description": "以剑尖和黑火决斗。外圈斩击能破甲，近身时可将敌人推回剑尖。凋零与重伤让对手难以靠治疗脱险。",
+  "description": "执炭脊石剑的冷酷凋骨决斗者。凋零骷髅以普攻凋零重伤压制回复，敢于自损鲜血挥出越残越痛的残血月轮斩，善用收剑御锋瞬时橙盾化解爆发，最后以无视护盾的丧钟裁决处决猎物并按比例刷新全技能冷却。",
   "icon": "STONE_SWORD",
   "hidden": false,
   "skins": [
     "wither_skeleton"
   ],
   "stats": {
-    "health": 353,
+    "health": 880,
     "attack_damage": 73,
     "ability_power": 35,
     "armor": 21,
@@ -28,7 +28,7 @@
     "move_speed": 0.1
   },
   "growth": {
-    "health": 22.4,
+    "health": 38.08,
     "attack_damage": 4.9,
     "ability_power": 4.2,
     "armor": 0.85,
@@ -37,7 +37,8 @@
   "resource": {
     "type": "energy",
     "max": 90,
-    "regen": 6
+    "regen": 6,
+    "initial": 90
   },
   "progression": {
     "maxLevel": 18,
@@ -65,13 +66,13 @@
   },
   "skills": {
     "soot": {
-      "name": "蚀骨凋零",
-      "description": "普攻命中后使敌人凋零3秒，每秒造成7/9/11/13（+8%攻击力）点魔法伤害，并施加40%重伤3秒。若目标生命低于55%，自己获得18点护盾2秒。每1.5秒可触发一次。",
+      "name": "蚀骨凋刃",
+      "description": "普通攻击命中时触发：为目标附加「凋零」（持续3秒）与「重伤」（持续3秒）；若目标生命低于55%，自身额外获得32.4/32.4/32.4/32.4点白盾（持续2秒）。\n配合自动联动效果，成功击杀敌人时还会按比例返还自身全部技能的部分冷却。",
       "trigger": "attack",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 1.5,
       "cost": 0,
       "interval": 20,
@@ -94,7 +95,7 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 18,
+          "amount": 32.4,
           "perRank": 0,
           "apRatio": 0,
           "duration": 40,
@@ -108,11 +109,11 @@
       "condition": {
         "type": "always"
       },
-      "summary": "普攻可施加凋零和重伤，命中生命低于 55% 的目标时自己还会获得护盾。"
+      "summary": "普攻为敌人刻上「凋零」与「重伤」，命中中低血量猎物时还会获得短暂白盾；击杀敌人则通过联动返还全技能冷却。"
     },
     "edge": {
-      "name": "剑尖月轮",
-      "description": "蓄剑0.35秒，只劈起手点1.5至3.5格外环，37/47/57/67（+55%攻击力）物伤并破甲16点3秒。贴住内圈能躲剑尖，之后E可把你推回外环。",
+      "name": "残血月轮斩",
+      "description": "挥舞炭脊石剑横扫环状区域（外圈半径3.5格，内圈半径1.5格），预警0.35秒后首次生效：造成66.6/84.6/102.6/120.6点物理伤害（+55%攻击力），另加8%自身已损生命，并附加「破甲」（持续3秒）。\n消耗：施放消耗35点生命，生命不足时不能施放。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -126,10 +127,13 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 37,
-          "perRank": 10,
+          "amount": 66.6,
+          "perRank": 18,
           "adRatio": 0.55,
-          "apRatio": 0
+          "apRatio": 0,
+          "scaling": {
+            "ownerMissingHealth": 0.08
+          }
         },
         {
           "type": "buff",
@@ -151,11 +155,12 @@
         "hit": "once",
         "innerRadius": 1.5
       },
-      "summary": "短暂蓄力后横扫自身周围的外环，造成物理伤害并破甲，贴近内圈可以躲过。"
+      "summary": "消耗自身生命扫出环状剑轮，自身血量越低伤害越高，并附带「破甲」。",
+      "healthCost": 35
     },
     "sidestep": {
-      "name": "剜骨收势",
-      "description": "后撤2.64格，获得24/32/40/48（+20%法术强度）点护盾2秒，并提高20%移速1秒。",
+      "name": "收剑御锋",
+      "description": "向后撤步最多2.64格，为自身附加「加速」（持续1秒），并同时获得43.2/57.6/72/86.4点白盾（+20%法术强度，持续2秒）与100/100/100/100点物理橙盾（持续0.7秒）。\n实际后撤路径仍受碰撞与地形校验限制。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -173,8 +178,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 24,
-          "perRank": 8,
+          "amount": 43.2,
+          "perRank": 14.4,
           "apRatio": 0.2,
           "duration": 40
         },
@@ -184,14 +189,23 @@
           "key": "haste",
           "amount": 0.2,
           "duration": 20
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 100,
+          "duration": 14,
+          "shieldType": "physical",
+          "shieldMode": "timed",
+          "stackPolicy": "replace"
         }
       ],
       "input": "aimed",
-      "summary": "向后退步拉开距离，获得护盾和短时加速。"
+      "summary": "后撤拉开身位并提速，同时套上白盾与一道极短的高额物理橙盾，精准吃下敌方物理爆发。"
     },
     "scabbard": {
-      "name": "灰烬出鞘",
-      "description": "击退身边2.6格内的敌人，造成22/29/36/43（+25%攻击力）点物理伤害。自身造成的伤害提高15%，持续2秒。",
+      "name": "烬刃出鞘",
+      "description": "横扫自身周围半径2.6格范围，对敌人造成39.6/52.2/64.8/77.4点物理伤害（+25%攻击力）并将其击退，同时为自身附加「增伤」（持续2秒）。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -205,8 +219,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 22,
-          "perRank": 7,
+          "amount": 39.6,
+          "perRank": 12.6,
           "adRatio": 0.25,
           "apRatio": 0
         },
@@ -234,11 +248,11 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "挥出灰烬震退并伤害身边敌人，同时提高自己的伤害，可接 Q 追打外环。"
+      "summary": "骤然出鞘横扫周围敌人造成物理伤害并将其击退，同时赋予自身短暂「增伤」抢占对拼上风。"
     },
     "sentence": {
-      "name": "丧钟落剑",
-      "description": "锁定9格内的敌人，预警0.6秒后劈向其脚下1格范围，造成58/72/86/100（+60%攻击力）点物理伤害，并施加50%重伤3秒。锁定时生命低于40%的敌人先额外受到20/26/32/38点魔法伤害。",
+      "name": "丧钟裁决",
+      "description": "锁定目标（判定半径1格），预警0.6秒后降下丧钟裁决：造成104.4/129.6/154.8/180点物理伤害（+60%攻击力）并附加「重伤」（持续3秒）；若目标生命低于40%，额外造成36/46.8/57.6/68.4点魔法伤害。\n终结判定依次执行2次：每次目标生命不高于16%时直接斩杀，无视护盾；否则造成60/60/60/60点真实伤害。目标死亡后不再结算后续判定。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -252,8 +266,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 20,
-          "perRank": 6,
+          "amount": 36,
+          "perRank": 10.8,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -266,8 +280,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 58,
-          "perRank": 14,
+          "amount": 104.4,
+          "perRank": 25.2,
           "adRatio": 0.6,
           "apRatio": 0
         },
@@ -277,6 +291,22 @@
           "key": "grievous",
           "amount": 0.5,
           "duration": 60
+        },
+        {
+          "type": "execute",
+          "target": "enemy",
+          "threshold": 0.16,
+          "ignoreShield": true,
+          "amount": 60,
+          "key": "true"
+        },
+        {
+          "type": "execute",
+          "target": "enemy",
+          "threshold": 0.16,
+          "ignoreShield": true,
+          "amount": 60,
+          "key": "true"
         }
       ],
       "input": "aimed",
@@ -291,25 +321,47 @@
         "hit": "once",
         "range": 9
       },
-      "summary": "锁定敌人在其脚下延迟落剑，造成物理伤害和重伤，对生命低于 40% 的目标追加魔法伤害。"
+      "summary": "锁定目标降下裁决重剑，附带「重伤」与残血追加魔伤；目标低于斩杀线时无视护盾直接处决，否则追加真实伤害。"
+    },
+    "execution_refund": {
+      "name": "被动联动 · 亡骨收割",
+      "summary": "击杀敌人时自动按比例返还自身全部技能的剩余冷却。",
+      "description": "击杀敌人时由职业机制自动触发：减少自身「全部技能」剩余冷却35%。",
+      "trigger": "kill",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "all",
+          "seconds": 0,
+          "percent": 0.35
+        }
+      ]
     }
   },
   "attackVisual": "wither_skeleton_hit",
   "weapon": {
     "model": "stone_sword",
     "name": "炭脊石剑",
-    "mode": "melee"
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "wither_skeleton",
   "passiveId": "soot",
-  "passiveValues": {
-    "damage_per_tick": [
-      7,
-      9,
-      11,
-      13
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.wither_skeleton.ambient",
     "release": "minecraft:entity.player.attack.sweep",

@@ -24,7 +24,7 @@ import static dev.mobarena.fullmod.client.ClientRoster.number;
 import static dev.mobarena.fullmod.client.ClientRoster.object;
 import static dev.mobarena.fullmod.client.ClientRoster.string;
 
-/** Resolves a quick tap once, in the same coordinate system as the authoritative cast. */
+/** Local aim feedback; the server resolves targets again for every authoritative release. */
 final class AutoCastTarget {
     private AutoCastTarget() {}
 
@@ -55,7 +55,7 @@ final class AutoCastTarget {
 
     private static boolean eligible(Minecraft client, LocalPlayer owner, LivingEntity target, boolean riftStrike) {
         if (target == owner || !target.isAlive() || target.isRemoved() || target.isSpectator()
-                || target.isInvisibleTo(owner) || owner.isAlliedTo(target)) return false;
+                || !CombatVisibility.entity(client, target) || owner.isAlliedTo(target)) return false;
         if (target instanceof Player other) {
             var info = client.getConnection() == null ? null : client.getConnection().getPlayerInfo(other.getUUID());
             return !other.getAbilities().invulnerable && owner.canHarmPlayer(other)

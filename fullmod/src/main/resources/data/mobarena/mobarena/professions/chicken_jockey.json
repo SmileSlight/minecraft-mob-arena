@@ -1,0 +1,297 @@
+{
+  "name": "鸡骑士",
+  "description": "疾走如风的亡灵召唤斗士。鸡骑士放弃了传统重装的迟缓步调，凭借三段连环追咬紧贴撕扯，既能留下假骑戏耍追兵，又能消耗生命或开启大招号令成群战鸡蜂拥围堵，将战场搅得鸡犬不宁。",
+  "icon": "ZOMBIE_HEAD",
+  "hidden": false,
+  "skins": [
+    "chicken_jockey"
+  ],
+  "stats": {
+    "health": 800,
+    "attack_damage": 64.4,
+    "ability_power": 0,
+    "armor": 38,
+    "magic_resist": 32,
+    "attack_speed": 1.25,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 0.896,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 2.8,
+    "move_speed": 0.1
+  },
+  "growth": {
+    "health": 46.65,
+    "attack_damage": 3.08,
+    "attack_speed": 0.023,
+    "armor": 2.1,
+    "magic_resist": 0.775,
+    "health_regen": 0.028
+  },
+  "resource": {
+    "type": "none",
+    "max": 0,
+    "regen": 0,
+    "initial": 0
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12
+  },
+  "skills": {
+    "frenzy": {
+      "name": "顽童护壳",
+      "description": "自身生命低于35%时受到伤害触发：获得100/100/100/100点白盾（+8%自身最大生命），持续4秒。\n同名被动护盾不叠加。",
+      "trigger": "hurt",
+      "slot": 0,
+      "cooldown": 28,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 100,
+          "duration": 80,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "shieldKey": "passive_guard",
+          "scaling": {
+            "ownerMaxHealth": 0.08
+          }
+        }
+      ],
+      "condition": {
+        "type": "health_below",
+        "subject": "self",
+        "value": 0.35
+      },
+      "summary": "低生命值受到攻击时自动撑起一道白盾，为贴身纠缠或撤离争得喘息之机。"
+    },
+    "lunge": {
+      "name": "三连疾扑",
+      "description": "向自身周围半径2.4格区域猛烈扑咬，可拆毁前方敌方临时掩体，对敌人造成60.48/80.64/100.8/120.96点物理伤害（+55%攻击力）并附加「减速」（持续1秒）；若目标带有「尸味」，额外附加「破甲」（持续3秒）。\n多段施放：3.5秒内共可施放3段，每段按常规施法消耗结算。",
+      "trigger": "cast",
+      "slot": 1,
+      "cooldown": 5,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "break_wall",
+          "target": "self",
+          "tag": "v5_wall_chicken_jockey_lunge"
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 60.48,
+          "perRank": 20.16,
+          "adRatio": 0.55,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.25,
+          "duration": 20
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 12,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "zombie_scent",
+            "value": 1
+          },
+          "duration": 60
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "rot_bite"
+        }
+      ],
+      "input": "instant_area",
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 2.4,
+        "outline": "#ACBF71"
+      },
+      "summary": "连续发动最多三段贴身扑咬并可拆毁前方敌方临时掩体，造成物理伤害与「减速」，对带「尸味」的目标还会「破甲」。",
+      "recast": {
+        "count": 3,
+        "windowTicks": 70
+      }
+    },
+    "rend": {
+      "name": "鸡群围猎",
+      "description": "召唤3只小鸡主动追击敌人，存续7秒，每个生命60，每0.8秒伤害18；可以被敌人击毁。\n消耗：施放消耗45点生命，生命不足时不能施放。召唤节点按每次施法执行一次，不随多段效果重复。",
+      "trigger": "cast",
+      "slot": 2,
+      "cooldown": 8,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:chicken",
+          "count": 3,
+          "duration": 140,
+          "summon": {
+            "behavior": "attack",
+            "health": 60,
+            "damage": 18,
+            "range": 12,
+            "intervalTicks": 16
+          },
+          "oncePerCast": true
+        }
+      ],
+      "input": "aimed",
+      "summary": "消耗自身生命召出三只高频攻击的小鸡围攻敌人，压迫走位并补足持续伤害。",
+      "healthCost": 45
+    },
+    "ironhide": {
+      "name": "金蝉脱骑",
+      "description": "在当前位置召唤1具僵尸假身，存续4秒，每个生命40，每1秒伤害0（假身不主动寻敌攻击，停留在放置处，可以被敌人击毁），同时为自身附加「加速」，持续1.5秒。\n召唤节点按每次施法执行一次，不随多段效果重复。",
+      "trigger": "cast",
+      "slot": 3,
+      "cooldown": 11,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:zombie",
+          "count": 1,
+          "duration": 80,
+          "summon": {
+            "behavior": "decoy",
+            "health": 40,
+            "damage": 0,
+            "range": 12,
+            "intervalTicks": 20
+          },
+          "oncePerCast": true
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "duration": 30
+        }
+      ],
+      "input": "instant_buff",
+      "summary": "在原地丢下一具僵尸假身迷惑对手，同时自身获得移速加成迅速脱身或换位。"
+    },
+    "carrion": {
+      "name": "羽翼狂潮",
+      "description": "召唤4只强化小鸡主动奔袭敌军，存续9秒，每个生命80，每0.8秒伤害20；可以被敌人击毁。\n召唤节点按每次施法执行一次，不随多段效果重复。",
+      "trigger": "cast",
+      "slot": 4,
+      "cooldown": 16,
+      "cost": 0,
+      "maxRank": 4,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:chicken",
+          "count": 4,
+          "duration": 180,
+          "summon": {
+            "behavior": "attack",
+            "health": 80,
+            "damage": 20,
+            "range": 12,
+            "intervalTicks": 16
+          },
+          "oncePerCast": true
+        }
+      ],
+      "input": "aimed",
+      "summary": "吹响奔袭号令，一口气召出四只更耐打的战鸡持续围剿敌军。"
+    }
+  },
+  "attackVisual": "rot_bite",
+  "weapon": {
+    "name": "骑手啄刃",
+    "model": "rotten_flesh",
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
+  },
+  "id": "chicken_jockey",
+  "passiveId": "frenzy",
+  "sounds": {
+    "windup": "minecraft:entity.zombie.ambient",
+    "release": "minecraft:entity.player.attack.strong",
+    "hit": "minecraft:entity.zombie.hurt",
+    "cast": "minecraft:entity.zombie.attack_wooden_door",
+    "kill": "minecraft:entity.zombie.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "presentation": {
+    "appearance": {
+      "model": "chicken_jockey"
+    }
+  }
+}

@@ -1,13 +1,13 @@
 {
   "name": "岩浆怪",
-  "description": "在炽热地表补充能量的近战英雄。先用熔缝引燃敌人，再以拍地眩晕目标。",
+  "description": "炙热弹跳的熔核重装坦克。岩浆怪擅长在低血橙盾与双段免控弹跃间把控进场节奏，先以炽流喷涌「引燃」敌群并回收弹跃冷却，再接蓄力熔岩重压打出眩晕与大范围压迫，最后张开多轮脉冲熔口灼环炙烤战场。",
   "icon": "MAGMA_CREAM",
   "hidden": false,
   "skins": [
     "magma_cube"
   ],
   "stats": {
-    "health": 402,
+    "health": 1040,
     "attack_damage": 68,
     "ability_power": 42,
     "armor": 27,
@@ -28,7 +28,7 @@
     "move_speed": 0.095
   },
   "growth": {
-    "health": 26.6,
+    "health": 45.22,
     "attack_damage": 4.2,
     "ability_power": 5.6,
     "armor": 0.85,
@@ -37,7 +37,8 @@
   "resource": {
     "type": "energy",
     "max": 90,
-    "regen": 6
+    "regen": 6,
+    "initial": 90
   },
   "progression": {
     "maxLevel": 18,
@@ -65,45 +66,41 @@
   },
   "skills": {
     "hearth": {
-      "name": "热石心",
-      "description": "站在岩浆块、下界岩、黑石、玄武岩或下界砖上时，每2秒回复5/7/9/11点能量，获得4秒抗火和1秒的10%增伤。",
-      "trigger": "pulse",
+      "name": "熔核硬壳",
+      "description": "自身生命低于40%时受到伤害触发：获得110/110/110/110点物理橙盾（+8%自身最大生命），持续4秒。\n同名被动护盾不叠加。",
+      "trigger": "hurt",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
-      "cooldown": 0,
+      "levelStep": 5,
+      "cooldown": 28,
       "cost": 0,
       "interval": 40,
       "effects": [
         {
-          "type": "resource",
+          "type": "shield",
           "target": "self",
-          "amount": 7
-        },
-        {
-          "type": "function",
-          "target": "self",
-          "key": "mobarena:skills/roster/magma_cube/hearth"
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "damage_boost",
-          "amount": 0.1,
-          "duration": 20
+          "amount": 110,
+          "duration": 80,
+          "shieldType": "physical",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "shieldKey": "passive_guard",
+          "scaling": {
+            "ownerMaxHealth": 0.08
+          }
         }
       ],
       "condition": {
-        "type": "surface_tag",
+        "type": "health_below",
         "subject": "self",
-        "key": "mobarena:roster/hot"
+        "value": 0.4
       },
-      "summary": "站在岩浆块、下界岩等热地上会周期性回能，并获得抗火和短时增伤。"
+      "summary": "低生命值受击时自动凝结厚实物理橙盾，为反手压场提供缓冲。"
     },
     "splash": {
-      "name": "熔壳拍地",
-      "description": "0.25秒后拍击脚下2.8格范围。击退敌人并造成33/42/51/60（+42%攻击力）点物理伤害。已经引燃的目标还会眩晕0.45秒。",
+      "name": "熔岩重压",
+      "description": "重砸自身周围半径2.8格范围，预警0.25秒后首次生效：造成59.4/75.6/91.8/108点物理伤害（+42%攻击力）并击退敌人；对带有「引燃」的目标额外附加「眩晕」（持续0.45秒）。\n蓄力：最多蓄力2.25秒，伤害与范围倍率从1倍提升至1.9倍。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -129,8 +126,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 33,
-          "perRank": 9,
+          "amount": 59.4,
+          "perRank": 16.2,
           "adRatio": 0.42,
           "apRatio": 0
         },
@@ -151,11 +148,17 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "拍击地面，伤害并推开身边敌人，已经被引燃的敌人还会被眩晕。"
+      "summary": "蓄力积攒熔核重压拍击地面，蓄力越久范围与物理伤害越强；命中已被「引燃」的敌人还会触发「眩晕」。",
+      "charge": {
+        "maxTicks": 45,
+        "minMultiplier": 1,
+        "maxMultiplier": 1.9,
+        "scaleRadius": true
+      }
     },
     "spring": {
-      "name": "伸节弹簧",
-      "description": "得到1秒三级飘浮、3秒缓降、24/33/42/51（+20%法术强度）盾2.5秒与0.8秒免控。这是向上弹节，屋顶可限高；免控不能免伤或挡压制。",
+      "name": "熔核弹跃",
+      "description": "伸展熔核弹跳升空并附带缓降，获得43.2/59.4/75.6/91.8点白盾（+20%法术强度，持续2.5秒），同时为自身附加「免疫控制」（持续0.8秒）。\n多段施放：4秒内共可施放2段，每段仍支付能量。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -173,8 +176,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 24,
-          "perRank": 9,
+          "amount": 43.2,
+          "perRank": 16.2,
           "apRatio": 0.2,
           "duration": 50
         },
@@ -186,11 +189,15 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "向上弹起并缓慢下落，同时获得护盾和短暂免控。"
+      "summary": "双段纵身弹跳升空，施放时获得白盾与短暂「免疫控制」，强行冲破敌方防线。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 80
+      }
     },
     "vent": {
-      "name": "泄热",
-      "description": "7格长、半宽0.9格熔缝预警0.45秒，24/32/40/48（+32%法术强度）魔伤与45%减速1.1秒，附引燃2秒（每秒12+8%法术强度）。水或抗火可灭火，解除火后Q不能吃条件眩晕。",
+      "name": "炽流喷涌",
+      "description": "向前方直线区域（长度7格，宽1.8格）开启喷口，预警0.45秒后首次生效：造成43.2/57.6/72/86.4点魔法伤害（+32%法术强度），附加「减速」（持续1.1秒）与「引燃」（持续2秒）。\n本次成功命中敌人后，减少自身「熔核弹跃」剩余冷却2秒。\n消耗：施放消耗45点生命，生命不足时不能施放。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -204,8 +211,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 24,
-          "perRank": 8,
+          "amount": 43.2,
+          "perRank": 14.4,
           "adRatio": 0,
           "apRatio": 0.32
         },
@@ -223,6 +230,15 @@
           "amount": 12,
           "apRatio": 0.08,
           "duration": 40
+        },
+        {
+          "type": "cooldown",
+          "target": "enemy",
+          "key": "spring",
+          "seconds": 2,
+          "percent": 0,
+          "recipient": "self",
+          "requireHit": true
         }
       ],
       "input": "aimed",
@@ -237,11 +253,12 @@
         "hit": "once",
         "length": 7
       },
-      "summary": "向前裂开一道熔缝，造成魔法伤害、减速并引燃命中的敌人。"
+      "summary": "消耗自身生命喷出直线熔流，造成魔法伤害、「减速」与「引燃」，命中敌人后缩短「熔核弹跃」冷却。",
+      "healthCost": 45
     },
     "caldera": {
-      "name": "火口避难",
-      "description": "11格选1.8至4格火口环，0.6、1.4、2.2秒各涌23/29/35/41（+20%法术强度）魔伤，附引燃1.5秒（每秒12+8%法术强度）与20%易伤1秒。环心安全；易伤时可接拍地，但不能在环边站桩。",
+      "name": "熔口灼环",
+      "description": "在选定地面展开环状熔池（外圈半径4格，内圈半径1.8格），预警0.6秒后首次生效，区域持续2.25秒，每0.8秒可再次结算：每轮对环内敌人造成41.4/52.2/63/73.8点魔法伤害（+20%法术强度），附加「引燃」（持续1.5秒）与「易伤」（持续1秒）。\n上述伤害为每轮单次数值。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -255,8 +272,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 23,
-          "perRank": 6,
+          "amount": 41.4,
+          "perRank": 10.8,
           "adRatio": 0,
           "apRatio": 0.2
         },
@@ -289,25 +306,25 @@
         "innerRadius": 1.8,
         "range": 11
       },
-      "summary": "在指定地点形成火口环，环带连续喷发三次，造成魔法伤害、引燃和易伤，环心可以避开。"
+      "summary": "在目标地面唤起环状熔池，短暂预警后分轮脉动灼烧敌人并施加「引燃」与「易伤」。"
     }
   },
   "attackVisual": "magma_cube_hit",
   "weapon": {
     "model": "magma_cream",
     "name": "熔核拳",
-    "mode": "melee"
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
   },
   "id": "magma_cube",
   "passiveId": "hearth",
-  "passiveValues": {
-    "energy": [
-      5,
-      7,
-      9,
-      11
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.magma_cube.jump",
     "release": "minecraft:entity.magma_cube.squish",

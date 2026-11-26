@@ -2,6 +2,8 @@ package dev.mobarena.fullmod.server.mixin;
 
 import dev.mobarena.fullmod.server.HeroKit;
 import dev.mobarena.fullmod.AutoAimToken;
+import dev.mobarena.fullmod.ControlTokens;
+import dev.mobarena.fullmod.server.CombatSettings;
 import dev.mobarena.fullmod.server.ArenaServer;
 
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
@@ -20,7 +22,8 @@ abstract class KitActionMixin {
     @Inject(method="handleSetCreativeModeSlot", at=@At(value="INVOKE",
             target="Lnet/minecraft/server/level/ServerPlayer;hasInfiniteMaterials()Z"), cancellable=true)
     private void mobarena$lockCreativeAimToken(ServerboundSetCreativeModeSlotPacket packet, CallbackInfo ci) {
-        if (ArenaServer.active(player) && (packet.slotNum() == AutoAimToken.SLOT || AutoAimToken.matches(packet.itemStack()))) {
+        if (ArenaServer.active(player) && (packet.slotNum() == AutoAimToken.SLOT || AutoAimToken.matches(packet.itemStack())
+                || CombatSettings.ownsSlot(player, packet.slotNum()) || ControlTokens.of(packet.itemStack()) != null)) {
             ci.cancel();
             player.inventoryMenu.sendAllDataToRemote();
         }

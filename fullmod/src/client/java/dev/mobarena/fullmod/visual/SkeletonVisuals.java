@@ -65,7 +65,7 @@ public final class SkeletonVisuals {
         }
     }
 
-    private record Timed(Wire.Fx fx, String kind, long start, long updated, Vec3 origin, Vec3 previous, Vec3 direction) {}
+    private record Timed(Wire.Fx fx, String kind, long start, long updated, Vec3 origin, Vec3 previous, Vec3 direction, int serial) {}
     private enum CastSource { CUE, REGION, LEGACY_ZONE }
 
     static boolean isPalisade(String hero, String skill, JsonObject area) {
@@ -123,13 +123,15 @@ public final class SkeletonVisuals {
             };
         } else {
             if (cue.phase() != Wire.CUE_CAST) return;
-            JsonObject area = ClientRoster.object(ClientRoster.skill(hero, skill), "area");
+            var runtime = ClientRegions.release(cue.actor(), cue.serial());
+            JsonObject definition = runtime == null ? ClientRoster.skill(hero, skill) : runtime.definition();
+            JsonObject area = ClientRoster.object(definition, "area");
             // Persistent casts have a region. Instant strikes use the release cue so their mesh
             // remains visible after the one-tick gameplay region ends.
             if (!area.isEmpty() && !instantRelease(area)) return;
             kind = "skill:" + hero + "|" + skill;
         }
-        if (!kind.isEmpty()) effect(new Wire.Fx(kind, cue.actor(), cue.x(), cue.y(), cue.z(), cue.dx(), cue.dy(), cue.dz(), cue.duration()));
+        if (!kind.isEmpty()) effect(new Wire.Fx(kind, cue.actor(), cue.x(), cue.y(), cue.z(), cue.dx(), cue.dy(), cue.dz(), cue.duration()), cue.serial());
     }
 
     private static void world(ClientLevel level) {
@@ -146,6 +148,9 @@ public final class SkeletonVisuals {
     }
 
     public static void effect(Wire.Fx fx) {
+        effect(fx, -1);
+    }
+    private static void effect(Wire.Fx fx, int cueSerial) {
         var level = Minecraft.getInstance().level;
         world(level);
         if (level == null) return;
@@ -197,9 +202,9 @@ public final class SkeletonVisuals {
         Vec3 dir = new Vec3(fx.dx(),fx.dy(),fx.dz());
         long tick = level.getGameTime();
         if (active.size() >= 1024) active.removeFirst();
-        active.add(new Timed(fx,kind,previous == null ? tick : previous.start,tick,origin,previous == null ? origin : previous.origin,dir));
+        active.add(new Timed(fx,kind,previous == null ? tick : previous.start,tick,origin,previous == null ? origin : previous.origin,dir,cueSerial));
         if (kind.equals("w") || kind.equals("e"))
-            active.add(new Timed(fx,"ward",tick,tick,origin,origin,dir));
+            active.add(new Timed(fx,"ward",tick,tick,origin,origin,dir,cueSerial));
     }
 
     private static void extract(WorldExtractionContext context) {
@@ -320,7 +325,8 @@ public final class SkeletonVisuals {
             var client = Minecraft.getInstance();
             if (!SkeletonClient.active() || !player.isAlive() || player.isSpectator() || client.screen != null
                     || client.getOverlay() != null || !client.isWindowActive() || player.getInventory().getSelectedSlot() != 0
-                    || !ClientRoster.basic(SkeletonClient.model(player.getMainHandItem())) || SkeletonClient.previewSlot() != 0) {
+                    || !ClientRoster.basic(SkeletonClient.model(player.getMainHandItem())) || SkeletonClient.previewSlot() != 0
+                    || !SkeletonClient.attackRangeVisible()) {
                 range = null;
                 return;
             }
@@ -366,7 +372,8 @@ public final class SkeletonVisuals {
             return dashes;
         }
         private Vec3 aim(Player player, double distance, boolean floor) {
-            Vec3 from = player.getEyePosition(), look = player.getLookAngle();
+            Vec3 from = player.getEyePosition(), look = MobaCamera.active()
+                    ? SkeletonClient.previewDirection() : player.getLookAngle();
             var hit = clip(player, from, from.add(look.scale(distance)));
             Vec3 end = hit.getLocation();
             if (!floor) return end;
@@ -436,9 +443,31 @@ public final class SkeletonVisuals {
         private void genericPreview(Player player, int slot) {
             String hero=SkeletonClient.hero(), id=ClientRoster.skillId(hero,slot,true);
             JsonObject skill=ClientRoster.skill(hero,id), area=ClientRoster.object(skill,"area");
-            Vec3 base=player.position(), look=player.getLookAngle(), direction=horizontal(look);
+            JsonObject charge = ClientRoster.object(skill, "charge");
+            if (!charge.isEmpty() && (!charge.has("scaleRadius") || ClientRoster.flag(charge, "scaleRadius"))) {
+                double low = ClientRoster.number(charge, "minMultiplier", 1);
+                double high = ClientRoster.number(charge, "maxMultiplier", low);
+                double fraction = Math.clamp(SkeletonClient.previewChargeTicks()
+                        / Math.max(1, ClientRoster.number(charge, "maxTicks", 1)), 0, 1);
+                double scale = Math.clamp(low + (high - low) * fraction, .1, 8);
+                area = area.deepCopy();
+                for (String key : List.of("radius", "length", "width", "innerRadius", "centerRadius"))
+                    if (area.has(key)) area.addProperty(key, Math.min(128, ClientRoster.number(area, key, 0) * scale));
+            }
+            Vec3 base=player.position(), look=MobaCamera.active()
+                    ? SkeletonClient.previewDirection() : player.getLookAngle(), direction=horizontal(look);
             boolean sight = !ClientRoster.string(area, "occlusion", "sight").equals("ignore");
             if (projection != null && sight) projection.sightOrigin = player.getEyePosition();
+            if (skill.has("drag") && SkeletonClient.previewOrigin() != null) {
+                var lineArea = area.deepCopy();
+                Vec3 start = SkeletonClient.previewOrigin(), end = MobaCamera.aimPoint();
+                double maximum = ClientRoster.number(ClientRoster.object(skill, "drag"), "maxLength", 12);
+                Vec3 delta = end.subtract(start).multiply(1, 0, 1);
+                lineArea.addProperty("shape", "line");
+                lineArea.addProperty("length", Math.min(maximum, delta.length()));
+                outline(lineArea, start.add(0, .045, 0), horizontal(delta));
+                return;
+            }
             if (area.size()==0) {
                 boolean targeted=false;
                 if (skill.has("effects")) for (var element:skill.getAsJsonArray("effects")) {
@@ -455,9 +484,8 @@ public final class SkeletonVisuals {
                         return;
                     }
                     if (type.equals("terrain")) {
-                        var front = player.getDirection();
-                        var foot = Vec3.atBottomCenterOf(player.blockPosition().relative(front, 3));
-                        rectangle(foot, new Vec3(front.getStepX(), 0, front.getStepZ()), -.5, .5, 1.5);
+                        var foot = player.position().add(direction.scale(3));
+                        rectangle(foot, direction, -.5, .5, 1.5);
                         return;
                     }
                     if (type.equals("object") && Set.of("bank","tear","feint","salvo").contains(ClientRoster.string(effect,"key",""))) {
@@ -585,7 +613,7 @@ public final class SkeletonVisuals {
         void semanticRegion(ClientRegions.Sample sample) {
             effectOwner = sample.actor();
             cast(sample.hero(), sample.skill(), sample.center(), sample.direction(), (float)sample.age(),
-                    sample.remaining(), CastSource.REGION);
+                    sample.remaining(), CastSource.REGION, sample.definition());
         }
         void semanticObject(ClientObjects.Sample sample) {
             effectOwner = sample.actor();
@@ -637,9 +665,12 @@ public final class SkeletonVisuals {
             if(t.kind.startsWith("skill:")) {
                 var skill=ClientRoster.parseHeroSkill(t.kind.substring("skill:".length()));
                 if(skill==null) return;
-                JsonObject area=ClientRoster.object(ClientRoster.skill(skill.hero(),skill.skill()),"area");
+                var runtime = t.serial < 0 ? null : ClientRegions.release(t.fx.owner(), t.serial);
+                JsonObject definition = runtime == null ? ClientRoster.skill(skill.hero(),skill.skill()) : runtime.definition();
+                JsonObject area=ClientRoster.object(definition,"area");
                 if(area.isEmpty() || age < 8)
-                    cast(skill.hero(),skill.skill(),pos,t.direction,age,t.fx.duration()-age,CastSource.CUE);
+                    cast(skill.hero(),skill.skill(),runtime == null ? pos : runtime.center(),
+                            runtime == null ? t.direction : runtime.direction(), age,t.fx.duration()-age,CastSource.CUE,definition);
                 return;
             }
             if(t.kind.startsWith("basic:")) {
@@ -712,8 +743,12 @@ public final class SkeletonVisuals {
             }
         }
         private void cast(String hero,String skill,Vec3 center,Vec3 direction,float age,float remaining,CastSource source) {
+            cast(hero, skill, center, direction, age, remaining, source, ClientRoster.skill(hero, skill));
+        }
+        private void cast(String hero,String skill,Vec3 center,Vec3 direction,float age,float remaining,CastSource source,
+                          JsonObject definition) {
             Vec3 areaCenter = center;
-            JsonObject definition=ClientRoster.skill(hero,skill), area=ClientRoster.object(definition,"area");
+            JsonObject area=ClientRoster.object(definition,"area");
             if (isPalisade(hero, skill, area)) {
                 // START carries the target point and elapsed age. Cast/windup cues play only the actor animation.
                 if (source != CastSource.CUE) {

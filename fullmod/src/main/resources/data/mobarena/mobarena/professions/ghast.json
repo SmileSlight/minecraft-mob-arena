@@ -1,13 +1,13 @@
 {
   "name": "恶魂",
-  "description": "虚无与真假弹反炮台。真球可拍、假球骗拍致盲，虚无废普攻却吃更疼魔法；恐惧先驱开近身敌人再三炮。",
+  "description": "幽泣于下界高空的远程炮手。恶魂以可被击返的悲恸泣弹与真假难辨的虚泪诡饵展开心理博弈，既能借幽烟虚行规避物理集火、在近身遇袭时撑起魔法紫盾，也能燃烧自身生命连发三轮恐惧魂火轰炸战场。",
   "icon": "GHAST_TEAR",
   "hidden": false,
   "skins": [
     "ghast"
   ],
   "stats": {
-    "health": 280,
+    "health": 900,
     "attack_damage": 44.8,
     "ability_power": 84,
     "armor": 7,
@@ -28,7 +28,7 @@
     "move_speed": 0.095
   },
   "growth": {
-    "health": 16.8,
+    "health": 28.56,
     "attack_damage": 2.24,
     "ability_power": 5.6,
     "armor": 0.7,
@@ -38,7 +38,8 @@
   "resource": {
     "type": "mana",
     "max": 110,
-    "regen": 4
+    "regen": 4,
+    "initial": 110
   },
   "progression": {
     "maxLevel": 18,
@@ -66,13 +67,13 @@
   },
   "skills": {
     "return_to_sender": {
-      "name": "还泪",
-      "description": "普攻命中回复1/2/3/4点法力，每秒可触发一次。敌人在3.75格内瞄准真火球挥手，可反弹一次并造成原伤害的155%。反弹的真火球命中原施放者时，使其眩晕0.8秒。",
+      "name": "以泪还泪",
+      "description": "普通攻击命中时回复2/2/2/2点法力。\n恶魂发射的泪晶火球与魂火可被敌方近身击返（命中自身时会造成反制晕眩）；遭近距袭击时由自动联动效果提供短暂魔法紫盾。",
       "trigger": "attack",
       "slot": 0,
-      "maxRank": 1,
+      "maxRank": 4,
       "requiredLevel": 1,
-      "levelStep": 2,
+      "levelStep": 5,
       "cooldown": 1,
       "cost": 0,
       "input": "aimed",
@@ -83,11 +84,11 @@
           "amount": 2
         }
       ],
-      "summary": "普攻命中可回蓝，敌人挥击能将真火球强化并反弹一次，反弹命中原施法者会使其眩晕。"
+      "summary": "普攻命中回复法力；恶魂的火球延续可被拍返的经典博弈，近身受击时还会通过联动效果凝聚魔法紫盾。"
     },
     "tear": {
-      "name": "泣弹",
-      "description": "蓄势0.3秒后发射真火球，以13格/秒飞行，最远24格。爆炸对半径2.6格内未被掩体遮挡的敌人造成56/70/84/98（+60%法术强度）点魔法伤害。受伤的目标被引燃2秒，每秒受到14（+10%法术强度）点魔法伤害。敌人可将火球打回，反弹后以22格/秒飞行，最远再飞24格。反弹的火球击中自己会使自己眩晕0.8秒。",
+      "name": "悲恸泣弹",
+      "description": "向前发射一枚泪晶弹，撞击后爆裂造成56/70/84/98点魔法伤害（+60%法术强度）并附加「引燃」（若被敌人迎面拍返命中自身，还会造成短暂「眩晕」）。\n触发时减少自身「幽烟虚行」剩余冷却2秒。\n充能：最多储存2次充能，每9秒回复一次。",
       "trigger": "cast",
       "slot": 1,
       "maxRank": 4,
@@ -104,13 +105,25 @@
           "amount": 56,
           "perRank": 14,
           "apRatio": 0.6
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "updraft",
+          "seconds": 2,
+          "percent": 0,
+          "recipient": "self"
         }
       ],
-      "summary": "发射一枚可被打回的真火球，爆炸时伤害附近无遮挡的敌人并将其引燃。"
+      "summary": "储存两次充能发射可被拍返的炽热泪弹，爆裂造成魔法伤害与「引燃」，并立即缩短「幽烟虚行」冷却。",
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 9
+      }
     },
     "feint": {
-      "name": "空哭",
-      "description": "假弹同哭声、0.3秒蓄势、飞18格。误拍时在挥手者身边炸42/53.2/64.4/75.6（+45%法术强度）魔伤，附致盲1.2秒和35%减速1.2秒；正常撞击只有40%伤害与20%减速1秒。",
+      "name": "虚泪诡饵",
+      "description": "向前抛出诱骗假弹（基础42/53.2/64.4/75.6点魔法伤害，+45%法术强度；直击造成减幅伤害与「减速」，若敌人企图拍返则会当场炸开并附加「致盲」与「减速」）。\n召唤单位：同时在原地召唤1具恶魂假身，存续4秒，每个生命40，每1秒伤害0（假身不主动寻敌攻击，停留在放置处，可以被敌人击毁）。召唤节点按每次施法执行一次，不随多段效果重复。",
       "trigger": "cast",
       "slot": 2,
       "maxRank": 4,
@@ -127,13 +140,28 @@
           "amount": 42,
           "perRank": 11.2,
           "apRatio": 0.45
+        },
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:ghast",
+          "count": 1,
+          "duration": 80,
+          "summon": {
+            "behavior": "decoy",
+            "health": 40,
+            "damage": 0,
+            "range": 12,
+            "intervalTicks": 20
+          },
+          "oncePerCast": true
         }
       ],
-      "summary": "发射伪装成真火球的假弹，误拍会在挥击者身旁爆炸并致盲、减速，自然撞击的威力较低。"
+      "summary": "射出一枚诱骗敌方拍返的虚泪假弹，并在原地留下脆弱恶魂假身吸引火力；敌方误拍假弹将被致盲减速。"
     },
     "updraft": {
-      "name": "白烟托身",
-      "description": "获1秒二级飘浮、4秒缓降、35/44.8/54.6/64.4（+25%法术强度）盾3秒，同期进入虚无2.2秒：不能普攻且免物伤，但多承受35%魔伤。",
+      "name": "幽烟虚行",
+      "description": "借升流托举自身浮空并获得缓降，获得63/80.64/98.28/115.92点白盾（+25%法术强度，持续3秒），同时附加「虚无」（持续2.2秒，免疫物理伤害、承受更高魔法伤害且无法普攻）。\n多段施放：4秒内共可施放2段，每段仍支付法力。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 4,
@@ -151,8 +179,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 35,
-          "perRank": 9.8,
+          "amount": 63,
+          "perRank": 17.64,
           "apRatio": 0.25,
           "duration": 60
         },
@@ -163,11 +191,15 @@
           "duration": 44
         }
       ],
-      "summary": "借白烟浮升、缓降并获得护盾，短暂虚无期间免疫物理伤害，但无法普攻且承受更多魔法伤害。"
+      "summary": "双段升空并裹上白烟护盾，同时进入免疫物理伤害的「虚无」状态，灵活躲避近战与射手集火。",
+      "recast": {
+        "count": 2,
+        "windowTicks": 80
+      }
     },
     "salvo": {
       "name": "三声长恸",
-      "description": "立即发射一枚真火球，0.5秒和1秒时再各朝当前准星发射一枚。每枚火球在半径2格内造成30.8/39.2/47.6/56（+34%法术强度）点魔法伤害。受伤的目标被引燃2秒，每秒受到14（+10%法术强度）点魔法伤害。反弹的火球击中自己会使自己眩晕0.8秒。恐惧波使3.5格内的敌人恐惧0.6秒，每个敌人只受一次恐惧。",
+      "description": "引导预警1秒后每1秒结算一轮：每轮发射一枚魂火弹（基础30.8/39.2/47.6/56点魔法伤害，+34%法术强度，附带「引燃」，可被拍返），并对自身周围半径3.5格内敌人附加「恐惧」（持续0.6秒）。\n消耗：施放消耗70点生命，生命不足时不能施放。\n引导说明：引导3秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。每1秒结算一轮，上述伤害与效果均为每轮单次数值，并非整段引导总额。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 4,
@@ -208,12 +240,49 @@
         "shape": "sphere",
         "anchor": "follow",
         "radius": 3.5,
-        "duration": 21,
-        "every": 10,
+        "duration": 61,
+        "every": 20,
         "hit": "repeat",
-        "outline": "#DFB7C1"
+        "outline": "#DFB7C1",
+        "delay": 20
       },
-      "summary": "连续三次朝当时的准星发射可反弹的真火球，命中引燃，并以恐惧波驱散近敌。"
+      "summary": "消耗自身生命持续引导三轮长恸，震慑「恐惧」近身敌人并连续轰出魂火齐射；受击或硬控可打断引导。",
+      "healthCost": 70,
+      "channel": {
+        "durationTicks": 60,
+        "intervalTicks": 20,
+        "interruptible": true,
+        "interruptOnDamage": true
+      }
+    },
+    "cry_guard": {
+      "name": "被动联动 · 惊啼护幕",
+      "summary": "遭到近距离敌人攻击时，自动生成一层短暂的魔法紫盾自保。",
+      "description": "受到距离4格以内的敌人攻击时由职业机制自动触发：为自身获得75/75/75/75点魔法紫盾，持续2秒。",
+      "trigger": "hurt",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 10,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 75,
+          "duration": 40,
+          "shieldType": "magic",
+          "shieldMode": "timed",
+          "stackPolicy": "replace"
+        }
+      ],
+      "condition": {
+        "type": "distance_at_most",
+        "subject": "target",
+        "value": 4
+      }
     }
   },
   "attackVisual": "",
@@ -221,20 +290,19 @@
     "name": "哭魂泪晶杖",
     "mode": "ranged",
     "model": "ghast_tear",
-    "projectile": "fireball",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
     "projectileSpeed": 2.1,
     "damageType": "physical"
   },
   "id": "ghast",
   "passiveId": "return_to_sender",
-  "passiveValues": {
-    "mana": [
-      1,
-      2,
-      3,
-      4
-    ]
-  },
   "sounds": {
     "windup": "minecraft:entity.ghast.warn",
     "release": "minecraft:entity.ghast.shoot",

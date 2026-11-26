@@ -1,1 +1,4065 @@
-{"version":1,"archiveSha256":"29c6210bea61028ca469783c7bf63279e231fafeb014de0fa120a6c455971fbd","castBindings":{"skeleton":{"shaft":"boomerang","shove":"bone_kick","draw":"bone_draw","palisade":"palisade"},"zombie":{"lunge":"zombie_gate","rend":"zombie_hands","ironhide":"zombie_horde","carrion":"zombie_tide"},"creeper":{"spark":"creeper_powder","leap":"creeper_jet","defuse":"creeper_pressure","overload":"creeper_cross"},"ender_dragon":{"breath":"dragon_breath","landed_jaws":"dragon_jaw","sweep":"dragon_wing","seam":"dragon_nest","glide":"dragon_crystal","cloud":"dragon_rift"},"wither":{"skull":"wither_skull","chorus_skull":"wither_triskull","brand":"wither_soul","ward":"wither_casket","chorus_break":"wither_breakcrown","storm":"wither_chorus"},"elder_guardian":{"ray":"elder_eye","reef":"elder_temple","warding_tide":"elder_spines","sanctum":"elder_tide"},"warden":{"tap":"sculk_ribs","listen":"sculk_ear","pursue":"sculk_lash","sonic":"sculk_sonic"},"stray":{"fletch":"stray_frostarrow","iceblind":"stray_mirror","snowshoe":"stray_snowstep","thaw":"stray_frosttombs"},"wither_skeleton":{"edge":"wsk_edge","sidestep":"wsk_guard","scabbard":"wsk_sheath","sentence":"wsk_execution"},"drowned":{"tines":"drowned_anchor","riptide":"drowned_riptide","shore":"drowned_tidegate","surge":"drowned_thunder"},"zombified_piglin":{"sword":"zpig_goldblade","rally":"zpig_rally","drag":"zpig_grudgechain","warrant":"zpig_warrant"},"spider":{"pounce":"spider_pounce","spool":"spider_tether","molt":"spider_exuvia","snare":"spider_fourweb"},"cave_spider":{"pinch":"cave_venomfang","burrow":"cave_gap","sac":"cave_sac","mine":"cave_veins"},"silverfish":{"gnaw":"fish_mandibles","sidetrack":"fish_burrowswarm","masonry":"fish_crackedbrick","fault":"fish_fault"},"bee":{"dust":"bee_pollen","wingbeat":"bee_wing","flower":"bee_hive","sting":"bee_stinger"},"magma_cube":{"splash":"magma_press","spring":"magma_spring","vent":"magma_vent","caldera":"magma_caldera"},"blaze":{"salvo":"blaze_triplet","updraft":"blaze_funnel","stoke":"blaze_rodshield","furnace":"blaze_furnace"},"guardian":{"thread":"guardian_beam","flick":"guardian_tailkick","scale":"guardian_thorns","prism":"guardian_prismroute"},"piglin_brute":{"axe":"brute_axe","stamp":"brute_breach","stride":"brute_march","fervor":"brute_berserk"},"phantom":{"climb":"phantom_climb","dive":"phantom_dive","bank":"phantom_sleep","flyby":"phantom_formation"},"iron_golem":{"uppercut":"golem_uppercut","poppy":"golem_poppy","repair":"golem_forge","watch":"golem_clamp"},"panda":{"roll":"panda_roll","nap":"panda_taiji","sneeze":"panda_sneeze","grove":"panda_bamboo"},"enderman":{"ambush":"enderman_backrift","borrow":"enderman_cargo","hurl":"enderman_shards","afterimage":"enderman_depart","return_image":"enderman_return","court":"enderman_court","frenzy_step":"enderman_chainstep"},"piglin":{"bolt":"piglin_blackbolt","barter":"piglin_trade","warrant":"piglin_bounty","payout":"piglin_payout","bargain_bolt":"piglin_cursebolt","bargain_ward":"piglin_fireward","bargain_pearl":"piglin_pearl"},"ghast":{"tear":"ghast_truecast","feint":"ghast_feintcast","updraft":"ghast_updraft","salvo":"ghast_salvocast"},"slime":{"bank_shot":"slime_globcast","body_slam":"slime_slam","springboard":"slime_springpadcast","quiver":"slime_quiver"}},"castProfiles":{"boomerang":{"grounded":false,"motion":"orbit","lift":0,"scale":[1,1,1]},"bone_kick":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.517646,-0.16875,-0.398438,0.517646,0.265625,0.398438]},"bone_draw":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.251795,-0.505308,-0.167813,0.09375,0.505308,0.413125]},"palisade":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1]},"zombie_gate":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.390625,-0.3125,-0.175,0.390625,0.6125,0.28125]},"zombie_hands":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.554312,1e-06,-0.523438,0.523438,0.913704,0.523438]},"zombie_horde":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.5375,-0.259376,-0.523438,0.537501,0.484375,0.523438]},"zombie_tide":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.525,-0.178125,-0.275,0.525,0.431592,0.252887]},"creeper_powder":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.406,0,-0.44375,0.406,0.46875,0.44375]},"creeper_jet":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.245907,-0.412295,-0.21875,0.245907,0.159376,0.321852]},"creeper_pressure":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.325,-0.28125,-0.325,0.325,0.40625,0.325]},"creeper_cross":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.884375,-0.15625,-0.884375,0.884375,0.212501,0.884375]},"dragon_breath":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.523438,-0.159375,-0.523438,0.523438,0.234375,0.523438]},"dragon_jaw":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.385323,-0.228126,-0.375,0.385323,0.624075,0.35]},"dragon_wing":{"grounded":false,"motion":"wing","lift":0.1,"scale":[1.1,0.85,1],"bounds":[-0.873246,-0.088847,-0.448246,0.873246,0.3375,0.25]},"dragon_nest":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.6625,-0.1625,-0.523438,0.662501,0.393751,0.523438]},"dragon_crystal":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.460938,-0.403125,-0.460938,0.460938,0.403125,0.460938]},"dragon_rift":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.622188,-0.209688,-0.29313,0.622188,0.459688,0.23475]},"wither_skull":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.2695,-0.180438,-0.6,0.2695,0.381938,0.264126]},"wither_triskull":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.578125,-0.290625,-0.172625,0.578125,0.377438,0.195251]},"wither_soul":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.398438,-0.34875,-0.398438,0.398438,0.372875,0.398438]},"wither_casket":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.474188,-0.375,-0.091438,0.47425,0.375,0.103375]},"wither_breakcrown":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.523438,0.009375,-0.523438,0.523438,0.5625,0.540875]},"wither_chorus":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.608625,-0.325,-0.182813,0.608625,0.638563,0.20675]},"elder_eye":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.498438,-0.227188,-0.498438,0.498438,0.477188,0.561244]},"elder_temple":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.59375,1e-06,-0.3125,0.59375,0.806251,0.3125]},"elder_spines":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.578125,-0.134376,-0.578125,0.578125,0.362501,0.578125]},"elder_tide":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.585938,-0.171875,-0.585938,0.585938,0.366875,0.585938]},"sculk_ribs":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.4125,0,-0.375,0.4125,0.518751,0.465625]},"sculk_ear":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.523438,-0.209375,-0.523438,0.523438,0.609375,0.523438]},"sculk_lash":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.233134,-0.028126,-0.545265,0.233134,0.1375,0.545265]},"sculk_sonic":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.389611,-0.128125,-0.375,0.389611,0.452702,0.710938]},"stray_frostarrow":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.345083,-0.16125,-0.507583,0.345083,0.16125,0.631067]},"stray_mirror":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.431067,0,-0.106067,0.431067,0.930126,0.106067]},"stray_snowstep":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.460938,0,-0.460938,0.460938,0.284376,0.460938]},"stray_frosttombs":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.646875,0,-0.646875,0.646876,0.48125,0.646876]},"wsk_edge":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.616938,-0.043751,-0.572813,0.623938,0.04375,0.637188]},"wsk_guard":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.340625,-0.328125,-0.0625,0.340625,0.328125,0.09]},"wsk_sheath":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.523438,-0.370373,-0.523438,0.523438,0.477501,0.523438]},"wsk_execution":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.489277,-0.601251,-0.176777,0.489277,0.86175,0.176777]},"drowned_anchor":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.442188,-0.140625,-0.442188,0.442188,0.056251,0.824817]},"drowned_riptide":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.245688,-0.253125,-0.66875,0.245688,0.253126,0.64375]},"drowned_tidegate":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.492188,-0.171875,-0.492188,0.492188,0.2875,0.492188]},"drowned_thunder":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.480752,-0.40625,-0.398438,0.480752,0.9375,0.398438]},"zpig_goldblade":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.331445,-0.48125,-0.075938,0.206251,0.570625,0.088625]},"zpig_rally":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.4875,-0.4375,-0.16875,0.487501,0.537501,0.196876]},"zpig_grudgechain":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.150001,-0.111688,-0.5,0.150001,0.111688,0.753]},"zpig_warrant":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.56875,-0.178125,-0.523438,0.568751,0.550625,0.523438]},"spider_pounce":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.497452,-0.26875,-0.271563,0.497452,0.127188,0.409376]},"spider_tether":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.53125,-0.017188,-0.53125,0.53125,0.195813,0.9375]},"spider_exuvia":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.474869,-0.079223,-0.25925,0.474811,0.254688,0.380625]},"spider_fourweb":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.68125,0,-0.68125,0.68125,0.317188,0.68125]},"cave_venomfang":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.384123,-0.284375,-0.3125,0.384123,0.171875,0.475]},"cave_gap":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.46875,-0.21875,-0.375,0.46875,0.3125,0.375]},"cave_sac":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.233188,-0.296875,-0.165626,0.233188,0.625,0.25625]},"cave_veins":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.640625,-0.20625,-0.486309,0.640625,0.331251,0.471876]},"fish_mandibles":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.280923,-0.061876,-0.382813,0.280923,0.092813,0.5625]},"fish_burrowswarm":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.534398,-0.07625,-0.375,0.525021,0.209375,0.359375]},"fish_crackedbrick":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.480914,0,-0.203125,0.5,0.5625,0.42575]},"fish_fault":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.609991,0,-0.3125,0.641084,0.622691,0.390625]},"bee_pollen":{"grounded":true,"motion":"bloom","lift":0.03,"scale":[1,1,1],"bounds":[-0.434375,0,-0.434375,0.434375,0.484375,0.434375]},"bee_wing":{"grounded":false,"motion":"wing","lift":0.1,"scale":[1.1,0.85,1],"bounds":[-0.567146,-0.084375,-0.319645,0.567146,0.103126,0.453125]},"bee_hive":{"grounded":true,"motion":"bloom","lift":0.03,"scale":[1,1,1],"bounds":[-0.556084,0,-0.1875,0.556084,1.04875,0.459375]},"bee_stinger":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.201647,-0.150001,-0.40625,0.201647,0.150001,0.5625]},"magma_press":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.490625,-0.203125,-0.40625,0.490625,0.331251,0.40625]},"magma_spring":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.34375,0,-0.34375,0.34375,0.7375,0.34375]},"magma_vent":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.409375,-0.140625,-0.515625,0.409376,0.212501,0.453125]},"magma_caldera":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.66875,0,-0.66875,0.66875,0.278125,0.66875]},"blaze_triplet":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.39375,-0.08125,-0.46875,0.393751,0.268751,0.578125]},"blaze_funnel":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.353125,-0.265625,-0.353125,0.353125,0.409376,0.353125]},"blaze_rodshield":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.446938,0,-0.429688,0.446938,0.675,0.453125]},"blaze_furnace":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.557597,0,-0.33125,0.557597,0.721612,0.609375]},"guardian_beam":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.317813,-0.150625,-0.48125,0.317813,0.400625,0.690978]},"guardian_tailkick":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.596285,-0.08125,-0.421585,0.596285,0.078125,0.440035]},"guardian_thorns":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.4625,-0.104688,-0.4625,0.4625,0.354688,0.4625]},"guardian_prismroute":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.578922,-0.215001,-0.554688,0.578922,0.58125,0.554688]},"brute_axe":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.499165,-0.5,-0.090626,0.21875,0.568751,0.107813]},"brute_breach":{"grounded":false,"motion":"shatter","lift":0.06,"scale":[1.1,1,1.1],"bounds":[-0.710326,-0.16875,-0.710326,0.710326,0.253126,0.710326]},"brute_march":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.479688,-0.309375,-0.479688,0.479688,0.196876,0.479688]},"brute_berserk":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.600592,-0.258463,-0.523438,0.600592,0.565612,0.523438]},"phantom_climb":{"grounded":false,"motion":"wing","lift":0.1,"scale":[1.1,0.85,1],"bounds":[-0.712531,-0.126563,-0.5625,0.712531,0.0675,0.396563]},"phantom_dive":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.445841,-0.150001,-0.375765,0.445841,0.122501,0.625]},"phantom_sleep":{"grounded":true,"motion":"bloom","lift":0.03,"scale":[1,1,1],"bounds":[-0.47325,0,-0.46075,0.49375,0.551563,0.40125]},"phantom_formation":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.780582,0.001562,-0.391034,0.780582,0.227501,0.4225]},"golem_uppercut":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.550801,-0.185938,-0.15625,0.456251,0.61976,0.15625]},"golem_poppy":{"grounded":true,"motion":"bloom","lift":0.03,"scale":[1,1,1],"bounds":[-0.415625,0,-0.08125,0.415625,0.591563,0.331251]},"golem_forge":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.40625,-0.228126,-0.21875,0.474254,0.769473,0.21875]},"golem_clamp":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.484375,-0.240625,-0.253125,0.484375,0.41875,0.334375]},"panda_roll":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.460938,0,-0.460938,0.460938,0.631251,0.460938]},"panda_taiji":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.554688,0,-0.554688,0.554688,0.178126,0.554688]},"panda_sneeze":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.584397,0,-0.34375,0.584397,0.235938,0.433075]},"panda_bamboo":{"grounded":true,"motion":"rise","lift":0,"scale":[1,1,1],"bounds":[-0.658996,0,-0.548438,0.658996,0.560188,0.548438]},"enderman_backrift":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.317813,-0.305313,-0.0625,0.317813,0.555313,0.598744]},"enderman_cargo":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.303125,-0.13125,-0.1875,0.303125,0.359375,0.271875]},"enderman_shards":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.363829,-0.196876,-0.306403,0.363829,0.259376,0.71875]},"enderman_depart":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.370813,-0.314563,-0.049188,0.370813,0.689563,0.062375]},"enderman_return":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.517313,-0.157813,-0.429688,0.517313,0.402313,0.429688]},"enderman_court":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.625,0,-0.554688,0.625,0.875,0.554688]},"enderman_chainstep":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.502688,-0.152688,-0.269946,0.502688,0.277688,0.276751]},"piglin_blackbolt":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.275215,-0.115875,-0.431313,0.275215,0.115875,0.656625]},"piglin_trade":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.384663,-0.21875,-0.25,0.39205,0.308438,0.25]},"piglin_bounty":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.442188,-0.26875,-0.442188,0.442188,0.46925,0.442188]},"piglin_payout":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.541173,-0.3125,-0.46875,0.541173,0.205625,0.475625]},"piglin_cursebolt":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.21875,-0.106875,-0.397813,0.21875,0.106876,0.605626]},"piglin_fireward":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.334375,-0.396875,-0.071876,0.334375,0.4,0.10625]},"piglin_pearl":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.485938,-0.3225,-0.485938,0.485938,0.3225,0.485938]},"ghast_truecast":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.25,-0.240625,-0.1875,0.25,0.390625,0.5625]},"ghast_feintcast":{"grounded":false,"motion":"pulse","lift":0.05,"scale":[1,1,1],"bounds":[-0.398573,-0.262,-0.109375,0.398573,0.400751,0.115625]},"ghast_updraft":{"grounded":false,"motion":"coil","lift":0.1,"scale":[1,1,1],"bounds":[-0.398438,-0.246875,-0.398438,0.398438,0.393751,0.398438]},"ghast_salvocast":{"grounded":false,"motion":"rise","lift":0.12,"scale":[1,1,1],"bounds":[-0.575,-0.1105,-0.165626,0.575,0.382063,0.4375]},"slime_globcast":{"grounded":false,"motion":"thrust","lift":0.05,"scale":[0.95,1,1.1],"bounds":[-0.259376,-0.19375,-0.259376,0.259376,0.25625,0.509375]},"slime_slam":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.55625,0,-0.55,0.55625,0.36875,0.55]},"slime_springpadcast":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.4375,1e-06,-0.4375,0.4375,0.418751,0.4375]},"slime_quiver":{"grounded":true,"motion":"pulse","lift":0,"scale":[1,1,1],"bounds":[-0.573438,0,-0.573438,0.573438,0.453125,0.573438]}},"weapons":{"skeleton":{"name":"白骨弓","family":"bow","empoweredFamily":"bow","textures":["bone_block_side","bone_block_top","spruce_planks","quartz_block_side"],"empoweredFeature":"双肋弓架与嵌骨箭座","projectile":{"kind":"arrow","model":"mobarena:basic_projectile/skeleton/normal","chargedModel":"mobarena:basic_projectile/skeleton/charged","speed":3,"radius":0.14}},"zombie":{"name":"腐皮尸爪","family":"claw","empoweredFamily":"rake","textures":["moss_block","bone_block_side","brown_wool","green_terracotta"],"empoweredFeature":"伸长尸爪与腕侧腐肉","projectile":{"kind":"none"}},"creeper":{"name":"火药撞角","family":"ram","empoweredFamily":"ram","textures":["moss_block","green_terracotta","blackstone","yellow_terracotta"],"empoweredFeature":"展开火药夹与导火芯","projectile":{"kind":"none"}},"ender_dragon":{"name":"黑曜龙爪","family":"rake","empoweredFamily":"wing_claw","textures":["obsidian","polished_blackstone","black_wool","amethyst_block"],"empoweredFeature":"腕翼展开与龙息颚环","projectile":{"kind":"none"}},"wither":{"name":"三首凋骨杖","family":"skull_staff","empoweredFamily":"chorus_staff","textures":["blackstone","bone_block_side","polished_blackstone","gray_concrete"],"empoweredFeature":"三首外展与凋骨肋环","projectile":{"kind":"wither_skull","model":"mobarena:basic_projectile/wither/normal","chargedModel":"mobarena:basic_projectile/wither/charged","speed":2.1,"radius":0.2}},"elder_guardian":{"name":"远古棘眼杖","family":"eye_staff","empoweredFamily":"eye_staff","textures":["prismarine_bricks","quartz_block_side","dark_prismarine","sea_lantern"],"empoweredFeature":"远古棘冠与晶眼聚焦环","projectile":{"kind":"prismarine","model":"mobarena:basic_projectile/elder_guardian/normal","chargedModel":"mobarena:basic_projectile/elder_guardian/charged","speed":3,"radius":0.22}},"warden":{"name":"幽匿重爪","family":"fist","empoweredFamily":"sonic_fist","textures":["dark_prismarine","bone_block_side","black_wool","warped_wart_block"],"empoweredFeature":"触角展开与胸腔声纹","projectile":{"kind":"none"}},"stray":{"name":"寒骨弓","family":"bow","empoweredFamily":"bow","textures":["bone_block_side","packed_ice","gray_wool","light_blue_terracotta"],"empoweredFeature":"冰棱弓肢与冻结箭座","projectile":{"kind":"arrow","model":"mobarena:basic_projectile/stray/normal","chargedModel":"mobarena:basic_projectile/stray/charged","speed":3,"radius":0.14}},"wither_skeleton":{"name":"炭脊石剑","family":"sword","empoweredFamily":"sword","textures":["blackstone","stone","polished_blackstone","gray_concrete"],"empoweredFeature":"炭脊刃齿与凋骨护手","projectile":{"kind":"none"}},"drowned":{"name":"溺水三叉戟","family":"spear","empoweredFamily":"spear","textures":["prismarine","oxidized_copper","weathered_copper","sea_lantern"],"empoweredFeature":"三叉水刃与潮汐护圈","projectile":{"kind":"none"}},"zombified_piglin":{"name":"旧金剑","family":"sword","empoweredFamily":"sword","textures":["gold_block","bone_block_side","brown_wool","magma"],"empoweredFeature":"断骨刃缘与怒金护手","projectile":{"kind":"none"}},"spider":{"name":"蛛螯","family":"mandible","empoweredFamily":"mandible","textures":["black_wool","bone_block_side","brown_wool","white_wool"],"empoweredFeature":"张开的双螯与腕侧蛛丝","projectile":{"kind":"none"}},"cave_spider":{"name":"矿蛛毒牙","family":"mandible","empoweredFamily":"venom_bite","textures":["dark_prismarine","bone_block_side","blue_terracotta","lime_concrete"],"empoweredFeature":"双毒囊与延长矿蛛牙","projectile":{"kind":"none"}},"silverfish":{"name":"碎石颚","family":"mandible","empoweredFamily":"mandible","textures":["stone","andesite","gray_wool","light_gray_concrete"],"empoweredFeature":"外翻石甲与咬合颚齿","projectile":{"kind":"none"}},"bee":{"name":"倒刺蜂针","family":"sting","empoweredFamily":"sting","textures":["brown_wool","yellow_terracotta","black_wool","shroomlight"],"empoweredFeature":"展开倒刺与蜂巢护腕","projectile":{"kind":"none"}},"magma_cube":{"name":"熔核拳","family":"squash_fist","empoweredFamily":"squash_fist","textures":["nether_bricks","magma","blackstone","shroomlight"],"empoweredFeature":"分层熔核与喷口护拳","projectile":{"kind":"none"}},"blaze":{"name":"火焰权杖","family":"fire_staff","empoweredFamily":"fire_staff","textures":["gold_block","nether_bricks","spruce_planks","shroomlight"],"empoweredFeature":"火焰冠展开与旋转炽棒笼","projectile":{"kind":"fireball","model":"mobarena:basic_projectile/blaze/normal","chargedModel":"mobarena:basic_projectile/blaze/charged","speed":2.1,"radius":0.2}},"guardian":{"name":"棱晶射器","family":"eye_staff","empoweredFamily":"eye_staff","textures":["prismarine","prismarine_bricks","dark_prismarine","sea_lantern"],"empoweredFeature":"展开棱镜与眼状聚焦枪口","projectile":{"kind":"prismarine","model":"mobarena:basic_projectile/guardian/normal","chargedModel":"mobarena:basic_projectile/guardian/charged","speed":3,"radius":0.2}},"piglin_brute":{"name":"守堡金斧","family":"axe","empoweredFamily":"axe","textures":["gold_block","polished_blackstone","dark_oak_planks","yellow_terracotta"],"empoweredFeature":"加宽双刃与锁堡斧环","projectile":{"kind":"none"}},"phantom":{"name":"幻膜翼刃","family":"wing_blade","empoweredFamily":"wing_blade","textures":["blue_terracotta","bone_block_side","black_wool","light_blue_terracotta"],"empoweredFeature":"展开翼膜与钩状翼尖","projectile":{"kind":"none"}},"iron_golem":{"name":"锻铁巨腕","family":"fist","empoweredFamily":"heavy_fist","textures":["iron_block","polished_andesite","brown_wool","moss_block"],"empoweredFeature":"分段锻铁护拳与修复铆钉","projectile":{"kind":"none"}},"panda":{"name":"黑白拳","family":"fist","empoweredFamily":"panda_combo","textures":["white_wool","black_wool","white_wool","brown_wool"],"empoweredFeature":"加厚黑色拳垫与厚掌发力","projectile":{"kind":"none"}},"enderman":{"name":"虚空长臂","family":"long_arm","empoweredFamily":"long_arm","textures":["black_wool","obsidian","polished_blackstone","amethyst_block"],"empoweredFeature":"错位指节与折跃腕环","projectile":{"kind":"none"}},"piglin":{"name":"黑石猎弩","family":"crossbow","empoweredFamily":"crossbow","textures":["polished_blackstone","gold_block","dark_oak_planks","yellow_terracotta"],"empoweredFeature":"双弩臂与金粒弹匣","projectile":{"kind":"arrow","model":"mobarena:basic_projectile/piglin/normal","chargedModel":"mobarena:basic_projectile/piglin/charged","speed":3,"radius":0.14}},"ghast":{"name":"哭魂泪晶杖","family":"tear_staff","empoweredFamily":"tear_staff","textures":["white_wool","quartz_block_side","gray_wool","magma"],"empoweredFeature":"哭脸泪晶与下垂魂须","projectile":{"kind":"fireball","model":"mobarena:basic_projectile/ghast/normal","chargedModel":"mobarena:basic_projectile/ghast/charged","speed":2.1,"radius":0.22}},"slime":{"name":"凝胶掌","family":"squash_fist","empoweredFamily":"squash_fist","textures":["lime_concrete","slime_block","green_terracotta","lime_concrete"],"empoweredFeature":"挤压胶团与掌缘粘液","projectile":{"kind":"none"}}},"statusIds":["frenzy","carapace","exhausted","bone_notch","skeleton_draw","zombie_scent","zombie_march","dragon_grounded","dragon_crack","wither_blight","wither_eclipse","reef_spines","reef_steadfast","sculk_echo","echo_stride","skeleton_stride_040","wither_chorus_050","charged_fuse_060","wither_blue_mail_060","elder_fatigue_060","zombified_piglin_grudge","zombified_piglin_march","bee_spent","blaze_rods","blaze_open","piglin_brute_fury","panda_prone","enderman_offended_060","enderman_cargo_060","enderman_anchor_060","enderman_court_060","piglin_trade_060","piglin_wanted_060","slow","root","tether","grounded","stun","silence","disarm","suppression","airborne","grab","charm","fear","taunt","sleep","blind","weaken","grievous","attack_slow","ignite","poison","wither","break_passive","armor_break","mr_break","resource_drain","mark","haste","attack_haste","lifesteal","spellvamp","damage_boost","exposed","cc_immune","magic_immune","invulnerable","ethereal","renewal","invisible","camouflage"],"skillSlots":{"skeleton":{"passive":"notch","q":"shaft","w":"shove","e":"draw","r":"palisade"},"zombie":{"passive":"frenzy","q":"lunge","w":"rend","e":"ironhide","r":"carrion"},"creeper":{"passive":"fuse","q":"spark","w":"leap","e":"defuse","r":"overload"},"ender_dragon":{"passive":"crystal","q":"breath","w":"sweep","e":"glide","r":"cloud"},"wither":{"passive":"armor","q":"skull","w":"brand","e":"ward","r":"storm"},"elder_guardian":{"passive":"spines","q":"ray","w":"reef","e":"warding_tide","r":"sanctum"},"warden":{"passive":"vibration","q":"tap","w":"listen","e":"pursue","r":"sonic"},"stray":{"passive":"rime","q":"fletch","w":"iceblind","e":"snowshoe","r":"thaw"},"wither_skeleton":{"passive":"soot","q":"edge","w":"sidestep","e":"scabbard","r":"sentence"},"drowned":{"passive":"shoal","q":"tines","w":"riptide","e":"shore","r":"surge"},"zombified_piglin":{"passive":"feud","q":"sword","w":"rally","e":"drag","r":"warrant"},"spider":{"passive":"feet","q":"pounce","w":"spool","e":"molt","r":"snare"},"cave_spider":{"passive":"poison","q":"pinch","w":"burrow","e":"sac","r":"mine"},"silverfish":{"passive":"hide","q":"gnaw","w":"sidetrack","e":"masonry","r":"fault"},"bee":{"passive":"nectar","q":"dust","w":"wingbeat","e":"flower","r":"sting"},"magma_cube":{"passive":"hearth","q":"splash","w":"spring","e":"vent","r":"caldera"},"blaze":{"passive":"cage","q":"salvo","w":"updraft","e":"stoke","r":"furnace"},"guardian":{"passive":"quill","q":"thread","w":"flick","e":"scale","r":"prism"},"piglin_brute":{"passive":"breach","q":"axe","w":"stamp","e":"stride","r":"fervor"},"phantom":{"passive":"nightfall","q":"climb","w":"dive","e":"bank","r":"flyby"},"iron_golem":{"passive":"cracks","q":"uppercut","w":"poppy","e":"repair","r":"watch"},"panda":{"passive":"belly","q":"roll","w":"nap","e":"sneeze","r":"grove"},"enderman":{"passive":"gaze","q":"ambush","w":"borrow","e":"afterimage","r":"court"},"piglin":{"passive":"nugget","q":"bolt","w":"barter","e":"warrant","r":"payout"},"ghast":{"passive":"return_to_sender","q":"tear","w":"feint","e":"updraft","r":"salvo"},"slime":{"passive":"molt","q":"bank_shot","w":"body_slam","e":"springboard","r":"quiver"}}}
+{
+  "version": 1,
+  "archiveSha256": "29c6210bea61028ca469783c7bf63279e231fafeb014de0fa120a6c455971fbd",
+  "castBindings": {
+    "skeleton": {
+      "shaft": "boomerang",
+      "shove": "bone_kick",
+      "draw": "bone_draw",
+      "palisade": "palisade",
+      "notch": "bone_draw",
+      "kill_return": "bone_draw"
+    },
+    "zombie": {
+      "lunge": "zombie_gate",
+      "rend": "zombie_hands",
+      "ironhide": "zombie_horde",
+      "carrion": "zombie_tide",
+      "frenzy": "zombie_horde"
+    },
+    "creeper": {
+      "spark": "creeper_powder",
+      "leap": "creeper_jet",
+      "defuse": "creeper_pressure",
+      "overload": "creeper_cross",
+      "fuse": "creeper_pressure",
+      "anger_hit": "creeper_pressure",
+      "anger_hurt": "creeper_pressure",
+      "detonation_refund": "creeper_pressure"
+    },
+    "ender_dragon": {
+      "breath": "dragon_breath",
+      "landed_jaws": "dragon_jaw",
+      "sweep": "dragon_wing",
+      "seam": "dragon_nest",
+      "glide": "dragon_crystal",
+      "cloud": "dragon_rift",
+      "crystal": "dragon_crystal"
+    },
+    "wither": {
+      "skull": "wither_skull",
+      "chorus_skull": "wither_triskull",
+      "brand": "wither_soul",
+      "ward": "wither_casket",
+      "chorus_break": "wither_breakcrown",
+      "storm": "wither_chorus",
+      "armor": "wither_casket"
+    },
+    "elder_guardian": {
+      "ray": "elder_eye",
+      "reef": "elder_temple",
+      "warding_tide": "elder_spines",
+      "sanctum": "elder_tide",
+      "spines": "elder_spines",
+      "spine_guard": "elder_spines"
+    },
+    "warden": {
+      "tap": "sculk_ribs",
+      "listen": "sculk_ear",
+      "pursue": "sculk_lash",
+      "sonic": "sculk_sonic",
+      "vibration": "sculk_lash"
+    },
+    "stray": {
+      "fletch": "stray_frostarrow",
+      "iceblind": "stray_mirror",
+      "snowshoe": "stray_snowstep",
+      "thaw": "stray_frosttombs",
+      "rime": "stray_snowstep",
+      "frost_refund": "stray_snowstep"
+    },
+    "wither_skeleton": {
+      "edge": "wsk_edge",
+      "sidestep": "wsk_guard",
+      "scabbard": "wsk_sheath",
+      "sentence": "wsk_execution",
+      "soot": "wsk_sheath",
+      "execution_refund": "wsk_sheath"
+    },
+    "drowned": {
+      "tines": "drowned_anchor",
+      "riptide": "drowned_riptide",
+      "shore": "drowned_tidegate",
+      "surge": "drowned_thunder",
+      "shoal": "drowned_tidegate"
+    },
+    "zombified_piglin": {
+      "sword": "zpig_goldblade",
+      "rally": "zpig_rally",
+      "drag": "zpig_grudgechain",
+      "warrant": "zpig_warrant",
+      "feud": "zpig_grudgechain",
+      "feud_return": "zpig_grudgechain"
+    },
+    "spider": {
+      "pounce": "spider_pounce",
+      "spool": "spider_tether",
+      "molt": "spider_exuvia",
+      "snare": "spider_fourweb",
+      "feet": "spider_exuvia"
+    },
+    "cave_spider": {
+      "pinch": "cave_venomfang",
+      "burrow": "cave_gap",
+      "sac": "cave_sac",
+      "mine": "cave_veins",
+      "poison": "cave_sac"
+    },
+    "silverfish": {
+      "gnaw": "fish_mandibles",
+      "sidetrack": "fish_burrowswarm",
+      "masonry": "fish_crackedbrick",
+      "fault": "fish_fault",
+      "hide": "fish_crackedbrick"
+    },
+    "bee": {
+      "dust": "bee_pollen",
+      "wingbeat": "bee_wing",
+      "flower": "bee_hive",
+      "sting": "bee_stinger",
+      "nectar": "bee_hive",
+      "nectar_return": "bee_hive"
+    },
+    "magma_cube": {
+      "splash": "magma_press",
+      "spring": "magma_spring",
+      "vent": "magma_vent",
+      "caldera": "magma_caldera",
+      "hearth": "magma_vent"
+    },
+    "blaze": {
+      "salvo": "blaze_triplet",
+      "updraft": "blaze_funnel",
+      "stoke": "blaze_rodshield",
+      "furnace": "blaze_furnace",
+      "cage": "blaze_rodshield"
+    },
+    "guardian": {
+      "thread": "guardian_beam",
+      "flick": "guardian_tailkick",
+      "scale": "guardian_thorns",
+      "prism": "guardian_prismroute",
+      "quill": "guardian_thorns"
+    },
+    "piglin_brute": {
+      "axe": "brute_axe",
+      "stamp": "brute_breach",
+      "stride": "brute_march",
+      "fervor": "brute_berserk",
+      "breach": "brute_march",
+      "anger_hit": "brute_march",
+      "anger_hurt": "brute_march",
+      "full_anger": "brute_march",
+      "axe_return": "brute_march"
+    },
+    "phantom": {
+      "climb": "phantom_climb",
+      "dive": "phantom_dive",
+      "bank": "phantom_sleep",
+      "flyby": "phantom_formation",
+      "nightfall": "phantom_sleep"
+    },
+    "iron_golem": {
+      "uppercut": "golem_uppercut",
+      "poppy": "golem_poppy",
+      "repair": "golem_forge",
+      "watch": "golem_clamp",
+      "cracks": "golem_forge"
+    },
+    "panda": {
+      "roll": "panda_roll",
+      "nap": "panda_taiji",
+      "sneeze": "panda_sneeze",
+      "grove": "panda_bamboo",
+      "belly": "panda_sneeze"
+    },
+    "enderman": {
+      "ambush": "enderman_backrift",
+      "borrow": "enderman_cargo",
+      "hurl": "enderman_shards",
+      "afterimage": "enderman_depart",
+      "return_image": "enderman_return",
+      "court": "enderman_court",
+      "frenzy_step": "enderman_chainstep",
+      "gaze": "enderman_depart",
+      "rift_return": "enderman_depart"
+    },
+    "piglin": {
+      "bolt": "piglin_blackbolt",
+      "barter": "piglin_trade",
+      "warrant": "piglin_bounty",
+      "payout": "piglin_payout",
+      "bargain_bolt": "piglin_cursebolt",
+      "bargain_ward": "piglin_fireward",
+      "bargain_pearl": "piglin_pearl",
+      "nugget": "piglin_bounty",
+      "credit_return": "piglin_bounty"
+    },
+    "ghast": {
+      "tear": "ghast_truecast",
+      "feint": "ghast_feintcast",
+      "updraft": "ghast_updraft",
+      "salvo": "ghast_salvocast",
+      "return_to_sender": "ghast_updraft",
+      "cry_guard": "ghast_updraft"
+    },
+    "slime": {
+      "bank_shot": "slime_globcast",
+      "body_slam": "slime_slam",
+      "springboard": "slime_springpadcast",
+      "quiver": "slime_quiver",
+      "molt": "slime_springpadcast",
+      "gel_guard": "slime_springpadcast"
+    },
+    "charged_creeper": {
+      "fuse": "v5_charged_creeper_fuse",
+      "spark": "v5_charged_creeper_spark",
+      "leap": "v5_charged_creeper_leap",
+      "defuse": "v5_charged_creeper_defuse",
+      "overload": "v5_charged_creeper_overload",
+      "anger_hit": "v5_charged_creeper_anger_hit",
+      "anger_hurt": "v5_charged_creeper_anger_hurt"
+    },
+    "chicken_jockey": {
+      "frenzy": "v5_chicken_jockey_frenzy",
+      "lunge": "v5_chicken_jockey_lunge",
+      "rend": "v5_chicken_jockey_rend",
+      "ironhide": "v5_chicken_jockey_ironhide",
+      "carrion": "v5_chicken_jockey_carrion"
+    },
+    "killer_rabbit": {
+      "belly": "v5_killer_rabbit_belly",
+      "roll": "v5_killer_rabbit_roll",
+      "nap": "v5_killer_rabbit_nap",
+      "sneeze": "v5_killer_rabbit_sneeze",
+      "grove": "v5_killer_rabbit_grove"
+    },
+    "mutant_zombie": {
+      "frenzy": "v5_mutant_zombie_frenzy",
+      "lunge": "v5_mutant_zombie_lunge",
+      "rend": "v5_mutant_zombie_rend",
+      "ironhide": "v5_mutant_zombie_ironhide",
+      "carrion": "v5_mutant_zombie_carrion"
+    },
+    "ravager": {
+      "cracks": "v5_ravager_cracks",
+      "uppercut": "v5_ravager_uppercut",
+      "poppy": "v5_ravager_poppy",
+      "repair": "v5_ravager_repair",
+      "watch": "v5_ravager_watch"
+    },
+    "skeleton_horse_rider": {
+      "soot": "v5_skeleton_horse_rider_soot",
+      "edge": "v5_skeleton_horse_rider_edge",
+      "sidestep": "v5_skeleton_horse_rider_sidestep",
+      "scabbard": "v5_skeleton_horse_rider_scabbard",
+      "sentence": "v5_skeleton_horse_rider_sentence"
+    },
+    "spider_jockey": {
+      "notch": "v5_spider_jockey_notch",
+      "shaft": "v5_spider_jockey_shaft",
+      "shove": "v5_spider_jockey_shove",
+      "draw": "v5_spider_jockey_draw",
+      "palisade": "v5_spider_jockey_palisade"
+    }
+  },
+  "castProfiles": {
+    "boomerang": {
+      "grounded": false,
+      "motion": "orbit",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "bone_kick": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.517646,
+        -0.16875,
+        -0.398438,
+        0.517646,
+        0.265625,
+        0.398438
+      ]
+    },
+    "bone_draw": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.251795,
+        -0.505308,
+        -0.167813,
+        0.09375,
+        0.505308,
+        0.413125
+      ]
+    },
+    "palisade": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "zombie_gate": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.390625,
+        -0.3125,
+        -0.175,
+        0.390625,
+        0.6125,
+        0.28125
+      ]
+    },
+    "zombie_hands": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.554312,
+        1e-06,
+        -0.523438,
+        0.523438,
+        0.913704,
+        0.523438
+      ]
+    },
+    "zombie_horde": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.5375,
+        -0.259376,
+        -0.523438,
+        0.537501,
+        0.484375,
+        0.523438
+      ]
+    },
+    "zombie_tide": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.525,
+        -0.178125,
+        -0.275,
+        0.525,
+        0.431592,
+        0.252887
+      ]
+    },
+    "creeper_powder": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.406,
+        0,
+        -0.44375,
+        0.406,
+        0.46875,
+        0.44375
+      ]
+    },
+    "creeper_jet": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.245907,
+        -0.412295,
+        -0.21875,
+        0.245907,
+        0.159376,
+        0.321852
+      ]
+    },
+    "creeper_pressure": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.325,
+        -0.28125,
+        -0.325,
+        0.325,
+        0.40625,
+        0.325
+      ]
+    },
+    "creeper_cross": {
+      "grounded": false,
+      "motion": "shatter",
+      "lift": 0.06,
+      "scale": [
+        1.1,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.884375,
+        -0.15625,
+        -0.884375,
+        0.884375,
+        0.212501,
+        0.884375
+      ]
+    },
+    "dragon_breath": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.523438,
+        -0.159375,
+        -0.523438,
+        0.523438,
+        0.234375,
+        0.523438
+      ]
+    },
+    "dragon_jaw": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.385323,
+        -0.228126,
+        -0.375,
+        0.385323,
+        0.624075,
+        0.35
+      ]
+    },
+    "dragon_wing": {
+      "grounded": false,
+      "motion": "wing",
+      "lift": 0.1,
+      "scale": [
+        1.1,
+        0.85,
+        1
+      ],
+      "bounds": [
+        -0.873246,
+        -0.088847,
+        -0.448246,
+        0.873246,
+        0.3375,
+        0.25
+      ]
+    },
+    "dragon_nest": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.6625,
+        -0.1625,
+        -0.523438,
+        0.662501,
+        0.393751,
+        0.523438
+      ]
+    },
+    "dragon_crystal": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.460938,
+        -0.403125,
+        -0.460938,
+        0.460938,
+        0.403125,
+        0.460938
+      ]
+    },
+    "dragon_rift": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.622188,
+        -0.209688,
+        -0.29313,
+        0.622188,
+        0.459688,
+        0.23475
+      ]
+    },
+    "wither_skull": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.2695,
+        -0.180438,
+        -0.6,
+        0.2695,
+        0.381938,
+        0.264126
+      ]
+    },
+    "wither_triskull": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.578125,
+        -0.290625,
+        -0.172625,
+        0.578125,
+        0.377438,
+        0.195251
+      ]
+    },
+    "wither_soul": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.398438,
+        -0.34875,
+        -0.398438,
+        0.398438,
+        0.372875,
+        0.398438
+      ]
+    },
+    "wither_casket": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.474188,
+        -0.375,
+        -0.091438,
+        0.47425,
+        0.375,
+        0.103375
+      ]
+    },
+    "wither_breakcrown": {
+      "grounded": false,
+      "motion": "shatter",
+      "lift": 0.06,
+      "scale": [
+        1.1,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.523438,
+        0.009375,
+        -0.523438,
+        0.523438,
+        0.5625,
+        0.540875
+      ]
+    },
+    "wither_chorus": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.608625,
+        -0.325,
+        -0.182813,
+        0.608625,
+        0.638563,
+        0.20675
+      ]
+    },
+    "elder_eye": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.498438,
+        -0.227188,
+        -0.498438,
+        0.498438,
+        0.477188,
+        0.561244
+      ]
+    },
+    "elder_temple": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.59375,
+        1e-06,
+        -0.3125,
+        0.59375,
+        0.806251,
+        0.3125
+      ]
+    },
+    "elder_spines": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.578125,
+        -0.134376,
+        -0.578125,
+        0.578125,
+        0.362501,
+        0.578125
+      ]
+    },
+    "elder_tide": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.585938,
+        -0.171875,
+        -0.585938,
+        0.585938,
+        0.366875,
+        0.585938
+      ]
+    },
+    "sculk_ribs": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.4125,
+        0,
+        -0.375,
+        0.4125,
+        0.518751,
+        0.465625
+      ]
+    },
+    "sculk_ear": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.523438,
+        -0.209375,
+        -0.523438,
+        0.523438,
+        0.609375,
+        0.523438
+      ]
+    },
+    "sculk_lash": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.233134,
+        -0.028126,
+        -0.545265,
+        0.233134,
+        0.1375,
+        0.545265
+      ]
+    },
+    "sculk_sonic": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.389611,
+        -0.128125,
+        -0.375,
+        0.389611,
+        0.452702,
+        0.710938
+      ]
+    },
+    "stray_frostarrow": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.345083,
+        -0.16125,
+        -0.507583,
+        0.345083,
+        0.16125,
+        0.631067
+      ]
+    },
+    "stray_mirror": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.431067,
+        0,
+        -0.106067,
+        0.431067,
+        0.930126,
+        0.106067
+      ]
+    },
+    "stray_snowstep": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.460938,
+        0,
+        -0.460938,
+        0.460938,
+        0.284376,
+        0.460938
+      ]
+    },
+    "stray_frosttombs": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.646875,
+        0,
+        -0.646875,
+        0.646876,
+        0.48125,
+        0.646876
+      ]
+    },
+    "wsk_edge": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.616938,
+        -0.043751,
+        -0.572813,
+        0.623938,
+        0.04375,
+        0.637188
+      ]
+    },
+    "wsk_guard": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.340625,
+        -0.328125,
+        -0.0625,
+        0.340625,
+        0.328125,
+        0.09
+      ]
+    },
+    "wsk_sheath": {
+      "grounded": false,
+      "motion": "shatter",
+      "lift": 0.06,
+      "scale": [
+        1.1,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.523438,
+        -0.370373,
+        -0.523438,
+        0.523438,
+        0.477501,
+        0.523438
+      ]
+    },
+    "wsk_execution": {
+      "grounded": false,
+      "motion": "shatter",
+      "lift": 0.06,
+      "scale": [
+        1.1,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.489277,
+        -0.601251,
+        -0.176777,
+        0.489277,
+        0.86175,
+        0.176777
+      ]
+    },
+    "drowned_anchor": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.442188,
+        -0.140625,
+        -0.442188,
+        0.442188,
+        0.056251,
+        0.824817
+      ]
+    },
+    "drowned_riptide": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.245688,
+        -0.253125,
+        -0.66875,
+        0.245688,
+        0.253126,
+        0.64375
+      ]
+    },
+    "drowned_tidegate": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.492188,
+        -0.171875,
+        -0.492188,
+        0.492188,
+        0.2875,
+        0.492188
+      ]
+    },
+    "drowned_thunder": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.480752,
+        -0.40625,
+        -0.398438,
+        0.480752,
+        0.9375,
+        0.398438
+      ]
+    },
+    "zpig_goldblade": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.331445,
+        -0.48125,
+        -0.075938,
+        0.206251,
+        0.570625,
+        0.088625
+      ]
+    },
+    "zpig_rally": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.4875,
+        -0.4375,
+        -0.16875,
+        0.487501,
+        0.537501,
+        0.196876
+      ]
+    },
+    "zpig_grudgechain": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.150001,
+        -0.111688,
+        -0.5,
+        0.150001,
+        0.111688,
+        0.753
+      ]
+    },
+    "zpig_warrant": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.56875,
+        -0.178125,
+        -0.523438,
+        0.568751,
+        0.550625,
+        0.523438
+      ]
+    },
+    "spider_pounce": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.497452,
+        -0.26875,
+        -0.271563,
+        0.497452,
+        0.127188,
+        0.409376
+      ]
+    },
+    "spider_tether": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.53125,
+        -0.017188,
+        -0.53125,
+        0.53125,
+        0.195813,
+        0.9375
+      ]
+    },
+    "spider_exuvia": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.474869,
+        -0.079223,
+        -0.25925,
+        0.474811,
+        0.254688,
+        0.380625
+      ]
+    },
+    "spider_fourweb": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.68125,
+        0,
+        -0.68125,
+        0.68125,
+        0.317188,
+        0.68125
+      ]
+    },
+    "cave_venomfang": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.384123,
+        -0.284375,
+        -0.3125,
+        0.384123,
+        0.171875,
+        0.475
+      ]
+    },
+    "cave_gap": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.46875,
+        -0.21875,
+        -0.375,
+        0.46875,
+        0.3125,
+        0.375
+      ]
+    },
+    "cave_sac": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.233188,
+        -0.296875,
+        -0.165626,
+        0.233188,
+        0.625,
+        0.25625
+      ]
+    },
+    "cave_veins": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.640625,
+        -0.20625,
+        -0.486309,
+        0.640625,
+        0.331251,
+        0.471876
+      ]
+    },
+    "fish_mandibles": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.280923,
+        -0.061876,
+        -0.382813,
+        0.280923,
+        0.092813,
+        0.5625
+      ]
+    },
+    "fish_burrowswarm": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.534398,
+        -0.07625,
+        -0.375,
+        0.525021,
+        0.209375,
+        0.359375
+      ]
+    },
+    "fish_crackedbrick": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.480914,
+        0,
+        -0.203125,
+        0.5,
+        0.5625,
+        0.42575
+      ]
+    },
+    "fish_fault": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.609991,
+        0,
+        -0.3125,
+        0.641084,
+        0.622691,
+        0.390625
+      ]
+    },
+    "bee_pollen": {
+      "grounded": true,
+      "motion": "bloom",
+      "lift": 0.03,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.434375,
+        0,
+        -0.434375,
+        0.434375,
+        0.484375,
+        0.434375
+      ]
+    },
+    "bee_wing": {
+      "grounded": false,
+      "motion": "wing",
+      "lift": 0.1,
+      "scale": [
+        1.1,
+        0.85,
+        1
+      ],
+      "bounds": [
+        -0.567146,
+        -0.084375,
+        -0.319645,
+        0.567146,
+        0.103126,
+        0.453125
+      ]
+    },
+    "bee_hive": {
+      "grounded": true,
+      "motion": "bloom",
+      "lift": 0.03,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.556084,
+        0,
+        -0.1875,
+        0.556084,
+        1.04875,
+        0.459375
+      ]
+    },
+    "bee_stinger": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.201647,
+        -0.150001,
+        -0.40625,
+        0.201647,
+        0.150001,
+        0.5625
+      ]
+    },
+    "magma_press": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.490625,
+        -0.203125,
+        -0.40625,
+        0.490625,
+        0.331251,
+        0.40625
+      ]
+    },
+    "magma_spring": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.34375,
+        0,
+        -0.34375,
+        0.34375,
+        0.7375,
+        0.34375
+      ]
+    },
+    "magma_vent": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.409375,
+        -0.140625,
+        -0.515625,
+        0.409376,
+        0.212501,
+        0.453125
+      ]
+    },
+    "magma_caldera": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.66875,
+        0,
+        -0.66875,
+        0.66875,
+        0.278125,
+        0.66875
+      ]
+    },
+    "blaze_triplet": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.39375,
+        -0.08125,
+        -0.46875,
+        0.393751,
+        0.268751,
+        0.578125
+      ]
+    },
+    "blaze_funnel": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.353125,
+        -0.265625,
+        -0.353125,
+        0.353125,
+        0.409376,
+        0.353125
+      ]
+    },
+    "blaze_rodshield": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.446938,
+        0,
+        -0.429688,
+        0.446938,
+        0.675,
+        0.453125
+      ]
+    },
+    "blaze_furnace": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.557597,
+        0,
+        -0.33125,
+        0.557597,
+        0.721612,
+        0.609375
+      ]
+    },
+    "guardian_beam": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.317813,
+        -0.150625,
+        -0.48125,
+        0.317813,
+        0.400625,
+        0.690978
+      ]
+    },
+    "guardian_tailkick": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.596285,
+        -0.08125,
+        -0.421585,
+        0.596285,
+        0.078125,
+        0.440035
+      ]
+    },
+    "guardian_thorns": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.4625,
+        -0.104688,
+        -0.4625,
+        0.4625,
+        0.354688,
+        0.4625
+      ]
+    },
+    "guardian_prismroute": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.578922,
+        -0.215001,
+        -0.554688,
+        0.578922,
+        0.58125,
+        0.554688
+      ]
+    },
+    "brute_axe": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.499165,
+        -0.5,
+        -0.090626,
+        0.21875,
+        0.568751,
+        0.107813
+      ]
+    },
+    "brute_breach": {
+      "grounded": false,
+      "motion": "shatter",
+      "lift": 0.06,
+      "scale": [
+        1.1,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.710326,
+        -0.16875,
+        -0.710326,
+        0.710326,
+        0.253126,
+        0.710326
+      ]
+    },
+    "brute_march": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.479688,
+        -0.309375,
+        -0.479688,
+        0.479688,
+        0.196876,
+        0.479688
+      ]
+    },
+    "brute_berserk": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.600592,
+        -0.258463,
+        -0.523438,
+        0.600592,
+        0.565612,
+        0.523438
+      ]
+    },
+    "phantom_climb": {
+      "grounded": false,
+      "motion": "wing",
+      "lift": 0.1,
+      "scale": [
+        1.1,
+        0.85,
+        1
+      ],
+      "bounds": [
+        -0.712531,
+        -0.126563,
+        -0.5625,
+        0.712531,
+        0.0675,
+        0.396563
+      ]
+    },
+    "phantom_dive": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.445841,
+        -0.150001,
+        -0.375765,
+        0.445841,
+        0.122501,
+        0.625
+      ]
+    },
+    "phantom_sleep": {
+      "grounded": true,
+      "motion": "bloom",
+      "lift": 0.03,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.47325,
+        0,
+        -0.46075,
+        0.49375,
+        0.551563,
+        0.40125
+      ]
+    },
+    "phantom_formation": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.780582,
+        0.001562,
+        -0.391034,
+        0.780582,
+        0.227501,
+        0.4225
+      ]
+    },
+    "golem_uppercut": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.550801,
+        -0.185938,
+        -0.15625,
+        0.456251,
+        0.61976,
+        0.15625
+      ]
+    },
+    "golem_poppy": {
+      "grounded": true,
+      "motion": "bloom",
+      "lift": 0.03,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.415625,
+        0,
+        -0.08125,
+        0.415625,
+        0.591563,
+        0.331251
+      ]
+    },
+    "golem_forge": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.40625,
+        -0.228126,
+        -0.21875,
+        0.474254,
+        0.769473,
+        0.21875
+      ]
+    },
+    "golem_clamp": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.484375,
+        -0.240625,
+        -0.253125,
+        0.484375,
+        0.41875,
+        0.334375
+      ]
+    },
+    "panda_roll": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.460938,
+        0,
+        -0.460938,
+        0.460938,
+        0.631251,
+        0.460938
+      ]
+    },
+    "panda_taiji": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.554688,
+        0,
+        -0.554688,
+        0.554688,
+        0.178126,
+        0.554688
+      ]
+    },
+    "panda_sneeze": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.584397,
+        0,
+        -0.34375,
+        0.584397,
+        0.235938,
+        0.433075
+      ]
+    },
+    "panda_bamboo": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.658996,
+        0,
+        -0.548438,
+        0.658996,
+        0.560188,
+        0.548438
+      ]
+    },
+    "enderman_backrift": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.317813,
+        -0.305313,
+        -0.0625,
+        0.317813,
+        0.555313,
+        0.598744
+      ]
+    },
+    "enderman_cargo": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.303125,
+        -0.13125,
+        -0.1875,
+        0.303125,
+        0.359375,
+        0.271875
+      ]
+    },
+    "enderman_shards": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.363829,
+        -0.196876,
+        -0.306403,
+        0.363829,
+        0.259376,
+        0.71875
+      ]
+    },
+    "enderman_depart": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.370813,
+        -0.314563,
+        -0.049188,
+        0.370813,
+        0.689563,
+        0.062375
+      ]
+    },
+    "enderman_return": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.517313,
+        -0.157813,
+        -0.429688,
+        0.517313,
+        0.402313,
+        0.429688
+      ]
+    },
+    "enderman_court": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.625,
+        0,
+        -0.554688,
+        0.625,
+        0.875,
+        0.554688
+      ]
+    },
+    "enderman_chainstep": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.502688,
+        -0.152688,
+        -0.269946,
+        0.502688,
+        0.277688,
+        0.276751
+      ]
+    },
+    "piglin_blackbolt": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.275215,
+        -0.115875,
+        -0.431313,
+        0.275215,
+        0.115875,
+        0.656625
+      ]
+    },
+    "piglin_trade": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.384663,
+        -0.21875,
+        -0.25,
+        0.39205,
+        0.308438,
+        0.25
+      ]
+    },
+    "piglin_bounty": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.442188,
+        -0.26875,
+        -0.442188,
+        0.442188,
+        0.46925,
+        0.442188
+      ]
+    },
+    "piglin_payout": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.541173,
+        -0.3125,
+        -0.46875,
+        0.541173,
+        0.205625,
+        0.475625
+      ]
+    },
+    "piglin_cursebolt": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.21875,
+        -0.106875,
+        -0.397813,
+        0.21875,
+        0.106876,
+        0.605626
+      ]
+    },
+    "piglin_fireward": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.334375,
+        -0.396875,
+        -0.071876,
+        0.334375,
+        0.4,
+        0.10625
+      ]
+    },
+    "piglin_pearl": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.485938,
+        -0.3225,
+        -0.485938,
+        0.485938,
+        0.3225,
+        0.485938
+      ]
+    },
+    "ghast_truecast": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.25,
+        -0.240625,
+        -0.1875,
+        0.25,
+        0.390625,
+        0.5625
+      ]
+    },
+    "ghast_feintcast": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.398573,
+        -0.262,
+        -0.109375,
+        0.398573,
+        0.400751,
+        0.115625
+      ]
+    },
+    "ghast_updraft": {
+      "grounded": false,
+      "motion": "coil",
+      "lift": 0.1,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.398438,
+        -0.246875,
+        -0.398438,
+        0.398438,
+        0.393751,
+        0.398438
+      ]
+    },
+    "ghast_salvocast": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.575,
+        -0.1105,
+        -0.165626,
+        0.575,
+        0.382063,
+        0.4375
+      ]
+    },
+    "slime_globcast": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.259376,
+        -0.19375,
+        -0.259376,
+        0.259376,
+        0.25625,
+        0.509375
+      ]
+    },
+    "slime_slam": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.55625,
+        0,
+        -0.55,
+        0.55625,
+        0.36875,
+        0.55
+      ]
+    },
+    "slime_springpadcast": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.4375,
+        1e-06,
+        -0.4375,
+        0.4375,
+        0.418751,
+        0.4375
+      ]
+    },
+    "slime_quiver": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.573438,
+        0,
+        -0.573438,
+        0.573438,
+        0.453125,
+        0.573438
+      ]
+    },
+    "v5_charged_creeper_fuse": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.325,
+        -0.28125,
+        -0.325,
+        0.325,
+        0.40625,
+        0.325
+      ],
+      "derivedFrom": "creeper/creeper_pressure"
+    },
+    "v5_charged_creeper_spark": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.406,
+        -0.05625,
+        -0.44375,
+        0.406,
+        0.46875,
+        0.44375
+      ],
+      "derivedFrom": "creeper/creeper_powder"
+    },
+    "v5_charged_creeper_leap": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.379,
+        -0.412294,
+        -0.21875,
+        0.379,
+        0.28125,
+        0.321851
+      ],
+      "derivedFrom": "creeper/creeper_jet"
+    },
+    "v5_charged_creeper_defuse": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.325,
+        -0.28125,
+        -0.325,
+        0.325,
+        0.40625,
+        0.325
+      ],
+      "derivedFrom": "creeper/creeper_pressure"
+    },
+    "v5_charged_creeper_overload": {
+      "grounded": false,
+      "motion": "shatter",
+      "lift": 0.06,
+      "scale": [
+        1.1,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.884375,
+        -0.15625,
+        -0.884375,
+        0.884375,
+        0.40625,
+        0.884375
+      ],
+      "derivedFrom": "creeper/creeper_cross"
+    },
+    "v5_charged_creeper_anger_hit": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.325,
+        -0.28125,
+        -0.325,
+        0.325,
+        0.40625,
+        0.325
+      ],
+      "derivedFrom": "creeper/creeper_pressure"
+    },
+    "v5_charged_creeper_anger_hurt": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.325,
+        -0.28125,
+        -0.325,
+        0.325,
+        0.40625,
+        0.325
+      ],
+      "derivedFrom": "creeper/creeper_pressure"
+    },
+    "v5_chicken_jockey_frenzy": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.5375,
+        -0.259375,
+        -0.523438,
+        0.5375,
+        0.484375,
+        0.523438
+      ],
+      "derivedFrom": "zombie/zombie_horde"
+    },
+    "v5_chicken_jockey_lunge": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.390625,
+        -0.3125,
+        -0.175,
+        0.390625,
+        0.6125,
+        0.28125
+      ],
+      "derivedFrom": "zombie/zombie_gate"
+    },
+    "v5_chicken_jockey_rend": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.554312,
+        1e-06,
+        -0.523438,
+        0.523438,
+        0.913703,
+        0.523438
+      ],
+      "derivedFrom": "zombie/zombie_hands"
+    },
+    "v5_chicken_jockey_ironhide": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.5375,
+        -0.259375,
+        -0.523438,
+        0.5375,
+        0.484375,
+        0.523438
+      ],
+      "derivedFrom": "zombie/zombie_horde"
+    },
+    "v5_chicken_jockey_carrion": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.525,
+        -0.178125,
+        -0.275,
+        0.525,
+        0.431592,
+        0.252886
+      ],
+      "derivedFrom": "zombie/zombie_tide"
+    },
+    "v5_killer_rabbit_belly": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.584397,
+        -0.005469,
+        -0.34375,
+        0.584397,
+        0.235938,
+        0.433074
+      ],
+      "derivedFrom": "panda/panda_sneeze"
+    },
+    "v5_killer_rabbit_roll": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.460938,
+        -0.009375,
+        -0.460938,
+        0.460938,
+        0.63125,
+        0.460938
+      ],
+      "derivedFrom": "panda/panda_roll"
+    },
+    "v5_killer_rabbit_nap": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.554688,
+        -0.009375,
+        -0.554688,
+        0.554688,
+        0.30375,
+        0.554688
+      ],
+      "derivedFrom": "panda/panda_taiji"
+    },
+    "v5_killer_rabbit_sneeze": {
+      "grounded": true,
+      "motion": "pulse",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.584397,
+        -0.009375,
+        -0.34375,
+        0.584397,
+        0.30375,
+        0.433074
+      ],
+      "derivedFrom": "panda/panda_sneeze"
+    },
+    "v5_killer_rabbit_grove": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.658996,
+        -0.004375,
+        -0.548438,
+        0.658996,
+        0.560188,
+        0.548437
+      ],
+      "derivedFrom": "panda/panda_bamboo"
+    },
+    "v5_mutant_zombie_frenzy": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.5375,
+        -0.259375,
+        -0.523438,
+        0.5375,
+        0.484375,
+        0.523438
+      ],
+      "derivedFrom": "zombie/zombie_horde"
+    },
+    "v5_mutant_zombie_lunge": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.390625,
+        -0.3125,
+        -0.175,
+        0.390625,
+        0.6125,
+        0.28125
+      ],
+      "derivedFrom": "zombie/zombie_gate"
+    },
+    "v5_mutant_zombie_rend": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.554312,
+        -0.084375,
+        -0.523438,
+        0.523438,
+        0.913703,
+        0.523438
+      ],
+      "derivedFrom": "zombie/zombie_hands"
+    },
+    "v5_mutant_zombie_ironhide": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.5375,
+        -0.259375,
+        -0.523438,
+        0.5375,
+        0.484375,
+        0.523438
+      ],
+      "derivedFrom": "zombie/zombie_horde"
+    },
+    "v5_mutant_zombie_carrion": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.525,
+        -0.178125,
+        -0.275,
+        0.525,
+        0.45875,
+        0.252886
+      ],
+      "derivedFrom": "zombie/zombie_tide"
+    },
+    "v5_ravager_cracks": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.40625,
+        -0.228125,
+        -0.21875,
+        0.474253,
+        0.769472,
+        0.21875
+      ],
+      "derivedFrom": "iron_golem/golem_forge"
+    },
+    "v5_ravager_uppercut": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.5508,
+        -0.185937,
+        -0.15625,
+        0.45625,
+        0.61976,
+        0.17625
+      ],
+      "derivedFrom": "iron_golem/golem_uppercut"
+    },
+    "v5_ravager_poppy": {
+      "grounded": true,
+      "motion": "bloom",
+      "lift": 0.03,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.415625,
+        0.0,
+        -0.08125,
+        0.415625,
+        0.591562,
+        0.33125
+      ],
+      "derivedFrom": "iron_golem/golem_poppy"
+    },
+    "v5_ravager_repair": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.40625,
+        -0.228125,
+        -0.21875,
+        0.474253,
+        0.769472,
+        0.21875
+      ],
+      "derivedFrom": "iron_golem/golem_forge"
+    },
+    "v5_ravager_watch": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.484375,
+        -0.240625,
+        -0.253125,
+        0.484375,
+        0.468125,
+        0.334375
+      ],
+      "derivedFrom": "iron_golem/golem_clamp"
+    },
+    "v5_skeleton_horse_rider_soot": {
+      "grounded": false,
+      "motion": "shatter",
+      "lift": 0.06,
+      "scale": [
+        1.1,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.523438,
+        -0.370373,
+        -0.523438,
+        0.523438,
+        0.4775,
+        0.523438
+      ],
+      "derivedFrom": "wither_skeleton/wsk_sheath"
+    },
+    "v5_skeleton_horse_rider_edge": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.616938,
+        -0.31875,
+        -0.572812,
+        0.623938,
+        0.665625,
+        0.637188
+      ],
+      "derivedFrom": "wither_skeleton/wsk_edge"
+    },
+    "v5_skeleton_horse_rider_sidestep": {
+      "grounded": false,
+      "motion": "pulse",
+      "lift": 0.05,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.360625,
+        -0.328125,
+        -0.0625,
+        0.360625,
+        0.665625,
+        0.09
+      ],
+      "derivedFrom": "wither_skeleton/wsk_guard"
+    },
+    "v5_skeleton_horse_rider_scabbard": {
+      "grounded": false,
+      "motion": "shatter",
+      "lift": 0.06,
+      "scale": [
+        1.1,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.523438,
+        -0.370373,
+        -0.523438,
+        0.523438,
+        0.665625,
+        0.523438
+      ],
+      "derivedFrom": "wither_skeleton/wsk_sheath"
+    },
+    "v5_skeleton_horse_rider_sentence": {
+      "grounded": false,
+      "motion": "shatter",
+      "lift": 0.06,
+      "scale": [
+        1.1,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.489277,
+        -0.60125,
+        -0.176777,
+        0.489277,
+        0.86175,
+        0.176777
+      ],
+      "derivedFrom": "wither_skeleton/wsk_execution"
+    },
+    "v5_spider_jockey_notch": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.251794,
+        -0.505308,
+        -0.167812,
+        0.09375,
+        0.505308,
+        0.413125
+      ],
+      "derivedFrom": "skeleton/bone_draw"
+    },
+    "v5_spider_jockey_shaft": {
+      "grounded": false,
+      "motion": "orbit",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.570893,
+        -0.0875,
+        -0.3625,
+        0.570893,
+        0.20029,
+        0.5625
+      ],
+      "derivedFrom": "skeleton/boomerang"
+    },
+    "v5_spider_jockey_shove": {
+      "grounded": false,
+      "motion": "thrust",
+      "lift": 0.05,
+      "scale": [
+        0.95,
+        1,
+        1.1
+      ],
+      "bounds": [
+        -0.517645,
+        -0.16875,
+        -0.398438,
+        0.517645,
+        0.265625,
+        0.398438
+      ],
+      "derivedFrom": "skeleton/bone_kick"
+    },
+    "v5_spider_jockey_draw": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.251794,
+        -0.505308,
+        -0.167812,
+        0.12529,
+        0.505308,
+        0.413125
+      ],
+      "derivedFrom": "skeleton/bone_draw"
+    },
+    "v5_spider_jockey_palisade": {
+      "grounded": true,
+      "motion": "rise",
+      "lift": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -1.403312,
+        -0.023469,
+        -1.325937,
+        1.437062,
+        1.3,
+        1.453125
+      ],
+      "derivedFrom": "skeleton/palisade"
+    }
+  },
+  "weapons": {
+    "skeleton": {
+      "name": "白骨弓",
+      "family": "bow",
+      "empoweredFamily": "bow",
+      "textures": [
+        "bone_block_side",
+        "bone_block_top",
+        "spruce_planks",
+        "quartz_block_side"
+      ],
+      "empoweredFeature": "双肋弓架与嵌骨箭座",
+      "projectile": {
+        "kind": "arrow",
+        "model": "mobarena:basic_projectile/skeleton/normal",
+        "chargedModel": "mobarena:basic_projectile/skeleton/charged",
+        "speed": 3,
+        "radius": 0.14
+      }
+    },
+    "zombie": {
+      "name": "腐皮尸爪",
+      "family": "claw",
+      "empoweredFamily": "rake",
+      "textures": [
+        "moss_block",
+        "bone_block_side",
+        "brown_wool",
+        "green_terracotta"
+      ],
+      "empoweredFeature": "伸长尸爪与腕侧腐肉",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "creeper": {
+      "name": "火药撞角",
+      "family": "ram",
+      "empoweredFamily": "ram",
+      "textures": [
+        "moss_block",
+        "green_terracotta",
+        "blackstone",
+        "yellow_terracotta"
+      ],
+      "empoweredFeature": "展开火药夹与导火芯",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "ender_dragon": {
+      "name": "黑曜龙爪",
+      "family": "rake",
+      "empoweredFamily": "wing_claw",
+      "textures": [
+        "obsidian",
+        "polished_blackstone",
+        "black_wool",
+        "amethyst_block"
+      ],
+      "empoweredFeature": "腕翼展开与龙息颚环",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "wither": {
+      "name": "三首凋骨杖",
+      "family": "skull_staff",
+      "empoweredFamily": "chorus_staff",
+      "textures": [
+        "blackstone",
+        "bone_block_side",
+        "polished_blackstone",
+        "gray_concrete"
+      ],
+      "empoweredFeature": "三首外展与凋骨肋环",
+      "projectile": {
+        "kind": "wither_skull",
+        "model": "mobarena:basic_projectile/wither/normal",
+        "chargedModel": "mobarena:basic_projectile/wither/charged",
+        "speed": 2.1,
+        "radius": 0.2
+      }
+    },
+    "elder_guardian": {
+      "name": "远古棘眼杖",
+      "family": "eye_staff",
+      "empoweredFamily": "eye_staff",
+      "textures": [
+        "prismarine_bricks",
+        "quartz_block_side",
+        "dark_prismarine",
+        "sea_lantern"
+      ],
+      "empoweredFeature": "远古棘冠与晶眼聚焦环",
+      "projectile": {
+        "kind": "prismarine",
+        "model": "mobarena:basic_projectile/elder_guardian/normal",
+        "chargedModel": "mobarena:basic_projectile/elder_guardian/charged",
+        "speed": 3,
+        "radius": 0.22
+      }
+    },
+    "warden": {
+      "name": "幽匿重爪",
+      "family": "fist",
+      "empoweredFamily": "sonic_fist",
+      "textures": [
+        "dark_prismarine",
+        "bone_block_side",
+        "black_wool",
+        "warped_wart_block"
+      ],
+      "empoweredFeature": "触角展开与胸腔声纹",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "stray": {
+      "name": "寒骨弓",
+      "family": "bow",
+      "empoweredFamily": "bow",
+      "textures": [
+        "bone_block_side",
+        "packed_ice",
+        "gray_wool",
+        "light_blue_terracotta"
+      ],
+      "empoweredFeature": "冰棱弓肢与冻结箭座",
+      "projectile": {
+        "kind": "arrow",
+        "model": "mobarena:basic_projectile/stray/normal",
+        "chargedModel": "mobarena:basic_projectile/stray/charged",
+        "speed": 3,
+        "radius": 0.14
+      }
+    },
+    "wither_skeleton": {
+      "name": "炭脊石剑",
+      "family": "sword",
+      "empoweredFamily": "sword",
+      "textures": [
+        "blackstone",
+        "stone",
+        "polished_blackstone",
+        "gray_concrete"
+      ],
+      "empoweredFeature": "炭脊刃齿与凋骨护手",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "drowned": {
+      "name": "溺水三叉戟",
+      "family": "spear",
+      "empoweredFamily": "spear",
+      "textures": [
+        "prismarine",
+        "oxidized_copper",
+        "weathered_copper",
+        "sea_lantern"
+      ],
+      "empoweredFeature": "三叉水刃与潮汐护圈",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "zombified_piglin": {
+      "name": "旧金剑",
+      "family": "sword",
+      "empoweredFamily": "sword",
+      "textures": [
+        "gold_block",
+        "bone_block_side",
+        "brown_wool",
+        "magma"
+      ],
+      "empoweredFeature": "断骨刃缘与怒金护手",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "spider": {
+      "name": "蛛螯",
+      "family": "mandible",
+      "empoweredFamily": "mandible",
+      "textures": [
+        "black_wool",
+        "bone_block_side",
+        "brown_wool",
+        "white_wool"
+      ],
+      "empoweredFeature": "张开的双螯与腕侧蛛丝",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "cave_spider": {
+      "name": "矿蛛毒牙",
+      "family": "mandible",
+      "empoweredFamily": "venom_bite",
+      "textures": [
+        "dark_prismarine",
+        "bone_block_side",
+        "blue_terracotta",
+        "lime_concrete"
+      ],
+      "empoweredFeature": "双毒囊与延长矿蛛牙",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "silverfish": {
+      "name": "碎石颚",
+      "family": "mandible",
+      "empoweredFamily": "mandible",
+      "textures": [
+        "stone",
+        "andesite",
+        "gray_wool",
+        "light_gray_concrete"
+      ],
+      "empoweredFeature": "外翻石甲与咬合颚齿",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "bee": {
+      "name": "倒刺蜂针",
+      "family": "sting",
+      "empoweredFamily": "sting",
+      "textures": [
+        "brown_wool",
+        "yellow_terracotta",
+        "black_wool",
+        "shroomlight"
+      ],
+      "empoweredFeature": "展开倒刺与蜂巢护腕",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "magma_cube": {
+      "name": "熔核拳",
+      "family": "squash_fist",
+      "empoweredFamily": "squash_fist",
+      "textures": [
+        "nether_bricks",
+        "magma",
+        "blackstone",
+        "shroomlight"
+      ],
+      "empoweredFeature": "分层熔核与喷口护拳",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "blaze": {
+      "name": "火焰权杖",
+      "family": "fire_staff",
+      "empoweredFamily": "fire_staff",
+      "textures": [
+        "gold_block",
+        "nether_bricks",
+        "spruce_planks",
+        "shroomlight"
+      ],
+      "empoweredFeature": "火焰冠展开与旋转炽棒笼",
+      "projectile": {
+        "kind": "fireball",
+        "model": "mobarena:basic_projectile/blaze/normal",
+        "chargedModel": "mobarena:basic_projectile/blaze/charged",
+        "speed": 2.1,
+        "radius": 0.2
+      }
+    },
+    "guardian": {
+      "name": "棱晶射器",
+      "family": "eye_staff",
+      "empoweredFamily": "eye_staff",
+      "textures": [
+        "prismarine",
+        "prismarine_bricks",
+        "dark_prismarine",
+        "sea_lantern"
+      ],
+      "empoweredFeature": "展开棱镜与眼状聚焦枪口",
+      "projectile": {
+        "kind": "prismarine",
+        "model": "mobarena:basic_projectile/guardian/normal",
+        "chargedModel": "mobarena:basic_projectile/guardian/charged",
+        "speed": 3,
+        "radius": 0.2
+      }
+    },
+    "piglin_brute": {
+      "name": "守堡金斧",
+      "family": "axe",
+      "empoweredFamily": "axe",
+      "textures": [
+        "gold_block",
+        "polished_blackstone",
+        "dark_oak_planks",
+        "yellow_terracotta"
+      ],
+      "empoweredFeature": "加宽双刃与锁堡斧环",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "phantom": {
+      "name": "幻膜翼刃",
+      "family": "wing_blade",
+      "empoweredFamily": "wing_blade",
+      "textures": [
+        "blue_terracotta",
+        "bone_block_side",
+        "black_wool",
+        "light_blue_terracotta"
+      ],
+      "empoweredFeature": "展开翼膜与钩状翼尖",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "iron_golem": {
+      "name": "锻铁巨腕",
+      "family": "fist",
+      "empoweredFamily": "heavy_fist",
+      "textures": [
+        "iron_block",
+        "polished_andesite",
+        "brown_wool",
+        "moss_block"
+      ],
+      "empoweredFeature": "分段锻铁护拳与修复铆钉",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "panda": {
+      "name": "黑白拳",
+      "family": "fist",
+      "empoweredFamily": "panda_combo",
+      "textures": [
+        "white_wool",
+        "black_wool",
+        "white_wool",
+        "brown_wool"
+      ],
+      "empoweredFeature": "加厚黑色拳垫与厚掌发力",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "enderman": {
+      "name": "虚空长臂",
+      "family": "long_arm",
+      "empoweredFamily": "long_arm",
+      "textures": [
+        "black_wool",
+        "obsidian",
+        "polished_blackstone",
+        "amethyst_block"
+      ],
+      "empoweredFeature": "错位指节与折跃腕环",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "piglin": {
+      "name": "黑石猎弩",
+      "family": "crossbow",
+      "empoweredFamily": "crossbow",
+      "textures": [
+        "polished_blackstone",
+        "gold_block",
+        "dark_oak_planks",
+        "yellow_terracotta"
+      ],
+      "empoweredFeature": "双弩臂与金粒弹匣",
+      "projectile": {
+        "kind": "arrow",
+        "model": "mobarena:basic_projectile/piglin/normal",
+        "chargedModel": "mobarena:basic_projectile/piglin/charged",
+        "speed": 3,
+        "radius": 0.14
+      }
+    },
+    "ghast": {
+      "name": "哭魂泪晶杖",
+      "family": "tear_staff",
+      "empoweredFamily": "tear_staff",
+      "textures": [
+        "white_wool",
+        "quartz_block_side",
+        "gray_wool",
+        "magma"
+      ],
+      "empoweredFeature": "哭脸泪晶与下垂魂须",
+      "projectile": {
+        "kind": "fireball",
+        "model": "mobarena:basic_projectile/ghast/normal",
+        "chargedModel": "mobarena:basic_projectile/ghast/charged",
+        "speed": 2.1,
+        "radius": 0.22
+      }
+    },
+    "slime": {
+      "name": "凝胶掌",
+      "family": "squash_fist",
+      "empoweredFamily": "squash_fist",
+      "textures": [
+        "lime_concrete",
+        "slime_block",
+        "green_terracotta",
+        "lime_concrete"
+      ],
+      "empoweredFeature": "挤压胶团与掌缘粘液",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "ravager": {
+      "name": "劫掠双角",
+      "family": "ram",
+      "empoweredFamily": "heavy_fist",
+      "textures": [
+        "iron_block",
+        "polished_andesite",
+        "brown_wool",
+        "moss_block"
+      ],
+      "empoweredFeature": "paired bone horns and reinforced brow",
+      "projectile": {
+        "kind": "none"
+      },
+      "derivedFrom": "iron_golem"
+    },
+    "chicken_jockey": {
+      "name": "骑手啄刃",
+      "family": "claw",
+      "empoweredFamily": "rake",
+      "textures": [
+        "moss_block",
+        "bone_block_side",
+        "brown_wool",
+        "green_terracotta"
+      ],
+      "empoweredFeature": "shell plates, beak and comb",
+      "projectile": {
+        "kind": "none"
+      },
+      "derivedFrom": "zombie"
+    },
+    "spider_jockey": {
+      "name": "蛛网骨弓",
+      "family": "bow",
+      "empoweredFamily": "bow",
+      "textures": [
+        "bone_block_side",
+        "bone_block_top",
+        "spruce_planks",
+        "quartz_block_side"
+      ],
+      "empoweredFeature": "cross-web braces and spider fangs",
+      "projectile": {
+        "kind": "arrow",
+        "model": "mobarena:basic_projectile/skeleton/normal",
+        "chargedModel": "mobarena:basic_projectile/skeleton/charged",
+        "speed": 3,
+        "radius": 0.14
+      },
+      "derivedFrom": "skeleton"
+    },
+    "skeleton_horse_rider": {
+      "name": "亡骑骨矛",
+      "family": "spear",
+      "empoweredFamily": "spear",
+      "textures": [
+        "blackstone",
+        "stone",
+        "polished_blackstone",
+        "gray_concrete"
+      ],
+      "empoweredFeature": "long bone lance and saddle guard",
+      "projectile": {
+        "kind": "none"
+      },
+      "derivedFrom": "wither_skeleton"
+    },
+    "charged_creeper": {
+      "name": "导雷撞角",
+      "family": "ram",
+      "empoweredFamily": "ram",
+      "textures": [
+        "moss_block",
+        "green_terracotta",
+        "blackstone",
+        "yellow_terracotta"
+      ],
+      "empoweredFeature": "electrode cage and stepped lightning",
+      "projectile": {
+        "kind": "none"
+      },
+      "derivedFrom": "creeper"
+    },
+    "killer_rabbit": {
+      "name": "赤瞳裂齿",
+      "family": "claw",
+      "empoweredFamily": "venom_bite",
+      "textures": [
+        "white_wool",
+        "black_wool",
+        "white_wool",
+        "brown_wool"
+      ],
+      "empoweredFeature": "paired incisors and fur claws",
+      "projectile": {
+        "kind": "none"
+      },
+      "derivedFrom": "panda"
+    },
+    "mutant_zombie": {
+      "name": "裂躯巨爪",
+      "family": "heavy_fist",
+      "empoweredFamily": "rake",
+      "textures": [
+        "moss_block",
+        "bone_block_side",
+        "brown_wool",
+        "green_terracotta"
+      ],
+      "empoweredFeature": "oversized wrists and broken stone claws",
+      "projectile": {
+        "kind": "none"
+      },
+      "derivedFrom": "zombie"
+    }
+  },
+  "statusIds": [
+    "frenzy",
+    "carapace",
+    "exhausted",
+    "bone_notch",
+    "skeleton_draw",
+    "zombie_scent",
+    "zombie_march",
+    "dragon_grounded",
+    "dragon_crack",
+    "wither_blight",
+    "wither_eclipse",
+    "reef_spines",
+    "reef_steadfast",
+    "sculk_echo",
+    "echo_stride",
+    "skeleton_stride_040",
+    "wither_chorus_050",
+    "charged_fuse_060",
+    "wither_blue_mail_060",
+    "elder_fatigue_060",
+    "zombified_piglin_grudge",
+    "zombified_piglin_march",
+    "bee_spent",
+    "blaze_rods",
+    "blaze_open",
+    "piglin_brute_fury",
+    "panda_prone",
+    "enderman_offended_060",
+    "enderman_cargo_060",
+    "enderman_anchor_060",
+    "enderman_court_060",
+    "piglin_trade_060",
+    "piglin_wanted_060",
+    "slow",
+    "root",
+    "tether",
+    "grounded",
+    "stun",
+    "silence",
+    "disarm",
+    "suppression",
+    "airborne",
+    "grab",
+    "charm",
+    "fear",
+    "taunt",
+    "sleep",
+    "blind",
+    "weaken",
+    "grievous",
+    "attack_slow",
+    "ignite",
+    "poison",
+    "wither",
+    "break_passive",
+    "armor_break",
+    "mr_break",
+    "resource_drain",
+    "mark",
+    "haste",
+    "attack_haste",
+    "lifesteal",
+    "spellvamp",
+    "damage_boost",
+    "exposed",
+    "cc_immune",
+    "magic_immune",
+    "invulnerable",
+    "ethereal",
+    "renewal",
+    "invisible",
+    "camouflage"
+  ],
+  "skillSlots": {
+    "bee": {
+      "passive": "nectar",
+      "q": "dust",
+      "w": "wingbeat",
+      "e": "flower",
+      "r": "sting"
+    },
+    "blaze": {
+      "passive": "cage",
+      "q": "salvo",
+      "w": "updraft",
+      "e": "stoke",
+      "r": "furnace"
+    },
+    "cave_spider": {
+      "passive": "poison",
+      "q": "pinch",
+      "w": "burrow",
+      "e": "sac",
+      "r": "mine"
+    },
+    "charged_creeper": {
+      "passive": "fuse",
+      "q": "spark",
+      "w": "leap",
+      "e": "defuse",
+      "r": "overload"
+    },
+    "chicken_jockey": {
+      "passive": "frenzy",
+      "q": "lunge",
+      "w": "rend",
+      "e": "ironhide",
+      "r": "carrion"
+    },
+    "creeper": {
+      "passive": "fuse",
+      "q": "spark",
+      "w": "leap",
+      "e": "defuse",
+      "r": "overload"
+    },
+    "drowned": {
+      "passive": "shoal",
+      "q": "tines",
+      "w": "riptide",
+      "e": "shore",
+      "r": "surge"
+    },
+    "elder_guardian": {
+      "passive": "spines",
+      "q": "ray",
+      "w": "reef",
+      "e": "warding_tide",
+      "r": "sanctum"
+    },
+    "ender_dragon": {
+      "passive": "crystal",
+      "q": "breath",
+      "w": "sweep",
+      "e": "glide",
+      "r": "cloud"
+    },
+    "enderman": {
+      "passive": "gaze",
+      "q": "ambush",
+      "w": "borrow",
+      "e": "afterimage",
+      "r": "court"
+    },
+    "ghast": {
+      "passive": "return_to_sender",
+      "q": "tear",
+      "w": "feint",
+      "e": "updraft",
+      "r": "salvo"
+    },
+    "guardian": {
+      "passive": "quill",
+      "q": "thread",
+      "w": "flick",
+      "e": "scale",
+      "r": "prism"
+    },
+    "iron_golem": {
+      "passive": "cracks",
+      "q": "uppercut",
+      "w": "poppy",
+      "e": "repair",
+      "r": "watch"
+    },
+    "killer_rabbit": {
+      "passive": "belly",
+      "q": "roll",
+      "w": "nap",
+      "e": "sneeze",
+      "r": "grove"
+    },
+    "magma_cube": {
+      "passive": "hearth",
+      "q": "splash",
+      "w": "spring",
+      "e": "vent",
+      "r": "caldera"
+    },
+    "mutant_zombie": {
+      "passive": "frenzy",
+      "q": "lunge",
+      "w": "rend",
+      "e": "ironhide",
+      "r": "carrion"
+    },
+    "panda": {
+      "passive": "belly",
+      "q": "roll",
+      "w": "nap",
+      "e": "sneeze",
+      "r": "grove"
+    },
+    "phantom": {
+      "passive": "nightfall",
+      "q": "climb",
+      "w": "dive",
+      "e": "bank",
+      "r": "flyby"
+    },
+    "piglin": {
+      "passive": "nugget",
+      "q": "bolt",
+      "w": "barter",
+      "e": "warrant",
+      "r": "payout"
+    },
+    "piglin_brute": {
+      "passive": "breach",
+      "q": "axe",
+      "w": "stamp",
+      "e": "stride",
+      "r": "fervor"
+    },
+    "ravager": {
+      "passive": "cracks",
+      "q": "uppercut",
+      "w": "poppy",
+      "e": "repair",
+      "r": "watch"
+    },
+    "silverfish": {
+      "passive": "hide",
+      "q": "gnaw",
+      "w": "sidetrack",
+      "e": "masonry",
+      "r": "fault"
+    },
+    "skeleton": {
+      "passive": "notch",
+      "q": "shaft",
+      "w": "shove",
+      "e": "draw",
+      "r": "palisade"
+    },
+    "skeleton_horse_rider": {
+      "passive": "soot",
+      "q": "edge",
+      "w": "sidestep",
+      "e": "scabbard",
+      "r": "sentence"
+    },
+    "slime": {
+      "passive": "molt",
+      "q": "bank_shot",
+      "w": "body_slam",
+      "e": "springboard",
+      "r": "quiver"
+    },
+    "spider": {
+      "passive": "feet",
+      "q": "pounce",
+      "w": "spool",
+      "e": "molt",
+      "r": "snare"
+    },
+    "spider_jockey": {
+      "passive": "notch",
+      "q": "shaft",
+      "w": "shove",
+      "e": "draw",
+      "r": "palisade"
+    },
+    "stray": {
+      "passive": "rime",
+      "q": "fletch",
+      "w": "iceblind",
+      "e": "snowshoe",
+      "r": "thaw"
+    },
+    "warden": {
+      "passive": "vibration",
+      "q": "tap",
+      "w": "listen",
+      "e": "pursue",
+      "r": "sonic"
+    },
+    "wither": {
+      "passive": "armor",
+      "q": "skull",
+      "w": "brand",
+      "e": "ward",
+      "r": "storm"
+    },
+    "wither_skeleton": {
+      "passive": "soot",
+      "q": "edge",
+      "w": "sidestep",
+      "e": "scabbard",
+      "r": "sentence"
+    },
+    "zombie": {
+      "passive": "frenzy",
+      "q": "lunge",
+      "w": "rend",
+      "e": "ironhide",
+      "r": "carrion"
+    },
+    "zombified_piglin": {
+      "passive": "feud",
+      "q": "sword",
+      "w": "rally",
+      "e": "drag",
+      "r": "warrant"
+    }
+  },
+  "rosterV5": {
+    "heroes": 33,
+    "skills": 194,
+    "rulesSha256": "ec5d6111aa89c5c450c52a4f1802291be0f5781b5bd7da1b059bd82984653764",
+    "derivedHeroes": {
+      "ravager": "iron_golem",
+      "chicken_jockey": "zombie",
+      "spider_jockey": "skeleton",
+      "skeleton_horse_rider": "wither_skeleton",
+      "charged_creeper": "creeper",
+      "killer_rabbit": "panda",
+      "mutant_zombie": "zombie"
+    },
+    "iconPolicy": "Same-family flat PNG inheritance; no existing PNG changed",
+    "iconSources": {
+      "bee/nectar": "bee/nectar",
+      "bee/dust": "bee/dust",
+      "bee/wingbeat": "bee/wingbeat",
+      "bee/flower": "bee/flower",
+      "bee/sting": "bee/sting",
+      "bee/nectar_return": "bee/nectar",
+      "blaze/cage": "blaze/cage",
+      "blaze/salvo": "blaze/salvo",
+      "blaze/updraft": "blaze/updraft",
+      "blaze/stoke": "blaze/stoke",
+      "blaze/furnace": "blaze/furnace",
+      "cave_spider/poison": "cave_spider/poison",
+      "cave_spider/pinch": "cave_spider/pinch",
+      "cave_spider/burrow": "cave_spider/burrow",
+      "cave_spider/sac": "cave_spider/sac",
+      "cave_spider/mine": "cave_spider/mine",
+      "charged_creeper/fuse": "creeper/fuse",
+      "charged_creeper/spark": "creeper/spark",
+      "charged_creeper/leap": "creeper/leap",
+      "charged_creeper/defuse": "creeper/defuse",
+      "charged_creeper/overload": "creeper/overload",
+      "charged_creeper/anger_hit": "creeper/fuse",
+      "charged_creeper/anger_hurt": "creeper/fuse",
+      "chicken_jockey/frenzy": "zombie/frenzy",
+      "chicken_jockey/lunge": "zombie/lunge",
+      "chicken_jockey/rend": "zombie/rend",
+      "chicken_jockey/ironhide": "zombie/ironhide",
+      "chicken_jockey/carrion": "zombie/carrion",
+      "creeper/fuse": "creeper/fuse",
+      "creeper/spark": "creeper/spark",
+      "creeper/leap": "creeper/leap",
+      "creeper/defuse": "creeper/defuse",
+      "creeper/overload": "creeper/overload",
+      "creeper/anger_hit": "creeper/fuse",
+      "creeper/anger_hurt": "creeper/fuse",
+      "creeper/detonation_refund": "creeper/fuse",
+      "drowned/shoal": "drowned/shoal",
+      "drowned/tines": "drowned/tines",
+      "drowned/riptide": "drowned/riptide",
+      "drowned/shore": "drowned/shore",
+      "drowned/surge": "drowned/surge",
+      "elder_guardian/spines": "elder_guardian/spines",
+      "elder_guardian/ray": "elder_guardian/ray",
+      "elder_guardian/reef": "elder_guardian/reef",
+      "elder_guardian/warding_tide": "elder_guardian/warding_tide",
+      "elder_guardian/sanctum": "elder_guardian/sanctum",
+      "elder_guardian/spine_guard": "elder_guardian/spines",
+      "ender_dragon/crystal": "ender_dragon/crystal",
+      "ender_dragon/breath": "ender_dragon/breath",
+      "ender_dragon/landed_jaws": "ender_dragon/landed_jaws",
+      "ender_dragon/sweep": "ender_dragon/sweep",
+      "ender_dragon/seam": "ender_dragon/seam",
+      "ender_dragon/glide": "ender_dragon/glide",
+      "ender_dragon/cloud": "ender_dragon/cloud",
+      "enderman/gaze": "enderman/gaze",
+      "enderman/ambush": "enderman/ambush",
+      "enderman/borrow": "enderman/borrow",
+      "enderman/hurl": "enderman/hurl",
+      "enderman/afterimage": "enderman/afterimage",
+      "enderman/return_image": "enderman/return_image",
+      "enderman/court": "enderman/court",
+      "enderman/frenzy_step": "enderman/frenzy_step",
+      "enderman/rift_return": "enderman/gaze",
+      "ghast/return_to_sender": "ghast/return_to_sender",
+      "ghast/tear": "ghast/tear",
+      "ghast/feint": "ghast/feint",
+      "ghast/updraft": "ghast/updraft",
+      "ghast/salvo": "ghast/salvo",
+      "ghast/cry_guard": "ghast/return_to_sender",
+      "guardian/quill": "guardian/quill",
+      "guardian/thread": "guardian/thread",
+      "guardian/flick": "guardian/flick",
+      "guardian/scale": "guardian/scale",
+      "guardian/prism": "guardian/prism",
+      "iron_golem/cracks": "iron_golem/cracks",
+      "iron_golem/uppercut": "iron_golem/uppercut",
+      "iron_golem/poppy": "iron_golem/poppy",
+      "iron_golem/repair": "iron_golem/repair",
+      "iron_golem/watch": "iron_golem/watch",
+      "killer_rabbit/belly": "panda/belly",
+      "killer_rabbit/roll": "panda/roll",
+      "killer_rabbit/nap": "panda/nap",
+      "killer_rabbit/sneeze": "panda/sneeze",
+      "killer_rabbit/grove": "panda/grove",
+      "magma_cube/hearth": "magma_cube/hearth",
+      "magma_cube/splash": "magma_cube/splash",
+      "magma_cube/spring": "magma_cube/spring",
+      "magma_cube/vent": "magma_cube/vent",
+      "magma_cube/caldera": "magma_cube/caldera",
+      "mutant_zombie/frenzy": "zombie/frenzy",
+      "mutant_zombie/lunge": "zombie/lunge",
+      "mutant_zombie/rend": "zombie/rend",
+      "mutant_zombie/ironhide": "zombie/ironhide",
+      "mutant_zombie/carrion": "zombie/carrion",
+      "panda/belly": "panda/belly",
+      "panda/roll": "panda/roll",
+      "panda/nap": "panda/nap",
+      "panda/sneeze": "panda/sneeze",
+      "panda/grove": "panda/grove",
+      "phantom/nightfall": "phantom/nightfall",
+      "phantom/climb": "phantom/climb",
+      "phantom/dive": "phantom/dive",
+      "phantom/bank": "phantom/bank",
+      "phantom/flyby": "phantom/flyby",
+      "piglin/nugget": "piglin/nugget",
+      "piglin/bolt": "piglin/bolt",
+      "piglin/barter": "piglin/barter",
+      "piglin/warrant": "piglin/warrant",
+      "piglin/payout": "piglin/payout",
+      "piglin/bargain_bolt": "piglin/bargain_bolt",
+      "piglin/bargain_ward": "piglin/bargain_ward",
+      "piglin/bargain_pearl": "piglin/bargain_pearl",
+      "piglin/credit_return": "piglin/nugget",
+      "piglin_brute/breach": "piglin_brute/breach",
+      "piglin_brute/axe": "piglin_brute/axe",
+      "piglin_brute/stamp": "piglin_brute/stamp",
+      "piglin_brute/stride": "piglin_brute/stride",
+      "piglin_brute/fervor": "piglin_brute/fervor",
+      "piglin_brute/anger_hit": "piglin_brute/breach",
+      "piglin_brute/anger_hurt": "piglin_brute/breach",
+      "piglin_brute/full_anger": "piglin_brute/breach",
+      "piglin_brute/axe_return": "piglin_brute/breach",
+      "ravager/cracks": "iron_golem/cracks",
+      "ravager/uppercut": "iron_golem/uppercut",
+      "ravager/poppy": "iron_golem/poppy",
+      "ravager/repair": "iron_golem/repair",
+      "ravager/watch": "iron_golem/watch",
+      "silverfish/hide": "silverfish/hide",
+      "silverfish/gnaw": "silverfish/gnaw",
+      "silverfish/sidetrack": "silverfish/sidetrack",
+      "silverfish/masonry": "silverfish/masonry",
+      "silverfish/fault": "silverfish/fault",
+      "skeleton/notch": "skeleton/notch",
+      "skeleton/shaft": "skeleton/shaft",
+      "skeleton/shove": "skeleton/shove",
+      "skeleton/draw": "skeleton/draw",
+      "skeleton/palisade": "skeleton/palisade",
+      "skeleton/kill_return": "skeleton/notch",
+      "skeleton_horse_rider/soot": "wither_skeleton/soot",
+      "skeleton_horse_rider/edge": "wither_skeleton/edge",
+      "skeleton_horse_rider/sidestep": "wither_skeleton/sidestep",
+      "skeleton_horse_rider/scabbard": "wither_skeleton/scabbard",
+      "skeleton_horse_rider/sentence": "wither_skeleton/sentence",
+      "slime/molt": "slime/molt",
+      "slime/bank_shot": "slime/bank_shot",
+      "slime/body_slam": "slime/body_slam",
+      "slime/springboard": "slime/springboard",
+      "slime/quiver": "slime/quiver",
+      "slime/gel_guard": "slime/molt",
+      "spider/feet": "spider/feet",
+      "spider/pounce": "spider/pounce",
+      "spider/spool": "spider/spool",
+      "spider/molt": "spider/molt",
+      "spider/snare": "spider/snare",
+      "spider_jockey/notch": "skeleton/notch",
+      "spider_jockey/shaft": "skeleton/shaft",
+      "spider_jockey/shove": "skeleton/shove",
+      "spider_jockey/draw": "skeleton/draw",
+      "spider_jockey/palisade": "skeleton/palisade",
+      "stray/rime": "stray/rime",
+      "stray/fletch": "stray/fletch",
+      "stray/iceblind": "stray/iceblind",
+      "stray/snowshoe": "stray/snowshoe",
+      "stray/thaw": "stray/thaw",
+      "stray/frost_refund": "stray/rime",
+      "warden/vibration": "warden/vibration",
+      "warden/tap": "warden/tap",
+      "warden/listen": "warden/listen",
+      "warden/pursue": "warden/pursue",
+      "warden/sonic": "warden/sonic",
+      "wither/armor": "wither/armor",
+      "wither/skull": "wither/skull",
+      "wither/chorus_skull": "wither/chorus_skull",
+      "wither/brand": "wither/brand",
+      "wither/ward": "wither/ward",
+      "wither/chorus_break": "wither/chorus_break",
+      "wither/storm": "wither/storm",
+      "wither_skeleton/soot": "wither_skeleton/soot",
+      "wither_skeleton/edge": "wither_skeleton/edge",
+      "wither_skeleton/sidestep": "wither_skeleton/sidestep",
+      "wither_skeleton/scabbard": "wither_skeleton/scabbard",
+      "wither_skeleton/sentence": "wither_skeleton/sentence",
+      "wither_skeleton/execution_refund": "wither_skeleton/soot",
+      "zombie/frenzy": "zombie/frenzy",
+      "zombie/lunge": "zombie/lunge",
+      "zombie/rend": "zombie/rend",
+      "zombie/ironhide": "zombie/ironhide",
+      "zombie/carrion": "zombie/carrion",
+      "zombified_piglin/feud": "zombified_piglin/feud",
+      "zombified_piglin/sword": "zombified_piglin/sword",
+      "zombified_piglin/rally": "zombified_piglin/rally",
+      "zombified_piglin/drag": "zombified_piglin/drag",
+      "zombified_piglin/warrant": "zombified_piglin/warrant",
+      "zombified_piglin/feud_return": "zombified_piglin/feud"
+    }
+  }
+}

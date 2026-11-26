@@ -109,16 +109,23 @@ final class SkillTooltipDetails {
 
     static List<String> lines(String heroId, JsonObject hero, String id, JsonObject skill,
                               Map<String, JsonObject> statuses) {
+        return lines(heroId, hero, id, skill, statuses, 0);
+    }
+
+    static List<String> lines(String heroId, JsonObject hero, String id, JsonObject skill,
+                              Map<String, JsonObject> statuses, int selectedRank) {
         if (authored(skill)) return List.of();
         var lines = new LinkedHashSet<String>();
         boolean passive = id.equals(str(hero, "passiveId", ""));
         int ranks = passive && !obj(hero, "passiveValues").isEmpty() ? 4 : Math.max(1, integer(skill, "maxRank", 1));
+        if (selectedRank > 0) ranks = 1;
         for (var item : array(skill, "effects")) {
             var effect = item.getAsJsonObject();
             String type = str(effect, "type", ""), key = str(effect, "key", "");
             String who = recipient(effect);
             String lead = condition(obj(effect, "condition"), skill, statuses);
-            IntToDoubleFunction base = rank -> SkillValues.baseMagnitude(hero, heroId, id, effect, rank);
+            IntToDoubleFunction base = rank -> SkillValues.baseMagnitude(hero, heroId, id, effect,
+                    selectedRank > 0 ? selectedRank : rank);
             if (type.equals("buff") || type.equals("toggle_buff") || type.equals("slow")) {
                 String statusId = type.equals("slow") ? "slow" : key;
                 var rule = statuses.get(statusId);
@@ -267,8 +274,8 @@ final class SkillTooltipDetails {
         String result = numbers.stream().distinct().count() == 1 ? numbers.getFirst() : String.join("/", numbers);
         if (percent) result += "%";
         double ad = num(effect, "adRatio", 0), ap = num(effect, "apRatio", 0);
-        if (ad != 0) result += (ad > 0 ? " + " : " − ") + value(Math.abs(ad) * 100) + "%攻击力";
-        if (ap != 0) result += (ap > 0 ? " + " : " − ") + value(Math.abs(ap) * 100) + "%法术强度";
+        if (ad != 0) result += (ad > 0 ? " +" : " −") + value(Math.abs(ad) * 100) + "%攻击力";
+        if (ap != 0) result += (ap > 0 ? " +" : " −") + value(Math.abs(ap) * 100) + "%法术强度";
         return result;
     }
 
@@ -278,6 +285,7 @@ final class SkillTooltipDetails {
             case "rage" -> "怒气";
             case "mana" -> "法力";
             case "energy" -> "能量";
+            case "heat" -> "热量";
             default -> "职业资源";
         };
     }
