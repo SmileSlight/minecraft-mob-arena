@@ -30,7 +30,11 @@ HTML 随模组版本更新为 0.5.1，仍是当前 33 / 194 / 72 的只读技能
 
 ### 仓库交付状态
 
-本轮使用 `codex/hover-v6-todo-20261126` 向 `main` 交付。实际提交、PR 状态和远端 SHA 在发布核对后记录，本节不以静态报告推断 Git 结果。
+本轮发布分支为 `codex/hover-v6-todo-20261126`，交付记录为 [PR #5](https://github.com/SmileSlight/minecraft-mob-arena/pull/5)（base `main`）。完整漂浮实现、0.5.1 产物和 v6 资料归档提交为 [`c33cc12793d44386a9321ea0fa15956981ad0b57`](https://github.com/SmileSlight/minecraft-mob-arena/commit/c33cc12793d44386a9321ea0fa15956981ad0b57)，170 个变动文件逐一核对 Git blob，完整 tree `c7e940c8c45f9c60dafbecba95f356011c9ed9d7` 与远端提交一致。
+
+该 SHA 是实现与产物提交，不是最终合并提交；后续交付记录文档也随同一 PR 提交。最终 PR head、合入状态和 merge SHA 以 [PR #5](https://github.com/SmileSlight/minecraft-mob-arena/pull/5) 的实际记录为准，源码接续入口为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)。新电脑仍须核对最新远端 SHA，不把本节的实现快照当作永远不变的主干 HEAD。
+
+0.5.1 JAR、MRPACK、SHA-256 清单和验证报告通过仓库 `fullmod/dist/` 交付，本轮没有创建新 GitHub Release 或标签。静态报告的 `publication` 为 `not_evaluated_by_static_audit`，不是 Git 推送或合并断言；v6 重设计仍只归档为待办，漂浮客户端与多人实机验收仍未执行。
 
 ## Fabric 0.5.0 已发布基线
 
@@ -56,7 +60,7 @@ HTML 随模组版本更新为 0.5.1，仍是当前 33 / 194 / 72 的只读技能
 
 ## 当前换机接续
 
-本轮 PR 合入后，从 `main` 取得完整 0.5.1 源码、仓库 `fullmod/dist/` 同版产物和 v6 TODO 资料。开始接续前确认 PR 已合入、主干版本及本地/远端 SHA 一致。[0.5.1 交接](handoff-fabric-0.5.1.zh-CN.md) · [v6 TODO](todo/hero-redesign-v6.zh-CN.md)
+本轮通过 [PR #5](https://github.com/SmileSlight/minecraft-mob-arena/pull/5) 向 `main` 交付完整 0.5.1 源码、仓库 `fullmod/dist/` 同版产物和 v6 TODO 资料。开始接续前确认 PR 已合入、主干版本及本地/远端 SHA 一致。[0.5.1 交接](handoff-fabric-0.5.1.zh-CN.md) · [v6 TODO](todo/hero-redesign-v6.zh-CN.md)
 
 新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.5.1.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
 
