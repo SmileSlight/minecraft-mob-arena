@@ -94,12 +94,10 @@ public final class ArenaCombat {
         held = true;
         if (releaseAt < 0 && now >= nextAttack) draw(now, null);
     }
-    boolean tap(long now, Vec3 direction) {
-        if (drawing() || now < nextAttack) return false;
+    void tap(long now, Vec3 direction) {
+        if (releaseAt >= 0 || now < nextAttack) return;
         draw(now, direction);
-        return drawing();
     }
-    boolean drawing() { return releaseAt >= 0; }
     void stop() { held = false; cancelDraw(); }
     void releaseHold() { held = false; }
     void cancelDraw() {
@@ -152,6 +150,7 @@ public final class ArenaCombat {
         var weapon = obj(hero, "weapon");
         double damage = Math.max(0, stat("attack_damage"));
         Vec3 start = owner.getEyePosition().add(0, -.18, 0), direction = attackDirection();
+        tapDirection = null;
         int serial = attackSerial;
         boolean ranged = str(weapon, "mode", "melee").equals("ranged");
         double range = Math.clamp(stat("attack_range"), .1, 64), speed = Math.clamp(num(weapon, "projectileSpeed", 3), .05, 10);
@@ -181,9 +180,9 @@ public final class ArenaCombat {
     private Vec3 attackDirection() {
         var target = forcedTarget();
         if (target != null) return target.getEyePosition().subtract(owner.getEyePosition()).normalize();
-        Vec3 automatic = ServerAutoTarget.direction(owner);
-        if (automatic != null) return automatic;
-        return tapDirection == null ? owner.getLookAngle() : tapDirection;
+        if (tapDirection != null) return tapDirection;
+        Vec3 aim = ServerAutoTarget.direction(owner);
+        return aim == null ? owner.getLookAngle() : aim;
     }
     private Flight step(Flight flight) {
         Vec3 from = flight.position, to = from.add(flight.direction.scale(Math.min(flight.speed, flight.left)));

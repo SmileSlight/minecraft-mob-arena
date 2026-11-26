@@ -34,6 +34,7 @@ abstract class AutoAimSlotMixin {
             int request = auto ? Wire.TOGGLE_AUTO_AIM : switch (token) {
                 case LEAGUE -> Wire.TOGGLE_LEAGUE;
                 case CAMERA_UNLOCK -> Wire.TOGGLE_CAMERA_UNLOCK;
+                case CAMERA_SIDE -> Wire.TOGGLE_CAMERA_SIDE;
                 case DETAILS -> Wire.TOGGLE_DETAILS;
             };
             SkeletonClient.send(request, actual.getContainerSlot());

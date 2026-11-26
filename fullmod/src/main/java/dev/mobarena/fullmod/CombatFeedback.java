@@ -24,8 +24,8 @@ public enum CombatFeedback {
         return message.getContents() instanceof TranslatableContents contents && key.equals(contents.getKey());
     }
 
-    public static MutableComponent unlearnedSkill(int slot) {
-        String text = "尚未学习技能 · Ctrl + " + slot + " 加点";
+    public static MutableComponent unlearnedSkill(int slot, boolean overhead) {
+        String text = "尚未学习技能 · Ctrl + " + BattleKeys.skillNumber(slot, overhead) + " 加点";
         return Component.translatableWithFallback(UNLEARNED_SKILL.key, "%s", text, slot);
     }
 

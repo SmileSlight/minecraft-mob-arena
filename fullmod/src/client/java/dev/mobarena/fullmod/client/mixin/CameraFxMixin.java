@@ -29,7 +29,7 @@ public abstract class CameraFxMixin {
         Minecraft client = Minecraft.getInstance();
         if (MobaCamera.active() && detached && entity == client.player && world == client.level) {
             setPosition(MobaCamera.pivot(client, partialTick));
-            setRotation(MobaCamera.YAW, MobaCamera.pitch());
+            setRotation(MobaCamera.yaw(), MobaCamera.pitch());
             move(-getMaxZoom(MobaCamera.distance()), 0, 0);
             return;
         }

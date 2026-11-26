@@ -152,12 +152,6 @@ public final class ArenaServer {
                     ServerAimIntent.accept(player, new Vec3(request.dx(), request.dy(), request.dz()));
             });
         });
-        ServerPlayNetworking.registerGlobalReceiver(Wire.Navigate.TYPE, (request, context) -> {
-            var player = context.player();
-            queue(player, new Wire.Input(Wire.NAVIGATE, 0, request.sequence()), () -> {
-                if (claim(player, request.sequence()) && ready(player)) ServerNavigation.request(player, request);
-            });
-        });
         ServerPlayNetworking.registerGlobalReceiver(Wire.CastIntent.TYPE, (request, context) -> {
             var player = context.player();
             float yaw = player.getYRot(), pitch = player.getXRot();
@@ -182,7 +176,6 @@ public final class ArenaServer {
             ticker.register(TickPhase.STATUS, "fabric-status", tick -> {
                 ArenaStatuses.tick(now());
                 ServerMotion.tick(server);
-                ServerNavigation.tick(server);
             }, scope);
             ticker.register(TickPhase.PROJECTILE, "fabric-attacks", tick -> {
                 for (var combat : combats())
@@ -222,8 +215,7 @@ public final class ArenaServer {
             var player = handler.player;
             if (!ServerPlayNetworking.canSend(player, Wire.Catalog.TYPE) || !ServerPlayNetworking.canSend(player, Wire.HeroState.TYPE)
                     || !ServerPlayNetworking.canSend(player, Wire.Cue.TYPE) || !ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)
-                    || !ServerPlayNetworking.canSend(player, Wire.Control.TYPE) || !ServerPlayNetworking.canSend(player, Wire.Stats.TYPE)
-                    || !ServerPlayNetworking.canSend(player, Wire.NavPath.TYPE)) {
+                    || !ServerPlayNetworking.canSend(player, Wire.Control.TYPE) || !ServerPlayNetworking.canSend(player, Wire.Stats.TYPE)) {
                 player.connection.disconnect(Component.literal("请在客户端和服务器安装支持协议 v" + Wire.PROTOCOL + " 的 MobArena Fabric 模组。"));
                 return;
             }
@@ -241,7 +233,7 @@ public final class ArenaServer {
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {
             clear(handler.player); removeDummy(handler.player); forget(handler.player);
-            ServerNavigation.forget(handler.player); ServerAimIntent.forget(handler.player);
+            ServerAimIntent.forget(handler.player);
             ServerControl.forget(handler.player);
             INPUT_LAST.remove(handler.player.getUUID()); INPUT_CURRENT.remove(handler.player.getUUID());
         });
@@ -293,7 +285,7 @@ public final class ArenaServer {
             for (var combat : combats()) clear(combat.owner);
             ArenaFields.reset(); ArenaStatuses.reset(); INPUTS.clear();
             ServerMotion.clear(); ServerControl.reset(); NativeCombatActor.reset();
-            ServerNavigation.clear(); ServerAimIntent.clear();
+            ServerAimIntent.clear();
             ServerHeroHover.clear();
             FabricPlatform.get().closeAll();
         });
@@ -307,7 +299,7 @@ public final class ArenaServer {
             for (var combat : combats()) clear(combat.owner);
             ArenaFields.reset(); ArenaStatuses.reset();
             ServerMotion.clear(); ServerControl.clear(); NativeCombatActor.reset();
-            ServerNavigation.clear(); ServerAimIntent.clear();
+            ServerAimIntent.clear();
             ServerHeroHover.clear();
             // Every observer must know the new revision before resumed actors broadcast visual state.
             for (var player : server.getPlayerList().getPlayers()) sendCatalog(player);
@@ -415,7 +407,7 @@ public final class ArenaServer {
         player.displayClientMessage(CombatFeedback.RESOURCE_SHORTAGE.message("资源不足"), true);
     }
     static void unlearnedSkill(ServerPlayer player, int slot) {
-        player.displayClientMessage(CombatFeedback.unlearnedSkill(slot), true);
+        player.displayClientMessage(CombatFeedback.unlearnedSkill(slot, CombatSettings.leagueControls(player)), true);
     }
     private static boolean casting(int action) { return action == Wire.CAST || action == Wire.CAST_RELEASE; }
     private static boolean ready(ServerPlayer player) {
@@ -442,7 +434,7 @@ public final class ArenaServer {
                         && player.getInventory().getSelectedSlot() == 0) combat.start(now());
             }
             case Wire.BASIC_TAP -> {
-                if (!CombatSettings.leagueControls(player) && input.slot() == 1
+                if (input.slot() == 1
                         && player.containerMenu == player.inventoryMenu && player.getInventory().getSelectedSlot() == 0)
                     combat.tap(now(), Vec3.directionFromRotation(pitch, yaw));
             }
@@ -459,14 +451,17 @@ public final class ArenaServer {
             case Wire.TOGGLE_AUTO_AIM -> {
                 if (input.slot() == AutoAimToken.SLOT) AutoAimControl.toggle(player);
             }
-            case Wire.TOGGLE_LEAGUE, Wire.TOGGLE_CAMERA_UNLOCK, Wire.TOGGLE_DETAILS -> {
-                var token = input.action() == Wire.TOGGLE_LEAGUE ? ControlTokens.LEAGUE
-                        : input.action() == Wire.TOGGLE_CAMERA_UNLOCK ? ControlTokens.CAMERA_UNLOCK : ControlTokens.DETAILS;
+            case Wire.TOGGLE_LEAGUE, Wire.TOGGLE_CAMERA_UNLOCK, Wire.TOGGLE_CAMERA_SIDE, Wire.TOGGLE_DETAILS -> {
+                var token = switch (input.action()) {
+                    case Wire.TOGGLE_LEAGUE -> ControlTokens.LEAGUE;
+                    case Wire.TOGGLE_CAMERA_UNLOCK -> ControlTokens.CAMERA_UNLOCK;
+                    case Wire.TOGGLE_CAMERA_SIDE -> ControlTokens.CAMERA_SIDE;
+                    default -> ControlTokens.DETAILS;
+                };
                 if (input.slot() == token.slot) CombatSettings.toggle(player, token);
             }
             case Wire.EQUIPMENT -> { if (CombatSettings.leagueControls(player)) BattleLoadout.useEquipment(player, input.slot() - 1); }
             case Wire.SUMMONER -> { if (CombatSettings.leagueControls(player)) BattleLoadout.useSummoner(player, input.slot() - 1); }
-            case Wire.NAVIGATION_CANCEL -> ServerNavigation.cancel(player);
             case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL -> {
                 var token = input.action() == Wire.TEST_COOLDOWN ? TrainingTokens.COOLDOWN : TrainingTokens.LEVEL;
                 if (input.slot() == token.index && player.containerMenu == player.inventoryMenu) OpTraining.use(player, token);
@@ -539,7 +534,7 @@ public final class ArenaServer {
         if (indexed != null && indexed != player) return;
         ACTORS.remove(player.getUUID(), player);
         ServerHeroHover.forget(player);
-        ServerNavigation.cancel(player); ServerAimIntent.forget(player);
+        ServerAimIntent.forget(player);
         var combat = combat(player);
         if (combat != null) combat.close(now());
         ServerMotion.cancel(player); ServerControl.remove(player);

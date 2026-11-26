@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.client;
 
+import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.Wire;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -85,6 +86,22 @@ public final class CombatPanels {
 
     private static int skillX(int slot) { return SKILLS_X + (slot - 2) * SKILL_STEP; }
 
+    private static int summonerX(int index) { return SUMMONERS_X + index * 25; }
+    private static int equipmentX(int index) { return EQUIPMENT_X + index % 3 * 31; }
+    private static int equipmentY(int index) { return 26 + index / 3 * 32; }
+
+    private static int summonerAt(double x, double y) {
+        for (int i = 0; i < 2; i++)
+            if (inside(x, y, summonerX(i), SKILLS_Y, 23, 34)) return i;
+        return -1;
+    }
+
+    private static int equipmentAt(double x, double y) {
+        for (int i = 0; i < 6; i++)
+            if (inside(x, y, equipmentX(i), equipmentY(i), 29, 29)) return i;
+        return -1;
+    }
+
     private static int upgradeX(int slot) { return skillX(slot) + (SKILL_SIZE - UPGRADE_WIDTH) / 2; }
 
     private static int upgradeAt(Wire.State state, double x, double y) {
@@ -161,6 +178,7 @@ public final class CombatPanels {
 
     static void draw(GuiGraphics graphics, Minecraft mc, Wire.State wire) {
         var state = ClientStats.current();
+        boolean overhead = CombatPreferences.leagueControls();
         var bounds = layout(graphics.guiWidth(), graphics.guiHeight());
         double mx = bounds.x(pointerX), my = bounds.y(pointerY);
         boolean canHover = cursorAvailable();
@@ -188,18 +206,22 @@ public final class CombatPanels {
         icon(graphics, kitItem(6), PASSIVE_X + 2, SKILLS_Y + 2, 18, true);
         textCenter(graphics, mc.font, "被动", PASSIVE_X + 11, SKILLS_Y + 27, 0xff9eaca6);
         for (int i = 0; i < 2; i++) {
-            int x = SUMMONERS_X + i * 25;
+            int x = summonerX(i);
+            var spell = state == null ? null : slotAt(state.summoners(), i);
+            boolean enabled = state != null && state.summonersAvailable() && equipped(spell);
             frame(graphics, x, SKILLS_Y, 23, 23, 0xff17262b);
-            var placeholder = state != null && state.summoners().size() > i ? state.summoners().get(i) : null;
-            drawReserved(graphics, mc.font, placeholder, x + 1, SKILLS_Y + 1, 21, state != null && state.summonersAvailable());
-            textCenter(graphics, mc.font, i == 0 ? "D" : "F", x + 11, SKILLS_Y + 25, 0xff998e71);
+            drawReserved(graphics, mc.font, spell, x + 1, SKILLS_Y + 1, 21, enabled, "");
+            textCenter(graphics, mc.font, BattleKeys.summonerLabel(i, overhead), x + 11, SKILLS_Y + 25,
+                    enabled ? TITLE : 0xffa89c7c);
         }
         drawBars(graphics, mc.font, state, wire);
         for (int i = 0; i < 6; i++) {
-            int x = EQUIPMENT_X + i % 3 * 31, y = 26 + i / 3 * 32;
+            int x = equipmentX(i), y = equipmentY(i);
+            var item = state == null ? null : slotAt(state.equipment(), i);
+            boolean enabled = state != null && state.equipmentAvailable() && equipped(item);
             frame(graphics, x, y, 29, 29, 0xff162a2c);
-            var placeholder = state != null && state.equipment().size() > i ? state.equipment().get(i) : null;
-            drawReserved(graphics, mc.font, placeholder, x + 2, y + 2, 25, state != null && state.equipmentAvailable());
+            drawReserved(graphics, mc.font, item, x + 2, y + 2, 25, enabled,
+                    overhead ? BattleKeys.equipmentLabel(i) : "");
         }
         textCenter(graphics, mc.font, "装备", EQUIPMENT_X + 45, 12, 0xff9eaca6);
         graphics.fill(EQUIPMENT_X, 95, EQUIPMENT_X + 91, 114, 0xff172729);
@@ -234,7 +256,7 @@ public final class CombatPanels {
             graphics.fill(left + 1, y + 1, left + RANK_SIZE - 1, y + RANK_SIZE - 1,
                     i < rank ? 0xffffd477 : 0xff11171b);
         }
-        String key = CombatPreferences.leagueControls() ? String.valueOf("QWER".charAt(slot - 2)) : Integer.toString(slot);
+        String key = Integer.toString(BattleKeys.skillNumber(slot, CombatPreferences.leagueControls()));
         float keyScale = .65f;
         int keyX = x + (SKILL_SIZE - Math.round(font.width(key) * keyScale)) / 2;
         smallText(graphics, font, key, keyX, y + RANK_SIZE + 1, 0xffd8cda8, 8, keyScale);
@@ -314,10 +336,19 @@ public final class CombatPanels {
                 red ? 0xffa9424a : 0xff5d282d, red ? 0xff68252e : 0xff2d181b);
     }
 
+    private static ClientStats.Slot slotAt(List<ClientStats.Slot> slots, int index) {
+        return index < slots.size() ? slots.get(index) : null;
+    }
+
+    private static boolean equipped(ClientStats.Slot slot) {
+        return slot != null && slot.enabled();
+    }
+
     private static void drawReserved(GuiGraphics graphics, Font font, ClientStats.Slot slot,
-                                     int x, int y, int size, boolean available) {
-        if (!available || slot == null || !slot.enabled()) {
-            textCenter(graphics, font, "--", x + size / 2, y + (size - 9) / 2, 0xff596b66);
+                                     int x, int y, int size, boolean enabled, String key) {
+        if (!enabled) {
+            textCenter(graphics, font, key.isEmpty() ? "--" : key, x + size / 2, y + (size - 9) / 2,
+                    key.isEmpty() ? 0xff596b66 : 0xffa89c7c);
             return;
         }
         var selector = Identifier.tryParse(slot.id());
@@ -329,12 +360,31 @@ public final class CombatPanels {
         }
         if (slot.cooldownTicks() > 0 && slot.totalCooldownTicks() > 0)
             RadialCooldown.draw(graphics, x, y, size, slot.cooldownTicks() / (double)slot.totalCooldownTicks(), 0xb10a1019);
+        if (!key.isEmpty()) {
+            int left = x + size - font.width(key) - 4;
+            graphics.fill(left, y + size - 10, x + size, y + size, 0xd9111e22);
+            graphics.drawString(font, key, left + 2, y + size - 9, TITLE, false);
+        }
+    }
+
+    private static void loadoutTooltip(List<Component> lines, ClientStats.Slot slot, boolean available,
+                                       String label, String key, String absent) {
+        lines.add(SkeletonGuide.text(key.isEmpty() ? label : label + " · " + key, TITLE));
+        if (!available) lines.add(SkeletonGuide.text(absent, 0x9caaa9));
+        else if (!equipped(slot)) lines.add(SkeletonGuide.text("空栏位", 0x9caaa9));
+        else {
+            lines.add(SkeletonGuide.text(slot.name(), TEXT));
+            if (slot.cooldownTicks() > 0)
+                lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(slot.cooldownTicks() / 20.0) + " 秒", TEXT));
+        }
     }
 
     private static void tooltip(GuiGraphics graphics, Minecraft mc, ClientStats.Snapshot state, Wire.State wire, Layout bounds,
                                 double x, double y, int skillSlot, int upgradeSlot) {
         List<Component> lines = new ArrayList<>();
         boolean passive = inside(x, y, PASSIVE_X, SKILLS_Y, 22, 22);
+        boolean overhead = CombatPreferences.leagueControls();
+        int summoner = summonerAt(x, y), equipment = equipmentAt(x, y);
         if (upgradeSlot != 0) {
             String action = SkeletonGuide.rank(wire, upgradeSlot) == 0 ? "学习" : "升级";
             lines.add(SkeletonGuide.text("点击" + action + " · 消耗 1 技能点", 0xffdc87));
@@ -348,12 +398,14 @@ public final class CombatPanels {
             lines.add(SkeletonGuide.colored("经验 " + experience, 0xbb92ff));
         } else if (inside(x, y, 2, 2, 177, HEIGHT - 4)) {
             lines.addAll(StatPresentation.tooltip(state));
-        } else if (inside(x, y, SUMMONERS_X, SKILLS_Y, 49, 23)) {
-            lines.add(SkeletonGuide.text("召唤师技能 D / F", 0xedcd8c));
-            lines.add(SkeletonGuide.text("扩展栏位预留，尚未接入；点击不会施法。", 0x9caaa9));
-        } else if (inside(x, y, EQUIPMENT_X, 24, 93, 65)) {
-            lines.add(SkeletonGuide.text("六格装备栏", 0xedcd8c));
-            lines.add(SkeletonGuide.text("装备模块预留，尚未接入；不改变原版装备或战斗数值。", 0x9caaa9));
+        } else if (summoner >= 0) {
+            loadoutTooltip(lines, state == null ? null : slotAt(state.summoners(), summoner),
+                    state != null && state.summonersAvailable(), "召唤师技能", BattleKeys.summonerLabel(summoner, overhead),
+                    "召唤师技能尚未配置");
+        } else if (equipment >= 0) {
+            loadoutTooltip(lines, state == null ? null : slotAt(state.equipment(), equipment),
+                    state != null && state.equipmentAvailable(), "装备槽", overhead ? BattleKeys.equipmentLabel(equipment) : "",
+                    "装备系统尚未接入");
         } else if (inside(x, y, EQUIPMENT_X, 95, 93, 19)) {
             lines.add(SkeletonGuide.text("金币", 0xedcd8c));
             lines.add(SkeletonGuide.text(state != null && state.goldAvailable() ? "余额由战斗平台提供。" : "货币模块尚未接入，-- 不是实际余额。", 0x9caaa9));

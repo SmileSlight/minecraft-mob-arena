@@ -54,56 +54,8 @@ public final class ServerAutoTarget {
         return candidates(owner, range).stream().filter(target -> owner.distanceToSqr(target) <= range * range).findFirst().orElse(null);
     }
 
-    public static LivingEntity basicTarget(ServerPlayer owner) {
-        double range = Math.clamp(ArenaServer.stat(owner, "attack_range"), .1, 64);
-        for (var target : candidates(owner, range + 1)) if (basicDirection(owner, target) != null) return target;
-        return null;
-    }
-
-    public static Vec3 basicDirection(ServerPlayer owner, LivingEntity target) {
-        return basicDirectionFrom(owner, target, owner.position());
-    }
-
-    static Vec3 basicDirectionFrom(ServerPlayer owner, LivingEntity target, Vec3 feet) {
-        if (!visible(owner, target)) return null;
-        var weapon = obj(ArenaServer.definition(owner), "weapon");
-        boolean ranged = str(weapon, "mode", "melee").equals("ranged");
-        var rules = ProjectileRules.of(weapon, true);
-        if (ranged && !rules.canDamage(owner, target)) return null;
-        Vec3 origin = feet.add(0, owner.getEyePosition().y - owner.getY() - .18, 0);
-        Vec3 delta = target.getBoundingBox().getCenter().subtract(origin);
-        if (delta.lengthSqr() < .000001) return null;
-        double range = Math.clamp(ArenaServer.stat(owner, "attack_range"), .1, 64);
-        Vec3 end = origin.add(delta.normalize().scale(range));
-        var box = target.getBoundingBox().inflate(ranged ? .12 : .28);
-        if (!box.contains(origin) && box.clip(origin, end).isEmpty()
-                || (!ranged || rules.blockByWalls()) && !ArenaFields.sight(owner, origin, target.getBoundingBox().getCenter())) return null;
-        // The original facing need not already point at the candidate, so test blockers on the candidate ray explicitly.
-        double intercept = box.contains(origin) ? 0 : box.clip(origin, end).map(origin::distanceToSqr).orElse(Double.POSITIVE_INFINITY);
-        if (ranged) {
-            int passed = 0;
-            for (var blocker : rules.sweep(owner, origin, end, .12)) {
-                if (blocker == target) return delta.normalize();
-                boolean damaging = rules.canDamage(owner, blocker);
-                if (!damaging && rules.blockByActors() || damaging && rules.stopsAfter(passed++)) return null;
-            }
-            return null;
-        }
-        for (var blocker : owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(origin, end).inflate(.3),
-                entity -> entity != target && ArenaCombat.target(owner, entity))) {
-            var hit = blocker.getBoundingBox().inflate(.28).clip(origin, end);
-            if (hit.isPresent() && origin.distanceToSqr(hit.get()) < intercept) return null;
-        }
-        return delta.normalize();
-    }
-
-    /** Forced control targets remain higher priority in ArenaCombat.attackDirection. */
+    /** Legacy held attacks track the player's aim while the button stays pressed. */
     public static Vec3 direction(ServerPlayer owner) {
-        var target = ServerNavigation.target(owner);
-        if (target != null) {
-            Vec3 direction = basicDirection(owner, target);
-            if (direction != null) return face(owner, direction);
-        }
         return face(owner, ServerAimIntent.direction(owner));
     }
 

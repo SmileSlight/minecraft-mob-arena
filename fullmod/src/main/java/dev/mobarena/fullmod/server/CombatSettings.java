@@ -16,7 +16,8 @@ import net.minecraft.world.item.component.ItemLore;
 public final class CombatSettings {
     private static final EnumMap<ControlTokens, AttachmentType<Boolean>> FLAGS = new EnumMap<>(ControlTokens.class);
     private static final EnumMap<ControlTokens, AttachmentType<ItemStack>> SAVED = new EnumMap<>(ControlTokens.class);
-    private static final ItemLore LEAGUE_LORE = lore("右键点地面移动，右键点敌人普攻一次。", "A + 左键攻击移动，S 停止。QWER 施法，C 打开背包。");
+    private static final ItemLore LEAGUE_LORE = lore("WASD 移动，鼠标右键瞄准普攻，C 打开背包。",
+            "1–4 英雄技能，Q/E 召唤师技能，R/T/F/G/V/B 装备技能。");
 
     private CombatSettings() {}
 
@@ -53,10 +54,12 @@ public final class CombatSettings {
             var model = on ? token.on : token.off;
             if (model.equals(current.get(DataComponents.ITEM_MODEL))
                     && (token != ControlTokens.LEAGUE || LEAGUE_LORE.equals(current.get(DataComponents.LORE)))) continue;
-            var item = HeroKit.item(model.getPath(), token.label + (on ? " · 已开启" : " · 已关闭"));
+            String value = token == ControlTokens.CAMERA_SIDE ? (on ? "右侧" : "左侧") : (on ? "已开启" : "已关闭");
+            var item = HeroKit.item(model.getPath(), token.label + " · " + value);
             item.set(DataComponents.LORE, switch (token) {
                 case LEAGUE -> LEAGUE_LORE;
                 case CAMERA_UNLOCK -> lore("仅类英雄联盟控制下可用，默认关闭。", "开启后鼠标靠近屏幕边缘平移镜头，始终限制在已加载区域。");
+                case CAMERA_SIDE -> lore("左侧与右侧使用固定的俯视方向。", "人物转身与施法时，镜头保留选择的侧向。");
                 case DETAILS -> lore("默认关闭。开启额外的属性、金币、装备与召唤师技能面板。", "金币、装备和召唤师技能当前为平台接口，不凭图标授予能力。");
             });
             player.getInventory().setItem(token.slot, item);
@@ -75,7 +78,6 @@ public final class CombatSettings {
         boolean on = !enabled(player, token);
         player.setAttached(FLAGS.get(token), on);
         if (token == ControlTokens.LEAGUE) {
-            ServerNavigation.cancel(player);
             var combat = ArenaServer.combat(player); if (combat != null) combat.stop();
             if (!on) player.setAttached(FLAGS.get(ControlTokens.CAMERA_UNLOCK), false);
         }

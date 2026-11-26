@@ -15,15 +15,14 @@ import org.lwjgl.glfw.GLFW;
 
 /** A local follow camera. Combat still aims and checks obstruction from the hero. */
 public final class MobaCamera {
-    public static final float YAW = 0;
+    private static final float IDLE_YAW = 0;
     private static KeyMapping toggleKey;
     private static CameraType previousView;
     private static boolean mouseReleased;
     private static Vec3 pan = Vec3.ZERO;
     private static long frameTime;
-    public record CursorTarget(Vec3 point, Vec3 ground, int entity, boolean valid) {
-        CursorTarget(Vec3 point, int entity, boolean valid) { this(point, point, entity, valid); }
-    }
+    private static float renderedYaw = Float.NaN;
+    public record CursorTarget(Vec3 point, boolean valid) {}
     private static CursorTarget worldTarget;
 
     private MobaCamera() {}
@@ -37,6 +36,7 @@ public final class MobaCamera {
     public static boolean active() { return previousView != null; }
     public static float pitch() { return CameraSettings.pitch; }
     public static float distance() { return CameraSettings.distance; }
+    public static float yaw() { return CombatPreferences.rightSideCamera() ? -90 : 90; }
 
     public static void toggle(Minecraft client) {
         if (active()) {
@@ -107,11 +107,18 @@ public final class MobaCamera {
         if (active() && client.player != null && client.screen == null) {
             Vec3 facing = SkeletonClient.actionFacing();
             if (facing != null) pointAim(client, client.player.getEyePosition().add(facing));
-            else if (!CombatPreferences.leagueControls()) { client.player.setYRot(YAW); client.player.setXRot(0); }
+            else { client.player.setYRot(IDLE_YAW); client.player.setXRot(0); }
         }
     }
 
     public static Vec3 pivot(Minecraft client, float partialTick) {
+        float yaw = yaw();
+        if (yaw != renderedYaw) {
+            renderedYaw = yaw;
+            frameTime = 0;
+            pan = Vec3.ZERO;
+            worldTarget = null;
+        }
         long now = System.nanoTime();
         double elapsed = frameTime == 0 ? 0 : Math.clamp((now - frameTime) / 1_000_000_000.0, 0, .05);
         frameTime = now;
@@ -122,7 +129,7 @@ public final class MobaCamera {
             double margin = CameraSettings.edgeMargin;
             double horizontal = x < margin ? -1 : x > width - margin ? 1 : 0;
             double vertical = y < margin ? -1 : y > height - margin ? 1 : 0;
-            Vec3 velocity = new Vec3(-horizontal, 0, -vertical);
+            Vec3 velocity = new Vec3(-horizontal, 0, -vertical).yRot((float)Math.toRadians(-yaw));
             if (velocity.lengthSqr() > 0 && x >= 0 && y >= 0 && x <= width && y <= height) {
                 Vec3 requested = pan.add(velocity.normalize().scale(CameraSettings.panSpeed * elapsed));
                 if (requested.length() > CameraSettings.panLimit) requested = requested.normalize().scale(CameraSettings.panLimit);
@@ -133,7 +140,7 @@ public final class MobaCamera {
     }
 
     public static Vec2 movement(Vec2 input, float playerYaw) {
-        double angle = Math.toRadians(YAW - playerYaw);
+        double angle = Math.toRadians(yaw() - playerYaw);
         double c = Math.cos(angle), s = Math.sin(angle);
         return new Vec2((float)(input.x*c - input.y*s), (float)(input.y*c + input.x*s));
     }
@@ -160,18 +167,17 @@ public final class MobaCamera {
     private static CursorTarget cursorTarget(Minecraft client) {
         Vec3 fallback = client.player == null ? Vec3.ZERO : client.player.getEyePosition().add(client.player.getLookAngle().scale(16));
         if (!active() || !available(client) || client.screen != null || client.getOverlay() != null || !client.isWindowActive())
-            return new CursorTarget(fallback, -1, false);
+            return new CursorTarget(fallback, false);
         if (CombatPanels.pointerOverPanel()) return worldTarget != null
-                ? new CursorTarget(worldTarget.point(), worldTarget.ground(), worldTarget.entity(),
-                        CombatVisibility.region(client, worldTarget.point()))
-                : new CursorTarget(fallback, -1, CombatVisibility.region(client, fallback));
+                ? new CursorTarget(worldTarget.point(), CombatVisibility.region(client, worldTarget.point()))
+                : new CursorTarget(fallback, CombatVisibility.region(client, fallback));
         var camera = client.gameRenderer.getMainCamera();
-        if (!camera.isInitialized() || !camera.isDetached() || camera.entity() != client.player) return new CursorTarget(fallback, -1, false);
+        if (!camera.isInitialized() || !camera.isDetached() || camera.entity() != client.player) return new CursorTarget(fallback, false);
         var window = client.getWindow();
         int width = window.getScreenWidth(), height = window.getScreenHeight();
-        if (width <= 0 || height <= 0) return new CursorTarget(fallback, -1, false);
+        if (width <= 0 || height <= 0) return new CursorTarget(fallback, false);
         double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();
-        if (x < 0 || x > width || y < 0 || y > height) return new CursorTarget(fallback, -1, false);
+        if (x < 0 || x > width || y < 0 || y > height) return new CursorTarget(fallback, false);
         float fov = ((CameraFovAccess)client.gameRenderer).mobarena$fov(camera, camera.getPartialTickTime(), true);
         Vector3f ray = new Vector3f((float)(2*x/width-1), (float)(1-2*y/height), -1);
         client.gameRenderer.getProjectionMatrix(fov).invert().transformProject(ray);
@@ -179,7 +185,7 @@ public final class MobaCamera {
         Vec3 origin = camera.position(), end = origin.add(new Vec3(ray).scale(96));
         Vec3 hit = client.level.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player)).getLocation();
         double closest = origin.distanceToSqr(hit);
-        Vec3 target = hit; int entityId = -1;
+        Vec3 target = hit;
         for (var mob : client.level.getEntities(client.player, new AABB(origin, hit).inflate(.1),
                 entity -> entity instanceof LivingEntity living && entity.isPickable() && CombatVisibility.entity(client, living))) {
             var box = mob.getBoundingBox();
@@ -189,10 +195,9 @@ public final class MobaCamera {
             if (distance < closest) {
                 closest = distance;
                 target = box.getCenter();
-                entityId = mob.getId();
             }
         }
-        worldTarget = new CursorTarget(target, hit, entityId, CombatVisibility.region(client, target));
+        worldTarget = new CursorTarget(target, CombatVisibility.region(client, target));
         return worldTarget;
     }
 }

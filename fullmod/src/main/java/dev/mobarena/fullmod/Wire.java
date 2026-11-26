@@ -9,7 +9,7 @@ import dev.mobarena.fullmod.data.CatalogLimits;
 
 /** Versioned play channels shared by the dedicated server and the client. Slots are one-based. */
 public final class Wire {
-    public static final int PROTOCOL = 5;
+    public static final int PROTOCOL = 6;
     public static final int BASIC_TAP = 11;
     public static final int CAST = 1, UPGRADE = 2, BASIC_START = 3, BASIC_STOP = 4,
             SELECT = 5, LEAVE = 6, LEVEL_UP = 7, TEST_COOLDOWN = 8, TEST_LEVEL = 9, BASIC_CANCEL = 10;
@@ -17,7 +17,7 @@ public final class Wire {
     public static final int EQUIPMENT = 13, SUMMONER = 14, TOGGLE_LEAGUE = 15,
             TOGGLE_CAMERA_UNLOCK = 16, TOGGLE_DETAILS = 17,
             CAST_BEGIN = 18, CAST_RELEASE = 19, CAST_CANCEL = 20;
-    public static final int NAVIGATE = 21, AIM_UPDATE = 22, NAVIGATION_CANCEL = 23;
+    public static final int TOGGLE_CAMERA_SIDE = 21, AIM_UPDATE = 22;
     public static final int CUE_BASIC = 1, CUE_WINDUP = 2, CUE_CAST = 3, CUE_IMPACT = 4,
             CUE_FIELD_START = 5, CUE_FIELD_END = 6, CUE_PROJECTILE = 7, CUE_CANCEL = 8;
     public static final int CUE_EMPOWERED = 1 << 8, CUE_CRITICAL = 1 << 9;
@@ -75,28 +75,6 @@ public final class Wire {
                 (v, b) -> { b.writeVarInt(v.sequence); b.writeFloat(v.dx); b.writeFloat(v.dy); b.writeFloat(v.dz); },
                 b -> new Aim(b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat()));
         @Override public Type<Aim> type() { return TYPE; }
-    }
-
-    public record Navigate(int sequence, int target, double x, double y, double z, boolean attackMove)
-            implements CustomPacketPayload {
-        public static final Type<Navigate> TYPE = channel("navigate");
-        public static final StreamCodec<RegistryFriendlyByteBuf, Navigate> CODEC = StreamCodec.ofMember(
-                (v, b) -> { b.writeVarInt(v.sequence); b.writeVarInt(v.target + 1); b.writeDouble(v.x);
-                    b.writeDouble(v.y); b.writeDouble(v.z); b.writeBoolean(v.attackMove); },
-                b -> new Navigate(b.readVarInt(), b.readVarInt() - 1, b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean()));
-        @Override public Type<Navigate> type() { return TYPE; }
-    }
-
-    /** A bounded server-approved route; the client follows it using native movement input. */
-    public record NavPath(int actor, int sequence, long revision, int duration, int target, boolean attacking, String json)
-            implements CustomPacketPayload {
-        public static final Type<NavPath> TYPE = channel("nav_path");
-        public static final StreamCodec<RegistryFriendlyByteBuf, NavPath> CODEC = StreamCodec.ofMember(
-                (v, b) -> { b.writeVarInt(v.actor); b.writeVarInt(v.sequence); b.writeVarLong(v.revision);
-                    b.writeVarInt(v.duration); b.writeVarInt(v.target + 1); b.writeBoolean(v.attacking); b.writeUtf(v.json, 16384); },
-                b -> new NavPath(b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarInt(), b.readVarInt() - 1,
-                        b.readBoolean(), b.readUtf(16384)));
-        @Override public Type<NavPath> type() { return TYPE; }
     }
 
     /** BEGIN time is server-owned; RELEASE coordinates are validated against the skill definition. */
@@ -315,7 +293,6 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Input.TYPE, Input.CODEC);
         PayloadTypeRegistry.playC2S().register(Choose.TYPE, Choose.CODEC);
         PayloadTypeRegistry.playC2S().register(Aim.TYPE, Aim.CODEC);
-        PayloadTypeRegistry.playC2S().register(Navigate.TYPE, Navigate.CODEC);
         PayloadTypeRegistry.playC2S().register(CastIntent.TYPE, CastIntent.CODEC);
         PayloadTypeRegistry.playS2C().register(Catalog.TYPE, Catalog.CODEC);
         PayloadTypeRegistry.playS2C().register(HeroState.TYPE, HeroState.CODEC);
@@ -324,7 +301,6 @@ public final class Wire {
         PayloadTypeRegistry.playS2C().register(HoverState.TYPE, HoverState.CODEC);
         PayloadTypeRegistry.playS2C().register(State.TYPE, State.CODEC);
         PayloadTypeRegistry.playS2C().register(Stats.TYPE, Stats.CODEC);
-        PayloadTypeRegistry.playS2C().register(NavPath.TYPE, NavPath.CODEC);
         PayloadTypeRegistry.playS2C().register(Debuffs.TYPE, Debuffs.CODEC);
         PayloadTypeRegistry.playS2C().register(Guards.TYPE, Guards.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.TYPE, Fx.CODEC);

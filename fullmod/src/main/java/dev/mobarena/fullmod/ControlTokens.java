@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 public enum ControlTokens {
     LEAGUE(17, "league", "类英雄联盟控制"),
     CAMERA_UNLOCK(16, "camera_unlock", "俯视镜头解锁"),
+    CAMERA_SIDE(15, "camera_side", "俯视镜头侧向"),
     DETAILS(27, "details", "详细战斗界面");
 
     public final int slot;
