@@ -22,7 +22,7 @@
 
 ## 新电脑接续
 
-跨电脑接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)与[0.5.0 发布入口](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)，实际合入、提交 SHA 与下载资产以本轮 PR/release 为准。`codex/league-controls-platform-20261126` 和开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8` 仅作开发溯源，不是新机器固定基线。新会话在独立目录克隆 `main`，核对 PR 已合入、版本为 0.5.0、工作区及远端 SHA，再接续开发。先读[0.5.0 交接](docs/handoff-fabric-0.5.0.zh-CN.md)和[Fabric 使用指南](fullmod/README.md)，不需要旧 Paper/ProtocolLib/Fabled。完整源码不能用单个 JAR 代替，0.4.x 的历史实机证据不等于当前验收。
+本版交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`），完整实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，不是最终合并提交。跨电脑接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)与[0.5.0 发布入口](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)，最终 merge SHA、合入状态与下载资产以该 PR/release 为准。`codex/league-controls-platform-20261126` 和开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8` 仅作开发溯源，不是新机器固定基线。新会话在独立目录克隆 `main`，核对 PR 已合入、版本为 0.5.0、工作区及远端 SHA，再接续开发。先读[0.5.0 交接](docs/handoff-fabric-0.5.0.zh-CN.md)和[Fabric 使用指南](fullmod/README.md)，不需要旧 Paper/ProtocolLib/Fabled。完整源码不能用单个 JAR 代替，0.4.x 的历史实机证据不等于当前验收。
 
 ## 历史 Paper 约定
 

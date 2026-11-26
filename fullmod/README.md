@@ -6,7 +6,7 @@
 
 [双端模组 JAR](dist/mobarena-0.5.0.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.5.0.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
-本轮全部源码与产物的发布流程已获授权，目标是推送、通过 PR 合入[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，并提供 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0) 下载。这里列出发布通道，不提前宣称合入完成；实际 PR、merge SHA、标签和资产以[当前进展](../docs/progress.zh-CN.md)及 GitHub 记录为准，静态报告的 `publication: not_evaluated_by_static_audit` 不判断发布状态。跨电脑接续从 `main` 克隆，并核对 0.5.0 与远端 SHA。历史实机截图不代表 0.5.0 已验证。装备、召唤师技能和金币只预留提供者接口，默认不可用。
+本版交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`），已推送的完整实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，不是最终合并提交。源码接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，发布标签为 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)；最终 merge SHA、合入状态、标签与资产以该 PR/release 为准，静态报告的 `publication: not_evaluated_by_static_audit` 不判断发布状态。跨电脑接续从 `main` 克隆，先核对 PR 已合入、0.5.0 与远端 SHA。历史实机截图不代表 0.5.0 已验证。装备、召唤师技能和金币只预留提供者接口，默认不可用。
 
 ## 离线技能图鉴
 

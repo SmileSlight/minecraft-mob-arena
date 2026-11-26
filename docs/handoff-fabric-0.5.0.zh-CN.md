@@ -1,13 +1,14 @@
 # Fabric 0.5.0 · 交互 HUD 与自由战斗机制交接
 
-更新日期：**2026-11-26**。这是 0.5.0 源码、产物与静态验证交接；本轮发布已获用户授权，GitHub 最终合入/发布状态以本轮 PR/release 为准，不是游戏内验收记录。
+更新日期：**2026-11-26**。这是 0.5.0 源码、产物与静态验证交接；本版交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)，最终合入/发布状态以该 PR/release 为准，不是游戏内验收记录。
 
 ## 来源与开发入口
 
 - 仓库：`SmileSlight/minecraft-mob-arena`，开发主线是 `fullmod/` 双端 Fabric，不是历史 Maven/Paper。
 - 开工基线：`main` / `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8`，0.4.6 / 协议 v3。
 - 本轮来源分支：`codex/league-controls-platform-20261126`，工作版本 0.5.0 / 协议 v4；源码合入目标为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)。
-- 发布入口：[fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)，标签计划指向本轮 PR 合入后的 `main` 合并提交。源码、JAR/MRPACK 与文档全部纳入本轮已授权发布范围；提交 SHA、PR 是否合入及资产是否可下载须按 GitHub 实际记录核对。
+- 本版交付：[PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`）；已推送的完整实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，不是最终合并提交；merge SHA 与最终状态以 PR 为准。
+- 发布入口：[fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)，以本轮 PR 合入后的 `main` 合并提交作为发布基准。源码、JAR/MRPACK 与文档全部纳入本轮已授权发布范围；最终标签 SHA、PR 是否合入及资产是否可下载须按 GitHub 实际记录核对。
 - 本机目录：`/Users/bytedance/Documents/ChatGPT/mob-arena-20261126-sync`，仅作开发路径溯源。新电脑在独立目录从 `main` 克隆，在本轮 PR 合入后核对版本为 0.5.0、远端 SHA 与发布资产再开发；开工的 0.4.6 SHA 不作为接续固定基线。
 - 游戏与依赖：Minecraft Java 1.21.11、Java 21、Fabric Loader 0.18.4、Fabric API 0.141.6+1.21.11。双端必须同版；0.4.x 不能与 v4 混用。
 
@@ -132,9 +133,9 @@ python3 tools/check_release.py dist/mobarena-0.5.0.jar dist/MobArena-Fabric-0.5.
 | 归档与校验 | JAR/MRPACK CRC 与内嵌 JAR 逐字节一致；`SHA256SUMS` 当前/历史 22 个产物全部通过。 |
 | HTML 图鉴 | 当前全英雄只读介绍；语法/同源/33 英雄及 194 记录/72 状态/阶数与资源/窄屏检查通过，[检查记录](html-guide.zh-CN.md)明确 `file://` 未在内置浏览器验证；不代表游戏验收。 |
 | 单测与游戏 | 未执行，未接受 EULA。 |
-| 源码与产物发布 | 已获授权，目标为 PR 合入 `main` 与 `fabric-v0.5.0`；本表记录发布前静态检查，不证明 GitHub 最终状态。 |
+| 源码与产物发布 | 交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)，发布标签 `fabric-v0.5.0`；最终 merge SHA、状态与资产以 PR/release 为准，本表不证明 GitHub 最终状态。 |
 
-结构化静态报告为 [verification-0.5.0.json](../fullmod/dist/verification-0.5.0.json)，可用上面的 `check_release.py` 重跑。其 `publication` 标记为 `not_evaluated_by_static_audit`，Git 状态字段记录发布前检查时点，不能替代当前 PR 的提交/merge SHA 或 release 资产核对；此报告不证明 Mixin 真正注入、Shader 真正运行或代码已合入。
+结构化静态报告为 [verification-0.5.0.json](../fullmod/dist/verification-0.5.0.json)，可用上面的 `check_release.py` 重跑。该报告仅评估静态产物，`publication` 标记为 `not_evaluated_by_static_audit`，无 Git 发布断言，不能替代 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4) 的提交/merge SHA 或 release 资产核对；此报告不证明 Mixin 真正注入、Shader 真正运行或代码已合入。
 
 | 候选文件 | 字节数 | SHA-256 |
 | --- | --- | --- |

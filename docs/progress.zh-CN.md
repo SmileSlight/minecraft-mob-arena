@@ -1,6 +1,6 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-26**。当前工作版本与发布目标 **Fabric 0.5.0 / 协议 v4**，Minecraft Java 1.21.11、Java 21，33 职业、194 技能记录、72 状态。本轮全部源码与产物推送、通过 PR 合入 `main` 已获用户授权；实际提交、合入和 release 资产以本轮 GitHub 记录为准。开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8`（0.4.6）与来源分支 `codex/league-controls-platform-20261126` 仅作溯源。[0.5.0 交接](handoff-fabric-0.5.0.zh-CN.md) · [同源技能数值](roster-fabric-0.5.0.zh-CN.md) · [双端操作](../fullmod/README.md)。下方 0.4.x 实机记录属于对应历史版本，不代表 0.5.0 验收。
+更新日期 **2026-11-26**。当前工作版本与发布目标 **Fabric 0.5.0 / 协议 v4**，Minecraft Java 1.21.11、Java 21，33 职业、194 技能记录、72 状态。本版交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`）；最终 merge SHA、合入和 release 资产以该 PR/release 为准。开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8`（0.4.6）与来源分支 `codex/league-controls-platform-20261126` 仅作溯源。[0.5.0 交接](handoff-fabric-0.5.0.zh-CN.md) · [同源技能数值](roster-fabric-0.5.0.zh-CN.md) · [双端操作](../fullmod/README.md)。下方 0.4.x 实机记录属于对应历史版本，不代表 0.5.0 验收。
 
 ## Fabric 0.5.0 工作进度
 
@@ -18,7 +18,7 @@
 
 未跑单测、Minecraft 客户端/服务端，也未接受 EULA。本轮源码/产物发布已获授权，其完成状态按下述 PR/release 核对，不与这些未执行的游戏验收混为一谈。死亡续战/条件复活、完整镜像分身、技能复制、战争迷雾未实现；召唤与导航仅简化有界步行，虚拟物件目前由普攻破坏。真实 HUD/鼠标、Mixin/Shader、全职业实战、保护/免疫/原生伤害组合、多人拥挤与高延迟仍待用户安排验收。HTML 浏览器检查与游戏验收分别记录，不互相替代。
 
-0.5.0 的源码接续与发布通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)及 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)，本轮 PR/merge SHA 与 release 资产核对结果在实际完成后补充。上面的构建/文案/归档报告记录发布前验证快照，其 `publication` 为 `not_evaluated_by_static_audit`，不用于证明已经推送或合入。
+0.5.0 交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`），已推送的完整实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，不是最终合并提交。源码接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，发布标签为 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)；merge SHA、最终合入状态和资产以该 PR/release 为准。上面的构建/文案/归档报告只评估静态产物，其 `publication` 为 `not_evaluated_by_static_audit`，没有 Git 发布断言。
 
 历史 Fabric **0.4.0** 通过 [PR #3](https://github.com/SmileSlight/minecraft-mob-arena/pull/3)交付到 `main`，实现与产物提交为 [`8f3b5a1953999938890ffbf1e4767b49447ed4d6`](https://github.com/SmileSlight/minecraft-mob-arena/commit/8f3b5a1953999938890ffbf1e4767b49447ed4d6)，不是后续合并提交；真实合入记录与 merge SHA 以该历史 PR 为准。历史下载采用独立标签 [fabric-v0.4.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.4.0)，不是本轮 0.5.0 的 PR 或发布入口。
 

@@ -4,7 +4,7 @@
 
 **当前主线：双端 Fabric 0.5.0 / 协议 v4。** Minecraft Java 1.21.11、Java 21，客户端和服务端都需要安装模组。仓库主干为 `main`；根 Maven 工程、Paper 插件和旧试玩包仅保留历史参考，不是当前安装要求。
 
-[候选版本下载](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0) · [安装与玩家操作](fullmod/README.md) · [全英雄技能图鉴](fullmod/hero-guide.html) · [开发交接](docs/handoff-fabric-0.5.0.zh-CN.md) · [进度与待办](docs/progress.zh-CN.md)
+[候选版本下载](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0) · [发布 PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4) · [安装与玩家操作](fullmod/README.md) · [全英雄技能图鉴](fullmod/hero-guide.html) · [开发交接](docs/handoff-fabric-0.5.0.zh-CN.md) · [进度与待办](docs/progress.zh-CN.md)
 
 ## 当前能力
 
