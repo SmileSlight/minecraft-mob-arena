@@ -12,6 +12,7 @@ fba084b55009ca9b86397c5f19219c17d7bac9b0b238e0167b0feb701bbfb337  mobarena-0.4.6
 98fe475a3b487eb845ecbdcff418d9708da89a4692c0df9f935888574a285a76  mobarena-0.6.0-beta.1.jar
 30b66f4d05f544039d1d354408906b330391b609a6449bbdb0af61b0ab30a631  mobarena-0.6.0-beta.2.jar
 2c6427f898de2c7b9ada2ecf10c64a6c12a802bceeb816063bbcb1b9bd92e3fe  mobarena-0.6.0-beta.3.jar
+f2964c73b66dce0fcfa3ef2772e5e954cb55e4b0be08606c4f7f43504f54f7bc  mobarena-0.6.0-beta.4.jar
 861e12b9ffd58c87920e3ee80a925828ee3133519f74dc04a9d3a257ba430e9f  MobArena-Fabric-0.2.0.mrpack
 558677f078a0a88ac41909705229d456c395610cfcf59fad077b4b3d8fd7a4d6  MobArena-Fabric-0.3.0.mrpack
 95d54de23cd617ed1574b6e6a407fd1d647d684712cdd494a4fce30d7b4852a5  MobArena-Fabric-0.3.1.mrpack
@@ -27,4 +28,5 @@ dc7071932a4b25aa744683fc1e5b1766621a939de1eb5321d8111de7546f0dde  MobArena-Fabri
 3e160106e94201a5b012a7eb49ce1ec0f833afe4072f7b853ef10c3e48c33eb8  MobArena-Fabric-0.6.0-beta.1.mrpack
 a71472505a5cbe36873d66068da51b2f6ecb2c3beb7390b86d9b0e4d6fa15089  MobArena-Fabric-0.6.0-beta.2.mrpack
 6da62da79f0a07eeb291accd559de7c6e3261aa85460c84b6eba4685d1b1d84e  MobArena-Fabric-0.6.0-beta.3.mrpack
+61ac8f1f6d6de432a3ab3f26b398343c9114d5a35bb586930d59ace298632521  MobArena-Fabric-0.6.0-beta.4.mrpack
 7eff5d4ceddf375478628a6ae78bcfdc74e956ffcd98c494fe3aaaaf147c55ce  mobarena-skeleton-0.2.0.jar

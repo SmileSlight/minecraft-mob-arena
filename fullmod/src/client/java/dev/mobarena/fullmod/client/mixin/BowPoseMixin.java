@@ -37,7 +37,7 @@ abstract class BowPoseMixin {
             if (hero.equals("skeleton") && !state.isUsingItem && !state.isFallFlying
                     && state.swimAmount == 0 && !state.isPassenger) {
                 // Lift the palm and hold the bow clear of the costume while walking.
-                bow.xRot = -.72F;
+                bow.xRot = -.44F;
                 bow.yRot = 0;
                 bow.zRot = side * .19F;
             }

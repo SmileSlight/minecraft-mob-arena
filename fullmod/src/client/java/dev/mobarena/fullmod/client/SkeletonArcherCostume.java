@@ -8,6 +8,9 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -15,11 +18,28 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Archer-specific mesh baked onto the six existing player joints. */
-final class SkeletonArcherCostume {
+/** Archer-specific mesh with articulated elbows attached to the player rig. */
+public final class SkeletonArcherCostume {
     private static final JsonObject MESH = load();
+    public static final float ELBOW_Y = MESH.getAsJsonObject("bones").getAsJsonObject("left_forearm")
+            .getAsJsonArray("pivot").get(1).getAsFloat();
 
     private SkeletonArcherCostume() {}
+
+    public static float forearmPitch(float shoulderPitch) {
+        return Math.clamp(-(float)Math.PI / 2 - shoulderPitch, -1.43F, 0);
+    }
+
+    public static Quaternionf bowRotation(Quaternionf forearmRotation, float restingYaw) {
+        var back = forearmRotation.transform(new Vector3f(0, -1, 0)).normalize();
+        // A double cross projects vertical onto the normal plane without cancellation.
+        var cross = new Vector3f(0, 1, 0).cross(back);
+        if (cross.lengthSquared() < 1.0e-6F) cross.set(0, 0, 1).cross(back);
+        cross.normalize();
+        var stave = new Vector3f(back).cross(cross).normalize();
+        return new Matrix3f().setColumn(0, cross).setColumn(1, stave).setColumn(2, back)
+                .getNormalizedRotation(new Quaternionf()).rotateY(restingYaw);
+    }
 
     static ModelPart bake() {
         var mesh = new MeshDefinition();

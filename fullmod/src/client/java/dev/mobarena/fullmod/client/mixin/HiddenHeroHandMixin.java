@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.client.BowCycle;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.PlayerActions;
+import dev.mobarena.fullmod.client.SkeletonArcherCostume;
 import dev.mobarena.fullmod.client.SkeletonClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
@@ -72,14 +73,17 @@ abstract class HiddenHeroHandMixin {
         boolean left = arm == HumanoidArm.LEFT;
         float side = left ? 1 : -1;
         var hand = left ? player.leftArm : player.rightArm;
+        float bend = SkeletonArcherCostume.forearmPitch(hand.xRot);
+        var forearm = new Quaternionf().rotationZYX(hand.zRot, hand.yRot, hand.xRot).rotateX(bend);
         pose.pushPose();
         hand.translateAndRotate(pose);
-        // Anchor the bow at the costume's palm. Unwind the arm rotation after positioning,
-        // so a raised wrist cannot turn the bow sideways during the draw.
-        pose.translate(side * .94F / 16, 9.16F / 16, -1.16F / 16);
-        pose.mulPose(new Quaternionf().rotationZYX(hand.zRot, hand.yRot, hand.xRot).conjugate());
-        pose.mulPose(Axis.XP.rotationDegrees(avatar.xRot * shot.raise()));
-        pose.mulPose(Axis.YP.rotationDegrees(-side * 38 * (1 - shot.raise())));
+        float elbowY = SkeletonArcherCostume.ELBOW_Y;
+        pose.translate(0, elbowY / 16, 0);
+        pose.mulPose(Axis.XP.rotation(bend));
+        pose.translate(side * .94F / 16, (9.16F - elbowY) / 16, -1.16F / 16);
+        pose.mulPose(forearm.conjugate(new Quaternionf()));
+        float restingYaw = (float)Math.toRadians(-side * 38 * (1 - shot.raise()));
+        pose.mulPose(SkeletonArcherCostume.bowRotation(forearm, restingYaw));
         pose.scale(-.87F, -1.19F, .95F);
         // Local grip is (.5, .5, 7.35/16) in the authored bow models.
         pose.translate(0, 0, .65F / 16);

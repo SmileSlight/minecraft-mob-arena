@@ -9,6 +9,7 @@ from PIL import Image, ImageOps
 
 ATLAS_WIDTH = 192
 DENSITY = 6
+ELBOW_Y = 4.37
 
 # Samples are from the 1280×720 three-view board. Keep the concept's large, warm
 # pixels on the mesh, with darker leather and visibly recessed cavities.
@@ -95,22 +96,24 @@ def components():
     for side, sign in (("right", -1), ("left", 1)):
         arm = group(side + "_arm", (sign * 5, 2, 0))
         hold = .08 if sign > 0 else -.08
-        arm("cloth", -1.49 + hold, -1.98, -1.54, 2.98, 7.14, 3.08)
-        arm("leather", -1.44, 4.51, -1.47, 2.88, 3.92, 2.94)
-        arm("hide", -1.36, 8.13, -1.38, 2.72, 2.28, 2.76)
-        arm("seam", -1.41, 8.16, -1.44, 2.82, .50, 2.88)
-        arm("sole", -1.15, 9.58, -1.43, .48, .51, .12)
+        arm("cloth", -1.49 + hold, -1.98, -1.54, 2.98, 6.38, 3.08)
+        arm("cloth", -1.28, 3.60, -1.21, 2.56, 1.44, 2.42)
+        forearm = group(side + "_forearm", (0, ELBOW_Y, 0), parent=side + "_arm")
+        forearm("leather", -1.44, -.44, -1.47, 2.88, 4.50, 2.94)
+        forearm("hide", -1.36, 8.13 - ELBOW_Y, -1.38, 2.72, 2.28, 2.76)
+        forearm("seam", -1.41, 8.16 - ELBOW_Y, -1.44, 2.82, .50, 2.88)
+        forearm("sole", -1.15, 9.58 - ELBOW_Y, -1.43, .48, .51, .12)
         pauldron = group(side + "_pauldron", (sign * .22, -.45, 0), (0, 0, sign * 8), side + "_arm")
         pauldron("bone_edge", -1.94, -.98, -1.97, 3.88, 2.66, 3.94)
         pauldron("ivory", -1.79, -1.57, -1.80, 3.58, 2.03, 3.60)
         pauldron("ivory", -1.49, -1.84, -1.52, 2.98, .37, 3.04)
         pauldron("bone_edge", -1.73, 1.48, -1.89, 3.46, .48, 3.78)
         pauldron("ivory", -1.99, .69, -1.90, 3.98, .58, 3.80)
-        arm("bone_edge", -1.40, 4.46, -1.92, 2.80, 3.68, 1.04)
-        arm("ivory", -1.06, 4.22, -2.06, 2.12, 4.21, .49)
-        arm("ivory", -1.29, 4.84, -2.12, 2.58, 2.54, .52)
-        arm("ivory", -.65, 5.15, -2.19, 1.30, 1.82, .37)
-        arm("bone_edge", -1.33, 4.56, 1.27, 2.66, 3.59, .55)
+        forearm("bone_edge", -1.40, 4.46 - ELBOW_Y, -1.92, 2.80, 3.68, 1.04)
+        forearm("ivory", -1.06, 4.22 - ELBOW_Y, -2.06, 2.12, 4.21, .49)
+        forearm("ivory", -1.29, 4.84 - ELBOW_Y, -2.12, 2.58, 2.54, .52)
+        forearm("ivory", -.65, 5.15 - ELBOW_Y, -2.19, 1.30, 1.82, .37)
+        forearm("bone_edge", -1.33, 4.56 - ELBOW_Y, 1.27, 2.66, 3.59, .55)
 
         leg = group(side + "_leg", (sign * 2.31, 12, 0))
         leg("cloth", -1.58, -.33, -1.66, 3.16, 5.39, 3.32)

@@ -98,10 +98,10 @@ public final class DefaultCostumes {
     }
     private record Frame(float age, float stride, float speed, float headPitch, float headYaw,
                          BonePose action, BoneState head, BoneState body, BoneState rightArm, BoneState leftArm,
-                         BoneState rightLeg, BoneState leftLeg, boolean mounted) {
+                         BoneState rightLeg, BoneState leftLeg, HumanoidArm bowArm, boolean mounted) {
         Frame mounted(boolean value) {
             return new Frame(age, stride, speed, headPitch, headYaw, action, head, body,
-                    rightArm, leftArm, rightLeg, leftLeg, value);
+                    rightArm, leftArm, rightLeg, leftLeg, bowArm, value);
         }
     }
     private record Template(Model<? extends EntityRenderState> model, Supplier<? extends EntityRenderState> state) {}
@@ -285,9 +285,12 @@ public final class DefaultCostumes {
             boolean humanoid = spec.species.startsWith(ARMOR_PREFIX);
             boolean seated = humanoid && !spec.layers.isEmpty() && (!hero.equals("skeleton_horse_rider")
                     || !SkeletonVisuals.hasStatus(avatar.id, "horse_dismounted_v6"));
+            HumanoidArm bowArm = spec.species.equals(ARMOR_PREFIX + "skeleton")
+                    && ClientRoster.basic(SkeletonClient.model(avatar.getMainHandItemStack())) ? avatar.mainArm : null;
             Frame frame = new Frame(avatar.ageInTicks, avatar.walkAnimationPos, avatar.walkAnimationSpeed,
                     avatar.xRot, avatar.yRot, PlayerActions.rigSample(avatar.id), BoneState.of(player.head), BoneState.of(player.body),
-                    BoneState.of(player.rightArm), BoneState.of(player.leftArm), BoneState.of(player.rightLeg), BoneState.of(player.leftLeg), seated);
+                    BoneState.of(player.rightArm), BoneState.of(player.leftArm), BoneState.of(player.rightLeg), BoneState.of(player.leftLeg),
+                    bowArm, seated);
             stack.pushPose();
             // Preserve the feet pivot while fitting even the dragon's original mesh to a player-sized visual rig.
             stack.translate(0, 1.5F - spec.lift, 0);
@@ -381,6 +384,14 @@ public final class DefaultCostumes {
             if (template.model instanceof HumanoidModel<?>) {
                 copy("head", frame.head); copy("hat", frame.head); copy("body", frame.body);
                 copy("right_arm", frame.rightArm); copy("left_arm", frame.leftArm);
+                if (frame.bowArm != null && template.model instanceof CostumeModel) {
+                    boolean left = frame.bowArm == HumanoidArm.LEFT;
+                    ModelPart forearm = part.apply(left ? "left_forearm" : "right_forearm");
+                    if (forearm != null) {
+                        ModelPart shoulder = part.apply(left ? "left_arm" : "right_arm");
+                        forearm.xRot = SkeletonArcherCostume.forearmPitch(shoulder.xRot);
+                    }
+                }
                 if (frame.mounted) {
                     seated("right_leg", -.2F); seated("left_leg", .2F);
                 } else {

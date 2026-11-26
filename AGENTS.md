@@ -1,6 +1,6 @@
 # MobArena 开发交接
 
-在 `codex/fabric-v6-preview` 上，工作版本是 **0.6.0-beta.3 / 协议 v5**。[本批试玩记录](docs/progress.zh-CN.md#fabric-060-beta3)与 [v6 待办](docs/todo/hero-redesign-v6.zh-CN.md)列出实际完成范围。用 `py fullmod/tools/roster_v6.py` 同步默认配置。已学习主动技能最高五阶，同槽变招继续继承基础槽，存档读取兼容四阶。旧 v5 的作者检查和文案原稿保留历史基线。
+在 `codex/fabric-v6-preview` 上，工作版本是 **0.6.0-beta.4 / 协议 v5**。[本批试玩记录](docs/progress.zh-CN.md#fabric-060-beta4)与 [v6 待办](docs/todo/hero-redesign-v6.zh-CN.md)列出实际完成范围。用 `py fullmod/tools/roster_v6.py` 同步默认配置。已学习主动技能最高五阶，同槽变招继续继承基础槽，存档读取兼容四阶。旧 v5 的作者检查和文案原稿保留历史基线。
 
 开发主线为双端 Fabric，当前工作版本与发布目标为 **0.5.1 / 协议 v4**，源码合入通道为 `main`。先读[本轮交接](docs/handoff-fabric-0.5.1.zh-CN.md)、[当前进度](docs/progress.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；默认 33 职业、194 技能记录、72 状态。`HeroProfile` 保存各职业成长，新七职业 ID 必须与各自资源路径一致，不能保留来源职业 ID。`NativeCombatActor` 实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引。HP 只由原版扣减；`NativeDamageMixin` 和 `PlayerNativeDamageMixin` 在原生许可的 `actuallyHurt` 增量处规划外来伤害，prepared owned hit 不再重算，原生玩家独立 HP 路径也必须覆盖。
 
