@@ -21,7 +21,9 @@ public final class MobaCamera {
     private static boolean mouseReleased;
     private static Vec3 pan = Vec3.ZERO;
     private static long frameTime;
-    public record CursorTarget(Vec3 point, int entity, boolean valid) {}
+    public record CursorTarget(Vec3 point, Vec3 ground, int entity, boolean valid) {
+        CursorTarget(Vec3 point, int entity, boolean valid) { this(point, point, entity, valid); }
+    }
     private static CursorTarget worldTarget;
 
     private MobaCamera() {}
@@ -160,7 +162,8 @@ public final class MobaCamera {
         if (!active() || !available(client) || client.screen != null || client.getOverlay() != null || !client.isWindowActive())
             return new CursorTarget(fallback, -1, false);
         if (CombatPanels.pointerOverPanel()) return worldTarget != null
-                ? new CursorTarget(worldTarget.point(), worldTarget.entity(), CombatVisibility.region(client, worldTarget.point()))
+                ? new CursorTarget(worldTarget.point(), worldTarget.ground(), worldTarget.entity(),
+                        CombatVisibility.region(client, worldTarget.point()))
                 : new CursorTarget(fallback, -1, CombatVisibility.region(client, fallback));
         var camera = client.gameRenderer.getMainCamera();
         if (!camera.isInitialized() || !camera.isDetached() || camera.entity() != client.player) return new CursorTarget(fallback, -1, false);
@@ -189,7 +192,7 @@ public final class MobaCamera {
                 entityId = mob.getId();
             }
         }
-        worldTarget = new CursorTarget(target, entityId, CombatVisibility.region(client, target));
+        worldTarget = new CursorTarget(target, hit, entityId, CombatVisibility.region(client, target));
         return worldTarget;
     }
 }

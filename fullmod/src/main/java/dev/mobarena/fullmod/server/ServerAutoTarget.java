@@ -99,10 +99,6 @@ public final class ServerAutoTarget {
 
     /** Forced control targets remain higher priority in ArenaCombat.attackDirection. */
     public static Vec3 direction(ServerPlayer owner) {
-        if (AutoAimControl.enabled(owner)) {
-            var target = basicTarget(owner);
-            if (target != null) return face(owner, basicDirection(owner, target));
-        }
         var target = ServerNavigation.target(owner);
         if (target != null) {
             Vec3 direction = basicDirection(owner, target);

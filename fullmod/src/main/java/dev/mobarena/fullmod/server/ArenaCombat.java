@@ -94,9 +94,12 @@ public final class ArenaCombat {
         held = true;
         if (releaseAt < 0 && now >= nextAttack) draw(now, null);
     }
-    void tap(long now, Vec3 direction) {
-        if (releaseAt < 0 && now >= nextAttack) draw(now, direction);
+    boolean tap(long now, Vec3 direction) {
+        if (drawing() || now < nextAttack) return false;
+        draw(now, direction);
+        return drawing();
     }
+    boolean drawing() { return releaseAt >= 0; }
     void stop() { held = false; cancelDraw(); }
     void releaseHold() { held = false; }
     void cancelDraw() {

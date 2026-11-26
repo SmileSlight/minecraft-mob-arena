@@ -187,8 +187,8 @@ final class SkeletonGuide {
                         "D/F、六格装备与金币为扩展预留，尚未接入，不会授予技能或改变数值。");
                 case LEAGUE -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
                         on ? "点击关闭此俯视控制方案。" : "点击开启类英雄联盟控制方案。",
-                        "点击地面移动、点击敌人自动普攻；Q/W/E/R 释放技能，C 打开背包。",
-                        "技能范围、碰撞、伤害与职业权限仍由服务端检查；开启后可使用镜头解锁开关。");
+                        "右键点地面移动，右键点敌人靠近并普攻一次。",
+                        "A + 左键攻击移动，S 停止。Q/W/E/R 施法，C 打开背包。");
                 case CAMERA_UNLOCK -> controlCard(lines, token.label, "战斗设置  ·  仅类英雄联盟模式", on ? "已开启" : "已关闭",
                         on ? "点击恢复镜头跟随英雄。" : "点击开启镜头边缘平移。",
                         "只有类英雄联盟控制开启时才显示此开关。",
@@ -198,8 +198,8 @@ final class SkeletonGuide {
         }
         if (model.equals(AutoAimToken.ON.getPath()) || model.equals(AutoAimToken.OFF.getPath())) {
             boolean on = model.equals(AutoAimToken.ON.getPath());
-            controlCard(lines, "自动瞄准", "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
-                    on ? "点击关闭，恢复鼠标瞄准。" : "点击开启，轻点普攻或进攻技能即可自动瞄准。",
+            controlCard(lines, AutoAimToken.LABEL, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
+                    on ? "点击关闭，技能恢复鼠标瞄准。" : "点击开启，进攻技能会自动瞄准。",
                     "在射程内优先选择可见的最近敌方玩家，其次选择最近的怪物。",
                     "按住技能键可手动选择落点，松开施放。预览中右键取消。");
         } else if (model.equals(TrainingTokens.COOLDOWN.model(false)) || model.equals(TrainingTokens.COOLDOWN.model(true))) {

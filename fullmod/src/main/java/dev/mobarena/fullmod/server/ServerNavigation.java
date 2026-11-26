@@ -47,7 +47,7 @@ public final class ServerNavigation {
         LivingEntity target;
         Vec3 routedGoal, pathOrigin;
         List<Vec3> path = List.of();
-        boolean attacking;
+        boolean attacking, attackStarted;
         Plan(ServerPlayer player, int sequence, Vec3 destination, boolean attackMove, LivingEntity target) {
             this.player = player; world = player.level(); this.sequence = sequence; this.destination = destination;
             this.attackMove = attackMove; this.target = target; explicit = target != null;
@@ -65,27 +65,39 @@ public final class ServerNavigation {
         if (!CombatSettings.leagueControls(player) || !ArenaServer.active(player) || !player.isAlive() || player.isSpectator()
                 || player.containerMenu != player.inventoryMenu || player.isPassenger()
                 || (ServerControl.flags(player) & Wire.CONTROL_MOVE) != 0 || ServerMotion.active(player)) return;
+        var combat = ArenaServer.combat(player);
+        if (combat == null) return;
         var current = PLANS.get(player.getUUID());
-        if (now - REQUESTS.getOrDefault(player.getUUID(), -10L) < 2) {
+        if (current != null && current.attackStarted && !combat.drawing()) {
+            cancel(player);
+            current = null;
+        }
+        Vec3 point = new Vec3(request.x(), request.y(), request.z());
+        if (!MotionCurve.finite(point)) { keepCurrent(player, current, request.sequence(), now); return; }
+        LivingEntity target = request.target() >= 0 && player.level().getEntity(request.target()) instanceof LivingEntity living
+                && player.distanceToSqr(living) <= MAX_RANGE * MAX_RANGE && ServerAutoTarget.visible(player, living) ? living : null;
+        boolean replacingAttack = target == null && !request.attackMove()
+                && valid(current) && (current.target != null || current.attackMove);
+        // A ground move can interrupt an attack immediately, even within the click throttle.
+        if (!replacingAttack && now - REQUESTS.getOrDefault(player.getUUID(), -10L) < 2) {
             keepCurrent(player, current, request.sequence(), now); return;
         }
         REQUESTS.put(player.getUUID(), now);
-        Vec3 point = new Vec3(request.x(), request.y(), request.z());
-        if (!MotionCurve.finite(point) || player.position().distanceToSqr(point) > MAX_RANGE * MAX_RANGE
-                || !loaded(player.level(), point) || !CombatVision.region(player, point)) {
+        if (target == null && (player.position().distanceToSqr(point) > MAX_RANGE * MAX_RANGE
+                || !loaded(player.level(), point) || !CombatVision.region(player, point))) {
             keepCurrent(player, current, request.sequence(), now); return;
         }
-        LivingEntity target = request.target() < 0 ? null : player.level().getEntity(request.target()) instanceof LivingEntity living ? living : null;
-        if (request.target() >= 0 && (target == null || !ServerAutoTarget.visible(player, target)
-                || player.distanceToSqr(target) > MAX_RANGE * MAX_RANGE)) {
-            keepCurrent(player, current, request.sequence(), now); return;
-        }
-        // Both mouse buttons can select the same enemy within a single attack windup.
+        // Repeated orders on the same target do not restart a draw.
         if (target != null && valid(current) && current.explicit && current.target == target) {
             keepCurrent(player, current, request.sequence(), now); return;
         }
         Vec3 goal = target == null ? floor(player, point) : player.position();
         if (target != null && ServerAutoTarget.basicDirection(player, target) == null) goal = approach(player, target);
+        if (goal == null && replacingAttack) {
+            cancel(player);
+            keepCurrent(player, null, request.sequence(), now);
+            return;
+        }
         if (goal == null || current == null && PLANS.size() >= 256) {
             keepCurrent(player, current, request.sequence(), now); return;
         }
@@ -121,11 +133,12 @@ public final class ServerNavigation {
     private static void update(Plan plan, long now, boolean force) {
         var player = plan.player;
         var combat = ArenaServer.combat(player);
-        if (combat == null) { cancel(player); return; }
+        if (combat == null || plan.attackStarted && !combat.drawing()) { cancel(player); return; }
         if (plan.target != null && (!ServerAutoTarget.visible(player, plan.target)
                 || player.distanceToSqr(plan.target) > MAX_RANGE * MAX_RANGE)) {
             if (plan.explicit) { cancel(player); return; }
-            plan.target = null; plan.attacking = false;
+            combat.stop();
+            plan.target = null; plan.attacking = false; plan.attackStarted = false;
         }
         if (plan.target == null && plan.attackMove) plan.target = ServerAutoTarget.basicTarget(player);
         boolean ready = plan.target != null && ServerAutoTarget.basicDirection(player, plan.target) != null;
@@ -133,9 +146,9 @@ public final class ServerNavigation {
             if (!plan.attacking || !plan.path.isEmpty() || force) {
                 plan.attacking = true; plan.path = List.of(); send(plan, now);
             }
-            if (ArenaStatuses.canAttack(player)) combat.start(now); else combat.stop();
+            if (!plan.attackStarted) plan.attackStarted = combat.tap(now, null);
         } else {
-            if (plan.attacking) { plan.attacking = false; combat.stop(); force = true; }
+            if (plan.attacking) { plan.attacking = false; plan.attackStarted = false; combat.stop(); force = true; }
             Vec3 goal = plan.target == null ? plan.destination : approach(player, plan.target);
             if (goal == null) { cancel(player); return; }
             if (plan.target == null && horizontal(player.position(), goal) < .12 && Math.abs(player.getY() - goal.y) < 1) {
@@ -304,11 +317,15 @@ public final class ServerNavigation {
                 + (external ? impulse.length() : 0);
         if (walking && plan.budgetTick != now) { plan.budgetTick = now; plan.spent = 0; }
         boolean corridor = walking && corridor(plan, proposed);
-        boolean allowed = distance < .015 || (corridor || external) && distance + (walking ? plan.spent : 0) <= budget
+        boolean withinBudget = distance + (walking ? plan.spent : 0) <= budget;
+        boolean allowed = distance < .015 || (corridor || external) && withinBudget
                 && positionFree(player, proposed) && segmentFree(player, from, proposed);
         if (allowed) { if (walking) plan.spent += distance; return packet; }
         if (now - CORRECTIONS.getOrDefault(player.getUUID(), -10L) >= 5) {
-            CORRECTIONS.put(player.getUUID(), now); cancel(player); ServerMotion.correct(player);
+            CORRECTIONS.put(player.getUUID(), now);
+            // Brake at attack range and keep approved routes when packets bunch in one server tick.
+            if (!(valid(plan) && plan.attacking) && !(corridor && !withinBudget)) cancel(player);
+            ServerMotion.correct(player);
         }
         return new ServerboundMovePlayerPacket.PosRot(from.x, packet.getY(from.y), from.z,
                 packet.getYRot(player.getYRot()), packet.getXRot(player.getXRot()), packet.isOnGround(), packet.horizontalCollision());

@@ -437,9 +437,13 @@ public final class ArenaServer {
         if (!active(player) || combat == null || !current(combat)) { if (input.action() == Wire.CAST) ServerMotion.reject(player, sequence); return; }
         int index = input.slot() - 2;
         switch (input.action()) {
-            case Wire.BASIC_START -> { if (player.containerMenu == player.inventoryMenu && player.getInventory().getSelectedSlot() == 0) combat.start(now()); }
+            case Wire.BASIC_START -> {
+                if (!CombatSettings.leagueControls(player) && player.containerMenu == player.inventoryMenu
+                        && player.getInventory().getSelectedSlot() == 0) combat.start(now());
+            }
             case Wire.BASIC_TAP -> {
-                if (input.slot() == 1 && player.containerMenu == player.inventoryMenu && player.getInventory().getSelectedSlot() == 0)
+                if (!CombatSettings.leagueControls(player) && input.slot() == 1
+                        && player.containerMenu == player.inventoryMenu && player.getInventory().getSelectedSlot() == 0)
                     combat.tap(now(), Vec3.directionFromRotation(pitch, yaw));
             }
             case Wire.BASIC_STOP -> combat.releaseHold();

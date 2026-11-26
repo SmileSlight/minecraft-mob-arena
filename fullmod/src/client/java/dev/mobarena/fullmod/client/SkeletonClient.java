@@ -47,7 +47,7 @@ public final class SkeletonClient implements ClientModInitializer {
     private static Vec3 actionDirection;
     private static long actionUntil;
     private static int actionSerial;
-    private static boolean rangeKey, leagueLast;
+    private static boolean attackMoveArmed, leagueLast;
     private static long aimTick = -1;
     private static int inputSequence;
     // A consumed press owns its release, even after a cancel or a change of screen.
@@ -104,8 +104,9 @@ public final class SkeletonClient implements ClientModInitializer {
             if (!CueIds.valid(value, ArenaCatalog.clientSnapshot())) return;
             var player = context.client().player;
             if (player != null && value.actor() == player.getId()) acceptFacing(value);
-            if (player != null && value.actor() == player.getId() && AutoAimPreference.enabled() && !MobaCamera.active()
-                    && context.client().screen == null && java.util.Set.of(Wire.CUE_BASIC, Wire.CUE_CAST, Wire.CUE_PROJECTILE).contains(value.phase())) {
+            if (player != null && value.actor() == player.getId() && value.skill() >= 0 && AutoAimPreference.enabled()
+                    && !MobaCamera.active() && context.client().screen == null
+                    && (value.phase() == Wire.CUE_CAST || value.phase() == Wire.CUE_PROJECTILE)) {
                 Vec3 direction = new Vec3(value.dx(), value.dy(), value.dz());
                 if (direction.lengthSqr() > .0001) MobaCamera.pointAim(context.client(), player.getEyePosition().add(direction));
             }
@@ -133,7 +134,7 @@ public final class SkeletonClient implements ClientModInitializer {
             clearVisuals();
             inputSequence = 0;
             preview = 0;
-            dragSlot = 0; dragOrigin = null; rangeKey = false; leagueLast = false;
+            dragSlot = 0; dragOrigin = null; attackMoveArmed = false; leagueLast = false;
             ClientNavigation.clear(); ClientStats.reset();
             firing = false;
             consumed.clear();
@@ -158,7 +159,7 @@ public final class SkeletonClient implements ClientModInitializer {
             if (league != leagueLast) { interrupt(); ClientNavigation.clear(); leagueLast = league; }
             if (client.level != null) BowCycle.tick(client.level.getGameTime());
             if (client.level != null && !charged.isEmpty()) charged.values().removeIf(end -> end <= client.level.getGameTime());
-            if (preview != 0 || firing || dragSlot != 0) {
+            if (preview != 0 || firing || dragSlot != 0 || attackMoveArmed) {
                 if (!playable(client) || client.player.getInventory().getSelectedSlot() != 0
                         || dragSlot != 0 && !CombatPanels.visible()) interrupt();
                 else if (firing && client.level != null && client.level.getGameTime() - aimTick >= 2) {
@@ -188,7 +189,11 @@ public final class SkeletonClient implements ClientModInitializer {
     public static boolean attackRangeVisible() {
         var client = Minecraft.getInstance();
         return !CombatPreferences.leagueControls() || playable(client)
-                && GLFW.glfwGetKey(client.getWindow().handle(), GLFW.GLFW_KEY_A) == GLFW.GLFW_PRESS;
+                && attackMoveSelected(client);
+    }
+
+    private static boolean attackMoveSelected(Minecraft client) {
+        return attackMoveArmed || GLFW.glfwGetKey(client.getWindow().handle(), GLFW.GLFW_KEY_A) == GLFW.GLFW_PRESS;
     }
     public static Vec3 previewOrigin() { return dragOrigin; }
     public static int previewChargeTicks() {
@@ -243,7 +248,7 @@ public final class SkeletonClient implements ClientModInitializer {
         var player = client.player;
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
         if (player != null && (cast || attack)) {
-            if (!AutoAimPreference.enabled() || !AutoCastTarget.aim(client, attack ? Wire.BASIC_START : Wire.CAST, slot))
+            if (!cast || !AutoAimPreference.enabled() || !AutoCastTarget.aim(client, slot))
                 MobaCamera.aim(client);
             sendAimDirection(player.getLookAngle());
             actionDirection = player.getLookAngle(); actionUntil = System.nanoTime() + 250_000_000L; actionSerial = -1;
@@ -317,8 +322,12 @@ public final class SkeletonClient implements ClientModInitializer {
             if (CombatPreferences.leagueControls() && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
                 if (action == GLFW.GLFW_RELEASE) { consumed.remove(code); return true; }
                 if (action == GLFW.GLFW_PRESS) {
-                    if (dragSlot != 0) cancelSkillDrag();
-                    else navigate(client);
+                    boolean right = event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+                    if (dragSlot != 0) {
+                        if (right) cancelSkillDrag();
+                    } else if (right || attackMoveSelected(client)) {
+                        navigate(client, !right);
+                    }
                     consumed.add(code);
                 }
                 return true;
@@ -333,10 +342,7 @@ public final class SkeletonClient implements ClientModInitializer {
         var client = Minecraft.getInstance();
         if (client.getWindow().handle() != window || !active() || !CombatPreferences.leagueControls()) return false;
         int code = event.key();
-        if (action == GLFW.GLFW_RELEASE && consumed.remove(code)) {
-            if (code == GLFW.GLFW_KEY_A) rangeKey = false;
-            return true;
-        }
+        if (action == GLFW.GLFW_RELEASE && consumed.remove(code)) return true;
         if (action == GLFW.GLFW_REPEAT) return consumed.contains(code);
         if (action != GLFW.GLFW_PRESS || !playable(client)) return false;
         int slot = switch (code) { case GLFW.GLFW_KEY_Q -> 2; case GLFW.GLFW_KEY_W -> 3;
@@ -344,11 +350,12 @@ public final class SkeletonClient implements ClientModInitializer {
         if (slot != 0) castSkill(slot);
         else if (code == GLFW.GLFW_KEY_D || code == GLFW.GLFW_KEY_F) send(Wire.SUMMONER, code == GLFW.GLFW_KEY_D ? 1 : 2);
         else if (code >= GLFW.GLFW_KEY_1 && code <= GLFW.GLFW_KEY_6) send(Wire.EQUIPMENT, code - GLFW.GLFW_KEY_1 + 1);
-        else if (code == GLFW.GLFW_KEY_A) rangeKey = true;
+        else if (code == GLFW.GLFW_KEY_A) attackMoveArmed = true;
         else if (code == GLFW.GLFW_KEY_C) {
-            interrupt(); ClientNavigation.clear(); send(Wire.NAVIGATION_CANCEL, 0);
+            stopNavigation();
             client.setScreen(new InventoryScreen(client.player));
-        } else if (event.key() == GLFW.GLFW_KEY_S || event.key() == GLFW.GLFW_KEY_SPACE) { }
+        } else if (code == GLFW.GLFW_KEY_S) stopNavigation();
+        else if (code == GLFW.GLFW_KEY_SPACE) { }
         else return false;
         consumed.add(code);
         return true;
@@ -371,13 +378,19 @@ public final class SkeletonClient implements ClientModInitializer {
         }
     }
 
-    private static void navigate(Minecraft client) {
+    private static void navigate(Minecraft client, boolean attackMove) {
         var cursor = MobaCamera.cursorTarget();
         if (!cursor.valid() || !ClientPlayNetworking.canSend(Wire.Navigate.TYPE)) return;
         interrupt(); selectWeapon(client);
         int sequence = nextSequence(); ClientNavigation.pending(sequence);
-        Vec3 point = cursor.point();
-        ClientPlayNetworking.send(new Wire.Navigate(sequence, cursor.entity(), point.x, point.y, point.z, true));
+        Vec3 point = cursor.ground();
+        ClientPlayNetworking.send(new Wire.Navigate(sequence, cursor.entity(), point.x, point.y, point.z, attackMove));
+    }
+
+    private static void stopNavigation() {
+        interrupt();
+        ClientNavigation.clear();
+        send(Wire.NAVIGATION_CANCEL, 0);
     }
 
     public static void castSkill(int slot) {
@@ -488,7 +501,7 @@ public final class SkeletonClient implements ClientModInitializer {
     static void interrupt() {
         int casting = dragSlot != 0 ? dragSlot : preview;
         preview = 0;
-        dragSlot = 0; dragOrigin = null; previewStarted = 0; rangeKey = false;
+        dragSlot = 0; dragOrigin = null; previewStarted = 0; attackMoveArmed = false;
         if (casting != 0) send(Wire.CAST_CANCEL, casting);
         if (firing) {
             firing = false;

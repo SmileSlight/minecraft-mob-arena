@@ -1,6 +1,6 @@
 # MobArena 开发交接
 
-在 `codex/fabric-v6-preview` 上，工作版本是 **0.6.0-beta.5 / 协议 v5**。[本批试玩记录](docs/progress.zh-CN.md#fabric-060-beta5)与 [v6 待办](docs/todo/hero-redesign-v6.zh-CN.md)列出实际完成范围。用 `py fullmod/tools/roster_v6.py` 同步默认配置。已学习主动技能最高五阶，同槽变招继续继承基础槽，存档读取兼容四阶。旧 v5 的作者检查和文案原稿保留历史基线。
+在 `codex/fabric-v6-preview` 上，工作版本是 **0.6.0-beta.6 / 协议 v5**。[本批试玩记录](docs/progress.zh-CN.md#fabric-060-beta6)与 [v6 待办](docs/todo/hero-redesign-v6.zh-CN.md)列出实际完成范围。用 `py fullmod/tools/roster_v6.py` 同步默认配置。已学习主动技能最高五阶，同槽变招继续继承基础槽，存档读取兼容四阶。旧 v5 的作者检查和文案原稿保留历史基线。
 
 开发主线为双端 Fabric，当前工作版本与发布目标为 **0.5.1 / 协议 v4**，源码合入通道为 `main`。先读[本轮交接](docs/handoff-fabric-0.5.1.zh-CN.md)、[当前进度](docs/progress.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；默认 33 职业、194 技能记录、72 状态。`HeroProfile` 保存各职业成长，新七职业 ID 必须与各自资源路径一致，不能保留来源职业 ID。`NativeCombatActor` 实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引。HP 只由原版扣减；`NativeDamageMixin` 和 `PlayerNativeDamageMixin` 在原生许可的 `actuallyHurt` 增量处规划外来伤害，prepared owned hit 不再重算，原生玩家独立 HP 路径也必须覆盖。
 
@@ -8,7 +8,7 @@
 
 `ClientControl` 拦截移动/跳跃/攻击，服务端包与行为同时校验；玩家禁锢不能每 tick teleport，物品使用不能补偿基础移速。`ClientMotion` 只在真正 CAST 的安全即时自主位移预测，preview/延迟/光环/目标依赖/状态条件不先移动；预测期间只发送旋转，不发送预测坐标。`ServerMotion` 校验整个碰撞体、路径、边界和已加载 chunk；小误差仅视觉平滑。固定强控优先于 fear/grab steering，打断 voluntary motion，但保留外部击退、击飞及重力。队列输入捕获 world、catalog generation 与 classScope lease，重载/换职/换世界不得续跑旧 CAST。
 
-俯视自动瞄准槽 35 默认关闭；开启后每次普攻及技能释放都在服务端重新按玩家优先、怪物其次、队伍/射程/条件/弹道/可见性选目标，不能只替换短按方向。`actionFacing` 短租约保证真实出手朝向优先于默认屏幕 W。默认数字键 2–5 持住预览、松键释放，右键取消立即回 1、不补放。League 模式改 QWER/DF、装备 123456、C 背包、A 持住射程、鼠标攻击移动；键盘按下边沿即施法，只有 HUD 鼠标可拖拽/蓄力。主背包新槽 27 详细 HUD、17 League 控制、16 镜头解锁均默认关闭，16 只在 League 显示；独立偏好/原物 escrow 不扩大原九格保存格式。真正解锁光标，HUD/状态点击不能穿透为世界指令。45° / 11 格相机可配置；边缘平移与 visibility provider 不是完整战争迷雾。
+技能自动瞄准槽 35 默认关闭；开启后攻击性技能在服务端按玩家优先、怪物其次、队伍/射程/条件/弹道/可见性选目标。普攻由输入指令支配。`actionFacing` 短租约保证真实出手朝向优先于默认屏幕 W。默认数字键 2–5 持住预览、松键释放，右键取消立即回 1。League 模式为 QWER/DF、装备 123456、C 背包、右键点地移动、右键点敌普攻一次、A 后左键攻击移动一次、S 停止。主背包槽 27 详细 HUD、17 League 控制、16 镜头解锁均默认关闭，16 只在 League 显示；独立偏好/原物 escrow 不扩大原九格保存格式。光标在 HUD/状态区的点击不能穿透为世界指令。45° / 11 格相机可配置。
 
 `CombatStats` 读取权威 actor 有效属性与实际每 5 秒恢复。个人背包只隐藏护甲槽绘制/点击，不删除原装备或改槽索引。`BattleLoadout.Provider` 预留六装备、两召唤师技能与金币，默认禁用；不得给占位授予玩法。`ServerNavigation` 批准有界原生步行路径，不逐 tick teleport；当前限 32 格、64 路点、512 节点/次、全服每 tick 8 次搜索、一格步差，水/飞行/车辆/跨世界与拥挤/高延迟另验收。
 

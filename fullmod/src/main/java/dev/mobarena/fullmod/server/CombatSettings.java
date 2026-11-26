@@ -16,6 +16,7 @@ import net.minecraft.world.item.component.ItemLore;
 public final class CombatSettings {
     private static final EnumMap<ControlTokens, AttachmentType<Boolean>> FLAGS = new EnumMap<>(ControlTokens.class);
     private static final EnumMap<ControlTokens, AttachmentType<ItemStack>> SAVED = new EnumMap<>(ControlTokens.class);
+    private static final ItemLore LEAGUE_LORE = lore("右键点地面移动，右键点敌人普攻一次。", "A + 左键攻击移动，S 停止。QWER 施法，C 打开背包。");
 
     private CombatSettings() {}
 
@@ -50,20 +51,21 @@ public final class CombatSettings {
             if (first) player.setAttached(original, token.matches(current) ? ItemStack.EMPTY : current.copy());
             boolean on = enabled(player, token);
             var model = on ? token.on : token.off;
-            if (model.equals(current.get(DataComponents.ITEM_MODEL))) continue;
+            if (model.equals(current.get(DataComponents.ITEM_MODEL))
+                    && (token != ControlTokens.LEAGUE || LEAGUE_LORE.equals(current.get(DataComponents.LORE)))) continue;
             var item = HeroKit.item(model.getPath(), token.label + (on ? " · 已开启" : " · 已关闭"));
-            var description = switch (token) {
-                case LEAGUE -> List.of("默认关闭；点击地面攻击移动，点击敌人追近并循环普攻。", "开启后禁用 WASD；QWER 即施法，C 打开背包。");
-                case CAMERA_UNLOCK -> List.of("仅类英雄联盟控制下可用，默认关闭。", "开启后鼠标靠近屏幕边缘平移镜头，始终限制在已加载区域。");
-                case DETAILS -> List.of("默认关闭；开启额外的属性、金币、装备与召唤师技能面板。", "金币、装备和召唤师技能当前为平台接口，不凭图标授予能力。");
-            };
-            var lore = new java.util.ArrayList<Component>();
-            lore.add(Component.literal("点击切换 · 个人偏好"));
-            for (var line : description) lore.add(Component.literal(line));
-            item.set(DataComponents.LORE, new ItemLore(lore));
+            item.set(DataComponents.LORE, switch (token) {
+                case LEAGUE -> LEAGUE_LORE;
+                case CAMERA_UNLOCK -> lore("仅类英雄联盟控制下可用，默认关闭。", "开启后鼠标靠近屏幕边缘平移镜头，始终限制在已加载区域。");
+                case DETAILS -> lore("默认关闭。开启额外的属性、金币、装备与召唤师技能面板。", "金币、装备和召唤师技能当前为平台接口，不凭图标授予能力。");
+            });
             player.getInventory().setItem(token.slot, item);
             if (!first && !current.isEmpty() && !token.matches(current)) HeroKit.relocate(player, current);
         }
+    }
+
+    private static ItemLore lore(String first, String second) {
+        return new ItemLore(List.of(Component.literal("点击切换 · 个人偏好"), Component.literal(first), Component.literal(second)));
     }
 
     static void toggle(ServerPlayer player, ControlTokens token) {

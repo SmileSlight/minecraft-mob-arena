@@ -1,7 +1,6 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
-import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.server.ArenaFields;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.util.Comparator;
@@ -28,13 +27,13 @@ import static dev.mobarena.fullmod.client.ClientRoster.string;
 final class AutoCastTarget {
     private AutoCastTarget() {}
 
-    private enum Kind { BASIC, LOCK, MISSILE, GROUND, FIELD, PATH }
+    private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH }
     private record Shot(Kind kind, JsonObject skill, JsonObject area, double range, double height) {}
 
-    static boolean aim(Minecraft client, int action, int slot) {
+    static boolean aim(Minecraft client, int slot) {
         LocalPlayer owner = client.player;
         if (owner == null || client.level == null) return false;
-        Shot shot = profile(owner, action, slot);
+        Shot shot = profile(owner, slot);
         if (shot == null || shot.range <= 0) return false;
         double scan = Math.min(shot.range + 1, (client.options.getEffectiveRenderDistance() + 2) * 16.0);
         boolean riftStrike = shot.kind == Kind.LOCK && "enderman".equals(SkeletonClient.hero());
@@ -65,12 +64,9 @@ final class AutoCastTarget {
                 || riftStrike && SkeletonVisuals.hasRiftMark(target);
     }
 
-    private static Shot profile(LocalPlayer owner, int action, int slot) {
+    private static Shot profile(LocalPlayer owner, int slot) {
         double eye = owner.getEyePosition().y - owner.getY();
-        double basic = SkeletonClient.attackRange();
-        if (action == Wire.BASIC_START)
-            return new Shot(Kind.BASIC, null, null, Math.clamp(basic, .1, 64), eye - .18);
-        if (action != Wire.CAST || slot < 2 || slot > 5) return null;
+        if (slot < 2 || slot > 5) return null;
         String hero = SkeletonClient.hero();
         JsonObject skill = ClientRoster.skill(hero, ClientRoster.skillId(hero, slot, true));
         if (!skill.has("effects")) return null;
@@ -147,24 +143,21 @@ final class AutoCastTarget {
         Vec3 end = origin.add(delta.normalize().scale(shot.range));
         AABB hitbox = target.getBoundingBox();
         if (!hitbox.contains(origin) && hitbox.clip(origin, end).isEmpty()) return null;
-        if (shot.kind == Kind.LOCK || shot.kind == Kind.BASIC) {
-            if (!firstOnRay(owner, target, origin, center, shot.kind)) return null;
-            if (shot.kind == Kind.LOCK && string(shot.area, "anchor", "").equals("lock")
+        if (shot.kind == Kind.LOCK) {
+            if (!firstOnRay(owner, target, origin, center)) return null;
+            if (string(shot.area, "anchor", "").equals("lock")
                     && clip(owner, origin, target.getEyePosition()).getType() != HitResult.Type.MISS) return null;
         }
         return delta;
     }
 
-    private static boolean firstOnRay(LocalPlayer owner, LivingEntity target, Vec3 from, Vec3 to, Kind kind) {
-        boolean ranged = string(object(ClientRoster.hero(SkeletonClient.hero()), "weapon"), "mode", "melee").equals("ranged");
-        double padding = kind == Kind.LOCK ? .15 : ranged ? .12 : .28;
+    private static boolean firstOnRay(LocalPlayer owner, LivingEntity target, Vec3 from, Vec3 to) {
+        double padding = .15;
         double targetHit = intercept(target, from, to, padding);
         var blockers = owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(padding),
                 e -> e != owner && e != target && e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand));
-        for (LivingEntity blocker : blockers) {
-            if (kind == Kind.BASIC && blocker instanceof Player p && (p.getAbilities().invulnerable || !owner.canHarmPlayer(p))) continue;
+        for (LivingEntity blocker : blockers)
             if (intercept(blocker, from, to, padding) < targetHit) return false;
-        }
         return true;
     }
 
