@@ -1,12 +1,14 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-当前工作版本与发布目标 **0.5.0 / 协议 v4**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 33 个职业、194 个技能记录（含 142 个正槽位主动/变招、52 个自动记录）和 72 个状态。数值为金色、Buff 名称为绿色、Debuff 名称为红色；已学习技能显示当前阶数，未学习时保留各阶斜线数值。按住 Ctrl 展开具体效果与规则。
+当前工作版本与发布目标 **0.5.1 / 协议 v4**，面向 Minecraft Java **1.21.11**、Java **21**。默认名册含 33 个职业、194 个技能记录（含 142 个正槽位主动/变招、52 个自动记录）和 72 个状态。数值为金色、Buff 名称为绿色、Debuff 名称为红色；已学习技能显示当前阶数，未学习时保留各阶斜线数值。按住 Ctrl 展开具体效果与规则。
 
-[离线全英雄 HTML 图鉴](hero-guide.html) · [0.5.0 全职业数值与技能手册](../docs/roster-fabric-0.5.0.zh-CN.md) · [本轮交接与验收边界](../docs/handoff-fabric-0.5.0.zh-CN.md)。[旧版图鉴](../docs/fabric-skill-gallery.zh-CN.md)保留 0.4.x 内容，不是本轮默认数值。
+[离线全英雄 HTML 图鉴](hero-guide.html) · [当前全职业数值与技能手册](../docs/roster-fabric-0.5.0.zh-CN.md) · [本轮交接与验收边界](../docs/handoff-fabric-0.5.1.zh-CN.md) · [v6 开发 TODO](../docs/todo/hero-redesign-v6.zh-CN.md)。[旧版图鉴](../docs/fabric-skill-gallery.zh-CN.md)保留 0.4.x 内容，不是本轮默认数值。
 
-[双端模组 JAR](dist/mobarena-0.5.0.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.5.0.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
+[双端模组 JAR](dist/mobarena-0.5.1.jar) · [Modrinth 客户端整合包](dist/MobArena-Fabric-0.5.1.mrpack) · [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
-本版交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`），已推送的完整实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，不是最终合并提交。源码接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，发布标签为 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)；最终 merge SHA、合入状态、标签与资产以该 PR/release 为准，静态报告的 `publication: not_evaluated_by_static_audit` 不判断发布状态。跨电脑接续从 `main` 克隆，先核对 PR 已合入、0.5.0 与远端 SHA。历史实机截图不代表 0.5.0 已验证。装备、召唤师技能和金币只预留提供者接口，默认不可用。
+0.5.1 的源码接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，本轮产物通过仓库 `dist/` 提供，PR 与远端 SHA 核对记录见[当前进度](../docs/progress.zh-CN.md)。静态报告的 `publication: not_evaluated_by_static_audit` 不判断 Git 发布状态。跨电脑接续先核对主干版本与远端 SHA。装备、召唤师技能和金币只预留提供者接口，默认不可用。
+
+0.5.0 的历史交付为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)、实现与产物提交 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)及 [fabric-v0.5.0 Release](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)，其资产保留。当前新增的低空漂浮、v6 原稿和参考图片以 0.5.1 交接与 TODO 为准；v6 人形时装和技能重做尚未实施。
 
 ## 离线技能图鉴
 
@@ -14,7 +16,7 @@
 
 数字为金色、Buff 名绿色、Debuff 名红色。主动技能、同槽变招与自动记录分开；变招在游戏中继承同槽阶数。资源显示以当前职业类型为准，猪灵为战斗金粒，不是商店金币；回复与自然衰减按每五秒展示。状态卡是默认定义，施加时长/强度及前提在具体技能内另列；重伤不削减护盾。
 
-页面是当前数据包配置快照，不连接运行中的服务器，也不模拟实际玩家加点或最终伤害。修改职业/状态/图标后，在仓库根目录执行 `node fullmod/tools/build_hero_guide.mjs` 刷新两个入口，再执行同命令的 `--check` 确认同源。模板在 `tools/hero-guide.template.html`；勿运行旧 Paper 图标/预览同步脚本覆盖它。单独刷新图鉴不需要构建模组；本次全英雄文案同时回填游戏资源，因此当前 0.5.0 JAR/MRPACK 已定向重新打包。
+页面是当前数据包配置快照，不连接运行中的服务器，也不模拟实际玩家加点或最终伤害。修改职业/状态/图标后，在仓库根目录执行 `node fullmod/tools/build_hero_guide.mjs` 刷新两个入口，再执行同命令的 `--check` 确认同源。模板在 `tools/hero-guide.template.html`；勿运行旧 Paper 图标/预览同步脚本覆盖它。单独刷新图鉴不需要构建模组。0.5.1 延续 0.5.0 已回填的全英雄文案，低空漂浮与末影龙条件修复不改角色或技能文字。
 
 批准后的[润色稿](../docs/hero-copywriting.zh-CN.md)通过 `node fullmod/tools/import_hero_copy.mjs --apply` 回填；无参数仅预览，`--check` 只读校验。仅替换文字，持久覆盖 `tools/hero-copywriting.zh-CN.json` 在作者工具生成描述后应用，保留数值、条件和稳定 ID。所有步骤及当前产物边界见[文案工作流](../docs/hero-copywriting-workflow.zh-CN.md)。外部数据包若完整覆盖职业或状态，仍需自行同步对应文案，不能用模组默认值覆盖服务器自定义规则。
 
@@ -65,6 +67,12 @@
 
 生命、护盾和职业资源使用数字 HUD，一级生命约 660–1650。白盾/魔法紫盾/免控黑盾/物理橙盾/法术格挡/弹道格挡分别用不同颜色；同名被动盾不叠加，重伤仅影响治疗，容量盾在职业防御计算前吸收原始伤害。黑盾不自动解除已有控制；斩杀可配置绕过容量护盾，但仍受法术格挡与原生无敌检查。受术者有跟随状态特效，状态饼图可以悬停。所有时装不改变玩家碰撞箱；骑乘组合是客户端图层，不创建玩家乘骑关系。
 
+## 低空漂浮
+
+蜜蜂、烈焰人、恶魂、幻翼、凋零默认低空漂浮，末影龙仅盘旋态启用、栖落态关闭。默认视觉抬高 0.35 格、起伏幅度 0.03 格、周期 72 tick，切相约 6 tick 平滑过渡，整身、手持模型和武器拖尾同步。它是职业基础外观设定，不占技能或 Buff 图标、不改文案和真实物理属性；第一人称相机与 GUI 不整体抬高，游泳、骑乘、滑翔、击飞/位移等动作避让。[数据包配置](../docs/datapack-fabric.zh-CN.md#低空漂浮)
+
+双端使用本次 0.5.1 才能显示该扩展。`hover_state` 是协议 v4 的可选渠道，旧 0.5.0 客户端可连接但不显示漂浮。[本版交接](../docs/handoff-fabric-0.5.1.zh-CN.md)
+
 ## 原生动作与移动控制
 
 服务端确认的普攻周期驱动第一/第三人称骨骼和连续握持动画，强化攻击更换动作；全部 142 个主动/变招有动作绑定，可由数据包覆写参数或 2–64 个关键帧。骨骼端点驱动 GPU Ribbon、地形贴花、淡出、泛光和局部折射；蓄力倍率与拖拽长度使用同一权威 Region 定义。受击只有视觉顿帧/镜头位移，大招有 FOV 动态变化，不暂停网络、输入或服务端模拟。[制作方法](../docs/native-player-actions.zh-CN.md)
@@ -107,14 +115,14 @@
 ./gradlew compileJava compileClientJava validateCatalog remapJar -x test
 python3 tools/roster_v5.py --check
 python3 art/roster_v5_art.py --check
-python3 package_playtest.py build/libs/mobarena-0.5.0.jar
-python3 tools/check_release.py dist/mobarena-0.5.0.jar dist/MobArena-Fabric-0.5.0.mrpack --report dist/verification-0.5.0.json
+python3 package_playtest.py build/libs/mobarena-0.5.1.jar
+python3 tools/check_release.py dist/mobarena-0.5.1.jar dist/MobArena-Fabric-0.5.1.mrpack --report dist/verification-0.5.1.json
 ```
 
-发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。`validateCatalog` 检查技能/状态/函数/标签与同步预算；两个 `--check` 检查同源手册和派生美术。不要运行历史 `import_legacy_catalog.py` 或 `import_roster.main` 覆盖 v5 名册。[本版验证记录](../docs/handoff-fabric-0.5.0.zh-CN.md)
+发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。`validateCatalog` 检查技能/状态/函数/标签与同步预算；两个 `--check` 检查同源手册和派生美术。不要运行历史 `import_legacy_catalog.py` 或 `import_roster.main` 覆盖 v5 名册。[本版验证记录](../docs/handoff-fabric-0.5.1.zh-CN.md)
 
 需要启动本地练习服时，先自行阅读并同意 [Minecraft EULA](https://www.minecraft.net/eula)，再运行 `python3 play.py server --accept-eula`；后续可省略该参数。第二个终端运行 `python3 play.py client`，本地开发角色 `ArenaTester` 连接 `127.0.0.1:25566`，仅回环监听。启动工具会编译开发源集并下载发行源资源，不等于已发布 JAR 的安装验证。**本轮没有启动服务端/客户端，也没有设置 EULA。**
 
 练习世界继续存放在 `run/server/skeleton-practice/`，名称仅为兼容旧目录。新电脑可在 server 命令添加 `--restore-checkpoint` 恢复[历史世界快照](checkpoint/manifest.json)，已有世界优先；该快照是 0.2.0 资料，不包含本轮全英雄实机验证。
 
-历史 [0.2.0 使用与实机证据](../docs/handoff-fabric-0.2.0.zh-CN.md)、[JAR](dist/mobarena-skeleton-0.2.0.jar)和[整合包](dist/MobArena-Fabric-0.2.0.mrpack)以及 [0.3.0 全英雄接入](../docs/handoff-fabric-0.3.0.zh-CN.md)、[0.3.1 图标/界面记录](../docs/handoff-fabric-0.3.1.zh-CN.md)保留，不能据此宣称当前 0.5.0 已通过实机验收。新版本的 Shader、原生动作/时装、控制预测、伤害/上限 Mixin、多人性能、音效与地形崩溃恢复均待实际验收。
+历史 [0.2.0 使用与实机证据](../docs/handoff-fabric-0.2.0.zh-CN.md)、[JAR](dist/mobarena-skeleton-0.2.0.jar)和[整合包](dist/MobArena-Fabric-0.2.0.mrpack)以及 [0.3.0 全英雄接入](../docs/handoff-fabric-0.3.0.zh-CN.md)、[0.3.1 图标/界面记录](../docs/handoff-fabric-0.3.1.zh-CN.md)保留，不能据此宣称当前 0.5.1 已通过实机验收。新版本的 Shader、原生动作/时装、控制预测、伤害/上限 Mixin、多人性能、音效与地形崩溃恢复均待实际验收。

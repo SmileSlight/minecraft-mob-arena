@@ -237,7 +237,7 @@ public final class PlayerActions {
         hand.z += pose.z() * pose.weight();
         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         new Quaternionf().rotationY((float) Math.toRadians(180 - bodyYaw)).transform(hand);
-        return new Vec3(hand.x, hand.y, hand.z);
+        return new Vec3(hand.x, hand.y + ClientHover.offset(actor), hand.z);
     }
 
     private record JointView(BonePose.Joint source, float weight) {

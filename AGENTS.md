@@ -1,6 +1,6 @@
 # MobArena 开发交接
 
-开发主线为双端 Fabric，当前工作版本与发布目标为 **0.5.0 / 协议 v4**，源码合入通道为 `main`。先读[本轮交接](docs/handoff-fabric-0.5.0.zh-CN.md)、[当前进度](docs/progress.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；默认 33 职业、194 技能记录、72 状态。`HeroProfile` 保存各职业成长，新七职业 ID 必须与各自资源路径一致，不能保留来源职业 ID。`NativeCombatActor` 实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引。HP 只由原版扣减；`NativeDamageMixin` 和 `PlayerNativeDamageMixin` 在原生许可的 `actuallyHurt` 增量处规划外来伤害，prepared owned hit 不再重算，原生玩家独立 HP 路径也必须覆盖。
+开发主线为双端 Fabric，当前工作版本与发布目标为 **0.5.1 / 协议 v4**，源码合入通道为 `main`。先读[本轮交接](docs/handoff-fabric-0.5.1.zh-CN.md)、[当前进度](docs/progress.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；默认 33 职业、194 技能记录、72 状态。`HeroProfile` 保存各职业成长，新七职业 ID 必须与各自资源路径一致，不能保留来源职业 ID。`NativeCombatActor` 实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引。HP 只由原版扣减；`NativeDamageMixin` 和 `PlayerNativeDamageMixin` 在原生许可的 `actuallyHurt` 增量处规划外来伤害，prepared owned hit 不再重算，原生玩家独立 HP 路径也必须覆盖。
 
 `PlayerActions` 驱动玩家六骨骼/整身/双手，142 个正槽位主动/变招与 33 套武器动作有绑定。`DefaultCostumes` 支持原生模型、骑手图层、变种覆盖层及六骨骼 ItemModel；装饰不改变玩家碰撞箱或创建真实骑乘。新七职业 GUI PNG 明确继承同族旧图，不声称新绘图标。`GpuSkillFx` 使用原生管线、帧时钟、Ribbon、贴花、独立 bloom 和局部折射；`ClientRegions.Sample.definition()` 为模型/GPU 提供同一份蓄力倍率、拖线长度与引导时间的运行时几何。即时释放使用带 actor/serial 的 `ClientRegions.Release`，结束后 60 tick 缓存只供视觉，不能延长伤害租约。只有视觉按帧更新，规则仍 20Hz，禁止恢复高频视觉实体位置广播。
 
@@ -12,17 +12,31 @@
 
 `SkillLifecycle` 支持充能与多段冷却，`ArenaSkills` 支持蓄力、定型直线、可中断引导、生命成本、属性联动、命中/击杀冷却返还、真实伤害和斩杀；`ArenaSummons` 提供有界原生实体 AI/脆弱假身。`oncePerCast` 防止召唤、切相或一次性资源节点随区域/引导脉冲重复。`cooldown` 的 `target:enemy,recipient:self,requireHit:true` 只认本次成功伤害，不能靠另一人的同 tick tag。`ArenaShields` 支持六种盾；黑盾阻止新控制、不自动净化，法术盾抵挡整次技能，弹道盾不挡普通范围伤害，同名被动容量盾不叠加，重伤不削盾。死亡续战/复活、完整分身镜像、敌方技能复制尚未实现，不把灵感当验收清单。
 
-所有输入共用正序号与 world/generation/scope 校验。选职/退出仍仅 OP 调试，普通玩家流程不提前开放。默认跳过单测，只在 `fullmod/` 定向执行 `compileJava compileClientJava validateCatalog remapJar -x test`，再做作者/资源/归档检查与导出。用户已授权本轮 0.5.0 全部源码与产物的推送、PR 合入 `main` 和发布流程；最终提交、合入与发布状态以[当前进度](docs/progress.zh-CN.md)所列 PR/release 为准。静态报告的 `publication` 为 `not_evaluated_by_static_audit`，不能据此判断实际交付状态。真服、Shader/Mixin、客户端和多人仍另行验收；不启动 Minecraft、不接受 EULA、不部署，除非用户另行明确安排。
+所有输入共用正序号与 world/generation/scope 校验。选职/退出仍仅 OP 调试，普通玩家流程不提前开放。默认跳过单测，只在 `fullmod/` 定向执行 `compileJava compileClientJava validateCatalog remapJar -x test`，再做作者/资源/归档检查与导出。用户已授权本轮低空漂浮改动和 v6 资料一起推送，PR 合入 `main` 沿用用户允许直接合并的安排；0.5.1 产物通过仓库 `fullmod/dist/` 交付。最终提交、PR 与远端 SHA 以[当前进度](docs/progress.zh-CN.md#仓库交付状态)为准。静态报告的 `publication` 为 `not_evaluated_by_static_audit`，不能据此判断实际交付状态。真服、Shader/Mixin、客户端和多人仍另行验收；不启动 Minecraft、不接受 EULA、不部署，除非用户另行明确安排。
 
 用户后续已授权将 HTML 改为全英雄只读技能介绍，不恢复模型、WebGL、动画或演练。主入口 `fullmod/hero-guide.html` 与兼容入口 `mob-core/src/main/resources/editor.html` 由 `node fullmod/tools/build_hero_guide.mjs` 同源生成，模板为 `fullmod/tools/hero-guide.template.html`，`--check` 只读比对。读取当前 Fabric 完整职业/状态资源，内嵌现有 2D PNG，不能改回旧 Paper 数据或配置编辑/导出；禁止运行历史 `sync-editor-icons.py` 覆盖它。网页可做定向语法/同源/浏览器检查，不用重建或改变现有模组产物，也不把网页检查当作 Minecraft 实机证据。
 
-用户又批准将 `docs/hero-copywriting.zh-CN.md` 回填模组与网页；当前产物已随文字资源定向重打包。文案流程见[工作流](docs/hero-copywriting-workflow.zh-CN.md)：`node fullmod/tools/import_hero_copy.mjs` 默认只读预览，`--apply` 才写文字，`--check` 校验稿件、默认目录、独立资源、覆盖、手册与报告。角色/技能正文仅按稳定 ID 解析，附录和提示不执行；7 个状态说明的8处明确技能引用精确更名，不改 Buff 名或玩法。持久覆盖 `fullmod/tools/hero-copywriting.zh-CN.json` 在 `roster_v5.py` 的自动描述后应用，含角色/技能字段及状态 `description`；不要运行 `export_hero_copy.mjs --force` 覆盖人工稿。单独更新 HTML 仍不重建游戏包，但回填游戏资源后须 `validateCatalog remapJar -x test`、导出及资源校验。当前 655 个文字字段同源、玩法非文案投影摘要不变；源码/产物发布已获授权，真服与客户端验收仍需另行安排。
+用户又批准将 `docs/hero-copywriting.zh-CN.md` 回填模组与网页；当前产物延续这些已回填文字。文案流程见[工作流](docs/hero-copywriting-workflow.zh-CN.md)：`node fullmod/tools/import_hero_copy.mjs` 默认只读预览，`--apply` 才写文字，`--check` 校验稿件、默认目录、独立资源、覆盖、手册与报告。角色/技能正文仅按稳定 ID 解析，附录和提示不执行；7 个状态说明的8处明确技能引用精确更名，不改 Buff 名或玩法。持久覆盖 `fullmod/tools/hero-copywriting.zh-CN.json` 在 `roster_v5.py` 的自动描述后应用，含角色/技能字段及状态 `description`；不要运行 `export_hero_copy.mjs --force` 覆盖人工稿。单独更新 HTML 仍不重建游戏包，但回填游戏资源后须 `validateCatalog remapJar -x test`、导出及资源校验。当前 655 个文字字段同源且本轮零文字变化；0.5.1 新增呈现与末影龙条件修复的非文案投影变化单独记录。源码/产物推送已获授权，真服与客户端验收仍需另行安排。
 
 `CombatHud` 的简版保持 1.45 倍，`CombatPanels` 提供可缩放的详细 HUD、鼠标命中区和状态区。`SkillBadges` / `RadialCooldown` 共用数字 PNG、饼图与升级角标，时间运算用 long。当前作者配方是 `python3 tools/roster_v5.py`，手册与默认目录必须同源；派生美术用 `python3 art/roster_v5_art.py`，再各自 `--check`。这些是显式作者工具，不属于构建/启动迁移。禁止运行历史 `import_legacy_catalog.py` 或 `import_roster.main` 覆盖 v5 默认名册。[美术说明](fullmod/art/README.md)
 
+## 0.5.1 角色低空漂浮
+
+0.5.1 在已发布 0.5.0 基线上增加 `presentation.hover`，源码与同版 JAR/MRPACK 一起交付，旧 0.5.0 产物保留。默认蜜蜂、烈焰人、恶魂、幻翼、凋零及盘旋态末影龙；末影龙用精确 Buff ID `dragon_grounded` 停用。缺省关闭，高度 `.35`、浮动幅度 `.03`、周期 `72 ticks`；配置约束见[数据包指南](docs/datapack-fabric.zh-CN.md#低空漂浮)。这是渲染层设定，不添加技能、Buff、文字描述、真实飞行或移动属性，不改变碰撞箱与攻击原点。
+
+`HeroHover` 共用严格解析，`ServerHeroHover` 仅在形态状态变化时广播可选协议 v4 `hover_state`，选职和 late tracking 显式回放；Buff 门控必须读 `ArenaStatuses.stacks` 的精确 ID，不能把 mechanic 查询当 ID。重载先让所有观察者收到新目录再恢复角色，复活玩家收到目录清空缓存后也须回放同世界旁人的外观与漂浮。`ClientHover` 绑定目录快照、世界、职业和玩家实例，最多 1024 项，未生成实体的 tracking 状态最多保留 10 秒；根变换与武器 Ribbon 共享世界 Y 偏移，约 6 tick 平滑，GUI/第一人称相机及非兼容动作避让。本地 `HeroState` 换职清理不能删除先到的、已匹配新职业的漂浮状态。
+
+作者配方只追加六份漂浮配置并精确移除旧末影龙 E `glide` 的自我栖落门禁，允许首次进入栖落；自定义条件与全部人工文案保持不变。新增呈现和这一条件修复会改变非文案投影摘要，当前验证与产物见[0.5.1 交接](docs/handoff-fabric-0.5.1.zh-CN.md)与[进度](docs/progress.zh-CN.md#低空漂浮)，旧发行报告和实机记录不覆盖本次追加功能。
+
+## v6 后续开发 TODO
+
+两份 v6 原稿和 `docs/art-concepts/` 的 129 张 JPEG 已作为后续资料归档。本轮未实施全英雄技能重做、图标裁切、形变或人形时装切换。后续先读[开发 TODO](docs/todo/hero-redesign-v6.zh-CN.md)，用户最新决定为玩家回归人形骨骼，通过装备时装呈现职业差异；骑兵与马、蜘蛛等坐骑按同一个整体进行伤害、技能、控制、生命和归属判定。只有明确的特殊角色设计才允许坐骑独立生命。此次资料中的独立坐骑建模资源不能默认生成独立战斗单位。
+
 ## 新电脑接续
 
-本版交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`），完整实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，不是最终合并提交。跨电脑接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)与[0.5.0 发布入口](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)，最终 merge SHA、合入状态与下载资产以该 PR/release 为准。`codex/league-controls-platform-20261126` 和开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8` 仅作开发溯源，不是新机器固定基线。新会话在独立目录克隆 `main`，核对 PR 已合入、版本为 0.5.0、工作区及远端 SHA，再接续开发。先读[0.5.0 交接](docs/handoff-fabric-0.5.0.zh-CN.md)和[Fabric 使用指南](fullmod/README.md)，不需要旧 Paper/ProtocolLib/Fabled。完整源码不能用单个 JAR 代替，0.4.x 的历史实机证据不等于当前验收。
+跨电脑接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，0.5.1 产物在 `fullmod/dist/`，最终提交、PR 与远端 SHA 见[当前进度](docs/progress.zh-CN.md#仓库交付状态)。新会话在独立目录克隆 `main`，核对版本、工作区及远端 SHA，再接续开发。先读[0.5.1 交接](docs/handoff-fabric-0.5.1.zh-CN.md)、[Fabric 使用指南](fullmod/README.md)和[v6 TODO](docs/todo/hero-redesign-v6.zh-CN.md)。完整源码不能用单个 JAR 代替，旧实机记录不能代替当前验收。
+
+0.5.0 的历史交付为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)，实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，发布入口为 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)。`codex/league-controls-platform-20261126` 和开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8` 仅作历史溯源。
 
 ## 历史 Paper 约定
 

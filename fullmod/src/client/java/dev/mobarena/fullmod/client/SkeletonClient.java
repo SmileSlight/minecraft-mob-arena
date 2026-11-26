@@ -56,6 +56,7 @@ public final class SkeletonClient implements ClientModInitializer {
     public void onInitializeClient() {
         MobaCamera.init();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Appearance.TYPE, (value, context) -> HeroAppearance.set(value.entity(), value.hero()));
+        ClientPlayNetworking.registerGlobalReceiver(Wire.HoverState.TYPE, (value, context) -> ClientHover.receive(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.Catalog.TYPE, (value, context) -> {
             interrupt();
             clearVisuals();
@@ -67,7 +68,12 @@ public final class SkeletonClient implements ClientModInitializer {
             if (heroState != null && !heroState.hero().equals(value.hero())) {
                 interrupt();
                 ClientMotion.clear();
-                if (context.client().player != null) clearActor(context.client().player.getId());
+                if (context.client().player != null) {
+                    int actor = context.client().player.getId();
+                    clearActorActions(actor);
+                    // Appearance and its form state may arrive before the new local hero metadata.
+                    ClientHover.appearanceChanged(actor, value.hero());
+                }
             }
             heroState = value;
         });
@@ -144,7 +150,7 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ClientTickEvents.START_CLIENT_TICK.register(MobaCamera::tick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            ClientControl.tick(); ClientMotion.tick(); ClientRegions.tick(); ClientObjects.tick(); PlayerActions.tick(); GpuSkillFx.tick();
+            ClientControl.tick(); ClientMotion.tick(); ClientHover.tick(); ClientRegions.tick(); ClientObjects.tick(); PlayerActions.tick(); GpuSkillFx.tick();
             ClientNavigation.tick(client);
             pointerMoved();
             boolean league = CombatPreferences.leagueControls();
@@ -487,6 +493,10 @@ public final class SkeletonClient implements ClientModInitializer {
         }
     }
     private static void clearActor(int actor) {
+        clearActorActions(actor);
+        ClientHover.clear(actor);
+    }
+    private static void clearActorActions(int actor) {
         var player = Minecraft.getInstance().player;
         if (player != null && player.getId() == actor) { actionDirection = null; actionUntil = 0; actionSerial = 0; }
         BowCycle.clear(actor); PlayerActions.clear(actor); GpuSkillFx.end(actor); ClientRegions.clear(actor); ClientObjects.clear(actor);
@@ -494,7 +504,7 @@ public final class SkeletonClient implements ClientModInitializer {
     private static void clearVisuals() {
         actionDirection = null; actionUntil = 0; actionSerial = 0;
         ClientNavigation.clear();
-        ClientMotion.clear(); ClientControl.clear(); ClientRegions.clear(); ClientObjects.clear(); PlayerActions.clear();
+        ClientMotion.clear(); ClientControl.clear(); ClientHover.clear(); ClientRegions.clear(); ClientObjects.clear(); PlayerActions.clear();
         GpuSkillFx.clear(); SkeletonVisuals.clear();
     }
 }

@@ -213,6 +213,12 @@ public final class ClientMotion {
         return player != null && local != null && local.actor == player.getId() && System.nanoTime() < local.until;
     }
 
+    public static boolean motionActive(int actor) {
+        var player = Minecraft.getInstance().player;
+        Plan plan = player != null && player.getId() == actor ? local : REMOTE.get(actor);
+        return plan != null && System.nanoTime() < plan.until;
+    }
+
     public static boolean sendRotationOnly(LocalPlayer player) {
         if (!driving()) return false;
         player.connection.send(new ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(), player.onGround(), player.horizontalCollision));

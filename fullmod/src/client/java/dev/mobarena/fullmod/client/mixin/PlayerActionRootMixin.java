@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.mobarena.fullmod.client.ClientHover;
 import dev.mobarena.fullmod.client.ClientMotion;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.PlayerActions;
@@ -17,7 +18,7 @@ abstract class PlayerActionRootMixin {
     private void mobarena$predictionOffset(AvatarRenderState state, PoseStack pose, float yaw, float scale, CallbackInfo ci) {
         if (HeroAppearance.inventoryState(state)) return;
         var offset = ClientMotion.visualOffset(state.id);
-        pose.translate(offset.x, offset.y, offset.z);
+        pose.translate(offset.x, offset.y + ClientHover.offset(state.id), offset.z);
     }
 
     @Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V", at = @At("TAIL"))

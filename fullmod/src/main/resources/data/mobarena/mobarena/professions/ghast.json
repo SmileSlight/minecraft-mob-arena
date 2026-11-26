@@ -310,5 +310,13 @@
     "cast": "minecraft:entity.ghast.scream",
     "kill": "minecraft:entity.ghast.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "presentation": {
+    "hover": {
+      "enabled": true,
+      "height": 0.35,
+      "bobAmplitude": 0.03,
+      "bobPeriodTicks": 72
+    }
   }
 }

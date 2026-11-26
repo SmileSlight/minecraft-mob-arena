@@ -338,12 +338,6 @@
         }
       ],
       "input": "instant_buff",
-      "condition": {
-        "type": "buff",
-        "subject": "self",
-        "value": 1,
-        "key": "dragon_grounded"
-      },
       "summary": "手动切换盘旋与栖落姿态并获得护盾；进入「栖落相」后 Q 与 W 将切换为近战变招。"
     },
     "cloud": {
@@ -431,5 +425,14 @@
     "cast": "minecraft:entity.ender_dragon.shoot",
     "kill": "minecraft:entity.ender_dragon.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "presentation": {
+    "hover": {
+      "enabled": true,
+      "height": 0.35,
+      "bobAmplitude": 0.03,
+      "bobPeriodTicks": 72,
+      "disabledBuff": "dragon_grounded"
+    }
   }
 }

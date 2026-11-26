@@ -478,5 +478,13 @@
     "cast": "minecraft:entity.wither.spawn",
     "kill": "minecraft:entity.wither.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "presentation": {
+    "hover": {
+      "enabled": true,
+      "height": 0.35,
+      "bobAmplitude": 0.03,
+      "bobPeriodTicks": 72
+    }
   }
 }

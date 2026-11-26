@@ -1,8 +1,38 @@
 # 当前开发进度与跨电脑接续
 
-更新日期 **2026-11-26**。当前工作版本与发布目标 **Fabric 0.5.0 / 协议 v4**，Minecraft Java 1.21.11、Java 21，33 职业、194 技能记录、72 状态。本版交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)（base `main`）；最终 merge SHA、合入和 release 资产以该 PR/release 为准。开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8`（0.4.6）与来源分支 `codex/league-controls-platform-20261126` 仅作溯源。[0.5.0 交接](handoff-fabric-0.5.0.zh-CN.md) · [同源技能数值](roster-fabric-0.5.0.zh-CN.md) · [双端操作](../fullmod/README.md)。下方 0.4.x 实机记录属于对应历史版本，不代表 0.5.0 验收。
+更新日期 **2026-11-26**。当前工作版本与发布目标 **Fabric 0.5.1 / 协议 v4**，Minecraft Java 1.21.11、Java 21，33 职业、194 技能记录、72 状态。本轮交付低空漂浮改动、同版产物以及 v6 后续设计资料，Git 状态见[仓库交付记录](#仓库交付状态)。[0.5.1 交接](handoff-fabric-0.5.1.zh-CN.md) · [同源技能数值](roster-fabric-0.5.0.zh-CN.md) · [双端操作](../fullmod/README.md) · [v6 TODO](todo/hero-redesign-v6.zh-CN.md)。下方 0.5.0 与 0.4.x 记录保留对应版本的历史含义。
 
-## Fabric 0.5.0 工作进度
+## Fabric 0.5.1 工作进度
+
+### 低空漂浮
+
+在 0.5.0 发布基线上新增 `HeroHover` 呈现，版本化为 0.5.1，协议仍为 v4。原 0.5.0 发行包保留，新增源码与产物通过仓库交付。
+
+职业 `presentation.hover` 可配置开关、高度、浮动幅度/周期及精确的已有 Buff 条件。默认启用 `bee/blaze/ghast/phantom/wither/ender_dragon`，末影龙在 `dragon_grounded` 时停用。服务端只在状态变化时同步可选 `hover_state(revision, entity, hero, active)`，客户端按帧时钟约 6 tick 平滑切换，并统一整身、手持和拖尾偏移。
+
+不增加技能、Buff 图标、玩家描述或属性，不改变碰撞、重力、基础移速或真实攻击原点，不开真飞行；GUI/第一人称相机不整体抬高，死亡、隐身、观战、睡眠、游泳、骑乘、滑翔及击飞/位移表现需要避让。[配置接口](datapack-fabric.zh-CN.md#低空漂浮) · [动作呈现说明](native-player-actions.zh-CN.md#低空漂浮)。
+
+同时精确移除旧默认末影龙 E `glide` 的自我栖落门禁，恢复首次进入栖落；其他自定义条件和所有数值、技能效果与文案保持不变。换职时保留先到的、已匹配新职业的漂浮状态，避免后到的 `HeroState` 清理将它删除；复活后的目录重发清空缓存后，一次回放同世界旁人外观与漂浮，不依赖重新 tracking 或重复广播。状态缓存绑定目录/世界/职业/玩家实例；未生成实体的 tracking 状态最多保留 10 秒、总量最多 1024 项。
+
+隔离工作区的定向 `compileJava compileClientJava validateCatalog remapJar -x test` 通过，58 秒、8 个执行任务：33 / 194 / 72，17 个函数、5 个方块标签、8 类对象引用闭合；目录同步预算含最大 revision 为 289648/524288 字符、352570/768000 UTF-8 字节。作者、美术、文案和 HTML 检查通过；655 个文字字段零变化，人工稿与持久覆盖文件字节不变，无模型/PNG 变化。非文案投影因六份呈现配置和精确条件修复更新为 `bef6b4b50c60933f78b91f28bd63fe39b6af58807d2dcd9aff2b08a9b43e4d59`。
+
+0.5.1 JAR/MRPACK 已导出到 `fullmod/dist/`。静态归档检查通过，5000 份源资源逐字节匹配、343 个 Java 21 类、36 个注册 Mixin 类闭合，CRC/内嵌 JAR 一致；当前与历史 24 件产物 SHA-256 全部通过。JAR 为 3,738,039 字节，SHA-256 `23ba64c1160def8c1efa173240421a39fa53f4329429824beaf6d64290ba01f0`；MRPACK 为 2,506,483 字节，SHA-256 `dc7071932a4b25aa744683fc1e5b1766621a939de1eb5321d8111de7546f0dde`。[完整验证记录](handoff-fabric-0.5.1.zh-CN.md#构建与验证) · [结构化报告](../fullmod/dist/verification-0.5.1.json)
+
+本次未跑单测、启动 Minecraft、接受 EULA 或部署；Mixin 注入、低空浮动观感、形态切换和双端/多人实战尚未实机验收。双方需更新本次构建才显示漂浮，旧 v4 客户端可连接但不显示此可选扩展。
+
+### v6 设计资料与 TODO
+
+[技能重设计原稿](hero-redesign-v6.zh-CN.md)、[美术与技能手册](hero-v6-art-and-skill-handbook.zh-CN.md)和 `art-concepts/` 下 129 张 `1280×720` JPEG 已归档。两份原稿和图片按原样保存，手册的全部图片引用有效，资产数量为 38 张三视图、34 张技能图标、23 张形变图、34 张 VFX；`00` 六盾、`11` 闪电苦力怕及 `27b/27c/30b/30c` 坐骑与骑乘组合均包含。
+
+用户最新决策为全英雄回归人形玩家，通过装备时装呈现职业模型；骑兵与马/蜘蛛等坐骑视为同一个战斗整体，伤害、技能、控制、生命和归属判定针对整体，独立坐骑生命只用于明确的特殊角色设计。全英雄技能、时装、形变、技能图标与四维 VFX 的实际调整留待后续开发，本轮没有写入 v6 游戏配置、模型或网页。[后续开发入口](todo/hero-redesign-v6.zh-CN.md)
+
+HTML 随模组版本更新为 0.5.1，仍是当前 33 / 194 / 72 的只读技能图鉴；同源检查通过，数据摘要为 `4db8b28dec5944b1612d35144e57a3b04203959bff9297195cac09ce15df3a4d`。v6 技能与参考图没有写入该图鉴。
+
+### 仓库交付状态
+
+本轮使用 `codex/hover-v6-todo-20261126` 向 `main` 交付。实际提交、PR 状态和远端 SHA 在发布核对后记录，本节不以静态报告推断 Git 结果。
+
+## Fabric 0.5.0 已发布基线
 
 本轮实现技能数值/Buff/Debuff 分色、当前学习阶数取值、背包有效属性、可交互的类 LoL 详细 HUD 与技能/状态饼图；三项个人开关默认关闭。默认 V 镜头降至 45° / 11 格并解锁鼠标，WASD 空闲面向屏幕 W，出手方向优先。League 开关启用后自动维持俯视，点击攻击移动/追近攻击，QWER/DF 即时、装备 123456、C 背包、A 持住射程；可独立开启边缘平移。装备/召唤师技能/金币为服务端接口，占位默认禁用，不迁移 Paper 商店。
 
@@ -24,11 +54,11 @@
 
 历史 Paper 战斗平台及右键输入实现的源码基线为 `6ed90e5c0ab3a96e2b2c36b835884c0a11bd1d47`。该实现于北京时间 **2026-11-24 23:14:27** 经 PR #1 合入 `main`，合并提交为 `3da0b63d1e5ff167fef878d79a0fec9b80c0ee0a`。此记录不是 Fabric 0.3.0 的提交记录。[已合并 PR #1](https://github.com/SmileSlight/minecraft-mob-arena/pull/1)
 
-## 0.5.0 发布通道与换机接续
+## 当前换机接续
 
-本轮 PR 合入后，从 `main` 取得完整 0.5.0 源码，并核对 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0) 的同版 JAR/MRPACK 与校验值。开始接续前先确认 PR 已合入、主干版本及本地/远端 SHA 一致，不把开工的 0.4.6 SHA 或发布前静态报告当作当前主干状态。
+本轮 PR 合入后，从 `main` 取得完整 0.5.1 源码、仓库 `fullmod/dist/` 同版产物和 v6 TODO 资料。开始接续前确认 PR 已合入、主干版本及本地/远端 SHA 一致。[0.5.1 交接](handoff-fabric-0.5.1.zh-CN.md) · [v6 TODO](todo/hero-redesign-v6.zh-CN.md)
 
-新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.5.0.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
+新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.5.1.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
 
 使用有私库访问权限的 GitHub 账号，在独立目录克隆。已有克隆时先确认工作区，再切 `main` 并执行 `git pull --ff-only`。两台电脑继续同一项功能时，从最新 `main` 创建功能分支，在离开电脑前提交并推送。
 
@@ -39,7 +69,7 @@ git status --short --branch
 git rev-parse HEAD origin/main
 ```
 
-本轮发布范围包含完整 0.5.0 源码、HTML、说明文档与同版安装文件，可选练习世界来自历史检查点，不是本轮游戏验收。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.5.0 交接](handoff-fabric-0.5.0.zh-CN.md)
+本轮交付包含低空漂浮源码、0.5.1 HTML、说明文档与同版安装文件，以及供后续实施的 v6 原稿和参考图片。可选练习世界来自历史检查点，不是本轮游戏验收。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.5.1 交接](handoff-fabric-0.5.1.zh-CN.md)
 
 ## Fabric 0.4.6 技能详情与状态说明
 
