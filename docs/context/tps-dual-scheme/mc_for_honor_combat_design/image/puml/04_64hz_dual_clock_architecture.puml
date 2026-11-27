@@ -1,0 +1,73 @@
+@startuml
+!theme plain
+skinparam defaultFontName "PingFang SC"
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+skinparam nodesep 45
+skinparam ranksep 50
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #1E293B
+skinparam ArrowFontSize 11
+
+title 战斗子系统独立 64Hz (可配置 60/64/128Hz) - 双时钟解耦总体架构
+
+package "客户端双态 Mod (60~240FPS 渲染)" as Client #F0F9FF {
+  [非战斗态控制\n维持原版 20Hz 移动与交互] as C_Vanilla
+  [战斗态接管器 (方案 M1)\n屏蔽原版 20Hz 位置插值\n64Hz 直接采样输入并发送] as C_Combat
+  [战斗表现层\n三向架势 HUD / 招架白闪\n顿帧 Hitstop / 骨骼动画进度] as C_VFX
+}
+
+package "服务端 Netty I/O 层 (毫秒级实时抵达)" as Netty #FEFCE8 {
+  [原版协议路由\n走 ensureRunningOnSameThread\n入 MC 主线程队列] as N_Vanilla
+  [自定义战斗旁路 Handler\n跳过主线程 50ms 等待\n直接入/出无锁队列] as N_Bypass
+  [可选旁路 UDP/KCP (方案 N2)\n消除公网 TCP 队头阻塞] as N_UDP
+}
+
+package "MC 原版主线程 (维持 20 TPS / 50ms)" as MCMain #F0FDF4 {
+  [世界与地图管理\n区块 / 方块 / 背包 / 第三方 Mod] as M_World
+  [对局与成长结算\n最终扣血落地 / 击杀 / 奖励 / 数据落盘] as M_Commit
+  [地形快照同步器 (方案 C2)\n每 1~2 tick 刷出周围 16x8x16 方块] as M_Snap
+}
+
+package "独立战斗子引擎线程 (64Hz / 15.625ms, 可配至 128Hz)" as CombatEng #FFF1F2 {
+  [无锁输入队列 (MPSC)\n接收全服实时战斗指令] as E_InQ
+  [毫秒级时间轴状态机\n帧表全用 ms 驱动，支持无缝改 Hz\n三向架势 / 变招 / 招架 / 破防 / 技能] as E_FSM
+  [延迟补偿与输入缓冲\n时间戳校验 (<=100ms) + 150ms 缓冲] as E_Lag
+  [战斗位移与撞墙判定\nRoot Motion / 闪避 / Wallsplat] as E_Move
+  [状态广播器\n按房间/视野打包 16~32B 二进制快照] as E_Broad
+}
+
+package "线程安全碰撞数据层 (无锁只读)" as Coll #F8FAFC {
+  [方案 C1 (固定竞技场推荐)\n开局烘焙只读体素网格\nBaked Static Voxel Grid] as Col_Baked
+  [方案 C2 (大世界/可变地形)\n双缓冲局部碰撞快照] as Col_Snap
+}
+
+' 客户端到 Netty
+C_Vanilla <--> N_Vanilla : 原版 MC 协议 (20Hz)
+C_Combat -down-> N_Bypass : 64Hz 战斗输入包 (16B)
+N_Bypass -up-> C_Combat : 64Hz 位置/状态快照 (24~32B)
+N_Bypass -up-> C_VFX : 招架白闪/顿帧/特效事件
+N_Bypass -[hidden]right-> N_UDP
+
+' Netty 到双时钟
+N_Vanilla <--> M_World : 20 TPS 排队执行
+N_Bypass -down-> E_InQ : Netty 线程直接投递 (零等待)
+E_Broad -up-> N_Bypass : channel.writeAndFlush()
+
+' 战斗引擎内部
+E_InQ -right-> E_Lag
+E_Lag -right-> E_FSM
+E_FSM -down-> E_Move
+E_Move -left-> E_Broad
+
+' 碰撞与桥接
+E_Move -down-> Col_Baked : O(1) 无锁碰撞读
+E_Move -down-> Col_Snap : O(1) 无锁快照读
+M_Snap -down-> Col_Snap : 双缓冲原子切换
+
+E_FSM .left.> M_Commit : 低频事件桥接\nserver.execute(扣血/死亡/奖励)
+M_World .right.> Col_Baked : 开局一次性烘焙
+
+@enduml
