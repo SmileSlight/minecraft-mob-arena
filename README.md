@@ -81,6 +81,10 @@ Windows 使用 `gradlew.bat` 和 `py`。已有克隆先检查未提交改动，�
 | v6 人形时装、技能重做与参考资产 | [开发 TODO](docs/todo/hero-redesign-v6.zh-CN.md) |
 | v7 第34英雄、怪物重制与战斗手感 | [分批 TODO](docs/todo/hero-redesign-v7.zh-CN.md) · [原稿与五个资料包](docs/design-bundles/v7/README.md) |
 
+## 参考 Context
+
+[Minecraft 高频战斗双方案](docs/context/tps-dual-scheme/README.md)保留全引擎 60Hz 与世界 20TPS + 独立 64Hz 战斗两份原稿、配图、图源及原 ZIP。状态为 **`CONTEXT_ONLY`**，仅供参考，未采纳、未验证、暂不列入待办；当前模组实现与产物不因资料归档而改变。[Context 索引](docs/context/README.md)
+
 ## 验证边界
 
 beta.10 的定向构建、目录、几何与产物检查集中在[本批进度](docs/progress.zh-CN.md#fabric-060-beta10)和[静态报告](fullmod/dist/verification-0.6.0-beta.10.json)。本批未同步网页；既有图鉴保持只读技能说明。

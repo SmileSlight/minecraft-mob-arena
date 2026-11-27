@@ -1,0 +1,50 @@
+@startuml
+!theme plain
+skinparam defaultFontName "PingFang SC"
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam SequenceMessageAlign center
+skinparam ParticipantBackgroundColor #F8FAFC
+skinparam ParticipantBorderColor #475569
+skinparam ArrowColor #475569
+skinparam NoteBackgroundColor #FEFCE8
+skinparam NoteBorderColor #CA8A04
+
+title 独立 64Hz 战斗子系统 - 重击起手与招架 (Parry) 毫秒级交互时序图
+
+participant "攻击方客户端\n(60~240FPS)" as Atk #F0F9FF
+participant "服务端 Netty I/O\n(零主线程排队)" as Netty #FEFCE8
+participant "64Hz 战斗子引擎\n(15.625ms/步)" as Engine #FFF1F2
+participant "防守方客户端\n(60~240FPS)" as Def #F0F9FF
+participant "MC 主线程\n(20 TPS / 50ms)" as MC #F0FDF4
+
+== T = 0ms：攻击方发起上段重击 (800ms 前摇，招架窗 500~700ms) ==
+Atk -> Netty : CombatInputPacket\n(seq=101, action=TOP_HEAVY, clientMs)
+note right of Atk: 本地立即播放起手动画\n(客户端预测，零卡手)
+Netty -> Engine : 无锁写入 MPSC 输入队列\n(跳过 enqueueWork 50ms 等待)
+
+Engine -> Engine : 第 N 步 (T=15.6ms) 消费输入\n建立 MoveInstance(startTimeMs=T0)\n扣除起手精力
+Engine -> Netty : CombatSnapshotPacket\n(state=TOP_HEAVY, elapsedMs=15, parryWin=[500,700])
+Netty -> Atk : writeAndFlush() 校准帧进度
+Netty -> Def : writeAndFlush() 显示红光攻击指示器
+
+== T = 500ms：进入招架窗口，防守方反应操作 ==
+Def -> Def : 根据时间轴在 T=500ms 触发\n三角 HUD 白闪 + 提示音效
+Def -> Netty : CombatInputPacket\n(seq=205, action=PARRY_TOP, relOffsetMs=585)
+note left of Def: 若防守方在轻微硬直尾声提前按出\n由 150ms 输入缓冲槽自动兜底触发
+Netty -> Engine : 无锁直达战斗线程
+
+== T = 610ms：服务端 64Hz 线程毫秒级裁决与延迟补偿 ==
+Engine -> Engine : 计算时间差 delta = now - startTimeMs\n校验防守方客户端偏移 (<=100ms 合法容忍)\n确认落入 [500ms, 700ms] 且架势同向(TOP)
+Engine -> Engine : 判定招架成功 (PARRY_SUCCESS)!\n攻击方切入 PARRIED_STUN (600ms)\n防守方进入可反击窗口 + 双方冻结 70ms
+
+par 实时高刷回推 (毫秒级)
+  Engine -> Netty : CombatEventPacket(PARRY_CLASH, hitstopMs=70)
+  Netty -> Atk : 本地顿帧 70ms + 弹刀音效 + 镜头震动
+  Netty -> Def : 本地顿帧 70ms + 金属火花 + 反击提示
+else 异步桥接 MC 主线程
+  Engine ->> MC : server.execute(syncStaminaAndNotifyPlugins)
+  MC -> MC : 下一个 20Hz Tick 落地日志/成就/护盾同步
+end
+
+@enduml

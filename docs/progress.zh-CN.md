@@ -1,5 +1,13 @@
 # 当前开发进度与跨电脑接续
 
+## 2026-11-27 TPS双方案Context
+
+新增[高频战斗双方案参考归档](context/tps-dual-scheme/README.md)，状态 **`CONTEXT_ONLY`：仅供参考、未采纳、未验证、暂不列入待办**。两份原稿分别讨论全引擎60Hz，以及保留世界20TPS并独立运行64Hz（原稿提出可配60/64/128Hz）战斗子系统，不选择路线、不转成v7批次或M1–M4工作项。
+
+原附件 `mc_for_honor_combat_design.zip` 保留原始字节（1,016,332字节，SHA-256 `3215cdb8408633c7ae04e7cfbb6ff870ee9066cf42ecb7af208706af9040223d`），另提供2份Markdown、6张PNG与6份PUML的可读展开视图及[校验清单](context/tps-dual-scheme/SHA256SUMS)。README与AGENTS均明确context边界，现有 `docs/todo/` 不修改。
+
+本次仅归档与补充阅读入口，不改 `fullmod/` 源码、配置、版本、HTML、JAR/MRPACK或原有20Hz战斗裁定，不运行原稿代码/命令、不编译、不跑单测、不启动Minecraft或部署。原稿的版本选型、性能/硬件/带宽结论仍是设计输入，没有本版实机验证。
+
 ## 2026-11-27发布记录
 
 最终合入与换机接续分支为 **`main`**，不使用 `master`。本次使用隔离发布工作区 `/Users/bytedance/Documents/ChatGPT/mob-arena-publish-v7-20261127-ixL5Lx`；原始实现工作区 `/Users/bytedance/Documents/ChatGPT/mob-arena-v6-preview-20261127-e9eF9m` 与本地改动保留。实现来源为 `codex/fabric-v6-preview` 的 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801` 及其后 beta.9/beta.10 改动。

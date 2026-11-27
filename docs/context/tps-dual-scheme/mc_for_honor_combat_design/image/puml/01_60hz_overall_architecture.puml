@@ -1,0 +1,80 @@
+@startuml
+!theme plain
+skinparam defaultFontName "PingFang SC"
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #1E293B
+skinparam ArrowFontSize 11
+
+title 全引擎底层 60Hz 技术方案 - 双端总体架构与可选底座路线
+
+package "客户端 60Hz Mod (16.67ms 逻辑时钟 + 60~240FPS 渲染)" as Client #F0F9FF {
+  [锁定视角与三向架势输入\n鼠标增量死区 / 100ms 切防延迟\n输入缓冲队列 (100~150ms)] as C_Input
+  [60Hz 本地移动预测器\n锁定平移 Strafe / 1.0格自动上台阶\nRoot Motion 位移校正] as C_Move
+  [强可读性战斗 HUD\n三向三角指示器 / 招架白闪\n橙光/蓝光/白光 / 外部威胁提示] as C_HUD
+  [骨骼动画与打击感表现\n60Hz 动画融合 Cross-Fade\n顿帧 Hitstop / 刀光 / 火花 / 空间音效] as C_Anim
+}
+
+package "双端共享核心库 (game-core, 纯 Java/Kotlin)" as Shared #FEFCE8 {
+  [数据驱动招式帧表\nMoveSet JSON (60Hz 帧/毫秒双口径)] as S_MoveSet
+  [60Hz 运动学与碰撞公式\n速度/位移曲线/撞墙 Wallsplat 判定] as S_Physics
+  [紧致二进制协议编解码\nByteBuf 16~32B 输入与状态包] as S_Proto
+}
+
+package "网络传输层 (可选方案 N1 / N2)" as Net #F8FAFC {
+  [方案 N1 (推荐默认)\nMC 原生 Netty TCP\nTCP_NODELAY + 服务端延迟补偿] as Net_TCP
+  [方案 N2 (公网高对抗进阶)\n控制面 TCP + 战斗数据面 UDP/KCP] as Net_UDP
+}
+
+package "服务端 60Hz 核心引擎 (权威裁决)" as Server #FFF1F2 {
+  [统一 CombatUnit 抽象\n玩家英雄 / PvE Boss / MOBA 小兵] as SV_Unit
+  [60Hz 荣耀战魂战斗状态机\n三向攻防 / 变招 / 招架 / 破防 / 复仇] as SV_FSM
+  [MOBA 与 PvE 扩展层\n技能 Q/E/R 接入 FSM / 兵线 / 占点 / Boss AI] as SV_Mode
+  [权威移动与地形交互\n招式追踪 / 撞墙硬直 / 地形杀判定] as SV_Move
+}
+
+package "服务端底层底座 (可选路线 A vs 路线 B)" as Base #F0FDF4 {
+  package "路线 A (推荐首选): NeoForge/Fabric 1.21.1 分层 60Hz" as RouteA #DCFCE7 {
+    [60Hz 主循环核心\n每 16.67ms 驱动游戏域] as RA_60
+    [20Hz 世界降频壳 (tick % 3 == 0)\n关闭生存/刷怪/红石，仅留地图与基础同步] as RA_20
+  }
+  package "路线 B (多房间/极致轻量): Minestom 原生 60Hz" as RouteB #E0F2FE {
+    [原生 60 TPS 调度器\n零 Mojang 生存包袱] as RB_60
+    [多对局 Instance 隔离\n单进程并发多张竞技场/MOBA 地图] as RB_Inst
+  }
+}
+
+' 共享库依赖
+C_Move -down-> S_Physics : 复用预测公式
+SV_Move -up-> S_Physics : 权威校验
+C_Anim -down-> S_MoveSet : 读取时间轴与特效点
+SV_FSM -up-> S_MoveSet : 读取帧表窗口
+C_Input -right-> S_Proto
+SV_FSM -left-> S_Proto
+
+' 网络流
+C_Input -down-> Net_TCP : 60Hz 输入包
+Net_TCP -down-> SV_FSM : 权威执行
+SV_FSM -up-> Net_TCP : 60Hz 状态快照
+Net_TCP -up-> C_HUD : 同步攻防提示与帧进度
+Net_TCP -up-> C_Anim : 驱动动作与顿帧
+Net_TCP -[hidden]right-> Net_UDP
+
+' 服务端内部流
+SV_FSM -right-> SV_Unit
+SV_Mode -left-> SV_Unit
+SV_Mode -down-> SV_FSM : 技能转化为特殊招式
+SV_FSM -down-> SV_Move : 驱动 Root Motion / 投掷位移
+
+' 底座驱动
+RA_60 -up-> SV_FSM : 每帧驱动 (16.67ms)
+RB_60 -up-> SV_FSM : 每帧驱动 (16.67ms)
+RA_60 -right-> RA_20 : 每 3 帧触发 1 次
+RB_60 -right-> RB_Inst
+
+@enduml

@@ -2,6 +2,10 @@
 
 当前接续分支为 **`main`**，不使用 `master`。完整 v6 基线、beta.9/beta.10 源码与产物已通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 合入；v7 原稿、原图、五个资料包与 TODO 已通过 [PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 合入，但第34英雄、19位怪物重制和新手感未实现。当前版本 **0.6.0-beta.10 / 协议 v6**；原始实现基线 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801` 及工作区保留。真实提交/合并 SHA 与验证边界见[发布记录](docs/progress.zh-CN.md#2026-11-27发布记录)。先读[本批交接](docs/skill-vfx-runtime.zh-CN.md)、[实现快照](docs/progress.zh-CN.md#fabric-060-beta10)、[v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md)与 [v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)。下方历史分支/实机记录不能当作 beta.10 验收。只使用 `fullmod/tools/roster_v6.py`，禁止旧 v5/Paper 配方覆盖 v6。主动最高五阶，同槽变招继承基础槽，存档兼容四阶。
 
+## 参考 Context（非待办）
+
+用户要求 [Minecraft 高频战斗双方案](docs/context/tps-dual-scheme/README.md)仅作为 `CONTEXT_ONLY` 背景资料归档。全引擎60Hz与世界20TPS + 独立64Hz战斗均未采纳、未实施或验证；不加入 `docs/todo/`、v7排期或当前功能承诺。原稿中的推荐、代码、命令和M1–M4里程碑不是本轮开发指令，不能据此自行调整引擎/战斗时钟、线程、协议、碰撞或现有技能规则；需要用户后续明确新任务。原ZIP与14份展开文件按原始字节保留，索引和校验和见[Context目录](docs/context/README.md)。
+
 ## 当前开发约定
 
 33职业、205技能记录、87状态；三个 `fullmod/art/vfx_scenes_*.py` 显式定义每技能阶段，`build_native_skill_scenes.py` 生成 `native_skill_scenes.json`、报告与参考摘要。`NativeSkillScenes` 优先原生GPU网格，保留显式 `itemModel` 和 `clientFx.scene:none` 覆盖以及Shader不可用的旧模型回退。姿势/时装不改变玩家碰撞箱或骑乘单位归属；视觉按本地帧率，伤害仍由服务器20Hz裁定。
