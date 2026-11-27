@@ -1,0 +1,1214 @@
+{
+  "schema": 1,
+  "snapshot": "mobarena-v7-design-20261127",
+  "purpose": "Reference archive and future implementation TODO; not a playable v7 release",
+  "layout": "ZIP members use repository-relative paths; extract from the repository root",
+  "sourceSet": {
+    "files": 87,
+    "bytes": 13187378,
+    "inventorySha256": "6c8bbc3d7e31ee98ee91625af9c9d3b96aa96ce6b3a422a31451bbd9b57e7374"
+  },
+  "originalDocuments": [
+    {
+      "path": "docs/hero-34-pillager-design.zh-CN.md",
+      "bytes": 17309,
+      "sha256": "920fd87a7f2da5126441011201f8f54df043ae694bf03285f18bae9dba748528"
+    },
+    {
+      "path": "docs/hero-v7-combat-feel-and-hitfeedback.zh-CN.md",
+      "bytes": 40258,
+      "sha256": "a59b042a739814264a6a5128af9289153064b3036f1969c5e103129be19a350e"
+    },
+    {
+      "path": "docs/hero-v7-monster-overhaul.zh-CN.md",
+      "bytes": 82301,
+      "sha256": "42b014e4edb9cf602045612c680805bdf8cfbb508672118384687cee23daad0d"
+    }
+  ],
+  "reproducibility": {
+    "zipTimestamp": [
+      1980,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "compression": "ZIP_STORED",
+    "createSystem": "Unix",
+    "permissions": "100644",
+    "entryOrder": "sorted repository-relative paths"
+  },
+  "validation": {
+    "inlineImageReferences": 82,
+    "missingReferences": 0,
+    "externalReferences": 0,
+    "historicalAbsoluteIndexes": 83,
+    "historicalAbsoluteIndexesUsedForLookup": false,
+    "diagramSources": [
+      "docs/image/combat-feedback-architecture.puml",
+      "docs/image/combat-feedback-sequence.puml"
+    ],
+    "imageValidation": "JPEG file headers and terminal markers; PNG dimensions and all chunk CRCs",
+    "runtimeValidation": "not_performed",
+    "imageFidelityAcceptance": "not_performed; original reference assets only"
+  },
+  "batches": [
+    {
+      "batch": 1,
+      "archive": "01-specs-pillager-combat.zip",
+      "title": "Specifications, Pillager and combat feedback",
+      "sourceFiles": 11,
+      "sourceBytes": 940398,
+      "archiveBytes": 942250,
+      "sha256": "e4ae25f42b9e334d102abbb823c2f568c154e73bebfccb8ee9194e664daa451c",
+      "paths": [
+        "docs/art-concepts/armor-3views/34-pillager-3view.jpg",
+        "docs/art-concepts/skill-forms/34-pillager-skill-forms.jpg",
+        "docs/art-concepts/skill-icons/34-pillager-icons.jpg",
+        "docs/art-concepts/skill-vfx/34-pillager-vfx.jpg",
+        "docs/hero-34-pillager-design.zh-CN.md",
+        "docs/hero-v7-combat-feel-and-hitfeedback.zh-CN.md",
+        "docs/hero-v7-monster-overhaul.zh-CN.md",
+        "docs/image/combat-feedback-architecture.png",
+        "docs/image/combat-feedback-architecture.puml",
+        "docs/image/combat-feedback-sequence.png",
+        "docs/image/combat-feedback-sequence.puml"
+      ]
+    },
+    {
+      "batch": 2,
+      "archive": "02-monster-models.zip",
+      "title": "Monster three-view concepts",
+      "sourceFiles": 19,
+      "sourceBytes": 2872501,
+      "archiveBytes": 2876763,
+      "sha256": "89bd7bac8c5c8eac6a6ba0d80e4293c11e59e2fc5ae3a04f85dd236800bdba37",
+      "paths": [
+        "docs/art-concepts-v7-monsters/models-3views/03-creeper-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/04-ender-dragon-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/05-wither-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/06-elder-guardian-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/08-bee-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/09-blaze-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/10-cave-spider-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/11-charged-creeper-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/12-chicken-jockey-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/15-ghast-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/16-guardian-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/18-killer-rabbit-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/19-magma-cube-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/21-panda-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/22-phantom-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/25-ravager-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/26-silverfish-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/28-slime-monster-3view.jpg",
+        "docs/art-concepts-v7-monsters/models-3views/29-spider-monster-3view.jpg"
+      ]
+    },
+    {
+      "batch": 3,
+      "archive": "03-monster-skill-forms.zip",
+      "title": "Monster skill transformation concepts",
+      "sourceFiles": 19,
+      "sourceBytes": 2997488,
+      "archiveBytes": 3001902,
+      "sha256": "cafe0102cf03c4bc8b0ecbd3160b3f1bb548535abed09ea24f4904b7cbd89971",
+      "paths": [
+        "docs/art-concepts-v7-monsters/skill-forms/03-creeper-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/04-ender-dragon-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/05-wither-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/06-elder-guardian-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/08-bee-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/09-blaze-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/10-cave-spider-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/11-charged-creeper-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/12-chicken-jockey-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/15-ghast-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/16-guardian-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/18-killer-rabbit-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/19-magma-cube-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/21-panda-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/22-phantom-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/25-ravager-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/26-silverfish-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/28-slime-monster-skill-forms.jpg",
+        "docs/art-concepts-v7-monsters/skill-forms/29-spider-monster-skill-forms.jpg"
+      ]
+    },
+    {
+      "batch": 4,
+      "archive": "04-monster-skill-icons.zip",
+      "title": "Monster skill icon sheets",
+      "sourceFiles": 19,
+      "sourceBytes": 3325312,
+      "archiveBytes": 3329498,
+      "sha256": "c85944d8e0c3b708dfad6835752d04d86f4cd457ec5a5cc7c882e1c9465d043a",
+      "paths": [
+        "docs/art-concepts-v7-monsters/skill-icons/03-creeper-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/06-elder-guardian-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/08-bee-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/09-blaze-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/10-cave-spider-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/11-charged-creeper-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/12-chicken-jockey-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/15-ghast-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/16-guardian-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/18-killer-rabbit-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/19-magma-cube-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/21-panda-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/22-phantom-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/25-ravager-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/26-silverfish-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/28-slime-monster-icons.jpg",
+        "docs/art-concepts-v7-monsters/skill-icons/29-spider-monster-icons.jpg"
+      ]
+    },
+    {
+      "batch": 5,
+      "archive": "05-monster-skill-vfx.zip",
+      "title": "Monster skill effect concepts",
+      "sourceFiles": 19,
+      "sourceBytes": 3051679,
+      "archiveBytes": 3055713,
+      "sha256": "133944680343ef45931f475c21148ec11c2ac70bd1679054ce6bfed69db85491",
+      "paths": [
+        "docs/art-concepts-v7-monsters/skill-vfx/03-creeper-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/04-ender-dragon-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/05-wither-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/06-elder-guardian-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/08-bee-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/09-blaze-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/10-cave-spider-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/11-charged-creeper-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/12-chicken-jockey-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/15-ghast-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/16-guardian-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/18-killer-rabbit-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/19-magma-cube-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/21-panda-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/22-phantom-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/25-ravager-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/26-silverfish-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/28-slime-monster-vfx.jpg",
+        "docs/art-concepts-v7-monsters/skill-vfx/29-spider-monster-vfx.jpg"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/03-creeper-monster-3view.jpg",
+      "bytes": 168045,
+      "sha256": "b5ac93fc7f38554987925fae3bc23d9e70b9780c7106623677efc1b9b332aaeb",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/04-ender-dragon-monster-3view.jpg",
+      "bytes": 169532,
+      "sha256": "580adfa447e0da61c6fe22f23442e6afe0664867ec2c970df7bdef5edaa638b4",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/05-wither-monster-3view.jpg",
+      "bytes": 202798,
+      "sha256": "0165684c93e6542d68bb508c4e5909da1a4eb4e177fed4ad9cc1e42886fb0c95",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/06-elder-guardian-monster-3view.jpg",
+      "bytes": 168659,
+      "sha256": "0454885a8d5e8ee058d05fff4ae5dc92a36e50e43094793c2c7fe6ec6b6c2e15",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/08-bee-monster-3view.jpg",
+      "bytes": 128117,
+      "sha256": "727fa4d23afa9d8bc95cdfa4ac1a131de5454af1f401b04abe367694a7216e73",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/09-blaze-monster-3view.jpg",
+      "bytes": 159086,
+      "sha256": "37dbaf0321fbb225d22c0769e5c4092b6193960b8a8bc7b1a33f422f5b239815",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/10-cave-spider-monster-3view.jpg",
+      "bytes": 126653,
+      "sha256": "0d36674d221af6a4c0ea81a91dd112369bc5003bcce07a435fe15330a4c563c2",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/11-charged-creeper-monster-3view.jpg",
+      "bytes": 199246,
+      "sha256": "fd0c75e7913f02354dc1f1e0b92c914a952ed3879696053b7ccd629b2b375d58",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/12-chicken-jockey-monster-3view.jpg",
+      "bytes": 172621,
+      "sha256": "d2074d202adad95203b455ce95f307d38196927d6d3627f047d6ed48891909cc",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/15-ghast-monster-3view.jpg",
+      "bytes": 123438,
+      "sha256": "3dd9c524c6f4f4b07d8f4e0665b70a4c9f6ee057e9de0c9aaa91d567319b317f",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/16-guardian-monster-3view.jpg",
+      "bytes": 158683,
+      "sha256": "1e997d9fabbd1512c05f76f65978f6738bb5925952834d853dbcc143d9582054",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/18-killer-rabbit-monster-3view.jpg",
+      "bytes": 136225,
+      "sha256": "7cf1fc620873c6e284b1012561b41c1dcdf8e5722780f23c8f81489978302073",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/19-magma-cube-monster-3view.jpg",
+      "bytes": 181498,
+      "sha256": "ead38bc357ff32bc0d25d4a4c0e8b76a045e6e6719684fbc571a27b26d87d99d",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/21-panda-monster-3view.jpg",
+      "bytes": 137780,
+      "sha256": "71496d9699dbdcdd830bd22b05fc20a458dba65dd4f3eb840663f1f818458064",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/22-phantom-monster-3view.jpg",
+      "bytes": 98586,
+      "sha256": "0c2aa5cf33aa59f764106bcbe396ec06676733133bf0b640af196dc6330679c8",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/25-ravager-monster-3view.jpg",
+      "bytes": 164575,
+      "sha256": "bdd0bb59d4addedcb7d278efdd5203fa5b2d88ebd136bd77a122f4171e1e8894",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/26-silverfish-monster-3view.jpg",
+      "bytes": 110347,
+      "sha256": "569b874eed4c3348f276a69f5933200ac71039a8544aaccfde4bf8332636fd28",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/28-slime-monster-3view.jpg",
+      "bytes": 135928,
+      "sha256": "1b3c4796e5b915b2d8a02d60764ed14227a44479ca3ee40dd7b31a87dd1b1ab8",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 2,
+      "path": "docs/art-concepts-v7-monsters/models-3views/29-spider-monster-3view.jpg",
+      "bytes": 130684,
+      "sha256": "a86acabcb6956a664703336d850c3b6cffdfc1c1ab14542e474f5235045770c0",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/03-creeper-monster-skill-forms.jpg",
+      "bytes": 162371,
+      "sha256": "b88c1823532abf3901d8ae8febf0fca1d056eefc3ef03b7d493d695e12419fa8",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/04-ender-dragon-monster-skill-forms.jpg",
+      "bytes": 175693,
+      "sha256": "1ea35cfa109b80b9ee5faa2460b978d4bc6e4146cbb3bfa669a93d36482f65d5",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/05-wither-monster-skill-forms.jpg",
+      "bytes": 173685,
+      "sha256": "e47eab0f4a87761ec199e9fdc99d045599f24358444348019805e20e7939b73f",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/06-elder-guardian-monster-skill-forms.jpg",
+      "bytes": 165737,
+      "sha256": "65aa697463a66a7b4149b83bf8faab923b57662ffd16001f5033051c98d4c4f1",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/08-bee-monster-skill-forms.jpg",
+      "bytes": 165037,
+      "sha256": "28c51f7b1a6cccc8991c6c67d6aba6916387423b3171af56ad884cd0459a6841",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/09-blaze-monster-skill-forms.jpg",
+      "bytes": 200941,
+      "sha256": "da1e0f7990c00504c912862c52151a38a21dc356ae27f24f9339ee58febef90c",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/10-cave-spider-monster-skill-forms.jpg",
+      "bytes": 137140,
+      "sha256": "a6a7442018809669c27536164d3836b1d136fa40d8ac93c90b6626fdaa4f6679",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/11-charged-creeper-monster-skill-forms.jpg",
+      "bytes": 190117,
+      "sha256": "013c061426c51858214707d6ee4db824b0f48b9c4663f929e970deace6dc7310",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/12-chicken-jockey-monster-skill-forms.jpg",
+      "bytes": 160415,
+      "sha256": "36e3436666b17b03f450253f96831cbcee119e21bb4ea325903ed553928c3ac8",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/15-ghast-monster-skill-forms.jpg",
+      "bytes": 137207,
+      "sha256": "268cc2416cbd90b53a3ff98fea10f752069ca3ebbae3c32ce14dc19e3911b88f",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/16-guardian-monster-skill-forms.jpg",
+      "bytes": 137285,
+      "sha256": "117881da85c938dfda7ebcf66135963713c9b7d7b6515cc59914ae49acc647c3",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/18-killer-rabbit-monster-skill-forms.jpg",
+      "bytes": 113349,
+      "sha256": "9206bd263e8a9f9e6caa6025c9a90237a6e762debc1301f3784e16bef2400db9",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/19-magma-cube-monster-skill-forms.jpg",
+      "bytes": 191140,
+      "sha256": "87ea6373f44f50afdd9a3de9bb3be240f4f057c432613e4192d865765d4e8743",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/21-panda-monster-skill-forms.jpg",
+      "bytes": 133331,
+      "sha256": "2c920a9b28f5e8c96637701103a03a90aaf9f44cd51e1fa47a502cbe5a8e1235",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/22-phantom-monster-skill-forms.jpg",
+      "bytes": 136825,
+      "sha256": "5eed85e64303b30a8f768634461caf7c7d53a4769e31e38d1df1979c241324d1",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/25-ravager-monster-skill-forms.jpg",
+      "bytes": 199436,
+      "sha256": "e5a58db6e37cfea041991a8e4a8fd9e52df93ce3ece6bb99329b8ead9f449924",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/26-silverfish-monster-skill-forms.jpg",
+      "bytes": 130236,
+      "sha256": "c0382aef3de757a83bd7de8ef860fc0a270dde84957add3723a9f08b255cbbb2",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/28-slime-monster-skill-forms.jpg",
+      "bytes": 132317,
+      "sha256": "9a06f340032fcba27a7076f29570ab71aea304dedf73a3a317afe3b62eaaff00",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 3,
+      "path": "docs/art-concepts-v7-monsters/skill-forms/29-spider-monster-skill-forms.jpg",
+      "bytes": 155226,
+      "sha256": "bb504c9f18390ba1b0b31043220c8d02f86376cbc400cdbc3369ad95f03b309c",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/03-creeper-monster-icons.jpg",
+      "bytes": 165223,
+      "sha256": "54f27bdec35b233093d3c43a6a2aaa75cb08de2fdcd230d49840d75b18912418",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg",
+      "bytes": 182573,
+      "sha256": "ea7174d81f8037e696dcecc467b4c59225a9f5db4474137ef171cd644f602c1d",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg",
+      "bytes": 193953,
+      "sha256": "3b278da0554f96983f17a34ea9b049fce2ff86dd1d01c03030c159e2cd923ab5",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/06-elder-guardian-monster-icons.jpg",
+      "bytes": 181528,
+      "sha256": "074bd8e5fcbc786c2246375f859e44a7021e520e01ef55c4ebf10d530293813e",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/08-bee-monster-icons.jpg",
+      "bytes": 213748,
+      "sha256": "7c2046fed16c5f0161882d09b362d8c4a631b98a707fa04e5a52e33ff95dc59d",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/09-blaze-monster-icons.jpg",
+      "bytes": 161039,
+      "sha256": "94f35990827cf467a0a7bd722acead4c15f46ccacbc4696796b4b190012b52f3",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/10-cave-spider-monster-icons.jpg",
+      "bytes": 163600,
+      "sha256": "5f6d548506dddcac843c2256769f7b99ebe6dd42cdb0470562d7665f287bd9ce",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/11-charged-creeper-monster-icons.jpg",
+      "bytes": 170811,
+      "sha256": "65f27b4afcfffcf449eb57fc750eb661353adc806df5861ed2b5cc5f25dfa0a1",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/12-chicken-jockey-monster-icons.jpg",
+      "bytes": 178309,
+      "sha256": "ef52aa41b2ba2eaf7732cd5030fe20e6bc956429137be2846e5bdeaf96911944",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/15-ghast-monster-icons.jpg",
+      "bytes": 162011,
+      "sha256": "c215fbaff4064a70291762565d33748aae634eb4b8b78fbe2eb45d0ea1c9f3fd",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/16-guardian-monster-icons.jpg",
+      "bytes": 181966,
+      "sha256": "a93d13cf9f886477c8d0ee9e167e2f0d8bd9a42d5ed560d74a428e740e8e657a",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/18-killer-rabbit-monster-icons.jpg",
+      "bytes": 181871,
+      "sha256": "696cadcfc1d60137024b7756e719d80ea87cfed7e4b40cde189d278156ea283c",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/19-magma-cube-monster-icons.jpg",
+      "bytes": 153476,
+      "sha256": "d5060700ffbbacb2f5bf0ec7f771d69ad5c37fca214516567ea148e0516333e2",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/21-panda-monster-icons.jpg",
+      "bytes": 164974,
+      "sha256": "03ab0b1928ed46ba54e7e5f949c87e0f2b53ef42209c6837c3a74fd082e9f934",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/22-phantom-monster-icons.jpg",
+      "bytes": 167062,
+      "sha256": "9f55f903021f6f0a3787c2d3619fccef97e0eaf6187a7c639f46c01632a2c64f",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/25-ravager-monster-icons.jpg",
+      "bytes": 188760,
+      "sha256": "cd8de315c4e99c1132ea1ba5e9b5c1eb6377ee18e977fe15b0b3ca8cf183dfe9",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/26-silverfish-monster-icons.jpg",
+      "bytes": 190685,
+      "sha256": "eba6e675fe119ef7009b2ccfaf92e17154557d7c40c89f984f79f66551bd56cb",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/28-slime-monster-icons.jpg",
+      "bytes": 163898,
+      "sha256": "74ed85c8ffad6b9979edc1d9f6ead5cfd82dde9b6cbbefb84777c9ff54ff074a",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 4,
+      "path": "docs/art-concepts-v7-monsters/skill-icons/29-spider-monster-icons.jpg",
+      "bytes": 159825,
+      "sha256": "574ff8c838e0d50e9c49d7b19f9f14bd28e057613bd81c520ff0790496637bef",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/03-creeper-monster-vfx.jpg",
+      "bytes": 130840,
+      "sha256": "5242180a099e6d686b47118308a4137d8c9e68f26ce3c99356948e881b925f27",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/04-ender-dragon-monster-vfx.jpg",
+      "bytes": 157641,
+      "sha256": "d450ca0920255ca9c0802718c8bd8b07d3d0d52e52f97e8f5d39b8ad952f10a3",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/05-wither-monster-vfx.jpg",
+      "bytes": 143709,
+      "sha256": "af057926aa007e54a6a8178a4b5509d1ac6505fc88f24e43ef4473ce0d04d30b",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/06-elder-guardian-monster-vfx.jpg",
+      "bytes": 163130,
+      "sha256": "efcc5935811a8911e58f08e35f951730eeb08211b41e4993cc384fa9a1b7e6e3",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/08-bee-monster-vfx.jpg",
+      "bytes": 156253,
+      "sha256": "530d46894036b3625bfd11d126d6b075a4d31e62084616473ed8556b5bc6da58",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/09-blaze-monster-vfx.jpg",
+      "bytes": 217318,
+      "sha256": "ce04cc7cd2cd70ab5a6abfe0ee45dc35c1237cb18ed1156c6a795b800dd78975",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/10-cave-spider-monster-vfx.jpg",
+      "bytes": 147310,
+      "sha256": "df96e0d2bc835c613ee47b96f969379614cae88d8f759fc0af94ccf489492a8f",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/11-charged-creeper-monster-vfx.jpg",
+      "bytes": 120825,
+      "sha256": "ad3cbd69b5b6e0f335b6a25cdaeb8e1b5482fe83646f5676861b9b5fa5184ae2",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/12-chicken-jockey-monster-vfx.jpg",
+      "bytes": 138190,
+      "sha256": "ba6f699ca1f5671f6abbfb30da96d2d66e88d68dcf79fc446e9f335d75b7aeff",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/15-ghast-monster-vfx.jpg",
+      "bytes": 160933,
+      "sha256": "3ee49690b7f8741aebf1e29c0d278a1ebe9185671cb4d242e0263d044338ab0f",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/16-guardian-monster-vfx.jpg",
+      "bytes": 173447,
+      "sha256": "95e5de43ac81948fe29c500b98bbca22be3c703985f812cfbf330b997c4bed79",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/18-killer-rabbit-monster-vfx.jpg",
+      "bytes": 180939,
+      "sha256": "be69f5fc09e2dbd076a70c303fdbe6143893090fcd12ebc48d0e825fbd3cfd99",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/19-magma-cube-monster-vfx.jpg",
+      "bytes": 168720,
+      "sha256": "ffdb46053f284973eaa1127348f9ae44f20883dc1db1b395159c14318a764e13",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/21-panda-monster-vfx.jpg",
+      "bytes": 185378,
+      "sha256": "48cd70f1e580b04922c66e79af58d24dc7ce3aef4d7b62df7ea0faa9c24cfd6b",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/22-phantom-monster-vfx.jpg",
+      "bytes": 138766,
+      "sha256": "35af0dc5315dc62723669103e16941c8568040b850c1681b8ee0ed6ad2d88d21",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/25-ravager-monster-vfx.jpg",
+      "bytes": 176086,
+      "sha256": "8238f854f3b42880ee3209bfae1d9c5e24dd19e49d8e2cd09454ae08f85abde4",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/26-silverfish-monster-vfx.jpg",
+      "bytes": 166005,
+      "sha256": "81818b1cc86dd51b8d07c2f89a64c6c129434e994b9b7277247054c58a4e3204",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/28-slime-monster-vfx.jpg",
+      "bytes": 170118,
+      "sha256": "1bae119f59c58ddfcfc88d4258cf3bdb618c48ac8e102fc8eca0e7ec35a02f82",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 5,
+      "path": "docs/art-concepts-v7-monsters/skill-vfx/29-spider-monster-vfx.jpg",
+      "bytes": 156071,
+      "sha256": "e2ddd673fff7d20b0ff67fbb3ff7ddb089bd71053e499702ab7e64f9c560fda5",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 1,
+      "path": "docs/art-concepts/armor-3views/34-pillager-3view.jpg",
+      "bytes": 150211,
+      "sha256": "0d37754903fbd3e31f050a1add00e93f54e3c9b7f78da1a47c050a9062578867",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 1,
+      "path": "docs/art-concepts/skill-forms/34-pillager-skill-forms.jpg",
+      "bytes": 166319,
+      "sha256": "81b58407b569b36ff6a2c69d99f7955660f1cc9e32d92ce738b486684d90cd41",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 1,
+      "path": "docs/art-concepts/skill-icons/34-pillager-icons.jpg",
+      "bytes": 181681,
+      "sha256": "fd53c8e7e9dda049b4d704aa767f3478eda18de00ab8d2337b5bf1085cfc007c",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 1,
+      "path": "docs/art-concepts/skill-vfx/34-pillager-vfx.jpg",
+      "bytes": 173442,
+      "sha256": "447d9c9770fbcee44b8eab448f4eeae97ca13e9cf4a154cc402f83f7c31e4154",
+      "image": {
+        "format": "JPEG",
+        "width": 1280,
+        "height": 720,
+        "channels": 3
+      }
+    },
+    {
+      "batch": 1,
+      "path": "docs/hero-34-pillager-design.zh-CN.md",
+      "bytes": 17309,
+      "sha256": "920fd87a7f2da5126441011201f8f54df043ae694bf03285f18bae9dba748528"
+    },
+    {
+      "batch": 1,
+      "path": "docs/hero-v7-combat-feel-and-hitfeedback.zh-CN.md",
+      "bytes": 40258,
+      "sha256": "a59b042a739814264a6a5128af9289153064b3036f1969c5e103129be19a350e"
+    },
+    {
+      "batch": 1,
+      "path": "docs/hero-v7-monster-overhaul.zh-CN.md",
+      "bytes": 82301,
+      "sha256": "42b014e4edb9cf602045612c680805bdf8cfbb508672118384687cee23daad0d"
+    },
+    {
+      "batch": 1,
+      "path": "docs/image/combat-feedback-architecture.png",
+      "bytes": 72479,
+      "sha256": "77aed95710a8d47d4afe5928570a3003622b47fd1beab09120116dfbc664fabb",
+      "image": {
+        "format": "PNG",
+        "width": 2079,
+        "height": 960
+      }
+    },
+    {
+      "batch": 1,
+      "path": "docs/image/combat-feedback-architecture.puml",
+      "bytes": 2028,
+      "sha256": "30666ea0e9c185396838f4ac4715e34dfcb57aa93de4e297d38550e96a4acc81"
+    },
+    {
+      "batch": 1,
+      "path": "docs/image/combat-feedback-sequence.png",
+      "bytes": 52767,
+      "sha256": "e4a1e3dc6d830081edb8667653f4c4e7d1f8b27a360d14fe1efe1c6a10f41081",
+      "image": {
+        "format": "PNG",
+        "width": 917,
+        "height": 943
+      }
+    },
+    {
+      "batch": 1,
+      "path": "docs/image/combat-feedback-sequence.puml",
+      "bytes": 1603,
+      "sha256": "1a0e9e0dc13abf702a19d49596f7afd0e3da482291c900f38be185a606b85da3"
+    }
+  ]
+}
