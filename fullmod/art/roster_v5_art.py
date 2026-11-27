@@ -381,6 +381,7 @@ def merge_v7(outputs, roster, art, actions, outfits, icon_sources):
     import v6_skill_effects as fx
     import v7_pillager_weapon as weapon
     import v7_pillager_status_icons as status_icons
+    import retained_weapons
 
     if "pillager" not in roster:
         raise ValueError("The v7 roster requires Pillager")
@@ -393,6 +394,10 @@ def merge_v7(outputs, roster, art, actions, outfits, icon_sources):
         if path.is_relative_to(ASSETS) and path.suffix == ".json":
             outputs[path] = data
     art["weapons"]["pillager"] = weapon.metadata()
+    retained_outputs = retained_weapons.build()
+    retained_weapons.validate(retained_outputs)
+    outputs.update(retained_outputs)
+    art["weapons"][retained_weapons.HERO] = retained_weapons.metadata()
     for path, data in status_icons.build().items():
         outputs[path] = data
     art["statusIds"] = list(dict.fromkeys([*art.get("statusIds", []), *status_icons.STATUSES]))
@@ -431,7 +436,10 @@ def merge_v7(outputs, roster, art, actions, outfits, icon_sources):
                ROOT / "art/v7_monster_shapes.py", ROOT / "art/skeleton_kit.py", ROOT / "art/costume_shapes.py",
                Path(status_icons.__file__)]
     sources.extend(sorted((ROOT / "art").glob("v7_monster_shapes_*.py")))
-    return {path.resolve().relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sources}
+    sources.extend(sorted((ROOT / "art").glob("retained_*_shapes.py")))
+    pins = {path.resolve().relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sources}
+    pins.update(retained_weapons.source_pins())
+    return pins
 
 
 def build():
@@ -455,7 +463,12 @@ def build():
     art["skillSlots"] = {hero: slots(definition) for hero, definition in roster.items()}
 
     for hero, base in DERIVED.items():
-        weapon = copy.deepcopy(art["weapons"][base])
+        # The retained rider's lance recipe is pinned to its original source
+        # geometry/materials; a WSkel greatblade revision must not leak into it.
+        retained_rider = v7 and hero == "skeleton_horse_rider"
+        if retained_rider:
+            import retained_weapons
+        weapon = copy.deepcopy(retained_weapons.LEGACY_PROFILE if retained_rider else art["weapons"][base])
         weapon["name"] = roster[hero].get("weapon", {}).get("name", hero)
         weapon["family"], weapon["empoweredFamily"] = FAMILIES[hero]
         weapon["derivedFrom"] = base
@@ -463,7 +476,7 @@ def build():
         art["weapons"][hero] = weapon
         for charged in (False, True):
             kind = "charged" if charged else "idle"
-            shape = flatten(f"mobarena:item/weapon/{base}/{kind}")
+            shape = retained_weapons.legacy_flat(kind) if retained_rider else flatten(f"mobarena:item/weapon/{base}/{kind}")
             if v7 and hero == "spider_jockey":
                 # This rider retained the original nocked recurve. Skeleton's
                 # later empty idle is a separate authored first-person change.
@@ -472,7 +485,7 @@ def build():
             shape["elements"] += features(hero, charged)
             put(f"models/item/weapon/{hero}/{'charged_' if charged else ''}shape.json", shape)
         for frame in FRAMES:
-            model = copy.deepcopy(read(ASSETS / f"models/item/weapon/{base}/{frame}.json"))
+            model = retained_weapons.legacy_frame(frame) if retained_rider else copy.deepcopy(read(ASSETS / f"models/item/weapon/{base}/{frame}.json"))
             if v7 and hero == "spider_jockey" and frame == "idle":
                 from skeleton_kit import bone_bow
                 model["elements"] = bone_bow(0, True, 0)
@@ -488,7 +501,8 @@ def build():
         put(f"items/kit/{hero}/basic.json", item(f"mobarena:item/weapon/{hero}/idle"))
         for variant in ("normal", "charged"):
             source = ASSETS / f"models/item/basic_projectile/{base}/{variant}.json"
-            model = read(source) if source.is_file() else flatten(f"mobarena:item/weapon/{base}/{'charged' if variant == 'charged' else 'idle'}")
+            model = read(source) if source.is_file() else (retained_weapons.legacy_flat("charged" if variant == "charged" else "idle")
+                                                        if retained_rider else flatten(f"mobarena:item/weapon/{base}/{'charged' if variant == 'charged' else 'idle'}"))
             model = copy.deepcopy(model)
             model.setdefault("elements", []).extend(transform(features(hero, variant == "charged"), .3))
             put(f"models/item/basic_projectile/{hero}/{variant}.json", model)

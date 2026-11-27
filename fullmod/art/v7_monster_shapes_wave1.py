@@ -19,17 +19,29 @@ PALETTES = {
     "ghast": ("D3D1C6", "B9B9B0", "514940", "A75442", "E0DDD2", "F69A50", "292A29", "A3A49F"),
 }
 
-# The lit fuse is cosmetic geometry.  Only its smoke is translucent and only
-# its flame emits; the green skin, warm eyes and powder tank stay normal-lit.
-EXTRA_MATERIALS = {"creeper": {"FUSE_SMOKE": "e1e1da"}}
-BONE_ALPHAS = {"creeper": {"fuse_smoke": {"FUSE_SMOKE": 100}}}
-EMISSIVE_BONES = {"creeper": ("fuse_flame",)}
+# Alpha and emission are cosmetic subtree properties: smoke never makes the
+# existing body/cloth translucent, and light is confined to flame/star bones.
+EXTRA_MATERIALS = {
+    "creeper": {"FUSE_SMOKE": "e1e1da"},
+    "wither": {"WITHER_SMOKE": "28292c", "WITHER_SMOKE_WISP": "414147"},
+    "ghast": {"GHAST_TIP_SMOKE": "f1f2ec", "GHAST_TIP_HAZE": "dde4df"},
+}
+BONE_ALPHAS = {
+    "creeper": {"fuse_smoke": {"FUSE_SMOKE": 100}},
+    "wither": {"smoke_vortex": {"WITHER_SMOKE": 138, "WITHER_SMOKE_WISP": 72}},
+    "ghast": {"tentacle_" + str(i) + "_smoke": {"GHAST_TIP_SMOKE": 112, "GHAST_TIP_HAZE": 64}
+              for i in range(9)},
+}
+EMISSIVE_BONES = {
+    "creeper": ("fuse_flame",),
+    "wither": ("star_core", "star_core_rear"),
+}
 
 FORM_INFO = {
     "creeper": {"hover": 0, "features": "four independent short feet; crossed hide harness; single TNT tank and fuse"},
-    "wither": {"hover": .50, "features": "three skulls and jaws; open barrel ribs; five-joint spine; torn shoulder shrouds"},
+    "wither": {"hover": .50, "features": "three skulls and jaws; open barrel ribs; five-joint spine; torn shoulder shrouds; low smoke vortex and floating broken ribs"},
     "elder_guardian": {"hover": .40, "features": "one eye; exactly twelve radial spikes; three-joint tail and forked fins"},
-    "ghast": {"hover": .80, "features": "36.8px cube; exactly nine three-joint tentacles; lifting lids and opening mouth"},
+    "ghast": {"hover": .80, "features": "36.8px cube; exactly nine three-joint tentacles; translucent smoke tips; lifting lids and opening mouth"},
 }
 
 
@@ -267,6 +279,12 @@ def _wither():
     _center(mesh, "star_core", E, 0, 0, 0, 3.25, 3.25, 2.15)
     _center(mesh, "star_core", A, 0, 0, -.85, 4.25, 1.02, .75)
     _center(mesh, "star_core", E, 0, 0, -.85, 1.02, 4.25, .76)
+    # The concept shows the same blue star through the rear ribcage.  Its
+    # outward star points face +Z, instead of being buried on the front face.
+    mesh.bone("star_core_rear", "body", (0, 7.0, 6.30), (0, 0, 45))
+    _center(mesh, "star_core_rear", E, 0, 0, 0, 3.25, 3.25, 2.15)
+    _center(mesh, "star_core_rear", A, 0, 0, .85, 4.25, 1.02, .75)
+    _center(mesh, "star_core_rear", E, 0, 0, .85, 1.02, 4.25, .76)
 
     # Cloth hangs from the shoulder sockets, not from phantom human arms.
     for sign, side in ((-1, "right"), (1, "left")):
@@ -302,6 +320,43 @@ def _wither():
         for sign in (-1, 1):
             _center(mesh, name, C, sign * width * .54, .62, .75, 1.10, .80, 1.70)
         parent = name
+
+    # A low open smoke vortex surrounds the spine end.  Every puff remains
+    # above the original tail bottom, so _ground preserves the old body root.
+    # Alpha belongs only to this cosmetic subtree; bone/cloth stay opaque.
+    smoke = mesh.bone("smoke_vortex", "body", (0, 20.25, .6))
+    for i in range(24):
+        angle = i * math.tau / 24
+        x, z = 14.5 * math.cos(angle), 9.0 * math.sin(angle)
+        y = .7 * math.sin(angle * 2) + .35 * math.sin(angle * 5)
+        _center(mesh, smoke, "WITHER_SMOKE", x, y, z, 3.65, 1.9, 3.4)
+        _center(mesh, smoke, "WITHER_SMOKE", x + .25, y - .65, z + .2, 2.9, 1.7, 2.8)
+        _center(mesh, smoke, "WITHER_SMOKE_WISP", x - .3, y - 1.05, z - .25, 2.4, 1.5, 2.3)
+    for i, angle in enumerate((.2, .95, 2.6, 3.5, 4.45, 5.6)):
+        root_x, root_z = round(14.0 * math.cos(angle), 3), round(9.0 * math.sin(angle), 3)
+        wisp = mesh.bone("smoke_wisp_" + str(i), smoke, (root_x, 0, root_z))
+        for j in range(4):
+            curl = angle + .12 * j
+            radius = 14.0 + .35 * math.sin(i + j)
+            size = 2.15 - .28 * j
+            _center(mesh, wisp, "WITHER_SMOKE" if j < 2 else "WITHER_SMOKE_WISP",
+                    radius * math.cos(curl) - root_x, -.55 - j * 1.5,
+                    9.0 * math.sin(curl) - root_z, size, size * 1.08, size)
+
+    # Eight separate broken rib pieces float within/above the ring, never
+    # real entities or a second set of limbs.  Their open curved profile is
+    # distinct from the softer translucent charcoal puffs around them.
+    debris = mesh.bone("floating_bones", "body")
+    for i in range(8):
+        angle = i * math.tau / 8 + .18
+        radius = 11.6 + (i % 2) * 2.0
+        fragment = mesh.bone("bone_fragment_" + str(i), debris,
+                             (radius * math.cos(angle), 15.9 + (i % 3) * 1.6,
+                              7.8 * math.sin(angle)),
+                             (18 + (i % 3) * 13, i * 23, -38 + i * 11))
+        for j in range(3):
+            _center(mesh, fragment, P if j != 1 else C, .20 * (j - 1) ** 2,
+                    (j - 1) * .92, 0, 1.16 if j != 1 else .88, 1.16, .94)
     return _ground(mesh)
 
 
@@ -533,7 +588,22 @@ def _ghast():
         for ox, oy, ww, hh in ((-.41, 0, .20, 1.12), (.41, 0, .20, 1.12),
                                 (0, -.51, .91, .20), (0, .51, .91, .20)):
             _center(mesh, chain, D, xx + ox, yy + oy, .18 * (i % 2), ww, hh, .26)
-    return _ground(mesh)
+    # Preserve the solid cube/tentacle ground anchor before adding decorative
+    # mist.  Its real extended bounds are still computed by monster_metadata.
+    _ground(mesh)
+    for i in range(9):
+        l2 = 5.75 + ((i + 2) % 3) * .30
+        smoke = mesh.bone("tentacle_" + str(i) + "_smoke", "tentacle_" + str(i) + "_tip",
+                          (0, l2 - .10, 0))
+        for j, size in enumerate((1.05, .82, .60, .38)):
+            _center(mesh, smoke, "GHAST_TIP_SMOKE" if j < 2 else "GHAST_TIP_HAZE",
+                    .20 * math.sin(i * .7 + j * .9), .18 + j * .66,
+                    .18 * math.cos(i * .9 + j * .7), size, size, size)
+        for j in range(2):
+            _center(mesh, smoke, "GHAST_TIP_HAZE", (-1 if i % 2 else 1) * (.57 + j * .12),
+                    .76 + j * .82, .35 * math.sin(i + j),
+                    .52 - j * .13, .52 - j * .13, .52 - j * .13)
+    return mesh.bones
 
 
 def model(style):

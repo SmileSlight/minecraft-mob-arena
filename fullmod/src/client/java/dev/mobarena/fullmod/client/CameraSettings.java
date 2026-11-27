@@ -10,7 +10,7 @@ import net.fabricmc.loader.api.FabricLoader;
 /** Local presentation only; changing these values cannot grant combat range or server visibility. */
 final class CameraSettings {
     static final float MIN_DISTANCE = 6, MAX_DISTANCE = 24;
-    static float pitch = 45, distance = 11;
+    static float pitch = 56, fov = 42, distance = 11;
     static double panSpeed = 12, panLimit = 24, edgeMargin = 20;
 
     private CameraSettings() {}
@@ -20,13 +20,24 @@ final class CameraSettings {
         try {
             if (Files.exists(file)) {
                 var json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-                pitch = (float)value(json, "pitch", 45, 20, 70);
+                boolean legacyView = value(json, "view_version", 1, 1, 2) < 2;
+                pitch = (float)value(json, "pitch", 56, 20, 70);
+                if (legacyView && pitch == 45) pitch = 56;
+                fov = (float)value(json, "moba_fov", 42, 40, 45);
                 distance = (float)value(json, "distance", 11, MIN_DISTANCE, MAX_DISTANCE);
                 panSpeed = value(json, "edge_pan_speed", 12, 1, 32);
                 panLimit = value(json, "max_pan_distance", 24, 4, 32);
                 edgeMargin = value(json, "edge_margin_pixels", 20, 4, 64);
+                if (legacyView) {
+                    json.addProperty("pitch", pitch);
+                    json.addProperty("moba_fov", fov);
+                    json.addProperty("view_version", 2);
+                    Files.writeString(file, new GsonBuilder().setPrettyPrinting().create().toJson(json), StandardCharsets.UTF_8);
+                }
             } else {
                 var json = new JsonObject(); json.addProperty("pitch", pitch); json.addProperty("distance", distance);
+                json.addProperty("moba_fov", fov);
+                json.addProperty("view_version", 2);
                 json.addProperty("edge_pan_speed", panSpeed); json.addProperty("max_pan_distance", panLimit);
                 json.addProperty("edge_margin_pixels", edgeMargin);
                 Files.createDirectories(file.getParent());

@@ -1,10 +1,10 @@
 {
-  "archive": "skeleton-practice-2026-11-25.zip",
-  "sha256": "19eb5d981d7b12f50222b068c9774e97035439ea9469d62fa0b9c2927586240b",
-  "bytes": 1249039,
-  "files": 32,
+  "archive": "skeleton-practice-2026-11-28-alpha6.zip",
+  "sha256": "e26d9587e1dd4306d409ffd1def5a90c1a2109945430876c35b5947447fd4ca5",
+  "bytes": 4171392,
+  "files": 74,
   "minecraft": "1.21.11",
-  "savedWithMod": "0.1.1",
-  "playtestRelease": "0.2.0",
+  "savedWithMod": "0.7.0-alpha.5",
+  "playtestRelease": "0.7.0-alpha.6",
   "world": "skeleton-practice"
 }

@@ -27,6 +27,27 @@ BONE_ALPHAS = {"cave_spider": {"venom_sac": {M: 144}}}
 # second opaque green rear cover, and the external A mouthparts do not glow.
 BONE_EMISSIVE = {"cave_spider": {"venom_sac": (A,)}}
 
+# Explicit subsequent size design: the player requested a 2-3x Silverfish;
+# 2.5x is visual only, independent from all three gameplay radii/collision.
+SILVERFISH_VISUAL_SCALE = 2.5
+
+
+def _scale_about_feet(bones, scale):
+    """One similarity transform for the complete rig around feet Y=24.
+
+    Scaling cubes alone leaves pivots and attachment points behind.  Every
+    child offset scales with its geometry, while root offsets scale around
+    the shared feet origin; rotations and the animation bone graph stay intact.
+    Bounds, inventory fit, anatomy endpoints and wall support then all read
+    these actual model-space dimensions through the existing metadata path.
+    """
+    for bone in bones.values():
+        x, y, z = bone["offset"]
+        bone["offset"] = (x * scale, 24 + (y - 24) * scale, z * scale) \
+            if bone["parent"] is None else (x * scale, y * scale, z * scale)
+        bone["boxes"] = [(box[0], *(value * scale for value in box[1:])) for box in bone["boxes"]]
+    return bones
+
 
 def _hull(mesh, bone, material, center, size, steps=7):
     """Stepped, solid native anatomy; separate slices fit the existing UV cells."""
@@ -67,6 +88,36 @@ def _band(mesh, bone, material, y, width, depth, thickness=.3):
 def _web(mesh, parent, points, material=S, width=.095, prefix="web"):
     for i, (a, b) in enumerate(zip(points, points[1:])):
         _rod(mesh, f"{prefix}_{i}", parent, material, a, b, width, width)
+
+
+def _shell_web(mesh, parent, points, normal, width, prefix):
+    """Loose silk follows the outside of a stepped shell, never its interior.
+
+    Subdivide before lifting each short span over the shell's actual boxes.
+    Merely lifting the endpoints of a long diagonal still cuts through the
+    convex abdomen.  Original span names remain available to the pose code.
+    """
+    axis, sign = normal
+    shell = [box[1:] for box in mesh.bones[parent]["boxes"] if box[0] in (C, P)]
+    path, labels = [], []
+    for i, (a, b) in enumerate(zip(points, points[1:])):
+        divisions = max(1, math.ceil(math.dist(a, b) / 1.35))
+        for n in range(divisions):
+            path.append([a[j] + (b[j] - a[j]) * n / divisions for j in range(3)])
+            labels.append(f"{prefix}_{i}" if n == 0 else f"{prefix}_{i}_detail_{n}")
+    path.append(list(points[-1]))
+    # Adjacent spans share the same lifted node; no disconnected white dashes.
+    for a, b in zip(path, path[1:]):
+        candidates = [box for box in shell
+                      if min(a[1], b[1]) - width / 2 <= box[1] + box[4]
+                      and max(a[1], b[1]) + width / 2 >= box[1]]
+        if candidates:
+            limit = max(sign * (box[axis] + (box[axis + 3] if sign > 0 else 0))
+                        for box in candidates) + width / 2 + .065
+            for point in (a, b):
+                point[axis] = sign * max(sign * point[axis], limit)
+    for name, a, b in zip(labels, path, path[1:]):
+        _rod(mesh, name, parent, S, a, b, width)
 
 
 def _spider_leg(mesh, side, sign, index, hip, knee, toe, cave):
@@ -174,30 +225,41 @@ def _spider(cave):
                             (aw * .35, -ah * .34, 1.2)], web_mat, .10, "silk_crown")
     else:
         for sign in (-1, 1):
-            _web(mesh, abdomen, [(sign * .25, -ah * .49, -3.1),
-                                (sign * aw * .36, -ah * .36, -1.2),
-                                (sign * aw * .49, -ah * .06, 1.6),
-                                (sign * aw * .27, ah * .33, ad * .45)], web_mat, .095,
-                 f"abdomen_silk_{sign}")
-            _web(mesh, abdomen, [(sign * aw * .1, -ah * .48, .8),
-                                (sign * aw * .42, -ah * .27, .2),
-                                (sign * aw * .47, ah * .13, 2.0)], web_mat, .07, f"silk_cross_{sign}")
-        _web(mesh, abdomen, [(-aw * .3, -ah * .37, -1.1), (0, -ah * .52, .1),
-                            (aw * .35, -ah * .34, 1.2)], web_mat, .08, "silk_crown")
-        # Threads sit above the stepped shell, so side/rear views actually read silk.
-        # The deliberately uneven paths avoid a glowing outline around the animal.
-        for sign in (-1, 1):
-            _web(mesh, abdomen, [(sign * .1, -ah * .55, -ad * .25),
+            _shell_web(mesh, abdomen, [(sign * .25, -ah * .49, -3.1),
+                                      (sign * aw * .36, -ah * .36, -1.2),
+                                      (sign * aw * .49, -ah * .06, 1.6),
+                                      (sign * aw * .27, ah * .33, ad * .45)], (0, sign), .095,
+                       f"abdomen_silk_{sign}")
+            _shell_web(mesh, abdomen, [(sign * aw * .1, -ah * .48, .8),
+                                      (sign * aw * .42, -ah * .27, .2),
+                                      (sign * aw * .47, ah * .13, 2.0)], (0, sign), .085,
+                       f"silk_cross_{sign}")
+            _shell_web(mesh, abdomen, [(sign * .1, -ah * .55, -ad * .25),
                                 (sign * aw * .29, -ah * .46, -ad * .13),
                                 (sign * aw * .49, -ah * .27, ad * .03),
                                 (sign * aw * .5, -.1, ad * .27),
-                                (sign * aw * .2, ah * .31, ad * .48)], web_mat,
-                 .12, f"outer_silk_{sign}")
-            _web(mesh, abdomen, [(sign * aw * .1, -ah * .55, ad * .16),
+                                (sign * aw * .2, ah * .31, ad * .48)], (0, sign),
+                       .105, f"outer_silk_{sign}")
+            _shell_web(mesh, abdomen, [(sign * aw * .1, -ah * .55, ad * .16),
                                 (sign * aw * .38, -ah * .4, ad * .08),
                                 (sign * aw * .48, -ah * .12, -ad * .22),
-                                (sign * aw * .35, ah * .2, -ad * .35)], web_mat, .11,
-                 f"outer_cross_silk_{sign}")
+                                (sign * aw * .35, ah * .2, -ad * .35)], (0, sign), .095,
+                       f"outer_cross_silk_{sign}")
+            # The reference's posterior web crosses the broad rear face, not
+            # just the sides.  Its uneven open branches leave dark chitin visible.
+            _shell_web(mesh, abdomen, [(sign * .35, -4.35, 2.25),
+                                      (sign * 2.3, -2.8, 3.75),
+                                      (sign * 3.25, -.7, 4.6),
+                                      (sign * 2.35, 1.6, 4.45),
+                                      (sign * .9, 3.05, 3.9)], (2, 1), .10,
+                       f"rear_silk_{sign}")
+            _shell_web(mesh, abdomen, [(sign * 2.2, -2.65, 4.05),
+                                      (-sign * .7, -1.35, 4.75),
+                                      (sign * 1.65, .55, 4.9),
+                                      (sign * 2.35, 1.6, 4.45)], (2, 1), .09,
+                       f"rear_cross_silk_{sign}")
+        _web(mesh, abdomen, [(-aw * .3, -4.98, -1.1), (0, -4.98, .1),
+                            (aw * .35, -4.98, 1.2)], web_mat, .085, "silk_crown")
     spinner = mesh.bone("spinnerets", abdomen, (0, ah * .22, ad * .48))
     for sign in (-1, 1):
         _rod(mesh, f"spinneret_{sign}", spinner, C if cave else M, (sign * .35, 0, 0),
@@ -262,7 +324,9 @@ def _rabbit():
         for i in range(3):
             mesh.center(head, P if i == 2 else C, sign * (2.48 + .07 * i), .15 + i * .45,
                         -.35 - i * .16, .7, .65, 1.9 - i * .24)
-        eye = mesh.bone(f"eye_{side}", head, (sign * 1.65, -.55, -1.64), (0, sign * 17, sign * -13))
+        # Eyes face across the front/side corner of the actual head surface.
+        # The former Z=-1.64 anchor buried both socket and iris inside the fur.
+        eye = mesh.bone(f"eye_{side}", head, (sign * 2.5, -.55, -2.5), (0, sign * -45, sign * -13))
         mesh.center(eye, D, 0, 0, 0, 1.2, .97, .4)
         mesh.center(eye, E, 0, .08, -.25, .68, .47, .21)
         mesh.center(eye, C, sign * -.07, -.52, -.01, 1.5, .36, .54)
@@ -342,29 +406,31 @@ def _silverfish():
     for index, (w, h, depth) in enumerate(sizes):
         w, h, depth = w * 1.25, h * 1.38, depth * .9
         segment = mesh.bone(f"segment_{index}", parent, (0, 0, z if parent == "body" else z - prev_z))
-        _hull(mesh, segment, P, (0, -.25, 0), (w, h, depth), 7)
-        # Layered cold silver tergite, split into scales around a dark flex seam.
-        for level, frac in enumerate((.85, .98, 1.0, .92)):
-            y = -h * .43 + level * h * .18
-            for sign in (-1, 1):
-                mesh.center(segment, C, sign * w * frac * .255, y, -.12,
-                            w * frac * .49, h * .2 + .04, depth * .86)
-        mesh.center(segment, D, 0, -.15, depth * .43, w * .82, h * .72, .18)
-        # Small staggered scales follow the arched native shell instead of
-        # turning each body ring into one flat rectangular armour panel.
-        for tile in range(5):
-            x = (tile - 2) * w * .175
+        _hull(mesh, segment, P, (0, -.25, 0), (w, h, depth), 11)
+        # Keep an arched ring and curved flex seam.  Broad high C slabs used
+        # to cover this arch and made every tergite a rectangular stair block.
+        _hull(mesh, segment, D, (0, -.15, depth * .43), (w * .82, h * .72, .18), 9)
+        for tile in range(7):
+            x = (tile - 3) * w * .14
             y = -.25 - h * .5 * math.sqrt(max(.1, 1 - (2 * x / w) ** 2))
             for row in range(2):
                 mesh.center(segment, C if (tile + row + index) % 3 else S,
                             x + (.05 if row else -.05), y - .05,
-                            (row - .5) * depth * .39, w * .17, .2, depth * .38)
-        # Short pale dorsal bristle fans, recognisable from front, side and rear.
-        for n in range(3):
+                            (row - .5) * depth * .39, w * .14, .2, depth * .38)
+        # Seven overlapping stone splinters form a small splayed fan.  Roots
+        # sit in the actual curved top scales: -.47*h buried the short side
+        # splinters under those scales and left only three needle-like tips.
+        fan_scale = 1 if index < 4 else (1 - (index - 3) * .15)
+        for n in range(7):
+            spread = n - 3
+            x = spread * .095 * fan_scale
+            top = -.25 - h * .5 * math.sqrt(1 - (2 * x / w) ** 2) - .11
+            rise = (1.5 - abs(spread) * .18) * fan_scale
             _rod(mesh, f"dorsal_bristle_{index}_{n}", segment, T,
-                 ((n - 1) * .3, -h * .47, depth * .03),
-                 ((n - 1) * .55, -h * .47 - ((1.6 if index < 4 else .9) if n == 1 else .72), depth * .4),
-                 .16 if index < 4 else .12, tapered=True)
+                 (x, top, -depth * .08),
+                 (spread * .36 * fan_scale, top - rise,
+                  depth * (.4 + abs(spread) * .045)),
+                 .25 * fan_scale, .21 * fan_scale, tapered=True)
         if index < 5:
             # Moss/rubble grows on limited gaps; never a uniform metal shell.
             for n in range(2):
@@ -406,7 +472,7 @@ def _silverfish():
         tail = mesh.bone(f"tail_{label}", "segment_6", (sign * .4, .2, .52))
         _web(mesh, tail, [(0, 0, 0), (sign * .48, .12, .7), (sign * .82, .38, 1.35),
                           (sign * 1.03, .55, 1.95)], T, .16 if sign else .21, f"tail_fiber_{label}")
-    return mesh.bones
+    return _scale_about_feet(mesh.bones, SILVERFISH_VISUAL_SCALE)
 
 
 def model(style):

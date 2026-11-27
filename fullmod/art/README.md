@@ -24,6 +24,90 @@ author preserves the existing non-v7 artwork. Full and selective mesh encoders
 place Pillager after the three legacy mount rows, without reading the target's
 key order as the expected output. These checks do not replace in-game visual QA.
 
+## alpha.6 retained costume and weapon author handoff
+
+This section describes the new author sources and reproduction order. It does
+not assert an alpha.6 build, GPU comparison, animation or 1:1 fidelity pass;
+see the [current progress](../../docs/progress.zh-CN.md) for actual results.
+The Pillow 13 environment and strict byte comparison above still apply.
+
+[costume_shapes.py](costume_shapes.py) is the single dispatch point for 13
+retained humanoids and two mounts. Its `RETAINED_AUTHORS` map lazily selects
+eight independent authors; `humanoid()` and `mount()` retain the existing
+Skeleton, Pillager, v7 creature and Chicken-mount routes.
+
+| Author | Styles |
+| --- | --- |
+| [retained_drowned_shapes.py](retained_drowned_shapes.py) | `drowned` |
+| [retained_zombie_shapes.py](retained_zombie_shapes.py) | `zombie` |
+| [retained_horse_shapes.py](retained_horse_shapes.py) | `skeleton_horse_rider`, `skeleton_horse_mount` |
+| [retained_spider_jockey_shapes.py](retained_spider_jockey_shapes.py) | `spider_jockey`, `spider_mount` |
+| [retained_spectral_shapes.py](retained_spectral_shapes.py) | `stray`, `wither_skeleton` |
+| [retained_sculk_piglin_shapes.py](retained_sculk_piglin_shapes.py) | `warden`, `zombified_piglin` |
+| [retained_piglin_shapes.py](retained_piglin_shapes.py) | `piglin`, `piglin_brute` |
+| [retained_giant_void_shapes.py](retained_giant_void_shapes.py) | `enderman`, `iron_golem`, `mutant_zombie` |
+
+Each author supplies `model(style)`, optionally `PALETTES[style]` with eight
+base RGB colors and `EXTRA_MATERIALS[style]` with named local RGB colors.
+Extra names cannot replace reserved base materials or leak into another
+style. These are reference-derived colors; a bright eye or rune color does
+not enable emission. Retained costumes keep normal-light rendering.
+
+[hero_costumes.py](hero_costumes.py) reads these palettes/materials only in
+the retained humanoid/mount branch and writes the actual bind-pose
+`visualBounds` and `previewScale`. These support visual culling and inventory
+framing; they do not mark the model `rig:monster`, change player/block
+collision, or change gameplay, selection or pathfinding radii. Model size,
+rider posture and weapon attachment still require runtime comparison.
+
+Run this complete order from `fullmod/`, using the pinned interpreter above
+(`python3` below stands for that interpreter). The explicit style list is
+required: `--v7` alone does not generate these 15 retained styles.
+
+```sh
+python3 -B art/hero_costumes.py --styles drowned enderman iron_golem mutant_zombie piglin piglin_brute skeleton_horse_mount skeleton_horse_rider spider_jockey spider_mount stray warden wither_skeleton zombie zombified_piglin
+python3 -B art/hero_costumes.py --v7
+python3 -B art/retained_weapons.py
+python3 -B art/roster_v5_art.py
+
+python3 -B art/hero_costumes.py --styles drowned enderman iron_golem mutant_zombie piglin piglin_brute skeleton_horse_mount skeleton_horse_rider spider_jockey spider_mount stray warden wither_skeleton zombie zombified_piglin --check
+python3 -B art/hero_costumes.py --v7 --check
+python3 -B art/hero_costumes.py --check
+python3 -B art/retained_weapons.py --check
+python3 -B art/roster_v5_art.py --check
+```
+
+[retained_weapons.py](retained_weapons.py) is the authorized selective author
+for Wither Skeleton's revised greatblade: exactly 18 existing weapon JSON
+paths, with no PNG or gameplay writes. It uses the pure geometry helper in
+[tools/weapon_art.py](../../tools/weapon_art.py), not the old Paper build
+entry point. Validation checks atlas references, positive cuboid volume,
+vanilla model coordinates in `[-16,32]`, and the existing holding-pose
+contract. [roster_v5_art.py](roster_v5_art.py) canonically incorporates its
+`build()`, `validate()`, weapon metadata and source hashes into derived
+outputs and the manifest.
+
+The selective weapon author must run **before** the roster-art author:
+the latter intentionally refuses to overwrite differing retained item/model
+outputs. This sequence writes the authorized 18 outputs first, then updates
+the canonical derived manifest; it preserves that production guard.
+The rider's lance uses the explicit `LEGACY_PROFILE` and
+`legacy_geometry/frame/flat` recipe for the original nine-box base sword,
+then applies its own features and thrust poses. It must not inherit the new
+Wither Skeleton blade through whichever source model happens to be on disk.
+
+Silverfish has a separate requested **2.5x visual override** in
+[v7_monster_shapes_wave3.py](v7_monster_shapes_wave3.py). The complete rig,
+child offsets and cuboids scale together around feet Y=24; original reference
+images stay unchanged. Actual visual bounds and attachment metadata follow
+the enlarged mesh, while collision and all three gameplay radii remain
+unchanged. `hero_costumes.py --v7` generates this override. Reference parity,
+new geometry reproduction and in-game fidelity are separate checks.
+
+Multiplayer performance was accepted by the user without measurement and is
+not scheduled by this handoff. Source/UV/author checks are not FPS/TPS or GPU
+acceptance results.
+
 ## Historical beta.10 native scenes
 
 The active catalog is Fabric v6: 33 heroes, 205 skill records and 87 statuses.

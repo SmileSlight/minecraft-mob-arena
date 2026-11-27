@@ -5,7 +5,9 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -14,7 +16,6 @@ import org.lwjgl.glfw.GLFW;
 
 /** A local follow camera. Combat still aims and checks obstruction from the hero. */
 public final class MobaCamera {
-    private static final float IDLE_YAW = 0;
     private static KeyMapping toggleKey;
     private static CameraType previousView;
     private static boolean mouseReleased;
@@ -22,6 +23,10 @@ public final class MobaCamera {
     private static long frameTime;
     private static float renderedYaw = Float.NaN;
     private static float zoomDistance, zoomTarget;
+    private static LocalPlayer facingOwner;
+    private static Level facingWorld;
+    private static boolean walking;
+    private static float walkingYaw, restingYaw;
     public record CursorTarget(Vec3 point, boolean valid, int entity) {
         CursorTarget(Vec3 point, boolean valid) { this(point, valid, -1); }
     }
@@ -39,6 +44,7 @@ public final class MobaCamera {
 
     public static boolean active() { return previousView != null; }
     public static float pitch() { return CameraSettings.pitch; }
+    public static float fov() { return CameraSettings.fov; }
     public static float distance() { return zoomDistance; }
     public static float yaw() { return CombatPreferences.rightSideCamera() ? -90 : 90; }
 
@@ -60,6 +66,7 @@ public final class MobaCamera {
             SkeletonClient.interrupt();
             previousView = client.options.getCameraType();
             pan = Vec3.ZERO; frameTime = 0; worldTarget = null;
+            resetFacing(client.player);
             setView(client, CameraType.THIRD_PERSON_BACK);
             syncCursor(client);
         }
@@ -89,6 +96,7 @@ public final class MobaCamera {
         if (!active()) return;
         CameraType restore = previousView;
         previousView = null;
+        resetFacing(null);
         CameraOcclusion.reset();
         setView(client, restore);
         pan = Vec3.ZERO; frameTime = 0; worldTarget = null;
@@ -119,10 +127,63 @@ public final class MobaCamera {
     }
 
     public static void restoreFacing(Minecraft client) {
-        if (active() && client.player != null && client.screen == null) {
+        if (active() && available(client) && client.screen == null && client.getOverlay() == null) {
+            if (facingOwner != client.player || facingWorld != client.level) resetFacing(client.player);
+            if (walking && !ClientControl.locksMove() && !ClientMotion.driving()) {
+                faceWalking(client.player);
+                return;
+            }
             Vec3 facing = SkeletonClient.actionFacing();
-            if (facing != null) pointAim(client, client.player.getEyePosition().add(facing));
-            else { client.player.setYRot(IDLE_YAW); client.player.setXRot(0); }
+            if (facing != null) {
+                pointAim(client, client.player.getEyePosition().add(facing));
+                restingYaw = client.player.getYRot();
+            } else {
+                client.player.setYRot(restingYaw);
+                client.player.setXRot(0);
+            }
+        } else walking = false;
+    }
+
+    private static void resetFacing(LocalPlayer player) {
+        facingOwner = player;
+        facingWorld = player == null ? null : player.level();
+        walking = false;
+        walkingYaw = restingYaw = player == null ? 0 : player.getYRot();
+    }
+
+    /** Take the already clamped screen-space input, never knockback or a dash velocity. */
+    public static void movementFacing(Minecraft client, Vec2 input) {
+        if (facingOwner != client.player || facingWorld != client.level) resetFacing(client.player);
+        walking = active() && available(client) && client.screen == null && client.getOverlay() == null
+                && !ClientControl.locksMove() && !ClientMotion.driving()
+                && Float.isFinite(input.x) && Float.isFinite(input.y) && input.lengthSquared() > .0001F;
+        if (walking) {
+            // The same camera-to-world map used by movement(), before player-yaw compensation.
+            Vec3 travel = new Vec3(input.x, 0, input.y).yRot((float)Math.toRadians(-yaw()));
+            walkingYaw = restingYaw = (float)Math.toDegrees(Math.atan2(-travel.x, travel.z));
+        }
+        restoreFacing(client);
+    }
+
+    private static void faceWalking(LocalPlayer player) {
+        player.setYRot(walkingYaw);
+        player.setXRot(0);
+        // Vanilla's head/body clamp otherwise interprets a 90/180-degree turn as strafing/backpedalling.
+        // Leave the previous-tick rotations intact so the renderer interpolates the turn normally.
+        player.yBodyRot = walkingYaw;
+        player.yHeadRot = walkingYaw;
+    }
+
+    /** Vanilla updates body yaw after KeyboardInput; keep the rendered root on the WASD heading. */
+    public static void finishMovementFacing(Minecraft client) {
+        if (!active() || !available(client) || facingOwner != client.player || facingWorld != client.level
+                || client.screen != null || client.getOverlay() != null || ClientControl.locksMove() || ClientMotion.driving()) {
+            walking = false;
+            return;
+        }
+        if (walking) {
+            client.player.yBodyRot = walkingYaw;
+            client.player.yHeadRot = walkingYaw;
         }
     }
 

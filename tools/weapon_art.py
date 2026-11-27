@@ -126,9 +126,30 @@ def geometry(hero):
             for x in [-1.5,0,1.5]:
                 part(x,13.1,.7,1.15,4.5,1.4,0)
                 part(x,15.1,1.3,1.05,1.7,1.1,1,22.5,"x")
+        elif hero == "wither_skeleton":
+            # Studio-board greatblade: the original grip and pose origin remain
+            # fixed; its long, stepped black blade surrounds a two-sided ember
+            # channel.  Model extents remain inside vanilla's [-16, 32] range.
+            part(0, .2, 0, 7.8, 1.35, 2.8, 1)
+            for sign in (-1, 1):
+                part(sign * 3.5, .85, 0, 1.3, 2.3, 2.5, 0, sign * -22.5)
+            part(0, 11.4, 0, 3.6, 21.0, 1.92, 0)
+            for sign in (-1, 1):
+                part(sign * 1.72, 11.4, 0, .53, 20.8, 2.02, 1)
+                for i in range(7):
+                    part(sign * 2.11, 2.25 + i * 2.8, 0, 1.16, 1.28, 2.1, 0)
+                    part(sign * 2.32, 2.38 + i * 2.8, 0, .61, .5, 2.18, 1)
+                part(0, 11.3, sign * 1.02, 1.0, 19.7, .23, 3)
+                for i in range(9):
+                    part(.11 if i % 2 else -.08, 2.5 + i * 2.08, sign * 1.17,
+                         .46, 1.03, .13, 3)
+            part(0, 22.2, 0, 2.4, 1.7, 1.85, 0)
+            part(0, 23.0, 0, 1.16, 1.6, 1.54, 1)
+            part(0, 21.9, 1.01, .58, 1.52, .24, 3)
+            part(0, 21.9, -1.01, .58, 1.52, .24, 3)
         else:
             part(0,0,0,7,1.6,2.5,1,22.5 if hero=="zombified_piglin" else 0)
-            blade(5.3,9.5,3 if hero=="wither_skeleton" else 4)
+            blade(5.3,9.5,4)
             part(.4,10.9,0,2,2.8,1.4,1,-22.5)
             if hero=="zombified_piglin":part(-3,-2,0,1.15,4.4,1.6,1,-22.5)
     elif hero in ("elder_guardian","guardian","ghast","creeper"):
@@ -246,7 +267,17 @@ def charged_geometry(hero):
             part(side*4.6,5,0,1.35,4.7,1.3,1,-side*22.5)
         for y,w in [(0,4),(1.5,5),(3,4)]:
             part(0,y,3.8,w,.65,.75,3)
-    elif hero in ("wither_skeleton", "zombified_piglin"):
+    elif hero == "wither_skeleton":
+        for side in (-1, 1):
+            # This is the same orange material as the continuous base channel,
+            # rather than the old shared theme's pink animated atlas quadrant.
+            part(0, 11.3, side * 1.22, 1.37, 19.8, .19, 3)
+            parts[-1].pop("_accent", None)
+            for y in (3.0, 8.0, 13.0, 18.0):
+                part(side * 2.42, y, 0, 1.33, 1.94, 2.24, 1)
+            part(side * 4.0, .85, 0, 1.15, 2.8, 2.51, 3, -side * 22.5)
+            parts[-1].pop("_accent", None)
+    elif hero == "zombified_piglin":
         for y in [2.7,5.3,7.9]:
             part(-2.3,y,0,1.3,1.8,1.6,1,-22.5)
         for side in [-1,1]:

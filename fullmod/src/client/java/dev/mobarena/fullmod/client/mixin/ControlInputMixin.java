@@ -18,7 +18,10 @@ public abstract class ControlInputMixin extends ClientInput {
     private void mobarena$lockInput(CallbackInfo ci) {
         keyPresses = ClientControl.clamp(keyPresses);
         if (ClientControl.locksMove() || ClientMotion.driving()) moveVector = Vec2.ZERO;
-        else if (MobaCamera.active() && Minecraft.getInstance().player != null)
-            moveVector = MobaCamera.movement(moveVector, Minecraft.getInstance().player.getYRot());
+        if (MobaCamera.active() && Minecraft.getInstance().player != null) {
+            var client = Minecraft.getInstance();
+            MobaCamera.movementFacing(client, moveVector);
+            moveVector = MobaCamera.movement(moveVector, client.player.getYRot());
+        }
     }
 }

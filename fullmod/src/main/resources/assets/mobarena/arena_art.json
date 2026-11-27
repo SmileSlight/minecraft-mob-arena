@@ -3303,16 +3303,16 @@
       }
     },
     "wither_skeleton": {
-      "name": "炭脊石剑",
+      "name": "烬脊巨刃",
       "family": "sword",
       "empoweredFamily": "sword",
       "textures": [
         "blackstone",
-        "stone",
         "polished_blackstone",
-        "gray_concrete"
+        "polished_blackstone",
+        "magma"
       ],
-      "empoweredFeature": "炭脊刃齿与凋骨护手",
+      "empoweredFeature": "双面贯通熔芯、层叠刃齿与凋骨护手",
       "projectile": {
         "kind": "none"
       }

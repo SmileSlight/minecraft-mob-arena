@@ -1,11 +1,63 @@
 """Cuboid studio meshes from the roster's front, side and rear design boards."""
 
+import importlib
 import math
 
 
 MATERIALS = ("CLOTH", "PLATE", "TRIM", "ACCENT", "MASK", "EYE", "DARK", "SECONDARY")
 C, P, T, A, M, E, D, S = MATERIALS
 SIDES = ((-1, "right"), (1, "left"))
+
+# These authors replace only the retained humanoids/mounts that were found to
+# lose large silhouette features in actual fixed-camera screenshots. Imports
+# stay lazy: each module may use Shape locally without a circular import.
+RETAINED_AUTHORS = {
+    "drowned": "retained_drowned_shapes",
+    "zombie": "retained_zombie_shapes",
+    "skeleton_horse_rider": "retained_horse_shapes",
+    "skeleton_horse_mount": "retained_horse_shapes",
+    "spider_jockey": "retained_spider_jockey_shapes",
+    "spider_mount": "retained_spider_jockey_shapes",
+    "stray": "retained_spectral_shapes",
+    "wither_skeleton": "retained_spectral_shapes",
+    "warden": "retained_sculk_piglin_shapes",
+    "zombified_piglin": "retained_sculk_piglin_shapes",
+    "piglin": "retained_piglin_shapes",
+    "piglin_brute": "retained_piglin_shapes",
+    "enderman": "retained_giant_void_shapes",
+    "iron_golem": "retained_giant_void_shapes",
+    "mutant_zombie": "retained_giant_void_shapes",
+}
+
+
+def retained_author(style):
+    name = RETAINED_AUTHORS.get(style)
+    return importlib.import_module(name) if name else None
+
+
+def retained_palette(style, fallback):
+    """Keep reference-derived palette choices beside the corresponding author."""
+    author = retained_author(style)
+    palette = getattr(author, "PALETTES", {}).get(style, fallback)
+    if len(palette) != len(MATERIALS) or any(
+            not isinstance(color, str) or len(color) != 6
+            or any(character not in "0123456789abcdefABCDEF" for character in color)
+            for color in palette):
+        raise ValueError(f"Invalid retained costume palette for {style}")
+    return palette
+
+
+def retained_materials(style):
+    """Optional named colors remain scoped to one retained costume author."""
+    author = retained_author(style)
+    materials = getattr(author, "EXTRA_MATERIALS", {}).get(style, {})
+    if not isinstance(materials, dict) or any(
+            not isinstance(name, str) or not name or name in MATERIALS
+            or not isinstance(color, str) or len(color) != 6
+            or any(character not in "0123456789abcdefABCDEF" for character in color)
+            for name, color in materials.items()):
+        raise ValueError(f"Invalid retained extra materials for {style}")
+    return materials
 
 
 class Shape:
@@ -43,6 +95,9 @@ class MonsterShape(Shape):
 
 def humanoid(style, design, heads):
     """Player bind pose stays stable so tools and skills still meet the hands."""
+    author = retained_author(style)
+    if author is not None:
+        return author.model(style)
     mesh = Shape()
     mesh.bone("head")
     mesh.bone("hat", "head")
@@ -550,6 +605,9 @@ MOUNT_PALETTES = {
 
 
 def mount(style):
+    author = retained_author(style)
+    if author is not None:
+        return author.model(style)
     mesh = Shape()
     body = mesh.bone("body")
     if style == "skeleton_horse_mount":

@@ -125,11 +125,13 @@ final class MonsterCostumePose {
             riseBlazeSmoke(p, fireTime);
         }
         if (style.equals("wither")) {
+            witherVortex(p, age);
             turn(p, "head_left", sin(age * .053F) * .12F);
             turn(p, "head_right", sin(age * .047F + 2) * .14F);
             pitch(p, "head_left", sin(age * .061F + 1) * .045F);
             pitch(p, "head_right", sin(age * .058F + 3) * .045F);
         }
+        if (style.equals("ghast")) ghastTipSmoke(p, age);
         if (style.equals("guardian") || style.equals("elder_guardian")) {
             for (int i = 0; i < 12; i++) {
                 var spike = p.apply("spike_" + (i < 10 ? "0" : "") + i);
@@ -286,14 +288,17 @@ final class MonsterCostumePose {
 
     /** Cosmetic smoke rises through the authored column; no particles/entities or alpha state are invented. */
     private static void riseBlazeSmoke(Function<String, ModelPart> p, float age) {
-        final float top = 5.4F, span = 16.5F;
-        float rise = age * .042F % span;
+        final float top = 5.4F, tail = 1.15F, span = 16.5F * tail;
+        float rise = age * (.042F * tail) % span;
         for (int i = 0; i < 25; i++) {
             ModelPart smoke = p.apply("smoke_" + i);
             if (smoke == null) continue;
             float phase = (smoke.getInitialPose().y() - top - rise + span) % span;
             smoke.y = top + phase;
-            float end = Math.clamp(Math.min(phase / 1.4F, (span - phase) / 1.65F), 0, 1);
+            // Wider billows taper earlier instead of dragging a full-size
+            // block through the extended tip. Its bounds include the longer
+            // tail; the separate existing hover still lifts it in world space.
+            float end = Math.clamp(Math.min(phase / (1.4F * tail), (span - phase) / (2.2F * tail)), 0, 1);
             float size = .08F + .92F * end * end * (3 - 2 * end);
             // Geometric contraction hides the wrap; transparency comes only
             // from the explicit smoke materials and their normal-light pass.
@@ -358,6 +363,12 @@ final class MonsterCostumePose {
         return clock.stride;
     }
 
+    /** Visual-only envelope shared with frustum culling, never a collision radius.
+     * Silverfish's approved 2.5x author rig needs the same 2.5x outward allowance. */
+    static float wallCorrectionLimit(String style) {
+        return style.equals("silverfish") ? 2.125F : .85F;
+    }
+
     /** Physical wall contacts drive this cosmetic tilt; it grants no climbing or movement. */
     private static void wallPose(ModelPart body, String style, int actor, float age, float partial) {
         var client = Minecraft.getInstance();
@@ -391,7 +402,9 @@ final class MonsterCostumePose {
         boolean climbing = eligible && !entity.onGround() && (spiderClimb || nativeClimb);
         AABB bounds = HumanoidCostumes.visualBounds(style).inflate(.045);
         double supportReach = Math.min(1, Math.max(entity.getBbWidth() * .5 + .26, .35));
-        double clearanceReach = Math.min(1.6, Math.max(supportReach, .12 + Math.hypot(
+        double correctionLimit = wallCorrectionLimit(style);
+        double probeLimit = style.equals("silverfish") ? Math.max(1.6, correctionLimit + .12) : 1.6;
+        double clearanceReach = Math.min(probeLimit, Math.max(supportReach, .12 + Math.hypot(
                 Math.max(Math.abs(bounds.minX), Math.abs(bounds.maxX)), Math.max(Math.abs(bounds.minZ), Math.abs(bounds.maxZ)))));
         Vec3 renderPosition = entity.getPosition(partial);
         var prediction = ClientMotion.visualOffset(actor);
@@ -459,7 +472,7 @@ final class MonsterCostumePose {
                     Vec3 world = renderPosition.add(corner.x, corner.y, corner.z).add(correction);
                     nearest = Math.min(nearest, world.subtract(contact.point).dot(contact.normal));
                 }
-                if (nearest < .025) correction = correction.add(contact.normal.scale(Math.min(.85, .025 - nearest)));
+                if (nearest < .025) correction = correction.add(contact.normal.scale(Math.min(correctionLimit, .025 - nearest)));
             }
         }
         float release = 1 - (float)Math.exp(-elapsed * .36F);
@@ -530,6 +543,53 @@ final class MonsterCostumePose {
         pitch(p, "front_left_leg", 1.15F * amount); pitch(p, "front_right_leg", 1.15F * amount);
         pitch(p, "hind_left_leg", -1.15F * amount); pitch(p, "hind_right_leg", -1.15F * amount);
         pitch(p, "head", .18F * amount);
+    }
+
+    /** Tip mist inherits each tentacle pose; only its local drift/size changes. */
+    private static void ghastTipSmoke(Function<String, ModelPart> p, float age) {
+        for (int i = 0; i < 9; i++) {
+            ModelPart smoke = p.apply("tentacle_" + i + "_smoke");
+            if (smoke == null) continue;
+            float phase = age * .008F + i / 9F;
+            phase -= (float)Math.floor(phase);
+            float fade = Math.clamp(Math.min(phase / .14F, (1 - phase) / .22F), 0, 1);
+            float size = fade * fade * (3 - 2 * fade);
+            smoke.y = smoke.getInitialPose().y() - .35F * phase;
+            smoke.xScale = smoke.yScale = smoke.zScale = size;
+        }
+    }
+
+    /** Cosmetic motion shares the effective visual age above, including actor hitstop. */
+    private static void witherVortex(Function<String, ModelPart> p, float age) {
+        ModelPart ring = p.apply("smoke_vortex");
+        if (ring != null) {
+            ring.y = ring.getInitialPose().y() - .08F * (1 + sin(age * .035F));
+        }
+        for (int i = 0; i < 6; i++) {
+            ModelPart wisp = p.apply("smoke_wisp_" + i);
+            if (wisp == null) continue;
+            var bind = wisp.getInitialPose();
+            float phase = age * .006F + i / 6F;
+            phase -= (float)Math.floor(phase);
+            float fade = Math.clamp(Math.min(phase / .16F, (1 - phase) / .20F), 0, 1);
+            float size = fade * fade * (3 - 2 * fade);
+            wisp.y = bind.y() - .42F * phase;
+            // Only the small wisps contract at wrap; the lower smoke ring remains.
+            wisp.xScale = wisp.yScale = wisp.zScale = size;
+        }
+        float orbit = age * .008F % ((float)Math.PI * 2);
+        float c = (float)Math.cos(orbit), s = sin(orbit);
+        for (int i = 0; i < 8; i++) {
+            ModelPart fragment = p.apply("bone_fragment_" + i);
+            if (fragment == null) continue;
+            var bind = fragment.getInitialPose();
+            float radiusX = (i & 1) == 0 ? 11.6F : 13.6F;
+            float x = bind.x() / radiusX, z = bind.z() / 7.8F;
+            fragment.x = radiusX * (x * c - z * s);
+            fragment.z = 7.8F * (x * s + z * c);
+            fragment.y = bind.y() - .18F * (1 + sin(age * .045F + i * .7F));
+            fragment.yRot = bind.yRot() + orbit;
+        }
     }
 
     /** The neutral lit wick flickers and sheds authored smoke, without world particles or fire. */

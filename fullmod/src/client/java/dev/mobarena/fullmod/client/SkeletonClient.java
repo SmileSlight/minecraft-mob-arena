@@ -173,6 +173,7 @@ public final class SkeletonClient implements ClientModInitializer {
             ClientStats.reset();
         });
         ClientTickEvents.START_CLIENT_TICK.register(MobaCamera::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(MobaCamera::finishMovementFacing);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientControl.tick(); ClientMotion.tick(); ClientHover.tick(); ClientRegions.tick(); ClientObjects.tick(); ClientTerrain.tick(); ClientStatusCounts.tick(); PillagerClient.tick(); ClientHitFeedback.tick(client); PlayerActions.tick(); GpuSkillFx.tick();
             if (detailedInventoryHeld && (!client.isWindowActive()

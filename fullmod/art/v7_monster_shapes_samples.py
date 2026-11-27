@@ -22,7 +22,7 @@ PALETTES = {
 
 # Smoke uses its own non-metallic volume; the skull, basalt and twelve rods
 # remain opaque. The renderer separates these materials before submission.
-ALPHAS = {"blaze": {C: 96, S: 40}}
+ALPHAS = {"blaze": {C: 64, S: 24}}
 # Only this authored subtree receives fullbright lighting, never the soot or
 # the complete creature. Child corona volumes inherit the same core pose.
 EMISSIVE_BONES = {
@@ -38,6 +38,10 @@ BONE_ALPHAS = {
         **{f"skin_fissure_{index}": {A: 80} for index in range(5)},
     },
 }
+
+# Local iron colours keep chain links legible without brightening the hide,
+# brow plates, hoof cuffs or the rest of the saddle hardware.
+EXTRA_MATERIALS = {"ravager": {"CHAIN_IRON": "858b88", "CHAIN_EDGE": "a0a6a1"}}
 
 SIDES = ((-1, "right"), (1, "left"))
 
@@ -295,18 +299,26 @@ def _blaze():
         radius = .55 + .18 * (i % 3)
         if 9.0 < y < 15.5:
             radius += .30
-        x, z = math.cos(angle) * radius, math.sin(angle) * radius + .85
+        # One controlled plume iteration: 30% wider billows, 15% longer tail
+        # from the fixed neck. Head, solar core and all rod rings stay in place.
+        x, z = math.cos(angle) * radius * 1.30, (math.sin(angle) * radius + .85) * 1.30
+        y = 5.4 + (y - 5.4) * 1.15
         node = mesh.bone(f"smoke_{i}", body, (x, y, z),
                          (i * 7 % 25, i * 19 % 90, i * 11 % 31))
-        size = 2.15 + .27 * (i % 4)
+        size = (2.15 + .27 * (i % 4)) * 1.30
         mesh.center(node, C, 0, 0, 0, size * .70, size * .80, size * .72)
         mesh.center(node, S, 0, 0, 0, size, size * .57, size * .62)
         mesh.center(node, S, 0, 0, 0, size * .62, size * .91, size * .91)
     for i in range(8):
         a = i * 2.37
         radius = 2.6 + .55 * (i % 3)
+        x, z = math.cos(a) * radius, math.sin(a) * radius
+        # The front-centre shard hid the sun as a black plug in native view.
+        # Keep it beside the smoke, outside the filled core's front silhouette.
+        if i == 2:
+            x = 3.6
         node = mesh.bone(f"basalt_{i}", body,
-                         (math.cos(a) * radius, 7.5 + i * 2.12, math.sin(a) * radius),
+                         (x, 7.5 + i * 2.12, z),
                          (21 + i * 7, i * 17, 13 + i * 3))
         size = .62 + .14 * (i % 3) if i < 5 else 1.05 + .11 * (i % 2)
         mesh.center(node, M if i % 2 else D, 0, 0, 0, size, size * 1.24, size * .86)
@@ -459,6 +471,56 @@ def _chain_links(mesh, name, parent, points):
         mesh.center(link, M, 0, .52, 0, .86, .23, .24)
 
 
+def _ravager_chain_links(mesh, name, parent, points, surface_normal=(1, 0, 0)):
+    """Connected open iron rings following the outside of the native hide."""
+    root = mesh.bone(name, parent)
+    lengths = [math.dist(a, b) for a, b in zip(points, points[1:])]
+    total = sum(lengths)
+    count = max(1, math.ceil(total / 1.14))
+
+    def sample(distance):
+        for start, end, length in zip(points, points[1:], lengths):
+            if distance <= length:
+                return tuple(a + (b - a) * distance / length for a, b in zip(start, end))
+            distance -= length
+        return points[-1]
+
+    centers = [sample(total * i / count) for i in range(count + 1)]
+    for i, point in enumerate(centers):
+        before, after = centers[max(0, i - 1)], centers[min(count, i + 1)]
+        delta = tuple(b - a for a, b in zip(before, after))
+        size = math.sqrt(sum(value * value for value in delta))
+        along = tuple(value / size for value in delta)
+        # A broad ring face lies against the flank; alternate links turn out
+        # of that plane to retain real open interlocking geometry in 3 views.
+        nx, ny, nz = surface_normal
+        across = (along[1] * nz - along[2] * ny,
+                  along[2] * nx - along[0] * nz,
+                  along[0] * ny - along[1] * nx)
+        size = math.sqrt(sum(value * value for value in across))
+        across = tuple(value / size for value in across)
+        normal = (along[1] * across[2] - along[2] * across[1],
+                  along[2] * across[0] - along[0] * across[2],
+                  along[0] * across[1] - along[1] * across[0])
+        twist = math.radians(70 if i % 2 else 0)
+        across = tuple(a * math.cos(twist) + n * math.sin(twist)
+                       for a, n in zip(across, normal))
+        normal = (across[1] * along[2] - across[2] * along[1],
+                  across[2] * along[0] - across[0] * along[2],
+                  across[0] * along[1] - across[1] * along[0])
+        ry = math.asin(max(-1, min(1, -across[2])))
+        if abs(math.cos(ry)) > 1e-6:
+            rx, rz = math.atan2(along[2], normal[2]), math.atan2(across[1], across[0])
+        else:
+            rx, rz = 0, math.atan2(-along[0], along[1])
+        link = mesh.bone(f"{name}_{i}", root, point,
+                         tuple(math.degrees(value) for value in (rx, ry, rz)))
+        mesh.center(link, "CHAIN_IRON", -.42, 0, 0, .24, 1.42, .28)
+        mesh.center(link, "CHAIN_IRON", .42, 0, 0, .24, 1.42, .28)
+        mesh.center(link, "CHAIN_EDGE", 0, -.59, 0, 1.08, .24, .28)
+        mesh.center(link, "CHAIN_IRON", 0, .59, 0, 1.08, .24, .28)
+
+
 def _ravager():
     mesh = Shape()
     body = mesh.bone("body")
@@ -546,12 +608,41 @@ def _ravager():
                [(sign * .28, 3.0, -3.8), (sign * .28, 7.1, 0), (sign * .28, 3.0, 3.8)], D, .38, .48, 1)
         for z in (-5.4, -2.7, 0, 2.7, 5.4):
             mesh.center(banner, M, sign * .22, .3, z, .33, .62, .62)
-        points = [(sign * (7.8 + 2.7 * math.sin(i / 10 * math.pi)),
-                   -2.0 + 6.0 * math.sin(i / 10 * math.pi), -5.4 + i * 1.75) for i in range(11)]
-        _chain_links(mesh, "saddle_chain_" + side, body, points)
+        # The old flat side flag ended at Z=10.45, entirely in front of the
+        # rump (Z=16.95). Fold just its trailing corner around the haunch,
+        # leaving a broad open centre for the existing tail and both feet.
+        fold = [(10.2, 9.8), (10.7, 12.0), (10.7, 14.3),
+                (10.3, 16.6), (8.8, 17.45), (7.2, 17.45)]
+        for i, ((x0, z0), (x1, z1)) in enumerate(zip(fold, fold[1:])):
+            dx, dz = sign * (x1 - x0), z1 - z0
+            length = (7.6, 9.2, 11.0, 10.2, 8.7)[i]
+            panel = mesh.bone(f"banner_rear_fold_{side}_{i}", body,
+                              (sign * (x0 + x1) / 2, 2.8, (z0 + z1) / 2),
+                              (0, math.degrees(math.atan2(dx, dz)), 0))
+            span = math.hypot(dx, dz) + .06
+            mesh.center(panel, C, 0, length / 2, 0, .46, length, span)
+            mesh.center(panel, D, sign * .27, length - .34, span * .2,
+                        .08, .68, min(.7, span * .45))
+        # The previous chain centres X=7.8..10.5 were buried in the X=10.5
+        # shoulder or coincident with the side flag. Keep all drooping rings
+        # outside that surface; short upper runs return to the iron saddle.
+        for strand, sag in (("upper", 3.5), ("lower", 5.8)):
+            points = [(sign * x, y, z) for x, y, z in (
+                (6.5, -5.8, -3.0), (11.65, -1.6, -3.2),
+                (11.75, sag - 1.4, -.3), (11.85, sag, 3.4),
+                (11.75, sag - 1.4, 7.1), (11.65, -1.6, 10.1),
+                (6.5, -5.8, 9.8))]
+            _ravager_chain_links(mesh, f"saddle_chain_{side}_{strand}", body, points)
+        # A rear quarter-chain lies beyond the rump and folded flag, rather
+        # than depending on edge-on side rings to suggest the rear drape.
+        _ravager_chain_links(mesh, "rear_chain_" + side, body,
+                             [(sign * x, y, z) for x, y, z in (
+                                 (2.0, -.2, 18.3), (5.2, .8, 18.3),
+                                 (8.2, 3.3, 18.3), (10.8, 4.6, 18.3))], (0, 0, 1))
         # A second short cheek chain hangs from the horn collar.
-        _chain_links(mesh, "cheek_chain_" + side, head,
-                     [(sign * 6.65, 1.8 + i * .93, -.2 - i * .38) for i in range(6)])
+        _ravager_chain_links(mesh, "cheek_chain_" + side, head,
+                             [(sign * 7.55, .4, -.2)] +
+                             [(sign * 7.55, 1.8 + i * .93, -.2 - i * .38) for i in range(6)])
         for i in range(3):
             plate = mesh.bone(f"shoulder_plate_{side}_{i}", body,
                               (sign * (5.8 + i * 1.5), .3 + i * 1.1, -4.9), (0, 0, sign * (8 + 7 * i)))

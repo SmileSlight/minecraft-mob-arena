@@ -849,6 +849,7 @@ public final class ArenaServer {
                 && !(source.is(DamageTypeTags.IS_FIRE) && target.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
     }
     public static float nativeDamage(LivingEntity target, DamageSource source, float raw) {
+        if (!ownedDamage(target, source) && ArenaSummons.nativeDamageSource(source)) return 0;
         if (ownedDamage(target, source) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !Float.isFinite(raw) || raw <= 0) return raw;
         NativeCombatActor.get(target);
         String kind = nativeKind(source);

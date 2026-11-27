@@ -20,6 +20,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.phys.Vec3;
 import static dev.mobarena.fullmod.server.ArenaJson.*;
 
@@ -35,11 +37,12 @@ public final class ArenaSummons implements AutoCloseable {
         final String hero, skill, behavior, damageType, targetPriorityBuff;
         final long until;
         final Vec3 origin;
-        final double damage, range;
+        final double damage, range, attackRange;
         final double slow, deathRadius;
         final int interval;
         final Vec3 rushDirection;
         final long rushEnd;
+        final SummonMotion motion;
         long nextAttack;
         LivingEntity target;
         Unit(ServerPlayer owner, Mob entity, String skill, JsonObject options, Vec3 origin, double damage, int duration, long now) {
@@ -47,6 +50,10 @@ public final class ArenaSummons implements AutoCloseable {
             this.behavior = str(options, "behavior", "attack"); this.damageType = str(options, "damageType", "physical");
             this.targetPriorityBuff = str(options, "targetPriorityBuff", "");
             this.origin = origin; this.damage = damage; this.range = Math.clamp(num(options, "range", 12), 1, 32);
+            // Current attack/guard recipes all use the existing 2.5-block contact strike.
+            // "range" is acquisition/leash distance, not permission to deal damage through that whole circle.
+            this.attackRange = Math.min(range, 2.5);
+            this.motion = new SummonMotion(entity, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
             this.interval = Math.clamp(integer(options, "intervalTicks", 20), 5, 200);
             this.slow = num(options, "hitSlow", 0);
             this.deathRadius = num(options, "deathSlowRadius", 0);
@@ -54,9 +61,14 @@ public final class ArenaSummons implements AutoCloseable {
             this.rushEnd = now + integer(options, "rushTicks", 0);
             this.until = now + Math.clamp(duration, 1, 1200); this.nextAttack = now + interval;
         }
+        boolean currentOwner() {
+            return owner.isAlive() && !owner.isRemoved() && !owner.hasDisconnected()
+                    && owner.level().getServer().getPlayerList().getPlayer(owner.getUUID()) == owner
+                    && owner.level() == entity.level() && hero.equals(ArenaServer.heroId(owner));
+        }
         boolean valid(long now) {
-            return entity.isAlive() && !entity.isRemoved() && owner.isAlive() && !owner.isRemoved()
-                    && owner.level() == entity.level() && hero.equals(ArenaServer.heroId(owner)) && until > now;
+            return entity.isAlive() && !entity.isRemoved() && currentOwner() && entity.level().hasChunkAt(entity.blockPosition())
+                    && until > now && ACTIVE.get(entity.getUUID()) == this;
         }
     }
     private final ServerPlayer owner;
@@ -67,18 +79,32 @@ public final class ArenaSummons implements AutoCloseable {
         if (registered) return;
         registered = true;
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity.getTags().contains(MARKER) && !ACTIVE.containsKey(entity.getUUID())) entity.discard();
+            Unit unit = ACTIVE.get(entity.getUUID());
+            if (entity.getTags().contains(MARKER) && (unit == null || unit.entity != entity || !unit.valid(ArenaServer.now()))) entity.discard();
         });
     }
     public static boolean allied(ServerPlayer source, LivingEntity target) {
         Unit unit = ACTIVE.get(target.getUUID());
-        return unit != null && (unit.owner == source || source.isAlliedTo(unit.owner));
+        return unit != null && unit.entity == target && (unit.owner == source || source.isAlliedTo(unit.owner));
     }
     public static ServerPlayer owner(LivingEntity target) {
-        Unit unit = ACTIVE.get(target.getUUID()); return unit == null ? null : unit.owner;
+        Unit unit = ACTIVE.get(target.getUUID()); return unit == null || unit.entity != target ? null : unit.owner;
+    }
+    private static boolean controlled(net.minecraft.world.entity.Entity entity) {
+        Unit unit = entity == null ? null : ACTIVE.get(entity.getUUID());
+        return unit != null && unit.entity == entity;
+    }
+    /** World safety survives registry cleanup that runs before a dead mob's native removal. */
+    public static boolean temporary(net.minecraft.world.entity.Entity entity) {
+        return entity != null && entity.getTags().contains(MARKER);
+    }
+    /** Native retaliation/contact/projectiles may not bypass the single owner-attributed attack path. */
+    public static boolean nativeDamageSource(DamageSource source) {
+        return controlled(source.getEntity()) || controlled(source.getDirectEntity())
+                || source.getDirectEntity() instanceof Projectile projectile && controlled(projectile.getOwner());
     }
     public static boolean decoy(LivingEntity target) {
-        Unit unit = ACTIVE.get(target.getUUID()); return unit != null && unit.behavior.equals("decoy");
+        Unit unit = ACTIVE.get(target.getUUID()); return unit != null && unit.entity == target && unit.behavior.equals("decoy");
     }
     static void replay(LivingEntity target, ServerPlayer viewer) {
         if (!ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
@@ -131,55 +157,75 @@ public final class ArenaSummons implements AutoCloseable {
     public void tick(long now) {
         for (Unit unit : List.copyOf(units)) {
             if (!unit.valid(now)) {
-                if (unit.entity.isDeadOrDying() && unit.deathRadius > 0 && owner.isAlive() && owner.level() == unit.entity.level()
-                        && unit.hero.equals(ArenaServer.heroId(owner)) && now <= unit.until) deathSlow(unit, now);
+                if (unit.entity.isDeadOrDying() && unit.deathRadius > 0 && unit.currentOwner()
+                        && ACTIVE.get(unit.entity.getUUID()) == unit && now < unit.until) deathSlow(unit, now);
                 remove(unit);
                 continue;
             }
             Mob mob = unit.entity;
             if (unit.behavior.equals("decoy")) {
-                if (now < unit.rushEnd && unit.rushDirection.lengthSqr() > .0001) {
-                    Vec3 step = unit.rushDirection.scale(.25);
-                    if (mob.level().noCollision(mob, mob.getBoundingBox().move(step))) {
-                        mob.setDeltaMovement(step.x, mob.getDeltaMovement().y, step.z);
-                        mob.hurtMarked = true;
-                        mob.setYRot((float) Math.toDegrees(Math.atan2(-step.x, step.z)));
-                        mob.setYHeadRot(mob.getYRot());
-                    }
-                }
+                unit.motion.rush(unit.rushDirection, now < unit.rushEnd ? .25 : 0, ArenaStatuses.canMove(mob));
                 if (now % 10 == 0) for (Mob enemy : owner.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(unit.range),
-                        candidate -> candidate != mob && ArenaFields.recipient(owner, candidate, "enemy"))) {
+                        candidate -> candidate != mob && hostile(unit, candidate))) {
                     if (enemy.getTarget() == owner || enemy.getTarget() == null) enemy.setTarget(mob);
                 }
                 continue;
             }
             Vec3 anchor = unit.behavior.equals("guard") ? unit.origin : owner.position();
-            if (now % 5 == 0 || unit.target == null || !ArenaFields.recipient(owner, unit.target, "enemy")) {
-                unit.target = owner.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(unit.range),
-                        target -> ArenaFields.recipient(owner, target, "enemy") && target.position().distanceToSqr(anchor) <= unit.range * unit.range
-                                && ArenaFields.sight(owner, mob.getEyePosition(), target.getEyePosition()))
-                        .stream().min(Comparator.<LivingEntity, Boolean>comparing(target -> unit.targetPriorityBuff.isEmpty()
-                                        || !ArenaStatuses.hasFrom(target, unit.targetPriorityBuff, owner))
-                                .thenComparing(target -> !(target instanceof ServerPlayer))
-                                .thenComparingDouble(mob::distanceToSqr)).orElse(null);
+            if (now % 5 == Math.floorMod(mob.getId(), 5) || !target(unit, unit.target, anchor)) {
+                unit.target = owner.level().getEntitiesOfClass(LivingEntity.class,
+                        ArenaGeometry.searchBox(owner, mob.position(), mob.position(), unit.range), candidate -> target(unit, candidate, anchor))
+                        .stream().min(Comparator.<LivingEntity, Boolean>comparing(candidate -> !(candidate instanceof ServerPlayer))
+                                .thenComparing(candidate -> unit.targetPriorityBuff.isEmpty()
+                                        || !ArenaStatuses.hasFrom(candidate, unit.targetPriorityBuff, owner))
+                                .thenComparingDouble(candidate -> distance(unit, mob.position(), candidate.position()))
+                                .thenComparingInt(LivingEntity::getId)).orElse(null);
             }
-            Vec3 goal = unit.target == null ? anchor : unit.target.position();
-            Vec3 delta = goal.subtract(mob.position()).multiply(1, 0, 1);
-            if (delta.lengthSqr() > 2.25) {
-                Vec3 move = delta.normalize().scale(.18);
-                if (ArenaFields.sight(owner, mob.position().add(0, .4, 0), mob.position().add(move).add(0, .4, 0))) {
-                    mob.setDeltaMovement(move.x, mob.getDeltaMovement().y, move.z); mob.hurtMarked = true;
-                    mob.setYRot((float)Math.toDegrees(Math.atan2(-move.x, move.z)));
-                    mob.setYHeadRot(mob.getYRot());
-                }
-            }
-            if (unit.target != null && now >= unit.nextAttack && mob.distanceToSqr(unit.target) <= 6.25
-                    && ArenaFields.sight(owner, mob.getEyePosition(), unit.target.getEyePosition())) {
+            Vec3 goal = goal(unit, anchor);
+            unit.motion.tick(goal, unit.target == null ? 1.5 : Math.max(.5, unit.attackRange - .3),
+                    .18 * Math.clamp(ArenaStatuses.multiplier(mob, "move_speed"), 0, 3), ArenaStatuses.canMove(mob), now);
+            if (!unit.valid(now)) continue; // Native collision/fall callbacks may close the owner's scope.
+            if (target(unit, unit.target, anchor) && ArenaStatuses.canAttack(mob) && now >= unit.nextAttack
+                    && distance(unit, mob.position(), unit.target.position()) <= unit.attackRange * unit.attackRange) {
                 unit.nextAttack = now + unit.interval;
-                if (ArenaServer.damage(owner, unit.target, unit.damage, unit.damageType, false, unit.skill) && unit.slow > 0)
-                    ArenaStatuses.apply(owner, unit.target, "slow", unit.slow, 16, 1, "", 1, false, now);
+                LivingEntity attacked = unit.target;
+                mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                if (ArenaServer.damage(owner, attacked, unit.damage * ArenaStatuses.outgoing(mob), unit.damageType, false, unit.skill)
+                        && unit.slow > 0 && unit.valid(now) && attacked.isAlive() && hostile(unit, attacked))
+                    ArenaStatuses.apply(owner, attacked, "slow", unit.slow, 16, 1, "", 1, false, now);
             }
         }
+    }
+
+    private static double distance(Unit unit, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        return ArenaGeometry.usePlanar(unit.owner) ? delta.horizontalDistanceSqr() : delta.lengthSqr();
+    }
+
+    private static boolean hostile(Unit unit, LivingEntity candidate) {
+        return candidate != null && candidate != unit.entity && !candidate.isRemoved()
+                && ServerAutoTarget.hostile(unit.owner, candidate);
+    }
+
+    private static boolean target(Unit unit, LivingEntity candidate, Vec3 anchor) {
+        return hostile(unit, candidate) && unit.entity.level() == candidate.level()
+                && candidate.level().hasChunkAt(candidate.blockPosition())
+                && distance(unit, unit.entity.position(), candidate.position()) <= unit.range * unit.range
+                && distance(unit, anchor, candidate.position()) <= unit.range * unit.range
+                && (!ArenaGeometry.usePlanar(unit.owner) || ArenaCombatLayers.same(unit.entity, candidate))
+                && CombatVision.entity(unit.owner, candidate)
+                && ArenaFields.sight(unit.owner, unit.entity.getEyePosition(), candidate.getEyePosition());
+    }
+
+    private static Vec3 goal(Unit unit, Vec3 anchor) {
+        if (unit.target == null) {
+            double y = unit.behavior.equals("guard") ? unit.origin.y : ArenaCombatLayers.surface(unit.owner);
+            if (unit.motion.flying()) y += 1.2;
+            return new Vec3(anchor.x, y, anchor.z);
+        }
+        Vec3 point = unit.target.position();
+        double y = ArenaCombatLayers.surface(unit.target) + (unit.motion.flying() ? 1.2 : 0);
+        return new Vec3(point.x, y, point.z);
     }
     private void deathSlow(Unit unit, long now) {
         Vec3 at = unit.entity.position();
@@ -191,7 +237,8 @@ public final class ArenaSummons implements AutoCloseable {
     }
     private void remove(Unit unit) {
         units.remove(unit);
-        ACTIVE.remove(unit.entity.getUUID());
+        ACTIVE.remove(unit.entity.getUUID(), unit);
+        unit.motion.close();
         if (owner.level() == unit.entity.level())
             ArenaServer.fxOn(owner, unit.entity, "summon_end:" + unit.hero, unit.entity.position(), Vec3.ZERO, 1);
         unit.entity.discard();

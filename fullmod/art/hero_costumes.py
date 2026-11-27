@@ -9,7 +9,7 @@ from pathlib import Path
 import random
 
 from PIL import Image, ImageColor
-from costume_shapes import MATERIALS, MOUNT_PALETTES, humanoid, mount
+from costume_shapes import MATERIALS, MOUNT_PALETTES, RETAINED_AUTHORS, humanoid, mount, retained_palette, retained_materials
 import v7_monster_shapes as monsters
 import v7_pillager_shapes as pillager
 
@@ -256,6 +256,16 @@ def monster_metadata(mesh, style=None, shapes=None):
     return mesh
 
 
+def retained_metadata(mesh, style):
+    """Expose the actual bind envelope without changing the humanoid rig kind."""
+    if style not in RETAINED_AUTHORS:
+        return mesh
+    bounds = visual_bounds(mesh["bones"])
+    mesh["visualBounds"] = bounds
+    mesh["previewScale"] = round(min(1, 28 / max(b - a for a, b in zip(*bounds))), 5)
+    return mesh
+
+
 def mesh_bytes(meshes):
     # The optional v7 hero follows the legacy mount rows in both full and
     # selective builds, regardless of the order in which recipes were baked.
@@ -453,7 +463,10 @@ def main():
             monster_metadata(meshes[style], style, shapes)
             artwork = portrait(texture, meshes[style]["bones"], whole=True)
         else:
-            meshes[style], texture = bake_costume(style, design["palette"], boards[style], humanoid(style, design, heads))
+            meshes[style], texture = bake_costume(style, retained_palette(style, design["palette"]),
+                                                  boards[style], humanoid(style, design, heads),
+                                                  extra_materials=retained_materials(style))
+            retained_metadata(meshes[style], style)
             artwork = portrait(texture, meshes[style]["bones"])
         write(path, texture)
         write(portraits / path.name, artwork)
@@ -461,7 +474,9 @@ def main():
         if selected is not None and style not in selected:
             continue
         board = boards["chicken_jockey"] if style == "chicken_mount" else boards[style]
-        meshes[style], texture = bake_costume(style, palette, board, mount(style))
+        meshes[style], texture = bake_costume(style, retained_palette(style, palette), board, mount(style),
+                                              extra_materials=retained_materials(style))
+        retained_metadata(meshes[style], style)
         write(output / (style + ".png"), texture)
     write(mesh_path, mesh_bytes(meshes))
     white = BytesIO()

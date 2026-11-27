@@ -205,24 +205,105 @@ public final class DefaultCostumes {
 
     /** Render frustum only. Entity collision and all server radii are untouched. */
     public static AABB cullingBox(Entity entity, AABB vanilla) {
-        if (!(entity instanceof Player) || !HeroAppearance.disguised(entity.getId())) return vanilla;
-        Spec active = activeForm(spec(HeroAppearance.all().get(entity.getId())), entity.getId());
-        if (active == null || !active.species.startsWith(MONSTER_PREFIX)) return vanilla;
-        String style = active.species.substring(MONSTER_PREFIX.length());
-        AABB bounds = HumanoidCostumes.visualBounds(style);
-        double radius = Math.hypot(Math.max(Math.abs(bounds.minX), Math.abs(bounds.maxX)),
-                Math.max(Math.abs(bounds.minZ), Math.abs(bounds.maxZ))) * active.scale + .25;
-        if (style.equals("slime")) radius *= 1.5;
-        double margin = style.startsWith("ender_dragon") || style.equals("phantom") ? 1.25 : .30;
-        if (style.equals("spider") || style.equals("cave_spider") || style.equals("silverfish")) {
-            radius += .85; margin = .85;
+        if (!(entity instanceof Player player) || !HeroAppearance.disguised(entity.getId())) return vanilla;
+        String hero = HeroAppearance.all().get(entity.getId());
+        Spec active = activeForm(spec(hero), entity.getId());
+        if (active == null) return vanilla;
+        float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        BonePose action = isMonster(hero) ? FeedbackActionAdapters.receive(entity.getId()) : PlayerActions.sample(entity.getId());
+        AABB result = unionVisual(vanilla, player, active.species, active.scale, active.anchor, active.lift, partial, action);
+        boolean humanoid = active.species.startsWith(ARMOR_PREFIX);
+        boolean seated = humanoid && !active.layers.isEmpty() && (!"skeleton_horse_rider".equals(hero)
+                || !SkeletonVisuals.hasStatus(entity.getId(), "horse_dismounted_v6"));
+        // Identical visibility gate to CostumeLayer.submit: a dismounted rider does not retain its old mount envelope.
+        if (!active.species.startsWith(MONSTER_PREFIX) && (!humanoid || seated)) for (Layer layer : active.layers)
+            result = unionVisual(result, player, layer.species, layer.scale, layer.anchor, layer.lift, partial, action);
+        return result;
+    }
+
+    private static String costumeStyle(String species) {
+        for (String prefix : new String[]{ARMOR_PREFIX, MONSTER_PREFIX, MOUNT_PREFIX})
+            if (species.startsWith(prefix)) return species.substring(prefix.length());
+        return "";
+    }
+
+    private static AABB unionVisual(AABB previous, Player player, String species, float scale, float anchor,
+                                    float lift, float partial, BonePose action) {
+        String style = costumeStyle(species);
+        AABB authored = HumanoidCostumes.visualBounds(style);
+        if (authored == null) return previous; // Older meshes deliberately fall back to the native box.
+        boolean monster = species.startsWith(MONSTER_PREFIX);
+        AABB envelope;
+        if (monster) {
+            double radius = Math.hypot(Math.max(Math.abs(authored.minX),Math.abs(authored.maxX)),
+                    Math.max(Math.abs(authored.minZ),Math.abs(authored.maxZ))) + .25;
+            if (style.equals("slime")) radius *= 1.5;
+            double margin = style.startsWith("ender_dragon") || style.equals("phantom") ? 1.25 : .30;
+            if (style.equals("spider") || style.equals("cave_spider") || style.equals("silverfish")) {
+                double clearance = MonsterCostumePose.wallCorrectionLimit(style);
+                radius += clearance; margin = clearance;
+            }
+            double top = authored.maxY + margin;
+            if (style.equals("magma_cube")) top = Math.max(top,2.95);
+            if (style.equals("slime")) top = Math.max(top,2.20);
+            envelope = new AABB(-radius,authored.minY-margin,-radius,radius,top,radius);
+        } else {
+            // This cached chain-length envelope covers every joint rotation, including large staff/cape swings and seated knees.
+            // Current joint translations plus .35 blocks cover native crouch offsets, saddle bob and its 50ms damped follower.
+            double radius = HumanoidCostumes.visualRadius(style) + jointTranslation(action) + .35;
+            envelope = authored.minmax(new AABB(-radius,1.5-radius,-radius,radius,1.5+radius,radius));
         }
-        double top = bounds.maxY * active.scale + margin;
-        if (style.equals("magma_cube")) top = Math.max(top, 2.95);
-        if (style.equals("slime")) top = Math.max(top, 2.20);
-        double hover = ClientHover.offset(entity.getId()) + active.lift;
-        return vanilla.minmax(new AABB(entity.getX() - radius, entity.getY() + bounds.minY * active.scale + hover - margin,
-                entity.getZ() - radius, entity.getX() + radius, entity.getY() + top + hover, entity.getZ() + radius));
+        float impact = ClientHitFeedback.flashScale(player.getId());
+        double modelScale = (15.0/16) * scale * impact * (monster ? 16.0/15 : 1);
+        double entityScale = player.getScale();
+        float w = action.weight();
+        Quaternionf root = new Quaternionf().rotationXYZ(action.pitch()*w,action.yaw()*w,action.roll()*w);
+        float bodyYaw = Mth.rotLerp(partial,player.yBodyRotO,player.yBodyRot);
+        Quaternionf facing = new Quaternionf().rotationY((float)Math.toRadians(180-bodyYaw));
+        Vec3 at = player.getPosition(partial), motion = ClientMotion.visualOffset(player.getId());
+        double hover = ClientHover.offset(player.getId());
+        double minX=Double.POSITIVE_INFINITY,minY=minX,minZ=minX,maxX=Double.NEGATIVE_INFINITY,maxY=maxX,maxZ=maxX;
+        double radial = 0;
+        for (int mask=0;mask<8;mask++) {
+            double x=(mask&1)==0?envelope.minX:envelope.maxX;
+            double y=(mask&2)==0?envelope.minY:envelope.maxY;
+            double z=(mask&4)==0?envelope.minZ:envelope.maxZ;
+            // Actual Avatar stack: native scale -> root -> XY flip -> 15/16 -> T(-1.501)+T(1.5-lift) -> costume scale/anchor.
+            Vector3f point = new Vector3f((float)(-x*modelScale),
+                    (float)((y+(anchor-24)/16.0)*modelScale+(15.0/16)*(.001+lift)),(float)(z*modelScale));
+            point.y -= .9F; root.transform(point);
+            point.add(action.x()*w,.9F+action.y()*w,action.z()*w);
+            radial = Math.max(radial,point.length());
+            facing.transform(point);
+            double wx=at.x+(point.x+motion.x)*entityScale;
+            double wy=at.y+(point.y+motion.y+hover)*entityScale;
+            double wz=at.z+(point.z+motion.z)*entityScale;
+            minX=Math.min(minX,wx);minY=Math.min(minY,wy);minZ=Math.min(minZ,wz);
+            maxX=Math.max(maxX,wx);maxY=Math.max(maxY,wy);maxZ=Math.max(maxZ,wz);
+        }
+        AABB world = new AABB(minX,minY,minZ,maxX,maxY,maxZ).inflate(.15*entityScale);
+        String name = net.minecraft.ChatFormatting.stripFormatting(player.getName().getString());
+        boolean upsideDown = "Dinnerbone".equals(name) || "Grumm".equals(name);
+        boolean swimming = player.getSwimAmount(partial)>0;
+        if (swimming || player.isAutoSpinAttack() || player.isPassenger() || upsideDown
+                || player.getPose()!=Pose.STANDING && player.getPose()!=Pose.CROUCHING) {
+            // Vanilla pose rotations precede our root hook; a sphere about the entity origin covers their full rotation.
+            // Swimming also adds T(0,-1,.3), including its fade-out. Bed/upside-down poses add their own translations.
+            double padding = swimming ? 1.05*entityScale : 0;
+            if (player.isSleeping()) padding += 2*Math.max(1,entityScale);
+            if (upsideDown) padding += player.getBbHeight()+.1; // Native setup divides this by scale before the outer scale.
+            double r = radial*entityScale + .15*entityScale + padding;
+            Vec3 center = at.add(motion.x*entityScale,(motion.y+hover)*entityScale,motion.z*entityScale);
+            world = world.minmax(new AABB(center.x-r,center.y-r,center.z-r,center.x+r,center.y+r,center.z+r));
+        }
+        return previous.minmax(world);
+    }
+
+    private static double jointTranslation(BonePose pose) {
+        double maximum=0;
+        for (Joint joint : new Joint[]{pose.head(),pose.body(),pose.rightArm(),pose.leftArm(),pose.rightLeg(),pose.leftLeg()})
+            maximum=Math.max(maximum,Math.sqrt(joint.x()*joint.x()+joint.y()*joint.y()+joint.z()*joint.z()));
+        return maximum*pose.weight()/16;
     }
 
     private static Spec spec(String hero) {
@@ -542,7 +623,9 @@ public final class DefaultCostumes {
                 } else {
                     copy("right_leg", frame.rightLeg); copy("left_leg", frame.leftLeg);
                 }
-                if (template.model instanceof CostumeModel) {
+                if (template.model instanceof CostumeModel costume) {
+                    if (costume.style.equals("skeleton_horse_rider")) riderShins(frame.mounted, 1.4137F);
+                    else if (costume.style.equals("spider_jockey")) riderShins(frame.mounted, 1.1170107F);
                     HumanoidCostumes.animate(root, frame.age, frame.action);
                     V6SkillArt.poseCostume(root, frame.actor, frame.action.weight());
                 }
@@ -620,6 +703,17 @@ public final class DefaultCostumes {
                     bind.z() + from.z() - source.bind.z());
             target.setRotation(from.xRot(), from.yRot(), from.zRot());
         }
+        private void riderShins(boolean mounted, float seatedPitch) {
+            for (String side : new String[]{"right", "left"}) {
+                ModelPart thigh = part.apply(side + "_leg");
+                if (thigh == null || !thigh.hasChild(side + "_shin")) continue;
+                ModelPart shin = thigh.getChild(side + "_shin");
+                shin.loadPose(shin.getInitialPose());
+                // Only the two explicit rider styles bend these split legs; walking retains the straight bind chain.
+                if (mounted) shin.xRot += seatedPitch;
+            }
+        }
+
         private void seated(String name, float yaw, MountedRiderMotion.Pose rider) {
             ModelPart leg = part.apply(name);
             if (leg != null) MountedRiderMotion.seated(leg, rider, yaw);
@@ -644,9 +738,10 @@ public final class DefaultCostumes {
             String style = species.substring(MONSTER_PREFIX.length());
             return new Template(new MonsterCostumeModel(HumanoidCostumes.bake(style, passId), style), EntityRenderState::new);
         }
-        if (species.startsWith(ARMOR_PREFIX))
-            return new Template(new CostumeModel(HumanoidCostumes.bake(species.substring(ARMOR_PREFIX.length()))),
-                    HumanoidRenderState::new);
+        if (species.startsWith(ARMOR_PREFIX)) {
+            String style = species.substring(ARMOR_PREFIX.length());
+            return new Template(new CostumeModel(HumanoidCostumes.bake(style), style), HumanoidRenderState::new);
+        }
         if (species.startsWith(MOUNT_PREFIX))
             return new Template(new CostumeMountModel(HumanoidCostumes.bake(species.substring(MOUNT_PREFIX.length()))),
                     EntityRenderState::new);
@@ -690,7 +785,8 @@ public final class DefaultCostumes {
     }
 
     private static final class CostumeModel extends HumanoidModel<HumanoidRenderState> {
-        CostumeModel(ModelPart root) { super(root); }
+        final String style;
+        CostumeModel(ModelPart root, String style) { super(root); this.style = style; }
     }
 
     private static final class CostumeMountModel extends Model<EntityRenderState> {

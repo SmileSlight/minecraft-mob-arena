@@ -6,6 +6,8 @@ Magma has eight independently movable rock layers.  Panda is a true four-leg
 bear.  Slime has a solid floating core inside a separate translucent shell.
 """
 
+import math
+
 from costume_shapes import MonsterShape as Shape, C, P, T, A, M, E, D, S
 
 
@@ -22,6 +24,9 @@ PALETTES = {
 # opacity are distinct so the inner face remains legible through the shell.
 ALPHAS = {"slime": {C: 35, M: 105, S: 135, A: 180}}
 
+# Cold forged chain is an attachment, separate from the basalt palette.
+EXTRA_MATERIALS = {"magma_cube": {"CHAIN_IRON": "69655f", "CHAIN_EDGE": "969086"}}
+
 
 def _rounded(mesh, bone, material, center, size, bevel):
     """A full, stepped voxel volume, rather than an intersection of flat skins."""
@@ -30,6 +35,21 @@ def _rounded(mesh, bone, material, center, size, bevel):
     mesh.center(bone, material, x, y, z, w, h - 2 * bevel, d - 2 * bevel)
     mesh.center(bone, material, x, y, z, w - 2 * bevel, h, d - 2 * bevel)
     mesh.center(bone, material, x, y, z, w - 2 * bevel, h - 2 * bevel, d)
+
+
+def _magma_link(mesh, name, parent, center, width, height, rotation=(0, 0, 0)):
+    """Four real iron rails leave an open centre, including edge-on links."""
+    link = mesh.bone(name, parent, center, rotation)
+    rail, depth = .28, .36
+    for sign in (-1, 1):
+        mesh.center(link, "CHAIN_IRON", sign * (width - rail) / 2, 0, 0,
+                    rail, height, depth)
+        mesh.center(link, "CHAIN_IRON", 0, sign * (height - rail) / 2, 0,
+                    width - 2 * rail, rail, depth)
+    # A narrow edge glint does not fill the hole or make a luminous solid bar.
+    mesh.center(link, "CHAIN_EDGE", -(width - rail) / 2 - .045, 0, -.195,
+                .11, height - .18, .065)
+    return link
 
 
 def _magma_cube():
@@ -100,6 +120,36 @@ def _magma_cube():
         mesh.center(face, E, sign * 4.65, .36, -13.39, 1.65, .98, .13)
         mesh.center(face, C, sign * 3.65, -.78, -13.45, 1.18, .65, .14)
         mesh.center(face, C, sign * 5.95, -.97, -13.45, 1.12, .32, .14)
+
+    # Reference top pendants hang freely from the top slab.  They do not bind
+    # the eight spring layers into a rigid cage when the stack opens.
+    for label, center, yaw in (("front", (-7.85, -1.25, -13.62), 0),
+                               ("side", (-13.62, -1.25, -7.85), 90)):
+        hanger = mesh.bone("upper_chain_" + label, "layer_7", center, (0, yaw, 0))
+        mesh.center(hanger, "CHAIN_IRON", 0, .10, .54, 1.38, .55, 1.26)
+        mesh.center(hanger, "CHAIN_EDGE", 0, -.20, .22, .96, .16, .48)
+        for i in range(6):
+            _magma_link(mesh, f"upper_chain_{label}_link_{i}", hanger,
+                        (0, .65 + i * 1.42, 0), 1.38, 2.02,
+                        (0, 58 if i % 2 else 0, 0))
+
+    # The lower forged belt belongs to the second slab only. Alternating
+    # face-on/tilted hollow links stay outside the rock and above the sole;
+    # no chain spans all eight layer pivots or changes their animation.
+    belt = mesh.bone("lower_chain_belt", "layer_1", (0, .95, 0))
+    for label, yaw in (("front", 0), ("left", 90), ("back", 180), ("right", 270)):
+        side = mesh.bone("lower_chain_" + label, belt, rotation=(0, yaw, 0))
+        for i in range(10):
+            tangent = -11.475 + i * 2.55
+            sag = 1.20 * (1 - (tangent / 11.475) ** 2)
+            slope = math.degrees(math.atan(-2.40 * tangent / 11.475 ** 2))
+            _magma_link(mesh, f"lower_chain_{label}_link_{i}", side,
+                        (tangent, sag, -14.08 if i % 2 else -13.47),
+                        2.70, 1.55, (65 if i % 2 else 0, 0, slope))
+    for i, (x, z, yaw) in enumerate(((-13.47, -13.47, -45), (13.47, -13.47, 45),
+                                     (13.47, 13.47, 135), (-13.47, 13.47, 225))):
+        _magma_link(mesh, f"lower_chain_corner_{i}", belt,
+                    (x, 0, z), 1.24, 1.55, (0, yaw, 0))
     return mesh.bones
 
 
@@ -176,20 +226,26 @@ def _panda():
     tail = mesh.bone("tail", "body", (0, .35, 9.28))
     _rounded(mesh, tail, M, (0, 0, 0), (3.15, 3.5, 1.84), .58)
     sash = mesh.bone("bamboo_sash", "body")
-    # Bamboo slats arch over the waist and hang down both real bear flanks.
+    # The body is a stepped solid, not an ellipsoid: its top reaches Y=-8.15
+    # at |X|<=9.2, then the middle flank steps out to |X|=10.8.  Bamboo follows
+    # those actual outer surfaces with slight inward overlap and real thickness.
+    # It is not hidden beneath the broad white haunch or floating off the fur.
     for i in range(-4, 5):
-        x = i * 2.15
-        y = -8.80 + (abs(i) / 4) ** 2 * 2.20
-        mesh.center(sash, T, x, y, 3.90, 1.91, .81, 5.65)
+        x = i * 2.05
+        y = -8.43 + (abs(i) / 4) ** 2 * .04
+        mesh.center(sash, T, x, y, 3.90, 1.91, .65, 5.65)
         for z in (1.48, 6.25):
-            mesh.center(sash, A, x, y - .39, z, 2.08, .22, .39)
+            mesh.center(sash, A, x, y - .37, z, 2.05, .22, .39)
     for sign in (-1, 1):
         for j in range(5):
             z = 1.55 + j * 1.12
-            mesh.center(sash, T, sign * 10.35, -1.66, z, .54, 10.68, .95)
-            mesh.center(sash, D, sign * 10.65, -1.30, z + .38, .10, 9.75, .10)
+            # Three joined pieces conform to the top bevel and broad flank.
+            mesh.center(sash, T, sign * 9.40, -7.36, z, .50, 1.58, .95)
+            mesh.center(sash, T, sign * 10.245, -6.68, z, 2.07, .34, .95)
+            mesh.center(sash, T, sign * 11.03, -1.39, z, .50, 10.26, .95)
+            mesh.center(sash, D, sign * 11.32, -1.30, z + .38, .10, 9.75, .10)
         for y in (-5.9, 1.55):
-            mesh.center(sash, A, sign * 10.61, y, 3.78, .27, .38, 5.55)
+            mesh.center(sash, A, sign * 11.38, y, 3.78, .28, .38, 5.55)
         # Bamboo cord necklace follows the shoulder, meeting a bronze disk.
         mesh.rod("necklace_" + str(sign), "body", T,
                  (sign * 7.65, -7.25, -9.95), (sign * 1.35, -.30, -10.30),

@@ -27,6 +27,7 @@ import java.util.function.Function;
 final class HumanoidCostumes {
     private static final JsonObject MESHES = load();
     private static final java.util.Map<String, AABB> VISUAL_BOUNDS = new HashMap<>();
+    private static final java.util.Map<String, Double> VISUAL_RADII = new HashMap<>();
     record RenderPass(String id, boolean translucent, boolean emissive) {}
     private static final java.util.Map<String, List<RenderPass>> RENDER_PASSES = new HashMap<>();
 
@@ -47,12 +48,46 @@ final class HumanoidCostumes {
     }
 
     static AABB visualBounds(String style) {
+        if (style == null || !MESHES.has(style) || !MESHES.get(style).isJsonObject()) return null;
+        JsonObject shape = MESHES.getAsJsonObject(style);
+        // Legacy humanoids have no metadata. Keep their vanilla culling instead of treating them as monsters.
+        if (!shape.has("visualBounds") || !shape.get("visualBounds").isJsonArray()) return null;
         return VISUAL_BOUNDS.computeIfAbsent(style, key -> {
-            var rows = MESHES.getAsJsonObject(key).getAsJsonArray("visualBounds");
+            var rows = shape.getAsJsonArray("visualBounds");
+            if (rows.size() != 2 || !rows.get(0).isJsonArray() || !rows.get(1).isJsonArray()) return null;
             var low = rows.get(0).getAsJsonArray(); var high = rows.get(1).getAsJsonArray();
-            return new AABB(low.get(0).getAsDouble() / 16, (24 - high.get(1).getAsDouble()) / 16,
-                    low.get(2).getAsDouble() / 16, high.get(0).getAsDouble() / 16,
-                    (24 - low.get(1).getAsDouble()) / 16, high.get(2).getAsDouble() / 16);
+            if (low.size() != 3 || high.size() != 3) return null;
+            double x0=low.get(0).getAsDouble(),y0=low.get(1).getAsDouble(),z0=low.get(2).getAsDouble();
+            double x1=high.get(0).getAsDouble(),y1=high.get(1).getAsDouble(),z1=high.get(2).getAsDouble();
+            if (!Double.isFinite(x0+y0+z0+x1+y1+z1) || x0>x1 || y0>y1 || z0>z1) return null;
+            return new AABB(x0/16,(24-y1)/16,z0/16,x1/16,(24-y0)/16,z1/16);
+        });
+    }
+
+    /** Rotation-safe radius about the author model origin; computed once, never traversed during frustum tests. */
+    static double visualRadius(String style) {
+        if (visualBounds(style) == null) return 0;
+        return VISUAL_RADII.computeIfAbsent(style, key -> {
+            JsonObject bones = MESHES.getAsJsonObject(key).getAsJsonObject("bones");
+            var paths = new HashMap<String, Double>();
+            double radius = 0;
+            for (var entry : bones.entrySet()) {
+                JsonObject bone = entry.getValue().getAsJsonObject();
+                var parent = bone.get("parent"); var offset = bone.getAsJsonArray("offset");
+                double x=offset.get(0).getAsDouble(),y=offset.get(1).getAsDouble(),z=offset.get(2).getAsDouble();
+                double path = (parent.isJsonNull() ? 0 : paths.getOrDefault(parent.getAsString(),0.0)) + Math.sqrt(x*x+y*y+z*z);
+                paths.put(entry.getKey(),path);
+                for (var value : bone.getAsJsonArray("boxes")) {
+                    var box=value.getAsJsonArray();
+                    double bx=box.get(2).getAsDouble(),by=box.get(3).getAsDouble(),bz=box.get(4).getAsDouble();
+                    double ex=Math.max(Math.abs(bx),Math.abs(bx+box.get(5).getAsDouble()));
+                    double ey=Math.max(Math.abs(by),Math.abs(by+box.get(6).getAsDouble()));
+                    double ez=Math.max(Math.abs(bz),Math.abs(bz+box.get(7).getAsDouble()));
+                    // Current retained ornament swell is <=1.29 and has no scaled descendants; rotations preserve each chain length.
+                    radius=Math.max(radius,path+1.35*Math.sqrt(ex*ex+ey*ey+ez*ez));
+                }
+            }
+            return radius/16;
         });
     }
 

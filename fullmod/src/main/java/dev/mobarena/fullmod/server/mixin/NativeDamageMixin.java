@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server.mixin;
 
 import dev.mobarena.fullmod.server.ArenaServer;
+import dev.mobarena.fullmod.server.ArenaSummons;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -26,6 +27,7 @@ abstract class NativeDamageMixin {
 
     @WrapMethod(method = "hurtServer")
     private boolean mobarena$hitWindow(ServerLevel level, DamageSource source, float amount, Operation<Boolean> original) {
+        if (ArenaSummons.nativeDamageSource(source)) return false;
         LivingEntity target = (LivingEntity)(Object)this;
         try (var call = ArenaServer.beginNativeDamage(target, source)) {
             boolean windowAllows = call.bypassWindow() || target.invulnerableTime <= 10 || amount > lastHurt;

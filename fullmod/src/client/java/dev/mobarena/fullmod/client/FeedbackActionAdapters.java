@@ -129,8 +129,10 @@ public final class FeedbackActionAdapters {
                 0, -.055F * brace, .015F * shot, -.025F * shot, 0, 0, 1);
         if (view == null || view.skill().isEmpty() || view.skill().equals("curtain_salvo"))
             return mix(carry, ready, pillagerAimWeight(actor, view));
-        // Q/W/E retain their authored actions and recover into low carry, rather than a permanent aimed grip.
-        return mix(carry, authored, Math.clamp(view.weight(), 0, 1));
+        // A confirmed shot or R recovery can outlive the next Q/W/E clip's opening envelope.
+        // Keep that same raised baseline for shoulder, sight tracking and wrist, then blend the authored action.
+        BonePose baseline = mix(carry, ready, pillagerAimWeight(actor, view));
+        return mix(baseline, authored, Math.clamp(view.weight(), 0, 1));
     }
 
     /** A mouth/core/front-claw impulse for creature first-person grips, with no imaginary player arms. */

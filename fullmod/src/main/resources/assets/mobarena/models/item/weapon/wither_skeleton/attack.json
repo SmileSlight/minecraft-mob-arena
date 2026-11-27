@@ -113,9 +113,9 @@
   },
   "textures": {
     "surface_0": "mobarena:item/weapon_surface/blackstone",
-    "surface_1": "mobarena:item/weapon_surface/stone",
+    "surface_1": "mobarena:item/weapon_surface/polished_blackstone",
     "surface_2": "mobarena:item/weapon_surface/polished_blackstone",
-    "surface_3": "mobarena:item/weapon_surface/gray_concrete",
+    "surface_3": "mobarena:item/weapon_surface/magma",
     "ink": "mobarena:item/weapon/wither_skeleton/attack",
     "particle": "mobarena:item/weapon_surface/blackstone"
   }

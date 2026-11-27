@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.visual.CameraImpact;
 import dev.mobarena.fullmod.visual.GpuSkillFx;
+import dev.mobarena.fullmod.client.MobaCamera;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -17,8 +18,10 @@ public abstract class GameRendererFxMixin {
     private void mobarena$ultimateFov(Camera camera, float partialTick, boolean useSettings,
                                       CallbackInfoReturnable<Float> cir) {
         float offset = CameraImpact.fovOffset();
-        if (offset != 0 && useSettings && camera.entity() == Minecraft.getInstance().player)
-            cir.setReturnValue(Math.clamp(cir.getReturnValue() + offset, 1, 170));
+        if (useSettings && camera.entity() == Minecraft.getInstance().player) {
+            float base = MobaCamera.active() ? MobaCamera.fov() : cir.getReturnValue();
+            if (MobaCamera.active() || offset != 0) cir.setReturnValue(Math.clamp(base + offset, 1, 170));
+        }
     }
 
     @Inject(method = "close", at = @At("HEAD"))
