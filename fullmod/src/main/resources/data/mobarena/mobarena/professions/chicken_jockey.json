@@ -319,5 +319,10 @@
     "appearance": {
       "model": "chicken_jockey"
     }
+  },
+  "combatRadii": {
+    "hit": 0.55,
+    "selection": 0.95,
+    "push": 0.35
   }
 }

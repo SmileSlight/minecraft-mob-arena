@@ -520,5 +520,10 @@
     "appearance": {
       "model": "charged_creeper"
     }
+  },
+  "combatRadii": {
+    "hit": 0.65,
+    "selection": 1.0,
+    "push": 0.35
   }
 }

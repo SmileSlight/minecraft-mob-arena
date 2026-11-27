@@ -188,6 +188,7 @@ public final class ArenaServer {
             ticker.register(TickPhase.STATUS, "fabric-status", tick -> {
                 ArenaStatuses.tick(now());
                 ServerMotion.tick(server);
+                ArenaUnitPush.tick(server);
             }, scope);
             ticker.register(TickPhase.PROJECTILE, "fabric-attacks", tick -> {
                 for (var combat : combats())
@@ -204,7 +205,10 @@ public final class ArenaServer {
                     if (current(combat)) combat.tickResource(now());
             }, scope);
             ticker.register(TickPhase.NETWORK_FLUSH, "fabric-hud", tick -> {
-                if (now() % 4 == 0) for (var player : server.getPlayerList().getPlayers()) sync(player);
+                if (now() % 4 == 0) {
+                    for (var player : server.getPlayerList().getPlayers()) sync(player);
+                    ArenaGeometrySync.flush(server);
+                }
             }, scope);
         });
         ServerLifecycleEvents.SERVER_STARTED.register(ArenaFields::init);
@@ -238,6 +242,7 @@ public final class ArenaServer {
         });
         EntityTrackingEvents.START_TRACKING.register((entity, viewer) -> {
             if (entity instanceof LivingEntity living) {
+                ArenaGeometrySync.track(viewer, living);
                 ArenaStatuses.replayPresentation(living, viewer);
                 ArenaShields.replay(living, viewer);
                 ArenaSummons.replay(living, viewer);
@@ -248,14 +253,19 @@ public final class ArenaServer {
                 var combat = combat(owner); if (combat != null) combat.skills().replay(viewer);
             }
         });
+        EntityTrackingEvents.STOP_TRACKING.register((entity, viewer) -> {
+            if (entity instanceof LivingEntity living) ArenaGeometrySync.untrack(viewer, living);
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {
             clear(handler.player); removeDummy(handler.player); forget(handler.player);
+            ArenaGeometrySync.forget(handler.player);
             ServerAimIntent.forget(handler.player);
             ServerControl.forget(handler.player);
             INPUT_LAST.remove(handler.player.getUUID()); INPUT_CURRENT.remove(handler.player.getUUID());
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> {
             clear(old); ArenaStatuses.clear(old); forget(old); sendCatalog(player);
+            ArenaGeometrySync.forget(old);
             if (active(player)) resume(player, !alive);
             sync(player);
             // The catalog reset clears all client form states, including already tracked peers.
@@ -291,6 +301,7 @@ public final class ArenaServer {
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof LivingEntity living) {
+                ArenaCombatLayers.forget(living);
                 if (living instanceof ServerPlayer player) { clear(player); ServerControl.remove(player); ServerMotion.cancel(player); }
                 ArenaStatuses.clear(living);
                 NativeCombatActor.remove(living);
@@ -301,6 +312,8 @@ public final class ArenaServer {
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
             for (var combat : combats()) clear(combat.owner);
             ArenaFields.reset(); ArenaStatuses.reset(); INPUTS.clear();
+            ArenaCombatLayers.clear();
+            ArenaGeometrySync.clear();
             ServerMotion.clear(); ServerControl.reset(); NativeCombatActor.reset();
             ServerAimIntent.clear();
             ServerHeroHover.clear();

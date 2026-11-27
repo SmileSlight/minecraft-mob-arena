@@ -444,5 +444,10 @@
       "bobAmplitude": 0.03,
       "bobPeriodTicks": 72
     }
+  },
+  "combatRadii": {
+    "hit": 0.55,
+    "selection": 0.85,
+    "push": 0.35
   }
 }

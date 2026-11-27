@@ -338,7 +338,7 @@ def main():
     else:
         for path, value in products.items():
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(value, encoding='utf-8')
+            path.write_text(value, encoding='utf-8', newline='\n')
     print(f'Native VFX: {report["heroes"]} heroes, {report["skillRecords"]} skills, {report["statuses"]} statuses, '
           f'{report["shields"]} shields; max {report["maxLayerFaces"]} faces/layer, {report["maxStageFaces"]} faces/stage; '
           f'{report["uniqueSkillGeometries"]} explicit full-stage geometries; game acceptance NOT performed.')

@@ -1,5 +1,19 @@
 # Fabric 数据包与通用战斗平台
 
+## v7 竞技场半径和楼层
+
+0.7.0-alpha.1 的职业可通过 `combatRadii` 配置 `hit`（受击）、`selection`（选定）和 `push`（单位互推）。三个值都需填写，单位为方块，允许范围为 0.05 至 4 格。省略整个对象的旧职业仍兼容原版规则。例子来自骷髅。
+
+```json
+"combatRadii": { "hit": 0.65, "selection": 0.95, "push": 0.35 }
+```
+
+需要改体型的职业可另设 `combatRadiusForms`，以已定义的状态 ID（例如 `dragon_grounded`）为键，其状态类型须为 `form`。多个形态同时激活时，按目录顺序取首个。未覆盖的半径继承基础值。模型缩放独立于这三项，方块通行使用原版碰撞形状。
+
+配置了平面规则的职业默认在同层结算，支撑面高度相差 1.25 格以内视为同层。确需跨层的技能或机关，在其 `area` 或 `object` 对象中设 `"crossLayers": true`，仍须遵守对应的墙体和视线规则。服务端通过可选的单位数据包更新支持该功能的客户端。旧客户端依旧可以连接，战斗由服务端裁定。[本批进展与验证范围](progress.zh-CN.md#fabric-070-alpha1--v7-战斗判定首批)
+
+## 历史 0.5.1 接口
+
 适用于 `fullmod/` 的双端 Fabric **0.5.1 / 协议 v4**、Minecraft Java 1.21.11。基本职业字段保持兼容，但双端不能与 0.4.x 混用。默认目录为 33 职业、194 技能记录、72 状态；配置闭合不等于实机验收。下文低空漂浮接口已包含在 0.5.1 产物中，只调整客户端外观，不改变物理或技能数值。[本轮交接](handoff-fabric-0.5.1.zh-CN.md) · [同源数值手册](roster-fabric-0.5.0.zh-CN.md)。选职/退出正式流程仍未定义，只保留 OP 调试。
 
 0.4.0 新增 `presentation.animation` 的动作 profile/关键帧、`weapon.presentation` 普通/强化动作、`presentation.appearance` 原生外观与六骨骼 ItemModel；完整示例见[动作与默认时装指南](native-player-actions.zh-CN.md)。技能的 `clientFx` 可覆写原生特效样式、颜色、半径、长度和 FOV；它们仅影响视觉，真实几何仍来自 `area`，不能用更大的贴图获得命中。Shader 源、纹理与模型属于客户端资源，数据包只同步已验证的玩法/呈现元数据，不安装任意客户端脚本。

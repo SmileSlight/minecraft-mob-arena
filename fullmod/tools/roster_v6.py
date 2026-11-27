@@ -16,6 +16,7 @@ from v6_killer_rabbit import update as update_killer_rabbit
 from v6_second_batch import update as update_second_batch
 from v6_third_batch import update as update_third_batch
 from v6_progression_and_mobility import update as update_progression_and_mobility
+from v7_combat_radii import update as update_combat_radii
 
 
 def text(skill, name, summary, description):
@@ -153,6 +154,7 @@ def main():
     update_core_roles(catalog)
     update_final_roles(catalog)
     update_progression_and_mobility(catalog)
+    update_combat_radii(catalog)
 
     records = [(path, catalog, True)]
     records += [(DATA / f"professions/{key}.json", row, False) for key, row in heroes.items()]

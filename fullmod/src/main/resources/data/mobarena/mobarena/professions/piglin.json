@@ -585,5 +585,10 @@
     "cast": "minecraft:entity.piglin.angry",
     "kill": "minecraft:entity.piglin.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.65,
+    "selection": 0.95,
+    "push": 0.35
   }
 }

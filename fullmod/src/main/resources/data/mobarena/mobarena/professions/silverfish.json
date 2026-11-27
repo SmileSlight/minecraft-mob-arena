@@ -381,5 +381,10 @@
     "cast": "minecraft:entity.silverfish.ambient",
     "kill": "minecraft:entity.silverfish.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.55,
+    "selection": 0.75,
+    "push": 0.35
   }
 }

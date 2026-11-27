@@ -409,5 +409,10 @@
     "cast": "minecraft:entity.zombified_piglin.ambient",
     "kill": "minecraft:entity.zombified_piglin.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.65,
+    "selection": 1.0,
+    "push": 0.35
   }
 }

@@ -380,5 +380,10 @@
     "appearance": {
       "model": "spider_jockey"
     }
+  },
+  "combatRadii": {
+    "hit": 0.8,
+    "selection": 1.35,
+    "push": 0.5
   }
 }

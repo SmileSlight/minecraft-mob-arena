@@ -5,7 +5,7 @@
   "client": ["KeyboardMixin", "MouseMixin", "SelectedSlotSync", "BowHandMixin", "BowPoseMixin", "BowModelMixin", "StatusInventoryMixin",
     "SkillDecorationMixin", "TrainingTokenClickMixin", "AutoAimSlotMixin", "PlayerCostumeMixin", "CostumeLayersMixin",
     "HiddenHeroHandMixin", "InventoryHeroPreviewMixin", "HeroInventorySlotsMixin", "CreativeInventorySlotAccess", "PlayerActionRootMixin", "PlayerCostumeHandMixin",
-    "ControlInputMixin", "ClientInputGateMixin", "PredictedMotionMixin", "NativeAttackLockMixin", "NativeWeaponUseLockMixin",
+    "ControlInputMixin", "ClientInputGateMixin", "PredictedMotionMixin", "ClientUnitPushMixin", "NativeAttackLockMixin", "NativeWeaponUseLockMixin",
     "CombatPipelineAccess", "CombatOverlayMixin", "CameraFxMixin", "CameraFovAccess", "GameRendererFxMixin", "FirstPersonEffectFaces"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -65,6 +65,26 @@ public final class CatalogValidator {
             require(assetKeys.add(entry.getKey().replace(':', '/')), path, "hero asset key collides with another stable ID");
             JsonObject hero = object(entry.getValue(), path);
             boolField(hero, "riderInertia", path);
+            if (hero.has("combatRadii")) {
+                String radiiPath = path + ".combatRadii";
+                JsonObject radii = object(hero.get("combatRadii"), radiiPath);
+                require(radii.keySet().equals(Set.of("hit", "selection", "push")), radiiPath,
+                        "requires hit, selection and push radii");
+                for (String key : radii.keySet()) scalar(radii, key, 0, CombatRadii.MIN_RADIUS, CombatRadii.MAX_RADIUS, radiiPath);
+            }
+            if (hero.has("combatRadiusForms")) {
+                String formsPath = path + ".combatRadiusForms";
+                var forms = object(hero.get("combatRadiusForms"), formsPath);
+                require(hero.has("combatRadii") && forms.size() <= 16, formsPath, "requires base radii and up to 16 form statuses");
+                for (var form : forms.entrySet()) {
+                    String formPath = formsPath + "." + form.getKey();
+                    require(str(obj(buffs, form.getKey()), "kind", "").equals("form"), formPath, "requires a declared form status");
+                    var radii = object(form.getValue(), formPath);
+                    require(!radii.isEmpty() && Set.of("hit", "selection", "push").containsAll(radii.keySet()), formPath,
+                            "requires one or more explicitly overridden radii");
+                    for (String key : radii.keySet()) scalar(radii, key, 0, CombatRadii.MIN_RADIUS, CombatRadii.MAX_RADIUS, formPath);
+                }
+            }
             numericStats(hero, "stats", path);
             numericStats(hero, "growth", path);
             JsonObject stats = obj(hero, "stats");
@@ -310,6 +330,7 @@ public final class CatalogValidator {
     }
 
     private static void area(JsonObject area, JsonObject buffs, String path) {
+        boolField(area, "crossLayers", path);
         projectile(area, path);
         exactInteger(area, "maxTargets", 64, 1, 64, path);
         choice(str(area, "shape", "sphere"), SHAPES, path + ".shape");
@@ -397,6 +418,7 @@ public final class CatalogValidator {
         choice(str(effect, "key", ""), OBJECTS, path + ".key");
         if (effect.has("anchor")) choice(str(effect, "anchor", ""), Set.of("owner", "ground"), path + ".anchor");
         JsonObject options = obj(effect, "object");
+        boolField(options, "crossLayers", path + ".object");
         projectile(options, path);
         double hitSeconds = scalar(options, "hitCooldownSeconds", 0, 0, 3600, path);
         if (options.has("hitCooldownSkill") || hitSeconds > 0)

@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientObjects;
 import dev.mobarena.fullmod.client.ClientControl;
+import dev.mobarena.fullmod.client.ClientArenaGeometry;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import dev.mobarena.fullmod.client.SkeletonClient;
 import dev.mobarena.fullmod.client.MobaCamera;
@@ -451,10 +452,11 @@ public final class SkeletonVisuals {
             if (range == null || now - range.tick >= 2) {
                 if (lastRangeQueryTick != Long.MIN_VALUE && now - lastRangeQueryTick < 2) return;
                 lastRangeQueryTick = now;
-                float radius = Math.clamp(SkeletonClient.attackRange(), .1f, 64);
+                var actor = ClientArenaGeometry.actor(player);
+                double radius = Math.clamp(SkeletonClient.attackRange(), .1f, 64) + (actor == null ? 0 : actor.hitRadius());
                 var guide = new GroundSkillGuide(level, player, true, true);
                 guide.sightFrom(player.getEyePosition(partial));
-                guide.attackRange(player.getPosition(partial), radius);
+                guide.attackRange(ClientArenaGeometry.groundAnchor(player, player.getPosition(partial)), radius);
                 range = new RangeCache(now, guide.geometry());
             }
             guides.addAll(range.quads);
@@ -471,13 +473,23 @@ public final class SkeletonVisuals {
             return surface.getType() != HitResult.Type.MISS && surface.getDirection() == Direction.UP
                     ? surface.getLocation().add(0,.035,0) : null;
         }
-        private Entity aimedEnemy(Player player, double distance) {
-            Vec3 from = player.getEyePosition(), end = aim(player, distance, false);
-            var hit = ProjectileUtil.getEntityHitResult(level, player, from, end, new AABB(from, end).inflate(.35),
-                    e -> e instanceof LivingEntity && e != player && e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand), .15f);
-            if (hit == null || player.isAlliedTo(hit.getEntity()) || hit.getEntity() instanceof Player other
+        private Entity aimedEnemy(Player player, double distance, boolean crossLayers) {
+            Entity target;
+            if (ClientArenaGeometry.actor(player) != null) {
+                Vec3 from = player.position();
+                Vec3 look = MobaCamera.active() ? SkeletonClient.previewDirection() : player.getLookAngle();
+                Vec3 direction = look.multiply(1, 0, 1).normalize();
+                if (direction.lengthSqr() < .000001) return null;
+                target = ClientArenaGeometry.pickThroughAim(Minecraft.getInstance(), from, from.add(direction.scale(distance)), distance, crossLayers);
+            } else {
+                Vec3 from = player.getEyePosition(), end = aim(player, distance, false);
+                var hit = ProjectileUtil.getEntityHitResult(level, player, from, end, new AABB(from, end).inflate(.35),
+                        e -> e instanceof LivingEntity && e != player && e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand), .15f);
+                target = hit == null ? null : hit.getEntity();
+            }
+            if (target == null || player.isAlliedTo(target) || target instanceof Player other
                     && (other.getAbilities().invulnerable || !player.canHarmPlayer(other))) return null;
-            return hit.getEntity();
+            return target;
         }
         private Vec3 horizontal(Vec3 direction) {
             Vec3 flat = new Vec3(direction.x,0,direction.z);
@@ -564,6 +576,8 @@ public final class SkeletonVisuals {
             }
             Vec3 base=player.position(), look=MobaCamera.active()
                     ? SkeletonClient.previewDirection() : player.getLookAngle(), direction=horizontal(look);
+            boolean crossLayers = ClientRoster.flag(area, "crossLayers") || ClientRoster.flag(skill, "crossLayers");
+            Vec3 rangeAnchor = ClientArenaGeometry.groundAnchor(player, base).add(0, .045, 0);
             boolean sight = !ClientRoster.string(area, "occlusion", "sight").equals("ignore");
             if (sight) projection.sightFrom(player.getEyePosition());
             var drag = ClientRoster.object(skill, "drag");
@@ -616,9 +630,13 @@ public final class SkeletonVisuals {
                 }
                 if (targeted) {
                     double reach = ClientRoster.targetRange(skill, area);
-                    var target = aimedEnemy(player, reach);
-                    if (target != null) circle(target.position(),target.getBbWidth()*.5+.1);
-                    projection.castRange(base.add(0, .045, 0), reach);
+                    var target = aimedEnemy(player, reach, crossLayers);
+                    if (target != null) {
+                        var actor = ClientArenaGeometry.actor(target);
+                        circle(ClientArenaGeometry.groundAnchor(target, target.position()),
+                                actor == null ? target.getBbWidth() * .5 + .1 : actor.hitRadius());
+                    }
+                    projection.castRange(rangeAnchor, reach);
                 }
                 else circle(base.add(0,.06,0),.72);
                 return;
@@ -630,14 +648,14 @@ public final class SkeletonVisuals {
                         : ClientRoster.number(drag, "startRange", ClientRoster.number(area, "range", 10));
                 Vec3 center;
                 if (anchor.equals("lock")) {
-                    Entity target=aimedEnemy(player,reach);
-                    center=target == null ? null : target.position();
+                    Entity target=aimedEnemy(player,reach,crossLayers);
+                    center=target == null ? null : ClientArenaGeometry.groundAnchor(target, target.position());
                 } else center=aim(player,reach,true);
                 if (center!=null) {
                     if (sight) projection.sightFrom(center.add(0,.35,0));
                     outline(area,center,direction);
                 }
-                projection.castRange(base.add(0, .045, 0), reach);
+                projection.castRange(rangeAnchor, reach);
             } else if (anchor.equals("projectile")) {
                 // Age zero is at the origin; the server retires a zone before advancing at duration.
                 double distance=ClientRoster.number(area,"speed",.8)*Math.max(0,ClientRoster.number(area,"duration",1)-1);

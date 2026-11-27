@@ -375,5 +375,10 @@
     "cast": "minecraft:entity.slime.squish",
     "kill": "minecraft:entity.slime.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.65,
+    "selection": 1.15,
+    "push": 0.35
   }
 }

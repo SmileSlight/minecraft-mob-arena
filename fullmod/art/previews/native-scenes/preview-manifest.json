@@ -3,7 +3,7 @@
   "kind": "software-author-space-preview",
   "notInGame": true,
   "source": "fullmod/src/main/resources/assets/mobarena/native_skill_scenes.json",
-  "sourceSha256": "d1d281a6e3819bab53baaf6a8662a3fe2cc2c67b103185270309ec82ae5a1126",
+  "sourceSha256": "87eceb71b9f668d06514a14b56c9039f84b1e975c2b2d173bd97d672d4381c7b",
   "renderer": "fullmod/art/preview_native_scenes.py",
   "progress": 0.5,
   "ageTicks": 10,

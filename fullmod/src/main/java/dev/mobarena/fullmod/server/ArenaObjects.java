@@ -1,10 +1,10 @@
 package dev.mobarena.fullmod.server;
 
-import dev.mobarena.fullmod.data.SkillValues;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.data.PlanarGeometry;
+import dev.mobarena.fullmod.data.SkillValues;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,6 +39,7 @@ public final class ArenaObjects implements AutoCloseable {
         final List<JsonObject> statuses;
         final long born;
         final Vec3 origin;
+        final double surface;
         final Map<UUID, Long> bounced = new HashMap<>();
         Vec3 position, direction;
         double remaining;
@@ -48,6 +49,7 @@ public final class ArenaObjects implements AutoCloseable {
             this.id = id; this.caster = this.controller = owner; this.kind = kind; this.power = power; this.position = this.origin = at;
             this.world = owner.level(); this.casterHero = this.controllerHero = ArenaServer.heroId(owner);
             this.skill = skill; this.projectile = ProjectileRules.of(options, true); this.health = num(options, "health", 0);
+            surface = kind.missile() ? ArenaCombatLayers.surface(owner) : ArenaCombatLayers.floor(owner, at);
             this.direction = owner.getLookAngle().normalize(); this.born = now; this.options = options;
             this.remaining = num(options, "range", kind == Kind.BANK ? 12 : kind == Kind.FEINT ? 18 : 24);
             this.statuses = impacts(owner, kind, options);
@@ -142,11 +144,15 @@ public final class ArenaObjects implements AutoCloseable {
         var wall = ArenaFields.clip(controller, from, to); boolean blocked = object.projectile.blockByWalls() && wall.getType() != HitResult.Type.MISS;
         if (blocked) to = wall.getLocation();
         double radius = num(object.options, "collisionRadius", object.kind == Kind.BANK ? .28 : .5);
-        for (LivingEntity target : object.projectile.sweep(controller, from, to, radius)) {
+        boolean planar = ArenaGeometry.usePlanar(controller);
+        Vec3 end = blocked && planar ? ArenaGeometry.beforeWall(from, to) : to;
+        boolean crossLayers = bool(object.options, "crossLayers", false);
+        List<LivingEntity> targets = blocked && planar && from.equals(end) ? List.of()
+                : object.projectile.sweep(controller, from, end, radius, object.surface, crossLayers);
+        for (LivingEntity target : targets) {
             if (object.hit.contains(target.getUUID())) continue;
             boolean damaging = object.projectile.canDamage(controller, target);
-            var box = target.getBoundingBox().inflate(radius);
-            object.position = box.contains(from) ? from : box.clip(from, to).orElse(to);
+            object.position = ArenaGeometry.contact(controller, target, from, end, radius);
             if (!damaging && object.projectile.blockByActors()) { remove(object); return; }
             if (!damaging) continue;
             if (ArenaStatuses.interceptProjectile(target)) { remove(object); return; }
@@ -178,10 +184,14 @@ public final class ArenaObjects implements AutoCloseable {
     }
     private void burst(ObjectState object, double multiplier, long now) {
         var controller = object.controller; double radius = num(object.options, "radius", object.kind == Kind.SALVO ? 2 : 2.6);
-        Vec3 origin = object.position.subtract(object.direction.scale(.1));
-        for (var victim : controller.level().getEntitiesOfClass(LivingEntity.class, new AABB(object.position, object.position).inflate(radius), t -> ArenaFields.recipient(controller, t, "enemy"))) {
+        Vec3 center = object.position, origin = center.subtract(object.direction.scale(.1));
+        boolean planar = ArenaGeometry.usePlanar(controller), crossLayers = bool(object.options, "crossLayers", false);
+        for (var victim : controller.level().getEntitiesOfClass(LivingEntity.class, ArenaGeometry.searchBox(controller, center, center, radius),
+                t -> ArenaFields.recipient(controller, t, "enemy") && (!planar || crossLayers || ArenaCombatLayers.same(object.surface, t)))) {
             if (!valid(object)) break;
-            if (victim.getBoundingBox().getCenter().distanceToSqr(object.position) > radius * radius || !ArenaFields.sight(controller, origin, victim.getEyePosition())) continue;
+            double distance = planar ? victim.position().subtract(center).horizontalDistanceSqr() : victim.getBoundingBox().getCenter().distanceToSqr(center);
+            Vec3 sightTarget = planar ? ArenaGeometry.actorCenter(controller, victim) : victim.getEyePosition();
+            if (distance > radius * radius || !ArenaFields.sight(controller, origin, sightTarget)) continue;
             if (!object.projectile.canDamage(controller, victim) || ArenaStatuses.blockSpell(controller, victim)) continue;
             if (!ArenaServer.damage(controller, victim, object.power * multiplier * object.impactScale,
                     str(object.options, "damageType", "magic"), false, object.skill)) continue;
@@ -267,7 +277,8 @@ public final class ArenaObjects implements AutoCloseable {
         Vec3 from = owner.getEyePosition(), dir = owner.getLookAngle();
         ObjectState selected = null; double best = 3.75;
         for (var object : ACTIVE.values()) {
-            if (!valid(object) || object.kind == Kind.BANK || !object.kind.missile() || object.redirected || object.controller.level() != owner.level() || !ArenaFields.recipient(object.controller, owner, "enemy")) continue;
+            if (!valid(object) || object.kind == Kind.BANK || !object.kind.missile() || object.redirected || object.controller.level() != owner.level() || !ArenaFields.recipient(object.controller, owner, "enemy")
+                    || ArenaGeometry.usePlanar(owner) && !ArenaCombatLayers.same(object.surface, owner)) continue;
             Vec3 delta = object.position.subtract(from); double along = delta.dot(dir);
             if (along < 0 || along >= best || delta.lengthSqr() - along * along > .64 || !ArenaFields.sight(owner, from, object.position)) continue;
             selected = object; best = along;
@@ -281,17 +292,25 @@ public final class ArenaObjects implements AutoCloseable {
         return strike(source, from, to, damage, radius, true);
     }
     static boolean strike(ServerPlayer source, Vec3 from, Vec3 to, double damage, double radius, boolean blockByWalls) {
+        return strike(source, from, to, damage, radius, blockByWalls, ArenaCombatLayers.surface(source));
+    }
+    static boolean strike(ServerPlayer source, Vec3 from, Vec3 to, double damage, double radius, boolean blockByWalls, double surface) {
         ObjectState picked = null;
         double best = Double.POSITIVE_INFINITY;
         Vec3 ray = to.subtract(from);
         if (ray.lengthSqr() < .0001 || damage <= 0) return false;
+        boolean planar = ArenaGeometry.usePlanar(source);
         for (ObjectState object : ACTIVE.values()) {
             if (!valid(object) || object.health <= 0 || object.world != source.level()
-                    || object.controller == source || source.isAlliedTo(object.controller)) continue;
-            double along = Math.clamp(object.position.subtract(from).dot(ray) / ray.lengthSqr(), 0, 1);
+                    || object.controller == source || source.isAlliedTo(object.controller)
+                    || planar && !ArenaCombatLayers.same(surface, object.surface)) continue;
+            double contactRadius = num(object.options, "collisionRadius", .65) + radius;
+            double along = planar ? PlanarGeometry.segmentContact(from.x, from.z, to.x, to.z, object.position.x, object.position.z, contactRadius)
+                    : Math.clamp(object.position.subtract(from).dot(ray) / ray.lengthSqr(), 0, 1);
+            if (along >= best) continue;
             Vec3 point = from.add(ray.scale(along));
-            if (point.distanceToSqr(object.position) > Math.pow(num(object.options, "collisionRadius", .65) + radius, 2)
-                    || blockByWalls && !ArenaFields.sight(source, from, point) || along >= best) continue;
+            if (!planar && point.distanceToSqr(object.position) > contactRadius * contactRadius
+                    || blockByWalls && (!ArenaFields.sight(source, from, point) || planar && !ArenaFields.sight(source, point, object.position))) continue;
             picked = object; best = along;
         }
         if (picked == null) return false;

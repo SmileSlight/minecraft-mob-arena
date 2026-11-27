@@ -199,22 +199,26 @@ public final class MobaCamera {
         ray.normalize().rotate(camera.rotation());
         Vec3 origin = camera.position(), end = origin.add(new Vec3(ray).scale(96));
         Vec3 hit = client.level.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player)).getLocation();
+        LivingEntity selected = ClientArenaGeometry.actor(client.player) == null
+                ? nativeCursorEntity(client, origin, hit) : ClientArenaGeometry.pickThroughCursor(client, origin, hit);
+        Vec3 point = selected == null ? hit : ClientArenaGeometry.aimPoint(selected);
+        worldTarget = new CursorTarget(point, CombatVisibility.region(client, point), selected == null ? -1 : selected.getId());
+        return worldTarget;
+    }
+
+    private static LivingEntity nativeCursorEntity(Minecraft client, Vec3 origin, Vec3 hit) {
         double closest = origin.distanceToSqr(hit);
-        Vec3 target = hit;
-        int entityId = -1;
-        for (var mob : client.level.getEntities(client.player, new AABB(origin, hit).inflate(.1),
-                entity -> entity instanceof LivingEntity living && entity.isPickable() && CombatVisibility.entity(client, living))) {
-            var box = mob.getBoundingBox();
-            var entry = box.clip(origin, hit);
+        LivingEntity selected = null;
+        for (LivingEntity candidate : client.level.getEntitiesOfClass(LivingEntity.class, new AABB(origin, hit).inflate(.1),
+                entity -> entity != client.player && entity.isPickable() && CombatVisibility.entity(client, entity))) {
+            var entry = candidate.getBoundingBox().clip(origin, hit);
             if (entry.isEmpty()) continue;
             double distance = origin.distanceToSqr(entry.get());
             if (distance < closest) {
                 closest = distance;
-                target = box.getCenter();
-                entityId = mob.getId();
+                selected = candidate;
             }
         }
-        worldTarget = new CursorTarget(target, CombatVisibility.region(client, target), entityId);
-        return worldTarget;
+        return selected;
     }
 }

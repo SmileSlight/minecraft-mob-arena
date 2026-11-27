@@ -60,6 +60,7 @@ public final class SkeletonClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MobaCamera.init();
+        ClientArenaGeometry.init();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Appearance.TYPE, (value, context) -> HeroAppearance.set(value.entity(), value.hero()));
         ClientPlayNetworking.registerGlobalReceiver(Wire.HoverState.TYPE, (value, context) -> ClientHover.receive(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.Catalog.TYPE, (value, context) -> {

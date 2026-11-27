@@ -348,5 +348,10 @@
     "appearance": {
       "model": "killer_rabbit"
     }
+  },
+  "combatRadii": {
+    "hit": 0.55,
+    "selection": 0.75,
+    "push": 0.35
   }
 }

@@ -348,5 +348,10 @@
       "model": "skeleton_horse_rider"
     }
   },
-  "riderInertia": true
+  "riderInertia": true,
+  "combatRadii": {
+    "hit": 0.8,
+    "selection": 1.35,
+    "push": 0.5
+  }
 }

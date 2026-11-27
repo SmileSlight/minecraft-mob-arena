@@ -473,5 +473,10 @@
     "cast": "minecraft:entity.panda.sneeze",
     "kill": "minecraft:entity.panda.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.8,
+    "selection": 1.2,
+    "push": 0.5
   }
 }

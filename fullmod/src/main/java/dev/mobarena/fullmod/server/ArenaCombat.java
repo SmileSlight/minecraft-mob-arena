@@ -29,7 +29,8 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 /** Server-owned attacks: a model frame never awards a hit. */
 public final class ArenaCombat {
     private record Flight(int serial, Vec3 position, Vec3 direction, double left, double speed, double damage,
-                          String kind, String hero, ProjectileRules rules, Set<UUID> hit, LivingEntity lock) {}
+                          String kind, String hero, ProjectileRules rules, Set<UUID> hit, LivingEntity lock,
+                          double surface, Vec3 origin, double reach) {}
     public final ServerPlayer owner;
     public final ServerLevel world;
     public final String heroId;
@@ -165,7 +166,7 @@ public final class ArenaCombat {
     }
     private void release(long now) {
         LivingEntity target = forcedTarget() == null ? lockedTarget : null;
-        Vec3 direction = target == null ? attackDirection() : lockedDirection(target);
+        Vec3 direction = target == null ? ArenaGeometry.basicHeading(owner, attackDirection()) : lockedDirection(target);
         if (direction == null) { cancelDraw(); return; }
         releaseAt = -1;
         if (!canAttack()) return;
@@ -176,19 +177,21 @@ public final class ArenaCombat {
         lockedTarget = null;
         int serial = attackSerial;
         boolean ranged = str(weapon, "mode", "melee").equals("ranged");
-        double range = Math.clamp(stat("attack_range"), .1, 64), speed = Math.clamp(num(weapon, "projectileSpeed", 3), .05, 10);
+        double range = ArenaGeometry.basicTravel(owner, Math.clamp(stat("attack_range"), .1, 64));
+        double speed = Math.clamp(num(weapon, "projectileSpeed", 3), .05, 10);
         String suffix = series.contains("|charged") ? "|charged" : "";
         CombatSounds.basic(owner, "release");
         ArenaServer.cue(owner, null, ranged ? Wire.CUE_PROJECTILE : Wire.CUE_CAST, serial, start, direction,
                 ranged ? (int)Math.ceil(range / speed) : 4, suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
         if (ranged) {
             flights.add(new Flight(serial, start, direction, range, speed, damage,
-                    str(weapon, "damageType", "physical"), heroId, ProjectileRules.of(weapon, true), new HashSet<>(), target));
+                    str(weapon, "damageType", "physical"), heroId, ProjectileRules.of(weapon, true), new HashSet<>(), target,
+                    ArenaCombatLayers.surface(owner), start, range));
             if (target != null) ArenaServer.basicLock(owner, serial, target);
         } else {
             Vec3 end = start.add(direction.scale(range));
             var hit = swept(start, end, .28).stream().findFirst();
-            Vec3 objectEnd = hit.map(victim -> victim.getBoundingBox().inflate(.28).clip(start, end).orElse(start)).orElse(end);
+            Vec3 objectEnd = hit.map(victim -> ArenaGeometry.contact(owner, victim, start, end, .28)).orElse(end);
             if (ArenaObjects.strike(owner, start, objectEnd, damage, .28)) { ArenaStatuses.breakConceal(owner); return; }
             hit.ifPresent(victim -> ArenaServer.damage(owner, victim, damage, str(weapon, "damageType", "physical"), true));
         }
@@ -208,21 +211,34 @@ public final class ArenaCombat {
         Vec3 aim = ServerAutoTarget.direction(owner);
         return aim == null ? owner.getLookAngle() : aim;
     }
-    private Vec3 attackOrigin() { return owner.getEyePosition().add(0, -.18, 0); }
+    private Vec3 attackOrigin() {
+        if (ArenaGeometry.usePlanar(owner))
+            return new Vec3(owner.getX(), ArenaCombatLayers.surface(owner) + owner.getEyeHeight() - .18, owner.getZ());
+        return owner.getEyePosition().add(0, -.18, 0);
+    }
 
     private Vec3 lockedDirection(LivingEntity target) {
         if (!ServerAutoTarget.visible(owner, target)) return null;
-        Vec3 from = attackOrigin(), center = target.getBoundingBox().getCenter();
+        double range = Math.clamp(stat("attack_range"), .1, 64);
+        if (!ArenaGeometry.basicInRange(owner, target, range)) return null;
+        Vec3 from = attackOrigin(), center = ArenaGeometry.actorCenter(owner, target);
         if (!ArenaFields.sight(owner, from, center)) return null;
-        Vec3 direction = center.subtract(from).normalize();
+        Vec3 direction = ArenaGeometry.basicHeading(owner, center.subtract(from).normalize());
         if (direction.lengthSqr() < .0001) return null;
-        Vec3 end = from.add(direction.scale(Math.clamp(stat("attack_range"), .1, 64)));
+        Vec3 end = from.add(direction.scale(ArenaGeometry.basicTravel(owner, range)));
         var weapon = obj(hero, "weapon");
         if (!str(weapon, "mode", "melee").equals("ranged"))
             return swept(from, end, .28).stream().findFirst().orElse(null) == target ? direction : null;
 
         var rules = ProjectileRules.of(weapon, true);
         if (!rules.canDamage(owner, target)) return null;
+        if (rules.blockByWalls()) {
+            var wall = ArenaFields.clip(owner, from, end);
+            if (wall.getType() != HitResult.Type.MISS) {
+                end = ArenaGeometry.beforeWall(from, wall.getLocation());
+                if (from.equals(end)) return null;
+            }
+        }
         int pierced = 0;
         for (var blocker : rules.sweep(owner, from, end, .12)) {
             if (blocker == target) return direction;
@@ -236,26 +252,37 @@ public final class ArenaCombat {
         LivingEntity lock = flight.lock;
         if (lock != null) {
             if (lock.isRemoved() || !ServerAutoTarget.hostile(owner, lock) || !CombatVision.entity(owner, lock)
-                    || !owner.level().hasChunkAt(lock.blockPosition()) || flight.hit.contains(lock.getUUID())) lock = null;
+                    || !owner.level().hasChunkAt(lock.blockPosition()) || flight.hit.contains(lock.getUUID())
+                    || ArenaGeometry.usePlanar(owner) && !ArenaCombatLayers.same(flight.surface, lock)) lock = null;
             else {
-                Vec3 toward = lock.getBoundingBox().getCenter().subtract(from).normalize();
+                Vec3 toward = ArenaGeometry.basicHeading(owner, ArenaGeometry.actorCenter(owner, lock).subtract(from).normalize());
                 if (toward.lengthSqr() > .0001) direction = toward;
             }
         }
         Vec3 to = from.add(direction.scale(Math.min(flight.speed, flight.left)));
+        if (!owner.level().hasChunkAt(net.minecraft.core.BlockPos.containing(to))) {
+            ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, from, Vec3.ZERO, 0, 0);
+            return null;
+        }
         var wall = owner.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
         boolean blocked = flight.rules.blockByWalls() && wall.getType() != HitResult.Type.MISS;
-        if (blocked) to = wall.getLocation().subtract(direction.scale(.002));
-        var collision = flight.rules.sweep(owner, from, to, .12);
+        if (blocked) {
+            to = ArenaGeometry.beforeWall(from, wall.getLocation());
+            if (from.equals(to)) {
+                ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, to, Vec3.ZERO, 0, 0);
+                return null;
+            }
+        }
+        var collision = flight.rules.sweep(owner, from, to, .12, flight.surface, false);
         Vec3 cursor = from;
         double damage = flight.damage;
+        boolean planar = ArenaGeometry.usePlanar(owner);
         for (var target : collision) {
-            if (flight.hit.contains(target.getUUID())) continue;
+            if (flight.hit.contains(target.getUUID()) || planar && !ArenaGeometry.edgeInRange(flight.origin, target, flight.reach)) continue;
             boolean damaging = flight.rules.canDamage(owner, target);
             if (!damaging && !flight.rules.blockByActors()) continue;
-            var box = target.getBoundingBox().inflate(.12);
-            Vec3 impact = box.contains(from) ? from : box.clip(from, to).orElse(to);
-            if (ArenaObjects.strike(owner, cursor, impact, damage, .12, flight.rules.blockByWalls())) {
+            Vec3 impact = ArenaGeometry.contact(owner, target, from, to, .12);
+            if (ArenaObjects.strike(owner, cursor, impact, damage, .12, flight.rules.blockByWalls(), flight.surface)) {
                 ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, impact, Vec3.ZERO, 0, 0);
                 return null;
             }
@@ -264,13 +291,13 @@ public final class ArenaCombat {
             if (damaging && !intercepted) ArenaServer.damage(owner, target, damage, flight.kind + "_projectile", true);
             flight.hit.add(target.getUUID());
             if (!damaging || intercepted || flight.rules.stopsAfter(priorHits)) {
-                ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, target.getBoundingBox().getCenter(), Vec3.ZERO, 0, 0);
+                ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, impact, Vec3.ZERO, 0, 0);
                 return null;
             }
             damage *= flight.rules.falloff();
             cursor = impact;
         }
-        if (ArenaObjects.strike(owner, cursor, to, damage, .12, flight.rules.blockByWalls())) {
+        if (ArenaObjects.strike(owner, cursor, to, damage, .12, flight.rules.blockByWalls(), flight.surface)) {
             ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, to, Vec3.ZERO, 0, 0);
             return null;
         }
@@ -280,9 +307,24 @@ public final class ArenaCombat {
             return null;
         }
         return new Flight(flight.serial, to, direction, remaining, flight.speed, damage, flight.kind, flight.hero,
-                flight.rules, flight.hit, lock);
+                flight.rules, flight.hit, lock, flight.surface, flight.origin, flight.reach);
     }
+    private record MeleeContact(LivingEntity target, double time) {}
+
     private List<LivingEntity> swept(Vec3 from, Vec3 to, double radius) {
+        if (ArenaGeometry.usePlanar(owner)) {
+            double range = Math.clamp(stat("attack_range"), .1, 64);
+            var wall = ArenaFields.clip(owner, from, to);
+            Vec3 limit = wall.getType() == HitResult.Type.MISS ? to : ArenaGeometry.beforeWall(from, wall.getLocation());
+            if (from.equals(limit)) return List.of();
+            return owner.level().getEntitiesOfClass(LivingEntity.class, ArenaGeometry.searchBox(owner, from, limit, radius),
+                            target -> target(owner, target) && ArenaGeometry.basicInRange(owner, target, range))
+                    .stream().map(target -> new MeleeContact(target, ArenaGeometry.contactFraction(owner, target, from, limit, radius, false)))
+                    .filter(hit -> Double.isFinite(hit.time)
+                            && ArenaFields.sight(owner, from, ArenaGeometry.actorCenter(owner, hit.target)))
+                    .sorted(Comparator.comparingDouble(MeleeContact::time).thenComparingInt(hit -> hit.target.getId()))
+                    .map(MeleeContact::target).toList();
+        }
         return owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(radius), t -> target(owner, t))
                 .stream().filter(t -> {
                     var box = t.getBoundingBox().inflate(radius);

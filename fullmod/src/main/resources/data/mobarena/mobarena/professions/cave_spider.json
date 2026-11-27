@@ -508,5 +508,10 @@
     "cast": "minecraft:entity.spider.ambient",
     "kill": "minecraft:entity.spider.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.55,
+    "selection": 0.8,
+    "push": 0.35
   }
 }

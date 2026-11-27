@@ -426,5 +426,10 @@
     "cast": "minecraft:entity.warden.sonic_boom",
     "kill": "minecraft:entity.warden.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.8,
+    "selection": 1.35,
+    "push": 0.5
   }
 }

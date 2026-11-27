@@ -416,5 +416,10 @@
     "kill": "minecraft:entity.stray.death",
     "cancel": "minecraft:block.tripwire.click_off"
   },
-  "earlyOffensiveHit": true
+  "earlyOffensiveHit": true,
+  "combatRadii": {
+    "hit": 0.65,
+    "selection": 0.95,
+    "push": 0.35
+  }
 }

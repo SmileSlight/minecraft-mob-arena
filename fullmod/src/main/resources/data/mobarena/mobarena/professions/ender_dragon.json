@@ -483,5 +483,10 @@
       "bobPeriodTicks": 72,
       "disabledBuff": "dragon_grounded"
     }
+  },
+  "combatRadii": {
+    "hit": 0.8,
+    "selection": 1.65,
+    "push": 0.5
   }
 }

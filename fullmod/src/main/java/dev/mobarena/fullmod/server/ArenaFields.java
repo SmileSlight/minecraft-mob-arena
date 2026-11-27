@@ -87,6 +87,10 @@ public final class ArenaFields {
         return clip(owner, from, to).getType() == HitResult.Type.MISS;
     }
     public static LivingEntity aim(ServerPlayer owner, double range) {
+        return aim(owner, range, false);
+    }
+    static LivingEntity aim(ServerPlayer owner, double range, boolean crossLayers) {
+        if (ArenaGeometry.usePlanar(owner)) return planarAim(owner, range, crossLayers);
         Vec3 from = owner.getEyePosition(), to = from.add(owner.getLookAngle().scale(range));
         var block = clip(owner, from, to); if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
         final Vec3 end = to;
@@ -94,6 +98,22 @@ public final class ArenaFields {
                 .stream().map(t -> Map.entry(t, t.getBoundingBox().inflate(.15).contains(from) ? Optional.of(from) : t.getBoundingBox().inflate(.15).clip(from, end)))
                 .filter(e -> e.getValue().isPresent()).min(Comparator.comparingDouble(e -> from.distanceToSqr(e.getValue().orElseThrow())))
                 .map(Map.Entry::getKey).orElse(null);
+    }
+    private record Selection(LivingEntity target, double contact) {}
+
+    private static LivingEntity planarAim(ServerPlayer owner, double range, boolean crossLayers) {
+        Vec3 forward = owner.getLookAngle().multiply(1, 0, 1).normalize();
+        if (forward.horizontalDistanceSqr() < .000001) return null;
+        Vec3 from = owner.position();
+        Vec3 end = from.add(forward.scale(range));
+        return owner.level().getEntitiesOfClass(LivingEntity.class, ArenaGeometry.searchBox(owner, from, end, 0),
+                        target -> aimCandidate(owner, target) && ArenaGeometry.centerInRange(owner, target, range, crossLayers)
+                                && !target.isInvisibleTo(owner) && CombatVision.entity(owner, target))
+                .stream().map(target -> new Selection(target, ArenaGeometry.contactFraction(owner, target, from, end, 0, true)))
+                .filter(pick -> Double.isFinite(pick.contact)
+                        && sight(owner, owner.getEyePosition(), ArenaGeometry.actorCenter(owner, pick.target)))
+                .min(Comparator.comparingDouble(Selection::contact).thenComparingInt(pick -> pick.target.getId()))
+                .map(Selection::target).orElse(null);
     }
     public static Vec3 ground(ServerPlayer owner, double range) {
         Vec3 from = owner.getEyePosition(), to = from.add(owner.getLookAngle().scale(range));
@@ -167,19 +187,31 @@ public final class ArenaFields {
         }
         return false;
     }
+    static boolean inside(ServerPlayer owner, JsonObject area, Vec3 center, Vec3 previous, Vec3 dir, LivingEntity target, double surface) {
+        if (!ArenaGeometry.usePlanar(owner)) return inside(area, center, previous, dir, target);
+        return (bool(area, "crossLayers", false) || ArenaCombatLayers.same(surface, target))
+                && ArenaGeometry.inside(area, center, previous, dir, target);
+    }
     public static List<LivingEntity> targets(ServerPlayer owner, JsonObject area, Vec3 center, Vec3 previous, Vec3 dir) {
         return targets(owner, area, center, previous, dir, target -> true);
     }
     static List<LivingEntity> targets(ServerPlayer owner, JsonObject area, Vec3 center, Vec3 previous, Vec3 dir,
                                       java.util.function.Predicate<LivingEntity> eligible) {
+        return targets(owner, area, center, previous, dir, ArenaCombatLayers.surface(owner), eligible);
+    }
+    static List<LivingEntity> targets(ServerPlayer owner, JsonObject area, Vec3 center, Vec3 previous, Vec3 dir,
+                                      double surface, java.util.function.Predicate<LivingEntity> eligible) {
         double extent = Math.max(num(area, "radius", 2.5), num(area, "length", 0));
         if (str(area, "shape", "sphere").equals("box")) extent = Math.max(extent, num(area, "width", 0) / 2);
         double vertical = Math.max(num(area, "radius", 2.5), num(area, "height", 2.5));
-        var box = new AABB(center, previous).inflate(extent + 1, vertical + 1, extent + 1);
+        boolean planar = ArenaGeometry.usePlanar(owner);
+        var box = planar ? ArenaGeometry.searchBox(owner, center, previous, extent)
+                : new AABB(center, previous).inflate(extent + 1, vertical + 1, extent + 1);
         int maximum = Math.clamp(integer(area, "maxTargets", 64), 1, 64);
         var sorted = owner.level().getEntitiesOfClass(LivingEntity.class, box, t -> t.isAlive() && !t.isSpectator() && !(t instanceof ArmorStand))
-                .stream().filter(t -> eligible.test(t) && inside(area, center, previous, dir, t))
-                .sorted(Comparator.comparingDouble(t -> t.distanceToSqr(center))).limit(maximum + 1L).toList();
+                .stream().filter(t -> eligible.test(t) && inside(owner, area, center, previous, dir, t, surface))
+                .sorted(Comparator.<LivingEntity>comparingDouble(t -> planar ? t.position().subtract(center).horizontalDistanceSqr() : t.distanceToSqr(center))
+                        .thenComparingInt(LivingEntity::getId)).limit(maximum + 1L).toList();
         var result = new ArrayList<LivingEntity>();
         int others = 0;
         for (LivingEntity target : sorted) {

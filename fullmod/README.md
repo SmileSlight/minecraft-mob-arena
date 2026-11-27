@@ -1,5 +1,7 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
+**v7 开发版 0.7.0-alpha.1** 已接入首批平面战斗判定。新电脑可从 [v7 开发分支](https://github.com/SmileSlight/minecraft-mob-arena/tree/codex/v7-arena-geometry) 接续。客户端和服务端使用同一份 JAR。实机验收与后续批次见 [进度](../docs/progress.zh-CN.md#fabric-070-alpha1--v7-战斗判定首批)。[双端 JAR](dist/mobarena-0.7.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.1.mrpack)
+
 **当前已合入 `main` 的 v6 试玩包为 0.6.0-beta.10。** 客户端和服务端使用同一份 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 v6，目录含 33 职业、205 技能记录、87 状态。逐技能原生场景、专属资源 UI、施加者私有叠层标记和临时地形精确租约已接线；详细 HUD 继续隐藏 MobArena 动作栏白字、用 **M** 开关背包和点击训练/退出道具。完整源码与产物通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 交付；[PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 另归档 v7 资料，**没有实现v7英雄、怪物形态或新手感**。[发布与合并记录](../docs/progress.zh-CN.md#2026-11-27发布记录) · [双端 JAR](dist/mobarena-0.6.0-beta.10.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [VFX/资源作者交接](../docs/skill-vfx-runtime.zh-CN.md)
 
 历史 **0.5.1 / 协议 v4** 的名册和发布记录保留原版含义，不能代替 beta.10。数值为金色、Buff 名称为绿色、Debuff 名称为红色；已学习技能显示当前阶数，未学习时保留各阶斜线数值。按住 Ctrl 展开具体效果与规则。

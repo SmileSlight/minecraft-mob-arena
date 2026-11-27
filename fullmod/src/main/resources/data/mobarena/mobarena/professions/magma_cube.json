@@ -357,5 +357,10 @@
     "cast": "minecraft:entity.magma_cube.squish",
     "kill": "minecraft:entity.magma_cube.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.8,
+    "selection": 1.25,
+    "push": 0.5
   }
 }

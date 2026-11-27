@@ -1,5 +1,7 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.ArenaGeometryPackets;
+import dev.mobarena.fullmod.client.ClientArenaGeometry;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -244,10 +246,14 @@ final class GroundSkillGuide {
         else {
             if (heights.size() >= (basic ? MAX_BASIC_SAMPLES : MAX_SKILL_SAMPLES)
                     || !level.hasChunkAt(BlockPos.containing(point))) return null;
-            var hit = level.clip(new ClipContext(point.add(0, basic ? 2.5 : 1.25, 0),
-                    point.add(0, basic ? -3.5 : -8, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            boolean layerBound = basic && ClientArenaGeometry.actor(player) != null;
+            double above = layerBound ? ArenaGeometryPackets.LAYER_TOLERANCE + .01 : basic ? 2.5 : 1.25;
+            double below = layerBound ? ArenaGeometryPackets.LAYER_TOLERANCE + .01 : basic ? 3.5 : 8;
+            double verticalTolerance = layerBound ? ArenaGeometryPackets.LAYER_TOLERANCE : 2.5;
+            var hit = level.clip(new ClipContext(point.add(0, above, 0), point.add(0, -below, 0),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             floor = hit.getType() == HitResult.Type.MISS || hit.getDirection() != Direction.UP
-                    || basic && Math.abs(hit.getLocation().y - point.y) > 2.5
+                    || basic && Math.abs(hit.getLocation().y - point.y) > verticalTolerance
                     ? null : hit.getLocation().add(0, .042, 0);
             heights.put(point, floor);
         }

@@ -401,5 +401,10 @@
     "cast": "minecraft:item.trident.riptide_1",
     "kill": "minecraft:entity.drowned.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.65,
+    "selection": 1.0,
+    "push": 0.35
   }
 }

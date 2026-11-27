@@ -47,7 +47,7 @@ def package(jar, dest):
     with ZipFile(pack, "w") as archive:
         entry(archive, "modrinth.index.json", json.dumps(index, indent=2, ensure_ascii=False).encode("utf-8"))
         entry(archive, "overrides/mods/" + jar.name, raw)
-    products = sorted([*dest.glob("*.jar"), *dest.glob("*.mrpack")])
+    products = sorted([*dest.glob("*.jar"), *dest.glob("*.mrpack")], key=lambda product: product.name)
     checksum = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in products)
     (dest / "SHA256SUMS").write_bytes(checksum.encode("ascii"))
     print(checksum, end="")

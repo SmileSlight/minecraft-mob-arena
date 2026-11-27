@@ -368,5 +368,10 @@
     "armorPerRank": 2,
     "magicResist": 4,
     "magicResistPerRank": 2
+  },
+  "combatRadii": {
+    "hit": 0.8,
+    "selection": 1.35,
+    "push": 0.5
   }
 }

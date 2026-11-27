@@ -333,5 +333,10 @@
     "appearance": {
       "model": "mutant_zombie"
     }
+  },
+  "combatRadii": {
+    "hit": 0.8,
+    "selection": 1.4,
+    "push": 0.5
   }
 }

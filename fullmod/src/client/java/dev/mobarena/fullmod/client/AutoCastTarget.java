@@ -1,6 +1,9 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.ArenaGeometryPackets;
+import dev.mobarena.fullmod.data.CombatRadii;
+import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.server.ArenaFields;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.util.Comparator;
@@ -35,12 +38,18 @@ final class AutoCastTarget {
         if (owner == null || client.level == null) return false;
         Shot shot = profile(owner, slot);
         if (shot == null || shot.range <= 0) return false;
-        double scan = Math.min(shot.range + 1, (client.options.getEffectiveRenderDistance() + 2) * 16.0);
+        var ownerGeometry = ClientArenaGeometry.actor(owner);
+        double scan = Math.min(shot.range + (ownerGeometry == null ? 1 : CombatRadii.MAX_RADIUS),
+                (client.options.getEffectiveRenderDistance() + 2) * 16.0);
+        var nearby = owner.getBoundingBox().inflate(scan);
+        if (ownerGeometry != null) nearby = new AABB(nearby.minX, client.level.getMinY(), nearby.minZ,
+                nearby.maxX, client.level.getMinY() + client.level.getHeight(), nearby.maxZ);
+        boolean crossLayers = ClientRoster.flag(shot.area, "crossLayers") || ClientRoster.flag(shot.skill, "crossLayers");
         boolean riftStrike = shot.kind == Kind.LOCK && "enderman".equals(SkeletonClient.hero());
-        var candidates = client.level.getEntitiesOfClass(LivingEntity.class,
-                owner.getBoundingBox().inflate(scan), entity -> eligible(client, owner, entity, riftStrike));
+        var candidates = client.level.getEntitiesOfClass(LivingEntity.class, nearby, entity -> eligible(client, owner, entity, riftStrike)
+                && eligibleLayer(ownerGeometry, entity, crossLayers));
         candidates.sort(Comparator.<LivingEntity, Boolean>comparing(e -> !(e instanceof Player))
-                .thenComparingDouble(owner::distanceToSqr).thenComparingInt(LivingEntity::getId));
+                .thenComparingDouble(target -> ClientArenaGeometry.centerDistanceSquared(owner, target)).thenComparingInt(LivingEntity::getId));
         for (LivingEntity candidate : candidates) {
             if (Boolean.FALSE.equals(condition(owner, candidate, object(shot.skill, "condition")))) continue;
             Vec3 direction = direction(owner, candidate, shot);
@@ -50,6 +59,12 @@ final class AutoCastTarget {
             return true;
         }
         return false;
+    }
+
+    private static boolean eligibleLayer(ArenaGeometryPackets.Actor owner, LivingEntity target, boolean crossLayers) {
+        if (owner == null) return true;
+        var projection = ClientArenaGeometry.actor(target);
+        return projection != null && (crossLayers || ClientArenaGeometry.sameLayer(owner, projection));
     }
 
     private static boolean eligible(Minecraft client, LocalPlayer owner, LivingEntity target, boolean riftStrike) {
@@ -123,8 +138,8 @@ final class AutoCastTarget {
             case "always" -> true;
             case "buff" -> other && value == 1 && SkeletonVisuals.RIFT_MARK.equals(string(condition, "key", ""))
                     ? SkeletonVisuals.hasRiftMark(target) : null;
-            case "distance_at_least" -> owner.distanceToSqr(target) >= value * value;
-            case "distance_at_most" -> owner.distanceToSqr(target) <= value * value;
+            case "distance_at_least" -> ClientArenaGeometry.centerDistanceSquared(owner, target) >= value * value;
+            case "distance_at_most" -> ClientArenaGeometry.centerDistanceSquared(owner, target) <= value * value;
             case "health_below" -> subject.getHealth() < subject.getMaxHealth() * value;
             case "surface_tag" -> ArenaFields.onSurface(subject, string(condition, "key", ""));
             default -> null;
@@ -132,14 +147,28 @@ final class AutoCastTarget {
     }
 
     private static Vec3 direction(LocalPlayer owner, LivingEntity target, Shot shot) {
-        Vec3 center = target.getBoundingBox().getCenter(), origin = owner.position().add(0, shot.height, 0);
+        Vec3 center = ClientArenaGeometry.aimPoint(target), origin = owner.position().add(0, shot.height, 0);
         if (clip(owner, owner.getEyePosition(), center).getType() != HitResult.Type.MISS) return null;
         if (shot.kind == Kind.GROUND) return ground(owner, target, shot);
         if (shot.kind == Kind.PATH) return path(owner, target, shot, origin);
         Vec3 delta = center.subtract(origin);
         if (shot.kind == Kind.FIELD)
-            return ArenaFields.inside(shot.area, origin, origin, delta, target) ? delta : null;
+            return ClientArenaGeometry.inside(shot.area, origin, origin, delta, target) ? delta : null;
         if (clip(owner, origin, center).getType() != HitResult.Type.MISS) return null;
+        var ownerGeometry = ClientArenaGeometry.actor(owner);
+        var targetGeometry = ClientArenaGeometry.actor(target);
+        if (ownerGeometry != null && targetGeometry != null) {
+            double distance = ClientArenaGeometry.centerDistanceSquared(owner, target);
+            if (shot.kind == Kind.LOCK) {
+                if (distance > shot.range * shot.range) return null;
+                Vec3 start = owner.position(), end = start.add(delta.multiply(1, 0, 1).normalize().scale(shot.range));
+                boolean crossLayers = ClientRoster.flag(shot.area, "crossLayers") || ClientRoster.flag(shot.skill, "crossLayers");
+                return ClientArenaGeometry.pickThroughAim(Minecraft.getInstance(), start, end, shot.range, crossLayers) == target ? delta : null;
+            }
+            Vec3 end = origin.add(delta.multiply(1, 0, 1).normalize().scale(shot.range));
+            return Double.isFinite(PlanarGeometry.segmentContact(origin.x, origin.z, end.x, end.z,
+                    center.x, center.z, targetGeometry.hitRadius())) ? delta : null;
+        }
         Vec3 end = origin.add(delta.normalize().scale(shot.range));
         AABB hitbox = target.getBoundingBox();
         if (!hitbox.contains(origin) && hitbox.clip(origin, end).isEmpty()) return null;
@@ -167,7 +196,7 @@ final class AutoCastTarget {
     }
 
     private static Vec3 ground(LocalPlayer owner, LivingEntity target, Shot shot) {
-        Vec3 foot = target.position(), eye = owner.getEyePosition();
+        Vec3 foot = ClientArenaGeometry.groundAnchor(target, target.position()), eye = owner.getEyePosition();
         Vec3 flat = foot.subtract(owner.position()).multiply(1, 0, 1).normalize();
         // A ring without a central pillar only hits in its annulus.
         if (string(shot.area, "shape", "").equals("ring") && number(shot.area, "centerRadius", 0) == 0) {
@@ -184,13 +213,13 @@ final class AutoCastTarget {
         var floor = clip(owner, end.add(0, .05, 0), end.add(0, -8, 0));
         if (floor.getType() == HitResult.Type.MISS || floor.getDirection() != Direction.UP) return null;
         Vec3 center = floor.getLocation().add(0, .015, 0);
-        return ArenaFields.inside(shot.area, center, center, dir, target)
-                && clip(owner, center.add(0, .15, 0), target.getBoundingBox().getCenter()).getType() == HitResult.Type.MISS ? dir : null;
+        return ClientArenaGeometry.inside(shot.area, center, center, dir, target)
+                && clip(owner, center.add(0, .15, 0), ClientArenaGeometry.aimPoint(target)).getType() == HitResult.Type.MISS ? dir : null;
     }
 
     private static Vec3 path(LocalPlayer owner, LivingEntity target, Shot shot, Vec3 origin) {
         var nodes = shot.area.getAsJsonArray("path");
-        Vec3 delta = target.getBoundingBox().getCenter().subtract(origin);
+        Vec3 delta = ClientArenaGeometry.aimPoint(target).subtract(origin);
         double targetYaw = Math.atan2(-delta.x, delta.z), distance = delta.horizontalDistance();
         // Rotate the authored path towards the target, including curved projectiles and moving lines.
         double line = number(shot.area, "length", 0);
@@ -206,7 +235,7 @@ final class AutoCastTarget {
                 Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
                 Vec3 right = new Vec3(-forward.z, 0, forward.x);
                 Vec3 center = origin.add(forward.scale(z)).add(right.scale(x)).add(0, coordinate(a, b, "y", fraction), 0);
-                if (ArenaFields.inside(shot.area, center, center, forward, target)
+                if (ClientArenaGeometry.inside(shot.area, center, center, forward, target)
                         && clip(owner, origin.add(0, .15, 0), center.add(0, .15, 0)).getType() == HitResult.Type.MISS) return forward;
             }
         }

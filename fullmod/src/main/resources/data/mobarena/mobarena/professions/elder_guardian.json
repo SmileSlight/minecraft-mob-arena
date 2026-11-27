@@ -404,5 +404,10 @@
     "cast": "minecraft:entity.elder_guardian.curse",
     "kill": "minecraft:entity.elder_guardian.death",
     "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.8,
+    "selection": 1.45,
+    "push": 0.5
   }
 }

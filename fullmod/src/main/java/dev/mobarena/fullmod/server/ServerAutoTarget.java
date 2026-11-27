@@ -11,7 +11,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -29,11 +28,18 @@ public final class ServerAutoTarget {
     }
 
     public static boolean visible(ServerPlayer owner, LivingEntity target) {
+        return visible(owner, target, false);
+    }
+    private static boolean visible(ServerPlayer owner, LivingEntity target, boolean crossLayers) {
         return target != null && hostile(owner, target) && target.level() == owner.level()
                 && owner.level().hasChunkAt(target.blockPosition())
+                && (!ArenaGeometry.usePlanar(owner) || crossLayers || ArenaCombatLayers.same(owner, target))
                 && CombatVision.entity(owner, target)
-                && loadedLine(owner, owner.getEyePosition(), target.getBoundingBox().getCenter())
-                && ArenaFields.sight(owner, owner.getEyePosition(), target.getBoundingBox().getCenter());
+                && hasSight(owner, target);
+    }
+    private static boolean hasSight(ServerPlayer owner, LivingEntity target) {
+        Vec3 from = owner.getEyePosition(), to = ArenaGeometry.actorCenter(owner, target);
+        return loadedLine(owner, from, to) && ArenaFields.sight(owner, from, to);
     }
 
     private static boolean loadedLine(ServerPlayer owner, Vec3 from, Vec3 to) {
@@ -42,16 +48,19 @@ public final class ServerAutoTarget {
         return true;
     }
 
-    private static List<LivingEntity> candidates(ServerPlayer owner, double range) {
-        var found = owner.level().getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(Math.clamp(range, 0, 64)),
-                target -> owner.distanceToSqr(target) <= range * range && visible(owner, target));
+    private static List<LivingEntity> candidates(ServerPlayer owner, double range, boolean crossLayers) {
+        var position = owner.position();
+        var box = ArenaGeometry.usePlanar(owner) ? ArenaGeometry.searchBox(owner, position, position, Math.clamp(range, 0, 64))
+                : owner.getBoundingBox().inflate(Math.clamp(range, 0, 64));
+        var found = owner.level().getEntitiesOfClass(LivingEntity.class, box,
+                target -> ArenaGeometry.centerInRange(owner, target, range, crossLayers) && visible(owner, target, crossLayers));
         found.sort(Comparator.<LivingEntity, Boolean>comparing(target -> !(target instanceof ServerPlayer))
-                .thenComparingDouble(owner::distanceToSqr).thenComparingInt(LivingEntity::getId));
+                .thenComparingDouble(target -> ArenaGeometry.centerDistanceSqr(owner, target)).thenComparingInt(LivingEntity::getId));
         return found.size() <= 64 ? found : found.subList(0, 64);
     }
 
     public static LivingEntity nearest(ServerPlayer owner, double range) {
-        return candidates(owner, range).stream().filter(target -> owner.distanceToSqr(target) <= range * range).findFirst().orElse(null);
+        return candidates(owner, range, false).stream().findFirst().orElse(null);
     }
 
     /** Legacy held attacks track the player's aim while the button stays pressed. */
@@ -82,6 +91,7 @@ public final class ServerAutoTarget {
         });
         if (!offensive) return ServerAimIntent.direction(owner);
         var area = obj(skill, "area");
+        boolean crossLayers = bool(area, "crossLayers", false);
         String anchor = str(area, "anchor", "lock");
         double range = num(area, "range", num(skill, "targetRange", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
         if (anchor.equals("projectile")) range = num(area, "speed", .8) * Math.max(0, num(area, "duration", 1) - 1) + num(area, "radius", 0);
@@ -98,9 +108,9 @@ public final class ServerAutoTarget {
                 case "salvo", "tear" -> 24; default -> range; };
             range = Math.max(range, num(obj(effect, "object"), "range", fallback));
         }
-        for (var target : candidates(owner, Math.clamp(range + 1, .1, 64))) {
+        for (var target : candidates(owner, Math.clamp(range + 1, .1, 64), crossLayers)) {
             if (!condition(owner, target, obj(skill, "condition"))) continue;
-            Vec3 center = target.getBoundingBox().getCenter();
+            Vec3 center = ArenaGeometry.actorCenter(owner, target);
             if (anchor.equals("ground")) {
                 Vec3 direction = groundDirection(owner, target, area, range);
                 if (direction != null) return direction;
@@ -113,25 +123,32 @@ public final class ServerAutoTarget {
                     continue;
                 }
                 if (anchor.equals("follow") || anchor.equals("fixed")) {
-                    if (ArenaFields.inside(area, from, from, delta.normalize(), target)) return delta.normalize();
-                } else if (delta.length() <= range + .7
-                        && (!anchor.equals("lock") || firstActor(owner, target, owner.getEyePosition(), center, .15))) return delta.normalize();
+                    if (ArenaFields.inside(owner, area, from, from, delta.normalize(), target, ArenaCombatLayers.surface(owner)))
+                        return delta.normalize();
+                } else {
+                    boolean lock = anchor.equals("lock");
+                    boolean inRange = ArenaGeometry.usePlanar(owner) && lock
+                            ? ArenaGeometry.centerInRange(owner, target, range, crossLayers) : delta.length() <= range + .7;
+                    if (inRange && (!lock || firstActor(owner, target, owner.getEyePosition(), center, .15, crossLayers))) return delta.normalize();
+                }
             }
         }
         return ServerAimIntent.direction(owner);
     }
 
-    private static boolean firstActor(ServerPlayer owner, LivingEntity target, Vec3 from, Vec3 to, double radius) {
-        double targetHit = intercept(target, from, to, radius);
-        return owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(radius),
+    private static boolean firstActor(ServerPlayer owner, LivingEntity target, Vec3 from, Vec3 to, double radius, boolean crossLayers) {
+        boolean planar = ArenaGeometry.usePlanar(owner);
+        double margin = planar ? 0 : radius;
+        double targetHit = ArenaGeometry.contactFraction(owner, target, from, to, margin, true);
+        return owner.level().getEntitiesOfClass(LivingEntity.class, ArenaGeometry.searchBox(owner, from, to, margin),
                 entity -> entity != owner && entity != target && entity.isAlive() && !entity.isSpectator()
-                        && !(entity instanceof net.minecraft.world.entity.decoration.ArmorStand))
-                .stream().noneMatch(entity -> intercept(entity, from, to, radius) < targetHit);
-    }
-
-    private static double intercept(LivingEntity entity, Vec3 from, Vec3 to, double radius) {
-        var box = entity.getBoundingBox().inflate(radius);
-        return box.contains(from) ? 0 : box.clip(from, to).map(from::distanceToSqr).orElse(Double.POSITIVE_INFINITY);
+                        && !(entity instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                        && (!planar || !entity.isInvisibleTo(owner) && CombatVision.entity(owner, entity)
+                                && (crossLayers || ArenaCombatLayers.same(owner, entity)) && hasSight(owner, entity)))
+                .stream().noneMatch(entity -> {
+                    double early = ArenaGeometry.contactFraction(owner, entity, from, to, margin, true);
+                    return early < targetHit || planar && early == targetHit && entity.getId() < target.getId();
+                });
     }
 
     private static Vec3 groundDirection(ServerPlayer owner, LivingEntity target, JsonObject area, double range) {
@@ -154,13 +171,13 @@ public final class ServerAutoTarget {
         var floor = ArenaFields.clip(owner, end.add(0, .05, 0), end.add(0, -8, 0));
         if (floor.getType() == HitResult.Type.MISS || floor.getDirection() != Direction.UP) return null;
         Vec3 center = floor.getLocation().add(0, .015, 0);
-        return ArenaFields.inside(area, center, center, dir, target)
-                && ArenaFields.sight(owner, center.add(0, .15, 0), target.getBoundingBox().getCenter()) ? dir : null;
+        return ArenaFields.inside(owner, area, center, center, dir, target, floor.getLocation().y)
+                && ArenaFields.sight(owner, center.add(0, .15, 0), ArenaGeometry.actorCenter(owner, target)) ? dir : null;
     }
 
     private static Vec3 pathDirection(ServerPlayer owner, LivingEntity target, JsonObject area, Vec3 origin) {
         var nodes = arr(area, "path");
-        Vec3 delta = target.getBoundingBox().getCenter().subtract(origin);
+        Vec3 delta = ArenaGeometry.actorCenter(owner, target).subtract(origin);
         double targetYaw = Math.atan2(-delta.x, delta.z), distance = delta.horizontalDistance();
         double line = num(area, "length", 0);
         for (int i = 1; i < nodes.size(); i++) {
@@ -173,7 +190,7 @@ public final class ServerAutoTarget {
                 double yaw = targetYaw - Math.atan2(x, z + along);
                 Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), right = new Vec3(-forward.z, 0, forward.x);
                 Vec3 center = origin.add(forward.scale(z)).add(right.scale(x)).add(0, coordinate(a, b, "y", fraction), 0);
-                if (ArenaFields.inside(area, center, center, forward, target)
+                if (ArenaFields.inside(owner, area, center, center, forward, target, ArenaCombatLayers.surface(owner))
                         && loadedLine(owner, origin, center) && ArenaFields.sight(owner, origin.add(0, .15, 0), center.add(0, .15, 0))) return forward;
             }
         }
@@ -194,8 +211,8 @@ public final class ServerAutoTarget {
         return switch (type) {
             case "buff" -> ArenaStatuses.stacks(subject, str(condition, "key", "")) >= value;
             case "effect" -> ArenaStatuses.recent(subject, str(condition, "key", ""), value, ArenaServer.now());
-            case "distance_at_least" -> owner.distanceToSqr(target) >= value * value;
-            case "distance_at_most" -> owner.distanceToSqr(target) <= value * value;
+            case "distance_at_least" -> ArenaGeometry.centerDistanceSqr(owner, target) >= value * value;
+            case "distance_at_most" -> ArenaGeometry.centerDistanceSqr(owner, target) <= value * value;
             case "health_below" -> subject.getHealth() < subject.getMaxHealth() * value;
             case "surface_tag" -> ArenaFields.onSurface(subject, str(condition, "key", ""));
             case "resource_at_least" -> subject instanceof ServerPlayer player && ArenaServer.resource(player) >= value;
