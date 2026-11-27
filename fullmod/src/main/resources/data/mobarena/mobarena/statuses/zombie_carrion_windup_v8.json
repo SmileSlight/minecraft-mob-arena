@@ -1,0 +1,17 @@
+{
+  "name": "尸潮蓄势",
+  "description": "尸潮蓄势期间韧性提高60%；硬控制仍可打断蓄势。",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 20,
+  "interval": 20,
+  "maxStacks": 1,
+  "stats": {
+    "tenacity": 0.6
+  },
+  "strength": 0,
+  "color": "#BBA16C",
+  "icon": "PAPER",
+  "priority": 45,
+  "tenacity": false
+}

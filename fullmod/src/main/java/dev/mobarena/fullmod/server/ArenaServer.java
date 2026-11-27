@@ -186,7 +186,11 @@ public final class ArenaServer {
                 if (entity instanceof LivingEntity target)
                     castInput(player, request.slot() - 2, request.sequence(), request.phase(), player.getYRot(), player.getXRot(),
                             null, null, target, direction.normalize());
-                else ServerMotion.reject(player, request.sequence());
+                else {
+                    var combat = combat(player);
+                    if (combat != null) combat.skills().cancelCast(request.slot()-2,now());
+                    ServerMotion.reject(player,request.sequence());
+                }
                 sync(player);
             });
         });
@@ -316,20 +320,24 @@ public final class ArenaServer {
             for (var other : player.level().players()) sendAppearance(player, other);
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, source) -> {
-            if (dead instanceof ServerPlayer player) clear(player);
-            ArenaStatuses.clear(dead);
-            NativeCombatActor.remove(dead);
-            if (source.getEntity() instanceof ServerPlayer player && active(player) && player != dead) {
-                var hero = definition(player);
-                gain(player, integer(obj(hero, "progression"), "killXp", 12));
-                var combat = combat(player);
-                if (combat != null) {
-                    var hit = PREPARED_HITS.peek();
-                    String skill = hit != null && hit.target == dead && hit.source == source ? hit.skill : null;
-                    combat.skills().trigger("kill", dead, now(), skill);
+            try {
+                // Kill reactions must still see the victim's source-owned marks.
+                if (source.getEntity() instanceof ServerPlayer player && active(player) && player != dead) {
+                    var hero = definition(player);
+                    gain(player, integer(obj(hero, "progression"), "killXp", 12));
+                    var combat = combat(player);
+                    if (combat != null) {
+                        var hit = PREPARED_HITS.peek();
+                        String skill = hit != null && hit.target == dead && hit.source == source ? hit.skill : null;
+                        combat.skills().trigger("kill", dead, now(), skill);
+                    }
+                    CombatSounds.basic(player, "kill");
+                    fx(player, "kill:" + heroId(player), dead.position(), Vec3.ZERO, 16);
                 }
-                CombatSounds.basic(player, "kill");
-                fx(player, "kill:" + heroId(player), dead.position(), Vec3.ZERO, 16);
+            } finally {
+                if (dead instanceof ServerPlayer player) clear(player);
+                ArenaStatuses.clear(dead);
+                NativeCombatActor.remove(dead);
             }
         });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((target, source, amount) ->
@@ -435,6 +443,15 @@ public final class ArenaServer {
         return actor == null ? null : actor.combat();
     }
     public static int inputSequence(ServerPlayer player) { return INPUT_CURRENT.getOrDefault(player.getUUID(), 0); }
+    /** Delayed accepted casts retain their original motion sequence without claiming a new input. */
+    static boolean withInputSequence(ServerPlayer player, int sequence, java.util.function.BooleanSupplier work) {
+        Integer previous = INPUT_CURRENT.put(player.getUUID(), sequence);
+        try { return work.getAsBoolean(); }
+        finally {
+            if (previous == null) INPUT_CURRENT.remove(player.getUUID());
+            else INPUT_CURRENT.put(player.getUUID(), previous);
+        }
+    }
     public static NativeDamageCall beginNativeDamage(LivingEntity target, DamageSource source) {
         PreparedNativeHit expected = PREPARED_HITS.peek();
         boolean owned = expected != null && !expected.entered && expected.target == target && expected.source == source;
@@ -743,6 +760,10 @@ public final class ArenaServer {
         return damage(source, target, raw, type, basic, skill, false);
     }
     public static boolean damage(ServerPlayer source, LivingEntity target, double raw, String type, boolean basic, String skill, boolean ignoreShield) {
+        return damage(source, target, raw, type, basic, skill, ignoreShield, DamageOrigin.of(source));
+    }
+    public static boolean damage(ServerPlayer source, LivingEntity target, double raw, String type, boolean basic,
+                                 String skill, boolean ignoreShield, Vec3 incomingOrigin) {
         if (reactionDepth >= 8 || !Double.isFinite(raw) || raw <= 0 || source.level() != target.level()
                 || !source.isAlive() || source.isSpectator() || !ArenaCombat.target(source, target)) return false;
         reactionDepth++;
@@ -766,7 +787,8 @@ public final class ArenaServer {
         JsonObject impactCounts = periodic ? null : StatusCountSync.snapshot(target);
         NativeCombatActor.get(source); NativeCombatActor.get(target);
         double absorbed;
-        var shield = ArenaStatuses.planShield(target, amount, kind, !basic && !periodic && skill != null, projectile, ignoreShield);
+        var shield = ArenaStatuses.planShield(target, amount, kind, !basic && !periodic && skill != null,
+                projectile, ignoreShield, source, incomingOrigin);
         try (shield) {
             amount = shield.remaining();
             if (projectile && target instanceof ServerPlayer player && kind.equals("physical"))
@@ -871,7 +893,9 @@ public final class ArenaServer {
         if (call != null && call.target == target && call.source == source) {
             boolean projectile = source.is(DamageTypeTags.IS_PROJECTILE);
             boolean spell = attacker != null && !source.is(DamageTypes.PLAYER_ATTACK) && !projectile;
-            call.shieldHit = ArenaStatuses.planShield(target, amount, kind, spell, projectile, false);
+            call.shieldHit = ArenaStatuses.planShield(target, amount, kind, spell, projectile, false,
+                    attacker instanceof LivingEntity living ? living : null,
+                    source.getDirectEntity() == null ? null : source.getDirectEntity().position());
             amount = call.shieldHit.remaining();
         }
         if (target instanceof ServerPlayer player && active(player)) {

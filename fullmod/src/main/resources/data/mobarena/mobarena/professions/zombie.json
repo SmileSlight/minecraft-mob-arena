@@ -1,6 +1,6 @@
 {
   "name": "僵尸",
-  "description": "不死的近战重装。僵尸用破门撕咬打开阵地，再以生命换取更强的掘墓爪。",
+  "description": "越残越能吸血的无位移重装坦克，以撕咬拆墙、耗血掘爪和重装尸潮推进阵地。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
@@ -71,55 +71,59 @@
   },
   "skills": {
     "frenzy": {
-      "name": "腐朽不屈",
-      "description": "每损失10%最大生命，普攻命中额外回复4/5/6/7点生命。回血每1秒可触发一次。生命低于40%时，韧性提高30%。",
-      "trigger": "attack",
       "slot": 0,
-      "cooldown": 1,
-      "cost": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
+      "trigger": "attack",
+      "cooldown": 1,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "heal",
           "target": "self",
-          "amount": 4,
+          "amount": 5,
           "perRank": 1,
           "perMissingHealthTenth": true
         }
       ],
-      "condition": {
-        "type": "health_below",
-        "subject": "self",
-        "value": 0.9
-      },
-      "summary": "生命越低，普攻回血越多。生命低于40%时获得韧性。"
+      "hostileTrigger": true,
+      "name": "腐朽不屈",
+      "summary": "生命损失越多，普攻命中回血越多；濒危时提高韧性。",
+      "description": "每损失10%最大生命，普攻命中额外回复5/6/7/8点生命，每1秒可触发一次。生命低于40%时常驻30%韧性。"
     },
     "lunge": {
-      "name": "破门咬",
-      "description": "撕咬半径2.4格内的敌人，并拆除前方4格内瞄准的敌方技能掩体。撕咬造成62/82/102/122/142（+55%攻击力）点物理伤害并减速25%，持续1秒。带「尸味」的敌人额外损失14点护甲，持续3秒。成功造成伤害后，「掘墓爪」剩余冷却缩短2秒。",
-      "trigger": "cast",
       "slot": 1,
-      "cooldown": 5,
-      "cost": 0,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 140
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
+      "trigger": "cast",
+      "cooldown": 5,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "break_wall",
-          "target": "self",
-          "tag": "v5_wall_zombie_lunge"
+          "target": "self"
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 62,
-          "perRank": 20,
+          "amount": 64,
+          "perRank": 22,
           "adRatio": 0.55,
           "apRatio": 0
         },
@@ -135,27 +139,7 @@
           "target": "enemy",
           "key": "armor_break",
           "amount": 14,
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "zombie_scent",
-            "value": 1
-          },
           "duration": 60
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "rot_bite"
-        },
-        {
-          "type": "cooldown",
-          "target": "enemy",
-          "key": "rend",
-          "seconds": 2,
-          "percent": 0,
-          "recipient": "self",
-          "requireHit": true
         }
       ],
       "input": "instant_area",
@@ -165,35 +149,38 @@
         "radius": 2.4,
         "outline": "#ACBF71"
       },
-      "summary": "撕咬周围敌人并拆临时掩体。成功命中可加快掘墓爪。",
+      "name": "破门咬",
+      "summary": "撕咬近敌、破甲，并拆毁前方敌方临时掩体。",
+      "description": "撕咬周围2.4格敌人，造成64/86/108/130/152（+55%攻击力）点物理伤害，减速25%持续1秒，并削减14点护甲3秒。同时拆毁前方4格内瞄准的敌方临时掩体。"
+    },
+    "rend": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 70,
           "cameraShake": {
             "durationMs": 140
           }
-        }
-      }
-    },
-    "rend": {
-      "name": "掘墓爪",
-      "description": "消耗45点生命，在8格内选地。预警0.4秒后撕裂半径1.8格，造成52/72/92/112/132（+32%攻击力，+14%自身已损生命）点物理伤害。抓取敌人0.4秒并减速40%，持续1.4秒。",
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
       "trigger": "cast",
-      "slot": 2,
       "cooldown": 8,
       "cost": 0,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
+          "amount": 55,
           "perRank": 20,
-          "adRatio": 0.32,
+          "adRatio": 0.35,
           "apRatio": 0,
           "scaling": {
             "ownerMissingHealth": 0.14
@@ -213,117 +200,97 @@
           "key": "slow",
           "amount": 0.4,
           "duration": 28
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "rot_bite"
         }
       ],
+      "healthCost": 45,
       "input": "aimed",
       "area": {
         "shape": "sphere",
         "anchor": "ground",
         "radius": 1.8,
-        "outline": "#ACBF71",
         "range": 8,
         "delay": 8,
-        "duration": 9
+        "duration": 9,
+        "outline": "#ACBF71"
       },
-      "summary": "消耗生命掘裂地面，抓取并减速敌人。生命越低，抓挠越重。",
-      "healthCost": 45,
+      "name": "掘墓爪",
+      "summary": "消耗生命掘爪，抓向中心并减速；残血时更痛。",
+      "description": "消耗45点生命，在8格内选定半径1.8格区域，延迟0.4秒后造成55/75/95/115/135（+35%攻击力、+14%自身已损生命）点物理伤害，向中心抓取敌人并减速40%，持续1.4秒。"
+    },
+    "ironhide": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 70,
           "cameraShake": {
             "durationMs": 140
           }
-        }
-      }
-    },
-    "ironhide": {
-      "name": "腐甲狂行",
-      "description": "获得120/145/170/195/220（+6%自身最大生命）点物理护盾，持续3秒。同时获得「群聚」3秒。过去3秒内若用「破门咬」拆除了敌方掩体，再获得60/75/90/105/120点白盾，持续3秒。",
+        },
+        "castWindup": 1,
+        "castRecovery": 3,
+        "castAim": "accept"
+      },
       "trigger": "cast",
-      "slot": 3,
       "cooldown": 11,
       "cost": 0,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "interval": 20,
       "effects": [
         {
           "type": "shield",
           "target": "self",
-          "amount": 120,
+          "amount": 130,
           "duration": 60,
           "shieldType": "physical",
           "shieldMode": "timed",
           "stackPolicy": "replace",
           "perRank": 25,
           "scaling": {
-            "ownerMaxHealth": 0.06
+            "ownerMaxHealth": 0.07
           }
         },
         {
           "type": "buff",
           "target": "self",
-          "key": "zombie_march",
-          "amount": 0,
+          "key": "haste",
+          "amount": 0.15,
           "duration": 60
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 60,
-          "duration": 60,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "perRank": 15,
-          "condition": {
-            "type": "effect",
-            "subject": "self",
-            "value": 60,
-            "key": "v5_wall_zombie_lunge"
-          }
-        },
-        {
-          "type": "visual",
-          "target": "self",
-          "key": "horde_call"
         }
       ],
       "input": "instant_buff",
-      "summary": "获得物理护盾并提高移速和攻速。刚拆墙时附加白盾。",
+      "name": "腐甲狂行",
+      "summary": "获得物理橙盾与短暂加速。",
+      "description": "获得130/155/180/205/230（+7%最大生命）点物理橙盾，并提高15%移速，持续3秒。"
+    },
+    "carrion": {
+      "slot": 4,
+      "maxRank": 5,
+      "requiredLevel": 3,
+      "levelStep": 3,
       "presentation": {
         "feedback": {
           "hitstopMs": 70,
           "cameraShake": {
             "durationMs": 140
           }
-        }
-      }
-    },
-    "carrion": {
-      "name": "尸潮过境",
-      "description": "蓄势1秒后向前释放长6.5格、宽1.6格的尸潮。硬控可以打断蓄势。命中造成130/165/200/235/270（+75%攻击力）点物理伤害，使敌人减速35%持续1.4秒，并留下4秒「尸味」。召唤两只僵尸协战9秒，每只拥有140点生命，每秒可攻击一次，造成26点伤害。",
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
       "trigger": "cast",
-      "slot": 4,
-      "cooldown": 16,
+      "cooldown": 17,
       "cost": 0,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 130,
-          "perRank": 35,
+          "amount": 135,
+          "perRank": 40,
           "adRatio": 0.75,
           "apRatio": 0
         },
@@ -335,17 +302,6 @@
           "duration": 28
         },
         {
-          "type": "buff",
-          "target": "enemy",
-          "key": "zombie_scent",
-          "duration": 80
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "rot_bite"
-        },
-        {
           "type": "summon",
           "target": "self",
           "key": "minecraft:zombie",
@@ -353,50 +309,49 @@
           "duration": 180,
           "summon": {
             "behavior": "attack",
-            "health": 140,
-            "damage": 26,
+            "health": 150,
+            "damage": 28,
             "range": 12,
-            "intervalTicks": 20
+            "intervalTicks": 20,
+            "atCaster": true
           },
           "oncePerCast": true
         }
       ],
       "input": "aimed",
+      "startBuff": {
+        "key": "zombie_carrion_windup_v8",
+        "duration": 20
+      },
       "area": {
         "shape": "line",
         "anchor": "fixed",
         "length": 6.5,
         "radius": 0.8,
-        "outline": "#ACBF71",
+        "width": 1.6,
         "delay": 20,
         "duration": 21,
-        "hit": "once"
+        "hit": "once",
+        "outline": "#ACBF71"
       },
-      "summary": "蓄势后沿直线卷起尸潮，伤害并减速敌人，唤出两只僵尸协战。",
       "channel": {
         "durationTicks": 20,
         "intervalTicks": 0,
         "interruptible": true,
-        "interruptOnDamage": false
+        "interruptOnDamage": false,
+        "interruptOnSilence": false,
+        "endBuff": "zombie_carrion_windup_v8"
       },
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 70,
-          "cameraShake": {
-            "durationMs": 140
-          }
-        }
-      }
+      "name": "尸潮过境",
+      "summary": "蓄势后释放尸潮，并召唤两名重装僵尸。",
+      "description": "高韧性蓄势1秒，仅硬控制可打断，随后沿长6.5格、宽1.6格轰出尸潮，造成135/175/215/255/295（+75%攻击力）点物理伤害并减速35%。召唤2名重装僵尸，持续9秒，各有150生命，每秒造成28伤害。"
     },
     "rot_resilience": {
-      "name": "腐躯韧性",
-      "summary": "濒危时提高韧性。",
-      "description": "生命低于40%时，韧性提高30%。",
-      "trigger": "pulse",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
+      "trigger": "pulse",
       "cooldown": 0,
       "cost": 0,
       "interval": 5,
@@ -406,7 +361,7 @@
           "target": "self",
           "key": "zombie_resilience_v6",
           "amount": 0,
-          "duration": 0,
+          "duration": 6,
           "condition": {
             "type": "health_below",
             "subject": "self",
@@ -428,7 +383,10 @@
             ]
           }
         }
-      ]
+      ],
+      "name": "腐躯韧性",
+      "summary": "低生命时提高韧性。",
+      "description": "生命低于40%时获得30%韧性；恢复至阈值后失去该加成。"
     }
   },
   "attackVisual": "rot_bite",
@@ -471,8 +429,8 @@
   },
   "combatRadii": {
     "hit": 0.65,
-    "selection": 1.05,
-    "push": 0.35
+    "push": 0.35,
+    "selection": 1.05
   },
   "presentation": {
     "hurtProfile": "humanoid_heavy_65",

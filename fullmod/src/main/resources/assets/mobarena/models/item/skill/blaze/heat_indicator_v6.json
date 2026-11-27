@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "mobarena:item/skill/blaze/heat_indicator_v6"
-  }
+  "parent": "mobarena:item/skill/blaze/cage"
 }

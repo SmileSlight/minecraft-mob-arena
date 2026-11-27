@@ -1,0 +1,16 @@
+{
+  "name": "幽烟虚无",
+  "description": "免疫全部物理伤害，无法普攻，承受魔法伤害提高35%。",
+  "mechanic": "ethereal",
+  "kind": "form",
+  "duration": 44,
+  "strength": 0.35,
+  "maxStacks": 1,
+  "stats": {},
+  "visual": "",
+  "color": "#B3D8E9",
+  "icon": "PHANTOM_MEMBRANE",
+  "priority": 50,
+  "tenacity": false,
+  "interval": 20
+}

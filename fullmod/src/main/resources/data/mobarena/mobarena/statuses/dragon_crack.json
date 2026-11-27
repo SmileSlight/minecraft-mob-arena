@@ -1,16 +1,15 @@
 {
   "name": "裂晶",
-  "maxStacks": 1,
-  "duration": 60,
-  "stats": {},
-  "description": "末影龙可用「裂晶咬」削减带有裂晶的敌人的魔抗，也可用「震巢翼风」使其虚弱。",
+  "description": "裂晶咬命中时削减18点魔抗，持续3秒。",
   "kind": "mark",
   "mechanic": "mark",
+  "duration": 60,
+  "interval": 20,
+  "maxStacks": 1,
+  "stats": {},
   "strength": 0,
-  "visual": "ender_mark",
-  "color": "#D8C080",
+  "color": "#C6A1DC",
   "icon": "PAPER",
-  "priority": 55,
-  "tenacity": false,
-  "interval": 20
+  "priority": 45,
+  "tenacity": false
 }

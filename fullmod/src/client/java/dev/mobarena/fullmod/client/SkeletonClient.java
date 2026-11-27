@@ -138,7 +138,14 @@ public final class SkeletonClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(SceneStatusPackets.Terrain.TYPE, (value, context) -> ClientTerrain.receive(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.Control.TYPE, (value, context) -> {
             ClientControl.receive(value);
-            if (!ClientControl.allowsCast() || !ClientControl.allowsAttack()) interrupt();
+            if (!ClientControl.allowsCast() || !ClientControl.allowsAttack()) {
+                int slot = dragSlot != 0 ? dragSlot : preview;
+                if (slot != 0 && ClientControl.canCleanseCast(slot)) {
+                    // Keep only the declared immediate self-cleanse preview through a control lease refresh.
+                    // Attacks are still stopped, and suppression takes the ordinary interrupt path.
+                    if (firing) { firing = false; send(Wire.BASIC_CANCEL, 1); }
+                } else interrupt();
+            }
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.TYPE, (value, context) -> ClientMotion.receive(value));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
@@ -265,8 +272,9 @@ public final class SkeletonClient implements ClientModInitializer {
         boolean attack = action == Wire.BASIC_START || action == Wire.BASIC_TAP || cannon;
         boolean manual = action == Wire.CAST_RELEASE_MANUAL;
         boolean cast = action == Wire.CAST || action == Wire.CAST_RELEASE || manual;
+        boolean castInput = cast || action == Wire.CAST_BEGIN;
         boolean cancellingSalvo = cast && slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed();
-        if (cast && !cancellingSalvo && !ClientControl.allowsCast() || attack && !ClientControl.allowsAttack()) return;
+        if (castInput && !cancellingSalvo && !ClientControl.allowsCast(slot) || attack && !ClientControl.allowsAttack()) return;
         Minecraft client = Minecraft.getInstance();
         var player = client.player;
         MobaCamera.CursorTarget selectedCast = cast && !cancellingSalvo ? cursorTargetCast(client, slot) : null;
@@ -507,7 +515,7 @@ public final class SkeletonClient implements ClientModInitializer {
             return;
         }
         if (PillagerClient.toggle(slot)) return;
-        if (!ClientControl.allowsCast()) return;
+        if (!ClientControl.allowsCast(slot)) return;
         preview = slot;
         previewStarted = System.nanoTime();
         var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
@@ -523,7 +531,7 @@ public final class SkeletonClient implements ClientModInitializer {
         boolean manual = previewChargeTicks() >= 4;
         Vec3 origin = dragOrigin;
         preview = 0; dragOrigin = null; previewStarted = 0;
-        if (!playable(client) || !active() || !ClientControl.allowsCast() || client.player.getInventory().getSelectedSlot() != 0) {
+        if (!playable(client) || !active() || !ClientControl.allowsCast(slot) || client.player.getInventory().getSelectedSlot() != 0) {
             send(Wire.CAST_CANCEL, slot);
             return;
         }
@@ -538,7 +546,7 @@ public final class SkeletonClient implements ClientModInitializer {
         var client = Minecraft.getInstance();
         if (!active() || !playable(client) || slot < 2 || slot > 5) return;
         if (ctrl()) { send(Wire.UPGRADE, slot); return; }
-        if ((!ClientControl.allowsCast() && !(slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed()))
+        if ((!ClientControl.allowsCast(slot) && !(slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed()))
                 || SkeletonGuide.rank(state, slot) < 1) return;
         interrupt(); selectWeapon(client);
         if (PillagerClient.toggle(slot)) return;
@@ -553,7 +561,7 @@ public final class SkeletonClient implements ClientModInitializer {
         if (slot == 0) return;
         Vec3 origin = dragOrigin, end = MobaCamera.aimPoint();
         dragSlot = 0; dragOrigin = null; previewStarted = 0;
-        if (!playable(client) || !active() || !ClientControl.allowsCast()) { send(Wire.CAST_CANCEL, slot); return; }
+        if (!playable(client) || !active() || !ClientControl.allowsCast(slot)) { send(Wire.CAST_CANCEL, slot); return; }
         if (cursorTargetCast(client, slot) != null) send(Wire.CAST_RELEASE_MANUAL, slot);
         else if (origin != null && ClientPlayNetworking.canSend(Wire.CastIntent.TYPE)) {
             int sequence = nextSequence();

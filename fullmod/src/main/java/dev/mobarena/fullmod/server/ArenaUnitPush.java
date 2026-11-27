@@ -19,12 +19,13 @@ public final class ArenaUnitPush {
 
     public static boolean overrides(Entity first, Entity second) {
         return first instanceof LivingEntity a && second instanceof LivingEntity b
-                && !first.level().isClientSide() && eligible(a, b)
-                && (ArenaRadii.configured(a) != null || ArenaRadii.configured(b) != null);
+                && !first.level().isClientSide() && (ArenaStatuses.has(a, "unit_phase") || ArenaStatuses.has(b, "unit_phase")
+                || eligible(a, b) && (ArenaRadii.configured(a) != null || ArenaRadii.configured(b) != null));
     }
 
     private static boolean eligible(LivingEntity first, LivingEntity second) {
         return !(first instanceof ArmorStand) && !(second instanceof ArmorStand)
+                && !ArenaStatuses.has(first, "unit_phase") && !ArenaStatuses.has(second, "unit_phase")
                 && !first.noPhysics && !second.noPhysics && !first.isPassengerOfSameVehicle(second)
                 && EntitySelector.pushableBy(first).test(second) && EntitySelector.pushableBy(second).test(first);
     }

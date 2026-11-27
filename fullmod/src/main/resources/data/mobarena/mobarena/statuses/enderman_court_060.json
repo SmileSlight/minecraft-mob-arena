@@ -1,16 +1,16 @@
 {
   "name": "末地夜庭",
-  "maxStacks": 1,
-  "duration": 68,
-  "stats": {},
-  "description": "Q变为「夜庭 · 折影斩」，可以更低的消耗和更短的冷却背袭带裂隙印记的目标。",
-  "kind": "form",
+  "description": "3.5秒内Q切换为高频折影。",
   "mechanic": "none",
+  "kind": "form",
+  "duration": 70,
   "strength": 0,
+  "maxStacks": 1,
+  "stats": {},
   "visual": "",
   "color": "#B486BE",
   "icon": "PAPER",
-  "priority": 40,
+  "priority": 50,
   "tenacity": false,
   "interval": 20
 }

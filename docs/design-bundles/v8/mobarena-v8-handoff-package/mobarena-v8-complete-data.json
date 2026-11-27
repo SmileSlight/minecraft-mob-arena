@@ -1,0 +1,1344 @@
+{
+  "schema_version": "mobarena-v8.0",
+  "total_heroes": 34,
+  "radii_unit_conversion": "100_lol_units = 1.0_minecraft_block",
+  "global_shared_assets": [
+    "images/humanoid-skill-vfx/00-shared-shields-and-auras-vfx.jpg",
+    "images/architecture-diagrams/combat-feedback-architecture.png",
+    "images/architecture-diagrams/combat-feedback-sequence.png"
+  ],
+  "heroes": [
+    {
+      "number": 1,
+      "code": "01",
+      "name_zh": "骷髅",
+      "id": "skeleton",
+      "role": "射手",
+      "model_form_type": "保留人形",
+      "expected_visual_size": "`M-` 0.75×1.85",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 95
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 0.95
+      },
+      "base_stats_lv1": {
+        "hp": 660,
+        "armor": 24,
+        "magic_resist": 28,
+        "move_speed": "335",
+        "attack_range_edge_blocks": "12.0"
+      },
+      "resource": "能量(80,7/s)",
+      "hurt_profile": "humanoid_agile_65",
+      "signature_identity": "七步游射 + 后跃「回马穿心箭」 + 折返骨镖",
+      "core_weakness": "极脆零护盾、无净控、吃硬控必死",
+      "combat_feel_tuning": "`hurtProfile: humanoid_agile_65`（白骨脆响）｜普攻 `HS 5ms` / W 回马箭 `HS 45ms + SH 70ms` / Q 回程命中音高上扬 / R 破土 `HS 70ms + SH 130ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "新技能形变 `images/v8-skill-rework/01-skeleton-v8-skill-forms.jpg`｜纯特效 `images/humanoid-skill-vfx/01-skeleton-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/01-skeleton-vfx.jpg",
+        "images/v8-skill-rework/01-skeleton-v8-skill-forms.jpg"
+      ]
+    },
+    {
+      "number": 2,
+      "code": "02",
+      "name_zh": "僵尸",
+      "id": "zombie",
+      "role": "重坦",
+      "model_form_type": "保留人形",
+      "expected_visual_size": "`M-` 0.95×1.90",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 105
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.05
+      },
+      "base_stats_lv1": {
+        "hp": 1120,
+        "armor": 38,
+        "magic_resist": 32,
+        "move_speed": "335",
+        "attack_range_edge_blocks": "2.8"
+      },
+      "resource": "无蓝(W耗血)",
+      "hurt_profile": "humanoid_heavy_65",
+      "signature_identity": "越残越能吸 + 拆墙重坦 + 大招尸潮（全游 3 位召唤师之一）",
+      "core_weakness": "完全无位移、怕长手风筝",
+      "combat_feel_tuning": "`hurtProfile: humanoid_heavy_65`（铁链木门闷响）｜普攻 `HS 20ms`（残血吸血红粒回流）/ Q 拆墙 `HS 55ms + 飞溅木石` / R 蓄势亮霸体暗金边。",
+      "skills_v8": [],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/02-zombie-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/02-zombie-vfx.jpg"
+      ]
+    },
+    {
+      "number": 3,
+      "code": "03",
+      "name_zh": "苦力怕",
+      "id": "creeper",
+      "role": "法坦",
+      "model_form_type": "v7四足魔兽",
+      "expected_visual_size": "`M-` 0.75×1.70×0.80",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 95
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 0.95
+      },
+      "base_stats_lv1": {
+        "hp": 980,
+        "armor": 32,
+        "magic_resist": 34,
+        "move_speed": "340",
+        "attack_range_edge_blocks": "2.5"
+      },
+      "resource": "怒气(100,85阈值)",
+      "hurt_profile": "quadruped_beast",
+      "signature_identity": "蓄力火药爆 + 360° 高压球壳 + 外圈拉人十字爆",
+      "core_weakness": "无突进位移（纯加速跑脸）、预警长",
+      "combat_feel_tuning": "`hurtProfile: quadruped_beast`（干苔皮沙响）｜Q 蓄力呼吸膨胀+“嘶——”音高拉升 / R 预警末 0.2s 骤静 → `HS 110ms + SH 240ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "三视图 `images/v7-monsters-19/models-3views/03-creeper-monster-3view.jpg`｜形变 `images/v7-monsters-19/skill-forms/03-creeper-monster-skill-forms.jpg`｜图标 `images/v7-monsters-19/skill-icons/03-creeper-monster-icons.jpg`｜纯特效 `images/v7-monsters-19/skill-vfx/03-creeper-monster-vfx.jpg`。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/03-creeper-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/03-creeper-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/03-creeper-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/03-creeper-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 4,
+      "code": "04",
+      "name_zh": "末影龙",
+      "id": "ender_dragon",
+      "role": "法坦",
+      "model_form_type": "v7飞龙Boss",
+      "expected_visual_size": "`XL` 盘3.80×2.10×3.20(+0.75)/栖2.20×2.25",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 165
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.65
+      },
+      "base_stats_lv1": {
+        "hp": 1320,
+        "armor": 36,
+        "magic_resist": 38,
+        "move_speed": "340/325",
+        "attack_range_edge_blocks": "3.8"
+      },
+      "resource": "法力(90,3.2/s)",
+      "hurt_profile": "floating_hover/quadruped_beast",
+      "signature_identity": "盘旋远程龙息 ↔ 栖落重甲近战双形态巨龙",
+      "core_weakness": "零免费护盾、栖落笨重、盘旋偏脆",
+      "combat_feel_tuning": "`hurtProfile: floating_hover / quadruped_beast`（黑曜龙鳞碰响）｜E 落地砸地 `SH 100ms` / Q2 `HS 70ms` / R 沿 13 格逐格递进爆裂。",
+      "skills_v8": [
+        {
+          "slot_and_name": "Q1（盘旋）· 龙息 / Q2（栖落）· 裂晶咬",
+          "description": "盘旋态 13 格半径 3.0 格引导 2 秒（每 0.5 秒造 `38/48/58/68`+18% AP 魔伤、20% 减速并挂「裂晶」，CD `8秒` 耗蓝 `13`）；栖落态扇形 4.0 格重咬造 `108/132/156/180`（+65% AD）物伤，命中「裂晶」削魔抗 `18` 点（3秒，CD `4.5秒` 耗蓝 `8`）。"
+        },
+        {
+          "slot_and_name": "W1（盘旋）· 掠空 / W2（栖落）· 震巢翼风",
+          "description": "盘旋态振翼免控前突 `4.5` 格（CD `8.5秒` 耗蓝 `10`）；栖落态翼盾震击半径 `4.2` 格造 `75/98/121/144`（+38% AP）魔伤并强力击退（CD `8.5秒` 耗蓝 `10`）。"
+        }
+      ],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/04-ender-dragon-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/04-ender-dragon-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/04-ender-dragon-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/04-ender-dragon-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/04-ender-dragon-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 5,
+      "code": "05",
+      "name_zh": "凋零",
+      "id": "wither",
+      "role": "法坦",
+      "model_form_type": "v7浮空三首",
+      "expected_visual_size": "`XL` 2.10×2.60×1.35(+0.50)",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 145
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.45
+      },
+      "base_stats_lv1": {
+        "hp": 1240,
+        "armor": 34,
+        "magic_resist": 38,
+        "move_speed": "335",
+        "attack_range_edge_blocks": "11.5"
+      },
+      "resource": "能量(80,6/s)",
+      "hurt_profile": "floating_hover",
+      "signature_identity": "凋零持续吸血 + 6 面黑骷髅法术盾 + R 三首齐射合唱",
+      "core_weakness": "无位移移速慢、缺硬控",
+      "combat_feel_tuning": "`hurtProfile: floating_hover`（焦骨重链响）｜E 格挡成功对应那面黑骷髅盾碎裂 + `HS 65ms` / Q 三首折弹音高递增 / R 终鸣 `HS 80ms + SH 170ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/05-wither-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/05-wither-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/05-wither-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/05-wither-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/05-wither-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 6,
+      "code": "06",
+      "name_zh": "远古守卫者",
+      "id": "elder_guardian",
+      "role": "硬辅",
+      "model_form_type": "v7浮空巨鱼王",
+      "expected_visual_size": "`XL` 2.35×1.95×3.10(+0.40)",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 145
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.45
+      },
+      "base_stats_lv1": {
+        "hp": 1280,
+        "armor": 40,
+        "magic_resist": 36,
+        "move_speed": "330",
+        "attack_range_edge_blocks": "10.5"
+      },
+      "resource": "法力(100,3.4/s)",
+      "hurt_profile": "floating_hover",
+      "signature_identity": "可拆海晶墙 + 缴械死光 + 团队免控黑盾 + 深海大漩涡",
+      "core_weakness": "笨重无位移、单体输出低",
+      "combat_feel_tuning": "`hurtProfile: floating_hover`（湿厚海晶闷响）｜被动弹棘反伤“扎手”微抖 / W 升墙 `SH 80ms` / E 深海洪钟 / R 涡流低鸣+回血气泡音。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/06-elder-guardian-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/06-elder-guardian-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/06-elder-guardian-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/06-elder-guardian-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/06-elder-guardian-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 7,
+      "code": "07",
+      "name_zh": "坚守者",
+      "id": "warden",
+      "role": "重坦",
+      "model_form_type": "保留双足巨坦",
+      "expected_visual_size": "`L` 1.50×2.65",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 135
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.35
+      },
+      "base_stats_lv1": {
+        "hp": 1580,
+        "armor": 44,
+        "magic_resist": 38,
+        "move_speed": "325",
+        "attack_range_edge_blocks": "3.7"
+      },
+      "resource": "能量(85,5/s)+目标声纹(3)",
+      "hurt_profile": "humanoid_heavy_80",
+      "signature_identity": "听声叠 3 层声纹禁区 + 贯岩真伤音爆",
+      "core_weakness": "无位移无护盾、可被潜行或踩羊毛反制",
+      "combat_feel_tuning": "`hurtProfile: humanoid_heavy_80`（深板岩闷撞）｜敌方叠 1/2/3 层声纹递增心跳声 / R `HS 110ms + SH 220ms + 敌方青黑边缘暗角`。",
+      "skills_v8": [],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/07-warden-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/07-warden-vfx.jpg"
+      ]
+    },
+    {
+      "number": 8,
+      "code": "08",
+      "name_zh": "蜜蜂",
+      "id": "bee",
+      "role": "软辅",
+      "model_form_type": "v7浮空花蜂",
+      "expected_visual_size": "`S` 0.85×0.80×1.05(+0.45)",
+      "radii_lol_units": {
+        "gameplay": 55,
+        "pathing": 35,
+        "selection": 85
+      },
+      "radii_blocks": {
+        "gameplay": 0.55,
+        "pathing": 0.35,
+        "selection": 0.85
+      },
+      "base_stats_lv1": {
+        "hp": 640,
+        "armor": 22,
+        "magic_resist": 30,
+        "move_speed": "345",
+        "attack_range_edge_blocks": "2.5"
+      },
+      "resource": "法力(96,4/s,R耗血)",
+      "hurt_profile": "floating_hover",
+      "signature_identity": "采蜜花圃持续回春 + 舍命尾针击退护核",
+      "core_weakness": "全游最脆小体型、R 耗血且自保薄",
+      "combat_feel_tuning": "`hurtProfile: floating_hover`（绒毛轻扑嗡嗡）｜Q 一招双音（敌沙沙/友风铃）/ R 刺客 `HS 75ms` + 友军温暖和弦。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/08-bee-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/08-bee-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/08-bee-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/08-bee-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/08-bee-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 9,
+      "code": "09",
+      "name_zh": "烈焰人",
+      "id": "blaze",
+      "role": "法师",
+      "model_form_type": "v7浮空火灵",
+      "expected_visual_size": "`M+` 核0.85×2.05/棒径1.45(+0.40)",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 110
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.1
+      },
+      "base_stats_lv1": {
+        "hp": 840,
+        "armor": 28,
+        "magic_resist": 34,
+        "move_speed": "335",
+        "attack_range_edge_blocks": "10.5"
+      },
+      "resource": "**热量(0-100,散7/s)**",
+      "hurt_profile": "floating_hover",
+      "signature_identity": "50–89 热量甜点增伤 + 3 充能火浪 + 敞核大喷射",
+      "core_weakness": "彻底无位移无护盾、≥90 过热自灼真伤",
+      "combat_feel_tuning": "`hurtProfile: floating_hover`（玄武岩火星脆响）｜甜点区 12 棒公转加速+呼呼炉鸣 / W 解压蒸汽“呲——！”/ R 持续灼热喷射微震。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/09-blaze-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/09-blaze-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/09-blaze-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/09-blaze-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/09-blaze-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 10,
+      "code": "10",
+      "name_zh": "洞穴蜘蛛",
+      "id": "cave_spider",
+      "role": "刺客",
+      "model_form_type": "v7 8足矿蛛",
+      "expected_visual_size": "`S` 1.05×0.75×1.10",
+      "radii_lol_units": {
+        "gameplay": 55,
+        "pathing": 35,
+        "selection": 80
+      },
+      "radii_blocks": {
+        "gameplay": 0.55,
+        "pathing": 0.35,
+        "selection": 0.8
+      },
+      "base_stats_lv1": {
+        "hp": 650,
+        "armor": 24,
+        "magic_resist": 30,
+        "move_speed": "350",
+        "attack_range_edge_blocks": "2.3"
+      },
+      "resource": "能量(90,6/s)+目标毒(4)",
+      "hurt_profile": "arthropod_creeping",
+      "signature_identity": "4 层毒爆「破坏（停用被动）」+ 0.25 秒无敌钻隙",
+      "core_weakness": "极脆、叠不满 4 层伤害不足",
+      "combat_feel_tuning": "`hurtProfile: arthropod_creeping`（细脆甲壳）｜满 4 层刺耳碎盾停用音 / Q 0.15s 连跳 1~4 递增毒字 + `HS 60ms` / W 无敌闪避成功专属暗影低鸣。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/10-cave-spider-monster-*.jpg`（全套 4 张，含精修 W 三段矿蛛图标）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/10-cave-spider-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/10-cave-spider-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/10-cave-spider-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/10-cave-spider-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 11,
+      "code": "11",
+      "name_zh": "闪电苦力怕",
+      "id": "charged_creeper",
+      "role": "法坦",
+      "model_form_type": "v7四足雷兽",
+      "expected_visual_size": "`M-` 0.80×1.75×0.85(弧1.15)",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 100
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.0
+      },
+      "base_stats_lv1": {
+        "hp": 1020,
+        "armor": 34,
+        "magic_resist": 36,
+        "move_speed": "340",
+        "attack_range_edge_blocks": "2.5"
+      },
+      "resource": "怒气(100,50/85阈值)",
+      "hurt_profile": "quadruped_beast",
+      "signature_identity": "≥50 怒自动落雷感电 + 连锁电弧 + 雷弧穿刺 + 泄怒黑盾真伤天雷",
+      "core_weakness": "E 需泄怒控节奏、R 2 秒预警极易走位躲",
+      "combat_feel_tuning": "`hurtProfile: quadruped_beast`（苔皮+静电噼啪）｜Q 连锁逐跳 0.06s 劈啪感 / R 2s 滚雷预警 → 贯顶 `HS 120ms + SH 250ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/11-charged-creeper-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/11-charged-creeper-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/11-charged-creeper-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/11-charged-creeper-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/11-charged-creeper-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 12,
+      "code": "12",
+      "name_zh": "鸡骑士",
+      "id": "chicken_jockey",
+      "role": "刺客",
+      "model_form_type": "v7骑战斗公鸡",
+      "expected_visual_size": "`S` 0.85×1.35×1.10",
+      "radii_lol_units": {
+        "gameplay": 55,
+        "pathing": 35,
+        "selection": 95
+      },
+      "radii_blocks": {
+        "gameplay": 0.55,
+        "pathing": 0.35,
+        "selection": 0.95
+      },
+      "base_stats_lv1": {
+        "hp": 680,
+        "armor": 24,
+        "magic_resist": 28,
+        "move_speed": "350",
+        "attack_range_edge_blocks": "2.6"
+      },
+      "resource": "无蓝(W耗血)+**疾羽(5)**",
+      "hurt_profile": "mounted_duo",
+      "signature_identity": "唯一「战鸡海数量叠速」召唤奇兵（全游 3 位召唤师之一，已删假身）",
+      "core_weakness": "身板极脆、战鸡被 AOE 清完立刻哑火",
+      "combat_feel_tuning": "`hurtProfile: mounted_duo`（羽毛扑腾咯咯）｜Q 三段节奏梯度 `HS 15→15→45ms` / E 全群白羽金风疾驰。",
+      "skills_v8": [],
+      "changed_assets_note": "三视图/纯特效 `images/v7-monsters-19/{models-3views,skill-vfx}/12-chicken-jockey-monster-*.jpg`｜**v8 新形变与图标** `images/v8-skill-rework/12-chicken-jockey-v8-{skill-forms,icons}.jpg`。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/12-chicken-jockey-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/12-chicken-jockey-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/12-chicken-jockey-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/12-chicken-jockey-monster-vfx.jpg",
+        "images/v8-skill-rework/12-chicken-jockey-v8-icons.jpg",
+        "images/v8-skill-rework/12-chicken-jockey-v8-skill-forms.jpg"
+      ]
+    },
+    {
+      "number": 13,
+      "code": "13",
+      "name_zh": "溺尸",
+      "id": "drowned",
+      "role": "硬辅",
+      "model_form_type": "保留人形",
+      "expected_visual_size": "`M-` 0.85×1.85",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 100
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.0
+      },
+      "base_stats_lv1": {
+        "hp": 1040,
+        "armor": 36,
+        "magic_resist": 34,
+        "move_speed": "335",
+        "attack_range_edge_blocks": "3.6"
+      },
+      "resource": "法力(105,3.5/s)",
+      "hurt_profile": "humanoid_agile_65",
+      "signature_identity": "自造 4 秒潮汐区巡礁 + 掷锚先手 + 团队黑盾",
+      "core_weakness": "离水偏笨重、R 引导易被打断",
+      "combat_feel_tuning": "`hurtProfile: humanoid_agile_65`（湿润腐藻水花）｜踩潮汐区脚步秒切清脆踏水声 / Q 重锚入水“咚！”+ `HS 65ms` / E 深海钟鸣。",
+      "skills_v8": [],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/13-drowned-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/13-drowned-vfx.jpg"
+      ]
+    },
+    {
+      "number": 14,
+      "code": "14",
+      "name_zh": "末影人",
+      "id": "enderman",
+      "role": "刺客",
+      "model_form_type": "保留高挑人形",
+      "expected_visual_size": "`M+` 0.80×2.65",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 115
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.15
+      },
+      "base_stats_lv1": {
+        "hp": 720,
+        "armor": 26,
+        "magic_resist": 32,
+        "move_speed": "350",
+        "attack_range_edge_blocks": "3.4"
+      },
+      "resource": "能量(80,6/s)",
+      "hurt_profile": "humanoid_agile_65",
+      "signature_identity": "裂隙印记背袭 + 全游 2 位假身归影大师之一 + 夜庭高频折影",
+      "core_weakness": "无护盾无净控、吃点控必死",
+      "combat_feel_tuning": "`hurtProfile: humanoid_agile_65`（虚空晶体微颤）｜Q1/Q2 `HS 40ms` 锐斩 / W2 拆墙砖体大 15% + `HS 75ms` 重砸。",
+      "skills_v8": [
+        {
+          "slot_and_name": "Q1 · 虚空背袭 / Q2（夜庭）· 折影",
+          "description": "常态单次闪现至 12 格内带印记敌人背后背刺，造 `46/60/74/88`（+50% AD）物伤并减速 `30%`（CD `6.5秒` 耗能 `12`）；夜庭期切为 Q2，8 格内高频背袭造 `28/38/48/58`（+32% AD）物伤（CD `1.4秒` 耗能 `6`）。"
+        },
+        {
+          "slot_and_name": "W1 · 攫砖 / W2 · 影掷",
+          "description": "W1 拆毁前方敌方临时掩体抱起影砖（CD `10秒` 耗能 `12`）；W2 掷出影砖造 `66/88/110/132`（+46% AD）物伤与 **0.6 秒眩晕**（刚拆过墙追加 `35/45/55/65` 物伤）。"
+        },
+        {
+          "slot_and_name": "E1 · 紫雾留影 / E2 · 归影",
+          "description": "E1 原地留 1 具末影人假身（3.5秒、生命 40）并前闪最多 7 格进入 `1.2秒` 隐身（无免控，CD `12秒` 耗能 `14`）；2.5 秒内再按 E2 瞬回 32 格内锚点（无白盾无净控）。"
+        }
+      ],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/14-enderman-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/14-enderman-vfx.jpg"
+      ]
+    },
+    {
+      "number": 15,
+      "code": "15",
+      "name_zh": "恶魂",
+      "id": "ghast",
+      "role": "法师",
+      "model_form_type": "v7浮空九须方",
+      "expected_visual_size": "`XL` 2.30方/含须高3.40(+0.80)",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 155
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.55
+      },
+      "base_stats_lv1": {
+        "hp": 880,
+        "armor": 24,
+        "magic_resist": 36,
+        "move_speed": "330",
+        "attack_range_edge_blocks": "11.5"
+      },
+      "resource": "法力(110,4/s,R耗血)",
+      "hurt_profile": "floating_hover",
+      "signature_identity": "24 格超远炮击 + 真假泪弹拍返博弈 + 虚无免物理",
+      "core_weakness": "无位移无护盾、虚无期吃魔伤 `+35%` 极易暴毙",
+      "combat_feel_tuning": "`hurtProfile: floating_hover`（空洞石膏闷响）｜远射命中回蓝泣泪确认音 / 火球拍返瞬间双方 `HS 70ms` 弹反顿帧 / E 虚无吃物伤空洞穿透风声。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/15-ghast-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/15-ghast-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/15-ghast-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/15-ghast-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/15-ghast-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 16,
+      "code": "16",
+      "name_zh": "守卫者",
+      "id": "guardian",
+      "role": "法师",
+      "model_form_type": "v7浮空棱鱼",
+      "expected_visual_size": "`M+` 1.05×1.05×1.85(+0.45)",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 110
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.1
+      },
+      "base_stats_lv1": {
+        "hp": 820,
+        "armor": 30,
+        "magic_resist": 34,
+        "move_speed": "335",
+        "attack_range_edge_blocks": "11.0"
+      },
+      "resource": "法力(105,4/s)",
+      "hurt_profile": "floating_hover",
+      "signature_identity": "移动不断线的持续破抗吸血激光 + 14 格折光廊",
+      "core_weakness": "彻底无位移无护盾无格挡、被贴脸容错极低",
+      "combat_feel_tuning": "`hurtProfile: floating_hover`（海晶鳞片脆击）｜Q 4 轮由青→橙→炽白渐变+嗡鸣音高攀升 / R 瞬切 `HS 80ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "三视图/形变/纯特效 `images/v7-monsters-19/{models-3views,skill-forms,skill-vfx}/16-guardian-monster-*.jpg`｜**v8 新图标** `images/v8-skill-rework/16-guardian-v8-icons.jpg`。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/16-guardian-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/16-guardian-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/16-guardian-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/16-guardian-monster-vfx.jpg",
+        "images/v8-skill-rework/16-guardian-v8-icons.jpg"
+      ]
+    },
+    {
+      "number": 17,
+      "code": "17",
+      "name_zh": "铁傀儡",
+      "id": "iron_golem",
+      "role": "重坦",
+      "model_form_type": "保留双足巨坦",
+      "expected_visual_size": "`L` 1.45×2.55",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 135
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.35
+      },
+      "base_stats_lv1": {
+        "hp": 1520,
+        "armor": 44,
+        "magic_resist": 36,
+        "move_speed": "325",
+        "attack_range_edge_blocks": "3.8"
+      },
+      "resource": "无蓝+**裂纹(4阶)**",
+      "hurt_profile": "humanoid_heavy_80",
+      "signature_identity": "残血裂纹叠双抗 + 举花挡箭护阵 + 铁腕绝对压制",
+      "core_weakness": "零位移全游最笨重、怕风筝与破甲",
+      "combat_feel_tuning": "`hurtProfile: humanoid_heavy_80`（实心锻铁“咚”闷响）｜吃轻箭几乎不晃仅迸铁火星 / Q 强 Y 轴挑飞砸地二次震屏 `HS 75ms` / W 挡箭清脆“铛！”。",
+      "skills_v8": [],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/17-iron-golem-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/17-iron-golem-vfx.jpg"
+      ]
+    },
+    {
+      "number": 18,
+      "code": "18",
+      "name_zh": "杀人兔",
+      "id": "killer_rabbit",
+      "role": "刺客",
+      "model_form_type": "v7四足煞兔",
+      "expected_visual_size": "`S` 0.65×0.85×0.95",
+      "radii_lol_units": {
+        "gameplay": 55,
+        "pathing": 35,
+        "selection": 75
+      },
+      "radii_blocks": {
+        "gameplay": 0.55,
+        "pathing": 0.35,
+        "selection": 0.75
+      },
+      "base_stats_lv1": {
+        "hp": 640,
+        "armor": 24,
+        "magic_resist": 28,
+        "move_speed": "355",
+        "attack_range_edge_blocks": "2.6"
+      },
+      "resource": "无蓝",
+      "hurt_profile": "quadruped_beast",
+      "signature_identity": "击杀全刷 Q 跃咬 + 0.75 秒菱晶法术格挡 + 无视盾斩杀",
+      "core_weakness": "全游最脆、断刷新即失势",
+      "combat_feel_tuning": "`hurtProfile: quadruped_beast`（兔毛轻嘶）｜E 格挡成功清脆菱晶“叮！”+ `HS 65ms` / W 撕裂 `HS 60ms` / R 斩杀 `HS 120ms` + 击杀“叮铃”刷 Q。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/18-killer-rabbit-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/18-killer-rabbit-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/18-killer-rabbit-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/18-killer-rabbit-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/18-killer-rabbit-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 19,
+      "code": "19",
+      "name_zh": "岩浆怪",
+      "id": "magma_cube",
+      "role": "重坦",
+      "model_form_type": "v7 8层魔方",
+      "expected_visual_size": "`L` 1.60×1.65×1.60(W拉2.65)",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 125
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.25
+      },
+      "base_stats_lv1": {
+        "hp": 1260,
+        "armor": 40,
+        "magic_resist": 34,
+        "move_speed": "330",
+        "attack_range_edge_blocks": "2.6"
+      },
+      "resource": "能量(90,6/s,E耗血)",
+      "hurt_profile": "elastic_cube_gel",
+      "signature_identity": "2 段手风琴弹簧越障 + 落地溅熔橙盾 + 引燃眩晕",
+      "core_weakness": "笨重、E 耗血、缺瞬发硬控",
+      "combat_feel_tuning": "`hurtProfile: elastic_cube_gel`（沉重玄武岩裂块+熔浆咕嘟）｜W 三段弹性曲线（压扁0.1s→拉长2.65格→落地压扁 `HS 60ms`）/ Q 晕 `HS 75ms + SH 160ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/19-magma-cube-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/19-magma-cube-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/19-magma-cube-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/19-magma-cube-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/19-magma-cube-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 20,
+      "code": "20",
+      "name_zh": "变异巨尸",
+      "id": "mutant_zombie",
+      "role": "重坦",
+      "model_form_type": "保留双足巨坦",
+      "expected_visual_size": "`L` 1.65×2.70",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 140
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.4
+      },
+      "base_stats_lv1": {
+        "hp": 1620,
+        "armor": 42,
+        "magic_resist": 34,
+        "move_speed": "325",
+        "attack_range_edge_blocks": "3.0"
+      },
+      "resource": "无蓝(W/E耗血)+**狂化(2)**",
+      "hurt_profile": "humanoid_heavy_80",
+      "signature_identity": "卖血叠狂化韧性 + 远程抛石 + 三连霸体撼地",
+      "core_weakness": "完全无位移、前摇极长、极度消耗自身血量",
+      "combat_feel_tuning": "`hurtProfile: humanoid_heavy_80`（厚重骨刺血肉闷响）｜W 抛石 `HS 85ms + SH 180ms` / R 三段震屏逐段递增 `120→160→220ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/20-mutant-zombie-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/20-mutant-zombie-vfx.jpg"
+      ]
+    },
+    {
+      "number": 21,
+      "code": "21",
+      "name_zh": "熊猫",
+      "id": "panda",
+      "role": "战士",
+      "model_form_type": "v7四足战熊",
+      "expected_visual_size": "`L` 1.35×1.70×1.45",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 120
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.2
+      },
+      "base_stats_lv1": {
+        "hp": 1160,
+        "armor": 38,
+        "magic_resist": 34,
+        "move_speed": "335",
+        "attack_range_edge_blocks": "2.9"
+      },
+      "resource": "无蓝+**太极劲(3)**",
+      "hurt_profile": "quadruped_beast",
+      "signature_identity": "挨打攒太极劲 + 仰卧平面太极反伤阵 + 翠竹困阵",
+      "core_weakness": "手短、依赖贴身搏斗、缺远程消耗",
+      "combat_feel_tuning": "`hurtProfile: quadruped_beast`（厚绒毛闷拍+竹片轻响）｜被动满层重掌 `HS 55ms` / W 仰卧每挨打平面太极阵荡起金涟漪、结束低频鼓震 / R 竹阵 `SH 130ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/21-panda-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/21-panda-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/21-panda-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/21-panda-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/21-panda-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 22,
+      "code": "22",
+      "name_zh": "幻翼",
+      "id": "phantom",
+      "role": "刺客",
+      "model_form_type": "v7浮空魔鳐",
+      "expected_visual_size": "`M+` 2.15翼×0.65高×1.45(+0.65)",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 120
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.2
+      },
+      "base_stats_lv1": {
+        "hp": 700,
+        "armor": 24,
+        "magic_resist": 30,
+        "move_speed": "350",
+        "attack_range_edge_blocks": "3.1"
+      },
+      "resource": "能量(90,6/s)",
+      "hurt_profile": "floating_hover",
+      "signature_identity": "穿墙掠翼 + 催眠星尘 → 唤醒破梦暴击空袭（已删假身与召唤僚机）",
+      "core_weakness": "极脆无盾、睡不中爆发大减",
+      "combat_feel_tuning": "`hurtProfile: floating_hover`（革质翼膜破风）｜W 入睡空灵风铃 / E·R 唤醒破梦暴击**玻璃梦境碎裂声 + `HS 95ms + SH 180ms`**。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/22-phantom-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/22-phantom-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/22-phantom-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/22-phantom-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/22-phantom-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 23,
+      "code": "23",
+      "name_zh": "猪灵",
+      "id": "piglin",
+      "role": "射手",
+      "model_form_type": "保留人形",
+      "expected_visual_size": "`M-` 0.80×1.75",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 95
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 0.95
+      },
+      "base_stats_lv1": {
+        "hp": 680,
+        "armor": 26,
+        "magic_resist": 28,
+        "move_speed": "340",
+        "attack_range_edge_blocks": "11.0"
+      },
+      "resource": "**战斗金粒(100,5档)**",
+      "hurt_profile": "humanoid_agile_65",
+      "signature_identity": "攒金粒三选一易物（重矢/抗火盾/珍珠闪）+ 五档全仓总清算",
+      "core_weakness": "易物三选一有取舍、空金粒期弱",
+      "combat_feel_tuning": "`hurtProfile: humanoid_agile_65`（皮甲钱袋叮当）｜打悬赏敌金币叮当回流 / R 1~5 发间隔 0.12s 音高攀升，第 5 发 `HS 85ms` + 爆满地金币。",
+      "skills_v8": [
+        {
+          "slot_and_name": "Q1 · 穿甲弩 / Q2（易物）· 禁金矢",
+          "description": "常态单发黑石弩箭造 `64/84/104/124`（+50% AD）物伤与破甲 `12` 点，命中「黄金悬赏」目标追加 `30/40/50/60` 物伤（CD `5.5秒`）；易物选 Q 射宽幅金矢造 `98/126/154/182`（+58% AD）物伤、**0.9 秒缴械**与 `40%` 减速。"
+        },
+        {
+          "slot_and_name": "W1 · 以物易物 / W2（易物）· 抗火盾",
+          "description": "W1 耗 `20` 金粒开 3 秒「易物窗口」（下次 Q/W/E 三选一，CD `9秒`）；选 W2 获 3 秒抗火与 `95/120/145/170`（+28% AD）白盾（3秒）。"
+        },
+        {
+          "slot_and_name": "E1 · 黄金通缉 / E2（易物）· 珍珠闪",
+          "description": "E1 锁定 14 格目标挂 5 秒「黄金悬赏」与 `0.5秒` 魅惑（CD `9秒`）；选 E2 向前安全闪现 `5.5` 格。"
+        }
+      ],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/23-piglin-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/23-piglin-vfx.jpg"
+      ]
+    },
+    {
+      "number": 24,
+      "code": "24",
+      "name_zh": "猪灵蛮兵",
+      "id": "piglin_brute",
+      "role": "战士",
+      "model_form_type": "保留人形",
+      "expected_visual_size": "`M-` 1.00×1.95",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 105
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.05
+      },
+      "base_stats_lv1": {
+        "hp": 1080,
+        "armor": 36,
+        "magic_resist": 32,
+        "move_speed": "345",
+        "attack_range_edge_blocks": "3.2"
+      },
+      "resource": "怒气(100,85阈值)",
+      "hurt_profile": "humanoid_heavy_65",
+      "signature_identity": "全游第一破盾杀手 + 降双抗换四重狂战形态",
+      "core_weakness": "无位移无护盾、开狂呼双抗骤降极易被集火",
+      "combat_feel_tuning": "`hurtProfile: humanoid_heavy_65`（黑金重甲碰响）｜**全游破盾爽感标杆**：破盾瞬爆清脆碎裂声 + 盾屑爆飞 + `HS 70ms` / R 战嚎 `SH 150ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/24-piglin-brute-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/24-piglin-brute-vfx.jpg"
+      ]
+    },
+    {
+      "number": 25,
+      "code": "25",
+      "name_zh": "劫掠兽",
+      "id": "ravager",
+      "role": "重坦",
+      "model_form_type": "v7四足铁兽",
+      "expected_visual_size": "`L` 1.85×2.15×2.65",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 145
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.45
+      },
+      "base_stats_lv1": {
+        "hp": 1540,
+        "armor": 44,
+        "magic_resist": 36,
+        "move_speed": "330",
+        "attack_range_edge_blocks": "3.8"
+      },
+      "resource": "无蓝+**冲势(0-100)**",
+      "hurt_profile": "quadruped_beast",
+      "signature_identity": "Q 挑人 / E 挡箭主动赚满 100 冲势 + R 14 格四足撞城开团",
+      "core_weakness": "小技能无位移无护盾、纯平跑攒势极慢",
+      "combat_feel_tuning": "`hurtProfile: quadruped_beast`（重铁甲厚皮闷雷）｜满冲势双角爆亮+牛角长鸣 / E 挡箭厚重“铛！铛！”/ R 沿途 `HS 40ms` 连撞 → 终点/撞墙 `HS 110ms + SH 240ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/25-ravager-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/25-ravager-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/25-ravager-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/25-ravager-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/25-ravager-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 26,
+      "code": "26",
+      "name_zh": "蠹虫",
+      "id": "silverfish",
+      "role": "战术辅",
+      "model_form_type": "v7 7节巨蠹",
+      "expected_visual_size": "`S` 0.65×0.55×1.15",
+      "radii_lol_units": {
+        "gameplay": 55,
+        "pathing": 35,
+        "selection": 75
+      },
+      "radii_blocks": {
+        "gameplay": 0.55,
+        "pathing": 0.35,
+        "selection": 0.75
+      },
+      "base_stats_lv1": {
+        "hp": 660,
+        "armor": 28,
+        "magic_resist": 32,
+        "move_speed": "345",
+        "attack_range_edge_blocks": "2.1"
+      },
+      "resource": "能量(90,6/s)",
+      "hurt_profile": "arthropod_creeping",
+      "signature_identity": "贴墙石纹潜行 + 钻地探草抽蓝小虫（全游 3 位召唤师之一）+ 12 格断层抽干资源",
+      "core_weakness": "无位移无盾、击杀能力弱",
+      "combat_feel_tuning": "`hurtProfile: arthropod_creeping`（碎石细甲脆响）｜Q/R 抽蓝必须从目标抽出可见蓝紫方块流 + 干涸吸气音 / E 干脆竖直挑飞砸震。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/26-silverfish-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/26-silverfish-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/26-silverfish-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/26-silverfish-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/26-silverfish-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 27,
+      "code": "27",
+      "name_zh": "骷髅马骑兵",
+      "id": "skeleton_horse_rider",
+      "role": "战士",
+      "model_form_type": "骑乘组合",
+      "expected_visual_size": "`L` 1.15×2.45×2.20",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 135
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.35
+      },
+      "base_stats_lv1": {
+        "hp": 1020,
+        "armor": 34,
+        "magic_resist": 32,
+        "move_speed": "355",
+        "attack_range_edge_blocks": "3.5"
+      },
+      "resource": "能量(90)+**势能(0-100)**",
+      "hurt_profile": "mounted_duo",
+      "signature_identity": "技能攒势能越跑越痛 + E 正面定向 45% 减伤盾冲（已删假身/白盾/净控）",
+      "core_weakness": "吃硬控势能清零、侧背无减伤",
+      "combat_feel_tuning": "`hurtProfile: mounted_duo`（铁蹄骨响）｜满势首击 `HS 50ms` / E 正面举盾挡伤清脆铁冰弹响 / R 贯穿 `HS 90ms` + 终末落蹄震屏。",
+      "skills_v8": [],
+      "changed_assets_note": "坐骑/骑乘三视图 `images/knights-mounts/{27b-skeleton-horse-mount-3view,27c-skeleton-horse-rider-mounted-3view}.jpg`｜**v8 新形变与图标** `images/v8-skill-rework/27-skeleton-horse-rider-v8-{skill-forms,icons}.jpg`｜纯特效 `images/humanoid-skill-vfx/27-skeleton-horse-rider-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/27-skeleton-horse-rider-vfx.jpg",
+        "images/knights-mounts/27b-skeleton-horse-mount-3view.jpg",
+        "images/knights-mounts/27c-skeleton-horse-rider-mounted-3view.jpg",
+        "images/v8-skill-rework/27-skeleton-horse-rider-v8-icons.jpg",
+        "images/v8-skill-rework/27-skeleton-horse-rider-v8-skill-forms.jpg"
+      ]
+    },
+    {
+      "number": 28,
+      "code": "28",
+      "name_zh": "史莱姆",
+      "id": "slime",
+      "role": "战士",
+      "model_form_type": "v7透明魔方",
+      "expected_visual_size": "`M+` 1.35×1.35×1.35(弹0.9-1.9)",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 115
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.15
+      },
+      "base_stats_lv1": {
+        "hp": 1100,
+        "armor": 34,
+        "magic_resist": 34,
+        "move_speed": "335",
+        "attack_range_edge_blocks": "2.5"
+      },
+      "resource": "无蓝(抢胶)",
+      "hurt_profile": "elastic_cube_gel",
+      "signature_identity": "抢胶回血 + 折墙禁锢弹壁球 + 敌我公用弹床",
+      "core_weakness": "无盾、胶团可被敌人踩毁、弹床敌我公用",
+      "combat_feel_tuning": "`hurtProfile: elastic_cube_gel`（湿润 Q 弹“啵唧”）｜Q 折墙高音“咚！”+ `HS 65ms` / E 踩弹床夸张抛物线+“嘣——！”/ 拾胶“咕噜”膨胀 +6%。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/28-slime-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/28-slime-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/28-slime-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/28-slime-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/28-slime-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 29,
+      "code": "29",
+      "name_zh": "蜘蛛",
+      "id": "spider",
+      "role": "刺客",
+      "model_form_type": "v7 8足巨蛛",
+      "expected_visual_size": "`M+` 1.55×0.95×1.50",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 115
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.15
+      },
+      "base_stats_lv1": {
+        "hp": 740,
+        "armor": 26,
+        "magic_resist": 30,
+        "move_speed": "350",
+        "attack_range_edge_blocks": "2.7"
+      },
+      "resource": "能量(90,6/s)",
+      "hurt_profile": "arthropod_creeping",
+      "signature_identity": "真实攀壁伏击 + 全游 2 位假身大师之一（空蜕潜行）+ 天罗蛛网",
+      "core_weakness": "极脆无盾无吸血、正面团战弱",
+      "combat_feel_tuning": "`hurtProfile: arthropod_creeping`（黑褐几丁质脆响）｜伏击首咬 `HS 50ms + 暗红爆闪` / W 命中先停 0.08s 绷紧再回扯。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/v7-monsters-19/{models-3views,skill-forms,skill-icons,skill-vfx}/29-spider-monster-*.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/v7-monsters-19/models-3views/29-spider-monster-3view.jpg",
+        "images/v7-monsters-19/skill-forms/29-spider-monster-skill-forms.jpg",
+        "images/v7-monsters-19/skill-icons/29-spider-monster-icons.jpg",
+        "images/v7-monsters-19/skill-vfx/29-spider-monster-vfx.jpg"
+      ]
+    },
+    {
+      "number": 30,
+      "code": "30",
+      "name_zh": "蜘蛛骑士",
+      "id": "spider_jockey",
+      "role": "射手",
+      "model_form_type": "骑乘组合",
+      "expected_visual_size": "`L` 1.75×2.15×1.85",
+      "radii_lol_units": {
+        "gameplay": 80,
+        "pathing": 50,
+        "selection": 135
+      },
+      "radii_blocks": {
+        "gameplay": 0.8,
+        "pathing": 0.5,
+        "selection": 1.35
+      },
+      "base_stats_lv1": {
+        "hp": 760,
+        "armor": 28,
+        "magic_resist": 30,
+        "move_speed": "340",
+        "attack_range_edge_blocks": "12.0"
+      },
+      "resource": "能量(80,7/s)",
+      "hurt_profile": "mounted_duo",
+      "signature_identity": "骑蛛贴壁占高台 + 吐网阱/折箭控敌触发协猎箭（已删雷同招小蛛与护盾）",
+      "core_weakness": "单段蛛跃后无护盾、极怕连续强突",
+      "combat_feel_tuning": "`hurtProfile: mounted_duo`（甲壳+骨弓响）｜触发协猎红尖箭爆金橙火花 / R 喷网“嗤——”与三箭齐射错拍 0.15s。",
+      "skills_v8": [],
+      "changed_assets_note": "坐骑/骑乘三视图与骑乘形变 `images/knights-mounts/{30b-spider-mount-3view,30c-spider-jockey-mounted-3view,30-spider-jockey-skill-forms}.jpg`｜**v8 新图标** `images/v8-skill-rework/30-spider-jockey-v8-icons.jpg`｜纯特效 `images/humanoid-skill-vfx/30-spider-jockey-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/30-spider-jockey-vfx.jpg",
+        "images/knights-mounts/30-spider-jockey-skill-forms.jpg",
+        "images/knights-mounts/30b-spider-mount-3view.jpg",
+        "images/knights-mounts/30c-spider-jockey-mounted-3view.jpg",
+        "images/v8-skill-rework/30-spider-jockey-v8-icons.jpg"
+      ]
+    },
+    {
+      "number": 31,
+      "code": "31",
+      "name_zh": "流浪者",
+      "id": "stray",
+      "role": "射手",
+      "model_form_type": "保留人形",
+      "expected_visual_size": "`M-` 0.80×1.85",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 95
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 0.95
+      },
+      "base_stats_lv1": {
+        "hp": 660,
+        "armor": 24,
+        "magic_resist": 28,
+        "move_speed": "335",
+        "attack_range_edge_blocks": "13.0"
+      },
+      "resource": "能量(90,6/s)+**寒霜3环**",
+      "hurt_profile": "humanoid_agile_65",
+      "signature_identity": "13 格全游最远**无位移寒霜炮台** + 浮冰墙冰镜法术格挡",
+      "core_weakness": "彻底无位移无白盾、冰镜交完极怕强突",
+      "combat_feel_tuning": "`hurtProfile: humanoid_agile_65`（冰棱脆裂+枯骨声）｜第 2 箭后弓尖结冰晶提示 / Q 射中疾跑敌刺耳冰棱穿刺 `HS 60ms` / W 冰镜弹反“叮！”`HS 65ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "**v8 新图标** `images/v8-skill-rework/31-stray-v8-icons.jpg`｜纯特效 `images/humanoid-skill-vfx/31-stray-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/31-stray-vfx.jpg",
+        "images/v8-skill-rework/31-stray-v8-icons.jpg"
+      ]
+    },
+    {
+      "number": 32,
+      "code": "32",
+      "name_zh": "凋零骷髅",
+      "id": "wither_skeleton",
+      "role": "战士",
+      "model_form_type": "保留人形",
+      "expected_visual_size": "`M-` 0.85×2.05",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 105
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.05
+      },
+      "base_stats_lv1": {
+        "hp": 980,
+        "armor": 34,
+        "magic_resist": 32,
+        "move_speed": "345",
+        "attack_range_edge_blocks": "3.3"
+      },
+      "resource": "能量(90,6/s,Q耗血)",
+      "hurt_profile": "humanoid_agile_65",
+      "signature_identity": "普攻凋零重伤 + 0.75 秒瞬时物理弹反新月斩 + 丧钟斩杀",
+      "core_weakness": "无白盾无刷 CD、容错全押在 W 精准格挡",
+      "combat_feel_tuning": "`hurtProfile: humanoid_agile_65`（炭剑硬骨碰响）｜**全游弹反高光标杆**：W 格挡成功 **`HS 65ms`“铛！！”金铁完美弹反** / R 斩杀宏亮丧钟 + `HS 120ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/32-wither-skeleton-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/32-wither-skeleton-vfx.jpg"
+      ]
+    },
+    {
+      "number": 33,
+      "code": "33",
+      "name_zh": "僵尸猪灵",
+      "id": "zombified_piglin",
+      "role": "战士",
+      "model_form_type": "保留人形",
+      "expected_visual_size": "`M-` 0.95×1.90",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 105
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.05
+      },
+      "base_stats_lv1": {
+        "hp": 1040,
+        "armor": 36,
+        "magic_resist": 32,
+        "move_speed": "345",
+        "attack_range_edge_blocks": "3.0"
+      },
+      "resource": "能量(90,6/s)",
+      "hurt_profile": "humanoid_heavy_65",
+      "signature_identity": "受击标仇「金剑寻仇」+ 锁链拉回 + **仅击杀仇敌返全 CD 50%**（已删召唤守卫与白盾）",
+      "core_weakness": "无位移无盾、乱杀非仇敌不刷 CD",
+      "combat_feel_tuning": "`hurtProfile: humanoid_heavy_65`（旧金剑铁链响）｜受击标仇瞬间尖锐金属拔剑音 / E 锁链“哗啦！”`HS 45ms` 绷直再拉回 / 雪恨刷 CD 全身炸金光。",
+      "skills_v8": [],
+      "changed_assets_note": "纯特效 `images/humanoid-skill-vfx/33-zombified-piglin-vfx.jpg`。",
+      "package_images": [
+        "images/humanoid-skill-vfx/33-zombified-piglin-vfx.jpg"
+      ]
+    },
+    {
+      "number": 34,
+      "code": "34",
+      "name_zh": "掠夺者",
+      "id": "pillager",
+      "role": "射手",
+      "model_form_type": "保留人形(新)",
+      "expected_visual_size": "`M-` 0.85×1.85(旗顶2.25)",
+      "radii_lol_units": {
+        "gameplay": 65,
+        "pathing": 35,
+        "selection": 100
+      },
+      "radii_blocks": {
+        "gameplay": 0.65,
+        "pathing": 0.35,
+        "selection": 1.0
+      },
+      "base_stats_lv1": {
+        "hp": 720,
+        "armor": 28,
+        "magic_resist": 28,
+        "move_speed": "340",
+        "attack_range_edge_blocks": "8.5/11.0"
+      },
+      "resource": "**四膛弹仓(4格)**",
+      "hurt_profile": "humanoid_agile_65",
+      "signature_identity": "男枪散弹/滑步装填/烟幕 × 烬四发弹仓/第 4 发终章礼炮/四连超远大招",
+      "core_weakness": "2 秒换弹真空、无白盾、前 3 发射程偏短",
+      "combat_feel_tuning": "`hurtProfile: humanoid_agile_65`（皮大衣弩机沉响）｜散弹贴脸 `HS 25~35ms` / 第 4 发拉栓“咔嚓！”→ `HS 65ms + SH 120ms` / Q 撞墙瞬爆 `HS 70ms` / R 架炮拉高镜头 10%、第 4 发 `HS 110ms + SH 230ms`。",
+      "skills_v8": [],
+      "changed_assets_note": "`images/hero-34-pillager/34-pillager-{3view,skill-forms,icons,vfx}.jpg`（全套 4 张）。",
+      "package_images": [
+        "images/hero-34-pillager/34-pillager-3view.jpg",
+        "images/hero-34-pillager/34-pillager-icons.jpg",
+        "images/hero-34-pillager/34-pillager-skill-forms.jpg",
+        "images/hero-34-pillager/34-pillager-vfx.jpg"
+      ]
+    }
+  ]
+}

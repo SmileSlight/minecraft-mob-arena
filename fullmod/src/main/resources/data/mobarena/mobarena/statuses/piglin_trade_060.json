@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 60,
   "stats": {},
-  "description": "下一次使用Q、W或E时，分别换取一发禁金重矢、一面抗火短盾或一次珍珠瞬移。只能选择一项。",
+  "description": "3秒内下次Q、W或E三选一：禁金矢、抗火盾或珍珠闪。选中任一项即消耗易物窗口。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

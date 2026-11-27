@@ -2,6 +2,6 @@
   "hand_animation_on_swap": false,
   "model": {
     "type": "minecraft:model",
-    "model": "mobarena:item/cast/spider_jockey/v5_spider_jockey_wall_ride_v6"
+    "model": "mobarena:item/cast/spider_jockey/v5_spider_jockey_draw"
   }
 }

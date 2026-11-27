@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.data.SkillPresentation;
 import dev.mobarena.fullmod.movement.NativeAttackItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Input;
@@ -16,7 +17,7 @@ public final class ClientControl {
         if (player == null || control.actor() != player.getId() || control.serial() <= 0
                 || control.serial() <= serial && !(serial > Integer.MAX_VALUE - 1024 && control.serial() < 1024)) return;
         serial = control.serial();
-        flags = control.flags() & (Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST);
+        flags = control.flags() & (Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION);
         until = System.nanoTime() + Math.clamp(control.duration(), 0, 1200) * 50_000_000L;
         if ((flags & Wire.CONTROL_ATTACK) != 0 && player.isUsingItem() && NativeAttackItems.offensive(player.getUseItem())) player.stopUsingItem();
         if ((flags & Wire.CONTROL_MOVE) != 0) {
@@ -37,7 +38,24 @@ public final class ClientControl {
     public static boolean locksMove() { return (flags() & Wire.CONTROL_MOVE) != 0; }
     public static boolean locksJump() { return (flags() & Wire.CONTROL_JUMP) != 0; }
     public static boolean allowsAttack() { return (flags() & Wire.CONTROL_ATTACK) == 0; }
-    public static boolean allowsCast() { return (flags() & Wire.CONTROL_CAST) == 0; }
+    public static boolean allowsCast() { return (flags() & (Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION)) == 0; }
+
+    /** The default lock remains intact; only this actual active skill can cleanse its own control. */
+    public static boolean allowsCast(int slot) { return allowsCast() || canCleanseCast(slot); }
+
+    public static boolean canCleanseCast(int slot) {
+        if ((flags() & Wire.CONTROL_SUPPRESSION) != 0 || slot < 2 || slot > 5 || !SkeletonClient.active()) return false;
+        var client = Minecraft.getInstance();
+        var meta = SkeletonClient.heroState();
+        if (client.level == null || client.player == null || !client.player.isAlive() || client.player.isSpectator() || meta == null)
+            return false;
+        String id = switch (slot) {
+            case 2 -> meta.activeQ(); case 3 -> meta.activeW();
+            case 4 -> meta.activeE(); case 5 -> meta.activeR(); default -> "";
+        };
+        // A missing/delayed active-skill identity must not fall back to a possibly different base variant.
+        return !id.isEmpty() && SkillPresentation.selfCleanse(ClientRoster.skill(meta.hero(), id));
+    }
 
     public static Input clamp(Input input) {
         boolean move = locksMove() || ClientMotion.driving();

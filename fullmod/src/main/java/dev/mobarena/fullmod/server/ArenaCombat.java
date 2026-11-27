@@ -352,8 +352,8 @@ public final class ArenaCombat {
             boolean intercepted;
             int priorHits = flight.hit.size();
             try (var feedback = ArenaHitFeedback.scope(owner, null, flight.serial)) {
-                intercepted = damaging && ArenaStatuses.interceptProjectile(target);
-                if (damaging && !intercepted) ArenaServer.damage(owner, target, damage, flight.kind + "_projectile", true);
+                intercepted = damaging && ArenaStatuses.interceptProjectile(owner, target, from);
+                if (damaging && !intercepted) ArenaServer.damage(owner, target, damage, flight.kind + "_projectile", true, null, false, from);
             }
             flight.hit.add(target.getUUID());
             if (!damaging || intercepted || flight.rules.stopsAfter(priorHits)) {

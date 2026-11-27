@@ -1,0 +1,36 @@
+{
+  "hero": "skeleton",
+  "skill": "shaft",
+  "inputSequence": 3,
+  "inputServerTick": 1593520,
+  "releaseServerTick": 1593523,
+  "windupTicks": 3,
+  "serial": 1,
+  "source": "One actual client public-API input and server outgoing cast feedback; not physical keyboard or full animation acceptance",
+  "clientRegionSerials": [
+    1
+  ],
+  "clientStateAfter": {
+    "active": true,
+    "level": 1,
+    "xp": 12,
+    "xpNeeded": 280,
+    "points": 0,
+    "hp": 660.0,
+    "maxHp": 660.0,
+    "energy": 77.0,
+    "maxEnergy": 80.0,
+    "shield": 0.0,
+    "q": 1,
+    "w": 0,
+    "e": 0,
+    "r": 0,
+    "qCd": 102,
+    "wCd": 0,
+    "eCd": 0,
+    "rCd": 0,
+    "strideTicks": 0,
+    "hasteTicks": 0,
+    "shieldTicks": 0
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "隐身",
-  "description": "隐藏身形和装备。普攻或施法会结束隐身，带有标记期间会现形。",
+  "description": "自己与友军可见半透明身形，敌人无法看见或选为攻击目标；范围伤害和非指向弹道仍可命中。普攻或施法会结束隐身。",
   "kind": "buff",
   "mechanic": "invisible",
   "strength": 0,

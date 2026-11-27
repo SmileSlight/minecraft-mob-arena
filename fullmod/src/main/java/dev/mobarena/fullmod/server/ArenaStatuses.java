@@ -152,6 +152,11 @@ public final class ArenaStatuses {
         return value;
     }
     public static boolean canCast(LivingEntity target) { return !has(target, "silence") && HARD.stream().noneMatch(m -> has(target, m)); }
+    /** A declared immediate self cleanse may be used under removable control, never suppression. */
+    public static boolean canCleanseCast(LivingEntity target, JsonObject skill) {
+        return target != null && target.isAlive() && !has(target, "suppression")
+                && dev.mobarena.fullmod.data.SkillPresentation.selfCleanse(skill);
+    }
     static boolean canChannel(LivingEntity target, boolean interruptOnSilence) {
         return (!interruptOnSilence || !has(target, "silence")) && HARD.stream().noneMatch(m -> has(target, m));
     }
@@ -193,7 +198,8 @@ public final class ArenaStatuses {
         }
         return (1 + ratio) * switch (stat) {
             case "attack_speed" -> (1 + strength(target, "attack_haste")) * (1 - Math.clamp(strength(target, "attack_slow"), 0, 1));
-            case "move_speed" -> (1 + strength(target, "haste")) * (1 - Math.clamp(Math.max(strength(target, "slow"), strength(target, "grounded")), 0, 1));
+            case "move_speed" -> (1 + strength(target, "haste")) * (1 - Math.clamp(Math.max(
+                    has(target, "slow_immune") ? 0 : strength(target, "slow"), strength(target, "grounded")), 0, 1));
             default -> 1;
         };
     }
@@ -214,7 +220,8 @@ public final class ArenaStatuses {
         if (rule == null || source == null || !source.isAlive() || !target.isAlive() || source.level() != target.level() || !Double.isFinite(amount) || !Double.isFinite(scale)) return false;
         String m = mechanic(key);
         boolean alreadyControlled = has(target, m);
-        if (hostile(rule) && (has(target, "invulnerable") || CONTROL.contains(m) && has(target, "cc_immune")
+        if (hostile(rule) && (has(target, "invulnerable") || m.equals("slow") && has(target, "slow_immune")
+                || CONTROL.contains(m) && has(target, "cc_immune")
                 || !m.equals("suppression") && has(target, "magic_immune"))) return false;
         if (STATES.size() >= 1024 && !STATES.containsKey(target)) return false;
         if (duration <= 0) duration = integer(rule, "duration", 20);
@@ -255,9 +262,7 @@ public final class ArenaStatuses {
         added.anchor = m.equals("grab") ? grabCenter : target.position();
         added.next = nextPulse;
         layers.add(added);
-        if (m.equals("cc_immune")) cleanse(target, "control");
-        if (m.equals("magic_immune")) cleanse(target, "debuff");
-        if (m.equals("invulnerable")) cleanse(target, "all");
+        // Immunity prevents new effects; only an explicit cleanse effect removes existing layers.
         if (!alreadyControlled && target instanceof ServerPlayer player
                 && Set.of("root", "tether", "stun", "suppression", "sleep", "charm", "fear", "taunt", "grab").contains(m))
             ServerMotion.interruptControl(player);
@@ -266,6 +271,7 @@ public final class ArenaStatuses {
             else { target.setDeltaMovement(target.getDeltaMovement().x, power, target.getDeltaMovement().z); target.hurtMarked = true; }
         }
         movement(target); visibility(target);
+        if (m.equals("invisible")) ArenaStealth.forgetEnemyTargets(target);
         present(target);
         ArenaHitFeedback.control(source, target, m, duration, null);
         return true;
@@ -273,6 +279,41 @@ public final class ArenaStatuses {
     public static boolean remove(LivingEntity target, String key) {
         var states = STATES.get(target); if (states == null || states.remove(key) == null) return false;
         movement(target); visibility(target); present(target); return true;
+    }
+    /** Consume live stacks in place: no new layer, owner change or lifetime refresh. */
+    public static boolean consumeStacks(LivingEntity target, String key, int count) {
+        return consumeStacksFrom(null, target, key, count);
+    }
+    static int stacksFrom(ServerPlayer source, LivingEntity target, String key) {
+        var states = STATES.get(target);
+        var layers = states == null ? null : states.get(key);
+        return layers == null ? 0 : layers.stream()
+                .filter(layer -> (source == null || layer.source == source) && activeLayer(target, key, layer))
+                .mapToInt(layer -> layer.stacks).sum();
+    }
+    static double powerOf(LivingEntity target, String key) {
+        var layer = best(target, key);
+        return layer == null ? 0 : layer.power * stacks(target, key, layer);
+    }
+    static boolean consumeStacksFrom(ServerPlayer source, LivingEntity target, String key, int count) {
+        if (count <= 0 || stacksFrom(source, target, key) < count) return false;
+        var states = STATES.get(target);
+        var layers = states.get(key);
+        var ordered = new ArrayList<>(layers);
+        ordered.sort(Comparator.comparingLong(layer -> layer.until));
+        int remaining = count;
+        for (var layer : ordered) {
+            if (remaining <= 0) break;
+            if (source != null && layer.source != source || !activeLayer(target, key, layer)) continue;
+            int taken = Math.min(remaining, layer.stacks);
+            layer.stacks -= taken;
+            remaining -= taken;
+        }
+        layers.removeIf(layer -> layer.stacks <= 0);
+        if (layers.isEmpty()) states.remove(key);
+        if (states.isEmpty()) STATES.remove(target);
+        movement(target); visibility(target); present(target);
+        return remaining == 0;
     }
     /** Refresh an existing source's layers without adding stacks or replacing their ownership. */
     public static void refresh(ServerPlayer source, LivingEntity target, String key, int duration, long now) {
@@ -313,7 +354,8 @@ public final class ArenaStatuses {
         if (target instanceof ServerPlayer player) {
             int mask = (!canMove(target) ? Wire.CONTROL_MOVE | Wire.CONTROL_JUMP : 0)
                     | (has(target, "grounded") ? Wire.CONTROL_JUMP : 0)
-                    | (!canAttack(target) ? Wire.CONTROL_ATTACK : 0) | (!canCast(target) ? Wire.CONTROL_CAST : 0);
+                    | (!canAttack(target) ? Wire.CONTROL_ATTACK : 0) | (!canCast(target) ? Wire.CONTROL_CAST : 0)
+                    | (has(target, "suppression") ? Wire.CONTROL_SUPPRESSION : 0);
             long until = clock;
             var states = STATES.getOrDefault(target, Map.of());
             for (String key : states.keySet()) {
@@ -440,8 +482,19 @@ public final class ArenaStatuses {
                     Vec3 destination = m.equals("grab") && layer.anchor != null ? layer.anchor : layer.source.position();
                     var direction = destination.subtract(target.position()).multiply(1, 0, 1).normalize();
                     if (m.equals("fear")) direction = direction.scale(-1);
-                    if (target instanceof ServerPlayer player) ServerMotion.steer(player, direction, m.equals("grab") ? .35 : .09);
-                    else { target.setDeltaMovement(direction.scale(m.equals("grab") ? .35 : .09).add(0, target.getDeltaMovement().y, 0)); target.hurtMarked = true; }
+                    if (target instanceof ServerPlayer player) {
+                        if (!m.equals("grab") || !ServerMotion.active(player))
+                            ServerMotion.steer(player, direction, m.equals("grab") ? .35 : .09);
+                    } else if (m.equals("grab") && layer.anchor != null) {
+                        Vec3 remaining = destination.subtract(target.position()).multiply(1, 0, 1);
+                        Vec3 stepMove = remaining.scale(1.0 / Math.max(1, layer.until - now));
+                        if (stepMove.lengthSqr() > 2.25) stepMove = stepMove.normalize().scale(1.5);
+                        Vec3 next = target.position().add(stepMove);
+                        if (target.level().hasChunkAt(net.minecraft.core.BlockPos.containing(next))
+                                && target.level().getWorldBorder().isWithinBounds(net.minecraft.core.BlockPos.containing(next)))
+                            target.move(net.minecraft.world.entity.MoverType.SELF, stepMove);
+                        target.setDeltaMovement(0, target.getDeltaMovement().y, 0); target.hurtMarked = true;
+                    } else { target.setDeltaMovement(direction.scale(.09).add(0, target.getDeltaMovement().y, 0)); target.hurtMarked = true; }
                 }
                 if (Set.of("root", "tether", "stun", "suppression", "sleep").contains(m) && layer.anchor != null) {
                     if (target instanceof ServerPlayer player) {
@@ -483,7 +536,8 @@ public final class ArenaStatuses {
         // Anti-heal affects healing, not the strength of newly created shields.
         amount *= 1 + Math.max(-1, ArenaServer.stat(source, "heal_shield_power"));
         String hero = ArenaServer.heroId(source); var definition = ArenaCatalog.snapshot().skill(hero, skill);
-        String name = definition == null ? "护盾" : str(definition, "name", "技能") + " · 护盾";
+        String suffix = type.equals("physical_block") ? "格挡" : "护盾";
+        String name = definition == null ? suffix : str(definition, "name", "技能") + " · " + suffix;
         boolean added = ArenaShields.add(source, target, amount, duration, mode, decay, charges, now, skill, key,
                 type, stackPolicy, passive, name, projectileOnly);
         return added;
@@ -496,11 +550,18 @@ public final class ArenaStatuses {
                                        boolean projectile, boolean ignoreShield) {
         return new ShieldHit(ArenaShields.plan(target, amount, kind, spell, projectile, ignoreShield));
     }
+    public static ShieldHit planShield(LivingEntity target, double amount, String kind, boolean spell,
+                                       boolean projectile, boolean ignoreShield, LivingEntity attacker, Vec3 incomingOrigin) {
+        return new ShieldHit(ArenaShields.plan(target, amount, kind, spell, projectile, ignoreShield, attacker, incomingOrigin));
+    }
     public static boolean blockSpell(ServerPlayer source, LivingEntity target) {
         return source != target && ArenaFields.recipient(source, target, "enemy") && ArenaShields.block(target, ArenaShields.Type.SPELL);
     }
     public static boolean interceptProjectile(LivingEntity target) {
         return ArenaShields.block(target, ArenaShields.Type.PROJECTILE);
+    }
+    public static boolean interceptProjectile(LivingEntity attacker, LivingEntity target, Vec3 incomingOrigin) {
+        return ArenaShields.blockProjectile(attacker, target, incomingOrigin);
     }
     public static void clearSource(ServerPlayer source) {
         for (var target : List.copyOf(STATES.keySet())) {
@@ -531,6 +592,7 @@ public final class ArenaStatuses {
                 case PHYSICAL -> s.projectileOnly ? "仅吸收飞行弹道造成的物理伤害。" : "仅吸收物理伤害。";
                 case SPELL -> "抵挡一次敌方技能及其附带效果。";
                 case PROJECTILE -> "拦截命中自己的敌方弹道。";
+                case PHYSICAL_BLOCK -> "完整阻断下一次独立物理伤害后消耗；没有护盾容量，魔法或真实伤害不消耗此架势。";
             });
             row.addProperty("duration", s.until == Long.MAX_VALUE ? 0 : s.until - s.born);
             row.addProperty("maxDuration", s.until == Long.MAX_VALUE ? 0 : s.until - s.born); row.addProperty("started", s.born);

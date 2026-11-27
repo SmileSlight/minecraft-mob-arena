@@ -1,1 +1,25 @@
-{"hand_animation_on_swap":false,"model":{"type":"minecraft:select","property":"minecraft:display_context","cases":[{"when":["firstperson_lefthand","firstperson_righthand","thirdperson_lefthand","thirdperson_righthand"],"model":{"type":"minecraft:model","model":"mobarena:item/weapon/cave_spider/idle"}}],"fallback":{"type":"minecraft:model","model":"mobarena:item/skill/cave_spider/poison"}}}
+{
+  "hand_animation_on_swap": false,
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "firstperson_lefthand",
+          "firstperson_righthand",
+          "thirdperson_lefthand",
+          "thirdperson_righthand"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "mobarena:item/weapon/cave_spider/idle"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "mobarena:item/skill/cave_spider/poison"
+    }
+  }
+}

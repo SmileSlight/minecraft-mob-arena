@@ -85,6 +85,22 @@ public final class ServerMotion {
         return false;
     }
 
+    /** One collision-checked forced pull; its control lease also drives non-player bodies. */
+    static boolean grab(ServerPlayer source, net.minecraft.world.entity.LivingEntity target, Vec3 destination, int requestedTicks) {
+        if (source == null || target == null || source.level() != target.level() || !target.isAlive()
+                || !MotionCurve.finite(destination) || !ArenaStatuses.canDisplace(target)
+                || target.position().distanceToSqr(destination) > 32 * 32) return false;
+        int duration = Math.clamp(requestedTicks, 1, 40);
+        if (!ArenaStatuses.apply(source, target, "grab", 0, duration, 1, "", 1, false,
+                ArenaServer.now(), destination)) return false;
+        if (!(target instanceof ServerPlayer player)) return true;
+        Vec3 from = player.position(), offset = destination.subtract(from);
+        // A wall can shorten a chain pull, never permit tunnelling through it.
+        for (double scale = 1; scale >= .025; scale -= .025)
+            if (start(player, from.add(offset.scale(scale)), duration, 0, 0, Wire.MOTION_DASH, false, false)) return true;
+        return true; // The grab is still a real control effect when terrain blocks every displacement.
+    }
+
     /** Fear/charm/taunt renew intent each tick, but send one bounded plan at most every six ticks. */
     public static boolean steer(ServerPlayer player, Vec3 direction, double speed) {
         if (!MotionCurve.finite(direction) || direction.lengthSqr() < .0001 || !Double.isFinite(speed) || speed <= 0) return false;

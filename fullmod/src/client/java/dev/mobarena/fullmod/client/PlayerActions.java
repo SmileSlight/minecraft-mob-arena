@@ -38,7 +38,8 @@ public final class PlayerActions {
     public record BasicView(String hero, int serial, float windupProgress, boolean released,
                             float recoveryProgress, float impulse, float weight) {}
     private record Clip(String hero, String skill, String profile, double start, int duration,
-                        int serial, float power, boolean windup, boolean empowered, List<Keyframe> keyframes, BonePose entry, LivingEntity owner) {}
+                        int serial, float power, boolean windup, boolean empowered, boolean staged, long cueTick,
+                        List<Keyframe> keyframes, BonePose entry, LivingEntity owner) {}
     private record Keyframe(float time, BonePose pose) {}
     private record BasicCycle(Clip clip, BasicAttackTiming timing, double releasedAt) {}
     private record Shot(String hero, String skill, int serial, double start, float duration, boolean empowered, LivingEntity owner) {}
@@ -85,6 +86,9 @@ public final class PlayerActions {
         if (hero == null || hero.isEmpty()) return;
         String skill = cue.skill() < 0 ? "" : CueIds.skill(snapshot, hero, cue.skill());
         if (skill == null || cue.skill() >= 0 && skill.isEmpty()) return;
+        // A remote shell explosion is contact VFX, not another shoulder release or a renewed cannon brace.
+        if (hero.equals("pillager") && cue.phase()==Wire.CUE_CAST && (cue.flags()&Wire.CUE_TERMINAL)!=0
+                && (skill.equals("powder_bolt") || skill.equals("curtain_salvo"))) return;
         LivingEntity owner = owner(cue.actor());
         if (owner == null) return;
         boolean basic = cue.skill() < 0;
@@ -119,13 +123,17 @@ public final class PlayerActions {
         String profile = ClientRoster.string(binding, "profile", basic ? "punch" : "cast");
         if (!knownProfile(profile)) profile = "cast";
         int acceptedDuration = Math.clamp(cue.duration(), 1, 1200);
+        JsonObject definition = basic ? new JsonObject() : ClientRoster.skill(hero,skill);
+        boolean staged = !basic && SkillPresentation.castTiming(definition);
         int duration = basic || cue.phase() == Wire.CUE_WINDUP ? acceptedDuration
+                : staged ? Math.max(2,SkillPresentation.castRecovery(definition))
                 : Math.min(acceptedDuration, (int) bounded(binding, "duration", 18, 2, 120));
         float power = (float) bounded(binding, "power", 1, .1, 2);
         Clip previous = CLIPS.get(cue.actor());
         BonePose entry = previous == null ? BonePose.REST : actionSample(cue.actor());
         if (previous != null && previous.serial == cue.serial() && previous.skill.equals(skill)
-                && previous.windup == (cue.phase() == Wire.CUE_WINDUP)) return;
+                && previous.windup == (cue.phase() == Wire.CUE_WINDUP)
+                && !(staged && cue.serverTick()>previous.cueTick)) return;
         // The server already accepted this attack: a previous skill's visual recovery cannot hide it.
         double start = now(cue.actor());
         if (cue.phase() == Wire.CUE_CAST && mc.player != null && cue.actor() == mc.player.getId()
@@ -136,7 +144,7 @@ public final class PlayerActions {
         }
         if (CLIPS.size() >= MAX_ACTORS && previous == null) CLIPS.remove(CLIPS.keySet().iterator().next());
         Clip accepted = new Clip(hero, skill, profile, start, duration, cue.serial(), power,
-                cue.phase() == Wire.CUE_WINDUP, (cue.flags() & 256) != 0, keyframes(binding), entry, owner);
+                cue.phase() == Wire.CUE_WINDUP, (cue.flags() & 256) != 0, staged, cue.serverTick(),keyframes(binding), entry, owner);
         CLIPS.put(cue.actor(), accepted);
         BASICS.remove(cue.actor());
         if (basic && cue.phase() == Wire.CUE_BASIC) {
@@ -180,7 +188,8 @@ public final class PlayerActions {
         int duration = (int) bounded(binding, "duration", 18, 2, 120);
         double start = now(mc.player.getId());
         Clip clip = new Clip(hero, skill, profile, start, duration, -sequence,
-                (float) bounded(binding, "power", 1, .1, 2), false, false, keyframes(binding), actionSample(mc.player.getId()), mc.player);
+                (float) bounded(binding, "power", 1, .1, 2), false, false,
+                SkillPresentation.castTiming(ClientRoster.skill(hero,skill)),-1,keyframes(binding), actionSample(mc.player.getId()), mc.player);
         prediction = new Prediction(hero, skill, sequence, now() + 20, clip);
         BASICS.remove(mc.player.getId());
         if (CLIPS.size() >= MAX_ACTORS && !CLIPS.containsKey(mc.player.getId())) CLIPS.remove(CLIPS.keySet().iterator().next());
@@ -225,6 +234,8 @@ public final class PlayerActions {
                     : clip.start + basic.timing.windupTicks() + 8;
             return now >= end;
         }
+        if (clip.windup && !ClientRoster.object(ClientRoster.skill(clip.hero,clip.skill),"charge").isEmpty())
+            return now >= clip.start+400;
         return now >= clip.start + clip.duration + (clip.windup ? 8 : 0);
     }
 
@@ -255,10 +266,12 @@ public final class PlayerActions {
             return new ActionView(clip.hero,"",phase,false,basic.weight,clip.serial);
         }
         double elapsed = now(actor) - clip.start;
-        if (elapsed >= clip.duration + (clip.windup ? 8 : 0)) return null;
+        if (clipExpired(actor,clip)) return null;
         float phase = (float) Math.clamp(elapsed / clip.duration, 0, 1);
-        float weight = envelope(phase, clip.windup);
-        return new ActionView(clip.hero, clip.skill, phase, clip.windup, weight, clip.serial);
+        float weight = clip.staged ? clip.windup ? smooth(Math.min(1,phase/.16F)) : 1-smooth(phase)
+                : envelope(phase, clip.windup);
+        float visiblePhase = clip.staged && !clip.windup ? lerp(contactPhase(clip.profile),1,phase) : phase;
+        return new ActionView(clip.hero, clip.skill, visiblePhase, clip.windup, weight, clip.serial);
     }
 
     private static float envelope(float phase, boolean windup) {
@@ -336,14 +349,26 @@ public final class PlayerActions {
             return view == null ? BonePose.REST : basicPose(clip, basic.timing, view);
         }
         double elapsed = now(actor) - clip.start;
-        if (elapsed >= clip.duration + (clip.windup ? 8 : 0)) return BonePose.REST;
+        if (clipExpired(actor,clip)) return BonePose.REST;
         float phase = (float) Math.clamp(elapsed / clip.duration, 0, 1);
-        float weight = envelope(phase, clip.windup);
+        float weight = clip.staged ? clip.windup ? smooth(Math.min(1,phase/.16F)) : 1-smooth(phase)
+                : envelope(phase, clip.windup);
         float blend = smooth(Math.min(1, phase / .12F));
-        if (clip.windup) phase = Math.min(.3F, phase * .3F);
+        if (clip.staged) phase = clip.windup ? contactPhase(clip.profile)*phase : lerp(contactPhase(clip.profile),1,phase);
+        else if (clip.windup) phase = Math.min(.3F, phase * .3F);
         BonePose result = clip.keyframes.isEmpty() ? pose(clip.profile, phase, weight, clip.power)
                 : keyedPose(clip.keyframes, phase, weight, clip.power);
-        return clip.entry.active() && blend < 1 ? blend(clip.entry, result, blend) : result;
+        return (!clip.staged || clip.windup) && clip.entry.active() && blend < 1 ? blend(clip.entry, result, blend) : result;
+    }
+
+    private static float contactPhase(String profile) {
+        return switch (profile) {
+            case "punch","claw","thrust","uppercut" -> .375F;
+            case "bow","crossbow" -> .66F;
+            case "backflip","roll","blink","shield_charge" -> 0;
+            case "cast","channel","breath","roar","levitate","wingbeat" -> .5F;
+            default -> .45F;
+        };
     }
 
     public static BonePose rigSample(int actor) {

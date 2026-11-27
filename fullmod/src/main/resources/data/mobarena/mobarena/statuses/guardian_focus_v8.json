@@ -1,0 +1,16 @@
+{
+  "name": "海晶聚焦",
+  "description": "3秒内棱光射线每轮伤害提高15%，并可移动不断线。",
+  "mechanic": "none",
+  "kind": "form",
+  "duration": 60,
+  "strength": 0,
+  "maxStacks": 1,
+  "stats": {},
+  "visual": "",
+  "color": "#F5A45D",
+  "icon": "PRISMARINE_CRYSTALS",
+  "priority": 50,
+  "tenacity": false,
+  "interval": 20
+}

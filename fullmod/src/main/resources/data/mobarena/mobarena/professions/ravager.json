@@ -1,6 +1,6 @@
 {
   "name": "劫掠兽",
-  "description": "持续移动积攒冲势的重装先锋。顶盾穿过弹幕，以吼声和长距离冲锋冲散阵形。",
+  "description": "以挑击与正面挡箭主动积攒冲势的四足攻城先锋；小技能没有位移或容量护盾。",
   "icon": "IRON_INGOT",
   "hidden": false,
   "skins": [
@@ -70,41 +70,40 @@
   },
   "skills": {
     "cracks": {
-      "name": "蛮角冲势",
-      "description": "移动时每秒积攒25点冲势，最高100。停步约2秒后每秒失去25点。满冲势时，下次普攻或技能伤害命中消耗全部冲势，追加55/75/95/115（另加6%自身最大生命）点物理伤害，削减16点护甲3秒并短暂击退目标。自身获得110/130/150/170点白盾2.5秒。",
-      "trigger": "pulse",
-      "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
+      "name": "蛮角冲势",
+      "summary": "挑击、挡箭和冲撞积攒冲势，满势强化下一次普攻或撞击。",
+      "description": "移动每秒只获得10点冲势；停步2秒后衰减。满100时，下一次普攻或撞击消耗全部冲势，额外造成65/88/111/134（+7%自身最大生命）点物理伤害并小幅击退，不获得护盾。",
+      "trigger": "trait",
+      "slot": 0,
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
-      "effects": [
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "ravager_momentum_v6",
-          "amount": 0,
-          "duration": 40
-        }
-      ],
-      "condition": {
-        "type": "moving",
-        "subject": "self",
-        "value": 1
-      },
-      "summary": "奔跑积攒冲势。满冲势后强化下一次命中，并获得白盾。"
+      "effects": []
     },
     "uppercut": {
-      "name": "双角挑",
-      "description": "预警0.3秒后横挑3.8格、夹角80°的前方扇形，造成64/82/100/118/136（+48%攻击力）点物理伤害。击飞0.7秒并削减15点护甲3秒。4秒内可施放两段。",
-      "trigger": "cast",
-      "slot": 1,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "cooldown": 7,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        },
+        "castWindup": 4,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
+      "name": "双角挑",
+      "summary": "单次猛挑前方敌人，击飞英雄并积攒冲势。",
+      "description": "挑击前方3.6格、80°扇形，造成70/92/114/136/158（+50%攻击力）点物理伤害并击飞0.75秒。每命中一名敌方英雄，立刻获得25点冲势。",
+      "trigger": "cast",
+      "slot": 1,
+      "cooldown": 6.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -112,9 +111,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 64,
-          "perRank": 18,
-          "adRatio": 0.48,
+          "amount": 70,
+          "perRank": 22,
+          "adRatio": 0.5,
           "apRatio": 0
         },
         {
@@ -122,52 +121,44 @@
           "target": "enemy",
           "key": "airborne",
           "amount": 0.68,
-          "duration": 14
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "armor_break",
-          "amount": 15,
-          "duration": 60
+          "duration": 15,
+          "requireHit": true
         }
       ],
-      "input": "aimed",
       "area": {
         "shape": "cone",
         "anchor": "fixed",
-        "originHeight": 0.95,
         "radius": 1,
-        "outline": "#B3BA9F",
-        "delay": 6,
-        "duration": 7,
+        "delay": 0,
+        "duration": 1,
         "every": 1,
         "hit": "once",
-        "length": 3.8,
-        "angle": 80
+        "length": 3.6,
+        "angle": 80,
+        "originHeight": 0.95
       },
-      "summary": "可在短窗口内连挑两次，击飞并破甲。",
-      "recast": {
-        "count": 2,
-        "windowTicks": 80
-      },
+      "input": "aimed"
+    },
+    "poppy": {
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 85,
           "cameraShake": {
             "durationMs": 180
           }
-        }
-      }
-    },
-    "poppy": {
+        },
+        "castWindup": 3,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
       "name": "灾厄狂哮",
-      "description": "咆哮震击身边半径5格的敌人，造成75/95/115/135/155（+35%攻击力）点物理伤害并恐惧1.4秒。",
+      "summary": "原地咆哮，震伤并恐惧周围敌人。",
+      "description": "对5格内敌人造成78/100/122/144/166（+36%攻击力）点物理伤害并恐惧1.3秒。",
       "trigger": "cast",
       "slot": 2,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "cooldown": 12,
       "cost": 0,
       "interval": 20,
@@ -176,9 +167,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 75,
-          "perRank": 20,
-          "adRatio": 0.35,
+          "amount": 78,
+          "perRank": 22,
+          "adRatio": 0.36,
           "apRatio": 0
         },
         {
@@ -186,90 +177,76 @@
           "target": "enemy",
           "key": "fear",
           "amount": 0,
-          "duration": 28
+          "duration": 26,
+          "requireHit": true
         }
       ],
-      "input": "instant_buff",
-      "summary": "发出咆哮，震伤周围敌人并让他们逃离。",
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 5,
-        "height": 4,
-        "duration": 2,
         "delay": 0,
+        "duration": 1,
         "every": 1,
         "hit": "once"
       },
+      "input": "instant_area"
+    },
+    "repair": {
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 85,
           "cameraShake": {
             "durationMs": 180
           }
-        }
-      }
-    },
-    "repair": {
-      "name": "御矢重蹄",
-      "description": "向前突进最多4格，获得0.6秒免控、3秒内可用的两次弹道格挡，并补充50点冲势。",
+        },
+        "castWindup": 1,
+        "castRecovery": 3,
+        "castAim": "accept"
+      },
+      "name": "铁眉御矢",
+      "summary": "原地压低铁眉，挡下正前方弹道并积攒冲势。",
+      "description": "保持2.5秒挡箭架势，不发生位移；最多格挡来自前方的两次飞行弹道，每成功挡下一次立刻获得35点冲势。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "cooldown": 11,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "shield",
-          "target": "self",
-          "amount": 0,
-          "duration": 60,
-          "shieldType": "projectile",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "stacks": 2
-        },
-        {
           "type": "buff",
           "target": "self",
-          "key": "ravager_momentum_v6",
+          "key": "ravager_projectile_guard_v8",
           "amount": 0,
-          "duration": 40,
+          "duration": 50,
           "stacks": 2
-        },
-        {
-          "type": "dash",
-          "target": "self",
-          "amount": 0.8333333333333334
         }
       ],
-      "input": "aimed",
-      "summary": "顶盾短冲，免控并挡下两次飞行弹道，同时积攒冲势。",
-      "startBuff": {
-        "key": "cc_immune",
-        "duration": 12
-      },
-      "movementRangeScale": 1.0,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 85,
-          "cameraShake": {
-            "durationMs": 180
-          }
-        }
-      }
+      "input": "instant_buff"
     },
     "watch": {
-      "name": "破城狂奔",
-      "description": "最多蓄力1.8秒，冲锋最长14格、最宽2.4格。撞击造成95/125/155/185/215（+55%攻击力，另加8%自身最大生命）点物理伤害并击飞0.6秒。蓄力可使伤害与冲锋范围最高提高至1.8倍。到达终点或被墙挡停时，震击半径3.8格，眩晕1秒并削减18点护甲3秒。",
-      "trigger": "cast",
-      "slot": 4,
       "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 110,
+          "cameraShake": {
+            "durationMs": 240
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 8,
+        "castAim": "accept"
+      },
+      "name": "破城狂奔",
+      "summary": "蓄力后撞穿敌阵，终点或撞墙震裂地面。",
+      "description": "蓄力最多1.8秒，冲锋倍率1至1.8倍，最长14格、宽2.4格。免控冲锋造成100/132/164/196/228（+58%攻击力+8%自身最大生命）点物理伤害并撞飞沿途敌人，每撞到一人获得30点冲势。终点或撞墙震击3.8格，眩晕1秒并削减18点护甲。",
+      "trigger": "cast",
+      "slot": 4,
       "cooldown": 22,
       "cost": 0,
       "interval": 20,
@@ -278,9 +255,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 95,
-          "perRank": 30,
-          "adRatio": 0.55,
+          "amount": 100,
+          "perRank": 32,
+          "adRatio": 0.58,
           "apRatio": 0,
           "scaling": {
             "ownerMaxHealth": 0.08
@@ -291,7 +268,8 @@
           "target": "enemy",
           "key": "airborne",
           "amount": 0.55,
-          "duration": 12
+          "duration": 12,
+          "requireHit": true
         },
         {
           "type": "buff",
@@ -310,20 +288,17 @@
           "finishOnly": true
         }
       ],
-      "input": "aimed",
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "length": 7.777777777777778,
         "radius": 0.6666666666666666,
-        "width": 1.3333333333333333,
         "delay": 0,
         "duration": 24,
         "every": 1,
         "hit": "once",
-        "outline": "#EF9860"
+        "length": 7.777777777777778,
+        "width": 1.3333333333333333
       },
-      "summary": "免控冲锋撞飞沿途敌人，在终点重砸地面，眩晕并破甲。",
       "charge": {
         "maxTicks": 36,
         "minMultiplier": 1,
@@ -340,136 +315,8 @@
         "arc": 0.05,
         "finishRadius": 3.8
       },
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 110,
-          "cameraShake": {
-            "durationMs": 240
-          }
-        }
-      }
-    },
-    "momentum_attack": {
-      "name": "蛮角震退",
-      "summary": "满冲势时强化命中、破甲并获得白盾。",
-      "description": "由「蛮角冲势」触发。",
-      "trigger": "attack",
-      "slot": 0,
-      "maxRank": 4,
-      "requiredLevel": 1,
-      "levelStep": 5,
-      "cooldown": 0,
-      "cost": 0,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 55,
-          "perRank": 20,
-          "adRatio": 0,
-          "apRatio": 0,
-          "scaling": {
-            "ownerMaxHealth": 0.06
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "armor_break",
-          "amount": 16,
-          "duration": 60
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.25
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 110,
-          "duration": 50,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "perRank": 20
-        },
-        {
-          "type": "remove_buff",
-          "target": "self",
-          "key": "ravager_momentum_v6"
-        }
-      ],
-      "condition": {
-        "type": "buff",
-        "subject": "self",
-        "value": 4,
-        "key": "ravager_momentum_v6"
-      },
-      "hostileTrigger": true
-    },
-    "momentum_skill": {
-      "name": "蛮角震退",
-      "summary": "满冲势时强化命中、破甲并获得白盾。",
-      "description": "由「蛮角冲势」触发。",
-      "trigger": "offensive_hit",
-      "slot": 0,
-      "maxRank": 4,
-      "requiredLevel": 1,
-      "levelStep": 5,
-      "cooldown": 0,
-      "cost": 0,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 55,
-          "perRank": 20,
-          "adRatio": 0,
-          "apRatio": 0,
-          "scaling": {
-            "ownerMaxHealth": 0.06
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "armor_break",
-          "amount": 16,
-          "duration": 60
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.25
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 110,
-          "duration": 50,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "perRank": 20
-        },
-        {
-          "type": "remove_buff",
-          "target": "self",
-          "key": "ravager_momentum_v6"
-        }
-      ],
-      "condition": {
-        "type": "buff",
-        "subject": "self",
-        "value": 4,
-        "key": "ravager_momentum_v6"
-      },
-      "hostileTrigger": true
+      "movementRangeScale": 1.0,
+      "input": "aimed"
     }
   },
   "attackVisual": "iron_golem_hit",
@@ -561,7 +408,7 @@
   },
   "combatRadii": {
     "hit": 0.8,
-    "selection": 1.45,
-    "push": 0.5
+    "push": 0.5,
+    "selection": 1.45
   }
 }

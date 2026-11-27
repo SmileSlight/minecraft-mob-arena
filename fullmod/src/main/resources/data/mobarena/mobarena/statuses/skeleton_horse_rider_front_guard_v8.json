@@ -1,0 +1,13 @@
+{
+  "name": "铁骑盾冲",
+  "description": "冲锋及落地后1.5秒，只减少来自正前方45%的攻击与技能伤害。",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 38,
+  "strength": 0.45,
+  "maxStacks": 1,
+  "stats": {},
+  "color": "#A9D8EE",
+  "icon": "SHIELD",
+  "interval": 20
+}

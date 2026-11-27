@@ -717,11 +717,12 @@ final class MonsterCostumePose {
 
     private static void dragonLocomotion(Function<String, ModelPart> p, boolean grounded,
                                          float age, float gait, float speed) {
-        float beat = age * .115F;
+        float beat = age * .105F;
         var body = p.apply("body");
         if (body != null) {
-            body.xRot += grounded ? sin(age * .045F) * .009F : -.035F - speed * .025F + sin(beat) * .012F;
+            body.xRot += grounded ? sin(age * .045F) * .009F : -.045F - speed * .035F + sin(beat) * .021F;
             if (grounded) body.y -= Math.abs(sin(gait)) * speed * .18F;
+            else body.y -= sin(beat - .25F) * .45F;
         }
         pitch(p, "neck_base", sin(age * .052F) * .018F);
         pitch(p, "neck_upper", -sin(age * .052F - .5F) * .014F);
@@ -734,10 +735,10 @@ final class MonsterCostumePose {
             } else {
                 // The authored web is horizontal. Z rotation now produces a
                 // genuine shallow downstroke, not a sideways vertical fan.
-                roll(p, "wing_" + side, sign * sin(beat) * .18F);
-                roll(p, "wing_elbow_" + side, sign * sin(beat - .42F) * .065F);
-                roll(p, "wing_wrist_" + side, sign * sin(beat - .68F) * .045F);
-                roll(p, "wingtip_" + side, sign * sin(beat - .9F) * .06F);
+                roll(p, "wing_" + side, sign * sin(beat) * .21F);
+                roll(p, "wing_elbow_" + side, sign * sin(beat - .42F) * .055F);
+                roll(p, "wing_wrist_" + side, sign * sin(beat - .68F) * .025F);
+                roll(p, "wingtip_" + side, sign * sin(beat - .9F) * .045F);
                 pitch(p, "wingtip_" + side, sin(beat - .7F) * .025F);
             }
             for (int i = 0; i < 3; i++)
@@ -747,18 +748,29 @@ final class MonsterCostumePose {
                 String stem = side + "_" + kind;
                 boolean fore = kind.equals("front");
                 float phase = gait + ((sign > 0) == fore ? 0 : (float)Math.PI);
-                float upper, knee;
+                float upper, knee, ankle, claw;
                 if (grounded) {
                     upper = sin(phase) * speed * .34F;
                     knee = -Math.max(0, sin(phase + .45F)) * speed * .43F;
+                    ankle = -(upper + knee);
+                    claw = -Math.max(0, sin(phase + .45F)) * speed * .18F;
                 } else {
-                    float delay = fore ? 0 : .8F;
-                    upper = sin(beat - delay) * .026F + speed * .06F;
-                    knee = sin(beat - delay - .5F) * .045F;
+                    // Paws follow the downstroke through hip, knee and ankle
+                    // with distinct delays; they do not freeze in a bind pose.
+                    phase = beat - (fore ? .3F : .95F) + sign * .10F;
+                    upper = sin(phase) * (fore ? .12F : .09F) + speed * (fore ? .10F : .07F);
+                    knee = sin(phase - .55F) * .16F;
+                    ankle = -(upper + knee) * .55F + sin(phase - 1.05F) * .12F;
+                    claw = .04F + Math.max(0, sin(phase - 1.15F)) * .14F;
+                    roll(p, stem + "_leg", sign * sin(phase - .2F) * .035F);
+                    turn(p, stem + "_knee", sign * sin(phase - .55F) * .035F);
                 }
                 pitch(p, stem + "_leg", upper);
                 pitch(p, stem + "_knee", knee);
-                pitch(p, stem + "_ankle", -(upper + knee) * (grounded ? 1 : .7F));
+                pitch(p, stem + "_ankle", ankle);
+                for (int i = 0; i < 3; i++)
+                    pitch(p, stem + "_toe_" + i,
+                            claw + (grounded ? 0 : sin(phase - 1.15F - i * .13F) * .025F));
             }
         }
         for (int i = 0; i < 6; i++) {

@@ -1,16 +1,15 @@
 {
   "name": "金剑寻仇",
-  "maxStacks": 1,
-  "duration": 80,
-  "stats": {},
-  "description": "僵尸猪灵可以用金剑对仇敌造成额外伤害，或用金链将其拖近。",
+  "description": "只有施加者追仇、追加伤害与亲手击杀返冷却使用此标记。",
   "kind": "mark",
   "mechanic": "mark",
-  "strength": 0,
-  "visual": "",
+  "duration": 100,
+  "maxStacks": 1,
+  "stats": {},
   "color": "#D8C080",
-  "icon": "PAPER",
-  "priority": 55,
+  "priority": 35,
   "tenacity": false,
-  "interval": 20
+  "interval": 20,
+  "independentStacks": true,
+  "privateMark": true
 }

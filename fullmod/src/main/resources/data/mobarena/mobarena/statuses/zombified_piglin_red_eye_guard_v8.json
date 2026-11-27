@@ -1,0 +1,13 @@
+{
+  "name": "红眼减伤",
+  "description": "怒吼后短暂减少25%所受伤害，不提供护盾容量。",
+  "kind": "buff",
+  "mechanic": "damage_reduction",
+  "duration": 40,
+  "maxStacks": 1,
+  "stats": {},
+  "color": "#C76B56",
+  "priority": 35,
+  "tenacity": false,
+  "interval": 20
+}

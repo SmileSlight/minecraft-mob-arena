@@ -45,7 +45,7 @@ public final class HeroAppearance {
         var mc = Minecraft.getInstance();
         return !GUI_STATES.contains(state) && HEROES.containsKey(state.id) && mc.level != null
                 && mc.level.getEntity(state.id) instanceof Player player && player.isInvisible()
-                && !PillagerClient.revealed(mc, player);
+                && !FriendlyConcealment.visible(player) && !PillagerClient.revealed(mc, player);
     }
     public static boolean disguised(int entity) {
         var corpse = CorpseCaptureScope.actor(entity);
@@ -56,7 +56,7 @@ public final class HeroAppearance {
         if(!DefaultCostumes.available(hero)) return false;
         if (mc.level == null || !(mc.level.getEntity(entity) instanceof Player player) || !player.isAlive()
                 || player.isSpectator()) return false;
-        if ((player.isInvisible() || mc.player != null && player.isInvisibleTo(mc.player))
+        if ((player.isInvisible() && !FriendlyConcealment.visible(player) || mc.player != null && player.isInvisibleTo(mc.player))
                 && !PillagerClient.revealed(mc, player)) return false;
         var camera = mc.gameRenderer.getMainCamera();
         if (camera.entity() != null && camera.entity().getId() == entity && !camera.isDetached()) return false;

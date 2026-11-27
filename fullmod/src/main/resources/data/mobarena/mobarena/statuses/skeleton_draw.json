@@ -1,16 +1,15 @@
 {
   "name": "连弦箭雨",
-  "maxStacks": 1,
-  "duration": 60,
-  "stats": {},
-  "description": "提高攻速，使普通攻击命中附加物理伤害。",
+  "description": "攻速提高，普通攻击附加物理伤害。",
   "kind": "buff",
   "mechanic": "attack_haste",
-  "strength": 0.4,
-  "visual": "",
-  "color": "#8ECEAE",
+  "duration": 70,
+  "interval": 20,
+  "maxStacks": 1,
+  "stats": {},
+  "strength": 0.45,
+  "color": "#C8D3C9",
   "icon": "PAPER",
-  "priority": 25,
-  "tenacity": false,
-  "interval": 20
+  "priority": 45,
+  "tenacity": false
 }

@@ -1,6 +1,8 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前本机 v7 开发包为 0.7.0-alpha.8**，包含 34 英雄、210 技能记录和 92 状态。开发分支为 `codex/v7-arena-geometry`；具体提交和推送状态以实际Git ref为准。双端使用同一 JAR，沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v6。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.7.0-alpha.8.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.8.mrpack)
+**当前 Design v8 开发包为 0.8.0-alpha.1**，包含 34 英雄、199 技能记录和 101 状态。开发分支为 `codex/v7-arena-geometry`；具体提交和推送状态以实际 Git ref 为准。双端使用同一 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 **v7**；须同时更新客户端和服务器。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.8.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.8.0-alpha.1.mrpack) · [v8 分账 TODO](../docs/todo/hero-redesign-v8.zh-CN.md)
+
+本批按用户提供的 v8 完整技能总档与 JSON 重制全英雄，保留 5 阶主动、同槽变招和原养成。加入权威前摇/释放/后摇、新的技能交互和真实来源特效；末影龙收细躯干肢体、扩大翼膜，末影人隐身友军及自己可见。源码、生成、构建和定向实机结果分别列入进度，不宣称全 34 英雄已逐技能验收。下列 alpha.8 与更早内容保留历史背景。
 
 alpha.8缩小技能倒计时/消耗数字，加入冻结模型的无碰撞尸体和怪物死亡无物品掉落，保留经验及角色成长奖励；蠹虫改矿脉纹、蜜蜂改蜂后护卫、末影龙扩大并重做水平翼/飞落双态。普攻共用真实前摇/释放/后摇，补非人形部件动作。双端编译、目录与重映射通过；本轮只定向验证上述功能，实际结果见当前进度。按用户要求不再做哈希/严格摘要检查，旧报告不覆盖本版。
 
@@ -34,7 +36,7 @@ alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44�
 
 数字为金色、Buff 名绿色、Debuff 名红色。主动技能、同槽变招与自动记录分开；变招在游戏中继承同槽阶数。资源显示以当前职业类型为准，猪灵为战斗金粒，不是商店金币；回复与自然衰减按每五秒展示。状态卡是默认定义，施加时长/强度及前提在具体技能内另列；重伤不削减护盾。
 
-页面是当前数据包配置快照，不连接运行中的服务器，也不模拟实际玩家加点或最终伤害。修改职业/状态/图标后，在仓库根目录执行 `node fullmod/tools/build_hero_guide.mjs` 刷新两个入口，再执行同命令的 `--check` 确认同源。模板在 `tools/hero-guide.template.html`；勿运行旧 Paper 图标/预览同步脚本覆盖它。单独刷新图鉴不需要构建模组。0.5.1 延续 0.5.0 已回填的全英雄文案，低空漂浮与末影龙条件修复不改角色或技能文字。
+页面保留历史 v6 配置快照，本批未刷新 HTML；当前技能以 v8 JSON 和完整总档为准。页面不连接运行中的服务器，也不模拟实际玩家加点或最终伤害。后续获准刷新图鉴时，可在仓库根目录执行 `node fullmod/tools/build_hero_guide.mjs` 同源生成两个入口。模板在 `tools/hero-guide.template.html`；勿运行旧 Paper 图标/预览同步脚本覆盖它。单独刷新图鉴不需要构建模组。0.5.1 延续 0.5.0 已回填的全英雄文案，低空漂浮与末影龙条件修复不改角色或技能文字。
 
 批准后的[润色稿](../docs/hero-copywriting.zh-CN.md)通过 `node fullmod/tools/import_hero_copy.mjs --apply` 回填；无参数仅预览，`--check` 只读校验。仅替换文字，持久覆盖 `tools/hero-copywriting.zh-CN.json` 在作者工具生成描述后应用，保留数值、条件和稳定 ID。所有步骤及当前产物边界见[文案工作流](../docs/hero-copywriting-workflow.zh-CN.md)。外部数据包若完整覆盖职业或状态，仍需自行同步对应文案，不能用模组默认值覆盖服务器自定义规则。
 
@@ -44,7 +46,7 @@ alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44�
 
 [Fabric 安装入口](https://fabricmc.net/use/) · [Fabric API 固定版本](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.6+1.21.11/)
 
-当前协议为 **v6**，不要混用 v4 等历史版本；新增计数、私有标记和地形场景为可选扩展，完整显示使用双端同版alpha.7。原版无模组客户端不能进入此服。各职业成长按稳定 ID 独立保存；运行时 `combat_actor` attachment 不写入存档、不复制到重生实体。开关各有独立偏好与原物暂存 attachment，不扩大原九格职业保存格式。迁移前先备份世界，不要把新存档交回旧模组继续写入。
+当前协议为 **v7**，不要混用 v6/v4 等历史版本；新增计数、私有标记和地形场景为可选扩展，完整显示使用双端同版 0.8.0-alpha.1。原版无模组客户端不能进入此服。各职业成长按稳定 ID 独立保存；运行时 `combat_actor` attachment 不写入存档、不复制到重生实体。开关各有独立偏好与原物暂存 attachment，不扩大原九格职业保存格式。迁移前先备份世界，不要把新存档交回旧模组继续写入。
 
 ## 玩家操作
 
@@ -136,23 +138,20 @@ alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44�
 在本目录使用 JDK 21，Windows 用 `gradlew.bat` 与 `py`，macOS/Linux 用以下命令。只编译 Fabric 相关源集并诊断配置，不构建根 Maven/Paper 项目，也不运行单测：
 
 ```sh
+python3 tools/roster_v8.py --write
+python3 art/v8_skill_icons.py
+python3 art/v8_catalog_bindings.py
+python3 art/build_native_skill_scenes.py --skip-fingerprints
 ./gradlew compileJava compileClientJava validateCatalog remapJar -x test
-python3 tools/roster_v6.py --check
-python3 art/hero_costumes.py --check
-python3 art/roster_v5_art.py --check
-python3 art/build_native_skill_scenes.py --check
-python3 tools/package_v7_design.py --check
-python3 art/retained_weapons.py --check
-python3 package_playtest.py build/libs/mobarena-0.7.0-alpha.7.jar
-python3 tools/check_release.py dist/mobarena-0.7.0-alpha.7.jar dist/MobArena-Fabric-0.7.0-alpha.7.mrpack --report dist/verification-0.7.0-alpha.7.json
+python3 package_playtest.py build/libs/mobarena-0.8.0-alpha.1.jar --skip-checksums
 ```
 
-发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。`validateCatalog` 检查规则与同步预算，原生场景和归档检查另核对几何、阶段、参考哈希与新类。不要运行旧规则v5配方、`import_legacy_catalog.py` 或 `import_roster.main` 覆盖当前名册。本批按[美术作者顺序](art/README.md)定向生成时装与武器，`roster_v5_art.py`是当前派生美术作者；软件预览不是Minecraft截图。[当前验证记录](../docs/progress.zh-CN.md)
+发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。已拉取生成资源时可直接执行 Gradle；修改作者配方后再按上列顺序生成。`validateCatalog` 检查规则与同步预算，NativeScene 生成器检查几何、阶段及真实来源。本轮按用户要求不运行摘要/哈希审计；不要运行旧规则 v5/v6 配方、`import_legacy_catalog.py` 或 `import_roster.main` 覆盖 v8 名册，也不要用旧派生作者覆盖新技能绑定。[美术作者顺序](art/README.md)说明龙样式的选择性生成，软件预览不是 Minecraft 截图。[当前验证记录](../docs/progress.zh-CN.md)
 
 **严格作者环境：** 旧骷髅PNG的历史复现缺口已在Windows cp311/Pillow13.0.0锁定环境下解决，完整作者严格检查通过；旧环境失败记录保留原含义，不加容差或重画旧素材。[环境锁、选择性生成与新作者顺序](art/README.md)说明如何复跑；资源一致性不替代实际画面验收。
 
 首次启动需要服主阅读并同意 [Minecraft EULA](https://www.minecraft.net/eula)，再运行 `python3 play.py server --accept-eula`；已接受后可省略该参数。本机已有接受记录。第二个终端运行 `python3 play.py client`，本地开发角色 `ArenaTester` 连接 `127.0.0.1:25566`，仅回环监听。启动工具会编译开发源集并下载发行源资源，不等于发行JAR安装验证；本轮已启动本机双端，选定实机证据见进度页。
 
-练习世界继续存放在 `run/server/skeleton-practice/`，名称仅为兼容旧目录。新电脑可在 server 命令添加 `--restore-checkpoint` 恢复[世界及角色快照](checkpoint/manifest.json)，已有世界优先。主快照为2026-11-28更新alpha.8前正常保存的74文件，由alpha.7写入。manifest另保留25568副本中手动试玩角色VictimB的独立69文件快照，须单独恢复，不自动覆盖原服；均不包含保存之后的实时变化。本轮按用户要求不生成摘要，恢复仍检查文件大小、数量和路径。旧快照保留。
+练习世界继续存放在 `run/server/skeleton-practice/`，名称仅为兼容旧目录。新电脑可在 server 命令添加 `--restore-checkpoint` 恢复[世界及角色快照](checkpoint/manifest.json)，已有世界优先。主快照为 2026-11-28 更新 v8 前正常保存的 74 文件，由 alpha.8 写入。manifest 另保留 25568 副本中手动试玩角色 VictimB 的独立 81 文件快照，须单独恢复并使用同一角色身份，不自动覆盖原服；均不包含保存之后的实时变化。本轮按用户要求不生成摘要，恢复仍检查文件大小、数量和路径。旧快照保留。
 
 历史 [0.2.0 使用与实机证据](../docs/handoff-fabric-0.2.0.zh-CN.md)、[JAR](dist/mobarena-skeleton-0.2.0.jar)和[整合包](dist/MobArena-Fabric-0.2.0.mrpack)以及 [0.3.0 全英雄接入](../docs/handoff-fabric-0.3.0.zh-CN.md)、[0.3.1 图标/界面记录](../docs/handoff-fabric-0.3.1.zh-CN.md)保留，不能代替当前版本验收。新版本逐项实际通过和未验条件见[v7分账清单](../docs/todo/hero-redesign-v7.zh-CN.md)；多人性能已按用户决定通过，未实测，本轮不继续测试。

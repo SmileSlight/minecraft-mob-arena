@@ -1,16 +1,16 @@
 {
   "name": "返影",
-  "maxStacks": 1,
-  "duration": 50,
-  "stats": {},
-  "description": "保留瞬移前的位置。在锚点32格内再次施放E可返回，落地后获得护盾并清除软控制。",
-  "kind": "form",
+  "description": "2.5秒内，在32格内再次施放E返回原锚点。",
   "mechanic": "none",
+  "kind": "form",
+  "duration": 50,
   "strength": 0,
+  "maxStacks": 1,
+  "stats": {},
   "visual": "",
   "color": "#B486BE",
   "icon": "PAPER",
-  "priority": 40,
+  "priority": 50,
   "tenacity": false,
   "interval": 20
 }

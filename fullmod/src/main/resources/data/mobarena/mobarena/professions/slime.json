@@ -1,6 +1,6 @@
 {
   "name": "史莱姆",
-  "description": "争抢胶团续航的地形斗士。胶球借墙折射，弹床让敌我都能跃起。",
+  "description": "与敌人争抢回血胶团的地形斗士。胶球折墙禁锢，弹床敌我共用，没有护盾。",
   "icon": "SLIME_BALL",
   "hidden": false,
   "skins": [
@@ -70,174 +70,196 @@
   },
   "skills": {
     "molt": {
-      "name": "遗胶",
-      "description": "受到敌方伤害时散出1团凝胶，每6秒一次。拾取这团凝胶回复38/46/54/62（+15%法术强度）点生命。拾取胶团后获得15%移速及一层15%韧性，持续2秒，韧性最多3层。敌人先踩中会销毁胶团。",
-      "trigger": "hurt",
-      "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
+      "name": "遗胶",
+      "summary": "受击或技能落地散胶，抢回胶团回复生命并加速。",
+      "description": "受击每6秒或技能落地脱落可争抢胶团。拾回回复40/50/60/70（+16%法术强度）点生命，获得15%加速2秒；敌人先踩中会直接销毁。",
+      "trigger": "hurt",
+      "slot": 0,
       "cooldown": 6,
       "cost": 0,
-      "input": "aimed",
+      "interval": 20,
       "effects": [
         {
           "type": "object",
           "target": "self",
           "key": "blob",
-          "amount": 38,
-          "perRank": 8,
-          "apRatio": 0.15,
+          "amount": 40,
+          "perRank": 10,
+          "apRatio": 0.16,
           "object": {
             "pickupStatuses": [
               {
                 "key": "haste",
                 "strength": 0.15,
                 "duration": 40
-              },
-              {
-                "key": "slime_gel_tenacity_v6",
-                "duration": 40
               }
             ],
             "scatter": 1.5
-          }
+          },
+          "oncePerCast": true
         }
       ],
-      "summary": "受击或技能落地时散出凝胶，拾回可恢复生命并叠加韧性。",
       "hostileTrigger": true
     },
     "bank_shot": {
-      "name": "弹壁球",
-      "description": "弹性胶球造成36/46/56/66/76（+42%法术强度）点魔法伤害。直击减速35%持续1.2秒，经墙体折射后提高35%伤害，改为禁锢1秒。施放缩短「奇趣弹床」剩余冷却2秒。",
-      "trigger": "cast",
-      "slot": 1,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "cooldown": 6,
-      "cost": 0,
-      "input": "aimed",
-      "effects": [
-        {
-          "type": "object",
-          "target": "self",
-          "key": "bank",
-          "amount": 36,
-          "perRank": 10,
-          "apRatio": 0.42
-        },
-        {
-          "type": "cooldown",
-          "target": "self",
-          "key": "springboard",
-          "seconds": 2,
-          "percent": 0,
-          "recipient": "self"
-        }
-      ],
-      "summary": "胶球经墙折射后增伤并禁锢，施放可加快弹床冷却。",
       "presentation": {
         "feedback": {
           "hitstopMs": 65,
           "cameraShake": {
             "durationMs": 120
           }
+        },
+        "castWindup": 3,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
+      "name": "弹壁球",
+      "summary": "胶球直击减速，折墙后增伤并禁锢。",
+      "description": "胶球造成42/54/66/78/90（+45%法术强度）点魔法伤害并减速35%；经墙体反弹后伤害提高40%，改为禁锢1秒。",
+      "trigger": "cast",
+      "slot": 1,
+      "cooldown": 6,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "object",
+          "target": "self",
+          "key": "bank",
+          "amount": 42,
+          "perRank": 12,
+          "apRatio": 0.45,
+          "object": {
+            "bankMultiplier": 1.4,
+            "statuses": [
+              {
+                "scope": "direct",
+                "key": "slow",
+                "strength": 0.35,
+                "duration": 24
+              },
+              {
+                "scope": "bank",
+                "key": "root",
+                "strength": 0,
+                "duration": 20
+              }
+            ]
+          }
         }
-      }
+      ],
+      "input": "aimed"
     },
     "body_slam": {
-      "name": "压顶",
-      "description": "跃向10.4格内选定地面，预警0.45秒后震击半径2.4格，造成80/105/130/155/180（+48%法术强度）点魔法伤害并击飞0.6秒。掉落一团凝胶，拾取治疗30/38/46/54/62（+15%法术强度）点生命。最多储存3次，每9秒回复一次。",
-      "trigger": "cast",
-      "slot": 2,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "cooldown": 9,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
+      "name": "压顶",
+      "summary": "单次重压落地，击飞并留下一团胶。",
+      "description": "跃向8格内半径2.4格地面，造成85/112/139/166/193（+50%法术强度）点魔法伤害并击飞0.65秒。落点留下1团回血胶。",
+      "trigger": "cast",
+      "slot": 2,
+      "cooldown": 8.5,
       "cost": 0,
-      "input": "aimed",
+      "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 80,
-          "perRank": 25,
+          "amount": 85,
+          "perRank": 27,
           "adRatio": 0,
-          "apRatio": 0.48
+          "apRatio": 0.5
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
           "amount": 0.55,
-          "duration": 12
+          "duration": 13,
+          "requireHit": true
         },
         {
           "type": "object",
           "target": "self",
           "key": "blob",
-          "amount": 30,
-          "perRank": 8,
-          "apRatio": 0.15,
-          "anchor": "ground",
+          "amount": 40,
+          "perRank": 10,
+          "apRatio": 0.16,
           "object": {
             "pickupStatuses": [
               {
                 "key": "haste",
                 "strength": 0.15,
                 "duration": 40
-              },
-              {
-                "key": "slime_gel_tenacity_v6",
-                "duration": 40
               }
-            ]
-          }
+            ],
+            "scatter": 0
+          },
+          "oncePerCast": true
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "range": 10.4,
         "radius": 2.4,
         "delay": 9,
         "duration": 10,
-        "outline": "#82C84D"
-      },
-      "summary": "向指定地面压落击飞敌人，留下可争抢的胶团。",
-      "charges": {
-        "max": 3,
-        "rechargeSeconds": 9
+        "every": 1,
+        "hit": "once",
+        "range": 8
       },
       "travel": {
         "impact": "landing",
-        "distance": 10.4,
+        "distance": 8,
         "ticks": 9,
         "arc": 0.65,
         "targetGround": true
       },
+      "movementRangeScale": 1.0,
+      "input": "aimed"
+    },
+    "springboard": {
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 65,
           "cameraShake": {
             "durationMs": 120
           }
-        }
-      }
-    },
-    "springboard": {
+        },
+        "castWindup": 0,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
       "name": "奇趣弹床",
-      "description": "选取8格内地面，预警0.3秒后铺设半径1.1格的弹床，持续5秒。单位踩上时被弹起，保持潜行可安全通过。获得35/50/65/80/95点白盾2秒与0.4秒免控。",
+      "summary": "铺设敌我共用弹床，潜行可以安全通过。",
+      "description": "8格内铺设半径1.1格凝胶弹床，持续5秒；踩上会被弹起，潜行时不弹。不附带护盾或免控。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "cooldown": 12,
+      "cooldown": 11,
       "cost": 0,
-      "input": "aimed",
+      "interval": 20,
       "effects": [
         {
           "type": "object",
@@ -247,89 +269,80 @@
             "radius": 1.1,
             "duration": 100
           }
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 35,
-          "perRank": 15,
-          "apRatio": 0,
-          "duration": 40
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "cc_immune",
-          "duration": 8
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "range": 8,
         "radius": 1.1,
         "delay": 6,
         "duration": 7,
-        "outline": "#B6E57E"
+        "every": 1,
+        "hit": "once",
+        "range": 8
       },
-      "summary": "布置敌我可共用的弹床，并为自身提供短暂护盾和免控。",
+      "input": "aimed"
+    },
+    "quiver": {
+      "maxRank": 5,
+      "requiredLevel": 3,
+      "levelStep": 3,
       "presentation": {
         "feedback": {
           "hitstopMs": 65,
           "cameraShake": {
             "durationMs": 120
           }
-        }
-      }
-    },
-    "quiver": {
+        },
+        "castWindup": 0,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
       "name": "震胶三连跃",
-      "description": "每段起跳后预警0.3秒，半径3.2格内每0.5秒震荡一次，持续1.35秒。每轮造成52/68/84/100/116（+32%法术强度）点魔法伤害，击退敌人并减速25%持续0.6秒。每段散出2团可争抢胶团，每团可回复18/22/26/30/34点生命。5秒内最多施放3段。",
+      "summary": "五秒内连跃三段，震伤击退敌人并撒胶。",
+      "description": "5秒内可连续弹跃3段。每段震荡半径3.2格，造成55/72/89/106/123（+35%法术强度）点魔法伤害，击退、减速敌人并洒下可争抢的胶团。",
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
       "cooldown": 18,
       "cost": 0,
-      "input": "instant_area",
+      "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 52,
-          "perRank": 16,
+          "amount": 55,
+          "perRank": 17,
           "adRatio": 0,
-          "apRatio": 0.32
+          "apRatio": 0.35
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.45
+          "amount": 0.45,
+          "radial": true,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
           "amount": 0.25,
-          "duration": 12
+          "duration": 12,
+          "requireHit": true
         },
         {
           "type": "object",
           "target": "self",
           "key": "blob",
-          "amount": 18,
-          "perRank": 4,
+          "amount": 40,
+          "perRank": 10,
+          "apRatio": 0.16,
           "object": {
             "pickupStatuses": [
               {
                 "key": "haste",
                 "strength": 0.15,
-                "duration": 40
-              },
-              {
-                "key": "slime_gel_tenacity_v6",
                 "duration": 40
               }
             ],
@@ -341,23 +354,20 @@
           "type": "object",
           "target": "self",
           "key": "hop_blob",
-          "amount": 18,
-          "perRank": 4,
-          "firstPulse": true,
+          "amount": 40,
+          "perRank": 10,
+          "apRatio": 0.16,
           "object": {
             "pickupStatuses": [
               {
                 "key": "haste",
                 "strength": 0.15,
                 "duration": 40
-              },
-              {
-                "key": "slime_gel_tenacity_v6",
-                "duration": 40
               }
             ],
             "scatter": 1.8
-          }
+          },
+          "firstPulse": true
         }
       ],
       "area": {
@@ -365,24 +375,15 @@
         "anchor": "follow",
         "radius": 3.2,
         "delay": 6,
-        "duration": 27,
-        "every": 10,
-        "hit": "repeat",
-        "outline": "#8AD94E"
+        "duration": 7,
+        "every": 1,
+        "hit": "once"
       },
-      "summary": "连续弹跃震伤、击退并减速敌人，同时散落2团可争抢胶团。",
       "recast": {
         "count": 3,
         "windowTicks": 100
       },
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 65,
-          "cameraShake": {
-            "durationMs": 120
-          }
-        }
-      }
+      "input": "instant_area"
     }
   },
   "attackVisual": "",
@@ -425,8 +426,8 @@
   },
   "combatRadii": {
     "hit": 0.65,
-    "selection": 1.15,
-    "push": 0.35
+    "push": 0.35,
+    "selection": 1.15
   },
   "presentation": {
     "hurtProfile": "elastic_cube_gel",

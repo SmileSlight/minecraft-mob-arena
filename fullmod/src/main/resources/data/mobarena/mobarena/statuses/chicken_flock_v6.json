@@ -4,7 +4,7 @@
   "mechanic": "none",
   "duration": 8,
   "maxStacks": 5,
-  "description": "每层提高6%移速和10%攻速，最多五层。",
+  "description": "14格内每只己方存活召唤战鸡提供6%移速和10%攻速，最多5层。",
   "color": "#EABE6F",
   "icon": "FEATHER",
   "stats": {

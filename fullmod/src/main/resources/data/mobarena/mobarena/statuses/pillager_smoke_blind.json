@@ -1,14 +1,14 @@
 {
   "name": "烟幕遮蔽",
-  "description": "烟幕内可看见烟幕中的单位。离开后恢复正常视野。",
+  "description": "在烟幕内大幅缩窄对烟幕外单位的视野，离开后恢复。",
   "kind": "debuff",
   "mechanic": "none",
   "duration": 5,
   "maxStacks": 1,
   "stats": {},
   "color": "#AC8D84",
-  "icon": "FIRE_CHARGE",
-  "priority": 42,
+  "priority": 35,
   "tenacity": false,
-  "interval": 20
+  "interval": 20,
+  "icon": "FIRE_CHARGE"
 }

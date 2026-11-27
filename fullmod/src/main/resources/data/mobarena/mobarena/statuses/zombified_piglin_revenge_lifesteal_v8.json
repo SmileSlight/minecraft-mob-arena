@@ -1,0 +1,13 @@
+{
+  "name": "复仇吸血",
+  "description": "怒群踏营期间获得30%生命偷取。",
+  "kind": "buff",
+  "mechanic": "lifesteal",
+  "duration": 60,
+  "maxStacks": 1,
+  "stats": {},
+  "color": "#D7A65C",
+  "priority": 35,
+  "tenacity": false,
+  "interval": 20
+}

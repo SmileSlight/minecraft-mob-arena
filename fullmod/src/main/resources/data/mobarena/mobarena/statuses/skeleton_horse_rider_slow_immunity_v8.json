@@ -1,0 +1,13 @@
+{
+  "name": "雷蹄疾驰",
+  "description": "免疫减速，技能持续期间每秒获得20点势能。",
+  "kind": "buff",
+  "mechanic": "slow_immune",
+  "duration": 60,
+  "strength": 0,
+  "maxStacks": 1,
+  "stats": {},
+  "color": "#BFE8F2",
+  "icon": "SUGAR",
+  "interval": 20
+}

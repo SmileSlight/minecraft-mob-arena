@@ -1,18 +1,17 @@
 {
   "name": "三首合唱",
-  "maxStacks": 1,
-  "duration": 120,
-  "stats": {
-    "ability_power": 56
-  },
-  "description": "法术强度提高56点，Q与E切换为合唱变招。",
+  "description": "法术强度提高55点，免疫减速，Q切换为三首魂颅。",
   "kind": "form",
-  "mechanic": "none",
+  "mechanic": "slow_immune",
+  "duration": 120,
+  "interval": 20,
+  "maxStacks": 1,
+  "stats": {
+    "ability_power": 55
+  },
   "strength": 0,
-  "visual": "",
-  "color": "#8ECEAE",
+  "color": "#9D91AD",
   "icon": "PAPER",
-  "priority": 25,
-  "tenacity": false,
-  "interval": 20
+  "priority": 45,
+  "tenacity": false
 }

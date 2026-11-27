@@ -1,6 +1,6 @@
 {
   "name": "铁傀儡",
-  "description": "低生命时双抗更高的护阵坦克。举花保护队友、锻铁修复自身，并镇压近处突进的敌人。",
+  "description": "残血裂纹提高双抗的重装坦克，以举花挡弹护阵和近身压制镇场；没有位移，害怕风筝与破甲。",
   "icon": "IRON_INGOT",
   "hidden": false,
   "skins": [
@@ -70,28 +70,42 @@
   },
   "skills": {
     "cracks": {
-      "name": "裂纹铁躯",
-      "description": "每损失20%最大生命，获得6/8/10/12点护甲和4/6/8/10点魔抗，最多计算4档。回血会立即重新计算。",
-      "trigger": "trait",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
+      "name": "裂纹铁躯",
+      "summary": "按当前已损生命的裂纹阶数获得双抗。",
+      "description": "每损失20%最大生命，获得一阶裂纹，最多4阶。每阶提供7/9/11/13护甲与5/7/9/11魔抗。",
+      "trigger": "trait",
+      "input": "aimed",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
-      "effects": [],
-      "summary": "损失的生命越多，获得的护甲和魔抗越高。"
+      "effects": []
     },
     "uppercut": {
-      "name": "铁拳升空",
-      "description": "预警0.3秒后，对前方长3.6格、夹角80°的扇形造成64/82/100/118/136（+47%攻击力）点物理伤害。将敌人击飞0.7秒，削减15点护甲3秒。最多储存2次，每8秒回复1次。",
-      "trigger": "cast",
       "slot": 1,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "cooldown": 6,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 160
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
+      "name": "铁拳升空",
+      "summary": "单次重勾拳，预警后伤害并击飞。",
+      "description": "单次重勾拳攻击前方3.6格、80度扇形，0.3秒预警后造成72/94/116/138/160（+50%攻击力）物理伤害，并击飞0.8秒。",
+      "trigger": "cast",
+      "input": "aimed",
+      "cooldown": 7,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -99,9 +113,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 64,
-          "perRank": 18,
-          "adRatio": 0.47,
+          "amount": 72,
+          "perRank": 22,
+          "adRatio": 0.5,
           "apRatio": 0
         },
         {
@@ -109,52 +123,44 @@
           "target": "enemy",
           "key": "airborne",
           "amount": 0.68,
-          "duration": 14
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "armor_break",
-          "amount": 15,
-          "duration": 60
+          "duration": 16
         }
       ],
-      "input": "aimed",
       "area": {
         "shape": "cone",
         "anchor": "fixed",
-        "originHeight": 0.95,
+        "length": 3.6,
         "radius": 1,
-        "outline": "#B3BA9F",
+        "angle": 80,
+        "originHeight": 0.95,
         "delay": 6,
         "duration": 7,
         "every": 1,
         "hit": "once",
-        "length": 3.6,
-        "angle": 80
-      },
-      "summary": "上勾拳击飞前方敌人并削减护甲，可以储存两次。",
-      "charges": {
-        "max": 2,
-        "rechargeSeconds": 8
-      },
+        "outline": "#B3BA9F"
+      }
+    },
+    "poppy": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 75,
           "cameraShake": {
             "durationMs": 160
           }
-        }
-      }
-    },
-    "poppy": {
+        },
+        "castWindup": 3,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
       "name": "虞美人之誓",
-      "description": "为5格内队友提供65/85/105/125/145（+6%自身最大生命值）点白盾3秒。生命低于50%的队友额外恢复35/45/55/65/75点生命。自己和附近队友获得0.5秒免控，自身还可在2.5秒内拦截两次飞行弹道。",
+      "summary": "举花为友军提供白盾，自身拦截两次弹道。",
+      "description": "为半径5格内友军施加75/100/125/150/175（+6%自身最大生命）白盾，持续3秒；同时自身在2.5秒内拦截最多2次飞行弹道。",
       "trigger": "cast",
-      "slot": 2,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
+      "input": "instant_buff",
       "cooldown": 12,
       "cost": 0,
       "interval": 20,
@@ -162,40 +168,15 @@
         {
           "type": "shield",
           "target": "ally",
-          "amount": 65,
+          "amount": 75,
+          "perRank": 25,
+          "scaling": {
+            "ownerMaxHealth": 0.06
+          },
           "duration": 60,
           "shieldType": "universal",
           "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "perRank": 20,
-          "scaling": {
-            "ownerMaxHealth": 0.06
-          }
-        },
-        {
-          "type": "heal",
-          "target": "ally",
-          "amount": 35,
-          "perRank": 10,
-          "condition": {
-            "type": "health_below",
-            "subject": "target",
-            "value": 0.5
-          }
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "cc_immune",
-          "amount": 0,
-          "duration": 10
-        },
-        {
-          "type": "buff",
-          "target": "ally",
-          "key": "cc_immune",
-          "amount": 0,
-          "duration": 10
+          "stackPolicy": "replace"
         },
         {
           "type": "shield",
@@ -208,35 +189,38 @@
           "stacks": 2
         }
       ],
-      "input": "instant_buff",
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 5,
-        "outline": "#B3BA9F",
         "delay": 0,
         "duration": 1,
         "every": 1,
-        "hit": "once"
-      },
-      "summary": "庇护并治疗低生命的队友，自身拦截两次飞行弹道。",
+        "hit": "once",
+        "outline": "#B3BA9F"
+      }
+    },
+    "repair": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 75,
           "cameraShake": {
             "durationMs": 160
           }
-        }
-      }
-    },
-    "repair": {
+        },
+        "castWindup": 1,
+        "castRecovery": 3,
+        "castAim": "accept"
+      },
       "name": "锻铁震修",
-      "description": "锤击周围3.2格内敌人，造成40/55/70/85/100（+30%攻击力）点物理伤害并击退。净化软控并回复55/75/95/115/135（+6%自身已损生命值）点生命。站在铁块或铁砧等锻造地面上时，额外获得70点白盾2.5秒。",
+      "summary": "重锤震退近敌并按已损生命自我修复。",
+      "description": "重锤地面，震退半径3.2格内敌人，造成45/60/75/90/105（+30%攻击力）物理伤害；自身回复65/90/115/140/165（+8%自身已损生命）生命。",
       "trigger": "cast",
-      "slot": 3,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
+      "input": "instant_area",
       "cooldown": 12,
       "cost": 0,
       "interval": 20,
@@ -245,7 +229,7 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
+          "amount": 45,
           "perRank": 15,
           "adRatio": 0.3,
           "apRatio": 0
@@ -253,120 +237,87 @@
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.6
-        },
-        {
-          "type": "cleanse",
-          "target": "self",
-          "key": "soft"
+          "amount": 0.6,
+          "radial": true
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 55,
-          "perRank": 20,
+          "amount": 65,
+          "perRank": 25,
           "scaling": {
-            "ownerMissingHealth": 0.06
-          }
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 70,
-          "duration": 50,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "condition": {
-            "type": "surface_tag",
-            "subject": "self",
-            "key": "mobarena:roster/forge"
+            "ownerMissingHealth": 0.08
           }
         }
       ],
-      "input": "instant_area",
-      "summary": "震退近处敌人，净化自身软控并回血。在锻造地面上额外获得白盾。",
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 3.2,
+        "delay": 0,
         "duration": 1,
+        "every": 1,
+        "hit": "once",
         "outline": "#B3BA9F"
-      },
+      }
+    },
+    "watch": {
+      "slot": 4,
+      "maxRank": 5,
+      "requiredLevel": 3,
+      "levelStep": 3,
       "presentation": {
         "feedback": {
           "hitstopMs": 75,
           "cameraShake": {
             "durationMs": 160
           }
-        }
-      }
-    },
-    "watch": {
+        },
+        "castWindup": 0,
+        "castRecovery": 8,
+        "castAim": "accept"
+      },
       "name": "铁腕绝对镇压",
-      "description": "锁定4格内一名敌人。预警0.25秒后，每0.4秒镇压目标，持续1.5秒。每轮使自己禁锢0.5秒，压制目标0.5秒，并使其失去18点护甲2秒。造成22/29/36/43/50（+15%攻击力，+14%自身已损生命值）点物理伤害。",
+      "summary": "锁定近敌持续压制，按自身已损生命追加伤害。",
+      "description": "锁定4格内目标，双臂死钳1.5秒，施加不可净化的压制；每0.4秒造成26/34/42/50/58（+15%攻击力，+14%自身已损生命）物理伤害。",
       "trigger": "cast",
-      "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "input": "aimed",
       "cooldown": 20,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "buff",
-          "target": "self",
-          "key": "root",
-          "duration": 10
-        },
-        {
-          "type": "buff",
           "target": "enemy",
           "key": "suppression",
-          "duration": 10
+          "amount": 0,
+          "duration": 30,
+          "oncePerCast": true
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 22,
-          "perRank": 7,
+          "amount": 26,
+          "perRank": 8,
           "adRatio": 0.15,
           "apRatio": 0,
           "scaling": {
             "ownerMissingHealth": 0.14
           }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "armor_break",
-          "amount": 18,
-          "duration": 40
         }
       ],
-      "input": "aimed",
       "area": {
         "shape": "sphere",
         "anchor": "lock",
-        "radius": 0.6,
         "range": 4,
-        "delay": 5,
-        "duration": 35,
+        "radius": 0.6,
+        "lockedTargetOnly": true,
+        "delay": 0,
+        "duration": 30,
         "every": 8,
         "hit": "repeat",
-        "outline": "#AAB3AC",
-        "lockedTargetOnly": true
-      },
-      "summary": "锁定单个目标，连续压制并削减其护甲。自身损失的生命越多，伤害越高。",
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 75,
-          "cameraShake": {
-            "durationMs": 160
-          }
-        }
+        "outline": "#AAB3AC"
       }
     }
   },
@@ -410,15 +361,15 @@
   },
   "missingHealthResistance": {
     "skill": "cracks",
-    "armor": 6,
+    "armor": 7,
     "armorPerRank": 2,
-    "magicResist": 4,
+    "magicResist": 5,
     "magicResistPerRank": 2
   },
   "combatRadii": {
     "hit": 0.8,
-    "selection": 1.35,
-    "push": 0.5
+    "push": 0.5,
+    "selection": 1.35
   },
   "presentation": {
     "hurtProfile": "humanoid_heavy_80",

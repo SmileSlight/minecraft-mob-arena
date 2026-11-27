@@ -2,6 +2,6 @@
   "hand_animation_on_swap": false,
   "model": {
     "type": "minecraft:model",
-    "model": "mobarena:item/cast/panda/panda_sneeze"
+    "model": "mobarena:item/cast/panda/panda_roll"
   }
 }

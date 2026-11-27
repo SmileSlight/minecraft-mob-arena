@@ -5,7 +5,7 @@
   "stats": {
     "armor": -13
   },
-  "description": "护甲降低13点。施放「烈焰护棒」可提前合拢炉棒。",
+  "description": "炉心外露，护甲降低13点；护体炉棒可提前移除。",
   "kind": "debuff",
   "mechanic": "none",
   "strength": 0,

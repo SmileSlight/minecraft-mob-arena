@@ -1,10 +1,13 @@
 {
   "name": "伏击",
+  "description": "脱离攀壁或结束潜行后，3秒内下一次普攻附加伏击物理伤害。",
   "kind": "buff",
   "mechanic": "none",
   "duration": 60,
-  "description": "下一次普攻额外造成物理伤害。",
+  "strength": 0,
+  "maxStacks": 1,
+  "stats": {},
   "color": "#D5817A",
   "icon": "SPIDER_EYE",
-  "stats": {}
+  "interval": 20
 }

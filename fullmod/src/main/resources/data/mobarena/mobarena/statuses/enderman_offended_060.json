@@ -1,16 +1,16 @@
 {
   "name": "裂隙印记",
-  "maxStacks": 1,
-  "duration": 80,
-  "stats": {},
-  "description": "末影人可用「虚空背袭」或「夜庭 · 折影斩」闪到目标身后。净化负面状态可清除印记。",
-  "kind": "mark",
+  "description": "末影人的Q可背袭带印记的敌人。",
   "mechanic": "mark",
+  "kind": "mark",
+  "duration": 80,
   "strength": 0,
+  "maxStacks": 1,
+  "stats": {},
   "visual": "",
   "color": "#C49CE9",
   "icon": "PAPER",
-  "priority": 55,
+  "priority": 50,
   "tenacity": false,
   "interval": 20
 }

@@ -1,16 +1,15 @@
 {
   "name": "裂晶蓄势",
+  "description": "切换形态后的下一次攻击或技能命中，附加魔法伤害与裂晶。",
   "kind": "buff",
   "mechanic": "none",
-  "description": "切相后的下一次普攻或主动技能命中会附加魔伤与裂晶。",
-  "strength": 0,
-  "maxStacks": 1,
   "duration": 80,
+  "interval": 20,
+  "maxStacks": 1,
   "stats": {},
-  "visual": "",
+  "strength": 0,
   "color": "#D78AF0",
-  "icon": "AMETHYST_SHARD",
-  "priority": 56,
-  "tenacity": false,
-  "interval": 20
+  "icon": "PAPER",
+  "priority": 45,
+  "tenacity": false
 }

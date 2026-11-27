@@ -1,15 +1,15 @@
 {
-  "name": "归拢炉棒",
+  "name": "护体炉棒",
   "maxStacks": 1,
   "duration": 60,
   "stats": {
-    "armor": 16,
-    "magic_resist": 12
+    "armor": 20,
+    "magic_resist": 16
   },
-  "description": "炉棒环绕自身，提高16点护甲和12点魔抗。",
+  "description": "炉棒紧旋，提高20点护甲、16点魔抗，并减免20%受到的伤害，持续3秒。",
   "kind": "buff",
-  "mechanic": "none",
-  "strength": 0,
+  "mechanic": "damage_reduction",
+  "strength": 0.2,
   "visual": "",
   "color": "#8ECEAE",
   "icon": "PAPER",

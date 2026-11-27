@@ -71,13 +71,14 @@
   },
   "skills": {
     "cage": {
-      "name": "过热回炉",
-      "description": "50至89点热量使技能伤害提高20%。到达90点热量时，自身受到60点真实伤害并强制排出60点热量。",
-      "trigger": "pulse",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
+      "name": "过热回炉",
+      "summary": "50—89热增伤；达到90热立即自灼并排热。",
+      "description": "热量处于50—89时，全技能伤害提高20%；达到90热立即受到60点真实自伤并强制排热60点。",
+      "trigger": "pulse",
       "cooldown": 0,
       "cost": 0,
       "interval": 1,
@@ -92,142 +93,151 @@
           "type": "resource",
           "target": "self",
           "amount": -60
-        },
-        {
-          "type": "visual",
-          "target": "self",
-          "key": "blaze_hit"
         }
       ],
       "condition": {
         "type": "resource_at_least",
         "subject": "self",
         "value": 90
-      },
-      "summary": "高温时提高技能伤害，超温则灼伤自身并排热。"
+      }
     },
     "salvo": {
-      "name": "三连火浪",
-      "description": "在长9格、宽1.5格的直线内每0.35秒喷射一轮，共三轮。每轮造成26/34/42/50/58（+18%法术强度）点魔法伤害，并引燃1.5秒。每次施放增加18点热量。",
-      "trigger": "cast",
       "slot": 1,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 150
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
+      "name": "三连火浪",
+      "summary": "三次储能，每次释放三轮直线火浪。",
+      "description": "最多储存3次充能，每6秒回复1次。每次沿正前方9×1.5格喷射3轮火浪，每轮造成28/36/44/52/60（+18% AP）魔法伤害并引燃，施放升温18点。",
+      "trigger": "cast",
       "cooldown": 6,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
+          "type": "resource",
+          "target": "self",
+          "amount": 18,
+          "firstPulse": true,
+          "oncePerCast": true
+        },
+        {
           "type": "damage",
           "target": "enemy",
-          "key": "magic",
-          "amount": 26,
+          "amount": 28,
           "perRank": 8,
           "adRatio": 0,
-          "apRatio": 0.18
+          "apRatio": 0.18,
+          "key": "magic"
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "ignite",
-          "amount": 10,
-          "apRatio": 0.08,
-          "duration": 30
-        },
-        {
-          "type": "resource",
-          "target": "self",
-          "amount": 18,
-          "oncePerCast": true
+          "key": "ignite"
         }
       ],
       "input": "aimed",
-      "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "originHeight": 1.35,
-        "radius": 0.75,
-        "outline": "#F9BA48",
-        "delay": 4,
-        "duration": 19,
-        "every": 7,
-        "hit": "repeat",
-        "length": 9
-      },
-      "summary": "朝前方喷出三轮火浪，伤害并引燃敌人。可储存三次。",
       "charges": {
         "max": 3,
         "rechargeSeconds": 6
       },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "radius": 0.75,
+        "length": 9,
+        "originHeight": 1.35,
+        "delay": 1,
+        "duration": 16,
+        "every": 7,
+        "hit": "repeat",
+        "outline": "#F9BA48"
+      }
+    },
+    "updraft": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 75,
           "cameraShake": {
             "durationMs": 150
           }
-        }
-      }
-    },
-    "updraft": {
-      "name": "热流升空",
-      "description": "在水外获得浮空和缓降，获得36/48/60/72/84点白盾，持续2秒，移速提高20%持续1秒。排出25点热量。",
+        },
+        "castWindup": 1,
+        "castRecovery": 3,
+        "castAim": "accept"
+      },
+      "name": "高压排热",
+      "summary": "原地排热，以蒸汽推开贴脸敌人并短暂加速。",
+      "description": "原地释放冷却蒸汽，主动排热25点，小幅击退半径3格内敌人，并获得15%加速持续1.5秒。冷却7.5秒。",
       "trigger": "cast",
-      "slot": 2,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "cooldown": 8,
+      "cooldown": 7.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "shield",
+          "type": "resource",
           "target": "self",
-          "amount": 36,
-          "perRank": 12,
-          "apRatio": 0,
-          "duration": 40
-        },
-        {
-          "type": "function",
-          "target": "self",
-          "key": "mobarena:skills/roster/blaze/uplift"
+          "amount": -25
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.2,
-          "duration": 20
+          "amount": 0.15,
+          "duration": 30
         },
         {
-          "type": "resource",
-          "target": "self",
-          "amount": -25,
-          "oncePerCast": true,
-          "perRank": 0
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 0.35,
+          "radial": true
         }
       ],
-      "input": "instant_buff",
-      "summary": "借热流浮空，获得白盾、加速并主动散热。",
+      "input": "instant_area",
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#F9BA48"
+      }
+    },
+    "stoke": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 75,
           "cameraShake": {
             "durationMs": 150
           }
-        }
-      }
-    },
-    "stoke": {
+        },
+        "castWindup": 1,
+        "castRecovery": 3,
+        "castAim": "accept"
+      },
       "name": "护体炉棒",
-      "description": "净化软控制，获得16点护甲和12点魔抗持续3秒，48/60/72/84/96（+22%法术强度）点白盾持续2秒，并获得130点热浪白盾持续3秒。增加12点热量。",
+      "summary": "收拢炉棒解除外露，获得双抗与减伤。",
+      "description": "移除炉心外露，12根金棒紧旋，获得20点护甲、16点魔抗和20%伤害减免，持续3秒；升温12点。冷却11秒。",
       "trigger": "cast",
-      "slot": 3,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "cooldown": 11,
       "cost": 0,
       "interval": 20,
@@ -240,107 +250,73 @@
         {
           "type": "buff",
           "target": "self",
-          "key": "blaze_rods"
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 48,
-          "perRank": 12,
-          "apRatio": 0.22,
-          "duration": 40
-        },
-        {
-          "type": "cleanse",
-          "target": "self",
-          "key": "soft"
+          "key": "blaze_rods",
+          "duration": 60
         },
         {
           "type": "resource",
           "target": "self",
-          "amount": 12,
-          "oncePerCast": true,
-          "perRank": 0
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 130,
-          "duration": 60,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "shieldKey": "blaze_heatwave_v7"
+          "amount": 12
         }
       ],
-      "input": "instant_buff",
-      "summary": "封炉收拢烈焰棒，净化软控并获得热浪白盾、护甲与魔抗。",
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 75,
-          "cameraShake": {
-            "durationMs": 150
-          }
-        }
-      }
+      "input": "instant_buff"
     },
     "furnace": {
-      "name": "开炉大喷射",
-      "description": "开启胸炉3.5秒，护甲降低13点。向前方9格、75度扇形引导3秒，每0.75秒造成115/142/169/196/223（+60%法术强度）点魔法伤害，并降低已被引燃目标16点魔抗，持续3秒。增加30点热量。受击或硬控会打断引导。",
-      "trigger": "cast",
       "slot": 4,
       "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 70,
+            "amplitude": 0.025
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
+      "name": "开炉大喷射",
+      "summary": "敞核引导扇形喷射，对引燃敌人削魔抗。",
+      "description": "附加炉心外露，护甲降低13点。朝前方9格、75°扇形引导3秒，预警0.75秒后每0.75秒一轮，每轮造成120/150/180/210/240（+60% AP）魔法伤害，对引燃目标削减16点魔抗；施放升温30点。冷却18秒。",
+      "trigger": "cast",
       "cooldown": 18,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
+          "type": "resource",
+          "target": "self",
+          "amount": 30,
+          "firstPulse": true,
+          "oncePerCast": true
+        },
+        {
           "type": "buff",
           "target": "enemy",
-          "key": "mr_break",
-          "amount": 16,
           "condition": {
             "type": "buff",
             "subject": "target",
             "key": "ignite",
             "value": 1
           },
+          "key": "mr_break",
+          "amount": 16,
           "duration": 60
         },
         {
           "type": "damage",
           "target": "enemy",
-          "key": "magic",
-          "amount": 115,
-          "perRank": 27,
+          "amount": 120,
+          "perRank": 30,
           "adRatio": 0,
-          "apRatio": 0.6
-        },
-        {
-          "type": "resource",
-          "target": "self",
-          "amount": 30,
-          "oncePerCast": true,
-          "perRank": 0
+          "apRatio": 0.6,
+          "key": "magic"
         }
       ],
       "input": "aimed",
-      "area": {
-        "shape": "cone",
-        "anchor": "fixed",
-        "originHeight": 1.35,
-        "radius": 1,
-        "outline": "#F9BA48",
-        "delay": 15,
-        "duration": 61,
-        "every": 15,
-        "hit": "repeat",
-        "length": 9,
-        "angle": 75
-      },
-      "summary": "敞开胸炉持续喷火，削减着火敌人的魔抗。开炉时自身护甲降低。",
       "channel": {
         "durationTicks": 60,
         "intervalTicks": 15,
@@ -352,51 +328,56 @@
         "duration": 70,
         "remove": "blaze_rods"
       },
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 0,
-          "cameraShake": {
-            "durationMs": 70,
-            "amplitude": 0.025
-          }
-        }
+      "area": {
+        "shape": "cone",
+        "anchor": "fixed",
+        "radius": 1,
+        "length": 9,
+        "angle": 75,
+        "originHeight": 1.35,
+        "delay": 15,
+        "duration": 61,
+        "every": 15,
+        "hit": "repeat",
+        "outline": "#F9BA48"
       }
     },
     "heat_indicator_v6": {
       "name": "高温炽燃",
-      "summary": "炉温在适当范围内时提高技能伤害。",
-      "description": "热量处于50至89点时提高20%技能伤害。",
+      "summary": "显示实际50—89热甜点区。",
+      "description": "处于50—89热时显示高温炽燃状态，离开该区间后失效。",
       "trigger": "pulse",
+      "cooldown": 0,
+      "cost": 0,
       "interval": 5,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "blaze_hot_v6",
+          "duration": 7
+        }
+      ],
       "condition": {
         "type": "all",
         "children": [
           {
             "type": "resource_at_least",
-            "value": 50,
-            "subject": "self"
+            "subject": "self",
+            "value": 50
           },
           {
             "type": "not",
             "children": [
               {
                 "type": "resource_at_least",
-                "value": 90,
-                "subject": "self"
+                "subject": "self",
+                "value": 90
               }
             ]
           }
         ]
-      },
-      "effects": [
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "blaze_hot_v6",
-          "amount": 0,
-          "duration": 7
-        }
-      ]
+      }
     }
   },
   "attackVisual": "blaze_hit",
@@ -498,7 +479,7 @@
   },
   "combatRadii": {
     "hit": 0.65,
-    "selection": 1.1,
-    "push": 0.35
+    "push": 0.35,
+    "selection": 1.1
   }
 }

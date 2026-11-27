@@ -7,7 +7,7 @@
     "armor": -18,
     "magic_resist": -12
   },
-  "description": "攻速提高0.6次/秒，护甲降低18点，魔抗降低12点。",
+  "description": "赤金狂呼：攻速提高0.6，护甲降低18点、魔抗降低12点。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

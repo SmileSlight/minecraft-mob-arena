@@ -1,0 +1,15 @@
+{
+  "name": "高压引信",
+  "description": "强化下一次十字过载核心：破甲，并拉回外端敌人追加魔法伤害。",
+  "kind": "form",
+  "mechanic": "none",
+  "duration": 100,
+  "interval": 20,
+  "maxStacks": 1,
+  "stats": {},
+  "strength": 0,
+  "color": "#D7CB83",
+  "icon": "PAPER",
+  "priority": 45,
+  "tenacity": false
+}

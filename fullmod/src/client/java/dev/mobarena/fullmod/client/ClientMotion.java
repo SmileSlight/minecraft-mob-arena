@@ -50,7 +50,8 @@ public final class ClientMotion {
         JsonObject area = ClientRoster.object(skill, "area");
         String anchor = ClientRoster.string(area, "anchor", "fixed");
         // Conditional, target-locked and delayed teleports need server information; do not guess them while aiming.
-        if (!unconditional(ClientRoster.object(skill, "condition")) || ClientRoster.number(skill, "delay", 0) > 0
+        if (dev.mobarena.fullmod.data.SkillPresentation.castWindup(skill) > 0
+                || !unconditional(ClientRoster.object(skill, "condition")) || ClientRoster.number(skill, "delay", 0) > 0
                 || ClientRoster.number(area, "delay", 0) > 0 || area.has("aura") || anchor.equals("lock") || anchor.equals("ground")
                 || !skill.has("effects") || !skill.get("effects").isJsonArray()) return;
         double cost = ClientRoster.number(skill, "cost", 0);

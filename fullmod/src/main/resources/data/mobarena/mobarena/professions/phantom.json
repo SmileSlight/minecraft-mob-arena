@@ -1,6 +1,6 @@
 {
   "name": "幻翼",
-  "description": "以短距滑掠寻找空袭角度。催眠敌人后划定航道，靠破梦斩击和僚机追杀残血。",
+  "description": "无盾的夜空刺客。以星尘催眠目标，再用俯冲或航线空袭唤醒破梦；没有假身或召唤僚机。",
   "icon": "PHANTOM_MEMBRANE",
   "hidden": false,
   "skins": [
@@ -70,246 +70,110 @@
   },
   "skills": {
     "nightfall": {
-      "name": "猎夜瞳",
-      "description": "普攻或主动技能命中的敌人生命低于50%时，回复8点能量，提高18%伤害1.5秒，获得夜视与缓降并显露目标3秒。每4秒可触发一次。",
       "trigger": "offensive_hit",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "cooldown": 4,
+      "name": "猎夜瞳",
+      "summary": "命中残血目标获得短时增伤并揭露目标。",
+      "description": "攻击或技能命中生命低于50%的目标时，自己的伤害提高18%，持续2秒，并使目标显形3秒。",
+      "cooldown": 0,
       "cost": 0,
       "interval": 20,
       "effects": [
-        {
-          "type": "resource",
-          "target": "self",
-          "amount": 8
-        },
-        {
-          "type": "function",
-          "target": "self",
-          "key": "mobarena:skills/roster/phantom/night"
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mark",
-          "duration": 60
-        },
         {
           "type": "buff",
           "target": "self",
           "key": "damage_boost",
           "amount": 0.18,
-          "duration": 30
-        }
-      ],
-      "condition": {
-        "type": "health_below",
-        "subject": "target",
-        "value": 0.5
-      },
-      "summary": "普攻或技能命中半血以下的敌人时回能并强化自己，显露目标。",
-      "hostileTrigger": true
-    },
-    "climb": {
-      "name": "掠翼升",
-      "description": "振翼向前移动最多3.4格，可越过低矮障碍，移速提高22%，持续1.2秒。最多储存2次，每8.5秒回复一次。\n最远位移：4.42格。",
-      "trigger": "cast",
-      "slot": 1,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "cooldown": 6,
-      "cost": 8,
-      "interval": 20,
-      "effects": [],
-      "input": "aimed",
-      "summary": "振翼掠过矮障并提速，最多储存两次。",
-      "charges": {
-        "max": 2,
-        "rechargeSeconds": 8.5
-      },
-      "movementRangeScale": 1.3,
-      "startBuff": {
-        "key": "haste",
-        "amount": 0.22,
-        "duration": 24
-      },
-      "area": {
-        "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 0.7,
-        "delay": 8,
-        "duration": 9,
-        "outline": "#657ED3"
-      },
-      "travel": {
-        "impact": "landing",
-        "distance": 3.4,
-        "ticks": 8,
-        "arc": 1.05
-      },
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 65,
-          "cameraShake": {
-            "durationMs": 130
-          }
-        }
-      }
-    },
-    "dive": {
-      "name": "俯冲",
-      "description": "在11格内指定落区，预警0.45秒后，对半径2.2格内敌人造成64/82/100/118/136（+48%攻击力）点物理伤害。显露目标3秒，并减速25%持续1秒。命中缩短「催眠翼尘」冷却2秒，4秒内可施放两次。",
-      "trigger": "cast",
-      "slot": 2,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "cooldown": 8,
-      "cost": 11,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 64,
-          "perRank": 18,
-          "adRatio": 0.48,
-          "apRatio": 0
+          "duration": 40
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "mark",
+          "amount": 0,
           "duration": 60
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 20
-        },
-        {
-          "type": "cooldown",
-          "target": "enemy",
-          "key": "bank",
-          "seconds": 2,
-          "percent": 0,
-          "recipient": "self",
-          "requireHit": true
         }
       ],
+      "hostileTrigger": true,
+      "condition": {
+        "type": "health_below",
+        "subject": "target",
+        "value": 0.5
+      }
+    },
+    "climb": {
+      "trigger": "cast",
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "input": "aimed",
-      "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "radius": 2.2,
-        "outline": "#657ED3",
-        "delay": 9,
-        "duration": 10,
-        "every": 1,
-        "hit": "once",
-        "range": 11
-      },
-      "summary": "朝指定地点发动两轮空袭，显露和减速敌人。命中加快催眠翼尘。",
-      "recast": {
-        "count": 2,
-        "windowTicks": 80
-      },
       "presentation": {
         "feedback": {
           "hitstopMs": 65,
           "cameraShake": {
             "durationMs": 130
           }
+        },
+        "castWindup": 0,
+        "castRecovery": 3,
+        "castAim": "accept"
+      },
+      "name": "掠翼升",
+      "summary": "单段快速掠过障碍，并获得短时加速。",
+      "description": "沿瞄准方向掠行3.8格，可越过墙体并落在合法空位，随后加速20%，持续1.2秒。该技能只有一次施放，不储存充能。",
+      "cooldown": 7.5,
+      "cost": 10,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "blink",
+          "target": "self",
+          "key": "forward",
+          "amount": 3.8
         }
+      ],
+      "blinkOverWall": true,
+      "movementRangeScale": 1,
+      "startBuff": {
+        "key": "haste",
+        "amount": 0.2,
+        "duration": 24
       }
     },
-    "bank": {
-      "name": "催眠翼尘",
-      "description": "在10格内指定半径2.2格的区域，预警0.55秒后使敌人睡眠1.6秒，直接伤害会惊醒。自身获得缓降并在身边召出一具幻翼假身，持续5秒。假身有40点生命，可以被击毁，且不会主动攻击。",
+    "dive": {
       "trigger": "cast",
       "slot": 3,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "cooldown": 10,
-      "cost": 12,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "sleep",
-          "amount": 0,
-          "duration": 32
-        },
-        {
-          "type": "function",
-          "target": "self",
-          "key": "mobarena:skills/roster/phantom/bank"
-        },
-        {
-          "type": "summon",
-          "target": "self",
-          "key": "minecraft:phantom",
-          "count": 1,
-          "duration": 100,
-          "oncePerCast": true,
-          "summon": {
-            "behavior": "decoy",
-            "health": 40,
-            "damage": 0,
-            "range": 12,
-            "intervalTicks": 20,
-            "atCaster": true
-          }
-        }
-      ],
       "input": "aimed",
-      "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "range": 10,
-        "radius": 2.2,
-        "delay": 11,
-        "duration": 12,
-        "every": 1,
-        "hit": "once",
-        "outline": "#8799CC"
-      },
-      "summary": "让目标区域的敌人睡眠，同时获得缓降并在身边留下幻翼假身。",
       "presentation": {
         "feedback": {
           "hitstopMs": 65,
           "cameraShake": {
             "durationMs": 130
           }
-        }
-      }
-    },
-    "flyby": {
-      "name": "暗翼大编队",
-      "description": "在9格内指定起点并拖出最长14格、宽1.4格的航线。造成95/120/145/170/195（+60%攻击力）点物理伤害并减速25%持续1秒。击醒睡眠目标时，额外造成60/80/100/120/140（+35%攻击力）点物理伤害。召唤两只僚机守卫，持续7秒，各有90点生命，每1秒可造成22点伤害。",
-      "trigger": "cast",
-      "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
-      "cooldown": 18,
-      "cost": 21,
+        },
+        "castWindup": 0,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
+      "name": "俯冲裂斩",
+      "summary": "俯冲砸击落点，唤醒睡眠目标时追加破梦重击。",
+      "description": "向11格内半径2.2格区域高速俯冲，造成70/92/114/136/158（+52%攻击力）点物理伤害。若目标正在睡眠，额外造成65/85/105/125/145（+35%攻击力）点物理伤害并将其唤醒。",
+      "cooldown": 8,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 60,
+          "amount": 65,
           "perRank": 20,
           "adRatio": 0.35,
           "apRatio": 0,
@@ -324,9 +188,123 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 95,
+          "amount": 70,
+          "perRank": 22,
+          "adRatio": 0.52,
+          "apRatio": 0
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 2.2,
+        "outline": "#657ED3",
+        "delay": 8,
+        "duration": 9,
+        "every": 1,
+        "hit": "once",
+        "range": 11
+      },
+      "travel": {
+        "impact": "landing",
+        "targetGround": true,
+        "ticks": 8,
+        "arc": 0.8
+      },
+      "movementRangeScale": 1
+    },
+    "bank": {
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "input": "aimed",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
+      "name": "催眠翼尘",
+      "summary": "洒下星尘使敌人入睡，直接伤害会惊醒目标。",
+      "description": "向10格内半径2.3格区域洒下星尘。0.55秒预警后，敌人陷入1.8秒睡眠；受到直接伤害会提前醒来。",
+      "cooldown": 10,
+      "cost": 12,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "sleep",
+          "amount": 0,
+          "duration": 36
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 2.3,
+        "outline": "#8799CC",
+        "delay": 11,
+        "duration": 12,
+        "every": 1,
+        "hit": "once",
+        "range": 10
+      }
+    },
+    "flyby": {
+      "trigger": "cast",
+      "slot": 4,
+      "maxRank": 5,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "input": "aimed",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 95,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
+      "name": "暗翼空袭",
+      "summary": "沿拖拽航线掠袭，睡眠中的敌人额外承受破梦重击。",
+      "description": "拖拽最长14格、宽1.5格的航线，高速掠袭沿途敌人，造成105/135/165/195/225（+65%攻击力）点物理伤害并减速。命中睡眠目标时追加70/95/120/145/170（+38%攻击力）点物理伤害并将其唤醒。",
+      "cooldown": 18,
+      "cost": 22,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 70,
           "perRank": 25,
-          "adRatio": 0.6,
+          "adRatio": 0.38,
+          "apRatio": 0,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "sleep",
+            "value": 1
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 105,
+          "perRank": 30,
+          "adRatio": 0.65,
           "apRatio": 0
         },
         {
@@ -335,51 +313,33 @@
           "key": "slow",
           "amount": 0.25,
           "duration": 20
-        },
-        {
-          "type": "summon",
-          "target": "self",
-          "key": "minecraft:phantom",
-          "count": 2,
-          "duration": 140,
-          "summon": {
-            "behavior": "guard",
-            "health": 90,
-            "damage": 22,
-            "range": 12,
-            "intervalTicks": 20
-          },
-          "oncePerCast": true
         }
       ],
-      "input": "aimed",
       "area": {
         "shape": "line",
         "anchor": "ground",
-        "range": 9,
-        "length": 14,
-        "radius": 0.7,
-        "width": 1.4,
-        "height": 3,
-        "duration": 31,
+        "radius": 0.75,
+        "outline": "#657ED3",
         "delay": 0,
+        "duration": 31,
         "every": 1,
         "hit": "once",
-        "maxTargets": 16
+        "length": 14,
+        "width": 1.5,
+        "height": 3,
+        "range": 9,
+        "maxTargets": 64
       },
-      "summary": "沿指定航线袭击、减速敌人并召唤僚机。额外重创睡眠目标。",
       "drag": {
         "startRange": 9,
         "maxLength": 14
       },
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 95,
-          "cameraShake": {
-            "durationMs": 180
-          }
-        }
-      }
+      "travel": {
+        "impact": "line",
+        "ticks": 12,
+        "arc": 0.1
+      },
+      "movementRangeScale": 1
     }
   },
   "attackVisual": "phantom_hit",
@@ -475,7 +435,7 @@
   "earlyOffensiveHit": true,
   "combatRadii": {
     "hit": 0.65,
-    "selection": 1.2,
-    "push": 0.35
+    "push": 0.35,
+    "selection": 1.2
   }
 }

@@ -26,7 +26,7 @@ final class SkillTooltipDetails {
     private static final Set<String> TERMS = Set.of("slow", "root", "tether", "grounded", "stun", "silence",
             "disarm", "suppression", "airborne", "grab", "charm", "fear", "taunt", "sleep", "blind",
             "attack_slow", "break_passive", "cc_immune", "magic_immune", "invulnerable", "ethereal",
-            "poison", "wither", "ignite", "grievous", "camouflage", "invisible");
+            "poison", "wither", "ignite", "grievous", "camouflage", "invisible", "slow_immune", "unit_phase");
 
     static boolean authored(JsonObject skill) {
         return !str(skill, "summary", "").isBlank() && !str(skill, "description", "").isBlank();
@@ -41,7 +41,7 @@ final class SkillTooltipDetails {
             String key = str(effect, "key", "");
             switch (str(effect, "type", "")) {
                 case "slow" -> addTerm(terms, statuses, "slow", body);
-                case "buff", "toggle_buff" -> addTerm(terms, statuses, key, body);
+                case "buff", "toggle_buff", "summon_buff" -> addTerm(terms, statuses, key, body);
                 case "object" -> {
                     for (var impact : SkillValues.objectStatuses(key, obj(effect, "object")))
                         addTerm(terms, statuses, str(impact, "key", ""), body);

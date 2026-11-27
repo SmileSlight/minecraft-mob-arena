@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 100,
   "stats": {},
-  "description": "猪灵的黑石重矢会对悬赏目标造成额外伤害，清算只可对悬赏目标施放。",
+  "description": "黄金悬赏持续5秒，穿甲弩对其追加伤害，总清算只能锁定悬赏目标。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

@@ -1,6 +1,6 @@
 {
   "name": "变异巨尸",
-  "description": "以生命为代价开团的攻城重坦，可抛掷巨石、蓄力重锤并多次撼裂战场。",
+  "description": "没有位移的双足巨坦。耗血施法积累狂化，抛石控制远敌，再以三段重砸压迫前排。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
@@ -24,7 +24,7 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3,
+    "attack_range": 3.0,
     "move_speed": 0.095588
   },
   "growth": {
@@ -71,15 +71,16 @@
   },
   "skills": {
     "frenzy": {
-      "name": "巨躯狂化",
-      "description": "支付技能生命消耗后叠加一层狂化，最多2层，每层独立持续6秒。每层提高15%韧性，每秒回复1.2%/1.5%/1.8%/2.1%自身已损生命。",
       "trigger": "health_spent",
       "slot": 0,
-      "cooldown": 0,
-      "cost": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
+      "name": "巨躯狂化",
+      "summary": "耗血施法积累狂化，提高韧性并回复已损生命。",
+      "description": "每次施放耗血技能获得1层狂化，最多2层，持续6秒。每层提高15%韧性，并每秒回复1.2%/1.5%/1.8%/2.1%已损生命。",
+      "cooldown": 0,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
@@ -90,32 +91,43 @@
           "duration": 120,
           "perRank": 0.003
         }
-      ],
-      "summary": "支付生命后狂化，每层提高韧性并持续回复生命。"
+      ]
     },
     "lunge": {
-      "name": "巨臂重锤",
-      "description": "重砸身边半径2.4格，尝试拆毁前方临时掩体，造成62/82/102/122/142（+55%攻击力）点物理伤害。普通蓄力减速30%持续1秒，蓄力至少1秒改为击飞0.6秒。蓄力最多2.25秒，伤害与范围最多翻倍。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 6,
-      "cost": 0,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
+      "input": "instant_area",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 8,
+        "castAim": "accept"
+      },
+      "name": "巨臂重锤",
+      "summary": "蓄力横砸并拆除掩体，长蓄力可将敌人击飞。",
+      "description": "蓄力最多2秒，将伤害由100%提高至200%。横砸周围2.4格并拆毁前方敌方临时掩体，造成64/86/108/130/152（+55%攻击力）点物理伤害和减速。蓄力超过1秒时，减速改为0.6秒击飞。",
+      "cooldown": 6,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "break_wall",
-          "target": "self",
-          "tag": "v5_wall_mutant_zombie_lunge"
+          "target": "self"
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 62,
-          "perRank": 20,
+          "amount": 64,
+          "perRank": 22,
           "adRatio": 0.55,
           "apRatio": 0
         },
@@ -131,7 +143,7 @@
               {
                 "type": "cast_strength_at_least",
                 "subject": "self",
-                "value": 1.4444444444444444
+                "value": 1.525
               }
             ]
           }
@@ -145,51 +157,58 @@
           "condition": {
             "type": "cast_strength_at_least",
             "subject": "self",
-            "value": 1.4444444444444444
+            "value": 1.525
           }
         }
       ],
-      "input": "instant_area",
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 2.4,
-        "outline": "#ACBF71"
+        "outline": "#ACBF71",
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once"
       },
-      "summary": "蓄力横砸并拆毁掩体，长蓄力会改为击飞。",
       "charge": {
-        "maxTicks": 45,
+        "maxTicks": 40,
         "minMultiplier": 1,
         "maxMultiplier": 2,
-        "scaleRadius": true
-      },
+        "scaleRadius": false
+      }
+    },
+    "rend": {
+      "trigger": "cast",
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "input": "aimed",
       "presentation": {
         "feedback": {
           "hitstopMs": 85,
           "cameraShake": {
             "durationMs": 180
           }
-        }
-      }
-    },
-    "rend": {
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
       "name": "抛石",
-      "description": "消耗50点生命，向10格内的地面抛石。预警0.55秒后击中半径2.4格，造成70/92/114/136/158（+50%攻击力，另加6%自身最大生命）点物理伤害，并眩晕0.7秒。",
-      "trigger": "cast",
-      "slot": 2,
+      "summary": "支付生命向远处抛掷巨石，砸伤并眩晕敌人。",
+      "description": "消耗50生命，向10格内半径2.4格区域抛掷巨石。0.55秒预警后，造成75/98/121/144/167（+50%攻击力+6%最大生命）点物理伤害，并眩晕0.7秒。",
       "cooldown": 10,
       "cost": 0,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 70,
-          "perRank": 22,
+          "amount": 75,
+          "perRank": 23,
           "adRatio": 0.5,
           "apRatio": 0,
           "scaling": {
@@ -204,51 +223,54 @@
           "duration": 14
         }
       ],
-      "input": "aimed",
-      "summary": "献出生命掷出巨石，远距离眩晕落点周围的敌人。",
       "healthCost": 50,
       "area": {
         "shape": "sphere",
         "anchor": "ground",
         "radius": 2.4,
+        "outline": "#D7AD65",
         "delay": 11,
         "duration": 12,
-        "range": 10,
-        "outline": "#D7AD65"
-      },
+        "every": 1,
+        "hit": "once",
+        "range": 10
+      }
+    },
+    "ironhide": {
+      "trigger": "cast",
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "input": "instant_buff",
       "presentation": {
         "feedback": {
           "hitstopMs": 85,
           "cameraShake": {
             "durationMs": 180
           }
-        }
-      }
-    },
-    "ironhide": {
+        },
+        "castWindup": 0,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
       "name": "吞腐再生",
-      "description": "消耗40点生命引导2秒，期间减伤20%。完成时回复140/180/220/260/300点生命，另加12%自身已损生命。普通受击不会打断，硬控制可中止引导并结束减伤。",
-      "trigger": "cast",
-      "slot": 3,
+      "summary": "支付生命进入高韧性引导，完成后大量回复生命。",
+      "description": "消耗40生命，引导2秒并获得高韧性。普通受击和沉默不会打断，硬控制可中断。完成时回复145/185/225/265/305（+12%已损生命）点生命。",
       "cooldown": 13,
       "cost": 0,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "interval": 20,
       "effects": [
         {
           "type": "heal",
           "target": "self",
-          "amount": 140,
+          "amount": 145,
           "perRank": 40,
           "scaling": {
             "ownerMissingHealth": 0.12
           }
         }
       ],
-      "input": "instant_buff",
-      "summary": "卖血引导再生，完成后回复大量生命。硬控制能打断引导。",
       "healthCost": 40,
       "channel": {
         "durationTicks": 40,
@@ -261,26 +283,31 @@
       "startBuff": {
         "key": "mutant_zombie_regeneration_v6",
         "duration": 40
-      },
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 85,
-          "cameraShake": {
-            "durationMs": 180
-          }
-        }
       }
     },
     "carrion": {
-      "name": "三连撼地狂砸",
-      "description": "每段开始获得0.5秒免控。预警1.1秒后，震击长6格、宽1.8格的直线，造成115/148/181/214/247（+70%攻击力）点物理伤害，减速35%持续1.2秒并恐惧0.85秒。6秒内最多施放3段。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 19,
-      "cost": 0,
       "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
+      "input": "aimed",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 100,
+          "cameraShake": {
+            "durationMs": 220
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 9,
+        "castAim": "accept"
+      },
+      "name": "三连撼地狂砸",
+      "summary": "六秒内三段重砸，每段短暂免控并恐惧前方敌人。",
+      "description": "6秒内可分三段施放。每段立即获得0.5秒控制免疫，沿6×1.8格震裂地面，造成115/148/181/214/247（+70%攻击力）点物理伤害、35%减速与0.85秒恐惧。",
+      "cooldown": 19,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
@@ -307,18 +334,6 @@
           "duration": 17
         }
       ],
-      "input": "aimed",
-      "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "length": 6,
-        "width": 1.8,
-        "radius": 0.9,
-        "delay": 22,
-        "duration": 23,
-        "outline": "#D7AD65"
-      },
-      "summary": "免控蓄势，最多连续三次震裂前方直线，恐惧并减速敌人。",
       "recast": {
         "count": 3,
         "windowTicks": 120
@@ -327,13 +342,17 @@
         "key": "cc_immune",
         "duration": 10
       },
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 100,
-          "cameraShake": {
-            "durationMs": 220
-          }
-        }
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "radius": 0.9,
+        "outline": "#D7AD65",
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "length": 6,
+        "width": 1.8
       }
     }
   },
@@ -426,7 +445,7 @@
   },
   "combatRadii": {
     "hit": 0.8,
-    "selection": 1.4,
-    "push": 0.5
+    "push": 0.5,
+    "selection": 1.4
   }
 }

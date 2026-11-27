@@ -1,0 +1,2116 @@
+{
+  "kind": "CATALOG_BINDING_SOURCE_NOT_IN_GAME",
+  "author": "art/v8_catalog_bindings.py",
+  "heroes": 34,
+  "skills": 199,
+  "helpers": 20,
+  "slots": {
+    "skeleton": {
+      "passive": "notch",
+      "q": "shaft",
+      "w": "shove",
+      "e": "draw",
+      "r": "palisade"
+    },
+    "zombie": {
+      "passive": "frenzy",
+      "q": "lunge",
+      "w": "rend",
+      "e": "ironhide",
+      "r": "carrion"
+    },
+    "creeper": {
+      "passive": "fuse",
+      "q": "spark",
+      "w": "leap",
+      "e": "defuse",
+      "r": "overload"
+    },
+    "ender_dragon": {
+      "passive": "crystal",
+      "q": "breath",
+      "w": "sweep",
+      "e": "glide",
+      "r": "cloud"
+    },
+    "wither": {
+      "passive": "armor",
+      "q": "skull",
+      "w": "brand",
+      "e": "ward",
+      "r": "storm"
+    },
+    "elder_guardian": {
+      "passive": "spines",
+      "q": "ray",
+      "w": "reef",
+      "e": "warding_tide",
+      "r": "sanctum"
+    },
+    "warden": {
+      "passive": "vibration",
+      "q": "tap",
+      "w": "listen",
+      "e": "pursue",
+      "r": "sonic"
+    },
+    "stray": {
+      "passive": "rime",
+      "q": "fletch",
+      "w": "iceblind",
+      "e": "snowshoe",
+      "r": "thaw"
+    },
+    "wither_skeleton": {
+      "passive": "soot",
+      "q": "edge",
+      "w": "sidestep",
+      "e": "scabbard",
+      "r": "sentence"
+    },
+    "drowned": {
+      "passive": "shoal",
+      "q": "tines",
+      "w": "riptide",
+      "e": "shore",
+      "r": "surge"
+    },
+    "zombified_piglin": {
+      "passive": "feud",
+      "q": "sword",
+      "w": "rally",
+      "e": "drag",
+      "r": "warrant"
+    },
+    "spider": {
+      "passive": "feet",
+      "q": "pounce",
+      "w": "spool",
+      "e": "molt",
+      "r": "snare"
+    },
+    "cave_spider": {
+      "passive": "poison",
+      "q": "pinch",
+      "w": "burrow",
+      "e": "sac",
+      "r": "mine"
+    },
+    "silverfish": {
+      "passive": "hide",
+      "q": "gnaw",
+      "w": "sidetrack",
+      "e": "masonry",
+      "r": "fault"
+    },
+    "bee": {
+      "passive": "nectar",
+      "q": "dust",
+      "w": "wingbeat",
+      "e": "flower",
+      "r": "sting"
+    },
+    "magma_cube": {
+      "passive": "hearth",
+      "q": "splash",
+      "w": "spring",
+      "e": "vent",
+      "r": "caldera"
+    },
+    "blaze": {
+      "passive": "cage",
+      "q": "salvo",
+      "w": "updraft",
+      "e": "stoke",
+      "r": "furnace"
+    },
+    "guardian": {
+      "passive": "quill",
+      "q": "thread",
+      "w": "flick",
+      "e": "scale",
+      "r": "prism"
+    },
+    "piglin_brute": {
+      "passive": "breach",
+      "q": "axe",
+      "w": "stamp",
+      "e": "stride",
+      "r": "fervor"
+    },
+    "phantom": {
+      "passive": "nightfall",
+      "q": "climb",
+      "e": "dive",
+      "w": "bank",
+      "r": "flyby"
+    },
+    "iron_golem": {
+      "passive": "cracks",
+      "q": "uppercut",
+      "w": "poppy",
+      "e": "repair",
+      "r": "watch"
+    },
+    "panda": {
+      "passive": "belly",
+      "q": "roll",
+      "w": "nap",
+      "e": "sneeze",
+      "r": "grove"
+    },
+    "enderman": {
+      "passive": "gaze",
+      "q": "ambush",
+      "w": "borrow",
+      "e": "afterimage",
+      "r": "court"
+    },
+    "piglin": {
+      "passive": "nugget",
+      "q": "bolt",
+      "w": "barter",
+      "e": "warrant",
+      "r": "payout"
+    },
+    "ghast": {
+      "passive": "return_to_sender",
+      "q": "tear",
+      "w": "feint",
+      "e": "updraft",
+      "r": "salvo"
+    },
+    "slime": {
+      "passive": "molt",
+      "q": "bank_shot",
+      "w": "body_slam",
+      "e": "springboard",
+      "r": "quiver"
+    },
+    "ravager": {
+      "passive": "cracks",
+      "q": "uppercut",
+      "w": "poppy",
+      "e": "repair",
+      "r": "watch"
+    },
+    "chicken_jockey": {
+      "passive": "frenzy",
+      "q": "lunge",
+      "w": "rend",
+      "e": "ironhide",
+      "r": "carrion"
+    },
+    "spider_jockey": {
+      "passive": "notch",
+      "q": "shaft",
+      "w": "shove",
+      "e": "draw",
+      "r": "palisade"
+    },
+    "skeleton_horse_rider": {
+      "passive": "soot",
+      "q": "edge",
+      "e": "sidestep",
+      "w": "scabbard",
+      "r": "sentence"
+    },
+    "charged_creeper": {
+      "passive": "fuse",
+      "q": "spark",
+      "w": "leap",
+      "e": "defuse",
+      "r": "overload"
+    },
+    "killer_rabbit": {
+      "passive": "belly",
+      "q": "roll",
+      "w": "nap",
+      "e": "sneeze",
+      "r": "grove"
+    },
+    "mutant_zombie": {
+      "passive": "frenzy",
+      "q": "lunge",
+      "w": "rend",
+      "e": "ironhide",
+      "r": "carrion"
+    },
+    "pillager": {
+      "passive": "magazine",
+      "q": "powder_bolt",
+      "w": "smokescreen",
+      "e": "quick_slide",
+      "r": "curtain_salvo"
+    }
+  },
+  "routes": [
+    {
+      "hero": "skeleton",
+      "skill": "notch",
+      "helper": false,
+      "icon": "skeleton/notch",
+      "cast": "skeleton/notch",
+      "action": "guard"
+    },
+    {
+      "hero": "skeleton",
+      "skill": "shaft",
+      "helper": false,
+      "icon": "skeleton/shaft",
+      "cast": "skeleton/shaft",
+      "action": "throw"
+    },
+    {
+      "hero": "skeleton",
+      "skill": "shove",
+      "helper": false,
+      "icon": "skeleton/shove",
+      "cast": "skeleton/shove",
+      "action": "backflip"
+    },
+    {
+      "hero": "skeleton",
+      "skill": "draw",
+      "helper": false,
+      "icon": "skeleton/draw",
+      "cast": "skeleton/draw",
+      "action": "bow"
+    },
+    {
+      "hero": "skeleton",
+      "skill": "palisade",
+      "helper": false,
+      "icon": "skeleton/palisade",
+      "cast": "skeleton/palisade",
+      "action": "plant"
+    },
+    {
+      "hero": "skeleton",
+      "skill": "return_shot_v8",
+      "helper": true,
+      "icon": "skeleton/shove",
+      "cast": "skeleton/draw",
+      "action": "bow"
+    },
+    {
+      "hero": "skeleton",
+      "skill": "draw_impact",
+      "helper": true,
+      "icon": "skeleton/draw",
+      "cast": "skeleton/draw",
+      "action": "bow"
+    },
+    {
+      "hero": "zombie",
+      "skill": "frenzy",
+      "helper": false,
+      "icon": "zombie/frenzy",
+      "cast": "zombie/frenzy",
+      "action": "guard"
+    },
+    {
+      "hero": "zombie",
+      "skill": "lunge",
+      "helper": false,
+      "icon": "zombie/lunge",
+      "cast": "zombie/lunge",
+      "action": "claw"
+    },
+    {
+      "hero": "zombie",
+      "skill": "rend",
+      "helper": false,
+      "icon": "zombie/rend",
+      "cast": "zombie/rend",
+      "action": "slam"
+    },
+    {
+      "hero": "zombie",
+      "skill": "ironhide",
+      "helper": false,
+      "icon": "zombie/ironhide",
+      "cast": "zombie/ironhide",
+      "action": "guard"
+    },
+    {
+      "hero": "zombie",
+      "skill": "carrion",
+      "helper": false,
+      "icon": "zombie/carrion",
+      "cast": "zombie/carrion",
+      "action": "channel"
+    },
+    {
+      "hero": "zombie",
+      "skill": "rot_resilience",
+      "helper": true,
+      "icon": "zombie/frenzy",
+      "cast": "zombie/ironhide",
+      "action": "guard"
+    },
+    {
+      "hero": "creeper",
+      "skill": "fuse",
+      "helper": false,
+      "icon": "creeper/fuse",
+      "cast": "creeper/fuse",
+      "action": "guard"
+    },
+    {
+      "hero": "creeper",
+      "skill": "spark",
+      "helper": false,
+      "icon": "creeper/spark",
+      "cast": "creeper/spark",
+      "action": "channel"
+    },
+    {
+      "hero": "creeper",
+      "skill": "leap",
+      "helper": false,
+      "icon": "creeper/leap",
+      "cast": "creeper/leap",
+      "action": "guard"
+    },
+    {
+      "hero": "creeper",
+      "skill": "defuse",
+      "helper": false,
+      "icon": "creeper/defuse",
+      "cast": "creeper/defuse",
+      "action": "guard"
+    },
+    {
+      "hero": "creeper",
+      "skill": "overload",
+      "helper": false,
+      "icon": "creeper/overload",
+      "cast": "creeper/overload",
+      "action": "roar"
+    },
+    {
+      "hero": "creeper",
+      "skill": "anger_hurt",
+      "helper": true,
+      "icon": "creeper/fuse",
+      "cast": "creeper/defuse",
+      "action": "guard"
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "crystal",
+      "helper": false,
+      "icon": "ender_dragon/crystal",
+      "cast": "ender_dragon/crystal",
+      "action": "guard"
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "breath",
+      "helper": false,
+      "icon": "ender_dragon/breath",
+      "cast": "ender_dragon/breath",
+      "action": "breath"
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "landed_jaws",
+      "helper": false,
+      "icon": "ender_dragon/landed_jaws",
+      "cast": "ender_dragon/landed_jaws",
+      "action": "thrust"
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "sweep",
+      "helper": false,
+      "icon": "ender_dragon/sweep",
+      "cast": "ender_dragon/sweep",
+      "action": "sweep"
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "seam",
+      "helper": false,
+      "icon": "ender_dragon/seam",
+      "cast": "ender_dragon/seam",
+      "action": "wingbeat"
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "glide",
+      "helper": false,
+      "icon": "ender_dragon/glide",
+      "cast": "ender_dragon/glide",
+      "action": "levitate"
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "cloud",
+      "helper": false,
+      "icon": "ender_dragon/cloud",
+      "cast": "ender_dragon/cloud",
+      "action": "channel"
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "crystal_followup",
+      "helper": true,
+      "icon": "ender_dragon/crystal",
+      "cast": "ender_dragon/glide",
+      "action": "cast"
+    },
+    {
+      "hero": "wither",
+      "skill": "armor",
+      "helper": false,
+      "icon": "wither/armor",
+      "cast": "wither/armor",
+      "action": "guard"
+    },
+    {
+      "hero": "wither",
+      "skill": "skull",
+      "helper": false,
+      "icon": "wither/skull",
+      "cast": "wither/skull",
+      "action": "throw"
+    },
+    {
+      "hero": "wither",
+      "skill": "chorus_skull",
+      "helper": false,
+      "icon": "wither/chorus_skull",
+      "cast": "wither/chorus_skull",
+      "action": "throw"
+    },
+    {
+      "hero": "wither",
+      "skill": "brand",
+      "helper": false,
+      "icon": "wither/brand",
+      "cast": "wither/brand",
+      "action": "cast"
+    },
+    {
+      "hero": "wither",
+      "skill": "ward",
+      "helper": false,
+      "icon": "wither/ward",
+      "cast": "wither/ward",
+      "action": "guard"
+    },
+    {
+      "hero": "wither",
+      "skill": "storm",
+      "helper": false,
+      "icon": "wither/storm",
+      "cast": "wither/storm",
+      "action": "levitate"
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "spines",
+      "helper": false,
+      "icon": "elder_guardian/spines",
+      "cast": "elder_guardian/spines",
+      "action": "guard"
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "ray",
+      "helper": false,
+      "icon": "elder_guardian/ray",
+      "cast": "elder_guardian/ray",
+      "action": "channel"
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "reef",
+      "helper": false,
+      "icon": "elder_guardian/reef",
+      "cast": "elder_guardian/reef",
+      "action": "plant"
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "warding_tide",
+      "helper": false,
+      "icon": "elder_guardian/warding_tide",
+      "cast": "elder_guardian/warding_tide",
+      "action": "guard"
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "sanctum",
+      "helper": false,
+      "icon": "elder_guardian/sanctum",
+      "cast": "elder_guardian/sanctum",
+      "action": "channel"
+    },
+    {
+      "hero": "warden",
+      "skill": "vibration",
+      "helper": false,
+      "icon": "warden/vibration",
+      "cast": "warden/vibration",
+      "action": "guard"
+    },
+    {
+      "hero": "warden",
+      "skill": "tap",
+      "helper": false,
+      "icon": "warden/tap",
+      "cast": "warden/tap",
+      "action": "slam"
+    },
+    {
+      "hero": "warden",
+      "skill": "listen",
+      "helper": false,
+      "icon": "warden/listen",
+      "cast": "warden/listen",
+      "action": "cast"
+    },
+    {
+      "hero": "warden",
+      "skill": "pursue",
+      "helper": false,
+      "icon": "warden/pursue",
+      "cast": "warden/pursue",
+      "action": "guard"
+    },
+    {
+      "hero": "warden",
+      "skill": "sonic",
+      "helper": false,
+      "icon": "warden/sonic",
+      "cast": "warden/sonic",
+      "action": "channel"
+    },
+    {
+      "hero": "stray",
+      "skill": "rime",
+      "helper": false,
+      "icon": "stray/rime",
+      "cast": "stray/rime",
+      "action": "guard"
+    },
+    {
+      "hero": "stray",
+      "skill": "fletch",
+      "helper": false,
+      "icon": "stray/fletch",
+      "cast": "stray/fletch",
+      "action": "bow"
+    },
+    {
+      "hero": "stray",
+      "skill": "iceblind",
+      "helper": false,
+      "icon": "stray/iceblind",
+      "cast": "stray/iceblind",
+      "action": "plant"
+    },
+    {
+      "hero": "stray",
+      "skill": "snowshoe",
+      "helper": false,
+      "icon": "stray/snowshoe",
+      "cast": "stray/snowshoe",
+      "action": "breath"
+    },
+    {
+      "hero": "stray",
+      "skill": "thaw",
+      "helper": false,
+      "icon": "stray/thaw",
+      "cast": "stray/thaw",
+      "action": "sweep"
+    },
+    {
+      "hero": "stray",
+      "skill": "frost_third_hit",
+      "helper": true,
+      "icon": "stray/rime",
+      "cast": "stray/fletch",
+      "action": "bow"
+    },
+    {
+      "hero": "wither_skeleton",
+      "skill": "soot",
+      "helper": false,
+      "icon": "wither_skeleton/soot",
+      "cast": "wither_skeleton/soot",
+      "action": "guard"
+    },
+    {
+      "hero": "wither_skeleton",
+      "skill": "edge",
+      "helper": false,
+      "icon": "wither_skeleton/edge",
+      "cast": "wither_skeleton/edge",
+      "action": "great_slash"
+    },
+    {
+      "hero": "wither_skeleton",
+      "skill": "sidestep",
+      "helper": false,
+      "icon": "wither_skeleton/sidestep",
+      "cast": "wither_skeleton/sidestep",
+      "action": "guard"
+    },
+    {
+      "hero": "wither_skeleton",
+      "skill": "scabbard",
+      "helper": false,
+      "icon": "wither_skeleton/scabbard",
+      "cast": "wither_skeleton/scabbard",
+      "action": "great_slash"
+    },
+    {
+      "hero": "wither_skeleton",
+      "skill": "sentence",
+      "helper": false,
+      "icon": "wither_skeleton/sentence",
+      "cast": "wither_skeleton/sentence",
+      "action": "slam"
+    },
+    {
+      "hero": "wither_skeleton",
+      "skill": "parry_counter",
+      "helper": true,
+      "icon": "wither_skeleton/sidestep",
+      "cast": "wither_skeleton/edge",
+      "action": "great_slash"
+    },
+    {
+      "hero": "drowned",
+      "skill": "shoal",
+      "helper": false,
+      "icon": "drowned/shoal",
+      "cast": "drowned/shoal",
+      "action": "guard"
+    },
+    {
+      "hero": "drowned",
+      "skill": "tines",
+      "helper": false,
+      "icon": "drowned/tines",
+      "cast": "drowned/tines",
+      "action": "throw"
+    },
+    {
+      "hero": "drowned",
+      "skill": "riptide",
+      "helper": false,
+      "icon": "drowned/riptide",
+      "cast": "drowned/riptide",
+      "action": "shield_charge"
+    },
+    {
+      "hero": "drowned",
+      "skill": "shore",
+      "helper": false,
+      "icon": "drowned/shore",
+      "cast": "drowned/shore",
+      "action": "sweep"
+    },
+    {
+      "hero": "drowned",
+      "skill": "surge",
+      "helper": false,
+      "icon": "drowned/surge",
+      "cast": "drowned/surge",
+      "action": "channel"
+    },
+    {
+      "hero": "drowned",
+      "skill": "drowned_tide_v6",
+      "helper": true,
+      "icon": "drowned/tines",
+      "cast": "drowned/shore",
+      "action": "cast"
+    },
+    {
+      "hero": "zombified_piglin",
+      "skill": "feud",
+      "helper": false,
+      "icon": "zombified_piglin/feud",
+      "cast": "zombified_piglin/feud",
+      "action": "guard"
+    },
+    {
+      "hero": "zombified_piglin",
+      "skill": "sword",
+      "helper": false,
+      "icon": "zombified_piglin/sword",
+      "cast": "zombified_piglin/sword",
+      "action": "slash"
+    },
+    {
+      "hero": "zombified_piglin",
+      "skill": "rally",
+      "helper": false,
+      "icon": "zombified_piglin/rally",
+      "cast": "zombified_piglin/rally",
+      "action": "roar"
+    },
+    {
+      "hero": "zombified_piglin",
+      "skill": "drag",
+      "helper": false,
+      "icon": "zombified_piglin/drag",
+      "cast": "zombified_piglin/drag",
+      "action": "pull"
+    },
+    {
+      "hero": "zombified_piglin",
+      "skill": "warrant",
+      "helper": false,
+      "icon": "zombified_piglin/warrant",
+      "cast": "zombified_piglin/warrant",
+      "action": "channel"
+    },
+    {
+      "hero": "zombified_piglin",
+      "skill": "feud_return",
+      "helper": true,
+      "icon": "zombified_piglin/feud",
+      "cast": "zombified_piglin/rally",
+      "action": "guard"
+    },
+    {
+      "hero": "zombified_piglin",
+      "skill": "feud_pursuit",
+      "helper": true,
+      "icon": "zombified_piglin/feud",
+      "cast": "zombified_piglin/rally",
+      "action": "guard"
+    },
+    {
+      "hero": "spider",
+      "skill": "feet",
+      "helper": false,
+      "icon": "spider/feet",
+      "cast": "spider/feet",
+      "action": "guard"
+    },
+    {
+      "hero": "spider",
+      "skill": "pounce",
+      "helper": false,
+      "icon": "spider/pounce",
+      "cast": "spider/pounce",
+      "action": "claw"
+    },
+    {
+      "hero": "spider",
+      "skill": "spool",
+      "helper": false,
+      "icon": "spider/spool",
+      "cast": "spider/spool",
+      "action": "pull"
+    },
+    {
+      "hero": "spider",
+      "skill": "molt",
+      "helper": false,
+      "icon": "spider/molt",
+      "cast": "spider/molt",
+      "action": "backflip"
+    },
+    {
+      "hero": "spider",
+      "skill": "snare",
+      "helper": false,
+      "icon": "spider/snare",
+      "cast": "spider/snare",
+      "action": "plant"
+    },
+    {
+      "hero": "spider",
+      "skill": "ambush_hit_v6",
+      "helper": true,
+      "icon": "spider/molt",
+      "cast": "spider/pounce",
+      "action": "claw"
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "poison",
+      "helper": false,
+      "icon": "cave_spider/poison",
+      "cast": "cave_spider/poison",
+      "action": "guard"
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "pinch",
+      "helper": false,
+      "icon": "cave_spider/pinch",
+      "cast": "cave_spider/pinch",
+      "action": "thrust"
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "burrow",
+      "helper": false,
+      "icon": "cave_spider/burrow",
+      "cast": "cave_spider/burrow",
+      "action": "burrow"
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "sac",
+      "helper": false,
+      "icon": "cave_spider/sac",
+      "cast": "cave_spider/sac",
+      "action": "throw"
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "mine",
+      "helper": false,
+      "icon": "cave_spider/mine",
+      "cast": "cave_spider/mine",
+      "action": "plant"
+    },
+    {
+      "hero": "silverfish",
+      "skill": "hide",
+      "helper": false,
+      "icon": "silverfish/hide",
+      "cast": "silverfish/hide",
+      "action": "guard"
+    },
+    {
+      "hero": "silverfish",
+      "skill": "gnaw",
+      "helper": false,
+      "icon": "silverfish/gnaw",
+      "cast": "silverfish/gnaw",
+      "action": "claw"
+    },
+    {
+      "hero": "silverfish",
+      "skill": "sidetrack",
+      "helper": false,
+      "icon": "silverfish/sidetrack",
+      "cast": "silverfish/sidetrack",
+      "action": "plant"
+    },
+    {
+      "hero": "silverfish",
+      "skill": "masonry",
+      "helper": false,
+      "icon": "silverfish/masonry",
+      "cast": "silverfish/masonry",
+      "action": "slam"
+    },
+    {
+      "hero": "silverfish",
+      "skill": "fault",
+      "helper": false,
+      "icon": "silverfish/fault",
+      "cast": "silverfish/fault",
+      "action": "slam"
+    },
+    {
+      "hero": "bee",
+      "skill": "nectar",
+      "helper": false,
+      "icon": "bee/nectar",
+      "cast": "bee/nectar",
+      "action": "guard"
+    },
+    {
+      "hero": "bee",
+      "skill": "dust",
+      "helper": false,
+      "icon": "bee/dust",
+      "cast": "bee/dust",
+      "action": "throw"
+    },
+    {
+      "hero": "bee",
+      "skill": "wingbeat",
+      "helper": false,
+      "icon": "bee/wingbeat",
+      "cast": "bee/wingbeat",
+      "action": "wingbeat"
+    },
+    {
+      "hero": "bee",
+      "skill": "flower",
+      "helper": false,
+      "icon": "bee/flower",
+      "cast": "bee/flower",
+      "action": "plant"
+    },
+    {
+      "hero": "bee",
+      "skill": "sting",
+      "helper": false,
+      "icon": "bee/sting",
+      "cast": "bee/sting",
+      "action": "thrust"
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "hearth",
+      "helper": false,
+      "icon": "magma_cube/hearth",
+      "cast": "magma_cube/hearth",
+      "action": "guard"
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "splash",
+      "helper": false,
+      "icon": "magma_cube/splash",
+      "cast": "magma_cube/splash",
+      "action": "slam"
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "spring",
+      "helper": false,
+      "icon": "magma_cube/spring",
+      "cast": "magma_cube/spring",
+      "action": "levitate"
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "vent",
+      "helper": false,
+      "icon": "magma_cube/vent",
+      "cast": "magma_cube/vent",
+      "action": "breath"
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "caldera",
+      "helper": false,
+      "icon": "magma_cube/caldera",
+      "cast": "magma_cube/caldera",
+      "action": "plant"
+    },
+    {
+      "hero": "blaze",
+      "skill": "cage",
+      "helper": false,
+      "icon": "blaze/cage",
+      "cast": "blaze/cage",
+      "action": "guard"
+    },
+    {
+      "hero": "blaze",
+      "skill": "salvo",
+      "helper": false,
+      "icon": "blaze/salvo",
+      "cast": "blaze/salvo",
+      "action": "throw"
+    },
+    {
+      "hero": "blaze",
+      "skill": "updraft",
+      "helper": false,
+      "icon": "blaze/updraft",
+      "cast": "blaze/updraft",
+      "action": "breath"
+    },
+    {
+      "hero": "blaze",
+      "skill": "stoke",
+      "helper": false,
+      "icon": "blaze/stoke",
+      "cast": "blaze/stoke",
+      "action": "guard"
+    },
+    {
+      "hero": "blaze",
+      "skill": "furnace",
+      "helper": false,
+      "icon": "blaze/furnace",
+      "cast": "blaze/furnace",
+      "action": "breath"
+    },
+    {
+      "hero": "blaze",
+      "skill": "heat_indicator_v6",
+      "helper": true,
+      "icon": "blaze/cage",
+      "cast": "blaze/stoke",
+      "action": "guard"
+    },
+    {
+      "hero": "guardian",
+      "skill": "quill",
+      "helper": false,
+      "icon": "guardian/quill",
+      "cast": "guardian/quill",
+      "action": "guard"
+    },
+    {
+      "hero": "guardian",
+      "skill": "thread",
+      "helper": false,
+      "icon": "guardian/thread",
+      "cast": "guardian/thread",
+      "action": "channel"
+    },
+    {
+      "hero": "guardian",
+      "skill": "flick",
+      "helper": false,
+      "icon": "guardian/flick",
+      "cast": "guardian/flick",
+      "action": "guard"
+    },
+    {
+      "hero": "guardian",
+      "skill": "scale",
+      "helper": false,
+      "icon": "guardian/scale",
+      "cast": "guardian/scale",
+      "action": "sweep"
+    },
+    {
+      "hero": "guardian",
+      "skill": "prism",
+      "helper": false,
+      "icon": "guardian/prism",
+      "cast": "guardian/prism",
+      "action": "channel"
+    },
+    {
+      "hero": "piglin_brute",
+      "skill": "breach",
+      "helper": false,
+      "icon": "piglin_brute/breach",
+      "cast": "piglin_brute/breach",
+      "action": "guard"
+    },
+    {
+      "hero": "piglin_brute",
+      "skill": "axe",
+      "helper": false,
+      "icon": "piglin_brute/axe",
+      "cast": "piglin_brute/axe",
+      "action": "great_slash"
+    },
+    {
+      "hero": "piglin_brute",
+      "skill": "stamp",
+      "helper": false,
+      "icon": "piglin_brute/stamp",
+      "cast": "piglin_brute/stamp",
+      "action": "slam"
+    },
+    {
+      "hero": "piglin_brute",
+      "skill": "stride",
+      "helper": false,
+      "icon": "piglin_brute/stride",
+      "cast": "piglin_brute/stride",
+      "action": "guard"
+    },
+    {
+      "hero": "piglin_brute",
+      "skill": "fervor",
+      "helper": false,
+      "icon": "piglin_brute/fervor",
+      "cast": "piglin_brute/fervor",
+      "action": "roar"
+    },
+    {
+      "hero": "piglin_brute",
+      "skill": "anger_hurt",
+      "helper": true,
+      "icon": "piglin_brute/breach",
+      "cast": "piglin_brute/stride",
+      "action": "guard"
+    },
+    {
+      "hero": "piglin_brute",
+      "skill": "full_anger",
+      "helper": true,
+      "icon": "piglin_brute/breach",
+      "cast": "piglin_brute/fervor",
+      "action": "roar"
+    },
+    {
+      "hero": "phantom",
+      "skill": "nightfall",
+      "helper": false,
+      "icon": "phantom/nightfall",
+      "cast": "phantom/nightfall",
+      "action": "guard"
+    },
+    {
+      "hero": "phantom",
+      "skill": "climb",
+      "helper": false,
+      "icon": "phantom/climb",
+      "cast": "phantom/climb",
+      "action": "blink"
+    },
+    {
+      "hero": "phantom",
+      "skill": "dive",
+      "helper": false,
+      "icon": "phantom/dive",
+      "cast": "phantom/dive",
+      "action": "thrust"
+    },
+    {
+      "hero": "phantom",
+      "skill": "bank",
+      "helper": false,
+      "icon": "phantom/bank",
+      "cast": "phantom/bank",
+      "action": "wingbeat"
+    },
+    {
+      "hero": "phantom",
+      "skill": "flyby",
+      "helper": false,
+      "icon": "phantom/flyby",
+      "cast": "phantom/flyby",
+      "action": "sweep"
+    },
+    {
+      "hero": "iron_golem",
+      "skill": "cracks",
+      "helper": false,
+      "icon": "iron_golem/cracks",
+      "cast": "iron_golem/cracks",
+      "action": "guard"
+    },
+    {
+      "hero": "iron_golem",
+      "skill": "uppercut",
+      "helper": false,
+      "icon": "iron_golem/uppercut",
+      "cast": "iron_golem/uppercut",
+      "action": "uppercut"
+    },
+    {
+      "hero": "iron_golem",
+      "skill": "poppy",
+      "helper": false,
+      "icon": "iron_golem/poppy",
+      "cast": "iron_golem/repair",
+      "action": "guard"
+    },
+    {
+      "hero": "iron_golem",
+      "skill": "repair",
+      "helper": false,
+      "icon": "iron_golem/repair",
+      "cast": "iron_golem/uppercut",
+      "action": "slam"
+    },
+    {
+      "hero": "iron_golem",
+      "skill": "watch",
+      "helper": false,
+      "icon": "iron_golem/watch",
+      "cast": "iron_golem/watch",
+      "action": "pull"
+    },
+    {
+      "hero": "panda",
+      "skill": "belly",
+      "helper": false,
+      "icon": "panda/belly",
+      "cast": "panda/belly",
+      "action": "guard"
+    },
+    {
+      "hero": "panda",
+      "skill": "roll",
+      "helper": false,
+      "icon": "panda/roll",
+      "cast": "panda/roll",
+      "action": "roll"
+    },
+    {
+      "hero": "panda",
+      "skill": "nap",
+      "helper": false,
+      "icon": "panda/nap",
+      "cast": "panda/nap",
+      "action": "sleep"
+    },
+    {
+      "hero": "panda",
+      "skill": "sneeze",
+      "helper": false,
+      "icon": "panda/sneeze",
+      "cast": "panda/sneeze",
+      "action": "sneeze"
+    },
+    {
+      "hero": "panda",
+      "skill": "grove",
+      "helper": false,
+      "icon": "panda/grove",
+      "cast": "panda/grove",
+      "action": "plant"
+    },
+    {
+      "hero": "panda",
+      "skill": "tai_chi_strike",
+      "helper": true,
+      "icon": "panda/belly",
+      "cast": "panda/roll",
+      "action": "uppercut"
+    },
+    {
+      "hero": "enderman",
+      "skill": "gaze",
+      "helper": false,
+      "icon": "enderman/gaze",
+      "cast": "enderman/gaze",
+      "action": "guard"
+    },
+    {
+      "hero": "enderman",
+      "skill": "ambush",
+      "helper": false,
+      "icon": "enderman/ambush",
+      "cast": "enderman/ambush",
+      "action": "blink"
+    },
+    {
+      "hero": "enderman",
+      "skill": "borrow",
+      "helper": false,
+      "icon": "enderman/borrow",
+      "cast": "enderman/borrow",
+      "action": "pull"
+    },
+    {
+      "hero": "enderman",
+      "skill": "hurl",
+      "helper": false,
+      "icon": "enderman/hurl",
+      "cast": "enderman/hurl",
+      "action": "throw"
+    },
+    {
+      "hero": "enderman",
+      "skill": "afterimage",
+      "helper": false,
+      "icon": "enderman/afterimage",
+      "cast": "enderman/afterimage",
+      "action": "blink"
+    },
+    {
+      "hero": "enderman",
+      "skill": "return_image",
+      "helper": false,
+      "icon": "enderman/return_image",
+      "cast": "enderman/return_image",
+      "action": "blink"
+    },
+    {
+      "hero": "enderman",
+      "skill": "court",
+      "helper": false,
+      "icon": "enderman/court",
+      "cast": "enderman/court",
+      "action": "channel"
+    },
+    {
+      "hero": "enderman",
+      "skill": "frenzy_step",
+      "helper": false,
+      "icon": "enderman/frenzy_step",
+      "cast": "enderman/frenzy_step",
+      "action": "blink"
+    },
+    {
+      "hero": "enderman",
+      "skill": "rift_return",
+      "helper": true,
+      "icon": "enderman/gaze",
+      "cast": "enderman/court",
+      "action": "guard"
+    },
+    {
+      "hero": "piglin",
+      "skill": "nugget",
+      "helper": false,
+      "icon": "piglin/nugget",
+      "cast": "piglin/nugget",
+      "action": "guard"
+    },
+    {
+      "hero": "piglin",
+      "skill": "bolt",
+      "helper": false,
+      "icon": "piglin/bolt",
+      "cast": "piglin/bolt",
+      "action": "crossbow"
+    },
+    {
+      "hero": "piglin",
+      "skill": "barter",
+      "helper": false,
+      "icon": "piglin/barter",
+      "cast": "piglin/barter",
+      "action": "guard"
+    },
+    {
+      "hero": "piglin",
+      "skill": "warrant",
+      "helper": false,
+      "icon": "piglin/warrant",
+      "cast": "piglin/warrant",
+      "action": "throw"
+    },
+    {
+      "hero": "piglin",
+      "skill": "payout",
+      "helper": false,
+      "icon": "piglin/payout",
+      "cast": "piglin/payout",
+      "action": "channel"
+    },
+    {
+      "hero": "piglin",
+      "skill": "bargain_bolt",
+      "helper": false,
+      "icon": "piglin/bargain_bolt",
+      "cast": "piglin/bargain_bolt",
+      "action": "crossbow"
+    },
+    {
+      "hero": "piglin",
+      "skill": "bargain_ward",
+      "helper": false,
+      "icon": "piglin/bargain_ward",
+      "cast": "piglin/bargain_ward",
+      "action": "guard"
+    },
+    {
+      "hero": "piglin",
+      "skill": "bargain_pearl",
+      "helper": false,
+      "icon": "piglin/bargain_pearl",
+      "cast": "piglin/bargain_pearl",
+      "action": "blink"
+    },
+    {
+      "hero": "piglin",
+      "skill": "credit_return",
+      "helper": true,
+      "icon": "piglin/nugget",
+      "cast": "piglin/barter",
+      "action": "guard"
+    },
+    {
+      "hero": "ghast",
+      "skill": "return_to_sender",
+      "helper": false,
+      "icon": "ghast/return_to_sender",
+      "cast": "ghast/return_to_sender",
+      "action": "guard"
+    },
+    {
+      "hero": "ghast",
+      "skill": "tear",
+      "helper": false,
+      "icon": "ghast/tear",
+      "cast": "ghast/tear",
+      "action": "breath"
+    },
+    {
+      "hero": "ghast",
+      "skill": "feint",
+      "helper": false,
+      "icon": "ghast/feint",
+      "cast": "ghast/feint",
+      "action": "breath"
+    },
+    {
+      "hero": "ghast",
+      "skill": "updraft",
+      "helper": false,
+      "icon": "ghast/updraft",
+      "cast": "ghast/updraft",
+      "action": "guard"
+    },
+    {
+      "hero": "ghast",
+      "skill": "salvo",
+      "helper": false,
+      "icon": "ghast/salvo",
+      "cast": "ghast/salvo",
+      "action": "channel"
+    },
+    {
+      "hero": "slime",
+      "skill": "molt",
+      "helper": false,
+      "icon": "slime/molt",
+      "cast": "slime/molt",
+      "action": "guard"
+    },
+    {
+      "hero": "slime",
+      "skill": "bank_shot",
+      "helper": false,
+      "icon": "slime/bank_shot",
+      "cast": "slime/bank_shot",
+      "action": "throw"
+    },
+    {
+      "hero": "slime",
+      "skill": "body_slam",
+      "helper": false,
+      "icon": "slime/body_slam",
+      "cast": "slime/body_slam",
+      "action": "slam"
+    },
+    {
+      "hero": "slime",
+      "skill": "springboard",
+      "helper": false,
+      "icon": "slime/springboard",
+      "cast": "slime/springboard",
+      "action": "plant"
+    },
+    {
+      "hero": "slime",
+      "skill": "quiver",
+      "helper": false,
+      "icon": "slime/quiver",
+      "cast": "slime/quiver",
+      "action": "levitate"
+    },
+    {
+      "hero": "ravager",
+      "skill": "cracks",
+      "helper": false,
+      "icon": "ravager/cracks",
+      "cast": "ravager/cracks",
+      "action": "guard"
+    },
+    {
+      "hero": "ravager",
+      "skill": "uppercut",
+      "helper": false,
+      "icon": "ravager/uppercut",
+      "cast": "ravager/uppercut",
+      "action": "sweep"
+    },
+    {
+      "hero": "ravager",
+      "skill": "poppy",
+      "helper": false,
+      "icon": "ravager/poppy",
+      "cast": "ravager/poppy",
+      "action": "roar"
+    },
+    {
+      "hero": "ravager",
+      "skill": "repair",
+      "helper": false,
+      "icon": "ravager/repair",
+      "cast": "ravager/repair",
+      "action": "guard"
+    },
+    {
+      "hero": "ravager",
+      "skill": "watch",
+      "helper": false,
+      "icon": "ravager/watch",
+      "cast": "ravager/watch",
+      "action": "shield_charge"
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "frenzy",
+      "helper": false,
+      "icon": "chicken_jockey/frenzy",
+      "cast": "chicken_jockey/frenzy",
+      "action": "guard"
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "lunge",
+      "helper": false,
+      "icon": "chicken_jockey/lunge",
+      "cast": "chicken_jockey/lunge",
+      "action": "claw"
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "rend",
+      "helper": false,
+      "icon": "chicken_jockey/rend",
+      "cast": "chicken_jockey/rend",
+      "action": "plant"
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "ironhide",
+      "helper": false,
+      "icon": "chicken_jockey/ironhide",
+      "cast": "chicken_jockey/lunge",
+      "action": "wingbeat"
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "carrion",
+      "helper": false,
+      "icon": "chicken_jockey/carrion",
+      "cast": "chicken_jockey/carrion",
+      "action": "plant"
+    },
+    {
+      "hero": "spider_jockey",
+      "skill": "notch",
+      "helper": false,
+      "icon": "spider_jockey/notch",
+      "cast": "spider_jockey/notch",
+      "action": "guard"
+    },
+    {
+      "hero": "spider_jockey",
+      "skill": "shaft",
+      "helper": false,
+      "icon": "spider_jockey/shaft",
+      "cast": "spider_jockey/shaft",
+      "action": "bow"
+    },
+    {
+      "hero": "spider_jockey",
+      "skill": "shove",
+      "helper": false,
+      "icon": "spider_jockey/shove",
+      "cast": "spider_jockey/shove",
+      "action": "plant"
+    },
+    {
+      "hero": "spider_jockey",
+      "skill": "draw",
+      "helper": false,
+      "icon": "spider_jockey/draw",
+      "cast": "spider_jockey/draw",
+      "action": "blink"
+    },
+    {
+      "hero": "spider_jockey",
+      "skill": "palisade",
+      "helper": false,
+      "icon": "spider_jockey/palisade",
+      "cast": "spider_jockey/palisade",
+      "action": "pull"
+    },
+    {
+      "hero": "spider_jockey",
+      "skill": "wall_ride_v6",
+      "helper": true,
+      "icon": "spider_jockey/notch",
+      "cast": "spider_jockey/draw",
+      "action": "blink"
+    },
+    {
+      "hero": "skeleton_horse_rider",
+      "skill": "soot",
+      "helper": false,
+      "icon": "skeleton_horse_rider/soot",
+      "cast": "skeleton_horse_rider/soot",
+      "action": "guard"
+    },
+    {
+      "hero": "skeleton_horse_rider",
+      "skill": "edge",
+      "helper": false,
+      "icon": "skeleton_horse_rider/edge",
+      "cast": "skeleton_horse_rider/edge",
+      "action": "sweep"
+    },
+    {
+      "hero": "skeleton_horse_rider",
+      "skill": "sidestep",
+      "helper": false,
+      "icon": "skeleton_horse_rider/sidestep",
+      "cast": "skeleton_horse_rider/sidestep",
+      "action": "shield_charge"
+    },
+    {
+      "hero": "skeleton_horse_rider",
+      "skill": "scabbard",
+      "helper": false,
+      "icon": "skeleton_horse_rider/scabbard",
+      "cast": "skeleton_horse_rider/scabbard",
+      "action": "guard"
+    },
+    {
+      "hero": "skeleton_horse_rider",
+      "skill": "sentence",
+      "helper": false,
+      "icon": "skeleton_horse_rider/sentence",
+      "cast": "skeleton_horse_rider/sentence",
+      "action": "thrust"
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "fuse",
+      "helper": false,
+      "icon": "charged_creeper/fuse",
+      "cast": "charged_creeper/fuse",
+      "action": "guard"
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "spark",
+      "helper": false,
+      "icon": "charged_creeper/spark",
+      "cast": "charged_creeper/spark",
+      "action": "channel"
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "leap",
+      "helper": false,
+      "icon": "charged_creeper/leap",
+      "cast": "charged_creeper/leap",
+      "action": "shield_charge"
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "defuse",
+      "helper": false,
+      "icon": "charged_creeper/defuse",
+      "cast": "charged_creeper/defuse",
+      "action": "guard"
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "overload",
+      "helper": false,
+      "icon": "charged_creeper/overload",
+      "cast": "charged_creeper/overload",
+      "action": "roar"
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "anger_hit",
+      "helper": true,
+      "icon": "charged_creeper/fuse",
+      "cast": "charged_creeper/spark",
+      "action": "channel"
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "anger_hurt",
+      "helper": true,
+      "icon": "charged_creeper/fuse",
+      "cast": "charged_creeper/defuse",
+      "action": "guard"
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "belly",
+      "helper": false,
+      "icon": "killer_rabbit/belly",
+      "cast": "killer_rabbit/belly",
+      "action": "guard"
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "roll",
+      "helper": false,
+      "icon": "killer_rabbit/roll",
+      "cast": "killer_rabbit/roll",
+      "action": "claw"
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "nap",
+      "helper": false,
+      "icon": "killer_rabbit/nap",
+      "cast": "killer_rabbit/nap",
+      "action": "claw"
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "sneeze",
+      "helper": false,
+      "icon": "killer_rabbit/sneeze",
+      "cast": "killer_rabbit/sneeze",
+      "action": "backflip"
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "grove",
+      "helper": false,
+      "icon": "killer_rabbit/grove",
+      "cast": "killer_rabbit/grove",
+      "action": "slam"
+    },
+    {
+      "hero": "mutant_zombie",
+      "skill": "frenzy",
+      "helper": false,
+      "icon": "mutant_zombie/frenzy",
+      "cast": "mutant_zombie/frenzy",
+      "action": "guard"
+    },
+    {
+      "hero": "mutant_zombie",
+      "skill": "lunge",
+      "helper": false,
+      "icon": "mutant_zombie/lunge",
+      "cast": "mutant_zombie/lunge",
+      "action": "slam"
+    },
+    {
+      "hero": "mutant_zombie",
+      "skill": "rend",
+      "helper": false,
+      "icon": "mutant_zombie/rend",
+      "cast": "mutant_zombie/rend",
+      "action": "throw"
+    },
+    {
+      "hero": "mutant_zombie",
+      "skill": "ironhide",
+      "helper": false,
+      "icon": "mutant_zombie/ironhide",
+      "cast": "mutant_zombie/ironhide",
+      "action": "channel"
+    },
+    {
+      "hero": "mutant_zombie",
+      "skill": "carrion",
+      "helper": false,
+      "icon": "mutant_zombie/carrion",
+      "cast": "mutant_zombie/carrion",
+      "action": "slam"
+    },
+    {
+      "hero": "pillager",
+      "skill": "magazine",
+      "helper": false,
+      "icon": "pillager/magazine",
+      "cast": "pillager/magazine",
+      "action": "guard"
+    },
+    {
+      "hero": "pillager",
+      "skill": "powder_bolt",
+      "helper": false,
+      "icon": "pillager/powder_bolt",
+      "cast": "pillager/powder_bolt",
+      "action": "crossbow"
+    },
+    {
+      "hero": "pillager",
+      "skill": "smokescreen",
+      "helper": false,
+      "icon": "pillager/smokescreen",
+      "cast": "pillager/smokescreen",
+      "action": "throw"
+    },
+    {
+      "hero": "pillager",
+      "skill": "quick_slide",
+      "helper": false,
+      "icon": "pillager/quick_slide",
+      "cast": "pillager/quick_slide",
+      "action": "roll"
+    },
+    {
+      "hero": "pillager",
+      "skill": "curtain_salvo",
+      "helper": false,
+      "icon": "pillager/curtain_salvo",
+      "cast": "pillager/curtain_salvo",
+      "action": "channel"
+    }
+  ],
+  "changedActions": [
+    {
+      "hero": "zombie",
+      "skill": "ironhide",
+      "before": "roar",
+      "after": "guard"
+    },
+    {
+      "hero": "zombie",
+      "skill": "carrion",
+      "before": "shield_charge",
+      "after": "channel"
+    },
+    {
+      "hero": "creeper",
+      "skill": "spark",
+      "before": "throw",
+      "after": "channel"
+    },
+    {
+      "hero": "creeper",
+      "skill": "leap",
+      "before": "backflip",
+      "after": "guard"
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "cloud",
+      "before": "spin",
+      "after": "channel"
+    },
+    {
+      "hero": "wither",
+      "skill": "chorus_skull",
+      "before": "channel",
+      "after": "throw"
+    },
+    {
+      "hero": "wither",
+      "skill": "brand",
+      "before": "pull",
+      "after": "cast"
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "sanctum",
+      "before": "pull",
+      "after": "channel"
+    },
+    {
+      "hero": "warden",
+      "skill": "listen",
+      "before": "burrow",
+      "after": "cast"
+    },
+    {
+      "hero": "warden",
+      "skill": "pursue",
+      "before": "pull",
+      "after": "guard"
+    },
+    {
+      "hero": "stray",
+      "skill": "snowshoe",
+      "before": "backflip",
+      "after": "breath"
+    },
+    {
+      "hero": "wither_skeleton",
+      "skill": "edge",
+      "before": "spin",
+      "after": "great_slash"
+    },
+    {
+      "hero": "drowned",
+      "skill": "riptide",
+      "before": "spin",
+      "after": "shield_charge"
+    },
+    {
+      "hero": "drowned",
+      "skill": "surge",
+      "before": "thrust",
+      "after": "channel"
+    },
+    {
+      "hero": "zombified_piglin",
+      "skill": "warrant",
+      "before": "shield_charge",
+      "after": "channel"
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "sac",
+      "before": "plant",
+      "after": "throw"
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "mine",
+      "before": "channel",
+      "after": "plant"
+    },
+    {
+      "hero": "silverfish",
+      "skill": "sidetrack",
+      "before": "burrow",
+      "after": "plant"
+    },
+    {
+      "hero": "silverfish",
+      "skill": "masonry",
+      "before": "pull",
+      "after": "slam"
+    },
+    {
+      "hero": "bee",
+      "skill": "dust",
+      "before": "sweep",
+      "after": "throw"
+    },
+    {
+      "hero": "blaze",
+      "skill": "updraft",
+      "before": "levitate",
+      "after": "breath"
+    },
+    {
+      "hero": "guardian",
+      "skill": "flick",
+      "before": "sweep",
+      "after": "guard"
+    },
+    {
+      "hero": "guardian",
+      "skill": "scale",
+      "before": "guard",
+      "after": "sweep"
+    },
+    {
+      "hero": "guardian",
+      "skill": "prism",
+      "before": "spin",
+      "after": "channel"
+    },
+    {
+      "hero": "piglin_brute",
+      "skill": "stride",
+      "before": "shield_charge",
+      "after": "guard"
+    },
+    {
+      "hero": "phantom",
+      "skill": "climb",
+      "before": "levitate",
+      "after": "blink"
+    },
+    {
+      "hero": "iron_golem",
+      "skill": "poppy",
+      "before": "plant",
+      "after": "guard"
+    },
+    {
+      "hero": "iron_golem",
+      "skill": "repair",
+      "before": "guard",
+      "after": "slam"
+    },
+    {
+      "hero": "iron_golem",
+      "skill": "watch",
+      "before": "slam",
+      "after": "pull"
+    },
+    {
+      "hero": "enderman",
+      "skill": "return_image",
+      "before": "guard",
+      "after": "blink"
+    },
+    {
+      "hero": "enderman",
+      "skill": "frenzy_step",
+      "before": "slash",
+      "after": "blink"
+    },
+    {
+      "hero": "piglin",
+      "skill": "barter",
+      "before": "plant",
+      "after": "guard"
+    },
+    {
+      "hero": "piglin",
+      "skill": "payout",
+      "before": "roar",
+      "after": "channel"
+    },
+    {
+      "hero": "piglin",
+      "skill": "bargain_pearl",
+      "before": "throw",
+      "after": "blink"
+    },
+    {
+      "hero": "ghast",
+      "skill": "feint",
+      "before": "sneeze",
+      "after": "breath"
+    },
+    {
+      "hero": "ghast",
+      "skill": "updraft",
+      "before": "levitate",
+      "after": "guard"
+    },
+    {
+      "hero": "ghast",
+      "skill": "salvo",
+      "before": "roar",
+      "after": "channel"
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "ironhide",
+      "before": "blink",
+      "after": "wingbeat"
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "carrion",
+      "before": "roar",
+      "after": "plant"
+    },
+    {
+      "hero": "skeleton_horse_rider",
+      "skill": "edge",
+      "before": "thrust",
+      "after": "sweep"
+    },
+    {
+      "hero": "skeleton_horse_rider",
+      "skill": "scabbard",
+      "before": "plant",
+      "after": "guard"
+    },
+    {
+      "hero": "mutant_zombie",
+      "skill": "rend",
+      "before": "plant",
+      "after": "throw"
+    }
+  ],
+  "retiredBindingsRemoved": [
+    "bee/nectar_return",
+    "creeper/anger_hit",
+    "creeper/detonation_refund",
+    "elder_guardian/spine_guard",
+    "ghast/cry_guard",
+    "piglin_brute/anger_hit",
+    "piglin_brute/axe_return",
+    "ravager/momentum_attack",
+    "ravager/momentum_skill",
+    "skeleton/kill_return",
+    "slime/gel_guard",
+    "stray/frost_refund",
+    "wither/chorus_break",
+    "wither_skeleton/execution_refund"
+  ],
+  "pngsWritten": false,
+  "weaponsWritten": false,
+  "outfitsWritten": false,
+  "castMeshesWritten": false,
+  "hashChecksPerformed": false
+}

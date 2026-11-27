@@ -10,7 +10,26 @@ visual/function verification separately. Package new products with
 `python package_playtest.py build/libs/mobarena-VERSION.jar --skip-checksums`;
 existing digest files describe historical products only.
 
-## Current v7 author environment
+## Design v8 author order
+
+The current data owner is `tools/roster_v8.py --write`, not the historical
+v6/Paper recipes. With Python/Pillow below, generate only changed costumes:
+
+```sh
+python3 art/hero_costumes.py --styles ender_dragon ender_dragon_grounded
+python3 art/v8_skill_icons.py
+python3 art/v8_catalog_bindings.py
+python3 art/build_native_skill_scenes.py --skip-fingerprints
+```
+
+The v8 binding author retains hand display cases, weapons, costume models and
+existing dedicated flat icons; it removes retired skill routes and explicitly
+maps every automatic helper. It does not invoke the historical Pillager digest
+guard or the v5 derived-model author. The five new boards provide 27 flat icons;
+the status author adds 14 new glyphs without changing the retained ones. Source
+review and software previews do not constitute in-game artwork acceptance.
+
+## Retained v7 author environment
 
 Use an isolated environment with [Pillow 13.0.0](requirements.txt). Strict
 reproduction was verified on CPython 3.11.8 / Windows AMD64 with the official

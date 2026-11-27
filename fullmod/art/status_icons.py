@@ -97,6 +97,19 @@ DESIGNS = {
     "renewal":"flower", "invisible":"eye", "camouflage":"leaf", "retreat_guard":"shield_step", "volley_guard":"shield_bow",
 }
 
+# Kept separately so the v8 author can generate only new status sprites without
+# invoking the historical Pillager illustration author or replacing old glyphs.
+V8_DESIGNS = {
+    "skeleton_return_shot_v8":"arrow/up", "zombie_carrion_windup_v8":"skull/up",
+    "creeper_burning_run_v8":"flame/double", "creeper_high_pressure_v8":"fuse/up",
+    "chicken_jockey_v8_feather_rush":"wing/up", "ghast_ethereal_v8":"loom/gem",
+    "guardian_focus_v8":"eye/spark", "ravager_momentum_v8":"voice/double",
+    "ravager_projectile_guard_v8":"shield_bow/double", "silverfish_resource_drain_v8":"drop/cut",
+    "skeleton_horse_rider_front_guard_v8":"shield_step/up", "skeleton_horse_rider_slow_immunity_v8":"foot/spark",
+    "zombified_piglin_red_eye_guard_v8":"eye/plus", "zombified_piglin_revenge_lifesteal_v8":"tooth/up",
+}
+DESIGNS.update(V8_DESIGNS)
+
 
 def mix(a, b, factor):
     return tuple(round(x + (y - x) * factor) for x, y in zip(a, b))
@@ -138,12 +151,17 @@ if __name__ == "__main__":
     palette = {path.stem: json.loads(path.read_text(encoding="utf-8"))["color"]
                for path in STATUSES.glob("*.json") if path.stem not in PILLAGER_STATUSES}
     palette.update(retreat_guard="#87cbf3", volley_guard="#86d8dc")
-    if set(DESIGNS) != set(palette):
-        raise ValueError(f"Status catalogue drift: {set(DESIGNS) ^ set(palette)}")
+    missing = set(palette) - set(DESIGNS)
+    if missing:
+        raise ValueError(f"Status catalogue lacks glyph designs: {missing}")
     if not args.check:
         SPRITES.mkdir(parents=True, exist_ok=True)
     images = set()
-    for key, design in DESIGNS.items():
+    # Historical glyph definitions remain available when a v8 kit removes a
+    # status. Only statuses in the current catalog (plus native HUD guards)
+    # produce sprites; obsolete definitions do not block the new catalog.
+    for key in palette:
+        design = DESIGNS[key]
         sprite = draw_sprite(design, ImageColor.getrgb(palette[key]))
         if sprite.tobytes() in images:
             raise ValueError("Duplicate status sprite: " + key)
@@ -155,4 +173,4 @@ if __name__ == "__main__":
             if args.check:
                 raise ValueError(f"Missing or stale status icon: {key}")
             output.write_bytes(data.getvalue())
-    print(f"{len(DESIGNS)} retained glyphs and {len(PILLAGER_STATUSES)} distinct 256px Pillager status icons verified")
+    print(f"{len(palette)} current glyphs and {len(PILLAGER_STATUSES)} distinct 256px Pillager status icons verified")

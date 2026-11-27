@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.client.HeroAppearance;
+import dev.mobarena.fullmod.client.ClientBodyPhases;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.CombatRadii;
 import net.minecraft.client.Minecraft;
@@ -24,6 +25,9 @@ abstract class ClientUnitPushMixin {
         var player = Minecraft.getInstance().player;
         if (player == null || (self != player && other != player)) return;
         Entity counterpart = self == player ? other : self;
+        if (ClientBodyPhases.has(player.getId(), "unit_phase") || ClientBodyPhases.has(counterpart.getId(), "unit_phase")) {
+            callback.cancel(); return;
+        }
         if (!mobarena$enrolled(player) && !mobarena$enrolled(counterpart)) return;
         if (counterpart instanceof LivingEntity && !(counterpart instanceof ArmorStand)
                 && !player.noPhysics && !counterpart.noPhysics && !player.isPassengerOfSameVehicle(counterpart)

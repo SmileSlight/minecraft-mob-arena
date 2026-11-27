@@ -4,9 +4,9 @@
   "duration": 40,
   "stats": {
     "armor": 18,
-    "move_speed": -0.026
+    "tenacity": 0.6
   },
-  "description": "提高18点护甲，降低移动速度，保持醉卧太极的引导姿态。",
+  "description": "醉卧太极引导姿态：提高18点护甲并获得高韧性，硬控制仍可打断引导。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

@@ -1,14 +1,14 @@
 {
   "name": "礼炮架势",
-  "description": "移动锁定。左键逐发射击，再按大招键可以收炮。",
+  "description": "原地架炮，手动逐发发射四发礼炮；收炮后补满常态弹仓。",
   "kind": "form",
   "mechanic": "none",
   "duration": 120,
   "maxStacks": 1,
   "stats": {},
   "color": "#D76D50",
-  "icon": "CROSSBOW",
-  "priority": 48,
+  "priority": 35,
   "tenacity": false,
-  "interval": 20
+  "interval": 20,
+  "icon": "CROSSBOW"
 }

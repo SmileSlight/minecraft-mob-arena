@@ -1,16 +1,16 @@
 {
   "name": "不祥之兆",
-  "description": "只向实际施加者显示印记与显形信息。其终章礼炮会追加伤害或眩晕。",
+  "description": "本人来源的终章礼炮追加伤害，末发大招追加眩晕；只向施加者提供私有标记。",
   "kind": "mark",
   "mechanic": "mark",
   "duration": 90,
   "maxStacks": 1,
-  "independentStacks": true,
-  "privateMark": true,
   "stats": {},
   "color": "#E7745C",
-  "icon": "RED_BANNER",
-  "priority": 45,
+  "priority": 35,
   "tenacity": false,
-  "interval": 20
+  "interval": 20,
+  "independentStacks": true,
+  "privateMark": true,
+  "icon": "RED_BANNER"
 }

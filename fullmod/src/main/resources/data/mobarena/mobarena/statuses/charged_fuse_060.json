@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 100,
   "stats": {},
-  "description": "强化天雷十字审判，削减目标护甲并拉扯外端敌人，追加真实伤害。",
+  "description": "强化天雷十字审判：将至少3格外端敌人拉回中心，并追加真实伤害，持续5秒。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

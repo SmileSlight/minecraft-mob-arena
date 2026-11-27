@@ -1,16 +1,15 @@
 {
   "name": "游射",
-  "maxStacks": 1,
-  "duration": 30,
-  "stats": {},
-  "description": "远距离普攻命中后短暂提高15%移速。",
+  "description": "远距离普攻命中后，移速提高15%。",
   "kind": "buff",
   "mechanic": "haste",
+  "duration": 30,
+  "interval": 20,
+  "maxStacks": 1,
+  "stats": {},
   "strength": 0.15,
-  "visual": "",
-  "color": "#8ECEAE",
+  "color": "#C8D3C9",
   "icon": "PAPER",
-  "priority": 25,
-  "tenacity": false,
-  "interval": 20
+  "priority": 45,
+  "tenacity": false
 }

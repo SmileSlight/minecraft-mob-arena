@@ -1,0 +1,19 @@
+{
+  "name": "羽潮疾行",
+  "description": "移动速度提高30%，并无视单位碰撞，持续2秒。",
+  "kind": "buff",
+  "mechanic": "unit_phase",
+  "strength": 0,
+  "duration": 40,
+  "maxStacks": 1,
+  "stats": {
+    "move_speed": 0.3
+  },
+  "percentStats": true,
+  "color": "#F8E3A2",
+  "icon": "FEATHER",
+  "priority": 35,
+  "tenacity": false,
+  "interval": 20,
+  "visual": ""
+}

@@ -489,6 +489,8 @@ public final class DefaultCostumes {
             stack.translate(0, -spec.anchor / 16, 0);
             int overlay = net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(avatar, 0);
             int flash = preview ? 0 : ClientHitFeedback.flashColor(avatar.id);
+            boolean friendlyGhost = !preview && (FriendlyConcealment.visible(avatar.id) || ClientBodyPhases.has(avatar.id, "ethereal"));
+            int bodyTint = friendlyGhost ? 0x86c5b5ff : -1;
             if (spec.species.startsWith(MONSTER_PREFIX)) {
                 String style = spec.species.substring(MONSTER_PREFIX.length());
                 for (var pass : HumanoidCostumes.renderPasses(style)) {
@@ -498,8 +500,8 @@ public final class DefaultCostumes {
                     NativeRig piece = rigs.computeIfAbsent(key,
                             ignored -> new NativeRig(template(models, spec.species, pass.id())));
                     collector.submitModel(piece, frame, stack,
-                            pass.translucent() ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
-                            pass.emissive() ? 0xF000F0 : light, overlay, -1, null, avatar.outlineColor, null);
+                            pass.translucent() || friendlyGhost ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
+                            pass.emissive() ? 0xF000F0 : light, overlay, bodyTint, null, avatar.outlineColor, null);
                     if ((flash >>> 24) != 0) collector.submitModel(piece, frame, stack,
                             RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
                             flash, null, 0, null);
@@ -508,8 +510,8 @@ public final class DefaultCostumes {
                 return;
             }
             NativeRig rig = rigs.computeIfAbsent(spec.species, id -> new NativeRig(template(models, id)));
-            collector.submitModel(rig, frame, stack, spec.translucent ? RenderTypes.entityTranslucent(spec.texture)
-                    : RenderTypes.entityCutoutNoCull(spec.texture), light, overlay, -1, null, avatar.outlineColor, null);
+            collector.submitModel(rig, frame, stack, spec.translucent || friendlyGhost ? RenderTypes.entityTranslucent(spec.texture)
+                    : RenderTypes.entityCutoutNoCull(spec.texture), light, overlay, bodyTint, null, avatar.outlineColor, null);
             if ((flash >>> 24) != 0) collector.submitModel(rig, frame, stack,
                     RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
                     flash, null, 0, null);

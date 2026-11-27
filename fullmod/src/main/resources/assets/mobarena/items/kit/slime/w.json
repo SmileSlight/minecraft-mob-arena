@@ -1,1 +1,25 @@
-{"hand_animation_on_swap":false,"model":{"type":"minecraft:select","property":"minecraft:display_context","cases":[{"when":["firstperson_lefthand","firstperson_righthand","thirdperson_lefthand","thirdperson_righthand"],"model":{"type":"minecraft:model","model":"mobarena:item/weapon/slime/idle"}}],"fallback":{"type":"minecraft:model","model":"mobarena:item/skill/slime/body_slam"}}}
+{
+  "hand_animation_on_swap": false,
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "firstperson_lefthand",
+          "firstperson_righthand",
+          "thirdperson_lefthand",
+          "thirdperson_righthand"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "mobarena:item/weapon/slime/idle"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "mobarena:item/skill/slime/body_slam"
+    }
+  }
+}

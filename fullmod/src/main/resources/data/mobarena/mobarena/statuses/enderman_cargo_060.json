@@ -1,18 +1,16 @@
 {
   "name": "抱砖",
-  "maxStacks": 1,
-  "duration": 80,
-  "stats": {
-    "armor": 10
-  },
-  "description": "抱起影砖，提高10点护甲。再次施放W可投出影砖，击中敌人时使其眩晕。",
-  "kind": "buff",
+  "description": "再次施放W投出影砖；不提供护甲或护盾。",
   "mechanic": "none",
+  "kind": "buff",
+  "duration": 80,
   "strength": 0,
+  "maxStacks": 1,
+  "stats": {},
   "visual": "",
-  "color": "#8ECEAE",
+  "color": "#AA846B",
   "icon": "PAPER",
-  "priority": 25,
+  "priority": 50,
   "tenacity": false,
   "interval": 20
 }

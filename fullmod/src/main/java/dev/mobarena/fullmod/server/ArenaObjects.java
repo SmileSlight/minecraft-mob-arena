@@ -155,7 +155,7 @@ public final class ArenaObjects implements AutoCloseable {
             object.position = ArenaGeometry.contact(controller, target, from, end, radius);
             if (!damaging && object.projectile.blockByActors()) { remove(object); return; }
             if (!damaging) continue;
-            if (ArenaStatuses.interceptProjectile(target)) { remove(object); return; }
+            if (ArenaStatuses.interceptProjectile(controller, target, from)) { remove(object); return; }
             int prior = object.hit.size();
             impact(object, target, now); object.hit.add(target.getUUID());
             if (object.projectile.stopsAfter(prior)) { remove(object); return; }
@@ -168,19 +168,33 @@ public final class ArenaObjects implements AutoCloseable {
                 object.direction = object.direction.subtract(normal.scale(2 * object.direction.dot(normal))).normalize();
                 object.position = to.add(normal.scale(.06)); object.remaining = num(object.options, "bounceRange", 8); object.redirected = true; show(object, Wire.REGION_REDIRECT); return;
             }
-            if (object.kind != Kind.BANK) burst(object, object.kind == Kind.FEINT ? num(object.options, "feintMultiplier", .4) : object.redirected ? num(object.options, "returnMultiplier", 1.55) : num(object.options, "directMultiplier", 1), now);
+            if (object.kind == Kind.FEINT)
+                ArenaServer.fx(controller, "object_burst:feint", object.position, Vec3.ZERO, 8);
+            else if (object.kind != Kind.BANK) burst(object, object.redirected ? num(object.options, "returnMultiplier", 1.55) : num(object.options, "directMultiplier", 1), now);
             remove(object); return;
         }
         object.position = to; object.remaining -= distance;
     }
     private void impact(ObjectState object, LivingEntity victim, long now) {
-        if (object.kind == Kind.BANK) {
+        if (object.kind == Kind.FEINT) {
+            feintImpact(object, victim, num(object.options, "feintMultiplier", .4), now);
+        } else if (object.kind == Kind.BANK) {
             if (ArenaStatuses.blockSpell(object.controller, victim)) return;
-            if (ArenaServer.damage(object.controller, victim, object.power * object.impactScale * (object.redirected ? num(object.options, "bankMultiplier", 1.35) : num(object.options, "directMultiplier", 1)), damageType(object), false, object.skill)) {
+            if (ArenaServer.damage(object.controller, victim, object.power * object.impactScale * (object.redirected ? num(object.options, "bankMultiplier", 1.35) : num(object.options, "directMultiplier", 1)), damageType(object), false, object.skill, false, object.position.subtract(object.direction.scale(.1)))) {
                 awardHit(object, victim, now);
                 statusImpacts(object, victim, now);
             }
-        } else burst(object, object.kind == Kind.FEINT ? num(object.options, "feintMultiplier", .4) : object.redirected ? num(object.options, "returnMultiplier", 1.55) : num(object.options, "directMultiplier", 1), now);
+        } else burst(object, object.redirected ? num(object.options, "returnMultiplier", 1.55) : num(object.options, "directMultiplier", 1), now);
+    }
+    private void feintImpact(ObjectState object, LivingEntity victim, double multiplier, long now) {
+        if (!valid(object) || victim.level() != object.world || !object.projectile.canDamage(object.controller, victim)
+                || ArenaStatuses.blockSpell(object.controller, victim)) return;
+        if (ArenaServer.damage(object.controller, victim, object.power * multiplier * object.impactScale,
+                str(object.options, "damageType", "magic"), false, object.skill, false, object.position.subtract(object.direction.scale(.1)))) {
+            awardHit(object, victim, now);
+            statusImpacts(object, victim, now);
+        }
+        ArenaServer.fx(object.controller, "object_burst:feint", object.position, Vec3.ZERO, 8);
     }
     private void burst(ObjectState object, double multiplier, long now) {
         var controller = object.controller; double radius = num(object.options, "radius", object.kind == Kind.SALVO ? 2 : 2.6);
@@ -194,7 +208,7 @@ public final class ArenaObjects implements AutoCloseable {
             if (distance > radius * radius || !ArenaFields.sight(controller, origin, sightTarget)) continue;
             if (!object.projectile.canDamage(controller, victim) || ArenaStatuses.blockSpell(controller, victim)) continue;
             if (!ArenaServer.damage(controller, victim, object.power * multiplier * object.impactScale,
-                    str(object.options, "damageType", "magic"), false, object.skill)) continue;
+                    str(object.options, "damageType", "magic"), false, object.skill, false, origin)) continue;
             awardHit(object, victim, now);
             statusImpacts(object, victim, now);
         }
@@ -287,7 +301,11 @@ public final class ArenaObjects implements AutoCloseable {
             selected = object; best = along;
         }
         if (selected == null) return false;
-        if (selected.kind == Kind.FEINT) { selected.fooled = true; selected.position = from; burst(selected, 1, now); ACTIVE.remove(selected.id); show(selected, Wire.REGION_END); }
+        if (selected.kind == Kind.FEINT) {
+            selected.fooled = true; selected.position = from;
+            feintImpact(selected, owner, 1, now);
+            ACTIVE.remove(selected.id); show(selected, Wire.REGION_END);
+        }
         else { selected.controller = owner; selected.controllerHero = ArenaServer.heroId(owner); selected.direction = dir; selected.remaining = num(selected.options, "returnRange", 24); selected.redirected = true; show(selected, Wire.REGION_REDIRECT); }
         return true;
     }

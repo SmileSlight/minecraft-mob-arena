@@ -1,6 +1,6 @@
 {
   "name": "凋零",
-  "description": "三首轮唱的亡灵法坦。穿透黑颅压低敌方法抗，吟唱葬魂曲后可让副首连弹、召守卫或主动引爆终鸣。",
+  "description": "以凋零持续侵蚀和回血的三首法坦，骨盾提供一次法术格挡，合唱期间魂颅三首齐射，终曲震爆近敌。",
   "icon": "WITHER_SKELETON_SKULL",
   "hidden": false,
   "skins": [
@@ -71,79 +71,66 @@
   },
   "skills": {
     "armor": {
-      "name": "亡骨之甲",
-      "description": "生命低于50%时受击，获得120（+8%自身最大生命值）点物理橙盾，持续4秒，每25秒可触发一次。橙盾吸收飞行弹道造成的物理伤害。10格内的敌人受到你施加的凋零伤害时，你回复实际生命伤害的20%。",
-      "trigger": "hurt",
       "slot": 0,
-      "cooldown": 25,
-      "cost": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
+      "trigger": "trait",
+      "cooldown": 0,
+      "cost": 0,
       "interval": 20,
-      "effects": [
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 120,
-          "duration": 80,
-          "shieldType": "physical",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "shieldKey": "passive_guard",
-          "scaling": {
-            "ownerMaxHealth": 0.08
-          },
-          "projectileOnly": true
-        }
-      ],
-      "condition": {
-        "type": "health_below",
-        "subject": "self",
-        "value": 0.5
-      },
-      "summary": "低生命受击时披上物理橙盾。附近敌人受到自身凋零伤害时为自己回血。"
+      "effects": [],
+      "name": "凋零蚀魂",
+      "summary": "技能挂凋零；附近敌人的凋零实际伤害为自己回血。",
+      "description": "技能命中为目标施加3秒「凋零」，持续扣除生命。10格内敌人承受你施加的凋零伤害时，你回复实际生命伤害的20%。"
     },
     "skull": {
-      "name": "主首 · 凋亡颅",
-      "description": "发射半径0.85格的黑颅，造成68/88/108/128/148（+42%法术强度）点魔法伤害，附加凋零并削减10点魔抗，持续3秒。最多命中3名敌人，每穿透一人，后续伤害保留70%。黑颅撞墙即停止。最多储存3次，每8秒回复一次。",
-      "trigger": "cast",
       "slot": 1,
-      "cooldown": 3.5,
-      "cost": 8,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 170
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
+      "trigger": "cast",
+      "cooldown": 4.5,
+      "cost": 9,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 68,
-          "perRank": 20,
+          "amount": 72,
+          "perRank": 22,
           "adRatio": 0,
-          "apRatio": 0.42
+          "apRatio": 0.45
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "wither",
-          "amount": 10,
-          "apRatio": 0.08,
-          "duration": 60
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mr_break",
-          "amount": 10,
-          "duration": 60
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "black_bloom"
+          "amount": 0,
+          "duration": 60,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "self",
+                "key": "break_passive",
+                "value": 1
+              }
+            ]
+          }
         }
       ],
       "input": "aimed",
@@ -152,10 +139,10 @@
         "anchor": "projectile",
         "originHeight": 1.5,
         "radius": 0.85,
-        "outline": "#A1B6C5",
         "speed": 0.6,
         "duration": 21,
         "every": 1,
+        "outline": "#A1B6C5",
         "projectile": {
           "blockByActors": true,
           "blockByWalls": true,
@@ -165,88 +152,108 @@
           "falloff": 0.7
         }
       },
-      "summary": "发射穿透黑颅，附加凋零并削减敌人的魔抗。可以储存三发。",
-      "charges": {
-        "max": 3,
-        "rechargeSeconds": 8
-      },
+      "name": "凋亡黑颅",
+      "summary": "单发穿透魂颅；合唱期间切换为三首连锁齐射。",
+      "description": "发射单发黑颅，造成72/94/116/138/160（+45%法术强度）点魔法伤害并附加3秒凋零。可再穿透2名敌人，每次穿透后伤害保留70%。「三首合唱」期间切换为三颗可在最多3名敌人间连锁弹射的魂颅。"
+    },
+    "chorus_skull": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 80,
           "cameraShake": {
             "durationMs": 170
           }
-        }
-      }
-    },
-    "chorus_skull": {
-      "name": "侧首 · 连弹颅",
-      "description": "「三首合唱」期间可用。黑颅弹向最多3名敌人。每名敌人受到76/96/116/136/156（+45%法术强度）点魔法伤害。首个目标还会受到2.5秒凋零。",
+        },
+        "castWindup": 3,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
       "trigger": "variant",
-      "slot": 1,
-      "cooldown": 4,
-      "cost": 10,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
+      "cooldown": 4.5,
+      "cost": 9,
       "interval": 20,
       "effects": [
         {
           "type": "chain_damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 76,
-          "perRank": 20,
-          "apRatio": 0.45
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "wither",
-          "amount": 10,
-          "apRatio": 0.08,
-          "duration": 50
+          "amount": 72,
+          "perRank": 22,
+          "apRatio": 0.45,
+          "chainBuffs": [
+            {
+              "key": "wither",
+              "amount": 0,
+              "duration": 60
+            }
+          ]
         }
       ],
-      "activationBuff": "wither_chorus_050",
       "input": "aimed",
-      "summary": "合唱期间掷出连弹黑颅，对首个目标附加凋零。",
+      "activationBuff": "wither_chorus_050",
+      "area": {
+        "shape": "sphere",
+        "anchor": "projectile",
+        "originHeight": 1.5,
+        "radius": 0.85,
+        "speed": 0.6,
+        "duration": 21,
+        "every": 1,
+        "outline": "#A1B6C5",
+        "projectile": {
+          "blockByActors": true,
+          "blockByWalls": true,
+          "hitPlayers": true,
+          "hitMobs": true,
+          "penetration": 0,
+          "falloff": 1,
+          "volleyCount": 3
+        }
+      },
+      "name": "三首魂颅",
+      "summary": "合唱期间三首齐射，魂颅连锁最多3名敌人。",
+      "description": "三首各射出一颗魂颅，每颗对最多3名敌人造成72/94/116/138/160（+45%法术强度）点魔法伤害，并附加3秒凋零。"
+    },
+    "brand": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 80,
           "cameraShake": {
             "durationMs": 170
           }
-        }
-      }
-    },
-    "brand": {
-      "name": "摄魂低语",
-      "description": "对生命低于65%的敌人施放，造成96/122/148/174/200（+50%法术强度）点魔法伤害，自身回复52/64/76/88/100（+20%法术强度）点生命。命中后缩短「骨盾」冷却2秒。带凋零的目标还会被沉默0.8秒。",
+        },
+        "castWindup": 3,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
       "trigger": "cast",
-      "slot": 2,
       "cooldown": 9,
       "cost": 12,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 96,
+          "amount": 90,
           "perRank": 26,
           "adRatio": 0,
-          "apRatio": 0.5
+          "apRatio": 0.48
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "silence",
           "amount": 0,
-          "duration": 16,
+          "duration": 20,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -256,66 +263,61 @@
           "requireHit": true
         },
         {
-          "type": "heal",
-          "target": "self",
-          "amount": 52,
-          "perRank": 12,
-          "apRatio": 0.2
-        },
-        {
-          "type": "cooldown",
+          "type": "buff",
           "target": "enemy",
-          "key": "ward",
-          "seconds": 2,
-          "recipient": "self",
-          "requireHit": true
+          "key": "wither",
+          "amount": 0,
+          "duration": 60,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "self",
+                "key": "break_passive",
+                "value": 1
+              }
+            ]
+          }
         }
       ],
       "input": "aimed",
-      "condition": {
-        "type": "health_below",
-        "subject": "target",
-        "value": 0.65
-      },
-      "summary": "侵蚀低生命敌人并回复自身生命。命中后加快骨盾。",
+      "targetRange": 10,
+      "name": "摄魂禁言",
+      "summary": "侵蚀单体；已有凋零的敌人还会被沉默。",
+      "description": "对10格内目标造成90/116/142/168/194（+48%法术强度）点魔法伤害。目标原先带有凋零时，额外沉默1秒。"
+    },
+    "ward": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
       "presentation": {
         "feedback": {
           "hitstopMs": 80,
           "cameraShake": {
             "durationMs": 170
           }
-        }
-      }
-    },
-    "ward": {
-      "name": "骨盾",
-      "description": "获得90/115/140/165/190（+25%法术强度）点白盾和一次法术格挡，均持续3秒。法术吸血提高18%，持续2.5秒。",
+        },
+        "castWindup": 1,
+        "castRecovery": 3,
+        "castAim": "accept"
+      },
       "trigger": "cast",
-      "slot": 3,
-      "cooldown": 10,
-      "cost": 10,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
+      "cooldown": 11,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
           "type": "shield",
           "target": "self",
-          "amount": 90,
+          "amount": 95,
           "duration": 60,
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace",
           "perRank": 25,
           "apRatio": 0.25
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "spellvamp",
-          "amount": 0.18,
-          "duration": 50
         },
         {
           "type": "shield",
@@ -326,154 +328,18 @@
           "shieldMode": "timed",
           "stackPolicy": "replace",
           "stacks": 1
-        },
-        {
-          "type": "visual",
-          "target": "self",
-          "key": "crown_chord"
         }
       ],
       "input": "instant_buff",
-      "summary": "获得白盾、法术吸血和一次法术格挡。",
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 80,
-          "cameraShake": {
-            "durationMs": 170
-          }
-        }
-      }
-    },
-    "chorus_break": {
-      "name": "侧首 · 终鸣爆",
-      "description": "移除「三首合唱」及法术吸血。半径4格内的敌人受到105/135/165/195/225（+55%法术强度）点魔法伤害并被击退，造成的伤害降低25%，持续2秒。",
-      "trigger": "variant",
-      "slot": 3,
-      "cooldown": 10,
-      "cost": 12,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "remove_buff",
-          "target": "self",
-          "key": "wither_chorus_050"
-        },
-        {
-          "type": "remove_buff",
-          "target": "self",
-          "key": "spellvamp"
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 105,
-          "perRank": 30,
-          "adRatio": 0,
-          "apRatio": 0.55
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.9
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "weaken",
-          "amount": 0.25,
-          "duration": 40
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "crown_chord"
-        }
-      ],
-      "activationBuff": "wither_chorus_050",
-      "input": "instant_area",
-      "area": {
-        "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 4,
-        "outline": "#A1B6C5"
-      },
-      "summary": "提前终结合唱，释放震波击退并虚弱近处的敌人。",
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 80,
-          "cameraShake": {
-            "durationMs": 170
-          }
-        }
-      }
+      "name": "焦黑骨盾",
+      "summary": "召来六面骨盾，获得白盾与一次法术格挡。",
+      "description": "六面焦黑骷髅骨盾环绕公转，获得95/120/145/170/195（+25%法术强度）点白盾，并获得1次法术格挡，持续3秒。"
     },
     "storm": {
-      "name": "三首葬魂曲",
-      "description": "引导2秒，每1秒刷新「三首合唱」、20%法术吸血与55/80/105/130/155点白盾，持续6秒。合唱提高56点法术强度，并切换Q与E。首次结算召唤两名守卫，存续8秒，各有145点生命，每1秒可造成22点伤害。硬控或主动施放其他技能会停止引导。",
-      "trigger": "cast",
       "slot": 4,
-      "cooldown": 21,
-      "cost": 18,
       "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "wither_chorus_050"
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "spellvamp",
-          "amount": 0.2,
-          "duration": 120
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 55,
-          "perRank": 25,
-          "apRatio": 0,
-          "duration": 120,
-          "shieldKey": "wither_chorus"
-        },
-        {
-          "type": "visual",
-          "target": "self",
-          "key": "crown_chord"
-        },
-        {
-          "type": "summon",
-          "target": "self",
-          "key": "minecraft:wither_skeleton",
-          "count": 2,
-          "duration": 160,
-          "summon": {
-            "behavior": "guard",
-            "health": 145,
-            "damage": 22,
-            "range": 12,
-            "intervalTicks": 20
-          },
-          "oncePerCast": true
-        }
-      ],
-      "input": "instant_buff",
-      "summary": "引导葬魂曲，刷新合唱增益，并召唤两名凋零骷髅守卫。普通受击不会打断引导。",
-      "channel": {
-        "durationTicks": 40,
-        "intervalTicks": 20,
-        "interruptible": true,
-        "interruptOnDamage": false,
-        "interruptOnSilence": false
-      },
       "presentation": {
         "feedback": {
           "hitstopMs": 0,
@@ -481,8 +347,68 @@
             "durationMs": 70,
             "amplitude": 0.025
           }
+        },
+        "castWindup": 0,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
+      "trigger": "cast",
+      "cooldown": 20,
+      "cost": 20,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 110,
+          "perRank": 35,
+          "adRatio": 0,
+          "apRatio": 0.55
+        },
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 0.9,
+          "radial": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "wither",
+          "amount": 0,
+          "duration": 60,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "self",
+                "key": "break_passive",
+                "value": 1
+              }
+            ]
+          }
         }
-      }
+      ],
+      "input": "instant_buff",
+      "startBuff": {
+        "key": "wither_chorus_050",
+        "duration": 120
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "follow",
+        "radius": 4,
+        "delay": 120,
+        "duration": 121,
+        "every": 1,
+        "hit": "once",
+        "outline": "#A1B6C5"
+      },
+      "name": "三首葬魂曲",
+      "summary": "开启三首合唱；持续结束时震爆周围敌人。",
+      "description": "进入6秒「三首合唱」，法术强度提高55点，免疫减速，Q升级为三首齐射；双侧副首离体悬浮。持续结束时震爆周围4格，造成110/145/180/215/250（+55%法术强度）点魔法伤害并击退。"
     }
   },
   "attackVisual": "black_bloom",
@@ -584,7 +510,7 @@
   },
   "combatRadii": {
     "hit": 0.8,
-    "selection": 1.45,
-    "push": 0.5
+    "push": 0.5,
+    "selection": 1.45
   }
 }

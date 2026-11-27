@@ -1,14 +1,14 @@
 {
   "name": "狂欢加速",
-  "description": "射出终章礼炮后短暂加速。",
+  "description": "第四发射出后的狂欢移速；额外攻速可提高此移速。",
   "kind": "buff",
   "mechanic": "haste",
   "duration": 36,
   "maxStacks": 1,
   "stats": {},
   "color": "#E89558",
-  "icon": "FIREWORK_ROCKET",
-  "priority": 32,
+  "priority": 35,
   "tenacity": false,
-  "interval": 20
+  "interval": 20,
+  "icon": "FIREWORK_ROCKET"
 }

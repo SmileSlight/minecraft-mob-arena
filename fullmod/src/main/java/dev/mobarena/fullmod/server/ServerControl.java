@@ -27,7 +27,7 @@ public final class ServerControl {
     private ServerControl() {}
 
     public static void update(ServerPlayer player, int flags, int duration) {
-        flags &= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST;
+        flags &= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION;
         long now = player.level().getGameTime();
         var previous = LEASES.get(player.getUUID());
         if (previous != null && (previous.player != player || previous.level != player.level())) {

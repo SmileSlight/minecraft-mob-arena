@@ -1,0 +1,14 @@
+{
+  "name": "资源流失",
+  "description": "持续损失职业资源，可被净化解除；没有职业资源的目标不受影响。",
+  "kind": "debuff",
+  "mechanic": "resource_drain",
+  "duration": 50,
+  "strength": 5,
+  "maxStacks": 1,
+  "stats": {},
+  "color": "#7991DF",
+  "icon": "LAPIS_LAZULI",
+  "interval": 20,
+  "tenacity": false
+}

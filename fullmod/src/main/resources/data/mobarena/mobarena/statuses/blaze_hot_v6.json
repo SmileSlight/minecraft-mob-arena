@@ -3,7 +3,7 @@
   "kind": "buff",
   "mechanic": "none",
   "duration": 7,
-  "description": "对敌人的技能伤害提高20%。热量离开50至89点时失去此效果。",
+  "description": "实际热量50—89时技能伤害提高20%；离开该区间后失效。",
   "color": "#EAB260",
   "icon": "BLAZE_POWDER",
   "stats": {}

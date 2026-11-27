@@ -38,7 +38,7 @@ public final class ArenaSummons implements AutoCloseable {
         final long until;
         final Vec3 origin;
         final double damage, range, attackRange;
-        final double slow, deathRadius;
+        final double slow, deathRadius, hitResourceDrain;
         final int interval;
         final Vec3 rushDirection;
         final long rushEnd;
@@ -57,6 +57,7 @@ public final class ArenaSummons implements AutoCloseable {
             this.interval = Math.clamp(integer(options, "intervalTicks", 20), 5, 200);
             this.slow = num(options, "hitSlow", 0);
             this.deathRadius = num(options, "deathSlowRadius", 0);
+            this.hitResourceDrain = Math.clamp(num(options, "hitResourceDrain", 0), 0, 1_000_000);
             this.rushDirection = owner.getLookAngle().multiply(1, 0, 1).normalize();
             this.rushEnd = now + integer(options, "rushTicks", 0);
             this.until = now + Math.clamp(duration, 1, 1200); this.nextAttack = now + interval;
@@ -121,6 +122,17 @@ public final class ArenaSummons implements AutoCloseable {
         for (Unit unit : units) if (unit.valid(now) && BuiltInRegistries.ENTITY_TYPE.getKey(unit.entity.getType()).equals(id)
                 && owner.distanceToSqr(unit.entity) <= radius * radius) count++;
         return count;
+    }
+    /** Apply a timed owner-authored status to every live unit in this summon scope. */
+    public boolean buffAll(String key, double amount, int duration, int stacks, long now) {
+        if (closed) return false;
+        boolean applied = false;
+        for (Unit unit : List.copyOf(units)) {
+            if (!unit.valid(now)) continue;
+            applied |= ArenaStatuses.apply(owner, unit.entity, key, amount, duration, stacks,
+                    "", 1, false, now);
+        }
+        return applied;
     }
     public boolean create(String key, String skill, JsonObject options, Vec3 center, double damage, int count, int duration, long now) {
         if (closed || !TYPES.contains(key) || !owner.isAlive() || units.size() >= 8 || ACTIVE.size() >= 128) return false;
@@ -190,8 +202,13 @@ public final class ArenaSummons implements AutoCloseable {
                 unit.nextAttack = now + unit.interval;
                 LivingEntity attacked = unit.target;
                 mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                if (ArenaServer.damage(owner, attacked, unit.damage * ArenaStatuses.outgoing(mob), unit.damageType, false, unit.skill)
-                        && unit.slow > 0 && unit.valid(now) && attacked.isAlive() && hostile(unit, attacked))
+                boolean hit = ArenaServer.damage(owner, attacked, unit.damage * ArenaStatuses.outgoing(mob), unit.damageType, false, unit.skill);
+                if (!hit || !unit.valid(now) || attacked.level() != mob.level()) continue;
+                if (unit.hitResourceDrain > 0 && attacked instanceof ServerPlayer player) {
+                    var combat = ArenaServer.combat(player);
+                    if (combat != null && combat.maximumResource() > 0) combat.resource(-unit.hitResourceDrain);
+                }
+                if (unit.slow > 0 && attacked.isAlive() && hostile(unit, attacked))
                     ArenaStatuses.apply(owner, attacked, "slow", unit.slow, 16, 1, "", 1, false, now);
             }
         }

@@ -168,9 +168,12 @@ public final class PillagerRuntime implements AutoCloseable {
     }
     /** Invoked after the common skill gate has committed the one cast's cost and cooldown. */
     boolean activate(String id, JsonObject skill, int rank, Vec3 origin, long now) {
+        return activate(id,skill,rank,origin,now,0);
+    }
+    boolean activate(String id, JsonObject skill, int rank, Vec3 origin, long now, int acceptedSerial) {
         Vec3 direction = ArenaGeometry.basicHeading(owner, owner.getLookAngle()).normalize();
         if (direction.lengthSqr() < .00001) direction = new Vec3(0, 0, 1);
-        int serial = ArenaServer.nextCueSerial();
+        int serial = acceptedSerial>0 ? acceptedSerial : ArenaServer.nextCueSerial();
         switch (id) {
             case "powder_bolt" -> {
                 var area = obj(skill, "area"); Vec3 start = owner.position().add(0, num(area, "originHeight", 1.22), 0);
@@ -242,12 +245,11 @@ public final class PillagerRuntime implements AutoCloseable {
         region("curtain_salvo", salvoSerial, Wire.REGION_END, salvoOrigin, salvoDirection, now, 0, 0, salvoRank, 1, null);
         ArenaServer.cue(owner, "curtain_salvo", Wire.CUE_FIELD_END, salvoSerial, owner.position(), Vec3.ZERO, 0, 0);
     }
-    void onHurt(long now) { ArenaStatuses.refresh(owner, owner, ARMOR, integer(obj(config, "slide"), "armorTicks", 80), now); }
+    void onHurt(long now) { /* v8 hard plate expires from its slide; hurt never refreshes it. */ }
     private void awardHeroHit(Volley volley, LivingEntity target, long now) {
         if (!valid() || !(target instanceof ServerPlayer) || volley.refunded) return;
         volley.refunded = true;
         combat.skills().reduceCooldown("quick_slide", num(obj(config, "slide"), "heroHitCooldownRefund", 1), 0, now);
-        onHurt(now);
     }
     void tick(long now) {
         if (!valid()) return;
@@ -310,9 +312,9 @@ public final class PillagerRuntime implements AutoCloseable {
             boolean intercepted;
             if (missile.kind == Kind.SCATTER) {
                 var volley = missile.volley;
-                if (volley.shieldChecked.add(target.getUUID()) && ArenaStatuses.interceptProjectile(target)) volley.intercepted.add(target.getUUID());
+                if (volley.shieldChecked.add(target.getUUID()) && ArenaStatuses.interceptProjectile(owner, target, from)) volley.intercepted.add(target.getUUID());
                 intercepted = volley.intercepted.contains(target.getUUID());
-            } else intercepted = ArenaStatuses.interceptProjectile(target);
+            } else intercepted = ArenaStatuses.interceptProjectile(owner, target, from);
             if (intercepted) { finishVisual(missile, contact, now); return false; }
             missile.hit.add(target.getUUID());
             switch (missile.kind) {

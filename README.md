@@ -2,7 +2,9 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前v7开发：`codex/v7-arena-geometry`，Fabric `0.7.0-alpha.3 / 协议 v6`。** 34英雄、210技能记录、92状态；本批基于alpha.2 checkpoint `efc7ebb`整合。Minecraft Java 1.21.11、Java 21，双端安装同版模组；根Maven/Paper和旧包保留历史用途。
+**当前 Design v8：`codex/v7-arena-geometry`，Fabric `0.8.0-alpha.1 / 协议 v7`。** 34 英雄、199 技能记录、101 状态。Minecraft Java 1.21.11、Java 21，双端安装同版模组；根 Maven/Paper 和旧包保留历史用途。
+
+v8 按新资料重制全英雄技能，保留五阶与养成，接入真实前摇/释放/后摇；龙改细长宽翼及滞空肢体姿势，末影人隐身自己/友军可见、敌人和怪物丢失目标。源码实现、构建与实机分账见 [v8 TODO](docs/todo/hero-redesign-v8.zh-CN.md)、[原稿及 JSON](docs/design-bundles/v8/README.md)和[最新进度](docs/progress.zh-CN.md)。本轮不做哈希审计或多人性能测试。下方 alpha.3 内容是历史快照。
 
 掠夺者完整弹仓/四炮、19位怪物、明确技能差异、高清图标、原生场景、三半径和权威反馈已接入。alpha.3追加**贴墙、三骑50ms跟随、状态tooltip、掠夺者五状态专图、TargetCast与屋顶GPU修复**；双端编译、目录验证、重映射和发行静态检查已通过，**实际重启/本批补丁复测仍待执行**。旧游戏记录不覆盖新补丁。
 

@@ -14,24 +14,27 @@ import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 /** Typed shields never share vanilla absorption, which cannot distinguish damage kinds. */
 final class ArenaShields {
     enum Type {
         UNIVERSAL("universal", "#F2F2EF"), MAGIC("magic", "#A575F3"), BLACK("black", "#15151B"),
-        PHYSICAL("physical", "#E98736"), SPELL("spell", "#F3D698"), PROJECTILE("projectile", "#78B4D8");
+        PHYSICAL("physical", "#E98736"), SPELL("spell", "#F3D698"), PROJECTILE("projectile", "#78B4D8"),
+        PHYSICAL_BLOCK("physical_block", "#E98736");
         final String key, color;
         Type(String key, String color) { this.key = key; this.color = color; }
         static Type parse(String key) {
             for (Type type : values()) if (type.key.equals(key)) return type;
             throw new IllegalArgumentException("Unknown shield type: " + key);
         }
-        boolean capacity() { return this != SPELL && this != PROJECTILE; }
+        boolean capacity() { return this != SPELL && this != PROJECTILE && this != PHYSICAL_BLOCK; }
+        String feedbackKey() { return this == PHYSICAL_BLOCK ? PHYSICAL.key : key; }
         boolean matches(String kind, boolean spell, boolean projectile) {
             return switch (this) {
                 case UNIVERSAL -> true;
                 case MAGIC, BLACK -> kind.equals("magic");
-                case PHYSICAL -> kind.equals("physical");
+                case PHYSICAL, PHYSICAL_BLOCK -> kind.equals("physical");
                 case SPELL -> spell;
                 case PROJECTILE -> projectile;
             };
@@ -65,11 +68,19 @@ final class ArenaShields {
         private final List<Debit> debits;
         private final double remaining, absorbed;
         private final boolean blocked;
+        private final boolean ravagerBlock, riderFrontGuard;
+        private final float healthBefore;
         private final List<Resolution> resolutions = new ArrayList<>();
-        private boolean closed, committed, feedbackSent;
+        private boolean closed, committed, feedbackSent, roleEventsSent;
         Hit(LivingEntity target, List<Debit> debits, double remaining, double absorbed, boolean blocked) {
+            this(target, debits, remaining, absorbed, blocked, false, false);
+        }
+        Hit(LivingEntity target, List<Debit> debits, double remaining, double absorbed, boolean blocked,
+            boolean ravagerBlock, boolean riderFrontGuard) {
             this.target = target; this.debits = debits; this.remaining = remaining;
             this.absorbed = absorbed; this.blocked = blocked;
+            this.ravagerBlock = ravagerBlock; this.riderFrontGuard = riderFrontGuard;
+            this.healthBefore = target.getHealth();
         }
         double remaining() { return remaining; }
         double absorbed() { return absorbed; }
@@ -83,6 +94,8 @@ final class ArenaShields {
                 resolutions.add(new Resolution(layer.type, layer.type.capacity() ? debit.amount : absorbed,
                         !layer.live(ArenaServer.now()), !layer.type.capacity()));
             }
+            if (ravagerBlock && target instanceof ServerPlayer owner)
+                ArenaStatuses.consumeStacksFrom(owner, target, RAVAGER_GUARD, 1);
             committed = true;
             close();
             clean(target, ArenaServer.now());
@@ -91,18 +104,27 @@ final class ArenaShields {
             if (committed && !feedbackSent) {
                 feedbackSent = true;
                 for (Resolution result : resolutions)
-                    ArenaHitFeedback.shield(attacker, target, result.type.key, result.absorbed, result.broken, result.blocked);
+                    ArenaHitFeedback.shield(attacker, target, result.type.feedbackKey(), result.absorbed, result.broken, result.blocked);
+                if (ravagerBlock) ArenaHitFeedback.shield(attacker, target, "projectile", absorbed,
+                        ArenaStatuses.stacks(target, RAVAGER_GUARD) == 0, true);
             }
         }
         void notifyAbsorption(LivingEntity attacker) {
             feedback(attacker);
-            if (!committed || debits.isEmpty() || !(target instanceof ServerPlayer owner) || !owner.isAlive()
+            if (!committed || !(target instanceof ServerPlayer owner) || !owner.isAlive()
                     || !ArenaServer.hostilePair(owner, attacker)) return;
             var combat = ArenaServer.combat(owner);
             if (combat == null) return;
+            if (!roleEventsSent) {
+                roleEventsSent = true;
+                if (ravagerBlock) combat.skills().roleE().onProjectileBlocked(attacker, ArenaServer.now());
+                if (riderFrontGuard && target.getHealth() < healthBefore)
+                    combat.skills().roleE().onFrontDamage(attacker, ArenaServer.now());
+            }
             for (Debit debit : debits) {
                 Layer layer = debit.shield;
-                if (debit.amount <= 0 || layer.key.isEmpty() || layer.source != owner || !layer.hero.equals(combat.heroId)
+                boolean successfulBlock = layer.type == Type.PHYSICAL_BLOCK && debit.charges > 0;
+                if (debit.amount <= 0 && !successfulBlock || layer.key.isEmpty() || layer.source != owner || !layer.hero.equals(combat.heroId)
                         || layer.absorptionNotified) continue;
                 layer.absorptionNotified = true;
                 combat.skills().shieldAbsorbed(layer.key, attacker, ArenaServer.now());
@@ -115,10 +137,18 @@ final class ArenaShields {
                 debit.shield.reserved = Math.max(0, debit.shield.reserved - debit.amount);
                 debit.shield.reservedCharges = Math.max(0, debit.shield.reservedCharges - debit.charges);
             }
+            if (ravagerBlock) {
+                int left = FRONT_PROJECTILE_RESERVED.getOrDefault(target, 0) - 1;
+                if (left <= 0) FRONT_PROJECTILE_RESERVED.remove(target);
+                else FRONT_PROJECTILE_RESERVED.put(target, left);
+            }
         }
     }
 
     private static final Map<LivingEntity, List<Layer>> SHIELDS = new HashMap<>();
+    private static final String RAVAGER_GUARD = "ravager_projectile_guard_v8";
+    private static final String RIDER_GUARD = "skeleton_horse_rider_front_guard_v8";
+    private static final Map<LivingEntity, Integer> FRONT_PROJECTILE_RESERVED = new HashMap<>();
     private static final Map<LivingEntity, EnumMap<Type, Long>> VISIBLE = new HashMap<>();
     private record Style(Type type, String hero) {}
     private static final Map<LivingEntity, Map<Style, Long>> STYLES = new HashMap<>();
@@ -147,13 +177,25 @@ final class ArenaShields {
     }
 
     static Hit plan(LivingEntity target, double amount, String kind, boolean spell, boolean projectile, boolean ignore) {
+        return plan(target, amount, kind, spell, projectile, ignore, null, null);
+    }
+    static Hit plan(LivingEntity target, double amount, String kind, boolean spell, boolean projectile, boolean ignore,
+                    LivingEntity attacker, Vec3 incomingOrigin) {
         if (ignore || amount <= 0) return new Hit(target, List.of(), Math.max(0, amount), 0, false);
         clean(target, ArenaServer.now());
+        boolean front = fromFront(target, attacker, incomingOrigin);
+        if (projectile && front && availableFrontProjectileBlock(target)) {
+            FRONT_PROJECTILE_RESERVED.merge(target, 1, Integer::sum);
+            return new Hit(target, List.of(), 0, amount, true, true, false);
+        }
+        boolean riderGuard = front && target instanceof ServerPlayer owner && ArenaServer.heroId(owner).equals("skeleton_horse_rider")
+                && ArenaStatuses.hasFrom(target, RIDER_GUARD, owner);
+        double afterGuard = riderGuard ? amount * (1 - Math.clamp(ArenaStatuses.powerOf(target, RIDER_GUARD), 0, .95)) : amount;
         var layers = new ArrayList<>(SHIELDS.getOrDefault(target, List.of()));
         // Hit-blocking shields consume one charge before any capacity shield is spent.
         layers.sort(Comparator.<Layer, Boolean>comparing(layer -> layer.type.capacity()).thenComparingLong(layer -> layer.until));
         var debits = new ArrayList<Debit>();
-        double remaining = amount;
+        double remaining = afterGuard;
         boolean blocked = false;
         for (Layer layer : layers) {
             if (layer.projectileOnly && !projectile || !layer.type.matches(kind, spell, projectile)) continue;
@@ -171,7 +213,33 @@ final class ArenaShields {
             remaining -= take;
             if (remaining <= 0) break;
         }
-        return new Hit(target, List.copyOf(debits), remaining, amount - remaining, blocked);
+        // Frontal damage reduction is not shield absorption and never creates a capacity bar.
+        return new Hit(target, List.copyOf(debits), remaining, afterGuard - remaining, blocked, false, riderGuard);
+    }
+
+    private static boolean fromFront(LivingEntity target, LivingEntity attacker, Vec3 incomingOrigin) {
+        if (!(target instanceof ServerPlayer owner) || attacker == null || !ArenaServer.hostilePair(owner, attacker)) return false;
+        Vec3 origin = incomingOrigin == null ? attacker.position() : incomingOrigin;
+        Vec3 bearing = origin.subtract(target.position()).multiply(1, 0, 1);
+        Vec3 facing = target.getLookAngle().multiply(1, 0, 1);
+        return bearing.lengthSqr() > .000001 && facing.lengthSqr() > .000001 && facing.dot(bearing) >= 0;
+    }
+
+    private static boolean availableFrontProjectileBlock(LivingEntity target) {
+        return target instanceof ServerPlayer owner && ArenaServer.heroId(owner).equals("ravager")
+                && ArenaStatuses.stacksFrom(owner, target, RAVAGER_GUARD) > FRONT_PROJECTILE_RESERVED.getOrDefault(target, 0);
+    }
+
+    /** Called only at a real projectile contact after its target/occlusion checks. */
+    static boolean blockProjectile(LivingEntity attacker, LivingEntity target, Vec3 incomingOrigin) {
+        if (fromFront(target, attacker, incomingOrigin) && availableFrontProjectileBlock(target)
+                && target instanceof ServerPlayer owner && ArenaStatuses.consumeStacksFrom(owner, target, RAVAGER_GUARD, 1)) {
+            ArenaHitFeedback.shield(attacker, target, "projectile", 0, ArenaStatuses.stacks(target, RAVAGER_GUARD) == 0, true);
+            var combat = ArenaServer.combat(owner);
+            if (combat != null) combat.skills().roleE().onProjectileBlocked(attacker, ArenaServer.now());
+            return true;
+        }
+        return block(target, Type.PROJECTILE);
     }
 
     static boolean block(LivingEntity target, Type type) {
@@ -228,6 +296,7 @@ final class ArenaShields {
         long now = ArenaServer.now();
         var layers = SHIELDS.getOrDefault(target, List.of());
         for (Type type : TYPES) {
+            if (type == Type.PHYSICAL_BLOCK) continue;
             long until = latest(layers, type, now);
             if (until > now) send(viewer, visual(target, type, until, now));
         }
@@ -238,6 +307,7 @@ final class ArenaShields {
         if (layers.isEmpty() && !VISIBLE.containsKey(target) && !STYLES.containsKey(target)) return;
         var before = VISIBLE.computeIfAbsent(target, ignored -> new EnumMap<>(Type.class));
         for (Type type : TYPES) {
+            if (type == Type.PHYSICAL_BLOCK) continue;
             long previous = before.getOrDefault(type, 0L), until = latest(layers, type, now);
             if (previous == until) continue;
             // Refreshing an aura's shield preserves its loop and only resynchronizes near expiry.
@@ -263,6 +333,7 @@ final class ArenaShields {
     }
     private static Map<Style, Long> styles(List<Layer> layers, long now) {
         Map<Style, Long> styles = new LinkedHashMap<>();
+        // A parry has its own blade stance, never a generic capacity-shield shell.
         for (Layer layer : layers) if (layer.live(now) && !layer.hero.isEmpty()) {
             Style style = new Style(layer.type, layer.hero);
             if (styles.size() < 32 || styles.containsKey(style)) styles.merge(style, Math.min(layer.until, now + 12000), Math::max);
@@ -319,10 +390,12 @@ final class ArenaShields {
     }
     static void clear(LivingEntity target) {
         SHIELDS.remove(target);
+        FRONT_PROJECTILE_RESERVED.remove(target);
         present(target, ArenaServer.now());
     }
     static void reset() {
         SHIELDS.clear();
+        FRONT_PROJECTILE_RESERVED.clear();
         VISIBLE.clear();
         STYLES.clear();
     }

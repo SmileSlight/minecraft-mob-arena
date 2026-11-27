@@ -63,32 +63,26 @@ public final class HeroResourceView {
                     resources.add(row);
                 }
                 case "ravager" -> {
-                    String key = "ravager_momentum_v6";
-                    int maximum = maximumStacks(key, 4), count = ArenaStatuses.stacks(player, key);
-                    var row = item("ravager_momentum", "蛮角冲势", "bar", count * 25, maximum * 25,
-                            count >= maximum, statusColor(key, "#D4A969"), "status:ravager_momentum_v6*25");
-                    status(row, player, key, count, maximum);
+                    double momentum = skills.roleE().ravagerMomentum();
+                    double rate = skills.roleE().ravagerMomentumRate();
+                    var row = item("ravager_momentum", "蛮角冲势", "bar", momentum, 100,
+                            momentum >= 100, "#D4A969", "V8RoleERuntime.ravagerMomentum");
                     row.add("thresholds", thresholds(25, 50, 75));
-                    boolean enabled = skills.resourceSkillEnabled("cracks");
-                    row.addProperty("enabled", enabled);
-                    if (skills.movingForResource() && enabled) {
-                        var passive = obj(obj(actor.hero, "skills"), "cracks");
-                        row.addProperty("regenPer5", 25.0 * 100 / Math.max(1, integer(passive, "interval", 20)));
-                    }
-                    int decay = integer(ArenaCatalog.snapshot().buff(key), "decayStacksEvery", 20);
-                    row.addProperty("decayPer5", count > 1 && !skills.movingForResource() ? 25.0 * 100 / Math.max(1, decay) : 0);
-                    text(row, "移动积势，满势强化下一次命中。", "每层25点冲势，最多" + maximum + "层；满层后下一次普攻或技能命中消耗冲势。停步后按现有状态时限逐层衰减。");
+                    row.addProperty("enabled", skills.resourceSkillEnabled("cracks"));
+                    row.addProperty("regenPer5", Math.max(0, rate) * 5);
+                    row.addProperty("decayPer5", Math.max(0, -rate) * 5);
+                    text(row, "挑击、挡箭与冲撞积势，满势强化下一次普攻或撞击。", "冲势上限100；纯移动每秒积攒10点，停步2秒后每秒衰减10点。挑击每命中一名敌方英雄获得25点，正面每挡下一次弹道获得35点，大招每撞到一名敌人获得30点。满势普攻或撞击消耗全部冲势，附加伤害与小幅击退。增长和衰减提示读取服务端实际移动与等待时钟。");
                     resources.add(row);
                 }
                 case "skeleton_horse_rider" -> {
                     double momentum = skills.riderMomentum();
                     var row = item("rider_inertia", "驰骋势能", "bar", momentum * 100, 100,
-                            momentum >= 1, "#D2F9FF", "ArenaSkills.momentum");
+                            momentum >= 1, "#D2F9FF", "V8RoleERuntime.riderMomentum");
                     row.addProperty("primary", false);
-                    row.addProperty("mounted", ArenaStatuses.stacks(player, "horse_dismounted_v6") == 0);
+                    row.addProperty("mounted", true);
                     row.addProperty("bonusPercent", finite((skills.riderAttackMultiplier() - 1) * 100));
-                    row.add("thresholds", thresholds(100));
-                    text(row, "骑乘移动积势，满势命中附加破甲。", "这是驰骋势能 / 雷蹄惯性副条，能量条保持独立。骑乘移动积势，停止移动衰减；步战或被动被停用时归零。当前普攻攻击力增幅为" + rounded((skills.riderAttackMultiplier() - 1) * 100) + "%。");
+                    row.add("thresholds", thresholds(50, 100));
+                    text(row, "技能与奔跑积势，势能提供0至35%攻击力。", "纯移动每秒积攒8点，最多到50；雷蹄疾驰与技能命中可突破至100。满势首次普攻或冲撞附加14点破甲，受到硬控时势能立即清零。当前攻击力增幅为" + rounded((skills.riderAttackMultiplier() - 1) * 100) + "%。势能与能量分别结算。");
                     resources.add(row);
                 }
                 case "blaze" -> {

@@ -3,186 +3,179 @@
   "archiveSha256": "29c6210bea61028ca469783c7bf63279e231fafeb014de0fa120a6c455971fbd",
   "castBindings": {
     "skeleton": {
+      "notch": "bone_draw",
       "shaft": "boomerang",
       "shove": "bone_kick",
       "draw": "bone_draw",
       "palisade": "palisade",
-      "notch": "bone_draw",
-      "kill_return": "bone_draw",
+      "return_shot_v8": "bone_draw",
       "draw_impact": "bone_draw"
     },
     "zombie": {
+      "frenzy": "zombie_horde",
       "lunge": "zombie_gate",
       "rend": "zombie_hands",
       "ironhide": "zombie_horde",
       "carrion": "zombie_tide",
-      "frenzy": "zombie_horde",
       "rot_resilience": "zombie_horde"
     },
     "creeper": {
+      "fuse": "creeper_pressure",
       "spark": "creeper_powder",
       "leap": "creeper_jet",
       "defuse": "creeper_pressure",
       "overload": "creeper_cross",
-      "fuse": "creeper_pressure",
-      "anger_hit": "creeper_pressure",
-      "anger_hurt": "creeper_pressure",
-      "detonation_refund": "creeper_pressure"
+      "anger_hurt": "creeper_pressure"
     },
     "ender_dragon": {
+      "crystal": "dragon_crystal",
       "breath": "dragon_breath",
       "landed_jaws": "dragon_jaw",
       "sweep": "dragon_wing",
       "seam": "dragon_nest",
       "glide": "dragon_crystal",
       "cloud": "dragon_rift",
-      "crystal": "dragon_crystal",
       "crystal_followup": "dragon_crystal"
     },
     "wither": {
+      "armor": "wither_casket",
       "skull": "wither_skull",
       "chorus_skull": "wither_triskull",
       "brand": "wither_soul",
       "ward": "wither_casket",
-      "chorus_break": "wither_breakcrown",
-      "storm": "wither_chorus",
-      "armor": "wither_casket"
+      "storm": "wither_chorus"
     },
     "elder_guardian": {
+      "spines": "elder_spines",
       "ray": "elder_eye",
       "reef": "elder_temple",
       "warding_tide": "elder_spines",
-      "sanctum": "elder_tide",
-      "spines": "elder_spines",
-      "spine_guard": "elder_spines"
+      "sanctum": "elder_tide"
     },
     "warden": {
+      "vibration": "sculk_lash",
       "tap": "sculk_ribs",
       "listen": "sculk_ear",
       "pursue": "sculk_lash",
-      "sonic": "sculk_sonic",
-      "vibration": "sculk_lash"
+      "sonic": "sculk_sonic"
     },
     "stray": {
+      "rime": "stray_snowstep",
       "fletch": "stray_frostarrow",
       "iceblind": "stray_mirror",
       "snowshoe": "stray_snowstep",
       "thaw": "stray_frosttombs",
-      "rime": "stray_snowstep",
-      "frost_refund": "stray_snowstep",
-      "frost_third_hit": "stray_snowstep"
+      "frost_third_hit": "stray_frostarrow"
     },
     "wither_skeleton": {
+      "soot": "wsk_sheath",
       "edge": "wsk_edge",
       "sidestep": "wsk_guard",
       "scabbard": "wsk_sheath",
       "sentence": "wsk_execution",
-      "soot": "wsk_sheath",
-      "execution_refund": "wsk_sheath",
-      "parry_counter": "wsk_sheath"
+      "parry_counter": "wsk_edge"
     },
     "drowned": {
+      "shoal": "drowned_tidegate",
       "tines": "drowned_anchor",
       "riptide": "drowned_riptide",
       "shore": "drowned_tidegate",
       "surge": "drowned_thunder",
-      "shoal": "drowned_tidegate",
       "drowned_tide_v6": "drowned_tidegate"
     },
     "zombified_piglin": {
+      "feud": "zpig_grudgechain",
       "sword": "zpig_goldblade",
       "rally": "zpig_rally",
       "drag": "zpig_grudgechain",
       "warrant": "zpig_warrant",
-      "feud": "zpig_grudgechain",
-      "feud_return": "zpig_grudgechain"
+      "feud_return": "zpig_rally",
+      "feud_pursuit": "zpig_rally"
     },
     "spider": {
+      "feet": "spider_exuvia",
       "pounce": "spider_pounce",
       "spool": "spider_tether",
       "molt": "spider_exuvia",
       "snare": "spider_fourweb",
-      "feet": "spider_exuvia",
-      "ambush_hit_v6": "spider_exuvia"
+      "ambush_hit_v6": "spider_pounce"
     },
     "cave_spider": {
+      "poison": "cave_sac",
       "pinch": "cave_venomfang",
       "burrow": "cave_gap",
       "sac": "cave_sac",
-      "mine": "cave_veins",
-      "poison": "cave_sac"
+      "mine": "cave_veins"
     },
     "silverfish": {
+      "hide": "fish_crackedbrick",
       "gnaw": "fish_mandibles",
       "sidetrack": "fish_burrowswarm",
       "masonry": "fish_crackedbrick",
-      "fault": "fish_fault",
-      "hide": "fish_crackedbrick"
+      "fault": "fish_fault"
     },
     "bee": {
+      "nectar": "bee_hive",
       "dust": "bee_pollen",
       "wingbeat": "bee_wing",
       "flower": "bee_hive",
-      "sting": "bee_stinger",
-      "nectar": "bee_hive",
-      "nectar_return": "bee_hive"
+      "sting": "bee_stinger"
     },
     "magma_cube": {
+      "hearth": "magma_vent",
       "splash": "magma_press",
       "spring": "magma_spring",
       "vent": "magma_vent",
-      "caldera": "magma_caldera",
-      "hearth": "magma_vent"
+      "caldera": "magma_caldera"
     },
     "blaze": {
+      "cage": "blaze_rodshield",
       "salvo": "blaze_triplet",
       "updraft": "blaze_funnel",
       "stoke": "blaze_rodshield",
       "furnace": "blaze_furnace",
-      "cage": "blaze_rodshield",
       "heat_indicator_v6": "blaze_rodshield"
     },
     "guardian": {
+      "quill": "guardian_thorns",
       "thread": "guardian_beam",
       "flick": "guardian_tailkick",
       "scale": "guardian_thorns",
-      "prism": "guardian_prismroute",
-      "quill": "guardian_thorns"
+      "prism": "guardian_prismroute"
     },
     "piglin_brute": {
+      "breach": "brute_march",
       "axe": "brute_axe",
       "stamp": "brute_breach",
       "stride": "brute_march",
       "fervor": "brute_berserk",
-      "breach": "brute_march",
-      "anger_hit": "brute_march",
       "anger_hurt": "brute_march",
-      "full_anger": "brute_march",
-      "axe_return": "brute_march"
+      "full_anger": "brute_berserk"
     },
     "phantom": {
+      "nightfall": "phantom_sleep",
       "climb": "phantom_climb",
       "dive": "phantom_dive",
       "bank": "phantom_sleep",
-      "flyby": "phantom_formation",
-      "nightfall": "phantom_sleep"
+      "flyby": "phantom_formation"
     },
     "iron_golem": {
+      "cracks": "golem_forge",
       "uppercut": "golem_uppercut",
-      "poppy": "golem_poppy",
-      "repair": "golem_forge",
-      "watch": "golem_clamp",
-      "cracks": "golem_forge"
+      "poppy": "golem_forge",
+      "repair": "golem_uppercut",
+      "watch": "golem_clamp"
     },
     "panda": {
+      "belly": "panda_sneeze",
       "roll": "panda_roll",
       "nap": "panda_taiji",
       "sneeze": "panda_sneeze",
       "grove": "panda_bamboo",
-      "belly": "panda_sneeze",
-      "tai_chi_strike": "panda_sneeze"
+      "tai_chi_strike": "panda_roll"
     },
     "enderman": {
+      "gaze": "enderman_depart",
       "ambush": "enderman_backrift",
       "borrow": "enderman_cargo",
       "hurl": "enderman_shards",
@@ -190,10 +183,10 @@
       "return_image": "enderman_return",
       "court": "enderman_court",
       "frenzy_step": "enderman_chainstep",
-      "gaze": "enderman_depart",
-      "rift_return": "enderman_depart"
+      "rift_return": "enderman_court"
     },
     "piglin": {
+      "nugget": "piglin_bounty",
       "bolt": "piglin_blackbolt",
       "barter": "piglin_trade",
       "warrant": "piglin_bounty",
@@ -201,24 +194,50 @@
       "bargain_bolt": "piglin_cursebolt",
       "bargain_ward": "piglin_fireward",
       "bargain_pearl": "piglin_pearl",
-      "nugget": "piglin_bounty",
-      "credit_return": "piglin_bounty"
+      "credit_return": "piglin_trade"
     },
     "ghast": {
+      "return_to_sender": "ghast_updraft",
       "tear": "ghast_truecast",
       "feint": "ghast_feintcast",
       "updraft": "ghast_updraft",
-      "salvo": "ghast_salvocast",
-      "return_to_sender": "ghast_updraft",
-      "cry_guard": "ghast_updraft"
+      "salvo": "ghast_salvocast"
     },
     "slime": {
+      "molt": "slime_springpadcast",
       "bank_shot": "slime_globcast",
       "body_slam": "slime_slam",
       "springboard": "slime_springpadcast",
-      "quiver": "slime_quiver",
-      "molt": "slime_springpadcast",
-      "gel_guard": "slime_springpadcast"
+      "quiver": "slime_quiver"
+    },
+    "ravager": {
+      "cracks": "v5_ravager_cracks",
+      "uppercut": "v5_ravager_uppercut",
+      "poppy": "v5_ravager_poppy",
+      "repair": "v5_ravager_repair",
+      "watch": "v5_ravager_watch"
+    },
+    "chicken_jockey": {
+      "frenzy": "v5_chicken_jockey_frenzy",
+      "lunge": "v5_chicken_jockey_lunge",
+      "rend": "v5_chicken_jockey_rend",
+      "ironhide": "v5_chicken_jockey_lunge",
+      "carrion": "v5_chicken_jockey_carrion"
+    },
+    "spider_jockey": {
+      "notch": "v5_spider_jockey_notch",
+      "shaft": "v5_spider_jockey_shaft",
+      "shove": "v5_spider_jockey_shove",
+      "draw": "v5_spider_jockey_draw",
+      "palisade": "v5_spider_jockey_palisade",
+      "wall_ride_v6": "v5_spider_jockey_draw"
+    },
+    "skeleton_horse_rider": {
+      "soot": "v5_skeleton_horse_rider_soot",
+      "edge": "v5_skeleton_horse_rider_edge",
+      "sidestep": "v5_skeleton_horse_rider_sidestep",
+      "scabbard": "v5_skeleton_horse_rider_scabbard",
+      "sentence": "v5_skeleton_horse_rider_sentence"
     },
     "charged_creeper": {
       "fuse": "v5_charged_creeper_fuse",
@@ -226,15 +245,8 @@
       "leap": "v5_charged_creeper_leap",
       "defuse": "v5_charged_creeper_defuse",
       "overload": "v5_charged_creeper_overload",
-      "anger_hit": "v5_charged_creeper_anger_hit",
-      "anger_hurt": "v5_charged_creeper_anger_hurt"
-    },
-    "chicken_jockey": {
-      "frenzy": "v5_chicken_jockey_frenzy",
-      "lunge": "v5_chicken_jockey_lunge",
-      "rend": "v5_chicken_jockey_rend",
-      "ironhide": "v5_chicken_jockey_ironhide",
-      "carrion": "v5_chicken_jockey_carrion"
+      "anger_hit": "v5_charged_creeper_spark",
+      "anger_hurt": "v5_charged_creeper_defuse"
     },
     "killer_rabbit": {
       "belly": "v5_killer_rabbit_belly",
@@ -249,30 +261,6 @@
       "rend": "v5_mutant_zombie_rend",
       "ironhide": "v5_mutant_zombie_ironhide",
       "carrion": "v5_mutant_zombie_carrion"
-    },
-    "ravager": {
-      "cracks": "v5_ravager_cracks",
-      "uppercut": "v5_ravager_uppercut",
-      "poppy": "v5_ravager_poppy",
-      "repair": "v5_ravager_repair",
-      "watch": "v5_ravager_watch",
-      "momentum_attack": "v5_ravager_momentum_attack",
-      "momentum_skill": "v5_ravager_momentum_skill"
-    },
-    "skeleton_horse_rider": {
-      "soot": "v5_skeleton_horse_rider_soot",
-      "edge": "v5_skeleton_horse_rider_edge",
-      "sidestep": "v5_skeleton_horse_rider_sidestep",
-      "scabbard": "v5_skeleton_horse_rider_scabbard",
-      "sentence": "v5_skeleton_horse_rider_sentence"
-    },
-    "spider_jockey": {
-      "notch": "v5_spider_jockey_notch",
-      "shaft": "v5_spider_jockey_shaft",
-      "shove": "v5_spider_jockey_shove",
-      "draw": "v5_spider_jockey_draw",
-      "palisade": "v5_spider_jockey_palisade",
-      "wall_ride_v6": "v5_spider_jockey_wall_ride_v6"
     },
     "pillager": {
       "magazine": "v7_pillager_magazine",
@@ -3800,35 +3788,14 @@
     "pillager_finale_stride"
   ],
   "skillSlots": {
-    "bee": {
-      "passive": "nectar",
-      "q": "dust",
-      "w": "wingbeat",
-      "e": "flower",
-      "r": "sting"
+    "skeleton": {
+      "passive": "notch",
+      "q": "shaft",
+      "w": "shove",
+      "e": "draw",
+      "r": "palisade"
     },
-    "blaze": {
-      "passive": "cage",
-      "q": "salvo",
-      "w": "updraft",
-      "e": "stoke",
-      "r": "furnace"
-    },
-    "cave_spider": {
-      "passive": "poison",
-      "q": "pinch",
-      "w": "burrow",
-      "e": "sac",
-      "r": "mine"
-    },
-    "charged_creeper": {
-      "passive": "fuse",
-      "q": "spark",
-      "w": "leap",
-      "e": "defuse",
-      "r": "overload"
-    },
-    "chicken_jockey": {
+    "zombie": {
       "passive": "frenzy",
       "q": "lunge",
       "w": "rend",
@@ -3842,12 +3809,19 @@
       "e": "defuse",
       "r": "overload"
     },
-    "drowned": {
-      "passive": "shoal",
-      "q": "tines",
-      "w": "riptide",
-      "e": "shore",
-      "r": "surge"
+    "ender_dragon": {
+      "passive": "crystal",
+      "q": "breath",
+      "w": "sweep",
+      "e": "glide",
+      "r": "cloud"
+    },
+    "wither": {
+      "passive": "armor",
+      "q": "skull",
+      "w": "brand",
+      "e": "ward",
+      "r": "storm"
     },
     "elder_guardian": {
       "passive": "spines",
@@ -3856,103 +3830,54 @@
       "e": "warding_tide",
       "r": "sanctum"
     },
-    "ender_dragon": {
-      "passive": "crystal",
-      "q": "breath",
-      "w": "sweep",
-      "e": "glide",
-      "r": "cloud"
+    "warden": {
+      "passive": "vibration",
+      "q": "tap",
+      "w": "listen",
+      "e": "pursue",
+      "r": "sonic"
     },
-    "enderman": {
-      "passive": "gaze",
-      "q": "ambush",
-      "w": "borrow",
-      "e": "afterimage",
-      "r": "court"
+    "stray": {
+      "passive": "rime",
+      "q": "fletch",
+      "w": "iceblind",
+      "e": "snowshoe",
+      "r": "thaw"
     },
-    "ghast": {
-      "passive": "return_to_sender",
-      "q": "tear",
-      "w": "feint",
-      "e": "updraft",
-      "r": "salvo"
+    "wither_skeleton": {
+      "passive": "soot",
+      "q": "edge",
+      "w": "sidestep",
+      "e": "scabbard",
+      "r": "sentence"
     },
-    "guardian": {
-      "passive": "quill",
-      "q": "thread",
-      "w": "flick",
-      "e": "scale",
-      "r": "prism"
+    "drowned": {
+      "passive": "shoal",
+      "q": "tines",
+      "w": "riptide",
+      "e": "shore",
+      "r": "surge"
     },
-    "iron_golem": {
-      "passive": "cracks",
-      "q": "uppercut",
-      "w": "poppy",
-      "e": "repair",
-      "r": "watch"
+    "zombified_piglin": {
+      "passive": "feud",
+      "q": "sword",
+      "w": "rally",
+      "e": "drag",
+      "r": "warrant"
     },
-    "killer_rabbit": {
-      "passive": "belly",
-      "q": "roll",
-      "w": "nap",
-      "e": "sneeze",
-      "r": "grove"
+    "spider": {
+      "passive": "feet",
+      "q": "pounce",
+      "w": "spool",
+      "e": "molt",
+      "r": "snare"
     },
-    "magma_cube": {
-      "passive": "hearth",
-      "q": "splash",
-      "w": "spring",
-      "e": "vent",
-      "r": "caldera"
-    },
-    "mutant_zombie": {
-      "passive": "frenzy",
-      "q": "lunge",
-      "w": "rend",
-      "e": "ironhide",
-      "r": "carrion"
-    },
-    "panda": {
-      "passive": "belly",
-      "q": "roll",
-      "w": "nap",
-      "e": "sneeze",
-      "r": "grove"
-    },
-    "phantom": {
-      "passive": "nightfall",
-      "q": "climb",
-      "w": "dive",
-      "e": "bank",
-      "r": "flyby"
-    },
-    "piglin": {
-      "passive": "nugget",
-      "q": "bolt",
-      "w": "barter",
-      "e": "warrant",
-      "r": "payout"
-    },
-    "piglin_brute": {
-      "passive": "breach",
-      "q": "axe",
-      "w": "stamp",
-      "e": "stride",
-      "r": "fervor"
-    },
-    "pillager": {
-      "passive": "magazine",
-      "q": "powder_bolt",
-      "w": "smokescreen",
-      "e": "quick_slide",
-      "r": "curtain_salvo"
-    },
-    "ravager": {
-      "passive": "cracks",
-      "q": "uppercut",
-      "w": "poppy",
-      "e": "repair",
-      "r": "watch"
+    "cave_spider": {
+      "passive": "poison",
+      "q": "pinch",
+      "w": "burrow",
+      "e": "sac",
+      "r": "mine"
     },
     "silverfish": {
       "passive": "hide",
@@ -3961,7 +3886,105 @@
       "e": "masonry",
       "r": "fault"
     },
-    "skeleton": {
+    "bee": {
+      "passive": "nectar",
+      "q": "dust",
+      "w": "wingbeat",
+      "e": "flower",
+      "r": "sting"
+    },
+    "magma_cube": {
+      "passive": "hearth",
+      "q": "splash",
+      "w": "spring",
+      "e": "vent",
+      "r": "caldera"
+    },
+    "blaze": {
+      "passive": "cage",
+      "q": "salvo",
+      "w": "updraft",
+      "e": "stoke",
+      "r": "furnace"
+    },
+    "guardian": {
+      "passive": "quill",
+      "q": "thread",
+      "w": "flick",
+      "e": "scale",
+      "r": "prism"
+    },
+    "piglin_brute": {
+      "passive": "breach",
+      "q": "axe",
+      "w": "stamp",
+      "e": "stride",
+      "r": "fervor"
+    },
+    "phantom": {
+      "passive": "nightfall",
+      "q": "climb",
+      "e": "dive",
+      "w": "bank",
+      "r": "flyby"
+    },
+    "iron_golem": {
+      "passive": "cracks",
+      "q": "uppercut",
+      "w": "poppy",
+      "e": "repair",
+      "r": "watch"
+    },
+    "panda": {
+      "passive": "belly",
+      "q": "roll",
+      "w": "nap",
+      "e": "sneeze",
+      "r": "grove"
+    },
+    "enderman": {
+      "passive": "gaze",
+      "q": "ambush",
+      "w": "borrow",
+      "e": "afterimage",
+      "r": "court"
+    },
+    "piglin": {
+      "passive": "nugget",
+      "q": "bolt",
+      "w": "barter",
+      "e": "warrant",
+      "r": "payout"
+    },
+    "ghast": {
+      "passive": "return_to_sender",
+      "q": "tear",
+      "w": "feint",
+      "e": "updraft",
+      "r": "salvo"
+    },
+    "slime": {
+      "passive": "molt",
+      "q": "bank_shot",
+      "w": "body_slam",
+      "e": "springboard",
+      "r": "quiver"
+    },
+    "ravager": {
+      "passive": "cracks",
+      "q": "uppercut",
+      "w": "poppy",
+      "e": "repair",
+      "r": "watch"
+    },
+    "chicken_jockey": {
+      "passive": "frenzy",
+      "q": "lunge",
+      "w": "rend",
+      "e": "ironhide",
+      "r": "carrion"
+    },
+    "spider_jockey": {
       "passive": "notch",
       "q": "shaft",
       "w": "shove",
@@ -3975,74 +3998,38 @@
       "w": "scabbard",
       "r": "sentence"
     },
-    "slime": {
-      "passive": "molt",
-      "q": "bank_shot",
-      "w": "body_slam",
-      "e": "springboard",
-      "r": "quiver"
+    "charged_creeper": {
+      "passive": "fuse",
+      "q": "spark",
+      "w": "leap",
+      "e": "defuse",
+      "r": "overload"
     },
-    "spider": {
-      "passive": "feet",
-      "q": "pounce",
-      "w": "spool",
-      "e": "molt",
-      "r": "snare"
+    "killer_rabbit": {
+      "passive": "belly",
+      "q": "roll",
+      "w": "nap",
+      "e": "sneeze",
+      "r": "grove"
     },
-    "spider_jockey": {
-      "passive": "notch",
-      "q": "shaft",
-      "w": "shove",
-      "e": "draw",
-      "r": "palisade"
-    },
-    "stray": {
-      "passive": "rime",
-      "q": "fletch",
-      "w": "iceblind",
-      "e": "snowshoe",
-      "r": "thaw"
-    },
-    "warden": {
-      "passive": "vibration",
-      "q": "tap",
-      "w": "listen",
-      "e": "pursue",
-      "r": "sonic"
-    },
-    "wither": {
-      "passive": "armor",
-      "q": "skull",
-      "w": "brand",
-      "e": "ward",
-      "r": "storm"
-    },
-    "wither_skeleton": {
-      "passive": "soot",
-      "q": "edge",
-      "w": "sidestep",
-      "e": "scabbard",
-      "r": "sentence"
-    },
-    "zombie": {
+    "mutant_zombie": {
       "passive": "frenzy",
       "q": "lunge",
       "w": "rend",
       "e": "ironhide",
       "r": "carrion"
     },
-    "zombified_piglin": {
-      "passive": "feud",
-      "q": "sword",
-      "w": "rally",
-      "e": "drag",
-      "r": "warrant"
+    "pillager": {
+      "passive": "magazine",
+      "q": "powder_bolt",
+      "w": "smokescreen",
+      "e": "quick_slide",
+      "r": "curtain_salvo"
     }
   },
   "rosterV5": {
     "heroes": 34,
-    "skills": 210,
-    "rulesSha256": "cc0a8c4768b803428604a664ba1613f30a0ee25c662aa81d947ac95bf1408ab4",
+    "skills": 199,
     "derivedHeroes": {
       "ravager": "iron_golem",
       "chicken_jockey": "zombie",
@@ -4054,55 +4041,25 @@
     },
     "iconPolicy": "Use a dedicated flat PNG where available, with same-family fallback",
     "iconSources": {
-      "bee/nectar": "bee/nectar",
-      "bee/dust": "bee/dust",
-      "bee/wingbeat": "bee/wingbeat",
-      "bee/flower": "bee/flower",
-      "bee/sting": "bee/sting",
-      "bee/nectar_return": "bee/nectar",
-      "blaze/cage": "blaze/cage",
-      "blaze/salvo": "blaze/salvo",
-      "blaze/updraft": "blaze/updraft",
-      "blaze/stoke": "blaze/stoke",
-      "blaze/furnace": "blaze/furnace",
-      "blaze/heat_indicator_v6": "blaze/heat_indicator_v6",
-      "cave_spider/poison": "cave_spider/poison",
-      "cave_spider/pinch": "cave_spider/pinch",
-      "cave_spider/burrow": "cave_spider/burrow",
-      "cave_spider/sac": "cave_spider/sac",
-      "cave_spider/mine": "cave_spider/mine",
-      "charged_creeper/fuse": "charged_creeper/fuse",
-      "charged_creeper/spark": "charged_creeper/spark",
-      "charged_creeper/leap": "charged_creeper/leap",
-      "charged_creeper/defuse": "charged_creeper/defuse",
-      "charged_creeper/overload": "charged_creeper/overload",
-      "charged_creeper/anger_hit": "creeper/fuse",
-      "charged_creeper/anger_hurt": "creeper/fuse",
-      "chicken_jockey/frenzy": "chicken_jockey/frenzy",
-      "chicken_jockey/lunge": "chicken_jockey/lunge",
-      "chicken_jockey/rend": "chicken_jockey/rend",
-      "chicken_jockey/ironhide": "chicken_jockey/ironhide",
-      "chicken_jockey/carrion": "chicken_jockey/carrion",
+      "skeleton/notch": "skeleton/notch",
+      "skeleton/shaft": "skeleton/shaft",
+      "skeleton/shove": "skeleton/shove",
+      "skeleton/draw": "skeleton/draw",
+      "skeleton/palisade": "skeleton/palisade",
+      "skeleton/return_shot_v8": "skeleton/shove",
+      "skeleton/draw_impact": "skeleton/draw",
+      "zombie/frenzy": "zombie/frenzy",
+      "zombie/lunge": "zombie/lunge",
+      "zombie/rend": "zombie/rend",
+      "zombie/ironhide": "zombie/ironhide",
+      "zombie/carrion": "zombie/carrion",
+      "zombie/rot_resilience": "zombie/frenzy",
       "creeper/fuse": "creeper/fuse",
       "creeper/spark": "creeper/spark",
       "creeper/leap": "creeper/leap",
       "creeper/defuse": "creeper/defuse",
       "creeper/overload": "creeper/overload",
-      "creeper/anger_hit": "creeper/fuse",
       "creeper/anger_hurt": "creeper/fuse",
-      "creeper/detonation_refund": "creeper/detonation_refund",
-      "drowned/shoal": "drowned/shoal",
-      "drowned/tines": "drowned/tines",
-      "drowned/riptide": "drowned/riptide",
-      "drowned/shore": "drowned/shore",
-      "drowned/surge": "drowned/surge",
-      "drowned/drowned_tide_v6": "drowned/shoal",
-      "elder_guardian/spines": "elder_guardian/spines",
-      "elder_guardian/ray": "elder_guardian/ray",
-      "elder_guardian/reef": "elder_guardian/reef",
-      "elder_guardian/warding_tide": "elder_guardian/warding_tide",
-      "elder_guardian/sanctum": "elder_guardian/sanctum",
-      "elder_guardian/spine_guard": "elder_guardian/spines",
       "ender_dragon/crystal": "ender_dragon/crystal",
       "ender_dragon/breath": "ender_dragon/breath",
       "ender_dragon/landed_jaws": "ender_dragon/landed_jaws",
@@ -4111,6 +4068,107 @@
       "ender_dragon/glide": "ender_dragon/glide",
       "ender_dragon/cloud": "ender_dragon/cloud",
       "ender_dragon/crystal_followup": "ender_dragon/crystal",
+      "wither/armor": "wither/armor",
+      "wither/skull": "wither/skull",
+      "wither/chorus_skull": "wither/chorus_skull",
+      "wither/brand": "wither/brand",
+      "wither/ward": "wither/ward",
+      "wither/storm": "wither/storm",
+      "elder_guardian/spines": "elder_guardian/spines",
+      "elder_guardian/ray": "elder_guardian/ray",
+      "elder_guardian/reef": "elder_guardian/reef",
+      "elder_guardian/warding_tide": "elder_guardian/warding_tide",
+      "elder_guardian/sanctum": "elder_guardian/sanctum",
+      "warden/vibration": "warden/vibration",
+      "warden/tap": "warden/tap",
+      "warden/listen": "warden/listen",
+      "warden/pursue": "warden/pursue",
+      "warden/sonic": "warden/sonic",
+      "stray/rime": "stray/rime",
+      "stray/fletch": "stray/fletch",
+      "stray/iceblind": "stray/iceblind",
+      "stray/snowshoe": "stray/snowshoe",
+      "stray/thaw": "stray/thaw",
+      "stray/frost_third_hit": "stray/rime",
+      "wither_skeleton/soot": "wither_skeleton/soot",
+      "wither_skeleton/edge": "wither_skeleton/edge",
+      "wither_skeleton/sidestep": "wither_skeleton/sidestep",
+      "wither_skeleton/scabbard": "wither_skeleton/scabbard",
+      "wither_skeleton/sentence": "wither_skeleton/sentence",
+      "wither_skeleton/parry_counter": "wither_skeleton/sidestep",
+      "drowned/shoal": "drowned/shoal",
+      "drowned/tines": "drowned/tines",
+      "drowned/riptide": "drowned/riptide",
+      "drowned/shore": "drowned/shore",
+      "drowned/surge": "drowned/surge",
+      "drowned/drowned_tide_v6": "drowned/tines",
+      "zombified_piglin/feud": "zombified_piglin/feud",
+      "zombified_piglin/sword": "zombified_piglin/sword",
+      "zombified_piglin/rally": "zombified_piglin/rally",
+      "zombified_piglin/drag": "zombified_piglin/drag",
+      "zombified_piglin/warrant": "zombified_piglin/warrant",
+      "zombified_piglin/feud_return": "zombified_piglin/feud",
+      "zombified_piglin/feud_pursuit": "zombified_piglin/feud",
+      "spider/feet": "spider/feet",
+      "spider/pounce": "spider/pounce",
+      "spider/spool": "spider/spool",
+      "spider/molt": "spider/molt",
+      "spider/snare": "spider/snare",
+      "spider/ambush_hit_v6": "spider/molt",
+      "cave_spider/poison": "cave_spider/poison",
+      "cave_spider/pinch": "cave_spider/pinch",
+      "cave_spider/burrow": "cave_spider/burrow",
+      "cave_spider/sac": "cave_spider/sac",
+      "cave_spider/mine": "cave_spider/mine",
+      "silverfish/hide": "silverfish/hide",
+      "silverfish/gnaw": "silverfish/gnaw",
+      "silverfish/sidetrack": "silverfish/sidetrack",
+      "silverfish/masonry": "silverfish/masonry",
+      "silverfish/fault": "silverfish/fault",
+      "bee/nectar": "bee/nectar",
+      "bee/dust": "bee/dust",
+      "bee/wingbeat": "bee/wingbeat",
+      "bee/flower": "bee/flower",
+      "bee/sting": "bee/sting",
+      "magma_cube/hearth": "magma_cube/hearth",
+      "magma_cube/splash": "magma_cube/splash",
+      "magma_cube/spring": "magma_cube/spring",
+      "magma_cube/vent": "magma_cube/vent",
+      "magma_cube/caldera": "magma_cube/caldera",
+      "blaze/cage": "blaze/cage",
+      "blaze/salvo": "blaze/salvo",
+      "blaze/updraft": "blaze/updraft",
+      "blaze/stoke": "blaze/stoke",
+      "blaze/furnace": "blaze/furnace",
+      "blaze/heat_indicator_v6": "blaze/cage",
+      "guardian/quill": "guardian/quill",
+      "guardian/thread": "guardian/thread",
+      "guardian/flick": "guardian/flick",
+      "guardian/scale": "guardian/scale",
+      "guardian/prism": "guardian/prism",
+      "piglin_brute/breach": "piglin_brute/breach",
+      "piglin_brute/axe": "piglin_brute/axe",
+      "piglin_brute/stamp": "piglin_brute/stamp",
+      "piglin_brute/stride": "piglin_brute/stride",
+      "piglin_brute/fervor": "piglin_brute/fervor",
+      "piglin_brute/anger_hurt": "piglin_brute/breach",
+      "piglin_brute/full_anger": "piglin_brute/breach",
+      "phantom/nightfall": "phantom/nightfall",
+      "phantom/climb": "phantom/climb",
+      "phantom/dive": "phantom/dive",
+      "phantom/bank": "phantom/bank",
+      "phantom/flyby": "phantom/flyby",
+      "iron_golem/cracks": "iron_golem/cracks",
+      "iron_golem/uppercut": "iron_golem/uppercut",
+      "iron_golem/poppy": "iron_golem/poppy",
+      "iron_golem/repair": "iron_golem/repair",
+      "iron_golem/watch": "iron_golem/watch",
+      "panda/belly": "panda/belly",
+      "panda/roll": "panda/roll",
+      "panda/nap": "panda/nap",
+      "panda/sneeze": "panda/sneeze",
+      "panda/grove": "panda/grove",
+      "panda/tai_chi_strike": "panda/belly",
       "enderman/gaze": "enderman/gaze",
       "enderman/ambush": "enderman/ambush",
       "enderman/borrow": "enderman/borrow",
@@ -4120,48 +4178,6 @@
       "enderman/court": "enderman/court",
       "enderman/frenzy_step": "enderman/frenzy_step",
       "enderman/rift_return": "enderman/gaze",
-      "ghast/return_to_sender": "ghast/return_to_sender",
-      "ghast/tear": "ghast/tear",
-      "ghast/feint": "ghast/feint",
-      "ghast/updraft": "ghast/updraft",
-      "ghast/salvo": "ghast/salvo",
-      "ghast/cry_guard": "ghast/return_to_sender",
-      "guardian/quill": "guardian/quill",
-      "guardian/thread": "guardian/thread",
-      "guardian/flick": "guardian/flick",
-      "guardian/scale": "guardian/scale",
-      "guardian/prism": "guardian/prism",
-      "iron_golem/cracks": "iron_golem/cracks",
-      "iron_golem/uppercut": "iron_golem/uppercut",
-      "iron_golem/poppy": "iron_golem/poppy",
-      "iron_golem/repair": "iron_golem/repair",
-      "iron_golem/watch": "iron_golem/watch",
-      "killer_rabbit/belly": "killer_rabbit/belly",
-      "killer_rabbit/roll": "killer_rabbit/roll",
-      "killer_rabbit/nap": "killer_rabbit/nap",
-      "killer_rabbit/sneeze": "killer_rabbit/sneeze",
-      "killer_rabbit/grove": "killer_rabbit/grove",
-      "magma_cube/hearth": "magma_cube/hearth",
-      "magma_cube/splash": "magma_cube/splash",
-      "magma_cube/spring": "magma_cube/spring",
-      "magma_cube/vent": "magma_cube/vent",
-      "magma_cube/caldera": "magma_cube/caldera",
-      "mutant_zombie/frenzy": "mutant_zombie/frenzy",
-      "mutant_zombie/lunge": "mutant_zombie/lunge",
-      "mutant_zombie/rend": "mutant_zombie/rend",
-      "mutant_zombie/ironhide": "mutant_zombie/ironhide",
-      "mutant_zombie/carrion": "mutant_zombie/carrion",
-      "panda/belly": "panda/belly",
-      "panda/roll": "panda/roll",
-      "panda/nap": "panda/nap",
-      "panda/sneeze": "panda/sneeze",
-      "panda/grove": "panda/grove",
-      "panda/tai_chi_strike": "panda/tai_chi_strike",
-      "phantom/nightfall": "phantom/nightfall",
-      "phantom/climb": "phantom/climb",
-      "phantom/dive": "phantom/dive",
-      "phantom/bank": "phantom/bank",
-      "phantom/flyby": "phantom/flyby",
       "piglin/nugget": "piglin/nugget",
       "piglin/bolt": "piglin/bolt",
       "piglin/barter": "piglin/barter",
@@ -4171,99 +4187,113 @@
       "piglin/bargain_ward": "piglin/bargain_ward",
       "piglin/bargain_pearl": "piglin/bargain_pearl",
       "piglin/credit_return": "piglin/nugget",
-      "piglin_brute/breach": "piglin_brute/breach",
-      "piglin_brute/axe": "piglin_brute/axe",
-      "piglin_brute/stamp": "piglin_brute/stamp",
-      "piglin_brute/stride": "piglin_brute/stride",
-      "piglin_brute/fervor": "piglin_brute/fervor",
-      "piglin_brute/anger_hit": "piglin_brute/breach",
-      "piglin_brute/anger_hurt": "piglin_brute/breach",
-      "piglin_brute/full_anger": "piglin_brute/breach",
-      "piglin_brute/axe_return": "piglin_brute/breach",
-      "ravager/cracks": "ravager/cracks",
-      "ravager/uppercut": "ravager/uppercut",
-      "ravager/poppy": "ravager/poppy",
-      "ravager/repair": "ravager/repair",
-      "ravager/watch": "ravager/watch",
-      "ravager/momentum_attack": "ravager/momentum_attack",
-      "ravager/momentum_skill": "ravager/momentum_skill",
-      "silverfish/hide": "silverfish/hide",
-      "silverfish/gnaw": "silverfish/gnaw",
-      "silverfish/sidetrack": "silverfish/sidetrack",
-      "silverfish/masonry": "silverfish/masonry",
-      "silverfish/fault": "silverfish/fault",
-      "skeleton/notch": "skeleton/notch",
-      "skeleton/shaft": "skeleton/shaft",
-      "skeleton/shove": "skeleton/shove",
-      "skeleton/draw": "skeleton/draw",
-      "skeleton/palisade": "skeleton/palisade",
-      "skeleton/kill_return": "skeleton/kill_return",
-      "skeleton/draw_impact": "skeleton/notch",
-      "skeleton_horse_rider/soot": "skeleton_horse_rider/soot",
-      "skeleton_horse_rider/edge": "skeleton_horse_rider/edge",
-      "skeleton_horse_rider/sidestep": "skeleton_horse_rider/sidestep",
-      "skeleton_horse_rider/scabbard": "skeleton_horse_rider/scabbard",
-      "skeleton_horse_rider/sentence": "skeleton_horse_rider/sentence",
+      "ghast/return_to_sender": "ghast/return_to_sender",
+      "ghast/tear": "ghast/tear",
+      "ghast/feint": "ghast/feint",
+      "ghast/updraft": "ghast/updraft",
+      "ghast/salvo": "ghast/salvo",
       "slime/molt": "slime/molt",
       "slime/bank_shot": "slime/bank_shot",
       "slime/body_slam": "slime/body_slam",
       "slime/springboard": "slime/springboard",
       "slime/quiver": "slime/quiver",
-      "spider/feet": "spider/feet",
-      "spider/pounce": "spider/pounce",
-      "spider/spool": "spider/spool",
-      "spider/molt": "spider/molt",
-      "spider/snare": "spider/snare",
-      "spider/ambush_hit_v6": "spider/ambush_hit_v6",
+      "ravager/cracks": "ravager/cracks",
+      "ravager/uppercut": "ravager/uppercut",
+      "ravager/poppy": "ravager/poppy",
+      "ravager/repair": "ravager/repair",
+      "ravager/watch": "ravager/watch",
+      "chicken_jockey/frenzy": "chicken_jockey/frenzy",
+      "chicken_jockey/lunge": "chicken_jockey/lunge",
+      "chicken_jockey/rend": "chicken_jockey/rend",
+      "chicken_jockey/ironhide": "chicken_jockey/ironhide",
+      "chicken_jockey/carrion": "chicken_jockey/carrion",
       "spider_jockey/notch": "spider_jockey/notch",
       "spider_jockey/shaft": "spider_jockey/shaft",
       "spider_jockey/shove": "spider_jockey/shove",
       "spider_jockey/draw": "spider_jockey/draw",
       "spider_jockey/palisade": "spider_jockey/palisade",
-      "spider_jockey/wall_ride_v6": "skeleton/notch",
-      "stray/rime": "stray/rime",
-      "stray/fletch": "stray/fletch",
-      "stray/iceblind": "stray/iceblind",
-      "stray/snowshoe": "stray/snowshoe",
-      "stray/thaw": "stray/thaw",
-      "stray/frost_refund": "stray/rime",
-      "stray/frost_third_hit": "stray/rime",
-      "warden/vibration": "warden/vibration",
-      "warden/tap": "warden/tap",
-      "warden/listen": "warden/listen",
-      "warden/pursue": "warden/pursue",
-      "warden/sonic": "warden/sonic",
-      "wither/armor": "wither/armor",
-      "wither/skull": "wither/skull",
-      "wither/chorus_skull": "wither/chorus_skull",
-      "wither/brand": "wither/brand",
-      "wither/ward": "wither/ward",
-      "wither/chorus_break": "wither/chorus_break",
-      "wither/storm": "wither/storm",
-      "wither_skeleton/soot": "wither_skeleton/soot",
-      "wither_skeleton/edge": "wither_skeleton/edge",
-      "wither_skeleton/sidestep": "wither_skeleton/sidestep",
-      "wither_skeleton/scabbard": "wither_skeleton/scabbard",
-      "wither_skeleton/sentence": "wither_skeleton/sentence",
-      "wither_skeleton/execution_refund": "wither_skeleton/soot",
-      "wither_skeleton/parry_counter": "wither_skeleton/soot",
-      "zombie/frenzy": "zombie/frenzy",
-      "zombie/lunge": "zombie/lunge",
-      "zombie/rend": "zombie/rend",
-      "zombie/ironhide": "zombie/ironhide",
-      "zombie/carrion": "zombie/carrion",
-      "zombie/rot_resilience": "zombie/frenzy",
-      "zombified_piglin/feud": "zombified_piglin/feud",
-      "zombified_piglin/sword": "zombified_piglin/sword",
-      "zombified_piglin/rally": "zombified_piglin/rally",
-      "zombified_piglin/drag": "zombified_piglin/drag",
-      "zombified_piglin/warrant": "zombified_piglin/warrant",
-      "zombified_piglin/feud_return": "zombified_piglin/feud",
+      "spider_jockey/wall_ride_v6": "spider_jockey/notch",
+      "skeleton_horse_rider/soot": "skeleton_horse_rider/soot",
+      "skeleton_horse_rider/edge": "skeleton_horse_rider/edge",
+      "skeleton_horse_rider/sidestep": "skeleton_horse_rider/sidestep",
+      "skeleton_horse_rider/scabbard": "skeleton_horse_rider/scabbard",
+      "skeleton_horse_rider/sentence": "skeleton_horse_rider/sentence",
+      "charged_creeper/fuse": "charged_creeper/fuse",
+      "charged_creeper/spark": "charged_creeper/spark",
+      "charged_creeper/leap": "charged_creeper/leap",
+      "charged_creeper/defuse": "charged_creeper/defuse",
+      "charged_creeper/overload": "charged_creeper/overload",
+      "charged_creeper/anger_hit": "charged_creeper/fuse",
+      "charged_creeper/anger_hurt": "charged_creeper/fuse",
+      "killer_rabbit/belly": "killer_rabbit/belly",
+      "killer_rabbit/roll": "killer_rabbit/roll",
+      "killer_rabbit/nap": "killer_rabbit/nap",
+      "killer_rabbit/sneeze": "killer_rabbit/sneeze",
+      "killer_rabbit/grove": "killer_rabbit/grove",
+      "mutant_zombie/frenzy": "mutant_zombie/frenzy",
+      "mutant_zombie/lunge": "mutant_zombie/lunge",
+      "mutant_zombie/rend": "mutant_zombie/rend",
+      "mutant_zombie/ironhide": "mutant_zombie/ironhide",
+      "mutant_zombie/carrion": "mutant_zombie/carrion",
       "pillager/magazine": "pillager/magazine",
       "pillager/powder_bolt": "pillager/powder_bolt",
       "pillager/smokescreen": "pillager/smokescreen",
       "pillager/quick_slide": "pillager/quick_slide",
       "pillager/curtain_salvo": "pillager/curtain_salvo"
+    }
+  },
+  "rosterV8": {
+    "author": "art/v8_catalog_bindings.py",
+    "heroes": 34,
+    "skills": 199,
+    "iconPolicy": "Preserve dedicated flat icons; explicit same-hero helper aliases",
+    "retiredBindingsRemoved": [
+      "bee/nectar_return",
+      "creeper/anger_hit",
+      "creeper/detonation_refund",
+      "elder_guardian/spine_guard",
+      "ghast/cry_guard",
+      "piglin_brute/anger_hit",
+      "piglin_brute/axe_return",
+      "ravager/momentum_attack",
+      "ravager/momentum_skill",
+      "skeleton/kill_return",
+      "slime/gel_guard",
+      "stray/frost_refund",
+      "wither/chorus_break",
+      "wither_skeleton/execution_refund"
+    ],
+    "sourceCasts": {
+      "chicken_jockey/lunge": {
+        "motif": "v5_chicken_jockey_lunge",
+        "selector": {
+          "hand_animation_on_swap": false,
+          "model": {
+            "type": "minecraft:model",
+            "model": "mobarena:item/cast/chicken_jockey/v5_chicken_jockey_lunge"
+          }
+        }
+      },
+      "iron_golem/repair": {
+        "motif": "golem_forge",
+        "selector": {
+          "hand_animation_on_swap": false,
+          "model": {
+            "type": "minecraft:model",
+            "model": "mobarena:item/cast/iron_golem/golem_forge"
+          }
+        }
+      },
+      "iron_golem/uppercut": {
+        "motif": "golem_uppercut",
+        "selector": {
+          "hand_animation_on_swap": false,
+          "model": {
+            "type": "minecraft:model",
+            "model": "mobarena:item/cast/iron_golem/golem_uppercut"
+          }
+        }
+      }
     }
   }
 }

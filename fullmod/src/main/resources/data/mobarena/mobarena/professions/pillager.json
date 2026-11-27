@@ -1,7 +1,7 @@
 {
   "id": "pillager",
   "name": "掠夺者",
-  "description": "灾厄阵营的四膛弩手。贴近敌人时用散矢封走位，用终章礼炮追击残血，也能架弩远射。",
+  "description": "四膛灾厄弹仓弩手。前三发散射，第四发终章礼炮；烟幕掩护滑步装填，架炮后手动发射四轮礼炮。",
   "icon": "CROSSBOW",
   "hidden": false,
   "skins": [
@@ -63,8 +63,8 @@
   },
   "combatRadii": {
     "hit": 0.65,
-    "selection": 1.0,
-    "push": 0.35
+    "push": 0.35,
+    "selection": 1.0
   },
   "passiveId": "magazine",
   "presentation": {
@@ -339,7 +339,7 @@
       "scatterRange": 8.5,
       "finaleRange": 11,
       "slideBoost": 0.15,
-      "slideBoostPerRank": 0.01
+      "slideBoostPerRank": 0
     },
     "attackSpeedConversion": {
       "adPerBonus": 0.4,
@@ -381,33 +381,44 @@
   },
   "skills": {
     "magazine": {
-      "name": "四膛弹仓",
-      "summary": "四发固定弹仓：前三发散射，终章必暴击并加速。额外攻速转为攻击力。",
-      "description": "连弩每0.75秒可射一发。前三发向24度扇区射出3支钢矢，射程8.5格。对同一目标第一支造成100%攻击力的物理伤害，后续每支追加45%，合计最多190%。\n第4发射程11格，穿过沿途敌人，必定暴击，造成150%攻击力与14%目标已损生命的物理伤害。弹道终点爆炸，半径2.2格，溅射伤害为60%。击发后加速25%，持续1.8秒。带「不祥之兆」的目标额外承受35/48/61/74/87点物理伤害，终章加速延长0.8秒。\n空仓换弹2秒，期间可以移动和施法。未满弹且脱战7秒时补满。每10%额外攻速转化为4%额外攻击力与2个百分点终章加速。被动在1/5/9/13/17级自动成长。",
-      "trigger": "trait",
-      "input": "aimed",
       "slot": 0,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 4,
+      "interval": 20,
+      "name": "四膛弹仓",
+      "summary": "四发固定弹仓：前三发三重散射，第四发必暴击并狂欢加速。",
+      "description": "固定4发弹仓与0.75秒射速。前三发射程8.5格、24度三重散射：同一目标首支100%攻击力，后两支各45%，全中190%。第四发射程11格，必暴击造成150%攻击力与14%目标已损生命物理伤害，终点半径2.2格溅射60%，并提高25%移速1.8秒；命中本人不祥之兆追加35/48/61/74/87点物理伤害，加速延长0.8秒。空仓换弹2秒，脱战7秒自动补满。每10%额外攻速转为4%攻击力与2个百分点狂欢移速。",
+      "trigger": "trait",
+      "input": "aimed",
       "cooldown": 0,
       "cost": 0,
-      "interval": 20,
       "effects": []
     },
     "powder_bolt": {
       "slot": 1,
-      "name": "爆裂礼花矢",
-      "summary": "射出穿透礼花矢并引爆火药轨。撞墙会提前引爆，敌方临时掩体也会被拆毁。",
-      "description": "沿10格直线射出宽1.3格的礼花矢，穿透时造成48/64/80/96/112（+45%攻击力）点物理伤害。\n落地或飞到终点0.6秒后，沿火药轨和终点半径2格发生爆炸，造成78/104/130/156/182（+65%攻击力）点物理伤害。撞到实心墙或敌方临时掩体时，引爆延迟降为0.15秒，并拆毁撞到的敌方临时掩体。换弹期间可用。",
-      "trigger": "cast",
-      "input": "aimed",
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
+      "interval": 20,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
+      "name": "爆裂礼花矢",
+      "summary": "穿透留火药轨，二段引爆；撞墙提前爆炸并拆敌方临时墙。",
+      "description": "10格长、1.3格宽的穿透矢造成48/64/80/96/112（+45%攻击力）点物理伤害。0.6秒后火药轨与终点半径2格爆炸，造成78/104/130/156/182（+65%攻击力）点物理伤害。撞实心墙或敌方临时墙时改为0.15秒提前引爆，并拆毁撞到的敌方临时墙；换弹期间可用。",
+      "trigger": "cast",
+      "input": "aimed",
       "cooldown": 7,
       "cost": 0,
-      "interval": 20,
       "effects": [
         {
           "type": "damage",
@@ -453,29 +464,32 @@
           "adRatio": 0.65,
           "apRatio": 0
         }
-      },
+      }
+    },
+    "smokescreen": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
       "presentation": {
         "feedback": {
           "hitstopMs": 70,
           "cameraShake": {
             "durationMs": 120
           }
-        }
-      }
-    },
-    "smokescreen": {
-      "slot": 2,
+        },
+        "castWindup": 0,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
       "name": "黑火药烟幕筒",
-      "summary": "在目标区域留下减速烟幕，限制区内敌人的视野并留下标记。",
-      "description": "在10格内选地，0.35秒后引爆半径3格的烟幕筒，造成40/54/68/82/96（+35%法术强度）点魔法伤害。\n烟幕持续3秒。烟幕内的敌人无法看清烟幕外的单位，移速降低35%。被烟幕覆盖会刷新「不祥之兆」，离开后仍可保留4.5秒。",
+      "summary": "浓灰烟幕致盲、减速并留下不祥之兆。",
+      "description": "在10格内炸出半径3格、持续3秒的烟幕，造成40/54/68/82/96（+35%法术强度）点魔法伤害。区内敌人视野大幅缩窄、移速降低35%，并获得4.5秒不祥之兆。",
       "trigger": "cast",
       "input": "aimed",
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "cooldown": 13,
       "cost": 0,
-      "interval": 20,
       "effects": [
         {
           "type": "buff",
@@ -518,29 +532,32 @@
         "perRank": 14,
         "adRatio": 0,
         "apRatio": 0.35
-      },
+      }
+    },
+    "quick_slide": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
       "presentation": {
         "feedback": {
           "hitstopMs": 70,
           "cameraShake": {
             "durationMs": 120
           }
-        }
-      }
-    },
-    "quick_slide": {
-      "slot": 3,
+        },
+        "castWindup": 0,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
       "name": "滑步装填",
-      "summary": "向瞄准方向滑步并叠加护甲。按弹仓余量补弹或强化下一发。",
-      "description": "向瞄准方向滑行最多3.4格。获得10点护甲，持续4秒，最多叠两层。受击或普攻命中敌方英雄可刷新持续时间。\n余弹2或3发时补一发铁矢。空仓时中止换弹并装入1发铁矢和1发礼炮弹。满仓或只剩礼炮弹时，下一发提高15%/16%/17%/18%/19%射击伤害。普攻命中敌方英雄缩短此技能冷却1秒，每次齐射触发一次。",
+      "summary": "滑步叠硬甲并按余弹装填，满仓或仅余礼炮时强化下一发。",
+      "description": "滑步3.4格，获得一层10护甲的劫掠硬甲，持续4秒、最多2层。立即补1发；换弹期中断换弹并补2发。满仓或仅剩第四发时保留弹序，改为下一发伤害提高15%。普攻命中英雄缩短E剩余冷却1秒，每轮齐射一次。",
       "trigger": "cast",
       "input": "aimed",
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
       "cooldown": 11,
       "cost": 0,
-      "interval": 20,
       "effects": [
         {
           "type": "dash",
@@ -555,28 +572,32 @@
           "duration": 80
         }
       ],
+      "movementRangeScale": 1
+    },
+    "curtain_salvo": {
+      "slot": 4,
+      "maxRank": 5,
+      "requiredLevel": 3,
+      "levelStep": 3,
+      "interval": 20,
       "presentation": {
         "feedback": {
           "hitstopMs": 70,
           "cameraShake": {
             "durationMs": 120
           }
-        }
-      }
-    },
-    "curtain_salvo": {
-      "slot": 4,
+        },
+        "castWindup": 0,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
       "name": "灾厄礼炮齐射",
-      "summary": "架起连弩，在扇形射界内手动发射四发礼炮。最后一发必暴击。",
-      "description": "原地架炮最多6秒。鼠标手动瞄准，左键每次发射一发，最多4发。再按大招键收炮，硬控可以打断。炮弹飞出最多18格，射界55度，命中首个敌方英雄或到达终点时爆炸。收炮后补满常态弹仓。\n前3发的爆炸半径为2.2格，造成75/98/121/144/167（+42%攻击力）点物理伤害，减速65%持续0.8秒，并施加4.5秒「不祥之兆」。\n最后一发的爆炸半径为3格。终章暴击伤害为150/195/240/285/330（+80%攻击力）点物理伤害，另加20%目标已损生命物理伤害。已带「不祥之兆」的敌人还会眩晕0.6秒。",
+      "summary": "单膝架炮，18格射界内手动四发礼炮；收炮补满常态四膛。",
+      "description": "展开战旗并原地架炮最多6秒，在18格、55度扇区内手动发射4发礼炮；再按R或受到打断时收炮，补满常态4发。前三发每发造成75/98/121/144/167（+42%攻击力）点物理伤害、65%减速与显形的不祥之兆。第四发必暴击造成150/195/240/285/330（+80%攻击力、+20%目标已损生命）点物理伤害，命中本人不祥之兆额外眩晕0.6秒。没有自动代发礼炮。",
       "trigger": "cast",
       "input": "aimed",
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
       "cooldown": 22,
       "cost": 0,
-      "interval": 20,
       "effects": [],
       "area": {
         "shape": "cone",
@@ -643,14 +664,6 @@
           }
         ],
         "finalOmenStunTicks": 12
-      },
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 70,
-          "cameraShake": {
-            "durationMs": 120
-          }
-        }
       }
     }
   }

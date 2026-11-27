@@ -1,11 +1,17 @@
 {
   "name": "腐躯韧性",
-  "description": "韧性提高30%，可缩短受韧性影响的控制。",
+  "description": "生命低于40%时，韧性提高30%。",
   "kind": "buff",
   "mechanic": "none",
   "duration": 6,
+  "interval": 20,
+  "maxStacks": 1,
   "stats": {
     "tenacity": 0.3
   },
-  "color": "#ACBF71"
+  "strength": 0,
+  "color": "#ACBF71",
+  "icon": "PAPER",
+  "priority": 45,
+  "tenacity": false
 }
