@@ -694,7 +694,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -703,7 +703,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -712,7 +712,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -721,7 +721,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -730,7 +730,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -739,7 +739,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -762,7 +762,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -771,7 +771,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -780,7 +780,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -789,7 +789,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -798,7 +798,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -807,7 +807,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -830,7 +830,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -839,7 +839,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -848,7 +848,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -857,7 +857,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -866,7 +866,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -875,415 +875,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        2.874,
-        5.62,
-        7.874
-      ],
-      "to": [
-        3.126,
-        12.34,
-        8.126
-      ],
-      "faces": {
-        "down": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "up": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "north": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "south": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "east": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "west": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        2.832,
-        11.99,
-        7.832
-      ],
-      "to": [
-        3.168,
-        12.97,
-        8.168
-      ],
-      "faces": {
-        "down": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "up": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "north": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "south": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "east": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "west": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        2.23,
-        7.895,
-        7.552
-      ],
-      "to": [
-        3.77,
-        8.105,
-        8.448
-      ],
-      "faces": {
-        "down": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "up": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "north": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "south": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "east": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "west": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        12.874,
-        5.62,
-        7.874
-      ],
-      "to": [
-        13.126,
-        12.34,
-        8.126
-      ],
-      "faces": {
-        "down": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "up": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "north": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "south": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "east": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "west": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        12.832,
-        11.99,
-        7.832
-      ],
-      "to": [
-        13.168,
-        12.97,
-        8.168
-      ],
-      "faces": {
-        "down": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "up": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "north": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "south": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "east": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "west": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        12.23,
-        7.895,
-        7.552
-      ],
-      "to": [
-        13.77,
-        8.105,
-        8.448
-      ],
-      "faces": {
-        "down": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "up": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "north": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "south": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "east": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "west": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1296,6 +888,9 @@
   ],
   "textures": {
     "ink": "mobarena:item/cast/wither_skeleton",
-    "particle": "mobarena:item/cast/wither_skeleton"
+    "particle": "mobarena:item/cast/wither_skeleton",
+    "feature_0": "mobarena:item/weapon_surface/bone_block_side",
+    "feature_1": "mobarena:item/weapon_surface/white_wool",
+    "feature_2": "mobarena:item/weapon_surface/brown_wool"
   }
 }

@@ -1,14 +1,36 @@
 # MobArena 开发交接
 
-开发主线为双端 Fabric，当前工作版本与发布目标为 **0.5.1 / 协议 v4**，源码合入通道为 `main`。先读[本轮交接](docs/handoff-fabric-0.5.1.zh-CN.md)、[当前进度](docs/progress.zh-CN.md)、[模组使用说明](fullmod/README.md)及[数据包作者指南](docs/datapack-fabric.zh-CN.md)。`ArenaCatalog` 原子加载与同步数据包；默认 33 职业、194 技能记录、72 状态。`HeroProfile` 保存各职业成长，新七职业 ID 必须与各自资源路径一致，不能保留来源职业 ID。`NativeCombatActor` 实现共享 `CombatActor` 并挂在实体 runtime attachment 上，全局 `ACTORS` 仅为迭代索引。HP 只由原版扣减；`NativeDamageMixin` 和 `PlayerNativeDamageMixin` 在原生许可的 `actuallyHurt` 增量处规划外来伤害，prepared owned hit 不再重算，原生玩家独立 HP 路径也必须覆盖。
+本次发布准备使用隔离分支 `codex/publish-beta10-20261127`，最终合入目标为 **`main`**。实现基线为 `codex/fabric-v6-preview` 的 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801`，工作版本为 **0.6.0-beta.10 / 协议 v6**；原始 `codex/skill-vfx-fidelity-20261127` 实现工作区保留。本组仅发布已有源码、产物与验证进度，不新实现v7英雄、怪物形态或战斗手感。真实MR、合并和远端SHA以[最新发布记录](docs/progress.zh-CN.md#2026-11-27发布准备)为准，不将准备阶段或静态报告当作已交付。先读[本批交接](docs/skill-vfx-runtime.zh-CN.md)、[实现快照](docs/progress.zh-CN.md#fabric-060-beta10)与 [v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)。下方历史分支/实机记录不能当作 beta.10 验收。只使用 `fullmod/tools/roster_v6.py`，禁止旧 v5/Paper 配方覆盖 v6。主动最高五阶，同槽变招继承基础槽，存档兼容四阶。
+
+## 当前开发约定
+
+33职业、205技能记录、87状态；三个 `fullmod/art/vfx_scenes_*.py` 显式定义每技能阶段，`build_native_skill_scenes.py` 生成 `native_skill_scenes.json`、报告与参考摘要。`NativeSkillScenes` 优先原生GPU网格，保留显式 `itemModel` 和 `clientFx.scene:none` 覆盖以及Shader不可用的旧模型回退。姿势/时装不改变玩家碰撞箱或骑乘单位归属；视觉按本地帧率，伤害仍由服务器20Hz裁定。
+
+`ClientRegions.Sample` 是真实中心/目标/时序/朝向/蓄力/拖线来源，路径朝向取当前段切线。目标链和命中层数读 `SceneStatusPackets.Target`，不猜客户端最近敌人。消费Buff保存在CastLease与Region语义旗标，命中recent层仅给接触特效，不能续状态。原生特效8 MiB文件与结构/类型/几何预算加载校验失败应退回旧效果。全帧8192面，状态优先2048，真实物件预留512；预算耗尽须停止CPU顶点变换。
+
+`HeroResourceView` 只投影实际actor/状态/命中/召唤物，`HeroResourceBars/Labels` 根据职业替换主条或添加副条/离散槽。恢复与衰减必须读 `ArenaCombat.resourceRegeneration(ArenaServer.now())`；0级/停用被动不能假显示积势。苦力怕50为参考刻度、85为当前实际强化阈值，不因UI另改规则。鸡骑士仅统计自己召唤的鸡；骑兵momentum以服务器实际值为准。不得把商店金币当战斗金粒。
+
+敌方可叠层mark/debuff的圈环/计数只读发送给本人连接的 `private_marks_v1`，从真实activeLayer归属投影，不广播私有包。独立层按来源、直接合并层按实际最后归属处理；净化、来源关闭、换职/世界与重载撤销。临时不可见只隐藏客户端标记，不立即销毁有效授权，未spawn最多200tick待匹配。受术者自己仍有真实Debuff层数/时间，旧模型回退也不能漏私有标记。
+
+临时地形只按 `terrain_scene_v1` 中真实成功放置的CELL坐标和租约渲染，不扫描天然同材质方块。`ClientTerrain` 与 `ArenaFields` 按wall ID重放/更新/撤销，持续光缝不得早于墙寿命结束。Panda治疗域可独立于实际放块成功，不得用完整墙蓝图假冒成功地形。
+
+本批默认不跑单测、不构建根Maven、不启动Minecraft、不接受EULA、不部署。仅在 `fullmod/` 执行定向 `compileJava compileClientJava validateCatalog remapJar -x test`，再跑原生场景/作者/归档/SHA检查。软件预览明确 `SOFTWARE / AUTHOR SPACE / NOT IN-GAME`，不能代替客户端Shader、Mixin、多人与图片保真验收。当前HTML冻结在既有全英雄只读图鉴，本批不生成网页模型演示或刷新HTML。
+
+时装作者有已知严格复现缺口：本机Pillow 12.2.0 / libjpeg-turbo 3.1.4.1下，`art/hero_costumes.py --check` 的 `skeleton.png` 有8296像素、9592通道不同，所有通道差均为1；模型JSON和肖像PNG字节完全一致，具体原因未经证实。不能按纯PNG封装差处理，不加容差，不重写/重画既有图片来通过检查。归档资源一致性不代表作者配方复现成功；细节见[本批验证限制](docs/skill-vfx-runtime.zh-CN.md#构建与验证)。
+
+详细 HUD 开启时由 M 打开/关闭个人背包，关闭详细 HUD 后恢复用户原版背包键（League 简版用 C）。不修改用户全局键位、不接管聊天或其他界面，M 手势的按下/松开状态独立于战斗热键。MobArena 状态/管理员提示统一标记为 `CombatFeedback.NOTICE`，详细 HUD 不显示这些动作栏白字，原版消息与简版提示保留。快捷栏第 8/9 格的训练徽记/调试退出在个人背包（创造模式限 Inventory 页）可空光标左右单击，和持物右键共用 `ControlItemActions`；升级仍打开原训练界面，不是直接加一级，服务端 OP 边界不变。
+
+## 历史 Fabric 0.5.1 约定
+
+以下0.5.1版本、名册、v5工具和发布记录保留历史含义；与上方当前v6约定冲突时以上方为准，不能执行旧作者工具覆盖v6。历史工作版本与发布目标为 **0.5.1 / 协议 v4**，合入通道为 `main`。[历史交接](docs/handoff-fabric-0.5.1.zh-CN.md)保留33职业、194技能、72状态的快照。`ArenaCatalog` 原子加载与同步数据包，`HeroProfile` 保存各职业成长，ID与资源路径一致。`NativeCombatActor` 实现共享 `CombatActor` 并挂在实体runtime attachment上，全局表仅为迭代索引。HP只由原版扣减；`NativeDamageMixin` 和 `PlayerNativeDamageMixin` 在原生许可的 `actuallyHurt` 增量处规划外来伤害，prepared owned hit不再重算，原生玩家独立HP路径也必须覆盖。
 
 `PlayerActions` 驱动玩家六骨骼/整身/双手，142 个正槽位主动/变招与 33 套武器动作有绑定。`DefaultCostumes` 支持原生模型、骑手图层、变种覆盖层及六骨骼 ItemModel；装饰不改变玩家碰撞箱或创建真实骑乘。新七职业 GUI PNG 明确继承同族旧图，不声称新绘图标。`GpuSkillFx` 使用原生管线、帧时钟、Ribbon、贴花、独立 bloom 和局部折射；`ClientRegions.Sample.definition()` 为模型/GPU 提供同一份蓄力倍率、拖线长度与引导时间的运行时几何。即时释放使用带 actor/serial 的 `ClientRegions.Release`，结束后 60 tick 缓存只供视觉，不能延长伤害租约。只有视觉按帧更新，规则仍 20Hz，禁止恢复高频视觉实体位置广播。
 
 `ClientControl` 拦截移动/跳跃/攻击，服务端包与行为同时校验；玩家禁锢不能每 tick teleport，物品使用不能补偿基础移速。`ClientMotion` 只在真正 CAST 的安全即时自主位移预测，preview/延迟/光环/目标依赖/状态条件不先移动；预测期间只发送旋转，不发送预测坐标。`ServerMotion` 校验整个碰撞体、路径、边界和已加载 chunk；小误差仅视觉平滑。固定强控优先于 fear/grab steering，打断 voluntary motion，但保留外部击退、击飞及重力。队列输入捕获 world、catalog generation 与 classScope lease，重载/换职/换世界不得续跑旧 CAST。
 
-俯视自动瞄准槽 35 默认关闭；开启后每次普攻及技能释放都在服务端重新按玩家优先、怪物其次、队伍/射程/条件/弹道/可见性选目标，不能只替换短按方向。`actionFacing` 短租约保证真实出手朝向优先于默认屏幕 W。默认数字键 2–5 持住预览、松键释放，右键取消立即回 1、不补放。League 模式改 QWER/DF、装备 123456、C 背包、A 持住射程、鼠标攻击移动；键盘按下边沿即施法，只有 HUD 鼠标可拖拽/蓄力。主背包新槽 27 详细 HUD、17 League 控制、16 镜头解锁均默认关闭，16 只在 League 显示；独立偏好/原物 escrow 不扩大原九格保存格式。真正解锁光标，HUD/状态点击不能穿透为世界指令。45° / 11 格相机可配置；边缘平移与 visibility provider 不是完整战争迷雾。
+技能自动瞄准槽 35 默认关闭；开启后攻击性技能在服务端按玩家优先、怪物其次、队伍/射程/条件/弹道/可见性选目标。普攻由输入指令支配。`actionFacing` 短租约保留出手朝向。默认数字键 2–5 持住预览、松键释放，右键取消立即回 1。League 模式沿画面方向 WASD 移动，1–4 英雄技能、Q/E 召唤师技能、R/T/F/G/V/B 装备技能、详细 M/简版 C 背包、右键朝光标单次普攻。主背包槽 27 详细 HUD、17 League 控制、16 镜头解锁、15 镜头侧向；镜头侧向默认左侧，16 只在 League 显示。各槽独立保存偏好和原物。光标在 HUD/状态区的点击不能穿透为世界指令。45° / 11 格相机可配置。
 
-`CombatStats` 读取权威 actor 有效属性与实际每 5 秒恢复。个人背包只隐藏护甲槽绘制/点击，不删除原装备或改槽索引。`BattleLoadout.Provider` 预留六装备、两召唤师技能与金币，默认禁用；不得给占位授予玩法。`ServerNavigation` 批准有界原生步行路径，不逐 tick teleport；当前限 32 格、64 路点、512 节点/次、全服每 tick 8 次搜索、一格步差，水/飞行/车辆/跨世界与拥挤/高延迟另验收。
+`CombatStats` 读取权威 actor 有效属性与实际每 5 秒恢复。个人背包只隐藏护甲槽绘制/点击，不删除原装备或改槽索引。`BattleLoadout.Provider` 预留六装备、两召唤师技能与金币，默认禁用。v6 协议使用原生 WASD 输入与服务器已有强控校验，取消客户端路径和服务端点地导航。
 
 `SkillLifecycle` 支持充能与多段冷却，`ArenaSkills` 支持蓄力、定型直线、可中断引导、生命成本、属性联动、命中/击杀冷却返还、真实伤害和斩杀；`ArenaSummons` 提供有界原生实体 AI/脆弱假身。`oncePerCast` 防止召唤、切相或一次性资源节点随区域/引导脉冲重复。`cooldown` 的 `target:enemy,recipient:self,requireHit:true` 只认本次成功伤害，不能靠另一人的同 tick tag。`ArenaShields` 支持六种盾；黑盾阻止新控制、不自动净化，法术盾抵挡整次技能，弹道盾不挡普通范围伤害，同名被动容量盾不叠加，重伤不削盾。死亡续战/复活、完整分身镜像、敌方技能复制尚未实现，不把灵感当验收清单。
 
@@ -28,13 +50,13 @@
 
 作者配方只追加六份漂浮配置并精确移除旧末影龙 E `glide` 的自我栖落门禁，允许首次进入栖落；自定义条件与全部人工文案保持不变。新增呈现和这一条件修复会改变非文案投影摘要，当前验证与产物见[0.5.1 交接](docs/handoff-fabric-0.5.1.zh-CN.md)与[进度](docs/progress.zh-CN.md#低空漂浮)，旧发行报告和实机记录不覆盖本次追加功能。
 
-## v6 后续开发 TODO
+## v6 实施与验收
 
-两份 v6 原稿和 `docs/art-concepts/` 的 129 张 JPEG 已作为后续资料归档。本轮未实施全英雄技能重做、图标裁切、形变或人形时装切换。后续先读[开发 TODO](docs/todo/hero-redesign-v6.zh-CN.md)，用户最新决定为玩家回归人形骨骼，通过装备时装呈现职业差异；骑兵与马、蜘蛛等坐骑按同一个整体进行伤害、技能、控制、生命和归属判定。只有明确的特殊角色设计才允许坐骑独立生命。此次资料中的独立坐骑建模资源不能默认生成独立战斗单位。
+两份v6原稿与129张JPEG保留为参考。全英雄技能、图标、形变、人形时装已由此前v6批次接入；本批补逐技能原生场景、资源UI与私有叠层标记。实施与未验收边界见[v6清单](docs/todo/hero-redesign-v6.zh-CN.md)。玩家自身骨骼是整体战斗单位，骑手与马/蛛的模型资源不默认生成独立血条或战斗实体。只有明确特殊职业设计才允许坐骑独立生命。
 
 ## 新电脑接续
 
-跨电脑接续通道为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，0.5.1 产物在 `fullmod/dist/`，最终提交、PR 与远端 SHA 见[当前进度](docs/progress.zh-CN.md#仓库交付状态)。新会话在独立目录克隆 `main`，核对版本、工作区及远端 SHA，再接续开发。先读[0.5.1 交接](docs/handoff-fabric-0.5.1.zh-CN.md)、[Fabric 使用指南](fullmod/README.md)和[v6 TODO](docs/todo/hero-redesign-v6.zh-CN.md)。完整源码不能用单个 JAR 代替，旧实机记录不能代替当前验收。
+新会话应独立克隆最终接续分支 `main`，核对版本、工作区、HEAD与实际远端SHA。beta.10实现时为本地快照，本次仓库交付状态以[最新发布记录](docs/progress.zh-CN.md#2026-11-27发布准备)为准；只有确认对应提交/MR已合入，才将主干视为本批源码来源。先读[本批交接](docs/skill-vfx-runtime.zh-CN.md)、[Fabric使用指南](fullmod/README.md)和[v6清单](docs/todo/hero-redesign-v6.zh-CN.md)；产物在 `fullmod/dist/`。完整源码不能用JAR代替，旧实机记录不能代替当前验收。
 
 0.5.0 的历史交付为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)，实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，发布入口为 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)。`codex/league-controls-platform-20261126` 和开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8` 仅作历史溯源。
 

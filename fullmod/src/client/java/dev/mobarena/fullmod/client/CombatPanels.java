@@ -1,9 +1,12 @@
 package dev.mobarena.fullmod.client;
 
+import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.Wire;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -11,18 +14,27 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import org.joml.Vector2i;
 
 /** Optional horizontal combat panel. Empty equipment/summoner slots confer no gameplay capability. */
 public final class CombatPanels {
     private static final int WIDTH = 588, HEIGHT = 125;
     private static final int SKILLS_X = 275, SKILLS_Y = 35, SKILL_SIZE = 33, SKILL_STEP = 37;
+    private static final int UPGRADE_Y = 17, UPGRADE_WIDTH = 23, UPGRADE_HEIGHT = 15;
+    private static final int RANK_SIZE = 5, RANK_GAP = 1;
     private static final int PASSIVE_X = SKILLS_X - 25, SUMMONERS_X = SKILLS_X + 152, EQUIPMENT_X = 486;
     private static final int FRAME = 0xff73694b, INK = 0xf5111e22, TITLE = 0xffedcd8c, TEXT = 0xe6e5d9;
+    private static final long RESOURCE_FLASH_STEP = 140_000_000L;
+    private static final long RESOURCE_FLASH_DURATION = 4 * RESOURCE_FLASH_STEP;
+    private static final long LOCK_FLASH_DURATION = 420_000_000L;
+    private static final long[] LOCK_FLASH_UNTIL = new long[4];
     private static double pointerX = -1, pointerY = -1;
     private static int draggingSkill;
+    private static long resourceFlashUntil;
 
-    private record Layout(float left, float top, float scale) {
+    private record Layout(float left, float top, float scale, int height) {
         double x(double screenX) { return (screenX - left) / scale; }
         double y(double screenY) { return (screenY - top) / scale; }
     }
@@ -30,8 +42,9 @@ public final class CombatPanels {
     private CombatPanels() {}
 
     private static Layout layout(int width, int height) {
-        float scale = Math.max(.25f, Math.min(1.15f, Math.min((width - 12f) / WIDTH, (height - 12f) / (HEIGHT + 20))));
-        return new Layout((width - WIDTH * scale) / 2, height - HEIGHT * scale - 4, scale);
+        int panelHeight = HEIGHT + Math.max(0, HeroResourceBars.extraHeight(ClientStats.current(), 11) - 11);
+        float scale = Math.max(.25f, Math.min(1.15f, Math.min((width - 12f) / WIDTH, (height - 12f) / (panelHeight + 30))));
+        return new Layout((width - WIDTH * scale) / 2, height - panelHeight * scale - 4, scale, panelHeight);
     }
 
     private static Layout layout() {
@@ -54,18 +67,49 @@ public final class CombatPanels {
     public static void pointerMoved(double guiX, double guiY) { pointerX = guiX; pointerY = guiY; }
 
     public static boolean pointerOverPanel() {
-        if (!visible()) return false;
+        if (!visible()) return HeroResourceBars.hudContains(pointerX, pointerY);
         var bounds = layout();
-        return inside(bounds.x(pointerX), bounds.y(pointerY), 0, 0, WIDTH, HEIGHT)
+        return inside(bounds.x(pointerX), bounds.y(pointerY), 0, 0, WIDTH, bounds.height())
                 || StatusStrip.hudContains(pointerX, pointerY);
     }
 
     public static int hoverSkill() {
         if (!visible() || !cursorAvailable()) return 0;
         var bounds = layout();
-        double x = bounds.x(pointerX), y = bounds.y(pointerY);
+        return skillAt(bounds.x(pointerX), bounds.y(pointerY));
+    }
+
+    private static int skillAt(double x, double y) {
         for (int slot = 2; slot <= 5; slot++)
-            if (inside(x, y, SKILLS_X + (slot - 2) * SKILL_STEP, SKILLS_Y, SKILL_SIZE, SKILL_SIZE)) return slot;
+            if (inside(x, y, skillX(slot), SKILLS_Y, SKILL_SIZE, SKILL_SIZE)) return slot;
+        return 0;
+    }
+
+    private static int skillX(int slot) { return SKILLS_X + (slot - 2) * SKILL_STEP; }
+
+    private static int summonerX(int index) { return SUMMONERS_X + index * 25; }
+    private static int equipmentX(int index) { return EQUIPMENT_X + index % 3 * 31; }
+    private static int equipmentY(int index) { return 26 + index / 3 * 32; }
+
+    private static int summonerAt(double x, double y) {
+        for (int i = 0; i < 2; i++)
+            if (inside(x, y, summonerX(i), SKILLS_Y, 23, 34)) return i;
+        return -1;
+    }
+
+    private static int equipmentAt(double x, double y) {
+        for (int i = 0; i < 6; i++)
+            if (inside(x, y, equipmentX(i), equipmentY(i), 29, 29)) return i;
+        return -1;
+    }
+
+    private static int upgradeX(int slot) { return skillX(slot) + (SKILL_SIZE - UPGRADE_WIDTH) / 2; }
+
+    private static int upgradeAt(Wire.State state, double x, double y) {
+        if (state == null || y < UPGRADE_Y || y >= UPGRADE_Y + UPGRADE_HEIGHT) return 0;
+        for (int slot = 2; slot <= 5; slot++)
+            if (inside(x, y, upgradeX(slot), UPGRADE_Y, UPGRADE_WIDTH, UPGRADE_HEIGHT)
+                    && SkeletonGuide.canLearn(state, slot)) return slot;
         return 0;
     }
 
@@ -77,15 +121,27 @@ public final class CombatPanels {
             return true;
         }
         if (!pointerOverPanel()) return false;
+        if (!visible()) return true;
         if (button == 1) {
             if (draggingSkill != 0 || SkeletonClient.previewSlot() != 0) SkeletonClient.cancelSkillDrag();
             draggingSkill = 0;
-        } else if (button == 0 && hoverSkill() != 0) {
-            int slot = hoverSkill();
+        } else if (button == 0 && cursorAvailable()) {
+            var bounds = layout();
+            double x = bounds.x(guiX), y = bounds.y(guiY);
             var state = SkeletonClient.state();
-            if (state != null && (SkeletonClient.ctrl() || SkeletonGuide.rank(state, slot) > 0 && SkillBadges.remainingTicks(state, slot) <= 0)) {
-                draggingSkill = slot;
-                SkeletonClient.beginSkillDrag(draggingSkill);
+            int upgrade = upgradeAt(state, x, y);
+            if (upgrade != 0) {
+                SkeletonClient.send(Wire.UPGRADE, upgrade);
+                return true;
+            }
+            int slot = skillAt(x, y);
+            if (slot != 0 && state != null) {
+                boolean upgradeHeld = SkeletonClient.ctrl();
+                if (!upgradeHeld && SkeletonGuide.rank(state, slot) == 0) unlearnedSkill(slot);
+                else if (upgradeHeld || SkillBadges.remainingTicks(state, slot) <= 0) {
+                    draggingSkill = slot;
+                    SkeletonClient.beginSkillDrag(draggingSkill);
+                }
             }
         }
         return true;
@@ -102,47 +158,72 @@ public final class CombatPanels {
         return pointerOverPanel();
     }
 
-    static void hidden() { pointerX = pointerY = -1; draggingSkill = 0; }
+    static void hidden() {
+        pointerX = pointerY = -1;
+        draggingSkill = 0;
+        resourceFlashUntil = 0;
+        Arrays.fill(LOCK_FLASH_UNTIL, 0);
+    }
+
+    static void unlearnedSkill(int slot) {
+        int index = slot - 2;
+        long now = System.nanoTime();
+        if (LOCK_FLASH_UNTIL[index] == 0 || now - LOCK_FLASH_UNTIL[index] >= 0)
+            LOCK_FLASH_UNTIL[index] = now + LOCK_FLASH_DURATION;
+    }
+
+    static void resourceShortage() {
+        long now = System.nanoTime();
+        if (resourceFlashUntil == 0 || now - resourceFlashUntil >= 0)
+            resourceFlashUntil = now + RESOURCE_FLASH_DURATION;
+    }
 
     static void draw(GuiGraphics graphics, Minecraft mc, Wire.State wire) {
         var state = ClientStats.current();
+        boolean overhead = CombatPreferences.leagueControls();
         var bounds = layout(graphics.guiWidth(), graphics.guiHeight());
         double mx = bounds.x(pointerX), my = bounds.y(pointerY);
         boolean canHover = cursorAvailable();
+        int hoveredSkill = canHover ? skillAt(mx, my) : 0;
+        int hoveredUpgrade = canHover ? upgradeAt(wire, mx, my) : 0;
         graphics.pose().pushMatrix();
         graphics.pose().translate(bounds.left(), bounds.top());
         graphics.pose().scale(bounds.scale(), bounds.scale());
-        frame(graphics, 0, 0, WIDTH, HEIGHT, INK);
+        frame(graphics, 0, 0, WIDTH, bounds.height(), INK);
         graphics.fillGradient(2, 2, WIDTH - 2, 18, 0xff263a3a, 0xff18292e);
-        graphics.fill(178, 2, 180, HEIGHT - 2, 0xff465548);
-        graphics.fill(EQUIPMENT_X - 9, 2, EQUIPMENT_X - 7, HEIGHT - 2, 0xff465548);
+        graphics.fill(178, 2, 180, bounds.height() - 2, 0xff465548);
+        graphics.fill(EQUIPMENT_X - 9, 2, EQUIPMENT_X - 7, bounds.height() - 2, 0xff465548);
         drawAttributes(graphics, mc.font, state);
         drawPortrait(graphics, mc, state, wire);
         for (int slot = 2; slot <= 5; slot++) {
-            int x = SKILLS_X + (slot - 2) * SKILL_STEP;
-            boolean hovered = canHover && hoverSkill() == slot;
+            int x = skillX(slot);
+            boolean hovered = hoveredSkill == slot;
             frame(graphics, x - 1, SKILLS_Y - 1, SKILL_SIZE + 2, SKILL_SIZE + 2,
                     hovered || SkeletonClient.previewSlot() == slot ? 0xff395448 : 0xff172b30);
-            icon(graphics, kitItem(slot), x, SKILLS_Y, SKILL_SIZE, true);
-            String key = List.of("Q", "W", "E", "R").get(slot - 2);
-            textCenter(graphics, mc.font, key, x + SKILL_SIZE / 2, SKILLS_Y + SKILL_SIZE + 2, 0xffd8cda8);
+            drawSkill(graphics, wire, slot, x);
+            if (SkeletonGuide.canLearn(wire, slot)) drawUpgrade(graphics, slot, hoveredUpgrade == slot);
+            drawRanks(graphics, mc.font, wire, slot, x, SKILLS_Y + SKILL_SIZE + 2);
         }
         frame(graphics, PASSIVE_X, SKILLS_Y, 22, 22, 0xff172b30);
         icon(graphics, kitItem(6), PASSIVE_X + 2, SKILLS_Y + 2, 18, true);
         textCenter(graphics, mc.font, "被动", PASSIVE_X + 11, SKILLS_Y + 27, 0xff9eaca6);
         for (int i = 0; i < 2; i++) {
-            int x = SUMMONERS_X + i * 25;
+            int x = summonerX(i);
+            var spell = state == null ? null : slotAt(state.summoners(), i);
+            boolean enabled = state != null && state.summonersAvailable() && equipped(spell);
             frame(graphics, x, SKILLS_Y, 23, 23, 0xff17262b);
-            var placeholder = state != null && state.summoners().size() > i ? state.summoners().get(i) : null;
-            drawReserved(graphics, mc.font, placeholder, x + 1, SKILLS_Y + 1, 21, state != null && state.summonersAvailable());
-            textCenter(graphics, mc.font, i == 0 ? "D" : "F", x + 11, SKILLS_Y + 25, 0xff998e71);
+            drawReserved(graphics, mc.font, spell, x + 1, SKILLS_Y + 1, 21, enabled, "");
+            textCenter(graphics, mc.font, BattleKeys.summonerLabel(i, overhead), x + 11, SKILLS_Y + 25,
+                    enabled ? TITLE : 0xffa89c7c);
         }
         drawBars(graphics, mc.font, state, wire);
         for (int i = 0; i < 6; i++) {
-            int x = EQUIPMENT_X + i % 3 * 31, y = 26 + i / 3 * 32;
+            int x = equipmentX(i), y = equipmentY(i);
+            var item = state == null ? null : slotAt(state.equipment(), i);
+            boolean enabled = state != null && state.equipmentAvailable() && equipped(item);
             frame(graphics, x, y, 29, 29, 0xff162a2c);
-            var placeholder = state != null && state.equipment().size() > i ? state.equipment().get(i) : null;
-            drawReserved(graphics, mc.font, placeholder, x + 2, y + 2, 25, state != null && state.equipmentAvailable());
+            drawReserved(graphics, mc.font, item, x + 2, y + 2, 25, enabled,
+                    overhead ? BattleKeys.equipmentLabel(i) : "");
         }
         textCenter(graphics, mc.font, "装备", EQUIPMENT_X + 45, 12, 0xff9eaca6);
         graphics.fill(EQUIPMENT_X, 95, EQUIPMENT_X + 91, 114, 0xff172729);
@@ -150,9 +231,46 @@ public final class CombatPanels {
         textCenter(graphics, mc.font, gold, EQUIPMENT_X + 45, 101, 0xffe3c269);
         graphics.pose().popMatrix();
         StatusStrip.drawHud(graphics, Math.round(bounds.left() + SKILLS_X * bounds.scale()),
-                Math.round(bounds.top() + 33 * bounds.scale()), Math.round(198 * bounds.scale()), bounds.scale(),
+                Math.round(bounds.top() - 3 * bounds.scale()), Math.round(198 * bounds.scale()), bounds.scale(),
                 canHover ? (int)pointerX : -1, canHover ? (int)pointerY : -1);
-        if (canHover) tooltip(graphics, mc, state, mx, my);
+        if (canHover) tooltip(graphics, mc, state, wire, bounds, mx, my, hoveredSkill, hoveredUpgrade);
+    }
+
+    private static void drawSkill(GuiGraphics graphics, Wire.State wire, int slot, int x) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, SKILLS_Y);
+        graphics.pose().scale(SKILL_SIZE / 16f, SKILL_SIZE / 16f);
+        graphics.renderItem(kitItem(slot), 0, 0);
+        long flashUntil = LOCK_FLASH_UNTIL[slot - 2];
+        SkillBadges.drawDetailed(graphics, wire, slot, flashUntil != 0 && System.nanoTime() - flashUntil < 0);
+        graphics.pose().popMatrix();
+        SkillBadges.drawCost(graphics, slot, x, SKILLS_Y, SKILL_SIZE, false);
+    }
+
+    private static void drawRanks(GuiGraphics graphics, Font font, Wire.State wire, int slot, int x, int y) {
+        int maximum = SkillBadges.maxRank(slot);
+        int rank = SkeletonGuide.rank(wire, slot);
+        int rankWidth = maximum * (RANK_SIZE + RANK_GAP) - RANK_GAP;
+        int start = x + (SKILL_SIZE - rankWidth) / 2;
+        for (int i = 0; i < maximum; i++) {
+            int left = start + i * (RANK_SIZE + RANK_GAP);
+            graphics.fill(left, y, left + RANK_SIZE, y + RANK_SIZE, 0xff74664e);
+            graphics.fill(left + 1, y + 1, left + RANK_SIZE - 1, y + RANK_SIZE - 1,
+                    i < rank ? 0xffffd477 : 0xff11171b);
+        }
+        String key = Integer.toString(BattleKeys.skillNumber(slot, CombatPreferences.leagueControls()));
+        float keyScale = .65f;
+        int keyX = x + (SKILL_SIZE - Math.round(font.width(key) * keyScale)) / 2;
+        smallText(graphics, font, key, keyX, y + RANK_SIZE + 1, 0xffd8cda8, 8, keyScale);
+    }
+
+    private static void drawUpgrade(GuiGraphics graphics, int slot, boolean hovered) {
+        int x = upgradeX(slot);
+        frame(graphics, x, UPGRADE_Y, UPGRADE_WIDTH, UPGRADE_HEIGHT, hovered ? 0xff5e5841 : 0xff3e3c2e);
+        int cx = x + UPGRADE_WIDTH / 2, cy = UPGRADE_Y + UPGRADE_HEIGHT / 2;
+        int color = hovered ? 0xffffefd0 : 0xffffd477;
+        graphics.fill(cx - 4, cy - 1, cx + 5, cy + 2, color);
+        graphics.fill(cx - 1, cy - 4, cx + 2, cy + 5, color);
     }
 
     private static void drawAttributes(GuiGraphics graphics, Font font, ClientStats.Snapshot state) {
@@ -171,10 +289,15 @@ public final class CombatPanels {
     }
 
     private static void drawPortrait(GuiGraphics graphics, Minecraft mc, ClientStats.Snapshot state, Wire.State wire) {
-        frame(graphics, 187, 24, 58, 58, 0xff2d4338);
-        ItemStack portrait = new ItemStack(Items.PAPER);
-        portrait.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", ClientRoster.portrait(SkeletonClient.hero())));
-        icon(graphics, portrait, 190, 27, 52, false);
+        String hero = SkeletonClient.hero();
+        var portrait = DefaultCostumes.hudPortrait(hero, mc.player.getId());
+        if (portrait == null) {
+            CostumePortrait.drawBackground(graphics, 184, 24);
+            ItemStack item = new ItemStack(Items.PAPER);
+            item.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", ClientRoster.portrait(hero)));
+            icon(graphics, item, 193, 33, 44, false);
+        } else CostumePortrait.drawHead(graphics, portrait, 184, 24);
+        CostumePortrait.drawExperience(graphics, 184, 24, CombatHud.experienceProgress(wire));
         textCenter(graphics, mc.font, ClientRoster.name(SkeletonClient.hero()), 215, 10, TITLE);
         frame(graphics, 202, 87, 27, 17, 0xff16282a);
         textCenter(graphics, mc.font, Integer.toString(state == null ? wire.level() : state.level()), 215, 91, 0xffead5a6);
@@ -186,29 +309,38 @@ public final class CombatPanels {
         double hp = state == null ? wire.hp() : state.hp(), maxHp = state == null ? wire.maxHp() : state.maxHp();
         double shield = state == null ? wire.shield() : state.shield();
         double capacity = Math.max(1, Math.max(maxHp, hp + shield));
-        bar(graphics, x, 82, width, 13, hp / capacity, 0xff37725d, 0xff67b487);
+        bar(graphics, x, 82, width, 13, hp / capacity, CombatHud.HEALTH_DARK, CombatHud.HEALTH_LIGHT);
         if (shield > 0) {
             int start = (int)Math.round((width - 2) * hp / capacity);
             int end = Math.min(width - 2, (int)Math.round((width - 2) * (hp + shield) / capacity));
             graphics.fillGradient(x + 1 + start, 83, x + 1 + end, 94, 0xffbfdde9, 0xff6095b2);
         }
         textCenter(graphics, font, StatPresentation.health(state), x + width / 2, 85, 0xffeff7ec);
-        String resource = state == null ? "none" : state.resourceType();
-        int dark = resource.equals("rage") ? 0xff872e25 : resource.equals("energy") ? 0xff807030 : 0xff245687;
-        int light = resource.equals("rage") ? 0xffdc6647 : resource.equals("energy") ? 0xffd4bd5c : 0xff589abb;
-        double energy = state == null ? wire.energy() : state.resource(), maxEnergy = state == null ? wire.maxEnergy() : state.maxResource();
-        bar(graphics, x, 97, width, 12, maxEnergy > 0 ? energy / maxEnergy : 0, dark, light);
-        textCenter(graphics, font, StatPresentation.resource(state), x + width / 2, 99, 0xffeef2eb);
-        long experience = state == null ? wire.xp() : state.xp(), required = state == null ? wire.xpNeeded() : state.xpNeeded();
-        bar(graphics, x, 112, width, 9, required > 0 ? experience / (double)required : 1, 0xff806229, 0xffb59d4c);
-        String xp = required > 0 ? experience + "/" + required : "满级";
-        smallCenter(graphics, font, xp, x + width / 2, 112, 0xfff1e7cd);
+        drawResourceBar(graphics, font, x, 97, width, 12, state);
+        HeroResourceBars.drawExtras(graphics, font, x, 111, width, 10, state);
+    }
+
+    private static void drawResourceBar(GuiGraphics graphics, Font font, int x, int y, int width, int height,
+                                        ClientStats.Snapshot state) {
+        long remaining = resourceFlashUntil - System.nanoTime();
+        boolean red = resourceFlashUntil != 0 && remaining > 0
+                && ((RESOURCE_FLASH_DURATION - remaining) / RESOURCE_FLASH_STEP & 1) == 0;
+        HeroResourceBars.drawPrimary(graphics, font, x, y, width, height, state, red);
+    }
+
+    private static ClientStats.Slot slotAt(List<ClientStats.Slot> slots, int index) {
+        return index < slots.size() ? slots.get(index) : null;
+    }
+
+    private static boolean equipped(ClientStats.Slot slot) {
+        return slot != null && slot.enabled();
     }
 
     private static void drawReserved(GuiGraphics graphics, Font font, ClientStats.Slot slot,
-                                     int x, int y, int size, boolean available) {
-        if (!available || slot == null || !slot.enabled()) {
-            textCenter(graphics, font, "--", x + size / 2, y + (size - 9) / 2, 0xff596b66);
+                                     int x, int y, int size, boolean enabled, String key) {
+        if (!enabled) {
+            textCenter(graphics, font, key.isEmpty() ? "--" : key, x + size / 2, y + (size - 9) / 2,
+                    key.isEmpty() ? 0xff596b66 : 0xffa89c7c);
             return;
         }
         var selector = Identifier.tryParse(slot.id());
@@ -220,35 +352,79 @@ public final class CombatPanels {
         }
         if (slot.cooldownTicks() > 0 && slot.totalCooldownTicks() > 0)
             RadialCooldown.draw(graphics, x, y, size, slot.cooldownTicks() / (double)slot.totalCooldownTicks(), 0xb10a1019);
+        if (!key.isEmpty()) {
+            int left = x + size - font.width(key) - 4;
+            graphics.fill(left, y + size - 10, x + size, y + size, 0xd9111e22);
+            graphics.drawString(font, key, left + 2, y + size - 9, TITLE, false);
+        }
     }
 
-    private static void tooltip(GuiGraphics graphics, Minecraft mc, ClientStats.Snapshot state, double x, double y) {
+    private static void loadoutTooltip(List<Component> lines, ClientStats.Slot slot, boolean available,
+                                       String label, String key, String absent) {
+        lines.add(SkeletonGuide.text(key.isEmpty() ? label : label + " · " + key, TITLE));
+        if (!available) lines.add(SkeletonGuide.text(absent, 0x9caaa9));
+        else if (!equipped(slot)) lines.add(SkeletonGuide.text("空栏位", 0x9caaa9));
+        else {
+            lines.add(SkeletonGuide.text(slot.name(), TEXT));
+            if (slot.cooldownTicks() > 0)
+                lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(slot.cooldownTicks() / 20.0) + " 秒", TEXT));
+        }
+    }
+
+    private static void tooltip(GuiGraphics graphics, Minecraft mc, ClientStats.Snapshot state, Wire.State wire, Layout bounds,
+                                double x, double y, int skillSlot, int upgradeSlot) {
         List<Component> lines = new ArrayList<>();
-        int slot = hoverSkill();
-        if (slot != 0 || inside(x, y, PASSIVE_X, SKILLS_Y, 22, 22)) {
-            if (slot == 0) slot = 6;
+        boolean passive = inside(x, y, PASSIVE_X, SKILLS_Y, 22, 22);
+        boolean resourceHover = inside(x, y, SKILLS_X, 97, 198, 13 + HeroResourceBars.extraHeight(state, 11));
+        boolean overhead = CombatPreferences.leagueControls();
+        int summoner = summonerAt(x, y), equipment = equipmentAt(x, y);
+        if (upgradeSlot != 0) {
+            String action = SkeletonGuide.rank(wire, upgradeSlot) == 0 ? "学习" : "升级";
+            lines.add(SkeletonGuide.text("点击" + action + " · 消耗 1 技能点", 0xffdc87));
+        } else if (skillSlot != 0 || passive) {
+            int slot = passive ? 6 : skillSlot;
             SkeletonGuide.tooltip(SkeletonClient.model(kitItem(slot)), lines);
             int cooldown = SkillBadges.remainingTicks(SkeletonClient.state(), slot);
             if (cooldown > 0) lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(cooldown / 20.0) + " 秒", TEXT));
-            if (slot >= 2 && slot <= 5) lines.add(SkeletonGuide.text("左键按住拖到地面选取方向/落点，松开施放；右键取消。", 0x9caaa9));
+        } else if (inside(x, y, 184, 24, CostumePortrait.SIZE, CostumePortrait.SIZE)) {
+            String experience = wire.xpNeeded() > 0 ? wire.xp() + " / " + wire.xpNeeded() : "满级";
+            lines.add(SkeletonGuide.colored("经验 " + experience, 0xbb92ff));
         } else if (inside(x, y, 2, 2, 177, HEIGHT - 4)) {
             lines.addAll(StatPresentation.tooltip(state));
-        } else if (inside(x, y, SUMMONERS_X, SKILLS_Y, 49, 23)) {
-            lines.add(SkeletonGuide.text("召唤师技能 D / F", 0xedcd8c));
-            lines.add(SkeletonGuide.text("扩展栏位预留，尚未接入；点击不会施法。", 0x9caaa9));
-        } else if (inside(x, y, EQUIPMENT_X, 24, 93, 65)) {
-            lines.add(SkeletonGuide.text("六格装备栏", 0xedcd8c));
-            lines.add(SkeletonGuide.text("装备模块预留，尚未接入；不改变原版装备或战斗数值。", 0x9caaa9));
+        } else if (summoner >= 0) {
+            loadoutTooltip(lines, state == null ? null : slotAt(state.summoners(), summoner),
+                    state != null && state.summonersAvailable(), "召唤师技能", BattleKeys.summonerLabel(summoner, overhead),
+                    "召唤师技能尚未配置");
+        } else if (equipment >= 0) {
+            loadoutTooltip(lines, state == null ? null : slotAt(state.equipment(), equipment),
+                    state != null && state.equipmentAvailable(), "装备槽", overhead ? BattleKeys.equipmentLabel(equipment) : "",
+                    "装备系统尚未接入");
         } else if (inside(x, y, EQUIPMENT_X, 95, 93, 19)) {
             lines.add(SkeletonGuide.text("金币", 0xedcd8c));
             lines.add(SkeletonGuide.text(state != null && state.goldAvailable() ? "余额由战斗平台提供。" : "货币模块尚未接入，-- 不是实际余额。", 0x9caaa9));
-        } else if (inside(x, y, SKILLS_X, 81, 198, 41)) {
+        } else if (resourceHover) {
+            lines.addAll(HeroResourceBars.tooltip(state, y >= 110));
+        } else if (inside(x, y, SKILLS_X, 81, 198, 15)) {
             lines.add(SkeletonGuide.colored("生命 " + StatPresentation.health(state), TEXT));
             if (state != null && state.shield() > 0) lines.add(SkeletonGuide.colored("护盾 " + SkeletonGuide.value(state.shield()), 0x90c8dc));
-            lines.add(SkeletonGuide.colored(StatPresentation.resourceName(state) + " " + StatPresentation.resource(state), TEXT));
             if (state != null) lines.add(SkeletonGuide.colored("等级 " + state.level() + "/" + state.maxLevel() + "  经验 " + state.xp() + "/" + state.xpNeeded(), TEXT));
         }
-        if (!lines.isEmpty()) graphics.setComponentTooltipForNextFrame(mc.font, lines, (int)pointerX, (int)pointerY);
+        if (lines.isEmpty()) return;
+        var tooltip = resourceHover ? HeroResourceBars.components(lines, mc.font, graphics.guiWidth())
+                : lines.stream().map(Component::getVisualOrderText).map(ClientTooltipComponent::create).toList();
+        // In-world HUD graphics do not pass through a Screen's deferred tooltip render.
+        graphics.nextStratum();
+        if (skillSlot != 0 || upgradeSlot != 0 || passive) {
+            int slot = upgradeSlot != 0 ? upgradeSlot : skillSlot;
+            int iconCenter = passive ? PASSIVE_X + 11 : skillX(slot) + SKILL_SIZE / 2;
+            int anchorX = Math.round(bounds.left() + iconCenter * bounds.scale());
+            int top = !passive && SkeletonGuide.canLearn(wire, slot) ? UPGRADE_Y : SKILLS_Y;
+            int anchorY = Math.round(bounds.top() + top * bounds.scale());
+            graphics.renderTooltip(mc.font, tooltip, anchorX, anchorY,
+                    (screenWidth, screenHeight, screenX, screenY, tooltipWidth, tooltipHeight) ->
+                            new Vector2i(Math.clamp(screenX - tooltipWidth / 2, 10, Math.max(10, screenWidth - tooltipWidth - 10)),
+                                    Math.max(10, screenY - tooltipHeight - 10)), null);
+        } else graphics.renderTooltip(mc.font, tooltip, (int)pointerX, (int)pointerY, DefaultTooltipPositioner.INSTANCE, null);
     }
 
     private static ItemStack kitItem(int slot) {
@@ -301,7 +477,4 @@ public final class CombatPanels {
         smallText(graphics, font, value, right - Math.round(font.width(value) * scale), y, color, maximumWidth, maximumScale);
     }
 
-    private static void smallCenter(GuiGraphics graphics, Font font, String value, int center, int y, int color) {
-        smallText(graphics, font, value, center - Math.round(font.width(value) * .75f / 2), y, color, WIDTH);
-    }
 }

@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 /** Last cell of the player's 3x9 main storage, above the hotbar. */
 public final class AutoAimToken {
     public static final int SLOT = 35;
+    public static final String LABEL = "技能自动瞄准";
     public static final Identifier ON = Identifier.fromNamespaceAndPath("mobarena", "controls/auto_aim_on");
     public static final Identifier OFF = Identifier.fromNamespaceAndPath("mobarena", "controls/auto_aim_off");
 

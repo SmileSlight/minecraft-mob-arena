@@ -16,5 +16,6 @@ public final class CombatPreferences {
 
     public static boolean leagueControls() { return enabled(ControlTokens.LEAGUE); }
     public static boolean cameraUnlocked() { return leagueControls() && enabled(ControlTokens.CAMERA_UNLOCK); }
+    public static boolean rightSideCamera() { return enabled(ControlTokens.CAMERA_SIDE); }
     public static boolean details() { return enabled(ControlTokens.DETAILS); }
 }

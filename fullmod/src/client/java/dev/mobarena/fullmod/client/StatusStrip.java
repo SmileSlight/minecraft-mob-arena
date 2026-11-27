@@ -32,8 +32,8 @@ import net.minecraft.core.component.DataComponents;
 
 public final class StatusStrip {
     private record Badge(Identifier sprite, String clock, List<Component> description, ItemStack item,
-                         int remaining, int duration, int color) {
-        Badge(Identifier sprite, String clock, List<Component> description) { this(sprite,clock,description,null,0,0,GOOD); }
+                         int remaining, int duration, int color, int stacks) {
+        Badge(Identifier sprite, String clock, List<Component> description) { this(sprite,clock,description,null,0,0,GOOD,0); }
     }
 
     private static final int CELL = 24;
@@ -119,10 +119,12 @@ public final class StatusStrip {
         String details = ClientRoster.string(row, "description", shield > 0
                 ? "吸收伤害；各层护盾按到期顺序消耗。" : ClientRoster.string(definition, "description", ""));
         String kind = ClientRoster.string(row, "kind", ClientRoster.string(definition, "kind", "buff"));
-        int color = kind.toLowerCase(java.util.Locale.ROOT).contains("debuff") ? BAD : GOOD;
+        String category = kind.toLowerCase(java.util.Locale.ROOT);
+        int color = category.contains("debuff") || category.equals("mark") ? BAD : GOOD;
         var description = new ArrayList<Component>();
-        int stacks = (int)ClientRoster.number(row, "stacks", 1);
-        description.add(Component.literal(name + (stacks > 1 ? " ×" + stacks : "")).withColor(color));
+        int stacks = (int)Math.clamp(ClientRoster.number(row, "stacks", 1), 1, Integer.MAX_VALUE);
+        boolean stackable = stacks > 1 || ClientRoster.number(definition, "maxStacks", 1) > 1;
+        description.add(Component.literal(name + (stackable ? " ×" + stacks : "")).withColor(color));
         if (!details.isEmpty()) description.add(SkeletonGuide.colored(details, 0xe6e5d9));
         if (shield > 0) description.add(SkeletonGuide.colored("还可吸收 " + (int)Math.ceil(shield) + " 点伤害", 0x9bdcff));
         description.add(SkeletonGuide.colored("剩余 " + clock(remaining), 0xa7b6bc));
@@ -142,7 +144,8 @@ public final class StatusStrip {
             item.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", ClientRoster.skillSelector(hero, skillId, slot)));
         }
         int duration = Math.max(remaining, (int)Math.clamp(ClientRoster.number(row, "duration", remaining), 0, Integer.MAX_VALUE));
-        return new Badge(sprite, clock(remaining), List.copyOf(description), item, remaining, duration, color);
+        return new Badge(sprite, clock(remaining), List.copyOf(description), item, remaining, duration, color,
+                stackable ? stacks : 0);
     }
 
     private static List<Badge> entries(Minecraft mc) {
@@ -200,7 +203,7 @@ public final class StatusStrip {
                     var lines = new ArrayList<Component>();
                     PotionContents.addPotionTooltip(List.of(effect), lines::add, 1f, mc.level.tickRateManager().tickrate());
                     result.add(new Badge(id.withPrefix("mob_effect/"), clock(ticks), lines, null, ticks, duration,
-                            effect.getEffect().value().isBeneficial() ? GOOD : BAD));
+                            effect.getEffect().value().isBeneficial() ? GOOD : BAD, 0));
                 });
         nativeDurations.keySet().retainAll(nativeIds);
         current = result;
@@ -292,6 +295,13 @@ public final class StatusStrip {
             RadialCooldown.draw(g, cx - ICON / 2, y + 1, ICON, (badge.remaining() - partial) / badge.duration(), 0xb10a1019);
         }
         var font = Minecraft.getInstance().font;
+        if (badge.stacks() > 0) {
+            String count = badge.stacks() > 99 ? "99+" : Integer.toString(badge.stacks());
+            int right = cx + ICON / 2, left = right - font.width(count);
+            // Draw after the radial mask so layers stay readable throughout the countdown.
+            g.fill(left - 1, y + 8, right + 1, y + 17, 0xf011151b);
+            g.drawString(font, count, left, y + 8, 0xffffe1ad, false);
+        }
         g.drawString(font, badge.clock(), cx - font.width(badge.clock()) / 2, y + 17, 0xfff7efe4, true);
     }
 }

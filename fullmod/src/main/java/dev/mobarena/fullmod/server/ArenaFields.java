@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.*;
+import dev.mobarena.fullmod.SceneStatusPackets;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,11 +31,39 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 public final class ArenaFields {
     private record Cell(ServerLevel world, BlockPos pos, BlockState before, BlockState placed, UUID owner, long wall, long until) {}
     private static final Map<String, Cell> CELLS = new LinkedHashMap<>();
+    private static final Map<Long, TerrainScene> TERRAIN_SCENES = new LinkedHashMap<>();
     private static final int MAX_CELLS = 384, MAX_JOURNAL_BYTES = 1_048_576;
+    private static final int MAX_TERRAIN_VIEWERS = 128, TERRAIN_AUDIENCE_INTERVAL = 10;
+    private static final String EMPTY_TERRAIN = "{\"cells\":[]}";
     private static final Set<String> COVER = Set.of("prismarine", "dark_prismarine", "packed_ice", "obsidian");
     private static MinecraftServer server;
     private static Path journal;
     private static long wallSequence;
+
+    /** Presentation leases only; actual surviving geometry always comes from CELLS. */
+    private static final class TerrainScene {
+        final ServerLevel world;
+        final UUID owner;
+        final int actor;
+        final long serial, born, until;
+        final String hero, skill, material;
+        final Vec3 direction;
+        final Set<ServerPlayer> viewers = new LinkedHashSet<>();
+        Vec3 origin;
+        List<BlockPos> cells;
+        String json;
+        long nextAudience;
+
+        TerrainScene(ServerPlayer owner, String skill, String material, Cell first, List<BlockPos> cells, Vec3 direction, long now) {
+            this.world = first.world; this.owner = owner.getUUID(); this.actor = owner.getId();
+            this.serial = first.wall; this.born = now; this.until = first.until;
+            this.hero = ArenaServer.heroId(owner); this.skill = skill; this.material = material;
+            this.direction = Double.isFinite(direction.lengthSqr()) && direction.lengthSqr() > .000001
+                    ? direction.normalize() : new Vec3(0, 0, 1);
+            this.origin = terrainCenter(cells); this.cells = List.copyOf(cells); this.nextAudience = now;
+            this.json = terrainJson(this);
+        }
+    }
     private ArenaFields() {}
 
     public static boolean candidate(ServerPlayer owner, LivingEntity target) {
@@ -78,6 +108,22 @@ public final class ArenaFields {
     }
     public static Vec3 heading(ServerPlayer owner, JsonObject area) {
         return num(area, "originHeight", -1) >= 0 ? owner.getLookAngle().normalize() : owner.getLookAngle().multiply(1, 0, 1).normalize();
+    }
+    static boolean nearTaggedWall(LivingEntity owner, String id) {
+        if (id.isEmpty()) return false;
+        var tag = TagKey.create(Registries.BLOCK, Identifier.parse(id));
+        Vec3 body = owner.position().add(0, .5, 0);
+        return Direction.Plane.HORIZONTAL.stream().anyMatch(direction -> {
+            var face = direction.getUnitVec3();
+            return owner.level().getBlockState(BlockPos.containing(body.add(face.scale(.55)))).is(tag);
+        });
+    }
+    static boolean nearSolidWall(LivingEntity entity, double range) {
+        var body = entity.getBoundingBox();
+        double padding = Math.clamp(range, .1, 1);
+        var sideProbe = new AABB(body.minX - padding, body.minY + .1, body.minZ - padding,
+                body.maxX + padding, body.minY + 1, body.maxZ + padding);
+        return entity.level().getBlockCollisions(entity, sideProbe).iterator().hasNext();
     }
     public static Vec3 origin(ServerPlayer owner, JsonObject area, LivingEntity lock) {
         String anchor = str(area, "anchor", "fixed");
@@ -147,6 +193,7 @@ public final class ArenaFields {
     }
     private static String key(ServerLevel level, BlockPos pos) { return level.dimension().identifier() + "/" + pos.asLong(); }
     public static void init(MinecraftServer running) {
+        if (server != running) TERRAIN_SCENES.clear();
         server = running; journal = server.getWorldPath(LevelResource.ROOT).resolve("mobarena-temporary-cover.json");
         if (!Files.exists(journal)) return;
         try {
@@ -183,10 +230,14 @@ public final class ArenaFields {
         } catch (IOException error) { return false; }
     }
     public static Vec3 terrain(ServerPlayer owner, String material, int duration, long now) {
+        return terrain(owner, material, duration, now, "");
+    }
+    public static Vec3 terrain(ServerPlayer owner, String material, int duration, long now, String skill) {
         if (journal == null) init(owner.level().getServer());
         material = material.replace("minecraft:", "").toLowerCase(Locale.ROOT);
         if (!COVER.contains(material) || CELLS.size() + 6 > MAX_CELLS || CELLS.values().stream().filter(c -> c.owner.equals(owner.getUUID())).count() >= 24) return null;
         var level = owner.level(); var feet = owner.blockPosition(); Direction front = owner.getDirection(), side = front.getClockWise();
+        Vec3 releaseDirection = owner.getLookAngle();
         var planned = new ArrayList<Cell>(); long wall = ++wallSequence;
         BlockState placed = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(material)).defaultBlockState();
         for (int x = -1; x <= 1; x++) {
@@ -201,7 +252,159 @@ public final class ArenaFields {
         for (var cell : planned) CELLS.put(key(level, cell.pos), cell);
         if (!persist()) { for (var cell : planned) CELLS.remove(key(level, cell.pos)); return null; }
         for (var cell : planned) level.setBlock(cell.pos, placed, 3);
+        terrainScene(owner, skill, material, planned, releaseDirection);
         var first = planned.getFirst().pos; return new Vec3(first.getX() + .5, first.getY(), first.getZ() + .5);
+    }
+    public static Vec3 terrainRing(ServerPlayer owner, String material, Vec3 center, double radius, int duration, long now) {
+        return terrainRing(owner, material, center, radius, duration, now, "");
+    }
+    public static Vec3 terrainRing(ServerPlayer owner, String material, Vec3 center, double radius, int duration, long now, String skill) {
+        if (!material.equals("bamboo_block")) return null;
+        if (journal == null) init(owner.level().getServer());
+        var level = owner.level();
+        Vec3 releaseDirection = owner.getLookAngle();
+        BlockState bamboo = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(material)).defaultBlockState();
+        var positions = new LinkedHashSet<BlockPos>();
+        int samples = Math.clamp((int)Math.ceil(10 * radius), 16, 64);
+        for (int i = 0; i < samples; i++) {
+            double angle = Math.PI * 2 * i / samples;
+            positions.add(BlockPos.containing(center.add(radius * Math.cos(angle), .1, radius * Math.sin(angle))));
+        }
+        long wall = ++wallSequence, until = now + Math.max(1, duration);
+        var planned = new ArrayList<Cell>();
+        for (var low : positions) {
+            var high = low.above();
+            if (!level.hasChunkAt(low) || !level.getWorldBorder().isWithinBounds(low)
+                    || server.isUnderSpawnProtection(level, low, owner) || server.isUnderSpawnProtection(level, high, owner)
+                    || CELLS.containsKey(key(level, low)) || CELLS.containsKey(key(level, high))) continue;
+            var base = level.getBlockState(low);
+            var top = level.getBlockState(high);
+            if (!base.canBeReplaced() || !top.canBeReplaced() || level.getBlockState(low.below()).isAir()
+                    || !level.getEntitiesOfClass(LivingEntity.class, new AABB(low).expandTowards(0, 1, 0)).isEmpty()) continue;
+            planned.add(new Cell(level, low, base, bamboo, owner.getUUID(), wall, until));
+            planned.add(new Cell(level, high, top, bamboo, owner.getUUID(), wall, until));
+        }
+        long owned = CELLS.values().stream().filter(cell -> cell.owner.equals(owner.getUUID())).count();
+        if (planned.isEmpty() || CELLS.size() + planned.size() > MAX_CELLS || owned + planned.size() > 64) return null;
+        for (Cell cell : planned) CELLS.put(key(level, cell.pos), cell);
+        if (!persist()) {
+            for (Cell cell : planned) CELLS.remove(key(level, cell.pos));
+            return null;
+        }
+        for (Cell cell : planned) level.setBlock(cell.pos, cell.placed, 3);
+        terrainScene(owner, skill, material, planned, releaseDirection);
+        return center;
+    }
+
+    private static void terrainScene(ServerPlayer owner, String skill, String material, List<Cell> planned, Vec3 direction) {
+        if (skill == null || skill.isEmpty()) return;
+        long now = ArenaServer.now();
+        refreshTerrain(now);
+        List<BlockPos> actual = planned.stream().filter(cell -> CELLS.get(key(cell.world, cell.pos)) == cell && cell.world.hasChunkAt(cell.pos)
+                && cell.world.getBlockState(cell.pos).equals(cell.placed)).map(cell -> cell.pos).toList();
+        if (actual.isEmpty()) return;
+        if (TERRAIN_SCENES.size() >= MAX_CELLS) {
+            var eldest = TERRAIN_SCENES.entrySet().iterator().next();
+            endTerrain(eldest.getValue(), now); TERRAIN_SCENES.remove(eldest.getKey());
+        }
+        var scene = new TerrainScene(owner, skill, material, planned.getFirst(), actual, direction, now);
+        TERRAIN_SCENES.put(scene.serial, scene);
+        terrainAudience(scene, now, true);
+    }
+
+    private static Vec3 terrainCenter(List<BlockPos> cells) {
+        Vec3 sum = Vec3.ZERO;
+        for (BlockPos pos : cells) sum = sum.add(Vec3.atCenterOf(pos));
+        return sum.scale(1.0 / Math.max(1, cells.size()));
+    }
+
+    private static JsonArray terrainVector(Vec3 value) {
+        var out = new JsonArray(); out.add(value.x); out.add(value.y); out.add(value.z); return out;
+    }
+
+    private static String terrainJson(TerrainScene scene) {
+        if (scene.cells.isEmpty()) return EMPTY_TERRAIN;
+        var out = new JsonObject();
+        out.addProperty("hero", scene.hero); out.addProperty("skill", scene.skill); out.addProperty("material", scene.material);
+        out.addProperty("born", scene.born); out.addProperty("until", scene.until);
+        out.add("origin", terrainVector(scene.origin)); out.add("direction", terrainVector(scene.direction));
+        var positions = new JsonArray();
+        for (BlockPos pos : scene.cells) {
+            var row = new JsonArray(); row.add(pos.getX()); row.add(pos.getY()); row.add(pos.getZ()); positions.add(row);
+        }
+        out.add("cells", positions); return out.toString();
+    }
+
+    private static boolean terrainViewer(TerrainScene scene, ServerPlayer viewer) {
+        return !viewer.isRemoved() && viewer.level() == scene.world && viewer.distanceToSqr(scene.origin) < 96 * 96
+                && ServerPlayNetworking.canSend(viewer, SceneStatusPackets.Terrain.TYPE);
+    }
+
+    private static void sendTerrain(TerrainScene scene, ServerPlayer viewer, long now, boolean clear) {
+        if (viewer.isRemoved() || viewer.level() != scene.world || !ServerPlayNetworking.canSend(viewer, SceneStatusPackets.Terrain.TYPE)) return;
+        ServerPlayNetworking.send(viewer, new SceneStatusPackets.Terrain(scene.actor, scene.serial, now, clear ? EMPTY_TERRAIN : scene.json));
+    }
+
+    private static void terrainAudience(TerrainScene scene, long now, boolean changed) {
+        List<ServerPlayer> nearby = scene.world.players().stream().filter(viewer -> terrainViewer(scene, viewer))
+                .sorted(Comparator.comparingDouble(viewer -> viewer.distanceToSqr(scene.origin))).limit(MAX_TERRAIN_VIEWERS).toList();
+        var wanted = new HashSet<>(nearby);
+        for (ServerPlayer viewer : List.copyOf(scene.viewers)) if (!wanted.contains(viewer)) {
+            sendTerrain(scene, viewer, now, true); scene.viewers.remove(viewer);
+        }
+        var cue = new SceneStatusPackets.Terrain(scene.actor, scene.serial, now, scene.json);
+        for (ServerPlayer viewer : nearby) {
+            boolean added = scene.viewers.add(viewer);
+            if (changed || added) ServerPlayNetworking.send(viewer, cue);
+        }
+        scene.nextAudience = now + TERRAIN_AUDIENCE_INTERVAL;
+    }
+
+    private static void endTerrain(TerrainScene scene, long now) {
+        for (ServerPlayer viewer : List.copyOf(scene.viewers)) sendTerrain(scene, viewer, now, true);
+        scene.viewers.clear();
+    }
+
+    private static void refreshTerrain(long now) {
+        if (TERRAIN_SCENES.isEmpty()) return;
+        var known = new HashSet<Long>();
+        Map<Long, List<BlockPos>> actual = new HashMap<>();
+        for (Cell cell : CELLS.values()) if (TERRAIN_SCENES.containsKey(cell.wall)) {
+            known.add(cell.wall);
+            // Never discover geometry by scanning natural blocks or load a chunk for a visual check.
+            if (cell.until > now && cell.world.hasChunkAt(cell.pos) && cell.world.getBlockState(cell.pos).equals(cell.placed))
+                actual.computeIfAbsent(cell.wall, ignored -> new ArrayList<>()).add(cell.pos);
+        }
+        for (var row : List.copyOf(TERRAIN_SCENES.entrySet())) {
+            TerrainScene scene = row.getValue();
+            if (scene.until <= now || !known.contains(row.getKey())) {
+                endTerrain(scene, now); TERRAIN_SCENES.remove(row.getKey()); continue;
+            }
+            var cells = List.copyOf(actual.getOrDefault(row.getKey(), List.of()));
+            if (!cells.equals(scene.cells)) {
+                scene.cells = cells;
+                if (!cells.isEmpty()) scene.origin = terrainCenter(cells);
+                scene.json = terrainJson(scene);
+                terrainAudience(scene, now, true);
+            }
+        }
+    }
+
+    public static void replayTerrain(LivingEntity actor, ServerPlayer viewer) {
+        if (TERRAIN_SCENES.values().stream().noneMatch(scene -> scene.owner.equals(actor.getUUID()) && scene.world == actor.level())) return;
+        refreshTerrain(ArenaServer.now());
+        for (TerrainScene scene : List.copyOf(TERRAIN_SCENES.values()))
+            if (scene.owner.equals(actor.getUUID()) && scene.world == actor.level()) replayTerrain(scene, viewer);
+    }
+
+    public static void replayTerrain(ServerPlayer viewer) {
+        refreshTerrain(ArenaServer.now());
+        for (TerrainScene scene : List.copyOf(TERRAIN_SCENES.values())) replayTerrain(scene, viewer);
+    }
+
+    private static void replayTerrain(TerrainScene scene, ServerPlayer viewer) {
+        if (!terrainViewer(scene, viewer) || !scene.viewers.contains(viewer) && scene.viewers.size() >= MAX_TERRAIN_VIEWERS) return;
+        scene.viewers.add(viewer); sendTerrain(scene, viewer, ArenaServer.now(), false);
     }
     public static Vec3 breakWall(ServerPlayer owner) {
         var hit = clip(owner, owner.getEyePosition(), owner.getEyePosition().add(owner.getLookAngle().scale(4)));
@@ -217,8 +420,13 @@ public final class ArenaFields {
             CELLS.remove(key(cell.world, cell.pos));
         }
         persist();
+        refreshTerrain(ArenaServer.now());
     }
-    public static void tick(long now) { if (CELLS.values().stream().anyMatch(c -> c.until <= now)) restore(c -> c.until <= now); }
+    public static void tick(long now) {
+        if (CELLS.values().stream().anyMatch(c -> c.until <= now)) restore(c -> c.until <= now);
+        refreshTerrain(now);
+        for (TerrainScene scene : List.copyOf(TERRAIN_SCENES.values())) if (now >= scene.nextAudience) terrainAudience(scene, now, false);
+    }
     public static void clearSource(ServerPlayer owner) { restore(c -> c.owner.equals(owner.getUUID())); }
     public static void reset() { restore(c -> true); }
 }

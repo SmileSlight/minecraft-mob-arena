@@ -1,6 +1,6 @@
 {
   "name": "末影龙",
-  "description": "统治终界晶巢的双形态法坦。末影龙可在「盘旋」与「栖落」间切换作战姿态：盘旋时以持续龙息与拖拽裂隙割裂战场空间，一旦落地栖落便改变 Q/W 招式，化作以龙颚破抗、振翼退敌的近战霸主。",
+  "description": "盘踞晶巢的双形态法坦。盘旋时用龙息划分战场，收翼栖落后则靠龙颚与翼震主宰近身。每次切相都为下一次命中蓄积裂晶之力。",
   "icon": "DRAGON_HEAD",
   "hidden": false,
   "skins": [
@@ -64,12 +64,16 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "crystal": {
       "name": "晶巢龙鳞",
-      "description": "自身生命低于40%时受到伤害触发：获得90/90/90/90点魔法紫盾（+8%自身最大生命），持续4秒。\n同名被动护盾不叠加。",
+      "description": "生命低于40%时受到伤害，获得90点（+8%自身最大生命值）魔法紫盾，持续4秒。每24秒可触发一次。\n切相后的4秒内，下一次普攻或主动技能命中额外造成24/34/44/54点（+15%法术强度）魔法伤害，并附加「裂晶」3秒。",
       "trigger": "hurt",
       "slot": 0,
       "cooldown": 24,
@@ -93,7 +97,7 @@
           }
         }
       ],
-      "summary": "低生命值受击时唤起晶巢回响，自动为自身生成一层魔法紫盾。",
+      "summary": "低生命值受击时获得魔法紫盾。切相会强化下一次命中。",
       "condition": {
         "type": "health_below",
         "subject": "self",
@@ -101,13 +105,13 @@
       }
     },
     "breath": {
-      "name": "盘旋 · 终界龙息",
-      "description": "朝选定地面（范围半径2.8格）喷吐龙息，引导预警0.5秒后首次生效，每0.5秒结算一轮，每轮对范围内敌人造成35.28/45.36/55.44/65.52点魔法伤害（+18%法术强度），附加「减速」（持续0.6秒）与「裂晶」（持续2秒）。\n引导说明：引导2秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。上述伤害为每轮单次数值，并非整段引导总额。",
+      "name": "盘旋 · 龙息",
+      "description": "选定13格内半径2.8格的区域并引导2秒。预警0.5秒后每0.5秒灼烧一轮。\n每轮造成36/46/56/66/76点（+18%法术强度）魔法伤害，使敌人减速20%持续0.6秒，并施加「裂晶」3秒。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 8,
       "cost": 13,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -116,8 +120,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 35.28,
-          "perRank": 10.08,
+          "amount": 36,
+          "perRank": 10,
           "adRatio": 0,
           "apRatio": 0.18
         },
@@ -132,7 +136,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "dragon_crack",
-          "duration": 40
+          "duration": 60
         },
         {
           "type": "visual",
@@ -152,7 +156,7 @@
         "duration": 41,
         "hit": "repeat"
       },
-      "summary": "持续引导吐息扫灼目标区域，造成多轮魔法伤害、「减速」并留下「裂晶」标记；受击或硬控可打断引导。",
+      "summary": "引导龙息灼烧目标区域，造成魔伤、减速和裂晶。受伤或硬控会打断引导。",
       "channel": {
         "durationTicks": 40,
         "intervalTicks": 10,
@@ -161,13 +165,13 @@
       }
     },
     "landed_jaws": {
-      "name": "栖落 · 裂晶龙颚",
-      "description": "处于「栖落相」时可用：向正前方扇形区域（扇面长度3.6格，夹角85度）狠厉咬合，造成100.8/123.48/146.16/168.84点物理伤害（+62%攻击力）。\n若目标带有「裂晶」标记，额外附加「魔抗降低」，持续3秒。",
+      "name": "栖落 · 裂晶咬",
+      "description": "撕咬前方长3.6格、夹角85°的扇形，造成102/124/146/168/190点（+62%攻击力）物理伤害。\n对已经带有「裂晶」的目标削减16点魔抗，持续3秒。",
       "trigger": "variant",
       "slot": 1,
       "cooldown": 4,
       "cost": 7,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -176,8 +180,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 100.8,
-          "perRank": 22.68,
+          "amount": 102,
+          "perRank": 22,
           "adRatio": 0.62,
           "apRatio": 0
         },
@@ -185,14 +189,15 @@
           "type": "buff",
           "target": "enemy",
           "key": "mr_break",
-          "amount": 14,
+          "amount": 16,
           "condition": {
             "type": "buff",
             "subject": "target",
             "key": "dragon_crack",
             "value": 1
           },
-          "duration": 60
+          "duration": 60,
+          "requireHit": true
         },
         {
           "type": "visual",
@@ -211,31 +216,31 @@
         "length": 3.6,
         "angle": 85
       },
-      "summary": "栖落形态下猛咬前方扇形区域造成物理伤害，命中带有「裂晶」标记的敌人时会额外削减其魔法抗性。"
+      "summary": "狠咬前方敌人，对带裂晶的目标削减魔抗。"
     },
     "sweep": {
-      "name": "盘旋 · 掠空突袭",
-      "description": "向前突进最多3.84格，期间为自身附加「免疫控制」（持续0.4秒），并减少自身「归巢栖落」剩余冷却2秒。\n实际突进路径仍受碰撞与地形校验限制。",
+      "name": "盘旋 · 掠空",
+      "description": "向前突进最多5.2格，免疫控制0.45秒，并缩短「栖落切换」剩余冷却2秒。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 8,
       "cost": 10,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
       "effects": [
         {
-          "type": "dash",
-          "target": "self",
-          "amount": 0.8,
-          "perRank": 0.1
-        },
-        {
           "type": "buff",
           "target": "self",
           "key": "cc_immune",
-          "duration": 8
+          "duration": 9
+        },
+        {
+          "type": "dash",
+          "target": "self",
+          "amount": 0.8333333333333334,
+          "perRank": 0
         },
         {
           "type": "visual",
@@ -252,16 +257,17 @@
         }
       ],
       "input": "aimed",
-      "summary": "振翼突进并短暂免疫控制，同时缩短「归巢栖落」的剩余冷却，便于衔接落地姿态切换。"
+      "summary": "振翼突进并短暂免控，加快下次切相。",
+      "movementRangeScale": 1.3
     },
     "seam": {
-      "name": "栖落 · 震巢狂翼",
-      "description": "处于「栖落相」时可用：振翼横扫自身周围半径4格范围，对敌人造成70.56/90.72/110.88/131.04点魔法伤害（+35%法术强度）并将其击退。\n若目标带有「裂晶」标记，额外附加「虚弱」，持续2秒。",
+      "name": "栖落 · 震巢翼风",
+      "description": "横扫周围半径4格，造成72/92/112/132/152点（+35%法术强度）魔法伤害并击退敌人。\n已经带有「裂晶」的敌人造成的伤害降低20%，持续2秒。",
       "trigger": "variant",
       "slot": 2,
       "cooldown": 8,
       "cost": 10,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -270,15 +276,16 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 70.56,
-          "perRank": 20.16,
+          "amount": 72,
+          "perRank": 20,
           "adRatio": 0,
           "apRatio": 0.35
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 1.1
+          "amount": 1.1,
+          "requireHit": true
         },
         {
           "type": "buff",
@@ -291,7 +298,8 @@
             "key": "dragon_crack",
             "value": 1
           },
-          "duration": 40
+          "duration": 40,
+          "requireHit": true
         },
         {
           "type": "visual",
@@ -307,16 +315,16 @@
         "radius": 4,
         "outline": "#C687EE"
       },
-      "summary": "栖落形态下鼓翼震退周围敌人并造成魔法伤害，对带有「裂晶」标记的目标还会施加「虚弱」。"
+      "summary": "震翼伤害并击退周围敌人，使带裂晶的目标虚弱。"
     },
     "glide": {
-      "name": "归巢栖落",
-      "description": "切换「栖落相」（持续3600秒），在盘旋与栖落形态间转换并改变 Q/W 招式，同时自身获得90/90/90/90点白盾，持续2秒。\n姿态切换节点按每次施法执行一次，不随多段效果重复。",
+      "name": "栖落切换",
+      "description": "切换形态，获得90点白盾，持续2秒，并为「晶巢龙鳞」蓄势4秒。\n栖落时提高16点护甲和12点魔抗，稍降移速，Q与W切为近战招式。再次施放回到盘旋形态。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 14,
+      "cooldown": 8,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -335,37 +343,37 @@
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "dragon_crystal_ready_v6",
+          "duration": 80
         }
       ],
       "input": "instant_buff",
-      "summary": "手动切换盘旋与栖落姿态并获得护盾；进入「栖落相」后 Q 与 W 将切换为近战变招。"
+      "summary": "切换盘旋与栖落，获得白盾并蓄起下一次裂晶追击。"
     },
     "cloud": {
-      "name": "终界裂隙",
-      "description": "沿选定轨迹展开龙云裂隙（长度13格，宽1.4格）。预警0.5秒后首次生效，区域持续1.75秒，每0.05秒可再次结算；每轮为自身刷新「免疫控制」（持续0.45秒），并对范围内敌人造成126/163.8/201.6/239.4点魔法伤害（+72%法术强度）、附加「易伤」（持续2秒）。\n拖拽定型：起点需在自身10格内，拖线最长13格；直接按键则立即施放默认直线。上述伤害为每轮单次数值。",
+      "name": "终界大裂隙",
+      "description": "施放时获得0.45秒免控。拖拽起点可选在10格内，最长13格，裂隙宽1.4格。直接按键施放默认直线。\n预警0.5秒后，裂隙存续2秒，每0.5秒灼烧一轮。每轮造成80/105/130/155/180点（+45%法术强度）魔法伤害，并使敌人受到的伤害提高15%，持续2秒。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 18,
       "cost": 21,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
-          "target": "self",
-          "key": "cc_immune",
-          "duration": 9
-        },
-        {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 126,
-          "perRank": 37.8,
+          "amount": 80,
+          "perRank": 25,
           "adRatio": 0,
-          "apRatio": 0.72
+          "apRatio": 0.45
         },
         {
           "type": "buff",
@@ -389,17 +397,58 @@
         "radius": 0.7,
         "width": 1.4,
         "height": 3,
-        "duration": 35,
+        "duration": 50,
         "delay": 10,
-        "every": 1,
+        "every": 10,
         "hit": "repeat",
         "maxTargets": 16
       },
-      "summary": "拖拽划定一条终界裂隙，预警结束后在龙云灼烧期间持续获得免控，并对沿途敌人附加「易伤」。",
+      "summary": "划开一道裂隙持续灼烧敌人并施加易伤，施放时短暂免控。",
       "drag": {
         "startRange": 10,
         "maxLength": 13
+      },
+      "startBuff": {
+        "key": "cc_immune",
+        "duration": 9
       }
+    },
+    "crystal_followup": {
+      "name": "裂晶追击",
+      "summary": "切相后，下一次命中附带裂晶。",
+      "description": "额外造成24/34/44/54点（+15%法术强度）魔法伤害，并附加「裂晶」3秒。",
+      "trigger": "offensive_hit",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "condition": {
+        "type": "buff",
+        "key": "dragon_crystal_ready_v6"
+      },
+      "effects": [
+        {
+          "type": "remove_buff",
+          "target": "self",
+          "key": "dragon_crystal_ready_v6"
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 24,
+          "perRank": 10,
+          "apRatio": 0.15
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "dragon_crack",
+          "duration": 60
+        }
+      ]
     }
   },
   "attackVisual": "ender_mark",

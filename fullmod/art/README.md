@@ -1,6 +1,55 @@
 # Fabric artwork
 
-## Active 0.5.0 recipe
+## Active beta.10 native scenes
+
+The active catalog is Fabric v6: 33 heroes, 205 skill records and 87 statuses.
+Do not run the historical v5 recipes below over it. From `fullmod/`:
+
+```sh
+python3 -B tools/roster_v6.py --check
+python3 -B art/hero_costumes.py --check
+python3 -B art/v6_skill_effects.py --check
+python3 -B art/v6_skill_icons.py --check
+python3 -B art/build_native_skill_scenes.py
+python3 -B art/build_native_skill_scenes.py --check
+python3 -B art/preview_native_scenes.py
+python3 -B art/preview_native_scenes.py --check
+```
+
+The three `vfx_scenes_01_11.py`, `vfx_scenes_12_22.py` and
+`vfx_scenes_23_33.py` modules explicitly author each skill stage. Shared status
+and six-shield silhouettes live in `vfx_shared_scenes.py`. Their compiler writes
+`assets/mobarena/native_skill_scenes.json`, `native_skill_scenes_report.json`
+and the [coverage report](../../docs/skill-vfx-coverage.zh-CN.md).
+Unknown skills fail instead of silently inheriting a generic slot effect.
+
+`NativeSkillScenes` submits bounded native GPU geometry, not ItemDisplay or
+armor-stand assemblies. Runtime regions provide actual targets, charge scale,
+drag length and path tangents. Temporary terrain seams use exact server-owned
+cells and lifetimes, never material scans of natural buildings. Hostile stack
+marks read private caster-only metadata; victim Debuff HUD data stays public
+to the victim. Invalid resource-pack scenes fall back safely after load-time
+schema/mesh checks. See the [runtime handoff](../../docs/skill-vfx-runtime.zh-CN.md).
+
+The preview exporter needs Python 3 and Pillow. Its 33 hero sheets plus one
+six-shield sheet in [previews/native-scenes/](previews/native-scenes/) are
+explicitly labeled `SOFTWARE / AUTHOR SPACE / NOT IN-GAME`. Mutually exclusive
+variants are separate rows. These images prove only authored geometry and
+hash closure, not actual Minecraft lighting, shaders, hit areas or fidelity.
+The beta.10 work does not regenerate costume or skill-icon assets, and does
+not synchronize HTML.
+
+Known author reproducibility gap: `art/hero_costumes.py --check` fails for the
+existing `skeleton.png` atlas on the current Pillow 12.2.0 / libjpeg-turbo
+3.1.4.1 image stack. Both atlases are RGB, 1152 x 672, but 8,296 pixels and
+9,592 channels differ; every changed channel differs by exactly 1. The model
+JSON and portrait PNG are byte-identical. The specific cause is unconfirmed;
+do not treat this as a compression-only difference. Keep the existing assets,
+do not accept pixel tolerances, and do not repaint or rewrite PNGs to pass the
+check. Archive/source-resource parity is separate from author reproducibility.
+See [the verification limits](../../docs/skill-vfx-runtime.zh-CN.md#构建与验证).
+
+## Historical 0.5.0 recipe
 
 The local 0.5.0 catalog is authored by `tools/roster_v5.py`. Do not run the
 historical importer below to restore a 26-hero catalog over it. After an explicit

@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client.mixin;
 import dev.mobarena.fullmod.AutoAimToken;
 import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.client.ControlItemActions;
 import dev.mobarena.fullmod.client.SkeletonClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -26,17 +27,24 @@ abstract class AutoAimSlotMixin {
         if (actual.container != client.player.getInventory()) return;
         var token = ControlTokens.of(actual.getItem());
         boolean auto = actual.getContainerSlot() == AutoAimToken.SLOT && AutoAimToken.matches(actual.getItem());
-        if (!auto && (token == null || actual.getContainerSlot() != token.slot)) return;
+        String model = SkeletonClient.model(actual.getItem());
+        boolean admin = actual.getContainerSlot() == 7 && model.equals("upgrade")
+                || actual.getContainerSlot() == 8 && model.equals("exit");
+        if (!auto && !admin && (token == null || actual.getContainerSlot() != token.slot)) return;
         boolean personal = client.screen instanceof InventoryScreen
                 || client.screen instanceof CreativeModeInventoryScreen creative && creative.isInventoryOpen();
         if (personal && type == ClickType.PICKUP && (button == 0 || button == 1)
                 && client.screen instanceof AbstractContainerScreen<?> screen && screen.getMenu().getCarried().isEmpty()) {
-            int request = auto ? Wire.TOGGLE_AUTO_AIM : switch (token) {
-                case LEAGUE -> Wire.TOGGLE_LEAGUE;
-                case CAMERA_UNLOCK -> Wire.TOGGLE_CAMERA_UNLOCK;
-                case DETAILS -> Wire.TOGGLE_DETAILS;
-            };
-            SkeletonClient.send(request, actual.getContainerSlot());
+            if (admin) ControlItemActions.activate(actual.getItem());
+            else {
+                int request = auto ? Wire.TOGGLE_AUTO_AIM : switch (token) {
+                    case LEAGUE -> Wire.TOGGLE_LEAGUE;
+                    case CAMERA_UNLOCK -> Wire.TOGGLE_CAMERA_UNLOCK;
+                    case CAMERA_SIDE -> Wire.TOGGLE_CAMERA_SIDE;
+                    case DETAILS -> Wire.TOGGLE_DETAILS;
+                };
+                SkeletonClient.send(request, actual.getContainerSlot());
+            }
         }
         ci.cancel();
     }

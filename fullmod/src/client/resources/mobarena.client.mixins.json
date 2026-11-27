@@ -6,6 +6,6 @@
     "SkillDecorationMixin", "TrainingTokenClickMixin", "AutoAimSlotMixin", "PlayerCostumeMixin", "CostumeLayersMixin",
     "HiddenHeroHandMixin", "InventoryHeroPreviewMixin", "HeroInventorySlotsMixin", "CreativeInventorySlotAccess", "PlayerActionRootMixin", "PlayerCostumeHandMixin",
     "ControlInputMixin", "ClientInputGateMixin", "PredictedMotionMixin", "NativeAttackLockMixin", "NativeWeaponUseLockMixin",
-    "CombatPipelineAccess", "CameraFxMixin", "CameraFovAccess", "GameRendererFxMixin", "FirstPersonEffectFaces"],
+    "CombatPipelineAccess", "CombatOverlayMixin", "CameraFxMixin", "CameraFovAccess", "GameRendererFxMixin", "FirstPersonEffectFaces"],
   "injectors": { "defaultRequire": 1 }
 }

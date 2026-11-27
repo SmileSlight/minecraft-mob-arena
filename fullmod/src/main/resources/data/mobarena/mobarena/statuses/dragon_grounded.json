@@ -7,7 +7,7 @@
     "magic_resist": 12,
     "move_speed": -0.015
   },
-  "description": "进入栖落形态，提高16点护甲与12点魔抗，移动速度降低。再次潜行可切回盘旋。",
+  "description": "末影龙收翼栖落，提高16点护甲和12点魔抗，移动速度略降。再次施放「栖落切换」可回到盘旋。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

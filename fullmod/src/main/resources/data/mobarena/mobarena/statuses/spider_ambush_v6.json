@@ -1,0 +1,10 @@
+{
+  "name": "伏击",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 60,
+  "description": "下一次普攻额外造成物理伤害。",
+  "color": "#D5817A",
+  "icon": "SPIDER_EYE",
+  "stats": {}
+}

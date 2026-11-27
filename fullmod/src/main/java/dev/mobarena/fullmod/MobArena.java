@@ -12,6 +12,7 @@ public final class MobArena implements ModInitializer {
         ((AttributeLimits) (Object) Attributes.MAX_HEALTH.value()).mobarena$setMaximum(1_000_000);
         ((AttributeLimits) (Object) Attributes.MAX_ABSORPTION.value()).mobarena$setMaximum(1_000_000);
         Wire.init();
+        SceneStatusPackets.register();
         ArenaServer.init();
     }
 }

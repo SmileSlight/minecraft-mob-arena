@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.AutoAimToken;
+import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.TrainingTokens;
 import dev.mobarena.fullmod.Wire;
@@ -113,7 +114,8 @@ final class SkeletonGuide {
         int required = requiredLevel(slot,current+1);
         if (s.level() < required) return "英雄 " + required + " 级可" + verb;
         if (s.points() == 0) return verb + "需要 1 个技能点";
-        return "Ctrl + " + slot + " " + verb + "   ·   消耗 1 技能点";
+        return "Ctrl + " + BattleKeys.skillNumber(slot, CombatPreferences.leagueControls())
+                + " " + verb + "   ·   消耗 1 技能点";
     }
     static int cooldown(Wire.State s, int slot) {
         return switch (slot) { case 2 -> s.qCd(); case 3 -> s.wCd(); case 4 -> s.eCd(); case 5 -> s.rCd(); default -> 0; };
@@ -147,7 +149,10 @@ final class SkeletonGuide {
         lines.add(text(entry.title(), TITLE));
         int index = slot - 1;
         String rankText = equipped && index > 0 ? rank(s, slot) == 0 ? "    未学习" : "    " + rank(s, slot) + " 阶" : "";
-        lines.add(text(entry.kind() + rankText, CATEGORY));
+        boolean overhead = CombatPreferences.leagueControls();
+        String shortcut = equipped && overhead && slot >= 2 && slot <= 5
+                ? " · " + BattleKeys.skillNumber(slot, true) + " 键" : "";
+        lines.add(text(entry.kind() + shortcut + rankText, CATEGORY));
         if (equipped && index > 0) lines.add(text(learningHint(s, slot), canLearn(s, slot) ? 0xffdc87 : 0xbab296));
         if (equipped && slot >= 2 && slot <= 5 && id.equals(ClientRoster.skillId(hero, slot, true))) {
             var charges = SkillBadges.chargeState(slot);
@@ -155,7 +160,8 @@ final class SkeletonGuide {
                 lines.add(colored("剩余 " + charges.charges() + " / 最大 " + charges.maxCharges() + " 充能", DETAIL));
         }
         boolean expanded = SkeletonClient.ctrl();
-        String body = expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
+        String body = overhead && slot == 1 ? "右键朝光标方向普攻一次。"
+                : expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
         if (!body.isBlank()) wrap(lines, body, DESCRIPTION);
         else if (!expanded && !entry.effects().isEmpty()) wrap(lines, entry.effects().getFirst(), DESCRIPTION);
         if (expanded) {
@@ -183,25 +189,39 @@ final class SkeletonGuide {
             switch (token) {
                 case DETAILS -> controlCard(lines, token.label, "界面设置", on ? "已开启" : "已关闭",
                         on ? "点击恢复常规战斗栏。" : "点击展开属性、英雄肖像与技能的详细战斗面板。",
-                        "面板读取服务端当前有效属性，包含增益与减益；状态位于技能上方。",
-                        "D/F、六格装备与金币为扩展预留，尚未接入，不会授予技能或改变数值。");
+                        "详细面板开启时按 M 打开或关闭背包；面板读取服务端当前有效属性，状态位于技能上方。",
+                        "召唤师技能、六格装备与金币由战斗模块提供，空槽只显示预留位置。");
                 case LEAGUE -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
-                        on ? "点击关闭此俯视控制方案。" : "点击开启类英雄联盟控制方案。",
-                        "点击地面移动、点击敌人自动普攻；Q/W/E/R 释放技能，C 打开背包。",
-                        "技能范围、碰撞、伤害与职业权限仍由服务端检查；开启后可使用镜头解锁开关。");
-                case CAMERA_UNLOCK -> controlCard(lines, token.label, "战斗设置  ·  仅类英雄联盟模式", on ? "已开启" : "已关闭",
+                        on ? "点击关闭俯视战斗控制。" : "点击开启俯视战斗控制。",
+                        "WASD 移动，右键朝光标普攻一次，" + BattleKeys.inventoryLabel(CombatPreferences.details()) + " 打开背包。",
+                        "1–4 施放英雄技能，Q/E 使用召唤师技能，R/T/F/G/V/B 使用装备技能。");
+                case CAMERA_UNLOCK -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
                         on ? "点击恢复镜头跟随英雄。" : "点击开启镜头边缘平移。",
-                        "只有类英雄联盟控制开启时才显示此开关。",
+                        "开启俯视战斗控制后显示此开关。",
                         "将鼠标移至屏幕边缘可平移镜头，是否跟随镜头不影响技能栏的鼠标交互。");
+                case CAMERA_SIDE -> controlCard(lines, token.label, "战斗设置  ·  俯视镜头", on ? "右侧" : "左侧",
+                        on ? "点击切换到左侧俯视。" : "点击切换到右侧俯视。",
+                        "切换侧向会改变镜头观察角色的角度。",
+                        "WASD 移动跟随画面方向，装备和技能的按键沿用当前设置。");
             }
             return true;
         }
         if (model.equals(AutoAimToken.ON.getPath()) || model.equals(AutoAimToken.OFF.getPath())) {
             boolean on = model.equals(AutoAimToken.ON.getPath());
-            controlCard(lines, "自动瞄准", "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
-                    on ? "点击关闭，恢复鼠标瞄准。" : "点击开启，轻点普攻或进攻技能即可自动瞄准。",
+            controlCard(lines, AutoAimToken.LABEL, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
+                    on ? "点击关闭，技能恢复鼠标瞄准。" : "点击开启，进攻技能会自动瞄准。",
                     "在射程内优先选择可见的最近敌方玩家，其次选择最近的怪物。",
                     "按住技能键可手动选择落点，松开施放。预览中右键取消。");
+        } else if (model.equals("upgrade")) {
+            controlCard(lines, "训练徽记", "训练道具  ·  仅管理员", "训练入口",
+                    "右键使用，或在个人背包中点击，打开训练界面。",
+                    "在训练界面中调整职业等级与技能加点，不会点击后直接升一级。",
+                    "所有训练操作仍由服务端检查管理员权限。");
+        } else if (model.equals("exit")) {
+            controlCard(lines, "管理员调试退出", "调试道具  ·  仅管理员", "当前职业",
+                    "右键使用，或在个人背包中点击，退出当前职业。",
+                    "只供管理员调试，普通玩家的选职与退出流程尚未开放。",
+                    "退出后归还原装备，并恢复训练前的职业成长。");
         } else if (model.equals(TrainingTokens.COOLDOWN.model(false)) || model.equals(TrainingTokens.COOLDOWN.model(true))) {
             boolean free = model.equals(TrainingTokens.COOLDOWN.model(true));
             controlCard(lines, "冷却沙漏", "训练道具  ·  仅管理员", free ? "主动技能无冷却" : "正常冷却",

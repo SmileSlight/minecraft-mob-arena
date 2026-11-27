@@ -95,7 +95,7 @@ public final class CatalogCheck {
         if (value.isJsonObject()) {
             JsonObject record = value.getAsJsonObject();
             String type = str(record, "type", "");
-            if (type.equals("function") || type.equals("surface_tag")) {
+            if (type.equals("function") || type.equals("surface_tag") || type.equals("wall_nearby")) {
                 String id = str(record, "key", "");
                 id = id.contains(":") ? id : "minecraft:" + id;
                 if (!RESOURCE_ID.matcher(id).matches()) throw new IllegalArgumentException(path + ".key: invalid resource identifier " + id);

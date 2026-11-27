@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.data.CatalogLimits;
 
 /** Versioned play channels shared by the dedicated server and the client. Slots are one-based. */
 public final class Wire {
+    public static final int PROTOCOL = 6;
     public static final int BASIC_TAP = 11;
     public static final int CAST = 1, UPGRADE = 2, BASIC_START = 3, BASIC_STOP = 4,
             SELECT = 5, LEAVE = 6, LEVEL_UP = 7, TEST_COOLDOWN = 8, TEST_LEVEL = 9, BASIC_CANCEL = 10;
@@ -16,21 +17,23 @@ public final class Wire {
     public static final int EQUIPMENT = 13, SUMMONER = 14, TOGGLE_LEAGUE = 15,
             TOGGLE_CAMERA_UNLOCK = 16, TOGGLE_DETAILS = 17,
             CAST_BEGIN = 18, CAST_RELEASE = 19, CAST_CANCEL = 20;
-    public static final int NAVIGATE = 21, AIM_UPDATE = 22, NAVIGATION_CANCEL = 23;
+    public static final int TOGGLE_CAMERA_SIDE = 21, AIM_UPDATE = 22, CAST_RELEASE_MANUAL = 23;
     public static final int CUE_BASIC = 1, CUE_WINDUP = 2, CUE_CAST = 3, CUE_IMPACT = 4,
             CUE_FIELD_START = 5, CUE_FIELD_END = 6, CUE_PROJECTILE = 7, CUE_CANCEL = 8;
-    public static final int CUE_EMPOWERED = 1 << 8, CUE_CRITICAL = 1 << 9;
+    public static final int CUE_EMPOWERED = 1 << 8, CUE_CRITICAL = 1 << 9, CUE_TERMINAL = 1 << 10;
+    public static final int CUE_CONSUMED = 1 << 11;
     public static final int CONTROL_MOVE = 1, CONTROL_JUMP = 2, CONTROL_ATTACK = 4, CONTROL_CAST = 8;
     public static final int MOTION_DASH = 1, MOTION_BLINK = 2, MOTION_LAUNCH = 3,
             MOTION_ACK = 4, MOTION_REJECT = 5, MOTION_CANCEL = 6;
     public static final int REGION_START = 1, REGION_REDIRECT = 2, REGION_END = 3, REGION_REFRESH = 4;
     public static final int REGION_RETURNING = 1 << 8, REGION_REFLECTED = 1 << 9;
     public static final int REGION_DRAGGED = 1 << 3;
+    public static final int REGION_CONSUMED = 1 << 4;
 
     private Wire() {}
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> channel(String name) {
-        return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mobarena", "v4/" + name));
+        return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mobarena", "v" + PROTOCOL + "/" + name));
     }
 
     public record Input(int action, int slot, int sequence) implements CustomPacketPayload {
@@ -76,26 +79,24 @@ public final class Wire {
         @Override public Type<Aim> type() { return TYPE; }
     }
 
-    public record Navigate(int sequence, int target, double x, double y, double z, boolean attackMove)
+    /** An explicit click on one hovered entity. The server chooses whether it is a legal lock. */
+    public record BasicTarget(int sequence, int entity, boolean manualFallback, float dx, float dy, float dz)
             implements CustomPacketPayload {
-        public static final Type<Navigate> TYPE = channel("navigate");
-        public static final StreamCodec<RegistryFriendlyByteBuf, Navigate> CODEC = StreamCodec.ofMember(
-                (v, b) -> { b.writeVarInt(v.sequence); b.writeVarInt(v.target + 1); b.writeDouble(v.x);
-                    b.writeDouble(v.y); b.writeDouble(v.z); b.writeBoolean(v.attackMove); },
-                b -> new Navigate(b.readVarInt(), b.readVarInt() - 1, b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean()));
-        @Override public Type<Navigate> type() { return TYPE; }
+        public static final Type<BasicTarget> TYPE = channel("basic_target");
+        public static final StreamCodec<RegistryFriendlyByteBuf, BasicTarget> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarInt(v.sequence); b.writeVarInt(v.entity); b.writeBoolean(v.manualFallback);
+                    b.writeFloat(v.dx); b.writeFloat(v.dy); b.writeFloat(v.dz); },
+                b -> new BasicTarget(b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readFloat(), b.readFloat(), b.readFloat()));
+        @Override public Type<BasicTarget> type() { return TYPE; }
     }
 
-    /** A bounded server-approved route; the client follows it using native movement input. */
-    public record NavPath(int actor, int sequence, long revision, int duration, int target, boolean attacking, String json)
-            implements CustomPacketPayload {
-        public static final Type<NavPath> TYPE = channel("nav_path");
-        public static final StreamCodec<RegistryFriendlyByteBuf, NavPath> CODEC = StreamCodec.ofMember(
-                (v, b) -> { b.writeVarInt(v.actor); b.writeVarInt(v.sequence); b.writeVarLong(v.revision);
-                    b.writeVarInt(v.duration); b.writeVarInt(v.target + 1); b.writeBoolean(v.attacking); b.writeUtf(v.json, 16384); },
-                b -> new NavPath(b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarInt(), b.readVarInt() - 1,
-                        b.readBoolean(), b.readUtf(16384)));
-        @Override public Type<NavPath> type() { return TYPE; }
+    /** One optional tracking record accompanying the normal basic projectile release cue. */
+    public record BasicLock(int actor, int serial, int target) implements CustomPacketPayload {
+        public static final Type<BasicLock> TYPE = channel("basic_lock");
+        public static final StreamCodec<RegistryFriendlyByteBuf, BasicLock> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarInt(v.actor); b.writeVarInt(v.serial); b.writeVarInt(v.target); },
+                b -> new BasicLock(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+        @Override public Type<BasicLock> type() { return TYPE; }
     }
 
     /** BEGIN time is server-owned; RELEASE coordinates are validated against the skill definition. */
@@ -139,7 +140,7 @@ public final class Wire {
         @Override public Type<Appearance> type() { return TYPE; }
     }
 
-    /** Optional v4 presentation extension; form changes do not create a skill or movement lease. */
+    /** Form changes do not create a skill or movement lease. */
     public record HoverState(long revision, int entity, String hero, boolean active) implements CustomPacketPayload {
         public static final Type<HoverState> TYPE = channel("hover_state");
         public static final StreamCodec<RegistryFriendlyByteBuf, HoverState> CODEC = StreamCodec.ofMember(
@@ -314,7 +315,7 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Input.TYPE, Input.CODEC);
         PayloadTypeRegistry.playC2S().register(Choose.TYPE, Choose.CODEC);
         PayloadTypeRegistry.playC2S().register(Aim.TYPE, Aim.CODEC);
-        PayloadTypeRegistry.playC2S().register(Navigate.TYPE, Navigate.CODEC);
+        PayloadTypeRegistry.playC2S().register(BasicTarget.TYPE, BasicTarget.CODEC);
         PayloadTypeRegistry.playC2S().register(CastIntent.TYPE, CastIntent.CODEC);
         PayloadTypeRegistry.playS2C().register(Catalog.TYPE, Catalog.CODEC);
         PayloadTypeRegistry.playS2C().register(HeroState.TYPE, HeroState.CODEC);
@@ -323,11 +324,11 @@ public final class Wire {
         PayloadTypeRegistry.playS2C().register(HoverState.TYPE, HoverState.CODEC);
         PayloadTypeRegistry.playS2C().register(State.TYPE, State.CODEC);
         PayloadTypeRegistry.playS2C().register(Stats.TYPE, Stats.CODEC);
-        PayloadTypeRegistry.playS2C().register(NavPath.TYPE, NavPath.CODEC);
         PayloadTypeRegistry.playS2C().register(Debuffs.TYPE, Debuffs.CODEC);
         PayloadTypeRegistry.playS2C().register(Guards.TYPE, Guards.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.TYPE, Fx.CODEC);
         PayloadTypeRegistry.playS2C().register(Cue.TYPE, Cue.CODEC);
+        PayloadTypeRegistry.playS2C().register(BasicLock.TYPE, BasicLock.CODEC);
         PayloadTypeRegistry.playS2C().register(Control.TYPE, Control.CODEC);
         PayloadTypeRegistry.playS2C().register(Motion.TYPE, Motion.CODEC);
         PayloadTypeRegistry.playS2C().register(Region.TYPE, Region.CODEC);

@@ -1,6 +1,6 @@
 {
   "name": "远古守卫者",
-  "description": "镇守海底神殿的阵地法坦。远古守卫者以深渊凝视光束压制核心输出、用可拆毁的海晶礁壁分割地形，再借护佑潮甲与深海潮眼掩护队友建立交叉火力，让贸然闯阵的敌人进退维谷。",
+  "description": "构筑礁墙的海底神殿守卫。用缴械压制敌方射手，用白盾和免控黑盾护住队友，再以潮眼聚敌。",
   "icon": "PRISMARINE_CRYSTALS",
   "hidden": false,
   "skins": [
@@ -64,12 +64,16 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "spines": {
-      "name": "海晶棘甲",
-      "description": "受到攻击时触发：为自身附加「护体棘刺」（持续3秒），并向攻击者反击造成37.8/37.8/37.8/37.8点魔法伤害（+20%法术强度）与「虚弱」（持续1秒）。",
+      "name": "海晶棘",
+      "description": "受到敌方攻击可获得10点护甲，持续3秒，并反击36（+20%法术强度）点魔法伤害。攻击者造成的伤害降低15%，持续1.2秒，该组效果每6秒可触发一次。每8秒受击还可获得70点魔法紫盾，持续2秒。",
       "trigger": "hurt",
       "slot": 0,
       "cooldown": 6,
@@ -88,7 +92,7 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 37.8,
+          "amount": 36,
           "perRank": 0,
           "adRatio": 0,
           "apRatio": 0.2
@@ -98,7 +102,7 @@
           "target": "enemy",
           "key": "weaken",
           "amount": 0.15,
-          "duration": 20
+          "duration": 24
         },
         {
           "type": "visual",
@@ -106,16 +110,17 @@
           "key": "ocean_ring"
         }
       ],
-      "summary": "受击时自动竖起棘刺反伤并「虚弱」攻击者，同时提高护甲，配合联动效果生成短暂魔法紫盾。"
+      "summary": "受击提高护甲，并反击和虚弱攻击者。另有独立的魔法护盾。",
+      "hostileTrigger": true
     },
     "ray": {
       "name": "深渊凝视",
-      "description": "锁定目标（判定半径1.1格），引导预警0.5秒后持续聚焦光束，每0.5秒结算一轮，每轮造成90.72/115.92/141.12/166.32点魔法伤害（+60%法术强度），并附加「缴械」（持续0.9秒）与「攻速减缓」（持续2.5秒）。\n引导说明：引导2秒，受击、脱离视线或硬控制均会打断（换职、死亡或重载仍会清理）。上述伤害为每轮单次数值，并非整段引导总额。",
+      "description": "锁定12格内敌人并引导2秒。预警0.5秒后，每0.5秒在目标周围1.1格内造成72/92/112/132/152（+48%法术强度）点魔法伤害，缴械0.9秒、降低30%攻速2.5秒。受到伤害、断开视线或无法施法时结束。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 6,
+      "cooldown": 7,
       "cost": 9,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -124,10 +129,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 90.72,
-          "perRank": 25.2,
+          "amount": 72,
+          "perRank": 20,
           "adRatio": 0,
-          "apRatio": 0.6
+          "apRatio": 0.48
         },
         {
           "type": "buff",
@@ -160,7 +165,7 @@
         "every": 10,
         "hit": "repeat"
       },
-      "summary": "锁定敌方目标持续引导聚焦光束，每轮造成高额魔法伤害并施加「缴械」与「攻速减缓」；受击、断视线或硬控会中止引导。",
+      "summary": "锁定敌人持续射击，缴械并降低攻速。受击或丢失视线会中止引导。",
       "channel": {
         "durationTicks": 40,
         "intervalTicks": 10,
@@ -169,13 +174,13 @@
       }
     },
     "reef": {
-      "name": "神殿礁壁",
-      "description": "在前方升起临时海晶掩体（阻挡通行与弹道，可被敌人拆除），同时自身获得50.4/68.04/85.68/103.32点白盾（持续2秒）并附加「加速」（持续1秒）。",
+      "name": "神殿升礁",
+      "description": "向前升起4秒临时海晶墙，可被拆墙技能摧毁。自身获得55/75/95/115/135点白盾，持续2秒，移速提高15%，持续1秒。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 13,
       "cost": 15,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -189,8 +194,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 50.4,
-          "perRank": 17.64,
+          "amount": 55,
+          "perRank": 20,
           "apRatio": 0,
           "duration": 40
         },
@@ -208,16 +213,16 @@
         }
       ],
       "input": "aimed",
-      "summary": "在前方升起一道可阻挡通行与弹道的海晶掩体，同时为自身提供短暂白盾与移速加成；掩体可被敌方拆毁。"
+      "summary": "升起海晶礁墙阻挡弹道和通行，并保护和加速自己。"
     },
     "warding_tide": {
-      "name": "护佑潮甲",
-      "description": "在自身周围半径5格内唤起护佑潮甲：为自身与范围内友方队友净化软控制，各自提供75.6/95.76/115.92/136.08点白盾（+30%法术强度）并附加「稳潮」，均持续3秒。\n此外，范围内友方队友还会额外获得150/150/150/150点免控黑盾，持续4秒（存续期间免疫新控制，不自动净化既有控制）。",
+      "name": "潮甲护佑",
+      "description": "净化自身和周围5格内队友的软控，赋予75/95/115/135/155（+30%法术强度）点白盾和25%韧性，均持续3秒。附近队友另外获得150点免控黑盾，持续4秒。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 10,
       "cost": 13,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -225,16 +230,16 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 75.6,
-          "perRank": 20.16,
+          "amount": 75,
+          "perRank": 20,
           "apRatio": 0.3,
           "duration": 60
         },
         {
           "type": "shield",
           "target": "ally",
-          "amount": 75.6,
-          "perRank": 20.16,
+          "amount": 75,
+          "perRank": 20,
           "apRatio": 0.3,
           "duration": 60
         },
@@ -280,16 +285,16 @@
         "radius": 5,
         "outline": "#77DFCB"
       },
-      "summary": "为自身与周围队友解除软控制、套上白盾并赋予「稳潮」韧性加成，还会额外为队友套上高额免控黑盾。"
+      "summary": "净化自己和队友，赋予白盾与韧性。队友再获得免控黑盾。"
     },
     "sanctum": {
-      "name": "深海潮眼",
-      "description": "在选定地面（范围半径4格）凝聚深海潮眼，预警0.5秒后首次生效，区域持续2.55秒，每1秒结算一轮：每轮将范围内敌人向中心牵引，造成30.24/40.32/50.4/60.48点魔法伤害（+16%法术强度），附加「减速」（持续0.6秒）与「恐惧」（持续1.5秒）；同时为范围内友方队友恢复生命40.32/50.4/60.48/70.56点（+18%法术强度）。\n上述伤害与治疗均为每轮单次数值。",
+      "name": "深海大潮眼",
+      "description": "在13格内指定半径4格的潮眼。预警0.5秒后每1秒造成32/42/52/62/72（+16%法术强度）点魔法伤害，将敌人向中心牵引，减速25%持续0.6秒，并恐惧1.5秒。每轮治疗范围内队友44/56/68/80/92（+20%法术强度）点生命。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 22,
       "cost": 24,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "interval": 20,
@@ -298,8 +303,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 30.24,
-          "perRank": 10.08,
+          "amount": 32,
+          "perRank": 10,
           "adRatio": 0,
           "apRatio": 0.16
         },
@@ -318,9 +323,9 @@
         {
           "type": "heal",
           "target": "ally",
-          "amount": 40.32,
-          "perRank": 10.08,
-          "apRatio": 0.18
+          "amount": 44,
+          "perRank": 12,
+          "apRatio": 0.2
         },
         {
           "type": "visual",
@@ -343,15 +348,15 @@
         "range": 13,
         "delay": 10,
         "every": 20,
-        "duration": 51,
+        "duration": 61,
         "hit": "repeat"
       },
-      "summary": "在目标区域唤起延迟生效的潮汐漩涡，分轮拉扯、灼伤并「恐惧」敌人，同时持续治疗范围内的友方队友。"
+      "summary": "唤起漩涡牵引、恐惧和减速敌人，分轮治疗队友。"
     },
     "spine_guard": {
-      "name": "被动联动 · 棘壳紫幕",
-      "summary": "受到攻击时自动在周身凝聚一层短暂的魔法紫盾。",
-      "description": "受到伤害时由职业机制自动触发：为自身获得70/70/70/70点魔法紫盾，持续2秒。",
+      "name": "棘壳紫幕",
+      "summary": "受到敌方攻击时获得魔法紫盾。",
+      "description": "获得70点魔法紫盾，持续2秒，每8秒可触发一次。",
       "trigger": "hurt",
       "slot": 0,
       "maxRank": 4,
@@ -370,7 +375,8 @@
           "shieldMode": "timed",
           "stackPolicy": "replace"
         }
-      ]
+      ],
+      "hostileTrigger": true
     }
   },
   "attackVisual": "prism_ray",

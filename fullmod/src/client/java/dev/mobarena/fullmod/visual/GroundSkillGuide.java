@@ -13,56 +13,251 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Projects only the local top-down aiming guide. Real trajectories remain in world space. */
+/** Depth-tested local aiming geometry. Ground projection is used only for top-down aiming and basic range. */
 final class GroundSkillGuide {
-    record Stroke(Vec3 from, Vec3 to) {}
+    static final int ICE = 0xcef6ff;
+    static final int CYAN = 0x56dfff;
+    static final int RETICLE = 0xa0f2ff;
+    private static final int MAX_SKILL_SAMPLES = 144;
+    private static final int MAX_BASIC_SAMPLES = 64;
+    private static final int MAX_QUADS = 640;
+    private static final double EDGE_WIDTH = .062;
+    private static final double TERRAIN_STEP = .75;
+
+    record Quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int startColor, int endColor) {}
     private final ClientLevel level;
     private final Player player;
-    private final Map<Vec3, Vec3> floor = new HashMap<>();
-    private final List<Stroke> strokes = new ArrayList<>();
-    Vec3 sightOrigin;
+    private final boolean project;
+    private final boolean basic;
+    private final Map<Vec3, Vec3> heights = new HashMap<>();
+    private final Map<Vec3, Boolean> visibility = new HashMap<>();
+    private final List<Quad> quads = new ArrayList<>();
+    private int sightChecks;
+    private Vec3 sightOrigin;
 
-    GroundSkillGuide(ClientLevel level, Player player) {
+    GroundSkillGuide(ClientLevel level, Player player, boolean project, boolean basic) {
         this.level = level;
         this.player = player;
+        this.project = project || basic;
+        this.basic = basic;
     }
 
-    List<Stroke> strokes() { return strokes; }
+    List<Quad> geometry() { return quads; }
+
+    void sightFrom(Vec3 origin) {
+        if (!java.util.Objects.equals(sightOrigin, origin)) {
+            sightOrigin = origin;
+            visibility.clear();
+        }
+    }
+
+    void attackRange(Vec3 center, double radius) {
+        // Two 32-point rings fit the existing 64-sample terrain budget. The center stays clear.
+        ring(center, radius, .56 * radius, 32, ICE, 184, 32, .056, 1);
+    }
+
+    void castRange(Vec3 center, double radius) {
+        Vec3 origin = sightOrigin;
+        sightFrom(null);
+        ring(center, radius, 0, arcSamples(radius, 32), CYAN, 102, 0, .041, 2);
+        sightFrom(origin);
+    }
+
+    void circle(Vec3 center, double radius) { disc(center, radius, 0, 0); }
+
+    void disc(Vec3 center, double radius, double inner, double core) {
+        ring(center, radius, Math.clamp(inner, 0, radius), arcSamples(radius, 36), CYAN, 222, 53, EDGE_WIDTH, 1);
+        if (inner > 0) ring(center, inner, 0, arcSamples(inner, 30), CYAN, 187, 0, EDGE_WIDTH, 1);
+        if (core > 0) ring(center, core, 0, arcSamples(core, 28), CYAN, 222, 64, EDGE_WIDTH, 1);
+    }
+
+    private static int arcSamples(double radius, int limit) {
+        return Math.clamp((int) Math.ceil(2 * Math.PI * radius / .68), 14, limit);
+    }
+
+    private void ring(Vec3 center, double radius, double inner, int samples, int rgb, int edgeAlpha,
+                      int fillAlpha, double width, int strokeStride) {
+        if (radius <= 0) return;
+        Vec3[] rim = new Vec3[samples], innerRim = new Vec3[samples];
+        for (int i = 0; i < samples; i++) {
+            double angle = 2 * Math.PI * i / samples;
+            rim[i] = surface(at(center, radius, angle));
+        }
+        if (fillAlpha > 0) {
+            for (int i = 0; i < samples; i++) {
+                double angle = 2 * Math.PI * i / samples;
+                innerRim[i] = rim[i] == null ? null : surface(at(center, inner, angle));
+            }
+        }
+        for (int i = 0; i < samples; i++) {
+            int next = (i + 1) % samples;
+            if (fillAlpha > 0) {
+                int near = argb(rgb, basic ? 0 : (inner > 0 ? fillAlpha / 3 : fillAlpha / 5));
+                area(innerRim[i], innerRim[next], rim[next], rim[i], near, argb(rgb, fillAlpha));
+            }
+            if (i % strokeStride == 0 && rim[i] != null && rim[next] != null) {
+                Vec3 a = rim[i], b = rim[next];
+                // Use the same radial width at either side of a join so a solid ring cannot split into dashes.
+                Vec3 offsetA = a.subtract(center).multiply(1, 0, 1).normalize().scale(width / 2);
+                Vec3 offsetB = b.subtract(center).multiply(1, 0, 1).normalize().scale(width / 2);
+                int edge = argb(rgb, edgeAlpha);
+                area(a.subtract(offsetA), a.add(offsetA), b.add(offsetB), b.subtract(offsetB), edge, edge);
+            }
+        }
+    }
+
+    void cone(Vec3 center, Vec3 direction, double radius, double halfAngle) {
+        int samples = 24;
+        Vec3 start = surface(center), lastRim = null, lastMid = null, firstRim = null;
+        double heading = Math.atan2(direction.x, direction.z);
+        for (int i = 0; i <= samples; i++) {
+            double angle = heading - halfAngle + 2 * halfAngle * i / samples;
+            Vec3 rim = surface(at(center, radius, angle)), mid = surface(at(center, radius * .56, angle));
+            if (i == 0) firstRim = rim;
+            if (i > 0) {
+                area(start, start, mid, lastMid, argb(CYAN, 0), argb(CYAN, 16));
+                area(lastMid, mid, rim, lastRim, argb(CYAN, 16), argb(CYAN, 60));
+                stroke(lastRim, rim, EDGE_WIDTH, argb(CYAN, 225));
+            }
+            lastRim = rim;
+            lastMid = mid;
+        }
+        outline(start, firstRim);
+        outline(start, lastRim);
+    }
+
+    void cross(Vec3 center, Vec3 direction, double halfLength, double halfWidth) {
+        double inner = Math.min(halfWidth, halfLength);
+        Vec3 side = side(direction);
+        strip(center.add(direction.scale(-halfLength)), center.add(direction.scale(halfLength)), side, inner);
+        strip(center.add(side.scale(-halfLength)), center.add(side.scale(-inner)), direction, inner);
+        strip(center.add(side.scale(inner)), center.add(side.scale(halfLength)), direction, inner);
+        double[][] corners = {
+                {-inner, -halfLength}, {inner, -halfLength}, {inner, -inner},
+                {halfLength, -inner}, {halfLength, inner}, {inner, inner},
+                {inner, halfLength}, {-inner, halfLength}, {-inner, inner},
+                {-halfLength, inner}, {-halfLength, -inner}, {-inner, -inner}
+        };
+        Vec3 previous = center.add(direction.scale(-inner)).add(side.scale(-inner));
+        for (double[] corner : corners) {
+            Vec3 point = center.add(direction.scale(corner[0])).add(side.scale(corner[1]));
+            line(previous, point, false);
+            previous = point;
+        }
+    }
+
+    void channel(Vec3 start, Vec3 end, double halfWidth, Vec3 direction, boolean arrow) {
+        if (start.subtract(end).horizontalDistanceSqr() < .0004) return;
+        Vec3 side = side(direction);
+        strip(start, end, side, halfWidth);
+        Vec3 offset = side.scale(halfWidth);
+        line(start.add(offset), end.add(offset), false);
+        line(start.subtract(offset), end.subtract(offset), false);
+        line(start.add(offset), start.subtract(offset), false);
+        line(end.add(offset), end.subtract(offset), false);
+        if (arrow) {
+            double distance = end.subtract(start).horizontalDistance();
+            double arrowLength = Math.min(distance * .36, Math.clamp(halfWidth * 1.8, .48, 1.25));
+            Vec3 shoulders = end.subtract(direction.scale(arrowLength));
+            Vec3 arrowSide = side.scale(halfWidth * .7);
+            Vec3 left = shoulders.add(arrowSide), right = shoulders.subtract(arrowSide);
+            area(surface(left), surface(right), surface(end), surface(end), argb(CYAN, 72), argb(RETICLE, 212));
+            outline(surface(left), surface(end));
+            outline(surface(right), surface(end));
+            Vec3 railStart = end.subtract(direction.scale(Math.min(distance * .52, arrowLength * 3)));
+            Vec3 railEnd = end.subtract(direction.scale(arrowLength * .52));
+            Vec3 outer = side.scale(halfWidth * .82), inner = side.scale(halfWidth * .34);
+            stroke(surface(railStart.add(outer)), surface(railEnd.add(inner)), .026, argb(RETICLE, 146));
+            stroke(surface(railStart.subtract(outer)), surface(railEnd.subtract(inner)), .026, argb(RETICLE, 146));
+        }
+    }
+
+    private void strip(Vec3 start, Vec3 end, Vec3 unitSide, double halfWidth) {
+        Vec3 offset = unitSide.scale(halfWidth);
+        int steps = Math.clamp((int) Math.ceil(start.distanceTo(end) / 1.05), 1, 30);
+        Vec3 a = surface(start.add(offset)), b = surface(start.subtract(offset));
+        for (int i = 1; i <= steps; i++) {
+            Vec3 sample = start.lerp(end, (double) i / steps);
+            Vec3 c = surface(sample.subtract(offset)), d = surface(sample.add(offset));
+            area(a, b, c, d, argb(CYAN, 27 + 30 * (i - 1) / steps), argb(CYAN, 27 + 30 * i / steps));
+            a = d;
+            b = c;
+        }
+    }
 
     void line(Vec3 from, Vec3 to, boolean arrow) {
-        Vec3 dir = to.subtract(from).multiply(1, 0, 1);
-        double distance = dir.length();
-        if (distance < .02) return;
-        int count = Math.clamp((int)Math.ceil(distance / .85), 1, 48);
-        Vec3 previous = ground(from);
-        for (int i = 1; i <= count; i++) {
-            Vec3 current = ground(i == count ? to : from.lerp(to, (double)i / count));
-            if (previous != null && current != null && Math.abs(current.y - previous.y) < .75) {
-                strokes.add(new Stroke(previous, current));
-            }
+        Vec3 delta = to.subtract(from);
+        double distance = delta.horizontalDistance();
+        if (delta.lengthSqr() < .0004) return;
+        int samples = Math.clamp((int) Math.ceil(distance / .85), 1, 48);
+        Vec3 previous = surface(from);
+        for (int i = 1; i <= samples; i++) {
+            Vec3 current = surface(i == samples ? to : from.lerp(to, (double) i / samples));
+            outline(previous, current);
             previous = current;
         }
         if (arrow && distance > .45) {
-            Vec3 forward = dir.normalize().scale(Math.min(.6, distance * .25));
-            Vec3 side = new Vec3(-forward.z, 0, forward.x).scale(.5);
-            Vec3 neck = to.subtract(forward);
-            line(neck.add(side), to, false);
-            line(neck.subtract(side), to, false);
+            Vec3 heading = delta.multiply(1, 0, 1).normalize();
+            Vec3 neck = to.subtract(heading.scale(Math.min(.68, distance * .25)));
+            Vec3 wing = side(heading).scale(.28);
+            outline(surface(neck.add(wing)), previous);
+            outline(surface(neck.subtract(wing)), previous);
         }
     }
 
-    private Vec3 ground(Vec3 point) {
-        if (floor.containsKey(point)) return floor.get(point);
-        if (floor.size() >= 144 || !level.hasChunkAt(BlockPos.containing(point))) return null;
-        var surface = level.clip(new ClipContext(point.add(0, 1.25, 0), point.add(0, -8, 0),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        Vec3 result = null;
-        if (surface.getType() != HitResult.Type.MISS && surface.getDirection() == Direction.UP) {
-            var p = surface.getLocation().add(0, .045, 0);
-            if (sightOrigin == null || level.clip(new ClipContext(sightOrigin, p.add(0, .35, 0),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS) result = p;
+    void mobility(Vec3 destination, double radius, boolean available) {
+        ring(destination, radius, 0, 24, available ? CYAN : 0xfebc85, available ? 223 : 161, 0, .049, 1);
+    }
+
+    private void outline(Vec3 a, Vec3 b) { stroke(a, b, EDGE_WIDTH, argb(CYAN, 224)); }
+
+    private void stroke(Vec3 a, Vec3 b, double width, int color) {
+        if (a == null || b == null) return;
+        Vec3 direction = b.subtract(a);
+        if (direction.lengthSqr() < .000004) return;
+        Vec3 flat = direction.multiply(1, 0, 1).normalize();
+        Vec3 offset = flat.lengthSqr() < .001 ? new Vec3(width, 0, 0) : side(flat).scale(width / 2);
+        area(a.add(offset), a.subtract(offset), b.subtract(offset), b.add(offset), color, color);
+    }
+
+    private void area(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int startColor, int endColor) {
+        if (a == null || b == null || c == null || d == null || quads.size() >= MAX_QUADS) return;
+        if (project) {
+            double top = Math.max(Math.max(a.y, b.y), Math.max(c.y, d.y));
+            double bottom = Math.min(Math.min(a.y, b.y), Math.min(c.y, d.y));
+            if (top - bottom >= TERRAIN_STEP) return;
         }
-        floor.put(point, result);
-        return result;
+        quads.add(new Quad(a, b, c, d, startColor, endColor));
+    }
+
+    private static Vec3 at(Vec3 center, double radius, double angle) {
+        return radius == 0 ? center : center.add(Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+    }
+
+    private static Vec3 side(Vec3 forward) { return new Vec3(-forward.z, 0, forward.x); }
+    private static int argb(int rgb, int alpha) { return alpha << 24 | rgb; }
+
+    private Vec3 surface(Vec3 point) {
+        if (!project) return point;
+        Vec3 floor;
+        if (heights.containsKey(point)) floor = heights.get(point);
+        else {
+            if (heights.size() >= (basic ? MAX_BASIC_SAMPLES : MAX_SKILL_SAMPLES)
+                    || !level.hasChunkAt(BlockPos.containing(point))) return null;
+            var hit = level.clip(new ClipContext(point.add(0, basic ? 2.5 : 1.25, 0),
+                    point.add(0, basic ? -3.5 : -8, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            floor = hit.getType() == HitResult.Type.MISS || hit.getDirection() != Direction.UP
+                    || basic && Math.abs(hit.getLocation().y - point.y) > 2.5
+                    ? null : hit.getLocation().add(0, .042, 0);
+            heights.put(point, floor);
+        }
+        if (floor == null || sightOrigin == null) return floor;
+        if (!visibility.containsKey(floor)) {
+            if (sightChecks >= (basic ? MAX_BASIC_SAMPLES : MAX_SKILL_SAMPLES)) return null;
+            sightChecks++;
+            visibility.put(floor, level.clip(new ClipContext(sightOrigin, floor.add(0, .17, 0),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS);
+        }
+        return visibility.get(floor) ? floor : null;
     }
 }

@@ -1,0 +1,63 @@
+{
+  "version": "0.6.0-beta.10",
+  "minecraft": "1.21.11",
+  "java_class_major": 65,
+  "heroes": 33,
+  "skill_records": 205,
+  "statuses": 87,
+  "source_resources_verified": 6010,
+  "java_classes_verified": 385,
+  "registered_mixins_present": 37,
+  "derived_art_outputs_verified": 863,
+  "native_skill_scenes": {
+    "present": true,
+    "schema": 1,
+    "heroes": 33,
+    "skillRecords": 205,
+    "statuses": 87,
+    "hiddenStatuses": 7,
+    "shields": 6,
+    "objects": 7,
+    "semanticVisuals": 23,
+    "uniqueSkillGeometries": 192,
+    "maxLayerFaces": 468,
+    "maxStageFaces": 790,
+    "catalog_sha256": "12956cfe9c22db7fda0a0a3789dafca5a35ee1d7f39ecd8b4c7feca8783e93de",
+    "scene_sha256": "d1d281a6e3819bab53baaf6a8662a3fe2cc2c67b103185270309ec82ae5a1126",
+    "report_sha256": "f291d42d83fee53f8c857aa4b759bbfcc5a37227e9dc62cb727bc4a79a3600b5",
+    "reference_hashes_verified": 33,
+    "runtime_classes_present": [
+      "SceneStatusPackets",
+      "SceneStatusPackets$Counts",
+      "SceneStatusPackets$PrivateMarks",
+      "SceneStatusPackets$Target",
+      "SceneStatusPackets$Terrain",
+      "client/ClientStatusCounts",
+      "client/ClientTerrain",
+      "client/HeroResourceBars",
+      "client/HeroResourceLabels",
+      "server/HeroResourceView",
+      "server/StatusCountSync",
+      "visual/NativeSceneSchema",
+      "visual/NativeSkillScenes"
+    ],
+    "audit": "source_geometry_and_reference_coverage_only",
+    "runtimeValidation": "not_performed",
+    "imageFidelityAcceptance": "requires_in_game_reference_comparison"
+  },
+  "jar": {
+    "file": "mobarena-0.6.0-beta.10.jar",
+    "bytes": 13571137,
+    "sha256": "d10c177f8d898b1568d5657d4eebede91d85533a7be94d4ede6b9a0ae55346f0"
+  },
+  "mrpack": {
+    "file": "MobArena-Fabric-0.6.0-beta.10.mrpack",
+    "bytes": 12096885,
+    "sha256": "59b02b0b3d55846aa8c721570c05414b83e37566a879b2f919c4196c2524a02a"
+  },
+  "embedded_jar_identical": true,
+  "runtime_validation": "not_performed",
+  "unit_tests": "not_run",
+  "publication": "not_evaluated_by_static_audit",
+  "publication_note": "Artifact validation snapshot only; check Git refs, the pull request and the release for publication status."
+}

@@ -1,0 +1,9 @@
+{
+  "name": "太极劲",
+  "description": "受到近敌伤害时积攒。叠满后下一次普攻释放反手重拳。",
+  "kind": "buff",
+  "duration": 100,
+  "color": "#E1CE9C",
+  "maxStacks": 3,
+  "mechanic": "none"
+}

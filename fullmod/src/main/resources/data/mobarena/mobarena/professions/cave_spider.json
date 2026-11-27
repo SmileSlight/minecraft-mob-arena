@@ -62,12 +62,16 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "poison": {
-      "name": "蚀骨剧毒",
-      "description": "普通攻击命中时为敌人附加1层「毒伤」（持续4秒，最多叠加4层）。\n当目标叠满4层「毒伤」时，额外对其附加「破坏」（持续2秒）与「重伤」（持续3秒）。",
+      "name": "蚀骨毒",
+      "description": "每秒可用普攻叠一层持续4秒的毒伤，最多四层。叠满时停用目标被动2秒，所受治疗降低50%并持续3秒。",
       "trigger": "attack",
       "slot": 0,
       "maxRank": 4,
@@ -111,14 +115,14 @@
           "duration": 60
         }
       ],
-      "summary": "普攻为敌人注入上限四层的「毒伤」；一旦叠满四层，还会立刻触发「破坏」与「重伤」。"
+      "summary": "普攻叠毒，四层时破坏被动并施加重伤。"
     },
     "pinch": {
-      "name": "萃毒噬咬",
-      "description": "为自身附加「法术吸血」（持续1秒），毒咬自身周围半径2.4格范围：对敌人造成45/57.6/70.2/82.8点物理伤害（+35%攻击力），且目标每带有1层「毒伤」（1/2/3/4层分别结算，最多4段），额外造成12.6/16.2/19.8/23.4点魔法伤害（+4%法术强度）。\n随后再为目标附加1层「毒伤」（持续4秒）；若目标达到4层「毒伤」，额外附加「破坏」（持续2秒）与「重伤」（持续3秒）。本次成功命中敌人后，减少自身「暗隙穿影」剩余冷却1.5秒。\n消耗：施放消耗25点生命，生命不足时不能施放。",
+      "name": "萃毒咬",
+      "description": "支付25点生命，获得25%法术吸血1秒。咬中2.4格内敌人时造成45/58/71/84/97（+35%攻击力）点物理伤害。敌人每层毒伤额外造成14/18/22/26/30（+5%法术强度）点魔法伤害，再叠一层毒。命中使「暗隙穿」剩余冷却缩短1.5秒。",
       "trigger": "cast",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 5,
@@ -136,10 +140,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 12.6,
-          "perRank": 3.6,
+          "amount": 14,
+          "perRank": 4,
           "adRatio": 0,
-          "apRatio": 0.04,
+          "apRatio": 0.05,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -151,10 +155,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 12.6,
-          "perRank": 3.6,
+          "amount": 14,
+          "perRank": 4,
           "adRatio": 0,
-          "apRatio": 0.04,
+          "apRatio": 0.05,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -166,10 +170,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 12.6,
-          "perRank": 3.6,
+          "amount": 14,
+          "perRank": 4,
           "adRatio": 0,
-          "apRatio": 0.04,
+          "apRatio": 0.05,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -181,10 +185,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 12.6,
-          "perRank": 3.6,
+          "amount": 14,
+          "perRank": 4,
           "adRatio": 0,
-          "apRatio": 0.04,
+          "apRatio": 0.05,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -197,7 +201,7 @@
           "target": "enemy",
           "key": "physical",
           "amount": 45,
-          "perRank": 12.6,
+          "perRank": 13,
           "adRatio": 0.35,
           "apRatio": 0
         },
@@ -255,15 +259,15 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "消耗自身生命撕咬周围敌人并短暂获得「法术吸血」，目标身上每有一层「毒伤」都会引爆额外魔法伤害；命中后缩短「暗隙穿影」冷却。",
+      "summary": "付出生命引爆四层毒伤，短暂获得法术吸血。",
       "healthCost": 25
     },
     "burrow": {
-      "name": "暗隙穿影",
-      "description": "向前疾穿突进最多2.64格，获得短暂夜视、「加速」（持续1.4秒）与瞬间「无敌」（持续0.25秒）。\n充能：最多储存2次充能，每9秒回复一次（实际突进路径仍受碰撞与地形校验限制）。",
+      "name": "暗隙穿",
+      "description": "向前突进最多3.64/4.077/4.514/4.95/5.387格，获得夜视、25%加速持续1.4秒，并在0.25秒内免疫伤害与控制。",
       "trigger": "cast",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 7,
@@ -273,7 +277,7 @@
         {
           "type": "dash",
           "target": "self",
-          "amount": 0.55,
+          "amount": 0.5833333333333334,
           "perRank": 0.07
         },
         {
@@ -296,18 +300,19 @@
         }
       ],
       "input": "aimed",
-      "summary": "储存两次充能快速钻隙突进，瞬间进入短暂「无敌」并获得移速加成，便于躲避致命爆发或穿插追击。",
+      "summary": "借矿道穿行，瞬间免疫伤害和控制。可储存两次。",
       "charges": {
         "max": 2,
         "rechargeSeconds": 9
-      }
+      },
+      "movementRangeScale": 1.3
     },
     "sac": {
-      "name": "剧毒爆囊",
-      "description": "向选定地面（范围半径1.9格）悬落毒囊，预警0.5秒后首次生效：造成48.6/63/77.4/91.8点魔法伤害（+35%法术强度），附加2层「毒伤」（持续4秒）与「减速」（持续1.3秒）。\n若目标达到4层「毒伤」，额外对其附加「破坏」（持续2秒）与「重伤」（持续3秒）。",
+      "name": "毒囊",
+      "description": "在9格内选地，0.5秒后炸裂半径2格。造成50/65/80/95/110（+35%法术强度）点魔法伤害，叠加两层毒伤，并减速45%持续1.3秒。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 9,
@@ -318,8 +323,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 48.6,
-          "perRank": 14.4,
+          "amount": 50,
+          "perRank": 15,
           "adRatio": 0,
           "apRatio": 0.35
         },
@@ -369,22 +374,22 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 1.9,
+        "radius": 2,
         "outline": "#598F87",
         "delay": 10,
-        "duration": 91,
-        "every": 2,
+        "duration": 11,
+        "every": 1,
         "hit": "once",
         "range": 9
       },
-      "summary": "在目标地点投下延迟炸裂的毒囊，造成魔法伤害、一次叠加两层「毒伤」并「减速」敌人，窄道封锁效果极佳。"
+      "summary": "抛出毒囊，炸裂后叠加两层毒伤和强减速。"
     },
     "mine": {
-      "name": "毒蛛巢涌",
-      "description": "在选定地面（范围半径3.3格）催动毒脉，预警0.5秒后首次生效，区域持续2.55秒，每1秒可再次结算：每轮造成34.2/45/55.8/66.6点魔法伤害（+18%法术强度），对带有4层「毒伤」的敌人额外造成25.2/32.4/39.6/46.8点魔法伤害（+12%法术强度），并附加「毒伤」（持续4秒）；若目标达到4层「毒伤」，额外附加「破坏」（持续2秒）与「重伤」（持续3秒）。\n召唤单位：同时召唤3只洞穴蜘蛛进攻敌人，存续7.5秒，每个生命65，每1秒伤害15；可以被敌人击毁。\n规则说明：上述伤害为每轮单次数值；召唤节点按每次施法执行一次，不随伤害脉冲重复。",
+      "name": "毒蛛巢穴",
+      "description": "在10格内选定半径3.3格的巢穴，预警0.5秒后每秒造成35/46/57/68/79（+18%法术强度）点魔法伤害并刷新毒伤。满四层时额外造成28/36/44/52/60（+14%法术强度）点魔法伤害。召唤三只生命65的矿蛛协战7.5秒，每只每秒造成16点伤害。",
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "cooldown": 18,
@@ -395,10 +400,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 25.2,
-          "perRank": 7.2,
+          "amount": 35,
+          "perRank": 11,
           "adRatio": 0,
-          "apRatio": 0.12,
+          "apRatio": 0.18,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -410,10 +415,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 34.2,
-          "perRank": 10.8,
+          "amount": 28,
+          "perRank": 8,
           "adRatio": 0,
-          "apRatio": 0.18
+          "apRatio": 0.14
         },
         {
           "type": "buff",
@@ -457,9 +462,10 @@
           "summon": {
             "behavior": "attack",
             "health": 65,
-            "damage": 15,
+            "damage": 16,
             "range": 12,
-            "intervalTicks": 20
+            "intervalTicks": 20,
+            "interval": 20
           },
           "oncePerCast": true
         }
@@ -476,7 +482,7 @@
         "hit": "repeat",
         "range": 10
       },
-      "summary": "在目标区域引爆持续脉动的毒阵并召出三只矿蛛围攻敌人；对满四层「毒伤」的猎物造成额外魔法伤害并附加「破坏」与「重伤」。"
+      "summary": "地面毒脉反复喷发，并召来三只矿蛛。满毒敌人受到额外伤害。"
     }
   },
   "attackVisual": "cave_spider_hit",

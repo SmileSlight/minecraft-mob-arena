@@ -1,14 +1,12 @@
 {
-  "name": "连弦",
+  "name": "连弦箭雨",
   "maxStacks": 1,
   "duration": 60,
-  "stats": {
-    "attack_speed": 0.55
-  },
-  "description": "攻速提高0.55次/秒。",
+  "stats": {},
+  "description": "提高攻速，使普通攻击命中附加物理伤害。",
   "kind": "buff",
-  "mechanic": "none",
-  "strength": 0,
+  "mechanic": "attack_haste",
+  "strength": 0.4,
   "visual": "",
   "color": "#8ECEAE",
   "icon": "PAPER",

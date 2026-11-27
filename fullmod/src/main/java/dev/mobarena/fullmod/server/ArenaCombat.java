@@ -29,7 +29,7 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 /** Server-owned attacks: a model frame never awards a hit. */
 public final class ArenaCombat {
     private record Flight(int serial, Vec3 position, Vec3 direction, double left, double speed, double damage,
-                          String kind, String hero, ProjectileRules rules, Set<UUID> hit) {}
+                          String kind, String hero, ProjectileRules rules, Set<UUID> hit, LivingEntity lock) {}
     public final ServerPlayer owner;
     public final ServerLevel world;
     public final String heroId;
@@ -38,8 +38,10 @@ public final class ArenaCombat {
     private final List<Flight> flights = new ArrayList<>();
     private DirtyStatBlock stats;
     private double resource;
+    private long keepResourceUntil;
     private boolean held, closed, sneaking;
     private Vec3 tapDirection;
+    private LivingEntity lockedTarget;
     private long nextAttack, releaseAt = -1;
     private double remainder;
     private String series = "";
@@ -61,12 +63,21 @@ public final class ArenaCombat {
     public ArenaSkills skills() { return skills; }
     public StatBlock statBlock() { return stats; }
     public double resource() { return resource; }
+    double resourceRegeneration(long now) {
+        double rate = str(obj(hero, "resource"), "type", "none").equals("mana")
+                ? stat("mana_regen") : num(obj(hero, "resource"), "regen", 0);
+        return rate < 0 && now < keepResourceUntil ? 0 : rate;
+    }
     public double maximumResource() {
         var config = obj(hero, "resource");
         return str(config, "type", "none").equals("mana")
                 ? Math.max(num(config, "max", 0), base("mana")) : Math.max(0, num(config, "max", 0));
     }
     public void resource(double delta) { if (Double.isFinite(delta)) resource = Math.clamp(resource + delta, 0, maximumResource()); }
+    void recordCombat(long now) {
+        int grace = integer(obj(hero, "resource"), "decayAfterCombatTicks", 0);
+        if (grace > 0) keepResourceUntil = now + grace;
+    }
     public void rebuildStats() {
         var values = new HashMap<String, Double>();
         int growth = Math.max(0, HeroProfile.get(owner).level() - 1);
@@ -77,14 +88,32 @@ public final class ArenaCombat {
     }
     public double base(String key) { return stats.value(new StatKey(key)); }
     public double stat(String key) {
-        return (base(key) + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
+        double resistance = skills == null ? 0 : switch (key) {
+            case "armor" -> skills.healthResistance("armor");
+            case "magic_resist" -> skills.healthResistance("magicResist");
+            default -> 0;
+        };
+        double value = (base(key) + resistance + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
+        return key.equals("attack_damage") && skills != null ? value * skills.riderAttackMultiplier() : value;
     }
     void start(long now) {
         held = true;
-        if (releaseAt < 0 && now >= nextAttack) draw(now, null);
+        if (releaseAt < 0 && now >= nextAttack) draw(now, null, null);
     }
     void tap(long now, Vec3 direction) {
-        if (releaseAt < 0 && now >= nextAttack) draw(now, direction);
+        if (releaseAt >= 0 || now < nextAttack) return;
+        draw(now, direction, null);
+    }
+    void tapTarget(long now, LivingEntity target, Vec3 fallback) {
+        if (releaseAt >= 0 || now < nextAttack) return;
+        Vec3 direction = lockedDirection(target);
+        if (direction != null) {
+            held = false;
+            draw(now, direction, target);
+        } else if (fallback != null) {
+            held = false;
+            draw(now, fallback.normalize(), null);
+        }
     }
     void stop() { held = false; cancelDraw(); }
     void releaseHold() { held = false; }
@@ -95,8 +124,9 @@ public final class ArenaCombat {
         }
         releaseAt = -1;
         tapDirection = null;
+        lockedTarget = null;
     }
-    private void draw(long now, Vec3 direction) {
+    private void draw(long now, Vec3 direction, LivingEntity target) {
         if (!canAttack()) return;
         if (str(obj(hero, "weapon"), "mode", "melee").equals("ranged") && flights.size() >= 64) return;
         skills.deflect();
@@ -112,6 +142,7 @@ public final class ArenaCombat {
         series = heroId + (charged ? "|charged" : "");
         attackSerial = ArenaServer.nextCueSerial();
         tapDirection = direction;
+        lockedTarget = target;
         ArenaServer.cue(owner, null, Wire.CUE_BASIC, attackSerial, owner.getEyePosition(), attackDirection(), period,
                 charged ? Wire.CUE_EMPOWERED : 0);
         CombatSounds.basic(owner, "windup");
@@ -121,7 +152,7 @@ public final class ArenaCombat {
         else if (!canAttack()) cancelDraw();
         else {
             if (releaseAt >= 0 && now >= releaseAt) release(now);
-            if ((held || forcedTarget() != null) && releaseAt < 0 && now >= nextAttack) draw(now, null);
+            if ((held || forcedTarget() != null) && releaseAt < 0 && now >= nextAttack) draw(now, null, null);
         }
         if (flights.isEmpty()) return;
         var next = new ArrayList<Flight>();
@@ -133,11 +164,16 @@ public final class ArenaCombat {
         flights.clear(); flights.addAll(next);
     }
     private void release(long now) {
+        LivingEntity target = forcedTarget() == null ? lockedTarget : null;
+        Vec3 direction = target == null ? attackDirection() : lockedDirection(target);
+        if (direction == null) { cancelDraw(); return; }
         releaseAt = -1;
         if (!canAttack()) return;
         var weapon = obj(hero, "weapon");
         double damage = Math.max(0, stat("attack_damage"));
-        Vec3 start = owner.getEyePosition().add(0, -.18, 0), direction = attackDirection();
+        Vec3 start = attackOrigin();
+        tapDirection = null;
+        lockedTarget = null;
         int serial = attackSerial;
         boolean ranged = str(weapon, "mode", "melee").equals("ranged");
         double range = Math.clamp(stat("attack_range"), .1, 64), speed = Math.clamp(num(weapon, "projectileSpeed", 3), .05, 10);
@@ -147,13 +183,14 @@ public final class ArenaCombat {
                 ranged ? (int)Math.ceil(range / speed) : 4, suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
         if (ranged) {
             flights.add(new Flight(serial, start, direction, range, speed, damage,
-                    str(weapon, "damageType", "physical"), heroId, ProjectileRules.of(weapon, true), new HashSet<>()));
+                    str(weapon, "damageType", "physical"), heroId, ProjectileRules.of(weapon, true), new HashSet<>(), target));
+            if (target != null) ArenaServer.basicLock(owner, serial, target);
         } else {
             Vec3 end = start.add(direction.scale(range));
             var hit = swept(start, end, .28).stream().findFirst();
-            Vec3 objectEnd = hit.map(target -> target.getBoundingBox().inflate(.28).clip(start, end).orElse(start)).orElse(end);
+            Vec3 objectEnd = hit.map(victim -> victim.getBoundingBox().inflate(.28).clip(start, end).orElse(start)).orElse(end);
             if (ArenaObjects.strike(owner, start, objectEnd, damage, .28)) { ArenaStatuses.breakConceal(owner); return; }
-            hit.ifPresent(target -> ArenaServer.damage(owner, target, damage, str(weapon, "damageType", "physical"), true));
+            hit.ifPresent(victim -> ArenaServer.damage(owner, victim, damage, str(weapon, "damageType", "physical"), true));
         }
         ArenaStatuses.breakConceal(owner);
     }
@@ -167,15 +204,48 @@ public final class ArenaCombat {
     private Vec3 attackDirection() {
         var target = forcedTarget();
         if (target != null) return target.getEyePosition().subtract(owner.getEyePosition()).normalize();
-        Vec3 automatic = ServerAutoTarget.direction(owner);
-        if (automatic != null) return automatic;
-        return tapDirection == null ? owner.getLookAngle() : tapDirection;
+        if (tapDirection != null) return tapDirection;
+        Vec3 aim = ServerAutoTarget.direction(owner);
+        return aim == null ? owner.getLookAngle() : aim;
     }
+    private Vec3 attackOrigin() { return owner.getEyePosition().add(0, -.18, 0); }
+
+    private Vec3 lockedDirection(LivingEntity target) {
+        if (!ServerAutoTarget.visible(owner, target)) return null;
+        Vec3 from = attackOrigin(), center = target.getBoundingBox().getCenter();
+        if (!ArenaFields.sight(owner, from, center)) return null;
+        Vec3 direction = center.subtract(from).normalize();
+        if (direction.lengthSqr() < .0001) return null;
+        Vec3 end = from.add(direction.scale(Math.clamp(stat("attack_range"), .1, 64)));
+        var weapon = obj(hero, "weapon");
+        if (!str(weapon, "mode", "melee").equals("ranged"))
+            return swept(from, end, .28).stream().findFirst().orElse(null) == target ? direction : null;
+
+        var rules = ProjectileRules.of(weapon, true);
+        if (!rules.canDamage(owner, target)) return null;
+        int pierced = 0;
+        for (var blocker : rules.sweep(owner, from, end, .12)) {
+            if (blocker == target) return direction;
+            if (rules.canDamage(owner, blocker) ? rules.stopsAfter(pierced++) : rules.blockByActors()) return null;
+        }
+        return null;
+    }
+
     private Flight step(Flight flight) {
-        Vec3 from = flight.position, to = from.add(flight.direction.scale(Math.min(flight.speed, flight.left)));
+        Vec3 from = flight.position, direction = flight.direction;
+        LivingEntity lock = flight.lock;
+        if (lock != null) {
+            if (lock.isRemoved() || !ServerAutoTarget.hostile(owner, lock) || !CombatVision.entity(owner, lock)
+                    || !owner.level().hasChunkAt(lock.blockPosition()) || flight.hit.contains(lock.getUUID())) lock = null;
+            else {
+                Vec3 toward = lock.getBoundingBox().getCenter().subtract(from).normalize();
+                if (toward.lengthSqr() > .0001) direction = toward;
+            }
+        }
+        Vec3 to = from.add(direction.scale(Math.min(flight.speed, flight.left)));
         var wall = owner.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
         boolean blocked = flight.rules.blockByWalls() && wall.getType() != HitResult.Type.MISS;
-        if (blocked) to = wall.getLocation().subtract(flight.direction.scale(.002));
+        if (blocked) to = wall.getLocation().subtract(direction.scale(.002));
         var collision = flight.rules.sweep(owner, from, to, .12);
         Vec3 cursor = from;
         double damage = flight.damage;
@@ -209,7 +279,8 @@ public final class ArenaCombat {
             ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, to, Vec3.ZERO, 0, 0);
             return null;
         }
-        return new Flight(flight.serial, to, flight.direction, remaining, flight.speed, damage, flight.kind, flight.hero, flight.rules, flight.hit);
+        return new Flight(flight.serial, to, direction, remaining, flight.speed, damage, flight.kind, flight.hero,
+                flight.rules, flight.hit, lock);
     }
     private List<LivingEntity> swept(Vec3 from, Vec3 to, double radius) {
         return owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(radius), t -> target(owner, t))
@@ -237,7 +308,7 @@ public final class ArenaCombat {
         if (now % 20 != 0) return;
         double regeneration = str(obj(hero, "resource"), "type", "none").equals("mana")
                 ? stat("mana_regen") : num(obj(hero, "resource"), "regen", 0);
-        resource(regeneration);
+        if (regeneration >= 0 || now >= keepResourceUntil) resource(regeneration);
         double regenerationHealth = stat("health_regen") * ArenaStatuses.recovery(owner);
         if (regenerationHealth > 0) owner.heal((float) regenerationHealth);
         persist(now);

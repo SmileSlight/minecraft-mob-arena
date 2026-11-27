@@ -24,7 +24,7 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.2,
+    "attack_range": 2.5,
     "move_speed": 0.112
   },
   "growth": {
@@ -37,7 +37,7 @@
   "resource": {
     "type": "mana",
     "max": 96,
-    "regen": 3.8,
+    "regen": 4,
     "initial": 96
   },
   "progression": {
@@ -62,55 +62,56 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "nectar": {
-      "name": "采蜜归巢",
-      "description": "当自身处于「失针」状态时，普通攻击命中触发：恢复生命36/36/36/36点（+18%法术强度），回复4/4/4/4点法力，并为自身附加「加速」，持续1秒。",
-      "trigger": "attack",
+      "name": "采蜜",
+      "description": "每3秒可触发一次，回复6/7/8/9点法力，并使自己与4格内生命比例最低的一名队友获得18%加速，持续1.5秒。参与击杀回复20点法力并获得70点白盾，持续2秒。",
+      "trigger": "support_hit",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "cooldown": 2,
+      "cooldown": 3,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "heal",
-          "target": "self",
-          "amount": 36,
-          "perRank": 0,
-          "apRatio": 0.18
-        },
-        {
           "type": "resource",
           "target": "self",
-          "amount": 4
+          "amount": 6,
+          "perRank": 1
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.2,
-          "duration": 20
+          "amount": 0.18,
+          "duration": 30
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.18,
+          "duration": 30,
+          "allyRadius": 4,
+          "allyCount": 1
         }
       ],
-      "condition": {
-        "type": "buff",
-        "subject": "self",
-        "key": "bee_spent",
-        "value": 1
-      },
-      "summary": "处于「失针」状态时普攻命中可回复自身生命、法力并加速；参与击杀还会通过联动效果回收法力与短白盾。"
+      "summary": "技能伤害敌方英雄或治疗队友时回蓝，并给自己与近处的队友加速。参与击杀会回蓝并套盾。"
     },
     "dust": {
-      "name": "金粉漫撒",
-      "description": "朝选定地面（范围半径2.5格）扬起花粉，预警0.3秒后首次生效：对范围内敌人造成39.6/52.2/64.8/77.4点魔法伤害（+32%法术强度），附加「减速」（持续1秒）与「虚弱」（持续2秒）；同时为范围内友方队友恢复生命36/46.8/57.6/68.4点（+20%法术强度）并附加「花粉回春」（持续3秒）。\n本次成功命中敌人后，减少自身「繁花之圃」剩余冷却2秒。\n充能：最多储存3次充能，每7秒回复一次。",
+      "name": "金粉撒",
+      "description": "0.3秒后在8格内选定的2.5格花粉圈造成36/48/60/72/84（+30%法术强度）点魔法伤害，减速30%持续1.2秒，虚弱20%持续2秒。队友回复42/54/66/78/90（+25%法术强度）点生命并回春3秒。命中敌人使「繁花之圃」剩余冷却缩短2秒。",
       "trigger": "cast",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 6,
@@ -121,17 +122,17 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 39.6,
-          "perRank": 12.6,
+          "amount": 36,
+          "perRank": 12,
           "adRatio": 0,
-          "apRatio": 0.32
+          "apRatio": 0.3
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
           "amount": 0.3,
-          "duration": 20
+          "duration": 24
         },
         {
           "type": "buff",
@@ -143,23 +144,25 @@
         {
           "type": "heal",
           "target": "ally",
-          "amount": 36,
-          "perRank": 10.8,
-          "apRatio": 0.2
+          "amount": 42,
+          "perRank": 12,
+          "apRatio": 0.25
         },
         {
           "type": "buff",
           "target": "ally",
-          "key": "renewal"
+          "key": "renewal",
+          "duration": 60
         },
         {
           "type": "cooldown",
           "target": "enemy",
           "key": "flower",
           "seconds": 2,
-          "percent": 0,
           "recipient": "self",
-          "requireHit": true
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true
         }
       ],
       "input": "aimed",
@@ -174,30 +177,24 @@
         "hit": "once",
         "range": 8
       },
-      "summary": "储存三次充能向目标地面播撒花粉，同时削弱减速敌人并治疗回春友军；命中敌人后缩短「繁花之圃」冷却。",
+      "summary": "向地面扬粉，减速并虚弱敌人，治疗周围队友。可储存三次。",
       "charges": {
         "max": 3,
         "rechargeSeconds": 7
       }
     },
     "wingbeat": {
-      "name": "灵翼疾掠",
-      "description": "向前突进最多2.64格，获得短暂缓降并附加「加速」（持续1.5秒）；若自身正带有「失针」，还会恢复生命21.6/28.8/36/43.2点。\n多段施放：4秒内共可施放2段，每段仍需支付法力（实际突进路径仍受碰撞与地形校验限制）。",
+      "name": "双振翅",
+      "description": "向前突进最多3.9格，获得缓降和20%加速，持续1.5秒。落点3格内生命比例最低的一名队友获得40/52/64/76/88（+15%法术强度）点白盾，持续2秒。4秒内可施放两段。",
       "trigger": "cast",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 8,
       "cost": 10,
       "interval": 20,
       "effects": [
-        {
-          "type": "dash",
-          "target": "self",
-          "amount": 0.55,
-          "perRank": 0.07
-        },
         {
           "type": "function",
           "target": "self",
@@ -211,32 +208,49 @@
           "duration": 30
         },
         {
-          "type": "heal",
+          "type": "shield",
           "target": "self",
-          "amount": 21.6,
-          "perRank": 7.2,
-          "apRatio": 0,
-          "condition": {
-            "type": "buff",
-            "subject": "self",
-            "key": "bee_spent",
-            "value": 1
-          }
+          "amount": 40,
+          "duration": 40,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "perRank": 12,
+          "apRatio": 0.15,
+          "allyRadius": 3,
+          "allyCount": 1,
+          "useCenter": true
         }
       ],
       "input": "aimed",
-      "summary": "双段轻盈突进并获得移速加成与短暂缓降，灵活切入或拉扯距离；处于「失针」状态时还会额外回复生命。",
+      "summary": "两段振翅位移，落地为近处队友套盾。",
       "recast": {
         "count": 2,
         "windowTicks": 80
+      },
+      "movementRangeScale": 1.3,
+      "travel": {
+        "distance": 3,
+        "ticks": 6,
+        "arc": 0.25,
+        "impact": "landing"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3,
+        "delay": 6,
+        "duration": 7,
+        "hit": "once",
+        "outline": "#EEC96B"
       }
     },
     "flower": {
       "name": "繁花之圃",
-      "description": "在目标地面展开花圃光环（范围半径3.6格），区域持续4秒，每0.2秒可再次结算（效果由中心向边缘线性递减，离开区域后保留尾效）：持续为自身与范围内友方队友附加「花粉回春」（持续1秒），并对范围内敌人附加「减速」（持续1秒）。\n上述状态效果随光环周期刷新。",
+      "description": "在10格内绽放半径3.8格的花圃，持续4秒。每0.2秒为自身与队友附加回春，并使敌人减速25%。效果随距离衰减，离开保留1秒。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 12,
@@ -259,7 +273,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
+          "amount": 0.25,
           "duration": 20
         }
       ],
@@ -267,7 +281,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3.6,
+        "radius": 3.8,
         "range": 10,
         "duration": 80,
         "every": 4,
@@ -281,14 +295,14 @@
           "requiresBuff": ""
         }
       },
-      "summary": "在选定地面展开花圃光环，持续为自身与友军赋予「花粉回春」并「减速」敌人，离开范围后仍会保留短暂尾效。"
+      "summary": "花圃持续为友方回春，并减速敌人。"
     },
     "sting": {
-      "name": "舍命终针",
-      "description": "向正前方扇形区域（扇面长度3.7格，夹角60度）刺出终针，预警0.3秒后首次生效：造成109.8/135/160.2/185.4点物理伤害（+68%攻击力），另加15%目标已损生命，同时附加「毒伤」（持续2秒）与「重伤」（持续3秒）。施放后自身附加「失针」，持续4秒。\n消耗：施放消耗80点生命，生命不足时不能施放。",
+      "name": "舍命护巢针",
+      "description": "支付50点生命后蓄势0.25秒。3.8格、70度扇形内敌人受到75/95/115/135/155（+45%法术强度）点魔法伤害，被击退并受到两层毒伤2.5秒和重伤3秒。5格内队友回复55/75/95/115/135（+30%法术强度）点生命，获得110/140/170/200/230（+35%法术强度）点白盾，持续3秒。自己失针3秒。",
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "cooldown": 18,
@@ -298,23 +312,24 @@
         {
           "type": "damage",
           "target": "enemy",
-          "key": "physical",
-          "amount": 109.8,
-          "perRank": 25.2,
-          "adRatio": 0.68,
-          "apRatio": 0,
-          "scaling": {
-            "targetMissingHealth": 0.15
-          }
+          "key": "magic",
+          "amount": 75,
+          "perRank": 20,
+          "adRatio": 0,
+          "apRatio": 0.45
+        },
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 1.1
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "poison",
           "amount": 8.4,
-          "apRatio": 0.08,
-          "stacks": 2,
-          "duration": 40
+          "duration": 50,
+          "stacks": 2
         },
         {
           "type": "buff",
@@ -326,7 +341,29 @@
         {
           "type": "buff",
           "target": "self",
-          "key": "bee_spent"
+          "key": "bee_spent",
+          "amount": 0,
+          "duration": 60
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 55,
+          "perRank": 20,
+          "apRatio": 0.3,
+          "allyRadius": 5
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 110,
+          "duration": 60,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "perRank": 30,
+          "apRatio": 0.35,
+          "allyRadius": 5
         }
       ],
       "input": "aimed",
@@ -336,15 +373,15 @@
         "originHeight": 1.05,
         "radius": 1,
         "outline": "#F2CA50",
-        "delay": 6,
-        "duration": 7,
+        "delay": 5,
+        "duration": 6,
         "every": 1,
         "hit": "once",
-        "length": 3.7,
-        "angle": 60
+        "length": 3.8,
+        "angle": 70
       },
-      "summary": "消耗自身生命刺出致命终针，按目标已损生命放大物理伤害并附加「毒伤」与「重伤」，施放后自身短暂陷入「失针」。",
-      "healthCost": 80
+      "summary": "以毒针击退敌人，同时为近处队友治疗并套盾。",
+      "healthCost": 50
     },
     "nectar_return": {
       "name": "被动联动 · 残蜜返护",

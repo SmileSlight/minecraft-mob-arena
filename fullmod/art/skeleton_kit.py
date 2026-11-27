@@ -26,8 +26,9 @@ def bow_texture(charged):
     # Eight visible material swatches share one sprite; model UVs stay the same through every frame.
     img = Image.new("RGB", (32, 16))
     draw = ImageDraw.Draw(img)
-    colors = [BONE, IVORY, "#534239", "#806444", TEAL, "#f5d77b" if charged else GOLD,
-              "#fff5ba" if charged else "#bab6ab", "#c9f2e4" if charged else "#9faeaa"]
+    colors = ["#cdb99a", "#eee1c6", "#493929", "#836647", TEAL,
+              "#f5d77b" if charged else "#a78c68",
+              "#fff5ba" if charged else "#c7ba9f", "#c9f2e4" if charged else "#cec6b7"]
     for i, color in enumerate(colors):
         x, y = (i % 4) * 8, (i // 4) * 8
         draw.rectangle((x, y, x+7, y+7), fill=color)
@@ -97,7 +98,7 @@ def bows():
     for side, sign in (("righthand",1),("lefthand",-1)):
         display["thirdperson_"+side]=transform([0,0,-4*sign],[0,1,0],.80)
         display["firstperson_"+side]=transform([0,7*sign,-11*sign],[-.9,.95,.2],.65)
-    for i,(draw,nocked,recoil) in enumerate([(0,True,0),(.05,True,0),(.38,True,0),(.72,True,0),
+    for i,(draw,nocked,recoil) in enumerate([(0,False,0),(.05,True,0),(.38,True,0),(.72,True,0),
                                               (1,True,0),(0,False,-1.4),(.06,False,.7)]):
         name = "idle" if i==0 else f"attack_{i-1}"
         charged = "charged" if i==0 else f"charged_attack_{i-1}"

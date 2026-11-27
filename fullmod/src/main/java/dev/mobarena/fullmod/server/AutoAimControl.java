@@ -12,6 +12,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
 public final class AutoAimControl {
+    private static final Component ON_NAME = Component.literal(AutoAimToken.LABEL + " · 已开启");
+    private static final Component OFF_NAME = Component.literal(AutoAimToken.LABEL + " · 已关闭");
+    private static final ItemLore LORE = new ItemLore(List.of(Component.literal("点击切换 · 个人偏好"),
+            Component.literal("轻点进攻技能键时，优先瞄准最近的可见敌方玩家，其次怪物。"),
+            Component.literal("按住技能键可预览范围，松开时按鼠标方向施放。")));
     private static AttachmentType<Boolean> enabled;
     private static AttachmentType<ItemStack> original;
 
@@ -36,11 +41,11 @@ public final class AutoAimControl {
 
         boolean on = enabled(player);
         var model = on ? AutoAimToken.ON : AutoAimToken.OFF;
-        if (model.equals(current.get(DataComponents.ITEM_MODEL))) return;
-        var item = HeroKit.item(model.getPath(), on ? "自动瞄准 · 已开启" : "自动瞄准 · 已关闭");
-        item.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("点击切换 · 个人偏好"),
-                Component.literal("每次普攻出手和技能释放都重新寻找最近的可见敌方玩家，其次怪物。"),
-                Component.literal("包含持住右键的循环普攻；找不到可命中目标时使用自己的瞄准。"))));
+        var name = on ? ON_NAME : OFF_NAME;
+        if (model.equals(current.get(DataComponents.ITEM_MODEL)) && name.equals(current.get(DataComponents.ITEM_NAME))
+                && LORE.equals(current.get(DataComponents.LORE))) return;
+        var item = HeroKit.item(model.getPath(), name.getString());
+        item.set(DataComponents.LORE, LORE);
         inventory.setItem(AutoAimToken.SLOT, item);
         if (!first && !current.isEmpty() && !AutoAimToken.matches(current)) HeroKit.relocate(player, current);
     }

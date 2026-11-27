@@ -1,6 +1,6 @@
 {
   "name": "蜘蛛骑士",
-  "description": "箭网兼备的亡灵骑射猎手。蜘蛛骑士兼具远距游射与蛛群控场能力：既能用双充能缚网折箭折返穿透并禁锢敌人、召出蛛侍护驾压迫走位，又能借两段带物理橙盾的幻影换位敏捷闪现，以绝路蛛网封锁整片退路。",
+  "description": "骷髅骑手与暗影猎蛛协同作战。骑手追射被蛛网制住的敌人，巨蛛攀墙跃迁、吐出护卫和伏击蛛网。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
@@ -62,15 +62,19 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "notch": {
-      "name": "驰蛛游射",
-      "description": "普通攻击命中距离自身至少7格的敌人时触发：回复6/6/6/6点能量，并为自身附加「游射」（持续1.5秒）。",
+      "name": "人蛛协猎",
+      "description": "普攻命中被禁锢、缠绕或减速的敌人时，追加20/28/36/44（+15%攻击力）点物理伤害，并回复8点能量。每1.5秒可触发一次。\n贴近可攀墙面时按下潜行，可攀升1秒。攀升每4秒可触发一次。",
       "trigger": "attack",
       "slot": 0,
-      "cooldown": 2,
+      "cooldown": 1.5,
       "cost": 0,
       "maxRank": 4,
       "requiredLevel": 1,
@@ -78,36 +82,49 @@
       "interval": 20,
       "effects": [
         {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 20,
+          "perRank": 8,
+          "adRatio": 0.15
+        },
+        {
           "type": "resource",
           "target": "self",
-          "amount": 6
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "skeleton_stride_040"
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "bone_sparks"
+          "amount": 8
         }
       ],
+      "summary": "连续追射受困目标，并借猎蛛攀墙抢占高点。",
       "condition": {
-        "type": "distance_at_least",
-        "subject": "target",
-        "value": 7
-      },
-      "summary": "远距离普攻命中敌人时回复能量并获得短暂「游射」移速加成，轻松风筝拉扯。"
+        "type": "any",
+        "children": [
+          {
+            "type": "buff",
+            "subject": "target",
+            "key": "root"
+          },
+          {
+            "type": "buff",
+            "subject": "target",
+            "key": "tether"
+          },
+          {
+            "type": "buff",
+            "subject": "target",
+            "key": "slow"
+          }
+        ]
+      }
     },
     "shaft": {
       "name": "缚网折箭",
-      "description": "朝目标方向射出缚网折箭（碰撞半径0.8格），飞行一段后折返，去程与回程均可对命中敌人造成50.4/65.52/80.64/95.76点物理伤害（+36%攻击力），并附加「禁锢」（持续0.75秒）。若目标带有「骨刺」标记，还会额外触发「禁锢」（持续0.45秒）与「破甲」（持续3秒）。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。首个目标后可再穿透1个目标，每次命中保留前次75%伤害。\n充能：最多储存2次充能，每7秒回复一次。",
+      "description": "射出碰撞半径0.8格的缚网折箭，飞行8格后折返。去回程各可命中两名敌人，第二次命中保留75%伤害。\n每次命中造成50/66/82/98/114（+36%攻击力）点物理伤害，并禁锢0.75秒。储存2次，每7秒回复1次。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 5,
       "cost": 10,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -116,55 +133,26 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50.4,
-          "perRank": 15.12,
-          "adRatio": 0.36,
-          "apRatio": 0
+          "amount": 50,
+          "perRank": 16,
+          "adRatio": 0.36
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "root",
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "bone_notch",
-            "value": 1
-          },
-          "duration": 9
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "armor_break",
-          "amount": 12,
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "bone_notch",
-            "value": 1
-          },
-          "duration": 60
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "bone_flight"
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "root",
+          "amount": 0,
           "duration": 15
         }
       ],
       "input": "aimed",
+      "summary": "骨箭穿透并折返，两段都能禁锢目标。",
       "area": {
         "shape": "sphere",
         "anchor": "path",
         "originHeight": 1.25,
         "radius": 0.8,
-        "outline": "#C5C7C4",
+        "outline": "#B697BE",
         "duration": 21,
         "every": 1,
         "hit": "per_leg",
@@ -196,22 +184,22 @@
           "hitMobs": true,
           "penetration": 1,
           "falloff": 0.75
-        }
+        },
+        "penetrationPerLeg": true
       },
-      "summary": "储存两次充能射出可穿透并折返的缚网折箭，对沿途敌人造成物理伤害并直接施加「禁锢」。",
       "charges": {
         "max": 2,
         "rechargeSeconds": 7
       }
     },
     "shove": {
-      "name": "蛛侍护驾",
-      "description": "召唤2只蜘蛛守卫协助作战，存续8秒，每个生命100，每1秒伤害20；可以被敌人击毁。\n召唤节点按每次施法执行一次，不随多段效果重复。",
+      "name": "蛛群吐卫",
+      "description": "召唤两只护卫蜘蛛，存续8秒，每只生命100。护卫每秒撕咬一名附近敌人，造成20点物理伤害并减速20%，持续0.8秒。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 8,
+      "cooldown": 11,
       "cost": 10,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -222,98 +210,144 @@
           "key": "minecraft:spider",
           "count": 2,
           "duration": 160,
+          "oncePerCast": true,
           "summon": {
             "behavior": "guard",
             "health": 100,
             "damage": 20,
             "range": 12,
-            "intervalTicks": 20
-          },
-          "oncePerCast": true
+            "intervalTicks": 20,
+            "spawnAhead": 1.8,
+            "hitSlow": 0.2
+          }
         }
       ],
-      "input": "aimed",
-      "summary": "唤出两只蜘蛛护卫镇守近处，协助拦截贴脸刺客并补足持续输出。"
+      "input": "instant_buff",
+      "summary": "巨蛛向前吐出两只护卫蜘蛛，协助拦截靠近的敌人。"
     },
     "draw": {
-      "name": "幻影换位",
-      "description": "向前闪现最多5格，同时获得70/70/70/70点物理橙盾（持续1.5秒）。\n多段施放：4秒内共可施放2段，每段仍支付能量（实际路径仍受碰撞与地形校验限制）。",
+      "name": "蛛跃换位",
+      "description": "猎蛛向前跃出最多6.5格，可翻过低矮障碍。起跳处留下半径1.8格的粘网，维持1.5秒，减速踏入的敌人25%。\n人蛛获得55点物理盾，持续1.2秒。4秒内可再次跃迁，每次独立扣费。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 10,
+      "cooldown": 11,
       "cost": 12,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
       "effects": [
         {
-          "type": "blink",
-          "target": "self",
-          "amount": 5
-        },
-        {
           "type": "shield",
           "target": "self",
-          "amount": 70,
-          "duration": 30,
+          "amount": 55,
+          "duration": 24,
           "shieldType": "physical",
-          "shieldMode": "timed",
-          "stackPolicy": "replace"
+          "oncePerCast": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.25,
+          "duration": 8
         }
       ],
-      "input": "instant_buff",
-      "summary": "短窗口内可连续闪现换位两段，每次瞬移均附带短暂物理橙盾。",
+      "input": "instant_area",
+      "summary": "载着骑手弧线跃迁，在起跳处留网，并撑起物理护盾。",
+      "movementRangeScale": 1.3,
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 1.8,
+        "delay": 0,
+        "duration": 30,
+        "every": 5,
+        "hit": "repeat",
+        "outline": "#B697BE"
+      },
       "recast": {
         "count": 2,
         "windowTicks": 80
+      },
+      "travel": {
+        "distance": 5,
+        "ticks": 9,
+        "arc": 1.35,
+        "impact": "field"
       }
     },
     "palisade": {
-      "name": "绝路蛛网",
-      "description": "沿选定轨迹铺设围猎蛛网（长度12格，宽1.4格），预警0.6秒后首次生效，对线上敌人造成30/38/46/54点物理伤害并附加「减速」（持续1.5秒）。\n拖拽定型：起点需在自身8格内，拖线最长12格；直接按键则立即施放默认直线。",
+      "name": "绝路天罗围猎",
+      "description": "在8格内拖出最长12格、宽1.8格的蛛网带。预警0.6秒后生效，持续3秒，每秒结算一轮。\n每轮造成36/46/56/66/76（+22%攻击力）点物理伤害，并减速45%持续1.5秒。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 17,
       "cost": 22,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "interval": 20,
       "effects": [
         {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 36,
+          "perRank": 10,
+          "adRatio": 0.22
+        },
+        {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
+          "amount": 0.45,
           "duration": 30
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 30,
-          "perRank": 8
         }
       ],
       "input": "aimed",
+      "summary": "沿标出的蛛网带围猎，在网中的敌人持续受伤和减速。",
       "area": {
         "shape": "line",
-        "anchor": "ground",
-        "range": 8,
-        "length": 12,
-        "radius": 0.7,
-        "width": 1.4,
-        "height": 3,
-        "duration": 73,
+        "anchor": "fixed",
+        "radius": 0.9,
         "delay": 12,
-        "every": 2,
-        "hit": "once",
-        "maxTargets": 16
+        "duration": 72,
+        "every": 20,
+        "hit": "repeat",
+        "width": 1.8,
+        "height": 2.4,
+        "length": 12,
+        "range": 8
       },
-      "summary": "拖拽划定一条狭长围猎蛛网，短暂预警后对线上敌人造成物理伤害与持续「减速」。",
       "drag": {
         "startRange": 8,
         "maxLength": 12
       }
+    },
+    "wall_ride_v6": {
+      "name": "猎蛛攀壁",
+      "summary": "贴近墙面按下潜行，猎蛛可短暂攀升。",
+      "description": "贴墙时开始潜行，向上攀升1秒。",
+      "trigger": "sneak",
+      "slot": 0,
+      "maxRank": 1,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 4,
+      "cost": 0,
+      "interval": 20,
+      "condition": {
+        "type": "wall_nearby",
+        "key": "mobarena:roster/climb"
+      },
+      "effects": [
+        {
+          "type": "function",
+          "target": "self",
+          "key": "mobarena:skills/roster/spider/climb"
+        }
+      ]
     }
   },
   "attackVisual": "bone_sparks",

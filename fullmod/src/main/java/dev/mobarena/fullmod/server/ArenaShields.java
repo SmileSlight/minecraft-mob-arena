@@ -1,10 +1,15 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.Wire;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -12,7 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 final class ArenaShields {
     enum Type {
         UNIVERSAL("universal", "#F2F2EF"), MAGIC("magic", "#A575F3"), BLACK("black", "#15151B"),
-        PHYSICAL("physical", "#E98736"), SPELL("spell", "#63D2D8"), PROJECTILE("projectile", "#78B4D8");
+        PHYSICAL("physical", "#E98736"), SPELL("spell", "#F3D698"), PROJECTILE("projectile", "#78B4D8");
         final String key, color;
         Type(String key, String color) { this.key = key; this.color = color; }
         static Type parse(String key) {
@@ -33,18 +38,20 @@ final class ArenaShields {
 
     static final class Layer {
         final ServerPlayer source;
-        final String id, group, hero, skill, name;
+        final String id, key, group, hero, skill, name;
         final Type type;
+        final boolean projectileOnly;
         final long born, until;
         final double maximum, decay;
         double amount, reserved;
         int charges, reservedCharges;
-        Layer(ServerPlayer source, String id, String group, String hero, String skill, String name, Type type,
-              double amount, int duration, double decay, int charges, long now) {
-            this.source = source; this.id = id; this.group = group; this.hero = hero; this.skill = skill;
+        boolean absorptionNotified;
+        Layer(ServerPlayer source, String id, String key, String group, String hero, String skill, String name, Type type,
+              double amount, int duration, double decay, int charges, long now, boolean projectileOnly) {
+            this.source = source; this.id = id; this.key = key; this.group = group; this.hero = hero; this.skill = skill;
             this.name = name; this.type = type; this.amount = this.maximum = amount;
             this.born = now; this.until = duration > 0 ? now + duration : Long.MAX_VALUE;
-            this.decay = decay; this.charges = charges;
+            this.decay = decay; this.charges = charges; this.projectileOnly = projectileOnly;
         }
         boolean live(long now) { return until > now && (type.capacity() ? amount > 0 && charges != 0 : charges > 0); }
     }
@@ -55,7 +62,7 @@ final class ArenaShields {
         private final List<Debit> debits;
         private final double remaining, absorbed;
         private final boolean blocked;
-        private boolean closed;
+        private boolean closed, committed;
         Hit(LivingEntity target, List<Debit> debits, double remaining, double absorbed, boolean blocked) {
             this.target = target; this.debits = debits; this.remaining = remaining;
             this.absorbed = absorbed; this.blocked = blocked;
@@ -69,8 +76,22 @@ final class ArenaShields {
                 debit.shield.amount = Math.max(0, debit.shield.amount - debit.amount);
                 if (debit.charges > 0) debit.shield.charges = Math.max(0, debit.shield.charges - debit.charges);
             }
+            committed = true;
             close();
             clean(target, ArenaServer.now());
+        }
+        void notifyAbsorption(LivingEntity attacker) {
+            if (!committed || debits.isEmpty() || !(target instanceof ServerPlayer owner) || !owner.isAlive()
+                    || !ArenaServer.hostilePair(owner, attacker)) return;
+            var combat = ArenaServer.combat(owner);
+            if (combat == null) return;
+            for (Debit debit : debits) {
+                Layer layer = debit.shield;
+                if (debit.amount <= 0 || layer.key.isEmpty() || layer.source != owner || !layer.hero.equals(combat.heroId)
+                        || layer.absorptionNotified) continue;
+                layer.absorptionNotified = true;
+                combat.skills().shieldAbsorbed(layer.key, attacker, ArenaServer.now());
+            }
         }
         @Override public void close() {
             if (closed) return;
@@ -83,25 +104,28 @@ final class ArenaShields {
     }
 
     private static final Map<LivingEntity, List<Layer>> SHIELDS = new HashMap<>();
+    private static final Map<LivingEntity, EnumMap<Type, Long>> VISIBLE = new HashMap<>();
+    private static final Type[] TYPES = Type.values();
     private static long sequence;
     private ArenaShields() {}
 
     static boolean add(ServerPlayer source, LivingEntity target, double amount, int duration, String mode,
                        double decay, int charges, long now, String skill, String key, String typeKey,
-                       String stackPolicy, boolean passive, String name) {
+                       String stackPolicy, boolean passive, String name, boolean projectileOnly) {
         if (!target.isAlive() || !source.isAlive() || target.level() != source.level()
                 || !Double.isFinite(amount) || amount < 0) return false;
         Type type = Type.parse(typeKey);
         if (type.capacity() && amount <= 0) return false;
         if (SHIELDS.size() >= 1024 && !SHIELDS.containsKey(target)) return false;
-        clean(target, now);
+        prune(target, now);
         var layers = SHIELDS.computeIfAbsent(target, ignored -> new ArrayList<>());
         String hero = ArenaServer.heroId(source), group = (key.isEmpty() ? "skill/" + hero + "/" + skill : "key/" + key) + "/" + type.key;
         if (passive || !stackPolicy.equals("add")) layers.removeIf(shield -> shield.group.equals(group));
         if (layers.size() >= 32) return false;
         int lifetime = mode.equals("timed") || duration > 0 ? Math.max(1, duration) : 0;
-        layers.add(new Layer(source, "shield_" + ++sequence, group, hero, skill, name, type, amount, lifetime,
-                Math.max(0, decay), !type.capacity() || mode.equals("charges") ? Math.max(1, charges) : -1, now));
+        layers.add(new Layer(source, "shield_" + ++sequence, key, group, hero, skill, name, type, amount, lifetime,
+                Math.max(0, decay), !type.capacity() || mode.equals("charges") ? Math.max(1, charges) : -1, now, projectileOnly));
+        present(target, now);
         return true;
     }
 
@@ -115,7 +139,7 @@ final class ArenaShields {
         double remaining = amount;
         boolean blocked = false;
         for (Layer layer : layers) {
-            if (!layer.type.matches(kind, spell, projectile)) continue;
+            if (layer.projectileOnly && !projectile || !layer.type.matches(kind, spell, projectile)) continue;
             if (!layer.type.capacity()) {
                 if (layer.charges - layer.reservedCharges <= 0) continue;
                 layer.reservedCharges++;
@@ -168,25 +192,82 @@ final class ArenaShields {
         return true;
     }
     private static void clean(LivingEntity target, long now) {
+        if (prune(target, now)) present(target, now);
+    }
+    private static boolean prune(LivingEntity target, long now) {
         var layers = SHIELDS.get(target);
-        if (layers == null) return;
-        layers.removeIf(layer -> !layer.live(now));
+        if (layers == null) return false;
+        boolean changed = layers.removeIf(layer -> !layer.live(now));
         if (layers.isEmpty()) SHIELDS.remove(target);
+        return changed;
+    }
+    static void replay(LivingEntity target, ServerPlayer viewer) {
+        long now = ArenaServer.now();
+        var layers = SHIELDS.getOrDefault(target, List.of());
+        for (Type type : TYPES) {
+            long until = latest(layers, type, now);
+            if (until > now) send(viewer, visual(target, type, until, now));
+        }
+    }
+    private static void present(LivingEntity target, long now) {
+        var layers = SHIELDS.getOrDefault(target, List.of());
+        if (layers.isEmpty() && !VISIBLE.containsKey(target)) return;
+        var before = VISIBLE.computeIfAbsent(target, ignored -> new EnumMap<>(Type.class));
+        for (Type type : TYPES) {
+            long previous = before.getOrDefault(type, 0L), until = latest(layers, type, now);
+            if (previous == until) continue;
+            // Refreshing an aura's shield preserves its loop and only resynchronizes near expiry.
+            if (until > previous && previous > now + 8 && until != Long.MAX_VALUE) continue;
+            if (until > now) before.put(type, until);
+            else before.remove(type);
+            broadcast(target, visual(target, type, until, now));
+        }
+        if (before.isEmpty()) VISIBLE.remove(target);
+    }
+    private static long latest(List<Layer> layers, Type type, long now) {
+        long until = 0;
+        for (Layer layer : layers) if (layer.type == type && layer.live(now)) until = Math.max(until, layer.until);
+        return until;
+    }
+    private static Wire.Fx visual(LivingEntity target, Type type, long until, long now) {
+        boolean alive = until > now;
+        String kind = (alive ? "shield:" : "shield_end:") + type.key;
+        return new Wire.Fx(kind, target.getId(), target.getX(), target.getY(), target.getZ(), 0, 0, 0,
+                alive ? (int)Math.min(Integer.MAX_VALUE, until - now) : 1);
+    }
+    private static void broadcast(LivingEntity target, Wire.Fx event) {
+        if (!(target.level() instanceof ServerLevel)) return;
+        var viewers = PlayerLookup.tracking(target);
+        for (ServerPlayer viewer : viewers) send(viewer, event);
+        if (target instanceof ServerPlayer player && !viewers.contains(player)) send(player, event);
+    }
+    private static void send(ServerPlayer player, Wire.Fx event) {
+        if (ServerPlayNetworking.canSend(player, Wire.Fx.TYPE)) ServerPlayNetworking.send(player, event);
     }
     static void tick(long now) {
         for (LivingEntity target : List.copyOf(SHIELDS.keySet())) {
             if (!target.isAlive() || target.isRemoved()) { clear(target); continue; }
             if (now % 20 == 0) for (Layer layer : SHIELDS.get(target))
                 layer.amount = Math.max(0, layer.amount - layer.decay);
-            clean(target, now);
+            boolean removed = prune(target, now);
+            var visible = VISIBLE.get(target);
+            if (removed || visible != null && visible.values().stream().anyMatch(until -> until <= now + 8)) present(target, now);
         }
     }
     static void clearSource(ServerPlayer source) {
         for (LivingEntity target : List.copyOf(SHIELDS.keySet())) {
-            SHIELDS.get(target).removeIf(layer -> layer.source == source);
-            clean(target, ArenaServer.now());
+            if (!SHIELDS.get(target).removeIf(layer -> layer.source == source)) continue;
+            long now = ArenaServer.now();
+            prune(target, now);
+            present(target, now);
         }
     }
-    static void clear(LivingEntity target) { SHIELDS.remove(target); }
-    static void reset() { SHIELDS.clear(); }
+    static void clear(LivingEntity target) {
+        SHIELDS.remove(target);
+        present(target, ArenaServer.now());
+    }
+    static void reset() {
+        SHIELDS.clear();
+        VISIBLE.clear();
+    }
 }

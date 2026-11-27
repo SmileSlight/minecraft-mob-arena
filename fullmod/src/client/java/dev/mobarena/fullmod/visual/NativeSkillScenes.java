@@ -1,0 +1,577 @@
+package dev.mobarena.fullmod.visual;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.client.ClientRegions;
+import dev.mobarena.fullmod.client.ClientObjects;
+import dev.mobarena.fullmod.client.ClientTerrain;
+import dev.mobarena.fullmod.client.ClientStatusCounts;
+import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.HeroAppearance;
+import dev.mobarena.fullmod.data.ArenaCatalog;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.IdentityHashMap;
+import java.util.ArrayDeque;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/** Independent skill stages become translucent native GPU geometry at the local frame rate. */
+public final class NativeSkillScenes {
+    private record Face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, int material) {}
+    private record Attached(Wire.Fx fx, long start, long updated) {}
+    private static final Logger LOG = LoggerFactory.getLogger("MobArena/SkillScenes");
+    private static JsonObject ART = new JsonObject();
+    private static boolean loaded;
+    private static final Map<String, Attached> ATTACHED = new LinkedHashMap<>();
+    private static final Map<JsonArray, List<Face>> MESHES = new IdentityHashMap<>();
+    private static final ArrayDeque<JsonArray> MESH_ORDER = new ArrayDeque<>();
+    private static final int MAX_ATTACHED = 256, MAX_CACHED_LAYERS = 512, MAX_LAYER_FACES = 1536;
+
+    private NativeSkillScenes() {}
+
+    static boolean has(String hero, String skill) {
+        return has(hero, skill, ClientRoster.skill(hero, skill));
+    }
+
+    static boolean has(String hero, String skill, JsonObject definition) {
+        return SkillGpuRenderer.available() && !definition.has("itemModel")
+                && !ClientRoster.string(ClientRoster.object(definition, "clientFx"), "scene", "").equals("none")
+                && !profile(hero, skill).isEmpty();
+    }
+
+    static boolean hasObject(String kind) {
+        ensureLoaded();
+        return SkillGpuRenderer.available() && ClientRoster.object(ART, "objects").has(kind);
+    }
+
+    static boolean hasAttached(String kind) {
+        return SkillGpuRenderer.available() && supportsAttached(kind);
+    }
+
+    private static boolean supportsAttached(String kind) {
+        ensureLoaded();
+        if (kind.startsWith("status:")) {
+            JsonObject rule = ClientRoster.object(ClientRoster.object(ART, "statuses"), kind.substring(7));
+            return !rule.isEmpty() && !ClientRoster.flag(rule, "hidden");
+        }
+        if (kind.startsWith("shield:")) return ClientRoster.object(ART, "shields").has(kind.substring(7));
+        if (kind.startsWith("visual:")) return ClientRoster.object(ART, "visuals").has(kind.substring(7));
+        return false;
+    }
+
+    static boolean privateStackStatus(String key) {
+        JsonObject rule = ArenaCatalog.clientSnapshot().buff(key);
+        return List.of("mark", "debuff").contains(ClientRoster.string(rule, "kind", ""))
+                && ClientRoster.number(rule, "maxStacks", 1) > 1;
+    }
+
+    public static void fx(Wire.Fx fx) {
+        GpuSkillFx.sameWorld();
+        String kind = fx.kind();
+        if (kind.equals("clear")) { end(fx.owner()); return; }
+        if (kind.startsWith("status_end:") || kind.startsWith("shield_end:")) {
+            String start = kind.replace("_end:", ":");
+            ATTACHED.values().removeIf(value -> value.fx.owner() == fx.owner() && value.fx.kind().equals(start));
+            return;
+        }
+        if (!(kind.startsWith("status:") || kind.startsWith("shield:") || kind.startsWith("visual:"))
+                || !finite(new Vec3(fx.x(), fx.y(), fx.z()))) return;
+        String key = fx.owner() + ":" + kind;
+        if (kind.startsWith("visual:")) key += ":" + Math.round(fx.x() * 32) + ":" + Math.round(fx.y() * 32) + ":" + Math.round(fx.z() * 32);
+        if (fx.duration() <= 0) { ATTACHED.remove(key); return; }
+        long now = GpuSkillFx.visualTimeNanos();
+        Attached previous = ATTACHED.get(key);
+        if (previous == null && ATTACHED.size() >= MAX_ATTACHED) ATTACHED.remove(ATTACHED.keySet().iterator().next());
+        ATTACHED.put(key, new Attached(fx, previous == null || kind.startsWith("visual:") ? now : previous.start, now));
+    }
+
+    public static void clear() { ATTACHED.clear(); }
+    static void reload() { loaded = false; MESHES.clear(); MESH_ORDER.clear(); }
+    public static void end(int actor) { ATTACHED.values().removeIf(value -> value.fx.owner() == actor); }
+
+    static JsonObject profile(String hero, String skill) {
+        ensureLoaded();
+        return ClientRoster.object(ClientRoster.object(ClientRoster.object(ART, "skills"), hero), skill);
+    }
+
+    static boolean draw(GpuSkillFx.Geometry out, String hero, String skill, JsonObject definition, int phase,
+                        Vec3 at, Vec3 direction, Entity actor, double ageTicks, double progress, float alpha,
+                        ClientRegions.Sample region, int serial, int flags, float partial) {
+        if (!has(hero, skill, definition)) return false;
+        JsonObject scene = profile(hero, skill);
+        if (scene.isEmpty() || definition.has("itemModel")) return false;
+        JsonObject fx = ClientRoster.object(definition, "clientFx");
+        if (ClientRoster.string(fx, "scene", "").equals("none")) return false;
+        JsonObject area = ClientRoster.object(definition, "area");
+        String stage = switch (phase) {
+            case Wire.CUE_WINDUP -> "windup";
+            case Wire.CUE_IMPACT -> "impact";
+            case Wire.CUE_PROJECTILE -> "projectile";
+            case Wire.CUE_FIELD_START -> ageTicks < ClientRoster.number(area, "delay", 0) ? "warning"
+                    : List.of("projectile", "path").contains(ClientRoster.string(area, "anchor", "")) ? "projectile" : "field";
+            default -> (flags & Wire.CUE_TERMINAL) != 0 ? "impact" : "cast";
+        };
+        JsonArray layers = layers(scene, stage);
+        if (layers.isEmpty() && stage.equals("field")) layers = layers(scene, "cast");
+        if (layers.isEmpty() && stage.equals("projectile")) layers = layers(scene, "cast");
+        Vec3 geometryAt = at, heading = direction;
+        if (phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0) {
+            var release = actor == null ? null : ClientRegions.release(actor.getId(), serial);
+            if (release != null) { geometryAt = release.center(); heading = release.direction(); }
+        }
+        if ((flags & Wire.CUE_TERMINAL) != 0) {
+            area = area.deepCopy();
+            area.addProperty("radius", ClientRoster.number(ClientRoster.object(definition, "travel"), "finishRadius",
+                    ClientRoster.number(area, "radius", 1)));
+            area.addProperty("shape", "sphere");
+        }
+        area = area.deepCopy();
+        if (stage.equals("warning")) area.addProperty("_warning", true);
+        area.addProperty("_consumedBuff", (flags & Wire.CUE_CONSUMED) != 0
+                ? ClientRoster.string(definition, "consumeBuff", "") : ClientRoster.string(definition, "_consumedBuff", ""));
+        double delay = ClientRoster.number(area, "delay", 0);
+        double stageAge = stage.equals("field") || stage.equals("projectile") && region != null ? Math.max(0, ageTicks - delay) : ageTicks;
+        double duration = Math.max(1, ClientRoster.number(area, "duration", 12) - delay);
+        if (phase == Wire.CUE_FIELD_START) progress = stage.equals("warning") ? ageTicks / Math.max(1, delay) : stageAge / duration;
+        int target = region == null ? -1 : region.target();
+        if (actor != null) target = ClientStatusCounts.cueTarget(actor.getId(), serial, target);
+        renderLayers(out, layers, area, geometryAt, heading, actor, stageAge, progress, alpha, false,
+                target, phase == Wire.CUE_IMPACT, serial, partial);
+        return true;
+    }
+
+    static boolean object(GpuSkillFx.Geometry out, ClientObjects.Sample sample, Entity actor, float partial) {
+        ensureLoaded();
+        String kind = sample.kind();
+        JsonObject binding = ClientRoster.object(ClientRoster.object(ART, "objects"), kind);
+        if (binding.isEmpty()) return false;
+        JsonObject scene = profile(ClientRoster.string(binding, "hero", ""), ClientRoster.string(binding, "skill", ""));
+        String stage = sample.windupRemaining() > 0 ? ClientRoster.string(binding, "windup", "windup")
+                : ClientRoster.string(binding, "stage", "field");
+        JsonArray selected = layers(scene, stage);
+        if (selected.isEmpty()) selected = layers(scene, "cast");
+        JsonObject area = new JsonObject();
+        area.addProperty("radius", ClientRoster.number(binding, "radius", 1));
+        area.addProperty("shape", "sphere"); area.addProperty("anchor", kind.equals("pad") || kind.contains("blob") ? "ground" : "projectile");
+        float alpha = (float)Math.min(1, sample.remaining() / 5.0);
+        double progress = Math.clamp(sample.age() / Math.max(1, sample.age() + sample.remaining()), 0, .9999);
+        renderLayers(out, selected, area, sample.center(), sample.direction(), actor, sample.age(), progress, alpha, false,
+                -1, false, sample.serial(), partial);
+        return true;
+    }
+
+    static void terrain(GpuSkillFx.Geometry out, ClientTerrain.Sample sample, Entity actor, float partial) {
+        if (!has(sample.hero(), sample.skill())) return;
+        JsonObject scene = profile(sample.hero(), sample.skill());
+        JsonArray selected = new JsonArray();
+        for (var item : layers(scene, "field")) if (ClientRoster.string(item.getAsJsonObject(), "space", "").equals("terrain")) selected.add(item);
+        if (selected.isEmpty()) for (var item : layers(scene, "cast"))
+            if (ClientRoster.string(item.getAsJsonObject(), "space", "").equals("terrain")) selected.add(item);
+        if (selected.isEmpty()) return;
+        JsonObject area = new JsonObject();
+        area.addProperty("_terrainActor", sample.actor()); area.addProperty("_terrainSerial", Long.toString(sample.serial()));
+        double progress = Math.clamp(sample.age() / Math.max(1, sample.age() + sample.remaining()), 0, .9999);
+        renderLayers(out, selected, area, sample.origin(), sample.direction(), actor, sample.age(), progress,
+                (float)Math.min(1, sample.remaining() / 5), false, -1, false, -1, partial);
+    }
+
+    static void attached(GpuSkillFx.Geometry out, long now, float partial) {
+        ensureLoaded();
+        var client = Minecraft.getInstance();
+        if (client.level == null) return;
+        ATTACHED.values().removeIf(value -> now - value.updated >= Math.clamp(value.fx.duration(), 1, 12000) * 50_000_000L);
+        List<Attached> visible = new ArrayList<>(ATTACHED.values());
+        visible.sort((a, b) -> Double.compare(point(a, partial).distanceToSqr(out.eye), point(b, partial).distanceToSqr(out.eye)));
+        int rendered = 0;
+        for (Attached value : visible) {
+            if (rendered >= 48 || out.quads.size() >= out.limit) break;
+            Entity actor = client.level.getEntity(value.fx.owner());
+            String kind = value.fx.kind();
+            boolean visual = kind.startsWith("visual:");
+            if (!visual && (actor == null || actor.isInvisible() || actor.isSpectator()
+                    || actor instanceof LivingEntity living && !living.isAlive())) continue;
+            JsonObject scene;
+            String stage = "field";
+            if (kind.startsWith("status:")) scene = ClientRoster.object(ClientRoster.object(ART, "statuses"), kind.substring(7));
+            else if (kind.startsWith("shield:")) scene = ClientRoster.object(ClientRoster.object(ART, "shields"), kind.substring(7));
+            else {
+                JsonObject binding = ClientRoster.object(ClientRoster.object(ART, "visuals"), kind.substring(7));
+                JsonObject override = ClientRoster.object(ClientRoster.object(binding, "byHero"), HeroAppearance.all().getOrDefault(value.fx.owner(), ""));
+                if (!override.isEmpty()) binding = override;
+                scene = profile(ClientRoster.string(binding, "hero", ""), ClientRoster.string(binding, "skill", ""));
+                stage = ClientRoster.string(binding, "stage", "impact");
+            }
+            if (scene.isEmpty() || ClientRoster.flag(scene, "hidden")) continue;
+            String statusKey = kind.startsWith("status:") ? kind.substring(7) : "";
+            boolean privateStacks = privateStackStatus(statusKey);
+            int ownCount = privateStacks && actor != null ? ClientStatusCounts.privateCount(actor.getId(), statusKey) : 0;
+            if (privateStacks && (actor == null || actor == client.player || ownCount <= 0)) continue;
+            String placement = ClientRoster.string(scene, "placement", "body");
+            Vec3 at = point(value, partial);
+            if (actor != null && !visual) at = actor.getPosition(partial).add(0, switch (placement) {
+                case "head" -> actor.getBbHeight() + .24;
+                case "ground" -> .04;
+                default -> actor.getBbHeight() * .5;
+            }, 0);
+            if (at.distanceToSqr(out.eye) > 64 * 64) continue;
+            Vec3 direction = actor == null || visual ? new Vec3(value.fx.dx(), value.fx.dy(), value.fx.dz()) : actor.getViewVector(partial);
+            long duration = Math.clamp(value.fx.duration(), 1, 12000) * 50_000_000L;
+            double age = (now - value.start) / 50_000_000.0;
+            double progress = (double)(now - value.updated) / duration;
+            float alpha = (float)Math.min(1, (1 - progress) * (visual ? 3 : 5));
+            JsonObject attachmentRule = new JsonObject();
+            attachmentRule.addProperty("_privateStacks", privateStacks);
+            if (privateStacks) {
+                JsonObject rule = ArenaCatalog.clientSnapshot().buff(statusKey);
+                double ratio = Math.clamp((double)ownCount / Math.max(1, ClientStatusCounts.privateMaximum(actor.getId(), statusKey)), 0, 1);
+                out.ring(actor.getPosition(partial).add(0, .028, 0), new Vec3(0, 1, 0), .56, .012 + .012 * ratio,
+                        color(ClientRoster.string(rule, "color", "#B2DADE"), .2 + .32 * ratio), 24);
+            }
+            renderLayers(out, layers(scene, stage), attachmentRule, at, direction, actor, age, progress, alpha, true,
+                    actor == null ? -1 : actor.getId(), false, -1, partial);
+            rendered++;
+        }
+    }
+
+    private static Vec3 point(Attached value, float partial) {
+        var level = Minecraft.getInstance().level;
+        Entity actor = level == null ? null : level.getEntity(value.fx.owner());
+        return actor != null && !value.fx.kind().startsWith("visual:") ? actor.getPosition(partial)
+                : new Vec3(value.fx.x(), value.fx.y(), value.fx.z());
+    }
+
+    private static Vec3 targetPoint(int target, Vec3 fallback, float partial) {
+        var level = Minecraft.getInstance().level;
+        Entity entity = level == null ? null : level.getEntity(target);
+        return entity == null ? fallback : entity.getBoundingBox().getCenter()
+                .add(entity.getPosition(partial).subtract(entity.position()));
+    }
+
+    private static List<Vec3> terrain(JsonObject area, String material) {
+        if (!area.has("_terrainActor") || !area.has("_terrainSerial")) return List.of();
+        return ClientTerrain.cells(area.get("_terrainActor").getAsInt(), area.get("_terrainSerial").getAsLong(), material);
+    }
+
+    private static JsonArray layers(JsonObject scene, String stage) {
+        JsonObject stages = ClientRoster.object(scene, "stages");
+        return stages.has(stage) && stages.get(stage).isJsonArray() ? stages.getAsJsonArray(stage) : new JsonArray();
+    }
+
+    private static void renderLayers(GpuSkillFx.Geometry out, JsonArray layers, JsonObject area, Vec3 at, Vec3 heading,
+                                     Entity actor, double age, double progress, float alpha, boolean attachment,
+                                     int targetId, boolean impact, int serial, float partial) {
+        if (!finite(at) || !finite(heading) || alpha <= .005f) return;
+        double distance = at.distanceToSqr(out.eye);
+        int allowance = distance < 24 * 24 ? 2048 : distance < 48 * 48 ? 1024 : 512;
+        int stop = Math.min(out.limit, out.quads.size() + allowance);
+        int index = 0;
+        for (JsonElement element : layers) {
+            if (!element.isJsonObject() || out.quads.size() >= stop) break;
+            JsonObject layer = element.getAsJsonObject();
+            String consumed = ClientRoster.string(layer, "whenConsumedBuff", "");
+            if (!consumed.isEmpty() && !consumed.equals(ClientRoster.string(area, "_consumedBuff", ""))) { index++; continue; }
+            String buff = ClientRoster.string(layer, "whenBuff", "");
+            if (!buff.isEmpty()) {
+                int subject = ClientRoster.string(layer, "subject", "self").equals("target") ? targetId : actor == null ? -1 : actor.getId();
+                int stacks = ClientRoster.flag(area, "_privateStacks") ? ClientStatusCounts.privateCount(subject, buff)
+                        : impact && actor != null && ClientRoster.string(layer, "subject", "self").equals("target")
+                        ? ClientStatusCounts.impactCount(actor.getId(), serial, buff)
+                        : ClientStatusCounts.count(subject, buff);
+                if (stacks < ClientRoster.number(layer, "minStacks", 1)
+                        || stacks > ClientRoster.number(layer, "maxStacks", 128)) { index++; continue; }
+            }
+            double start = ClientRoster.number(layer, "delay", 0), duration = ClientRoster.number(layer, "duration", 1);
+            if (progress < start || duration <= 0 || progress >= start + duration) { index++; continue; }
+            double p = Math.clamp((progress - start) / duration, 0, 1);
+            Vec3 scale = vector(layer, "scale", new Vec3(1, 1, 1)), offset = vector(layer, "offset", Vec3.ZERO);
+            Vec3 origin = at, direction = heading;
+            String space = ClientRoster.string(layer, "space", "fit"), shape = ClientRoster.string(area, "shape", "");
+            boolean link = space.equals("link") || space.equals("path") && ClientRoster.string(area, "anchor", "").equals("lock");
+            double radius = Math.clamp(ClientRoster.number(area, "radius", 1), .05, 64);
+            double length = Math.clamp(ClientRoster.number(area, "length", 1), .05, 128);
+            if (link && actor != null) {
+                origin = actor.getEyePosition(partial); direction = targetPoint(targetId, at, partial).subtract(origin);
+                length = Math.max(.01, direction.length());
+                scale = scale.multiply(1, 1, length * (ClientRoster.flag(layer, "forward") ? 1 : .5));
+            } else if (space.equals("actor") && actor != null) {
+                origin = actor.getPosition(partial);
+            } else if (space.equals("target")) {
+                origin = targetPoint(targetId, at, partial);
+            } else if (!attachment && List.of("fit", "field", "ground", "path").contains(space)) {
+                if (shape.equals("line") || shape.equals("box")) {
+                    scale = scale.multiply(Math.max(.05, ClientRoster.number(area, "width", radius * 2)) * .5, 1,
+                            length * (ClientRoster.flag(layer, "forward") ? 1 : .5));
+                } else if (shape.equals("cone")) scale = scale.multiply(length, 1, length);
+                else if (shape.equals("cross")) scale = scale.multiply(length, 1, length);
+                else scale = scale.multiply(radius, 1, radius);
+            }
+            String anchor = ClientRoster.string(area, "anchor", "");
+            if (!link && !ClientRoster.flag(layer, "pitch") && !anchor.equals("projectile") && !anchor.equals("path"))
+                direction = direction.multiply(1, 0, 1);
+            if (direction.lengthSqr() < 1e-8) direction = new Vec3(0, 0, 1);
+            direction = direction.normalize();
+            Vec3 right = new Vec3(direction.z, 0, -direction.x).normalize();
+            if (right.lengthSqr() < 1e-8) right = new Vec3(1, 0, 0);
+            Vec3 up = direction.cross(right).normalize();
+            if (up.y < 0) up = up.scale(-1);
+            if (space.equals("terrain")) {
+                right = new Vec3(1, 0, 0); up = new Vec3(0, 1, 0); direction = new Vec3(0, 0, 1);
+            }
+            if (link || !attachment && (shape.equals("line") || shape.equals("box"))
+                    && List.of("fit", "field", "ground", "path").contains(space)) {
+                if (!ClientRoster.flag(layer, "forward")) origin = origin.add(direction.scale(length * .5));
+            }
+            origin = origin.add(right.scale(offset.x)).add(up.scale(offset.y)).add(direction.scale(offset.z));
+            String motion = ClientRoster.string(layer, "motion", "still");
+            Vec3 stableScale = scale, stableOrigin = origin;
+            double time = age * .05 * ClientRoster.number(layer, "speed", 1), turn = 0, roll = 0;
+            double visibility = alpha * ClientRoster.number(layer, "alpha", 1);
+            switch (motion) {
+                case "spin", "orbit", "coil" -> turn = time * (motion.equals("coil") ? 1.8 : 1.1);
+                case "pulse" -> scale = scale.scale(.94 + .06 * Math.sin(time * 6));
+                case "grow" -> scale = scale.scale(.1 + .9 * Math.min(1, p * 3));
+                case "rise" -> origin = origin.add(0, (1 - Math.exp(-p * 7)) * .18, 0);
+                case "shatter" -> { scale = scale.scale(.4 + p * 1.2); visibility *= 1 - p; }
+                case "sweep" -> turn = (p - .5) * Math.PI * 1.5;
+                case "wave" -> origin = origin.add(0, Math.sin(time * 5) * .06, 0);
+                case "fall" -> origin = origin.add(0, (1 - p) * 1.8, 0);
+                case "flicker" -> visibility *= .7 + .3 * Math.sin(time * 17 + index);
+                case "billow" -> { scale = scale.scale(.8 + .2 * Math.sin(time * 2.6)); origin = origin.add(0, p * .2, 0); }
+                case "ripple" -> { scale = scale.multiply(.4 + (time * .7 % 1) * .8, 1, .4 + (time * .7 % 1) * .8); }
+                case "flutter" -> roll = Math.sin(time * 8) * .15;
+                case "recoil" -> origin = origin.subtract(direction.scale(Math.sin(p * Math.PI) * .18));
+                default -> { }
+            }
+            if (link) { scale = new Vec3(scale.x, scale.y, stableScale.z); origin = stableOrigin; }
+            if (space.equals("terrain")) {
+                scale = stableScale; origin = stableOrigin;
+                visibility *= .82 + .18 * Math.sin(time * 3);
+                turn = roll = 0;
+            }
+            if ((ClientRoster.flag(area, "_warning") || ClientRoster.flag(layer, "boundary"))
+                    && List.of("fit", "field", "ground", "path").contains(space) && !link) {
+                scale = stableScale; origin = stableOrigin; turn = roll = 0;
+                visibility *= .84 + .16 * Math.sin(time * 4);
+            }
+            String axis = ClientRoster.string(layer, "axis", link ? "z" : "y");
+            Vec3 spin = switch (axis) { case "x" -> new Vec3(Math.toDegrees(turn), 0, Math.toDegrees(roll));
+                case "z" -> new Vec3(0, 0, Math.toDegrees(turn + roll)); default -> new Vec3(0, Math.toDegrees(turn), Math.toDegrees(roll)); };
+            Vec3 rotation = vector(layer, "rotation", Vec3.ZERO).add(spin);
+            boolean billboard = ClientRoster.flag(layer, "billboard");
+            if (billboard) {
+                Vec3 camera = out.eye.subtract(origin).normalize();
+                right = new Vec3(camera.z, 0, -camera.x).normalize();
+                if (right.lengthSqr() < 1e-8) right = new Vec3(1, 0, 0);
+                up = camera.cross(right).normalize(); direction = camera;
+            }
+            JsonArray mesh = layer.has("mesh") ? layer.getAsJsonArray("mesh") : new JsonArray();
+            List<Vec3> origins = space.equals("terrain") ? terrain(area,
+                    ClientRoster.string(layer, "terrain", "prismarine")).stream().map(cell -> cell.add(offset)).toList() : List.of(origin);
+            cells: for (Vec3 cell : origins) {
+                if (out.quads.size() >= stop) break;
+                if (space.equals("terrain")) {
+                    var level = Minecraft.getInstance().level;
+                    BlockPos block = BlockPos.containing(cell.subtract(offset));
+                    if (level == null || !level.hasChunkAt(block) || !BuiltInRegistries.BLOCK.getKey(level.getBlockState(block).getBlock())
+                            .getPath().equals(ClientRoster.string(layer, "terrain", "prismarine"))) continue;
+                }
+                for (Face face : compiled(mesh)) {
+                    if (out.quads.size() >= stop) break cells;
+                    Vec3 a = world(face.a, scale, rotation, cell, right, up, direction);
+                    Vec3 b = world(face.b, scale, rotation, cell, right, up, direction);
+                    Vec3 c = world(face.c, scale, rotation, cell, right, up, direction);
+                    Vec3 d = world(face.d, scale, rotation, cell, right, up, direction);
+                    Vec3 middle = a.add(b).add(c).add(d).scale(.25);
+                    // Own first-person surfaces fade near the eye instead of covering the entire screen.
+                    double clearance = actor != null && actor == Minecraft.getInstance().getCameraEntity()
+                            ? Math.clamp((middle.distanceTo(out.eye) - .22) / .48, 0, 1) : 1;
+                    int color = alpha(face.color, visibility * clearance);
+                    if ((color >>> 24) > 1) out.surface(a, b, c, d, color, face.material);
+                }
+            }
+            index++;
+        }
+    }
+
+    private static Vec3 world(Vec3 point, Vec3 scale, Vec3 rotation, Vec3 origin, Vec3 right, Vec3 up, Vec3 forward) {
+        Vec3 p = rotate(point.multiply(scale), rotation);
+        return origin.add(right.scale(p.x)).add(up.scale(p.y)).add(forward.scale(p.z));
+    }
+
+    private static Vec3 rotate(Vec3 p, Vec3 angles) {
+        double x = Math.toRadians(angles.x), y = Math.toRadians(angles.y), z = Math.toRadians(angles.z);
+        double px = p.x, py = p.y * Math.cos(x) - p.z * Math.sin(x), pz = p.y * Math.sin(x) + p.z * Math.cos(x);
+        double qx = px * Math.cos(y) + pz * Math.sin(y), qz = -px * Math.sin(y) + pz * Math.cos(y);
+        return new Vec3(qx * Math.cos(z) - py * Math.sin(z), qx * Math.sin(z) + py * Math.cos(z), qz);
+    }
+
+    private static List<Face> compiled(JsonArray mesh) {
+        List<Face> prior = MESHES.get(mesh);
+        if (prior != null) return prior;
+        List<Face> result = new ArrayList<>();
+        for (JsonElement element : mesh) {
+            if (!element.isJsonObject() || result.size() >= MAX_LAYER_FACES) break;
+            JsonObject part = element.getAsJsonObject();
+            String materialName = ClientRoster.string(part, "material", "solid");
+            int material = switch (materialName) { case "glass" -> 1; case "energy" -> 2; case "smoke" -> 3; case "rune" -> 4; default -> 0; };
+            int color = color(ClientRoster.string(part, "color", "#FFFFFF"), ClientRoster.number(part, "alpha", 1));
+            Vec3 center = vector(part, "center", Vec3.ZERO), size = vector(part, "size", new Vec3(1, 1, 1));
+            Vec3 rotation = vector(part, "rotation", Vec3.ZERO);
+            String kind = ClientRoster.string(part, "kind", "");
+            if (kind.equals("box") || kind.equals("shard") || kind.equals("spike")) {
+                if (kind.equals("box")) box(result, center, size, rotation, color, material);
+                else pyramid(result, center, size, rotation, color, material, kind.equals("shard"));
+            } else if (kind.equals("ring") || kind.equals("arc")) {
+                int count = (int)Math.clamp(ClientRoster.number(part, "segments", 24), 3, 64);
+                double radius = ClientRoster.number(part, "radius", .5), width = ClientRoster.number(part, "width", .03);
+                double start = Math.toRadians(ClientRoster.number(part, "start", 0));
+                double end = Math.toRadians(ClientRoster.number(part, "end", 360));
+                String axis = ClientRoster.string(part, "axis", "y");
+                for (int i = 0; i < count; i++) {
+                    double a = start + (end - start) * i / count, b = start + (end - start) * (i + 1) / count;
+                    add(result, plane(a, radius - width, axis).add(center), plane(a, radius + width, axis).add(center),
+                            plane(b, radius + width, axis).add(center), plane(b, radius - width, axis).add(center), color, material);
+                }
+            } else if (kind.equals("sphere")) {
+                int columns = (int)Math.clamp(ClientRoster.number(part, "segments", 12), 4, 24);
+                int rows = (int)Math.clamp(ClientRoster.number(part, "rings", 6), 3, 12);
+                double radius = ClientRoster.number(part, "radius", .5);
+                for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++) {
+                    add(result, sphere(x, y, columns, rows, radius).add(center), sphere(x + 1, y, columns, rows, radius).add(center),
+                            sphere(x + 1, y + 1, columns, rows, radius).add(center), sphere(x, y + 1, columns, rows, radius).add(center),
+                            shade(color, .72 + .28 * (y + 1) / rows), material);
+                }
+            } else if (kind.equals("line") || kind.equals("tube")) {
+                if (!part.has("points") || !part.get("points").isJsonArray()) continue;
+                JsonArray points = part.getAsJsonArray("points");
+                double width = ClientRoster.number(part, "width", .025);
+                for (int i = 1; i < Math.min(128, points.size()); i++) segment(result, vector(points.get(i - 1)), vector(points.get(i)),
+                        width, color, material, kind.equals("tube"));
+            }
+        }
+        List<Face> immutable = List.copyOf(result);
+        if (MESHES.size() >= MAX_CACHED_LAYERS) MESHES.remove(MESH_ORDER.removeFirst());
+        MESH_ORDER.addLast(mesh);
+        MESHES.put(mesh, immutable);
+        return immutable;
+    }
+
+    private static Vec3 plane(double angle, double radius, String axis) {
+        double a = Math.cos(angle) * radius, b = Math.sin(angle) * radius;
+        return switch (axis) { case "z" -> new Vec3(a, b, 0); case "x" -> new Vec3(0, a, b); default -> new Vec3(a, 0, b); };
+    }
+
+    private static Vec3 sphere(int x, int y, int columns, int rows, double radius) {
+        double a = x * Math.PI * 2 / columns, b = y * Math.PI / rows - Math.PI / 2;
+        return new Vec3(Math.cos(a) * Math.cos(b) * radius, Math.sin(b) * radius, Math.sin(a) * Math.cos(b) * radius);
+    }
+
+    private static void box(List<Face> out, Vec3 center, Vec3 size, Vec3 rotation, int color, int material) {
+        Vec3[] p = new Vec3[8];
+        for (int i = 0; i < 8; i++) p[i] = rotate(new Vec3((i & 1) == 0 ? -size.x * .5 : size.x * .5,
+                (i & 2) == 0 ? -size.y * .5 : size.y * .5, (i & 4) == 0 ? -size.z * .5 : size.z * .5), rotation).add(center);
+        int[][] faces = {{0, 4, 6, 2}, {1, 3, 7, 5}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 2, 3, 1}, {4, 5, 7, 6}};
+        double[] light = {.69, .82, .55, 1, .76, .88};
+        for (int i = 0; i < faces.length; i++) { int[] f = faces[i]; add(out, p[f[0]], p[f[1]], p[f[2]], p[f[3]], shade(color, light[i]), material); }
+    }
+
+    private static void pyramid(List<Face> out, Vec3 center, Vec3 size, Vec3 rotation, int color, int material, boolean diamond) {
+        Vec3[] ring = {new Vec3(-size.x * .5, 0, 0), new Vec3(0, 0, size.z * .5),
+                new Vec3(size.x * .5, 0, 0), new Vec3(0, 0, -size.z * .5)};
+        Vec3 top = rotate(new Vec3(0, size.y * .5, 0), rotation).add(center);
+        Vec3 bottom = rotate(new Vec3(0, -size.y * .5, 0), rotation).add(center);
+        for (int i = 0; i < 4; i++) {
+            Vec3 a = rotate(ring[i].add(0, diamond ? 0 : -size.y * .5, 0), rotation).add(center);
+            Vec3 b = rotate(ring[(i + 1) % 4].add(0, diamond ? 0 : -size.y * .5, 0), rotation).add(center);
+            add(out, a, b, top, top, shade(color, .7 + .1 * i), material);
+            if (diamond) add(out, b, a, bottom, bottom, shade(color, .55 + .08 * i), material);
+        }
+    }
+
+    private static void segment(List<Face> out, Vec3 a, Vec3 b, double width, int color, int material, boolean tube) {
+        Vec3 delta = b.subtract(a);
+        if (delta.lengthSqr() < 1e-9) return;
+        Vec3 side = delta.cross(Math.abs(delta.normalize().y) > .8 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize().scale(width);
+        Vec3 up = delta.normalize().cross(side.normalize()).scale(width);
+        add(out, a.subtract(side), a.add(side), b.add(side), b.subtract(side), color, material);
+        add(out, a.subtract(up), a.add(up), b.add(up), b.subtract(up), color, material);
+        if (tube) {
+            add(out, a.add(side).subtract(up), a.add(side).add(up), b.add(side).add(up), b.add(side).subtract(up), shade(color, .8), material);
+            add(out, a.subtract(side).add(up), a.subtract(side).subtract(up), b.subtract(side).subtract(up), b.subtract(side).add(up), shade(color, .6), material);
+        }
+    }
+
+    private static void add(List<Face> out, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, int material) {
+        if (out.size() < MAX_LAYER_FACES && finite(a) && finite(b) && finite(c) && finite(d)) out.add(new Face(a, b, c, d, color, material));
+    }
+
+    private static int alpha(int color, double multiplier) {
+        return (int)Math.clamp((color >>> 24) * multiplier, 0, 255) << 24 | color & 0xffffff;
+    }
+
+    private static int shade(int color, double factor) {
+        return color & 0xff000000 | (int)((color >>> 16 & 255) * factor) << 16
+                | (int)((color >>> 8 & 255) * factor) << 8 | (int)((color & 255) * factor);
+    }
+
+    private static int color(String value, double opacity) {
+        int rgb = value.matches("#[0-9a-fA-F]{6}") ? Integer.parseInt(value.substring(1), 16) : 0xffffff;
+        return (int)Math.clamp(opacity * 255, 0, 255) << 24 | rgb;
+    }
+
+    private static Vec3 vector(JsonObject source, String key, Vec3 fallback) {
+        return source.has(key) && source.get(key).isJsonArray() ? vector(source.get(key)) : fallback;
+    }
+
+    private static Vec3 vector(JsonElement value) {
+        if (!value.isJsonArray() || value.getAsJsonArray().size() != 3) return Vec3.ZERO;
+        JsonArray array = value.getAsJsonArray();
+        try {
+            Vec3 result = new Vec3(array.get(0).getAsDouble(), array.get(1).getAsDouble(), array.get(2).getAsDouble());
+            return finite(result) ? result : Vec3.ZERO;
+        } catch (RuntimeException invalid) { return Vec3.ZERO; }
+    }
+
+    private static boolean finite(Vec3 point) { return Double.isFinite(point.x) && Double.isFinite(point.y) && Double.isFinite(point.z); }
+
+    private static void ensureLoaded() {
+        if (loaded) return;
+        loaded = true;
+        ART = load();
+    }
+
+    private static JsonObject load() {
+        try {
+            var resource = Minecraft.getInstance().getResourceManager()
+                    .getResource(Identifier.fromNamespaceAndPath("mobarena", "native_skill_scenes.json"));
+            var stream = resource.isPresent() ? resource.get().open()
+                    : NativeSkillScenes.class.getResourceAsStream("/assets/mobarena/native_skill_scenes.json");
+            if (stream == null) throw new IllegalStateException("Missing native skill scenes");
+            try (stream) {
+                byte[] bytes = stream.readNBytes(8 * 1024 * 1024 + 1);
+                if (bytes.length > 8 * 1024 * 1024) throw new IllegalStateException("Native scene file exceeds 8 MiB");
+                JsonObject result = new Gson().fromJson(new String(bytes, StandardCharsets.UTF_8), JsonObject.class);
+                NativeSceneSchema.check(result);
+                return result;
+            }
+        } catch (java.io.IOException | RuntimeException failure) {
+            LOG.error("Cannot load native skill scenes; retaining legacy item effects until resource reload", failure);
+            return new JsonObject();
+        }
+    }
+}

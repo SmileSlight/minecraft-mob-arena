@@ -37,10 +37,12 @@ final class SkillGpuRenderer {
     private static TextureTarget scene, emission, blurA, blurB;
     private static volatile boolean pendingClear;
     private static volatile boolean pendingClose;
-    private static boolean disabled;
+    private static volatile boolean disabled;
     private static boolean pipelinesChecked;
 
     private SkillGpuRenderer() {}
+
+    static boolean available() { return !disabled; }
 
     static void render(GpuSkillFx.Frame frame, WorldRenderContext context) {
         if (pendingClose) { close(); pendingClose = false; }

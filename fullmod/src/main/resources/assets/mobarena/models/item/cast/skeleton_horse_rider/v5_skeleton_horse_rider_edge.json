@@ -1097,7 +1097,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1106,7 +1106,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1115,7 +1115,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1124,7 +1124,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1133,7 +1133,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1142,7 +1142,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/bone_block_side",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1165,7 +1165,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1174,7 +1174,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1183,7 +1183,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1192,7 +1192,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1201,7 +1201,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1210,7 +1210,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/white_wool",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1233,7 +1233,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1242,7 +1242,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1251,7 +1251,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1260,7 +1260,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1269,7 +1269,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1278,7 +1278,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/brown_wool",
+          "texture": "#feature_2",
           "uv": [
             0,
             0,
@@ -1291,6 +1291,9 @@
   ],
   "textures": {
     "ink": "mobarena:item/cast/wither_skeleton",
-    "particle": "mobarena:item/cast/wither_skeleton"
+    "particle": "mobarena:item/cast/wither_skeleton",
+    "feature_0": "mobarena:item/weapon_surface/bone_block_side",
+    "feature_1": "mobarena:item/weapon_surface/white_wool",
+    "feature_2": "mobarena:item/weapon_surface/brown_wool"
   }
 }

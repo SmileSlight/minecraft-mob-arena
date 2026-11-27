@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.movement.MotionCurve;
+import dev.mobarena.fullmod.data.SkillValues;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -64,6 +65,7 @@ public final class ClientMotion {
             if (ClientRoster.number(effect, "adRatio", 0) != 0 || ClientRoster.number(effect, "apRatio", 0) != 0) return;
             double amount = ClientRoster.number(effect, "amount", 0)
                     + ClientRoster.number(effect, "perRank", 0) * Math.max(0, SkeletonGuide.rank(state, slot) - 1);
+            amount *= SkillValues.movementScale(skill);
             if (!Double.isFinite(amount) || amount <= 0) return;
             Vec3 from = player.position(), direction = player.getLookAngle().multiply(1, 0, 1).normalize();
             if (direction.lengthSqr() < .0001) return;
@@ -71,7 +73,13 @@ public final class ClientMotion {
             Vec3 to = null; int duration = MotionCurve.DASH_TICKS; float arc = MotionCurve.DASH_ARC;
             if (type.equals("blink")) {
                 duration = 0; arc = 0;
-                for (double distance = Math.min(32, amount); distance >= 1; distance -= .5) {
+                if (dev.mobarena.fullmod.data.DataJson.bool(skill, "blinkOverWall", false)) {
+                    Vec3 heading = direction;
+                    to = MotionCurve.wallBlink(amount, reach -> positionFree(player, from.add(heading.scale(reach))), reach -> {
+                        Vec3 ground = floor(player, from.add(heading.scale(reach)));
+                        return ground != null && positionFree(player, ground) ? ground : null;
+                    });
+                } else for (double distance = Math.min(32, amount); distance >= 1; distance -= .5) {
                     Vec3 guess = from.add(direction.scale(distance));
                     if (!sight(player, from.add(0, .9, 0), guess.add(0, .9, 0))) continue;
                     Vec3 floor = floor(player, guess);

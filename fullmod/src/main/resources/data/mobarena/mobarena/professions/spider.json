@@ -62,12 +62,16 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "feet": {
-      "name": "飞檐攀壁",
-      "description": "贴近可攀爬方块壁面并潜行时触发：获得短暂浮升攀爬效果，便于快速占据高点或越障游击。",
+      "name": "攀壁",
+      "description": "贴近可攀爬墙面并潜行时，可短暂沿墙攀升。攀壁或潜行结束后的3秒内，下一次普攻额外造成36/48/60/72（+25%攻击力）点物理伤害。",
       "trigger": "sneak",
       "slot": 0,
       "maxRank": 4,
@@ -81,16 +85,27 @@
           "type": "function",
           "target": "self",
           "key": "mobarena:skills/roster/spider/climb"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "spider_ambush_v6",
+          "amount": 0,
+          "duration": 80
         }
       ],
-      "summary": "贴近墙面潜行时借八足攀壁而上，抢占地形高低差展开伏击。"
+      "summary": "贴墙潜行可攀升，攀壁或潜行后可强化下一次普攻。",
+      "condition": {
+        "type": "wall_nearby",
+        "key": "mobarena:roster/climb"
+      }
     },
     "pounce": {
-      "name": "暗檐伏扑",
-      "description": "预警0.3秒后首次生效：向前突进最多2.64格并扑向选定地面（范围半径2格），造成61.2/79.2/97.2/115.2点物理伤害（+45%攻击力），附加「残废」（持续1秒），同时为自身附加「吸血」（持续2秒）。\n多段施放：4秒内共可施放2段，每段仍支付能量（实际突进路径仍受碰撞与地形校验限制）。",
+      "name": "伏檐扑",
+      "description": "向前突进最多3.64格，落地时伤害2格内的敌人，造成62/80/98/116/134（+45%攻击力）点物理伤害，残废1.1秒。自身获得18%吸血，持续2秒。4秒内可连用两段。",
       "trigger": "cast",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 6,
@@ -101,7 +116,7 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 61.2,
+          "amount": 62,
           "perRank": 18,
           "adRatio": 0.45,
           "apRatio": 0
@@ -111,12 +126,7 @@
           "target": "enemy",
           "key": "grounded",
           "amount": 0.25,
-          "duration": 20
-        },
-        {
-          "type": "dash",
-          "target": "self",
-          "amount": 0.55
+          "duration": 22
         },
         {
           "type": "buff",
@@ -129,27 +139,34 @@
       "input": "aimed",
       "area": {
         "shape": "sphere",
-        "anchor": "ground",
+        "anchor": "fixed",
         "radius": 2,
         "outline": "#BC3937",
         "delay": 6,
         "duration": 7,
         "every": 1,
         "hit": "once",
-        "range": 8
+        "range": 2.8
       },
-      "summary": "两段矫健扑咬并获得「吸血」，落点造成物理伤害并令敌人「残废」无法位移；留一段即可灵活抽身。",
+      "summary": "两段扑咬，落点伤害并限制敌人位移。",
       "recast": {
         "count": 2,
         "windowTicks": 80
+      },
+      "movementRangeScale": 1.3,
+      "travel": {
+        "distance": 2.8,
+        "ticks": 6,
+        "impact": "landing",
+        "arc": 0.3
       }
     },
     "spool": {
-      "name": "缚命蛛丝",
-      "description": "射出蛛线牵制敌方目标，将其向自身拉扯，同时附加「缠绕」（持续0.75秒）与「标记」（持续3秒）。\n充能：最多储存3次充能，每10秒回复一次。",
+      "name": "抽丝缚",
+      "description": "向自身拉近目标，缠绕0.8秒并标记3秒。标记可使潜行目标现身。",
       "trigger": "cast",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 8,
@@ -166,7 +183,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "tether",
-          "duration": 15
+          "duration": 16
         },
         {
           "type": "buff",
@@ -176,7 +193,7 @@
         }
       ],
       "input": "aimed",
-      "summary": "储存三次充能射出粘性蛛丝，将敌人向自身扯近并施加「缠绕」与「标记」。",
+      "summary": "抽丝扯近目标、缠绕并标记。可储存三次。",
       "charges": {
         "max": 3,
         "rechargeSeconds": 10
@@ -184,10 +201,10 @@
     },
     "molt": {
       "name": "金蝉空蜕",
-      "description": "在原地召唤1具蜘蛛假身，存续5秒，每个生命45，每1秒伤害0（假身不主动寻敌攻击，停留在放置处，可以被敌人击毁）。\n同时自身净化软控制，向后撤步最多3.36格并获得短暂缓降，获得41.4/55.8/70.2/84.6点白盾（持续2秒），附加「加速」（持续1秒）与「潜行」（持续1.5秒）。实际后撤路径仍受碰撞与地形校验限制；召唤节点按每次施法执行一次，不随多段效果重复。",
+      "description": "原地留下一具生命45的假身，存续5秒。净化软控制，向后跃出最多4.42格并获缓降。获得40/54/68/82/96点白盾2秒、15%加速1秒和潜行1.8秒。现身后可用伏击强化普攻。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 10,
@@ -212,13 +229,13 @@
         {
           "type": "recoil",
           "target": "self",
-          "amount": 0.7
+          "amount": 0.7083333333333334
         },
         {
           "type": "shield",
           "target": "self",
-          "amount": 41.4,
-          "perRank": 14.4,
+          "amount": 40,
+          "perRank": 14,
           "apRatio": 0,
           "duration": 40
         },
@@ -243,18 +260,26 @@
           "type": "buff",
           "target": "self",
           "key": "camouflage",
-          "duration": 30
+          "duration": 36
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "spider_ambush_v6",
+          "amount": 0,
+          "duration": 96
         }
       ],
       "input": "aimed",
-      "summary": "原地蜕下一具脆弱蜘蛛假身，自己同步净化软控、带盾跃退并进入短暂「潜行」隐蔽脱身。"
+      "summary": "留下假身后净化、带盾跃退并潜行。",
+      "movementRangeScale": 1.3
     },
     "snare": {
-      "name": "天罗蛛网",
-      "description": "沿选定路线铺设蛛网（长度12格，宽1.4格），预警0.55秒后首次生效：对线上敌人造成86.4/108/129.6/151.2点物理伤害（+45%攻击力），附加「缠绕」（持续0.7秒）与「残废」（持续1.4秒）。\n拖拽定型：起点需在自身8格内，拖线最长12格；直接按键则立即施放默认直线。",
+      "name": "天罗大蛛网",
+      "description": "在8格内拖拽最长12格、宽1.5格的蛛网。预警0.55秒后造成88/110/132/154/176（+48%攻击力）点物理伤害，并缠绕0.8秒、残废1.6秒。",
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "cooldown": 19,
@@ -265,23 +290,23 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 86.4,
-          "perRank": 21.6,
-          "adRatio": 0.45,
+          "amount": 88,
+          "perRank": 22,
+          "adRatio": 0.48,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "tether",
-          "duration": 14
+          "duration": 16
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grounded",
           "amount": 0.35,
-          "duration": 28
+          "duration": 32
         }
       ],
       "input": "aimed",
@@ -290,8 +315,8 @@
         "anchor": "ground",
         "range": 8,
         "length": 12,
-        "radius": 0.7,
-        "width": 1.4,
+        "radius": 0.75,
+        "width": 1.5,
         "height": 3,
         "duration": 72,
         "delay": 11,
@@ -299,11 +324,40 @@
         "hit": "once",
         "maxTargets": 16
       },
-      "summary": "拖拽张开一条狭长蛛网陷阵，短暂预警后对线上敌人造成物理伤害、「缠绕」与「残废」。",
+      "summary": "拖拽布下狭长蛛网，缠绕并残废敌人。",
       "drag": {
         "startRange": 8,
         "maxLength": 12
       }
+    },
+    "ambush_hit_v6": {
+      "name": "伏击",
+      "summary": "现身后的第一击造成额外物理伤害。",
+      "description": "普攻附加36/48/60/72（+25%攻击力）点物理伤害。",
+      "trigger": "attack",
+      "passiveRanked": true,
+      "condition": {
+        "type": "buff",
+        "subject": "self",
+        "key": "spider_ambush_v6",
+        "value": 1
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 36,
+          "perRank": 12,
+          "adRatio": 0.25,
+          "apRatio": 0
+        },
+        {
+          "type": "remove_buff",
+          "target": "self",
+          "key": "spider_ambush_v6"
+        }
+      ]
     }
   },
   "attackVisual": "spider_hit",

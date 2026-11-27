@@ -1,3 +1,6 @@
 {
-  "parent": "mobarena:item/skill/zombie/frenzy"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mobarena:item/skill/mutant_zombie/frenzy"
+  }
 }

@@ -29,6 +29,8 @@ public final class ArenaSkills implements AutoCloseable {
     private final ServerPlayer owner;
     private final String heroId;
     private final JsonObject hero, skills;
+    private final boolean hasOffensiveReaction;
+    private final boolean hasSupportReaction;
     private final Map<String, Long> cooldowns = new HashMap<>();
     private final Map<String, Long> pulses = new HashMap<>();
     private final List<Zone> zones = new ArrayList<>();
@@ -41,6 +43,19 @@ public final class ArenaSkills implements AutoCloseable {
     private static final class CastLease {
         final Set<EffectTarget> completed = new HashSet<>();
         final Set<UUID> blockedSpells = new HashSet<>();
+        final double resourceBeforeCost;
+        final String consumedBuff;
+        final double strength;
+        final long started;
+        boolean offensiveReaction;
+        boolean supportReaction;
+
+        CastLease(double resourceBeforeCost, String consumedBuff, double strength, long started) {
+            this.resourceBeforeCost = resourceBeforeCost;
+            this.consumedBuff = consumedBuff;
+            this.strength = strength;
+            this.started = started;
+        }
     }
     private record Channel(String id, JsonObject skill, LivingEntity target, int rank, Vec3 origin,
                            Vec3 direction, long end, int interval, int serial, CastLease lease) {}
@@ -48,6 +63,12 @@ public final class ArenaSkills implements AutoCloseable {
     private long nextChannelPulse;
     private Vec3 returnAnchor;
     private long returnUntil, clock;
+    private Vec3 riderPosition;
+    private Vec3 lastObservedPosition;
+    private boolean walkedThisTick;
+    private double momentum;
+    private long basicHits;
+    private final boolean earlyOffensiveHit, hasShieldReaction;
     private boolean closed;
 
     private static final class Zone {
@@ -61,25 +82,38 @@ public final class ArenaSkills implements AutoCloseable {
         Vec3 center, previous, direction, reflectionPoint, reflectionNormal;
         final LivingEntity lock;
         final Set<UUID> hit = new HashSet<>();
-        final CastLease effects = new CastLease();
+        final CastLease effects;
         final ProjectileRules projectile;
         double impactScale = 1;
         final Map<String, LivingEntity> members = new HashMap<>();
         final Set<String> seenMembers = new HashSet<>();
         final String lease = "aura/" + UUID.randomUUID();
-        boolean selfHit, returning, bounced, released;
+        boolean selfHit, returning, bounced, released, linkedResolved, starting;
         int pathSegment;
         double returnSpeed = .8;
-        Zone(String id, JsonObject skill, int rank, long now, Vec3 origin, Vec3 direction, LivingEntity lock) {
+        Vec3 travelEnd, travelPrevious;
+        long travelUntil;
+        boolean approachingLine, finishing;
+        Zone(String id, JsonObject skill, int rank, long now, Vec3 origin, Vec3 direction, LivingEntity lock,
+             CastLease effects) {
             this.id = id; this.skill = skill.deepCopy(); this.area = obj(this.skill, "area"); this.rank = rank; this.born = now;
             this.projectile = ProjectileRules.of(area, false);
             this.until = now + Math.max(1, integer(area, "duration", 1)); this.origin = this.center = this.previous = origin;
-            this.direction = this.pathDirection = direction; this.lock = lock;
+            this.direction = this.pathDirection = direction;
+            this.lock = str(area, "anchor", "fixed").equals("lock") ? lock : null;
+            this.effects = effects;
         }
     }
     public ArenaSkills(ServerPlayer owner, String heroId, JsonObject hero) {
         this.owner = owner; this.heroId = heroId; this.hero = hero; this.skills = obj(hero, "skills"); this.objects = new ArenaObjects(owner);
         this.summons = new ArenaSummons(owner);
+        earlyOffensiveHit = bool(hero, "earlyOffensiveHit", false);
+        hasShieldReaction = skills.entrySet().stream()
+                .anyMatch(row -> "shield_absorbed".equals(str(row.getValue().getAsJsonObject(), "trigger", "")));
+        hasOffensiveReaction = skills.entrySet().stream()
+                .anyMatch(row -> "offensive_hit".equals(str(row.getValue().getAsJsonObject(), "trigger", "")));
+        hasSupportReaction = skills.entrySet().stream()
+                .anyMatch(row -> "support_hit".equals(str(row.getValue().getAsJsonObject(), "trigger", "")));
     }
     private boolean valid() { return !closed && owner.isAlive() && !owner.isRemoved() && heroId.equals(ArenaServer.heroId(owner)); }
     public String activeSkill(int index) {
@@ -116,6 +150,16 @@ public final class ArenaSkills implements AutoCloseable {
         return id == null || !skills.has(id) || !skills.getAsJsonObject(id).has("charges") ? 0
                 : lifecycle.charges(id, skills.getAsJsonObject(id), now);
     }
+    double riderMomentum() { return ridingForAttack() ? momentum : 0; }
+    long basicHitCount() { return basicHits; }
+    int ownedSummonCount(String type, double radius, long now) { return summons.count(type, radius, now); }
+    boolean movingForResource() {
+        return !owner.isShiftKeyDown() && (walkedThisTick || owner.getDeltaMovement().horizontalDistanceSqr() > .0004);
+    }
+    boolean resourceSkillEnabled(String id) {
+        JsonObject skill = skills.has(id) ? skills.getAsJsonObject(id) : null;
+        return skill != null && rank(id, skill) > 0 && !ArenaStatuses.has(owner, "break_passive");
+    }
     public JsonObject cooldownState() { var out = new JsonObject(); cooldowns.forEach(out::addProperty); lifecycle.save(out); return out; }
     public List<Long> cooldownEnds() {
         var out = new ArrayList<Long>(); for (int i = 0; i < 4; i++) { String id = activeSkill(i); out.add(id == null ? 0 : cooldowns.getOrDefault(id, 0L)); } return List.copyOf(out);
@@ -128,6 +172,7 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private int rank(String id, JsonObject skill) {
         if (MANUAL.contains(str(skill, "trigger", "cast"))) return ArenaServer.rank(owner, integer(skill, "slot", 1) - 1);
+        if (skill.has("learnedRankSlot")) return ArenaServer.rank(owner, integer(skill, "learnedRankSlot", 1) - 1);
         int level = ArenaServer.level(owner), required = integer(skill, "requiredLevel", 1);
         if (level < required) return 0;
         if (obj(hero, "passiveValues").size() != 0) return Math.min(4, 1 + (level - 1) / 5);
@@ -146,6 +191,13 @@ public final class ArenaSkills implements AutoCloseable {
     }
     public boolean releaseCast(int index, long now) { return castRuntime(index, now, chargeScale(index, now), null, null); }
     public void cancelCast(int index, long now) { charging.remove(index); }
+
+    boolean offensiveHit(LivingEntity target, long now) {
+        return hasOffensiveReaction && trigger("offensive_hit", target, now);
+    }
+    void shieldAbsorbed(String shield, LivingEntity attacker, long now) {
+        if (hasShieldReaction) trigger("shield_absorbed", attacker, now, shield);
+    }
     private double chargeScale(int index, long now) {
         String id = activeSkill(index); if (id == null) return 1;
         var config = obj(skills.getAsJsonObject(id), "charge");
@@ -200,39 +252,78 @@ public final class ArenaSkills implements AutoCloseable {
                 int interval = integer(obj(skill, "channel"), "intervalTicks", 0);
                 area.addProperty("duration", duration + 1);
                 if (interval == 0) area.addProperty("delay", duration);
-                else { area.addProperty("every", Math.max(1, interval)); area.addProperty("delay", Math.max(interval, integer(area, "delay", 0))); }
+                else {
+                    area.addProperty("every", interval);
+                    int minDelay = hasFirstPulse(skill) ? 1 : interval;
+                    area.addProperty("delay", Math.max(minDelay, integer(area, "delay", 0)));
+                }
             }
             if (dragOrigin != null) {
                 skill.addProperty("_dragged", true);
                 area.addProperty("shape", "line"); area.addProperty("anchor", "fixed"); area.addProperty("length", dragDirection.length());
             }
         }
-        if (rank(id, skill) < 1) { ArenaServer.tip(owner, "尚未学习技能 · Ctrl + " + (index + 2) + " 加点"); return false; }
-        if (!ArenaStatuses.canCast(owner)) { ArenaServer.tip(owner, "当前控制状态无法施法"); return false; }
-        if (arr(skill, "effects").asList().stream().anyMatch(e -> MOBILITY.contains(str(e.getAsJsonObject(), "type", ""))) && !ArenaStatuses.canDash(owner)) {
-            ArenaServer.tip(owner, "禁锢或残废期间无法使用位移"); return false;
+        if (rank(id, skill) < 1) { ArenaServer.unlearnedSkill(owner, index + 2); return false; }
+        if (!ArenaStatuses.canCast(owner)) { ArenaServer.combatTip(owner, "当前控制状态无法施法"); return false; }
+        if (bool(hero, "riderInertia", false) && id.equals("edge") && ArenaStatuses.stacks(owner, "horse_dismounted_v6") > 0) {
+            ArenaServer.combatTip(owner, "重新上马才能使用马上旋矛扫");
+            return false;
         }
-        if (!OpTraining.freeCooldown(owner) && cooldownTicks(index, now) > 0) { ArenaServer.tip(owner, "技能正在冷却"); return false; }
+        if ((skill.has("travel") || arr(skill, "effects").asList().stream().anyMatch(e -> MOBILITY.contains(str(e.getAsJsonObject(), "type", "")))) && !ArenaStatuses.canDash(owner)) {
+            ArenaServer.combatTip(owner, "禁锢或残废期间无法使用位移"); return false;
+        }
+        if (!OpTraining.freeCooldown(owner) && cooldownTicks(index, now) > 0) { ArenaServer.combatTip(owner, "技能正在冷却"); return false; }
         var area = obj(skill, "area");
         double range = num(area, "range", num(skill, "targetRange", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
         var target = ArenaFields.aim(owner, range);
         interruptChannels(now, false);
         return inChain(() -> activate(id, skill, target, now, dragOrigin, dragDirection));
     }
-    public void trigger(String trigger, LivingEntity target, long now) {
-        if (!valid() || ArenaStatuses.has(owner, "break_passive")) return;
+    boolean earlyOffensiveHit() { return earlyOffensiveHit; }
+    double healthResistance(String key) {
+        int steps = healthResistanceSteps();
+        if (steps == 0) return 0;
+        var rule = obj(hero, "missingHealthResistance");
+        String skill = str(rule, "skill", "");
+        int rank = rank(skill, obj(skills, skill));
+        return steps * (num(rule, key, 0) + (rank - 1) * num(rule, key + "PerRank", 0));
+    }
+    int healthResistanceSteps() {
+        if (!hero.has("missingHealthResistance") || ArenaStatuses.has(owner, "break_passive")) return 0;
+        var rule = obj(hero, "missingHealthResistance");
+        String skill = str(rule, "skill", "");
+        if (rank(skill, obj(skills, skill)) < 1) return 0;
+        double maximumHealth = owner.getMaxHealth();
+        return Math.clamp((int)Math.floor((maximumHealth - owner.getHealth()) * 5 / maximumHealth + 1e-6), 0, 4);
+    }
+    public boolean trigger(String trigger, LivingEntity target, long now) {
+        return trigger(trigger, target, now, null);
+    }
+    boolean trigger(String trigger, LivingEntity target, long now, String sourceSkill) {
+        if (!valid() || ArenaStatuses.has(owner, "break_passive")) return false;
+        boolean hostileHit = ArenaServer.hostilePair(owner, target);
+        if (trigger.equals("attack")) {
+            mountedImpact(target, now);
+            if (hostileHit) basicHits++;
+        }
         clock = now;
-        inChain(() -> {
+        return inChain(() -> {
+            boolean activated = false;
             for (var row : skills.entrySet()) {
                 var skill = row.getValue().getAsJsonObject();
                 String event = str(skill, "trigger", "");
-                if (event.equals(trigger)) activate(row.getKey(), skill, target, now);
+                if (event.equals(trigger)) {
+                    if (bool(skill, "hostileTrigger", false) && !hostileHit) continue;
+                    if (skill.has("triggerSource") && !str(skill, "triggerSource", "").equals(sourceSkill)) continue;
+                    if (skill.has("attackEvery") && (!hostileHit || basicHits % integer(skill, "attackEvery", 1) != 0)) continue;
+                    activated |= activate(row.getKey(), skill, target, now);
+                }
                 else if (event.equals("basic_hit_or_blink")) {
                     if (trigger.equals("attack") && hostile(target)) activate(row.getKey(), skill, target, now);
                     else if (trigger.equals("skill_blink")) triggerAtLanding(row.getKey(), skill, now);
                 }
             }
-            return true;
+            return activated;
         });
     }
     private boolean hostile(LivingEntity target) {
@@ -268,10 +359,14 @@ public final class ArenaSkills implements AutoCloseable {
         if (!free && !recasting && (skill.has("charges") ? lifecycle.charges(id, skill, now) <= 0 : cooldowns.getOrDefault(id, 0L) > now)) return false;
         var area = obj(skill, "area"); boolean regional = skill.has("area");
         if (!regional && !matchesSkill(skill, target, now)) return false;
+        if (regional && bool(skill, "requireInitialTarget", false) && (target == null || !matchesSkill(skill, target, now))) {
+            if (manual) ArenaServer.combatTip(owner, "需要瞄准满足条件的目标");
+            return false;
+        }
         if (!regional && arr(skill, "effects").asList().stream().noneMatch(e -> ArenaFields.recipient(owner, target, str(e.getAsJsonObject(), "target", "self")))) return false;
         if (regional && area.has("aura") && !auraEnabled(area)) return false;
         Vec3 origin = explicitOrigin != null ? explicitOrigin : regional ? ArenaFields.origin(owner, area, target) : owner.position();
-        if (origin == null) { if (manual) ArenaServer.tip(owner, "请瞄准范围内可站立的地面或无遮挡目标"); return false; }
+        if (origin == null) { if (manual) ArenaServer.combatTip(owner, "请瞄准范围内可站立的地面或无遮挡目标"); return false; }
         if (str(area, "anchor", "fixed").equals("lock") && (target == null || !ArenaFields.recipient(owner, target, "enemy") || !ArenaFields.sight(owner, owner.getEyePosition(), target.getEyePosition()))) return false;
         if (regional && area.has("aura") && !manual) for (var zone : zones) if (zone.id.equals(id)) {
             zone.until = now + Math.max(1, integer(area, "duration", 20)); zone.rank = rank; FIRED.add(token);
@@ -284,59 +379,132 @@ public final class ArenaSkills implements AutoCloseable {
             if (manual) ArenaServer.tip(owner, "数据包缺少函数 " + str(e.getAsJsonObject(), "key", "")); return false;
         }
         double cost = num(skill, "cost", 0);
-        if (ArenaServer.resource(owner) < cost) { if (manual) ArenaServer.tip(owner, "资源不足"); return false; }
+        double resourceBeforeCost = ArenaServer.resource(owner);
+        if (resourceBeforeCost < cost) { if (manual) ArenaServer.resourceShortage(owner); return false; }
         double healthCost = num(skill, "healthCost", 0);
-        if (owner.getHealth() <= healthCost) { if (manual) ArenaServer.tip(owner, "生命不足，无法支付技能消耗"); return false; }
+        if (owner.getHealth() <= healthCost) { if (manual) ArenaServer.combatTip(owner, "生命不足，无法支付技能消耗"); return false; }
         FIRED.add(token); ArenaServer.resource(owner, -cost);
-        if (healthCost > 0) owner.setHealth((float)(owner.getHealth() - healthCost));
+        if (healthCost > 0) {
+            owner.setHealth((float)(owner.getHealth() - healthCost));
+            if (manual) trigger("health_spent", null, now, id);
+        }
+        String consumed = str(skill, "consumeBuff", "");
+        boolean hasConsumable = !consumed.isEmpty() && ArenaStatuses.stacks(owner, consumed) > 0;
+        CastLease effects = new CastLease(resourceBeforeCost, hasConsumable ? consumed : "", num(skill, "_castScale", 1), now);
+        if (hasConsumable) ArenaStatuses.remove(owner, consumed);
         long cooldown = (long) Math.ceil(num(skill, "cooldown", 0) * 20 / (1 + Math.max(0, ArenaServer.stat(owner, "ability_haste")) / 100));
         if (cooldown > 0 && !free && !recasting && !skill.has("charges")) cooldowns.put(id, now + cooldown);
         lifecycle.accepted(id, skill, now, free);
-        if (manual) { ArenaStatuses.breakConceal(owner); CombatSounds.skill(owner, skill, integer(area, "delay", 0) > 0 ? "charge" : "release"); }
+        if (manual) {
+            ArenaStatuses.breakConceal(owner);
+            CombatSounds.skill(owner, skill, integer(area, "delay", 0) > 0 ? "charge" : "release");
+            JsonObject start = obj(skill, "startBuff");
+            if (!start.isEmpty()) {
+                if (start.has("remove")) ArenaStatuses.remove(owner, str(start, "remove", ""));
+                ArenaStatuses.apply(owner, owner, str(start, "key", ""), num(start, "amount", 0),
+                        integer(start, "duration", 20), 1, "", 1, false, now);
+            }
+        }
         if (replacedAura != null) stop(replacedAura, 0, now);
         if (!regional) {
             if (manual && skill.has("channel")) {
                 int duration = integer(obj(skill, "channel"), "durationTicks", 20);
                 int interval = integer(obj(skill, "channel"), "intervalTicks", 0);
                 int serial = ArenaServer.nextCueSerial();
-                channel = new Channel(id, skill, target, rank, origin, owner.getLookAngle(), now + duration, interval, serial, new CastLease());
+                channel = new Channel(id, skill, target, rank, origin, owner.getLookAngle(), now + duration, interval, serial, effects);
                 nextChannelPulse = interval > 0 ? now + interval : now + duration;
-                ArenaServer.cue(owner, id, Wire.CUE_WINDUP, serial, origin, owner.getLookAngle(), duration, rank & 7);
+                cueTarget(serial, target);
+                ArenaServer.cue(owner, id, Wire.CUE_WINDUP, serial, origin, owner.getLookAngle(), duration, cueFlags(rank, effects));
                 return true;
             }
-            if (manual) ArenaServer.cue(owner, id, Wire.CUE_CAST, ArenaServer.nextCueSerial(), origin, owner.getLookAngle(), animationTicks(id, skill), rank & 7);
-            apply(id, skill, target, rank, true, true, origin, null, now);
+            if (manual) {
+                int serial = ArenaServer.nextCueSerial();
+                cueTarget(serial, target);
+                ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, origin, owner.getLookAngle(), animationTicks(id, skill), cueFlags(rank, effects));
+            }
+            apply(id, skill, target, rank, true, true, origin, null, effects, now);
         } else {
-            var zone = new Zone(id, skill, rank, now, origin, explicitDirection == null ? ArenaFields.heading(owner, area) : explicitDirection.normalize(), target); zones.add(zone); liveZones++;
+            Vec3 heading = explicitDirection == null ? ArenaFields.heading(owner, area) : explicitDirection.normalize();
+            var travel = obj(skill, "travel");
+            Vec3 destination = null;
+            if (!travel.isEmpty()) {
+                String restore = str(travel, "restoreForm", "");
+                if (!restore.isEmpty()) ArenaStatuses.remove(owner, restore);
+                String impact = str(travel, "impact", "field");
+                if (!impact.equals("line")) {
+                    int ticks = integer(travel, "ticks", 6);
+                    float arc = (float)num(travel, "arc", .45);
+                    if (bool(travel, "targetGround", false)) {
+                        if (ServerMotion.move(owner, origin, ticks, arc, ArenaServer.inputSequence(owner), false)) destination = origin;
+                    } else destination = ServerMotion.travel(owner, heading, num(travel, "distance", 5) * SkillValues.movementScale(skill), ticks, arc);
+                    if (destination != null && impact.equals("landing")) {
+                        origin = destination;
+                        if (bool(hero, "riderInertia", false)) momentum = 1;
+                    }
+                }
+            }
+            var zone = new Zone(id, skill, rank, now, origin, heading, target, effects);
+            zone.travelEnd = destination;
+            zones.add(zone); liveZones++;
+            cueTarget(zone.serial, target);
             showRegion(zone, Wire.REGION_START, now);
-            ArenaServer.cue(owner, id, Wire.CUE_FIELD_START, zone.serial, origin, zone.direction, (int)(zone.until - now), rank & 3);
+            ArenaServer.cue(owner, id, Wire.CUE_FIELD_START, zone.serial, origin, zone.direction, (int)(zone.until - now), cueFlags(rank, effects));
             if (manual) ArenaServer.cue(owner, id, integer(area, "delay", 0) > 0 ? Wire.CUE_WINDUP : Wire.CUE_CAST,
-                    zone.serial, origin, zone.direction, integer(area, "delay", 0) > 0 ? integer(area, "delay", 0) : animationTicks(id, skill), rank & 7);
-            if (integer(area, "delay", 0) == 0) { zone.released = true; scan(zone, now); }
+                    zone.serial, origin, zone.direction, integer(area, "delay", 0) > 0 ? integer(area, "delay", 0) : animationTicks(id, skill), cueFlags(rank, effects));
+            if (integer(area, "delay", 0) == 0) {
+                zone.released = true;
+                if (!str(travel, "impact", "").equals("line")) scan(zone, now);
+            }
+            else if (hasFirstPulse(skill)) {
+                zone.starting = true;
+                scan(zone, now);
+                zone.starting = false;
+                zone.hit.clear();
+                zone.selfHit = false;
+            }
         }
         return true;
     }
+    private void cueTarget(int serial, LivingEntity target) {
+        if (target != null) StatusCountSync.confirmed(owner, serial, target, StatusCountSync.snapshot(target));
+    }
+    private static int cueFlags(int rank, CastLease lease) {
+        return (rank & 7) | (!lease.consumedBuff.isEmpty() ? Wire.CUE_CONSUMED : 0);
+    }
     public void tick(long now) {
         clock = now; if (!valid()) return;
+        Vec3 position = owner.position();
+        walkedThisTick = lastObservedPosition != null && position.subtract(lastObservedPosition).horizontalDistanceSqr() > .0004;
+        lastObservedPosition = position;
+        sampleRiderMomentum();
         charging.entrySet().removeIf(row -> now - row.getValue().tick > 400 || !ArenaStatuses.canCast(owner));
         if (channel != null) {
             var config = obj(channel.skill, "channel");
-            if (!ArenaStatuses.canCast(owner) && bool(config, "interruptible", true)) interruptChannels(now, false);
+            if (bool(config, "interruptible", true) && !ArenaStatuses.canChannel(owner, bool(config, "interruptOnSilence", true)))
+                interruptChannels(now, false);
             else if (now >= nextChannelPulse) {
                 Channel current = channel;
+                JsonObject targetCounts = current.target == null ? null : StatusCountSync.snapshot(current.target);
                 inChain(() -> {
                     if (matchesSkill(current.skill, current.target, now))
                         apply(current.id, current.skill, current.target, current.rank, true, true, current.origin, null, current.lease, now);
                     return true;
                 });
                 if (channel == current) {
+                    if (current.target != null) StatusCountSync.confirmed(owner, current.serial, current.target, targetCounts);
                     ArenaServer.cue(owner, current.id, Wire.CUE_CAST, current.serial, current.origin, current.direction,
-                            animationTicks(current.id, current.skill), current.rank & 7);
-                    if (now >= current.end || current.interval == 0) channel = null;
+                            animationTicks(current.id, current.skill), cueFlags(current.rank, current.lease));
+                    if (now >= current.end || current.interval == 0) {
+                        endChannelBuff(current.skill);
+                        channel = null;
+                    }
                     else nextChannelPulse = now + current.interval;
                 }
             }
-            if (channel != null && now > channel.end) channel = null;
+            if (channel != null && now > channel.end) {
+                endChannelBuff(channel.skill);
+                channel = null;
+            }
         }
         for (var row : skills.entrySet()) {
             var skill = row.getValue().getAsJsonObject(); String trigger = str(skill, "trigger", "cast");
@@ -347,8 +515,13 @@ public final class ArenaSkills implements AutoCloseable {
         }
         for (var zone : List.copyOf(zones)) {
             if (!valid() || !zones.contains(zone)) break;
-            if (zone.skill.has("channel") && !ArenaStatuses.canCast(owner)
-                    && bool(obj(zone.skill, "channel"), "interruptible", true)) { stop(zone, 0, now); continue; }
+            if (zone.skill.has("channel")) {
+                var config = obj(zone.skill, "channel");
+                if (bool(config, "interruptible", true) && !ArenaStatuses.canChannel(owner, bool(config, "interruptOnSilence", true))) {
+                    stop(zone, 0, now);
+                    continue;
+                }
+            }
             if (now >= zone.until || zone.lock != null && (!zone.lock.isAlive() || zone.lock.level() != owner.level()
                     || !ArenaStatuses.canCast(owner) || owner.distanceToSqr(zone.lock) > Math.pow(num(zone.area, "range", 10), 2)
                     || !ArenaFields.sight(owner, owner.getEyePosition(), zone.lock.getEyePosition()))
@@ -363,19 +536,122 @@ public final class ArenaSkills implements AutoCloseable {
                 zone.released = true;
                 if (MANUAL.contains(str(zone.skill, "trigger", ""))) {
                     CombatSounds.skill(owner, zone.skill, "release");
-                    ArenaServer.cue(owner, zone.id, Wire.CUE_CAST, zone.serial, zone.center, zone.direction, animationTicks(zone.id, zone.skill), zone.rank & 7);
+                    cueTarget(zone.serial, zone.lock);
+                    ArenaServer.cue(owner, zone.id, Wire.CUE_CAST, zone.serial, zone.center, zone.direction, animationTicks(zone.id, zone.skill), cueFlags(zone.rank, zone.effects));
                 }
+            }
+            String impact = str(obj(zone.skill, "travel"), "impact", "");
+            if (impact.equals("line")) {
+                if (!tickTravelLine(zone, now)) stop(zone, 0, now);
+                continue;
+            }
+            if (impact.equals("landing") && (zone.travelEnd == null || owner.distanceToSqr(zone.travelEnd) > .35 * .35)) {
+                stop(zone, 0, now);
+                continue;
             }
             if ((age - delay) % Math.max(1, integer(zone.area, "every", 1)) == 0) inChain(() -> { scan(zone, now); return true; });
         }
         objects.tick(now);
         summons.tick(now);
     }
+    private boolean tickTravelLine(Zone zone, long now) {
+        if (!ArenaStatuses.canDash(owner)) return false;
+        if (zone.approachingLine && now < zone.travelUntil) return true;
+        if (zone.approachingLine || zone.travelPrevious == null) {
+            if (owner.distanceToSqr(zone.origin) > .45 * .45) {
+                if (zone.approachingLine) return false;
+                zone.approachingLine = ServerMotion.move(owner, zone.origin, 6, .45f, ArenaServer.inputSequence(owner), false);
+                zone.travelUntil = now + 6;
+                return zone.approachingLine;
+            }
+            var travel = obj(zone.skill, "travel");
+            int ticks = integer(travel, "ticks", 12);
+            zone.approachingLine = false;
+            zone.travelEnd = ServerMotion.travel(owner, zone.direction, num(zone.area, "length", 15),
+                    ticks, (float) num(travel, "arc", .1));
+            if (zone.travelEnd == null) {
+                finishTravelLine(zone, now);
+                return false;
+            }
+            zone.travelPrevious = owner.position();
+            zone.travelUntil = now + ticks;
+            return true;
+        }
+        Vec3 current = owner.position();
+        Vec3 delta = current.subtract(zone.travelPrevious).multiply(1, 0, 1);
+        if (delta.lengthSqr() < 1.0e-6 || delta.lengthSqr() > 9
+                || delta.normalize().dot(zone.direction) < .95) {
+            if (!ServerMotion.active(owner) && delta.lengthSqr() < 1.0e-6) finishTravelLine(zone, now);
+            return false;
+        }
+        Vec3 center = zone.center;
+        double length = num(zone.area, "length", 15);
+        zone.center = zone.previous = zone.travelPrevious;
+        zone.area.addProperty("length", delta.length());
+        try {
+            inChain(() -> { scan(zone, now); return true; });
+        } finally {
+            zone.center = zone.previous = center;
+            zone.area.addProperty("length", length);
+        }
+        zone.travelPrevious = current;
+        if (now < zone.travelUntil) return true;
+        finishTravelLine(zone, now);
+        return false;
+    }
+
+    private void finishTravelLine(Zone zone, long now) {
+        double radius = num(obj(zone.skill, "travel"), "finishRadius", 0);
+        if (radius <= 0) return;
+        zone.finishing = true;
+        zone.center = zone.previous = owner.position();
+        zone.area.addProperty("shape", "sphere");
+        zone.area.addProperty("radius", radius);
+        zone.area.addProperty("length", 0);
+        zone.hit.clear();
+        zone.selfHit = false;
+        ArenaServer.cue(owner, zone.id, Wire.CUE_CAST, zone.serial, zone.center, zone.direction,
+                animationTicks(zone.id, zone.skill), cueFlags(zone.rank, zone.effects) | Wire.CUE_TERMINAL);
+        inChain(() -> { scan(zone, now); return true; });
+    }
+
+    private boolean ridingForAttack() {
+        return bool(hero, "riderInertia", false) && ArenaServer.level(owner) > 0 && !ArenaStatuses.has(owner, "break_passive")
+                && ArenaStatuses.stacks(owner, "horse_dismounted_v6") == 0;
+    }
+    private void sampleRiderMomentum() {
+        if (!bool(hero, "riderInertia", false)) return;
+        Vec3 position = owner.position();
+        Vec3 step = riderPosition == null ? Vec3.ZERO : position.subtract(riderPosition).multiply(1, 0, 1);
+        riderPosition = position;
+        if (!ridingForAttack()) momentum = 0;
+        else if (step.lengthSqr() >= .04 * .04 && step.lengthSqr() <= 4 && ArenaStatuses.canMove(owner))
+            momentum = Math.min(1, momentum + .08);
+        else momentum = Math.max(0, momentum - .10);
+    }
+    double riderAttackMultiplier() {
+        if (!ridingForAttack() || momentum == 0) return 1;
+        var combat = ArenaServer.combat(owner);
+        if (combat == null) return 1;
+        double boosted = Math.max(0, combat.stat("move_speed") / Math.max(.01, combat.base("move_speed")) - 1);
+        double maximum = .20 + Math.clamp((ArenaServer.level(owner) - 1) / 17.0, 0, 1) * .15;
+        return 1 + Math.min(maximum, (.10 + boosted) * momentum);
+    }
+    private void mountedImpact(LivingEntity target, long now) {
+        if (momentum < 1 || !ridingForAttack() || !ArenaFields.recipient(owner, target, "enemy")) return;
+        momentum = 0;
+        ArenaStatuses.apply(owner, target, "armor_break", 12, 50, 1, "", 1, true, now);
+    }
     public void interruptDamage(long now) { interruptChannels(now, true); }
+    private void endChannelBuff(JsonObject skill) {
+        String key = str(obj(skill, "channel"), "endBuff", "");
+        if (!key.isEmpty()) ArenaStatuses.remove(owner, key);
+    }
     private void interruptChannels(long now, boolean damageOnly) {
         if (channel != null && (!damageOnly || bool(obj(channel.skill, "channel"), "interruptible", true)
                 && bool(obj(channel.skill, "channel"), "interruptOnDamage", true))) {
-            ArenaServer.cue(owner, channel.id, Wire.CUE_CANCEL, channel.serial, channel.origin, channel.direction, 0, 0);
+            ArenaServer.cue(owner, channel.id, Wire.CUE_CANCEL, channel.serial, channel.origin, channel.direction, 0, cueFlags(channel.rank, channel.lease));
+            endChannelBuff(channel.skill);
             channel = null;
         }
         for (Zone zone : List.copyOf(zones)) if (zone.skill.has("channel") && (!damageOnly
@@ -383,12 +659,16 @@ public final class ArenaSkills implements AutoCloseable {
                 && bool(obj(zone.skill, "channel"), "interruptOnDamage", true))) stop(zone, 0, now);
     }
     private boolean auraEnabled(JsonObject area) { String key = str(obj(area, "aura"), "requiresBuff", ""); return key.isEmpty() || ArenaStatuses.stacks(owner, key) > 0; }
+    private static boolean hasFirstPulse(JsonObject skill) {
+        return arr(skill, "effects").asList().stream().anyMatch(effect -> bool(effect.getAsJsonObject(), "firstPulse", false));
+    }
     private int animationTicks(String id, JsonObject skill) { return SkillPresentation.duration(heroId, id, skill); }
     private Wire.Region region(Zone zone, int mode, long now) {
         var snapshot = ArenaCatalog.snapshot();
         Vec3 at = mode == Wire.REGION_START ? zone.origin : zone.center;
         Vec3 dir = mode == Wire.REGION_START ? zone.pathDirection : zone.direction;
-        int flags = zone.rank & 3;
+        int flags = zone.rank & 7;
+        if (!zone.effects.consumedBuff.isEmpty()) flags |= Wire.REGION_CONSUMED;
         boolean dragged = bool(zone.skill, "_dragged", false);
         if (dragged) flags |= Wire.REGION_DRAGGED;
         if (mode != Wire.REGION_START && zone.returning) flags |= Wire.REGION_RETURNING;
@@ -409,16 +689,31 @@ public final class ArenaSkills implements AutoCloseable {
     private void showRegion(Zone zone, int mode, long now) { ArenaServer.region(owner, region(zone, mode, now)); }
     public void replay(ServerPlayer viewer) {
         long now = ArenaServer.now();
+        var snapshot = ArenaCatalog.snapshot();
+        int heroIndex = CueIds.hero(snapshot, heroId);
         for (Zone zone : zones) {
+            StatusCountSync.replayTarget(owner, zone.serial, zone.lock, viewer);
             ArenaServer.sendRegion(viewer, region(zone, Wire.REGION_START, now));
             if (zone.returning || zone.bounced) ArenaServer.sendRegion(viewer, region(zone, Wire.REGION_REDIRECT, now));
-            var snapshot = ArenaCatalog.snapshot();
-            ArenaServer.sendCue(viewer, new Wire.Cue(snapshot.revision(), owner.getId(), CueIds.hero(snapshot, heroId),
+            ArenaServer.sendCue(viewer, new Wire.Cue(snapshot.revision(), owner.getId(), heroIndex,
                     CueIds.skill(snapshot, heroId, zone.id), Wire.CUE_FIELD_START, zone.serial, now,
                     zone.center.x, zone.center.y, zone.center.z, (float)zone.direction.x, (float)zone.direction.y,
-                    (float)zone.direction.z, (int)Math.clamp(zone.until - now, 0, 12000), zone.rank & 3));
+                    (float)zone.direction.z, (int)Math.clamp(zone.until - now, 0, 12000), cueFlags(zone.rank, zone.effects)));
+            long remaining = zone.born + integer(zone.area, "delay", 0) - now;
+            if (!zone.released && remaining > 0)
+                replayWindup(viewer, zone.id, zone.serial, zone.center, zone.direction, remaining, cueFlags(zone.rank, zone.effects), now);
+        }
+        if (channel != null && channel.end > now) {
+            StatusCountSync.replayTarget(owner, channel.serial, channel.target, viewer);
+            replayWindup(viewer, channel.id, channel.serial, channel.origin, channel.direction, channel.end - now, cueFlags(channel.rank, channel.lease), now);
         }
         objects.replay(viewer);
+    }
+    private void replayWindup(ServerPlayer viewer, String skill, int serial, Vec3 origin, Vec3 direction, long duration, int flags, long now) {
+        var snapshot = ArenaCatalog.snapshot();
+        ArenaServer.sendCue(viewer, new Wire.Cue(snapshot.revision(), owner.getId(), CueIds.hero(snapshot, heroId),
+                CueIds.skill(snapshot, heroId, skill), Wire.CUE_WINDUP, serial, now, origin.x, origin.y, origin.z,
+                (float)direction.x, (float)direction.y, (float)direction.z, (int)Math.min(12000, duration), flags));
     }
     private Vec3 local(Vec3 origin, Vec3 direction, JsonObject point) {
         Vec3 front = direction.multiply(1, 0, 1).normalize(), right = new Vec3(-front.z, 0, front.x);
@@ -442,7 +737,10 @@ public final class ArenaSkills implements AutoCloseable {
                 JsonObject a = path.get(0).getAsJsonObject(), b = path.get(path.size() - 1).getAsJsonObject();
                 int segment = path.size() - 2;
                 for (int i = 1; i < path.size(); i++) if (age <= integer(path.get(i).getAsJsonObject(), "tick", 0)) { a = path.get(i - 1).getAsJsonObject(); b = path.get(i).getAsJsonObject(); segment = i - 1; break; }
-                if (segment != z.pathSegment && str(z.area, "hit", "once").equals("per_leg")) { z.hit.clear(); z.selfHit = false; }
+                if (segment != z.pathSegment && str(z.area, "hit", "once").equals("per_leg")) {
+                    z.hit.clear(); z.selfHit = false;
+                    if (bool(z.area, "penetrationPerLeg", false)) z.impactScale = 1;
+                }
                 z.pathSegment = segment;
                 double t = Math.clamp((age - num(a, "tick", 0)) / Math.max(1, num(b, "tick", 0) - num(a, "tick", 0)), 0, 1);
                 Vec3 pa = local(z.origin, z.pathDirection, a), pb = local(z.origin, z.pathDirection, b); next = pa.lerp(pb, t);
@@ -464,6 +762,7 @@ public final class ArenaSkills implements AutoCloseable {
                         z.returnSpeed = local(z.origin, z.direction, tip).distanceTo(z.origin) / Math.max(1, num(end, "tick", 20) - num(tip, "tick", 10));
                     }
                     z.returning = true; z.hit.clear(); z.selfHit = false;
+                    if (bool(z.area, "penetrationPerLeg", false)) z.impactScale = 1;
                     redirect = true;
                     next = surface.subtract(z.direction.scale(.002));
                     z.until = now + (long) Math.ceil(next.distanceTo(z.origin) / Math.max(.01, z.returnSpeed)) + 1;
@@ -500,12 +799,15 @@ public final class ArenaSkills implements AutoCloseable {
         boolean selfEligible = matches(obj(z.skill, "condition"), null, now);
         for (var target : targets) {
             if (!valid()) return;
+            if (bool(z.area, "lockedTargetOnly", false) && target != z.lock) continue;
             if (moving && !z.projectile.blocksBody(owner, target)) continue;
             if (moving && z.hit.contains(target.getUUID()) && !repeat) continue;
             if (moving && !z.projectile.canDamage(owner, target)) {
                 if (z.projectile.blockByActors() && target != owner) { stop(z, 0, now); return; }
                 continue;
             }
+            if (moving && bool(z.area, "penetrationPerLeg", false) && !z.hit.isEmpty()
+                    && z.projectile.stopsAfter(z.hit.size() - 1)) continue;
             if (!matchesSkill(z.skill, target, now)) continue;
             if (!str(z.area, "occlusion", "sight").equals("ignore") && !ArenaFields.sight(owner, z.center.add(0, .15, 0), target.getBoundingBox().getCenter())) continue;
             boolean targeted = aura || !z.hit.contains(target.getUUID());
@@ -515,12 +817,17 @@ public final class ArenaSkills implements AutoCloseable {
                 int previousHits = z.hit.size();
                 apply(z.id, z.skill, target, z.rank, !z.selfHit, true, z.center, z, now);
                 if (!aura) { z.hit.add(target.getUUID()); z.selfHit = true; }
-                if (moving && z.projectile.stopsAfter(previousHits)) { stop(z, 0, now); return; }
+                if (moving && z.projectile.stopsAfter(previousHits) && !bool(z.area, "penetrationPerLeg", false)) { stop(z, 0, now); return; }
                 if (moving) z.impactScale *= z.projectile.falloff();
             }
             selfEligible = true;
         }
         if (!z.selfHit && selfEligible) { apply(z.id, z.skill, null, z.rank, true, false, z.center, z, now); z.selfHit = !aura; }
+        String linkedPassive = str(z.skill, "linkedPassive", "");
+        if (!linkedPassive.isEmpty() && !z.linkedResolved && selfEligible && !ArenaStatuses.has(owner, "break_passive")) {
+            z.linkedResolved = true;
+            activate(linkedPassive, obj(skills, linkedPassive), null, now, z.center, z.direction);
+        }
         if (aura) for (String key : List.copyOf(z.members.keySet())) if (!z.seenMembers.contains(key)) {
             ArenaStatuses.releaseLease(z.members.remove(key), key.substring(key.indexOf('/') + 1), integer(obj(z.area, "aura"), "linger", 0), now);
         }
@@ -544,23 +851,36 @@ public final class ArenaSkills implements AutoCloseable {
         return matches(condition, other, now);
     }
     private boolean matches(JsonObject c, LivingEntity other, long now) {
+        return matches(c, other, now, null);
+    }
+    private boolean matches(JsonObject c, LivingEntity other, long now, CastLease cast) {
         String type = str(c, "type", "always"), subject = str(c, "subject", "self"), key = str(c, "key", "");
         LivingEntity target = subject.equals("target") ? other : owner; double value = num(c, "value", 1);
         return switch (type) {
             case "always" -> true;
-            case "all" -> arr(c, "children").asList().stream().allMatch(child -> matches(child.getAsJsonObject(), other, now));
-            case "any" -> arr(c, "children").asList().stream().anyMatch(child -> matches(child.getAsJsonObject(), other, now));
-            case "not" -> arr(c, "children").size() == 1 && !matches(arr(c, "children").get(0).getAsJsonObject(), other, now);
+            case "all" -> arr(c, "children").asList().stream().allMatch(child -> matches(child.getAsJsonObject(), other, now, cast));
+            case "any" -> arr(c, "children").asList().stream().anyMatch(child -> matches(child.getAsJsonObject(), other, now, cast));
+            case "not" -> arr(c, "children").size() == 1 && !matches(arr(c, "children").get(0).getAsJsonObject(), other, now, cast);
             case "buff" -> target != null && ArenaStatuses.stacks(target, key) >= value;
             case "effect" -> target != null && ArenaStatuses.recent(target, key, value, now);
             case "surface_tag" -> target != null && ArenaFields.onSurface(target, key);
+            case "in_water" -> target != null && target.isInWater();
+            case "own_area" -> target == owner && zones.stream().anyMatch(zone -> zone.id.equals(key) && zone.until > now
+                    && ArenaFields.inside(zone.area, zone.center, zone.previous, zone.direction, owner));
+            case "wall_nearby" -> target != null && ArenaFields.nearTaggedWall(target, key) && ArenaStatuses.canDash(target);
+            case "solid_wall_nearby" -> target != null && ArenaFields.nearSolidWall(target, value);
             case "health_below" -> target != null && target.getHealth() < target.getMaxHealth() * value;
             case "resource_at_least" -> target instanceof ServerPlayer p && ArenaServer.resource(p) >= value;
+            case "cast_resource_at_least" -> cast != null && cast.resourceBeforeCost >= value;
+            case "cast_strength_at_least" -> cast != null && cast.strength + 1e-8 >= value;
+            case "cast_time_at_least" -> cast != null && now - cast.started >= value;
+            case "consumed_buff" -> cast != null && !key.isEmpty() && cast.consumedBuff.equals(key);
             case "level_at_least" -> target instanceof ServerPlayer p && ArenaServer.level(p) >= value;
             case "distance_at_least" -> other != null && owner.distanceToSqr(other) >= value * value;
             case "distance_at_most" -> other != null && owner.distanceToSqr(other) <= value * value;
             case "sprinting" -> target != null && target.isSprinting() && !target.isShiftKeyDown();
-            case "moving" -> target != null && !target.isShiftKeyDown() && (target.getDeltaMovement().x * target.getDeltaMovement().x + target.getDeltaMovement().z * target.getDeltaMovement().z > .0004);
+            case "moving" -> target != null && !target.isShiftKeyDown()
+                    && (target == owner && walkedThisTick || target.getDeltaMovement().horizontalDistanceSqr() > .0004);
             case "chance" -> ThreadLocalRandom.current().nextDouble() < value;
             case "looking_at" -> {
                 LivingEntity seen = target == owner ? other : owner;
@@ -574,18 +894,21 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private double magnitude(String id, JsonObject effect, int rank, LivingEntity target) {
         var scaling = obj(effect, "scaling");
+        double missingHealth = Math.max(0, owner.getMaxHealth() - owner.getHealth());
         double dynamic = num(scaling, "ownerMaxHealth", 0) * owner.getMaxHealth()
-                + num(scaling, "ownerMissingHealth", 0) * Math.max(0, owner.getMaxHealth() - owner.getHealth())
+                + num(scaling, "ownerMissingHealth", 0) * missingHealth
                 + num(scaling, "resource", 0) * ArenaServer.resource(owner)
                 + num(scaling, "attackSpeed", 0) * ArenaServer.stat(owner, "attack_speed");
         if (target != null) dynamic += num(scaling, "targetMaxHealth", 0) * target.getMaxHealth()
                 + num(scaling, "targetMissingHealth", 0) * Math.max(0, target.getMaxHealth() - target.getHealth());
-        return SkillValues.baseMagnitude(hero, heroId, id, effect, rank) + dynamic
+        double base = SkillValues.baseMagnitude(hero, heroId, id, effect, rank);
+        if (bool(effect, "perMissingHealthTenth", false)) base *= Math.floor(missingHealth * 10 / owner.getMaxHealth());
+        return base + dynamic
                 + num(effect, "adRatio", 0) * ArenaServer.stat(owner, "attack_damage")
                 + num(effect, "apRatio", 0) * ArenaServer.stat(owner, "ability_power");
     }
     private void apply(String id, JsonObject skill, LivingEntity other, int rank, boolean self, boolean targeted, Vec3 center, Zone aura, long now) {
-        apply(id, skill, other, rank, self, targeted, center, aura, aura == null ? new CastLease() : aura.effects, now);
+        apply(id, skill, other, rank, self, targeted, center, aura, aura.effects, now);
     }
     private void apply(String id, JsonObject skill, LivingEntity other, int rank, boolean self, boolean targeted,
                        Vec3 center, Zone aura, CastLease cast, long now) {
@@ -594,20 +917,26 @@ public final class ArenaSkills implements AutoCloseable {
         boolean leased = aura != null && aura.area.has("aura");
         boolean blocked = other != null && cast.blockedSpells.contains(other.getUUID());
         boolean spellChecked = blocked;
+        double shieldedMultiplier = num(skill, "shieldedDamageMultiplier", 1);
+        if (other == null || shieldedMultiplier == 1 || ArenaStatuses.shieldAmount(other) <= 0) shieldedMultiplier = 1;
         for (var item : arr(skill, "effects")) {
             if (!valid() || effectsInChain >= 2048) return;
             var effect = item.getAsJsonObject(); String selection = str(effect, "target", "self"), type = str(effect, "type", ""); boolean isSelf = selection.equals("self");
             int effectIndex = index++;
+            if (bool(effect, "firstPulse", false) != (aura != null && aura.starting)) continue;
+            if (bool(effect, "finishOnly", false) != (aura != null && aura.finishing)) continue;
             if (isSelf ? !self : !targeted || other == null) continue;
             if (!isSelf && blocked) continue;
             if (bool(effect, "requireHit", false) && !damageHit) continue;
             if (leased && isSelf && (other != owner || !ArenaFields.inside(aura.area, center, center, aura.direction, owner))) continue;
             boolean lethalRefund = type.equals("cooldown") && damageHit && bool(effect, "requireHit", false)
                     && str(effect, "recipient", "target").equals("self");
-            if ((!ArenaFields.recipient(owner, other, selection) && !lethalRefund) || !matches(obj(effect, "condition"), other, now)) continue;
+            if ((!ArenaFields.recipient(owner, other, selection) && !lethalRefund)
+                    || !matches(obj(effect, "condition"), other, now, cast)) continue;
             LivingEntity target = isSelf ? owner : other;
             if (target == null || !target.isAlive() && !lethalRefund) continue;
-            EffectTarget once = bool(effect, "oncePerCast", false) ? new EffectTarget(effectIndex, target.getUUID()) : null;
+            EffectTarget once = bool(effect, "oncePerCast", false)
+                    ? new EffectTarget(effectIndex, bool(effect, "onceAcrossTargets", false) ? owner.getUUID() : target.getUUID()) : null;
             String lease = !leased ? "" : aura.lease + "/" + effectIndex;
             if (once != null && cast.completed.contains(once)) {
                 if (leased && type.equals("buff")) {
@@ -626,11 +955,22 @@ public final class ArenaSkills implements AutoCloseable {
                     continue;
                 }
             }
-            if (Set.of("damage", "blink_strike", "chain_damage", "shield", "execute").contains(type))
+            boolean damageEffect = Set.of("damage", "blink_strike", "chain_damage", "execute").contains(type);
+            if ((damageEffect || type.equals("shield")) && !bool(effect, "chainSecondaryOnly", false))
                 amount *= num(skill, "_castScale", 1) * num(skill, "_impactScale", 1);
+            if (damageEffect && !passive && !isSelf && hero.has("resourceSpellBoost") && !ArenaStatuses.has(owner, "break_passive")) {
+                var boost = obj(hero, "resourceSpellBoost");
+                double resource = ArenaServer.resource(owner);
+                if (resource >= num(boost, "minimum", 0) && resource < num(boost, "maximum", 0))
+                    amount *= num(boost, "multiplier", 1);
+            }
+            if (!isSelf && type.equals("damage")) amount *= shieldedMultiplier;
             effectsInChain++;
             boolean done;
-            if (leased && type.equals("buff")) {
+            if (effect.has("allyRadius")) {
+                Vec3 source = bool(effect, "useCenter", false) ? center : owner.position();
+                done = applyNearbyAllies(id, effect, source, rank, passive, cast, now);
+            } else if (leased && type.equals("buff")) {
                 double scale = auraScale(aura, target, rank);
                 done = ArenaStatuses.apply(owner, target, str(effect, "key", ""), amount * scale, Math.max(integer(effect, "duration", 0), integer(aura.area, "every", 4) + integer(obj(aura.area, "aura"), "linger", 0) + 2), integer(effect, "stacks", 1), lease, scale, passive, now);
                 if (done) {
@@ -639,9 +979,40 @@ public final class ArenaSkills implements AutoCloseable {
                 }
             } else done = effect(id, effect, target, amount, rank, center, passive, now);
             if (done && once != null) cast.completed.add(once);
-            if (done && Set.of("damage", "blink_strike", "chain_damage", "execute").contains(type)) damageHit = true;
+            if (done && damageEffect) {
+                damageHit = true;
+                if (earlyOffensiveHit && !passive && other != null && other != owner && !cast.offensiveReaction)
+                    cast.offensiveReaction = offensiveHit(other, now);
+            }
+            if (done && !passive && !isSelf && other instanceof ServerPlayer allyOrEnemy
+                    && ((damageEffect && selection.equals("enemy")) || (type.equals("heal") && selection.equals("ally"))))
+                supportHit(allyOrEnemy, cast, now);
             if (done && !str(effect, "tag", "").isEmpty() && target.isAlive()) ArenaStatuses.tag(target, str(effect, "tag", ""), now);
         }
+        if (damageHit && skill.has("travel")) mountedImpact(other, now);
+        if (!earlyOffensiveHit && !passive && damageHit && other != null && other != owner && !cast.offensiveReaction)
+            cast.offensiveReaction = offensiveHit(other, now);
+    }
+    private void supportHit(ServerPlayer target, CastLease cast, long now) {
+        if (hasSupportReaction && !cast.supportReaction && ArenaServer.active(target))
+            cast.supportReaction = trigger("support_hit", target, now);
+    }
+
+    private boolean applyNearbyAllies(String id, JsonObject effect, Vec3 center, int rank, boolean passive, CastLease cast, long now) {
+        double radius = num(effect, "allyRadius", 0);
+        int count = integer(effect, "allyCount", 64);
+        var allies = owner.level().getEntitiesOfClass(ServerPlayer.class, new AABB(center, center).inflate(radius),
+                ally -> ArenaFields.recipient(owner, ally, "ally") && ally.distanceToSqr(center) <= radius * radius);
+        allies.sort(Comparator.<ServerPlayer>comparingDouble(ally -> ally.getHealth() / ally.getMaxHealth())
+                .thenComparingInt(ServerPlayer::getId));
+        boolean applied = false;
+        for (int index = 0; index < Math.min(count, allies.size()); index++) {
+            ServerPlayer ally = allies.get(index);
+            if (!effect(id, effect, ally, magnitude(id, effect, rank, ally), rank, center, passive, now)) continue;
+            applied = true;
+            if (!passive && str(effect, "type", "").equals("heal")) supportHit(ally, cast, now);
+        }
+        return applied;
     }
     private boolean effect(String id, JsonObject e, LivingEntity target, double amount, int rank, Vec3 center, boolean passive, long now) {
         String type = str(e, "type", ""), key = str(e, "key", ""); int duration = integer(e, "duration", 0), stacks = integer(e, "stacks", 1);
@@ -652,42 +1023,59 @@ public final class ArenaSkills implements AutoCloseable {
                 String damage = key.isEmpty() ? "physical" : key;
                 String anchor = str(obj(skills.getAsJsonObject(id), "area"), "anchor", "fixed");
                 if (!damage.equals("true") && Set.of("path", "projectile").contains(anchor)) damage += "_projectile";
+                if (target == owner && damage.equals("true")) yield ArenaServer.trueSelfDamage(owner, amount);
                 yield amount > 0 && ArenaServer.damage(owner, target, amount, damage, false, id);
             }
-            case "chain_damage" -> chainDamage(target, amount, key, id);
-            case "heal" -> { if (amount <= 0) yield false; ArenaServer.heal(owner, target, amount); yield true; }
+            case "chain_damage" -> chainDamage(target, amount, key, id, e, now);
+            case "heal" -> {
+                if (amount <= 0) yield false;
+                float before = target.getHealth();
+                ArenaServer.heal(owner, target, amount);
+                yield target.getHealth() > before;
+            }
             case "shield" -> ArenaStatuses.shield(owner, target, amount, duration, str(e, "shieldMode", "timed"),
                     num(e, "decayPerSecond", 0), stacks, now, id, str(e, "shieldKey", ""),
-                    str(e, "shieldType", "universal"), str(e, "stackPolicy", "replace"), passive);
+                    str(e, "shieldType", "universal"), str(e, "stackPolicy", "replace"), passive, bool(e, "projectileOnly", false));
             case "cooldown" -> {
                 boolean changed = false;
-                long ticks = Math.max(0, (long)Math.ceil(num(e, "seconds", 0) * 20));
+                double seconds = num(e, "seconds", 0);
                 double percent = Math.clamp(num(e, "percent", 0), 0, 1);
                 LivingEntity beneficiary = str(e, "recipient", "target").equals("self") ? owner : target;
                 ArenaCombat combat = beneficiary instanceof ServerPlayer player ? ArenaServer.combat(player) : null;
                 if (combat == null) yield false;
                 ArenaSkills recipient = combat.skills();
+                if (bool(e, "refillCharge", false)) yield recipient.lifecycle.refillCharge(key, now);
                 for (String skillId : recipient.skills.keySet()) if (key.equals("all") || key.isEmpty() && skillId.equals(id) || key.equals(skillId)) {
-                    long before = recipient.cooldowns.getOrDefault(skillId, now);
-                    long after = now + Math.max(0, (long)Math.ceil(Math.max(0, before - now) * (1 - percent)) - ticks);
-                    if (after < before) { recipient.cooldowns.put(skillId, after); changed = true; }
-                    changed |= recipient.lifecycle.reduce(skillId, ticks, percent, now);
+                    changed |= recipient.reduceCooldown(skillId, seconds, percent, now);
                 }
                 yield changed;
             }
             case "execute" -> {
                 if (target == owner) yield false;
-                if (target.getHealth() <= target.getMaxHealth() * num(e, "threshold", .15))
+                double threshold = target.getMaxHealth() * num(e, "threshold", .15);
+                if (target.getHealth() < threshold || !bool(e, "exclusiveThreshold", false) && target.getHealth() == threshold)
                     yield ArenaServer.damage(owner, target, target.getHealth() + target.getAbsorptionAmount() + 1,
                             "true_execute", false, id, bool(e, "ignoreShield", true));
                 yield amount > 0 && ArenaServer.damage(owner, target, amount, "true", false, id);
             }
-            case "summon" -> summons.create(key, id, obj(e, "summon"), center, amount, integer(e, "count", 1), duration, now);
+            case "summon" -> {
+                var spec = obj(e, "summon");
+                yield summons.create(key, id, spec, bool(spec, "atCaster", false) ? owner.position() : center,
+                        amount, integer(e, "count", 1), duration, now);
+            }
             case "buff" -> {
+                if (e.has("summonStacks")) {
+                    var config = obj(e, "summonStacks");
+                    int count = summons.count(str(config, "type", ""), num(config, "radius", 14), now);
+                    if (count == 0) yield ArenaStatuses.remove(target, key);
+                    yield ArenaStatuses.apply(owner, target, key, amount, duration, Math.min(count, integer(config, "max", 5)),
+                            id + "/summons", 1, passive, now);
+                }
                 double scale = 1;
                 if (passive && key.equals("blaze_rods")) scale = passiveValue("armor", Math.min(4, 1 + Math.max(0, ArenaServer.level(owner) - 1) / 5), 16) / 16;
                 if (passive && key.equals("wither_blue_mail_060")) scale = passiveValue("projectile_reduction_percent", Math.min(4, 1 + Math.max(0, ArenaServer.level(owner) - 1) / 5), 55) / 55;
-                yield ArenaStatuses.apply(owner, target, key, amount, duration, stacks, "", scale, passive, now);
+                Vec3 grabCenter = bool(e, "grabToCenter", false) ? center : null;
+                yield ArenaStatuses.apply(owner, target, key, amount, duration, stacks, "", scale, passive, now, grabCenter);
             }
             case "remove_buff" -> ArenaStatuses.remove(target, key);
             case "toggle_buff" -> ArenaStatuses.toggle(owner, target, key, amount, duration, stacks, passive, now);
@@ -695,7 +1083,9 @@ public final class ArenaSkills implements AutoCloseable {
             case "slow" -> ArenaStatuses.apply(owner, target, "slow", amount, duration, 1, "", 1, passive, now);
             case "resource" -> { if (!(target instanceof ServerPlayer p)) yield false; double before = ArenaServer.resource(p); ArenaServer.resource(p, amount); yield before != ArenaServer.resource(p); }
             case "break_shield" -> ArenaStatuses.breakShield(target, amount);
-            case "terrain" -> ArenaFields.terrain(owner, key, duration, now) != null;
+            case "terrain" -> (e.has("ringRadius")
+                    ? ArenaFields.terrainRing(owner, key, center, num(e, "ringRadius", 3.6), duration, now, id)
+                    : ArenaFields.terrain(owner, key, duration, now, id)) != null;
             case "break_wall" -> ArenaFields.breakWall(owner) != null;
             case "visual" -> { ArenaServer.fx(owner, "visual:" + key, target.position(), owner.getLookAngle(), Math.max(6, duration)); yield true; }
             case "recoil", "dash", "knockback", "pull" -> {
@@ -703,11 +1093,16 @@ public final class ArenaSkills implements AutoCloseable {
                 if (type.equals("recoil")) dir = dir.scale(-1);
                 if (amount <= 0 || dir.lengthSqr() < .0001) yield false;
                 if (target instanceof ServerPlayer player)
-                    yield ServerMotion.impulse(player, dir, Math.min(3.5, amount), player == owner ? ArenaServer.inputSequence(owner) : 0,
+                    yield ServerMotion.impulse(player, dir, Math.min(3.5, amount * (player == owner && MOBILITY.contains(type)
+                                    ? SkillValues.movementScale(skills.getAsJsonObject(id)) : 1)),
+                            player == owner ? ArenaServer.inputSequence(owner) : 0,
                             player == owner && (type.equals("dash") || type.equals("recoil")));
                 target.setDeltaMovement(dir.scale(Math.min(3.5, amount)).add(0, type.equals("dash") || type.equals("recoil") ? .25 : .12, 0)); target.hurtMarked = true; yield true;
             }
-            case "blink" -> blink(key, amount, duration, now);
+            case "blink" -> {
+                JsonObject skill = skills.getAsJsonObject(id);
+                yield blink(key, amount * SkillValues.movementScale(skill), duration, now, bool(skill, "blinkOverWall", false));
+            }
             case "blink_strike" -> {
                 if (target == owner || !ArenaFields.sight(owner, owner.getEyePosition(), target.getEyePosition())) yield false;
                 var dir = target.getLookAngle().multiply(1, 0, 1).normalize(); Vec3 to = floor(target.position().subtract(dir.scale(1.5)));
@@ -718,27 +1113,58 @@ public final class ArenaSkills implements AutoCloseable {
             default -> throw new IllegalStateException("Unsupported configured effect: " + type);
         };
     }
-    private boolean chainDamage(LivingEntity first, double amount, String type, String id) {
-        Set<UUID> hit = new HashSet<>(); var target = first;
+    boolean reduceCooldown(String skill, double seconds, double percent, long now) {
+        long ticks = Math.max(0, (long)Math.ceil(seconds * 20));
+        long before = cooldowns.getOrDefault(skill, now);
+        long after = now + Math.max(0, (long)Math.ceil(Math.max(0, before - now) * (1 - percent)) - ticks);
+        if (after < before) cooldowns.put(skill, after);
+        return lifecycle.reduce(skill, ticks, percent, now) || after < before;
+    }
+    private boolean chainDamage(LivingEntity first, double amount, String type, String id, JsonObject effect, long now) {
+        Set<UUID> seen = new HashSet<>();
+        LivingEntity target = first;
+        boolean applied = false;
+        boolean secondaryOnly = bool(effect, "chainSecondaryOnly", false);
         for (int hop = 0; hop < 3 && target != null && valid(); hop++) {
-            if (!ArenaServer.damage(owner, target, amount, type.isEmpty() ? "magic" : type, false, id)) break;
-            hit.add(target.getUUID()); Vec3 previous = target.getEyePosition();
-            target = owner.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(4), t -> ArenaFields.recipient(owner, t, "enemy") && !hit.contains(t.getUUID()) && t.getEyePosition().distanceToSqr(previous) <= 16 && ArenaFields.sight(owner, previous, t.getEyePosition()))
-                    .stream().min(Comparator.comparingDouble(t -> t.getEyePosition().distanceToSqr(previous))).orElse(null);
+            if (hop > 0 || !secondaryOnly) {
+                if (!ArenaServer.damage(owner, target, amount, type.isEmpty() ? "magic" : type, false, id)) break;
+                for (var value : arr(effect, "chainBuffs")) {
+                    var buff = value.getAsJsonObject();
+                    ArenaStatuses.apply(owner, target, str(buff, "key", ""), num(buff, "amount", 0),
+                            integer(buff, "duration", 20), 1, "", 1, false, now);
+                }
+                applied = true;
+            }
+            seen.add(target.getUUID());
+            Vec3 previous = secondaryOnly ? first.getEyePosition() : target.getEyePosition();
+            if (hop == 2) break;
+            target = owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(previous, previous).inflate(4),
+                            t -> ArenaFields.recipient(owner, t, "enemy") && !seen.contains(t.getUUID())
+                                    && t.getEyePosition().distanceToSqr(previous) <= 16 && ArenaFields.sight(owner, previous, t.getEyePosition()))
+                    .stream().min(Comparator.<LivingEntity>comparingDouble(t -> t.getEyePosition().distanceToSqr(previous))
+                            .thenComparingInt(LivingEntity::getId)).orElse(null);
         }
-        return !hit.isEmpty();
+        return applied;
     }
     private Vec3 floor(Vec3 guess) {
         var hit = ArenaFields.clip(owner, guess.add(0, 1.1, 0), guess.add(0, -2.1, 0));
         if (hit.getType() == HitResult.Type.MISS || hit.getDirection() != Direction.UP) return null;
         return new Vec3(guess.x, hit.getLocation().y + .001, guess.z);
     }
-    private boolean blink(String mode, double amount, int duration, long now) {
+    private boolean blink(String mode, double amount, int duration, long now, boolean crossWall) {
         if (mode.equals("return")) {
             if (returnAnchor == null || returnUntil <= now || owner.position().distanceToSqr(returnAnchor) > 32 * 32) return false;
             boolean done = skillBlink(returnAnchor, now); if (done) returnAnchor = null; return done;
         }
         Vec3 from = owner.position(), direction = owner.getLookAngle().multiply(1, 0, 1).normalize();
+        if (direction.lengthSqr() < .0001) return false;
+        if (crossWall) {
+            Vec3 destination = ServerMotion.wallBlinkDestination(owner, direction, amount, this::floor);
+            if (destination == null || !ServerMotion.commitWallBlink(owner, destination, ArenaServer.inputSequence(owner))) return false;
+            if (mode.equals("depart")) { returnAnchor = from; returnUntil = now + Math.max(1, duration); }
+            trigger("skill_blink", null, now);
+            return true;
+        }
         for (double distance = Math.min(32, amount); distance >= 1; distance -= .5) {
             var guess = from.add(direction.scale(distance));
             if (!owner.level().hasChunkAt(net.minecraft.core.BlockPos.containing(guess)) || !ArenaFields.sight(owner, from.add(0, .9, 0), guess.add(0, .9, 0))) continue;
@@ -775,9 +1201,10 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private void stop(Zone z, int linger, long now) {
         if (!zones.remove(z)) return; liveZones--;
+        endChannelBuff(z.skill);
         showRegion(z, Wire.REGION_END, now);
-        ArenaServer.cue(owner, z.id, Wire.CUE_FIELD_END, z.serial, z.center, Vec3.ZERO, 0, 0);
-        if (!z.released) ArenaServer.cue(owner, z.id, Wire.CUE_CANCEL, z.serial, z.center, Vec3.ZERO, 0, 0);
+        ArenaServer.cue(owner, z.id, Wire.CUE_FIELD_END, z.serial, z.center, Vec3.ZERO, 0, cueFlags(z.rank, z.effects));
+        if (!z.released) ArenaServer.cue(owner, z.id, Wire.CUE_CANCEL, z.serial, z.center, Vec3.ZERO, 0, cueFlags(z.rank, z.effects));
         for (var row : z.members.entrySet()) ArenaStatuses.releaseLease(row.getValue(), row.getKey().substring(row.getKey().indexOf('/') + 1), linger, now);
         z.members.clear();
     }

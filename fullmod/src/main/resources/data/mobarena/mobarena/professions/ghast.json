@@ -1,6 +1,6 @@
 {
   "name": "恶魂",
-  "description": "幽泣于下界高空的远程炮手。恶魂以可被击返的悲恸泣弹与真假难辨的虚泪诡饵展开心理博弈，既能借幽烟虚行规避物理集火、在近身遇袭时撑起魔法紫盾，也能燃烧自身生命连发三轮恐惧魂火轰炸战场。",
+  "description": "靠远距离火球争夺阵地的炮手。泪弹可以被拍返，假弹则会炸到企图拍返的人。",
   "icon": "GHAST_TEAR",
   "hidden": false,
   "skins": [
@@ -63,12 +63,16 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "return_to_sender": {
-      "name": "以泪还泪",
-      "description": "普通攻击命中时回复2/2/2/2点法力。\n恶魂发射的泪晶火球与魂火可被敌方近身击返（命中自身时会造成反制晕眩）；遭近距袭击时由自动联动效果提供短暂魔法紫盾。",
+      "name": "还泪",
+      "description": "普攻命中时回复3点法力，每1秒可触发一次。未被拍返的泣弹或魂火命中距发射点至少10格的敌人时回复8点法力，每颗火球至多一次。受到4格内敌人攻击时获得75点魔法紫盾，持续2秒，每10秒可触发一次。被反弹火球打中会眩晕。",
       "trigger": "attack",
       "slot": 0,
       "maxRank": 4,
@@ -81,17 +85,18 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 2
+          "amount": 3
         }
       ],
-      "summary": "普攻命中回复法力；恶魂的火球延续可被拍返的经典博弈，近身受击时还会通过联动效果凝聚魔法紫盾。"
+      "summary": "普攻回蓝，火球命中远处敌人额外回蓝。被近身攻击时获得魔法紫盾。",
+      "hostileTrigger": true
     },
     "tear": {
       "name": "悲恸泣弹",
-      "description": "向前发射一枚泪晶弹，撞击后爆裂造成56/70/84/98点魔法伤害（+60%法术强度）并附加「引燃」（若被敌人迎面拍返命中自身，还会造成短暂「眩晕」）。\n触发时减少自身「幽烟虚行」剩余冷却2秒。\n充能：最多储存2次充能，每9秒回复一次。",
+      "description": "向前发射最远24格的泪弹，撞击后对半径2.6格内的敌人造成58/74/90/106/122（+62%法术强度）点魔法伤害，并引燃2秒。未被拍返的泪弹命中时缩短「幽烟虚行」剩余冷却2秒。最多储存2次，每9秒回复1次。",
       "trigger": "cast",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 5,
@@ -102,31 +107,31 @@
           "type": "object",
           "target": "self",
           "key": "tear",
-          "amount": 56,
-          "perRank": 14,
-          "apRatio": 0.6
-        },
-        {
-          "type": "cooldown",
-          "target": "self",
-          "key": "updraft",
-          "seconds": 2,
-          "percent": 0,
-          "recipient": "self"
+          "amount": 58,
+          "perRank": 16,
+          "apRatio": 0.62,
+          "object": {
+            "range": 24,
+            "radius": 2.6,
+            "hitCooldownSkill": "updraft",
+            "hitCooldownSeconds": 2,
+            "hitResource": 8,
+            "hitResourceMinRange": 10
+          }
         }
       ],
-      "summary": "储存两次充能发射可被拍返的炽热泪弹，爆裂造成魔法伤害与「引燃」，并立即缩短「幽烟虚行」冷却。",
+      "summary": "发射可被拍返的超远火球。爆炸引燃敌人并缩短幽烟虚行冷却。",
       "charges": {
         "max": 2,
         "rechargeSeconds": 9
       }
     },
     "feint": {
-      "name": "虚泪诡饵",
-      "description": "向前抛出诱骗假弹（基础42/53.2/64.4/75.6点魔法伤害，+45%法术强度；直击造成减幅伤害与「减速」，若敌人企图拍返则会当场炸开并附加「致盲」与「减速」）。\n召唤单位：同时在原地召唤1具恶魂假身，存续4秒，每个生命40，每1秒伤害0（假身不主动寻敌攻击，停留在放置处，可以被敌人击毁）。召唤节点按每次施法执行一次，不随多段效果重复。",
+      "name": "空哭诱饵",
+      "description": "向前投出最远18格的虚泪。正常爆炸造成42/54/66/78/90（+45%法术强度）点魔法伤害的40%，减速20%持续1秒。若被敌人拍返，假弹在对方身边爆开，改为造成全额伤害、致盲1.2秒并减速35%持续1.2秒。留下有40点生命的可攻击假身，持续4秒。",
       "trigger": "cast",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 9,
@@ -138,7 +143,7 @@
           "target": "self",
           "key": "feint",
           "amount": 42,
-          "perRank": 11.2,
+          "perRank": 12,
           "apRatio": 0.45
         },
         {
@@ -157,14 +162,14 @@
           "oncePerCast": true
         }
       ],
-      "summary": "射出一枚诱骗敌方拍返的虚泪假弹，并在原地留下脆弱恶魂假身吸引火力；敌方误拍假弹将被致盲减速。"
+      "summary": "投出虚泪并留下假身。敌人试图拍返假弹时，假弹会当场爆开。"
     },
     "updraft": {
       "name": "幽烟虚行",
-      "description": "借升流托举自身浮空并获得缓降，获得63/80.64/98.28/115.92点白盾（+25%法术强度，持续3秒），同时附加「虚无」（持续2.2秒，免疫物理伤害、承受更高魔法伤害且无法普攻）。\n多段施放：4秒内共可施放2段，每段仍支付法力。",
+      "description": "向上浮起，获得缓降和64/82/100/118/136（+25%法术强度）点白盾，白盾持续3秒。进入虚无2秒，免疫物理伤害，期间无法普攻且承受的魔法伤害提高35%。4秒内可施放两次。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 12,
@@ -179,8 +184,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 63,
-          "perRank": 17.64,
+          "amount": 64,
+          "perRank": 18,
           "apRatio": 0.25,
           "duration": 60
         },
@@ -188,10 +193,10 @@
           "type": "buff",
           "target": "self",
           "key": "ethereal",
-          "duration": 44
+          "duration": 40
         }
       ],
-      "summary": "双段升空并裹上白烟护盾，同时进入免疫物理伤害的「虚无」状态，灵活躲避近战与射手集火。",
+      "summary": "升起白烟并获得护盾。短暂进入免疫物理伤害的虚无状态。",
       "recast": {
         "count": 2,
         "windowTicks": 80
@@ -199,55 +204,52 @@
     },
     "salvo": {
       "name": "三声长恸",
-      "description": "引导预警1秒后每1秒结算一轮：每轮发射一枚魂火弹（基础30.8/39.2/47.6/56点魔法伤害，+34%法术强度，附带「引燃」，可被拍返），并对自身周围半径3.5格内敌人附加「恐惧」（持续0.6秒）。\n消耗：施放消耗70点生命，生命不足时不能施放。\n引导说明：引导3秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。每1秒结算一轮，上述伤害与效果均为每轮单次数值，并非整段引导总额。",
+      "description": "支付60点生命，对自身4格内敌人施加0.8秒恐惧。引导3秒，首发预警0.75秒，之后每1秒发射一轮魂火。魂火最远飞24格，爆炸对半径2.2格内的敌人造成55/70/85/100/115（+42%法术强度）点魔法伤害并引燃2秒。魂火可被拍返。",
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "cooldown": 21,
-      "cost": 30,
+      "cost": 28,
       "input": "instant_area",
       "effects": [
         {
           "type": "object",
           "target": "self",
           "key": "salvo",
-          "amount": 30.8,
-          "perRank": 8.4,
-          "apRatio": 0.34
+          "amount": 55,
+          "perRank": 15,
+          "apRatio": 0.42,
+          "object": {
+            "range": 24,
+            "radius": 2.2,
+            "windup": 0,
+            "hitResource": 8,
+            "hitResourceMinRange": 10
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "fear",
-          "tag": "ghast_fear_090",
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "effect",
-                "subject": "target",
-                "key": "ghast_fear_090",
-                "value": 21
-              }
-            ]
-          },
-          "duration": 12
+          "amount": 0,
+          "duration": 16,
+          "firstPulse": true
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 3.5,
+        "radius": 4,
         "duration": 61,
         "every": 20,
         "hit": "repeat",
         "outline": "#DFB7C1",
-        "delay": 20
+        "delay": 15
       },
-      "summary": "消耗自身生命持续引导三轮长恸，震慑「恐惧」近身敌人并连续轰出魂火齐射；受击或硬控可打断引导。",
-      "healthCost": 70,
+      "summary": "先恐惧贴身敌人，随后连续发射三轮远程魂火。引导可被受击和硬控打断。",
+      "healthCost": 60,
       "channel": {
         "durationTicks": 60,
         "intervalTicks": 20,
@@ -282,7 +284,8 @@
         "type": "distance_at_most",
         "subject": "target",
         "value": 4
-      }
+      },
+      "hostileTrigger": true
     }
   },
   "attackVisual": "",

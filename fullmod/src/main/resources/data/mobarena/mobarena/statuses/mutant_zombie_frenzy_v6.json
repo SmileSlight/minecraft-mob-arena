@@ -1,0 +1,14 @@
+{
+  "name": "巨躯狂化",
+  "description": "每层提高15%韧性，并按已损生命持续回复。",
+  "kind": "buff",
+  "duration": 120,
+  "color": "#A5C66B",
+  "maxStacks": 2,
+  "independentStacks": true,
+  "mechanic": "missing_health_regen",
+  "interval": 20,
+  "stats": {
+    "tenacity": 0.15
+  }
+}

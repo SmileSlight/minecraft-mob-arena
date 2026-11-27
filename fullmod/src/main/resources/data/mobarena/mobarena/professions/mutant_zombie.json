@@ -1,6 +1,6 @@
 {
   "name": "变异巨尸",
-  "description": "身躯如山的巨型尸王重坦。变异巨尸坐拥顶尖的基础生命与低血巨盾，既能蓄力抡出威势翻倍的巨臂重锤、召出耐打的腐尸守卫顶线，也能耗血引导吞腐再生稳住续航，最后凭三连撼墓附带的「恐惧」冲击碾垮敌阵。",
+  "description": "以生命为代价开团的攻城重坦，可抛掷巨石、蓄力重锤并多次撼裂战场。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
@@ -24,7 +24,7 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.8,
+    "attack_range": 3,
     "move_speed": 0.1
   },
   "growth": {
@@ -63,15 +63,19 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "frenzy": {
-      "name": "巨躯死盾",
-      "description": "自身生命低于30%时受到伤害触发：获得200/200/200/200点白盾（+8%自身最大生命），持续4秒。\n同名被动护盾不叠加。",
-      "trigger": "hurt",
+      "name": "巨躯狂化",
+      "description": "支付技能生命消耗后叠加一层狂化，最多2层，每层独立持续6秒。每层提高15%韧性，每秒回复1.2%/1.5%/1.8%/2.1%自身已损生命。",
+      "trigger": "health_spent",
       "slot": 0,
-      "cooldown": 45,
+      "cooldown": 0,
       "cost": 0,
       "maxRank": 4,
       "requiredLevel": 1,
@@ -79,34 +83,24 @@
       "interval": 20,
       "effects": [
         {
-          "type": "shield",
+          "type": "buff",
           "target": "self",
-          "amount": 200,
-          "duration": 80,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "shieldKey": "passive_guard",
-          "scaling": {
-            "ownerMaxHealth": 0.08
-          }
+          "key": "mutant_zombie_frenzy_v6",
+          "amount": 0.012,
+          "duration": 120,
+          "perRank": 0.003
         }
       ],
-      "condition": {
-        "type": "health_below",
-        "subject": "self",
-        "value": 0.3
-      },
-      "summary": "血量跌入危急线受击时自动迸发厚重白盾，硬扛集火不退半步。"
+      "summary": "支付生命后狂化，每层提高韧性并持续回复生命。"
     },
     "lunge": {
       "name": "巨臂重锤",
-      "description": "挥动巨臂横扫自身周围半径2.4格区域，可拆毁前方敌方临时掩体，对敌人造成60.48/80.64/100.8/120.96点物理伤害（+55%攻击力），附加「减速」（持续1秒）；若目标带有「尸味」，额外附加「破甲」（持续3秒）。\n蓄力：最多蓄力2.25秒，伤害与范围倍率从1倍提升至2倍。",
+      "description": "重砸身边半径2.4格，尝试拆毁前方临时掩体，造成62/82/102/122/142（+55%攻击力）点物理伤害。普通蓄力减速30%持续1秒，蓄力至少1秒改为击飞0.6秒。蓄力最多2.25秒，伤害与范围最多翻倍。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 5,
+      "cooldown": 6,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -120,8 +114,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 60.48,
-          "perRank": 20.16,
+          "amount": 62,
+          "perRank": 20,
           "adRatio": 0.55,
           "apRatio": 0
         },
@@ -129,26 +123,30 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.25,
-          "duration": 20
+          "amount": 0.3,
+          "duration": 20,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "cast_strength_at_least",
+                "subject": "self",
+                "value": 1.4444444444444444
+              }
+            ]
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "armor_break",
-          "amount": 12,
+          "key": "airborne",
+          "amount": 0.55,
+          "duration": 12,
           "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "zombie_scent",
-            "value": 1
-          },
-          "duration": 60
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "rot_bite"
+            "type": "cast_strength_at_least",
+            "subject": "self",
+            "value": 1.4444444444444444
+          }
         }
       ],
       "input": "instant_area",
@@ -158,7 +156,7 @@
         "radius": 2.4,
         "outline": "#ACBF71"
       },
-      "summary": "蓄力抡出巨臂重击周围敌人并可砸碎敌方临时掩体，蓄满可将伤害与范围放大至两倍；对带有「尸味」的敌人还会「破甲」。",
+      "summary": "蓄力横砸并拆毁掩体，长蓄力会改为击飞。",
       "charge": {
         "maxTicks": 45,
         "minMultiplier": 1,
@@ -167,45 +165,58 @@
       }
     },
     "rend": {
-      "name": "腐卫唤阵",
-      "description": "召唤2名强化僵尸守卫协助作战，存续10秒，每个生命220，每1秒伤害30；可以被敌人击毁。\n消耗：施放消耗45点生命，生命不足时不能施放。召唤节点按每次施法执行一次，不随多段效果重复。",
+      "name": "抛石",
+      "description": "消耗50点生命，向10格内的地面抛石。预警0.55秒后击中半径2.4格，造成70/92/114/136/158（+50%攻击力，另加6%自身最大生命）点物理伤害，并眩晕0.7秒。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 8,
+      "cooldown": 10,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
       "effects": [
         {
-          "type": "summon",
-          "target": "self",
-          "key": "minecraft:zombie",
-          "count": 2,
-          "duration": 200,
-          "summon": {
-            "behavior": "guard",
-            "health": 220,
-            "damage": 30,
-            "range": 12,
-            "intervalTicks": 20
-          },
-          "oncePerCast": true
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 70,
+          "perRank": 22,
+          "adRatio": 0.5,
+          "apRatio": 0,
+          "scaling": {
+            "ownerMaxHealth": 0.06
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "stun",
+          "amount": 0,
+          "duration": 14
         }
       ],
       "input": "aimed",
-      "summary": "消耗自身生命唤出两名高血量僵尸守卫护阵扛线并持续撕咬敌人。",
-      "healthCost": 45
+      "summary": "献出生命掷出巨石，远距离眩晕落点周围的敌人。",
+      "healthCost": 50,
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 2.4,
+        "delay": 11,
+        "duration": 12,
+        "range": 10,
+        "outline": "#D7AD65"
+      }
     },
     "ironhide": {
       "name": "吞腐再生",
-      "description": "消耗40点生命（生命不足时不能施放），开始持续2秒的吞腐蓄势，引导完成后立即为自身恢复生命150/190/230/270点。\n引导说明：引导2秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。",
+      "description": "消耗40点生命引导2秒，期间减伤20%。完成时回复140/180/220/260/300点生命，另加12%自身已损生命。普通受击不会打断，硬控制可中止引导并结束减伤。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 11,
+      "cooldown": 13,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
@@ -213,28 +224,37 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 150,
-          "perRank": 40
+          "amount": 140,
+          "perRank": 40,
+          "scaling": {
+            "ownerMissingHealth": 0.12
+          }
         }
       ],
       "input": "instant_buff",
-      "summary": "先消耗少量生命蓄势引导，引导完成后大幅恢复自身生命；引导期间受击或吃硬控会被打断。",
+      "summary": "卖血引导再生，完成后回复大量生命。硬控制能打断引导。",
       "healthCost": 40,
       "channel": {
         "durationTicks": 40,
         "intervalTicks": 0,
         "interruptible": true,
-        "interruptOnDamage": true
+        "interruptOnDamage": false,
+        "interruptOnSilence": false,
+        "endBuff": "mutant_zombie_regeneration_v6"
+      },
+      "startBuff": {
+        "key": "mutant_zombie_regeneration_v6",
+        "duration": 40
       }
     },
     "carrion": {
-      "name": "三连撼墓",
-      "description": "朝目标方向震出直线冲击（长度6格，宽1.5格），预警2秒后首次生效：造成126/161.28/196.56/231.84点物理伤害（+75%攻击力），附加「减速」（持续1.2秒）、「尸味」（持续3秒）与「恐惧」（持续1秒）。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。\n多段施放：6秒内共可施放3段，每段按常规施法消耗结算。",
+      "name": "三连撼地狂砸",
+      "description": "每段开始获得0.5秒免控。预警1.1秒后，震击长6格、宽1.8格的直线，造成115/148/181/214/247（+70%攻击力）点物理伤害，减速35%持续1.2秒并恐惧0.85秒。6秒内最多施放3段。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 16,
+      "cooldown": 19,
       "cost": 0,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "interval": 20,
@@ -243,9 +263,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 126,
-          "perRank": 35.28,
-          "adRatio": 0.75,
+          "amount": 115,
+          "perRank": 33,
+          "adRatio": 0.7,
           "apRatio": 0
         },
         {
@@ -258,56 +278,30 @@
         {
           "type": "buff",
           "target": "enemy",
-          "key": "zombie_scent"
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "rot_bite"
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
           "key": "fear",
-          "duration": 20
+          "amount": 0,
+          "duration": 17
         }
       ],
       "input": "aimed",
       "area": {
         "shape": "line",
-        "anchor": "path",
-        "radius": 0.75,
-        "outline": "#ACBF71",
+        "anchor": "fixed",
         "length": 6,
-        "duration": 41,
-        "every": 1,
-        "hit": "once",
-        "path": [
-          {
-            "tick": 0,
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          {
-            "tick": 10,
-            "x": -3,
-            "y": 0,
-            "z": 0
-          },
-          {
-            "tick": 30,
-            "x": 3,
-            "y": 0,
-            "z": 0
-          }
-        ],
-        "delay": 40
+        "width": 1.8,
+        "radius": 0.9,
+        "delay": 22,
+        "duration": 23,
+        "outline": "#D7AD65"
       },
-      "summary": "宽阔窗口内可连续施放最多三段震地冲击，每段经预警后造成高额物理伤害、「减速」、「尸味」与「恐惧」。",
+      "summary": "免控蓄势，最多连续三次震裂前方直线，恐惧并减速敌人。",
       "recast": {
         "count": 3,
         "windowTicks": 120
+      },
+      "startBuff": {
+        "key": "cc_immune",
+        "duration": 10
       }
     }
   },

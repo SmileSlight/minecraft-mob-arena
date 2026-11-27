@@ -1,0 +1,15 @@
+{
+  "name": "弃鞍步战",
+  "description": "骨马隐藏。2秒后或再次施放骨马踏阵、雷暴绝命骑冲时上马。",
+  "kind": "form",
+  "mechanic": "none",
+  "maxStacks": 1,
+  "duration": 40,
+  "stats": {},
+  "visual": "",
+  "color": "#A9D8EE",
+  "icon": "SADDLE",
+  "priority": 40,
+  "tenacity": false,
+  "interval": 20
+}

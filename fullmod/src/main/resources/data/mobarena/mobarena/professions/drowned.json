@@ -62,12 +62,16 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "shoal": {
-      "name": "礁影巡游",
-      "description": "立于海晶石等礁石表面时周期性触发：回复9/9/9/9点法力，获得短暂水下呼吸，并为自身附加「加速」，持续1秒。",
+      "name": "巡礁",
+      "description": "在水中、海晶礁石上或自身潮汐区内，每2秒回复10点法力，获得短暂水下呼吸与持续1.5秒的20%加速。",
       "trigger": "pulse",
       "slot": 0,
       "maxRank": 4,
@@ -80,7 +84,8 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 9
+          "amount": 10,
+          "perRank": 0
         },
         {
           "type": "function",
@@ -91,23 +96,35 @@
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.15,
-          "duration": 20
+          "amount": 0.2,
+          "duration": 30
         }
       ],
       "condition": {
-        "type": "surface_tag",
-        "subject": "self",
-        "key": "mobarena:roster/reef"
+        "type": "any",
+        "children": [
+          {
+            "type": "surface_tag",
+            "subject": "self",
+            "key": "mobarena:roster/reef"
+          },
+          {
+            "type": "in_water"
+          },
+          {
+            "type": "own_area",
+            "key": "drowned_tide_v6"
+          }
+        ]
       },
-      "summary": "踏足海晶礁石地表时持续回复法力、获得短暂水下呼吸与移速加成。"
+      "summary": "水体、海晶礁石和自身的潮汐区都可加速回复法力。"
     },
     "tines": {
-      "name": "三叉掷锚",
-      "description": "向选定地面（范围半径2.5格）投出三叉戟锚点，预警0.4秒后首次生效：将范围内敌人拉向中心，造成57.6/75.6/93.6/111.6点物理伤害（+45%攻击力）并附加「缠绕」（持续0.65秒）。\n本次成功命中敌人后，减少自身「护潮退浪」剩余冷却1.5秒。\n充能：最多储存3次充能，每8秒回复一次。",
+      "name": "掷锚戟",
+      "description": "在10格内选定半径2.5格区域，0.4秒后拉拢敌人，造成54/70/86/102/118（+40%攻击力）点物理伤害，缠绕0.75秒，留下4秒潮汐区。命中使「返潮护盾」剩余冷却缩短1.5秒。",
       "trigger": "cast",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 6,
@@ -123,16 +140,16 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 57.6,
-          "perRank": 18,
-          "adRatio": 0.45,
+          "amount": 54,
+          "perRank": 16,
+          "adRatio": 0.4,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "tether",
-          "duration": 13
+          "duration": 15
         },
         {
           "type": "cooldown",
@@ -141,7 +158,9 @@
           "seconds": 1.5,
           "percent": 0,
           "recipient": "self",
-          "requireHit": true
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true
         }
       ],
       "input": "aimed",
@@ -156,18 +175,19 @@
         "hit": "once",
         "range": 10
       },
-      "summary": "储存三次充能投掷三叉戟，短暂预警后拉拢并「缠绕」目标区域敌人，命中后还会缩短「护潮退浪」的剩余冷却。",
+      "summary": "投掷锚戟拉拢并缠绕敌人，留下潮汐区。可储存三次。",
       "charges": {
         "max": 3,
         "rechargeSeconds": 8
-      }
+      },
+      "linkedPassive": "drowned_tide_v6"
     },
     "riptide": {
-      "name": "激流突进",
-      "description": "激流突进最多3.264格，为自身附加「增伤」（持续1.5秒）；若身处水中还会获得短暂海豚的恩惠。\n多段施放：4秒内共可施放2段，每段仍支付法力（实际突进路径仍受碰撞与地形校验限制）。",
+      "name": "激流突",
+      "description": "向前突进最多4.55格，落点1.5格内的敌人减速20%持续0.8秒。在水中、礁石或潮汐区获得短暂加速。4秒内可用两段。",
       "trigger": "cast",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 8,
@@ -175,37 +195,66 @@
       "interval": 20,
       "effects": [
         {
-          "type": "function",
+          "type": "buff",
           "target": "self",
-          "key": "mobarena:skills/roster/drowned/riptide"
-        },
-        {
-          "type": "dash",
-          "target": "self",
-          "amount": 0.68,
-          "perRank": 0.08
+          "key": "haste",
+          "amount": 0.2,
+          "duration": 24,
+          "condition": {
+            "type": "any",
+            "children": [
+              {
+                "type": "surface_tag",
+                "subject": "self",
+                "key": "mobarena:roster/reef"
+              },
+              {
+                "type": "in_water"
+              },
+              {
+                "type": "own_area",
+                "key": "drowned_tide_v6"
+              }
+            ]
+          }
         },
         {
           "type": "buff",
-          "target": "self",
-          "key": "damage_boost",
-          "amount": 0.15,
-          "duration": 30
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.2,
+          "duration": 16
         }
       ],
       "input": "aimed",
-      "summary": "借激流向前突进并获得短暂「增伤」，短时间内可施放两段，留一段即可稳妥回撤；在水中施放还享额外水行助力。",
+      "summary": "可连续两段突进，减速落点附近敌人。在水岸更灵活。",
       "recast": {
         "count": 2,
         "windowTicks": 80
+      },
+      "movementRangeScale": 1.3,
+      "travel": {
+        "distance": 3.5,
+        "ticks": 6,
+        "arc": 0.2,
+        "impact": "landing"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 1.5,
+        "delay": 6,
+        "duration": 7,
+        "hit": "once",
+        "outline": "#70D4CE"
       }
     },
     "shore": {
-      "name": "护潮退浪",
-      "description": "在自身周围半径3.5格内唤起返潮：击退范围内敌人，为自身与范围内友方队友净化软控制并各恢复生命39.6/52.2/64.8/77.4点（+20%法术强度）。\n此外，范围内友方队友还会获得120/120/120/120点免控黑盾，持续3秒。",
+      "name": "返潮护盾",
+      "description": "召出3.8格返潮击退敌人，留下4秒潮汐区。自身与近处队友净化软控制并回复42/56/70/84/98（+22%法术强度）点生命。队友另获得130点免控黑盾，持续3秒。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 11,
@@ -220,16 +269,16 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 39.6,
-          "perRank": 12.6,
-          "apRatio": 0.2
+          "amount": 42,
+          "perRank": 14,
+          "apRatio": 0.22
         },
         {
           "type": "heal",
           "target": "ally",
-          "amount": 39.6,
-          "perRank": 12.6,
-          "apRatio": 0.2
+          "amount": 42,
+          "perRank": 14,
+          "apRatio": 0.22
         },
         {
           "type": "cleanse",
@@ -244,32 +293,33 @@
         {
           "type": "shield",
           "target": "ally",
-          "amount": 120,
+          "amount": 130,
           "duration": 60,
           "shieldType": "black",
           "shieldMode": "timed",
-          "stackPolicy": "add"
+          "stackPolicy": "replace"
         }
       ],
       "input": "instant_area",
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.5,
+        "radius": 3.8,
         "outline": "#56C7A9",
         "delay": 0,
         "duration": 1,
         "every": 1,
         "hit": "once"
       },
-      "summary": "激起浪潮震退近身敌人，为自身与周围友军净化软控制并回复生命，同时为队友披上高额免控黑盾。"
+      "summary": "击退近敌，治疗并净化队友，为队友施加免控黑盾。",
+      "linkedPassive": "drowned_tide_v6"
     },
     "surge": {
       "name": "引雷三叉戟",
-      "description": "持续引导引雷，每0.75秒结算一轮：每轮释放可在最多3名敌人间弹射的连锁魔法雷击，造成84.6/106.2/127.8/149.4点魔法伤害（+48%法术强度），附加「减速」（持续1.5秒）与「资源流失」（持续3秒）。\n引导说明：引导3秒，受击或硬控制均会打断（换职、死亡或重载仍会清理）。上述伤害为每轮单次数值，并非整段引导总额。",
+      "description": "引导3秒，每0.75秒发出一轮雷击，可在最多三名敌人间弹射。每轮造成72/92/112/132/152（+42%法术强度）点魔法伤害，减速35%持续1.5秒，并流失资源3秒。受击或硬控可打断引导。",
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "cooldown": 19,
@@ -280,33 +330,52 @@
           "type": "chain_damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 84.6,
-          "perRank": 21.6,
-          "apRatio": 0.48
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.3,
-          "duration": 30
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "resource_drain",
-          "amount": 6,
-          "duration": 60
+          "amount": 72,
+          "perRank": 20,
+          "apRatio": 0.42,
+          "chainBuffs": [
+            {
+              "key": "slow",
+              "amount": 0.35,
+              "duration": 30
+            },
+            {
+              "key": "resource_drain",
+              "amount": 6,
+              "duration": 60
+            }
+          ]
         }
       ],
       "input": "aimed",
-      "summary": "持续引导雷潮，分轮降下在敌军间弹射的连锁雷击，附带「减速」与「资源流失」；受击或硬控可打断引导。",
+      "summary": "引导雷暴轮番弹射敌人，减速并流失资源。",
       "channel": {
         "durationTicks": 60,
         "intervalTicks": 15,
         "interruptible": true,
         "interruptOnDamage": true
       }
+    },
+    "drowned_tide_v6": {
+      "name": "潮汐区",
+      "summary": "掷锚和返潮留下短暂水迹。",
+      "description": "溺尸站在潮汐区内可以巡礁。",
+      "trigger": "linked_area",
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 2.5,
+        "duration": 80,
+        "every": 80,
+        "outline": "#70D4CE"
+      },
+      "effects": [
+        {
+          "type": "visual",
+          "target": "self",
+          "key": "drowned_hit"
+        }
+      ]
     }
   },
   "attackVisual": "drowned_hit",

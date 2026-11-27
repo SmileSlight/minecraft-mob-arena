@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.mobarena.fullmod.Progression;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.SkillValues;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,16 +21,21 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
     private static final Codec<Progression> BUILD = RecordCodecBuilder.create(i -> i.group(
             Codec.intRange(0, 1000).fieldOf("level").forGetter(Progression::level),
             Codec.intRange(0, Integer.MAX_VALUE).fieldOf("xp").forGetter(Progression::xp),
-            Codec.intRange(0, 4).listOf(4, 4).fieldOf("ranks").forGetter(Progression::ranks)
+            Codec.intRange(0, SkillValues.MAX_LEARNED_RANK).listOf(4, 4).fieldOf("ranks").forGetter(Progression::ranks)
     ).apply(i, Progression::new));
-    public record Entry(Progression build, float energy, List<Long> cooldowns, Map<String, Long> skillCooldowns) {
+    public record Entry(Progression build, float energy, List<Long> cooldowns, Map<String, Long> skillCooldowns,
+                        boolean riderV6Slots) {
         private static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BUILD.fieldOf("build").forGetter(Entry::build),
                 Codec.FLOAT.fieldOf("energy").forGetter(Entry::energy),
                 Codec.LONG.listOf(4, 4).fieldOf("cooldowns").forGetter(Entry::cooldowns),
-                Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("skill_cooldowns", Map.of()).forGetter(Entry::skillCooldowns)
+                Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("skill_cooldowns", Map.of()).forGetter(Entry::skillCooldowns),
+                Codec.BOOL.optionalFieldOf("rider_v6_slots", false).forGetter(Entry::riderV6Slots)
         ).apply(i, Entry::new));
         public Entry { cooldowns = List.copyOf(cooldowns); skillCooldowns = Map.copyOf(skillCooldowns); }
+        public Entry(Progression build, float energy, List<Long> cooldowns, Map<String, Long> skillCooldowns) {
+            this(build, energy, cooldowns, skillCooldowns, false);
+        }
         public Entry(Progression build, float energy, List<Long> cooldowns) { this(build, energy, cooldowns, Map.of()); }
     }
     private static final Codec<HeroProfile> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -49,7 +55,11 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
     }
     public static HeroProfile get(ServerPlayer player) {
         var stored = player.getAttached(data);
-        if (stored != null) return stored;
+        if (stored != null) {
+            var migrated = stored.migrateRiderSlots();
+            if (migrated != stored) migrated.save(player);
+            return migrated;
+        }
         var legacy = SkeletonProfile.get(player);
         var entry = new Entry(legacy.build(), legacy.energy(), legacy.cooldownEnds());
         var migrated = new HeroProfile(legacy.active() ? "skeleton" : "", Map.of("skeleton", entry),
@@ -58,6 +68,30 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         return migrated;
     }
     public void save(ServerPlayer player) { player.setAttached(data, this); }
+    private static final String HORSE_RIDER = "skeleton_horse_rider";
+    private static boolean usesNewRiderSlots() {
+        var rider = ArenaCatalog.snapshot().hero(HORSE_RIDER);
+        return ArenaJson.bool(rider, "riderInertia", false);
+    }
+    private HeroProfile migrateRiderSlots() {
+        var old = entries.get(HORSE_RIDER);
+        if (old == null || !usesNewRiderSlots()) return this;
+        var restored = hero.equals(HORSE_RIDER) ? beforeTraining.map(HeroProfile::swapRiderSlots) : beforeTraining;
+        if (old.riderV6Slots() && restored.equals(beforeTraining)) return this;
+        var map = new HashMap<>(entries);
+        map.put(HORSE_RIDER, swapRiderSlots(old));
+        return new HeroProfile(hero, map, escrow, originalSlot, restored);
+    }
+    private static Entry swapRiderSlots(Entry old) {
+        if (old.riderV6Slots()) return old;
+        // Before v6, "sidestep" was W and "scabbard" was E. Cooldowns keyed by ID already follow the skill.
+        var b = old.build();
+        var ranks = b.ranks();
+        var cooldowns = old.cooldowns();
+        return new Entry(new Progression(b.level(), b.xp(), List.of(ranks.get(0), ranks.get(2), ranks.get(1), ranks.get(3))),
+                old.energy(), List.of(cooldowns.get(0), cooldowns.get(2), cooldowns.get(1), cooldowns.get(3)),
+                old.skillCooldowns(), true);
+    }
     public boolean active() { return !hero.isEmpty() && escrow.size() == 9; }
     public Entry entry() {
         return hero.isEmpty() ? entries.getOrDefault("skeleton", new Entry(Progression.fresh(), 0, READY)) : entry(hero);
@@ -69,17 +103,21 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         var resource = ArenaJson.obj(definition, "resource");
         float maximum = (float) Math.max(0, ArenaJson.num(resource, "max", 0));
         float initial = (float) Math.clamp(ArenaJson.num(resource, "initial", maximum), 0, maximum);
-        return new Entry(Progression.fresh(), initial, READY);
+        return new Entry(Progression.fresh(), initial, READY, Map.of(), id.equals(HORSE_RIDER) && usesNewRiderSlots());
     }
     public Progression build() { return entry().build(); }
     public int level() { return build().level(); }
     public int rank(int slot) { return build().ranks().get(slot); }
     public int maxLevel() { return Math.max(1, ArenaJson.integer(ArenaJson.obj(ArenaCatalog.snapshot().hero(hero), "progression"), "maxLevel", 18)); }
     public int points() {
-        int perLevel = Math.max(0, ArenaJson.integer(ArenaJson.obj(ArenaCatalog.snapshot().hero(hero), "progression"), "pointsPerLevel", 1));
-        int maximum = 0;
-        for (int i = 0; i < 4; i++) maximum += maxRank(i);
-        return Math.max(0, Math.min(maximum, level() * perLevel) - build().ranks().stream().mapToInt(Integer::intValue).sum());
+        return Math.max(0, pointBudget(level()) - build().ranks().stream().mapToInt(Integer::intValue).sum());
+    }
+    private int pointBudget(int level) {
+        var rules = ArenaJson.obj(ArenaCatalog.snapshot().hero(hero), "progression");
+        int granted = level * Math.max(0, ArenaJson.integer(rules, "pointsPerLevel", 1));
+        for (var threshold : ArenaJson.arr(rules, "bonusPointLevels"))
+            if (level >= threshold.getAsInt()) granted++;
+        return Math.min(granted, maxRank(0) + maxRank(1) + maxRank(2) + maxRank(3));
     }
     public int xp() { return build().xp(); }
     public int need() { return need(level()); }
@@ -117,14 +155,12 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         if (ArenaCatalog.snapshot().hero(hero) == null) return this;
         int legalLevel = Math.min(level(), maxLevel());
         var ranks = new java.util.ArrayList<>(build().ranks());
-        int maximum = 0;
         for (int i = 0; i < 4; i++) {
-            maximum += maxRank(i);
             int rank = Math.min(ranks.get(i), maxRank(i));
             while (rank > 0 && requiredLevel(i, rank) > legalLevel) rank--;
             ranks.set(i, rank);
         }
-        int available = Math.min(maximum, legalLevel * Math.max(0, ArenaJson.integer(ArenaJson.obj(ArenaCatalog.snapshot().hero(hero), "progression"), "pointsPerLevel", 1)));
+        int available = pointBudget(legalLevel);
         int spent = ranks.stream().mapToInt(Integer::intValue).sum();
         for (int i = 3; i >= 0 && spent > available; i--) {
             int remove = Math.min(ranks.get(i), spent - available); ranks.set(i, ranks.get(i) - remove); spent -= remove;
@@ -149,6 +185,8 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
     HeroProfile progress(Progression next) { return update(new Entry(next, entry().energy(), entry().cooldowns(), entry().skillCooldowns())); }
     private HeroProfile update(Entry entry) {
         var map = new HashMap<>(entries);
+        if (entry().riderV6Slots() && !entry.riderV6Slots())
+            entry = new Entry(entry.build(), entry.energy(), entry.cooldowns(), entry.skillCooldowns(), true);
         map.put(hero, entry);
         return new HeroProfile(hero, map, escrow, originalSlot, beforeTraining);
     }

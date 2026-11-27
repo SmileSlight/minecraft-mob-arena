@@ -7,7 +7,13 @@ import static dev.mobarena.fullmod.data.DataJson.*;
 
 /** Base values shared by combat resolution and the player's spellbook. */
 public final class SkillValues {
+    public static final int MAX_LEARNED_RANK = 5;
+
     private SkillValues() {}
+
+    public static double movementScale(JsonObject skill) {
+        return num(skill, "movementRangeScale", 1);
+    }
 
     public static double passiveValue(JsonObject hero, String key, int rank, double fallback) {
         var values = obj(hero, "passiveValues"); if (!values.has(key)) return fallback;

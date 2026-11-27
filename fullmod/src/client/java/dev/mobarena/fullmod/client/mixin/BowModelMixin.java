@@ -48,11 +48,10 @@ abstract class BowModelMixin {
                 || hero.equals("skeleton") && SkeletonClient.charged(living.getId());
         if (display.firstPerson() || display == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 || display == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) {
-            // The authored grip mesh is transformed continuously by the accepted skeletal clip.
-            if (PlayerActions.active(living.getId()))
-                return Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero,charged,-1));
             int frame = BowCycle.pose(living.getId(), Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)).frame();
-            if (frame >= 0) return Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero,charged,frame));
+            // The archer's string and arrow animate alongside the skeletal action.
+            if (frame >= 0 && (hero.equals("skeleton") || !PlayerActions.active(living.getId())))
+                return Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero,charged,frame));
         }
         return Identifier.fromNamespaceAndPath("mobarena",ClientRoster.weaponSelector(hero,charged,-1));
     }

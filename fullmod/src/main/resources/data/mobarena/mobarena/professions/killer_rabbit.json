@@ -1,6 +1,6 @@
 {
   "name": "杀人兔",
-  "description": "赤瞳噬喉的极速收割刺客。别被娇小身影迷惑——杀人兔凭双充能疾跃撕咬迅猛贴身、借噬喉裂咬撕裂残血目标，再用瞬间法术格挡急退规避反打；一旦赤瞳处决斩杀得手，便立刻回血并全额刷新突袭冷却，血洗战场。",
+  "description": "杀人兔用飞跃撕开伤口，借噬喉攻击残血敌人。短暂的法术格挡能化解反击，击杀后可立刻再度跃咬。",
   "icon": "BAMBOO",
   "hidden": false,
   "skins": [
@@ -62,12 +62,16 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "belly": {
-      "name": "嗜血狂跃",
-      "description": "击杀敌人时触发：减少自身「疾跃撕咬」剩余冷却100%（立即重置），并为自身恢复生命90/105/120/135点。",
+      "name": "嗜血续跳",
+      "description": "击杀敌人时补充一次「跃咬」充能，恢复90/108/126/144点生命，并提高25%移速，持续1.5秒。",
       "trigger": "kill",
       "slot": 0,
       "maxRank": 4,
@@ -81,24 +85,31 @@
           "type": "cooldown",
           "target": "self",
           "key": "roll",
-          "seconds": 0,
-          "percent": 1
+          "refillCharge": true
         },
         {
           "type": "heal",
           "target": "self",
           "amount": 90,
-          "perRank": 15
+          "perRank": 18
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.25,
+          "duration": 30
         }
       ],
-      "summary": "击杀敌人时立即全额重置「疾跃撕咬」冷却并大幅回复生命，支撑连环收割。"
+      "summary": "击杀回复生命、提高移速并立即补充一次跃咬。",
+      "hostileTrigger": true
     },
     "roll": {
-      "name": "疾跃撕咬",
-      "description": "向前突进最多2.88格并为自身附加「加速」（持续1秒），同时对半径2.3格内敌人造成43.2/43.2/43.2/43.2点物理伤害（+36%攻击力）并附加「减速」（持续1秒）。\n充能：最多储存2次充能，每6秒回复一次（实际突进路径仍受碰撞与地形校验限制）。",
+      "name": "跃咬",
+      "description": "向前突进最多3.9格，落地后提高15%移速，持续1秒。落点半径2.3格内的敌人受到44/54/64/74/84（+38%攻击力）点物理伤害，减速25%持续1秒，并留下4秒「裂口」。最多储存2次充能，每6秒回复1次。",
       "trigger": "cast",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 6,
@@ -109,10 +120,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 43.2,
-          "perRank": 0,
-          "adRatio": 0.36,
-          "apRatio": 0
+          "amount": 44,
+          "perRank": 10,
+          "adRatio": 0.38
         },
         {
           "type": "buff",
@@ -122,10 +132,10 @@
           "duration": 20
         },
         {
-          "type": "dash",
-          "target": "self",
-          "amount": 0.6,
-          "perRank": 0.08
+          "type": "buff",
+          "target": "enemy",
+          "key": "killer_rabbit_laceration_v6",
+          "duration": 80
         },
         {
           "type": "buff",
@@ -141,48 +151,110 @@
         "anchor": "fixed",
         "radius": 2.3,
         "outline": "#CACDBC",
-        "delay": 0,
-        "duration": 1,
+        "delay": 6,
+        "duration": 7,
         "every": 1,
         "hit": "once"
       },
-      "summary": "储存两次充能向前跃咬突进，对落点附近敌人造成物理伤害与「减速」，同时自身短暂提速。",
+      "summary": "突进后撕咬落点附近敌人，使他们减速并留下裂口。",
       "charges": {
         "max": 2,
         "rechargeSeconds": 6
-      }
+      },
+      "travel": {
+        "impact": "landing",
+        "distance": 3,
+        "arc": 0.42,
+        "ticks": 6
+      },
+      "movementRangeScale": 1.3
     },
     "nap": {
-      "name": "噬喉裂咬",
-      "description": "对目标发动噬喉裂咬，造成85/110/135/160点物理伤害，另加10%目标已损生命。",
+      "name": "噬喉",
+      "description": "咬住2.6格内的敌人，造成78/102/126/150/174（+40%攻击力，+10%目标已损生命）点物理伤害。消耗目标的「裂口」时，已损生命加成提高至16%，目标受到40%重伤，持续3秒。",
       "trigger": "cast",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "cooldown": 9,
+      "cooldown": 8,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 85,
-          "perRank": 25,
+          "key": "physical",
+          "amount": 78,
+          "perRank": 24,
+          "adRatio": 0.4,
           "scaling": {
             "targetMissingHealth": 0.1
+          },
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "buff",
+                "key": "killer_rabbit_laceration_v6",
+                "subject": "target",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 78,
+          "perRank": 24,
+          "adRatio": 0.4,
+          "scaling": {
+            "targetMissingHealth": 0.16
+          },
+          "condition": {
+            "type": "buff",
+            "key": "killer_rabbit_laceration_v6",
+            "subject": "target",
+            "value": 1
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grievous",
+          "amount": 0.4,
+          "duration": 60,
+          "condition": {
+            "type": "buff",
+            "key": "killer_rabbit_laceration_v6",
+            "subject": "target",
+            "value": 1
+          }
+        },
+        {
+          "type": "remove_buff",
+          "target": "enemy",
+          "key": "killer_rabbit_laceration_v6",
+          "condition": {
+            "type": "buff",
+            "key": "killer_rabbit_laceration_v6",
+            "subject": "target",
+            "value": 1
           }
         }
       ],
       "input": "instant_buff",
-      "summary": "猛咬目标要害，造成物理伤害并附加目标已损生命的百分比斩杀向伤害。"
+      "summary": "咬住近处敌人，按其已损生命追加伤害。消耗裂口时增伤并附加重伤。",
+      "targetRange": 2.6
     },
     "sneeze": {
-      "name": "灵兔脱刃",
-      "description": "立刻获得法术格挡（抵挡1次完整技能，持续0.7秒），并向后撤步最多3格。\n实际后撤路径仍受碰撞与地形校验限制。",
+      "name": "脱刃步",
+      "description": "立即获得一次法术格挡，持续0.75秒。向后退最多4.16格，地形会缩短撤退距离。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 9,
@@ -193,7 +265,7 @@
           "type": "shield",
           "target": "self",
           "amount": 0,
-          "duration": 14,
+          "duration": 15,
           "shieldType": "spell",
           "shieldMode": "timed",
           "stackPolicy": "replace",
@@ -202,47 +274,50 @@
         {
           "type": "recoil",
           "target": "self",
-          "amount": 0.625
+          "amount": 0.6666666666666666
         }
       ],
       "input": "aimed",
-      "summary": "在极短窗口内架起一次法术格挡抵御反制，同时灵巧向后急退拉开身位。"
+      "summary": "后退并获得一次短暂的法术格挡。",
+      "movementRangeScale": 1.3
     },
     "grove": {
-      "name": "赤瞳处决",
-      "description": "向正前方扇形区域（扇面长度3格，夹角65度）发动赤瞳处决：目标生命不高于18%时直接斩杀，无视护盾；高于斩杀阈值时造成100/125/150/175点真实伤害。",
+      "name": "赤瞳断头斩",
+      "description": "攻击正前方长3.2格、夹角65°的扇形区域。生命低于18%的敌人会被直接斩杀，处决无视容量护盾。其他目标受到105/135/165/195/225（+40%攻击力）点真实伤害。",
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
-      "cooldown": 19,
+      "cooldown": 18,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "execute",
           "target": "enemy",
+          "key": "true",
           "threshold": 0.18,
+          "exclusiveThreshold": true,
           "ignoreShield": true,
-          "amount": 100,
-          "perRank": 25,
-          "key": "true"
+          "amount": 105,
+          "perRank": 30,
+          "adRatio": 0.4
         }
       ],
       "input": "instant_area",
       "area": {
         "shape": "cone",
         "anchor": "fixed",
-        "length": 3,
-        "radius": 3,
+        "length": 3.2,
+        "radius": 3.2,
         "angle": 65,
         "duration": 2,
         "delay": 0,
         "every": 1,
         "hit": "once"
       },
-      "summary": "向正前方扇形挥出致命裂齿，直接斩杀低血量敌人且无视护盾；未达斩杀线则造成真实伤害。"
+      "summary": "挥出裂齿，处决低血量敌人。其他目标受到真实伤害。"
     }
   },
   "attackVisual": "panda_hit",

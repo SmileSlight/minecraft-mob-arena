@@ -1,1 +1,6 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"mobarena:item/skill/magma_cube/spring"}}
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mobarena:item/skill/magma_cube/spring"
+  }
+}

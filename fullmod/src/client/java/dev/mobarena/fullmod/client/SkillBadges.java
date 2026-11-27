@@ -59,11 +59,26 @@ public final class SkillBadges {
 
     public static void inventory(GuiGraphics g, ItemStack stack, int x, int y) {
         if (!SkeletonClient.active()) return;
-        int slot = SkeletonGuide.skillSlot(SkeletonClient.model(stack));
+        String model = SkeletonClient.model(stack);
+        int slot = SkeletonGuide.skillSlot(model);
+        if (!SkeletonClient.hero().equals(ClientRoster.heroOfModel(model))) return;
         if (slot != 0) draw(g, SkeletonClient.state(), slot, x, y);
     }
 
     static void draw(GuiGraphics g, Wire.State s, int slot, int x, int y) {
+        draw(g, s, slot, x, y, true, false);
+    }
+
+    static void drawDetailed(GuiGraphics g, Wire.State s, int slot, boolean flashLock) {
+        draw(g, s, slot, 0, 0, false, flashLock);
+    }
+
+    static int maxRank(int slot) {
+        var skill = ClientRoster.skill(SkeletonClient.hero(), ClientRoster.skillId(SkeletonClient.hero(), slot, false));
+        return Math.max(1, (int) ClientRoster.number(skill, "maxRank", 5));
+    }
+
+    private static void draw(GuiGraphics g, Wire.State s, int slot, int x, int y, boolean compact, boolean flashLock) {
         if (s == null) return;
         int rank = SkeletonGuide.rank(s, slot);
         int cooldown = remainingTicks(s, slot);
@@ -80,10 +95,10 @@ public final class SkillBadges {
             g.fill(x, y, x + 16, y + 16, 0xa10a1019);
             // A closed padlock in the lower corner remains visible in grayscale.
             g.fill(x + 9, y + 8, x + 15, y + 14, 0xff191f2a);
-            g.fill(x + 10, y + 7, x + 14, y + 11, 0xffc4c9cd);
+            g.fill(x + 10, y + 7, x + 14, y + 11, flashLock ? 0xffffefbb : 0xffc4c9cd);
             g.fill(x + 11, y + 8, x + 13, y + 10, 0xff242e39);
-            g.fill(x + 9, y + 10, x + 15, y + 14, 0xffb1b9bf);
-            g.fill(x + 11, y + 11, x + 13, y + 13, 0xff39414a);
+            g.fill(x + 9, y + 10, x + 15, y + 14, flashLock ? 0xffffbd56 : 0xffb1b9bf);
+            g.fill(x + 11, y + 11, x + 13, y + 13, flashLock ? 0xff54311d : 0xff39414a);
         }
         var charge = chargeState(slot);
         if (charge != null) {
@@ -98,19 +113,46 @@ public final class SkillBadges {
             g.drawString(font, count, 0, 0, charge.charges() > 0 ? 0xfff1d48a : 0xffeb9b83, false);
             g.pose().popMatrix();
         }
-        var skill = ClientRoster.skill(SkeletonClient.hero(), ClientRoster.skillId(SkeletonClient.hero(), slot, false));
-        int markers = Math.clamp((int) ClientRoster.number(skill, "maxRank", 4) - 1, 0, 3);
-        for (int i = 0; i < markers; i++) {
-            int start = x + 16 - markers * 3 + i * 3;
-            boolean upgraded = rank > i + 1;
-            g.fill(start, y, start + 3, y + 3, 0xff171b20);
-            g.fill(start, y, start + 2, y + 2, upgraded ? 0xffffdd82 : 0xff151a1d);
-            g.fill(start, y + 2, start + 2, y + 3, upgraded ? 0xff9c7531 : 0xff06090c);
+        if (compact && slot >= 2 && slot <= 5) {
+            drawCost(g, slot, x, y, 16, true);
+            int maximum = maxRank(slot);
+            for (int i = 0; i < maximum; i++) {
+                int left = x + 16 - 2 * maximum + 2 * i;
+                g.fill(left, y + 15, left + 1, y + 16, i < rank ? 0xffffdd82 : 0xff73644e);
+            }
         }
-        if (SkeletonGuide.canLearn(s, slot)) {
+        if (compact && SkeletonGuide.canLearn(s, slot)) {
             g.fill(x, y, x + 7, y + 7, 0xff3c3023);
             g.fill(x + 3, y + 1, x + 4, y + 6, 0xffffde8a);
             g.fill(x + 1, y + 3, x + 6, y + 4, 0xffffde8a);
         }
+    }
+
+    static void drawCost(GuiGraphics graphics, int slot, int x, int y, int width, boolean compact) {
+        var skill = ClientRoster.skill(SkeletonClient.hero(), ClientRoster.skillId(SkeletonClient.hero(), slot, true));
+        double resource = ClientRoster.number(skill, "cost", 0);
+        double health = ClientRoster.number(skill, "healthCost", 0);
+        if (resource <= 0 && health <= 0) return;
+        float scale = compact ? .57f : .85f;
+        if (resource > 0)
+            costLabel(graphics, SkeletonGuide.value(resource), x + width - 1, y + 1, width - 9, scale, 0xffb5eaff);
+        if (health > 0)
+            costLabel(graphics, SkeletonGuide.value(health), x + width - 1,
+                    y + 1 + (resource > 0 ? Math.max(5, (int)Math.ceil(9 * scale)) : 0),
+                    width - 9, scale, 0xffffaaad);
+    }
+
+    private static void costLabel(GuiGraphics graphics, String amount, int right, int y,
+                                  int width, float maximumScale, int color) {
+        var font = Minecraft.getInstance().font;
+        float scale = Math.min(maximumScale, (width - 2f) / Math.max(1, font.width(amount)));
+        int labelWidth = (int)Math.ceil(font.width(amount) * scale);
+        int height = (int)Math.ceil(8 * scale);
+        graphics.fill(right - labelWidth - 1, y, right + 1, y + height, 0xde111f2f);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(right - labelWidth, y);
+        graphics.pose().scale(scale, scale);
+        graphics.drawString(font, amount, 0, 0, color, false);
+        graphics.pose().popMatrix();
     }
 }

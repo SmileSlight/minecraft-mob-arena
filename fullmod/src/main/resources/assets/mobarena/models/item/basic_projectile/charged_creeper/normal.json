@@ -891,7 +891,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -900,7 +900,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -909,7 +909,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -918,7 +918,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -927,7 +927,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -936,7 +936,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -959,7 +959,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -968,7 +968,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -977,7 +977,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -986,7 +986,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -995,7 +995,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1004,7 +1004,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/light_blue_terracotta",
+          "texture": "#feature_0",
           "uv": [
             0,
             0,
@@ -1027,7 +1027,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1036,7 +1036,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1045,7 +1045,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1054,7 +1054,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1063,7 +1063,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1072,7 +1072,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1104,7 +1104,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1113,7 +1113,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1122,7 +1122,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1131,7 +1131,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1140,7 +1140,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1149,7 +1149,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1181,7 +1181,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1190,7 +1190,7 @@
           ]
         },
         "up": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1199,7 +1199,7 @@
           ]
         },
         "north": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1208,7 +1208,7 @@
           ]
         },
         "south": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1217,7 +1217,7 @@
           ]
         },
         "east": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1226,7 +1226,7 @@
           ]
         },
         "west": {
-          "texture": "mobarena:item/weapon_surface/sea_lantern",
+          "texture": "#feature_1",
           "uv": [
             0,
             0,
@@ -1252,6 +1252,8 @@
     "surface_2": "mobarena:item/weapon_surface/blackstone",
     "surface_3": "mobarena:item/weapon_surface/yellow_terracotta",
     "ink": "mobarena:item/weapon/creeper/idle",
-    "particle": "mobarena:item/weapon_surface/moss_block"
+    "particle": "mobarena:item/weapon_surface/moss_block",
+    "feature_0": "mobarena:item/weapon_surface/light_blue_terracotta",
+    "feature_1": "mobarena:item/weapon_surface/sea_lantern"
   }
 }

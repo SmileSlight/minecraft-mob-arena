@@ -35,6 +35,7 @@ final class SkillTooltipDetails {
     static List<Term> glossary(JsonObject skill, Map<String, JsonObject> statuses) {
         Map<String, Term> terms = new LinkedHashMap<>();
         String body = str(skill, "description", "").replaceAll("\\s+", "");
+        addTerm(terms, statuses, str(obj(skill, "startBuff"), "key", ""), body);
         for (var item : array(skill, "effects")) {
             var effect = item.getAsJsonObject();
             String key = str(effect, "key", "");
@@ -68,9 +69,11 @@ final class SkillTooltipDetails {
 
     static String stats(JsonObject skill, JsonObject hero) {
         List<String> stats = new ArrayList<>();
-        double cost = num(skill, "cost", 0), cooldown = num(skill, "cooldown", 0);
-        if (integer(skill, "slot", 0) != 0 || cost > 0 || cooldown > 0) {
-            stats.add(cost == 0 ? "无消耗" : "消耗 " + value(cost) + " " + resource(hero));
+        double cost = num(skill, "cost", 0), healthCost = num(skill, "healthCost", 0), cooldown = num(skill, "cooldown", 0);
+        if (integer(skill, "slot", 0) != 0 || cost > 0 || healthCost > 0 || cooldown > 0) {
+            if (cost <= 0 && healthCost <= 0) stats.add("无消耗");
+            if (cost > 0) stats.add("消耗 " + value(cost) + " " + resource(hero));
+            if (healthCost > 0) stats.add("消耗 " + value(healthCost) + " 生命");
             stats.add("冷却 " + value(cooldown) + " 秒");
         }
         var area = obj(skill, "area");
@@ -116,6 +119,10 @@ final class SkillTooltipDetails {
                               Map<String, JsonObject> statuses, int selectedRank) {
         if (authored(skill)) return List.of();
         var lines = new LinkedHashSet<String>();
+        var start = obj(skill, "startBuff");
+        var startRule = statuses.get(str(start, "key", ""));
+        if (startRule != null) lines.add(statusLine("施法时自身", start, startRule, statuses,
+                r -> num(start, "amount", 0), 1, duration(integer(start, "duration", 20)), false));
         boolean passive = id.equals(str(hero, "passiveId", ""));
         int ranks = passive && !obj(hero, "passiveValues").isEmpty() ? 4 : Math.max(1, integer(skill, "maxRank", 1));
         if (selectedRank > 0) ranks = 1;

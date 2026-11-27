@@ -1,0 +1,11 @@
+{
+  "name": "腐躯韧性",
+  "description": "韧性提高30%，可缩短受韧性影响的控制。",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 6,
+  "stats": {
+    "tenacity": 0.3
+  },
+  "color": "#ACBF71"
+}

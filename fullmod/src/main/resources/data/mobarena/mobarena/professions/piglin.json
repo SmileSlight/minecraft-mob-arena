@@ -1,6 +1,6 @@
 {
   "name": "猪灵",
-  "description": "精打细算的下界易物射手。猪灵靠普攻与击杀赚取专属「战斗金粒」（独立于商店金币），既可在战斗中随时开启易物窗口，按局势换取禁金重矢、抗火金盾或末影珍珠，也能对悬赏目标倾泻全部金粒完成多段总清算。",
+  "description": "以战养商的黑石弩手。赚取战斗金粒、易物换招，并对悬赏目标一口气多段清算。",
   "icon": "GOLD_INGOT",
   "hidden": false,
   "skins": [
@@ -53,12 +53,16 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "nugget": {
-      "name": "黑石金袋",
-      "description": "普通攻击命中时获得5/5/5/5点战斗金粒；若命中带有「黄金悬赏」的敌人，额外为自身附加「加速」，持续1秒。\n战斗金粒专供猪灵易物与清算使用，独立于商店金币；配合击杀自动联动效果可回收「黑石穿弩」冷却与更多金粒。",
+      "name": "黑石钱袋",
+      "description": "普攻命中给予6点战斗金粒，命中带「黄金悬赏」的敌人时额外提高12%移速，持续1秒。击杀额外获得15点金粒，并缩短「穿甲弩」剩余冷却3秒。",
       "trigger": "attack",
       "input": "aimed",
       "slot": 0,
@@ -72,13 +76,14 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 5
+          "amount": 6,
+          "perRank": 0
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.1,
+          "amount": 0.12,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -88,15 +93,15 @@
           "duration": 20
         }
       ],
-      "summary": "普攻命中持续产出战斗金粒，攻击带有「黄金悬赏」的敌人还会短暂「加速」；击杀目标则自动返还弩箭冷却与额外金粒。"
+      "summary": "普攻和击杀赚取战斗金粒，命中悬赏目标时提速。"
     },
     "bolt": {
-      "name": "黑石穿弩",
-      "description": "向前射出黑石弩箭（碰撞半径0.55格），造成57.96/75.6/93.24/110.88点物理伤害（+48%攻击力）并附加「破甲」（持续2秒）；若目标带有「黄金悬赏」，额外造成25.2/32.76/40.32/47.88点物理伤害。\n本次成功命中敌人后，减少自身「黄金通缉」剩余冷却1.5秒。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。\n充能：最多储存2次充能，每7秒回复一次。",
+      "name": "穿甲弩",
+      "description": "射出碰撞半径0.55格的弩矢，造成58/76/94/112/130（+48%攻击力）点物理伤害，削减12点护甲2秒。命中敌人缩短「黄金通缉」冷却1.5秒，若目标带「黄金悬赏」，追加26/34/42/50/58点物理伤害。最多储存2次，每7秒回复1次。",
       "trigger": "cast",
       "input": "aimed",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 5,
@@ -107,8 +112,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 25.2,
-          "perRank": 7.56,
+          "amount": 26,
+          "perRank": 8,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -122,8 +127,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 57.96,
-          "perRank": 17.64,
+          "amount": 58,
+          "perRank": 18,
           "adRatio": 0.48,
           "apRatio": 0
         },
@@ -131,7 +136,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 10,
+          "amount": 12,
           "duration": 40
         },
         {
@@ -160,7 +165,7 @@
         "hit": "once",
         "outline": "#E5B65A"
       },
-      "summary": "储存两次充能射出破甲猎弩，对带有「黄金悬赏」的目标造成额外伤害；命中后缩短「黄金通缉」冷却。",
+      "summary": "射出破甲弩矢，悬赏目标受到更多伤害。",
       "charges": {
         "max": 2,
         "rechargeSeconds": 7
@@ -168,11 +173,11 @@
     },
     "barter": {
       "name": "以物易物",
-      "description": "为自身附加「易物窗口」（持续3秒），期间下一次施放 Q、W 或 E 将分别转化为「易物 · 禁金重矢」、「易物 · 抗火金盾」或「易物 · 末影珍珠」（仅可选取一项）。",
+      "description": "支付20点战斗金粒开启3秒易物窗口。Q、W、E临时切换为「禁金矢」「抗火盾」「珍珠闪」，三选一。",
       "trigger": "cast",
       "input": "instant_buff",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 9,
@@ -190,15 +195,15 @@
           "key": "mobarena:skills/piglin/trade"
         }
       ],
-      "summary": "消耗战斗金粒开启短暂的「易物窗口」，可在下一次施放 Q/W/E 时分别换取禁金重矢、抗火金盾或末影珍珠之一。"
+      "summary": "用战斗金粒换取禁金矢、抗火盾或珍珠闪。"
     },
     "warrant": {
       "name": "黄金通缉",
-      "description": "向14格内敌方目标签发悬赏，为其附加「黄金悬赏」（持续5秒）与「魅惑」（持续0.45秒），同时为自身附加「加速」（持续1秒）。",
+      "description": "对14格内目标施加「黄金悬赏」5秒并魅惑0.5秒。自身提高15%移速1秒。",
       "trigger": "cast",
       "input": "aimed",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 9,
@@ -214,7 +219,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "charm",
-          "duration": 9
+          "duration": 10
         },
         {
           "type": "buff",
@@ -239,15 +244,16 @@
           }
         ]
       },
-      "summary": "锁定敌人贴上「黄金悬赏」并短暂「魅惑」，同时自身提速，为强化穿弩与总清算铺路。"
+      "summary": "悬赏远处敌人，短暂魅惑目标并提速。",
+      "targetRange": 14
     },
     "payout": {
       "name": "堡垒总清算",
-      "description": "仅可对14格内带有「黄金悬赏」的敌人、且自身持有至少20点战斗金粒时施放。根据当前持有的战斗金粒（达到20/40/60/80/100点时分别触发一段，最多5段），每段造成30.24/37.8/45.36/52.92点物理伤害（+18%攻击力），并对目标附加「缴械」（持续0.6秒）。\n同时清空自身战斗金粒（战斗金粒变化-100/-100/-100/-100点），并为自身提供法术格挡（抵挡1次完整技能，持续3秒）。资源清算节点按每次施法执行一次，不随多段效果重复。",
+      "description": "可对14格内带「黄金悬赏」的敌人使用，至少需要20点战斗金粒。每满20点打出一段，最多5段，每段造成32/40/48/56/64（+20%攻击力）点物理伤害。缴械0.6秒，清空所有战斗金粒，并获得3秒内可用的一次法术格挡。",
       "trigger": "cast",
       "input": "aimed",
       "slot": 4,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "cooldown": 19,
@@ -258,9 +264,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 30.24,
-          "perRank": 7.56,
-          "adRatio": 0.18,
+          "amount": 32,
+          "perRank": 8,
+          "adRatio": 0.2,
           "apRatio": 0,
           "condition": {
             "type": "resource_at_least",
@@ -272,9 +278,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 30.24,
-          "perRank": 7.56,
-          "adRatio": 0.18,
+          "amount": 32,
+          "perRank": 8,
+          "adRatio": 0.2,
           "apRatio": 0,
           "condition": {
             "type": "resource_at_least",
@@ -286,9 +292,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 30.24,
-          "perRank": 7.56,
-          "adRatio": 0.18,
+          "amount": 32,
+          "perRank": 8,
+          "adRatio": 0.2,
           "apRatio": 0,
           "condition": {
             "type": "resource_at_least",
@@ -300,9 +306,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 30.24,
-          "perRank": 7.56,
-          "adRatio": 0.18,
+          "amount": 32,
+          "perRank": 8,
+          "adRatio": 0.2,
           "apRatio": 0,
           "condition": {
             "type": "resource_at_least",
@@ -314,9 +320,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 30.24,
-          "perRank": 7.56,
-          "adRatio": 0.18,
+          "amount": 32,
+          "perRank": 8,
+          "adRatio": 0.2,
           "apRatio": 0,
           "condition": {
             "type": "resource_at_least",
@@ -378,15 +384,16 @@
           }
         ]
       },
-      "summary": "对悬赏目标倾泻全部战斗金粒，按金粒档位结算最多五段爆发并「缴械」，同时为自身撑起一次法术格挡。"
+      "summary": "清空战斗金粒，对悬赏目标每满20点结算一次爆发，并获得法术格挡。",
+      "targetRange": 14
     },
     "bargain_bolt": {
-      "name": "易物 · 禁金重矢",
-      "description": "处于「易物窗口」期间施放 Q 触发：结束易物交易，射出禁金重矢（碰撞半径0.5格），对命中敌人造成88.2/110.88/133.56/156.24点物理伤害（+52%攻击力），附加「缴械」（持续0.8秒）与「减速」（持续1.2秒）。\n弹道规则：伤害目标为玩家与怪物；实体可拦截，队友也可挡弹；墙体可拦截。",
+      "name": "易物 · 禁金矢",
+      "description": "结束易物窗口，发射碰撞半径0.55格的重箭，造成92/116/140/164/188（+55%攻击力）点物理伤害。缴械0.85秒并减速40%持续1.2秒。",
       "trigger": "variant",
       "input": "aimed",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 1,
@@ -402,16 +409,16 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 88.2,
-          "perRank": 22.68,
-          "adRatio": 0.52,
+          "amount": 92,
+          "perRank": 24,
+          "adRatio": 0.55,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "disarm",
-          "duration": 16
+          "duration": 17
         },
         {
           "type": "buff",
@@ -431,22 +438,22 @@
         "shape": "sphere",
         "anchor": "projectile",
         "originHeight": 1.25,
-        "radius": 0.5,
+        "radius": 0.55,
         "speed": 1.1,
         "duration": 11,
         "every": 1,
         "hit": "once",
         "outline": "#F6A43D"
       },
-      "summary": "在易物窗口中选择重矢，射出宽幅弩箭对沿途敌人造成高额物理伤害、「缴械」与「减速」。"
+      "summary": "用易物窗口换取黄金重箭，命中时缴械并减速。"
     },
     "bargain_ward": {
-      "name": "易物 · 抗火金盾",
-      "description": "处于「易物窗口」期间施放 W 触发：结束易物交易，立即净化自身软控制，获得短暂抗火效果与88.2/110.88/133.56/156.24点白盾（+24%攻击力），持续3秒。",
+      "name": "易物 · 抗火盾",
+      "description": "结束易物窗口，净化自身软控制，获得3秒抗火与90/114/138/162/186（+25%攻击力）点白盾，持续3秒。",
       "trigger": "variant",
       "input": "instant_buff",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 1,
@@ -461,9 +468,9 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 88.2,
-          "perRank": 22.68,
-          "adRatio": 0.24,
+          "amount": 90,
+          "perRank": 24,
+          "adRatio": 0.25,
           "duration": 60
         },
         {
@@ -478,15 +485,15 @@
         }
       ],
       "activationBuff": "piglin_trade_060",
-      "summary": "在易物窗口中选择金盾，立即净化自身软控制，获得高额白盾与短暂抗火效果。"
+      "summary": "兑换白盾和抗火，立刻净化自身软控制。"
     },
     "bargain_pearl": {
-      "name": "易物 · 末影珍珠",
-      "description": "处于「易物窗口」期间施放 E 触发：结束易物交易，向前闪现最多5格（实际路径仍受碰撞与地形校验限制）；闪现成功后为自身附加「加速」（持续1秒）。",
+      "name": "易物 · 珍珠闪",
+      "description": "结束易物窗口，向前闪现最多7.15格至安全落点，落地时获得20%移速1秒。\n瞄准点越过薄障碍中线时可闪到墙后，落点须有足够空间。",
       "trigger": "variant",
       "input": "aimed",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 1,
@@ -502,8 +509,8 @@
           "type": "blink",
           "target": "self",
           "key": "forward",
-          "amount": 5,
-          "perRank": 0.5,
+          "amount": 5.5,
+          "perRank": 0,
           "tag": "piglin_pearl_090"
         },
         {
@@ -521,7 +528,9 @@
         }
       ],
       "activationBuff": "piglin_trade_060",
-      "summary": "在易物窗口中选择珍珠，向前闪现至安全落脚点，成功落位后获得短暂「加速」。"
+      "summary": "兑换一次安全闪现和短暂移速。",
+      "movementRangeScale": 1.3,
+      "blinkOverWall": true
     },
     "credit_return": {
       "name": "被动联动 · 悬赏回款",

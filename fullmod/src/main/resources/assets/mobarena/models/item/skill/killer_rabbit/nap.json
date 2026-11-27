@@ -1,3 +1,6 @@
 {
-  "parent": "mobarena:item/skill/panda/nap"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mobarena:item/skill/killer_rabbit/nap"
+  }
 }

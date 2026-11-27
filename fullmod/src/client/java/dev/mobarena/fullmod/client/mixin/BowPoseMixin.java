@@ -29,13 +29,22 @@ abstract class BowPoseMixin {
         if (!(state instanceof AvatarRenderState avatar) || !ClientRoster.basic(model)) return;
         if (PlayerActions.active(avatar.id)) return;
         var shot = BowCycle.pose(avatar.id, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
-        if (shot.frame() < 0) return;
         boolean right = state.mainArm == HumanoidArm.RIGHT;
         ModelPart bow = right ? rightArm : leftArm;
-        ModelPart string = right ? leftArm : rightArm;
-        float amount = shot.raise();
         float side = right ? 1 : -1;
         String hero = ClientRoster.heroOfModel(model);
+        if (shot.frame() < 0) {
+            if (hero.equals("skeleton") && !state.isUsingItem && !state.isFallFlying
+                    && state.swimAmount == 0 && !state.isPassenger) {
+                // Lift the palm and hold the bow clear of the costume while walking.
+                bow.xRot = -.44F;
+                bow.yRot = 0;
+                bow.zRot = side * .19F;
+            }
+            return;
+        }
+        ModelPart string = right ? leftArm : rightArm;
+        float amount = shot.raise();
         if (!ClientRoster.bow(hero)) {
             bow.xRot += amount * (head.xRot - (ClientRoster.ranged(hero) ? 1.35F : .95F) - bow.xRot);
             bow.yRot += amount * (head.yRot - side * .12F - bow.yRot);

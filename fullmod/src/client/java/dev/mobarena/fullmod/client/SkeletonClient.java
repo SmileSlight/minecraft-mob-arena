@@ -1,5 +1,8 @@
 package dev.mobarena.fullmod.client;
 
+import dev.mobarena.fullmod.BattleKeys;
+import dev.mobarena.fullmod.CombatFeedback;
+import dev.mobarena.fullmod.SceneStatusPackets;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.data.ArenaCatalog;
@@ -15,6 +18,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -46,7 +50,8 @@ public final class SkeletonClient implements ClientModInitializer {
     private static Vec3 actionDirection;
     private static long actionUntil;
     private static int actionSerial;
-    private static boolean rangeKey, leagueLast;
+    private static boolean leagueLast;
+    private static boolean detailedInventoryHeld;
     private static long aimTick = -1;
     private static int inputSequence;
     // A consumed press owns its release, even after a cancel or a change of screen.
@@ -63,11 +68,12 @@ public final class SkeletonClient implements ClientModInitializer {
             ArenaCatalog.installClientJson(value.json());
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Stats.TYPE, (value, context) -> ClientStats.accept(value.json()));
-        ClientPlayNetworking.registerGlobalReceiver(Wire.NavPath.TYPE, (value, context) -> ClientNavigation.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(Wire.BasicLock.TYPE, (value, context) -> SkeletonVisuals.basicLock(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.HeroState.TYPE, (value, context) -> {
             if (heroState != null && !heroState.hero().equals(value.hero())) {
                 interrupt();
                 ClientMotion.clear();
+                ClientStatusCounts.clearPrivate();
                 if (context.client().player != null) {
                     int actor = context.client().player.getId();
                     clearActorActions(actor);
@@ -82,7 +88,8 @@ public final class SkeletonClient implements ClientModInitializer {
                 interrupt();
                 debuffs = null;
                 ClientMotion.clear();
-                ClientNavigation.clear(); ClientStats.reset();
+                ClientStats.reset();
+                ClientStatusCounts.clearPrivate();
                 if (context.client().player != null) clearActor(context.client().player.getId());
             }
             state = value;
@@ -103,8 +110,9 @@ public final class SkeletonClient implements ClientModInitializer {
             if (!CueIds.valid(value, ArenaCatalog.clientSnapshot())) return;
             var player = context.client().player;
             if (player != null && value.actor() == player.getId()) acceptFacing(value);
-            if (player != null && value.actor() == player.getId() && AutoAimPreference.enabled() && !MobaCamera.active()
-                    && context.client().screen == null && java.util.Set.of(Wire.CUE_BASIC, Wire.CUE_CAST, Wire.CUE_PROJECTILE).contains(value.phase())) {
+            if (player != null && value.actor() == player.getId() && value.skill() >= 0 && AutoAimPreference.enabled()
+                    && !MobaCamera.active() && context.client().screen == null
+                    && (value.phase() == Wire.CUE_CAST || value.phase() == Wire.CUE_PROJECTILE)) {
                 Vec3 direction = new Vec3(value.dx(), value.dy(), value.dz());
                 if (direction.lengthSqr() > .0001) MobaCamera.pointAim(context.client(), player.getEyePosition().add(direction));
             }
@@ -115,13 +123,16 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Region.TYPE, (value, context) -> ClientRegions.receive(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.ObjectCue.TYPE, (value, context) -> ClientObjects.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(SceneStatusPackets.Counts.TYPE, (value, context) -> ClientStatusCounts.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(SceneStatusPackets.Target.TYPE, (value, context) -> ClientStatusCounts.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(SceneStatusPackets.PrivateMarks.TYPE, (value, context) -> ClientStatusCounts.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(SceneStatusPackets.Terrain.TYPE, (value, context) -> ClientTerrain.receive(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.Control.TYPE, (value, context) -> {
             ClientControl.receive(value);
             if (!ClientControl.allowsCast() || !ClientControl.allowsAttack()) interrupt();
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.TYPE, (value, context) -> ClientMotion.receive(value));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            MobaCamera.reset(client);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             state = null;
             heroState = null;
             ArenaCatalog.clearClient();
@@ -132,29 +143,34 @@ public final class SkeletonClient implements ClientModInitializer {
             clearVisuals();
             inputSequence = 0;
             preview = 0;
-            dragSlot = 0; dragOrigin = null; rangeKey = false; leagueLast = false;
-            ClientNavigation.clear(); ClientStats.reset();
+            dragSlot = 0; dragOrigin = null; leagueLast = false;
+            ClientStats.reset();
             firing = false;
             consumed.clear();
-        });
+            detailedInventoryHeld = false;
+            MobaCamera.reset(client);
+        }));
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
             MobaCamera.reset(client);
             HeroAppearance.clear();
             interrupt();
             consumed.clear();
+            detailedInventoryHeld = false;
             charged.clear();
             BowCycle.clear();
             clearVisuals();
             debuffs = null;
-            ClientNavigation.clear(); ClientStats.reset();
+            ClientStats.reset();
         });
         ClientTickEvents.START_CLIENT_TICK.register(MobaCamera::tick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            ClientControl.tick(); ClientMotion.tick(); ClientHover.tick(); ClientRegions.tick(); ClientObjects.tick(); PlayerActions.tick(); GpuSkillFx.tick();
-            ClientNavigation.tick(client);
+            ClientControl.tick(); ClientMotion.tick(); ClientHover.tick(); ClientRegions.tick(); ClientObjects.tick(); ClientTerrain.tick(); ClientStatusCounts.tick(); PlayerActions.tick(); GpuSkillFx.tick();
+            if (detailedInventoryHeld && (!client.isWindowActive()
+                    || GLFW.glfwGetKey(client.getWindow().handle(), BattleKeys.inventoryKey(true)) != GLFW.GLFW_PRESS))
+                detailedInventoryHeld = false;
             pointerMoved();
             boolean league = CombatPreferences.leagueControls();
-            if (league != leagueLast) { interrupt(); ClientNavigation.clear(); leagueLast = league; }
+            if (league != leagueLast) { interrupt(); leagueLast = league; }
             if (client.level != null) BowCycle.tick(client.level.getGameTime());
             if (client.level != null && !charged.isEmpty()) charged.values().removeIf(end -> end <= client.level.getGameTime());
             if (preview != 0 || firing || dragSlot != 0) {
@@ -187,7 +203,8 @@ public final class SkeletonClient implements ClientModInitializer {
     public static boolean attackRangeVisible() {
         var client = Minecraft.getInstance();
         return !CombatPreferences.leagueControls() || playable(client)
-                && GLFW.glfwGetKey(client.getWindow().handle(), GLFW.GLFW_KEY_A) == GLFW.GLFW_PRESS;
+                && !CombatPanels.pointerOverPanel()
+                && GLFW.glfwGetMouseButton(client.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
     }
     public static Vec3 previewOrigin() { return dragOrigin; }
     public static int previewChargeTicks() {
@@ -230,28 +247,25 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     public static void send(int action, int slot) {
-        send(action, slot, false);
-    }
-
-    private static void send(int action, int slot, boolean quickAim) {
         if (!ClientPlayNetworking.canSend(Wire.Input.TYPE)) return;
         boolean attack = action == Wire.BASIC_START || action == Wire.BASIC_TAP;
-        boolean cast = action == Wire.CAST || action == Wire.CAST_RELEASE;
+        boolean manual = action == Wire.CAST_RELEASE_MANUAL;
+        boolean cast = action == Wire.CAST || action == Wire.CAST_RELEASE || manual;
         if (cast && !ClientControl.allowsCast() || attack && !ClientControl.allowsAttack()) return;
         Minecraft client = Minecraft.getInstance();
         var player = client.player;
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
         if (player != null && (cast || attack)) {
-            if (!AutoAimPreference.enabled() || !AutoCastTarget.aim(client, attack ? Wire.BASIC_START : Wire.CAST, slot))
+            if (!cast || manual || !AutoAimPreference.enabled() || !AutoCastTarget.aim(client, slot))
                 MobaCamera.aim(client);
-            sendAimDirection(player.getLookAngle());
+            if (action != Wire.BASIC_TAP) sendAimDirection(player.getLookAngle());
             actionDirection = player.getLookAngle(); actionUntil = System.nanoTime() + 250_000_000L; actionSerial = -1;
             player.connection.send(new ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(),
                     player.onGround(), player.horizontalCollision));
         }
         int sequence = nextSequence();
         ClientPlayNetworking.send(new Wire.Input(action, slot, sequence));
-        if (action == Wire.CAST) ClientMotion.predict(sequence, slot);
+        if (action == Wire.CAST || action == Wire.CAST_RELEASE) ClientMotion.predict(sequence, slot);
         if (player != null && (cast || attack)) {
             MobaCamera.restoreFacing(client);
             if (MobaCamera.active() && !CombatPreferences.leagueControls()) player.connection.send(new ServerboundMovePlayerPacket.Rot(
@@ -260,7 +274,7 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     private static int nextSequence() {
-        if (inputSequence == Integer.MAX_VALUE) { inputSequence = 0; ClientMotion.clear(); ClientNavigation.clear(); }
+        if (inputSequence == Integer.MAX_VALUE) { inputSequence = 0; ClientMotion.clear(); }
         return ++inputSequence;
     }
 
@@ -298,8 +312,42 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     public static boolean key(long window, int action, KeyEvent event) {
+        if (detailedInventoryKey(window, action, event)) return true;
         if (leagueKey(window, action, event)) return true;
-        return route(window, event.key(), action, event.modifiers(), binding -> binding.matches(event), false);
+        if (route(window, event.key(), action, event.modifiers(), binding -> binding.matches(event), false)) return true;
+        var client = Minecraft.getInstance();
+        // Keep the user's vanilla binding intact; detailed HUD owns inventory input only while active.
+        if (client.getWindow().handle() == window && active() && CombatPreferences.details()
+                && playable(client) && client.options.keyInventory.matches(event)) {
+            if (action == GLFW.GLFW_PRESS) consumed.add(event.key());
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean detailedInventoryKey(long window, int action, KeyEvent event) {
+        var client = Minecraft.getInstance();
+        int code = event.key();
+        if (client.getWindow().handle() != window || code != BattleKeys.inventoryKey(true)) return false;
+        if (action == GLFW.GLFW_RELEASE) {
+            boolean owned = detailedInventoryHeld;
+            detailedInventoryHeld = false;
+            return owned;
+        }
+        if (action == GLFW.GLFW_REPEAT) return detailedInventoryHeld;
+        if (action != GLFW.GLFW_PRESS) return false;
+        // Only this helper's accepted press owns M through screen or mode changes.
+        detailedInventoryHeld = false;
+        if (!active() || !CombatPreferences.details()
+                || client.player == null || !client.isWindowActive() || client.getOverlay() != null) return false;
+        if (playable(client)) {
+            interrupt();
+            client.setScreen(new InventoryScreen(client.player));
+        } else if (client.screen instanceof InventoryScreen || client.screen instanceof CreativeModeInventoryScreen) {
+            client.screen.onClose();
+        } else return false;
+        detailedInventoryHeld = true;
+        return true;
     }
 
     public static boolean mouse(long window, MouseButtonInfo event, int action) {
@@ -308,16 +356,32 @@ public final class SkeletonClient implements ClientModInitializer {
         if (action == GLFW.GLFW_RELEASE && firing && event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && consumed.contains(code)) {
             consumed.remove(code); firing = false; send(Wire.BASIC_STOP, 1); return true;
         }
-        if (client.getWindow().handle() == window && playable(client) && active() && MobaCamera.active()) {
-            pointerMoved();
-            double x = guiX(client), y = guiY(client);
-            if (action == GLFW.GLFW_PRESS && CombatPanels.onClick(x, y, event.button())) { consumed.add(code); return true; }
-            if (action == GLFW.GLFW_RELEASE && CombatPanels.onRelease(x, y, event.button())) { consumed.remove(code); return true; }
+        if (client.getWindow().handle() == window && playable(client) && active()) {
+            if (MobaCamera.active()) {
+                pointerMoved();
+                double x = guiX(client), y = guiY(client);
+                if (action == GLFW.GLFW_PRESS && CombatPanels.onClick(x, y, event.button())) { consumed.add(code); return true; }
+                if (action == GLFW.GLFW_RELEASE && CombatPanels.onRelease(x, y, event.button())) { consumed.remove(code); return true; }
+                boolean right = event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+                if (action == GLFW.GLFW_PRESS && (right || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT)
+                        && preview == 0 && dragSlot == 0
+                        && (CombatPreferences.leagueControls() || client.player.getInventory().getSelectedSlot() == 0)
+                        && hoverAttack(client, right)) {
+                    consumed.add(code);
+                    return true;
+                }
+            }
             if (CombatPreferences.leagueControls() && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
                 if (action == GLFW.GLFW_RELEASE) { consumed.remove(code); return true; }
                 if (action == GLFW.GLFW_PRESS) {
-                    if (dragSlot != 0) cancelSkillDrag();
-                    else navigate(client);
+                    boolean right = event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+                    if (right) {
+                        if (dragSlot != 0 || preview != 0) { interrupt(); selectWeapon(client); }
+                        else if (MobaCamera.cursorTarget().valid()) {
+                            selectWeapon(client);
+                            send(Wire.BASIC_TAP, 1);
+                        }
+                    }
                     consumed.add(code);
                 }
                 return true;
@@ -328,27 +392,37 @@ public final class SkeletonClient implements ClientModInitializer {
                 event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT);
     }
 
+    private static boolean hoverAttack(Minecraft client, boolean manualFallback) {
+        var cursor = MobaCamera.cursorTarget();
+        if (!cursor.valid() || cursor.entity() < 0 || !ClientPlayNetworking.canSend(Wire.BasicTarget.TYPE)) return false;
+        if (!ClientControl.allowsAttack()) return true;
+        selectWeapon(client);
+        Vec3 direction = cursor.point().subtract(client.player.getEyePosition()).normalize();
+        ClientPlayNetworking.send(new Wire.BasicTarget(nextSequence(), cursor.entity(), manualFallback,
+                (float)direction.x, (float)direction.y, (float)direction.z));
+        return true;
+    }
+
     private static boolean leagueKey(long window, int action, KeyEvent event) {
         var client = Minecraft.getInstance();
         if (client.getWindow().handle() != window || !active() || !CombatPreferences.leagueControls()) return false;
         int code = event.key();
+        int skill = BattleKeys.skillSlot(code);
         if (action == GLFW.GLFW_RELEASE && consumed.remove(code)) {
-            if (code == GLFW.GLFW_KEY_A) rangeKey = false;
+            finishSkillPreview(client, skill);
             return true;
         }
         if (action == GLFW.GLFW_REPEAT) return consumed.contains(code);
         if (action != GLFW.GLFW_PRESS || !playable(client)) return false;
-        int slot = switch (code) { case GLFW.GLFW_KEY_Q -> 2; case GLFW.GLFW_KEY_W -> 3;
-            case GLFW.GLFW_KEY_E -> 4; case GLFW.GLFW_KEY_R -> 5; default -> 0; };
-        if (slot != 0) castSkill(slot);
-        else if (code == GLFW.GLFW_KEY_D || code == GLFW.GLFW_KEY_F) send(Wire.SUMMONER, code == GLFW.GLFW_KEY_D ? 1 : 2);
-        else if (code >= GLFW.GLFW_KEY_1 && code <= GLFW.GLFW_KEY_6) send(Wire.EQUIPMENT, code - GLFW.GLFW_KEY_1 + 1);
-        else if (code == GLFW.GLFW_KEY_A) rangeKey = true;
-        else if (code == GLFW.GLFW_KEY_C) {
-            interrupt(); ClientNavigation.clear(); send(Wire.NAVIGATION_CANCEL, 0);
+        int summoner = BattleKeys.summonerSlot(code);
+        int equipment = BattleKeys.equipmentSlot(code);
+        if (skill != 0) beginSkillPreview(client, skill, (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0);
+        else if (summoner != 0) send(Wire.SUMMONER, summoner);
+        else if (equipment != 0) send(Wire.EQUIPMENT, equipment);
+        else if (!CombatPreferences.details() && code == BattleKeys.inventoryKey(false)) {
+            interrupt();
             client.setScreen(new InventoryScreen(client.player));
-        } else if (event.key() == GLFW.GLFW_KEY_S || event.key() == GLFW.GLFW_KEY_SPACE) { }
-        else return false;
+        } else return false;
         consumed.add(code);
         return true;
     }
@@ -370,21 +444,40 @@ public final class SkeletonClient implements ClientModInitializer {
         }
     }
 
-    private static void navigate(Minecraft client) {
-        var cursor = MobaCamera.cursorTarget();
-        if (!cursor.valid() || !ClientPlayNetworking.canSend(Wire.Navigate.TYPE)) return;
+    private static void beginSkillPreview(Minecraft client, int slot, boolean upgrade) {
         interrupt(); selectWeapon(client);
-        int sequence = nextSequence(); ClientNavigation.pending(sequence);
-        Vec3 point = cursor.point();
-        ClientPlayNetworking.send(new Wire.Navigate(sequence, cursor.entity(), point.x, point.y, point.z, true));
+        if (upgrade) { send(Wire.UPGRADE, slot); return; }
+        if (SkeletonGuide.rank(state, slot) == 0) {
+            if (CombatPreferences.details()) CombatPanels.unlearnedSkill(slot);
+            else client.player.displayClientMessage(
+                    CombatFeedback.NOTICE.message(SkeletonGuide.learningHint(state, slot)).withColor(0xffda89), true);
+            return;
+        }
+        if (!ClientControl.allowsCast()) return;
+        preview = slot;
+        previewStarted = System.nanoTime();
+        var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
+        if (MobaCamera.active() && skill != null && skill.has("drag") && !CombatPanels.pointerOverPanel()) {
+            var cursor = MobaCamera.cursorTarget();
+            if (cursor.valid()) dragOrigin = cursor.point();
+        }
+        send(Wire.CAST_BEGIN, slot);
     }
 
-    public static void castSkill(int slot) {
-        var client = Minecraft.getInstance();
-        if (!active() || !playable(client) || slot < 2 || slot > 5) return;
-        interrupt(); selectWeapon(client);
-        if (ctrl()) send(Wire.UPGRADE, slot);
-        else send(Wire.CAST, slot);
+    private static void finishSkillPreview(Minecraft client, int slot) {
+        if (preview == 0 || preview != slot) return;
+        boolean manual = previewChargeTicks() >= 4;
+        Vec3 origin = dragOrigin;
+        preview = 0; dragOrigin = null; previewStarted = 0;
+        if (!playable(client) || !active() || !ClientControl.allowsCast() || client.player.getInventory().getSelectedSlot() != 0) {
+            send(Wire.CAST_CANCEL, slot);
+            return;
+        }
+        if (manual && origin != null && ClientPlayNetworking.canSend(Wire.CastIntent.TYPE)) {
+            Vec3 end = MobaCamera.aimPoint();
+            ClientPlayNetworking.send(new Wire.CastIntent(nextSequence(), slot, Wire.CAST_RELEASE_MANUAL,
+                    origin.x, origin.y, origin.z, end.x, end.y, end.z));
+        } else send(manual ? Wire.CAST_RELEASE_MANUAL : Wire.CAST_RELEASE, slot);
     }
 
     public static void beginSkillDrag(int slot) {
@@ -407,9 +500,9 @@ public final class SkeletonClient implements ClientModInitializer {
         if (!playable(client) || !active() || !ClientControl.allowsCast()) { send(Wire.CAST_CANCEL, slot); return; }
         if (origin != null && ClientPlayNetworking.canSend(Wire.CastIntent.TYPE)) {
             int sequence = nextSequence();
-            ClientPlayNetworking.send(new Wire.CastIntent(sequence, slot, Wire.CAST_RELEASE,
+            ClientPlayNetworking.send(new Wire.CastIntent(sequence, slot, Wire.CAST_RELEASE_MANUAL,
                     origin.x, origin.y, origin.z, end.x, end.y, end.z));
-        } else send(Wire.CAST_RELEASE, slot);
+        } else send(Wire.CAST_RELEASE_MANUAL, slot);
     }
 
     public static void cancelSkillDrag() { interrupt(); }
@@ -425,12 +518,7 @@ public final class SkeletonClient implements ClientModInitializer {
         boolean use = rightClick || matches.test(client.options.keyUse);
         if (action == GLFW.GLFW_RELEASE) {
             if (!consumed.remove(code)) return false;
-            if (preview != 0 && preview == slot) {
-                preview = 0;
-                previewStarted = 0;
-                if (active() && playable(client) && client.player.getInventory().getSelectedSlot() == 0)
-                    send(Wire.CAST_RELEASE, slot);
-            }
+            finishSkillPreview(client, slot);
             if (use && firing) {
                 firing = false;
                 send(Wire.BASIC_STOP, 1);
@@ -446,28 +534,19 @@ public final class SkeletonClient implements ClientModInitializer {
         if (active() && preview != 0 && (rightClick || use)) {
             interrupt();
             selectWeapon(client);
-        } else if (active() && slot >= 2 && slot <= 5) {
-            interrupt();
-            selectWeapon(client);
-            if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0) send(Wire.UPGRADE, slot);
-            else if (SkeletonGuide.rank(state, slot) == 0) {
-                client.player.displayClientMessage(SkeletonGuide.text(SkeletonGuide.learningHint(state, slot), 0xffda89), true);
-            } else {
-                preview = slot;
-                previewStarted = System.nanoTime();
-                send(Wire.CAST_BEGIN, slot);
-            }
+        } else if (active() && !CombatPreferences.leagueControls() && slot >= 2 && slot <= 5) {
+            beginSkillPreview(client, slot, (modifiers & GLFW.GLFW_MOD_CONTROL) != 0);
         } else if (use) {
-            switch (ClientRoster.role(model(client.player.getMainHandItem()))) {
-                case "select" -> client.setScreen(new SkeletonScreen(false));
-                case "upgrade" -> client.setScreen(new SkeletonScreen(true));
-                case "exit" -> send(Wire.LEAVE, 9);
-                case "basic" -> {
-                    if (!active()) return false;
-                    selectWeapon(client);
-                    if (ClientControl.allowsAttack()) startHeldAttack();
+            var held = client.player.getMainHandItem();
+            if (!ControlItemActions.activate(held)) {
+                switch (ClientRoster.role(model(held))) {
+                    case "basic" -> {
+                        if (!active()) return false;
+                        selectWeapon(client);
+                        if (ClientControl.allowsAttack()) startHeldAttack();
+                    }
+                    default -> { return false; }
                 }
-                default -> { return false; }
             }
         } else {
             if (slot != 0) interrupt();
@@ -485,7 +564,7 @@ public final class SkeletonClient implements ClientModInitializer {
     static void interrupt() {
         int casting = dragSlot != 0 ? dragSlot : preview;
         preview = 0;
-        dragSlot = 0; dragOrigin = null; previewStarted = 0; rangeKey = false;
+        dragSlot = 0; dragOrigin = null; previewStarted = 0;
         if (casting != 0) send(Wire.CAST_CANCEL, casting);
         if (firing) {
             firing = false;
@@ -499,12 +578,11 @@ public final class SkeletonClient implements ClientModInitializer {
     private static void clearActorActions(int actor) {
         var player = Minecraft.getInstance().player;
         if (player != null && player.getId() == actor) { actionDirection = null; actionUntil = 0; actionSerial = 0; }
-        BowCycle.clear(actor); PlayerActions.clear(actor); GpuSkillFx.end(actor); ClientRegions.clear(actor); ClientObjects.clear(actor);
+        BowCycle.clear(actor); PlayerActions.clear(actor); GpuSkillFx.end(actor); ClientRegions.clear(actor); ClientObjects.clear(actor); ClientTerrain.clear(actor); ClientStatusCounts.clear(actor);
     }
     private static void clearVisuals() {
         actionDirection = null; actionUntil = 0; actionSerial = 0;
-        ClientNavigation.clear();
-        ClientMotion.clear(); ClientControl.clear(); ClientHover.clear(); ClientRegions.clear(); ClientObjects.clear(); PlayerActions.clear();
+        ClientMotion.clear(); ClientControl.clear(); ClientHover.clear(); ClientRegions.clear(); ClientObjects.clear(); ClientTerrain.clear(); ClientStatusCounts.clear(); PlayerActions.clear();
         GpuSkillFx.clear(); SkeletonVisuals.clear();
     }
 }

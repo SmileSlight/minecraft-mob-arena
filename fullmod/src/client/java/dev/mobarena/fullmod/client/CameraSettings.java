@@ -9,6 +9,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /** Local presentation only; changing these values cannot grant combat range or server visibility. */
 final class CameraSettings {
+    static final float MIN_DISTANCE = 6, MAX_DISTANCE = 24;
     static float pitch = 45, distance = 11;
     static double panSpeed = 12, panLimit = 24, edgeMargin = 20;
 
@@ -20,7 +21,7 @@ final class CameraSettings {
             if (Files.exists(file)) {
                 var json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
                 pitch = (float)value(json, "pitch", 45, 20, 70);
-                distance = (float)value(json, "distance", 11, 6, 24);
+                distance = (float)value(json, "distance", 11, MIN_DISTANCE, MAX_DISTANCE);
                 panSpeed = value(json, "edge_pan_speed", 12, 1, 32);
                 panLimit = value(json, "max_pan_distance", 24, 4, 32);
                 edgeMargin = value(json, "edge_margin_pixels", 20, 4, 64);

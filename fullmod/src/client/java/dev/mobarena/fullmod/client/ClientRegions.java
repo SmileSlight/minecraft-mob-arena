@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Both model and shader renderers reconstruct the same authoritative area at frame time. */
 public final class ClientRegions {
-    public record Sample(int actor, int serial, String hero, String skill, Vec3 center, Vec3 direction,
+    public record Sample(int actor, int serial, String hero, String skill, int target, Vec3 center, Vec3 direction,
                          double age, int remaining, JsonObject definition) {
         public JsonObject area() { return ClientRoster.object(definition, "area"); }
     }
@@ -161,16 +161,19 @@ public final class ClientRegions {
                     }
                     double t = Math.clamp((age - ClientRoster.number(a, "tick", 0))
                             / Math.max(1, ClientRoster.number(b, "tick", 0) - ClientRoster.number(a, "tick", 0)), 0, 1);
-                    center = offset(state.origin, state.heading, a).lerp(offset(state.origin, state.heading, b), t);
+                    Vec3 from = offset(state.origin, state.heading, a), to = offset(state.origin, state.heading, b);
+                    center = from.lerp(to, t);
+                    Vec3 tangent = to.subtract(from);
+                    if (tangent.lengthSqr() > .000001) direction = tangent.normalize();
                     if (state.reflectionNormal != null) {
                         center = state.reflectionPoint.add(reflect(center.subtract(state.reflectionPoint), state.reflectionNormal))
                                 .add(state.reflectionNormal.scale(.06));
-                        direction = reflect(state.heading, state.reflectionNormal).normalize();
+                        direction = reflect(direction, state.reflectionNormal).normalize();
                     }
                 }
             }
             if (finite(center)) result.add(new Sample(entry.getKey().actor, entry.getKey().serial, state.hero, state.skill,
-                    center, direction, age, (int)Math.clamp(Math.ceil(state.until - frameTick), 0, Integer.MAX_VALUE), state.definition));
+                    checkpoint.target(), center, direction, age, (int)Math.clamp(Math.ceil(state.until - frameTick), 0, Integer.MAX_VALUE), state.definition));
         }
         return result;
     }
@@ -198,6 +201,8 @@ public final class ClientRegions {
             definition.addProperty("_dragged", true);
         }
         definition.addProperty("_castScale", message.castScale());
+        if ((message.flags() & Wire.REGION_CONSUMED) != 0)
+            definition.addProperty("_consumedBuff", ClientRoster.string(definition, "consumeBuff", ""));
         return definition;
     }
     private static Vec3 offset(Vec3 origin, Vec3 direction, JsonObject point) {

@@ -1,6 +1,6 @@
 {
   "name": "流浪者",
-  "description": "跋涉极地冻原的寒骨控制射手。流浪者凭冰原回能盾步与三次踏雪幻步稳控交战距离，既能用越过小兵直击英雄的寒骨追猎箭严惩疾跑逃兵，也能筑起附带法术格挡的寒霜冰镜与大范围凛冬冻墓反制突进。",
+  "description": "最擅长远距离风筝的寒骨射手。每三发普攻冻缓敌人，再用穿兵寒箭和退步控制间距。",
   "icon": "BOW",
   "hidden": false,
   "skins": [
@@ -63,18 +63,22 @@
       1915
     ],
     "pointsPerLevel": 1,
-    "killXp": 12
+    "killXp": 12,
+    "bonusPointLevels": [
+      17,
+      18
+    ]
   },
   "skills": {
     "rime": {
-      "name": "踏霜凝息",
-      "description": "立于冰块、浮冰或雪地等寒霜表面时周期性触发：回复9/9/9/9点能量，获得21.6/21.6/21.6/21.6点白盾（持续1.5秒）并附加「加速」（持续1秒）。",
-      "trigger": "pulse",
+      "name": "寒霜息",
+      "description": "每第三次对敌人有效的普攻附加25%减速，持续1.5秒。普攻或主动技能命中已经减速的敌人，回复9点能量并提高15%移速1秒，在冰雪地面时回复量改为14点。回能每2秒可触发一次。",
+      "trigger": "offensive_hit",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "cooldown": 0,
+      "cooldown": 2,
       "cost": 0,
       "interval": 40,
       "effects": [
@@ -84,12 +88,14 @@
           "amount": 9
         },
         {
-          "type": "shield",
+          "type": "resource",
           "target": "self",
-          "amount": 21.6,
-          "perRank": 0,
-          "apRatio": 0,
-          "duration": 30
+          "amount": 5,
+          "condition": {
+            "type": "surface_tag",
+            "subject": "self",
+            "key": "mobarena:roster/frost"
+          }
         },
         {
           "type": "buff",
@@ -100,18 +106,20 @@
         }
       ],
       "condition": {
-        "type": "surface_tag",
-        "subject": "self",
-        "key": "mobarena:roster/frost"
+        "type": "buff",
+        "subject": "target",
+        "key": "slow",
+        "value": 1
       },
-      "summary": "踏足冰雪地表时周期性回复能量，并自动获得短暂白盾与移速加成。"
+      "summary": "每第三次普攻减速敌人，攻击已减速的目标会回能并加速。",
+      "hostileTrigger": true
     },
     "fletch": {
-      "name": "寒骨追猎箭",
-      "description": "向前射出穿兵寒箭（碰撞半径0.7格），造成57.6/72/86.4/100.8点物理伤害（+45%攻击力），附加「减速」（持续1.5秒）与「攻速减缓」（持续1.5秒）。\n若目标正在疾跑，额外造成32.4/39.6/46.8/54点魔法伤害；若目标同时已带有「减速」且正在疾跑，还会额外附加「残废」（持续1.3秒）。\n弹道规则：弹道伤害目标仅限玩家，穿过怪物等未被纳入伤害目标的单位；实体可拦截，队友也可挡弹；墙体可拦截。首个目标后可再穿透2个目标，每次命中保留前次75%伤害。\n充能：最多储存2次充能，每7秒回复一次。",
+      "name": "追猎寒箭",
+      "description": "射出半径0.7格的寒箭，只命中敌方玩家，最多穿透3人，后续伤害每次保留75%。造成58/74/90/106/122（+45%攻击力）点物理伤害，附加30%减速和20%攻速降低，持续1.5秒。疾跑目标额外受到34/42/50/58/66点魔法伤害。已减速的疾跑目标还会残废1.3秒。最多储存2支箭，每7秒恢复1支。",
       "trigger": "cast",
       "slot": 1,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 5,
@@ -145,8 +153,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 57.6,
-          "perRank": 14.4,
+          "amount": 58,
+          "perRank": 16,
           "adRatio": 0.45,
           "apRatio": 0
         },
@@ -154,8 +162,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 32.4,
-          "perRank": 7.2,
+          "amount": 34,
+          "perRank": 8,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -201,21 +209,21 @@
           "passThroughExcluded": true
         }
       },
-      "summary": "储存两次充能射出无视怪物、只穿透命中敌方英雄的寒箭，附带「减速」与「攻速减缓」；命中疾跑逃兵还会追加魔法伤害甚至「残废」。",
+      "summary": "寒箭射穿怪物，只伤害敌方玩家。减缓移速和攻速，对疾跑敌人额外造成魔伤。",
       "charges": {
         "max": 2,
         "rechargeSeconds": 7
       }
     },
     "iceblind": {
-      "name": "寒霜冰镜",
-      "description": "在前方升起可阻挡通行与弹道的临时浮冰掩体（可被拆毁），同时自身获得36/48.6/61.2/73.8点白盾（持续2秒）、「免疫控制」（持续0.25秒），以及法术格挡（抵挡1次完整技能，持续3秒）。",
+      "name": "冰镜",
+      "description": "在前方竖起4秒浮冰墙，阻挡通行和弹道。获得一次法术格挡，持续3秒。",
       "trigger": "cast",
       "slot": 2,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "cooldown": 11,
+      "cooldown": 12,
       "cost": 13,
       "interval": 20,
       "effects": [
@@ -224,20 +232,6 @@
           "target": "self",
           "key": "packed_ice",
           "duration": 80
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 36,
-          "perRank": 12.6,
-          "apRatio": 0,
-          "duration": 40
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "cc_immune",
-          "duration": 5
         },
         {
           "type": "shield",
@@ -251,14 +245,14 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "在前方筑起临时冰墙掩体并获得短暂白盾、「免疫控制」与一次法术格挡，化解敌方关键先手。"
+      "summary": "竖起浮冰墙并挡下一个完整的敌方技能。"
     },
     "snowshoe": {
-      "name": "踏雪幻步",
-      "description": "净化自身软控制，向后撤步最多2.784格并获得短暂缓降，同时附加「加速」（持续1.5秒）。\n充能：最多储存3次充能，每11秒回复一次（实际后撤路径仍受碰撞与地形校验限制）。",
+      "name": "踏雪步",
+      "description": "向后撤步最多3.64格，净化软控并缓降。移速提高20%，持续1.5秒。最多2次充能，每10秒回复一次。",
       "trigger": "cast",
       "slot": 3,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
       "cooldown": 8,
@@ -268,8 +262,8 @@
         {
           "type": "recoil",
           "target": "self",
-          "amount": 0.58,
-          "perRank": 0.07
+          "amount": 0.5833333333333334,
+          "perRank": 0
         },
         {
           "type": "cleanse",
@@ -290,18 +284,19 @@
         }
       ],
       "input": "aimed",
-      "summary": "储存三次充能灵巧后撤，净化自身软控制并获得移速加成与缓降，拉扯能力拉满。",
+      "summary": "灵巧后退，净化软控、加速并缓降。可以储存两次充能。",
       "charges": {
-        "max": 3,
-        "rechargeSeconds": 11
-      }
+        "max": 2,
+        "rechargeSeconds": 10
+      },
+      "movementRangeScale": 1.3
     },
     "thaw": {
       "name": "凛冬冻墓",
-      "description": "在选定地面展开环状冻墓（外圈半径3.8格，内圈半径1.8格），预警0.65秒后首次生效：对环内敌人造成95.4/118.8/142.2/165.6点魔法伤害（+50%法术强度），附加「减速」（持续1.5秒）与「重伤」（持续2秒）。",
+      "description": "在12格内选地，外圈半径3.8格、内圈半径1.8格。预警0.65秒后造成96/120/144/168/192（+50%法术强度）点魔法伤害，减速55%持续1.6秒，并施加50%重伤2.5秒。由本技能击杀目标时缩短「踏雪步」剩余冷却3秒。",
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 4,
+      "maxRank": 5,
       "requiredLevel": 3,
       "levelStep": 3,
       "cooldown": 19,
@@ -312,8 +307,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 95.4,
-          "perRank": 23.4,
+          "amount": 96,
+          "perRank": 24,
           "adRatio": 0,
           "apRatio": 0.5
         },
@@ -322,14 +317,14 @@
           "target": "enemy",
           "key": "slow",
           "amount": 0.55,
-          "duration": 30
+          "duration": 32
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grievous",
-          "amount": 1,
-          "duration": 40
+          "amount": 0.5,
+          "duration": 50
         }
       ],
       "input": "aimed",
@@ -345,12 +340,12 @@
         "innerRadius": 1.8,
         "range": 12
       },
-      "summary": "在目标地点布下环状寒冰冻墓，短暂预警后开裂造成魔法伤害、强力「减速」与「重伤」；击杀目标还会联动缩减「踏雪幻步」冷却。"
+      "summary": "在远处布下冻墓环，爆裂后减速并施加重伤。该技能击杀会加快踏雪步。"
     },
     "frost_refund": {
-      "name": "被动联动 · 踏霜追猎",
-      "summary": "击杀敌人时自动缩短「踏雪幻步」的剩余冷却，便于追击或拉扯。",
-      "description": "击杀敌人时由职业机制自动触发：减少自身「踏雪幻步」剩余冷却3秒。",
+      "name": "踏霜追猎",
+      "summary": "凛冬冻墓击杀缩短踏雪步冷却。",
+      "description": "凛冬冻墓击杀敌人时，踏雪步回复充能的时间缩短3秒。",
       "trigger": "kill",
       "slot": 0,
       "maxRank": 4,
@@ -366,6 +361,31 @@
           "key": "snowshoe",
           "seconds": 3,
           "percent": 0
+        }
+      ],
+      "triggerSource": "thaw",
+      "hostileTrigger": true
+    },
+    "frost_third_hit": {
+      "name": "三弦凝霜",
+      "summary": "每第三次普攻命中使敌人减速。",
+      "description": "每第三次对敌人有效的普攻，使目标减速25%，持续1.5秒。",
+      "trigger": "attack",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 0,
+      "cost": 0,
+      "attackEvery": 3,
+      "hostileTrigger": true,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.25,
+          "duration": 30
         }
       ]
     }
@@ -395,5 +415,6 @@
     "cast": "minecraft:entity.stray.ambient",
     "kill": "minecraft:entity.stray.death",
     "cancel": "minecraft:block.tripwire.click_off"
-  }
+  },
+  "earlyOffensiveHit": true
 }
