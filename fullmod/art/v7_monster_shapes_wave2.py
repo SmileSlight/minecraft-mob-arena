@@ -91,8 +91,14 @@ def _bee_wing(mesh, name, side, rear=False):
 def _bee():
     mesh = Shape()
     mesh.bone("body")
-    mesh.bone("head", "body", (0, 16.15, -5.7))
+    # The reference head meets the thorax immediately beneath the neck clasp.
+    # Keep its full block depth, but bring its rear surface to z=-.95 instead
+    # of leaving a 2.345px air gap ahead of the striped abdomen.
+    mesh.bone("head", "body", (0, 16.15, -3.6))
     _soft_box(mesh, "head", C, 0, 0, 0, 7.6, 6.85, 5.3, .25)
+    # A real furry thorax overlaps both volumes and remains attached when the
+    # head turns. The bronze clasp wraps this anatomy rather than spanning air.
+    _soft_box(mesh, "body", C, 0, 16.25, -.7, 7.2, 6.5, 2.1, .20)
     mesh.bone("abdomen", "body", (0, 16.35, -.65))
     for i, material in enumerate((C, D, C, D, C, D)):
         _soft_box(mesh, "abdomen", material, 0, 0, .65 + i * 1.35,
@@ -104,7 +110,7 @@ def _bee():
                             -2.4 + j * 2.4, .24 + i * 1.35 + (j % 2) * .13,
                             .24, .68, .72)
     # A narrow bronze neck clasp, with a hanging open hex pendant on each side.
-    mesh.center("body", T, 0, 12.72, -.92, 7.5, .26, .56)
+    mesh.center("body", T, 0, 12.72, -.92, 7.8, .26, .56)
     for sign, side in SIDES:
         mesh.center("body", T, sign * 3.88, 15.4, -.96, .25, 5.55, .50)
         pendant = mesh.bone("clasp_" + side, "body", (sign * 4.03, 16.6, -.96))
@@ -130,7 +136,7 @@ def _bee():
         mesh.center(antenna, D, sign * .94, -2.08, -.81, .63, .62, .63)
         _bee_wing(mesh, "wing_" + side, side)
         _bee_wing(mesh, "wing_rear_" + side, side, True)
-        for i, z in enumerate((-3.9, -.7, 3.0)):
+        for i, z in enumerate((-.9, 2.3, 5.3)):
             leg = mesh.bone(f"leg_{side}_{i}", "body", (sign * 2.45, 19.45, z))
             mesh.rod(f"leg_upper_{side}_{i}", leg, D, (0, 0, 0),
                      (sign * .55, 1.45, .48), .69, .71)
@@ -471,23 +477,47 @@ def _chicken_jockey():
         mesh.center("body", T, sign * 2.66, 12.47, 2.16, .20, .57, .70)
         mesh.rod("rein_" + side, "body", D, (sign * 2.05, 10.6, -4.8),
                  (sign * 1.6, 10.4, .6), .18, .23)
-        mesh.rod("scarf_edge_" + side, "body", A, (sign * 2.15, 11.8, -4.8),
-                 (0, 15.6, -5.0), .55, .28)
+        # The neck/chest feather envelope reaches z=-6.33 in this band.  Keep
+        # the loose red kerchief in front of that surface instead of burying
+        # its border and torn panels behind the white plumage.
+        mesh.rod("scarf_edge_" + side, "body", A, (sign * 2.15, 11.8, -6.30),
+                 (0, 15.6, -6.50), .55, .28)
         for i in range(4):
-            mesh.center("body", A, sign * (.45 + i * .48), 14.6 - i * .37, -4.65,
+            mesh.center("body", A, sign * (.45 + i * .48), 14.6 - i * .37, -6.25,
                         .65, 1.73 - i * .13, .30)
-    # Arcing layered fan tail, with individually named feather pivots.
-    fan = mesh.bone("tail_fan", "body", (0, 13.15, 4.6), (25, 0, 0))
+    # Overlapping sickle feathers rise from the saddle, arc back, then droop.
+    # The original ten named pivots remain the rig contract; dense stepped
+    # vanes replace the sparse upward bars without moving the rider or feet.
+    fan = mesh.bone("tail_fan", "body", (0, 13.15, 4.6))
     for sign, side in SIDES:
         for i in range(5):
             feather = mesh.bone(f"tail_feather_{side}_{i}", fan,
-                                (sign * (.22 + i * .49), .12 + i * .10, 0),
-                                (16 + i * 5, sign * (5 + i * 5), sign * i * 3))
-            for j in range(4):
-                mesh.center(feather, P if j < 3 else C,
-                            sign * j * .12, -j * .52, .63 + j * 1.05,
-                            1.04 - j * .11, .55, 1.39)
-            mesh.center(feather, P, sign * .53, -1.32, 4.60, .61, .48, 1.2)
+                                (sign * (.25 + i * .50), .15 + i * .18, 0))
+            length, drop, lift = 8.0 - i * .58, 5.0 - i * .28, 3.1 + i * .12
+            for j in range(10):
+                if j == 0 and i in (2, 3):
+                    continue  # These root sections sit wholly inside the rump.
+                u0, u1 = j / 10, (j + 1) / 10
+                u = (u0 + u1) / 2
+                y0 = -lift * math.sin(math.pi * u0) + drop * u0 * u0
+                y1 = -lift * math.sin(math.pi * u1) + drop * u1 * u1
+                width = (1.40 - i * .055) * (1 - .73 * u ** 3)
+                x = sign * (.18 + i * .25) * u
+                # Two overlapping vane strips make a solid curved feather,
+                # with fine irregular edges rather than isolated crossbars.
+                for vane in (-1, 1):
+                    mesh.center(feather, P if (j + i + vane) % 4 else C,
+                                x + vane * width * .25, (y0 + y1) / 2 + vane * .025 + .05,
+                                length * u - .08,
+                                width * .55, abs(y1 - y0) + .28, length / 10 + .24)
+            # Short coverts overlap the roots and close the back-view gaps.
+            for j in range(5):
+                if j == 0 and i > 0:
+                    continue  # Covered by the body and neighbouring root feathers.
+                u = (j + .5) / 5
+                mesh.center(feather, C if j % 3 == 0 else P,
+                            sign * .20 * u, -.26 - 1.55 * math.sin(math.pi * u) + 1.9 * u * u,
+                            2.9 * u, 1.42 - .55 * u, .62, .91)
     _chicken_rider(mesh)
     return mesh.bones
 

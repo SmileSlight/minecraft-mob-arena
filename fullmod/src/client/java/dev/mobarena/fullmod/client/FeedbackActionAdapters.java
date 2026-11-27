@@ -100,21 +100,37 @@ public final class FeedbackActionAdapters {
                 0, 0, .008F * amount, -.012F * amount, 0, 0, 1);
     }
 
+    /** Shared owner/observer aim gate: accepted attack/cast clips, confirmed recoil, or the authoritative R lease. */
+    public static float pillagerAimWeight(int actor) { return pillagerAimWeight(actor, PlayerActions.actionView(actor)); }
+
+    private static float pillagerAimWeight(int actor, PlayerActions.ActionView view) {
+        float aim = PlayerActions.braceWeight(actor);
+        if (PlayerActions.shotPhase(actor) >= 0) aim = 1;
+        if (view != null && (view.skill().isEmpty() || view.skill().equals("powder_bolt") || view.skill().equals("curtain_salvo")))
+            aim = Math.max(aim, view.weight());
+        return Math.clamp(aim, 0, 1);
+    }
+
     private static BonePose pillager(int actor, PlayerActions.ActionView view, BonePose authored) {
         float brace = PlayerActions.braceWeight(actor), shotPhase = PlayerActions.shotPhase(actor);
         float load = view != null && view.skill().isEmpty() ? smooth(Math.min(1, view.phase() / .6F)) : 0;
         float shot = shotPhase < 0 ? 0 : 1 - smooth(shotPhase);
         if (PlayerActions.shotEmpowered(actor)) shot *= 1.35F;
+        // Reference idle: shoulder remains lowered, the grip sits at the waist and the muzzle slopes toward the knee.
+        // The shoulder and grip-centered wrist supply this pose; native display, scale and item translation stay authored.
+        BonePose carry = new BonePose(BonePose.Joint.ZERO, BonePose.Joint.ZERO,
+                rotation(-.58F, -.10F, -.045F), rotation(-.16F, .12F, .06F),
+                BonePose.Joint.ZERO, BonePose.Joint.ZERO, 0, 0, 0, 0, 0, 0, 1);
         // Weapon X/Y/Z author axes stay orthogonal; pitch moves both grips together, with no item swaps.
         BonePose ready = new BonePose(rotation(-.025F * brace, 0, 0), rotation(.05F * brace, -.12F, 0),
                 joint(0, 0, .95F * shot, -1.553F - .18F * shot - .025F * load, -.157F, -.035F),
                 joint(0, 0, .85F * shot - .45F * load, -1.431F - .17F * shot - .025F * load, .506F - .025F * load, .14F),
                 rotation(-.48F * brace, 0, .07F * brace), rotation(.16F * brace, 0, -.06F * brace),
                 0, -.055F * brace, .015F * shot, -.025F * shot, 0, 0, 1);
-        if (view == null || view.skill().isEmpty() || view.skill().equals("curtain_salvo")) return ready;
-        // Q/W/E authored curves own their limbs. Blend their keyed pose from the same steady grip.
-        float weight = Math.clamp(authored.weight(), 0, 1);
-        return mix(ready, authored, weight);
+        if (view == null || view.skill().isEmpty() || view.skill().equals("curtain_salvo"))
+            return mix(carry, ready, pillagerAimWeight(actor, view));
+        // Q/W/E retain their authored actions and recover into low carry, rather than a permanent aimed grip.
+        return mix(carry, authored, Math.clamp(view.weight(), 0, 1));
     }
 
     /** A mouth/core/front-claw impulse for creature first-person grips, with no imaginary player arms. */

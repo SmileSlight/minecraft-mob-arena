@@ -19,6 +19,12 @@ PALETTES = {
     "ghast": ("D3D1C6", "B9B9B0", "514940", "A75442", "E0DDD2", "F69A50", "292A29", "A3A49F"),
 }
 
+# The lit fuse is cosmetic geometry.  Only its smoke is translucent and only
+# its flame emits; the green skin, warm eyes and powder tank stay normal-lit.
+EXTRA_MATERIALS = {"creeper": {"FUSE_SMOKE": "e1e1da"}}
+BONE_ALPHAS = {"creeper": {"fuse_smoke": {"FUSE_SMOKE": 100}}}
+EMISSIVE_BONES = {"creeper": ("fuse_flame",)}
+
 FORM_INFO = {
     "creeper": {"hover": 0, "features": "four independent short feet; crossed hide harness; single TNT tank and fuse"},
     "wither": {"hover": .50, "features": "three skulls and jaws; open barrel ribs; five-joint spine; torn shoulder shrouds"},
@@ -163,9 +169,24 @@ def _creeper():
             _center(mesh, "powder_tank", T, xx, yy, 1.98, .19, .22, .18)
     _center(mesh, "powder_tank", D, 0, -4.99, 0, 2.5, .66, 2.5)
     _center(mesh, "powder_tank", T, 0, -5.45, 0, 1.65, .50, 1.65)
-    _front_bar(mesh, "fuse", "powder_tank", S, (0, -5.6, 1.05), (.55, -7.75, 1.17), .43, .43)
-    _center(mesh, "fuse", A, 0, 2.13, 0, .74, .74, .74)
-    _center(mesh, "fuse", E, .03, 2.36, -.03, .38, .62, .42)
+    fuse_tip = (.55, -12.9, 1.17)
+    _front_bar(mesh, "fuse", "powder_tank", S, (0, -5.6, 1.05), fuse_tip, .43, .43)
+    # A small stepped tongue and separated white puffs match the neutral
+    # three-view's burning wick, without particles, fire blocks or hitboxes.
+    mesh.bone("fuse_flame", "powder_tank", fuse_tip)
+    _center(mesh, "fuse_flame", A, 0, -.50, 0, .82, 1.05, .78)
+    _center(mesh, "fuse_flame", A, .14, -1.20, .02, .62, .88, .56)
+    _center(mesh, "fuse_flame", A, .28, -1.82, .04, .35, .72, .33)
+    _center(mesh, "fuse_flame", E, -.06, -.54, -.08, .43, .87, .75)
+    _center(mesh, "fuse_flame", E, .08, -1.10, -.04, .31, .68, .54)
+    mesh.bone("fuse_smoke", "powder_tank", fuse_tip)
+    for i in range(6):
+        name = "fuse_smoke_" + str(i)
+        side = -1 if i % 2 else 1
+        mesh.bone(name, "fuse_smoke", (side * (.09 + i * .025), -2.55 - i * .85, .04 * i))
+        size = .42 + (i % 3) * .11
+        _center(mesh, name, "FUSE_SMOKE", 0, 0, 0, size, size, size)
+        _center(mesh, name, "FUSE_SMOKE", side * .17, -.14, .10, size * .72, size * .68, size * .72)
     _center(mesh, "body", S, 0, 8.35, 3.68, 7.95, .92, .54)
     _center(mesh, "body", S, 0, 16.45, 3.68, 7.95, 1.05, .54)
     return _ground(mesh)
@@ -297,16 +318,40 @@ def _elder_guardian():
         for i in range(5):
             _center(mesh, "body", P, sign * (7.7 + (i % 2) * 1.15), -11.4 + i * 3.95,
                     -11.25, .53, 1.6 + (i % 2) * .4, .40)
-    # One recessed huge eye, stepped into an almond and ringed with teal brow.
+    # A solid convex almond: the sclera has depth in both X and Y rather than
+    # seven coplanar white bars.  Each voxel column shares an overlapping rear
+    # volume, and the iris follows the same surface instead of sinking into it.
     mesh.bone("eye", "body", (0, -2.75, -11.18))
-    for yy, ww in ((-4.45, 9.3), (-3.20, 13.3), (-1.55, 15.5),
-                   (.20, 16.2), (1.95, 14.8), (3.55, 11.6), (4.75, 7.3)):
-        _center(mesh, "eye", D, 0, yy, -.12, ww + 1.7, 1.75, .65)
-        _center(mesh, "eye", M, 0, yy, -.53, ww, 1.68, .45)
-    _center(mesh, "eye", A, 0, .1, -.83, 3.58, 9.45, .42)
-    _center(mesh, "eye", E, 0, .1, -1.08, 1.93, 8.20, .17)
-    _center(mesh, "eye", D, 0, .1, -1.20, .87, 8.95, .16)
-    _center(mesh, "eye", E, -.92, -1.6, -1.23, .42, 1.4, .13)
+    eye_rows = ((-4.45, 9.3, 1.80), (-3.20, 13.3, 1.80),
+                (-1.55, 15.5, 1.80), (.20, 16.2, 1.85),
+                (1.95, 14.8, 1.80), (3.55, 11.6, 1.75),
+                (4.75, 7.3, 1.45))
+
+    def eye_front(x, y):
+        radial = max(0, 1 - (x / 8.35) ** 2 - (y / 5.65) ** 2)
+        return -.68 - 2.35 * math.sqrt(radial)
+
+    for yy, ww, hh in eye_rows:
+        _center(mesh, "eye", D, 0, yy, -.12, ww + 1.7, hh + .12, .65)
+        column = ww / 7
+        for i in range(7):
+            xx = -ww / 2 + column * (i + .5)
+            front, back = eye_front(xx, yy), -.28
+            _center(mesh, "eye", M, xx, yy, (front + back) / 2,
+                    column + .045, hh, back - front)
+        # The tall slit is also stepped over the eye's depth profile.  Small
+        # overlaps seal its row seams while keeping one unbroken pupil.
+        for material, width, low, high, projection, depth in (
+                (A, 3.58, -4.625, 4.825, .18, .38),
+                (E, 1.93, -4.00, 4.20, .31, .26),
+                (D, .87, -4.375, 4.575, .41, .23)):
+            top, bottom = max(yy - hh / 2, low), min(yy + hh / 2, high)
+            if bottom > top:
+                front = eye_front(0, yy) - projection
+                _center(mesh, "eye", material, 0, (top + bottom) / 2,
+                        front + depth / 2, width, bottom - top, depth)
+    _center(mesh, "eye", E, -.92, -1.6, eye_front(0, -1.55) - .355,
+            .42, 1.4, .16)
     for sign, word in ((-1, "right"), (1, "left")):
         brow = mesh.bone("brow_" + word, "body", (0, -2.75, -11.9))
         for i in range(5):
@@ -341,6 +386,25 @@ def _elder_guardian():
         for i in range(3):
             _center(mesh, fin, S, sign * (1.2 + i * .6), i * 1.0, i * .7,
                     3.6 - i * .70, .54, 4.2 - i * .8)
+    # The reference's ragged algae fringe attaches to the actual front lip.
+    # Keep the older belly strands too: moving them all forward would leave
+    # the fish's sides bare.  Uneven clumps and open gaps avoid a rigid skirt.
+    front_weeds = mesh.bone("weed_front", "body", (0, 8.65, -11.12))
+    for i, (xx, length, width) in enumerate((
+            (-9.7, 2.7, .56), (-8.1, 4.3, .62), (-6.7, 3.2, .50),
+            (-4.5, 5.0, .64), (-3.2, 3.6, .52), (-1.8, 4.6, .58),
+            (.5, 3.1, .54), (2.0, 5.2, .62), (3.4, 4.0, .50),
+            (5.7, 2.8, .60), (7.1, 4.8, .58), (8.5, 3.5, .50),
+            (9.8, 2.6, .54))):
+        depth = .53 + .07 * (i % 3)
+        lean = (-.17, .10, .21, -.08)[i % 4]
+        _center(mesh, front_weeds, S, xx, length * .28 - .12,
+                .03 * (i % 3), width, length * .62 + .20, depth)
+        _center(mesh, front_weeds, S, xx + lean, length * .77 - .10,
+                -.08 + .06 * (i % 2), width * .68, length * .48 + .12, depth * .72)
+        if i % 3 != 2:
+            _center(mesh, front_weeds, S, xx + (-.29 if i % 2 else .30),
+                    length * .54, -.11, width + .45, .33, depth * .80)
     for i in range(12):
         sign = -1 if i % 2 else 1
         _center(mesh, "body", M, sign * (7.0 + i % 3 * 1.0), 5.8 - i % 5 * 3.7,

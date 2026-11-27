@@ -16,8 +16,27 @@ PALETTES = {
     "ender_dragon": ("391b59", "26242b", "444149", "a34de0", "4d4653", "f6b5ff", "14131b", "36333e"),
     "ender_dragon_grounded": ("391b59", "26242b", "444149", "a34de0", "4d4653", "f6b5ff", "14131b", "36333e"),
     "blaze": ("302c27", "b56420", "b2903c", "ffc126", "484036", "fff1ae", "201e1b", "5b5550"),
-    "charged_creeper": ("514036", "6d8051", "393c38", "5f9e91", "986146", "c0fbff", "17221b", "83915e"),
+    "charged_creeper": ("514036", "6d8051", "393c38", "4fc2e2", "986146", "efffff", "17221b", "83915e"),
     "ravager": ("602c2d", "484943", "c7baa0", "8e5c32", "383a38", "ffb342", "242722", "62625b"),
+}
+
+# Smoke uses its own non-metallic volume; the skull, basalt and twelve rods
+# remain opaque. The renderer separates these materials before submission.
+ALPHAS = {"blaze": {C: 96, S: 40}}
+# Only this authored subtree receives fullbright lighting, never the soot or
+# the complete creature. Child corona volumes inherit the same core pose.
+EMISSIVE_BONES = {
+    "blaze": ("core",),
+    "charged_creeper": ("storm_arc_upper", "storm_arc_middle", "storm_arc_lower",
+                        "skin_fissure_0", "skin_fissure_1", "skin_fissure_2",
+                        "skin_fissure_3", "skin_fissure_4",
+                        "eye_glow_left", "eye_glow_right"),
+}
+BONE_ALPHAS = {
+    "charged_creeper": {
+        **{f"storm_arc_{layer}": {A: 88} for layer in ("upper", "middle", "lower")},
+        **{f"skin_fissure_{index}": {A: 80} for index in range(5)},
+    },
 }
 
 SIDES = ((-1, "right"), (1, "left"))
@@ -247,29 +266,50 @@ def _blaze():
         [(2.1, 3.9, 4.47), (2.1, 2.0, 4.47), (3.5, 2.0, 4.47), (3.5, .9, 4.47)],
     )):
         _chain(mesh, f"skull_fissure_{i}", head, points, A, .13, .14, 1)
-    core = mesh.bone("core", body, (0, 12.0, -.3), (0, 0, 45))
-    mesh.center(core, A, 0, 0, 0, 3.6, 3.6, 3.4)
-    mesh.center(core, E, 0, 0, -1.78, 2.6, 2.65, .2)
-    mesh.center(core, E, 1.8, -.15, -.1, .18, 2.35, 2.5)
-    # The column is deliberately porous: separated soot/basalt fragments, no
-    # player-shaped chest, metal boiler, solid legs, or uninterrupted tube.
+    # The reference has a solid, incandescent sun at the centre of the soot,
+    # not a small gold outline around a dark hole. Overlapping white-gold
+    # volumes expose the same filled core from front, side and rear views.
+    core = mesh.bone("core", body, (0, 12.0, -.3))
+    for y, width, depth in ((-2.55, 2.4, 2.2), (-1.75, 4.1, 3.7),
+                            (-.75, 5.25, 4.65), (.35, 5.5, 4.8),
+                            (1.45, 4.35, 3.9), (2.4, 2.8, 2.5)):
+        mesh.center(core, E, 0, y, 0, width, 1.25, depth)
+    # Broken amber corona, with irregular short rays around the large white
+    # volume. The core subtree alone is emissive; these are not smoke cubes.
+    for i in range(12):
+        angle = i * math.tau / 12
+        radius = 2.5 + .15 * (i % 3)
+        node = mesh.bone(f"core_flare_{i}", core,
+                         (math.cos(angle) * radius, math.sin(angle) * radius * 1.12,
+                          -.08 + .17 * (i % 3)), (0, 0, i * 30))
+        mesh.center(node, A, 0, 0, 0, .65 + .16 * (i % 3), 1.05, 1.65)
+        if i % 3 == 0:
+            mesh.center(node, E, -.12, -.15, -.88, .3, .62, .16)
+    # A continuous but airy charcoal column. Closely spaced, overlapping
+    # low-alpha lobes read as smoke, while their staggered sides leave true
+    # negative space and keep the front of the central sun visible. The old
+    # separated opaque cubes made this silhouette a stack of floating rocks.
     for i in range(25):
-        y = 5.8 + (i // 3) * 1.8
+        y = 5.4 + i * .66
         angle = i * 2.39996
-        radius = 1.15 + .55 * (i % 3)
-        if 9.0 < y < 15.0:
-            radius += .85  # core stays exposed through the centre-front gap
-        x, z = math.cos(angle) * radius, math.sin(angle) * radius + .5
-        node = mesh.bone(f"smoke_{i}", body, (x, y, z), (i * 13 % 39, i * 29 % 90, i * 11 % 43))
-        size = 1.15 + .42 * (i % 4)
-        mesh.center(node, S if i % 3 else C, 0, 0, 0, size, size * .89, size * .92)
+        radius = .55 + .18 * (i % 3)
+        if 9.0 < y < 15.5:
+            radius += .30
+        x, z = math.cos(angle) * radius, math.sin(angle) * radius + .85
+        node = mesh.bone(f"smoke_{i}", body, (x, y, z),
+                         (i * 7 % 25, i * 19 % 90, i * 11 % 31))
+        size = 2.15 + .27 * (i % 4)
+        mesh.center(node, C, 0, 0, 0, size * .70, size * .80, size * .72)
+        mesh.center(node, S, 0, 0, 0, size, size * .57, size * .62)
+        mesh.center(node, S, 0, 0, 0, size * .62, size * .91, size * .91)
     for i in range(8):
         a = i * 2.37
-        radius = 3.4 + .6 * (i % 3)
+        radius = 2.6 + .55 * (i % 3)
         node = mesh.bone(f"basalt_{i}", body,
-                         (math.cos(a) * radius, 8.0 + i * 1.9, math.sin(a) * radius),
+                         (math.cos(a) * radius, 7.5 + i * 2.12, math.sin(a) * radius),
                          (21 + i * 7, i * 17, 13 + i * 3))
-        mesh.center(node, M if i % 2 else D, 0, 0, 0, 1.1 + .2 * (i % 2), 1.65, .98)
+        size = .62 + .14 * (i % 3) if i < 5 else 1.05 + .11 * (i % 2)
+        mesh.center(node, M if i % 2 else D, 0, 0, 0, size, size * 1.24, size * .86)
     for layer, (radius, height, phase) in enumerate(((11.1, 7.3, 17), (9.0, 12.5, 64), (7.1, 18.0, 111))):
         for i in range(4):
             angle = math.radians(phase + i * 90)
@@ -300,6 +340,32 @@ def _stepped_bolt(mesh, name, parent, points, width=.2):
     return root
 
 
+def _charged_bolt(mesh, name, parent, points, width):
+    """Reference's cyan volume and white core, not a single hairline wire.
+
+    A is a translucent electric sheath only in this explicit subtree; E is
+    its opaque white core. Both are emissive without lighting moss or cuffs.
+    The interrupted, open stair paths keep native skin plainly visible.
+    """
+    root = mesh.bone(name, parent)
+    for i, (a, b) in enumerate(zip(points, points[1:])):
+        mid = (b[0], a[1], a[2]) if i % 2 == 0 else (a[0], b[1], a[2])
+        for j, (start, end) in enumerate(((a, mid), (mid, b))):
+            length = math.dist(start, end)
+            if length <= .08:
+                continue
+            # One small break per several steps prevents a solid circular
+            # cage; no whole-body transparent sphere or continuous halo.
+            if (i + j) % 5 == 3 and length > width * 1.8:
+                inset = min(.13, length * .08)
+                direction = tuple((y-x)/length for x, y in zip(start, end))
+                start = tuple(x + d*inset for x, d in zip(start, direction))
+                end = tuple(y - d*inset for y, d in zip(end, direction))
+            mesh.rod(f"{name}_band_{i}_{j}", root, A, start, end, width, width * .84)
+            mesh.rod(f"{name}_core_{i}_{j}", root, E, start, end, width * .34, width * .31)
+    return root
+
+
 def _charged_creeper():
     mesh = Shape()
     body = mesh.bone("body")
@@ -309,9 +375,10 @@ def _charged_creeper():
     # Flat, pure creeper block: no horns, ears, crest, helmet or shoulder arms.
     mesh.center(head, P, 0, 0, 0, 11.6, 10.7, 10.5)
     mesh.center(head, S, 0, -5.23, -.03, 11.55, .3, 10.46)
-    for sign, _ in SIDES:
+    for sign, side in SIDES:
         mesh.center(head, D, sign * 2.65, -.08, -5.33, 2.48, 2.65, .22)
-        mesh.center(head, E, sign * 2.65, .25, -5.47, 1.02, 1.45, .12)
+        eye = mesh.bone("eye_glow_" + side, head, (sign * 2.65, .25, -5.47))
+        mesh.center(eye, E, 0, 0, 0, 1.02, 1.45, .12)
         mesh.center(head, P, sign * 2.65, -1.38, -5.57, 2.63, .35, .35)
     mesh.center(head, D, 0, 1.82, -5.34, 2.18, 1.75, .24)
     mesh.center(head, D, 0, 3.15, -5.34, 4.9, 2.38, .24)
@@ -368,13 +435,17 @@ def _charged_creeper():
             a = math.radians(phase + coverage * i / 11)
             points.append((math.cos(a) * radius, y + math.sin(a * 2.3) * 1.7,
                            math.sin(a) * (radius * .76)))
-        _stepped_bolt(mesh, "storm_arc_" + name, body, points, .2 if name != "middle" else .24)
+        # Outer band is 4.1–4.8% of the 11.6px head width; its thin white core
+        # stays distinct instead of replacing the reference's 3D electric belt.
+        _charged_bolt(mesh, "storm_arc_" + name, body, points, .48 if name != "middle" else .56)
     for i, points in enumerate((
         [(-3.86, 8.1, -3.58), (-2.2, 9.1, -3.58), (-2.6, 11.1, -3.58), (-1.8, 11.9, -3.58)],
         [(5.86, -2.0, -1.3), (5.86, -.8, -.6), (5.86, .6, -1.4), (5.86, 2.0, -.8)],
         [(-4.0, 18.5, 5.9), (-3.0, 20.0, 5.9), (-3.7, 21.1, 5.9)],
+        [(2.8, 7.6, -3.59), (1.2, 8.4, -3.59), (1.7, 10.2, -3.59), (.8, 10.8, -3.59)],
+        [(-1.7, 1.5, 5.34), (-.4, 2.4, 5.34), (-.9, 3.4, 5.34), (.5, 4.0, 5.34)],
     )):
-        _stepped_bolt(mesh, f"skin_fissure_{i}", body if i != 1 else head, points, .09)
+        _charged_bolt(mesh, f"skin_fissure_{i}", head if i in (1, 4) else body, points, .19)
     return mesh.bones
 
 

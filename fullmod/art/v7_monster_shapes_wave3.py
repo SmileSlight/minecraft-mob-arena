@@ -20,6 +20,13 @@ PALETTES = {
     "silverfish": ("858780", "60655e", "b8b9ad", "81c8b9", "666c46", "b959ab", "353c36", "a7a79a"),
 }
 
+# Only the outer membrane belongs to the translucent pass.  Mouthparts also
+# use M, so a style-wide material alpha would incorrectly fade the fangs.
+BONE_ALPHAS = {"cave_spider": {"venom_sac": {M: 144}}}
+# Small poison inclusions are visible inside the membrane; they are not a
+# second opaque green rear cover, and the external A mouthparts do not glow.
+BONE_EMISSIVE = {"cave_spider": {"venom_sac": (A,)}}
+
 
 def _hull(mesh, bone, material, center, size, steps=7):
     """Stepped, solid native anatomy; separate slices fit the existing UV cells."""
@@ -101,7 +108,12 @@ def _spider(cave):
     mesh.center("body", D, 0, 1.2, -.1, 3.3 if cave else 4.5, .65, 4.1 if cave else 5.5)
     abdomen = mesh.bone("abdomen", "body", (0, -1.35 if cave else -2.2, 4.1 if cave else 5.2))
     aw, ah, ad = (6.1, 7.6, 8.0) if cave else (9.0, 9.0, 10.25)
-    _hull(mesh, abdomen, C, (0, -.25, 0), (aw, ah, ad), 9)
+    if cave:
+        # The rear abdomen is an open split carapace, not a solid chitin egg
+        # behind the poison.  Its forward volume still overlaps the thorax.
+        _hull(mesh, abdomen, C, (0, -.25, -1.7), (aw, ah, 4.6), 9)
+    else:
+        _hull(mesh, abdomen, C, (0, -.25, 0), (aw, ah, ad), 9)
     # Longitudinal top plates stop short of the open venom sac / rear silk tuft.
     for i in range(5):
         z = -ad * .37 + i * ad * .175
@@ -110,17 +122,23 @@ def _spider(cave):
         for sign in (-1, 1):
             mesh.center(abdomen, C, sign * w * .43, -ah * .31, z + .12, .45, .72, ad * .15)
     if cave:
-        sac = mesh.bone("venom_sac", abdomen, (0, .45, 2.3))
-        _hull(mesh, sac, M, (0, 0, 0), (5.05, 4.75, 4.2), 7)
-        for x, y, z, w, h, d in ((0, -.3, 1.9, 2.7, 2.7, .32), (-1.7, .3, 1.5, .65, 1.9, .38),
-                                  (1.65, -.7, 1.5, .55, 1.45, .4), (.65, -1.6, 1.1, .65, .55, .5)):
-            mesh.center(sac, A, x, y, z, w, h, d)
+        sac = mesh.bone("venom_sac", abdomen, (0, .35, 1.55))
+        _hull(mesh, sac, M, (0, 0, 0), (5.05, 5.5, 4.8), 9)
+        # Separate internal inclusions give the membrane depth from every
+        # side.  The previous broad A rear panel made even a translucent
+        # membrane look like one opaque green wall.
+        for i, (x, y, z, size) in enumerate(((-.6, .1, .15, (1.25, 2.4, 1.5)),
+                                           (.85, -.75, -.35, (.95, 1.55, 1.05)),
+                                           (.9, .95, .65, (.85, 1.3, 1.1)),
+                                           (-1.2, 1.0, -.6, (.6, .8, .75)))):
+            core = mesh.bone(f"venom_core_{i}", sac, (x, y, z))
+            _hull(mesh, core, A, (0, 0, 0), size, 5)
         # Broken side carapace ribs expose the sac rather than covering it.
         for sign in (-1, 1):
             for i in range(3):
                 _rod(mesh, f"sac_rib_{sign}_{i}", abdomen, C,
-                     (sign * (2.3 + .12 * i), -2.0 + i * .52, 1.1 + i * .8),
-                     (sign * (2.1 - .38 * i), 1.8, 2.1 + i * .6), .3, .38, tapered=True)
+                     (sign * (2.8 + .08 * i), -2.65 + i * .4, .65 + i * .95),
+                     (sign * (2.55 - .22 * i), 2.35, 1.75 + i * .95), .34, .42, tapered=True)
         web_mat = S
     else:
         # Dark dorsal spurs and a bone dust ridge are small attachments.
@@ -130,27 +148,51 @@ def _spider(cave):
                  (0, -ah * .45 - (.6 + .19 * (i % 3)), -3.55 + i * 1.65), .34, .4, tapered=True)
         web_mat = S
     # Sparse, irregular silk is a cage of individual threads, with open chitin between.
-    for sign in (-1, 1):
-        _web(mesh, abdomen, [(sign * .25, -ah * .49, -3.1),
-                            (sign * aw * .36, -ah * .36, -1.2),
-                            (sign * aw * .49, -ah * .06, 1.6),
-                            (sign * aw * .27, ah * .33, ad * .45)], web_mat, .08 if cave else .095,
-             f"abdomen_silk_{sign}")
-        _web(mesh, abdomen, [(sign * aw * .1, -ah * .48, .8),
-                            (sign * aw * .42, -ah * .27, .2),
-                            (sign * aw * .47, ah * .13, 2.0)], web_mat, .07, f"silk_cross_{sign}")
-    _web(mesh, abdomen, [(-aw * .3, -ah * .37, -1.1), (0, -ah * .52, .1),
-                        (aw * .35, -ah * .34, 1.2)], web_mat, .08, "silk_crown")
-    # Threads sit above the stepped shell, so side/rear views actually read silk.
-    # The deliberately uneven paths avoid a glowing outline around the animal.
-    for sign in (-1, 1):
-        _web(mesh, abdomen, [(sign * .1, -ah * .55, -ad * .25),
-                            (sign * aw * .29, -ah * .46, -ad * .13),
-                            (sign * aw * .49, -ah * .27, ad * .03),
-                            (sign * aw * .5, -.1, ad * .27),
-                            (sign * aw * .2, ah * .31, ad * .48)], web_mat,
-             .07 if cave else .12, f"outer_silk_{sign}")
-        if not cave:
+    if cave:
+        # Posterior threads must be outside the membrane's maximum Z=3.95,
+        # not buried under it at Z=3.6.  These open diagonals frame the bulb
+        # and meet below it, as in the reference's hanging mine-web cage.
+        for sign in (-1, 1):
+            _web(mesh, abdomen, [(sign * .25, -4.16, -2.3),
+                                (sign * 2.55, -2.65, 0),
+                                (sign * 2.85, -.65, 2.5),
+                                (sign * 1.25, 2.65, 4.25)], web_mat, .10,
+                 f"abdomen_silk_{sign}")
+            _web(mesh, abdomen, [(sign * .25, -3.65, 2.35),
+                                (sign * 2.65, -1.7, 3.35),
+                                (sign * 2.4, 1.2, 4.2)], web_mat, .10, f"silk_cross_{sign}")
+            _web(mesh, abdomen, [(sign * .1, -4.15, 1.0),
+                                (sign * 2.1, -2.75, 2.85),
+                                (sign * 2.85, -.4, 3.25),
+                                (sign * 1.25, 2.2, 4.4),
+                                (0, 3.55, 4.65)], web_mat, .11, f"outer_silk_{sign}")
+            _web(mesh, abdomen, [(sign * 2.25, -1.45, 4.15),
+                                (-sign * .65, .2, 4.28),
+                                (sign * .75, 1.8, 4.4),
+                                (0, 3.55, 4.65)], web_mat, .10, f"rear_cross_silk_{sign}")
+        _web(mesh, abdomen, [(-aw * .3, -ah * .37, -1.1), (0, -4.14, .1),
+                            (aw * .35, -ah * .34, 1.2)], web_mat, .10, "silk_crown")
+    else:
+        for sign in (-1, 1):
+            _web(mesh, abdomen, [(sign * .25, -ah * .49, -3.1),
+                                (sign * aw * .36, -ah * .36, -1.2),
+                                (sign * aw * .49, -ah * .06, 1.6),
+                                (sign * aw * .27, ah * .33, ad * .45)], web_mat, .095,
+                 f"abdomen_silk_{sign}")
+            _web(mesh, abdomen, [(sign * aw * .1, -ah * .48, .8),
+                                (sign * aw * .42, -ah * .27, .2),
+                                (sign * aw * .47, ah * .13, 2.0)], web_mat, .07, f"silk_cross_{sign}")
+        _web(mesh, abdomen, [(-aw * .3, -ah * .37, -1.1), (0, -ah * .52, .1),
+                            (aw * .35, -ah * .34, 1.2)], web_mat, .08, "silk_crown")
+        # Threads sit above the stepped shell, so side/rear views actually read silk.
+        # The deliberately uneven paths avoid a glowing outline around the animal.
+        for sign in (-1, 1):
+            _web(mesh, abdomen, [(sign * .1, -ah * .55, -ad * .25),
+                                (sign * aw * .29, -ah * .46, -ad * .13),
+                                (sign * aw * .49, -ah * .27, ad * .03),
+                                (sign * aw * .5, -.1, ad * .27),
+                                (sign * aw * .2, ah * .31, ad * .48)], web_mat,
+                 .12, f"outer_silk_{sign}")
             _web(mesh, abdomen, [(sign * aw * .1, -ah * .55, ad * .16),
                                 (sign * aw * .38, -ah * .4, ad * .08),
                                 (sign * aw * .48, -ah * .12, -ad * .22),

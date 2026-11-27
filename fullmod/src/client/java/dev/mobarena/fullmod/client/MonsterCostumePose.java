@@ -6,9 +6,11 @@ import java.util.WeakHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.lang.ref.WeakReference;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.effect.MobEffects;
@@ -32,21 +34,27 @@ final class MonsterCostumePose {
     private static final Map<Entity, WallClock> WALLS = new WeakHashMap<>();
     private record WallContact(Vec3 normal, Vec3 point, double distance) {}
     private static final class WallClock {
+        final WeakReference<Entity> owner;
         final String style;
         final Quaternionf lean = new Quaternionf();
         float age;
         float probeAge = Float.NaN;
+        float poseAge = Float.NaN;
         List<WallContact> contacts = List.of();
+        PartPose input, output;
         Vec3 normal = Vec3.ZERO, offset = Vec3.ZERO;
-        WallClock(String style, float age) { this.style = style; this.age = age; }
+        WallClock(Entity owner, String style, float age) { this.owner = new WeakReference<>(owner); this.style = style; this.age = age; }
     }
     private static final class OrbitClock {
-        float age, time;
-        OrbitClock(float age) { this.age = age; this.time = age; }
+        final WeakReference<Entity> owner;
+        float age, time, rawFrame = Float.NaN;
+        OrbitClock(Entity owner, float age) { this.owner = new WeakReference<>(owner); this.age = age; this.time = age; }
     }
     private static final class GaitClock {
+        final WeakReference<Entity> owner;
         float age, effective, rawStride, stride;
-        GaitClock(float age, float effective, float stride) {
+        GaitClock(Entity owner, float age, float effective, float stride) {
+            this.owner = new WeakReference<>(owner);
             this.age = age; this.effective = effective; this.rawStride = this.stride = stride;
         }
     }
@@ -109,7 +117,13 @@ final class MonsterCostumePose {
             pitch(p, "tentacle_" + i + "_mid", sin(age * .075F + i * .65F - .6F) * .15F);
             pitch(p, "tentacle_" + i + "_tip", sin(age * .075F + i * .65F - 1.2F) * .15F);
         }
-        if (style.equals("blaze")) orbitRods(p, orbitTime(actor, age), weight);
+        if (style.equals("creeper")) creeperFuse(p, age);
+        if (style.equals("charged_creeper")) chargedArcs(p, age);
+        if (style.equals("blaze")) {
+            float fireTime = orbitTime(actor, age, riderFrame);
+            orbitRods(p, fireTime, weight);
+            riseBlazeSmoke(p, fireTime);
+        }
         if (style.equals("wither")) {
             turn(p, "head_left", sin(age * .053F) * .12F);
             turn(p, "head_right", sin(age * .047F + 2) * .14F);
@@ -270,6 +284,23 @@ final class MonsterCostumePose {
         }
     }
 
+    /** Cosmetic smoke rises through the authored column; no particles/entities or alpha state are invented. */
+    private static void riseBlazeSmoke(Function<String, ModelPart> p, float age) {
+        final float top = 5.4F, span = 16.5F;
+        float rise = age * .042F % span;
+        for (int i = 0; i < 25; i++) {
+            ModelPart smoke = p.apply("smoke_" + i);
+            if (smoke == null) continue;
+            float phase = (smoke.getInitialPose().y() - top - rise + span) % span;
+            smoke.y = top + phase;
+            float end = Math.clamp(Math.min(phase / 1.4F, (span - phase) / 1.65F), 0, 1);
+            float size = .08F + .92F * end * end * (3 - 2 * end);
+            // Geometric contraction hides the wrap; transparency comes only
+            // from the explicit smoke materials and their normal-light pass.
+            smoke.xScale = smoke.yScale = smoke.zScale = size;
+        }
+    }
+
     private static void orbitRods(Function<String, ModelPart> p, float age, float action) {
         for (int layer = 0; layer < 3; layer++) for (int i = 0; i < 4; i++) {
             var rod = p.apply("rod_" + layer + "_" + i);
@@ -285,17 +316,28 @@ final class MonsterCostumePose {
         }
     }
 
-    private static float orbitTime(int actor, float age) {
+    private static float orbitTime(int actor, float age, float rawFrame) {
         var level = Minecraft.getInstance().level;
         Entity entity = actor < 0 || level == null ? null : level.getEntity(actor);
         if (entity == null) return age;
         if (ORBITS.size() > 1024) ORBITS.clear();
-        var clock = ORBITS.computeIfAbsent(entity, ignored -> new OrbitClock(age));
+        var clock = ORBITS.get(entity);
+        if (clock == null || clock.owner.get() != entity) {
+            ORBITS.remove(entity); clock = new OrbitClock(entity, age); ORBITS.put(entity, clock);
+        }
+        // All opaque/transparent/emissive submissions of this extracted frame
+        // share one sample. Re-accounting nano time in a later pass must not
+        // advance the rods or smoke during actor-local hitstop.
+        if (clock.rawFrame == rawFrame) return clock.time;
+        if (rawFrame < clock.rawFrame) { clock.age = age; clock.time = age; }
         float elapsed = Math.clamp(age - clock.age, 0, 40);
         // This observer-visible status is projected from the actual 50–89 heat
         // gate, so other players see the same acceleration without guessed heat.
         clock.time += elapsed * (SkeletonVisuals.hasStatus(actor, "blaze_hot_v6") ? 2 : 1);
-        clock.age = age;
+        // A tiny correction in animationTicks must not move this baseline
+        // backwards and then count the same elapsed interval a second time.
+        clock.age = Math.max(clock.age, age);
+        clock.rawFrame = rawFrame;
         return clock.time;
     }
 
@@ -304,7 +346,10 @@ final class MonsterCostumePose {
         Entity entity = level == null ? null : level.getEntity(actor);
         if (entity == null) return stride;
         if (GAITS.size() > 1024) GAITS.clear();
-        var clock = GAITS.computeIfAbsent(entity, ignored -> new GaitClock(age, effective, stride));
+        var clock = GAITS.get(entity);
+        if (clock == null || clock.owner.get() != entity) {
+            GAITS.remove(entity); clock = new GaitClock(entity, age, effective, stride); GAITS.put(entity, clock);
+        }
         float elapsed = age - clock.age;
         if (elapsed < 0) { clock.stride = stride; clock.rawStride = stride; }
         else if (elapsed > .00001F) clock.stride += (stride - clock.rawStride)
@@ -319,8 +364,17 @@ final class MonsterCostumePose {
         if (actor < 0 || client.level == null || !(client.level.getEntity(actor) instanceof LivingEntity entity)) return;
         if (WALLS.size() > 1024) WALLS.clear();
         WallClock clock = WALLS.get(entity);
-        if (clock == null || !clock.style.equals(style) || age < clock.age) {
-            clock = new WallClock(style, age); WALLS.put(entity, clock);
+        if (clock == null || clock.owner.get() != entity || !clock.style.equals(style)) {
+            WALLS.remove(entity); clock = new WallClock(entity, style, age); WALLS.put(entity, clock);
+        }
+        float frameAge = entity.tickCount + partial;
+        if (frameAge < clock.poseAge) {
+            clock = new WallClock(entity, style, age); WALLS.put(entity, clock);
+        }
+        PartPose input = body.storePose();
+        if (clock.poseAge == frameAge && samePose(input, clock.input)) {
+            body.loadPose(clock.output);
+            return;
         }
         float elapsed = Math.clamp(age - clock.age, 0, 4);
         clock.age = age;
@@ -345,7 +399,6 @@ final class MonsterCostumePose {
         boolean recovering = Math.abs(clock.lean.w) < .99999F || clock.offset.lengthSqr() > .000001;
         List<WallContact> contacts = List.of();
         if (eligible && (climbing || recovering)) {
-            float frameAge = entity.tickCount + partial;
             if (clock.probeAge != frameAge) {
                 clock.contacts = wallContacts(entity, renderPosition, clearanceReach); clock.probeAge = frameAge;
             }
@@ -420,6 +473,12 @@ final class MonsterCostumePose {
         new Quaternionf().rotationY(-radians(180 - yaw)).transform(shift);
         new Quaternionf(receiveRoot).conjugate().transform(shift);
         body.x -= shift.x * 16; body.y -= shift.y * 16; body.z += shift.z * 16;
+        clock.input = input; clock.output = body.storePose(); clock.poseAge = frameAge;
+    }
+
+    private static boolean samePose(PartPose a, PartPose b) {
+        return b != null && a.x() == b.x() && a.y() == b.y() && a.z() == b.z()
+                && a.xRot() == b.xRot() && a.yRot() == b.yRot() && a.zRot() == b.zRot();
     }
 
     private static List<WallContact> wallContacts(LivingEntity entity, Vec3 origin, double reach) {
@@ -452,10 +511,50 @@ final class MonsterCostumePose {
         body.y = 24 - (24 - body.getInitialPose().y()) * sy;
     }
 
+    /** Gentle local-clock plasma motion, confined to explicit electric subtrees. */
+    private static void chargedArcs(Function<String, ModelPart> p, float age) {
+        String[] layers = {"upper", "middle", "lower"};
+        for (int i = 0; i < layers.length; i++) {
+            ModelPart arc = p.apply("storm_arc_" + layers[i]);
+            if (arc == null) continue;
+            float phase = age * (.075F + .009F * i) + i * 2.17F;
+            arc.yRot += sin(phase) * .07F;
+            arc.y += sin(phase * 1.43F) * .13F;
+            float breathe = 1 + sin(phase * 1.71F) * .018F;
+            arc.xScale *= breathe;
+            arc.zScale *= breathe;
+        }
+    }
+
     private static void tuck(Function<String, ModelPart> p, float amount) {
         pitch(p, "front_left_leg", 1.15F * amount); pitch(p, "front_right_leg", 1.15F * amount);
         pitch(p, "hind_left_leg", -1.15F * amount); pitch(p, "hind_right_leg", -1.15F * amount);
         pitch(p, "head", .18F * amount);
+    }
+
+    /** The neutral lit wick flickers and sheds authored smoke, without world particles or fire. */
+    private static void creeperFuse(Function<String, ModelPart> p, float age) {
+        ModelPart flame = p.apply("fuse_flame");
+        if (flame != null) {
+            flame.xScale = flame.zScale = 1 + sin(age * .73F) * .08F;
+            flame.yScale = 1 + sin(age * .91F + .7F) * .12F;
+            flame.zRot += sin(age * .47F) * .055F;
+        }
+        final float span = 4.25F;
+        float rise = age * .045F % span;
+        for (int i = 0; i < 6; i++) {
+            ModelPart smoke = p.apply("fuse_smoke_" + i);
+            if (smoke == null) continue;
+            var bind = smoke.getInitialPose();
+            float phase = (i * span / 6 + rise) % span;
+            smoke.y = -2.55F - phase;
+            smoke.x = bind.x() + sin(age * .061F + i * .9F) * .08F;
+            smoke.z = bind.z() + sin(age * .047F + i * 1.3F) * .06F;
+            float fade = Math.clamp(Math.min(phase / .55F, (span - phase) / .70F), 0, 1);
+            float size = .06F + .94F * fade * fade * (3 - 2 * fade);
+            // Contract near each wrap; smoke alpha is declared on its subtree.
+            smoke.xScale = smoke.yScale = smoke.zScale = size;
+        }
     }
 
     private static void quadruped(Function<String, ModelPart> p, float swing) {

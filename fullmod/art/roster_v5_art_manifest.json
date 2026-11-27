@@ -17,7 +17,7 @@
   "outfits": "Authored v7 creature/Pillager meshes; retained vanilla and three-part presentation fallbacks",
   "files": {
     "src\\main\\resources\\assets\\mobarena\\arena_art.json": "3853ae47b32f21cad19e693bc978894760108a459c0c3f819111d7db36702c83",
-    "src\\main\\resources\\assets\\mobarena\\costume_meshes.json": "2e45a45c99b2ac6967722e5e670807261ac50622608becb95acafffd18d5155a",
+    "src\\main\\resources\\assets\\mobarena\\costume_meshes.json": "067e54e426322c0d320de748202c6e286bb079fac373f93904980ffb84319c64",
     "src\\main\\resources\\assets\\mobarena\\default_outfits.json": "5087c50cac050187c46653dbf8e81729997e9c3b4e1b25bb27768f3f4f8d4ec9",
     "src\\main\\resources\\assets\\mobarena\\items\\basic_projectile\\charged_creeper\\charged.json": "6ce7aa15f9e2d9b5ad2dc47920af1bf6f8588056ce65914ec7d3e90d7777794d",
     "src\\main\\resources\\assets\\mobarena\\items\\basic_projectile\\charged_creeper\\normal.json": "5b041be0e30f0d0e1a2235be26a08958a791c519626890f74cd70a921038e1e3",
@@ -1033,17 +1033,17 @@
     "art/roster_v5_art.py": "1b4ec7f7e0dd0e88cc0fac6c0e2b83e958939322180a1fe5ae7b9c4c709fa229",
     "art/v7_pillager_weapon.py": "33c824d7aa3bc1557609c16eb495f2ad047c5f97cacc8394d7b6b9d7f0f22b9c",
     "art/v6_skill_effects.py": "8ca9b4be46b84797cffe55a1eb3c229b93a34db893addbe79f6e36de5d02029b",
-    "art/hero_costumes.py": "e67730b0cd3ed56052f486dc58bfd7094f3f558f62d3c41623fe61518856e6e4",
+    "art/hero_costumes.py": "9a1a3d1645238d22e5bf320235bfb77cf7ef1eaa08a6b4df76bde1fd5dd35e2a",
     "tools/v7_pillager_actions.json": "e9aa5694cfeda9df9460f46e5e705dd905c2ca542e3fa3301a2b0dfebc2192ef",
-    "art/v7_pillager_shapes.py": "f4061143cadd9a68e63413958d9d1cbb7f1da003df6dfd0e01dd600828ae4a17",
+    "art/v7_pillager_shapes.py": "a5360753996a58299a3bce9643379eaf97860c69dbf74d835c6ad0d199d1a169",
     "art/v7_monster_shapes.py": "b6e116c1bb3d296e84fc2dee3aca624b65121e557791ed3e0ad1b6953b6c24b7",
     "art/skeleton_kit.py": "8f1793e5b0aa2bb85778c092dc50038c87979b5ffc5c94f92f974c778d24ce38",
     "art/costume_shapes.py": "58a479e2ffcefe118ba6bfcac4e6fd2d64bbf628fb6168cd8496b85b64a0960f",
     "art/v7_pillager_status_icons.py": "f1b71a1dfdd59d0ca2124d47164fecf9c94fec702ad64c891de88fe898edc437",
-    "art/v7_monster_shapes_samples.py": "07736df3bc64de52509af24f05020a957f33d8ee0feb15de23628db5eb7c334c",
-    "art/v7_monster_shapes_wave1.py": "e22478ddebc2acbf869c988e3cb3fd088e87332951ad253d7574e80011cc38d5",
-    "art/v7_monster_shapes_wave2.py": "b3a1555729515d7a9ca5264b1811aec2dc014cb413e8a525d04c02cd9e4561c6",
-    "art/v7_monster_shapes_wave3.py": "b21e4c141b0bc9478e1865b5192362dee05f4e95c403522a03458e2fc89506b2",
+    "art/v7_monster_shapes_samples.py": "22434972dad3e102cc8cd33565ea60bf8f3f861b1c4bb25c6f01a3663259a751",
+    "art/v7_monster_shapes_wave1.py": "79371ce9a01d0cddc8d2e803f0f0ecd60f206dc90768a72a8cd26da090abf9d0",
+    "art/v7_monster_shapes_wave2.py": "474e571106edeaaeb308baf5d070d7602f8894a09a7bbf6846c0312c84b647d7",
+    "art/v7_monster_shapes_wave3.py": "79fd3c8ee3e91a3423912f04fcb06eeb6074f9e9b119a051320317148d6c90b0",
     "art/v7_monster_shapes_wave4.py": "275decec6cb3fb99f764fcf2922b30b3fe0cd020b5990b9d2f626a5a79767deb"
   }
 }

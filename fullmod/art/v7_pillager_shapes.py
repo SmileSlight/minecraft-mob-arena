@@ -35,12 +35,21 @@ def model(style):
     m.center("head", M, 0, -1.19, -4.47, 1.79, .76, 1.08)
     m.center("head", S, 0, -.42, -3.36, 2.65, .23, .39)
     m.center("head", M, 0, -.23, -3.30, 3.66, .43, .50)
-    # Hood roof and rear have stepped silhouette and large warm charcoal tiles.
-    m.center("hat", C, 0, -4.38, 2.43, 8.29, 8.45, 2.06)
-    for y, width, depth in ((-8.16, 5.67, 7.15), (-7.76, 7.10, 8.11), (-7.13, 8.15, 8.65)):
-        m.center("hat", C, 0, y, .13, width, .87, depth)
+    # Rear, sides and roof share the same narrowing crown. A full-width rear
+    # box reaching the highest roof would turn the original arched hood into
+    # a flat cube from behind, even if narrower roof pieces were added above it.
+    for y, h, width, z, depth in ((-3.41, 6.50, 8.29, 3.15, 2.12),
+                                  (-6.93, .70, 7.72, 3.12, 1.95),
+                                  (-7.58, .70, 6.82, 2.98, 1.75),
+                                  (-8.235, .72, 5.35, 2.52, 1.20)):
+        m.center("hat", C, 0, y, z, width, h, depth)
+    for y, h, width, depth in ((-8.23, .72, 5.50, 5.85),
+                                (-7.58, .64, 6.95, 7.90),
+                                (-6.95, .64, 8.05, 8.38)):
+        m.center("hat", C, 0, y, .02, width, h, depth)
     for sign, _ in SIDES:
-        m.center("hat", C, sign * 3.67, -3.96, .01, 1.57, 6.87, 8.38)
+        m.center("hat", C, sign * 3.67, -3.48, .01, 1.57, 6.12, 8.38)
+        m.center("hat", C, sign * 3.55, -6.61, .01, 1.54, .40, 8.38)
         for y, x in ((-6.80, 3.25), (-5.91, 3.65), (-4.80, 3.79), (-3.64, 3.86), (-2.45, 3.91), (-1.26, 3.97)):
             m.center("hat", A, sign * x, y, -4.36, .70, 1.19, .49)
         m.center("hat", A, sign * 2.98, -.13, -2.94, 2.21, .61, 2.42)
@@ -49,7 +58,7 @@ def model(style):
     for row in range(5):
         for col in range(5):
             if (row * 3 + col) % 4 == 0:
-                m.center("hat", P, -3.15 + col * 1.55, -6.64 + row * 1.37, 3.50, 1.14, 1.06, .14)
+                m.center("hat", P, -3.15 + col * 1.55, -6.00 + row * 1.23, 4.28, 1.14, 1.06, .14)
 
     m.center("body", C, 0, 5.66, 0, 7.50, 11.33, 4.02)
     m.center("body", D, 0, 4.54, -2.14, 6.69, 8.32, .51)
@@ -125,17 +134,31 @@ def model(style):
         m.center(leg, S, 0, 10.10, -2.79, 3.53, .39, .24)
         for x in (-1.11, 1.11):
             m.center(leg, S, x, 8.37, -2.30, .39, 1.92, .35)
-        # Split coat skirts follow their respective thigh rather than bridge legs.
+        # Each quarter of the coat follows only its own thigh. Its inner edge
+        # stays outside the centre slit while successive outer steps flare
+        # from the fitted waist. Walking never drags a single rigid rear sheet
+        # across both legs; the original player joints and boot spacing stay put.
         skirt = m.bone("coat_" + side, leg, (0, -.52, .12), (0, 0, -sign * 3))
-        m.center(skirt, C, 0, 2.88, 1.60, 3.78, 6.55, 1.07)
-        m.center(skirt, C, sign * 1.60, 2.55, -.12, 1.12, 6.52, 3.79)
-        m.center(skirt, C, sign * .21, 2.55, -1.87, 3.16, 5.93, .63)
-        m.center(skirt, A, -sign * 1.27, 2.61, -2.23, .29, 6.09, .23)
-        m.center(skirt, A, sign * .20, 5.42, -2.21, 3.15, .41, .25)
-        m.center(skirt, A, 0, 5.74, 2.19, 3.85, .41, .32)
-        m.center(skirt, A, sign * 2.11, 2.59, -.01, .29, 6.61, 3.91)
-        for x in (-1.42, -.43, .55, 1.42):
-            m.center(skirt, A if x < 0 else C, x, 6.38 + (int(x * 3) % 3) * .18, 1.82, .77, 1.19, .95)
+        for row, (top, bottom, width) in enumerate(((-.42, 1.40, 3.60), (1.25, 3.00, 3.95),
+                                                   (2.85, 4.70, 4.30), (4.55, 6.35, 4.65))):
+            y, h = (top + bottom) / 2, bottom - top
+            rear_z, front_z = 1.84 + row * .12, -2.01 - row * .11
+            m.center(skirt, C, sign * (width / 2 - 1.50), y, rear_z, width, h, .76)
+            front_width = width - .40
+            m.center(skirt, C, sign * (front_width / 2 - 1.30), y, front_z, front_width, h, .58)
+            m.center(skirt, C, sign * (width - 1.75), y, -.02, .83, h, 4.65 + row * .20)
+            m.center(skirt, A, -sign * 1.18, y, front_z - .34, .26, h, .20)
+            m.center(skirt, A, sign * (width - 1.57), y, rear_z + .45, .26, h, .19)
+        # Separate unequal strips create an actual broken silhouette. The red
+        # edging follows each surviving tail instead of drawing a straight bar.
+        for i, length in enumerate((.80, 1.25, .62, 1.06, 1.47, .90)):
+            x, y = sign * (-1.11 + i * .765), 6.10 + length / 2
+            m.center(skirt, C, x, y, 2.20, .66, length, .83)
+            m.center(skirt, A, x, 6.10 + length - .10, 2.65, .72, .22, .18)
+        for i, length in enumerate((.42, .78, .55, .95, .68)):
+            x, y = sign * (-1.00 + i * .77), 6.10 + length / 2
+            m.center(skirt, C, x, y, -2.35, .63, length, .65)
+            m.center(skirt, A, x, 6.10 + length - .09, -2.75, .69, .20, .18)
     # Back-mounted compact ominous banner: solid pole, tattered cloth and a skull
     # assembled from pixels on both faces. It remains attached to the body.
     pole = m.bone("banner_pole", "body", (3.92, 1.21, 3.20), (0, 0, 4))
@@ -152,10 +175,14 @@ def model(style):
         m.center(flag, A, sign * 2.47, 4.30, 0, .35, 8.72, .43)
         for i in range(3):
             m.center(flag, A, sign * (2.0 - i * .69), 8.89 + i * .27, 0, .56, 1.02 - i * .14, .42)
-    skull = ("001111100", "011111110", "111111111", "110010011", "110010011", "011111110", "001010100", "001111100", "000101000")
+    # The board's ominous face has a broad brow, angular cheek steps and a
+    # long split jaw. Its aspect is deliberately taller than a generic skull.
+    skull = ("001111100", "011111110", "111111111", "110010011", "110010011",
+             "011010110", "011010110", "001111100", "001111100", "001010100",
+             "001010100", "000101000", "000101000")
     for row, line in enumerate(skull):
         for col, ink in enumerate(line):
             if ink == "1":
                 for z in (-.215, .215):
-                    m.center(flag, M, (col - 4) * .42, 2.35 + row * .42, z, .43, .43, .15)
+                    m.center(flag, M, (col - 4) * .37, 1.35 + row * .42, z, .38, .43, .15)
     return m.bones

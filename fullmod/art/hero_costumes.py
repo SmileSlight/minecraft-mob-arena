@@ -112,9 +112,65 @@ def pack_bones(shapes):
     return {"width": ATLAS_WIDTH, "height": height, "bones": bones}, pieces
 
 
-def bake_costume(style, palette, board, shapes, alphas=None):
+def surface_properties(shapes, alphas=None, bone_alphas=None, emissive_bones=(), bone_emissive=None):
+    """Resolve each cuboid once; bone overrides apply only to that subtree."""
+    declared = set(bone_alphas or {}) | set(emissive_bones) | set(bone_emissive or {})
+    if declared - shapes.keys():
+        raise ValueError(f"Unknown render-property bones: {sorted(declared - shapes.keys())}")
+    result = {}
+    for name, bone in shapes.items():
+        chain = []
+        node = name
+        while node is not None:
+            chain.insert(0, node)
+            node = shapes[node]["parent"]
+        values = []
+        for material, *_ in bone["boxes"]:
+            alpha = (alphas or {}).get(material, 255)
+            emission = any(node in emissive_bones for node in chain)
+            for node in chain:
+                alpha = (bone_alphas or {}).get(node, {}).get(material, alpha)
+                emission |= material in (bone_emissive or {}).get(node, ())
+            if not isinstance(alpha, int) or not 0 <= alpha <= 255:
+                raise ValueError(f"Invalid alpha on {name}/{material}: {alpha}")
+            values.append((alpha, emission))
+        result[name] = values
+    return result
+
+
+def render_passes(shapes, properties):
+    """Every cuboid belongs to exactly one pass; emission never duplicates it."""
+    groups = {}
+    for name, values in properties.items():
+        for index, (alpha, emissive) in enumerate(values):
+            key = (alpha < 255, bool(emissive))
+            groups.setdefault(key, {}).setdefault(name, []).append(index)
+    result = []
+    # Depth-writing solids precede the sorted alpha surfaces around them.
+    for translucent, emissive in ((False, False), (False, True), (True, False), (True, True)):
+        if (translucent, emissive) not in groups:
+            continue
+        result.append({"id": ("emissive_" if emissive else "") + ("translucent" if translucent else "opaque"),
+                       "blend": "translucent" if translucent else "opaque", "emissive": emissive,
+                       "boxes": groups[(translucent, emissive)]})
+    return result
+
+
+def author_properties(style, shapes):
+    author = monsters.author(style)
+    return surface_properties(shapes, getattr(author, "ALPHAS", {}).get(style),
+                              getattr(author, "BONE_ALPHAS", {}).get(style),
+                              getattr(author, "EMISSIVE_BONES", {}).get(style, ()),
+                              getattr(author, "BONE_EMISSIVE", {}).get(style))
+
+
+def bake_costume(style, palette, board, shapes, alphas=None, bone_alphas=None, extra_materials=None):
     """Pack an independent skin for each cuboid's front, sides and rear surfaces."""
     colors = dict(zip(MATERIALS, (ImageColor.getrgb("#" + value.lstrip("#")) for value in palette)))
+    if extra_materials is None and style in monsters.STYLES:
+        extra_materials = getattr(monsters.author(style), "EXTRA_MATERIALS", {}).get(style)
+    colors.update({material: ImageColor.getrgb("#" + value.lstrip("#"))
+                   for material, value in (extra_materials or {}).items()})
     if style == "creeper":
         colors.update(TNT=(149, 61, 50), LABEL=(201, 175, 137))
     references = reference(board)
@@ -122,8 +178,12 @@ def bake_costume(style, palette, board, shapes, alphas=None):
                           for view in references]
                for material, rgb in colors.items()}
     mesh, pieces = pack_bones(shapes)
+    properties = surface_properties(shapes, alphas, bone_alphas)
+    alpha_by_uv = {(box[0], box[1]): properties[name][index][0]
+                   for name, bone in mesh["bones"].items() for index, box in enumerate(bone["boxes"])}
     height = mesh["height"]
-    image = Image.new("RGBA" if alphas else "RGB", (ATLAS_WIDTH * DENSITY, height * DENSITY))
+    rgba = bool(alphas or bone_alphas)
+    image = Image.new("RGBA" if rgba else "RGB", (ATLAS_WIDTH * DENSITY, height * DENSITY))
     pixels = image.load()
     seed = int.from_bytes(hashlib.sha256(style.encode("ascii")).digest()[:4], "big")
     rng = random.Random(seed)
@@ -144,7 +204,7 @@ def bake_costume(style, palette, board, shapes, alphas=None):
                                         + max(-15, min(15, tone - base)) * .4 + relief)
                                   for base, observed, tone, relief in zip(rgb, source, mean, grain))
                     color = tuple(max(0, min(255, c)) for c in color)
-                    pixels[left + x, top + y] = (*color, alphas.get(material, 255)) if alphas else color
+                    pixels[left + x, top + y] = (*color, alpha_by_uv[(ox, oy)]) if rgba else color
     stream = BytesIO()
     image.save(stream, "PNG")
     return mesh, stream.getvalue()
@@ -185,12 +245,14 @@ def visual_bounds(bones):
     return [[round(fn(p[i] for p in points), 4) for i in range(3)] for fn in (min, max)]
 
 
-def monster_metadata(mesh):
+def monster_metadata(mesh, style=None, shapes=None):
     """Shared author metadata for both JSON-only validation and full art baking."""
     mesh["rig"] = "monster"
     bounds = visual_bounds(mesh["bones"])
     mesh["visualBounds"] = bounds
     mesh["previewScale"] = round(min(1, 28 / max(b - a for a, b in zip(*bounds))), 5)
+    if style is not None and shapes is not None:
+        mesh["renderPasses"] = render_passes(shapes, author_properties(style, shapes))
     return mesh
 
 
@@ -232,8 +294,9 @@ def v7_json_outputs():
     path = ASSETS / "costume_meshes.json"
     meshes = json.loads(path.read_text(encoding="utf-8"))
     for style in sorted(monsters.STYLES):
-        mesh, _ = pack_bones(monsters.model(style))
-        meshes[style] = monster_metadata(mesh)
+        shapes = monsters.model(style)
+        mesh, _ = pack_bones(shapes)
+        meshes[style] = monster_metadata(mesh, style, shapes)
     meshes["pillager"], _ = pack_bones(pillager.model("pillager"))
     return {path: mesh_bytes(meshes), **pillager_json_outputs()}
 
@@ -383,9 +446,11 @@ def main():
         elif style in monsters.STYLES:
             author = monsters.author(style)
             alphas = getattr(author, "ALPHAS", {}).get(style)
+            bone_alphas = getattr(author, "BONE_ALPHAS", {}).get(style)
+            shapes = monsters.model(style)
             meshes[style], texture = bake_costume(style, monsters.palette(style, design["palette"]),
-                                                  monster_boards[style], monsters.model(style), alphas)
-            monster_metadata(meshes[style])
+                                                  monster_boards[style], shapes, alphas, bone_alphas)
+            monster_metadata(meshes[style], style, shapes)
             artwork = portrait(texture, meshes[style]["bones"], whole=True)
         else:
             meshes[style], texture = bake_costume(style, design["palette"], boards[style], humanoid(style, design, heads))

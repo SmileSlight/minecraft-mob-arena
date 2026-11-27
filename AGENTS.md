@@ -2,9 +2,9 @@
 
 ## v7 当前开发分支
 
-当前 v7 接续分支为 **`codex/v7-arena-geometry`**，版本为 **`0.7.0-alpha.3 / 协议 v6`**，34 英雄、210 技能记录、92 状态。本批基于alpha.2 checkpoint `efc7ebbcfcc103455ab9943f57fbb0946ed1b498`（`efc7ebb`），追加贴墙、三骑50ms跟随、状态tooltip、掠夺者五状态专图、TargetCast与屋顶GPU修复。**alpha.3双端编译、目录验证、重映射及JAR/MRPACK发行静态检查全部通过；实际重启和本批补丁复测仍待执行**。Git交付SHA与推送状态以实际ref和进度记录为准，本段不据静态检查宣称已推送。用户已授权持续完成v6验收与v7 P0–P7、本机静音实机测试和仓库发布。
+当前 v7 接续分支为 **`codex/v7-arena-geometry`**，本机开发版本为 **`0.7.0-alpha.5 / 协议 v6`**，34 英雄、210 技能记录、92 状态。alpha.3 源码、产物与交接已通过提交 `9be8211` 推送该分支；alpha.5 追加连接级输入序号归属、掠夺者低持弩朝向和衣摆，以及蜜蜂、烈焰人、洞蛛、闪电苦力怕、鸡骑士、苦力怕和远古守卫者模型修正，通用材质支持局部透明与自发光。**alpha.5 双端编译、目录验证、重映射、完整时装作者严格检查及 JAR/MRPACK 发行静态检查通过；本检查点包含源码与同版产物，提交及推送状态以实际Git ref为准**。[双端 JAR](fullmod/dist/mobarena-0.7.0-alpha.5.jar)、[客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.7.0-alpha.5.mrpack)与[静态报告](fullmod/dist/verification-0.7.0-alpha.5.json)必须同版交付。用户已授权持续完成 v6 验收与 v7 P0–P7、本机静音实机测试和仓库发布。
 
-先读[当前进度](docs/progress.zh-CN.md)、[工程映射](docs/todo/fabric-v7-mapping.zh-CN.md)、[分账TODO](docs/todo/hero-redesign-v7.zh-CN.md)及[v6遗留验收](docs/todo/hero-redesign-v6.zh-CN.md)。此前三测试客户端记录仅覆盖当时的alpha.2选定场景，不能验收未运行的alpha.3补丁；固定机位1:1、完整逐阶、三端隐私和跨GPU/延迟/性能均不得从编译或软件预览推断。主动最高五阶，同槽变招继承基础槽，存档兼容四阶。
+先读[当前进度](docs/progress.zh-CN.md)、[工程映射](docs/todo/fabric-v7-mapping.zh-CN.md)、[分账 TODO](docs/todo/hero-redesign-v7.zh-CN.md)及[v6遗留验收](docs/todo/hero-redesign-v6.zh-CN.md)。alpha.3 已有屋顶 GPU 与选定三端隐私场景的真实记录，alpha.4 的 34 英雄摄影仅 26 项完成流程、8 项因暂停界面中断，且修模前照片不能验收 alpha.5。alpha.5 已启动服务端与隔离 Actor 客户端；完整 GPU 对照、逐技能逐阶、功能隐私回归和重连修复实证仍未完成，不能从编译、源码 fixture 或软件预览推断通过。**多人性能项按用户验收决定通过，未实测；不再继续该项测试，也不作为本轮阻塞。** 历史同机限帧数据保留原范围，不扩写为跨 GPU 或压力测试结论。主动最高五阶，同槽变招继承基础槽，存档兼容四阶。
 
 玩法仍用 `fullmod/tools/roster_v6.py` 统一生成，末尾接入 `v7_pillager`、`v7_base_stats`、`v7_skill_tuning`、`v7_hover` 和 `v7_feedback`，禁止独立执行旧v5/Paper名册作者覆盖当前目录。模型采用 `hero_costumes.py --v7` 的选择性生成，保留未修改的旧素材。图标先运行旧作者，再运行 `v7_monster_skill_icons.py`、`v7_pillager_icons.py` 和 `v7_pillager_status_icons.py`；各自严格 `--check`。技能原生场景由 `build_native_skill_scenes.py` 汇总三个 v7 模块。只在 `fullmod/` 定向执行 `compileJava compileClientJava validateCatalog remapJar -x test`，不构建根Maven；追加源码/资源后重新构建并核对同版JAR/MRPACK。游戏保持静音，真实测试数据、存档备份和临时探针放在忽略目录 `target/`，不得干扰主用户正在进行的测试。
 

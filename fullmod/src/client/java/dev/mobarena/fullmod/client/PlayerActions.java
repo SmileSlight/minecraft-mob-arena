@@ -294,9 +294,11 @@ public final class PlayerActions {
         pose.head().apply(model.head, pose.weight());
         pose.body().apply(model.body, pose.weight());
         if ("pillager".equals(HeroAppearance.all().get(state.id))) {
-            ActionView clip = actionView(state.id);
-            boolean aim = clip == null || clip.skill().isEmpty() || clip.skill().equals("powder_bolt") || clip.skill().equals("curtain_salvo");
-            float headPitch = aim ? model.head.xRot : 0, headYaw = aim ? model.head.yRot : 0;
+            float aim = FeedbackActionAdapters.pillagerAimWeight(state.id);
+            // Idle never follows free head turns. Bound only the weapon's sight cone during accepted aim,
+            // so a stale body-facing snapshot cannot twist the gun behind the actor; the head and real aim remain free.
+            float headPitch = Mth.clamp(model.head.xRot, -.7853982F, .7853982F) * aim;
+            float headYaw = Mth.clamp(model.head.yRot, -1.0471976F, 1.0471976F) * aim;
             if (state.mainArm == HumanoidArm.LEFT) {
                 targetArm(model.leftArm, mirror(pose.rightArm()), pose.weight(), headPitch, headYaw);
                 targetArm(model.rightArm, mirror(pose.leftArm()), pose.weight(), headPitch, headYaw);
@@ -359,7 +361,7 @@ public final class PlayerActions {
             float steadyPitch = primary ? -1.553F : -1.431F;
             float steadyYaw = (primary ? -.157F : .506F) * mirror;
             float steadyRoll = (primary ? -.035F : .14F) * mirror;
-            // The native first-person display is already level. Move only the charged/fired deltas from that grip.
+            // The native first-person aiming display is level; the lowered shoulder supplies its idle carry delta.
             stack.translate(joint.x() * weight / 32, -joint.y() * weight / 32 + pose.y() * .2F,
                     -joint.z() * weight / 32 + pose.z() * .2F);
             stack.mulPose(Axis.XP.rotation((joint.pitch() - steadyPitch) * weight * .22F));
@@ -374,6 +376,25 @@ public final class PlayerActions {
         stack.mulPose(Axis.YP.rotation(joint.yaw() * weight * .48F));
         stack.mulPose(Axis.ZP.rotation(joint.roll() * weight * .4F));
         return true;
+    }
+
+    /** Correct the native third-person hand basis, then articulate low carry about the actual authored grip. */
+    public static void pillagerCarry(int actor, PoseStack stack) {
+        if (!"pillager".equals(HeroAppearance.all().get(actor))) return;
+        float carry = 1 - FeedbackActionAdapters.pillagerAimWeight(actor);
+        String selector = PillagerWeaponVisuals.selector(actor);
+        float scale = selector.contains("/cannon") ? .70F : .78F;
+        float recoil = selector.endsWith("attack_0") ? 1 : selector.endsWith("attack_1") ? .52F
+                : selector.endsWith("attack_2") ? .14F : 0;
+        // D(grip-center) includes the selected frame's authored display. Both rotations preserve this point.
+        float gripY = (6.16F / 16 - .5F) * scale + 1.7F / 16;
+        float gripZ = (5.60F / 16 - .5F) * scale + (.9F - .85F * recoil) / 16;
+        stack.translate(0, gripY, gripZ);
+        // Cancel vanilla's Ry(180) so +Z points toward body-forward, while the original item's Y-up stays upright.
+        // A small carry-only wrist pitch retains the reference waist grip / knee muzzle without reversing its horizontal axis.
+        stack.mulPose(Axis.YP.rotationDegrees(180));
+        stack.mulPose(Axis.XP.rotationDegrees(-3.0217484F * carry));
+        stack.translate(0, -gripY, -gripZ);
     }
 
     public static boolean active(int actor) { return sample(actor).active(); }

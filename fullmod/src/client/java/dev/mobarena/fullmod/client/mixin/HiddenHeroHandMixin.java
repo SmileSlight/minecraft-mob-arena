@@ -48,6 +48,19 @@ abstract class HiddenHeroHandMixin {
                 && DefaultCostumes.isMonster(HeroAppearance.all().get(avatar.id)))) ci.cancel();
     }
 
+    @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
+    private void mobarena$pillagerCarry(ArmedEntityRenderState state, ItemStackRenderState original, ItemStack item,
+                                       HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light,
+                                       CallbackInfo ci) {
+        if (!(state instanceof AvatarRenderState avatar) || HeroAppearance.inventoryState(avatar) || arm != avatar.mainArm
+                || !"pillager".equals(HeroAppearance.all().get(avatar.id))) return;
+        String model = SkeletonClient.model(item);
+        if (model.startsWith("kit/pillager/") || model.startsWith("skill_icon/pillager/")
+                || model.startsWith("weapon/pillager/") || model.equals("pillager_crossbow"))
+            PlayerActions.pillagerCarry(avatar.id, pose);
+    }
+
     @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
     private void mobarena$holdLongbow(ArmedEntityRenderState state, ItemStackRenderState original, ItemStack stack,
                                      HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light,

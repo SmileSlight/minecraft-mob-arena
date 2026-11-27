@@ -35,6 +35,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -64,6 +65,7 @@ public final class ArenaServer {
     private static final Map<UUID, String> ATTRIBUTES = new HashMap<>();
     private static final ArrayDeque<Runnable> INPUTS = new ArrayDeque<>();
     private static final Map<UUID, Integer> INPUT_LAST = new HashMap<>();
+    private static final Map<UUID, ServerGamePacketListenerImpl> INPUT_OWNER = new HashMap<>();
     private static final Map<UUID, Integer> INPUT_CURRENT = new HashMap<>();
     private static int cueSequence;
     private static MinecraftServer server;
@@ -239,6 +241,7 @@ public final class ArenaServer {
         });
         ServerLifecycleEvents.SERVER_STARTED.register(ArenaFields::init);
         ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if (s.getTickCount() % 20 == 0) pruneInputOwners(s);
             for (var player : s.getPlayerList().getPlayers()) {
                 if (!active(player) || !player.isAlive()) continue;
                 var combat = combat(player);
@@ -261,6 +264,7 @@ public final class ArenaServer {
                 player.connection.disconnect(Component.literal("请在客户端和服务器安装支持协议 v" + Wire.PROTOCOL + " 的 MobArena Fabric 模组。"));
                 return;
             }
+            bindInputOwner(player);
             sendCatalog(player);
             if (active(player)) resume(player, false); else HeroKit.giveSelector(player);
             sync(player);
@@ -287,12 +291,14 @@ public final class ArenaServer {
             }
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {
+            // Sequence ownership must be released before gameplay cleanup can fail.
+            // A late callback from an old handler cannot erase a newer connection.
+            forgetInputOwner(handler);
             PillagerRuntime.forgetSmoke(handler.player);
             clear(handler.player); removeDummy(handler.player); forget(handler.player);
             ArenaGeometrySync.forget(handler.player);
             ServerAimIntent.forget(handler.player);
             ServerControl.forget(handler.player);
-            INPUT_LAST.remove(handler.player.getUUID()); INPUT_CURRENT.remove(handler.player.getUUID());
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> {
             clear(old); ArenaStatuses.clear(old); forget(old); sendCatalog(player);
@@ -341,6 +347,7 @@ public final class ArenaServer {
         AttackEntityCallback.EVENT.register((player, level, hand, target, hit) ->
                 player instanceof ServerPlayer p && (active(p) || !ArenaStatuses.canAttack(p)) ? InteractionResult.FAIL : InteractionResult.PASS);
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
+            INPUT_OWNER.clear();
             for (var combat : combats()) clear(combat.owner);
             ArenaFields.reset(); ArenaStatuses.reset(); INPUTS.clear();
             ArenaHitFeedback.reset();
@@ -353,7 +360,7 @@ public final class ArenaServer {
             FabricPlatform.get().closeAll();
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
-            ACTORS.clear(); DUMMIES.clear(); LAST.clear(); META.clear(); EFFECTS.clear(); ATTRIBUTES.clear(); INPUT_LAST.clear(); INPUT_CURRENT.clear();
+            ACTORS.clear(); DUMMIES.clear(); LAST.clear(); META.clear(); EFFECTS.clear(); ATTRIBUTES.clear(); INPUT_LAST.clear(); INPUT_OWNER.clear(); INPUT_CURRENT.clear();
             PREPARED_HITS.clear(); DAMAGE_CALLS.clear(); server = null;
             ServerHeroHover.clear();
         });
@@ -480,9 +487,48 @@ public final class ArenaServer {
         return player.isAlive() && !player.isSpectator() && active(player) && combat != null && current(combat);
     }
     static boolean hoverReady(ServerPlayer player) { return ACTORS.get(player.getUUID()) == player && ready(player); }
+    private static boolean currentInputPlayer(ServerPlayer player) {
+        return player != null && server != null && !player.isRemoved() && player.connection != null
+                && !player.hasDisconnected() && player.connection.player == player
+                && server.getPlayerList().getPlayer(player.getUUID()) == player;
+    }
+    private static boolean bindInputOwner(ServerPlayer player) {
+        if (!currentInputPlayer(player)) return false;
+        UUID uuid = player.getUUID();
+        if (INPUT_OWNER.get(uuid) != player.connection) {
+            INPUT_OWNER.put(uuid, player.connection);
+            INPUT_LAST.remove(uuid);
+            INPUT_CURRENT.remove(uuid);
+        }
+        return true;
+    }
+    private static void forgetInputOwner(ServerGamePacketListenerImpl connection) {
+        UUID uuid = connection.player.getUUID();
+        if (INPUT_OWNER.get(uuid) == connection) {
+            INPUT_OWNER.remove(uuid);
+            INPUT_LAST.remove(uuid);
+            INPUT_CURRENT.remove(uuid);
+        }
+    }
+    private static void pruneInputOwners(MinecraftServer runningServer) {
+        for (var entries = INPUT_OWNER.entrySet().iterator(); entries.hasNext();) {
+            var entry = entries.next();
+            UUID uuid = entry.getKey();
+            ServerGamePacketListenerImpl owner = entry.getValue();
+            var current = runningServer.getPlayerList().getPlayer(uuid);
+            // A respawn or dimension change may replace the body while retaining
+            // this handler. Only connection ownership and disconnection matter.
+            if (current != null && current.connection == owner && !current.hasDisconnected()) continue;
+            if (INPUT_OWNER.get(uuid) != owner) continue;
+            entries.remove();
+            INPUT_LAST.remove(uuid);
+            INPUT_CURRENT.remove(uuid);
+        }
+    }
     private static boolean claim(ServerPlayer player, int sequence) {
+        if (sequence <= 0 || !bindInputOwner(player)) return false;
         int last = INPUT_LAST.getOrDefault(player.getUUID(), 0);
-        if (sequence <= 0 || sequence <= last && !(last == Integer.MAX_VALUE && sequence == 1)) return false;
+        if (sequence <= last && !(last == Integer.MAX_VALUE && sequence == 1)) return false;
         INPUT_LAST.put(player.getUUID(), sequence); return true;
     }
     private static void input(ServerPlayer player, Wire.Input input, float yaw, float pitch) {

@@ -6,6 +6,10 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.List;
+import java.util.ArrayList;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -23,6 +27,8 @@ import java.util.function.Function;
 final class HumanoidCostumes {
     private static final JsonObject MESHES = load();
     private static final java.util.Map<String, AABB> VISUAL_BOUNDS = new HashMap<>();
+    record RenderPass(String id, boolean translucent, boolean emissive) {}
+    private static final java.util.Map<String, List<RenderPass>> RENDER_PASSES = new HashMap<>();
 
     private HumanoidCostumes() {}
 
@@ -85,22 +91,67 @@ final class HumanoidCostumes {
         return Identifier.fromNamespaceAndPath("mobarena", "textures/entity/costume/" + style + ".png");
     }
 
+    static List<RenderPass> renderPasses(String style) {
+        return RENDER_PASSES.computeIfAbsent(style, key -> {
+            JsonObject shape = MESHES.getAsJsonObject(key);
+            if (shape == null || !shape.has("renderPasses")) return List.of(new RenderPass("", false, false));
+            var result = new ArrayList<RenderPass>();
+            for (var value : shape.getAsJsonArray("renderPasses")) {
+                var pass = value.getAsJsonObject();
+                result.add(new RenderPass(pass.get("id").getAsString(), pass.get("blend").getAsString().equals("translucent"),
+                        pass.has("emissive") && pass.get("emissive").getAsBoolean()));
+            }
+            if (result.isEmpty() || result.size() > 4) throw new IllegalStateException("Invalid costume passes: " + key);
+            return List.copyOf(result);
+        });
+    }
+
     static ModelPart bake(String style) {
+        return bake(style, "");
+    }
+
+    static ModelPart bake(String style, String passId) {
         if (style.equals("skeleton")) return SkeletonArcherCostume.bake();
         JsonObject shape = MESHES.getAsJsonObject(style);
         if (shape == null) throw new IllegalArgumentException("Unknown costume: " + style);
 
+        JsonObject selected = null;
+        if (!passId.isEmpty()) {
+            for (var value : shape.getAsJsonArray("renderPasses")) {
+                var pass = value.getAsJsonObject();
+                if (pass.get("id").getAsString().equals(passId)) { selected = pass.getAsJsonObject("boxes"); break; }
+            }
+            if (selected == null) throw new IllegalArgumentException("Unknown costume pass: " + style + "/" + passId);
+        }
+        var bones = shape.getAsJsonObject("bones");
+        Set<String> retained = new HashSet<>();
+        if (selected != null) for (String name : selected.keySet()) {
+            String node = name;
+            while (node != null && retained.add(node)) {
+                var parent = bones.getAsJsonObject(node).get("parent");
+                node = parent.isJsonNull() ? null : parent.getAsString();
+            }
+        }
+
         var mesh = new MeshDefinition();
         var parts = new HashMap<String, PartDefinition>();
-        for (var entry : shape.getAsJsonObject("bones").entrySet()) {
+        for (var entry : bones.entrySet()) {
             String name = entry.getKey();
+            if (selected != null && !retained.contains(name)) continue;
             var bone = entry.getValue().getAsJsonObject();
             var parentName = bone.get("parent");
             PartDefinition parent = parentName.isJsonNull() ? mesh.getRoot() : parts.get(parentName.getAsString());
             if (parent == null) throw new IllegalStateException("Missing parent of " + style + "/" + name);
 
             var cubes = CubeListBuilder.create();
+            Set<Integer> indices = null;
+            if (selected != null) {
+                indices = new HashSet<>();
+                if (selected.has(name)) for (var index : selected.getAsJsonArray(name)) indices.add(index.getAsInt());
+            }
+            int index = 0;
             for (var value : bone.getAsJsonArray("boxes")) {
+                if (indices != null && !indices.contains(index++)) continue;
                 var row = value.getAsJsonArray();
                 cubes.texOffs(row.get(0).getAsInt(), row.get(1).getAsInt())
                         .addBox(row.get(2).getAsFloat(), row.get(3).getAsFloat(), row.get(4).getAsFloat(),

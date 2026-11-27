@@ -129,7 +129,7 @@ public final class DefaultCostumes {
     private static EntityModelSet handModels;
     private static final Map<String, ArmModel> HANDS = new HashMap<>();
     private record AnatomyRig(ModelPart root, Function<String, ModelPart> parts) {}
-    private record AnatomyFrame(String style, float age, Vec3[] points) {}
+    private record AnatomyFrame(java.lang.ref.WeakReference<Entity> owner, String style, float age, Vec3[] points) {}
     private static final Map<String, AnatomyRig> ANATOMY_RIGS = new HashMap<>();
     private static final Map<Entity, AnatomyFrame> ANATOMY_FRAMES = new java.util.WeakHashMap<>();
     private DefaultCostumes() {}
@@ -160,7 +160,8 @@ public final class DefaultCostumes {
         String style = active.species.substring(MONSTER_PREFIX.length());
         float age = living.tickCount + partial;
         AnatomyFrame cached = ANATOMY_FRAMES.get(living);
-        if (cached == null || !cached.style.equals(style) || cached.age != age) {
+        if (cached == null || cached.owner.get() != living || !cached.style.equals(style) || cached.age != age) {
+            if (cached != null && cached.owner.get() != living) ANATOMY_FRAMES.remove(living);
             if (ANATOMY_FRAMES.size() > 1024) ANATOMY_FRAMES.clear();
             AnatomyRig rig = ANATOMY_RIGS.computeIfAbsent(style, key -> {
                 var root = HumanoidCostumes.bake(key); return new AnatomyRig(root, root.createPartLookup());
@@ -197,7 +198,7 @@ public final class DefaultCostumes {
                 new Quaternionf().rotationY((float)Math.toRadians(180 - yaw)).transform(point);
                 points[side * 2 + end] = new Vec3(point.x, point.y + ClientHover.offset(actor) + active.lift, point.z);
             }
-            cached = new AnatomyFrame(style, age, points); ANATOMY_FRAMES.put(living, cached);
+            cached = new AnatomyFrame(new java.lang.ref.WeakReference<>(living), style, age, points); ANATOMY_FRAMES.put(living, cached);
         }
         return cached.points[(right ? 0 : 2) + (tip ? 1 : 0)];
     }
@@ -272,7 +273,7 @@ public final class DefaultCostumes {
 
     private static Spec humanoid(String hero) {
         if (HumanoidCostumes.monster(hero)) return new Spec(MONSTER_PREFIX + hero,
-                HumanoidCostumes.texture(hero), 1, 24, 0, "", null, hero.equals("slime") || hero.equals("bee"), List.of());
+                HumanoidCostumes.texture(hero), 1, 24, 0, "", null, false, List.of());
         String mountStyle = switch (hero) {
             case "skeleton_horse_rider" -> "skeleton_horse_mount";
             case "spider_jockey" -> "spider_mount";
@@ -405,11 +406,29 @@ public final class DefaultCostumes {
             float visualScale = spec.scale * fit * impactScale * anatomyScale;
             stack.scale(visualScale, visualScale, visualScale);
             stack.translate(0, -spec.anchor / 16, 0);
-            NativeRig rig = rigs.computeIfAbsent(spec.species, id -> new NativeRig(template(models, id)));
             int overlay = net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(avatar, 0);
+            int flash = preview ? 0 : ClientHitFeedback.flashColor(avatar.id);
+            if (spec.species.startsWith(MONSTER_PREFIX)) {
+                String style = spec.species.substring(MONSTER_PREFIX.length());
+                for (var pass : HumanoidCostumes.renderPasses(style)) {
+                    // Each pruned graph contains only this pass's cuboids and their
+                    // ancestor joints. No full model is redrawn for alpha/emission.
+                    String key = spec.species + "#" + pass.id();
+                    NativeRig piece = rigs.computeIfAbsent(key,
+                            ignored -> new NativeRig(template(models, spec.species, pass.id())));
+                    collector.submitModel(piece, frame, stack,
+                            pass.translucent() ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
+                            pass.emissive() ? 0xF000F0 : light, overlay, -1, null, avatar.outlineColor, null);
+                    if ((flash >>> 24) != 0) collector.submitModel(piece, frame, stack,
+                            RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
+                            flash, null, 0, null);
+                }
+                stack.popPose();
+                return;
+            }
+            NativeRig rig = rigs.computeIfAbsent(spec.species, id -> new NativeRig(template(models, id)));
             collector.submitModel(rig, frame, stack, spec.translucent ? RenderTypes.entityTranslucent(spec.texture)
                     : RenderTypes.entityCutoutNoCull(spec.texture), light, overlay, -1, null, avatar.outlineColor, null);
-            int flash = preview ? 0 : ClientHitFeedback.flashColor(avatar.id);
             if ((flash >>> 24) != 0) collector.submitModel(rig, frame, stack,
                     RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
                     flash, null, 0, null);
@@ -617,9 +636,13 @@ public final class DefaultCostumes {
     private static ModelPart bake(EntityModelSet models, ModelLayerLocation layer) { return models.bakeLayer(layer); }
 
     private static Template template(EntityModelSet models, String species) {
+        return template(models, species, "");
+    }
+
+    private static Template template(EntityModelSet models, String species, String passId) {
         if (species.startsWith(MONSTER_PREFIX)) {
             String style = species.substring(MONSTER_PREFIX.length());
-            return new Template(new MonsterCostumeModel(HumanoidCostumes.bake(style), style), EntityRenderState::new);
+            return new Template(new MonsterCostumeModel(HumanoidCostumes.bake(style, passId), style), EntityRenderState::new);
         }
         if (species.startsWith(ARMOR_PREFIX))
             return new Template(new CostumeModel(HumanoidCostumes.bake(species.substring(ARMOR_PREFIX.length()))),
