@@ -32,6 +32,7 @@ final class CombatHud {
     static void init() {
         ClientStats.init();
         StatusStrip.init();
+        HeroResourceLabels.init();
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
             if (!overlay || !CombatPreferences.details()) return true;
             if (CombatFeedback.RESOURCE_SHORTAGE.matches(message)) {
@@ -109,6 +110,7 @@ final class CombatHud {
     }
 
     private static void draw(GuiGraphics g, DeltaTracker tick) {
+        HeroResourceBars.resetHudBounds();
         Wire.State s = SkeletonClient.state();
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui) { CombatPanels.hidden(); return; }
@@ -120,6 +122,7 @@ final class CombatHud {
         }
         if (CombatPreferences.details()) {
             CombatPanels.draw(g, mc, s);
+            HeroResourceLabels.hover(g, mc);
             return;
         }
         CombatPanels.hidden();
@@ -130,17 +133,26 @@ final class CombatHud {
         g.pose().scale(scale, scale);
         int x = 0, base = 0;
         Font font = mc.font;
+        var snapshot = ClientStats.current();
+        int extras = HeroResourceBars.extraHeight(snapshot, 11);
         health(g, font, x, base - 26, s);
-        resourceBar(g, x + 101, base - 26, 81, 14, s.energy(), s.maxEnergy());
-        centerFit(g, font, resourceText(s.energy(), s.maxEnergy()), x + 141, base - 23, 77);
+        HeroResourceBars.drawPrimary(g, font, x + 101, base - 26, 81, 14, snapshot, false);
+        if (extras > 0) HeroResourceBars.drawExtras(g, font, x, base - 28 - extras, 182, 10, snapshot);
         centerFit(g, font, Integer.toString(s.level()), x + 91, base - 23, 17);
 
         bar(g, x, base - 11, 182, 10, experienceProgress(s), 0xff886936, 0xffc19a4b);
         center(g, font, s.xpNeeded() > 0 ? s.xp() + " / " + s.xpNeeded() : "满级", x + 91, base - 10);
 
         g.pose().popMatrix();
-        StatusStrip.drawHud(g, Math.round(left), Math.round(top - 28 * scale),
+        double primaryX = left + 101 * scale, primaryY = top - 26 * scale;
+        double extraY = top - (28 + extras) * scale;
+        HeroResourceBars.hudBounds(primaryX, primaryY, 81 * scale, 14 * scale);
+        if (extras > 0) HeroResourceBars.hudBounds(left, extraY, HOTBAR_WIDTH * scale, extras * scale);
+        StatusStrip.drawHud(g, Math.round(left), Math.round(top - (28 + extras) * scale),
                 Math.round(HOTBAR_WIDTH * scale), scale);
+        HeroResourceBars.hoverSimple(g, mc, snapshot, primaryX, primaryY, 81 * scale, 14 * scale,
+                left, extraY, HOTBAR_WIDTH * scale, extras * scale);
+        HeroResourceLabels.hover(g, mc);
     }
 
     static float experienceProgress(Wire.State s) {

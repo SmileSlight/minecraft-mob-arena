@@ -81,6 +81,54 @@ public final class ArenaStatuses {
         return STATES.get(target).get(key).stream().filter(other -> activeLayer(target, key, other)).mapToInt(other -> other.stacks).sum();
     }
     public static int stacks(LivingEntity target, String key) { var layer = best(target, key); return layer == null ? 0 : stacks(target, key, layer); }
+    static long remainingTicks(LivingEntity target, String key) {
+        var layer = best(target, key);
+        return layer == null ? 0 : Math.max(0, layer.until - clock);
+    }
+    static JsonObject countProjection(LivingEntity target) {
+        var counts = new JsonObject();
+        var until = new JsonObject();
+        var states = STATES.get(target);
+        if (states != null) for (String key : states.keySet()) {
+            var layer = best(target, key);
+            if (layer == null) continue;
+            counts.addProperty(key, stacks(target, key, layer));
+            until.addProperty(key, states.get(key).stream().filter(candidate -> activeLayer(target, key, candidate))
+                    .mapToLong(candidate -> candidate.until).max().orElse(layer.until));
+        }
+        var out = new JsonObject(); out.add("counts", counts); out.add("until", until); return out;
+    }
+
+    /** A read-only source projection. Shared layers retain their actual latest-caster ownership. */
+    static Map<ServerPlayer, JsonObject> privateMarkProjection(LivingEntity target) {
+        Map<ServerPlayer, JsonObject> out = new LinkedHashMap<>();
+        var states = STATES.get(target);
+        if (states == null || !target.isAlive() || target.isRemoved() || target.isSpectator()) return out;
+        for (var row : states.entrySet()) {
+            String key = row.getKey();
+            var config = rule(key);
+            int maximum = integer(config, "maxStacks", 1);
+            if (maximum <= 1 || !hostile(config)) continue;
+            for (Layer layer : row.getValue()) {
+                ServerPlayer source = layer.source;
+                if (layer.stacks <= 0 || !activeLayer(target, key, layer) || source.isSpectator() || !ArenaServer.active(source)
+                        || !ArenaFields.recipient(source, target, "enemy")) continue;
+                JsonObject projection = out.computeIfAbsent(source, ignored -> emptyPrivateMarks());
+                var counts = projection.getAsJsonObject("counts");
+                var until = projection.getAsJsonObject("until");
+                counts.addProperty(key, layer.stacks + (counts.has(key) ? counts.get(key).getAsInt() : 0));
+                until.addProperty(key, Math.max(layer.until, until.has(key) ? until.get(key).getAsLong() : 0));
+                projection.getAsJsonObject("maximum").addProperty(key, maximum);
+            }
+        }
+        return out;
+    }
+
+    static JsonObject emptyPrivateMarks() {
+        var out = new JsonObject();
+        out.add("counts", new JsonObject()); out.add("until", new JsonObject()); out.add("maximum", new JsonObject());
+        return out;
+    }
     static boolean hasFrom(LivingEntity target, String key, ServerPlayer source) {
         var states = STATES.get(target);
         var layers = states == null ? null : states.get(key);
@@ -284,6 +332,7 @@ public final class ArenaStatuses {
         return new Wire.Fx(kind, target.getId(), p.x, p.y, p.z, 0, 0, 0, duration);
     }
     static void replayPresentation(LivingEntity target, ServerPlayer viewer) {
+        StatusCountSync.replay(target, viewer);
         var current = PRESENTED.get(target);
         if (current == null || !ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
         long now = ArenaServer.now();
@@ -320,6 +369,7 @@ public final class ArenaStatuses {
             }
         }
         if (before.isEmpty()) PRESENTED.remove(target);
+        StatusCountSync.present(target);
         if (target instanceof ServerPlayer player) ServerHeroHover.refresh(player);
     }
     public static void tick(long now) {
@@ -390,6 +440,7 @@ public final class ArenaStatuses {
         }
         TAGS.entrySet().removeIf(e -> !e.getKey().isAlive() || e.getKey().isRemoved());
         for (var tags : TAGS.values()) tags.entrySet().removeIf(e -> now - e.getValue() > 2400);
+        StatusCountSync.tick(now);
         ArenaShields.tick(now);
     }
     public static void shield(ServerPlayer source, LivingEntity target, double amount, int duration, String mode, double decay, int charges, long now) {
@@ -436,7 +487,7 @@ public final class ArenaStatuses {
         ArenaShields.clearSource(source);
     }
     public static void clear(LivingEntity target) { STATES.remove(target); TAGS.remove(target); ArenaShields.clear(target); movement(target); visibility(target); present(target); }
-    public static void reset() { for (var target : List.copyOf(STATES.keySet())) clear(target); ArenaShields.reset(); for (var target : List.copyOf(CONCEALED)) visibility(target); TAGS.clear(); PRESENTED.clear(); }
+    public static void reset() { for (var target : List.copyOf(STATES.keySet())) clear(target); ArenaShields.reset(); for (var target : List.copyOf(CONCEALED)) visibility(target); TAGS.clear(); PRESENTED.clear(); StatusCountSync.reset(); }
     public static JsonArray reading(LivingEntity target) {
         var out = new JsonArray(); var states = STATES.get(target);
         if (states != null) for (String key : states.keySet()) {

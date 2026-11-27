@@ -16,7 +16,37 @@ void main() {
     float time = FrameInfo.x;
     float mask;
     vec2 warp;
-    if (skillUv.y > 1.5) {
+    float emission = 1.0;
+    float refraction = 1.0;
+    if (skillUv.y >= 7.5) {
+        // Native faces carry a material tag outside the legacy ribbon/decal UV ranges.
+        float material = floor((skillUv.y - 8.0 + 0.001) / 2.0);
+        vec2 uv = vec2(skillUv.x, skillUv.y - (8.0 + material * 2.0));
+        float grain = sin(uv.x * 17.0 + time * 1.7) * cos(uv.y * 19.0 - time * 2.3);
+        warp = vec2(sin(uv.x * 12.0 + time * 3.0), cos(uv.y * 13.0 - time * 2.0));
+        mask = 1.0;
+        if (material < 0.5) {
+            emission = 0.06;
+            refraction = 0.0;
+        } else if (material < 1.5) {
+            mask = 0.88 + 0.12 * grain;
+            emission = 0.22;
+            refraction = 1.3;
+        } else if (material < 2.5) {
+            mask = 0.78 + 0.22 * sin(uv.y * 18.0 - time * 6.0);
+            emission = 1.15;
+            refraction = 0.3;
+        } else if (material < 3.5) {
+            vec2 p = uv * 2.0 - 1.0;
+            mask = (1.0 - smoothstep(0.35, 1.35, length(p))) * (0.7 + 0.3 * grain);
+            emission = 0.04;
+            refraction = 0.18;
+        } else {
+            mask = 0.8 + 0.2 * sin(time * 2.5 + uv.x * 3.0);
+            emission = 0.9;
+            refraction = 0.1;
+        }
+    } else if (skillUv.y > 1.5) {
         vec2 p = skillUv - vec2(3.0);
         float radius = length(p);
         float angle = radius > 0.001 ? atan(p.y, p.x) : 0.0;
@@ -33,20 +63,20 @@ void main() {
         mask = pow(max(edge, 0.0), 0.65) * streak;
         warp = vec2(sin(skillUv.x * 15.0 + time * 7.0), cos(skillUv.y * 12.0 - time * 6.0));
     }
-    float alpha = clamp(skillColor.a * mask, 0.0, 0.85);
+    float alpha = clamp(skillColor.a * mask, 0.0, 0.97);
     if (alpha < 0.008) discard;
 #ifdef SKILL_EMISSION
     // The emission target uses ONE + ONE blending. Its radiance must follow the
     // same coverage and lifetime as the translucent surface before the bloom blur.
-    fragColor = vec4(skillColor.rgb * alpha * (0.30 + mask * 0.50), alpha);
+    fragColor = vec4(skillColor.rgb * alpha * (0.30 + mask * 0.50) * emission, alpha);
 #elif defined(SKILL_FLAT)
     fragColor = vec4(skillColor.rgb, alpha);
 #else
     // Sample a copy, never the framebuffer being written; this is local scene refraction.
     vec2 screenUv = gl_FragCoord.xy * FrameInfo.yz;
-    vec2 offset = warp * FrameInfo.yz * 3.0 * FrameInfo.w * alpha;
+    vec2 offset = warp * FrameInfo.yz * 3.0 * FrameInfo.w * alpha * refraction;
     vec3 scene = texture(SceneSampler, clamp(screenUv + offset, vec2(0.001), vec2(0.999))).rgb;
-    vec3 tinted = mix(skillColor.rgb, scene + skillColor.rgb * 0.18, 0.22 * FrameInfo.w);
+    vec3 tinted = mix(skillColor.rgb, scene + skillColor.rgb * 0.18, 0.22 * FrameInfo.w * min(refraction, 1.0));
     fragColor = vec4(tinted, alpha);
 #endif
 }

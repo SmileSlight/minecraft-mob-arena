@@ -241,6 +241,7 @@ public final class ArenaServer {
                 ArenaStatuses.replayPresentation(living, viewer);
                 ArenaShields.replay(living, viewer);
                 ArenaSummons.replay(living, viewer);
+                ArenaFields.replayTerrain(living, viewer);
             }
             if (entity instanceof ServerPlayer owner) {
                 sendAppearance(viewer, owner);
@@ -415,7 +416,7 @@ public final class ArenaServer {
         var combat = combat(player);
         return combat == null ? 0 : combat.stat(key);
     }
-    public static void tip(ServerPlayer player, String message) { player.displayClientMessage(Component.literal(message), true); }
+    public static void tip(ServerPlayer player, String message) { combatTip(player, message); }
     static void combatTip(ServerPlayer player, String message) {
         player.displayClientMessage(CombatFeedback.NOTICE.message(message), true);
     }
@@ -642,6 +643,7 @@ public final class ArenaServer {
         DamageSource damage = new DamageSource(source.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(key), source, source);
         if (!nativeEligible(target, damage)) return false;
         float before = target.getHealth() + target.getAbsorptionAmount();
+        JsonObject impactCounts = periodic ? null : StatusCountSync.snapshot(target);
         NativeCombatActor.get(source); NativeCombatActor.get(target);
         double absorbed;
         var shield = ArenaStatuses.planShield(target, amount, kind, !basic && !periodic && skill != null, projectile, ignoreShield);
@@ -668,8 +670,12 @@ public final class ArenaServer {
         if (dealt <= 0) return false;
         recordCombat(source, target);
         CombatSounds.hit(source, target, critical);
-        if (!periodic) cue(source, skill, Wire.CUE_IMPACT, nextCueSerial(), target.getBoundingBox().getCenter(),
-                source.getLookAngle(), 6, critical ? Wire.CUE_CRITICAL : 0);
+        if (!periodic) {
+            int serial = nextCueSerial();
+            StatusCountSync.confirmed(source, serial, target, impactCounts);
+            cue(source, skill, Wire.CUE_IMPACT, serial, target.getBoundingBox().getCenter(),
+                    source.getLookAngle(), 6, critical ? Wire.CUE_CRITICAL : 0);
+        }
         if (!basic) fx(source, "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), 8);
         if (!periodic) ArenaStatuses.wake(target);
         FabricPlatform.get().events().publish(new ArenaEvents.DamageApplied(source.getUUID(), target.getUUID(), heroId(source), dealt, kind, critical));
@@ -801,7 +807,10 @@ public final class ArenaServer {
         if (ServerPlayNetworking.canSend(viewer, Wire.Region.TYPE)) ServerPlayNetworking.send(viewer, message);
     }
     private static void sendCatalog(ServerPlayer player) {
-        if (ServerPlayNetworking.canSend(player, Wire.Catalog.TYPE)) ServerPlayNetworking.send(player, new Wire.Catalog(ArenaCatalog.snapshot().json()));
+        if (ServerPlayNetworking.canSend(player, Wire.Catalog.TYPE)) {
+            ServerPlayNetworking.send(player, new Wire.Catalog(ArenaCatalog.snapshot().json()));
+            ArenaFields.replayTerrain(player);
+        }
     }
     private static void sendAppearance(ServerPlayer viewer, ServerPlayer owner) {
         if (ServerPlayNetworking.canSend(viewer, Wire.Appearance.TYPE))

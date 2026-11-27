@@ -30,7 +30,8 @@ public final class CombatStats {
         String type = ArenaJson.str(resource, "type", "none");
         out.addProperty("resourceType", type);
         out.addProperty("healthRegenPer5", finite(Math.max(0, actor.stat("health_regen")) * ArenaStatuses.recovery(player) * 5));
-        double regeneration = type.equals("mana") ? actor.stat("mana_regen") : ArenaJson.num(resource, "regen", 0);
+        long now = ArenaServer.now();
+        double regeneration = actor.resourceRegeneration(now);
         out.addProperty("resourceRegenPer5", finite(regeneration * 5));
         var keys = new LinkedHashSet<String>(java.util.List.of(KEYS));
         keys.addAll(ArenaJson.obj(definition, "stats").keySet());
@@ -40,7 +41,6 @@ public final class CombatStats {
         out.add("stats", stats);
         var skillStates = new JsonObject();
         var skills = actor.skills();
-        long now = player.level().getGameTime();
         for (int index = 0; index < 4; index++) {
             String id = skills.activeSkill(index);
             if (id == null) continue;
@@ -54,6 +54,7 @@ public final class CombatStats {
         }
         out.add("skillStates", skillStates);
         BattleLoadout.write(out, player);
+        HeroResourceView.write(out, player);
         return out.toString();
     }
     private static double finite(double value) { return Double.isFinite(value) ? value : 0; }

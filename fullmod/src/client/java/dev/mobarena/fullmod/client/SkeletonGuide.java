@@ -189,11 +189,11 @@ final class SkeletonGuide {
             switch (token) {
                 case DETAILS -> controlCard(lines, token.label, "界面设置", on ? "已开启" : "已关闭",
                         on ? "点击恢复常规战斗栏。" : "点击展开属性、英雄肖像与技能的详细战斗面板。",
-                        "面板读取服务端当前有效属性，包含增益与减益；状态位于技能上方。",
+                        "详细面板开启时按 M 打开或关闭背包；面板读取服务端当前有效属性，状态位于技能上方。",
                         "召唤师技能、六格装备与金币由战斗模块提供，空槽只显示预留位置。");
                 case LEAGUE -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
                         on ? "点击关闭俯视战斗控制。" : "点击开启俯视战斗控制。",
-                        "WASD 移动，右键朝光标普攻一次，C 打开背包。",
+                        "WASD 移动，右键朝光标普攻一次，" + BattleKeys.inventoryLabel(CombatPreferences.details()) + " 打开背包。",
                         "1–4 施放英雄技能，Q/E 使用召唤师技能，R/T/F/G/V/B 使用装备技能。");
                 case CAMERA_UNLOCK -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
                         on ? "点击恢复镜头跟随英雄。" : "点击开启镜头边缘平移。",
@@ -212,6 +212,16 @@ final class SkeletonGuide {
                     on ? "点击关闭，技能恢复鼠标瞄准。" : "点击开启，进攻技能会自动瞄准。",
                     "在射程内优先选择可见的最近敌方玩家，其次选择最近的怪物。",
                     "按住技能键可手动选择落点，松开施放。预览中右键取消。");
+        } else if (model.equals("upgrade")) {
+            controlCard(lines, "训练徽记", "训练道具  ·  仅管理员", "训练入口",
+                    "右键使用，或在个人背包中点击，打开训练界面。",
+                    "在训练界面中调整职业等级与技能加点，不会点击后直接升一级。",
+                    "所有训练操作仍由服务端检查管理员权限。");
+        } else if (model.equals("exit")) {
+            controlCard(lines, "管理员调试退出", "调试道具  ·  仅管理员", "当前职业",
+                    "右键使用，或在个人背包中点击，退出当前职业。",
+                    "只供管理员调试，普通玩家的选职与退出流程尚未开放。",
+                    "退出后归还原装备，并恢复训练前的职业成长。");
         } else if (model.equals(TrainingTokens.COOLDOWN.model(false)) || model.equals(TrainingTokens.COOLDOWN.model(true))) {
             boolean free = model.equals(TrainingTokens.COOLDOWN.model(true));
             controlCard(lines, "冷却沙漏", "训练道具  ·  仅管理员", free ? "主动技能无冷却" : "正常冷却",

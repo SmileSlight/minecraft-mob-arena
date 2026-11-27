@@ -148,6 +148,7 @@ public final class SkeletonVisuals {
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             active.removeIf(t -> t.fx.owner() == entity.getId() && attached(t.kind));
             V6SkillArt.clear(entity.getId());
+            NativeSkillScenes.end(entity.getId());
         });
     }
     public static void clear() {
@@ -172,6 +173,8 @@ public final class SkeletonVisuals {
             V6SkillArt.cue(cue, hero, skill, level);
             if (cue.phase() == Wire.CUE_CANCEL || cue.phase() == Wire.CUE_CAST)
                 active.removeIf(t -> t.fx.owner() == cue.actor() && t.serial == cue.serial() && t.kind.startsWith("skill_windup:"));
+            JsonObject runtimeDefinition = ClientRegions.definition(cue.actor(), cue.serial());
+            if (NativeSkillScenes.has(hero, skill, runtimeDefinition == null ? ClientRoster.skill(hero, skill) : runtimeDefinition)) return;
             if (cue.phase() == Wire.CUE_IMPACT) {
                 if (!V6SkillArt.hasHero(hero)) return;
                 kind = "skill_impact:" + hero;
@@ -234,6 +237,7 @@ public final class SkeletonVisuals {
         var level = Minecraft.getInstance().level;
         world(level);
         if (level == null) return;
+        NativeSkillScenes.fx(fx);
         String kind = fx.kind();
         if (kind.startsWith("zone_end:")) {
             String serial = kind.substring("zone_end:".length());
@@ -740,6 +744,7 @@ public final class SkeletonVisuals {
                     sample.remaining(), CastSource.REGION, sample.definition());
         }
         void semanticObject(ClientObjects.Sample sample) {
+            if (NativeSkillScenes.hasObject(sample.kind())) return;
             effectOwner = sample.actor();
             boolean pad = sample.kind().equals("pad");
             float scale = pad ? 1.8f : sample.kind().contains("blob") ? .45f : .72f;
@@ -763,6 +768,7 @@ public final class SkeletonVisuals {
             if(t.kind.startsWith("object:")) {
                 String[] tag=t.kind.split(":",3);
                 if(tag.length!=3) return;
+                if (NativeSkillScenes.hasObject(tag[1])) return;
                 float blend=(float)Math.clamp((level.getGameTime()-t.updated+partial)/2,0,1);
                 boolean pad=tag[1].equals("pad");
                 float scale=pad?1.8f:tag[1].contains("blob")?.45f:.72f;
@@ -770,6 +776,7 @@ public final class SkeletonVisuals {
                 return;
             }
             if (t.kind.startsWith("shield:")) {
+                if (NativeSkillScenes.hasAttached(t.kind)) return;
                 if (owner == null || !owner.isAlive() || owner.isInvisible()) return;
                 String id = t.kind.substring("shield:".length());
                 if (!V6SkillArt.shield(id)) return;
@@ -794,8 +801,11 @@ public final class SkeletonVisuals {
                 return;
             }
             if(t.kind.startsWith("status:")) {
+                if (NativeSkillScenes.hasAttached(t.kind)) return;
                 if(owner==null || !owner.isAlive() || owner.isInvisible()) return;
                 String requested=t.kind.substring("status:".length());
+                if (NativeSkillScenes.privateStackStatus(requested) && (owner == Minecraft.getInstance().player
+                        || dev.mobarena.fullmod.client.ClientStatusCounts.privateCount(owner.getId(), requested) <= 0)) return;
                 String id=ClientRoster.statusModel(requested)?requested:"mark";
                 if (RIFT_MARK.equals(requested)) {
                     var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -869,6 +879,7 @@ public final class SkeletonVisuals {
                 return;
             }
             if (t.kind.startsWith("visual:")) {
+                if (NativeSkillScenes.hasAttached(t.kind)) return;
                 JsonObject visual = V6SkillArt.visual(t.kind.substring("visual:".length()));
                 String selector = ClientRoster.string(visual, "selector", "");
                 if (selector.isEmpty()) return;
@@ -960,6 +971,7 @@ public final class SkeletonVisuals {
                           JsonObject definition) {
             Vec3 areaCenter = center;
             JsonObject area=ClientRoster.object(definition,"area");
+            if (NativeSkillScenes.has(hero, skill, definition)) return;
             if (isPalisade(hero, skill, area)) {
                 // START carries the target point and elapsed age. Cast/windup cues play only the actor animation.
                 if (source != CastSource.CUE) {

@@ -21,7 +21,8 @@ public final class ClientStats {
                            double healthRegenPer5, double resourceRegenPer5, Map<String, Double> stats,
                            Map<String, SkillState> skillStates,
                            List<Slot> equipment, List<Slot> summoners, double gold,
-                           boolean goldAvailable, boolean equipmentAvailable, boolean summonersAvailable) {
+                           boolean goldAvailable, boolean equipmentAvailable, boolean summonersAvailable,
+                           List<HeroResourceBars.Entry> heroResources) {
         public double stat(String id) { return stats.getOrDefault(id, 0.0); }
         public SkillState skillState(String id) { return skillStates.get(id); }
         public boolean synced() { return !stats.isEmpty(); }
@@ -39,7 +40,7 @@ public final class ClientStats {
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, level) -> reset());
     }
 
-    public static void reset() { snapshot = null; SkillBadges.resetClocks(); }
+    public static void reset() { snapshot = null; SkillBadges.resetClocks(); HeroResourceBars.resetHudBounds(); }
 
     public static void accept(String json) {
         try {
@@ -63,7 +64,8 @@ public final class ClientStats {
                     number(row, "resource", 0), number(row, "maxResource", 0), text(row, "resourceType", "none"),
                     number(row, "healthRegenPer5", 0), number(row, "resourceRegenPer5", 0),
                     Map.copyOf(stats), skillStates(row), slots(row, "equipment", 6), slots(row, "summoners", 2),
-                    number(row, "gold", 0), flag(row, "goldAvailable"), flag(row, "equipmentAvailable"), flag(row, "summonersAvailable"));
+                    number(row, "gold", 0), flag(row, "goldAvailable"), flag(row, "equipmentAvailable"), flag(row, "summonersAvailable"),
+                    HeroResourceBars.parse(row));
         } catch (RuntimeException ignored) {
             // Keep the last complete snapshot when an optional provider sends malformed data.
         }
@@ -79,7 +81,7 @@ public final class ClientStats {
                 (int)ClientRoster.number(ClientRoster.object(ClientRoster.hero(hero), "progression"), "maxLevel", 18),
                 state.xp(), state.xpNeeded(), state.points(), state.hp(), state.maxHp(), state.shield(),
                 state.energy(), state.maxEnergy(), meta == null ? "none" : meta.resourceType(),
-                0, 0, Map.of(), Map.of(), List.of(), List.of(), 0, false, false, false);
+                0, 0, Map.of(), Map.of(), List.of(), List.of(), 0, false, false, false, List.of());
     }
 
     private static Map<String, SkillState> skillStates(JsonObject row) {

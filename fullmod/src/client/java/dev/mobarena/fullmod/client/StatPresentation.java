@@ -23,14 +23,18 @@ final class StatPresentation {
     static List<Row> rows(ClientStats.Snapshot state) {
         List<Row> rows = new ArrayList<>();
         for (String[] field : FIELDS) {
+            if (state != null && state.maxResource() <= 0 && (field[0].equals("mana") || field[0].equals("mana_regen"))) continue;
             String label = field[1];
             if (state != null && state.maxResource() > 0 && !state.resourceType().equals("mana")) {
                 if (field[0].equals("mana")) label = resourceName(state) + "上限";
                 if (field[0].equals("mana_regen")) label = resourceName(state) + "恢复";
             }
+            if (state != null && field[0].equals("mana_regen") && state.resourceRegenPer5() < 0)
+                label = state.resourceType().equals("heat") ? "自然散热" : resourceName(state) + "衰减";
             rows.add(new Row(field[0], label, format(state, field[0])));
         }
         if (state != null) for (var entry : state.stats().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).toList()) {
+            if (state.maxResource() <= 0 && (entry.getKey().equals("mana") || entry.getKey().equals("mana_regen"))) continue;
             if (rows.stream().noneMatch(row -> row.key().equals(entry.getKey())))
                 rows.add(new Row(entry.getKey(), entry.getKey(), SkeletonGuide.value(entry.getValue())));
         }
@@ -45,7 +49,7 @@ final class StatPresentation {
             case "crit_multiplier" -> SkeletonGuide.value(amount) + "x";
             case "health_regen" -> SkeletonGuide.value(state.healthRegenPer5()) + "/5s";
             case "mana" -> SkeletonGuide.value(state.maxResource());
-            case "mana_regen" -> SkeletonGuide.value(state.resourceRegenPer5()) + "/5s";
+            case "mana_regen" -> SkeletonGuide.value(Math.abs(state.resourceRegenPer5())) + "/5s";
             case "attack_speed" -> SkeletonGuide.value(amount) + "/s";
             case "attack_range" -> SkeletonGuide.value(amount) + "格";
             default -> SkeletonGuide.value(amount);
@@ -59,7 +63,7 @@ final class StatPresentation {
     }
 
     static String resource(ClientStats.Snapshot state) {
-        if (state == null || state.maxResource() <= 0) return "无资源";
+        if (state == null || state.maxResource() <= 0) return "无主资源";
         return Math.round(state.resource()) + "/" + Math.round(state.maxResource())
                 + (state.synced() ? "(" + signed(state.resourceRegenPer5()) + "/5s)" : "");
     }

@@ -10,7 +10,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Frame-time visuals for server-owned objects, with no client damage authority. */
 public final class ClientObjects {
-    public record Sample(int actor, int serial, String kind, Vec3 center, Vec3 direction, double age) {}
+    public record Sample(int actor, int serial, String kind, Vec3 center, Vec3 direction, double age,
+                         int remaining, double windupRemaining) {}
     private record Segment(Wire.ObjectCue cue, double received, double born) {}
     private static final String[] KINDS = {"tear", "feint", "salvo", "bank", "blob", "hop_blob", "pad"};
     private static final Map<Integer, Segment> OBJECTS = new LinkedHashMap<>();
@@ -44,7 +45,9 @@ public final class ClientObjects {
             Vec3 direction = new Vec3(cue.dx(), cue.dy(), cue.dz()).normalize();
             double distance = Math.min(cue.distance(), Math.max(0, frameTick - segment.received - cue.delay()) * cue.speed());
             Vec3 center = new Vec3(cue.x(), cue.y(), cue.z()).add(direction.scale(distance));
-            samples.add(new Sample(cue.actor(), cue.serial(), KINDS[cue.kind()], center, direction, Math.max(0, frameTick - segment.born)));
+            samples.add(new Sample(cue.actor(), cue.serial(), KINDS[cue.kind()], center, direction, Math.max(0, frameTick - segment.born),
+                    (int)Math.max(0, Math.ceil(segment.received + cue.duration() - frameTick)),
+                    Math.max(0, cue.delay() - (frameTick - segment.received))));
         }
         return samples;
     }

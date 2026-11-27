@@ -419,19 +419,47 @@ def shield(name):
     return m
 
 
+def same_baked_rotation_origins(left, right):
+    def normalize(value):
+        result = dict(value)
+        result['elements'] = []
+        for element in value.get('elements', []):
+            part = dict(element)
+            if 'rotation' in part and 'origin' in part['rotation']:
+                part['rotation'] = dict(part['rotation'])
+                # Minecraft bakes rotation origins as Vector3f; ignore only identical float32 encodings.
+                part['rotation']['origin'] = [struct.unpack('<f', struct.pack('<f', number))[0]
+                                              for number in part['rotation']['origin']]
+            result['elements'].append(part)
+        return result
+    return normalize(left) == normalize(right)
+
+
 def generate(check):
     catalog = {path.stem: json.loads(path.read_text(encoding='utf-8')) for path in sorted(CATALOG.glob('*.json'))}
     if catalog.keys() != HEROES.keys():
         raise SystemExit(f'Hero motifs must cover catalog exactly: {sorted(catalog.keys() ^ HEROES.keys())}')
     bad = []
     generated = set()
+    baked_equivalences = 0
     def emit(relative, data):
+        nonlocal baked_equivalences
         dest = ASSETS / relative
         generated.add(dest)
+        model_data = data if isinstance(data, dict) and relative.startswith('models/item/fx/v6/') else None
         if not isinstance(data, bytes):
             data = (json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
-        if dest.exists() and dest.read_bytes() == data:
-            return
+        if dest.exists():
+            previous = dest.read_bytes()
+            if previous == data:
+                return
+            if model_data is not None:
+                try:
+                    if same_baked_rotation_origins(json.loads(previous), model_data):
+                        baked_equivalences += 1
+                        return
+                except (ValueError, TypeError, KeyError, OverflowError, struct.error):
+                    pass
         if check:
             bad.append(relative)
         else:
@@ -540,6 +568,8 @@ def generate(check):
     print(f'{len(skills)} heroes, {sum(map(len, skills.values()))} skill meshes and styles, '
           f'{len(HEROES)} impact meshes, {len(SHIELDS)} shield meshes, {len(OBJECTS)} object meshes, '
           f'{len(explicit)} explicit effect cues, {len(summons)} summon cues, {len(statuses)} state meshes')
+    if baked_equivalences:
+        print(f'{baked_equivalences} model rotation origins verified with identical baked float32 values; existing JSON preserved')
 
 
 if __name__ == '__main__':

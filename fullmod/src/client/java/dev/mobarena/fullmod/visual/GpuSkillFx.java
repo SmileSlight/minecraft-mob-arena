@@ -5,6 +5,9 @@ import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.ClientRegions;
+import dev.mobarena.fullmod.client.ClientObjects;
+import dev.mobarena.fullmod.client.ClientTerrain;
+import dev.mobarena.fullmod.client.ClientStatusCounts;
 import dev.mobarena.fullmod.client.PlayerActions;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
@@ -55,6 +58,7 @@ public final class GpuSkillFx {
         InvalidateRenderStateCallback.EVENT.register(() -> {
             // A resource/chunk renderer reload does not end server-owned ongoing fields.
             SkillGpuRenderer.clear();
+            NativeSkillScenes.reload();
             for (Effect effect : EFFECTS) { effect.ground = null; effect.trail.clear(); }
             for (Effect effect : FIELDS.values()) effect.ground = null;
         });
@@ -83,6 +87,13 @@ public final class GpuSkillFx {
         String skillId = CueIds.skill(snapshot, hero, cue.skill());
         JsonObject runtime = ClientRegions.definition(cue.actor(), cue.serial());
         JsonObject skill = runtime != null ? runtime : skillId.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
+        if (cue.phase() == Wire.CUE_IMPACT) {
+            int target = ClientStatusCounts.cueTarget(cue.actor(), cue.serial(), -1);
+            if (target >= 0 && EFFECTS.stream().anyMatch(effect -> effect.impact()
+                    && effect.cue.actor() == cue.actor() && effect.cue.hero() == cue.hero() && effect.cue.skill() == cue.skill()
+                    && effect.cue.serverTick() == cue.serverTick() && effect.target == target
+                    && effect.origin.distanceToSqr(new Vec3(cue.x(), cue.y(), cue.z())) < .0001)) return;
+        }
         CameraImpact.cue(cue, skill);
         if (cue.duration() <= 0) return;
         // PlayerActions animates the actual weapon and SkeletonVisuals draws the species' projectile.
@@ -91,18 +102,19 @@ public final class GpuSkillFx {
         boolean runtimeWorldFx = runtime != null && runtime.has("area")
                 && (ClientRoster.flag(runtime, "_dragged") || Math.abs(ClientRoster.number(runtime, "_castScale", 1) - 1) > .0001);
         // Runtime regions own world-space range geometry; action cues still drive bones, sound and camera feedback.
-        if (cue.phase() == Wire.CUE_CAST && runtimeWorldFx) return;
-        if (cue.phase() != Wire.CUE_IMPACT && SkeletonVisuals.isPalisade(hero, skillId, ClientRoster.object(skill, "area"))) return;
-        if (cue.phase() == Wire.CUE_CAST)
-            EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
-                    && effect.cue.phase() == Wire.CUE_WINDUP);
+        if (cue.phase() == Wire.CUE_CAST) EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor()
+                && effect.cue.serial() == cue.serial() && effect.cue.phase() == Wire.CUE_WINDUP);
+        if (cue.phase() == Wire.CUE_CAST && runtimeWorldFx && (cue.flags() & Wire.CUE_TERMINAL) == 0) return;
+        if (cue.phase() != Wire.CUE_IMPACT && !NativeSkillScenes.has(hero, skillId, skill)
+                && SkeletonVisuals.isPalisade(hero, skillId, ClientRoster.object(skill, "area"))) return;
         if (cue.phase() == Wire.CUE_FIELD_START) {
             if (FIELDS.size() >= MAX_CUES) FIELDS.remove(FIELDS.keySet().iterator().next());
             FIELDS.put(series(cue.actor(), cue.serial()), new Effect(cue, hero, skill, visualTimeNanos()));
             return;
         }
         EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
-                && effect.cue.phase() == cue.phase());
+                && effect.cue.phase() == cue.phase()
+                && (cue.phase() != Wire.CUE_IMPACT || effect.origin.distanceToSqr(new Vec3(cue.x(), cue.y(), cue.z())) < .0001));
         if (EFFECTS.size() >= MAX_CUES) EFFECTS.removeFirst();
         EFFECTS.add(new Effect(cue, hero, skill, visualTimeNanos()));
     }
@@ -110,6 +122,7 @@ public final class GpuSkillFx {
     public static void end(int actor) {
         EFFECTS.removeIf(effect -> effect.cue.actor() == actor);
         FIELDS.values().removeIf(effect -> effect.cue.actor() == actor);
+        NativeSkillScenes.end(actor);
     }
 
     public static void tick() {
@@ -121,9 +134,11 @@ public final class GpuSkillFx {
     public static void clear() {
         EFFECTS.clear();
         FIELDS.clear();
+        NativeSkillScenes.clear();
         CameraImpact.clear();
         CombatVisualClock.clear();
         SkillGpuRenderer.clear();
+        world = Minecraft.getInstance().level;
     }
 
     public static void close() {
@@ -131,7 +146,7 @@ public final class GpuSkillFx {
         SkillGpuRenderer.close();
     }
 
-    private static void sameWorld() {
+    static void sameWorld() {
         ClientLevel next = Minecraft.getInstance().level;
         if (world == next) return;
         clear();
@@ -148,7 +163,8 @@ public final class GpuSkillFx {
         Map<Long, ClientRegions.Sample> regions = new HashMap<>();
         for (ClientRegions.Sample sample : ClientRegions.sample(world.getGameTime() + partial)) {
             // Replayed regions can reach this renderer without ever receiving their original cast cue.
-            if (sample.skill().equals("palisade") && SkeletonVisuals.isPalisade(sample.hero(), sample.skill(),
+            if (!NativeSkillScenes.has(sample.hero(), sample.skill(), sample.definition())
+                    && sample.skill().equals("palisade") && SkeletonVisuals.isPalisade(sample.hero(), sample.skill(),
                     sample.area())) continue;
             regions.put(series(sample.actor(), sample.serial()), sample);
         }
@@ -174,20 +190,41 @@ public final class GpuSkillFx {
             visible.add(effect);
         }
         Geometry geometry = new Geometry(eye);
+        // Keep nearby shields/marks readable before distant decorative fields consume the frame budget.
+        geometry.limit = 2048;
+        if (SkillGpuRenderer.available()) NativeSkillScenes.attached(geometry, now, partial);
+        geometry.limit = MAX_QUADS - 512;
+        if (SkillGpuRenderer.available()) {
+            List<ClientTerrain.Sample> terrain = new ArrayList<>(ClientTerrain.sample(world.getGameTime() + partial));
+            terrain.sort((a, b) -> Double.compare(a.origin().distanceToSqr(eye), b.origin().distanceToSqr(eye)));
+            for (ClientTerrain.Sample sample : terrain) {
+                if (geometry.quads.size() >= geometry.limit) break;
+                if (sample.origin().distanceToSqr(eye) <= MAX_DISTANCE_SQUARED)
+                    NativeSkillScenes.terrain(geometry, sample, world.getEntity(sample.actor()), partial);
+            }
+        }
+        visible.sort((a, b) -> Double.compare(visualDistance(a, regions, eye, partial), visualDistance(b, regions, eye, partial)));
         int groundQueries = 0;
         for (Effect effect : visible) {
             Entity actor = world.getEntity(effect.cue.actor());
-            boolean followsRig = !effect.field() && !effect.projectile() && !effect.impact();
+            boolean terminal = (effect.cue.flags() & Wire.CUE_TERMINAL) != 0;
+            boolean followsRig = !effect.field() && !effect.projectile() && !effect.impact() && !terminal;
             if (followsRig && (actor == null || actor.isInvisible() || actor.isSpectator()
                     || actor instanceof LivingEntity living && !living.isAlive())) continue;
             Vec3 actorAt = actor == null ? effect.origin : actor.getPosition(partial);
             ClientRegions.Sample region = regions.get(series(effect.cue.actor(), effect.cue.serial()));
             Vec3 at = effect.field() && region != null ? region.center()
-                    : effect.projectile() || effect.impact() ? effect.origin : actorAt;
-            if (at.distanceToSqr(eye) > MAX_DISTANCE_SQUARED || geometry.quads.size() >= MAX_QUADS) continue;
+                    : effect.projectile() || effect.impact() || terminal ? effect.origin : actorAt;
+            if (at.distanceToSqr(eye) > MAX_DISTANCE_SQUARED || geometry.quads.size() >= geometry.limit) continue;
             double age = Math.max(0, now - effect.start) / 1_000_000_000.0;
             double progress = Math.clamp((double)(now - effect.start) / Math.max(1, effect.end - effect.start), 0, 1);
             float alpha = (float)Math.min(1, Math.min(progress * 9 + 0.12, (1 - progress) * 6));
+            Vec3 heading = region == null ? effect.direction : region.direction();
+            double stageAge = region == null ? age * 20 : region.age();
+            if (effect.field()) alpha = region == null ? 0 : (float)Math.min(1, region.remaining() / 5.0);
+            if (!effect.basic && NativeSkillScenes.draw(geometry, effect.hero, effect.skillId, effect.definition,
+                    effect.cue.phase(), at, heading, actor, stageAge, progress, alpha, region,
+                    effect.cue.serial(), effect.cue.flags(), partial)) continue;
             if (effect.field()) {
                 Vec3 direction = region == null ? effect.direction : region.direction();
                 alpha = region == null ? 0 : (float)Math.min(1, region.remaining() / 5.0);
@@ -214,6 +251,16 @@ public final class GpuSkillFx {
             else action(geometry, effect, actorAt, now, age, progress, alpha, partial,
                     !(actor instanceof LivingEntity living) || living.getMainArm() == HumanoidArm.RIGHT);
         }
+        if (SkillGpuRenderer.available()) {
+            geometry.limit = MAX_QUADS;
+            List<ClientObjects.Sample> objects = new ArrayList<>(ClientObjects.sample(world.getGameTime() + partial));
+            objects.sort((a, b) -> Double.compare(a.center().distanceToSqr(eye), b.center().distanceToSqr(eye)));
+            for (ClientObjects.Sample sample : objects) {
+                if (geometry.quads.size() >= MAX_QUADS) break;
+                if (sample.center().distanceToSqr(eye) > MAX_DISTANCE_SQUARED) continue;
+                NativeSkillScenes.object(geometry, sample, world.getEntity(sample.actor()), partial);
+            }
+        }
         geometry.quads.sort((a, b) -> Double.compare(quadDistance(b), quadDistance(a)));
         // Only immutable geometry and scalars cross the extraction/drawing boundary.
         float warp = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
@@ -221,6 +268,15 @@ public final class GpuSkillFx {
     }
 
     private static long series(int actor, int serial) { return ((long)actor << 32) | (serial & 0xffffffffL); }
+
+    private static double visualDistance(Effect effect, Map<Long, ClientRegions.Sample> regions, Vec3 eye, float partial) {
+        Entity actor = world.getEntity(effect.cue.actor());
+        if (actor == Minecraft.getInstance().player) return -1;
+        ClientRegions.Sample region = regions.get(series(effect.cue.actor(), effect.cue.serial()));
+        Vec3 at = region != null ? region.center() : effect.field() || effect.impact() || effect.projectile()
+                || actor == null ? effect.origin : actor.getPosition(partial);
+        return at.distanceToSqr(eye);
+    }
 
     private static double quadDistance(Quad quad) {
         double x = quad.a.x + quad.b.x + quad.c.x + quad.d.x;
@@ -462,10 +518,10 @@ public final class GpuSkillFx {
     private static final class Effect {
         final Wire.Cue cue;
         final JsonObject definition;
-        final String hero, family, profile, shape;
+        final String hero, skillId, family, profile, shape;
         final long start, end;
         final Vec3 origin, direction;
-        final int color;
+        final int color, target;
         final double radius, innerRadius, coreRadius, boxWidth, length, angle, projectileSpeed;
         final boolean basic, empowered, critical, groundAnchored, groundPaint, mobile, authoredModel;
         final ArrayDeque<TrailPoint> trail = new ArrayDeque<>();
@@ -481,12 +537,13 @@ public final class GpuSkillFx {
             this.end = start + Math.clamp((long)cue.duration(), 1, 12000) * 50_000_000L;
             this.origin = new Vec3(cue.x(), cue.y(), cue.z());
             this.direction = new Vec3(cue.dx(), cue.dy(), cue.dz());
+            this.target = ClientStatusCounts.cueTarget(cue.actor(), cue.serial(), -1);
             this.basic = cue.skill() < 0;
             this.empowered = (cue.flags() & Wire.CUE_EMPOWERED) != 0;
             this.critical = (cue.flags() & Wire.CUE_CRITICAL) != 0;
             this.family = ClientRoster.weaponFamily(hero, empowered);
             JsonObject area = ClientRoster.object(skill, "area"), fx = ClientRoster.object(skill, "clientFx");
-            String skillId = CueIds.skill(ArenaCatalog.clientSnapshot(), hero, cue.skill());
+            this.skillId = CueIds.skill(ArenaCatalog.clientSnapshot(), hero, cue.skill());
             JsonObject authored = V6SkillArt.profile(hero, skillId);
             this.authoredModel = !authored.isEmpty();
             String motion = ClientRoster.string(ClientRoster.castProfile(hero, skillId), "motion", "burst");
@@ -520,9 +577,10 @@ public final class GpuSkillFx {
     private record TrailPoint(Vec3 inner, Vec3 outer, long time) {}
     private record GroundTile(Vec3 a, Vec3 b, Vec3 c, Vec3 d, float u, float v) {}
 
-    private static final class Geometry {
+    static final class Geometry {
         final Vec3 eye;
         final List<Quad> quads = new ArrayList<>();
+        int limit = MAX_QUADS;
         Geometry(Vec3 eye) { this.eye = eye; }
 
         Vertex vertex(Vec3 p, float u, float v, int color) {
@@ -530,12 +588,18 @@ public final class GpuSkillFx {
         }
 
         void ribbon(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {
-            if (quads.size() < MAX_QUADS) quads.add(new Quad(vertex(a, 0, 0, color), vertex(b, 0, 1, color),
+            if (quads.size() < limit) quads.add(new Quad(vertex(a, 0, 0, color), vertex(b, 0, 1, color),
                     vertex(c, 1, 1, color), vertex(d, 1, 0, color)));
         }
 
+        void surface(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, int material) {
+            float tag = 8 + Math.clamp(material, 0, 4) * 2;
+            if (quads.size() < limit) quads.add(new Quad(vertex(a, 0, tag, color), vertex(b, 1, tag, color),
+                    vertex(c, 1, tag + 1, color), vertex(d, 0, tag + 1, color)));
+        }
+
         void decal(GroundTile tile, int color) {
-            if (quads.size() < MAX_QUADS) quads.add(new Quad(vertex(tile.a, tile.u, tile.v, color),
+            if (quads.size() < limit) quads.add(new Quad(vertex(tile.a, tile.u, tile.v, color),
                     vertex(tile.b, tile.u + 0.5f, tile.v, color), vertex(tile.c, tile.u + 0.5f, tile.v + 0.5f, color),
                     vertex(tile.d, tile.u, tile.v + 0.5f, color)));
         }

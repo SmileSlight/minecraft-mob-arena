@@ -95,7 +95,7 @@ public final class SkeletonServer {
         });
     }
 
-    static void tip(ServerPlayer p,String msg) { p.displayClientMessage(Component.literal(msg),true); }
+    static void tip(ServerPlayer p,String msg) { ArenaServer.tip(p, msg); }
     private static void say(ServerPlayer p,String msg) { p.sendSystemMessage(Component.literal(msg)); }
     public static boolean active(ServerPlayer p) { return SkeletonProfile.get(p).active(); }
     private static long now(ServerPlayer p) { return p.level().getGameTime(); }

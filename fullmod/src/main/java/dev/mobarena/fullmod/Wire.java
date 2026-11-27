@@ -21,12 +21,14 @@ public final class Wire {
     public static final int CUE_BASIC = 1, CUE_WINDUP = 2, CUE_CAST = 3, CUE_IMPACT = 4,
             CUE_FIELD_START = 5, CUE_FIELD_END = 6, CUE_PROJECTILE = 7, CUE_CANCEL = 8;
     public static final int CUE_EMPOWERED = 1 << 8, CUE_CRITICAL = 1 << 9, CUE_TERMINAL = 1 << 10;
+    public static final int CUE_CONSUMED = 1 << 11;
     public static final int CONTROL_MOVE = 1, CONTROL_JUMP = 2, CONTROL_ATTACK = 4, CONTROL_CAST = 8;
     public static final int MOTION_DASH = 1, MOTION_BLINK = 2, MOTION_LAUNCH = 3,
             MOTION_ACK = 4, MOTION_REJECT = 5, MOTION_CANCEL = 6;
     public static final int REGION_START = 1, REGION_REDIRECT = 2, REGION_END = 3, REGION_REFRESH = 4;
     public static final int REGION_RETURNING = 1 << 8, REGION_REFLECTED = 1 << 9;
     public static final int REGION_DRAGGED = 1 << 3;
+    public static final int REGION_CONSUMED = 1 << 4;
 
     private Wire() {}
 

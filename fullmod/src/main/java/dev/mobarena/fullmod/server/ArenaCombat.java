@@ -63,6 +63,11 @@ public final class ArenaCombat {
     public ArenaSkills skills() { return skills; }
     public StatBlock statBlock() { return stats; }
     public double resource() { return resource; }
+    double resourceRegeneration(long now) {
+        double rate = str(obj(hero, "resource"), "type", "none").equals("mana")
+                ? stat("mana_regen") : num(obj(hero, "resource"), "regen", 0);
+        return rate < 0 && now < keepResourceUntil ? 0 : rate;
+    }
     public double maximumResource() {
         var config = obj(hero, "resource");
         return str(config, "type", "none").equals("mana")

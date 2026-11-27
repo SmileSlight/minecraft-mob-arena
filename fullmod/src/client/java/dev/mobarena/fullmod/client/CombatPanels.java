@@ -34,7 +34,7 @@ public final class CombatPanels {
     private static int draggingSkill;
     private static long resourceFlashUntil;
 
-    private record Layout(float left, float top, float scale) {
+    private record Layout(float left, float top, float scale, int height) {
         double x(double screenX) { return (screenX - left) / scale; }
         double y(double screenY) { return (screenY - top) / scale; }
     }
@@ -42,8 +42,9 @@ public final class CombatPanels {
     private CombatPanels() {}
 
     private static Layout layout(int width, int height) {
-        float scale = Math.max(.25f, Math.min(1.15f, Math.min((width - 12f) / WIDTH, (height - 12f) / (HEIGHT + 30))));
-        return new Layout((width - WIDTH * scale) / 2, height - HEIGHT * scale - 4, scale);
+        int panelHeight = HEIGHT + Math.max(0, HeroResourceBars.extraHeight(ClientStats.current(), 11) - 11);
+        float scale = Math.max(.25f, Math.min(1.15f, Math.min((width - 12f) / WIDTH, (height - 12f) / (panelHeight + 30))));
+        return new Layout((width - WIDTH * scale) / 2, height - panelHeight * scale - 4, scale, panelHeight);
     }
 
     private static Layout layout() {
@@ -66,9 +67,9 @@ public final class CombatPanels {
     public static void pointerMoved(double guiX, double guiY) { pointerX = guiX; pointerY = guiY; }
 
     public static boolean pointerOverPanel() {
-        if (!visible()) return false;
+        if (!visible()) return HeroResourceBars.hudContains(pointerX, pointerY);
         var bounds = layout();
-        return inside(bounds.x(pointerX), bounds.y(pointerY), 0, 0, WIDTH, HEIGHT)
+        return inside(bounds.x(pointerX), bounds.y(pointerY), 0, 0, WIDTH, bounds.height())
                 || StatusStrip.hudContains(pointerX, pointerY);
     }
 
@@ -120,6 +121,7 @@ public final class CombatPanels {
             return true;
         }
         if (!pointerOverPanel()) return false;
+        if (!visible()) return true;
         if (button == 1) {
             if (draggingSkill != 0 || SkeletonClient.previewSlot() != 0) SkeletonClient.cancelSkillDrag();
             draggingSkill = 0;
@@ -187,10 +189,10 @@ public final class CombatPanels {
         graphics.pose().pushMatrix();
         graphics.pose().translate(bounds.left(), bounds.top());
         graphics.pose().scale(bounds.scale(), bounds.scale());
-        frame(graphics, 0, 0, WIDTH, HEIGHT, INK);
+        frame(graphics, 0, 0, WIDTH, bounds.height(), INK);
         graphics.fillGradient(2, 2, WIDTH - 2, 18, 0xff263a3a, 0xff18292e);
-        graphics.fill(178, 2, 180, HEIGHT - 2, 0xff465548);
-        graphics.fill(EQUIPMENT_X - 9, 2, EQUIPMENT_X - 7, HEIGHT - 2, 0xff465548);
+        graphics.fill(178, 2, 180, bounds.height() - 2, 0xff465548);
+        graphics.fill(EQUIPMENT_X - 9, 2, EQUIPMENT_X - 7, bounds.height() - 2, 0xff465548);
         drawAttributes(graphics, mc.font, state);
         drawPortrait(graphics, mc, state, wire);
         for (int slot = 2; slot <= 5; slot++) {
@@ -314,26 +316,16 @@ public final class CombatPanels {
             graphics.fillGradient(x + 1 + start, 83, x + 1 + end, 94, 0xffbfdde9, 0xff6095b2);
         }
         textCenter(graphics, font, StatPresentation.health(state), x + width / 2, 85, 0xffeff7ec);
-        double energy = state == null ? wire.energy() : state.resource(), maxEnergy = state == null ? wire.maxEnergy() : state.maxResource();
-        drawResourceBar(graphics, x, 97, width, 12, energy, maxEnergy);
-        String resourceText = state == null ? CombatHud.resourceText(energy, maxEnergy) : StatPresentation.resource(state);
-        CombatHud.centerFit(graphics, font, resourceText, x + width / 2, 99, width - 4);
+        drawResourceBar(graphics, font, x, 97, width, 12, state);
+        HeroResourceBars.drawExtras(graphics, font, x, 111, width, 10, state);
     }
 
-    private static void drawResourceBar(GuiGraphics graphics, int x, int y, int width, int height,
-                                        double value, double maximum) {
+    private static void drawResourceBar(GuiGraphics graphics, Font font, int x, int y, int width, int height,
+                                        ClientStats.Snapshot state) {
         long remaining = resourceFlashUntil - System.nanoTime();
-        if (resourceFlashUntil == 0 || remaining <= 0 || maximum <= 0) {
-            CombatHud.resourceBar(graphics, x, y, width, height, value, maximum);
-            return;
-        }
-        boolean red = ((RESOURCE_FLASH_DURATION - remaining) / RESOURCE_FLASH_STEP & 1) == 0;
-        graphics.fill(x, y, x + width, y + height, red ? 0xffc3474c : 0xff5c373b);
-        graphics.fillGradient(x + 1, y + 1, x + width - 1, y + height - 1,
-                red ? 0xff733039 : 0xff1e161b, red ? 0xff27161b : 0xff100e13);
-        int fill = (int)Math.round((width - 2) * Math.clamp(value / maximum, 0, 1));
-        if (fill > 0) graphics.fillGradient(x + 1, y + 1, x + 1 + fill, y + height - 1,
-                red ? 0xffa9424a : 0xff5d282d, red ? 0xff68252e : 0xff2d181b);
+        boolean red = resourceFlashUntil != 0 && remaining > 0
+                && ((RESOURCE_FLASH_DURATION - remaining) / RESOURCE_FLASH_STEP & 1) == 0;
+        HeroResourceBars.drawPrimary(graphics, font, x, y, width, height, state, red);
     }
 
     private static ClientStats.Slot slotAt(List<ClientStats.Slot> slots, int index) {
@@ -383,6 +375,7 @@ public final class CombatPanels {
                                 double x, double y, int skillSlot, int upgradeSlot) {
         List<Component> lines = new ArrayList<>();
         boolean passive = inside(x, y, PASSIVE_X, SKILLS_Y, 22, 22);
+        boolean resourceHover = inside(x, y, SKILLS_X, 97, 198, 13 + HeroResourceBars.extraHeight(state, 11));
         boolean overhead = CombatPreferences.leagueControls();
         int summoner = summonerAt(x, y), equipment = equipmentAt(x, y);
         if (upgradeSlot != 0) {
@@ -409,14 +402,16 @@ public final class CombatPanels {
         } else if (inside(x, y, EQUIPMENT_X, 95, 93, 19)) {
             lines.add(SkeletonGuide.text("金币", 0xedcd8c));
             lines.add(SkeletonGuide.text(state != null && state.goldAvailable() ? "余额由战斗平台提供。" : "货币模块尚未接入，-- 不是实际余额。", 0x9caaa9));
-        } else if (inside(x, y, SKILLS_X, 81, 198, 29)) {
+        } else if (resourceHover) {
+            lines.addAll(HeroResourceBars.tooltip(state, y >= 110));
+        } else if (inside(x, y, SKILLS_X, 81, 198, 15)) {
             lines.add(SkeletonGuide.colored("生命 " + StatPresentation.health(state), TEXT));
             if (state != null && state.shield() > 0) lines.add(SkeletonGuide.colored("护盾 " + SkeletonGuide.value(state.shield()), 0x90c8dc));
-            lines.add(SkeletonGuide.colored(StatPresentation.resourceName(state) + " " + StatPresentation.resource(state), TEXT));
             if (state != null) lines.add(SkeletonGuide.colored("等级 " + state.level() + "/" + state.maxLevel() + "  经验 " + state.xp() + "/" + state.xpNeeded(), TEXT));
         }
         if (lines.isEmpty()) return;
-        var tooltip = lines.stream().map(Component::getVisualOrderText).map(ClientTooltipComponent::create).toList();
+        var tooltip = resourceHover ? HeroResourceBars.components(lines, mc.font, graphics.guiWidth())
+                : lines.stream().map(Component::getVisualOrderText).map(ClientTooltipComponent::create).toList();
         // In-world HUD graphics do not pass through a Screen's deferred tooltip render.
         graphics.nextStratum();
         if (skillSlot != 0 || upgradeSlot != 0 || passive) {

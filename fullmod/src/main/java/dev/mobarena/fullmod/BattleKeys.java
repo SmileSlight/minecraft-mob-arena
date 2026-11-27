@@ -31,4 +31,12 @@ public final class BattleKeys {
     public static String equipmentLabel(int index) {
         return String.valueOf(EQUIPMENT_KEYS.charAt(index));
     }
+
+    public static int inventoryKey(boolean detailed) {
+        return detailed ? 'M' : 'C';
+    }
+
+    public static String inventoryLabel(boolean detailed) {
+        return String.valueOf((char) inventoryKey(detailed));
+    }
 }
