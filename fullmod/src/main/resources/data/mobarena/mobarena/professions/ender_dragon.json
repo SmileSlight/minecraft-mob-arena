@@ -8,11 +8,11 @@
     "amethyst_dragon"
   ],
   "stats": {
-    "health": 1120,
+    "health": 1320,
     "attack_damage": 57.4,
     "ability_power": 84,
-    "armor": 9,
-    "magic_resist": 18,
+    "armor": 36,
+    "magic_resist": 38,
     "attack_speed": 1.35,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -26,7 +26,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.8,
-    "move_speed": 0.112
+    "move_speed": 0.1
   },
   "growth": {
     "health": 36.89,
@@ -106,7 +106,7 @@
     },
     "breath": {
       "name": "盘旋 · 龙息",
-      "description": "选定13格内半径2.8格的区域并引导2秒。预警0.5秒后每0.5秒灼烧一轮。\n每轮造成36/46/56/66/76点（+18%法术强度）魔法伤害，使敌人减速20%持续0.6秒，并施加「裂晶」3秒。",
+      "description": "选定13格内半径3.0格的区域并引导2秒。预警0.5秒后每0.5秒灼烧一轮。\n每轮造成36/46/56/66/76点（+18%法术强度）魔法伤害，使敌人减速20%持续0.6秒，并施加「裂晶」3秒。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 8,
@@ -148,7 +148,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.8,
+        "radius": 3.0,
         "outline": "#C687EE",
         "range": 13,
         "delay": 10,
@@ -162,11 +162,20 @@
         "intervalTicks": 10,
         "interruptible": true,
         "interruptOnDamage": true
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 70,
+            "amplitude": 0.025
+          }
+        }
       }
     },
     "landed_jaws": {
       "name": "栖落 · 裂晶咬",
-      "description": "撕咬前方长3.6格、夹角85°的扇形，造成102/124/146/168/190点（+62%攻击力）物理伤害。\n对已经带有「裂晶」的目标削减16点魔抗，持续3秒。",
+      "description": "撕咬前方长4.0格、夹角85°的扇形，造成102/124/146/168/190点（+62%攻击力）物理伤害。\n对已经带有「裂晶」的目标削减18点魔抗，持续3秒。",
       "trigger": "variant",
       "slot": 1,
       "cooldown": 4,
@@ -189,7 +198,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "mr_break",
-          "amount": 16,
+          "amount": 18,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -213,14 +222,22 @@
         "originHeight": 1.45,
         "radius": 1.3,
         "outline": "#C687EE",
-        "length": 3.6,
+        "length": 4.0,
         "angle": 85
       },
-      "summary": "狠咬前方敌人，对带裂晶的目标削减魔抗。"
+      "summary": "狠咬前方敌人，对带裂晶的目标削减魔抗。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "sweep": {
       "name": "盘旋 · 掠空",
-      "description": "向前突进最多5.2格，免疫控制0.45秒，并缩短「栖落切换」剩余冷却2秒。",
+      "description": "向前突进最多4.5格，免疫控制0.45秒，并缩短「栖落切换」剩余冷却2秒。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 8,
@@ -239,7 +256,7 @@
         {
           "type": "dash",
           "target": "self",
-          "amount": 0.8333333333333334,
+          "amount": 0.9375,
           "perRank": 0
         },
         {
@@ -258,11 +275,19 @@
       ],
       "input": "aimed",
       "summary": "振翼突进并短暂免控，加快下次切相。",
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.0,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        }
+      }
     },
     "seam": {
       "name": "栖落 · 震巢翼风",
-      "description": "横扫周围半径4格，造成72/92/112/132/152点（+35%法术强度）魔法伤害并击退敌人。\n已经带有「裂晶」的敌人造成的伤害降低20%，持续2秒。",
+      "description": "横扫周围半径4.2格，造成72/92/112/132/152点（+35%法术强度）魔法伤害并击退敌人。\n已经带有「裂晶」的敌人造成的伤害降低20%，持续2秒。",
       "trigger": "variant",
       "slot": 2,
       "cooldown": 8,
@@ -312,14 +337,22 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 4,
+        "radius": 4.2,
         "outline": "#C687EE"
       },
-      "summary": "震翼伤害并击退周围敌人，使带裂晶的目标虚弱。"
+      "summary": "震翼伤害并击退周围敌人，使带裂晶的目标虚弱。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        }
+      }
     },
     "glide": {
       "name": "栖落切换",
-      "description": "切换形态，获得90点白盾，持续2秒，并为「晶巢龙鳞」蓄势4秒。\n栖落时提高16点护甲和12点魔抗，稍降移速，Q与W切为近战招式。再次施放回到盘旋形态。",
+      "description": "切换形态，获得95点白盾，持续2秒，并为「晶巢龙鳞」蓄势4秒。\n栖落时提高18点护甲和14点魔抗，稍降移速，Q与W切为近战招式。再次施放回到盘旋形态。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 8,
@@ -338,7 +371,7 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 90,
+          "amount": 95,
           "duration": 40,
           "shieldType": "universal",
           "shieldMode": "timed",
@@ -352,11 +385,19 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "切换盘旋与栖落，获得白盾并蓄起下一次裂晶追击。"
+      "summary": "切换盘旋与栖落，获得白盾并蓄起下一次裂晶追击。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        }
+      }
     },
     "cloud": {
       "name": "终界大裂隙",
-      "description": "施放时获得0.45秒免控。拖拽起点可选在10格内，最长13格，裂隙宽1.4格。直接按键施放默认直线。\n预警0.5秒后，裂隙存续2秒，每0.5秒灼烧一轮。每轮造成80/105/130/155/180点（+45%法术强度）魔法伤害，并使敌人受到的伤害提高15%，持续2秒。",
+      "description": "施放时获得0.5秒免控。拖拽起点可选在10格内，最长13格，裂隙宽1.4格。直接按键施放默认直线。\n预警0.5秒后，裂隙存续2秒，每0.5秒灼烧一轮。每轮造成80/105/130/155/180点（+45%法术强度）魔法伤害，并使敌人受到的伤害提高15%，持续2秒。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 18,
@@ -410,7 +451,15 @@
       },
       "startBuff": {
         "key": "cc_immune",
-        "duration": 9
+        "duration": 10
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        }
       }
     },
     "crystal_followup": {
@@ -463,6 +512,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 30,
+        "cameraShake": {
+          "amplitude": 0.025,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "ender_dragon",
@@ -478,10 +541,54 @@
   "presentation": {
     "hover": {
       "enabled": true,
-      "height": 0.35,
+      "height": 0.75,
       "bobAmplitude": 0.03,
       "bobPeriodTicks": 72,
       "disabledBuff": "dragon_grounded"
+    },
+    "hurtProfile": "floating_hover",
+    "hurtMaterialSound": "minecraft:block.amethyst_block.hit",
+    "feedback": {
+      "archetype": "explosive",
+      "hitstopMs": 70,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 130,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#BA88E8",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.blaze.shoot",
+        "transient": "minecraft:entity.generic.explode",
+        "sub": "minecraft:entity.generic.extinguish_fire",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "combatRadii": {

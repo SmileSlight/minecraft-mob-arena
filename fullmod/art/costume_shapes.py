@@ -9,15 +9,16 @@ SIDES = ((-1, "right"), (1, "left"))
 
 
 class Shape:
-    def __init__(self):
+    def __init__(self, uv_bounds=(48, 24)):
         self.bones = {}
+        self.uv_bounds = uv_bounds
 
     def bone(self, name, parent=None, offset=(0, 0, 0), rotation=(0, 0, 0)):
         self.bones[name] = {"parent": parent, "offset": offset, "rotation": rotation, "boxes": []}
         return name
 
     def add(self, bone, material, x, y, z, w, h, d):
-        if min(w, h, d) <= 0 or 2 * (w + d) > 48 or h + d > 24:
+        if min(w, h, d) <= 0 or 2 * (w + d) > self.uv_bounds[0] or h + d > self.uv_bounds[1]:
             raise ValueError(f"Invalid UV bounds on {bone}: {w}, {h}, {d}")
         self.bones[bone]["boxes"].append((material, *(round(v, 3) for v in (x, y, z, w, h, d))))
 
@@ -32,6 +33,12 @@ class Shape:
         joint = self.bone(name, parent, start, (round(pitch, 3), round(yaw, 3), 0))
         self.add(joint, material, -width / 2, 0, -depth / 2, width, length, depth)
         return joint
+
+
+class MonsterShape(Shape):
+    """Wide creature bodies use the same 160px row atlas without humanoid limits."""
+    def __init__(self):
+        super().__init__((152, 128))
 
 
 def humanoid(style, design, heads):

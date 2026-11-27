@@ -89,6 +89,7 @@ public final class ArenaServer {
         private final String kind;
         private ArenaStatuses.ShieldHit shieldHit;
         private final float healthBefore;
+        private double actualHealthDelta;
         private boolean closed;
         private NativeDamageCall(LivingEntity target, DamageSource source, boolean owned, String kind) {
             this.target = target; this.source = source; this.owned = owned; this.kind = kind;
@@ -104,7 +105,10 @@ public final class ArenaServer {
             boolean blocked = shieldHit != null && shieldHit.absorbed() > 0 && shieldHit.remaining() <= 0
                     && windowAllows && nativeEligible(target, source);
             if (shieldHit != null) {
-                if (accepted || blocked) shieldHit.commit();
+                if (accepted || blocked) {
+                    shieldHit.commit();
+                    shieldHit.feedback(source.getEntity() instanceof LivingEntity living ? living : null);
+                }
                 else shieldHit.close();
             }
             if (!owned && (healthBefore > target.getHealth() || blocked
@@ -121,6 +125,10 @@ public final class ArenaServer {
                         if (shieldHit != null) shieldHit.notifyAbsorption(attacker);
                     } finally { reactionDepth--; }
                 }
+            }
+            if (!owned && (accepted || blocked)) {
+                ArenaHitFeedback.nativeHit(target, source, kind, actualHealthDelta);
+                if (shieldHit != null) shieldHit.notifyAbsorption(source.getEntity() instanceof LivingEntity living ? living : null);
             }
             return accepted || blocked;
         }
@@ -205,6 +213,7 @@ public final class ArenaServer {
                     if (current(combat)) combat.tickResource(now());
             }, scope);
             ticker.register(TickPhase.NETWORK_FLUSH, "fabric-hud", tick -> {
+                ArenaHitFeedback.tick(now());
                 if (now() % 4 == 0) {
                     for (var player : server.getPlayerList().getPlayers()) sync(player);
                     ArenaGeometrySync.flush(server);
@@ -255,8 +264,13 @@ public final class ArenaServer {
         });
         EntityTrackingEvents.STOP_TRACKING.register((entity, viewer) -> {
             if (entity instanceof LivingEntity living) ArenaGeometrySync.untrack(viewer, living);
+            if (entity instanceof ServerPlayer owner) {
+                var combat = combat(owner);
+                if (combat != null && combat.pillager() != null) combat.pillager().untrack(viewer, now());
+            }
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {
+            PillagerRuntime.forgetSmoke(handler.player);
             clear(handler.player); removeDummy(handler.player); forget(handler.player);
             ArenaGeometrySync.forget(handler.player);
             ServerAimIntent.forget(handler.player);
@@ -312,6 +326,8 @@ public final class ArenaServer {
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
             for (var combat : combats()) clear(combat.owner);
             ArenaFields.reset(); ArenaStatuses.reset(); INPUTS.clear();
+            ArenaHitFeedback.reset();
+            PillagerRuntime.resetSmoke();
             ArenaCombatLayers.clear();
             ArenaGeometrySync.clear();
             ServerMotion.clear(); ServerControl.reset(); NativeCombatActor.reset();
@@ -328,6 +344,8 @@ public final class ArenaServer {
             if (server == null) return;
             for (var combat : combats()) clear(combat.owner);
             ArenaFields.reset(); ArenaStatuses.reset();
+            ArenaHitFeedback.reset();
+            PillagerRuntime.resetSmoke();
             ServerMotion.clear(); ServerControl.clear(); NativeCombatActor.reset();
             ServerAimIntent.clear();
             ServerHeroHover.clear();
@@ -470,6 +488,11 @@ public final class ArenaServer {
             }
             case Wire.BASIC_STOP -> combat.releaseHold();
             case Wire.BASIC_CANCEL -> combat.stop();
+            case Wire.PILLAGER_FIRE -> {
+                if (combat.pillager() != null && input.slot() == 5 && player.containerMenu == player.inventoryMenu
+                        && player.getInventory().getSelectedSlot() == 0)
+                    combat.pillager().fire(now(), Vec3.directionFromRotation(pitch, yaw));
+            }
             case Wire.CAST, Wire.CAST_BEGIN, Wire.CAST_RELEASE, Wire.CAST_CANCEL, Wire.CAST_RELEASE_MANUAL ->
                     castInput(player, index, sequence, input.action(), yaw, pitch, null, null);
             case Wire.UPGRADE -> {
@@ -565,6 +588,7 @@ public final class ArenaServer {
         var indexed = ACTORS.get(player.getUUID());
         if (indexed != null && indexed != player) return;
         ACTORS.remove(player.getUUID(), player);
+        ArenaHitFeedback.clear(player);
         ServerHeroHover.forget(player);
         ServerAimIntent.forget(player);
         var combat = combat(player);
@@ -642,20 +666,23 @@ public final class ArenaServer {
         if (reactionDepth >= 8 || !Double.isFinite(raw) || raw <= 0 || source.level() != target.level()
                 || !source.isAlive() || source.isSpectator() || !ArenaCombat.target(source, target)) return false;
         reactionDepth++;
-        try {
+        try (var feedbackImpact = ArenaHitFeedback.impact(source, target, skill)) {
         boolean periodic = type.endsWith("_periodic");
         String kind = type.startsWith("magic") ? "magic" : type.startsWith("true") ? "true" : "physical";
         if (ArenaStatuses.immune(target, kind)) return false;
-        boolean critical = basic && source.getRandom().nextDouble() < Math.clamp(stat(source, "crit_chance"), 0, 1);
+        boolean fixedCritical = type.contains("_critical_fixed");
+        boolean critical = fixedCritical || basic && source.getRandom().nextDouble() < Math.clamp(stat(source, "crit_chance"), 0, 1);
         double amount = type.contains("_execute") ? raw
-                : raw * (critical ? Math.max(1, stat(source, "crit_multiplier")) : 1) * ArenaStatuses.outgoing(source)
+                : raw * (critical && !fixedCritical ? Math.max(1, stat(source, "crit_multiplier")) : 1) * ArenaStatuses.outgoing(source)
                 * ArenaStatuses.incoming(target, kind);
-        boolean projectile = type.contains("_projectile") || basic && str(obj(definition(source), "weapon"), "mode", "melee").equals("ranged");
+        boolean projectile = !type.contains("_area") && (type.contains("_projectile")
+                || basic && str(obj(definition(source), "weapon"), "mode", "melee").equals("ranged"));
         if (!Double.isFinite(amount) || amount <= 0) return false;
         var key = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath("mobarena", "combat_" + kind));
         DamageSource damage = new DamageSource(source.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(key), source, source);
         if (!nativeEligible(target, damage)) return false;
         float before = target.getHealth() + target.getAbsorptionAmount();
+        float feedbackHealthBefore = target.getHealth();
         JsonObject impactCounts = periodic ? null : StatusCountSync.snapshot(target);
         NativeCombatActor.get(source); NativeCombatActor.get(target);
         double absorbed;
@@ -676,9 +703,11 @@ public final class ArenaServer {
             boolean result = shield.absorbed() > 0 && shield.remaining() <= 0;
             if (amount > 0) result = hurtPrepared(source.level(), target, damage, amount, kind, skill, ignoreShield);
             if (!result) return false;
-            shield.commit(); absorbed = shield.absorbed();
+            shield.commit(); shield.feedback(source); absorbed = shield.absorbed();
         }
         double healthDealt = Math.max(0, before - target.getHealth() - target.getAbsorptionAmount());
+        ArenaHitFeedback.hit(source, target, skill, basic, kind, Math.max(0, feedbackHealthBefore - target.getHealth()),
+                critical, type.contains("_execute"), periodic);
         double dealt = healthDealt + absorbed;
         if (dealt <= 0) return false;
         recordCombat(source, target);
@@ -721,7 +750,9 @@ public final class ArenaServer {
     }
     public static void heal(ServerPlayer source, LivingEntity target, double raw) {
         if (!Double.isFinite(raw) || raw <= 0 || !target.isAlive()) return;
+        float before = target.getHealth();
         target.heal((float) Math.min(1_000_000, raw * (1 + Math.max(0, stat(source, "heal_shield_power"))) * ArenaStatuses.recovery(target)));
+        ArenaHitFeedback.heal(source, target, before);
     }
     static boolean trueSelfDamage(ServerPlayer player, double amount) {
         if (!Double.isFinite(amount) || amount <= 0 || ArenaStatuses.immune(player, "true")) return false;
@@ -775,6 +806,12 @@ public final class ArenaServer {
         }
         return (float) Math.clamp(amount, 0, 1_000_000);
     }
+    /** Captured at the native health write, before hurt reactions can heal or deal additional damage. */
+    public static void nativeHealthDelta(LivingEntity target, DamageSource source, double delta) {
+        var call = DAMAGE_CALLS.peek();
+        if (call != null && call.target == target && call.source == source && Double.isFinite(delta))
+            call.actualHealthDelta += Math.max(0, delta);
+    }
     private static void neutralizeNativeArmor(ServerPlayer player) {
         var armor = player.getAttribute(Attributes.ARMOR);
         armor.removeModifier(HeroKit.id("native_armor"));
@@ -795,6 +832,7 @@ public final class ArenaServer {
         String hero = heroId(source);
         int heroIndex = CueIds.hero(snapshot, hero), skillIndex = skill == null ? -1 : CueIds.skill(snapshot, hero, skill);
         if (heroIndex < 0 || skill != null && skillIndex < 0) return;
+        ArenaHitFeedback.cue(source, skill, phase, serial, origin, direction, flags);
         Vec3 dir = direction.lengthSqr() < .00001 ? Vec3.ZERO : direction.normalize();
         var message = new Wire.Cue(snapshot.revision(), source.getId(), heroIndex, skillIndex, phase, serial, now(),
                 origin.x, origin.y, origin.z, (float)dir.x, (float)dir.y, (float)dir.z, Math.clamp(duration, 0, 12000), flags);
@@ -830,9 +868,14 @@ public final class ArenaServer {
             ServerPlayNetworking.send(viewer, new Wire.Appearance(owner.getId(), active(owner) ? heroId(owner) : ""));
         ServerHeroHover.replay(viewer, owner);
         ArenaStatuses.replayPresentationStatus(owner, viewer, "horse_dismounted_v6");
+        var combat = combat(owner);
+        if (combat != null && combat.pillager() != null && (viewer == owner
+                || net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(owner).contains(viewer)))
+            combat.pillager().sendState(viewer, now(), true);
     }
     private static void forget(ServerPlayer player) { LAST.remove(player.getUUID()); META.remove(player.getUUID()); EFFECTS.remove(player.getUUID()); ATTRIBUTES.remove(player.getUUID()); ServerHeroHover.forget(player); }
     public static void sync(ServerPlayer player) {
+        PillagerRuntime.syncSmoke(player, now());
         ServerHeroHover.refresh(player);
         if (!ServerPlayNetworking.canSend(player, Wire.State.TYPE)) return;
         if (ServerPlayNetworking.canSend(player, Wire.Stats.TYPE)) {

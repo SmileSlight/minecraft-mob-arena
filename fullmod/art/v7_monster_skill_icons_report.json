@@ -1,0 +1,4854 @@
+{
+  "version": 1,
+  "author": "fullmod/art/v7_monster_skill_icons.py",
+  "contract": "Original v7 monster skill-icon crops; flat PNGs only; no item-model rewrites",
+  "verification": "Source SHA, crop geometry, complete catalog IDs and existing selector closure; not in-game",
+  "authorOrder": "Run after v6_skill_icons.py; run --check after any historical art regeneration",
+  "outputSize": [
+    256,
+    256
+  ],
+  "sourceBoardCount": 19,
+  "sourceCellCount": 97,
+  "outputCount": 113,
+  "sourceSHA256": {
+    "docs/art-concepts-v7-monsters/skill-icons/03-creeper-monster-icons.jpg": "54f27bdec35b233093d3c43a6a2aaa75cb08de2fdcd230d49840d75b18912418",
+    "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg": "ea7174d81f8037e696dcecc467b4c59225a9f5db4474137ef171cd644f602c1d",
+    "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg": "3b278da0554f96983f17a34ea9b049fce2ff86dd1d01c03030c159e2cd923ab5",
+    "docs/art-concepts-v7-monsters/skill-icons/06-elder-guardian-monster-icons.jpg": "074bd8e5fcbc786c2246375f859e44a7021e520e01ef55c4ebf10d530293813e",
+    "docs/art-concepts-v7-monsters/skill-icons/08-bee-monster-icons.jpg": "7c2046fed16c5f0161882d09b362d8c4a631b98a707fa04e5a52e33ff95dc59d",
+    "docs/art-concepts-v7-monsters/skill-icons/09-blaze-monster-icons.jpg": "94f35990827cf467a0a7bd722acead4c15f46ccacbc4696796b4b190012b52f3",
+    "docs/art-concepts-v7-monsters/skill-icons/10-cave-spider-monster-icons.jpg": "5f6d548506dddcac843c2256769f7b99ebe6dd42cdb0470562d7665f287bd9ce",
+    "docs/art-concepts-v7-monsters/skill-icons/11-charged-creeper-monster-icons.jpg": "65f27b4afcfffcf449eb57fc750eb661353adc806df5861ed2b5cc5f25dfa0a1",
+    "docs/art-concepts-v7-monsters/skill-icons/12-chicken-jockey-monster-icons.jpg": "ef52aa41b2ba2eaf7732cd5030fe20e6bc956429137be2846e5bdeaf96911944",
+    "docs/art-concepts-v7-monsters/skill-icons/15-ghast-monster-icons.jpg": "c215fbaff4064a70291762565d33748aae634eb4b8b78fbe2eb45d0ea1c9f3fd",
+    "docs/art-concepts-v7-monsters/skill-icons/16-guardian-monster-icons.jpg": "a93d13cf9f886477c8d0ee9e167e2f0d8bd9a42d5ed560d74a428e740e8e657a",
+    "docs/art-concepts-v7-monsters/skill-icons/18-killer-rabbit-monster-icons.jpg": "696cadcfc1d60137024b7756e719d80ea87cfed7e4b40cde189d278156ea283c",
+    "docs/art-concepts-v7-monsters/skill-icons/19-magma-cube-monster-icons.jpg": "d5060700ffbbacb2f5bf0ec7f771d69ad5c37fca214516567ea148e0516333e2",
+    "docs/art-concepts-v7-monsters/skill-icons/21-panda-monster-icons.jpg": "03ab0b1928ed46ba54e7e5f949c87e0f2b53ef42209c6837c3a74fd082e9f934",
+    "docs/art-concepts-v7-monsters/skill-icons/22-phantom-monster-icons.jpg": "9f55f903021f6f0a3787c2d3619fccef97e0eaf6187a7c639f46c01632a2c64f",
+    "docs/art-concepts-v7-monsters/skill-icons/25-ravager-monster-icons.jpg": "cd8de315c4e99c1132ea1ba5e9b5c1eb6377ee18e977fe15b0b3ca8cf183dfe9",
+    "docs/art-concepts-v7-monsters/skill-icons/26-silverfish-monster-icons.jpg": "eba6e675fe119ef7009b2ccfaf92e17154557d7c40c89f984f79f66551bd56cb",
+    "docs/art-concepts-v7-monsters/skill-icons/28-slime-monster-icons.jpg": "74ed85c8ffad6b9979edc1d9f6ead5cfd82dde9b6cbbefb84777c9ff54ff074a",
+    "docs/art-concepts-v7-monsters/skill-icons/29-spider-monster-icons.jpg": "574ff8c838e0d50e9c49d7b19f9f14bd28e057613bd81c520ff0790496637bef"
+  },
+  "sources": [
+    {
+      "hero": "creeper",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/03-creeper-monster-icons.jpg",
+      "sha256": "54f27bdec35b233093d3c43a6a2aaa75cb08de2fdcd230d49840d75b18912418",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "ender_dragon",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg",
+      "sha256": "ea7174d81f8037e696dcecc467b4c59225a9f5db4474137ef171cd644f602c1d",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 6,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "wither",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg",
+      "sha256": "3b278da0554f96983f17a34ea9b049fce2ff86dd1d01c03030c159e2cd923ab5",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 6,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "elder_guardian",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/06-elder-guardian-monster-icons.jpg",
+      "sha256": "074bd8e5fcbc786c2246375f859e44a7021e520e01ef55c4ebf10d530293813e",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "bee",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/08-bee-monster-icons.jpg",
+      "sha256": "7c2046fed16c5f0161882d09b362d8c4a631b98a707fa04e5a52e33ff95dc59d",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "blaze",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/09-blaze-monster-icons.jpg",
+      "sha256": "94f35990827cf467a0a7bd722acead4c15f46ccacbc4696796b4b190012b52f3",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "cave_spider",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/10-cave-spider-monster-icons.jpg",
+      "sha256": "5f6d548506dddcac843c2256769f7b99ebe6dd42cdb0470562d7665f287bd9ce",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "charged_creeper",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/11-charged-creeper-monster-icons.jpg",
+      "sha256": "65f27b4afcfffcf449eb57fc750eb661353adc806df5861ed2b5cc5f25dfa0a1",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "chicken_jockey",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/12-chicken-jockey-monster-icons.jpg",
+      "sha256": "ef52aa41b2ba2eaf7732cd5030fe20e6bc956429137be2846e5bdeaf96911944",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "ghast",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/15-ghast-monster-icons.jpg",
+      "sha256": "c215fbaff4064a70291762565d33748aae634eb4b8b78fbe2eb45d0ea1c9f3fd",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "guardian",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/16-guardian-monster-icons.jpg",
+      "sha256": "a93d13cf9f886477c8d0ee9e167e2f0d8bd9a42d5ed560d74a428e740e8e657a",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "killer_rabbit",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/18-killer-rabbit-monster-icons.jpg",
+      "sha256": "696cadcfc1d60137024b7756e719d80ea87cfed7e4b40cde189d278156ea283c",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "magma_cube",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/19-magma-cube-monster-icons.jpg",
+      "sha256": "d5060700ffbbacb2f5bf0ec7f771d69ad5c37fca214516567ea148e0516333e2",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "panda",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/21-panda-monster-icons.jpg",
+      "sha256": "03ab0b1928ed46ba54e7e5f949c87e0f2b53ef42209c6837c3a74fd082e9f934",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "phantom",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/22-phantom-monster-icons.jpg",
+      "sha256": "9f55f903021f6f0a3787c2d3619fccef97e0eaf6187a7c639f46c01632a2c64f",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "ravager",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/25-ravager-monster-icons.jpg",
+      "sha256": "cd8de315c4e99c1132ea1ba5e9b5c1eb6377ee18e977fe15b0b3ca8cf183dfe9",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "silverfish",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/26-silverfish-monster-icons.jpg",
+      "sha256": "eba6e675fe119ef7009b2ccfaf92e17154557d7c40c89f984f79f66551bd56cb",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "slime",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/28-slime-monster-icons.jpg",
+      "sha256": "74ed85c8ffad6b9979edc1d9f6ead5cfd82dde9b6cbbefb84777c9ff54ff074a",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    },
+    {
+      "hero": "spider",
+      "path": "docs/art-concepts-v7-monsters/skill-icons/29-spider-monster-icons.jpg",
+      "sha256": "574ff8c838e0d50e9c49d7b19f9f14bd28e057613bd81c520ff0790496637bef",
+      "size": [
+        1280,
+        720
+      ],
+      "cells": 5,
+      "originalUnmodified": true
+    }
+  ],
+  "sourceCropManifest": [
+    {
+      "hero": "creeper",
+      "cell": 0,
+      "baseSkill": "fuse",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/03-creeper-monster-icons.jpg",
+      "sourceSHA256": "54f27bdec35b233093d3c43a6a2aaa75cb08de2fdcd230d49840d75b18912418",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "creeper",
+      "cell": 1,
+      "baseSkill": "spark",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/03-creeper-monster-icons.jpg",
+      "sourceSHA256": "54f27bdec35b233093d3c43a6a2aaa75cb08de2fdcd230d49840d75b18912418",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "creeper",
+      "cell": 2,
+      "baseSkill": "leap",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/03-creeper-monster-icons.jpg",
+      "sourceSHA256": "54f27bdec35b233093d3c43a6a2aaa75cb08de2fdcd230d49840d75b18912418",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "creeper",
+      "cell": 3,
+      "baseSkill": "defuse",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/03-creeper-monster-icons.jpg",
+      "sourceSHA256": "54f27bdec35b233093d3c43a6a2aaa75cb08de2fdcd230d49840d75b18912418",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "creeper",
+      "cell": 4,
+      "baseSkill": "overload",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/03-creeper-monster-icons.jpg",
+      "sourceSHA256": "54f27bdec35b233093d3c43a6a2aaa75cb08de2fdcd230d49840d75b18912418",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ender_dragon",
+      "cell": 0,
+      "baseSkill": "crystal",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg",
+      "sourceSHA256": "ea7174d81f8037e696dcecc467b4c59225a9f5db4474137ef171cd644f602c1d",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ender_dragon",
+      "cell": 1,
+      "baseSkill": "breath",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg",
+      "sourceSHA256": "ea7174d81f8037e696dcecc467b4c59225a9f5db4474137ef171cd644f602c1d",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ender_dragon",
+      "cell": 2,
+      "baseSkill": "landed_jaws",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg",
+      "sourceSHA256": "ea7174d81f8037e696dcecc467b4c59225a9f5db4474137ef171cd644f602c1d",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ender_dragon",
+      "cell": 3,
+      "baseSkill": "sweep",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg",
+      "sourceSHA256": "ea7174d81f8037e696dcecc467b4c59225a9f5db4474137ef171cd644f602c1d",
+      "cropLTRB": [
+        110,
+        363,
+        442,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ender_dragon",
+      "cell": 4,
+      "baseSkill": "glide",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg",
+      "sourceSHA256": "ea7174d81f8037e696dcecc467b4c59225a9f5db4474137ef171cd644f602c1d",
+      "cropLTRB": [
+        474,
+        363,
+        806,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ender_dragon",
+      "cell": 5,
+      "baseSkill": "cloud",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/04-ender-dragon-monster-icons.jpg",
+      "sourceSHA256": "ea7174d81f8037e696dcecc467b4c59225a9f5db4474137ef171cd644f602c1d",
+      "cropLTRB": [
+        838,
+        363,
+        1170,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "wither",
+      "cell": 0,
+      "baseSkill": "armor",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg",
+      "sourceSHA256": "3b278da0554f96983f17a34ea9b049fce2ff86dd1d01c03030c159e2cd923ab5",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "wither",
+      "cell": 1,
+      "baseSkill": "skull",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg",
+      "sourceSHA256": "3b278da0554f96983f17a34ea9b049fce2ff86dd1d01c03030c159e2cd923ab5",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "wither",
+      "cell": 2,
+      "baseSkill": "chorus_skull",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg",
+      "sourceSHA256": "3b278da0554f96983f17a34ea9b049fce2ff86dd1d01c03030c159e2cd923ab5",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "wither",
+      "cell": 3,
+      "baseSkill": "brand",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg",
+      "sourceSHA256": "3b278da0554f96983f17a34ea9b049fce2ff86dd1d01c03030c159e2cd923ab5",
+      "cropLTRB": [
+        110,
+        363,
+        442,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "wither",
+      "cell": 4,
+      "baseSkill": "ward",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg",
+      "sourceSHA256": "3b278da0554f96983f17a34ea9b049fce2ff86dd1d01c03030c159e2cd923ab5",
+      "cropLTRB": [
+        474,
+        363,
+        806,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "wither",
+      "cell": 5,
+      "baseSkill": "storm",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/05-wither-monster-icons.jpg",
+      "sourceSHA256": "3b278da0554f96983f17a34ea9b049fce2ff86dd1d01c03030c159e2cd923ab5",
+      "cropLTRB": [
+        838,
+        363,
+        1170,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "elder_guardian",
+      "cell": 0,
+      "baseSkill": "spines",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/06-elder-guardian-monster-icons.jpg",
+      "sourceSHA256": "074bd8e5fcbc786c2246375f859e44a7021e520e01ef55c4ebf10d530293813e",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "elder_guardian",
+      "cell": 1,
+      "baseSkill": "ray",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/06-elder-guardian-monster-icons.jpg",
+      "sourceSHA256": "074bd8e5fcbc786c2246375f859e44a7021e520e01ef55c4ebf10d530293813e",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "elder_guardian",
+      "cell": 2,
+      "baseSkill": "reef",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/06-elder-guardian-monster-icons.jpg",
+      "sourceSHA256": "074bd8e5fcbc786c2246375f859e44a7021e520e01ef55c4ebf10d530293813e",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "elder_guardian",
+      "cell": 3,
+      "baseSkill": "warding_tide",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/06-elder-guardian-monster-icons.jpg",
+      "sourceSHA256": "074bd8e5fcbc786c2246375f859e44a7021e520e01ef55c4ebf10d530293813e",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "elder_guardian",
+      "cell": 4,
+      "baseSkill": "sanctum",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/06-elder-guardian-monster-icons.jpg",
+      "sourceSHA256": "074bd8e5fcbc786c2246375f859e44a7021e520e01ef55c4ebf10d530293813e",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "bee",
+      "cell": 0,
+      "baseSkill": "nectar",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/08-bee-monster-icons.jpg",
+      "sourceSHA256": "7c2046fed16c5f0161882d09b362d8c4a631b98a707fa04e5a52e33ff95dc59d",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "bee",
+      "cell": 1,
+      "baseSkill": "dust",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/08-bee-monster-icons.jpg",
+      "sourceSHA256": "7c2046fed16c5f0161882d09b362d8c4a631b98a707fa04e5a52e33ff95dc59d",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "bee",
+      "cell": 2,
+      "baseSkill": "wingbeat",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/08-bee-monster-icons.jpg",
+      "sourceSHA256": "7c2046fed16c5f0161882d09b362d8c4a631b98a707fa04e5a52e33ff95dc59d",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "bee",
+      "cell": 3,
+      "baseSkill": "flower",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/08-bee-monster-icons.jpg",
+      "sourceSHA256": "7c2046fed16c5f0161882d09b362d8c4a631b98a707fa04e5a52e33ff95dc59d",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "bee",
+      "cell": 4,
+      "baseSkill": "sting",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/08-bee-monster-icons.jpg",
+      "sourceSHA256": "7c2046fed16c5f0161882d09b362d8c4a631b98a707fa04e5a52e33ff95dc59d",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "blaze",
+      "cell": 0,
+      "baseSkill": "cage",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/09-blaze-monster-icons.jpg",
+      "sourceSHA256": "94f35990827cf467a0a7bd722acead4c15f46ccacbc4696796b4b190012b52f3",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "blaze",
+      "cell": 1,
+      "baseSkill": "salvo",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/09-blaze-monster-icons.jpg",
+      "sourceSHA256": "94f35990827cf467a0a7bd722acead4c15f46ccacbc4696796b4b190012b52f3",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "blaze",
+      "cell": 2,
+      "baseSkill": "updraft",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/09-blaze-monster-icons.jpg",
+      "sourceSHA256": "94f35990827cf467a0a7bd722acead4c15f46ccacbc4696796b4b190012b52f3",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "blaze",
+      "cell": 3,
+      "baseSkill": "stoke",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/09-blaze-monster-icons.jpg",
+      "sourceSHA256": "94f35990827cf467a0a7bd722acead4c15f46ccacbc4696796b4b190012b52f3",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "blaze",
+      "cell": 4,
+      "baseSkill": "furnace",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/09-blaze-monster-icons.jpg",
+      "sourceSHA256": "94f35990827cf467a0a7bd722acead4c15f46ccacbc4696796b4b190012b52f3",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "cave_spider",
+      "cell": 0,
+      "baseSkill": "poison",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/10-cave-spider-monster-icons.jpg",
+      "sourceSHA256": "5f6d548506dddcac843c2256769f7b99ebe6dd42cdb0470562d7665f287bd9ce",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "cave_spider",
+      "cell": 1,
+      "baseSkill": "pinch",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/10-cave-spider-monster-icons.jpg",
+      "sourceSHA256": "5f6d548506dddcac843c2256769f7b99ebe6dd42cdb0470562d7665f287bd9ce",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "cave_spider",
+      "cell": 2,
+      "baseSkill": "burrow",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/10-cave-spider-monster-icons.jpg",
+      "sourceSHA256": "5f6d548506dddcac843c2256769f7b99ebe6dd42cdb0470562d7665f287bd9ce",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "cave_spider",
+      "cell": 3,
+      "baseSkill": "sac",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/10-cave-spider-monster-icons.jpg",
+      "sourceSHA256": "5f6d548506dddcac843c2256769f7b99ebe6dd42cdb0470562d7665f287bd9ce",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "cave_spider",
+      "cell": 4,
+      "baseSkill": "mine",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/10-cave-spider-monster-icons.jpg",
+      "sourceSHA256": "5f6d548506dddcac843c2256769f7b99ebe6dd42cdb0470562d7665f287bd9ce",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "charged_creeper",
+      "cell": 0,
+      "baseSkill": "fuse",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/11-charged-creeper-monster-icons.jpg",
+      "sourceSHA256": "65f27b4afcfffcf449eb57fc750eb661353adc806df5861ed2b5cc5f25dfa0a1",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "charged_creeper",
+      "cell": 1,
+      "baseSkill": "spark",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/11-charged-creeper-monster-icons.jpg",
+      "sourceSHA256": "65f27b4afcfffcf449eb57fc750eb661353adc806df5861ed2b5cc5f25dfa0a1",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "charged_creeper",
+      "cell": 2,
+      "baseSkill": "leap",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/11-charged-creeper-monster-icons.jpg",
+      "sourceSHA256": "65f27b4afcfffcf449eb57fc750eb661353adc806df5861ed2b5cc5f25dfa0a1",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "charged_creeper",
+      "cell": 3,
+      "baseSkill": "defuse",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/11-charged-creeper-monster-icons.jpg",
+      "sourceSHA256": "65f27b4afcfffcf449eb57fc750eb661353adc806df5861ed2b5cc5f25dfa0a1",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "charged_creeper",
+      "cell": 4,
+      "baseSkill": "overload",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/11-charged-creeper-monster-icons.jpg",
+      "sourceSHA256": "65f27b4afcfffcf449eb57fc750eb661353adc806df5861ed2b5cc5f25dfa0a1",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "chicken_jockey",
+      "cell": 0,
+      "baseSkill": "frenzy",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/12-chicken-jockey-monster-icons.jpg",
+      "sourceSHA256": "ef52aa41b2ba2eaf7732cd5030fe20e6bc956429137be2846e5bdeaf96911944",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "chicken_jockey",
+      "cell": 1,
+      "baseSkill": "lunge",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/12-chicken-jockey-monster-icons.jpg",
+      "sourceSHA256": "ef52aa41b2ba2eaf7732cd5030fe20e6bc956429137be2846e5bdeaf96911944",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "chicken_jockey",
+      "cell": 2,
+      "baseSkill": "rend",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/12-chicken-jockey-monster-icons.jpg",
+      "sourceSHA256": "ef52aa41b2ba2eaf7732cd5030fe20e6bc956429137be2846e5bdeaf96911944",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "chicken_jockey",
+      "cell": 3,
+      "baseSkill": "ironhide",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/12-chicken-jockey-monster-icons.jpg",
+      "sourceSHA256": "ef52aa41b2ba2eaf7732cd5030fe20e6bc956429137be2846e5bdeaf96911944",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "chicken_jockey",
+      "cell": 4,
+      "baseSkill": "carrion",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/12-chicken-jockey-monster-icons.jpg",
+      "sourceSHA256": "ef52aa41b2ba2eaf7732cd5030fe20e6bc956429137be2846e5bdeaf96911944",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ghast",
+      "cell": 0,
+      "baseSkill": "return_to_sender",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/15-ghast-monster-icons.jpg",
+      "sourceSHA256": "c215fbaff4064a70291762565d33748aae634eb4b8b78fbe2eb45d0ea1c9f3fd",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ghast",
+      "cell": 1,
+      "baseSkill": "tear",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/15-ghast-monster-icons.jpg",
+      "sourceSHA256": "c215fbaff4064a70291762565d33748aae634eb4b8b78fbe2eb45d0ea1c9f3fd",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ghast",
+      "cell": 2,
+      "baseSkill": "feint",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/15-ghast-monster-icons.jpg",
+      "sourceSHA256": "c215fbaff4064a70291762565d33748aae634eb4b8b78fbe2eb45d0ea1c9f3fd",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ghast",
+      "cell": 3,
+      "baseSkill": "updraft",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/15-ghast-monster-icons.jpg",
+      "sourceSHA256": "c215fbaff4064a70291762565d33748aae634eb4b8b78fbe2eb45d0ea1c9f3fd",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ghast",
+      "cell": 4,
+      "baseSkill": "salvo",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/15-ghast-monster-icons.jpg",
+      "sourceSHA256": "c215fbaff4064a70291762565d33748aae634eb4b8b78fbe2eb45d0ea1c9f3fd",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "guardian",
+      "cell": 0,
+      "baseSkill": "quill",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/16-guardian-monster-icons.jpg",
+      "sourceSHA256": "a93d13cf9f886477c8d0ee9e167e2f0d8bd9a42d5ed560d74a428e740e8e657a",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "guardian",
+      "cell": 1,
+      "baseSkill": "thread",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/16-guardian-monster-icons.jpg",
+      "sourceSHA256": "a93d13cf9f886477c8d0ee9e167e2f0d8bd9a42d5ed560d74a428e740e8e657a",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "guardian",
+      "cell": 2,
+      "baseSkill": "flick",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/16-guardian-monster-icons.jpg",
+      "sourceSHA256": "a93d13cf9f886477c8d0ee9e167e2f0d8bd9a42d5ed560d74a428e740e8e657a",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "guardian",
+      "cell": 3,
+      "baseSkill": "scale",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/16-guardian-monster-icons.jpg",
+      "sourceSHA256": "a93d13cf9f886477c8d0ee9e167e2f0d8bd9a42d5ed560d74a428e740e8e657a",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "guardian",
+      "cell": 4,
+      "baseSkill": "prism",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/16-guardian-monster-icons.jpg",
+      "sourceSHA256": "a93d13cf9f886477c8d0ee9e167e2f0d8bd9a42d5ed560d74a428e740e8e657a",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "killer_rabbit",
+      "cell": 0,
+      "baseSkill": "belly",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/18-killer-rabbit-monster-icons.jpg",
+      "sourceSHA256": "696cadcfc1d60137024b7756e719d80ea87cfed7e4b40cde189d278156ea283c",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "killer_rabbit",
+      "cell": 1,
+      "baseSkill": "roll",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/18-killer-rabbit-monster-icons.jpg",
+      "sourceSHA256": "696cadcfc1d60137024b7756e719d80ea87cfed7e4b40cde189d278156ea283c",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "killer_rabbit",
+      "cell": 2,
+      "baseSkill": "nap",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/18-killer-rabbit-monster-icons.jpg",
+      "sourceSHA256": "696cadcfc1d60137024b7756e719d80ea87cfed7e4b40cde189d278156ea283c",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "killer_rabbit",
+      "cell": 3,
+      "baseSkill": "sneeze",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/18-killer-rabbit-monster-icons.jpg",
+      "sourceSHA256": "696cadcfc1d60137024b7756e719d80ea87cfed7e4b40cde189d278156ea283c",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "killer_rabbit",
+      "cell": 4,
+      "baseSkill": "grove",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/18-killer-rabbit-monster-icons.jpg",
+      "sourceSHA256": "696cadcfc1d60137024b7756e719d80ea87cfed7e4b40cde189d278156ea283c",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "magma_cube",
+      "cell": 0,
+      "baseSkill": "hearth",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/19-magma-cube-monster-icons.jpg",
+      "sourceSHA256": "d5060700ffbbacb2f5bf0ec7f771d69ad5c37fca214516567ea148e0516333e2",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "magma_cube",
+      "cell": 1,
+      "baseSkill": "splash",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/19-magma-cube-monster-icons.jpg",
+      "sourceSHA256": "d5060700ffbbacb2f5bf0ec7f771d69ad5c37fca214516567ea148e0516333e2",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "magma_cube",
+      "cell": 2,
+      "baseSkill": "spring",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/19-magma-cube-monster-icons.jpg",
+      "sourceSHA256": "d5060700ffbbacb2f5bf0ec7f771d69ad5c37fca214516567ea148e0516333e2",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "magma_cube",
+      "cell": 3,
+      "baseSkill": "vent",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/19-magma-cube-monster-icons.jpg",
+      "sourceSHA256": "d5060700ffbbacb2f5bf0ec7f771d69ad5c37fca214516567ea148e0516333e2",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "magma_cube",
+      "cell": 4,
+      "baseSkill": "caldera",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/19-magma-cube-monster-icons.jpg",
+      "sourceSHA256": "d5060700ffbbacb2f5bf0ec7f771d69ad5c37fca214516567ea148e0516333e2",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "panda",
+      "cell": 0,
+      "baseSkill": "belly",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/21-panda-monster-icons.jpg",
+      "sourceSHA256": "03ab0b1928ed46ba54e7e5f949c87e0f2b53ef42209c6837c3a74fd082e9f934",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "panda",
+      "cell": 1,
+      "baseSkill": "roll",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/21-panda-monster-icons.jpg",
+      "sourceSHA256": "03ab0b1928ed46ba54e7e5f949c87e0f2b53ef42209c6837c3a74fd082e9f934",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "panda",
+      "cell": 2,
+      "baseSkill": "nap",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/21-panda-monster-icons.jpg",
+      "sourceSHA256": "03ab0b1928ed46ba54e7e5f949c87e0f2b53ef42209c6837c3a74fd082e9f934",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "panda",
+      "cell": 3,
+      "baseSkill": "sneeze",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/21-panda-monster-icons.jpg",
+      "sourceSHA256": "03ab0b1928ed46ba54e7e5f949c87e0f2b53ef42209c6837c3a74fd082e9f934",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "panda",
+      "cell": 4,
+      "baseSkill": "grove",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/21-panda-monster-icons.jpg",
+      "sourceSHA256": "03ab0b1928ed46ba54e7e5f949c87e0f2b53ef42209c6837c3a74fd082e9f934",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "phantom",
+      "cell": 0,
+      "baseSkill": "nightfall",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/22-phantom-monster-icons.jpg",
+      "sourceSHA256": "9f55f903021f6f0a3787c2d3619fccef97e0eaf6187a7c639f46c01632a2c64f",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "phantom",
+      "cell": 1,
+      "baseSkill": "climb",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/22-phantom-monster-icons.jpg",
+      "sourceSHA256": "9f55f903021f6f0a3787c2d3619fccef97e0eaf6187a7c639f46c01632a2c64f",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "phantom",
+      "cell": 2,
+      "baseSkill": "dive",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/22-phantom-monster-icons.jpg",
+      "sourceSHA256": "9f55f903021f6f0a3787c2d3619fccef97e0eaf6187a7c639f46c01632a2c64f",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "phantom",
+      "cell": 3,
+      "baseSkill": "bank",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/22-phantom-monster-icons.jpg",
+      "sourceSHA256": "9f55f903021f6f0a3787c2d3619fccef97e0eaf6187a7c639f46c01632a2c64f",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "phantom",
+      "cell": 4,
+      "baseSkill": "flyby",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/22-phantom-monster-icons.jpg",
+      "sourceSHA256": "9f55f903021f6f0a3787c2d3619fccef97e0eaf6187a7c639f46c01632a2c64f",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ravager",
+      "cell": 0,
+      "baseSkill": "cracks",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/25-ravager-monster-icons.jpg",
+      "sourceSHA256": "cd8de315c4e99c1132ea1ba5e9b5c1eb6377ee18e977fe15b0b3ca8cf183dfe9",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ravager",
+      "cell": 1,
+      "baseSkill": "uppercut",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/25-ravager-monster-icons.jpg",
+      "sourceSHA256": "cd8de315c4e99c1132ea1ba5e9b5c1eb6377ee18e977fe15b0b3ca8cf183dfe9",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ravager",
+      "cell": 2,
+      "baseSkill": "poppy",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/25-ravager-monster-icons.jpg",
+      "sourceSHA256": "cd8de315c4e99c1132ea1ba5e9b5c1eb6377ee18e977fe15b0b3ca8cf183dfe9",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ravager",
+      "cell": 3,
+      "baseSkill": "repair",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/25-ravager-monster-icons.jpg",
+      "sourceSHA256": "cd8de315c4e99c1132ea1ba5e9b5c1eb6377ee18e977fe15b0b3ca8cf183dfe9",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "ravager",
+      "cell": 4,
+      "baseSkill": "watch",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/25-ravager-monster-icons.jpg",
+      "sourceSHA256": "cd8de315c4e99c1132ea1ba5e9b5c1eb6377ee18e977fe15b0b3ca8cf183dfe9",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "silverfish",
+      "cell": 0,
+      "baseSkill": "hide",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/26-silverfish-monster-icons.jpg",
+      "sourceSHA256": "eba6e675fe119ef7009b2ccfaf92e17154557d7c40c89f984f79f66551bd56cb",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "silverfish",
+      "cell": 1,
+      "baseSkill": "gnaw",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/26-silverfish-monster-icons.jpg",
+      "sourceSHA256": "eba6e675fe119ef7009b2ccfaf92e17154557d7c40c89f984f79f66551bd56cb",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "silverfish",
+      "cell": 2,
+      "baseSkill": "sidetrack",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/26-silverfish-monster-icons.jpg",
+      "sourceSHA256": "eba6e675fe119ef7009b2ccfaf92e17154557d7c40c89f984f79f66551bd56cb",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "silverfish",
+      "cell": 3,
+      "baseSkill": "masonry",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/26-silverfish-monster-icons.jpg",
+      "sourceSHA256": "eba6e675fe119ef7009b2ccfaf92e17154557d7c40c89f984f79f66551bd56cb",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "silverfish",
+      "cell": 4,
+      "baseSkill": "fault",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/26-silverfish-monster-icons.jpg",
+      "sourceSHA256": "eba6e675fe119ef7009b2ccfaf92e17154557d7c40c89f984f79f66551bd56cb",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "slime",
+      "cell": 0,
+      "baseSkill": "molt",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/28-slime-monster-icons.jpg",
+      "sourceSHA256": "74ed85c8ffad6b9979edc1d9f6ead5cfd82dde9b6cbbefb84777c9ff54ff074a",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "slime",
+      "cell": 1,
+      "baseSkill": "bank_shot",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/28-slime-monster-icons.jpg",
+      "sourceSHA256": "74ed85c8ffad6b9979edc1d9f6ead5cfd82dde9b6cbbefb84777c9ff54ff074a",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "slime",
+      "cell": 2,
+      "baseSkill": "body_slam",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/28-slime-monster-icons.jpg",
+      "sourceSHA256": "74ed85c8ffad6b9979edc1d9f6ead5cfd82dde9b6cbbefb84777c9ff54ff074a",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "slime",
+      "cell": 3,
+      "baseSkill": "springboard",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/28-slime-monster-icons.jpg",
+      "sourceSHA256": "74ed85c8ffad6b9979edc1d9f6ead5cfd82dde9b6cbbefb84777c9ff54ff074a",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "slime",
+      "cell": 4,
+      "baseSkill": "quiver",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/28-slime-monster-icons.jpg",
+      "sourceSHA256": "74ed85c8ffad6b9979edc1d9f6ead5cfd82dde9b6cbbefb84777c9ff54ff074a",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "spider",
+      "cell": 0,
+      "baseSkill": "feet",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/29-spider-monster-icons.jpg",
+      "sourceSHA256": "574ff8c838e0d50e9c49d7b19f9f14bd28e057613bd81c520ff0790496637bef",
+      "cropLTRB": [
+        110,
+        23,
+        442,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "spider",
+      "cell": 1,
+      "baseSkill": "pounce",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/29-spider-monster-icons.jpg",
+      "sourceSHA256": "574ff8c838e0d50e9c49d7b19f9f14bd28e057613bd81c520ff0790496637bef",
+      "cropLTRB": [
+        474,
+        23,
+        806,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "spider",
+      "cell": 2,
+      "baseSkill": "spool",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/29-spider-monster-icons.jpg",
+      "sourceSHA256": "574ff8c838e0d50e9c49d7b19f9f14bd28e057613bd81c520ff0790496637bef",
+      "cropLTRB": [
+        838,
+        23,
+        1170,
+        355
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "spider",
+      "cell": 3,
+      "baseSkill": "molt",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/29-spider-monster-icons.jpg",
+      "sourceSHA256": "574ff8c838e0d50e9c49d7b19f9f14bd28e057613bd81c520ff0790496637bef",
+      "cropLTRB": [
+        292,
+        363,
+        624,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    },
+    {
+      "hero": "spider",
+      "cell": 4,
+      "baseSkill": "snare",
+      "source": "docs/art-concepts-v7-monsters/skill-icons/29-spider-monster-icons.jpg",
+      "sourceSHA256": "574ff8c838e0d50e9c49d7b19f9f14bd28e057613bd81c520ff0790496637bef",
+      "cropLTRB": [
+        656,
+        363,
+        988,
+        695
+      ],
+      "cropSize": [
+        332,
+        332
+      ],
+      "outputSize": [
+        256,
+        256
+      ],
+      "resampling": "LANCZOS downsample only",
+      "frame": "complete riveted frame with margin; no board text"
+    }
+  ],
+  "icons": [
+    {
+      "hero": "creeper",
+      "skill": "fuse",
+      "slot": 0,
+      "trigger": "attack",
+      "hidden": false,
+      "baseSkill": "fuse",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/creeper/fuse.png",
+      "outputSHA256": "8d85fc58f7f3983bba67d10ac9d8a998ddd20bc5448c4da4acc6454090fbafd9",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/creeper/fuse.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/fuse"
+      ]
+    },
+    {
+      "hero": "creeper",
+      "skill": "spark",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "spark",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/creeper/spark.png",
+      "outputSHA256": "478a04e0ecae67111fa17d85e53a3ca5ae5839454ddcd7292f038458b6a5aa30",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/creeper/spark.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/spark"
+      ]
+    },
+    {
+      "hero": "creeper",
+      "skill": "leap",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "leap",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/creeper/leap.png",
+      "outputSHA256": "4e3623739e892c59e41f5e63544bd99dc96ca9133b0ea52211667ea88cde3800",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/creeper/leap.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/leap"
+      ]
+    },
+    {
+      "hero": "creeper",
+      "skill": "defuse",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "defuse",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/creeper/defuse.png",
+      "outputSHA256": "aa0117df0d0cf957c377d2812f22efcbb0c79b34ec3a9911c6fec9723ff7ea5a",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/creeper/defuse.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/defuse"
+      ]
+    },
+    {
+      "hero": "creeper",
+      "skill": "overload",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "overload",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/creeper/overload.png",
+      "outputSHA256": "053c8aee57b8788a01642880dde276f98a5ec8fa4b52a1c7bb01a3283f7ccfc3",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/creeper/overload.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/overload"
+      ]
+    },
+    {
+      "hero": "creeper",
+      "skill": "anger_hit",
+      "slot": 0,
+      "trigger": "attack",
+      "hidden": false,
+      "baseSkill": "fuse",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/creeper/anger_hit.png",
+      "outputSHA256": "8d85fc58f7f3983bba67d10ac9d8a998ddd20bc5448c4da4acc6454090fbafd9",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/creeper/anger_hit.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/fuse"
+      ]
+    },
+    {
+      "hero": "creeper",
+      "skill": "anger_hurt",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "fuse",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/creeper/anger_hurt.png",
+      "outputSHA256": "8d85fc58f7f3983bba67d10ac9d8a998ddd20bc5448c4da4acc6454090fbafd9",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/creeper/anger_hurt.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/fuse"
+      ]
+    },
+    {
+      "hero": "creeper",
+      "skill": "detonation_refund",
+      "slot": 0,
+      "trigger": "kill",
+      "hidden": false,
+      "baseSkill": "fuse",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/creeper/detonation_refund.png",
+      "outputSHA256": "8d85fc58f7f3983bba67d10ac9d8a998ddd20bc5448c4da4acc6454090fbafd9",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/creeper/detonation_refund.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/detonation_refund"
+      ]
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "crystal",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "crystal",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ender_dragon/crystal.png",
+      "outputSHA256": "62057358976178d4e5f4cb0b475625a1be2b958b1927787ced7b1ff5737ea9c6",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ender_dragon/crystal.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ender_dragon/crystal"
+      ]
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "breath",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "breath",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ender_dragon/breath.png",
+      "outputSHA256": "17c8a3c1f7cacf29527c717128e5b75798aeba1c9c3ef745beb3da8d2cb57b5a",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ender_dragon/breath.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ender_dragon/breath"
+      ]
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "landed_jaws",
+      "slot": 1,
+      "trigger": "variant",
+      "hidden": false,
+      "baseSkill": "landed_jaws",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ender_dragon/landed_jaws.png",
+      "outputSHA256": "aff1221d2dad8298bd89baeb0499bc0b5ca3611593ff5fbc1c31660a410b100b",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ender_dragon/landed_jaws.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ender_dragon/landed_jaws"
+      ]
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "sweep",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "sweep",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ender_dragon/sweep.png",
+      "outputSHA256": "25fe55dc2825c87a123ebed966f3a8c278ed55dc445e778c6c22056e90fb73d3",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ender_dragon/sweep.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ender_dragon/sweep"
+      ]
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "seam",
+      "slot": 2,
+      "trigger": "variant",
+      "hidden": false,
+      "baseSkill": "sweep",
+      "mapping": "approved source cell shared by same-slot forms",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ender_dragon/seam.png",
+      "outputSHA256": "25fe55dc2825c87a123ebed966f3a8c278ed55dc445e778c6c22056e90fb73d3",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ender_dragon/seam.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ender_dragon/seam"
+      ]
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "glide",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "glide",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ender_dragon/glide.png",
+      "outputSHA256": "919f196cf8399c2c639e577a67b7ffd00243545e5380f9ef53762c66d5d56005",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ender_dragon/glide.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ender_dragon/glide"
+      ]
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "cloud",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "cloud",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ender_dragon/cloud.png",
+      "outputSHA256": "4186195126afe153b060cb3f58cd5ffbae1eb5b47826a8a0fe0ee8e4ab4d1387",
+      "sourceCell": 5,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ender_dragon/cloud.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ender_dragon/cloud"
+      ]
+    },
+    {
+      "hero": "ender_dragon",
+      "skill": "crystal_followup",
+      "slot": 0,
+      "trigger": "offensive_hit",
+      "hidden": false,
+      "baseSkill": "crystal",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ender_dragon/crystal_followup.png",
+      "outputSHA256": "62057358976178d4e5f4cb0b475625a1be2b958b1927787ced7b1ff5737ea9c6",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ender_dragon/crystal_followup.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ender_dragon/crystal"
+      ]
+    },
+    {
+      "hero": "wither",
+      "skill": "armor",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "armor",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/wither/armor.png",
+      "outputSHA256": "dd54be761357357676136a4ed2c03960cb6755aaa27577dde0d84814133af0fa",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/wither/armor.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/wither/armor"
+      ]
+    },
+    {
+      "hero": "wither",
+      "skill": "skull",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "skull",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/wither/skull.png",
+      "outputSHA256": "6036db376c16729f48b4d70dccf0898cd5c88753dcbfc3ca2c78312256d2755a",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/wither/skull.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/wither/skull"
+      ]
+    },
+    {
+      "hero": "wither",
+      "skill": "chorus_skull",
+      "slot": 1,
+      "trigger": "variant",
+      "hidden": false,
+      "baseSkill": "chorus_skull",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/wither/chorus_skull.png",
+      "outputSHA256": "9d8ca90344c59371859ac05541a18bfcfb177e397f47fb0bbdbad8442cf423c4",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/wither/chorus_skull.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/wither/chorus_skull"
+      ]
+    },
+    {
+      "hero": "wither",
+      "skill": "brand",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "brand",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/wither/brand.png",
+      "outputSHA256": "26fff2c75ebea1073eee71c804ac55fdd4cb9fa4bde248362fa1e6e162f01693",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/wither/brand.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/wither/brand"
+      ]
+    },
+    {
+      "hero": "wither",
+      "skill": "ward",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "ward",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/wither/ward.png",
+      "outputSHA256": "d04d3b91a749dee934c49000b39372e62a67e4d5cd13d48ee1463b7f6cdfba3d",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/wither/ward.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/wither/ward"
+      ]
+    },
+    {
+      "hero": "wither",
+      "skill": "chorus_break",
+      "slot": 3,
+      "trigger": "variant",
+      "hidden": false,
+      "baseSkill": "ward",
+      "mapping": "approved source cell shared by same-slot forms",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/wither/chorus_break.png",
+      "outputSHA256": "d04d3b91a749dee934c49000b39372e62a67e4d5cd13d48ee1463b7f6cdfba3d",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/wither/chorus_break.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/wither/chorus_break"
+      ]
+    },
+    {
+      "hero": "wither",
+      "skill": "storm",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "storm",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/wither/storm.png",
+      "outputSHA256": "b167d88cfb1da3983329cb34df4d97e6da1e622ab0626ef18dbaee370afc2ca6",
+      "sourceCell": 5,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/wither/storm.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/wither/storm"
+      ]
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "spines",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "spines",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/elder_guardian/spines.png",
+      "outputSHA256": "cd96f54124424f30d0253656be16a48f84b3fe7cfa405160a0ffd1a02cb8dc77",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/elder_guardian/spines.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/elder_guardian/spines"
+      ]
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "ray",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "ray",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/elder_guardian/ray.png",
+      "outputSHA256": "52363d467f0e2dbe7a98280cbd03b50b95ba12c1f7a49953a184785043c3f1e5",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/elder_guardian/ray.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/elder_guardian/ray"
+      ]
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "reef",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "reef",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/elder_guardian/reef.png",
+      "outputSHA256": "d87bf092f383b7b15e69d9b62e0cbbef290573b8cc2843e582fee5af04e067f0",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/elder_guardian/reef.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/elder_guardian/reef"
+      ]
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "warding_tide",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "warding_tide",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/elder_guardian/warding_tide.png",
+      "outputSHA256": "0a83bcb2141f174a1d834d3a95586066a798e0b2e24a92b37ea981bb3c30563a",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/elder_guardian/warding_tide.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/elder_guardian/warding_tide"
+      ]
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "sanctum",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "sanctum",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/elder_guardian/sanctum.png",
+      "outputSHA256": "209d7c61ec7c5a979c73312e518ef8898f65f740e1765aace0ccaa4b9124bfd6",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/elder_guardian/sanctum.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/elder_guardian/sanctum"
+      ]
+    },
+    {
+      "hero": "elder_guardian",
+      "skill": "spine_guard",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "spines",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/elder_guardian/spine_guard.png",
+      "outputSHA256": "cd96f54124424f30d0253656be16a48f84b3fe7cfa405160a0ffd1a02cb8dc77",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/elder_guardian/spine_guard.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/elder_guardian/spines"
+      ]
+    },
+    {
+      "hero": "bee",
+      "skill": "nectar",
+      "slot": 0,
+      "trigger": "support_hit",
+      "hidden": false,
+      "baseSkill": "nectar",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/bee/nectar.png",
+      "outputSHA256": "8d7f6c3ae4e3ee214f36297c95a3b7c0c24951ce23a918fa3a3616a52479e0e1",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/bee/nectar.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/bee/nectar"
+      ]
+    },
+    {
+      "hero": "bee",
+      "skill": "dust",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "dust",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/bee/dust.png",
+      "outputSHA256": "50bf2c1cb997158b6507462dfdc58be0c57c7cbd3e79aef686405bf8f99096de",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/bee/dust.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/bee/dust"
+      ]
+    },
+    {
+      "hero": "bee",
+      "skill": "wingbeat",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "wingbeat",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/bee/wingbeat.png",
+      "outputSHA256": "873ec60218aacb5e63a0b518287fbf3714dfb44d0b5ce195272047274c8af341",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/bee/wingbeat.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/bee/wingbeat"
+      ]
+    },
+    {
+      "hero": "bee",
+      "skill": "flower",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "flower",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/bee/flower.png",
+      "outputSHA256": "fe4fe229e97c3724636cd75f97a55db11f89112705d4b35f82c24304850ee0cf",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/bee/flower.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/bee/flower"
+      ]
+    },
+    {
+      "hero": "bee",
+      "skill": "sting",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "sting",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/bee/sting.png",
+      "outputSHA256": "f6ee4667df3fc42a6517d3a0f34e1be4b188468cea5de1108ca97e648fd9c1f8",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/bee/sting.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/bee/sting"
+      ]
+    },
+    {
+      "hero": "bee",
+      "skill": "nectar_return",
+      "slot": 0,
+      "trigger": "kill",
+      "hidden": false,
+      "baseSkill": "nectar",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/bee/nectar_return.png",
+      "outputSHA256": "8d7f6c3ae4e3ee214f36297c95a3b7c0c24951ce23a918fa3a3616a52479e0e1",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/bee/nectar_return.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/bee/nectar"
+      ]
+    },
+    {
+      "hero": "blaze",
+      "skill": "cage",
+      "slot": 0,
+      "trigger": "pulse",
+      "hidden": false,
+      "baseSkill": "cage",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/blaze/cage.png",
+      "outputSHA256": "8d2bfece4bf4993ab1e8941c10cae72801001304aa5f7ac73dd52af36efc5689",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/blaze/cage.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/blaze/cage"
+      ]
+    },
+    {
+      "hero": "blaze",
+      "skill": "salvo",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "salvo",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/blaze/salvo.png",
+      "outputSHA256": "ac3a856d3d5428fd10f0a31bbb859c8da5579857b63a1730e04cf0928d3c3761",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/blaze/salvo.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/blaze/salvo"
+      ]
+    },
+    {
+      "hero": "blaze",
+      "skill": "updraft",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "updraft",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/blaze/updraft.png",
+      "outputSHA256": "dbf54511583a471fe87dae841fe70646a47c64238befb68baff17b1bc6f3bb75",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/blaze/updraft.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/blaze/updraft"
+      ]
+    },
+    {
+      "hero": "blaze",
+      "skill": "stoke",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "stoke",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/blaze/stoke.png",
+      "outputSHA256": "fc7d8109ee1c9656676c2434e0ea65afffffa045c14bc37758c5cc02b6e4cf86",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/blaze/stoke.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/blaze/stoke"
+      ]
+    },
+    {
+      "hero": "blaze",
+      "skill": "furnace",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "furnace",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/blaze/furnace.png",
+      "outputSHA256": "1c7c01c727b80a229ea97baa1dc447e79a0a3a943cf21a878b13458e07b8834a",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/blaze/furnace.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/blaze/furnace"
+      ]
+    },
+    {
+      "hero": "blaze",
+      "skill": "heat_indicator_v6",
+      "slot": null,
+      "trigger": "pulse",
+      "hidden": false,
+      "baseSkill": "cage",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/blaze/heat_indicator_v6.png",
+      "outputSHA256": "8d2bfece4bf4993ab1e8941c10cae72801001304aa5f7ac73dd52af36efc5689",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/blaze/heat_indicator_v6.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/blaze/heat_indicator_v6"
+      ]
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "poison",
+      "slot": 0,
+      "trigger": "attack",
+      "hidden": false,
+      "baseSkill": "poison",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/cave_spider/poison.png",
+      "outputSHA256": "9c26d5a295a8ff3f3a5aee1cce5804d333fce437376d5dc874c370fea94bcdc9",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/cave_spider/poison.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/cave_spider/poison"
+      ]
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "pinch",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "pinch",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/cave_spider/pinch.png",
+      "outputSHA256": "52f206819a8f38956350efdd61b6b575c032a91411a35203ce83912d4f177752",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/cave_spider/pinch.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/cave_spider/pinch"
+      ]
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "burrow",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "burrow",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/cave_spider/burrow.png",
+      "outputSHA256": "9f3b5365ba919030c6608812be762ec0563689b673876f68943cf3bdd1f02061",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/cave_spider/burrow.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/cave_spider/burrow"
+      ]
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "sac",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "sac",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/cave_spider/sac.png",
+      "outputSHA256": "0b9ea691fdd8d4f05b1eb46522d7c3fefc4b1c81287e7d39b587ff8b8221c0ab",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/cave_spider/sac.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/cave_spider/sac"
+      ]
+    },
+    {
+      "hero": "cave_spider",
+      "skill": "mine",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "mine",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/cave_spider/mine.png",
+      "outputSHA256": "b1f7741cb0fdf6a6918ba3b019025fa137161fbed8d84699f51dd8b9ecfc112f",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/cave_spider/mine.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/cave_spider/mine"
+      ]
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "fuse",
+      "slot": 0,
+      "trigger": "attack",
+      "hidden": false,
+      "baseSkill": "fuse",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/charged_creeper/fuse.png",
+      "outputSHA256": "a329f8093653314503fb49949eb10698797820e5ce68dadcb26757b0ceb329f2",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/charged_creeper/fuse.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/charged_creeper/fuse"
+      ]
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "spark",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "spark",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/charged_creeper/spark.png",
+      "outputSHA256": "d0d2ab442431e409caecf7733d7c18b8356f31d2f6f91cd21cc88ef2b167bb0f",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/charged_creeper/spark.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/charged_creeper/spark"
+      ]
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "leap",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "leap",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/charged_creeper/leap.png",
+      "outputSHA256": "13fbb3c7cc4b266853881fcc2a907920488ef55afaf4365f5928eead441cfc8c",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/charged_creeper/leap.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/charged_creeper/leap"
+      ]
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "defuse",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "defuse",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/charged_creeper/defuse.png",
+      "outputSHA256": "b1ee113a076957c3e5e2db72b3eb9f42109ee7334e7bd5c105e9d0ebaa778973",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/charged_creeper/defuse.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/charged_creeper/defuse"
+      ]
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "overload",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "overload",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/charged_creeper/overload.png",
+      "outputSHA256": "21a536922190f5f58e92d5d3da54268654b24b3c3f0f41cf02aa378b06e4f532",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/charged_creeper/overload.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/charged_creeper/overload"
+      ]
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "anger_hit",
+      "slot": 0,
+      "trigger": "area",
+      "hidden": false,
+      "baseSkill": "fuse",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/charged_creeper/anger_hit.png",
+      "outputSHA256": "a329f8093653314503fb49949eb10698797820e5ce68dadcb26757b0ceb329f2",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/charged_creeper/anger_hit.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/fuse"
+      ]
+    },
+    {
+      "hero": "charged_creeper",
+      "skill": "anger_hurt",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "fuse",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/charged_creeper/anger_hurt.png",
+      "outputSHA256": "a329f8093653314503fb49949eb10698797820e5ce68dadcb26757b0ceb329f2",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/charged_creeper/anger_hurt.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/creeper/fuse"
+      ]
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "frenzy",
+      "slot": 0,
+      "trigger": "pulse",
+      "hidden": false,
+      "baseSkill": "frenzy",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/frenzy.png",
+      "outputSHA256": "53ccf1e5ef0523cba9697c68688d8b50203c2361362dc2765ebbf4c39c030a2c",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/frenzy.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/chicken_jockey/frenzy"
+      ]
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "lunge",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "lunge",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/lunge.png",
+      "outputSHA256": "8aec3e91a10d99f5cc19c1115f9250bb351cd0aa92fce5d3781f7a0983fac752",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/lunge.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/chicken_jockey/lunge"
+      ]
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "rend",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "rend",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/rend.png",
+      "outputSHA256": "be20325954b6e715db8880f3a3ef5a3cfdfd681ca69ea0b671718fc6821d6f4e",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/rend.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/chicken_jockey/rend"
+      ]
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "ironhide",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "ironhide",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/ironhide.png",
+      "outputSHA256": "653ce07d1ee2aa2103d4fb4ca05b2abe59e22fc413bc10eba1577c8540c4560a",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/ironhide.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/chicken_jockey/ironhide"
+      ]
+    },
+    {
+      "hero": "chicken_jockey",
+      "skill": "carrion",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "carrion",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/carrion.png",
+      "outputSHA256": "eca1fed83751d7889dfeae1a2eb1f35d6bbc084abba815c2e4117b2057b2126c",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/carrion.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/chicken_jockey/carrion"
+      ]
+    },
+    {
+      "hero": "ghast",
+      "skill": "return_to_sender",
+      "slot": 0,
+      "trigger": "attack",
+      "hidden": false,
+      "baseSkill": "return_to_sender",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ghast/return_to_sender.png",
+      "outputSHA256": "0cd9482aceb007d2a8e778eb0329d8a006e15a781dc4645adb1b03dd51f995a7",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ghast/return_to_sender.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ghast/return_to_sender"
+      ]
+    },
+    {
+      "hero": "ghast",
+      "skill": "tear",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "tear",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ghast/tear.png",
+      "outputSHA256": "cff03345da8fe9a84cc64f5f7cef73f1a237e786273177e54c39660156961cf2",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ghast/tear.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ghast/tear"
+      ]
+    },
+    {
+      "hero": "ghast",
+      "skill": "feint",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "feint",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ghast/feint.png",
+      "outputSHA256": "a48fd218590b85326562885e609793ac957faf486a70294f0c431f75ad6491e3",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ghast/feint.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ghast/feint"
+      ]
+    },
+    {
+      "hero": "ghast",
+      "skill": "updraft",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "updraft",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ghast/updraft.png",
+      "outputSHA256": "e6969fe15e69229acf3c8aa3d1278fb24e123d64dfb23f2c613a94da5e49933c",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ghast/updraft.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ghast/updraft"
+      ]
+    },
+    {
+      "hero": "ghast",
+      "skill": "salvo",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "salvo",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ghast/salvo.png",
+      "outputSHA256": "841ebc60d761a0af2f6c3265a6ca87f3eb16c12d96137685fb6af4320172e741",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ghast/salvo.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ghast/salvo"
+      ]
+    },
+    {
+      "hero": "ghast",
+      "skill": "cry_guard",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "return_to_sender",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ghast/cry_guard.png",
+      "outputSHA256": "0cd9482aceb007d2a8e778eb0329d8a006e15a781dc4645adb1b03dd51f995a7",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ghast/cry_guard.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ghast/return_to_sender"
+      ]
+    },
+    {
+      "hero": "guardian",
+      "skill": "quill",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "quill",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/guardian/quill.png",
+      "outputSHA256": "e9d305793b65d6aca512f191687e90b99ef127a486008702453ada49c46ca8fd",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/guardian/quill.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/guardian/quill"
+      ]
+    },
+    {
+      "hero": "guardian",
+      "skill": "thread",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "thread",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/guardian/thread.png",
+      "outputSHA256": "6cbf435866f35fb9c38274f41919ddc8e4c128eabb905a15be5cb589d198e92e",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/guardian/thread.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/guardian/thread"
+      ]
+    },
+    {
+      "hero": "guardian",
+      "skill": "flick",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "flick",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/guardian/flick.png",
+      "outputSHA256": "3c205e81e624354fb2c97f1694cb50c4bad7b652d2fe202ff9ca5f68a0862644",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/guardian/flick.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/guardian/flick"
+      ]
+    },
+    {
+      "hero": "guardian",
+      "skill": "scale",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "scale",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/guardian/scale.png",
+      "outputSHA256": "3bac1a1dd998ad60214dec2c8a9b96135237e364edf5ca500f677df46ae7d4a2",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/guardian/scale.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/guardian/scale"
+      ]
+    },
+    {
+      "hero": "guardian",
+      "skill": "prism",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "prism",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/guardian/prism.png",
+      "outputSHA256": "d3cbe062b4c8ea6d827d83075fa358db99b30d263491e6b1a58c3ff09b567e50",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/guardian/prism.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/guardian/prism"
+      ]
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "belly",
+      "slot": 0,
+      "trigger": "kill",
+      "hidden": false,
+      "baseSkill": "belly",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/killer_rabbit/belly.png",
+      "outputSHA256": "00ac52805bf73c847ce8f5314907e549597bfb5d02e3b28d2e94d97750c44b08",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/killer_rabbit/belly.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/killer_rabbit/belly"
+      ]
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "roll",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "roll",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/killer_rabbit/roll.png",
+      "outputSHA256": "2757008e20431e8940016321d213ebdcc647496de4a003ed058a118fb95ef95c",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/killer_rabbit/roll.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/killer_rabbit/roll"
+      ]
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "nap",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "nap",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/killer_rabbit/nap.png",
+      "outputSHA256": "4632cd66a01da31ca0a7016637906eda5c0a29ecea7a1b420eae190206fb4b56",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/killer_rabbit/nap.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/killer_rabbit/nap"
+      ]
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "sneeze",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "sneeze",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/killer_rabbit/sneeze.png",
+      "outputSHA256": "c13591d9d03b84fb212a61f2e68f8a883234f3f69f5654001432b49ed97f6ab5",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/killer_rabbit/sneeze.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/killer_rabbit/sneeze"
+      ]
+    },
+    {
+      "hero": "killer_rabbit",
+      "skill": "grove",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "grove",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/killer_rabbit/grove.png",
+      "outputSHA256": "a366f327b2d58581c0e6de980b8e97024b9acded582d8310fd720781f7b4d92b",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/killer_rabbit/grove.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/killer_rabbit/grove"
+      ]
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "hearth",
+      "slot": 0,
+      "trigger": "linked_area",
+      "hidden": false,
+      "baseSkill": "hearth",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/magma_cube/hearth.png",
+      "outputSHA256": "9d024249cd460d95106356b43535bd358df51151ffaa5875e1408dd3369a15c8",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/magma_cube/hearth.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/magma_cube/hearth"
+      ]
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "splash",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "splash",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/magma_cube/splash.png",
+      "outputSHA256": "aaa8cfbacb8baba658afd95e36a416832bf4a7bbc4c1f3f4aec137ff6179aa52",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/magma_cube/splash.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/magma_cube/splash"
+      ]
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "spring",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "spring",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/magma_cube/spring.png",
+      "outputSHA256": "a3ad979491d4ef745fb295e2ca0ac91996698e8d4a819adba4e2ad841a8aa679",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/magma_cube/spring.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/magma_cube/spring"
+      ]
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "vent",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "vent",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/magma_cube/vent.png",
+      "outputSHA256": "9d78642496dfd53079933b455848ca18e3ef01edadf06be1ad97e24744cedcf7",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/magma_cube/vent.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/magma_cube/vent"
+      ]
+    },
+    {
+      "hero": "magma_cube",
+      "skill": "caldera",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "caldera",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/magma_cube/caldera.png",
+      "outputSHA256": "af6e27241505ca74ee022090436f2e63c5154bfdbdd81ff1717688f95c01b84c",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/magma_cube/caldera.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/magma_cube/caldera"
+      ]
+    },
+    {
+      "hero": "panda",
+      "skill": "belly",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "belly",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/panda/belly.png",
+      "outputSHA256": "7d38eb92638b23661659b3c180771a7862e456d5a1af17d43415840047739b3b",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/panda/belly.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/panda/belly"
+      ]
+    },
+    {
+      "hero": "panda",
+      "skill": "roll",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "roll",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/panda/roll.png",
+      "outputSHA256": "863ccf5d850c35c570ca2115c269c772f084a0e902616c9591f04576dd5c5481",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/panda/roll.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/panda/roll"
+      ]
+    },
+    {
+      "hero": "panda",
+      "skill": "nap",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "nap",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/panda/nap.png",
+      "outputSHA256": "e2f36dc3b00ae3ae3f1c1000478df784f776d8e51227508cabe257f7229f1be5",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/panda/nap.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/panda/nap"
+      ]
+    },
+    {
+      "hero": "panda",
+      "skill": "sneeze",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "sneeze",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/panda/sneeze.png",
+      "outputSHA256": "432b3507457769931b000c14fbfc26f99abafbd93bb08e4a7a410e8806278de6",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/panda/sneeze.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/panda/sneeze"
+      ]
+    },
+    {
+      "hero": "panda",
+      "skill": "grove",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "grove",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/panda/grove.png",
+      "outputSHA256": "b4c89022666c128958349099621be5bdc35d5bc5b932ffc1030eed2c09fa03ef",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/panda/grove.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/panda/grove"
+      ]
+    },
+    {
+      "hero": "panda",
+      "skill": "tai_chi_strike",
+      "slot": 0,
+      "trigger": "attack",
+      "hidden": false,
+      "baseSkill": "belly",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/panda/tai_chi_strike.png",
+      "outputSHA256": "7d38eb92638b23661659b3c180771a7862e456d5a1af17d43415840047739b3b",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/panda/tai_chi_strike.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/panda/tai_chi_strike"
+      ]
+    },
+    {
+      "hero": "phantom",
+      "skill": "nightfall",
+      "slot": 0,
+      "trigger": "offensive_hit",
+      "hidden": false,
+      "baseSkill": "nightfall",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/phantom/nightfall.png",
+      "outputSHA256": "f827e85f057b5170e6be1e15d4054745bd77bb09c383d1f361563c6c0d6c01fc",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/phantom/nightfall.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/phantom/nightfall"
+      ]
+    },
+    {
+      "hero": "phantom",
+      "skill": "climb",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "climb",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/phantom/climb.png",
+      "outputSHA256": "9091eea5000055b70e98581ef2311848f720ac9979ad752a1e8100d1ed63ab85",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/phantom/climb.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/phantom/climb"
+      ]
+    },
+    {
+      "hero": "phantom",
+      "skill": "dive",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "dive",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/phantom/dive.png",
+      "outputSHA256": "8955e88cdc6d7ae0f5dd1abd0214b897266e71107e769728992326cfa8101723",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/phantom/dive.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/phantom/dive"
+      ]
+    },
+    {
+      "hero": "phantom",
+      "skill": "bank",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "bank",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/phantom/bank.png",
+      "outputSHA256": "e32912c09aa07c49b4e5e25ec8bd2a54086408f86602b057ce0fa143103ab8d4",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/phantom/bank.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/phantom/bank"
+      ]
+    },
+    {
+      "hero": "phantom",
+      "skill": "flyby",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "flyby",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/phantom/flyby.png",
+      "outputSHA256": "01671a609bd01a818f8a7bd1a6aadb2b0efe63858f0a6dd246fc54470f665a73",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/phantom/flyby.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/phantom/flyby"
+      ]
+    },
+    {
+      "hero": "ravager",
+      "skill": "cracks",
+      "slot": 0,
+      "trigger": "pulse",
+      "hidden": false,
+      "baseSkill": "cracks",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ravager/cracks.png",
+      "outputSHA256": "99feff6f39e8e48fd5eac13432b31002fc691e0f271efde73ef034cf000a7040",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ravager/cracks.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ravager/cracks"
+      ]
+    },
+    {
+      "hero": "ravager",
+      "skill": "uppercut",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "uppercut",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ravager/uppercut.png",
+      "outputSHA256": "7580bcd2f7928ed882dc1ec550ba48ced3376bad1130e442795c23f6c5db12f0",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ravager/uppercut.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ravager/uppercut"
+      ]
+    },
+    {
+      "hero": "ravager",
+      "skill": "poppy",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "poppy",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ravager/poppy.png",
+      "outputSHA256": "d3d577540cdb984b5492ecabac437d649470c3ef0c744cb3b4ff775c94231bcf",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ravager/poppy.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ravager/poppy"
+      ]
+    },
+    {
+      "hero": "ravager",
+      "skill": "repair",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "repair",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ravager/repair.png",
+      "outputSHA256": "d87a663e053be6e70f0e26c2179cb7dd28d174b21a4da9ced4f7a1ce654e6f06",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ravager/repair.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ravager/repair"
+      ]
+    },
+    {
+      "hero": "ravager",
+      "skill": "watch",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "watch",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ravager/watch.png",
+      "outputSHA256": "9272806a21d7f13beb91ed64b105e65cef739831f81bdc379bea6425e13fc927",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ravager/watch.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ravager/watch"
+      ]
+    },
+    {
+      "hero": "ravager",
+      "skill": "momentum_attack",
+      "slot": 0,
+      "trigger": "attack",
+      "hidden": false,
+      "baseSkill": "cracks",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ravager/momentum_attack.png",
+      "outputSHA256": "99feff6f39e8e48fd5eac13432b31002fc691e0f271efde73ef034cf000a7040",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ravager/momentum_attack.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ravager/momentum_attack"
+      ]
+    },
+    {
+      "hero": "ravager",
+      "skill": "momentum_skill",
+      "slot": 0,
+      "trigger": "offensive_hit",
+      "hidden": false,
+      "baseSkill": "cracks",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/ravager/momentum_skill.png",
+      "outputSHA256": "99feff6f39e8e48fd5eac13432b31002fc691e0f271efde73ef034cf000a7040",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/ravager/momentum_skill.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/ravager/momentum_skill"
+      ]
+    },
+    {
+      "hero": "silverfish",
+      "skill": "hide",
+      "slot": 0,
+      "trigger": "sneak",
+      "hidden": false,
+      "baseSkill": "hide",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/silverfish/hide.png",
+      "outputSHA256": "d57d2d3a70abb5c076041ebcdea5923909311bcb1ddd6a90dad3975a11b343b5",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/silverfish/hide.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/silverfish/hide"
+      ]
+    },
+    {
+      "hero": "silverfish",
+      "skill": "gnaw",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "gnaw",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/silverfish/gnaw.png",
+      "outputSHA256": "ce75b49a83eadbb5f8c10b9595628f49945ee9ce5662361881a9d03b9c681c17",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/silverfish/gnaw.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/silverfish/gnaw"
+      ]
+    },
+    {
+      "hero": "silverfish",
+      "skill": "sidetrack",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "sidetrack",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/silverfish/sidetrack.png",
+      "outputSHA256": "cf50c554d7e949a79b9d426454f627d480f3f56929072745ba5e6982e4b2c6e6",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/silverfish/sidetrack.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/silverfish/sidetrack"
+      ]
+    },
+    {
+      "hero": "silverfish",
+      "skill": "masonry",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "masonry",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/silverfish/masonry.png",
+      "outputSHA256": "e12fbdf1b8ce4848cbd8432b25ed67fe40989bcff30a0141d85bc6bf624ec89b",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/silverfish/masonry.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/silverfish/masonry"
+      ]
+    },
+    {
+      "hero": "silverfish",
+      "skill": "fault",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "fault",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/silverfish/fault.png",
+      "outputSHA256": "064430f7db36b23b544d0c51a90ffada891525ee3ab77dc644cf8883db70021e",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/silverfish/fault.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/silverfish/fault"
+      ]
+    },
+    {
+      "hero": "slime",
+      "skill": "molt",
+      "slot": 0,
+      "trigger": "hurt",
+      "hidden": false,
+      "baseSkill": "molt",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/slime/molt.png",
+      "outputSHA256": "74b888157f6ab1d8fd4298eb5d91ec834011cee8caaa70d7cbbacd50aac43f00",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/slime/molt.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/slime/molt"
+      ]
+    },
+    {
+      "hero": "slime",
+      "skill": "bank_shot",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "bank_shot",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/slime/bank_shot.png",
+      "outputSHA256": "d7040cd14083364a56aa1ed34dc17568060f3df740106437513940f97cceb4af",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/slime/bank_shot.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/slime/bank_shot"
+      ]
+    },
+    {
+      "hero": "slime",
+      "skill": "body_slam",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "body_slam",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/slime/body_slam.png",
+      "outputSHA256": "16c0aa96c5e222b8a40f2cc7000d94ff8c6504b2e29b8bb58876b5eda4628b9d",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/slime/body_slam.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/slime/body_slam"
+      ]
+    },
+    {
+      "hero": "slime",
+      "skill": "springboard",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "springboard",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/slime/springboard.png",
+      "outputSHA256": "71520e769d83393f53ea97a87c627dc1291e6e41b7fa1c567ede73b108e0254e",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/slime/springboard.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/slime/springboard"
+      ]
+    },
+    {
+      "hero": "slime",
+      "skill": "quiver",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "quiver",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/slime/quiver.png",
+      "outputSHA256": "65ec0451227ffef0b1e743cf277eed036dfa4fbc215fd4c179ccac3d1b7f00f3",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/slime/quiver.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/slime/quiver"
+      ]
+    },
+    {
+      "hero": "spider",
+      "skill": "feet",
+      "slot": 0,
+      "trigger": "sneak",
+      "hidden": false,
+      "baseSkill": "feet",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/spider/feet.png",
+      "outputSHA256": "3ec48f28ad866a8092943279d691d2741713392ff3f1333b44c9158f877780d9",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/spider/feet.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/spider/feet"
+      ]
+    },
+    {
+      "hero": "spider",
+      "skill": "pounce",
+      "slot": 1,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "pounce",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/spider/pounce.png",
+      "outputSHA256": "677f5d471a5ac32b63f7855975e100f64e687a0ee7e6096c5e627a2f9408d403",
+      "sourceCell": 1,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/spider/pounce.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/spider/pounce"
+      ]
+    },
+    {
+      "hero": "spider",
+      "skill": "spool",
+      "slot": 2,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "spool",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/spider/spool.png",
+      "outputSHA256": "9b6d14963857cc9d9f97548a96491f526b392a0866eb1a71b386eb987fb3386e",
+      "sourceCell": 2,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/spider/spool.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/spider/spool"
+      ]
+    },
+    {
+      "hero": "spider",
+      "skill": "molt",
+      "slot": 3,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "molt",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/spider/molt.png",
+      "outputSHA256": "cc96f9cb4c7180f90dbae475eaa9f1ddb2d6300ddccd1d14b28f09b43af633a6",
+      "sourceCell": 3,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/spider/molt.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/spider/molt"
+      ]
+    },
+    {
+      "hero": "spider",
+      "skill": "snare",
+      "slot": 4,
+      "trigger": "cast",
+      "hidden": false,
+      "baseSkill": "snare",
+      "mapping": "dedicated approved source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/spider/snare.png",
+      "outputSHA256": "2cd423d42687d0f2e2f7f344cd906d68b0760042c76343a6a25a7888ece76708",
+      "sourceCell": 4,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/spider/snare.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/spider/snare"
+      ]
+    },
+    {
+      "hero": "spider",
+      "skill": "ambush_hit_v6",
+      "slot": null,
+      "trigger": "attack",
+      "hidden": false,
+      "baseSkill": "feet",
+      "mapping": "internal passive proc shares its hero passive source cell",
+      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/spider/ambush_hit_v6.png",
+      "outputSHA256": "3ec48f28ad866a8092943279d691d2741713392ff3f1333b44c9158f877780d9",
+      "sourceCell": 0,
+      "outputSize": [
+        256,
+        256
+      ],
+      "existingSelector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/spider/ambush_hit_v6.json",
+      "selectorPolicy": "existing selector retained",
+      "existingRuntimeTextures": [
+        "mobarena:item/skill/spider/ambush_hit_v6"
+      ]
+    }
+  ]
+}

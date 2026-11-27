@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class InventoryHeroPreviewMixin {
     @Inject(method = "extractRenderState", at = @At("RETURN"))
     private static void mobarena$keepInventoryPlayer(LivingEntity entity, CallbackInfoReturnable<EntityRenderState> cir) {
-        // World costumes are not submitted into the inventory's separate picture-in-picture scene.
+        // Mark the separate preview scene: creature costumes use a fitted idle
+        // frame there, without world hover, movement prediction or cast poses.
         HeroAppearance.inventoryPreview(cir.getReturnValue());
     }
 }

@@ -33,7 +33,7 @@ RADII = {
     "spider_jockey": (.80, 1.35, .50),
     "stray": (.65, .95, .35),
     "wither_skeleton": (.65, 1.05, .35),
-    "zombified_piglin": (.65, 1.00, .35),
+    "zombified_piglin": (.65, 1.05, .35),
     "pillager": (.65, 1.00, .35),
 }
 

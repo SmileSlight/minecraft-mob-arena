@@ -211,6 +211,10 @@
       "model": "zombie",
       "texture": "minecraft:textures/entity/zombie/zombie.png",
       "scale": 1.25
+    },
+    "pillager": {
+      "model": "pillager",
+      "customMesh": true
     }
   }
 }

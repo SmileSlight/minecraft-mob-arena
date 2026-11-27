@@ -6,7 +6,6 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -32,6 +31,7 @@ public final class MobaCamera {
 
     static void init() {
         CameraSettings.load();
+        CameraOcclusion.init();
         zoomDistance = zoomTarget = CameraSettings.distance;
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.mobarena.moba_camera", GLFW.GLFW_KEY_V, KeyMapping.Category.GAMEPLAY));
@@ -89,6 +89,7 @@ public final class MobaCamera {
         if (!active()) return;
         CameraType restore = previousView;
         previousView = null;
+        CameraOcclusion.reset();
         setView(client, restore);
         pan = Vec3.ZERO; frameTime = 0; worldTarget = null;
         syncCursor(client);
@@ -198,7 +199,7 @@ public final class MobaCamera {
         client.gameRenderer.getProjectionMatrix(fov).invert().transformProject(ray);
         ray.normalize().rotate(camera.rotation());
         Vec3 origin = camera.position(), end = origin.add(new Vec3(ray).scale(96));
-        Vec3 hit = client.level.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player)).getLocation();
+        Vec3 hit = CameraOcclusion.clipCursor(client, origin, end).getLocation();
         LivingEntity selected = ClientArenaGeometry.actor(client.player) == null
                 ? nativeCursorEntity(client, origin, hit) : ClientArenaGeometry.pickThroughCursor(client, origin, hit);
         Vec3 point = selected == null ? hit : ClientArenaGeometry.aimPoint(selected);

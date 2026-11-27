@@ -148,7 +148,10 @@ public final class ClientRegions {
                 Vec3 heading = direction(checkpoint);
                 if ((checkpoint.flags() & Wire.REGION_REFLECTED) != 0 && state.reflectionNormal != null)
                     heading = reflect(state.heading, state.reflectionNormal).normalize();
-                center = point(checkpoint).add(heading.scale(since * ClientRoster.number(area, "speed", .8)));
+                double travel = since * ClientRoster.number(area, "speed", .8);
+                if (ClientRoster.flag(state.definition, "_regionProjectile"))
+                    travel = Math.min(travel, ClientRoster.number(area, "length", travel));
+                center = point(checkpoint).add(heading.scale(travel));
                 if ((checkpoint.flags() & Wire.REGION_REFLECTED) != 0 && state.reflectionNormal != null)
                     center = center.add(state.reflectionNormal.scale(.06));
                 direction = heading;
@@ -180,6 +183,7 @@ public final class ClientRegions {
     private static JsonObject runtimeDefinition(Wire.Region message, String hero, String skill) {
         var definition = ClientRoster.skill(hero, skill).deepCopy();
         var area = ClientRoster.object(definition, "area");
+        definition.add("area", area);
         var charge = ClientRoster.object(definition, "charge");
         if (!charge.has("scaleRadius") || charge.get("scaleRadius").getAsBoolean())
             for (String key : List.of("radius", "length", "width", "innerRadius", "centerRadius"))
@@ -199,7 +203,28 @@ public final class ClientRegions {
             area.addProperty("anchor", "fixed"); area.addProperty("shape", "line");
             area.addProperty("length", message.lengthOverride());
             definition.addProperty("_dragged", true);
+            if (definition.has("powderTrail")) {
+                // This lease begins only after the server has clipped the actual missile segment.
+                // Its lifetime includes the actual wall/endpoint fuse and twelve ticks of afterglow.
+                int lease = Math.clamp(message.duration() + message.age(), 1, 12000);
+                area.addProperty("duration", lease);
+                area.addProperty("delay", Math.max(0, lease - 12));
+                area.addProperty("width", ClientRoster.number(area, "radius", .65) * 2);
+            }
         }
+        if ((message.flags() & Wire.REGION_PROJECTILE) != 0) {
+            var salvo = ClientRoster.object(definition, "salvo");
+            boolean basic = skill.equals("magazine") && hero.equals("pillager");
+            area.addProperty("anchor", "projectile"); area.addProperty("shape", "sphere");
+            area.addProperty("delay", 0);
+            area.addProperty("duration", Math.clamp(message.duration() + message.age(), 1, 12000));
+            area.addProperty("speed", Math.max(.01, message.speed()));
+            if (message.lengthOverride() >= 0) area.addProperty("length", message.lengthOverride());
+            if (!salvo.isEmpty()) area.addProperty("radius", ClientRoster.number(salvo, "collisionRadius", .9));
+            else if (basic) area.addProperty("radius", (message.flags() & Wire.REGION_EMPOWERED) != 0 ? .18 : .12);
+            definition.addProperty("_regionProjectile", true);
+        }
+        definition.addProperty("_empowered", (message.flags() & Wire.REGION_EMPOWERED) != 0);
         definition.addProperty("_castScale", message.castScale());
         if ((message.flags() & Wire.REGION_CONSUMED) != 0)
             definition.addProperty("_consumedBuff", ClientRoster.string(definition, "consumeBuff", ""));

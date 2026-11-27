@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "hero": "pillager",
+  "number": 34,
+  "recipe": "tools/v7_pillager.py",
+  "integration": "tools/roster_v6.py",
+  "sourceDocuments": [
+    "docs/hero-34-pillager-design.zh-CN.md",
+    "docs/todo/hero-redesign-v7.zh-CN.md"
+  ],
+  "referenceBoards": {
+    "costume": "docs/art-concepts/armor-3views/34-pillager-3view.jpg",
+    "forms": "docs/art-concepts/skill-forms/34-pillager-skill-forms.jpg",
+    "icons": "docs/art-concepts/skill-icons/34-pillager-icons.jpg",
+    "vfx": "docs/art-concepts/skill-vfx/34-pillager-vfx.jpg"
+  },
+  "ids": {
+    "skin": "pillager",
+    "weaponModel": "pillager_crossbow",
+    "passive": "magazine",
+    "actives": ["powder_bolt", "smokescreen", "quick_slide", "curtain_salvo"],
+    "statuses": ["pillager_omen", "pillager_smoke_blind", "pillager_hard_plate", "pillager_curtain_salvo", "pillager_finale_stride"],
+    "visuals": ["pillager_scatter_hit", "pillager_finale_blast"]
+  },
+  "colors": {
+    "darkIron": "#363231",
+    "silverBolt": "#D4DDE0",
+    "finaleRed": "#ED674A",
+    "amberArmor": "#DCB478",
+    "smoke": "#AC8D84"
+  },
+  "rankMapping": {
+    "passiveLevels": [1, 5, 9, 13, 17],
+    "activeMaxRank": 5,
+    "fifthRank": {
+      "omenDamage": 87,
+      "powderFirstDamage": 112,
+      "powderBlastDamage": 182,
+      "smokeImpactDamage": 96,
+      "slideNextShotBonus": 0.19,
+      "salvoShotDamage": 167,
+      "salvoFinalDamage": 330
+    },
+    "decision": "Preserve source ranks 1-4 and their coefficients/cooldowns; rank 5 adds one authored rank step without extending ranges, control duration, magazine capacity or attack cadence."
+  },
+  "confirmedRules": {
+    "fixedShotPeriodTicks": 15,
+    "slideDistance": 3.4,
+    "slideDurationTicks": 6,
+    "slideArc": 0.08,
+    "salvoMinimumShotPeriodTicks": 1,
+    "timingDecision": "The source does not specify slide travel time or a salvo shot gap. Use a 6-tick low slide and accept at most one sequenced manual shot per server tick; each accepted click fires one round.",
+    "salvoInput": "ultimate key opens/closes; left click fires exactly one round",
+    "finalDamage": "normal finale 150% AD; salvo final listed amount already includes critical segment; missing-health damage is additional",
+    "markVisibility": "actual source only, using private_marks_v1 source authorization"
+  },
+  "validationBoundary": "Authoring, schema, references and compilation are static evidence. Image fidelity, runtime timing, multiplayer and Shader/Mixin behavior require in-game verification."
+}

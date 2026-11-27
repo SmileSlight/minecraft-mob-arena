@@ -7,11 +7,11 @@
     "skeleton_horse_rider"
   ],
   "stats": {
-    "health": 980,
+    "health": 1020,
     "attack_damage": 73,
     "ability_power": 35,
-    "armor": 21,
-    "magic_resist": 17,
+    "armor": 34,
+    "magic_resist": 32,
     "attack_speed": 1.2,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.5,
-    "move_speed": 0.1
+    "move_speed": 0.104412
   },
   "growth": {
     "health": 38.08,
@@ -113,6 +113,14 @@
       ],
       "input": "instant_area",
       "summary": "策马旋矛横扫外环。移动时也能蓄力，扩大伤害与范围。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 140
+          }
+        }
+      },
       "area": {
         "shape": "ring",
         "anchor": "fixed",
@@ -197,7 +205,15 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "翻身下马并净化软控制。空鞍战马假身继续前冲，被击毁会释放骨霜。"
+      "summary": "翻身下马并净化软控制。空鞍战马假身继续前冲，被击毁会释放骨霜。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 140
+          }
+        }
+      }
     },
     "scabbard": {
       "name": "骨马踏阵",
@@ -244,6 +260,14 @@
       "input": "instant_area",
       "summary": "跨上战马短途踏阵，可在短窗口内再冲一次。",
       "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 140
+          }
+        }
+      },
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
@@ -294,6 +318,14 @@
       ],
       "input": "aimed",
       "summary": "重新跨骑，沿标出的雷暴战线贯穿敌阵，造成真实伤害并击退敌人。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 90,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
+      },
       "area": {
         "shape": "line",
         "anchor": "fixed",
@@ -331,6 +363,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "skeleton_horse_rider",
@@ -346,6 +392,50 @@
   "presentation": {
     "appearance": {
       "model": "skeleton_horse_rider"
+    },
+    "hurtProfile": "mounted_duo",
+    "hurtMaterialSound": "minecraft:entity.skeleton_horse.hurt",
+    "feedback": {
+      "archetype": "assassin",
+      "hitstopMs": 70,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 140,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#CED8DA",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:entity.player.attack.crit",
+        "sub": "minecraft:item.trident.return",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "riderInertia": true,

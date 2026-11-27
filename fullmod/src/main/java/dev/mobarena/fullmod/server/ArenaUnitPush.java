@@ -8,6 +8,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.phys.AABB;
 
 /** Replaces vanilla entity-to-entity pushing for enrolled heroes, independently of block movement. */
 public final class ArenaUnitPush {
@@ -34,8 +35,13 @@ public final class ArenaUnitPush {
             if (profile == null || !player.isAlive() || player.isSpectator()) continue;
             ArenaCombatLayers.surface(player);
             double searchRadius = profile.push() + CombatRadii.MAX_RADIUS;
+            var body = player.getBoundingBox();
+            // The takeoff layer survives high knockups, so the broad phase must not
+            // silently restore a five-block vertical limit to otherwise planar pairs.
+            var search = new AABB(body.minX - searchRadius, player.level().getMinY(), body.minZ - searchRadius,
+                    body.maxX + searchRadius, player.level().getMinY() + player.level().getHeight(), body.maxZ + searchRadius);
             var nearby = player.level().getEntitiesOfClass(LivingEntity.class,
-                    player.getBoundingBox().inflate(searchRadius, 5, searchRadius),
+                    search,
                     other -> other != player && eligible(player, other));
             nearby.sort(Comparator.<LivingEntity>comparingDouble(other -> player.position().subtract(other.position()).horizontalDistanceSqr())
                     .thenComparingInt(LivingEntity::getId));

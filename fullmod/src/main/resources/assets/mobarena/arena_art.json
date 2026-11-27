@@ -86,7 +86,8 @@
       "riptide": "drowned_riptide",
       "shore": "drowned_tidegate",
       "surge": "drowned_thunder",
-      "shoal": "drowned_tidegate"
+      "shoal": "drowned_tidegate",
+      "drowned_tide_v6": "drowned_tidegate"
     },
     "zombified_piglin": {
       "sword": "zpig_goldblade",
@@ -101,7 +102,8 @@
       "spool": "spider_tether",
       "molt": "spider_exuvia",
       "snare": "spider_fourweb",
-      "feet": "spider_exuvia"
+      "feet": "spider_exuvia",
+      "ambush_hit_v6": "spider_exuvia"
     },
     "cave_spider": {
       "pinch": "cave_venomfang",
@@ -137,7 +139,8 @@
       "updraft": "blaze_funnel",
       "stoke": "blaze_rodshield",
       "furnace": "blaze_furnace",
-      "cage": "blaze_rodshield"
+      "cage": "blaze_rodshield",
+      "heat_indicator_v6": "blaze_rodshield"
     },
     "guardian": {
       "thread": "guardian_beam",
@@ -176,7 +179,8 @@
       "nap": "panda_taiji",
       "sneeze": "panda_sneeze",
       "grove": "panda_bamboo",
-      "belly": "panda_sneeze"
+      "belly": "panda_sneeze",
+      "tai_chi_strike": "panda_sneeze"
     },
     "enderman": {
       "ambush": "enderman_backrift",
@@ -251,7 +255,9 @@
       "uppercut": "v5_ravager_uppercut",
       "poppy": "v5_ravager_poppy",
       "repair": "v5_ravager_repair",
-      "watch": "v5_ravager_watch"
+      "watch": "v5_ravager_watch",
+      "momentum_attack": "v5_ravager_momentum_attack",
+      "momentum_skill": "v5_ravager_momentum_skill"
     },
     "skeleton_horse_rider": {
       "soot": "v5_skeleton_horse_rider_soot",
@@ -267,6 +273,13 @@
       "draw": "v5_spider_jockey_draw",
       "palisade": "v5_spider_jockey_palisade",
       "wall_ride_v6": "v5_spider_jockey_wall_ride_v6"
+    },
+    "pillager": {
+      "magazine": "v7_pillager_magazine",
+      "powder_bolt": "v7_pillager_powder_bolt",
+      "smokescreen": "v7_pillager_smokescreen",
+      "quick_slide": "v7_pillager_quick_slide",
+      "curtain_salvo": "v7_pillager_curtain_salvo"
     }
   },
   "castProfiles": {
@@ -3027,6 +3040,129 @@
         0.413125
       ],
       "derivedFrom": "skeleton/bone_draw"
+    },
+    "v5_ravager_momentum_attack": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.40625,
+        -0.228125,
+        -0.21875,
+        0.474253,
+        0.769472,
+        0.21875
+      ],
+      "derivedFrom": "iron_golem/golem_forge"
+    },
+    "v5_ravager_momentum_skill": {
+      "grounded": false,
+      "motion": "rise",
+      "lift": 0.12,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "bounds": [
+        -0.40625,
+        -0.228125,
+        -0.21875,
+        0.474253,
+        0.769472,
+        0.21875
+      ],
+      "derivedFrom": "iron_golem/golem_forge"
+    },
+    "v7_pillager_magazine": {
+      "selector": "fx/v6/pillager/magazine",
+      "motion": "thrust",
+      "motif": "bolt",
+      "color": "#ED674A",
+      "bounds": [
+        -0.311,
+        -0.0531,
+        -0.4887,
+        0.1722,
+        0.2,
+        0.5063
+      ],
+      "grounded": false,
+      "form": "reach",
+      "weight": 0.6
+    },
+    "v7_pillager_powder_bolt": {
+      "selector": "fx/v6/pillager/powder_bolt",
+      "motion": "thrust",
+      "motif": "bolt",
+      "color": "#ED674A",
+      "bounds": [
+        -0.1722,
+        -0.0531,
+        -0.4887,
+        0.1722,
+        0.0531,
+        0.5063
+      ],
+      "grounded": false,
+      "form": "reach",
+      "weight": 0.6
+    },
+    "v7_pillager_smokescreen": {
+      "selector": "fx/v6/pillager/smokescreen",
+      "motion": "wing",
+      "motif": "mist",
+      "color": "#ED674A",
+      "bounds": [
+        -0.4763,
+        -0.0344,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ],
+      "grounded": false,
+      "form": "spread",
+      "weight": 0.6
+    },
+    "v7_pillager_quick_slide": {
+      "selector": "fx/v6/pillager/quick_slide",
+      "motion": "wing",
+      "motif": "leap",
+      "color": "#ED674A",
+      "bounds": [
+        -0.4763,
+        -0.0237,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ],
+      "grounded": false,
+      "form": "spread",
+      "weight": 0.6
+    },
+    "v7_pillager_curtain_salvo": {
+      "selector": "fx/v6/pillager/curtain_salvo",
+      "motion": "pulse",
+      "motif": "lightning",
+      "color": "#ED674A",
+      "bounds": [
+        -0.2416,
+        -0.0563,
+        -0.5385,
+        0.2416,
+        0.1125,
+        0.5385
+      ],
+      "grounded": false,
+      "form": "swing",
+      "weight": 0.84
     }
   },
   "weapons": {
@@ -3567,6 +3703,21 @@
         "kind": "none"
       },
       "derivedFrom": "zombie"
+    },
+    "pillager": {
+      "name": "四膛灾厄连弩",
+      "model": "pillager_crossbow",
+      "family": "crossbow",
+      "empoweredFamily": "crossbow",
+      "author": "art/v7_pillager_weapon.py",
+      "states": [
+        "empty",
+        "loaded",
+        "finale",
+        "cannon",
+        "cannon_finale"
+      ],
+      "native3d": true
     }
   },
   "statusIds": [
@@ -3784,6 +3935,13 @@
       "e": "stride",
       "r": "fervor"
     },
+    "pillager": {
+      "passive": "magazine",
+      "q": "powder_bolt",
+      "w": "smokescreen",
+      "e": "quick_slide",
+      "r": "curtain_salvo"
+    },
     "ravager": {
       "passive": "cracks",
       "q": "uppercut",
@@ -3877,9 +4035,9 @@
     }
   },
   "rosterV5": {
-    "heroes": 33,
-    "skills": 200,
-    "rulesSha256": "d32a8a338b68df4bd0f0c13eef30ff94bc35d54683b75a813cfdc8c66b27eb8b",
+    "heroes": 34,
+    "skills": 210,
+    "rulesSha256": "cc0a8c4768b803428604a664ba1613f30a0ee25c662aa81d947ac95bf1408ab4",
     "derivedHeroes": {
       "ravager": "iron_golem",
       "chicken_jockey": "zombie",
@@ -3902,6 +4060,7 @@
       "blaze/updraft": "blaze/updraft",
       "blaze/stoke": "blaze/stoke",
       "blaze/furnace": "blaze/furnace",
+      "blaze/heat_indicator_v6": "blaze/heat_indicator_v6",
       "cave_spider/poison": "cave_spider/poison",
       "cave_spider/pinch": "cave_spider/pinch",
       "cave_spider/burrow": "cave_spider/burrow",
@@ -3932,6 +4091,7 @@
       "drowned/riptide": "drowned/riptide",
       "drowned/shore": "drowned/shore",
       "drowned/surge": "drowned/surge",
+      "drowned/drowned_tide_v6": "drowned/shoal",
       "elder_guardian/spines": "elder_guardian/spines",
       "elder_guardian/ray": "elder_guardian/ray",
       "elder_guardian/reef": "elder_guardian/reef",
@@ -3991,6 +4151,7 @@
       "panda/nap": "panda/nap",
       "panda/sneeze": "panda/sneeze",
       "panda/grove": "panda/grove",
+      "panda/tai_chi_strike": "panda/tai_chi_strike",
       "phantom/nightfall": "phantom/nightfall",
       "phantom/climb": "phantom/climb",
       "phantom/dive": "phantom/dive",
@@ -4019,6 +4180,8 @@
       "ravager/poppy": "ravager/poppy",
       "ravager/repair": "ravager/repair",
       "ravager/watch": "ravager/watch",
+      "ravager/momentum_attack": "ravager/momentum_attack",
+      "ravager/momentum_skill": "ravager/momentum_skill",
       "silverfish/hide": "silverfish/hide",
       "silverfish/gnaw": "silverfish/gnaw",
       "silverfish/sidetrack": "silverfish/sidetrack",
@@ -4041,12 +4204,12 @@
       "slime/body_slam": "slime/body_slam",
       "slime/springboard": "slime/springboard",
       "slime/quiver": "slime/quiver",
-      "slime/gel_guard": "slime/molt",
       "spider/feet": "spider/feet",
       "spider/pounce": "spider/pounce",
       "spider/spool": "spider/spool",
       "spider/molt": "spider/molt",
       "spider/snare": "spider/snare",
+      "spider/ambush_hit_v6": "spider/ambush_hit_v6",
       "spider_jockey/notch": "spider_jockey/notch",
       "spider_jockey/shaft": "spider_jockey/shaft",
       "spider_jockey/shove": "spider_jockey/shove",
@@ -4090,7 +4253,12 @@
       "zombified_piglin/rally": "zombified_piglin/rally",
       "zombified_piglin/drag": "zombified_piglin/drag",
       "zombified_piglin/warrant": "zombified_piglin/warrant",
-      "zombified_piglin/feud_return": "zombified_piglin/feud"
+      "zombified_piglin/feud_return": "zombified_piglin/feud",
+      "pillager/magazine": "pillager/magazine",
+      "pillager/powder_bolt": "pillager/powder_bolt",
+      "pillager/smokescreen": "pillager/smokescreen",
+      "pillager/quick_slide": "pillager/quick_slide",
+      "pillager/curtain_salvo": "pillager/curtain_salvo"
     }
   }
 }

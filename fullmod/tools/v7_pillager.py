@@ -1,6 +1,8 @@
-"""Author the Pillager candidate for integration with the v7 combat engine."""
+"""Author the stable v7 Pillager catalog, five skill ranks and source-owned states."""
 
 from copy import deepcopy
+import json
+from pathlib import Path
 
 from roster_v5 import effect
 from v6_second_batch import buff, damage
@@ -11,6 +13,7 @@ SMOKE = "pillager_smoke_blind"
 ARMOR = "pillager_hard_plate"
 AIMING = "pillager_curtain_salvo"
 FINALE = "pillager_finale_stride"
+ACTIONS = Path(__file__).with_name("v7_pillager_actions.json")
 
 
 def active(slot, name, summary, description, cooldown, effects, **options):
@@ -21,7 +24,12 @@ def active(slot, name, summary, description, cooldown, effects, **options):
 
 
 def update(catalog):
-    """Add the candidate once the specialized combat, HUD, and asset hooks are integrated."""
+    """Add hero 34 after v6 mobility tuning, preserving the previous 33 stable IDs."""
+    actions = json.loads(ACTIONS.read_text(encoding="utf-8"))
+    basic = deepcopy(actions["basic"])
+    empowered = deepcopy(actions["empowered"])
+    basic.pop("duration", None)
+    empowered.pop("duration", None)
     heroes = catalog["professions"]
     heroes["pillager"] = {
         "id": "pillager",
@@ -38,7 +46,11 @@ def update(catalog):
         "progression": deepcopy(heroes["stray"]["progression"]),
         "combatRadii": dict(hit=.65, selection=1, push=.35),
         "passiveId": "magazine",
-        "weapon": dict(name="四膛灾厄连弩", model="crossbow", mode="ranged", damageType="physical",
+        "presentation": dict(appearance=dict(model="pillager"), hurtProfile="humanoid_agile_65",
+                             feedback=dict(archetype="shooter")),
+        "attackVisual": "pillager_scatter_hit",
+        "weapon": dict(name="四膛灾厄连弩", model="pillager_crossbow", mode="ranged", damageType="physical",
+                       presentation=dict(animation=basic, empoweredAnimation=empowered),
                        projectileSpeed=3, projectile=dict(blockByActors=True, blockByWalls=True,
                                                          hitPlayers=True, hitMobs=True, penetration=0, falloff=1)),
         "sounds": {"windup": "minecraft:item.crossbow.loading_start", "release": "minecraft:item.crossbow.shoot",
@@ -53,18 +65,19 @@ def update(catalog):
                            projectile=dict(blockByActors=False, blockByWalls=True, hitPlayers=True, hitMobs=True),
                            haste=.25, hasteTicks=36, omen=OMEN, omenDamage=35, omenDamagePerRank=13,
                            omenHasteExtraTicks=16, hasteStatus=FINALE),
-            "slide": dict(armorStatus=ARMOR, armorTicks=80, heroHitCooldownRefund=1),
+            "slide": dict(armorStatus=ARMOR, armorTicks=80, heroHitCooldownRefund=1,
+                          distance=3.4, durationTicks=6, arc=.08),
         },
         "skills": {
             "magazine": dict(
-                name="四膛弹仓", summary="前三发散射，最后一发必暴击并加速。额外攻速提高攻击力和终章移速。",
+                name="四膛弹仓", summary="四发固定弹仓：前三发散射，终章必暴击并加速。额外攻速转为攻击力。",
                 description="连弩每0.75秒可射一发。前三发向24度扇区射出3支钢矢，射程8.5格。"
                             "对同一目标第一支造成100%攻击力的物理伤害，后续每支追加45%，合计最多190%。"
                             "\n第4发射程11格，穿过沿途敌人，必定暴击，造成150%攻击力与14%目标已损生命的物理伤害。"
                             "弹道终点爆炸，半径2.2格，溅射伤害为60%。击发后加速25%，持续1.8秒。"
                             "带「不祥之兆」的目标额外承受35/48/61/74/87点物理伤害，终章加速延长0.8秒。"
                             "\n空仓换弹2秒，期间可以移动和施法。未满弹且脱战7秒时补满。"
-                            "每10%额外攻速转化为4%额外攻击力与2个百分点终章加速。",
+                            "每10%额外攻速转化为4%额外攻击力与2个百分点终章加速。被动在1/5/9/13/17级自动成长。",
                 trigger="trait", input="aimed", slot=0, maxRank=5, requiredLevel=1, levelStep=4,
                 cooldown=0, cost=0, interval=20, effects=[]),
             "powder_bolt": active(
@@ -107,7 +120,7 @@ def update(catalog):
                 22, [],
                 area=dict(shape="cone", anchor="fixed", length=18, angle=55, radius=.9, duration=120,
                           every=1, hit="once", outline="#E66550"),
-                salvo=dict(rounds=4, durationTicks=120, collisionRadius=.9, speed=2.2,
+                salvo=dict(rounds=4, durationTicks=120, shotPeriodTicks=1, collisionRadius=.9, speed=2.2,
                            radius=2.2, finaleRadius=3, aimingStatus=AIMING,
                            projectile=dict(blockByActors=True, blockByWalls=True, hitPlayers=True, hitMobs=False,
                                            passThroughExcluded=True),
@@ -118,15 +131,25 @@ def update(catalog):
         },
     }
     catalog["buffs"].update({
-        OMEN: dict(name="不祥之兆", description="向施加者显形。终章礼炮追加伤害或眩晕。", kind="mark",
-                   mechanic="mark", duration=90, maxStacks=1, stats={}, color="#E7745C", icon="RED_BANNER"),
+        OMEN: dict(name="不祥之兆", description="只向实际施加者显示印记与显形信息。其终章礼炮会追加伤害或眩晕。", kind="mark",
+                   mechanic="mark", duration=90, maxStacks=1, independentStacks=True, privateMark=True,
+                   stats={}, color="#E7745C", icon="RED_BANNER", priority=45, tenacity=False, interval=20),
         SMOKE: dict(name="烟幕遮蔽", description="烟幕内可看见烟幕中的单位。离开后恢复正常视野。", kind="debuff",
-                    mechanic="none", duration=5, maxStacks=1, stats={}, color="#AC8D84", icon="FIRE_CHARGE"),
+                    mechanic="none", duration=5, maxStacks=1, stats={}, color="#AC8D84", icon="FIRE_CHARGE",
+                    priority=42, tenacity=False, interval=20),
         ARMOR: dict(name="劫掠硬甲", description="每层提供10点护甲，最多两层。受击或普攻命中敌方英雄会刷新。",
                     kind="buff", mechanic="none", duration=80, maxStacks=2, stats=dict(armor=10),
-                    color="#DCB478", icon="IRON_CHESTPLATE"),
+                    color="#DCB478", icon="IRON_CHESTPLATE", priority=34, tenacity=False, interval=20),
         AIMING: dict(name="礼炮架势", description="移动锁定。左键逐发射击，再按大招键可以收炮。", kind="form",
-                     mechanic="none", duration=120, maxStacks=1, stats={}, color="#D76D50", icon="CROSSBOW"),
+                     mechanic="none", duration=120, maxStacks=1, stats={}, color="#D76D50", icon="CROSSBOW",
+                     priority=48, tenacity=False, interval=20),
         FINALE: dict(name="狂欢加速", description="射出终章礼炮后短暂加速。", kind="buff", mechanic="haste",
-                     duration=36, maxStacks=1, stats={}, color="#E89558", icon="FIREWORK_ROCKET"),
+                     duration=36, maxStacks=1, stats={}, color="#E89558", icon="FIREWORK_ROCKET",
+                     priority=32, tenacity=False, interval=20),
+    })
+    catalog["visuals"].update({
+        "pillager_scatter_hit": dict(name="灾厄散矢", particle="dust", color="#D4DDE0", sound="",
+                                      pattern="burst", count=8, size=.4, duration=5),
+        "pillager_finale_blast": dict(name="终章猩金星爆", particle="dust", color="#ED674A", sound="",
+                                      pattern="ring", count=16, size=.65, duration=8),
     })

@@ -92,6 +92,18 @@ public final class ClientStatusCounts {
         return value == null ? 0 : Math.max(0, value.until - world.getGameTime());
     }
 
+    /** Authorization is checked before native visibility so an owned reveal cannot recurse through target filtering. */
+    static boolean privateOmenAuthorized(LivingEntity target) {
+        sameWorld();
+        var client = Minecraft.getInstance();
+        if (world == null || client.player == null || !client.player.isAlive() || target.level() != world
+                || target == client.player || !target.isAlive() || target.isRemoved() || target.isSpectator()
+                || client.player.isAlliedTo(target)) return false;
+        var state = PRIVATE.get(target.getId());
+        var omen = state == null ? null : state.counts.get("pillager_omen");
+        return omen != null && omen.count > 0 && omen.until > world.getGameTime();
+    }
+
     public static Set<Integer> privateEntities() {
         sameWorld();
         prunePrivate();
@@ -230,7 +242,7 @@ public final class ClientStatusCounts {
                 double raw = entry.getValue().getAsDouble(), limit = maximum.get(key).getAsDouble(),
                         remaining = until.get(key).getAsDouble() - serverTick;
                 if (!Double.isFinite(raw) || !Double.isFinite(limit) || !Double.isFinite(remaining)
-                        || raw <= 0 || raw > 4096 || limit <= 1 || limit > 4096
+                        || raw <= 0 || raw > 4096 || limit < 1 || limit == 1 && !key.equals("pillager_omen") || limit > 4096
                         || raw != Math.rint(raw) || limit != Math.rint(limit) || remaining <= 0) continue;
                 result.put(key, new PrivateTier((int)raw, (int)limit, now + Math.min(remaining, 12000)));
             }

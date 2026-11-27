@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.server.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.mobarena.fullmod.server.ArenaServer;
@@ -13,6 +14,13 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 /** Player resolves native HP independently of LivingEntity's actuallyHurt implementation. */
 @Mixin(Player.class)
 abstract class PlayerNativeDamageMixin {
+    @WrapMethod(method = "actuallyHurt")
+    private void mobarena$confirmedHealth(ServerLevel level, DamageSource source, float amount, Operation<Void> original) {
+        Player target = (Player)(Object)this;
+        float before = target.getHealth();
+        original.call(level, source, amount);
+        ArenaServer.nativeHealthDelta(target, source, Math.max(0, before - target.getHealth()));
+    }
     @ModifyVariable(method = "actuallyHurt", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private float mobarena$incoming(float amount, ServerLevel level, DamageSource source, float original) {
         return ArenaServer.nativeDamage((Player)(Object)this, source, amount);

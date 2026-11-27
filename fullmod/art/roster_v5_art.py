@@ -2,10 +2,10 @@
 """Generate derived Fabric roster artwork without importing the historical Paper catalog.
 
 Run from fullmod: python3 art/roster_v5_art.py; verify with the same command plus
---check. Only JSON is written. Existing PNGs remain byte-for-byte unchanged; new
-skill GUI icons explicitly inherit a same-family icon. Geometry and native outfit
-metadata distinguish the seven new mobs. A local official client JAR is optional
-for checking native texture paths; this script does not download or launch it.
+--check. On a v7 catalog this composes the current independent v7 JSON authors,
+retains existing 33-hero routing and refuses to replace their item/model files.
+Only JSON is written; PNGs remain byte-for-byte unchanged. A local official
+client JAR is optional for checking native texture paths; no game is launched.
 """
 
 import argparse
@@ -59,6 +59,7 @@ FEATURE_NAMES = {
     "mutant_zombie": "oversized wrists and broken stone claws",
 }
 ROLES = {0: "passive", 1: "q", 2: "w", 3: "e", 4: "r"}
+V6_INTERNAL_SPRITES = {("blaze", "heat_indicator_v6"), ("panda", "tai_chi_strike"), ("spider", "ambush_hit_v6")}
 FRAMES = ["idle", "charged"] + [f"{prefix}attack_{i}" for prefix in ("", "charged_") for i in range(6)]
 TEXTURES = {
     "bone": "mobarena:item/weapon_surface/bone_block_side",
@@ -101,6 +102,11 @@ def read(path):
 
 def encoded(value):
     return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def payload(value):
+    """Retain each newer author's exact JSON encoding in the shared manifest."""
+    return value if isinstance(value, bytes) else encoded(value)
 
 
 def asset_key(key):
@@ -283,7 +289,15 @@ def slots(definition):
     return found
 
 
-def icon_source(hero, skill, roster, art):
+def icon_source(hero, skill, roster, art, retained_sources=None):
+    # v7 authors new PNGs for internal procs too, but deliberately retains the
+    # established GUI aliases. Presence of a new PNG must not change routing.
+    retained = (retained_sources or {}).get(f"{hero}/{skill}")
+    if retained:
+        source_hero, source_skill = retained.split("/", 1)
+        if not (ASSETS / f"textures/item/skill/{source_hero}/{source_skill}.png").is_file():
+            raise ValueError(f"Missing retained icon source: {retained}")
+        return source_hero, source_skill
     if (ASSETS / f"textures/item/skill/{asset_key(hero)}/{asset_key(skill)}.png").is_file():
         return hero, skill
     base = DERIVED.get(hero, hero)
@@ -356,6 +370,65 @@ def portrait(hero):
             "display": {"gui": {"rotation": [8, 157, 0], "translation": [0, -1, 0], "scale": [.56, .56, .56]}}}
 
 
+def merge_v7(outputs, roster, art, actions, outfits, icon_sources):
+    """Compose v7 owners' exact resource JSON without authoring any PNG.
+
+    The historical 33-hero routing stays owned by the recipe above. New native
+    weapon/mesh JSON is computed by its actual author and replaces only its
+    explicit resource paths. Compact newer JSON remains byte-for-byte compact.
+    """
+    import hero_costumes
+    import v6_skill_effects as fx
+    import v7_pillager_weapon as weapon
+
+    if "pillager" not in roster:
+        raise ValueError("The v7 roster requires Pillager")
+    weapon_outputs = weapon.build()
+    weapon.validate(weapon_outputs)
+    action_source = ROOT / "tools/v7_pillager_actions.json"
+    if action_source.read_bytes() != weapon_outputs[action_source]:
+        raise ValueError("Pillager catalog action source differs from its weapon author")
+    for path, data in weapon_outputs.items():
+        if path.is_relative_to(ASSETS) and path.suffix == ".json":
+            outputs[path] = data
+    art["weapons"]["pillager"] = weapon.metadata()
+    art["castBindings"]["pillager"] = {}
+    authored_actions = weapon.actions()
+    actions["skills"]["pillager"] = {"magazine": {"profile": "guard", "duration": 8, "power": .35},
+                                       **copy.deepcopy(authored_actions["skills"])}
+    base, accent, motifs = fx.HEROES["pillager"]
+    texture = "fx/v6/pillager"
+    # Reproduce the existing compatibility source models, rather than snapshot
+    # whichever files happen to exist when the manifest is generated.
+    expected_texture = fx.png(base, accent)
+    texture_path = ASSETS / f"textures/item/{texture}.png"
+    if not texture_path.is_file() or texture_path.read_bytes() != expected_texture:
+        raise ValueError("Pillager compatibility PNG differs from its v6_skill_effects author")
+    for index, (skill_id, skill) in enumerate(roster["pillager"]["skills"].items()):
+        slot = int(skill.get("slot", 0))
+        motif = fx.VARIANTS.get(skill_id, motifs.split()[max(1, min(4, slot)) - 1])
+        mesh = fx.model(motif, index + 1 if skill.get("trigger", "") != "cast" else 0)
+        selector = f"fx/v6/pillager/{skill_id}"
+        model = {"ambientocclusion": False,
+                 "textures": {"mat": f"mobarena:item/{texture}", "particle": "#mat"}, "elements": mesh.elements}
+        outputs[ASSETS / f"models/item/{selector}.json"] = (json.dumps(model, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+        outputs[ASSETS / f"items/{selector}.json"] = (json.dumps({"model": {"type": "minecraft:model", "model": f"mobarena:item/{selector}"}}, separators=(",", ":")) + "\n").encode("utf-8")
+        outputs[ASSETS / f"items/fx/cast/pillager/{skill_id}.json"] = item(f"mobarena:item/{selector}")
+        key = f"v7_pillager_{skill_id}"
+        art["castBindings"]["pillager"][skill_id] = key
+        art["castProfiles"][key] = fx.profile(motif, selector, accent, mesh, slot)
+        icon_sources[f"pillager/{skill_id}"] = f"pillager/{skill_id}"
+    costume_outputs = hero_costumes.v7_json_outputs()
+    for path, data in costume_outputs.items():
+        outputs[path] = data
+    outfits["outfits"]["pillager"] = {"model": "pillager", "customMesh": True}
+    sources = [Path(__file__), Path(weapon.__file__), Path(fx.__file__), Path(hero_costumes.__file__),
+               ROOT / "tools/v7_pillager_actions.json", ROOT / "art/v7_pillager_shapes.py",
+               ROOT / "art/v7_monster_shapes.py", ROOT / "art/skeleton_kit.py", ROOT / "art/costume_shapes.py"]
+    sources.extend(sorted((ROOT / "art").glob("v7_monster_shapes_*.py")))
+    return {path.resolve().relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sources}
+
+
 def build():
     from v6_skill_icons import CONCEPT_SPRITES
 
@@ -366,6 +439,8 @@ def build():
     art = read(ASSETS / "arena_art.json")
     actions = read(ASSETS / "player_actions.json")
     outfits = read(ASSETS / "default_outfits.json")
+    v7 = read(RESOURCES / "data/mobarena/mobarena/catalog/default.json").get("designVersion", 0) >= 7
+    retained_sources = copy.deepcopy(art.get("rosterV5", {}).get("iconSources", {})) if v7 else {}
     outputs = {}
     icon_sources = {}
     def put(path, value):
@@ -384,10 +459,18 @@ def build():
         for charged in (False, True):
             kind = "charged" if charged else "idle"
             shape = flatten(f"mobarena:item/weapon/{base}/{kind}")
+            if v7 and hero == "spider_jockey":
+                # This rider retained the original nocked recurve. Skeleton's
+                # later empty idle is a separate authored first-person change.
+                from skeleton_kit import bone_bow
+                shape["elements"] = bone_bow(0, True, 0)
             shape["elements"] += features(hero, charged)
             put(f"models/item/weapon/{hero}/{'charged_' if charged else ''}shape.json", shape)
         for frame in FRAMES:
             model = copy.deepcopy(read(ASSETS / f"models/item/weapon/{base}/{frame}.json"))
+            if v7 and hero == "spider_jockey" and frame == "idle":
+                from skeleton_kit import bone_bow
+                model["elements"] = bone_bow(0, True, 0)
             model["parent"] = f"mobarena:item/weapon/{hero}/{'charged_' if frame.startswith('charged') else ''}shape"
             if hero == "skeleton_horse_rider" and "attack_" in frame:
                 phase = [0, .2, .65, 1, .45, 0][int(frame[-1])]
@@ -416,13 +499,15 @@ def build():
         outfits["outfits"][hero] = copy.deepcopy(OUTFITS[hero])
 
     for hero, definition in roster.items():
+        if hero == "pillager" and v7:
+            continue
         base = DERIVED.get(hero, hero)
         actions["skills"].setdefault(hero, {})
         art["castBindings"].setdefault(hero, {})
         base_bindings = art["castBindings"][base]
         fallback = base_bindings[art["skillSlots"][base]["e"]]
         for skill_id, skill in definition["skills"].items():
-            source_hero, source_skill = icon_source(hero, skill_id, roster, art)
+            source_hero, source_skill = icon_source(hero, skill_id, roster, art, retained_sources)
             icon_sources[f"{hero}/{skill_id}"] = f"{source_hero}/{source_skill}"
             if (hero, skill_id) != (source_hero, source_skill):
                 put(f"models/item/skill/{asset_key(hero)}/{asset_key(skill_id)}.json",
@@ -431,7 +516,7 @@ def build():
             else:
                 model = f"models/item/skill/{asset_key(hero)}/{asset_key(skill_id)}.json"
                 texture = f"mobarena:item/skill/{asset_key(hero)}/{asset_key(skill_id)}"
-                if hero in DERIVED or (hero, skill_id) in CONCEPT_SPRITES:
+                if hero in DERIVED or (hero, skill_id) in CONCEPT_SPRITES or v7 and (hero, skill_id) in V6_INTERNAL_SPRITES:
                     put(model, {"parent": "minecraft:item/generated", "textures": {"layer0": texture}})
                     put(f"items/skill_icon/{asset_key(hero)}/{asset_key(skill_id)}.json", item(texture))
             slot = int(skill.get("slot", 0))
@@ -470,6 +555,9 @@ def build():
             if hero in DERIVED:
                 put(f"items/kit/{hero}/{role}.json", kit_skill(hero, skill_id))
 
+    source_authors = {}
+    if v7:
+        source_authors = merge_v7(outputs, roster, art, actions, outfits, icon_sources)
     rules_digest = hashlib.sha256(encoded(roster)).hexdigest()
     art["rosterV5"] = {"heroes": len(roster), "skills": sum(len(row["skills"]) for row in roster.values()),
                        "rulesSha256": rules_digest, "derivedHeroes": DERIVED,
@@ -480,7 +568,11 @@ def build():
     manifest = {"format": 1, "generator": "art/roster_v5_art.py", "rulesSha256": rules_digest,
                 "heroes": len(roster), "skills": art["rosterV5"]["skills"], "derivedHeroes": DERIVED,
                 "pngWrites": 0, "outfits": "Native vanilla rigs; voxel portraits and three-part models are presentation fallbacks",
-                "files": {str(path.relative_to(ROOT)): hashlib.sha256(encoded(value)).hexdigest() for path, value in sorted(outputs.items())}}
+                "files": {str(path.relative_to(ROOT)): hashlib.sha256(payload(value)).hexdigest() for path, value in sorted(outputs.items())}}
+    if v7:
+        manifest["designVersion"] = 7
+        manifest["sourceAuthors"] = source_authors
+        manifest["outfits"] = "Authored v7 creature/Pillager meshes; retained vanilla and three-part presentation fallbacks"
     outputs[ROOT / "art/roster_v5_art_manifest.json"] = manifest
     return outputs, roster, art, actions, outfits
 
@@ -571,7 +663,7 @@ def verify(outputs, roster, art, actions, outfits, vanilla):
             for part in ("body", "left", "right"):
                 selector(f"outfit/{asset_key(hero)}/{part}")
     for path, expected in outputs.items():
-        if not path.is_file() or path.read_bytes() != encoded(expected):
+        if not path.is_file() or path.read_bytes() != payload(expected):
             errors.append(f"Generated JSON differs: {path.relative_to(ROOT)}")
     native = {row[key] for entry in outfits["outfits"].values() for row in [entry] + entry.get("layers", [])
               for key in ("texture", "overlayTexture") if key in row}
@@ -602,9 +694,16 @@ def main():
     args = parser.parse_args()
     outputs, roster, art, actions, outfits = build()
     if not args.check:
+        if read(RESOURCES / "data/mobarena/mobarena/catalog/default.json").get("designVersion", 0) >= 7:
+            for path, value in outputs.items():
+                relative = path.relative_to(ASSETS) if path.is_relative_to(ASSETS) else None
+                retained = relative is not None and relative.parts[0] in ("items", "models") and "pillager" not in relative.parts
+                if retained and path.is_file() and path.read_bytes() != payload(value):
+                    raise ValueError(f"Refusing to overwrite retained pre-v7 item/model: {relative}")
         for path, value in outputs.items():
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(encoded(value))
+            if not path.is_file() or path.read_bytes() != payload(value):
+                path.write_bytes(payload(value))
         print(f"Generated {len(outputs)} JSON files from the current Fabric catalog; no legacy import or PNG changes.")
     return 0 if verify(outputs, roster, art, actions, outfits, args.minecraft_client) else 1
 

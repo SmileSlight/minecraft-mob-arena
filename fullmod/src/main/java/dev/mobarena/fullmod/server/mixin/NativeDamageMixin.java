@@ -16,6 +16,14 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 abstract class NativeDamageMixin {
     @Shadow protected float lastHurt;
 
+    @WrapMethod(method = "actuallyHurt")
+    private void mobarena$confirmedHealth(ServerLevel level, DamageSource source, float amount, Operation<Void> original) {
+        LivingEntity target = (LivingEntity)(Object)this;
+        float before = target.getHealth();
+        original.call(level, source, amount);
+        ArenaServer.nativeHealthDelta(target, source, Math.max(0, before - target.getHealth()));
+    }
+
     @WrapMethod(method = "hurtServer")
     private boolean mobarena$hitWindow(ServerLevel level, DamageSource source, float amount, Operation<Boolean> original) {
         LivingEntity target = (LivingEntity)(Object)this;

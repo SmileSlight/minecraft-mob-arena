@@ -7,13 +7,13 @@
     "enderman"
   ],
   "stats": {
-    "health": 800,
+    "health": 720,
     "attack_damage": 70,
     "ability_power": 0,
-    "armor": 10,
-    "magic_resist": 14,
+    "armor": 26,
+    "magic_resist": 32,
     "attack_speed": 1.55,
-    "move_speed": 0.112,
+    "move_speed": 0.102941,
     "attack_range": 3.4,
     "health_regen": 1.4
   },
@@ -176,6 +176,14 @@
       "charges": {
         "max": 2,
         "rechargeSeconds": 8
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
       }
     },
     "borrow": {
@@ -207,7 +215,15 @@
           "key": "enderman_cargo_060"
         }
       ],
-      "summary": "抱起影砖，提高护甲并解锁影掷。有有效掩体时可以拆墙。"
+      "summary": "抱起影砖，提高护甲并解锁影掷。有有效掩体时可以拆墙。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "hurl": {
       "name": "影掷",
@@ -284,7 +300,15 @@
         "hit": "once",
         "outline": "#AA846B"
       },
-      "summary": "掷出影砖眩晕敌人。刚拆毁掩体时显著提高伤害。"
+      "summary": "掷出影砖眩晕敌人。刚拆毁掩体时显著提高伤害。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        }
+      }
     },
     "afterimage": {
       "name": "紫雾留影",
@@ -376,7 +400,15 @@
       ],
       "summary": "留下一具假身并向前闪现，短暂隐身。再次使用可返回原位。",
       "movementRangeScale": 1.3,
-      "blinkOverWall": true
+      "blinkOverWall": true,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "return_image": {
       "name": "归影",
@@ -435,7 +467,15 @@
         }
       ],
       "activationBuff": "enderman_anchor_060",
-      "summary": "闪回假身锚点，净化软控制并获得白盾。"
+      "summary": "闪回假身锚点，净化软控制并获得白盾。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "court": {
       "name": "末地夜庭公审",
@@ -489,7 +529,15 @@
         "outline": "#C875FF",
         "castVisual": "enderman_offense_060"
       },
-      "summary": "骤然标记周围敌人，提速并开放夜庭连环背袭。"
+      "summary": "骤然标记周围敌人，提速并开放夜庭连环背袭。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "frenzy_step": {
       "name": "夜庭 · 折影",
@@ -563,7 +611,15 @@
         ]
       },
       "targetRange": 8,
-      "summary": "夜庭期间，用更短的冷却连环背袭带裂隙印记的敌人。"
+      "summary": "夜庭期间，用更短的冷却连环背袭带裂隙印记的敌人。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "rift_return": {
       "name": "被动联动 · 裂隙收割",
@@ -607,6 +663,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "enderman",
@@ -623,5 +693,51 @@
     "hit": 0.65,
     "selection": 1.15,
     "push": 0.35
+  },
+  "presentation": {
+    "hurtProfile": "humanoid_agile_65",
+    "hurtMaterialSound": "minecraft:block.amethyst_block.hit",
+    "feedback": {
+      "archetype": "assassin",
+      "hitstopMs": 60,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 100,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#BD8ADB",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:entity.player.attack.crit",
+        "sub": "minecraft:item.trident.return",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
   }
 }

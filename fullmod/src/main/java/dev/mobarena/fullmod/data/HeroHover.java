@@ -19,7 +19,7 @@ public record HeroHover(boolean enabled, double height, double bobAmplitude, int
         path += ".presentation.hover";
         JsonObject hover = object(presentation.get("hover"), path);
         boolean enabled = bool(hover, "enabled", false, path);
-        double height = scalar(hover, "height", .35, 0, .75, path);
+        double height = scalar(hover, "height", .35, 0, .80, path);
         double amplitude = scalar(hover, "bobAmplitude", .03, 0, .08, path);
         require(amplitude <= height, path + ".bobAmplitude", "cannot exceed height");
         double period = scalar(hover, "bobPeriodTicks", 72, 20, 400, path);

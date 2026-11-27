@@ -7,11 +7,11 @@
     "panda"
   ],
   "stats": {
-    "health": 1250,
+    "health": 1160,
     "attack_damage": 68,
     "ability_power": 35,
-    "armor": 24,
-    "magic_resist": 17,
+    "armor": 38,
+    "magic_resist": 34,
     "attack_speed": 1.25,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.9,
-    "move_speed": 0.099
+    "move_speed": 0.098529
   },
   "growth": {
     "health": 41.65,
@@ -177,6 +177,14 @@
         "impact": "line",
         "ticks": 8,
         "arc": 0.12
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 150
+          }
+        }
       }
     },
     "nap": {
@@ -267,6 +275,15 @@
       "startBuff": {
         "key": "panda_prone",
         "duration": 40
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 70,
+            "amplitude": 0.025
+          }
+        }
       }
     },
     "sneeze": {
@@ -338,7 +355,15 @@
         "max": 2,
         "rechargeSeconds": 9
       },
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 150
+          }
+        }
+      }
     },
     "grove": {
       "name": "翠竹困阵",
@@ -401,7 +426,15 @@
         "hit": "repeat",
         "outline": "#80CE75"
       },
-      "summary": "立起可拆毁的竹墙围困敌人，阵内持续震击并强化自身吸血。"
+      "summary": "立起可拆毁的竹墙围困敌人，阵内持续震击并强化自身吸血。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 150
+          }
+        }
+      }
     },
     "tai_chi_strike": {
       "name": "反手重拳",
@@ -462,6 +495,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 25,
+        "cameraShake": {
+          "amplitude": 0.025,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "panda",
@@ -478,5 +525,51 @@
     "hit": 0.8,
     "selection": 1.2,
     "push": 0.5
+  },
+  "presentation": {
+    "hurtProfile": "quadruped_beast",
+    "hurtMaterialSound": "minecraft:entity.panda.hurt",
+    "feedback": {
+      "archetype": "heavy",
+      "hitstopMs": 75,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 150,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#D9DDC9",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:block.anvil.hit",
+        "sub": "minecraft:entity.generic.big_fall",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
   }
 }

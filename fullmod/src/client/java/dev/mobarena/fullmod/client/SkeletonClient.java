@@ -3,6 +3,8 @@ package dev.mobarena.fullmod.client;
 import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.CombatFeedback;
 import dev.mobarena.fullmod.SceneStatusPackets;
+import dev.mobarena.fullmod.PillagerPackets;
+import dev.mobarena.fullmod.FeedbackPackets;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.data.ArenaCatalog;
@@ -44,6 +46,7 @@ public final class SkeletonClient implements ClientModInitializer {
     private static final Map<Integer, Long> charged = new HashMap<>();
     private static int preview;
     private static boolean firing;
+    private static boolean cannonPressHeld;
     private static int dragSlot;
     private static Vec3 dragOrigin;
     private static long previewStarted;
@@ -69,6 +72,9 @@ public final class SkeletonClient implements ClientModInitializer {
             ArenaCatalog.installClientJson(value.json());
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Stats.TYPE, (value, context) -> ClientStats.accept(value.json()));
+        ClientPlayNetworking.registerGlobalReceiver(PillagerPackets.State.TYPE, (value, context) -> PillagerClient.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(PillagerPackets.Smoke.TYPE, (value, context) -> PillagerClient.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(FeedbackPackets.Event.TYPE, (value, context) -> ClientHitFeedback.receive(value, context.client()));
         ClientPlayNetworking.registerGlobalReceiver(Wire.BasicLock.TYPE, (value, context) -> SkeletonVisuals.basicLock(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.HeroState.TYPE, (value, context) -> {
             if (heroState != null && !heroState.hero().equals(value.hero())) {
@@ -147,6 +153,7 @@ public final class SkeletonClient implements ClientModInitializer {
             dragSlot = 0; dragOrigin = null; leagueLast = false;
             ClientStats.reset();
             firing = false;
+            cannonPressHeld = false;
             consumed.clear();
             detailedInventoryHeld = false;
             MobaCamera.reset(client);
@@ -156,6 +163,7 @@ public final class SkeletonClient implements ClientModInitializer {
             HeroAppearance.clear();
             interrupt();
             consumed.clear();
+            cannonPressHeld = false;
             detailedInventoryHeld = false;
             charged.clear();
             BowCycle.clear();
@@ -165,7 +173,7 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ClientTickEvents.START_CLIENT_TICK.register(MobaCamera::tick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            ClientControl.tick(); ClientMotion.tick(); ClientHover.tick(); ClientRegions.tick(); ClientObjects.tick(); ClientTerrain.tick(); ClientStatusCounts.tick(); PlayerActions.tick(); GpuSkillFx.tick();
+            ClientControl.tick(); ClientMotion.tick(); ClientHover.tick(); ClientRegions.tick(); ClientObjects.tick(); ClientTerrain.tick(); ClientStatusCounts.tick(); PillagerClient.tick(); ClientHitFeedback.tick(client); PlayerActions.tick(); GpuSkillFx.tick();
             if (detailedInventoryHeld && (!client.isWindowActive()
                     || GLFW.glfwGetKey(client.getWindow().handle(), BattleKeys.inventoryKey(true)) != GLFW.GLFW_PRESS))
                 detailedInventoryHeld = false;
@@ -184,6 +192,7 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> SkeletonGuide.tooltip(model(stack), lines));
         CombatHud.init();
+        ClientHitFeedback.init();
         SkeletonVisuals.init();
         PlayerActions.init(); GpuSkillFx.init(); ClientMotion.init();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> GpuSkillFx.close());
@@ -249,10 +258,12 @@ public final class SkeletonClient implements ClientModInitializer {
 
     public static void send(int action, int slot) {
         if (!ClientPlayNetworking.canSend(Wire.Input.TYPE)) return;
-        boolean attack = action == Wire.BASIC_START || action == Wire.BASIC_TAP;
+        boolean cannon = action == Wire.PILLAGER_FIRE;
+        boolean attack = action == Wire.BASIC_START || action == Wire.BASIC_TAP || cannon;
         boolean manual = action == Wire.CAST_RELEASE_MANUAL;
         boolean cast = action == Wire.CAST || action == Wire.CAST_RELEASE || manual;
-        if (cast && !ClientControl.allowsCast() || attack && !ClientControl.allowsAttack()) return;
+        boolean cancellingSalvo = cast && slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed();
+        if (cast && !cancellingSalvo && !ClientControl.allowsCast() || attack && !ClientControl.allowsAttack()) return;
         Minecraft client = Minecraft.getInstance();
         var player = client.player;
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
@@ -354,6 +365,12 @@ public final class SkeletonClient implements ClientModInitializer {
     public static boolean mouse(long window, MouseButtonInfo event, int action) {
         Minecraft client = Minecraft.getInstance();
         int code = -1000 - event.button();
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (action == GLFW.GLFW_RELEASE && cannonPressHeld) {
+                cannonPressHeld = false; consumed.remove(code); return true;
+            }
+            if (action == GLFW.GLFW_PRESS) cannonPressHeld = false;
+        }
         if (action == GLFW.GLFW_RELEASE && firing && event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && consumed.contains(code)) {
             consumed.remove(code); firing = false; send(Wire.BASIC_STOP, 1); return true;
         }
@@ -363,6 +380,8 @@ public final class SkeletonClient implements ClientModInitializer {
                 double x = guiX(client), y = guiY(client);
                 if (action == GLFW.GLFW_PRESS && CombatPanels.onClick(x, y, event.button())) { consumed.add(code); return true; }
                 if (action == GLFW.GLFW_RELEASE && CombatPanels.onRelease(x, y, event.button())) { consumed.remove(code); return true; }
+                if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && action == GLFW.GLFW_PRESS
+                        && PillagerClient.leftClick(client)) { cannonPressHeld = true; consumed.add(code); return true; }
                 boolean right = event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
                 if (action == GLFW.GLFW_PRESS && (right || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT)
                         && preview == 0 && dragSlot == 0
@@ -371,6 +390,10 @@ public final class SkeletonClient implements ClientModInitializer {
                     consumed.add(code);
                     return true;
                 }
+            }
+            if (!MobaCamera.active() && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                    && action == GLFW.GLFW_PRESS && PillagerClient.leftClick(client)) {
+                cannonPressHeld = true; consumed.add(code); return true;
             }
             if (CombatPreferences.leagueControls() && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
                 if (action == GLFW.GLFW_RELEASE) { consumed.remove(code); return true; }
@@ -454,6 +477,7 @@ public final class SkeletonClient implements ClientModInitializer {
                     CombatFeedback.NOTICE.message(SkeletonGuide.learningHint(state, slot)).withColor(0xffda89), true);
             return;
         }
+        if (PillagerClient.toggle(slot)) return;
         if (!ClientControl.allowsCast()) return;
         preview = slot;
         previewStarted = System.nanoTime();
@@ -485,8 +509,10 @@ public final class SkeletonClient implements ClientModInitializer {
         var client = Minecraft.getInstance();
         if (!active() || !playable(client) || slot < 2 || slot > 5) return;
         if (ctrl()) { send(Wire.UPGRADE, slot); return; }
-        if (!ClientControl.allowsCast() || SkeletonGuide.rank(state, slot) < 1) return;
+        if ((!ClientControl.allowsCast() && !(slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed()))
+                || SkeletonGuide.rank(state, slot) < 1) return;
         interrupt(); selectWeapon(client);
+        if (PillagerClient.toggle(slot)) return;
         dragSlot = slot; dragOrigin = null;
         previewStarted = System.nanoTime();
         send(Wire.CAST_BEGIN, slot);
@@ -557,7 +583,7 @@ public final class SkeletonClient implements ClientModInitializer {
         return true;
     }
 
-    private static void selectWeapon(Minecraft client) {
+    static void selectWeapon(Minecraft client) {
         client.player.getInventory().setSelectedSlot(0);
         if (client.gameMode != null) ((SelectedSlotSync) client.gameMode).mobarena$syncSlot();
     }
@@ -579,11 +605,11 @@ public final class SkeletonClient implements ClientModInitializer {
     private static void clearActorActions(int actor) {
         var player = Minecraft.getInstance().player;
         if (player != null && player.getId() == actor) { actionDirection = null; actionUntil = 0; actionSerial = 0; }
-        BowCycle.clear(actor); PlayerActions.clear(actor); GpuSkillFx.end(actor); ClientRegions.clear(actor); ClientObjects.clear(actor); ClientTerrain.clear(actor); ClientStatusCounts.clear(actor);
+        BowCycle.clear(actor); PillagerClient.clear(actor); ClientHitFeedback.clear(actor); PlayerActions.clear(actor); GpuSkillFx.end(actor); ClientRegions.clear(actor); ClientObjects.clear(actor); ClientTerrain.clear(actor); ClientStatusCounts.clear(actor);
     }
     private static void clearVisuals() {
         actionDirection = null; actionUntil = 0; actionSerial = 0;
-        ClientMotion.clear(); ClientControl.clear(); ClientHover.clear(); ClientRegions.clear(); ClientObjects.clear(); ClientTerrain.clear(); ClientStatusCounts.clear(); PlayerActions.clear();
+        ClientMotion.clear(); ClientControl.clear(); ClientHover.clear(); ClientRegions.clear(); ClientObjects.clear(); ClientTerrain.clear(); ClientStatusCounts.clear(); PillagerClient.clear(); ClientHitFeedback.clear(); PlayerActions.clear();
         GpuSkillFx.clear(); SkeletonVisuals.clear();
     }
 }

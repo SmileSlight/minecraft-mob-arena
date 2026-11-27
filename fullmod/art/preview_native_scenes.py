@@ -160,7 +160,7 @@ def compile_mesh(mesh, cache):
 
 
 def contexts(scene):
-    keys, consumed = {}, {''}
+    keys, consumed, empowered = {}, {''}, {False}
     for layers in scene.get('stages', {}).values():
         for item in layers:
             if item.get('whenBuff'):
@@ -170,19 +170,25 @@ def contexts(scene):
                     keys[key].add(int(item['maxStacks']))
             if item.get('whenConsumedBuff'):
                 consumed.add(item['whenConsumedBuff'])
+            if 'whenEmpowered' in item:
+                empowered = {False, True}
     ordered = sorted(keys)
     output = []
-    combinations = itertools.product(*(sorted(keys[key]) for key in ordered), sorted(consumed))
+    combinations = itertools.product(*(sorted(keys[key]) for key in ordered), sorted(consumed), sorted(empowered))
     for combo in combinations:
-        values = dict(zip(ordered, combo[:-1]))
-        label = ', '.join([f'{key}={value}' for key, value in values.items()] + ([f'consumed={combo[-1] or "off"}'] if len(consumed) > 1 else []))
-        output.append({'buffs': values, 'consumed': combo[-1], 'label': label or 'unconditional'})
+        values = dict(zip(ordered, combo[:-2]))
+        label = ', '.join([f'{key}={value}' for key, value in values.items()]
+                          + ([f'consumed={combo[-2] or "off"}'] if len(consumed) > 1 else [])
+                          + ([f'empowered={str(combo[-1]).lower()}'] if len(empowered) > 1 else []))
+        output.append({'buffs': values, 'consumed': combo[-2], 'empowered': combo[-1], 'label': label or 'unconditional'})
     if len(output) > 32:
         raise ValueError(f'Too many conditional author contexts: {len(output)}')
     return output
 
 
 def transform_layer(item, stage, context, progress, age_ticks):
+    if 'whenEmpowered' in item and item['whenEmpowered'] != context.get('empowered', False):
+        return None, 'condition'
     consumed = item.get('whenConsumedBuff', '')
     if consumed and consumed != context['consumed']:
         return None, 'condition'
@@ -377,10 +383,10 @@ def hero_sheet(hero, scenes, destination, args):
             'skillCount': len(scenes), 'rowCount': len(rows), 'skills': records}
 
 
-def shield_sheet(shields, destination, args):
+def shield_sheet(shields, destination, args, title='Six shared shields / field stage / synthetic attachment origin'):
     tile = args.tile_size * 2
-    image = Image.new('RGBA', (tile * 3, 110 + tile * 2 + 25), BACKGROUND)
-    header(image, 'Six shared shields / field stage / synthetic attachment origin', args.progress, args.age_ticks)
+    image = Image.new('RGBA', (tile * 3, 110 + tile * math.ceil(len(shields) / 3) + 25), BACKGROUND)
+    header(image, title, args.progress, args.age_ticks)
     records, cache = {}, {}
     for index, (name, scene) in enumerate(sorted(shields.items())):
         x, y = index % 3 * tile, 104 + index // 3 * tile
@@ -406,11 +412,18 @@ def relative(path):
         return str(path)
 
 
+def source_shields(source):
+    return {hero + ' / ' + kind: value for hero, scenes in source.get('heroShields', {}).items()
+            for kind, value in scenes.items()}
+
+
 def check(args, source):
     manifest_path = args.output / 'preview-manifest.json'
     manifest = json.loads(manifest_path.read_text())
     if manifest['sourceSha256'] != digest(args.input):
         raise ValueError('Source JSON changed; rerun the export before checking previews')
+    if manifest.get('rendererSha256') != digest(Path(__file__).resolve()):
+        raise ValueError('Preview renderer changed; rerun the export before checking previews')
     assert manifest['heroCount'] == len(source['skills'])
     assert manifest['skillCount'] == sum(map(len, source['skills'].values()))
     assert manifest['shieldCount'] == len(source['shields'])
@@ -424,7 +437,12 @@ def check(args, source):
             for stage in STAGES:
                 assert sample['stages'][stage]['sourceLayers'] == len(source['skills'][record['hero']][skill]['stages'][stage])
     names.add(manifest['sharedShields']['file'])
-    assert len(names) == len(source['skills']) + 1
+    styles = source_shields(source)
+    if styles:
+        names.add(manifest['sourceShields']['file'])
+        assert set(manifest['sourceShields']['shields']) == set(styles)
+        assert manifest['sourceShieldCount'] == len(styles)
+    assert len(names) == len(source['skills']) + 1 + bool(styles)
     assert set(manifest['sharedShields']['shields']) == set(source['shields'])
     for name in names:
         path = args.output / name
@@ -435,7 +453,7 @@ def check(args, source):
     expected['preview-manifest.json'] = digest(manifest_path)
     sums = dict((line.split('  ', 1)[1], line.split('  ', 1)[0]) for line in (args.output / 'SHA256SUMS.txt').read_text().splitlines())
     assert sums == expected
-    print(f'CHECK OK: {manifest["heroCount"]} heroes, {manifest["skillCount"]} skills x 6 stages, {manifest["shieldCount"]} shields, {len(names)} PNG files')
+    print(f'CHECK OK: {manifest["heroCount"]} heroes, {manifest["skillCount"]} skills x 6 stages, {manifest["shieldCount"]} shields, {len(styles)} source shield forms, {len(names)} PNG files')
     print('SOURCE SHA256 ' + manifest['sourceSha256'])
     print('MANIFEST SHA256 ' + digest(manifest_path))
     print('SHA256SUMS SHA256 ' + digest(args.output / 'SHA256SUMS.txt'))
@@ -464,14 +482,15 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     manifest = {'schema': 1, 'kind': 'software-author-space-preview', 'notInGame': True,
                 'source': relative(args.input), 'sourceSha256': hashlib.sha256(source_bytes).hexdigest(),
-                'renderer': relative(Path(__file__).resolve()), 'progress': args.progress, 'ageTicks': args.age_ticks,
+                'renderer': relative(Path(__file__).resolve()), 'rendererSha256': digest(Path(__file__).resolve()),
+                'progress': args.progress, 'ageTicks': args.age_ticks,
                 'heroCount': len(source['skills']), 'skillCount': sum(map(len, source['skills'].values())),
                 'shieldCount': len(source['shields']), 'stageCount': 6, 'heroes': [], 'files': {},
                 'limitations': ['SOFTWARE / AUTHOR SPACE / NOT IN-GAME', 'Per-cell orthographic auto-fit; not comparable world ranges',
                                 'No Minecraft, GPU shader, bloom, refraction, depth-buffer or multiplayer proof',
                                 'No live actor/target origins or terrain-cell queries; normalized author coordinates are retained',
                                 'Warning boundaries retain authored extent; link z and origin remain stable',
-                                'Synthetic buff/consumed conditions use separate rows; inactive time windows are labeled']}
+                                'Synthetic buff/consumed/empowered conditions use separate rows; inactive time windows are labeled']}
     for index, (hero, scenes) in enumerate(source['skills'].items(), 1):
         reference = next(iter(scenes.values())).get('reference', '')
         match = re.search(r'skill-vfx/(\d\d)-', reference)
@@ -484,6 +503,13 @@ def main():
     path = args.output / '00-shared-shields.png'
     manifest['sharedShields'] = shield_sheet(source['shields'], path, args)
     manifest['files'][path.name] = {'sha256': digest(path), 'bytes': path.stat().st_size}
+    styles = source_shields(source)
+    if styles:
+        path = args.output / '00-hero-shield-leases.png'
+        manifest['sourceShieldCount'] = len(styles)
+        manifest['sourceShields'] = shield_sheet(styles, path, args,
+                                                'Actual shield source heroes / real lease forms / synthetic origins')
+        manifest['files'][path.name] = {'sha256': digest(path), 'bytes': path.stat().st_size}
     if digest(args.input) != manifest['sourceSha256']:
         raise ValueError('Source changed during export; rerun to produce a single-source preview set')
     manifest_path = args.output / 'preview-manifest.json'

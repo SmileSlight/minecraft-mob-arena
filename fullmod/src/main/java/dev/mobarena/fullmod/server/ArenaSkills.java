@@ -41,6 +41,7 @@ public final class ArenaSkills implements AutoCloseable {
     private final Map<Integer, ChargeBegin> charging = new HashMap<>();
     private record EffectTarget(int index, UUID target) {}
     private static final class CastLease {
+        final int feedbackSerial = ArenaServer.nextCueSerial();
         final Set<EffectTarget> completed = new HashSet<>();
         final Set<UUID> blockedSpells = new HashSet<>();
         final double resourceBeforeCost;
@@ -72,7 +73,7 @@ public final class ArenaSkills implements AutoCloseable {
     private boolean closed;
 
     private static final class Zone {
-        final int serial = ArenaServer.nextCueSerial();
+        final int serial;
         final String id;
         final JsonObject skill, area;
         int rank;
@@ -98,6 +99,7 @@ public final class ArenaSkills implements AutoCloseable {
         Zone(String id, JsonObject skill, int rank, long now, Vec3 origin, Vec3 direction, LivingEntity lock,
              CastLease effects, double surface) {
             this.id = id; this.skill = skill.deepCopy(); this.area = obj(this.skill, "area"); this.rank = rank; this.born = now;
+            this.serial = effects.feedbackSerial;
             this.projectile = ProjectileRules.of(area, false);
             this.until = now + Math.max(1, integer(area, "duration", 1)); this.origin = this.center = this.previous = origin;
             this.direction = this.pathDirection = direction;
@@ -241,8 +243,14 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private boolean castRuntime(int index, long now, double scale, Vec3 dragOrigin, Vec3 dragDirection) {
         if (index < 0 || index > 3) return false;
+        var runtime = ArenaServer.combat(owner) == null ? null : ArenaServer.combat(owner).pillager();
+        if (runtime != null && runtime.salvo()) {
+            if (index == 3) { runtime.finishSalvo(now); return true; }
+            return false;
+        }
         String id = activeSkill(index); if (id == null) return false;
         var skill = skills.getAsJsonObject(id).deepCopy(); clock = now;
+        if (runtime != null && !runtime.available(id)) return false;
         skill.addProperty("_castScale", Math.clamp(scale, .1, 8));
         if (skill.has("area")) {
             var area = obj(skill, "area");
@@ -302,7 +310,12 @@ public final class ArenaSkills implements AutoCloseable {
         return trigger(trigger, target, now, null);
     }
     boolean trigger(String trigger, LivingEntity target, long now, String sourceSkill) {
-        if (!valid() || ArenaStatuses.has(owner, "break_passive")) return false;
+        if (!valid()) return false;
+        if (trigger.equals("hurt")) {
+            var combat = ArenaServer.combat(owner);
+            if (combat != null && combat.pillager() != null) combat.pillager().onHurt(now);
+        }
+        if (ArenaStatuses.has(owner, "break_passive")) return false;
         boolean hostileHit = ArenaServer.hostilePair(owner, target);
         if (trigger.equals("attack")) {
             mountedImpact(target, now);
@@ -339,7 +352,7 @@ public final class ArenaSkills implements AutoCloseable {
                 : owner.getBoundingBox().inflate(range);
         boolean crossLayers = bool(obj(skill, "area"), "crossLayers", false);
         var candidates = owner.level().getEntitiesOfClass(LivingEntity.class, bounds,
-                target -> hostile(target) && !target.isInvisibleTo(owner) && ArenaGeometry.centerInRange(owner, target, range, crossLayers)
+                target -> hostile(target) && (!target.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, target)) && ArenaGeometry.centerInRange(owner, target, range, crossLayers)
                         && ArenaFields.sight(owner, owner.getEyePosition(), lockSightPoint(target)));
         candidates.sort(Comparator.<LivingEntity, Boolean>comparing(target -> !(target instanceof ServerPlayer))
                 .thenComparingDouble(target -> ArenaGeometry.centerDistanceSqr(owner, target)).thenComparingInt(LivingEntity::getId));
@@ -422,12 +435,15 @@ public final class ArenaSkills implements AutoCloseable {
                         integer(start, "duration", 20), 1, "", 1, false, now);
             }
         }
+        var pillagerCombat = ArenaServer.combat(owner);
+        if (manual && pillagerCombat != null && pillagerCombat.pillager() != null
+                && pillagerCombat.pillager().activate(id, skill, rank, origin, now)) return true;
         if (replacedAura != null) stop(replacedAura, 0, now);
         if (!regional) {
             if (manual && skill.has("channel")) {
                 int duration = integer(obj(skill, "channel"), "durationTicks", 20);
                 int interval = integer(obj(skill, "channel"), "intervalTicks", 0);
-                int serial = ArenaServer.nextCueSerial();
+                int serial = effects.feedbackSerial;
                 channel = new Channel(id, skill, target, rank, origin, owner.getLookAngle(), now + duration, interval, serial, effects);
                 nextChannelPulse = interval > 0 ? now + interval : now + duration;
                 cueTarget(serial, target);
@@ -435,7 +451,7 @@ public final class ArenaSkills implements AutoCloseable {
                 return true;
             }
             if (manual) {
-                int serial = ArenaServer.nextCueSerial();
+                int serial = effects.feedbackSerial;
                 cueTarget(serial, target);
                 ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, origin, owner.getLookAngle(), animationTicks(id, skill), cueFlags(rank, effects));
             }
@@ -719,6 +735,8 @@ public final class ArenaSkills implements AutoCloseable {
     private void showRegion(Zone zone, int mode, long now) { ArenaServer.region(owner, region(zone, mode, now)); }
     public void replay(ServerPlayer viewer) {
         long now = ArenaServer.now();
+        var combat = ArenaServer.combat(owner);
+        if (combat != null && combat.pillager() != null) combat.pillager().replay(viewer, now);
         var snapshot = ArenaCatalog.snapshot();
         int heroIndex = CueIds.hero(snapshot, heroId);
         for (Zone zone : zones) {
@@ -955,6 +973,12 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private void apply(String id, JsonObject skill, LivingEntity other, int rank, boolean self, boolean targeted,
                        Vec3 center, Zone aura, CastLease cast, long now) {
+        try (var feedback = ArenaHitFeedback.scope(owner, id, cast.feedbackSerial)) {
+            applyScoped(id, skill, other, rank, self, targeted, center, aura, cast, now);
+        }
+    }
+    private void applyScoped(String id, JsonObject skill, LivingEntity other, int rank, boolean self, boolean targeted,
+                       Vec3 center, Zone aura, CastLease cast, long now) {
         boolean passive = !MANUAL.contains(str(skill, "trigger", "cast")); int index = 0;
         boolean damageHit = false;
         boolean leased = aura != null && aura.area.has("aura");
@@ -1022,7 +1046,10 @@ public final class ArenaSkills implements AutoCloseable {
                     String membership = target.getUUID() + "/" + lease;
                     aura.members.put(membership, target); aura.seenMembers.add(membership);
                 }
-            } else done = effect(id, effect, target, amount, rank, center, passive, now);
+            } else done = effect(id, effect, target, amount, rank, center, passive, now,
+                    other != null && (damageHit && bool(effect, "requireHit", false)
+                            || Set.of("attack", "offensive_hit", "support_hit", "basic_hit_or_blink", "hurt", "shield_absorbed", "kill")
+                            .contains(str(skill, "trigger", ""))) ? other : target);
             if (done && once != null) cast.completed.add(once);
             if (done && damageEffect) {
                 damageHit = true;
@@ -1064,6 +1091,16 @@ public final class ArenaSkills implements AutoCloseable {
         return applied;
     }
     private boolean effect(String id, JsonObject e, LivingEntity target, double amount, int rank, Vec3 center, boolean passive, long now) {
+        return effect(id, e, target, amount, rank, center, passive, now, target);
+    }
+    private boolean effect(String id, JsonObject e, LivingEntity target, double amount, int rank, Vec3 center, boolean passive,
+                           long now, LivingEntity origin) {
+        try (var feedback = ArenaHitFeedback.impact(owner, origin, id)) {
+            return effectScoped(id, e, target, amount, rank, center, passive, now, origin);
+        }
+    }
+    private boolean effectScoped(String id, JsonObject e, LivingEntity target, double amount, int rank, Vec3 center, boolean passive,
+                                 long now, LivingEntity origin) {
         String type = str(e, "type", ""), key = str(e, "key", ""); int duration = integer(e, "duration", 0), stacks = integer(e, "stacks", 1);
         if (MOBILITY.contains(type) && !ArenaStatuses.canDash(owner)) return false;
         if (Set.of("pull", "knockback").contains(type) && !ArenaStatuses.canDisplace(target)) return false;
@@ -1093,9 +1130,15 @@ public final class ArenaSkills implements AutoCloseable {
                 ArenaCombat combat = beneficiary instanceof ServerPlayer player ? ArenaServer.combat(player) : null;
                 if (combat == null) yield false;
                 ArenaSkills recipient = combat.skills();
-                if (bool(e, "refillCharge", false)) yield recipient.lifecycle.refillCharge(key, now);
+                if (bool(e, "refillCharge", false)) {
+                    long before = recipient.lifecycle.ready(key, now);
+                    boolean refilled = recipient.lifecycle.refillCharge(key, now);
+                    ArenaHitFeedback.benefit(owner, beneficiary, origin, "cooldown",
+                            Math.max(0, before - Math.max(now, recipient.lifecycle.ready(key, now))) / 20.0, key);
+                    yield refilled;
+                }
                 for (String skillId : recipient.skills.keySet()) if (key.equals("all") || key.isEmpty() && skillId.equals(id) || key.equals(skillId)) {
-                    changed |= recipient.reduceCooldown(skillId, seconds, percent, now);
+                    changed |= recipient.reduceCooldown(skillId, seconds, percent, now, owner, origin);
                 }
                 yield changed;
             }
@@ -1130,7 +1173,13 @@ public final class ArenaSkills implements AutoCloseable {
             case "toggle_buff" -> ArenaStatuses.toggle(owner, target, key, amount, duration, stacks, passive, now);
             case "cleanse" -> ArenaStatuses.cleanse(target, key.isEmpty() ? "debuff" : key);
             case "slow" -> ArenaStatuses.apply(owner, target, "slow", amount, duration, 1, "", 1, passive, now);
-            case "resource" -> { if (!(target instanceof ServerPlayer p)) yield false; double before = ArenaServer.resource(p); ArenaServer.resource(p, amount); yield before != ArenaServer.resource(p); }
+            case "resource" -> {
+                if (!(target instanceof ServerPlayer p)) yield false;
+                double before = ArenaServer.resource(p); ArenaServer.resource(p, amount);
+                double delta = ArenaServer.resource(p) - before;
+                ArenaHitFeedback.benefit(owner, p, origin, "resource", delta, str(obj(hero, "resource"), "type", "energy"));
+                yield delta != 0;
+            }
             case "break_shield" -> ArenaStatuses.breakShield(target, amount);
             case "terrain" -> (e.has("ringRadius")
                     ? ArenaFields.terrainRing(owner, key, center, num(e, "ringRadius", 3.6), duration, now, id)
@@ -1138,7 +1187,9 @@ public final class ArenaSkills implements AutoCloseable {
             case "break_wall" -> ArenaFields.breakWall(owner) != null;
             case "visual" -> { ArenaServer.fx(owner, "visual:" + key, target.position(), owner.getLookAngle(), Math.max(6, duration)); yield true; }
             case "recoil", "dash", "knockback", "pull" -> {
+                if ((type.equals("knockback") || type.equals("pull")) && !ArenaStatuses.canDisplace(target)) yield false;
                 Vec3 dir = type.equals("pull") ? center.subtract(target.position()).multiply(1, 0, 1).normalize() : owner.getLookAngle().multiply(1, 0, 1).normalize();
+                if (type.equals("knockback") && bool(e, "radial", false)) dir = target.position().subtract(center).multiply(1, 0, 1).normalize();
                 if (type.equals("recoil")) dir = dir.scale(-1);
                 if (amount <= 0 || dir.lengthSqr() < .0001) yield false;
                 if (target instanceof ServerPlayer player)
@@ -1163,11 +1214,18 @@ public final class ArenaSkills implements AutoCloseable {
         };
     }
     boolean reduceCooldown(String skill, double seconds, double percent, long now) {
+        return reduceCooldown(skill, seconds, percent, now, owner, owner);
+    }
+    private boolean reduceCooldown(String skill, double seconds, double percent, long now, ServerPlayer source, LivingEntity origin) {
+        long readyBefore = Math.max(cooldowns.getOrDefault(skill, now), lifecycle.ready(skill, now));
         long ticks = Math.max(0, (long)Math.ceil(seconds * 20));
         long before = cooldowns.getOrDefault(skill, now);
         long after = now + Math.max(0, (long)Math.ceil(Math.max(0, before - now) * (1 - percent)) - ticks);
         if (after < before) cooldowns.put(skill, after);
-        return lifecycle.reduce(skill, ticks, percent, now) || after < before;
+        boolean reduced = lifecycle.reduce(skill, ticks, percent, now) || after < before;
+        long readyAfter = Math.max(cooldowns.getOrDefault(skill, now), lifecycle.ready(skill, now));
+        ArenaHitFeedback.benefit(source, owner, origin, "cooldown", Math.max(0, readyBefore - Math.max(now, readyAfter)) / 20.0, skill);
+        return reduced;
     }
     private boolean chainDamage(LivingEntity first, double amount, String type, String id, JsonObject effect, long now) {
         Set<UUID> seen = new HashSet<>();

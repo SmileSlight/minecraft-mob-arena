@@ -87,6 +87,7 @@ public final class GpuSkillFx {
         String skillId = CueIds.skill(snapshot, hero, cue.skill());
         JsonObject runtime = ClientRegions.definition(cue.actor(), cue.serial());
         JsonObject skill = runtime != null ? runtime : skillId.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
+        if (cue.phase() == Wire.CUE_PROJECTILE && runtime != null && ClientRoster.flag(runtime, "_regionProjectile")) return;
         if (cue.phase() == Wire.CUE_IMPACT) {
             int target = ClientStatusCounts.cueTarget(cue.actor(), cue.serial(), -1);
             if (target >= 0 && EFFECTS.stream().anyMatch(effect -> effect.impact()
@@ -100,7 +101,9 @@ public final class GpuSkillFx {
         // The only extra light for a basic attack belongs at its confirmed point of contact.
         if (cue.skill() < 0 && cue.phase() != Wire.CUE_IMPACT) return;
         boolean runtimeWorldFx = runtime != null && runtime.has("area")
-                && (ClientRoster.flag(runtime, "_dragged") || Math.abs(ClientRoster.number(runtime, "_castScale", 1) - 1) > .0001);
+                && (ClientRoster.flag(runtime, "_dragged") || Math.abs(ClientRoster.number(runtime, "_castScale", 1) - 1) > .0001)
+                || runtime != null && hero.equals("pillager") && skillId.equals("curtain_salvo")
+                && !ClientRoster.flag(runtime, "_regionProjectile");
         // Runtime regions own world-space range geometry; action cues still drive bones, sound and camera feedback.
         if (cue.phase() == Wire.CUE_CAST) EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor()
                 && effect.cue.serial() == cue.serial() && effect.cue.phase() == Wire.CUE_WINDUP);
@@ -193,6 +196,8 @@ public final class GpuSkillFx {
         // Keep nearby shields/marks readable before distant decorative fields consume the frame budget.
         geometry.limit = 2048;
         if (SkillGpuRenderer.available()) NativeSkillScenes.attached(geometry, now, partial);
+        geometry.limit = Math.min(MAX_QUADS - 512, geometry.quads.size() + 512);
+        if (SkillGpuRenderer.available()) GpuHitFeedback.draw(geometry, now, partial);
         geometry.limit = MAX_QUADS - 512;
         if (SkillGpuRenderer.available()) {
             List<ClientTerrain.Sample> terrain = new ArrayList<>(ClientTerrain.sample(world.getGameTime() + partial));
@@ -452,13 +457,14 @@ public final class GpuSkillFx {
             return;
         }
         int color = withAlpha(effect.color, alpha * (effect.authoredModel ? .36f : .75f));
-        double radius = 0.1 + progress * (effect.critical ? 1.0 : 0.55);
-        Vec3 normal = effect.direction.lengthSqr() < 0.001 ? new Vec3(0, 1, 0) : effect.direction;
-        g.ring(effect.origin, normal, radius, 0.045, color, 32);
-        for (int i = 0; i < 4; i++) {
-            double angle = i * Math.PI / 2 + progress;
-            Vec3 delta = new Vec3(Math.cos(angle), 0.4, Math.sin(angle)).normalize();
-            g.line(effect.origin.add(delta.scale(radius * 0.6)), effect.origin.add(delta.scale(radius * 1.5)), 0.03, color);
+        // Authored scenes already drew above. The generic compatibility fallback stays contact-sized;
+        // authoritative damage/shield/gain presentation belongs to GpuHitFeedback.
+        double radius = .025 + progress * (effect.critical ? .32 : .22);
+        for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
+            double angle = i * 2.39996 + effect.cue.serial() * .71;
+            Vec3 delta = new Vec3(Math.cos(angle), .35 + i * .12, Math.sin(angle)).normalize();
+            Vec3 at = effect.origin.add(delta.scale(radius)).add(0, -.12 * progress * progress, 0);
+            g.line(at.subtract(delta.scale(.045)), at, .013, color);
         }
     }
 

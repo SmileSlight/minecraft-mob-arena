@@ -47,6 +47,8 @@ HEROES = {
     'stray': ('426f8e', '9de4ee', 'ice prism gust tundra'),
     'wither_skeleton': ('573b42', 'e98c91', 'slash parry horn execution'),
     'zombified_piglin': ('905047', 'edbe86', 'slash rally chain camp'),
+    # Explicit compatibility assets for the v7 hero when native GPU scenes are unavailable.
+    'pillager': ('433b38', 'ed674a', 'bolt mist leap lightning'),
 }
 
 VARIANTS = {
@@ -55,6 +57,8 @@ VARIANTS = {
     'drowned_tide_v6': 'tide', 'bargain_bolt': 'bolt', 'bargain_ward': 'shield_gate',
     'bargain_pearl': 'seam', 'frenzy_step': 'seam', 'return_image': 'decoy',
     'ambush_hit_v6': 'fang', 'parry_counter': 'execution',
+    'magazine': 'bolt', 'powder_bolt': 'bolt', 'smokescreen': 'mist',
+    'quick_slide': 'leap', 'curtain_salvo': 'lightning',
 }
 
 SHIELDS = {
@@ -86,6 +90,9 @@ VISUALS = {
     'silverfish_hit': ('silverfish', 'strata'), 'sculk_wave': ('warden', 'sonar'),
     'sonic_trace': ('warden', 'beam'), 'black_bloom': ('wither', 'storm'), 'crown_chord': ('wither', 'spiral'),
 }
+
+RUNTIME_VISUALS = {'pillager_scatter_hit': ('pillager', 'bolt'),
+                   'pillager_finale_blast': ('pillager', 'lightning')}
 
 ORBIT = {'orbit', 'spiral', 'furnace', 'storm', 'yin', 'coin', 'hoard', 'chain'}
 RISE = {'palisade', 'grave', 'wall', 'tide', 'court', 'prism', 'rubble', 'bamboo', 'thicket',
@@ -539,6 +546,12 @@ def generate(check):
         statuses[key] = placement
 
     explicit = {}
+    def visual(key, owner, motif):
+        selector = f'fx/v6/visual/{key}'
+        mesh = model(motif)
+        item(selector, f'fx/v6/{owner}', mesh)
+        explicit[key] = profile(motif, selector, HEROES[owner][1], mesh, 0)
+
     for hero, profession in catalog.items():
         for rule in profession['skills'].values():
             for effect in rule.get('effects', []):
@@ -548,10 +561,11 @@ def generate(check):
                 if key in explicit:
                     continue
                 owner, motif = VISUALS.get(key, (hero, 'shard'))
-                selector = f'fx/v6/visual/{key}'
-                mesh = model(motif)
-                item(selector, f'fx/v6/{owner}', mesh)
-                explicit[key] = profile(motif, selector, HEROES[owner][1], mesh, 0)
+                visual(key, owner, motif)
+    for key, (owner, motif) in RUNTIME_VISUALS.items():
+        if not (STATUSES.parent / 'visuals' / f'{key}.json').is_file():
+            raise ValueError(f'Missing runtime visual definition: {key}')
+        visual(key, owner, motif)
 
     emit('v6_skill_effects.json', {'skills': skills, 'objects': list(OBJECTS), 'shields': list(SHIELDS),
           'visuals': explicit, 'summons': summons, 'statuses': statuses})

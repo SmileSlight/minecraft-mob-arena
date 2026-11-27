@@ -57,6 +57,7 @@ public final class ArenaStatuses {
         public double absorbed() { return hit.absorbed(); }
         public boolean blocked() { return hit.blocked(); }
         public void commit() { hit.commit(); }
+        void feedback(LivingEntity attacker) { hit.feedback(attacker); }
         void notifyAbsorption(LivingEntity attacker) { hit.notifyAbsorption(attacker); }
         @Override public void close() { hit.close(); }
     }
@@ -86,10 +87,14 @@ public final class ArenaStatuses {
         return layer == null ? 0 : Math.max(0, layer.until - clock);
     }
     static JsonObject countProjection(LivingEntity target) {
+        return countProjection(target, false);
+    }
+    static JsonObject countProjection(LivingEntity target, boolean includePrivate) {
         var counts = new JsonObject();
         var until = new JsonObject();
         var states = STATES.get(target);
         if (states != null) for (String key : states.keySet()) {
+            if (!includePrivate && bool(rule(key), "privateMark", false)) continue;
             var layer = best(target, key);
             if (layer == null) continue;
             counts.addProperty(key, stacks(target, key, layer));
@@ -108,7 +113,7 @@ public final class ArenaStatuses {
             String key = row.getKey();
             var config = rule(key);
             int maximum = integer(config, "maxStacks", 1);
-            if (maximum <= 1 || !hostile(config)) continue;
+            if (maximum <= 1 && !bool(config, "privateMark", false) || !hostile(config)) continue;
             for (Layer layer : row.getValue()) {
                 ServerPlayer source = layer.source;
                 if (layer.stacks <= 0 || !activeLayer(target, key, layer) || source.isSpectator() || !ArenaServer.active(source)
@@ -132,7 +137,7 @@ public final class ArenaStatuses {
     static boolean hasFrom(LivingEntity target, String key, ServerPlayer source) {
         var states = STATES.get(target);
         var layers = states == null ? null : states.get(key);
-        return layers != null && layers.stream().anyMatch(layer -> layer.source == source && layer.until > clock && layer.valid());
+        return layers != null && layers.stream().anyMatch(layer -> layer.source == source && activeLayer(target, key, layer));
     }
     public static boolean has(LivingEntity target, String mechanic) {
         if (mechanic.equals("cc_immune") && ArenaShields.controlImmune(target)) return true;
@@ -157,7 +162,7 @@ public final class ArenaStatuses {
         for (String key : states.keySet()) if (mechanic(key).equals("taunt")) { var layer = best(target, key); if (layer != null && layer.source.level() == target.level()) return layer.source; }
         return null;
     }
-    public static boolean canMove(LivingEntity target) { return LOCK.stream().noneMatch(m -> has(target, m)) && !has(target, "charm") && !has(target, "fear") && !has(target, "taunt"); }
+    public static boolean canMove(LivingEntity target) { return !PillagerRuntime.immobile(target) && LOCK.stream().noneMatch(m -> has(target, m)) && !has(target, "charm") && !has(target, "fear") && !has(target, "taunt"); }
     public static boolean canDash(LivingEntity target) { return canMove(target) && !has(target, "grounded"); }
     private static boolean fixedControl(LivingEntity target) {
         return Set.of("root", "tether", "stun", "suppression", "sleep").stream().anyMatch(m -> has(target, m));
@@ -262,11 +267,19 @@ public final class ArenaStatuses {
         }
         movement(target); visibility(target);
         present(target);
+        ArenaHitFeedback.control(source, target, m, duration, null);
         return true;
     }
     public static boolean remove(LivingEntity target, String key) {
         var states = STATES.get(target); if (states == null || states.remove(key) == null) return false;
         movement(target); visibility(target); present(target); return true;
+    }
+    /** Refresh an existing source's layers without adding stacks or replacing their ownership. */
+    public static void refresh(ServerPlayer source, LivingEntity target, String key, int duration, long now) {
+        var states = STATES.get(target);
+        var layers = states == null ? null : states.get(key);
+        if (layers == null) return;
+        for (var layer : layers) if (layer.source == source && activeLayer(target, key, layer)) layer.until = now + Math.max(1, duration);
     }
     public static boolean toggle(ServerPlayer source, LivingEntity target, String key, double amount, int duration, int stacks, boolean passive, long now) {
         return remove(target, key) || apply(source, target, key, amount, duration, stacks, "", 1, passive, now);
@@ -319,7 +332,10 @@ public final class ArenaStatuses {
         if (multiply != 1) speed.addOrUpdateTransientModifier(new AttributeModifier(ratio, multiply - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
     private static void visibility(LivingEntity target) {
-        boolean reveal = has(target, "mark") || has(target, "camouflage") && target.level().getEntitiesOfClass(ServerPlayer.class, target.getBoundingBox().inflate(5), p -> p != target && !p.isAlliedTo(target)).size() > 0;
+        var states = STATES.getOrDefault(target, Map.of());
+        boolean publicMark = states.keySet().stream().anyMatch(key -> mechanic(key).equals("mark")
+                && !bool(rule(key), "privateMark", false) && best(target, key) != null);
+        boolean reveal = publicMark || has(target, "camouflage") && target.level().getEntitiesOfClass(ServerPlayer.class, target.getBoundingBox().inflate(5), p -> p != target && !p.isAlliedTo(target)).size() > 0;
         boolean hide = (has(target, "invisible") || has(target, "camouflage")) && !reveal;
         // Own only the flag we introduced; vanilla potion invisibility remains untouched.
         if (hide) {
@@ -337,6 +353,7 @@ public final class ArenaStatuses {
         if (current == null || !ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
         long now = ArenaServer.now();
         for (var entry : current.entrySet()) {
+            if (bool(rule(entry.getKey()), "privateMark", false)) continue;
             if (entry.getKey().equals("horse_dismounted_v6")) continue; // Included in appearance transfer.
             long remaining = entry.getValue() - now;
             if (remaining > 0)
@@ -344,6 +361,7 @@ public final class ArenaStatuses {
         }
     }
     static void replayPresentationStatus(LivingEntity target, ServerPlayer viewer, String key) {
+        if (bool(rule(key), "privateMark", false)) return;
         var layer = best(target, key);
         if (layer == null || !ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
         long remaining = layer.until - ArenaServer.now();
@@ -351,6 +369,7 @@ public final class ArenaStatuses {
             ServerPlayNetworking.send(viewer, statusMessage(target, "status:" + key, (int)Math.min(remaining, Integer.MAX_VALUE)));
     }
     private static void statusCue(LivingEntity target, String kind, int duration) {
+        if (bool(rule(kind.substring(kind.indexOf(':') + 1)), "privateMark", false)) return;
         if (!(target.level() instanceof ServerLevel level)) return;
         var cue = statusMessage(target, kind, duration);
         for (var viewer : level.players()) if (viewer.distanceToSqr(target) < 96 * 96 && ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) ServerPlayNetworking.send(viewer, cue);
@@ -411,7 +430,11 @@ public final class ArenaStatuses {
                             case "wither" -> "magic_wither_periodic";
                             default -> "magic_periodic";
                         }, false);
-                    } else if (m.equals("resource_drain") && target instanceof ServerPlayer p) ArenaServer.resource(p, -layer.power * layer.stacks);
+                    } else if (m.equals("resource_drain") && target instanceof ServerPlayer p) {
+                        double before = ArenaServer.resource(p);
+                        ArenaServer.resource(p, -layer.power * layer.stacks);
+                        ArenaHitFeedback.benefit(layer.source, p, p, "resource", ArenaServer.resource(p) - before, "drain");
+                    }
                 }
                 if (Set.of("charm", "fear", "taunt", "grab").contains(m) && !fixed && !has(target, "airborne")) {
                     Vec3 destination = m.equals("grab") && layer.anchor != null ? layer.anchor : layer.source.position();

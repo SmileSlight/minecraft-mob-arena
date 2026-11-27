@@ -23,6 +23,30 @@ public final class HeroResourceView {
             var skills = actor.skills();
             long now = ArenaServer.now();
             switch (actor.heroId) {
+                case "pillager" -> {
+                    var magazine = actor.pillager().view(now);
+                    var row = item("pillager_magazine", "四膛灾厄弹仓", "segments", magazine.remaining(), magazine.capacity(),
+                            magazine.remaining() == 1, "#C7D5DE", "PillagerRuntime.magazine");
+                    row.addProperty("primary", true);
+                    row.addProperty("segmentCount", magazine.capacity());
+                    row.addProperty("state", magazine.reloadTicksLeft() > 0 ? "reload" : magazine.remaining() == 1 ? "finale" : "loaded");
+                    row.addProperty("remainingTicks", magazine.reloadTicksLeft());
+                    row.addProperty("durationTicks", magazine.reloadTicks());
+                    row.addProperty("bonusPercent", magazine.nextShotBoost() * 100);
+                    text(row, "前三发散矢，最后一发终章礼炮；空仓后自动换弹。",
+                            "弹数与换弹进度由服务端真实弹仓同步。银色槽为散矢，红金槽为最后一发礼炮。换弹期间可以移动和施法。"
+                                    + (magazine.nextShotBoost() > 0 ? "下一发受到滑步装填强化。" : ""));
+                    resources.add(row);
+                    if (magazine.salvo()) {
+                        var salvo = item("pillager_salvo", "灾厄礼炮齐射", "segments", magazine.salvoRounds(), magazine.salvoCapacity(),
+                                magazine.salvoRounds() == 1, "#E87252", "PillagerRuntime.salvo");
+                        salvo.addProperty("segmentCount", magazine.salvoCapacity());
+                        salvo.addProperty("state", "deployed");
+                        salvo.addProperty("remainingTicks", magazine.salvoTicksLeft());
+                        text(salvo, "左键每次发射一炮，再按大招键收炮。", "架炮期间锁定移动；剩余炮弹与架炮时限均由服务端同步。右键保留普攻指令，不会代替左键发炮。硬控会打断架炮。");
+                        resources.add(salvo);
+                    }
+                }
                 case "creeper", "charged_creeper", "piglin_brute" -> {
                     double value = actor.resource();
                     double empower = actor.heroId.equals("piglin_brute") ? threshold(actor.hero, "full_anger", 85)

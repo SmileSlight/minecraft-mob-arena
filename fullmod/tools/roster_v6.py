@@ -17,6 +17,11 @@ from v6_second_batch import update as update_second_batch
 from v6_third_batch import update as update_third_batch
 from v6_progression_and_mobility import update as update_progression_and_mobility
 from v7_combat_radii import update as update_combat_radii
+from v7_pillager import update as update_pillager
+from v7_feedback import update as update_feedback
+from v7_base_stats import update as update_base_stats
+from v7_skill_tuning import update as update_skill_tuning
+from v7_hover import update as update_hover
 
 
 def text(skill, name, summary, description):
@@ -154,11 +159,20 @@ def main():
     update_core_roles(catalog)
     update_final_roles(catalog)
     update_progression_and_mobility(catalog)
+    # Pillager's authored 3.4-block slide is independent of the v6 movement increase.
+    update_pillager(catalog)
     update_combat_radii(catalog)
+    update_base_stats(catalog)
+    update_skill_tuning(catalog)
+    update_feedback(catalog)
+    update_hover(catalog)
+    catalog["designVersion"] = 7
 
     records = [(path, catalog, True)]
     records += [(DATA / f"professions/{key}.json", row, False) for key, row in heroes.items()]
     records += [(DATA / f"statuses/{key}.json", row, False) for key, row in statuses.items()]
+    records += [(DATA / f"visuals/{key}.json", catalog["visuals"][key], False)
+                for key in ("pillager_scatter_hit", "pillager_finale_blast")]
     for output, row, compact in records:
         if args.check:
             if not output.exists() or json.loads(output.read_bytes()) != row:

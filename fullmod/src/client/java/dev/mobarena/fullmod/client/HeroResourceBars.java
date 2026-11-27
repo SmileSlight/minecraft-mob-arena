@@ -18,7 +18,7 @@ public final class HeroResourceBars {
     public record Entry(String id, String name, String kind, double value, double max, boolean ready,
                         int color, String source, boolean primary, boolean enabled, String state, int segmentCount,
                         List<Double> thresholds, List<Double> tickSeparators,
-                        int targetEntity, String targetName, String targetHero, int remainingTicks,
+                        int targetEntity, String targetName, String targetHero, int remainingTicks, int durationTicks,
                         String statusKey, double bonusPercent, double regenPer5, double decayPer5,
                         String summary, String details) {}
     private record Theme(int dark, int light, int highlight, String motif) {}
@@ -49,7 +49,7 @@ public final class HeroResourceBars {
                         ClientRoster.string(row, "state", ""), Math.clamp(integer(row, "segmentCount", (int)Math.round(maximum)), 1, 12),
                         markers(row, "thresholds", maximum), markers(row, "tickSeparators", maximum), integer(row, "targetEntity", 0),
                         ClientRoster.string(row, "targetName", ""), ClientRoster.string(row, "targetHero", ""),
-                        Math.max(0, integer(row, "remainingTicks", 0)), ClientRoster.string(row, "statusKey", ""),
+                        Math.max(0, integer(row, "remainingTicks", 0)), Math.max(0, integer(row, "durationTicks", 0)), ClientRoster.string(row, "statusKey", ""),
                         number(row, "bonusPercent", 0), number(row, "regenPer5", 0), number(row, "decayPer5", 0),
                         ClientRoster.string(row, "summary", ""), ClientRoster.string(row, "details", "")));
             } catch (RuntimeException invalidRow) {
@@ -73,7 +73,7 @@ public final class HeroResourceBars {
         if (state.resourceType().equals("none")) return null;
         return new Entry("resource", StatPresentation.resourceName(state), "bar", state.resource(), state.maxResource(),
                 false, nativeColor(state.resourceType()), "server snapshot resource", true, true, "", 1, List.of(), List.of(),
-                0, "", "", 0, "", 0, Math.max(0, state.resourceRegenPer5()), Math.max(0, -state.resourceRegenPer5()),
+                0, "", "", 0, 0, "", 0, Math.max(0, state.resourceRegenPer5()), Math.max(0, -state.resourceRegenPer5()),
                 "数值与恢复由服务端同步。", "");
     }
 
@@ -110,6 +110,14 @@ public final class HeroResourceBars {
         int frame = !entry.enabled() ? 0xff61726a : flash ? 0xffd95862 : entry.ready() ? theme.highlight() : FRAME;
         graphics.fill(x, y, x + width, y + height, frame);
         graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, EMPTY);
+        if (entry.id().equals(PillagerClient.MAGAZINE) && entry.state().equals("reload")) {
+            double progress = entry.durationTicks() > 0 ? 1 - entry.remainingTicks() / (double)entry.durationTicks() : 0;
+            int fill = (int)Math.round((width - 2) * Math.clamp(progress, 0, 1));
+            if (fill > 0) graphics.fillGradient(x + 1, y + 1, x + 1 + fill, y + height - 1, 0xffd5c397, 0xff766246);
+            CombatHud.centerFit(graphics, font, "换弹 " + SkeletonGuide.value(entry.remainingTicks() / 20.0) + "秒",
+                    x + width / 2, y + Math.max(0, (height - 9) / 2), width - 4);
+            return;
+        }
         if (entry.kind().equals("segments") || entry.kind().equals("counter")) {
             drawSegments(graphics, font, x, y, width, height, entry, theme);
             return;
@@ -146,20 +154,27 @@ public final class HeroResourceBars {
     private static void drawSegments(GuiGraphics graphics, Font font, int x, int y, int width, int height,
                                      Entry entry, Theme theme) {
         int count = entry.segmentCount();
+        boolean magazine = entry.id().equals(PillagerClient.MAGAZINE), salvo = entry.id().equals(PillagerClient.SALVO);
         int label = Math.min(62, width / 3), span = width - label - 4;
-        CombatHud.centerFit(graphics, font, entry.name() + " " + SkeletonGuide.value(entry.value()),
+        String caption = magazine ? "弹 " + SkeletonGuide.value(entry.value()) + "/" + SkeletonGuide.value(entry.max())
+                : salvo ? "炮 " + SkeletonGuide.value(entry.value()) + "/" + SkeletonGuide.value(entry.max())
+                : entry.name() + " " + SkeletonGuide.value(entry.value());
+        CombatHud.centerFit(graphics, font, caption,
                 x + label / 2 + 1, y + Math.max(0, (height - 9) / 2), label - 3);
         for (int i = 0; i < count; i++) {
             int left = x + label + 2 + span * i / count, right = x + label + 2 + span * (i + 1) / count - 1;
-            boolean filled = entry.value() / entry.max() * count >= i + 1;
-            graphics.fill(left, y + 2, right, y + height - 2, filled ? theme.dark() : 0xff283234);
-            if (filled) graphics.fillGradient(left + 1, y + 3, right - 1, y + height - 3, theme.light(), theme.dark());
+            boolean filled = magazine || salvo ? i >= count - (int)Math.round(entry.value() / entry.max() * count)
+                    : entry.value() / entry.max() * count >= i + 1;
+            int light = magazine || salvo ? i == count - 1 ? 0xffffc476 : salvo ? 0xffe87252 : 0xffd5e2e9 : theme.light();
+            int dark = magazine || salvo ? i == count - 1 ? 0xffa83e35 : salvo ? 0xff9d4136 : 0xff7a8b9d : theme.dark();
+            graphics.fill(left, y + 2, right, y + height - 2, filled ? dark : 0xff283234);
+            if (filled) graphics.fillGradient(left + 1, y + 3, right - 1, y + height - 3, light, dark);
             if (entry.ready() && i == count - 1) {
                 graphics.fill(left, y + 2, right, y + 3, theme.highlight());
                 graphics.fill(left, y + height - 3, right, y + height - 2, theme.highlight());
             }
             motif(graphics, (left + right) / 2, y + height / 2, Math.max(2, Math.min(4, (right - left) / 3)),
-                    theme.motif(), filled ? theme.highlight() : 0xff53645c);
+                    magazine || salvo ? i == count - 1 ? "finale" : "bolt" : theme.motif(), filled ? light : 0xff53645c);
         }
     }
 
@@ -184,6 +199,15 @@ public final class HeroResourceBars {
 
     private static void motif(GuiGraphics graphics, int x, int y, int size, String motif, int color) {
         switch (motif) {
+            case "bolt" -> {
+                graphics.fill(x, y - size, x + 1, y + size, color);
+                graphics.fill(x - 1, y - size + 1, x + 2, y - size + 2, color);
+            }
+            case "finale" -> {
+                graphics.fill(x - size, y, x + size + 1, y + 1, color);
+                graphics.fill(x, y - size, x + 1, y + size + 1, color);
+                graphics.fill(x - 1, y - 1, x + 2, y + 2, color);
+            }
             case "feather" -> {
                 for (int i = -size; i <= size; i++) graphics.fill(x + i, y - i, x + i + 1, y - i + 1, color);
                 graphics.fill(x - 2, y - 1, x, y + 1, color); graphics.fill(x, y + 1, x + 2, y + 2, color);
@@ -303,7 +327,7 @@ public final class HeroResourceBars {
         if (count <= 0 || maximum <= 1) return null;
         return new Entry(entry.id(), entry.name(), entry.kind(), count, maximum, false, entry.color(), entry.source(),
                 false, true, entry.state(), Math.min(maximum, 12), entry.thresholds(), entry.tickSeparators(),
-                entry.targetEntity(), entry.targetName(), entry.targetHero(), entry.remainingTicks(), key,
+                entry.targetEntity(), entry.targetName(), entry.targetHero(), entry.remainingTicks(), entry.durationTicks(), key,
                 entry.bonusPercent(), entry.regenPer5(), entry.decayPer5(), entry.summary(), entry.details());
     }
     private static String signed(double value) { return (value >= 0 ? "+" : "") + SkeletonGuide.value(value); }

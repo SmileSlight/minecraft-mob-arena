@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.SkillPresentation;
 import dev.mobarena.fullmod.visual.GpuSkillFx;
+import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.HumanoidArm;
@@ -29,13 +31,21 @@ import org.joml.Vector3f;
 
 /** Semantic cues start local frame-clock clips; animation cannot create attacks or movement. */
 public final class PlayerActions {
+    /** Authoritative clip view: elapsed phase 0..1, before windup pose remapping. */
+    public record ActionView(String hero, String skill, float phase, boolean windup, float weight, int serial) {}
     private record Clip(String hero, String skill, String profile, double start, int duration,
-                        int serial, float power, boolean windup, boolean empowered, List<Keyframe> keyframes, BonePose entry) {}
+                        int serial, float power, boolean windup, boolean empowered, List<Keyframe> keyframes, BonePose entry, LivingEntity owner) {}
     private record Keyframe(float time, BonePose pose) {}
+    private record Shot(String hero, String skill, int serial, double start, float duration, boolean empowered, LivingEntity owner) {}
+    private record Brace(double start, double until, boolean closing, int serial, LivingEntity owner, float amplitude) {}
     private record Prediction(String hero, String skill, int sequence, double expires, Clip clip) {}
     private static final Map<Integer, Clip> CLIPS = new HashMap<>();
+    private static final Map<Integer, Shot> SHOTS = new HashMap<>();
+    private static final Map<Integer, Brace> BRACES = new HashMap<>();
+    private static final int MAX_ACTORS = 1024;
     private static final JsonObject DEFAULTS = readDefaults();
     private static ClientLevel world;
+    private static ArenaCatalog.Snapshot generation;
     private static boolean initialized;
     private static Prediction prediction;
 
@@ -55,14 +65,43 @@ public final class PlayerActions {
         if (cue.phase() == Wire.CUE_CANCEL) {
             Clip previous = CLIPS.get(cue.actor());
             if (previous != null && (cue.serial() == 0 || previous.serial == cue.serial())) CLIPS.remove(cue.actor());
+            Shot shot = SHOTS.get(cue.actor());
+            if (shot != null && (cue.serial() == 0 || shot.serial == cue.serial())) SHOTS.remove(cue.actor());
+            Brace brace = BRACES.get(cue.actor());
+            if (brace != null && (cue.serial() == 0 || brace.serial == cue.serial())) closeBrace(cue.actor(), brace);
             return;
         }
-        if (cue.phase() != Wire.CUE_BASIC && cue.phase() != Wire.CUE_WINDUP && cue.phase() != Wire.CUE_CAST) return;
+        if (cue.phase() != Wire.CUE_BASIC && cue.phase() != Wire.CUE_WINDUP && cue.phase() != Wire.CUE_CAST
+                && cue.phase() != Wire.CUE_PROJECTILE && cue.phase() != Wire.CUE_FIELD_END) return;
         String hero = CueIds.hero(snapshot, cue.hero());
         if (hero == null || hero.isEmpty()) return;
         String skill = cue.skill() < 0 ? "" : CueIds.skill(snapshot, hero, cue.skill());
         if (skill == null || cue.skill() >= 0 && skill.isEmpty()) return;
+        LivingEntity owner = owner(cue.actor());
+        if (owner == null) return;
         boolean basic = cue.skill() < 0;
+        boolean cannon = hero.equals("pillager") && skill.equals("curtain_salvo");
+        if (cue.phase() == Wire.CUE_FIELD_END) {
+            Brace brace = BRACES.get(cue.actor());
+            if (cannon && brace != null && brace.serial == cue.serial()) closeBrace(cue.actor(), brace);
+            return;
+        }
+        if (cue.phase() == Wire.CUE_PROJECTILE) {
+            if (basic || cannon) {
+                Shot previous = SHOTS.get(cue.actor());
+                if (previous == null || previous.serial != cue.serial() || !previous.skill.equals(skill)) {
+                    if (SHOTS.size() >= MAX_ACTORS && previous == null) SHOTS.remove(SHOTS.keySet().iterator().next());
+                    float ticks = FeedbackActionAdapters.recoilTicks(hero);
+                    SHOTS.put(cue.actor(), new Shot(hero, skill, cue.serial(), now(cue.actor()), ticks,
+                            (cue.flags() & Wire.CUE_EMPOWERED) != 0, owner));
+                }
+            }
+            return;
+        }
+        if (cannon && cue.phase() == Wire.CUE_CAST) {
+            if (BRACES.size() >= MAX_ACTORS && !BRACES.containsKey(cue.actor())) BRACES.remove(BRACES.keySet().iterator().next());
+            BRACES.put(cue.actor(), new Brace(now(cue.actor()), now(cue.actor()) + Math.clamp(cue.duration(), 1, 1200), false, cue.serial(), owner, 1));
+        }
         JsonObject binding = basic ? basicBinding(hero, (cue.flags() & 256) != 0) : binding(hero, skill);
         String profile = ClientRoster.string(binding, "profile", basic ? "punch" : "cast");
         if (!knownProfile(profile)) profile = "cast";
@@ -71,34 +110,39 @@ public final class PlayerActions {
                 : Math.min(acceptedDuration, (int) bounded(binding, "duration", 18, 2, 120));
         float power = (float) bounded(binding, "power", 1, .1, 2);
         Clip previous = CLIPS.get(cue.actor());
-        BonePose entry = previous == null ? BonePose.REST : sample(cue.actor());
+        BonePose entry = previous == null ? BonePose.REST : actionSample(cue.actor());
         if (previous != null && previous.serial == cue.serial() && previous.skill.equals(skill)
                 && previous.windup == (cue.phase() == Wire.CUE_WINDUP)) return;
         // A skill release takes priority over a simultaneous basic clip, but never blocks combat input.
-        if (basic && previous != null && !previous.skill.isEmpty() && now() < previous.start + previous.duration) return;
-        double start = now();
+        if (basic && previous != null && !previous.skill.isEmpty() && now(cue.actor()) < previous.start + previous.duration) return;
+        double start = now(cue.actor());
         if (cue.phase() == Wire.CUE_CAST && mc.player != null && cue.actor() == mc.player.getId()
                 && prediction != null && prediction.hero.equals(hero) && prediction.skill.equals(skill)
-                && start < prediction.expires) {
+                && now() < prediction.expires) {
             start = prediction.clip.start;
             prediction = null;
         }
+        if (CLIPS.size() >= MAX_ACTORS && previous == null) CLIPS.remove(CLIPS.keySet().iterator().next());
         CLIPS.put(cue.actor(), new Clip(hero, skill, profile, start, duration, cue.serial(), power,
-                cue.phase() == Wire.CUE_WINDUP, (cue.flags() & 256) != 0, keyframes(binding), entry));
+                cue.phase() == Wire.CUE_WINDUP, (cue.flags() & 256) != 0, keyframes(binding), entry, owner));
     }
 
     public static void tick() {
         checkWorld();
-        var level = Minecraft.getInstance().level;
         double now = now();
-        CLIPS.entrySet().removeIf(entry -> level == null || now >= entry.getValue().start + entry.getValue().duration + (entry.getValue().windup ? 8 : 0)
-                || level.getEntity(entry.getKey()) == null || !level.getEntity(entry.getKey()).isAlive());
+        CLIPS.entrySet().removeIf(entry -> !valid(entry.getKey(), entry.getValue())
+                || now(entry.getKey()) >= entry.getValue().start + entry.getValue().duration + (entry.getValue().windup ? 8 : 0));
+        SHOTS.entrySet().removeIf(entry -> owner(entry.getKey()) != entry.getValue().owner
+                || now(entry.getKey()) >= entry.getValue().start + entry.getValue().duration);
+        BRACES.entrySet().removeIf(entry -> owner(entry.getKey()) != entry.getValue().owner || now(entry.getKey()) >= entry.getValue().until);
         if (prediction != null && now >= prediction.expires) rejectMobility(prediction.sequence);
     }
 
-    public static void clear() { CLIPS.clear(); prediction = null; world = Minecraft.getInstance().level; }
+    public static void clear() { CLIPS.clear(); SHOTS.clear(); BRACES.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
     public static void clear(int actor) {
         CLIPS.remove(actor);
+        SHOTS.remove(actor);
+        BRACES.remove(actor);
         var player = Minecraft.getInstance().player;
         if (player != null && player.getId() == actor) prediction = null;
     }
@@ -112,10 +156,11 @@ public final class PlayerActions {
         String profile = ClientRoster.string(binding, "profile", "blink");
         if (!knownProfile(profile)) profile = "blink";
         int duration = (int) bounded(binding, "duration", 18, 2, 120);
-        double start = now();
+        double start = now(mc.player.getId());
         Clip clip = new Clip(hero, skill, profile, start, duration, -sequence,
-                (float) bounded(binding, "power", 1, .1, 2), false, false, keyframes(binding), sample(mc.player.getId()));
-        prediction = new Prediction(hero, skill, sequence, start + 20, clip);
+                (float) bounded(binding, "power", 1, .1, 2), false, false, keyframes(binding), actionSample(mc.player.getId()), mc.player);
+        prediction = new Prediction(hero, skill, sequence, now() + 20, clip);
+        if (CLIPS.size() >= MAX_ACTORS && !CLIPS.containsKey(mc.player.getId())) CLIPS.remove(CLIPS.keySet().iterator().next());
         CLIPS.put(mc.player.getId(), clip);
     }
 
@@ -128,24 +173,102 @@ public final class PlayerActions {
 
     private static void checkWorld() {
         var current = Minecraft.getInstance().level;
-        if (current == world) return;
+        var snapshot = ArenaCatalog.clientSnapshot();
+        if (current == world && generation == snapshot) return;
         CLIPS.clear();
+        SHOTS.clear();
+        BRACES.clear();
+        generation = snapshot;
         prediction = null;
         world = current;
     }
 
     private static double now() { return GpuSkillFx.visualTimeNanos() / 50_000_000.0; }
 
-    public static BonePose sample(int actor) {
+    public static ActionView actionView(int actor) {
         checkWorld();
         Clip clip = CLIPS.get(actor);
-        var mc = Minecraft.getInstance();
-        if (clip == null || mc.level == null || mc.level.getEntity(actor) == null
-                || !mc.level.getEntity(actor).isAlive()) return BonePose.REST;
-        double elapsed = now() - clip.start;
+        if (!valid(actor, clip)) return null;
+        double elapsed = now(actor) - clip.start;
+        if (elapsed >= clip.duration + (clip.windup ? 8 : 0)) return null;
+        float phase = (float) Math.clamp(elapsed / clip.duration, 0, 1);
+        float weight = envelope(phase, clip.windup);
+        return new ActionView(clip.hero, clip.skill, phase, clip.windup, weight, clip.serial);
+    }
+
+    private static float envelope(float phase, boolean windup) {
+        return smooth(Math.min(1, phase / .12F)) * (windup ? 1 : 1 - smooth(Math.max(0, (phase - .78F) / .22F)));
+    }
+
+    private static double now(int actor) { return ClientHitFeedback.animationTicks(actor, now()); }
+
+    private static LivingEntity owner(int actor) {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getEntity(actor) instanceof LivingEntity living && living.isAlive() ? living : null;
+    }
+
+    private static boolean valid(int actor, Clip clip) {
+        if (clip == null || owner(actor) != clip.owner) return false;
+        String appearance = HeroAppearance.all().get(actor);
+        return appearance == null || appearance.equals(clip.hero);
+    }
+
+    private static void closeBrace(int actor, Brace brace) {
+        double now = now(actor);
+        float phase = smooth((float)Math.clamp((now - brace.start) / 4, 0, 1));
+        float amplitude = brace.amplitude * (brace.closing ? 1 - phase : phase);
+        BRACES.put(actor, new Brace(now, now + 4, true, brace.serial, brace.owner, amplitude));
+    }
+
+    /** Normalized confirmed projectile recoil over 2..4 ticks; -1 outside its local render lease. */
+    public static float shotPhase(int actor) {
+        checkWorld();
+        Shot shot = SHOTS.get(actor);
+        if (shot == null || owner(actor) != shot.owner) return -1;
+        double age = now(actor) - shot.start;
+        return age >= 0 && age < shot.duration ? (float)(age / shot.duration) : -1;
+    }
+
+    public static boolean shotEmpowered(int actor) { return shotPhase(actor) >= 0 && SHOTS.get(actor).empowered; }
+    public static boolean shotCannon(int actor) { return shotPhase(actor) >= 0 && SHOTS.get(actor).skill.equals("curtain_salvo"); }
+
+    public static float braceWeight(int actor) {
+        checkWorld();
+        Brace brace = BRACES.get(actor);
+        boolean confirmed = "pillager".equals(HeroAppearance.all().get(actor))
+                && SkeletonVisuals.hasStatus(actor, "pillager_curtain_salvo");
+        LivingEntity living = owner(actor);
+        // Status replay also reaches a late tracker who never observed the original CAST cue.
+        if (brace == null && confirmed && living != null) {
+            if (BRACES.size() >= MAX_ACTORS) BRACES.remove(BRACES.keySet().iterator().next());
+            double now = now(actor);
+            brace = new Brace(now, now + 1200, false, 0, living, 1);
+            BRACES.put(actor, brace);
+        } else if (brace != null && brace.serial == 0 && !brace.closing && !confirmed) {
+            closeBrace(actor, brace);
+            brace = BRACES.get(actor);
+        }
+        if (brace == null || living != brace.owner || now(actor) >= brace.until) return 0;
+        float blend = smooth((float)Math.clamp((now(actor) - brace.start) / 4, 0, 1));
+        return brace.amplitude * (brace.closing ? 1 - blend : blend);
+    }
+
+    public static BonePose sample(int actor) {
+        if (owner(actor) == null) return BonePose.REST;
+        BonePose action = actionSample(actor);
+        String hero = HeroAppearance.all().get(actor);
+        action = FeedbackActionAdapters.action(actor, hero, actionView(actor), action);
+        return FeedbackActionAdapters.add(action, FeedbackActionAdapters.receive(actor));
+    }
+
+    private static BonePose actionSample(int actor) {
+        checkWorld();
+        Clip clip = CLIPS.get(actor);
+        if (!valid(actor, clip)) return BonePose.REST;
+        double elapsed = now(actor) - clip.start;
         if (elapsed >= clip.duration + (clip.windup ? 8 : 0)) return BonePose.REST;
         float phase = (float) Math.clamp(elapsed / clip.duration, 0, 1);
-        float weight = smooth(Math.min(1, phase / .12F)) * (clip.windup ? 1 : 1 - smooth(Math.max(0, (phase - .78F) / .22F)));
+        float weight = envelope(phase, clip.windup);
         float blend = smooth(Math.min(1, phase / .12F));
         if (clip.windup) phase = Math.min(.3F, phase * .3F);
         BonePose result = clip.keyframes.isEmpty() ? pose(clip.profile, phase, weight, clip.power)
@@ -162,11 +285,23 @@ public final class PlayerActions {
 
     public static void apply(PlayerModel model, AvatarRenderState state) {
         if (HeroAppearance.inventoryState(state) || state.isSpectator || state.deathTime > 0) return;
+        if (DefaultCostumes.isMonster(HeroAppearance.all().get(state.id))) return;
         BonePose pose = sample(state.id);
         if (!pose.active()) return;
         pose.head().apply(model.head, pose.weight());
         pose.body().apply(model.body, pose.weight());
-        if (state.mainArm == HumanoidArm.LEFT) {
+        if ("pillager".equals(HeroAppearance.all().get(state.id))) {
+            ActionView clip = actionView(state.id);
+            boolean aim = clip == null || clip.skill().isEmpty() || clip.skill().equals("powder_bolt") || clip.skill().equals("curtain_salvo");
+            float headPitch = aim ? model.head.xRot : 0, headYaw = aim ? model.head.yRot : 0;
+            if (state.mainArm == HumanoidArm.LEFT) {
+                targetArm(model.leftArm, mirror(pose.rightArm()), pose.weight(), headPitch, headYaw);
+                targetArm(model.rightArm, mirror(pose.leftArm()), pose.weight(), headPitch, headYaw);
+            } else {
+                targetArm(model.rightArm, pose.rightArm(), pose.weight(), headPitch, headYaw);
+                targetArm(model.leftArm, pose.leftArm(), pose.weight(), headPitch, headYaw);
+            }
+        } else if (state.mainArm == HumanoidArm.LEFT) {
             mirror(pose.rightArm()).apply(model.leftArm, pose.weight());
             mirror(pose.leftArm()).apply(model.rightArm, pose.weight());
         } else {
@@ -184,9 +319,18 @@ public final class PlayerActions {
         model.leftPants.loadPose(model.leftLeg.storePose());
     }
 
+    private static void targetArm(ModelPart part, BonePose.Joint joint, float weight, float headPitch, float headYaw) {
+        part.x += joint.x() * weight; part.y += joint.y() * weight; part.z += joint.z() * weight;
+        // PAPER kit items already add vanilla ArmPose.ITEM; replace that shoulder angle for an upright two-hand grip.
+        part.xRot = lerp(part.xRot, joint.pitch() + headPitch, weight);
+        part.yRot = lerp(part.yRot, joint.yaw() + headYaw, weight);
+        part.zRot = lerp(part.zRot, joint.roll(), weight);
+    }
+
     public static void root(AvatarRenderState state, PoseStack stack) {
         if (HeroAppearance.inventoryState(state) || state.isSpectator || state.deathTime > 0) return;
-        BonePose pose = sample(state.id);
+        boolean monster = DefaultCostumes.isMonster(HeroAppearance.all().get(state.id));
+        BonePose pose = monster ? FeedbackActionAdapters.receive(state.id) : sample(state.id);
         if (!pose.active()) return;
         float weight = pose.weight();
         stack.translate(pose.x() * weight, pose.y() * weight, pose.z() * weight);
@@ -200,9 +344,25 @@ public final class PlayerActions {
     public static boolean hand(int actor, HumanoidArm arm, PoseStack stack) {
         BonePose pose = sample(actor);
         if (!pose.active()) return false;
+        if (FeedbackActionAdapters.firstPerson(actor, arm, stack, pose)) return true;
         BonePose.Joint joint = armJoint(actor, arm, pose);
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         float weight = pose.weight();
+        if ("pillager".equals(HeroAppearance.all().get(actor))) {
+            LivingEntity living = owner(actor);
+            boolean primary = living == null || arm == living.getMainArm();
+            float mirror = living != null && living.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
+            float steadyPitch = primary ? -1.553F : -1.431F;
+            float steadyYaw = (primary ? -.157F : .506F) * mirror;
+            float steadyRoll = (primary ? -.035F : .14F) * mirror;
+            // The native first-person display is already level. Move only the charged/fired deltas from that grip.
+            stack.translate(joint.x() * weight / 32, -joint.y() * weight / 32 + pose.y() * .2F,
+                    -joint.z() * weight / 32 + pose.z() * .2F);
+            stack.mulPose(Axis.XP.rotation((joint.pitch() - steadyPitch) * weight * .22F));
+            stack.mulPose(Axis.YP.rotation((joint.yaw() - steadyYaw) * weight * .30F));
+            stack.mulPose(Axis.ZP.rotation((joint.roll() - steadyRoll) * weight * .28F));
+            return true;
+        }
         // First-person exaggeration is deliberately smaller than the third-person body pose.
         stack.translate(joint.x() * weight / 32 + side * -.05F * weight,
                 -joint.y() * weight / 32 + .055F * weight, -joint.z() * weight / 24 - .08F * weight);
@@ -213,7 +373,7 @@ public final class PlayerActions {
     }
 
     public static boolean active(int actor) { return sample(actor).active(); }
-    public static boolean empowered(int actor) { Clip clip = CLIPS.get(actor); return clip != null && clip.empowered; }
+    public static boolean empowered(int actor) { checkWorld(); Clip clip = CLIPS.get(actor); return valid(actor, clip) && actionView(actor) != null && clip.empowered; }
 
     /** Render-only weapon endpoints, relative to the avatar's feet in world axes. */
     public static Vec3 weaponOffset(int actor, boolean right, boolean tip) {
@@ -223,6 +383,10 @@ public final class PlayerActions {
     public static Vec3 weaponOffset(int actor, boolean right, boolean tip, float partialTick) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.level.getEntity(actor) instanceof LivingEntity entity)) return Vec3.ZERO;
+        if (DefaultCostumes.isMonster(HeroAppearance.all().get(actor))) {
+            Vec3 endpoint = DefaultCostumes.anatomyOffset(actor, right, tip, partialTick);
+            if (endpoint != null) return endpoint;
+        }
         BonePose pose = sample(actor);
         JointView joint = new JointView(armJoint(actor, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, pose), pose.weight());
         Vector3f hand = new Vector3f(0, tip ? 13 : 9, tip ? -8 : 0);
@@ -377,7 +541,8 @@ public final class PlayerActions {
     }
 
     private static BonePose pose(String kind, float phase, float weight, float power) {
-        float strike = smooth(Math.clamp((phase - .25F) / .32F, 0, 1));
+        boolean ranged = kind.equals("bow") || kind.equals("crossbow");
+        float strike = smooth(Math.clamp((phase - (ranged ? .25F : .30F)) / (ranged ? .32F : .15F), 0, 1));
         float wave = (float) Math.sin(Math.PI * phase);
         float wind = smooth(Math.min(1, phase / .28F));
         float recovery = 1 - smooth(Math.max(0, (phase - .6F) / .4F));

@@ -7,11 +7,11 @@
     "warden"
   ],
   "stats": {
-    "health": 1400,
+    "health": 1580,
     "attack_damage": 75.6,
     "ability_power": 56,
-    "armor": 23,
-    "magic_resist": 24,
+    "armor": 44,
+    "magic_resist": 38,
     "attack_speed": 1.1,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.7,
-    "move_speed": 0.093
+    "move_speed": 0.095588
   },
   "growth": {
     "health": 46.41,
@@ -160,7 +160,15 @@
         "radius": 3.2,
         "outline": "#68D0C3"
       },
-      "summary": "以幽匿重爪震击近敌，留下声纹并沉默。"
+      "summary": "以幽匿重爪震击近敌，留下声纹并沉默。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
+      }
     },
     "listen": {
       "name": "幽匿听井",
@@ -262,7 +270,15 @@
         "every": 20,
         "hit": "repeat"
       },
-      "summary": "在地面布下听井，反复叠加声纹并致盲。自身获得一次弹道格挡。"
+      "summary": "在地面布下听井，反复叠加声纹并致盲。自身获得一次弹道格挡。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
+      }
     },
     "pursue": {
       "name": "循声索",
@@ -327,7 +343,15 @@
         "value": 2,
         "key": "sculk_echo"
       },
-      "summary": "拉近带有声纹的敌人并减速。满声纹目标还会恐惧。"
+      "summary": "拉近带有声纹的敌人并减速。满声纹目标还会恐惧。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "sonic": {
       "name": "贯岩音爆",
@@ -400,7 +424,15 @@
         "interruptOnSilence": false
       },
       "targetRange": 12,
-      "requireInitialTarget": true
+      "requireInitialTarget": true,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 110,
+          "cameraShake": {
+            "durationMs": 220
+          }
+        }
+      }
     }
   },
   "attackVisual": "sculk_wave",
@@ -415,6 +447,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 35,
+        "cameraShake": {
+          "amplitude": 0.025,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "warden",
@@ -431,5 +477,51 @@
     "hit": 0.8,
     "selection": 1.35,
     "push": 0.5
+  },
+  "presentation": {
+    "hurtProfile": "humanoid_heavy_80",
+    "hurtMaterialSound": "minecraft:block.deepslate.hit",
+    "feedback": {
+      "archetype": "heavy",
+      "hitstopMs": 85,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 180,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#63C9C1",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:block.anvil.hit",
+        "sub": "minecraft:entity.generic.big_fall",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
   }
 }

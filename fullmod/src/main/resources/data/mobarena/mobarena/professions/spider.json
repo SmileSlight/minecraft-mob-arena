@@ -7,11 +7,11 @@
     "spider"
   ],
   "stats": {
-    "health": 780,
+    "health": 740,
     "attack_damage": 64,
     "ability_power": 35,
-    "armor": 13,
-    "magic_resist": 16,
+    "armor": 26,
+    "magic_resist": 30,
     "attack_speed": 1.65,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.7,
-    "move_speed": 0.112
+    "move_speed": 0.102941
   },
   "growth": {
     "health": 33.32,
@@ -159,6 +159,14 @@
         "ticks": 6,
         "impact": "landing",
         "arc": 0.3
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
       }
     },
     "spool": {
@@ -197,6 +205,14 @@
       "charges": {
         "max": 3,
         "rechargeSeconds": 10
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
       }
     },
     "molt": {
@@ -272,7 +288,15 @@
       ],
       "input": "aimed",
       "summary": "留下假身后净化、带盾跃退并潜行。",
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "snare": {
       "name": "天罗大蛛网",
@@ -328,6 +352,14 @@
       "drag": {
         "startRange": 8,
         "maxLength": 12
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
       }
     },
     "ambush_hit_v6": {
@@ -372,6 +404,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 10,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "spider",
@@ -388,5 +434,51 @@
     "hit": 0.65,
     "selection": 1.15,
     "push": 0.35
+  },
+  "presentation": {
+    "hurtProfile": "arthropod_creeping",
+    "hurtMaterialSound": "minecraft:entity.spider.hurt",
+    "feedback": {
+      "archetype": "assassin",
+      "hitstopMs": 60,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 100,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#AC7B79",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:entity.player.attack.crit",
+        "sub": "minecraft:item.trident.return",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
   }
 }

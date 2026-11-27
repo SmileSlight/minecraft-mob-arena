@@ -21,7 +21,7 @@ public final class ServerAutoTarget {
     private ServerAutoTarget() {}
 
     public static boolean hostile(ServerPlayer owner, LivingEntity target) {
-        return ArenaFields.recipient(owner, target, "enemy") && !target.isInvisibleTo(owner)
+        return ArenaFields.recipient(owner, target, "enemy") && (!target.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, target))
                 && (target instanceof ServerPlayer || target instanceof Enemy || target.getType().getCategory() == MobCategory.MONSTER
                 || target instanceof Mob mob && mob.getTarget() == owner || ArenaStatuses.has(target, "enderman_offended_060")
                 || ArenaSummons.owner(target) != null);
@@ -143,7 +143,7 @@ public final class ServerAutoTarget {
         return owner.level().getEntitiesOfClass(LivingEntity.class, ArenaGeometry.searchBox(owner, from, to, margin),
                 entity -> entity != owner && entity != target && entity.isAlive() && !entity.isSpectator()
                         && !(entity instanceof net.minecraft.world.entity.decoration.ArmorStand)
-                        && (!planar || !entity.isInvisibleTo(owner) && CombatVision.entity(owner, entity)
+                        && (!planar || (!entity.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, entity)) && CombatVision.entity(owner, entity)
                                 && (crossLayers || ArenaCombatLayers.same(owner, entity)) && hasSight(owner, entity)))
                 .stream().noneMatch(entity -> {
                     double early = ArenaGeometry.contactFraction(owner, entity, from, to, margin, true);

@@ -7,11 +7,11 @@
     "elder_guardian"
   ],
   "stats": {
-    "health": 1200,
+    "health": 1280,
     "attack_damage": 47.6,
     "ability_power": 56,
-    "armor": 25,
-    "magic_resist": 27,
+    "armor": 40,
+    "magic_resist": 36,
     "attack_speed": 0.8,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0.1,
     "attack_range": 10.5,
-    "move_speed": 0.095
+    "move_speed": 0.097059
   },
   "growth": {
     "health": 40.46,
@@ -171,6 +171,15 @@
         "intervalTicks": 10,
         "interruptible": true,
         "interruptOnDamage": true
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 70,
+            "amplitude": 0.025
+          }
+        }
       }
     },
     "reef": {
@@ -213,7 +222,15 @@
         }
       ],
       "input": "aimed",
-      "summary": "升起海晶礁墙阻挡弹道和通行，并保护和加速自己。"
+      "summary": "升起海晶礁墙阻挡弹道和通行，并保护和加速自己。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "warding_tide": {
       "name": "潮甲护佑",
@@ -285,7 +302,15 @@
         "radius": 5,
         "outline": "#77DFCB"
       },
-      "summary": "净化自己和队友，赋予白盾与韧性。队友再获得免控黑盾。"
+      "summary": "净化自己和队友，赋予白盾与韧性。队友再获得免控黑盾。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "sanctum": {
       "name": "深海大潮眼",
@@ -351,7 +376,15 @@
         "duration": 61,
         "hit": "repeat"
       },
-      "summary": "唤起漩涡牵引、恐惧和减速敌人，分轮治疗队友。"
+      "summary": "唤起漩涡牵引、恐惧和减速敌人，分轮治疗队友。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "spine_guard": {
       "name": "棘壳紫幕",
@@ -393,7 +426,21 @@
       "falloff": 1
     },
     "projectileSpeed": 3,
-    "damageType": "physical"
+    "damageType": "physical",
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
+    }
   },
   "id": "elder_guardian",
   "passiveId": "spines",
@@ -409,5 +456,57 @@
     "hit": 0.8,
     "selection": 1.45,
     "push": 0.5
+  },
+  "presentation": {
+    "hurtProfile": "floating_hover",
+    "hurtMaterialSound": "minecraft:entity.elder_guardian.hurt",
+    "feedback": {
+      "archetype": "tidal",
+      "hitstopMs": 65,
+      "cameraShake": {
+        "amplitude": 0.025,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 120,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#83D5D1",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.guardian.attack",
+        "transient": "minecraft:entity.generic.splash",
+        "sub": "minecraft:block.bubble_column.whirlpool_ambient",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    },
+    "hover": {
+      "enabled": true,
+      "height": 0.4,
+      "bobAmplitude": 0.03,
+      "bobPeriodTicks": 72
+    }
   }
 }

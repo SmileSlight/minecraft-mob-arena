@@ -1,5 +1,7 @@
 # TODO：v7 怪物形态、掠夺者与战斗手感
 
+2026-11-28 的 `0.7.0-alpha.2` 已接通主要源码与资源。当前工作集中在真实客户端验收与发现问题后的修复。以下清单保留完成条件，工程映射和测试边界见[本批进度](../progress.zh-CN.md#fabric-070-alpha2)及[逐英雄映射](fabric-v7-mapping.zh-CN.md)。
+
 更新日期为 2026-11-27。已发布的 v6 基线位于 **`main`**。v7 第一批开发版 **0.7.0-alpha.1** 位于 **`codex/v7-arena-geometry`**，仍使用 Fabric 协议 v6、Minecraft Java 1.21.11 和 Java 21。P0 的战斗几何已接线，P1 的数值、弹仓和图标已备好。实机验收、掠夺者的运行时接入、19 位怪物重制和新命中反馈仍待完成。[本批进展与产物](../progress.zh-CN.md#fabric-070-alpha1--v7-战斗判定首批)
 
 v6 源码与产物通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 合入，v7 原稿、原图、五包归档与此清单由 [PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 合入。[发布记录](../progress.zh-CN.md#2026-11-27发布记录)

@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "visualOnly": true,
+  "adapters": [
+    "humanoid_agile_65",
+    "humanoid_heavy_65_80",
+    "mounted_duo",
+    "quadruped_beast",
+    "floating_hover",
+    "arthropod_creeping",
+    "elastic_cube_gel"
+  ],
+  "aliases": {
+    "humanoid_heavy_65": "humanoid_heavy_65_80",
+    "humanoid_heavy_80": "humanoid_heavy_65_80",
+    "hover": "floating_hover",
+    "gel": "elastic_cube_gel"
+  },
+  "touchpoints": [
+    "basic_release",
+    "skill_release",
+    "confirmed_hit",
+    "receive_basic",
+    "receive_skill"
+  ],
+  "bounds": {
+    "hurtDegrees": [
+      0,
+      14
+    ],
+    "recoilTicks": [
+      2,
+      4
+    ],
+    "rootOffsetBlocks": 0.18,
+    "maxActors": 1024,
+    "maxFileBytes": 65536
+  },
+  "heroes": {
+    "bee": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 55,
+      "hurtDegrees": 8,
+      "recoilTicks": 3
+    },
+    "blaze": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 65,
+      "hurtDegrees": 8,
+      "recoilTicks": 3
+    },
+    "cave_spider": {
+      "rigAdapter": "arthropod_creeping",
+      "hurtProfile": "arthropod_creeping",
+      "radiusTier": 55,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "charged_creeper": {
+      "rigAdapter": "quadruped_beast",
+      "hurtProfile": "quadruped_beast",
+      "radiusTier": 65,
+      "hurtDegrees": 8,
+      "recoilTicks": 3
+    },
+    "chicken_jockey": {
+      "rigAdapter": "mounted_duo",
+      "hurtProfile": "mounted_duo",
+      "radiusTier": 55,
+      "hurtDegrees": 4,
+      "recoilTicks": 3
+    },
+    "creeper": {
+      "rigAdapter": "quadruped_beast",
+      "hurtProfile": "quadruped_beast",
+      "radiusTier": 65,
+      "hurtDegrees": 8,
+      "recoilTicks": 3
+    },
+    "drowned": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 10,
+      "recoilTicks": 3
+    },
+    "elder_guardian": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 80,
+      "hurtDegrees": 2,
+      "recoilTicks": 3
+    },
+    "ender_dragon": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 80,
+      "hurtDegrees": 2,
+      "recoilTicks": 3
+    },
+    "enderman": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 10,
+      "recoilTicks": 3
+    },
+    "ghast": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 80,
+      "hurtDegrees": 2,
+      "recoilTicks": 3
+    },
+    "guardian": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 65,
+      "hurtDegrees": 8,
+      "recoilTicks": 3
+    },
+    "iron_golem": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 80,
+      "hurtDegrees": 2,
+      "recoilTicks": 3
+    },
+    "killer_rabbit": {
+      "rigAdapter": "quadruped_beast",
+      "hurtProfile": "quadruped_beast",
+      "radiusTier": 55,
+      "hurtDegrees": 8,
+      "recoilTicks": 3
+    },
+    "magma_cube": {
+      "rigAdapter": "elastic_cube_gel",
+      "hurtProfile": "elastic_cube_gel",
+      "radiusTier": 80,
+      "hurtDegrees": 0,
+      "recoilTicks": 3
+    },
+    "mutant_zombie": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 80,
+      "hurtDegrees": 2,
+      "recoilTicks": 3
+    },
+    "panda": {
+      "rigAdapter": "quadruped_beast",
+      "hurtProfile": "quadruped_beast",
+      "radiusTier": 80,
+      "hurtDegrees": 2,
+      "recoilTicks": 3
+    },
+    "phantom": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 65,
+      "hurtDegrees": 8,
+      "recoilTicks": 3
+    },
+    "piglin": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 10,
+      "recoilTicks": 3
+    },
+    "piglin_brute": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 65,
+      "hurtDegrees": 5,
+      "recoilTicks": 3
+    },
+    "pillager": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 10,
+      "recoilTicks": 3
+    },
+    "ravager": {
+      "rigAdapter": "quadruped_beast",
+      "hurtProfile": "quadruped_beast",
+      "radiusTier": 80,
+      "hurtDegrees": 2,
+      "recoilTicks": 3
+    },
+    "silverfish": {
+      "rigAdapter": "arthropod_creeping",
+      "hurtProfile": "arthropod_creeping",
+      "radiusTier": 55,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "skeleton": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 10,
+      "recoilTicks": 3
+    },
+    "skeleton_horse_rider": {
+      "rigAdapter": "mounted_duo",
+      "hurtProfile": "mounted_duo",
+      "radiusTier": 80,
+      "hurtDegrees": 4,
+      "recoilTicks": 3
+    },
+    "slime": {
+      "rigAdapter": "elastic_cube_gel",
+      "hurtProfile": "elastic_cube_gel",
+      "radiusTier": 65,
+      "hurtDegrees": 0,
+      "recoilTicks": 3
+    },
+    "spider": {
+      "rigAdapter": "arthropod_creeping",
+      "hurtProfile": "arthropod_creeping",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "spider_jockey": {
+      "rigAdapter": "mounted_duo",
+      "hurtProfile": "mounted_duo",
+      "radiusTier": 80,
+      "hurtDegrees": 4,
+      "recoilTicks": 3
+    },
+    "stray": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 10,
+      "recoilTicks": 3
+    },
+    "warden": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 80,
+      "hurtDegrees": 2,
+      "recoilTicks": 3
+    },
+    "wither": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 80,
+      "hurtDegrees": 2,
+      "recoilTicks": 3
+    },
+    "wither_skeleton": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 10,
+      "recoilTicks": 3
+    },
+    "zombie": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 65,
+      "hurtDegrees": 5,
+      "recoilTicks": 3
+    },
+    "zombified_piglin": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 65,
+      "hurtDegrees": 5,
+      "recoilTicks": 3
+    }
+  }
+}

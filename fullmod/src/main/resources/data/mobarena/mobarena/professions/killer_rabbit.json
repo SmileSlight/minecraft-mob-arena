@@ -7,11 +7,11 @@
     "killer_rabbit"
   ],
   "stats": {
-    "health": 660,
+    "health": 640,
     "attack_damage": 68,
     "ability_power": 35,
     "armor": 24,
-    "magic_resist": 17,
+    "magic_resist": 28,
     "attack_speed": 1.25,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.6,
-    "move_speed": 0.12
+    "move_speed": 0.104412
   },
   "growth": {
     "health": 41.65,
@@ -167,7 +167,15 @@
         "arc": 0.42,
         "ticks": 6
       },
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "nap": {
       "name": "噬喉",
@@ -247,7 +255,15 @@
       ],
       "input": "instant_buff",
       "summary": "咬住近处敌人，按其已损生命追加伤害。消耗裂口时增伤并附加重伤。",
-      "targetRange": 2.6
+      "targetRange": 2.6,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "sneeze": {
       "name": "脱刃步",
@@ -279,7 +295,15 @@
       ],
       "input": "aimed",
       "summary": "后退并获得一次短暂的法术格挡。",
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "grove": {
       "name": "赤瞳断头斩",
@@ -317,7 +341,15 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "挥出裂齿，处决低血量敌人。其他目标受到真实伤害。"
+      "summary": "挥出裂齿，处决低血量敌人。其他目标受到真实伤害。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     }
   },
   "attackVisual": "panda_hit",
@@ -332,6 +364,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 10,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "killer_rabbit",
@@ -347,6 +393,50 @@
   "presentation": {
     "appearance": {
       "model": "killer_rabbit"
+    },
+    "hurtProfile": "quadruped_beast",
+    "hurtMaterialSound": "minecraft:entity.rabbit.hurt",
+    "feedback": {
+      "archetype": "assassin",
+      "hitstopMs": 60,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 100,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#E0C6BA",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:entity.player.attack.crit",
+        "sub": "minecraft:item.trident.return",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "combatRadii": {

@@ -7,11 +7,11 @@
     "creeper"
   ],
   "stats": {
-    "health": 850,
+    "health": 980,
     "attack_damage": 58.8,
     "ability_power": 28,
-    "armor": 13,
-    "magic_resist": 13,
+    "armor": 32,
+    "magic_resist": 34,
     "attack_speed": 1.45,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.5,
-    "move_speed": 0.105
+    "move_speed": 0.1
   },
   "growth": {
     "health": 33.32,
@@ -143,6 +143,14 @@
         "minMultiplier": 1,
         "maxMultiplier": 1.8,
         "scaleRadius": true
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
       }
     },
     "leap": {
@@ -181,7 +189,15 @@
         "count": 2,
         "windowTicks": 80
       },
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
+      }
     },
     "defuse": {
       "name": "高压壳",
@@ -247,7 +263,15 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "净化软控制，获得白盾与弹道格挡。高怒施放时点燃高压引信。"
+      "summary": "净化软控制，获得白盾与弹道格挡。高怒施放时点燃高压引信。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
+      }
     },
     "overload": {
       "name": "十字过载核心",
@@ -364,7 +388,15 @@
         "hit": "once"
       },
       "summary": "预警后引爆十字区域。高压引信使爆炸破甲，并将外端敌人拉向中心。",
-      "consumeBuff": "charged_fuse_060"
+      "consumeBuff": "charged_fuse_060",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 110,
+          "cameraShake": {
+            "durationMs": 240
+          }
+        }
+      }
     },
     "anger_hit": {
       "name": "普攻引燃",
@@ -443,6 +475,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 20,
+        "cameraShake": {
+          "amplitude": 0.025,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "creeper",
@@ -459,5 +505,51 @@
     "hit": 0.65,
     "selection": 0.95,
     "push": 0.35
+  },
+  "presentation": {
+    "hurtProfile": "quadruped_beast",
+    "hurtMaterialSound": "minecraft:block.moss.hit",
+    "feedback": {
+      "archetype": "explosive",
+      "hitstopMs": 85,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 180,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#C6E46C",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.blaze.shoot",
+        "transient": "minecraft:entity.generic.explode",
+        "sub": "minecraft:entity.generic.extinguish_fire",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
   }
 }

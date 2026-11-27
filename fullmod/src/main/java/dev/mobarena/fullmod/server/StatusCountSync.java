@@ -106,7 +106,8 @@ public final class StatusCountSync {
         return source.isAlive() && !source.isRemoved() && !source.isSpectator() && ArenaServer.active(source)
                 && source.level() == target.level() && target.isAlive() && !target.isRemoved() && !target.isSpectator()
                 && source.distanceToSqr(target) < 96 * 96 && source.level().hasChunkAt(target.blockPosition())
-                && ArenaFields.recipient(source, target, "enemy") && !target.isInvisibleTo(source)
+                && ArenaFields.recipient(source, target, "enemy")
+                && (!target.isInvisibleTo(source) || PillagerRuntime.revealed(source, target))
                 && CombatVision.entity(source, target);
     }
 

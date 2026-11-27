@@ -14,6 +14,8 @@ public final class MobArena implements ModInitializer {
         Wire.init();
         SceneStatusPackets.register();
         ArenaGeometryPackets.register();
+        FeedbackPackets.register();
+        PillagerPackets.register();
         ArenaServer.init();
     }
 }

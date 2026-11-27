@@ -41,7 +41,12 @@ public final class PlanarGeometry {
             }
             case "ring" -> {
                 double distance = Math.sqrt(distanceSqr), inner = num(area, "innerRadius", radius * .5), core = num(area, "centerRadius", 0);
-                yield core > 0 && distance <= core + hitRadius || distance <= radius + hitRadius && distance + hitRadius >= inner;
+                String anchor = str(area, "anchor", "fixed");
+                // Planted ground rings test the target center like ground circles.
+                // Existing fixed sword/spear rings are melee sweeps and retain contact.
+                double extent = anchor.equals("ground") ? 0 : hitRadius;
+                yield core > 0 && distance <= core + extent + EPSILON
+                        || distance <= radius + extent + EPSILON && distance + extent + EPSILON >= inner;
             }
             case "line" -> nearRectangle(along, side, 0, length, radius, hitRadius);
             case "box" -> nearRectangle(along, side, 0, length, num(area, "width", radius * 2) / 2, hitRadius);

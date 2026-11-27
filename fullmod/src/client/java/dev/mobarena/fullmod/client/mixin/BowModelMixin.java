@@ -4,6 +4,7 @@ import dev.mobarena.fullmod.client.SkeletonClient;
 import dev.mobarena.fullmod.client.BowCycle;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.PlayerActions;
+import dev.mobarena.fullmod.client.PillagerWeaponVisuals;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -24,6 +25,16 @@ abstract class BowModelMixin {
                                      ItemDisplayContext display, Level level, ItemOwner owner, int seed) {
         if (model == null || !model.getNamespace().equals("mobarena")) return model;
         String path=model.getPath(), hero=ClientRoster.heroOfModel(path);
+        if (path.equals("pillager_crossbow")) hero = "pillager";
+        boolean hand = display.firstPerson() || display == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                || display == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        // Every held Pillager slot uses the same real crossbow and the same
+        // accepted magazine state. GUI skill icons retain their separate art.
+        if (hero.equals("pillager") && hand && (path.startsWith("kit/") || path.startsWith("skill_icon/") || path.equals("pillager_crossbow"))) {
+            LivingEntity living = owner == null ? null : owner.asLivingEntity();
+            if (living == null) return Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero, false, -1));
+            return Identifier.fromNamespaceAndPath("mobarena", PillagerWeaponVisuals.selector(living.getId()));
+        }
         if (display==ItemDisplayContext.GUI && path.startsWith("kit/")) {
             int slot=switch(ClientRoster.role(path)){case "q"->2;case "w"->3;case "e"->4;case "r"->5;case "passive"->6;default->0;};
             if (slot>0) {

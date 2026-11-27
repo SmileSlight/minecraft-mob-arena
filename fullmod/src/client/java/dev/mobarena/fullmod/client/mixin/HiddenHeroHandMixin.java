@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.mobarena.fullmod.client.BowCycle;
 import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.DefaultCostumes;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.PlayerActions;
 import dev.mobarena.fullmod.client.SkeletonArcherCostume;
@@ -42,7 +43,9 @@ abstract class HiddenHeroHandMixin {
             at = @At("HEAD"), cancellable = true)
     private void mobarena$hideConcealedWeapon(PoseStack pose, SubmitNodeCollector collector, int light,
                                             EntityRenderState state, float yaw, float pitch, CallbackInfo ci) {
-        if (state instanceof AvatarRenderState avatar && HeroAppearance.concealed(avatar)) ci.cancel();
+        if (state instanceof AvatarRenderState avatar && (HeroAppearance.concealed(avatar)
+                || HeroAppearance.disguised(avatar)
+                && DefaultCostumes.isMonster(HeroAppearance.all().get(avatar.id)))) ci.cancel();
     }
 
     @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)

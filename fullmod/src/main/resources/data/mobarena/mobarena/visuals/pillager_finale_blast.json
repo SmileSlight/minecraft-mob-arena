@@ -1,0 +1,10 @@
+{
+  "name": "终章猩金星爆",
+  "particle": "dust",
+  "color": "#ED674A",
+  "sound": "",
+  "pattern": "ring",
+  "count": 16,
+  "size": 0.65,
+  "duration": 8
+}

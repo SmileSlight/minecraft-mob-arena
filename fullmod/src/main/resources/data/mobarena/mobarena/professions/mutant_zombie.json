@@ -7,11 +7,11 @@
     "mutant_zombie"
   ],
   "stats": {
-    "health": 1650,
+    "health": 1620,
     "attack_damage": 64.4,
     "ability_power": 0,
-    "armor": 38,
-    "magic_resist": 32,
+    "armor": 42,
+    "magic_resist": 34,
     "attack_speed": 1.25,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3,
-    "move_speed": 0.1
+    "move_speed": 0.095588
   },
   "growth": {
     "health": 46.65,
@@ -162,6 +162,14 @@
         "minMultiplier": 1,
         "maxMultiplier": 2,
         "scaleRadius": true
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
       }
     },
     "rend": {
@@ -207,6 +215,14 @@
         "duration": 12,
         "range": 10,
         "outline": "#D7AD65"
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
       }
     },
     "ironhide": {
@@ -245,6 +261,14 @@
       "startBuff": {
         "key": "mutant_zombie_regeneration_v6",
         "duration": 40
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
       }
     },
     "carrion": {
@@ -302,6 +326,14 @@
       "startBuff": {
         "key": "cc_immune",
         "duration": 10
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 100,
+          "cameraShake": {
+            "durationMs": 220
+          }
+        }
       }
     }
   },
@@ -317,6 +349,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 35,
+        "cameraShake": {
+          "amplitude": 0.025,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "mutant_zombie",
@@ -332,6 +378,50 @@
   "presentation": {
     "appearance": {
       "model": "mutant_zombie"
+    },
+    "hurtProfile": "humanoid_heavy_80",
+    "hurtMaterialSound": "minecraft:entity.zombie.hurt",
+    "feedback": {
+      "archetype": "heavy",
+      "hitstopMs": 85,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 180,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#A8BD82",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:block.anvil.hit",
+        "sub": "minecraft:entity.generic.big_fall",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "combatRadii": {

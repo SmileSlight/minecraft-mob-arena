@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientObjects;
 import dev.mobarena.fullmod.client.ClientControl;
+import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.ClientArenaGeometry;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import dev.mobarena.fullmod.client.SkeletonClient;
@@ -162,6 +163,8 @@ public final class SkeletonVisuals {
         String skill = CueIds.skill(snapshot, hero, cue.skill());
         String kind;
         if (cue.skill() == -1) {
+            // Each real Pillager pellet/rocket has its own magazine Region, including item-model fallback.
+            if (hero.equals("pillager")) return;
             kind = switch (cue.phase()) {
                 case Wire.CUE_CAST, Wire.CUE_PROJECTILE -> "basic:" + hero + "|" + cue.serial()
                         + ((cue.flags() & Wire.CUE_EMPOWERED) != 0 ? "|charged" : "");
@@ -240,6 +243,8 @@ public final class SkeletonVisuals {
         if (level == null) return;
         NativeSkillScenes.fx(fx);
         String kind = fx.kind();
+        // Optional source-style metadata is consumed by native scenes; legacy clients retain typed shields.
+        if (kind.startsWith("shield_style:") || kind.startsWith("shield_style_end:")) return;
         if (kind.startsWith("zone_end:")) {
             String serial = kind.substring("zone_end:".length());
             active.removeIf(t -> t.kind.startsWith("zone:" + serial + ":"));
@@ -762,6 +767,7 @@ public final class SkeletonVisuals {
                     sample.remaining(), CastSource.REGION, sample.definition());
         }
         void semanticObject(ClientObjects.Sample sample) {
+            if (!CombatVisibility.region(Minecraft.getInstance(), sample.center())) return;
             if (NativeSkillScenes.hasObject(sample.kind())) return;
             effectOwner = sample.actor();
             boolean pad = sample.kind().equals("pad");
@@ -773,6 +779,9 @@ public final class SkeletonVisuals {
             effectOwner = t.fx.owner();
             Vec3 pos = t.origin;
             Entity owner = level.getEntity(t.fx.owner());
+            if (attached(t.kind)) {
+                if (owner instanceof LivingEntity living && !CombatVisibility.feedback(Minecraft.getInstance(), living)) return;
+            } else if (!CombatVisibility.region(Minecraft.getInstance(), pos)) return;
             Vec3 feet = owner == null ? pos : owner.getPosition(partial);
             if(t.kind.startsWith("zone:")) {
                 String[] tag=t.kind.split(":",3);
@@ -795,7 +804,7 @@ public final class SkeletonVisuals {
             }
             if (t.kind.startsWith("shield:")) {
                 if (NativeSkillScenes.hasAttached(t.kind)) return;
-                if (owner == null || !owner.isAlive() || owner.isInvisible()) return;
+                if (owner == null || !owner.isAlive()) return;
                 String id = t.kind.substring("shield:".length());
                 if (!V6SkillArt.shield(id)) return;
                 boolean facingShield = id.equals("projectile") || id.equals("spell");
@@ -810,7 +819,7 @@ public final class SkeletonVisuals {
                 return;
             }
             if (t.kind.startsWith("summon:")) {
-                if (owner == null || !owner.isAlive() || owner.isInvisible()) return;
+                if (owner == null || !owner.isAlive()) return;
                 String hero = t.kind.substring("summon:".length());
                 if (!V6SkillArt.summon(hero)) return;
                 float width = Math.max(.52f, owner.getBbWidth());
@@ -820,7 +829,7 @@ public final class SkeletonVisuals {
             }
             if(t.kind.startsWith("status:")) {
                 if (NativeSkillScenes.hasAttached(t.kind)) return;
-                if(owner==null || !owner.isAlive() || owner.isInvisible()) return;
+                if(owner==null || !owner.isAlive()) return;
                 String requested=t.kind.substring("status:".length());
                 if (NativeSkillScenes.privateStackStatus(requested) && (owner == Minecraft.getInstance().player
                         || dev.mobarena.fullmod.client.ClientStatusCounts.privateCount(owner.getId(), requested) <= 0)) return;
@@ -987,6 +996,7 @@ public final class SkeletonVisuals {
         }
         private void cast(String hero,String skill,Vec3 center,Vec3 direction,float age,float remaining,CastSource source,
                           JsonObject definition) {
+            if (!CombatVisibility.region(Minecraft.getInstance(), center)) return;
             Vec3 areaCenter = center;
             JsonObject area=ClientRoster.object(definition,"area");
             if (NativeSkillScenes.has(hero, skill, definition)) return;

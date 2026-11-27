@@ -31,6 +31,18 @@ final class NativeSceneSchema {
             require(entries.size() <= 1024, "Too many attached scenes");
             for (var entry : entries.entrySet()) scene(object(entry.getValue()));
         }
+        if (root.has("heroShields")) {
+            JsonObject heroes = object(root.get("heroShields"));
+            require(heroes.size() <= 256, "Too many shield source heroes");
+            for (var hero : heroes.entrySet()) {
+                JsonObject entries = object(hero.getValue());
+                require(entries.size() <= 6, "Too many source shield types");
+                for (var entry : entries.entrySet()) {
+                    require(object(root.get("shields")).has(entry.getKey()), "Unknown source shield type");
+                    scene(object(entry.getValue()));
+                }
+            }
+        }
         for (String key : Set.of("objects", "visuals")) {
             JsonObject entries = object(root.get(key));
             require(entries.size() <= 256, "Too many scene bindings");
@@ -60,6 +72,7 @@ final class NativeSceneSchema {
         string(value, "hero", ""); string(value, "skill", "");
         for (String key : Set.of("stage", "windup")) if (value.has(key)) require(STAGES.contains(string(value, key, "")), "Invalid binding stage");
         number(value, "radius", 1);
+        flag(value, "empowered");
     }
 
     private static void scene(JsonObject value) {
@@ -76,7 +89,7 @@ final class NativeSceneSchema {
                 require(SPACES.contains(string(layer, "space", "")) && MOTIONS.contains(string(layer, "motion", "")), "Invalid scene space or motion");
                 require(Set.of("x", "y", "z").contains(string(layer, "axis", "y")), "Invalid spin axis");
                 for (String key : Set.of("id", "whenBuff", "whenConsumedBuff", "subject", "terrain")) string(layer, key, "");
-                for (String key : Set.of("pitch", "forward", "billboard", "boundary")) flag(layer, key);
+                for (String key : Set.of("pitch", "forward", "billboard", "boundary", "whenEmpowered")) flag(layer, key);
                 for (String key : Set.of("scale", "offset", "rotation")) if (layer.has(key)) vector(layer.get(key), key.equals("scale"));
                 double alpha = number(layer, "alpha", 1), delay = number(layer, "delay", 0), duration = number(layer, "duration", 1);
                 require(alpha >= 0 && alpha <= 1 && delay >= 0 && duration > 0 && delay + duration <= 1.001, "Invalid layer timing or alpha");

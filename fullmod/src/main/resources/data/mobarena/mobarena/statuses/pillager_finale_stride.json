@@ -1,0 +1,14 @@
+{
+  "name": "狂欢加速",
+  "description": "射出终章礼炮后短暂加速。",
+  "kind": "buff",
+  "mechanic": "haste",
+  "duration": 36,
+  "maxStacks": 1,
+  "stats": {},
+  "color": "#E89558",
+  "icon": "FIREWORK_ROCKET",
+  "priority": 32,
+  "tenacity": false,
+  "interval": 20
+}

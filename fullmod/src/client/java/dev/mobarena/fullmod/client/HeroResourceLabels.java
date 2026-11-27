@@ -50,7 +50,7 @@ final class HeroResourceLabels {
         if (count <= 0) return null;
         var definition = ArenaCatalog.clientSnapshot().buff(key);
         int maximum = ClientStatusCounts.privateMaximum(entity, key);
-        if (maximum <= 1) return null;
+        if (maximum <= 1 && !key.equals("pillager_omen")) return null;
         String name = ClientRoster.string(definition, "name", key);
         int color = parseColor(ClientRoster.string(definition, "color", "#9FDBDA"));
         double partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -75,7 +75,7 @@ final class HeroResourceLabels {
             for (String key : ClientStatusCounts.privateKeys(id).stream().sorted().toList()) {
                 Counter value = counter(id, key);
                 if (value == null || labels.size() >= MAX_LABELS) continue;
-                String text = value.name() + " " + value.count() + "/" + value.maximum();
+                String text = value.maximum() == 1 ? value.name() : value.name() + " " + value.count() + "/" + value.maximum();
                 Vec3 position = entity.getPosition(partial).add(0, entity.getBbHeight() + .45 + row++ * .47, 0);
                 labels.add(new Label(position, new Quaternionf(context.camera().rotation()), Component.literal(text).getVisualOrderText(),
                         client.font.width(text), value.count(), value.maximum(), value.color()));
@@ -136,8 +136,10 @@ final class HeroResourceLabels {
         for (String key : ClientStatusCounts.privateKeys(entity.getId()).stream().sorted().toList()) {
             Counter counter = counter(entity.getId(), key);
             if (counter == null) continue;
-            lines.add(SkeletonGuide.text(counter.name() + " " + counter.count() + "/" + counter.maximum(), counter.color()));
-            lines.add(SkeletonGuide.colored("本人施加 " + counter.count() + " 层；其他施加者的层数不计入此标记。", 0xb3c7c3));
+            lines.add(SkeletonGuide.text(counter.maximum() == 1 ? counter.name()
+                    : counter.name() + " " + counter.count() + "/" + counter.maximum(), counter.color()));
+            lines.add(SkeletonGuide.colored(counter.maximum() == 1 ? "本人施加的标记。"
+                    : "本人施加 " + counter.count() + " 层；其他施加者的层数不计入此标记。", 0xb3c7c3));
             if (!counter.description().isEmpty()) lines.add(SkeletonGuide.colored(counter.description(), 0xe6e5d9));
             lines.add(SkeletonGuide.colored("本人标记最晚到期剩余 " + SkeletonGuide.value(counter.remaining() / 20.0) + " 秒", 0xb3c7c3));
         }

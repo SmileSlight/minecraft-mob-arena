@@ -3,9 +3,10 @@
   "maxStacks": 1,
   "duration": 60,
   "stats": {
-    "armor": 16
+    "armor": 16,
+    "magic_resist": 12
   },
-  "description": "炉棒环绕自身并提高护甲。",
+  "description": "炉棒环绕自身，提高16点护甲和12点魔抗。",
   "kind": "buff",
   "mechanic": "none",
   "strength": 0,

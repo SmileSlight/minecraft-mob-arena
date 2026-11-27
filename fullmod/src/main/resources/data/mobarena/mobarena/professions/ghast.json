@@ -7,11 +7,11 @@
     "ghast"
   ],
   "stats": {
-    "health": 900,
+    "health": 880,
     "attack_damage": 44.8,
     "ability_power": 84,
-    "armor": 7,
-    "magic_resist": 16,
+    "armor": 24,
+    "magic_resist": 36,
     "attack_speed": 0.78,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 11.5,
-    "move_speed": 0.095
+    "move_speed": 0.097059
   },
   "growth": {
     "health": 28.56,
@@ -124,6 +124,14 @@
       "charges": {
         "max": 2,
         "rechargeSeconds": 9
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 170
+          }
+        }
       }
     },
     "feint": {
@@ -162,7 +170,15 @@
           "oncePerCast": true
         }
       ],
-      "summary": "投出虚泪并留下假身。敌人试图拍返假弹时，假弹会当场爆开。"
+      "summary": "投出虚泪并留下假身。敌人试图拍返假弹时，假弹会当场爆开。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 170
+          }
+        }
+      }
     },
     "updraft": {
       "name": "幽烟虚行",
@@ -200,11 +216,19 @@
       "recast": {
         "count": 2,
         "windowTicks": 80
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 170
+          }
+        }
       }
     },
     "salvo": {
       "name": "三声长恸",
-      "description": "支付60点生命，对自身4格内敌人施加0.8秒恐惧。引导3秒，首发预警0.75秒，之后每1秒发射一轮魂火。魂火最远飞24格，爆炸对半径2.2格内的敌人造成55/70/85/100/115（+42%法术强度）点魔法伤害并引燃2秒。魂火可被拍返。",
+      "description": "支付60点生命，对自身4格内敌人施加0.8秒恐惧并向外震退。引导3秒，首发预警0.75秒，之后每1秒发射一轮魂火。魂火最远飞24格，爆炸对半径2.2格内的敌人造成55/70/85/100/115（+42%法术强度）点魔法伤害并引燃2秒。魂火可被拍返。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 5,
@@ -236,6 +260,13 @@
           "amount": 0,
           "duration": 16,
           "firstPulse": true
+        },
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 0.8,
+          "firstPulse": true,
+          "radial": true
         }
       ],
       "area": {
@@ -248,13 +279,22 @@
         "outline": "#DFB7C1",
         "delay": 15
       },
-      "summary": "先恐惧贴身敌人，随后连续发射三轮远程魂火。引导可被受击和硬控打断。",
+      "summary": "先恐惧并震退贴身敌人，随后连续发射三轮远程魂火。引导可被受击和硬控打断。",
       "healthCost": 60,
       "channel": {
         "durationTicks": 60,
         "intervalTicks": 20,
         "interruptible": true,
         "interruptOnDamage": true
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 70,
+            "amplitude": 0.025
+          }
+        }
       }
     },
     "cry_guard": {
@@ -302,7 +342,21 @@
       "falloff": 1
     },
     "projectileSpeed": 2.1,
-    "damageType": "physical"
+    "damageType": "physical",
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
+    }
   },
   "id": "ghast",
   "passiveId": "return_to_sender",
@@ -317,9 +371,53 @@
   "presentation": {
     "hover": {
       "enabled": true,
-      "height": 0.35,
+      "height": 0.8,
       "bobAmplitude": 0.03,
       "bobPeriodTicks": 72
+    },
+    "hurtProfile": "floating_hover",
+    "hurtMaterialSound": "minecraft:entity.ghast.hurt",
+    "feedback": {
+      "archetype": "explosive",
+      "hitstopMs": 80,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 170,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#E8DEDE",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.blaze.shoot",
+        "transient": "minecraft:entity.generic.explode",
+        "sub": "minecraft:entity.generic.extinguish_fire",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "combatRadii": {

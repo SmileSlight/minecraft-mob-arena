@@ -3,11 +3,11 @@
   "maxStacks": 1,
   "duration": 72000,
   "stats": {
-    "armor": 16,
-    "magic_resist": 12,
-    "move_speed": -0.015
+    "armor": 18,
+    "magic_resist": 14,
+    "move_speed": -0.004412
   },
-  "description": "末影龙收翼栖落，提高16点护甲和12点魔抗，移动速度略降。再次施放「栖落切换」可回到盘旋。",
+  "description": "末影龙收翼栖落，提高18点护甲和14点魔抗，移动速度略降。再次施放「栖落切换」可回到盘旋。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

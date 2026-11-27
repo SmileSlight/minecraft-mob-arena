@@ -10,12 +10,15 @@ import random
 
 from PIL import Image, ImageColor
 from costume_shapes import MATERIALS, MOUNT_PALETTES, humanoid, mount
+import v7_monster_shapes as monsters
+import v7_pillager_shapes as pillager
 
 
 FULLMOD = Path(__file__).resolve().parents[1]
 ASSETS = FULLMOD / "src/main/resources/assets/mobarena"
 CATALOG = FULLMOD / "src/main/resources/data/mobarena/mobarena/catalog/default.json"
 CONCEPTS = FULLMOD.parent / "docs/art-concepts/armor-3views"
+MONSTER_CONCEPTS = FULLMOD.parent / "docs/art-concepts-v7-monsters/models-3views"
 # Integer UV coordinates are in model pixels; the actual PNG is four times as dense.
 DENSITY = 4
 ATLAS_WIDTH = 160
@@ -87,15 +90,8 @@ def paint_surface(x, y, material, finish):
     return 5 if (x * 2 + y // 2) % 29 == 0 else 0
 
 
-def bake_costume(style, palette, board, shapes):
-    """Pack an independent skin for each cuboid's front, sides and rear surfaces."""
-    colors = dict(zip(MATERIALS, (ImageColor.getrgb("#" + value) for value in palette)))
-    if style == "creeper":
-        colors.update(TNT=(149, 61, 50), LABEL=(201, 175, 137))
-    references = reference(board)
-    samples = {material: [sorted(view, key=lambda patch: sum((a - b) ** 2 for a, b in zip(patch[0], rgb)))[:5]
-                          for view in references]
-               for material, rgb in colors.items()}
+def pack_bones(shapes):
+    """Return the exact mesh and material UV pieces without opening any image."""
     # A dense row pack keeps the longest garment and mounted legs on the same atlas.
     x = y = 1
     row = 0
@@ -113,7 +109,21 @@ def bake_costume(style, palette, board, shapes):
             row = max(row, tall)
         bones[name] = {**bone, "boxes": boxes}
     height = y + row + 1
-    image = Image.new("RGB", (ATLAS_WIDTH * DENSITY, height * DENSITY))
+    return {"width": ATLAS_WIDTH, "height": height, "bones": bones}, pieces
+
+
+def bake_costume(style, palette, board, shapes, alphas=None):
+    """Pack an independent skin for each cuboid's front, sides and rear surfaces."""
+    colors = dict(zip(MATERIALS, (ImageColor.getrgb("#" + value.lstrip("#")) for value in palette)))
+    if style == "creeper":
+        colors.update(TNT=(149, 61, 50), LABEL=(201, 175, 137))
+    references = reference(board)
+    samples = {material: [sorted(view, key=lambda patch: sum((a - b) ** 2 for a, b in zip(patch[0], rgb)))[:5]
+                          for view in references]
+               for material, rgb in colors.items()}
+    mesh, pieces = pack_bones(shapes)
+    height = mesh["height"]
+    image = Image.new("RGBA" if alphas else "RGB", (ATLAS_WIDTH * DENSITY, height * DENSITY))
     pixels = image.load()
     seed = int.from_bytes(hashlib.sha256(style.encode("ascii")).digest()[:4], "big")
     rng = random.Random(seed)
@@ -133,10 +143,11 @@ def bake_costume(style, palette, board, shapes):
                     color = tuple(round(base + max(-26, min(26, observed - tone)) * .72
                                         + max(-15, min(15, tone - base)) * .4 + relief)
                                   for base, observed, tone, relief in zip(rgb, source, mean, grain))
-                    pixels[left + x, top + y] = tuple(max(0, min(255, c)) for c in color)
+                    color = tuple(max(0, min(255, c)) for c in color)
+                    pixels[left + x, top + y] = (*color, alphas.get(material, 255)) if alphas else color
     stream = BytesIO()
     image.save(stream, "PNG")
-    return {"width": ATLAS_WIDTH, "height": height, "bones": bones}, stream.getvalue()
+    return mesh, stream.getvalue()
 
 
 def faces(x, y, z, w, h, d):
@@ -161,7 +172,68 @@ def transform(point, bone):
     return tuple(a + b for a, b in zip((x, y, z), bone["offset"]))
 
 
-def portrait(texture, bones):
+def visual_bounds(bones):
+    points = []
+    for name, bone in bones.items():
+        for _, _, x, y, z, w, h, d in bone["boxes"]:
+            for point in ((xx, yy, zz) for xx in (x, x + w) for yy in (y, y + h) for zz in (z, z + d)):
+                node = name
+                while node is not None:
+                    point = transform(point, bones[node])
+                    node = bones[node]["parent"]
+                points.append(point)
+    return [[round(fn(p[i] for p in points), 4) for i in range(3)] for fn in (min, max)]
+
+
+def monster_metadata(mesh):
+    """Shared author metadata for both JSON-only validation and full art baking."""
+    mesh["rig"] = "monster"
+    bounds = visual_bounds(mesh["bones"])
+    mesh["visualBounds"] = bounds
+    mesh["previewScale"] = round(min(1, 28 / max(b - a for a, b in zip(*bounds))), 5)
+    return mesh
+
+
+def mesh_bytes(meshes):
+    rows = [f"  {json.dumps(style)}: {json.dumps(shape, separators=(',', ':'))}"
+            for style, shape in meshes.items()]
+    return ("{\n" + ",\n".join(rows) + "\n}\n").encode("utf-8")
+
+
+def pillager_json_outputs():
+    """Small JSON bindings; the generated PNG remains an independent artifact."""
+    values = {
+        "models/item/roster/portrait/pillager.json": {"parent": "minecraft:item/generated",
+            "textures": {"layer0": "mobarena:item/portrait/pillager"}},
+        "items/portrait/pillager.json": {"model": {"type": "minecraft:model",
+            "model": "mobarena:item/roster/portrait/pillager"}, "hand_animation_on_swap": False},
+    }
+    result = {ASSETS / path: (json.dumps(value, separators=(",", ":")) + "\n").encode("utf-8")
+              for path, value in values.items()}
+    manifest_path = ASSETS / "default_outfits.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["outfits"]["pillager"] = {"model": "pillager", "customMesh": True}
+    result[manifest_path] = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
+    return result
+
+
+def v7_json_outputs():
+    """Reproduce all 21 v7 model entries and bindings, with zero image reads/writes.
+
+    Existing non-v7 rows are retained exactly as author data. The same UV packer,
+    metadata builder and JSON serializers are used by the full costume baker.
+    Returned keys are absolute resource Paths and values are expected file bytes.
+    """
+    path = ASSETS / "costume_meshes.json"
+    meshes = json.loads(path.read_text(encoding="utf-8"))
+    for style in sorted(monsters.STYLES):
+        mesh, _ = pack_bones(monsters.model(style))
+        meshes[style] = monster_metadata(mesh)
+    meshes["pillager"], _ = pack_bones(pillager.model("pillager"))
+    return {path: mesh_bytes(meshes), **pillager_json_outputs()}
+
+
+def portrait(texture, bones, whole=False):
     """Rasterize the exact baked head geometry and all attached ornaments."""
     yaw, pitch = math.radians(-25), math.radians(12)
     cy, sy = math.cos(yaw), math.sin(yaw)
@@ -178,7 +250,7 @@ def portrait(texture, bones):
         while parent is not None:
             chain.append(parent)
             parent = bones[parent]["parent"]
-        if "head" not in chain:
+        if not whole and "head" not in chain:
             continue
         for ox, oy, x, y, z, w, h, d in bone["boxes"]:
             for corners, u, v, width, height, _, light in faces(x, y, z, w, h, d):
@@ -200,7 +272,15 @@ def render_portrait(texture, quads, density):
     radius = PORTRAIT_SIZE * 28 / 62
     output = Image.new("RGBA", (PORTRAIT_SIZE, PORTRAIT_SIZE))
     pixels = output.load()
-    palette = Image.open(BytesIO(texture)).load()
+    skin = Image.open(BytesIO(texture))
+    palette = skin.load()
+    if skin.mode == "RGBA":
+        # Opaque core first, then the translucent shell back-to-front. The shell
+        # must not write depth over the crystal inside it.
+        def translucent(quad):
+            u, v = quad[1][0]
+            return palette[int(density * u), int(density * v)][3] < 255
+        quads = sorted(quads, key=lambda q: (translucent(q), -sum(p[2] for p in q[0])))
     z_buffer = [math.inf] * (PORTRAIT_SIZE * PORTRAIT_SIZE)
     for y in range(PORTRAIT_SIZE):
         for x in range(PORTRAIT_SIZE):
@@ -229,10 +309,15 @@ def render_portrait(texture, quads, density):
                 index = y * PORTRAIT_SIZE + x
                 if z >= z_buffer[index]:
                     continue
-                z_buffer[index] = z
                 texel = palette[int(density * (uv[0][0] + horizontal * (uv[1][0] - uv[0][0]))),
                                 int(density * (uv[0][1] + vertical * (uv[3][1] - uv[0][1])))]
-                pixels[x, y] = (*[min(255, int(channel * light)) for channel in texel], 255)
+                rgb = tuple(min(255, int(channel * light)) for channel in texel[:3])
+                alpha = texel[3] if len(texel) == 4 else 255
+                if alpha == 255:
+                    z_buffer[index] = z
+                background = pixels[x, y]
+                pixels[x, y] = (*[round((a * alpha + b * (255 - alpha)) / 255)
+                                  for a, b in zip(rgb, background[:3])], 255)
     stream = BytesIO()
     output.save(stream, "PNG")
     return stream.getvalue()
@@ -243,15 +328,25 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--v7", action="store_true", help="Author/check only the 19 creature redesigns and grounded dragon")
+    parser.add_argument("--styles", nargs="+", help="Author/check only named styles, preserving every other asset byte")
     args = parser.parse_args()
     designs = json.loads((ASSETS / "humanoid_costumes.json").read_text(encoding="utf-8"))
     heads = json.loads((ASSETS / "humanoid_heads.json").read_text(encoding="utf-8"))
     roster = json.loads(CATALOG.read_text(encoding="utf-8"))["professions"]
+    if "pillager" in roster:
+        designs["pillager"] = {"palette": pillager.PALETTES["pillager"]}
     if set(designs) != set(roster) | {"ender_dragon_grounded"}:
         raise ValueError("Costume designs must cover the complete roster and the grounded dragon")
     boards = {path.stem.split("-", 1)[1].removesuffix("-3view").replace("-", "_"): path
               for path in CONCEPTS.glob("*-3view.jpg")}
     boards["ender_dragon"] = boards.pop("ender_dragon_soaring")
+    monster_boards = {path.stem.split("-", 1)[1].removesuffix("-monster-3view").replace("-", "_"): path
+                      for path in MONSTER_CONCEPTS.glob("*-monster-3view.jpg")}
+    monster_boards["ender_dragon_grounded"] = monster_boards["ender_dragon"]
+    selected = set(args.styles) if args.styles else (set(monsters.STYLES) | ({"pillager"} if "pillager" in roster else set())) if args.v7 else None
+    if selected is not None and not selected <= set(designs) | set(MOUNT_PALETTES):
+        raise ValueError(f"Unknown costume styles: {selected - set(designs) - set(MOUNT_PALETTES)}")
     output = ASSETS / "textures/entity/costume"
     portraits = ASSETS / "textures/gui/costume_portrait"
     if not args.check:
@@ -263,28 +358,49 @@ def main():
             return
         if args.check:
             raise ValueError(f"Costume artwork is missing or stale: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
 
-    meshes = {}
+    mesh_path = ASSETS / "costume_meshes.json"
+    meshes = json.loads(mesh_path.read_text(encoding="utf-8")) if selected is not None else {}
     for style, design in designs.items():
+        if selected is not None and style not in selected:
+            continue
         if len(design["palette"]) != 8:
             raise ValueError(f"{style} requires eight base material colors")
         path = output / (style + ".png")
         if style == "skeleton":
             mesh, texture, artwork = bake_archer(boards[style], render_portrait)
             write(ASSETS / "skeleton_archer.json", mesh)
+        elif style == "pillager":
+            meshes[style], texture = bake_costume(style, pillager.PALETTES[style], boards[style], pillager.model(style))
+            artwork = portrait(texture, meshes[style]["bones"])
+        elif style in monsters.STYLES:
+            author = monsters.author(style)
+            alphas = getattr(author, "ALPHAS", {}).get(style)
+            meshes[style], texture = bake_costume(style, monsters.palette(style, design["palette"]),
+                                                  monster_boards[style], monsters.model(style), alphas)
+            monster_metadata(meshes[style])
+            artwork = portrait(texture, meshes[style]["bones"], whole=True)
         else:
             meshes[style], texture = bake_costume(style, design["palette"], boards[style], humanoid(style, design, heads))
             artwork = portrait(texture, meshes[style]["bones"])
         write(path, texture)
         write(portraits / path.name, artwork)
     for style, palette in MOUNT_PALETTES.items():
+        if selected is not None and style not in selected:
+            continue
         board = boards["chicken_jockey"] if style == "chicken_mount" else boards[style]
         meshes[style], texture = bake_costume(style, palette, board, mount(style))
         write(output / (style + ".png"), texture)
-    mesh_rows = [f"  {json.dumps(style)}: {json.dumps(shape, separators=(',', ':'))}"
-                 for style, shape in meshes.items()]
-    write(ASSETS / "costume_meshes.json", ("{\n" + ",\n".join(mesh_rows) + "\n}\n").encode("utf-8"))
+    write(mesh_path, mesh_bytes(meshes))
+    white = BytesIO()
+    Image.new("RGBA", (1, 1), (255, 255, 255, 255)).save(white, "PNG")
+    write(ASSETS / "textures/entity/costume/hit_flash_white.png", white.getvalue())
+    if "pillager" in roster and (selected is None or "pillager" in selected):
+        write(ASSETS / "textures/item/portrait/pillager.png", (portraits / "pillager.png").read_bytes())
+        for target, data in pillager_json_outputs().items():
+            write(target, data)
     print(f"{len(roster)} heroes, {len(designs)} costumes, {len(MOUNT_PALETTES)} mounts and circular portraits verified")
 
 

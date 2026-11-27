@@ -7,11 +7,11 @@
     "wither"
   ],
   "stats": {
-    "health": 1080,
+    "health": 1240,
     "attack_damage": 53.2,
     "ability_power": 77,
-    "armor": 14,
-    "magic_resist": 21,
+    "armor": 34,
+    "magic_resist": 38,
     "attack_speed": 0.91,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 11.5,
-    "move_speed": 0.097
+    "move_speed": 0.098529
   },
   "growth": {
     "health": 35.7,
@@ -169,6 +169,14 @@
       "charges": {
         "max": 3,
         "rechargeSeconds": 8
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 170
+          }
+        }
       }
     },
     "chorus_skull": {
@@ -202,7 +210,15 @@
       ],
       "activationBuff": "wither_chorus_050",
       "input": "aimed",
-      "summary": "合唱期间掷出连弹黑颅，对首个目标附加凋零。"
+      "summary": "合唱期间掷出连弹黑颅，对首个目标附加凋零。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 170
+          }
+        }
+      }
     },
     "brand": {
       "name": "摄魂低语",
@@ -261,7 +277,15 @@
         "subject": "target",
         "value": 0.65
       },
-      "summary": "侵蚀低生命敌人并回复自身生命。命中后加快骨盾。"
+      "summary": "侵蚀低生命敌人并回复自身生命。命中后加快骨盾。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 170
+          }
+        }
+      }
     },
     "ward": {
       "name": "骨盾",
@@ -310,7 +334,15 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "获得白盾、法术吸血和一次法术格挡。"
+      "summary": "获得白盾、法术吸血和一次法术格挡。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 170
+          }
+        }
+      }
     },
     "chorus_break": {
       "name": "侧首 · 终鸣爆",
@@ -369,7 +401,15 @@
         "radius": 4,
         "outline": "#A1B6C5"
       },
-      "summary": "提前终结合唱，释放震波击退并虚弱近处的敌人。"
+      "summary": "提前终结合唱，释放震波击退并虚弱近处的敌人。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 170
+          }
+        }
+      }
     },
     "storm": {
       "name": "三首葬魂曲",
@@ -433,6 +473,15 @@
         "interruptible": true,
         "interruptOnDamage": false,
         "interruptOnSilence": false
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 70,
+            "amplitude": 0.025
+          }
+        }
       }
     }
   },
@@ -450,7 +499,21 @@
       "falloff": 1
     },
     "projectileSpeed": 2.1,
-    "damageType": "physical"
+    "damageType": "physical",
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
+    }
   },
   "id": "wither",
   "passiveId": "armor",
@@ -465,9 +528,53 @@
   "presentation": {
     "hover": {
       "enabled": true,
-      "height": 0.35,
+      "height": 0.5,
       "bobAmplitude": 0.03,
       "bobPeriodTicks": 72
+    },
+    "hurtProfile": "floating_hover",
+    "hurtMaterialSound": "minecraft:entity.wither.hurt",
+    "feedback": {
+      "archetype": "explosive",
+      "hitstopMs": 80,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 170,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#9D91AD",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.blaze.shoot",
+        "transient": "minecraft:entity.generic.explode",
+        "sub": "minecraft:entity.generic.extinguish_fire",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "periodicHealing": {

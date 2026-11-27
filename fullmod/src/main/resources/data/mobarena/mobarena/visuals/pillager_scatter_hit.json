@@ -1,0 +1,10 @@
+{
+  "name": "灾厄散矢",
+  "particle": "dust",
+  "color": "#D4DDE0",
+  "sound": "",
+  "pattern": "burst",
+  "count": 8,
+  "size": 0.4,
+  "duration": 5
+}

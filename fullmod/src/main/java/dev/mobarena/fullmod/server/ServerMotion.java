@@ -17,7 +17,8 @@ import net.minecraft.world.phys.Vec3;
 /** Validated, server-owned displacement. Clients receive curve semantics, not a stream of decorative transforms. */
 public final class ServerMotion {
     private record Plan(ServerPlayer actor, ServerLevel level, int sequence, int mode, long start,
-                        int duration, Vec3 from, Vec3 to, float arc, boolean steering, boolean voluntary) {}
+                        int duration, Vec3 from, Vec3 to, float arc, boolean steering, boolean voluntary,
+                        ArenaHitFeedback.MotionOrigin feedback) {}
     private static final Map<UUID, Plan> PLANS = new HashMap<>();
     private static final Map<UUID, Long> STEER_RENEWALS = new HashMap<>();
     private ServerMotion() {}
@@ -143,7 +144,8 @@ public final class ServerMotion {
             ServerControl.reanchor(player);
             return true;
         }
-        var plan = new Plan(player, player.level(), sequence, mode, now, duration, from, to, arc, steering, voluntary);
+        var plan = new Plan(player, player.level(), sequence, mode, now, duration, from, to, arc, steering, voluntary,
+                ArenaHitFeedback.motionOrigin(player));
         PLANS.put(player.getUUID(), plan);
         if (steering) STEER_RENEWALS.put(player.getUUID(), now);
         player.setDeltaMovement(Vec3.ZERO);
@@ -181,6 +183,25 @@ public final class ServerMotion {
         player.level().getChunkSource().move(player);
     }
 
+    /** Only a live, already displaced path stopping against a real horizontal block is an impact. */
+    private static boolean horizontalBlockCollision(Plan plan, Vec3 desired) {
+        ServerPlayer player = plan.actor;
+        if (plan.steering || plan.mode != Wire.MOTION_DASH
+                || player.position().subtract(plan.from).horizontalDistanceSqr() < .0025) return false;
+        Vec3 step = desired.subtract(player.position());
+        if (step.horizontalDistanceSqr() < .0001) return false;
+        int samples = Math.clamp((int)Math.ceil(step.length() / .25), 1, 128);
+        for (int i = 1; i <= samples; i++) {
+            Vec3 at = step.scale(i / (double)samples), before = step.scale((i - 1) / (double)samples);
+            // Use the actual curve height. A ceiling/floor obstruction is not a horizontal wall impact.
+            var verticalOnly = player.getBoundingBox().move(before.x, at.y, before.z);
+            if (player.level().getBlockCollisions(player, verticalOnly).iterator().hasNext()) continue;
+            var box = player.getBoundingBox().move(at);
+            if (player.level().getBlockCollisions(player, box).iterator().hasNext()) return true;
+        }
+        return false;
+    }
+
     public static void tick(MinecraftServer server) {
         for (var plan : List.copyOf(PLANS.values())) {
             var player = plan.actor;
@@ -191,7 +212,10 @@ public final class ServerMotion {
             }
             long elapsed = Math.max(0, player.level().getGameTime() - plan.start);
             Vec3 desired = MotionCurve.sample(plan.from, plan.to, elapsed / (double)plan.duration, plan.arc);
-            if (!pathFree(player, player.position(), desired, 0)) { cancel(player); continue; }
+            if (!pathFree(player, player.position(), desired, 0)) {
+                if (horizontalBlockCollision(plan, desired)) ArenaHitFeedback.wallSlam(plan.feedback, player);
+                cancel(player); continue;
+            }
             commit(player, desired);
             if (elapsed >= plan.duration) {
                 PLANS.remove(player.getUUID());

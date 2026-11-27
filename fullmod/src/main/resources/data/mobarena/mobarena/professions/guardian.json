@@ -7,11 +7,11 @@
     "guardian"
   ],
   "stats": {
-    "health": 880,
+    "health": 820,
     "attack_damage": 55,
     "ability_power": 63,
-    "armor": 17,
-    "magic_resist": 22,
+    "armor": 30,
+    "magic_resist": 34,
     "attack_speed": 0.94,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 11,
-    "move_speed": 0.106
+    "move_speed": 0.098529
   },
   "growth": {
     "health": 34.51,
@@ -168,6 +168,15 @@
         "intervalTicks": 10,
         "interruptible": true,
         "interruptOnDamage": true
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 70,
+            "amplitude": 0.025
+          }
+        }
       }
     },
     "flick": {
@@ -210,7 +219,15 @@
         "count": 2,
         "windowTicks": 80
       },
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "scale": {
       "name": "逆鳞盾",
@@ -276,7 +293,15 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "震退并虚弱近处敌人，获得魔法紫盾和一次法术格挡。"
+      "summary": "震退并虚弱近处敌人，获得魔法紫盾和一次法术格挡。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "prism": {
       "name": "棱镜折光廊",
@@ -333,6 +358,14 @@
       "drag": {
         "startRange": 10,
         "maxLength": 14
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
       }
     }
   },
@@ -350,7 +383,21 @@
       "falloff": 1
     },
     "projectileSpeed": 3,
-    "damageType": "physical"
+    "damageType": "physical",
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 10,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
+    }
   },
   "id": "guardian",
   "passiveId": "quill",
@@ -366,5 +413,57 @@
     "hit": 0.65,
     "selection": 1.1,
     "push": 0.35
+  },
+  "presentation": {
+    "hurtProfile": "floating_hover",
+    "hurtMaterialSound": "minecraft:block.amethyst_block.hit",
+    "feedback": {
+      "archetype": "tidal",
+      "hitstopMs": 65,
+      "cameraShake": {
+        "amplitude": 0.025,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 120,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#90D2CA",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.guardian.attack",
+        "transient": "minecraft:entity.generic.splash",
+        "sub": "minecraft:block.bubble_column.whirlpool_ambient",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    },
+    "hover": {
+      "enabled": true,
+      "height": 0.45,
+      "bobAmplitude": 0.03,
+      "bobPeriodTicks": 72
+    }
   }
 }

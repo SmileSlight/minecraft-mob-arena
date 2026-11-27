@@ -13,15 +13,72 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.AABB;
+import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Vector3f;
+import java.util.ArrayDeque;
+import java.util.function.Function;
 
 /** Concept costumes and mount meshes baked at the normal player attachment points. */
 final class HumanoidCostumes {
     private static final JsonObject MESHES = load();
+    private static final java.util.Map<String, AABB> VISUAL_BOUNDS = new HashMap<>();
 
     private HumanoidCostumes() {}
 
     static boolean has(String style) {
         return "skeleton".equals(style) || (!style.endsWith("_mount") && MESHES.has(style));
+    }
+
+    static boolean monster(String style) {
+        JsonObject shape = MESHES.has(style) ? MESHES.getAsJsonObject(style) : null;
+        return shape != null && shape.has("rig") && shape.get("rig").getAsString().equals("monster");
+    }
+
+    static float previewScale(String style) {
+        JsonObject shape = MESHES.has(style) ? MESHES.getAsJsonObject(style) : null;
+        return shape != null && shape.has("previewScale") ? shape.get("previewScale").getAsFloat() : 1;
+    }
+
+    static AABB visualBounds(String style) {
+        return VISUAL_BOUNDS.computeIfAbsent(style, key -> {
+            var rows = MESHES.getAsJsonObject(key).getAsJsonArray("visualBounds");
+            var low = rows.get(0).getAsJsonArray(); var high = rows.get(1).getAsJsonArray();
+            return new AABB(low.get(0).getAsDouble() / 16, (24 - high.get(1).getAsDouble()) / 16,
+                    low.get(2).getAsDouble() / 16, high.get(0).getAsDouble() / 16,
+                    (24 - low.get(1).getAsDouble()) / 16, high.get(2).getAsDouble() / 16);
+        });
+    }
+
+    static Vector3f anatomyPoint(String style, Function<String, ModelPart> parts, boolean tip, String... candidates) {
+        var bones = MESHES.getAsJsonObject(style).getAsJsonObject("bones");
+        String selected = "body";
+        for (String candidate : candidates) if (bones.has(candidate)
+                && !bones.getAsJsonObject(candidate).getAsJsonArray("boxes").isEmpty()) { selected = candidate; break; }
+        var boxes = bones.getAsJsonObject(selected).getAsJsonArray("boxes");
+        float minX = Float.POSITIVE_INFINITY, minY = minX, minZ = minX;
+        float maxX = Float.NEGATIVE_INFINITY, maxY = maxX, maxZ = maxX;
+        for (var value : boxes) {
+            var row = value.getAsJsonArray();
+            float x = row.get(2).getAsFloat(), y = row.get(3).getAsFloat(), z = row.get(4).getAsFloat();
+            minX = Math.min(minX, x); minY = Math.min(minY, y); minZ = Math.min(minZ, z);
+            maxX = Math.max(maxX, x + row.get(5).getAsFloat());
+            maxY = Math.max(maxY, y + row.get(6).getAsFloat());
+            maxZ = Math.max(maxZ, z + row.get(7).getAsFloat());
+        }
+        if (!Float.isFinite(minX)) return new Vector3f(0, 1, 0);
+        var point = new Vector3f((minX + maxX) / 32, (minY + maxY) / 32,
+                (tip ? minZ : (minZ + maxZ) / 2) / 16);
+        var chain = new ArrayDeque<String>();
+        String node = selected;
+        while (node != null) {
+            chain.addFirst(node);
+            var parent = bones.getAsJsonObject(node).get("parent");
+            node = parent.isJsonNull() ? null : parent.getAsString();
+        }
+        var stack = new PoseStack();
+        for (String name : chain) parts.apply(name).translateAndRotate(stack);
+        return stack.last().pose().transformPosition(point);
     }
 
     static Identifier texture(String style) {

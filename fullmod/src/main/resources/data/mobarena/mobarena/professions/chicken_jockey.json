@@ -7,11 +7,11 @@
     "chicken_jockey"
   ],
   "stats": {
-    "health": 800,
+    "health": 680,
     "attack_damage": 64.4,
     "ability_power": 0,
-    "armor": 38,
-    "magic_resist": 32,
+    "armor": 24,
+    "magic_resist": 28,
     "attack_speed": 1.25,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.6,
-    "move_speed": 0.1
+    "move_speed": 0.102941
   },
   "growth": {
     "health": 46.65,
@@ -154,7 +154,15 @@
         "arc": 0.15,
         "impact": "landing"
       },
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 110
+          }
+        }
+      }
     },
     "rend": {
       "name": "唤鸡围堵",
@@ -187,7 +195,15 @@
       ],
       "input": "aimed",
       "summary": "支付生命召出三只战鸡，围攻敌人并提高自身攻速与移速。",
-      "healthCost": 35
+      "healthCost": 35,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 110
+          }
+        }
+      }
     },
     "ironhide": {
       "name": "金蝉脱骑",
@@ -230,7 +246,15 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "抛下僵尸假骑吸引火力，同时净化并加速脱身。"
+      "summary": "抛下僵尸假骑吸引火力，同时净化并加速脱身。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 110
+          }
+        }
+      }
     },
     "carrion": {
       "name": "战鸡大狂潮",
@@ -288,6 +312,14 @@
         "duration": 9,
         "hit": "once",
         "outline": "#EABE6F"
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 110
+          }
+        }
       }
     }
   },
@@ -303,6 +335,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "chicken_jockey",
@@ -318,6 +364,50 @@
   "presentation": {
     "appearance": {
       "model": "chicken_jockey"
+    },
+    "hurtProfile": "mounted_duo",
+    "hurtMaterialSound": "minecraft:entity.chicken.hurt",
+    "feedback": {
+      "archetype": "assassin",
+      "hitstopMs": 45,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 110,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#E4E5C9",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:entity.player.attack.crit",
+        "sub": "minecraft:item.trident.return",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "combatRadii": {

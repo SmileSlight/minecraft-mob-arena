@@ -7,11 +7,11 @@
     "slime"
   ],
   "stats": {
-    "health": 1180,
+    "health": 1100,
     "attack_damage": 56,
     "ability_power": 42,
-    "armor": 28,
-    "magic_resist": 24,
+    "armor": 34,
+    "magic_resist": 34,
     "attack_speed": 1.2,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.5,
-    "move_speed": 0.096
+    "move_speed": 0.098529
   },
   "growth": {
     "health": 45.22,
@@ -136,7 +136,15 @@
           "recipient": "self"
         }
       ],
-      "summary": "胶球经墙折射后增伤并禁锢，施放可加快弹床冷却。"
+      "summary": "胶球经墙折射后增伤并禁锢，施放可加快弹床冷却。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "body_slam": {
       "name": "压顶",
@@ -209,6 +217,14 @@
         "ticks": 9,
         "arc": 0.65,
         "targetGround": true
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
       }
     },
     "springboard": {
@@ -256,11 +272,19 @@
         "duration": 7,
         "outline": "#B6E57E"
       },
-      "summary": "布置敌我可共用的弹床，并为自身提供短暂护盾和免控。"
+      "summary": "布置敌我可共用的弹床，并为自身提供短暂护盾和免控。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "quiver": {
       "name": "震胶三连跃",
-      "description": "每段起跳后预警0.3秒，半径3.2格内每0.5秒震荡一次，持续1.35秒。每轮造成52/68/84/100/116（+32%法术强度）点魔法伤害，击退敌人并减速25%持续0.6秒。散出的胶团可回复18/22/26/30/34点生命。5秒内最多施放3段。",
+      "description": "每段起跳后预警0.3秒，半径3.2格内每0.5秒震荡一次，持续1.35秒。每轮造成52/68/84/100/116（+32%法术强度）点魔法伤害，击退敌人并减速25%持续0.6秒。每段散出2团可争抢胶团，每团可回复18/22/26/30/34点生命。5秒内最多施放3段。",
       "trigger": "cast",
       "slot": 4,
       "maxRank": 5,
@@ -310,7 +334,8 @@
               }
             ],
             "scatter": 2.1
-          }
+          },
+          "oncePerCast": true
         },
         {
           "type": "object",
@@ -345,10 +370,18 @@
         "hit": "repeat",
         "outline": "#8AD94E"
       },
-      "summary": "连续弹跃震伤、击退并减速敌人，同时散落胶团。",
+      "summary": "连续弹跃震伤、击退并减速敌人，同时散落2团可争抢胶团。",
       "recast": {
         "count": 3,
         "windowTicks": 100
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
       }
     }
   },
@@ -364,6 +397,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 25,
+        "cameraShake": {
+          "amplitude": 0.025,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "slime",
@@ -380,5 +427,51 @@
     "hit": 0.65,
     "selection": 1.15,
     "push": 0.35
+  },
+  "presentation": {
+    "hurtProfile": "elastic_cube_gel",
+    "hurtMaterialSound": "minecraft:entity.slime.hurt",
+    "feedback": {
+      "archetype": "elastic",
+      "hitstopMs": 65,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 120,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#A2DA78",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.slime.jump",
+        "transient": "minecraft:entity.slime.attack",
+        "sub": "minecraft:block.note_block.chime",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
   }
 }

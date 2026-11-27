@@ -36,6 +36,7 @@ public final class ArenaCombat {
     public final String heroId;
     public final JsonObject hero;
     private final ArenaSkills skills;
+    private final PillagerRuntime pillager;
     private final List<Flight> flights = new ArrayList<>();
     private DirtyStatBlock stats;
     private double resource;
@@ -55,6 +56,7 @@ public final class ArenaCombat {
         rebuildStats();
         resource = Math.clamp(resource, 0, maximumResource());
         skills = new ArenaSkills(owner, heroId, hero);
+        pillager = heroId.equals("pillager") && hero.has("pillager") ? new PillagerRuntime(this, ArenaServer.now()) : null;
         var profile = HeroProfile.get(owner).entry();
         if (profile.skillCooldowns().isEmpty()) skills.restoreCooldowns(profile.cooldowns());
         else {
@@ -62,6 +64,7 @@ public final class ArenaCombat {
         }
     }
     public ArenaSkills skills() { return skills; }
+    public PillagerRuntime pillager() { return pillager; }
     public StatBlock statBlock() { return stats; }
     public double resource() { return resource; }
     double resourceRegeneration(long now) {
@@ -76,6 +79,7 @@ public final class ArenaCombat {
     }
     public void resource(double delta) { if (Double.isFinite(delta)) resource = Math.clamp(resource + delta, 0, maximumResource()); }
     void recordCombat(long now) {
+        if (pillager != null) pillager.recordCombat(now);
         int grace = integer(obj(hero, "resource"), "decayAfterCombatTicks", 0);
         if (grace > 0) keepResourceUntil = now + grace;
     }
@@ -95,17 +99,26 @@ public final class ArenaCombat {
             default -> 0;
         };
         double value = (base(key) + resistance + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
-        return key.equals("attack_damage") && skills != null ? value * skills.riderAttackMultiplier() : value;
+        if (pillager != null && key.equals("attack_speed")) return 20.0 / pillager.shotPeriodTicks();
+        if (pillager != null && key.equals("attack_range")) {
+            double range = pillager.range(ArenaServer.now());
+            if (range > 0) return range;
+        }
+        return key.equals("attack_damage") && skills != null ? value * skills.riderAttackMultiplier()
+                * (pillager == null ? 1 : pillager.attackMultiplier()) : value;
     }
     void start(long now) {
+        if (pillager != null && pillager.salvo()) return;
         held = true;
         if (releaseAt < 0 && now >= nextAttack) draw(now, null, null);
     }
     void tap(long now, Vec3 direction) {
+        if (pillager != null && pillager.salvo()) return;
         if (releaseAt >= 0 || now < nextAttack) return;
         draw(now, direction, null);
     }
     void tapTarget(long now, LivingEntity target, Vec3 fallback) {
+        if (pillager != null && pillager.salvo()) return;
         if (releaseAt >= 0 || now < nextAttack) return;
         Vec3 direction = lockedDirection(target);
         if (direction != null) {
@@ -129,16 +142,18 @@ public final class ArenaCombat {
     }
     private void draw(long now, Vec3 direction, LivingEntity target) {
         if (!canAttack()) return;
+        if (pillager != null && !pillager.canFireBasic(now)) return;
         if (str(obj(hero, "weapon"), "mode", "melee").equals("ranged") && flights.size() >= 64) return;
         skills.deflect();
-        double cycle = 20 / Math.clamp(stat("attack_speed"), .1, 20);
+        double cycle = pillager == null ? 20 / Math.clamp(stat("attack_speed"), .1, 20) : pillager.shotPeriodTicks();
         double ticks = cycle + (now == nextAttack ? remainder : 0);
         int period = Math.max(1, (int) Math.floor(ticks));
         remainder = ticks - period;
         nextAttack = now + period;
         boolean ranged = str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
         releaseAt = now + Math.max(0, (int) Math.floor(period * (ranged ? .66 : .45)));
-        boolean charged = ArenaStatuses.has(owner, "attack_haste") || ArenaStatuses.has(owner, "damage_boost")
+        boolean charged = pillager != null ? pillager.view(now).remaining() == 1
+                : ArenaStatuses.has(owner, "attack_haste") || ArenaStatuses.has(owner, "damage_boost")
                 || ArenaStatuses.bonus(owner, "attack_damage") > 0 || ArenaStatuses.bonus(owner, "attack_speed") > 0;
         series = heroId + (charged ? "|charged" : "");
         attackSerial = ArenaServer.nextCueSerial();
@@ -177,12 +192,13 @@ public final class ArenaCombat {
         lockedTarget = null;
         int serial = attackSerial;
         boolean ranged = str(weapon, "mode", "melee").equals("ranged");
-        double range = ArenaGeometry.basicTravel(owner, Math.clamp(stat("attack_range"), .1, 64));
+        double range = ArenaGeometry.basicTravel(owner, Math.clamp(pillager == null ? stat("attack_range") : pillager.range(now), .1, 64));
         double speed = Math.clamp(num(weapon, "projectileSpeed", 3), .05, 10);
-        String suffix = series.contains("|charged") ? "|charged" : "";
+        String suffix = (pillager != null ? pillager.view(now).remaining() == 1 : series.contains("|charged")) ? "|charged" : "";
         CombatSounds.basic(owner, "release");
         ArenaServer.cue(owner, null, ranged ? Wire.CUE_PROJECTILE : Wire.CUE_CAST, serial, start, direction,
                 ranged ? (int)Math.ceil(range / speed) : 4, suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
+        if (pillager != null) { pillager.releaseBasic(serial, start, direction, now); return; }
         if (ranged) {
             flights.add(new Flight(serial, start, direction, range, speed, damage,
                     str(weapon, "damageType", "physical"), heroId, ProjectileRules.of(weapon, true), new HashSet<>(), target,
@@ -193,7 +209,11 @@ public final class ArenaCombat {
             var hit = swept(start, end, .28).stream().findFirst();
             Vec3 objectEnd = hit.map(victim -> ArenaGeometry.contact(owner, victim, start, end, .28)).orElse(end);
             if (ArenaObjects.strike(owner, start, objectEnd, damage, .28)) { ArenaStatuses.breakConceal(owner); return; }
-            hit.ifPresent(victim -> ArenaServer.damage(owner, victim, damage, str(weapon, "damageType", "physical"), true));
+            hit.ifPresent(victim -> {
+                try (var feedback = ArenaHitFeedback.scope(owner, null, serial)) {
+                    ArenaServer.damage(owner, victim, damage, str(weapon, "damageType", "physical"), true);
+                }
+            });
         }
         ArenaStatuses.breakConceal(owner);
     }
@@ -219,7 +239,7 @@ public final class ArenaCombat {
 
     private Vec3 lockedDirection(LivingEntity target) {
         if (!ServerAutoTarget.visible(owner, target)) return null;
-        double range = Math.clamp(stat("attack_range"), .1, 64);
+        double range = Math.clamp(pillager == null ? stat("attack_range") : pillager.range(ArenaServer.now()), .1, 64);
         if (!ArenaGeometry.basicInRange(owner, target, range)) return null;
         Vec3 from = attackOrigin(), center = ArenaGeometry.actorCenter(owner, target);
         if (!ArenaFields.sight(owner, from, center)) return null;
@@ -230,7 +250,7 @@ public final class ArenaCombat {
         if (!str(weapon, "mode", "melee").equals("ranged"))
             return swept(from, end, .28).stream().findFirst().orElse(null) == target ? direction : null;
 
-        var rules = ProjectileRules.of(weapon, true);
+        var rules = pillager == null ? ProjectileRules.of(weapon, true) : pillager.basicProjectileRules(ArenaServer.now());
         if (!rules.canDamage(owner, target)) return null;
         if (rules.blockByWalls()) {
             var wall = ArenaFields.clip(owner, from, end);
@@ -286,9 +306,12 @@ public final class ArenaCombat {
                 ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, impact, Vec3.ZERO, 0, 0);
                 return null;
             }
-            boolean intercepted = damaging && ArenaStatuses.interceptProjectile(target);
+            boolean intercepted;
             int priorHits = flight.hit.size();
-            if (damaging && !intercepted) ArenaServer.damage(owner, target, damage, flight.kind + "_projectile", true);
+            try (var feedback = ArenaHitFeedback.scope(owner, null, flight.serial)) {
+                intercepted = damaging && ArenaStatuses.interceptProjectile(target);
+                if (damaging && !intercepted) ArenaServer.damage(owner, target, damage, flight.kind + "_projectile", true);
+            }
             flight.hit.add(target.getUUID());
             if (!damaging || intercepted || flight.rules.stopsAfter(priorHits)) {
                 ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, impact, Vec3.ZERO, 0, 0);
@@ -340,6 +363,7 @@ public final class ArenaCombat {
     }
     void sampleSneakState() { sneaking = owner.isShiftKeyDown(); }
     void tickSkills(long now) {
+        if (pillager != null) pillager.tick(now);
         boolean pressed = owner.isShiftKeyDown();
         boolean rising = pressed && !sneaking;
         sneaking = pressed;
@@ -365,6 +389,6 @@ public final class ArenaCombat {
         closed = true;
         stop(); persist(now);
         for (var flight : flights) ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, flight.position, Vec3.ZERO, 0, 0);
-        flights.clear(); skills.close();
+        flights.clear(); if (pillager != null) pillager.close(); skills.close();
     }
 }

@@ -108,7 +108,7 @@ public final class ArenaFields {
         Vec3 end = from.add(forward.scale(range));
         return owner.level().getEntitiesOfClass(LivingEntity.class, ArenaGeometry.searchBox(owner, from, end, 0),
                         target -> aimCandidate(owner, target) && ArenaGeometry.centerInRange(owner, target, range, crossLayers)
-                                && !target.isInvisibleTo(owner) && CombatVision.entity(owner, target))
+                                && (!target.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, target)) && CombatVision.entity(owner, target))
                 .stream().map(target -> new Selection(target, ArenaGeometry.contactFraction(owner, target, from, end, 0, true)))
                 .filter(pick -> Double.isFinite(pick.contact)
                         && sight(owner, owner.getEyePosition(), ArenaGeometry.actorCenter(owner, pick.target)))
@@ -441,7 +441,11 @@ public final class ArenaFields {
     public static Vec3 breakWall(ServerPlayer owner) {
         var hit = clip(owner, owner.getEyePosition(), owner.getEyePosition().add(owner.getLookAngle().scale(4)));
         if (hit.getType() == HitResult.Type.MISS) return null;
-        var first = CELLS.get(key(owner.level(), hit.getBlockPos()));
+        return breakWallAt(owner, hit.getBlockPos());
+    }
+    /** Removes only an actual surviving enemy temporary-wall lease at this impact cell. */
+    public static Vec3 breakWallAt(ServerPlayer owner, BlockPos pos) {
+        var first = CELLS.get(key(owner.level(), pos));
         if (first == null || first.owner.equals(owner.getUUID()) || !owner.level().getBlockState(first.pos).equals(first.placed)) return null;
         var other = owner.level().getServer().getPlayerList().getPlayer(first.owner); if (other != null && owner.isAlliedTo(other)) return null;
         restore(c -> c.wall == first.wall); return Vec3.atCenterOf(first.pos);

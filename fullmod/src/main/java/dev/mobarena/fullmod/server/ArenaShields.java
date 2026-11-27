@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.FeedbackPackets;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import java.util.ArrayList;
@@ -8,6 +9,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,12 +59,14 @@ final class ArenaShields {
     }
 
     private record Debit(Layer shield, double amount, int charges) {}
+    private record Resolution(Type type, double absorbed, boolean broken, boolean blocked) {}
     static final class Hit implements AutoCloseable {
         private final LivingEntity target;
         private final List<Debit> debits;
         private final double remaining, absorbed;
         private final boolean blocked;
-        private boolean closed, committed;
+        private final List<Resolution> resolutions = new ArrayList<>();
+        private boolean closed, committed, feedbackSent;
         Hit(LivingEntity target, List<Debit> debits, double remaining, double absorbed, boolean blocked) {
             this.target = target; this.debits = debits; this.remaining = remaining;
             this.absorbed = absorbed; this.blocked = blocked;
@@ -75,12 +79,23 @@ final class ArenaShields {
             for (Debit debit : debits) {
                 debit.shield.amount = Math.max(0, debit.shield.amount - debit.amount);
                 if (debit.charges > 0) debit.shield.charges = Math.max(0, debit.shield.charges - debit.charges);
+                Layer layer = debit.shield;
+                resolutions.add(new Resolution(layer.type, layer.type.capacity() ? debit.amount : absorbed,
+                        !layer.live(ArenaServer.now()), !layer.type.capacity()));
             }
             committed = true;
             close();
             clean(target, ArenaServer.now());
         }
+        void feedback(LivingEntity attacker) {
+            if (committed && !feedbackSent) {
+                feedbackSent = true;
+                for (Resolution result : resolutions)
+                    ArenaHitFeedback.shield(attacker, target, result.type.key, result.absorbed, result.broken, result.blocked);
+            }
+        }
         void notifyAbsorption(LivingEntity attacker) {
+            feedback(attacker);
             if (!committed || debits.isEmpty() || !(target instanceof ServerPlayer owner) || !owner.isAlive()
                     || !ArenaServer.hostilePair(owner, attacker)) return;
             var combat = ArenaServer.combat(owner);
@@ -105,6 +120,8 @@ final class ArenaShields {
 
     private static final Map<LivingEntity, List<Layer>> SHIELDS = new HashMap<>();
     private static final Map<LivingEntity, EnumMap<Type, Long>> VISIBLE = new HashMap<>();
+    private record Style(Type type, String hero) {}
+    private static final Map<LivingEntity, Map<Style, Long>> STYLES = new HashMap<>();
     private static final Type[] TYPES = Type.values();
     private static long sequence;
     private ArenaShields() {}
@@ -162,6 +179,7 @@ final class ArenaShields {
         for (Layer layer : SHIELDS.getOrDefault(target, List.of())) {
             if (layer.type == type && layer.charges - layer.reservedCharges > 0) {
                 layer.charges--;
+                ArenaHitFeedback.shield(null, target, type.key, 0, layer.charges == 0, true);
                 clean(target, ArenaServer.now());
                 return true;
             }
@@ -184,9 +202,14 @@ final class ArenaShields {
         if (layers.isEmpty()) return false;
         double left = amount > 0 ? amount : Double.POSITIVE_INFINITY;
         for (Layer layer : layers) {
-            if (!layer.type.capacity()) { layer.charges = 0; continue; }
+            if (!layer.type.capacity()) {
+                layer.charges = 0;
+                ArenaHitFeedback.shield(null, target, layer.type.key, 0, true, false);
+                continue;
+            }
             double taken = Math.min(left, Math.max(0, layer.amount - layer.reserved));
             layer.amount -= taken; left -= taken;
+            if (taken > 0) ArenaHitFeedback.shield(null, target, layer.type.key, taken, layer.amount <= 0, false);
         }
         clean(target, ArenaServer.now());
         return true;
@@ -208,10 +231,11 @@ final class ArenaShields {
             long until = latest(layers, type, now);
             if (until > now) send(viewer, visual(target, type, until, now));
         }
+        for (var entry : styles(layers, now).entrySet()) send(viewer, styleVisual(target, entry.getKey(), entry.getValue(), now));
     }
     private static void present(LivingEntity target, long now) {
         var layers = SHIELDS.getOrDefault(target, List.of());
-        if (layers.isEmpty() && !VISIBLE.containsKey(target)) return;
+        if (layers.isEmpty() && !VISIBLE.containsKey(target) && !STYLES.containsKey(target)) return;
         var before = VISIBLE.computeIfAbsent(target, ignored -> new EnumMap<>(Type.class));
         for (Type type : TYPES) {
             long previous = before.getOrDefault(type, 0L), until = latest(layers, type, now);
@@ -223,16 +247,44 @@ final class ArenaShields {
             broadcast(target, visual(target, type, until, now));
         }
         if (before.isEmpty()) VISIBLE.remove(target);
+        Map<Style, Long> previousStyles = STYLES.computeIfAbsent(target, ignored -> new LinkedHashMap<>());
+        Map<Style, Long> currentStyles = styles(layers, now);
+        for (Style style : List.copyOf(previousStyles.keySet())) if (!currentStyles.containsKey(style)) {
+            broadcast(target, styleVisual(target, style, 0, now));
+            previousStyles.remove(style);
+        }
+        for (var entry : currentStyles.entrySet()) {
+            long previous = previousStyles.getOrDefault(entry.getKey(), 0L), until = entry.getValue();
+            if (previous == until || until > previous && previous > now + 8 && until != Long.MAX_VALUE) continue;
+            previousStyles.put(entry.getKey(), until);
+            broadcast(target, styleVisual(target, entry.getKey(), until, now));
+        }
+        if (previousStyles.isEmpty()) STYLES.remove(target);
+    }
+    private static Map<Style, Long> styles(List<Layer> layers, long now) {
+        Map<Style, Long> styles = new LinkedHashMap<>();
+        for (Layer layer : layers) if (layer.live(now) && !layer.hero.isEmpty()) {
+            Style style = new Style(layer.type, layer.hero);
+            if (styles.size() < 32 || styles.containsKey(style)) styles.merge(style, Math.min(layer.until, now + 12000), Math::max);
+        }
+        return styles;
     }
     private static long latest(List<Layer> layers, Type type, long now) {
         long until = 0;
         for (Layer layer : layers) if (layer.type == type && layer.live(now)) until = Math.max(until, layer.until);
-        return until;
+        // Presentation leases are finite even for permanent shields; near-expiry replay renews the real live layer.
+        return Math.min(until, now + 12000);
     }
     private static Wire.Fx visual(LivingEntity target, Type type, long until, long now) {
         boolean alive = until > now;
         String kind = (alive ? "shield:" : "shield_end:") + type.key;
         return new Wire.Fx(kind, target.getId(), target.getX(), target.getY(), target.getZ(), 0, 0, 0,
+                alive ? (int)Math.min(Integer.MAX_VALUE, until - now) : 1);
+    }
+    private static Wire.Fx styleVisual(LivingEntity target, Style style, long until, long now) {
+        boolean alive = until > now;
+        return new Wire.Fx((alive ? "shield_style:" : "shield_style_end:") + style.type.key + ":" + style.hero,
+                target.getId(), target.getX(), target.getY(), target.getZ(), 0, 0, 0,
                 alive ? (int)Math.min(Integer.MAX_VALUE, until - now) : 1);
     }
     private static void broadcast(LivingEntity target, Wire.Fx event) {
@@ -242,6 +294,7 @@ final class ArenaShields {
         if (target instanceof ServerPlayer player && !viewers.contains(player)) send(player, event);
     }
     private static void send(ServerPlayer player, Wire.Fx event) {
+        if (event.kind().startsWith("shield_style") && !ServerPlayNetworking.canSend(player, FeedbackPackets.Event.TYPE)) return;
         if (ServerPlayNetworking.canSend(player, Wire.Fx.TYPE)) ServerPlayNetworking.send(player, event);
     }
     static void tick(long now) {
@@ -251,7 +304,9 @@ final class ArenaShields {
                 layer.amount = Math.max(0, layer.amount - layer.decay);
             boolean removed = prune(target, now);
             var visible = VISIBLE.get(target);
-            if (removed || visible != null && visible.values().stream().anyMatch(until -> until <= now + 8)) present(target, now);
+            var style = STYLES.get(target);
+            if (removed || visible != null && visible.values().stream().anyMatch(until -> until <= now + 8)
+                    || style != null && style.values().stream().anyMatch(until -> until <= now + 8)) present(target, now);
         }
     }
     static void clearSource(ServerPlayer source) {
@@ -269,5 +324,6 @@ final class ArenaShields {
     static void reset() {
         SHIELDS.clear();
         VISIBLE.clear();
+        STYLES.clear();
     }
 }

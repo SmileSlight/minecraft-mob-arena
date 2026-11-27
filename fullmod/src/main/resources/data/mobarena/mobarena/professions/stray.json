@@ -7,11 +7,11 @@
     "stray"
   ],
   "stats": {
-    "health": 720,
+    "health": 660,
     "attack_damage": 64,
     "ability_power": 35,
-    "armor": 10,
-    "magic_resist": 15,
+    "armor": 24,
+    "magic_resist": 28,
     "attack_speed": 0.9,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 13,
-    "move_speed": 0.105
+    "move_speed": 0.098529
   },
   "growth": {
     "health": 29.75,
@@ -213,6 +213,14 @@
       "charges": {
         "max": 2,
         "rechargeSeconds": 7
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
       }
     },
     "iceblind": {
@@ -245,7 +253,15 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "竖起浮冰墙并挡下一个完整的敌方技能。"
+      "summary": "竖起浮冰墙并挡下一个完整的敌方技能。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "snowshoe": {
       "name": "踏雪步",
@@ -289,7 +305,15 @@
         "max": 2,
         "rechargeSeconds": 10
       },
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 60,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        }
+      }
     },
     "thaw": {
       "name": "凛冬冻墓",
@@ -340,7 +364,15 @@
         "innerRadius": 1.8,
         "range": 12
       },
-      "summary": "在远处布下冻墓环，爆裂后减速并施加重伤。该技能击杀会加快踏雪步。"
+      "summary": "在远处布下冻墓环，爆裂后减速并施加重伤。该技能击杀会加快踏雪步。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 80,
+          "cameraShake": {
+            "durationMs": 160
+          }
+        }
+      }
     },
     "frost_refund": {
       "name": "踏霜追猎",
@@ -404,7 +436,21 @@
       "falloff": 1
     },
     "projectileSpeed": 3,
-    "damageType": "physical"
+    "damageType": "physical",
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 10,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
+    }
   },
   "id": "stray",
   "passiveId": "rime",
@@ -421,5 +467,51 @@
     "hit": 0.65,
     "selection": 0.95,
     "push": 0.35
+  },
+  "presentation": {
+    "hurtProfile": "humanoid_agile_65",
+    "hurtMaterialSound": "minecraft:block.glass.hit",
+    "feedback": {
+      "archetype": "shooter",
+      "hitstopMs": 60,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 120,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#A9E6F2",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.arrow.shoot",
+        "transient": "minecraft:entity.arrow.hit_player",
+        "sub": "minecraft:block.note_block.chime",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
   }
 }

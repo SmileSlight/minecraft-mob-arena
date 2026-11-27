@@ -17,7 +17,7 @@ public final class CombatVision {
     private static Provider provider = DEFAULT;
     private CombatVision() {}
     public static void install(Provider replacement) { provider = replacement == null ? DEFAULT : replacement; }
-    public static boolean entity(ServerPlayer viewer, LivingEntity target) { return provider.canSee(viewer, target); }
-    public static boolean region(ServerPlayer viewer, Vec3 point) { return provider.canExplore(viewer, point); }
+    public static boolean entity(ServerPlayer viewer, LivingEntity target) { return provider.canSee(viewer, target) && PillagerRuntime.canSee(viewer, target); }
+    public static boolean region(ServerPlayer viewer, Vec3 point) { return provider.canExplore(viewer, point) && PillagerRuntime.canExplore(viewer, point); }
     public static void reset() { provider = DEFAULT; }
 }

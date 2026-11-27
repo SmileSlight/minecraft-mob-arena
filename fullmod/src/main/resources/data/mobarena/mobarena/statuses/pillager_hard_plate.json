@@ -1,0 +1,16 @@
+{
+  "name": "劫掠硬甲",
+  "description": "每层提供10点护甲，最多两层。受击或普攻命中敌方英雄会刷新。",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 80,
+  "maxStacks": 2,
+  "stats": {
+    "armor": 10
+  },
+  "color": "#DCB478",
+  "icon": "IRON_CHESTPLATE",
+  "priority": 34,
+  "tenacity": false,
+  "interval": 20
+}

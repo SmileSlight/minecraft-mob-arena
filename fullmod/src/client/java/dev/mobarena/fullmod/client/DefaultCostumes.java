@@ -87,6 +87,14 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Humanoid costumes and optional creature rigs render on the existing avatar. */
 public final class DefaultCostumes {
@@ -109,7 +117,10 @@ public final class DefaultCostumes {
     private record ItemOutfit(Map<String, Identifier> parts, boolean legacy) {}
     private static final String[] BONES = {"head", "body", "rightArm", "leftArm", "rightLeg", "leftLeg"};
     private static final String ARMOR_PREFIX = "hero/";
+    private static final String MONSTER_PREFIX = "monster/";
     private static final String MOUNT_PREFIX = "mount/";
+    private static final Identifier HIT_FLASH_TEXTURE = Identifier.fromNamespaceAndPath("mobarena",
+            "textures/entity/costume/hit_flash_white.png");
     private static final JsonObject MANIFEST = readManifest();
     private static final Map<String, Spec> SPECS = new HashMap<>();
     private static final Map<String, ItemOutfit> ITEM_OUTFITS = new HashMap<>();
@@ -117,6 +128,10 @@ public final class DefaultCostumes {
     private static ArenaCatalog.Snapshot generation;
     private static EntityModelSet handModels;
     private static final Map<String, ArmModel> HANDS = new HashMap<>();
+    private record AnatomyRig(ModelPart root, Function<String, ModelPart> parts) {}
+    private record AnatomyFrame(String style, float age, Vec3[] points) {}
+    private static final Map<String, AnatomyRig> ANATOMY_RIGS = new HashMap<>();
+    private static final Map<Entity, AnatomyFrame> ANATOMY_FRAMES = new java.util.WeakHashMap<>();
     private DefaultCostumes() {}
 
     public static void init() {
@@ -131,6 +146,80 @@ public final class DefaultCostumes {
     }
 
     public static boolean available(String hero) { return hero != null && (spec(hero) != null || itemOutfit(hero) != null); }
+
+    public static boolean isMonster(String hero) { return hero != null && HumanoidCostumes.monster(hero); }
+
+    /** Actual posed creature endpoints for weapon ribbons; null retains humanoid handling. */
+    public static Vec3 anatomyOffset(int actor, boolean right, boolean tip, float partial) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getEntity(actor) instanceof LivingEntity living)) return null;
+        String hero = HeroAppearance.all().get(actor);
+        if (!isMonster(hero)) return null;
+        Spec active = activeForm(spec(hero), actor);
+        if (active == null || !active.species.startsWith(MONSTER_PREFIX)) return null;
+        String style = active.species.substring(MONSTER_PREFIX.length());
+        float age = living.tickCount + partial;
+        AnatomyFrame cached = ANATOMY_FRAMES.get(living);
+        if (cached == null || !cached.style.equals(style) || cached.age != age) {
+            if (ANATOMY_FRAMES.size() > 1024) ANATOMY_FRAMES.clear();
+            AnatomyRig rig = ANATOMY_RIGS.computeIfAbsent(style, key -> {
+                var root = HumanoidCostumes.bake(key); return new AnatomyRig(root, root.createPartLookup());
+            });
+            rig.root.getAllParts().forEach(ModelPart::resetPose);
+            float yaw = Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot);
+            MonsterCostumePose.animate(rig.parts, style, actor, age, living.walkAnimation.position(partial),
+                    living.walkAnimation.speed(partial), Mth.rotLerp(partial, living.xRotO, living.getXRot()),
+                    Mth.wrapDegrees(Mth.rotLerp(partial, living.yHeadRotO, living.yHeadRot) - yaw), PlayerActions.rigSample(actor));
+            Vec3[] points = new Vec3[4];
+            BonePose receive = FeedbackActionAdapters.receive(actor);
+            float impact = ClientHitFeedback.flashScale(actor);
+            for (int side = 0; side < 2; side++) for (int end = 0; end < 2; end++) {
+                String limb = side == 0 ? "right" : "left";
+                String[] candidates = switch (hero) {
+                    case "bee" -> new String[]{"stinger", "head", "body"};
+                    case "blaze", "slime", "magma_cube" -> new String[]{"core", "head", "body"};
+                    case "guardian", "elder_guardian" -> new String[]{"eye", "head", "body"};
+                    case "ghast" -> new String[]{"mouth", "head", "body"};
+                    case "panda" -> new String[]{"front_" + limb + "_leg", "head", "body"};
+                    case "chicken_jockey" -> new String[]{"rider_blade", "jaw", "head", "body"};
+                    case "cave_spider", "spider", "silverfish" -> new String[]{"jaw_" + limb, "head", "body"};
+                    case "killer_rabbit" -> new String[]{"front_leg_" + limb, "jaw", "head", "body"};
+                    default -> new String[]{"jaw", "head", "body"};
+                };
+                Vector3f point = HumanoidCostumes.anatomyPoint(style, rig.parts, end == 1, candidates);
+                // Same feet pivot, confirmed receive root and body yaw as the world costume.
+                point.set(-point.x * active.scale * impact, (1.5F - point.y) * active.scale * impact, point.z * active.scale * impact);
+                point.y -= .9F;
+                new Quaternionf().rotationXYZ(receive.pitch() * receive.weight(), receive.yaw() * receive.weight(),
+                        receive.roll() * receive.weight()).transform(point);
+                point.y += .9F + receive.y() * receive.weight();
+                point.x += receive.x() * receive.weight(); point.z += receive.z() * receive.weight();
+                new Quaternionf().rotationY((float)Math.toRadians(180 - yaw)).transform(point);
+                points[side * 2 + end] = new Vec3(point.x, point.y + ClientHover.offset(actor) + active.lift, point.z);
+            }
+            cached = new AnatomyFrame(style, age, points); ANATOMY_FRAMES.put(living, cached);
+        }
+        return cached.points[(right ? 0 : 2) + (tip ? 1 : 0)];
+    }
+
+    /** Render frustum only. Entity collision and all server radii are untouched. */
+    public static AABB cullingBox(Entity entity, AABB vanilla) {
+        if (!(entity instanceof Player) || !HeroAppearance.disguised(entity.getId())) return vanilla;
+        Spec active = activeForm(spec(HeroAppearance.all().get(entity.getId())), entity.getId());
+        if (active == null || !active.species.startsWith(MONSTER_PREFIX)) return vanilla;
+        String style = active.species.substring(MONSTER_PREFIX.length());
+        AABB bounds = HumanoidCostumes.visualBounds(style);
+        double radius = Math.hypot(Math.max(Math.abs(bounds.minX), Math.abs(bounds.maxX)),
+                Math.max(Math.abs(bounds.minZ), Math.abs(bounds.maxZ))) * active.scale + .25;
+        if (style.equals("slime")) radius *= 1.5;
+        double margin = style.startsWith("ender_dragon") || style.equals("phantom") ? 1.25 : .30;
+        double top = bounds.maxY * active.scale + margin;
+        if (style.equals("magma_cube")) top = Math.max(top, 2.95);
+        if (style.equals("slime")) top = Math.max(top, 2.20);
+        double hover = ClientHover.offset(entity.getId()) + active.lift;
+        return vanilla.minmax(new AABB(entity.getX() - radius, entity.getY() + bounds.minY * active.scale + hover - margin,
+                entity.getZ() - radius, entity.getX() + radius, entity.getY() + top + hover, entity.getZ() + radius));
+    }
 
     private static Spec spec(String hero) {
         var snapshot = ArenaCatalog.clientSnapshot();
@@ -179,6 +268,8 @@ public final class DefaultCostumes {
     }
 
     private static Spec humanoid(String hero) {
+        if (HumanoidCostumes.monster(hero)) return new Spec(MONSTER_PREFIX + hero,
+                HumanoidCostumes.texture(hero), 1, 24, 0, "", null, hero.equals("slime") || hero.equals("bee"), List.of());
         String mountStyle = switch (hero) {
             case "skeleton_horse_rider" -> "skeleton_horse_mount";
             case "spider_jockey" -> "spider_mount";
@@ -192,17 +283,19 @@ public final class DefaultCostumes {
     }
 
     private static Spec activeForm(Spec spec, int entity) {
-        if (spec == null || !spec.species.equals(ARMOR_PREFIX + "ender_dragon") || ClientHover.active(entity)) return spec;
+        if (spec == null || !(spec.species.equals(ARMOR_PREFIX + "ender_dragon")
+                || spec.species.equals(MONSTER_PREFIX + "ender_dragon")) || ClientHover.active(entity)) return spec;
         return GROUNDED_DRAGON;
     }
 
     static Identifier hudPortrait(String hero, int entity) {
         Spec active = activeForm(spec(hero), entity);
-        if (active == null || !active.species.startsWith(ARMOR_PREFIX)) return null;
-        return CostumePortrait.texture(active.species.substring(ARMOR_PREFIX.length()));
+        if (active == null) return null;
+        String prefix = active.species.startsWith(MONSTER_PREFIX) ? MONSTER_PREFIX : ARMOR_PREFIX;
+        return active.species.startsWith(prefix) ? CostumePortrait.texture(active.species.substring(prefix.length())) : null;
     }
 
-    private static final Spec GROUNDED_DRAGON = new Spec(ARMOR_PREFIX + "ender_dragon_grounded",
+    private static final Spec GROUNDED_DRAGON = new Spec(MONSTER_PREFIX + "ender_dragon_grounded",
             HumanoidCostumes.texture("ender_dragon_grounded"), 1, 24, 0, "", null, false, List.of());
 
     private static ItemOutfit itemOutfit(String hero) {
@@ -284,24 +377,37 @@ public final class DefaultCostumes {
                 return;
             }
             PlayerModel player = getParentModel();
+            boolean preview = HeroAppearance.inventoryState(avatar);
             boolean humanoid = spec.species.startsWith(ARMOR_PREFIX);
             boolean seated = humanoid && !spec.layers.isEmpty() && (!hero.equals("skeleton_horse_rider")
                     || !SkeletonVisuals.hasStatus(avatar.id, "horse_dismounted_v6"));
             HumanoidArm bowArm = spec.species.equals(ARMOR_PREFIX + "skeleton")
                     && ClientRoster.basic(SkeletonClient.model(avatar.getMainHandItemStack())) ? avatar.mainArm : null;
-            Frame frame = new Frame(avatar.ageInTicks, avatar.walkAnimationPos, avatar.walkAnimationSpeed,
-                    avatar.xRot, avatar.yRot, PlayerActions.rigSample(avatar.id), BoneState.of(player.head), BoneState.of(player.body),
+            Frame frame = new Frame(preview ? 0 : avatar.ageInTicks, preview ? 0 : avatar.walkAnimationPos, preview ? 0 : avatar.walkAnimationSpeed,
+                    avatar.xRot, avatar.yRot, preview ? BonePose.REST : PlayerActions.rigSample(avatar.id), BoneState.of(player.head), BoneState.of(player.body),
                     BoneState.of(player.rightArm), BoneState.of(player.leftArm), BoneState.of(player.rightLeg), BoneState.of(player.leftLeg),
-                    bowArm, seated, avatar.id);
+                    bowArm, seated, preview ? -1 : avatar.id);
             stack.pushPose();
-            // Preserve the feet pivot while fitting even the dragon's original mesh to a player-sized visual rig.
+            // Authored creature size is retained in world space. Only the separate
+            // inventory picture fits the silhouette into its existing viewport.
             stack.translate(0, 1.5F - spec.lift, 0);
-            stack.scale(spec.scale, spec.scale, spec.scale);
+            float fit = preview && spec.species.startsWith(MONSTER_PREFIX)
+                    ? HumanoidCostumes.previewScale(spec.species.substring(MONSTER_PREFIX.length())) : 1;
+            float impactScale = preview ? 1 : ClientHitFeedback.flashScale(avatar.id);
+            // AvatarRenderer applies 15/16 before its layers. Restore exact authored
+            // creature pixels per block around this feet pivot, without resizing players.
+            float anatomyScale = spec.species.startsWith(MONSTER_PREFIX) ? 16F / 15 : 1;
+            float visualScale = spec.scale * fit * impactScale * anatomyScale;
+            stack.scale(visualScale, visualScale, visualScale);
             stack.translate(0, -spec.anchor / 16, 0);
             NativeRig rig = rigs.computeIfAbsent(spec.species, id -> new NativeRig(template(models, id)));
             int overlay = net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(avatar, 0);
             collector.submitModel(rig, frame, stack, spec.translucent ? RenderTypes.entityTranslucent(spec.texture)
                     : RenderTypes.entityCutoutNoCull(spec.texture), light, overlay, -1, null, avatar.outlineColor, null);
+            int flash = preview ? 0 : ClientHitFeedback.flashColor(avatar.id);
+            if ((flash >>> 24) != 0) collector.submitModel(rig, frame, stack,
+                    RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
+                    flash, null, 0, null);
             if (!spec.overlay.isEmpty() && spec.overlayTexture != null) {
                 NativeRig outer = rigs.computeIfAbsent(spec.overlay, id -> new NativeRig(template(models, id)));
                 collector.submitModel(outer, frame, stack, spec.overlay.equals("slime_outer") ? RenderTypes.entityTranslucent(spec.overlayTexture)
@@ -312,12 +418,15 @@ public final class DefaultCostumes {
             for (Layer layer : spec.layers) {
                 stack.pushPose();
                 stack.translate(0, 1.5F - layer.lift, 0);
-                stack.scale(layer.scale, layer.scale, layer.scale);
+                stack.scale(layer.scale * impactScale, layer.scale * impactScale, layer.scale * impactScale);
                 stack.translate(0, -layer.anchor / 16, 0);
                 NativeRig piece = rigs.computeIfAbsent(layer.species, id -> new NativeRig(template(models, id)));
                 collector.submitModel(piece, frame.mounted(layer.mounted), stack,
                         layer.translucent ? RenderTypes.entityTranslucent(layer.texture) : RenderTypes.entityCutoutNoCull(layer.texture),
                         light, overlay, -1, null, avatar.outlineColor, null);
+                if ((flash >>> 24) != 0) collector.submitModel(piece, frame.mounted(layer.mounted), stack,
+                        RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
+                        flash, null, 0, null);
                 stack.popPose();
             }
         }
@@ -359,6 +468,12 @@ public final class DefaultCostumes {
         }
 
         @Override public void setupAnim(Frame frame) {
+            if (template.model instanceof MonsterCostumeModel monster) {
+                resetPose();
+                MonsterCostumePose.animate(part, monster.style, frame.actor, frame.age, frame.stride,
+                        frame.speed, frame.headPitch, frame.headYaw, frame.action);
+                return;
+            }
             if (template.model instanceof CostumeMountModel) {
                 animateMount(frame);
                 return;
@@ -495,6 +610,10 @@ public final class DefaultCostumes {
     private static ModelPart bake(EntityModelSet models, ModelLayerLocation layer) { return models.bakeLayer(layer); }
 
     private static Template template(EntityModelSet models, String species) {
+        if (species.startsWith(MONSTER_PREFIX)) {
+            String style = species.substring(MONSTER_PREFIX.length());
+            return new Template(new MonsterCostumeModel(HumanoidCostumes.bake(style), style), EntityRenderState::new);
+        }
         if (species.startsWith(ARMOR_PREFIX))
             return new Template(new CostumeModel(HumanoidCostumes.bake(species.substring(ARMOR_PREFIX.length()))),
                     HumanoidRenderState::new);
@@ -546,6 +665,15 @@ public final class DefaultCostumes {
 
     private static final class CostumeMountModel extends Model<EntityRenderState> {
         CostumeMountModel(ModelPart root) { super(root, RenderTypes::entityCutoutNoCull); }
+    }
+
+    /** Creature anatomy never enters HumanoidModel's six required player parts. */
+    private static final class MonsterCostumeModel extends Model<EntityRenderState> {
+        final String style;
+        MonsterCostumeModel(ModelPart root, String style) {
+            super(root, RenderTypes::entityCutoutNoCull);
+            this.style = style;
+        }
     }
 
     public static boolean hand(PoseStack stack, SubmitNodeCollector collector, int light, HumanoidArm arm) {

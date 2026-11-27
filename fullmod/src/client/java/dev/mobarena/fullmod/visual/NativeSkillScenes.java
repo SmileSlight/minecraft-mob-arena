@@ -10,6 +10,7 @@ import dev.mobarena.fullmod.client.ClientObjects;
 import dev.mobarena.fullmod.client.ClientTerrain;
 import dev.mobarena.fullmod.client.ClientStatusCounts;
 import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import net.minecraft.client.Minecraft;
@@ -70,13 +71,26 @@ public final class NativeSkillScenes {
             return !rule.isEmpty() && !ClientRoster.flag(rule, "hidden");
         }
         if (kind.startsWith("shield:")) return ClientRoster.object(ART, "shields").has(kind.substring(7));
+        if (kind.startsWith("shield_style:")) return !sourceShield(kind).isEmpty();
         if (kind.startsWith("visual:")) return ClientRoster.object(ART, "visuals").has(kind.substring(7));
         return false;
     }
 
+    private static JsonObject sourceShield(String kind) {
+        String[] parts = kind.split(":", 3);
+        if (parts.length != 3 || !parts[0].equals("shield_style")) return new JsonObject();
+        return ClientRoster.object(ClientRoster.object(ClientRoster.object(ART, "heroShields"), parts[2]), parts[1]);
+    }
+
+    private static boolean styledShield(int actor, String type) {
+        String prefix = "shield_style:" + type + ":";
+        return ATTACHED.values().stream().anyMatch(value -> value.fx.owner() == actor
+                && value.fx.kind().startsWith(prefix) && !sourceShield(value.fx.kind()).isEmpty());
+    }
+
     static boolean privateStackStatus(String key) {
         JsonObject rule = ArenaCatalog.clientSnapshot().buff(key);
-        return List.of("mark", "debuff").contains(ClientRoster.string(rule, "kind", ""))
+        return ClientRoster.flag(rule, "privateMark") || List.of("mark", "debuff").contains(ClientRoster.string(rule, "kind", ""))
                 && ClientRoster.number(rule, "maxStacks", 1) > 1;
     }
 
@@ -84,12 +98,16 @@ public final class NativeSkillScenes {
         GpuSkillFx.sameWorld();
         String kind = fx.kind();
         if (kind.equals("clear")) { end(fx.owner()); return; }
-        if (kind.startsWith("status_end:") || kind.startsWith("shield_end:")) {
+        if (kind.startsWith("status_end:") || kind.startsWith("shield_end:") || kind.startsWith("shield_style_end:")) {
             String start = kind.replace("_end:", ":");
             ATTACHED.values().removeIf(value -> value.fx.owner() == fx.owner() && value.fx.kind().equals(start));
+            if (kind.startsWith("shield_end:")) {
+                String prefix = "shield_style:" + kind.substring("shield_end:".length()) + ":";
+                ATTACHED.values().removeIf(value -> value.fx.owner() == fx.owner() && value.fx.kind().startsWith(prefix));
+            }
             return;
         }
-        if (!(kind.startsWith("status:") || kind.startsWith("shield:") || kind.startsWith("visual:"))
+        if (!(kind.startsWith("status:") || kind.startsWith("shield:") || kind.startsWith("shield_style:") || kind.startsWith("visual:"))
                 || !finite(new Vec3(fx.x(), fx.y(), fx.z()))) return;
         String key = fx.owner() + ":" + kind;
         if (kind.startsWith("visual:")) key += ":" + Math.round(fx.x() * 32) + ":" + Math.round(fx.y() * 32) + ":" + Math.round(fx.z() * 32);
@@ -113,6 +131,7 @@ public final class NativeSkillScenes {
                         Vec3 at, Vec3 direction, Entity actor, double ageTicks, double progress, float alpha,
                         ClientRegions.Sample region, int serial, int flags, float partial) {
         if (!has(hero, skill, definition)) return false;
+        if (!CombatVisibility.region(Minecraft.getInstance(), at)) return true;
         JsonObject scene = profile(hero, skill);
         if (scene.isEmpty() || definition.has("itemModel")) return false;
         JsonObject fx = ClientRoster.object(definition, "clientFx");
@@ -136,11 +155,15 @@ public final class NativeSkillScenes {
         }
         if ((flags & Wire.CUE_TERMINAL) != 0) {
             area = area.deepCopy();
-            area.addProperty("radius", ClientRoster.number(ClientRoster.object(definition, "travel"), "finishRadius",
-                    ClientRoster.number(area, "radius", 1)));
+            JsonObject trail = ClientRoster.object(definition, "powderTrail"), salvo = ClientRoster.object(definition, "salvo");
+            double radius = !trail.isEmpty() ? ClientRoster.number(trail, "blastRadius", 2)
+                    : !salvo.isEmpty() ? ClientRoster.number(salvo, (flags & Wire.CUE_EMPOWERED) != 0 ? "finaleRadius" : "radius", 2.2)
+                    : ClientRoster.number(ClientRoster.object(definition, "travel"), "finishRadius", ClientRoster.number(area, "radius", 1));
+            area.addProperty("radius", radius);
             area.addProperty("shape", "sphere");
         }
         area = area.deepCopy();
+        area.addProperty("_empowered", ClientRoster.flag(definition, "_empowered") || (flags & Wire.CUE_EMPOWERED) != 0);
         if (stage.equals("warning")) area.addProperty("_warning", true);
         area.addProperty("_consumedBuff", (flags & Wire.CUE_CONSUMED) != 0
                 ? ClientRoster.string(definition, "consumeBuff", "") : ClientRoster.string(definition, "_consumedBuff", ""));
@@ -157,6 +180,7 @@ public final class NativeSkillScenes {
 
     static boolean object(GpuSkillFx.Geometry out, ClientObjects.Sample sample, Entity actor, float partial) {
         ensureLoaded();
+        if (!CombatVisibility.region(Minecraft.getInstance(), sample.center())) return true;
         String kind = sample.kind();
         JsonObject binding = ClientRoster.object(ClientRoster.object(ART, "objects"), kind);
         if (binding.isEmpty()) return false;
@@ -177,6 +201,7 @@ public final class NativeSkillScenes {
 
     static void terrain(GpuSkillFx.Geometry out, ClientTerrain.Sample sample, Entity actor, float partial) {
         if (!has(sample.hero(), sample.skill())) return;
+        if (!CombatVisibility.region(Minecraft.getInstance(), sample.origin())) return;
         JsonObject scene = profile(sample.hero(), sample.skill());
         JsonArray selected = new JsonArray();
         for (var item : layers(scene, "field")) if (ClientRoster.string(item.getAsJsonObject(), "space", "").equals("terrain")) selected.add(item);
@@ -203,12 +228,17 @@ public final class NativeSkillScenes {
             Entity actor = client.level.getEntity(value.fx.owner());
             String kind = value.fx.kind();
             boolean visual = kind.startsWith("visual:");
-            if (!visual && (actor == null || actor.isInvisible() || actor.isSpectator()
+            if (!visual && (actor == null || actor.isSpectator()
                     || actor instanceof LivingEntity living && !living.isAlive())) continue;
+            if (!visual && actor instanceof LivingEntity living && !CombatVisibility.feedback(client, living)) continue;
+            if (visual && !CombatVisibility.region(client, point(value, partial))) continue;
             JsonObject scene;
             String stage = "field";
             if (kind.startsWith("status:")) scene = ClientRoster.object(ClientRoster.object(ART, "statuses"), kind.substring(7));
-            else if (kind.startsWith("shield:")) scene = ClientRoster.object(ClientRoster.object(ART, "shields"), kind.substring(7));
+            else if (kind.startsWith("shield:")) {
+                if (styledShield(value.fx.owner(), kind.substring(7))) continue;
+                scene = ClientRoster.object(ClientRoster.object(ART, "shields"), kind.substring(7));
+            } else if (kind.startsWith("shield_style:")) scene = sourceShield(kind);
             else {
                 JsonObject binding = ClientRoster.object(ClientRoster.object(ART, "visuals"), kind.substring(7));
                 JsonObject override = ClientRoster.object(ClientRoster.object(binding, "byHero"), HeroAppearance.all().getOrDefault(value.fx.owner(), ""));
@@ -236,6 +266,10 @@ public final class NativeSkillScenes {
             float alpha = (float)Math.min(1, (1 - progress) * (visual ? 3 : 5));
             JsonObject attachmentRule = new JsonObject();
             attachmentRule.addProperty("_privateStacks", privateStacks);
+            if (visual) {
+                JsonObject binding = ClientRoster.object(ClientRoster.object(ART, "visuals"), kind.substring(7));
+                attachmentRule.addProperty("_empowered", ClientRoster.flag(binding, "empowered"));
+            }
             if (privateStacks) {
                 JsonObject rule = ArenaCatalog.clientSnapshot().buff(statusKey);
                 double ratio = Math.clamp((double)ownCount / Math.max(1, ClientStatusCounts.privateMaximum(actor.getId(), statusKey)), 0, 1);
@@ -283,6 +317,9 @@ public final class NativeSkillScenes {
         for (JsonElement element : layers) {
             if (!element.isJsonObject() || out.quads.size() >= stop) break;
             JsonObject layer = element.getAsJsonObject();
+            if (layer.has("whenEmpowered") && ClientRoster.flag(layer, "whenEmpowered") != ClientRoster.flag(area, "_empowered")) {
+                index++; continue;
+            }
             String consumed = ClientRoster.string(layer, "whenConsumedBuff", "");
             if (!consumed.isEmpty() && !consumed.equals(ClientRoster.string(area, "_consumedBuff", ""))) { index++; continue; }
             String buff = ClientRoster.string(layer, "whenBuff", "");

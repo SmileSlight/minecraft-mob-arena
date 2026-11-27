@@ -24,11 +24,12 @@ import net.minecraft.world.phys.Vec3;
 
 /** Server footprints used for local aim feedback. Never derives a hero radius from costume geometry. */
 public final class ClientArenaGeometry {
+    private static final double PICK_EPSILON = 1.0e-9;
     private static final int MAX_TRACKED = 2048;
     private static final int PENDING_TICKS = 100;
     private static final Map<Integer, Projection> projections = new LinkedHashMap<>();
     private static ClientLevel world;
-    private static long revision;
+    private static ArenaCatalog.Snapshot catalog;
 
     private record Projection(ArenaGeometryPackets.Actor actor, long received) {}
 
@@ -51,13 +52,13 @@ public final class ClientArenaGeometry {
     }
 
     private static void bind(ClientLevel level) {
-        if (world != level || revision != ArenaCatalog.clientSnapshot().revision()) reset(level);
+        if (world != level || catalog != ArenaCatalog.clientSnapshot()) reset(level);
     }
 
     private static void reset(ClientLevel level) {
         projections.clear();
         world = level;
-        revision = ArenaCatalog.clientSnapshot().revision();
+        catalog = ArenaCatalog.clientSnapshot();
     }
 
     private static void receive(Minecraft client, ArenaGeometryPackets.Actor actor) {
@@ -86,7 +87,7 @@ public final class ClientArenaGeometry {
 
     public static ArenaGeometryPackets.Actor actor(Entity entity) {
         if (entity == null || world == null || world != entity.level()
-                || revision != ArenaCatalog.clientSnapshot().revision()) return null;
+                || catalog != ArenaCatalog.clientSnapshot()) return null;
         var projection = projections.get(entity.getId());
         return projection == null ? null : projection.actor;
     }
@@ -155,10 +156,12 @@ public final class ClientArenaGeometry {
             double dx = entity.getX() - Math.fma(blockHit.x - from.x, time, from.x);
             double dz = entity.getZ() - Math.fma(blockHit.z - from.z, time, from.z);
             double distance = dx * dx + dz * dz;
-            if (distance > candidate.selectionRadius() * candidate.selectionRadius() || distance > bestDistance
+            if (distance > candidate.selectionRadius() * candidate.selectionRadius() + PICK_EPSILON || distance > bestDistance + PICK_EPSILON
                     || !CombatVisibility.entity(client, entity)) continue;
-            if (distance == bestDistance && (time > bestTime
-                    || time == bestTime && winner != null && entity.getId() >= winner.getId())) continue;
+            if (Math.abs(distance - bestDistance) <= PICK_EPSILON && (time > bestTime + PICK_EPSILON
+                    || Math.abs(time - bestTime) <= PICK_EPSILON && winner != null && entity.getId() >= winner.getId())) continue;
+            if (world.clip(new ClipContext(client.player.getEyePosition(), aimPoint(entity), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, client.player)).getType() != HitResult.Type.MISS) continue;
             winner = entity;
             bestDistance = distance;
             bestTime = time;

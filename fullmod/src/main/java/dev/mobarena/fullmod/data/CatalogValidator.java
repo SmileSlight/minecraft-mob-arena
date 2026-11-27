@@ -47,6 +47,9 @@ public final class CatalogValidator {
             require(integer(buff, "interval", 20) > 0, path + ".interval", "must be positive");
             require(integer(buff, "maxStacks", 1) > 0, path + ".maxStacks", "must be positive");
             boolField(buff, "independentStacks", path);
+            boolField(buff, "privateMark", path);
+            require(!bool(buff, "privateMark", false) || str(buff, "kind", "").equals("mark"),
+                    path + ".privateMark", "requires a mark status");
             boolField(buff, "percentStats", path);
             if (bool(buff, "percentStats", false)) for (String stat : obj(buff, "stats").keySet()) {
                 choice(stat, Set.of("move_speed", "attack_speed"), path + ".stats");
@@ -64,6 +67,8 @@ public final class CatalogValidator {
             id(entry.getKey(), path);
             require(assetKeys.add(entry.getKey().replace(':', '/')), path, "hero asset key collides with another stable ID");
             JsonObject hero = object(entry.getValue(), path);
+            FeedbackProfile.validate(hero, path);
+            FeedbackProfile.validate(obj(hero, "weapon"), path + ".weapon");
             boolField(hero, "riderInertia", path);
             if (hero.has("combatRadii")) {
                 String radiiPath = path + ".combatRadii";
@@ -139,11 +144,15 @@ public final class CatalogValidator {
             }
             sounds(obj(hero, "sounds"), path + ".sounds");
             projectile(obj(hero, "weapon"), path + ".weapon");
+            String attackVisual = str(hero, "attackVisual", "");
+            require(attackVisual.isBlank() || obj(root, "visuals").has(attackVisual), path + ".attackVisual",
+                    "unknown visual " + attackVisual);
             HeroHover hover = HeroHover.read(hero, path);
             if (!hover.requiredBuff().isEmpty()) require(buffs.has(hover.requiredBuff()), path + ".presentation.hover.requiredBuff", "unknown status " + hover.requiredBuff());
             if (!hover.disabledBuff().isEmpty()) require(buffs.has(hover.disabledBuff()), path + ".presentation.hover.disabledBuff", "unknown status " + hover.disabledBuff());
             JsonObject skills = obj(hero, "skills");
             require(!skills.isEmpty() && skills.size() <= 64, path + ".skills", "requires 1..64 skills");
+            if (hero.has("pillager")) pillager(hero, buffs, path);
             boolField(hero, "earlyOffensiveHit", path);
             if (hero.has("missingHealthResistance")) {
                 String resistancePath = path + ".missingHealthResistance";
@@ -174,6 +183,10 @@ public final class CatalogValidator {
                 String skillPath = path + ".skills." + skillEntry.getKey();
                 id(skillEntry.getKey(), skillPath);
                 JsonObject skill = object(skillEntry.getValue(), skillPath);
+                FeedbackProfile.validate(skill, skillPath);
+                for (String key : Set.of("powderTrail", "smokeImpact", "salvo"))
+                    require(!skill.has(key) || hero.has("pillager"), skillPath + "." + key,
+                            "requires the Pillager magazine runtime");
                 text(skill, "name", 256, skillPath);
                 text(skill, "summary", 1024, skillPath);
                 text(skill, "description", 4096, skillPath);
@@ -305,10 +318,11 @@ public final class CatalogValidator {
                     }
                     if (bool(effect, "firstPulse", false)) {
                         JsonObject startArea = obj(skill, "area");
-                        require((type.equals("buff") || type.equals("object") && key.equals("hop_blob"))
+                        require((type.equals("buff") || type.equals("object") && key.equals("hop_blob")
+                                        || type.equals("knockback") && str(effect, "target", "self").equals("enemy"))
                                         && integer(startArea, "delay", 0) > 0 && !startArea.has("aura")
                                         && Set.of("follow", "fixed").contains(str(startArea, "anchor", "fixed")),
-                                skillPath + ".effects.firstPulse", "requires a start buff or hop in a delayed fixed or following area");
+                                skillPath + ".effects.firstPulse", "requires a start buff, hop, or enemy knockback in a delayed fixed or following area");
                     }
                     effectOptions(effect, type, skills, buffs, skillPath + ".effects");
                     if (effect.has("condition")) condition(effect.get("condition"), buffs, skillPath + ".effects.condition", 0, consumeBuff);
@@ -329,6 +343,118 @@ public final class CatalogValidator {
         }
     }
 
+    /** The specialized runtime consumes these records outside the ordinary effect/area loop. */
+    private static void pillager(JsonObject hero, JsonObject buffs, String heroPath) {
+        String path = heroPath + ".pillager";
+        JsonObject rule = object(hero.get("pillager"), path), skills = obj(hero, "skills");
+        require(str(obj(hero, "resource"), "type", "none").equals("none"), heroPath + ".resource.type",
+                "the four-round magazine is independent of mana/energy");
+        require(str(obj(skills, str(hero, "passiveId", "")), "trigger", "").equals("trait"),
+                heroPath + ".passiveId", "requires a declared magazine trait");
+        JsonObject magazine = object(rule.get("magazine"), path + ".magazine");
+        exactInteger(magazine, "capacity", 4, 4, 4, path + ".magazine");
+        for (String key : Set.of("shotPeriodTicks", "reloadTicks", "idleRefillTicks"))
+            exactInteger(magazine, key, 20, 1, 72000, path + ".magazine");
+        for (String key : Set.of("scatterRange", "finaleRange"))
+            scalar(magazine, key, 8.5, .1, 64, path + ".magazine");
+        for (String key : Set.of("slideBoost", "slideBoostPerRank"))
+            scalar(magazine, key, 0, 0, 1, path + ".magazine");
+        JsonObject conversion = object(rule.get("attackSpeedConversion"), path + ".attackSpeedConversion");
+        for (String key : Set.of("adPerBonus", "finaleHastePerBonus"))
+            scalar(conversion, key, 0, 0, 10, path + ".attackSpeedConversion");
+        JsonObject scatter = object(rule.get("scatter"), path + ".scatter");
+        exactInteger(scatter, "pellets", 3, 3, 3, path + ".scatter");
+        scalar(scatter, "angleDegrees", 24, 0, 180, path + ".scatter");
+        for (String key : Set.of("firstHitRatio", "additionalHitRatio"))
+            scalar(scatter, key, 1, 0, 10, path + ".scatter");
+        JsonObject finale = object(rule.get("finale"), path + ".finale");
+        for (String key : Set.of("attackRatio", "haste")) scalar(finale, key, 0, 0, 10, path + ".finale");
+        for (String key : Set.of("missingHealthRatio", "splashRatio")) scalar(finale, key, 0, 0, 1, path + ".finale");
+        scalar(finale, "blastRadius", 2.2, .1, 16, path + ".finale");
+        for (String key : Set.of("hasteTicks", "omenHasteExtraTicks"))
+            exactInteger(finale, key, 0, 0, 72000, path + ".finale");
+        for (String key : Set.of("omenDamage", "omenDamagePerRank"))
+            scalar(finale, key, 0, 0, 1_000_000, path + ".finale");
+        projectile(finale, path + ".finale");
+        pillagerStatus(finale, "omen", "mark", buffs, path + ".finale");
+        pillagerStatus(finale, "hasteStatus", "haste", buffs, path + ".finale");
+        JsonObject slide = object(rule.get("slide"), path + ".slide");
+        pillagerStatus(slide, "armorStatus", "none", buffs, path + ".slide");
+        exactInteger(slide, "armorTicks", 80, 1, 72000, path + ".slide");
+        scalar(slide, "heroHitCooldownRefund", 1, 0, 60, path + ".slide");
+        scalar(slide, "distance", 3.4, .1, 16, path + ".slide");
+        exactInteger(slide, "durationTicks", 6, 2, 30, path + ".slide");
+        scalar(slide, "arc", .08, 0, 3, path + ".slide");
+        for (var row : skills.entrySet()) {
+            JsonObject skill = object(row.getValue(), heroPath + ".skills." + row.getKey());
+            String skillPath = heroPath + ".skills." + row.getKey();
+            if (skill.has("powderTrail")) {
+                String trailPath = skillPath + ".powderTrail";
+                JsonObject trail = object(skill.get("powderTrail"), trailPath);
+                require(str(obj(skill, "area"), "anchor", "").equals("projectile"), trailPath,
+                        "requires a projectile area");
+                scalar(trail, "length", 10, .1, 64, trailPath);
+                scalar(trail, "blastRadius", 2, .1, 16, trailPath);
+                int delay = exactInteger(trail, "delayTicks", 12, 1, 1200, trailPath);
+                exactInteger(trail, "wallDelayTicks", 3, 1, delay, trailPath);
+                pillagerDamage(trail.get("damage"), skills, buffs, trailPath + ".damage");
+            }
+            if (skill.has("smokeImpact")) {
+                require(str(obj(skill, "area"), "anchor", "").equals("ground"), skillPath + ".smokeImpact",
+                        "requires a ground smoke area");
+                pillagerDamage(skill.get("smokeImpact"), skills, buffs, skillPath + ".smokeImpact");
+            }
+            if (skill.has("salvo")) {
+                String salvoPath = skillPath + ".salvo";
+                JsonObject salvo = object(skill.get("salvo"), salvoPath);
+                exactInteger(salvo, "rounds", 4, 4, 4, salvoPath);
+                exactInteger(salvo, "durationTicks", 120, 1, 1200, salvoPath);
+                exactInteger(salvo, "shotPeriodTicks", 1, 1, 200, salvoPath);
+                scalar(salvo, "collisionRadius", .9, .05, 4, salvoPath);
+                scalar(salvo, "speed", 2.2, .05, 16, salvoPath);
+                for (String key : Set.of("radius", "finaleRadius")) scalar(salvo, key, 2.2, .1, 16, salvoPath);
+                exactInteger(salvo, "finalOmenStunTicks", 12, 0, 200, salvoPath);
+                projectile(salvo, salvoPath);
+                pillagerStatus(salvo, "aimingStatus", "none", buffs, salvoPath);
+                require(str(obj(buffs, str(salvo, "aimingStatus", "")), "kind", "").equals("form"),
+                        salvoPath + ".aimingStatus", "requires a form status");
+                pillagerDamage(salvo.get("shotDamage"), skills, buffs, salvoPath + ".shotDamage");
+                pillagerDamage(salvo.get("finalDamage"), skills, buffs, salvoPath + ".finalDamage");
+                require(salvo.has("onShot") && salvo.get("onShot").isJsonArray() && array(salvo, "onShot").size() <= 8,
+                        salvoPath + ".onShot", "requires up to eight enemy status effects");
+                for (JsonElement item : array(salvo, "onShot")) {
+                    JsonObject effect = object(item, salvoPath + ".onShot[]");
+                    require(str(effect, "type", "").equals("buff") && str(effect, "target", "").equals("enemy"),
+                            salvoPath + ".onShot[]", "requires an enemy buff effect");
+                    require(buffs.has(str(effect, "key", "")), salvoPath + ".onShot[].key", "unknown status");
+                    scalar(effect, "amount", 0, 0, 1_000_000, salvoPath + ".onShot[]");
+                    exactInteger(effect, "duration", 20, 1, 72000, salvoPath + ".onShot[]");
+                    effectOptions(effect, "buff", skills, buffs, salvoPath + ".onShot[]");
+                    if (effect.has("condition")) condition(effect.get("condition"), buffs, salvoPath + ".onShot[].condition", 0, null);
+                }
+            }
+        }
+    }
+
+    private static void pillagerStatus(JsonObject rule, String key, String mechanic, JsonObject buffs, String path) {
+        text(rule, key, 96, path);
+        String id = str(rule, key, "");
+        require(buffs.has(id), path + "." + key, "unknown status " + id);
+        require(str(obj(buffs, id), "mechanic", "none").equals(mechanic), path + "." + key,
+                "requires a " + mechanic + " status");
+    }
+
+    private static void pillagerDamage(JsonElement value, JsonObject skills, JsonObject buffs, String path) {
+        JsonObject effect = object(value, path);
+        require(str(effect, "type", "").equals("damage") && str(effect, "target", "").equals("enemy"), path,
+                "requires an enemy damage effect");
+        choice(str(effect, "key", ""), Set.of("physical", "magic", "true"), path + ".key");
+        for (String key : Set.of("amount", "perRank")) scalar(effect, key, 0, 0, 1_000_000, path);
+        for (String key : Set.of("adRatio", "apRatio")) scalar(effect, key, 0, 0, 100, path);
+        effectOptions(effect, "damage", skills, buffs, path);
+        if (effect.has("condition")) condition(effect.get("condition"), buffs, path + ".condition", 0, null);
+    }
+
     private static void area(JsonObject area, JsonObject buffs, String path) {
         boolField(area, "crossLayers", path);
         projectile(area, path);
@@ -339,7 +465,11 @@ public final class CatalogValidator {
         if (bool(area, "lockedTargetOnly", false))
             require(str(area, "anchor", "").equals("lock"), path + ".lockedTargetOnly", "requires a locked target anchor");
         for (String key : new String[]{"radius", "length", "width", "height"})
-            require(num(area, key, 1) >= 0 && num(area, key, 1) <= 128, path + "." + key, "requires 0..128 blocks");
+            scalar(area, key, 1, 0, 128, path);
+        scalar(area, "angle", 70, 0, 360, path);
+        double radius = num(area, "radius", 2.5);
+        scalar(area, "innerRadius", radius * .5, 0, radius, path);
+        scalar(area, "centerRadius", 0, 0, radius, path);
         int duration = integer(area, "duration", 1), delay = integer(area, "delay", 0);
         require(duration > delay && duration <= 72000 && delay >= 0, path, "duration must exceed delay and be at most 72000 ticks");
         require(integer(area, "every", 1) > 0 && integer(area, "every", 1) <= 72000, path + ".every", "requires 1..72000 ticks");
@@ -508,6 +638,9 @@ public final class CatalogValidator {
         scalar(rule, "falloff", 1, 0, 1, path + ".projectile");
     }
     private static void effectOptions(JsonObject effect, String type, JsonObject skills, JsonObject buffs, String path) {
+        boolField(effect, "radial", path);
+        require(!bool(effect, "radial", false) || Set.of("knockback", "pull").contains(type),
+                path + ".radial", "requires a knockback or pull effect");
         boolField(effect, "oncePerCast", path);
         boolField(effect, "onceAcrossTargets", path);
         require(!bool(effect, "onceAcrossTargets", false) || bool(effect, "oncePerCast", false),

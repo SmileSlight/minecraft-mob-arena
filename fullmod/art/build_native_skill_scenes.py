@@ -10,6 +10,7 @@ from pathlib import Path
 import vfx_scenes_01_11
 import vfx_scenes_12_22
 import vfx_scenes_23_33
+import v7_vfx_scene_registry
 from vfx_scene_primitives import MATERIALS, MOTIONS, STAGES
 from vfx_shared_scenes import shields, status
 
@@ -21,6 +22,7 @@ OUTPUT = RES / 'assets/mobarena/native_skill_scenes.json'
 REPORT = ROOT / 'fullmod/art/native_skill_scenes_report.json'
 COVERAGE = ROOT / 'docs/skill-vfx-coverage.zh-CN.md'
 AUTHORS = (vfx_scenes_01_11, vfx_scenes_12_22, vfx_scenes_23_33)
+REFERENCE_ROOTS = (ROOT / 'docs/art-concepts/skill-vfx', ROOT / 'docs/art-concepts-v7-monsters/skill-vfx')
 SPACES = {'unit', 'actor', 'target', 'fit', 'field', 'ground', 'path', 'link', 'terrain'}
 KINDS = {'box', 'shard', 'spike', 'sphere', 'ring', 'arc', 'line', 'tube'}
 MAX_LAYER_FACES = 1536
@@ -50,11 +52,18 @@ VISUALS = {
     'silverfish_hit': ('silverfish', 'sidetrack'), 'sculk_wave': ('warden', 'tap'),
     'sonic_trace': ('warden', 'sonic'), 'black_bloom': ('wither', 'skull'),
     'crown_chord': ('wither', 'ward'),
+    'pillager_scatter_hit': ('pillager', 'magazine'),
+    'pillager_finale_blast': ('pillager', 'magazine'),
 }
 VISUAL_OVERRIDES = {
     'fuse_spark': {'charged_creeper': 'defuse'},
     'powder_blast': {'charged_creeper': 'overload'},
     'bone_sparks': {'skeleton_horse_rider': 'sidestep'},
+}
+# These keys are dispatched by PillagerRuntime / the weapon contact pipeline rather than effect arrays.
+RUNTIME_VISUALS = {
+    'pillager_scatter_hit': {'hero': 'pillager', 'skill': 'magazine', 'stage': 'impact', 'empowered': False},
+    'pillager_finale_blast': {'hero': 'pillager', 'skill': 'magazine', 'stage': 'impact', 'empowered': True},
 }
 
 
@@ -86,6 +95,23 @@ def finite(value, where):
     elif isinstance(value, (int, float)) and not isinstance(value, bool):
         if not math.isfinite(value) or abs(value) > 10000:
             raise ValueError(f'{where}: nonfinite or unbounded number {value}')
+
+
+def structure(value):
+    """Mirror NativeSceneSchema's complete-resource node/depth limits before publishing."""
+    nodes = depth = 0
+    pending = [(value, 0)]
+    while pending:
+        item, level = pending.pop()
+        nodes += 1
+        depth = max(depth, level)
+        if item is None or nodes > 500000 or level > 24:
+            raise ValueError('Native scene resource exceeds runtime structure limits')
+        if isinstance(item, (dict, list)):
+            if len(item) > 4096:
+                raise ValueError('Native scene collection exceeds runtime structure limits')
+            pending.extend((child, level + 1) for child in (item.values() if isinstance(item, dict) else item))
+    return nodes, depth
 
 
 def vector(value, where, positive=False):
@@ -120,7 +146,7 @@ def validate_scene(value, where, buffs):
             raise ValueError(f'{where}: concealed/form status may not have visible layers')
         return {stage: {'layers': 0, 'parts': 0, 'faces': 0} for stage in STAGES}
     reference = ROOT / value.get('reference', '')
-    if not reference.is_file() or not reference.resolve().is_relative_to(ROOT / 'docs/art-concepts/skill-vfx'):
+    if not reference.is_file() or not any(reference.resolve().is_relative_to(root.resolve()) for root in REFERENCE_ROOTS):
         raise ValueError(f'{where}: missing or unsafe reference {reference}')
     if not value.get('features') or any(not isinstance(text, str) or not text for text in value['features']):
         raise ValueError(f'{where}: missing scene intent')
@@ -141,6 +167,8 @@ def validate_scene(value, where, buffs):
                 raise ValueError(f'{where}.{name}: unsupported motion or coordinate space')
             if item.get('axis', 'y') not in {'x', 'y', 'z'}:
                 raise ValueError(f'{where}.{name}: unsupported spin axis')
+            if 'whenEmpowered' in item and not isinstance(item['whenEmpowered'], bool):
+                raise ValueError(f'{where}.{name}: whenEmpowered must be a server-flag boolean')
             if item.get('whenBuff') and item['whenBuff'] not in buffs:
                 raise ValueError(f'{where}.{name}: unknown exact status ID {item["whenBuff"]}')
             if item.get('whenConsumedBuff') and item['whenConsumedBuff'] not in buffs:
@@ -208,11 +236,15 @@ def build():
             if hero in owners:
                 raise ValueError(f'Duplicate author for {hero}')
             owners[hero] = author
-    if set(owners) != set(heroes) or len(heroes) != 33:
-        raise ValueError(f'Explicit 33-hero authors differ from default catalog: {set(owners) ^ set(heroes)}')
+    legacy_owners = owners.copy()
+    for hero in v7_vfx_scene_registry.HEROES:
+        owners[hero] = v7_vfx_scene_registry
+    if set(owners) != set(heroes) or len(heroes) != 34:
+        raise ValueError(f'Explicit 34-hero authors differ from default catalog: {set(owners) ^ set(heroes)}')
     output = {'schema': 1, 'units': 'meters', 'stages': list(STAGES),
               'budgets': {'layerFaces': MAX_LAYER_FACES, 'nearSceneFaces': MAX_STAGE_FACES, 'frameFaces': 8192},
-              'skills': {}, 'statuses': {}, 'shields': shields(), 'objects': OBJECTS, 'visuals': {}}
+              'skills': {}, 'statuses': {}, 'shields': shields(), 'heroShields': v7_vfx_scene_registry.shield_overrides(),
+              'objects': OBJECTS, 'visuals': {}}
     rows = []
     reference_hashes = {}
     object_sources = {}
@@ -222,6 +254,10 @@ def build():
         author = owners[hero]
         for skill, rule in definition['skills'].items():
             value = author.build(hero, skill, rule)
+            if hero in v7_vfx_scene_registry.HEROES and hero in legacy_owners:
+                legacy = legacy_owners[hero].build(hero, skill, rule)
+                if stable(value['stages']) == stable(legacy['stages']):
+                    raise ValueError(f'{hero}.{skill}: v7 requires authored stage geometry, not a reference-only replacement')
             if rule.get('area', {}).get('shape') == 'ring':
                 for stage in ('warning', 'field'):
                     for item in value['stages'][stage]:
@@ -240,6 +276,8 @@ def build():
             rows.append({'hero': hero, 'heroName': definition.get('name', hero), 'skill': skill,
                          'skillName': rule.get('name', skill), 'slot': rule.get('slot', 0),
                          'trigger': rule.get('trigger', ''), 'reference': ref, 'features': value['features'],
+                         'author': v7_vfx_scene_registry.author_name(hero) if hero in v7_vfx_scene_registry.HEROES else author.__name__,
+                         'edition': 'v7' if hero in v7_vfx_scene_registry.HEROES else 'v6',
                          'stages': stats, 'geometrySha256': sha(stable(geometry).encode())})
             for effect in walk(rule):
                 if effect.get('type') == 'object':
@@ -252,42 +290,79 @@ def build():
             pass
         else:
             raise ValueError(f'{hero}: unknown skills silently fall back')
-    if sum(len(value) for value in output['skills'].values()) != 205:
-        raise ValueError('Expected all 205 current records, including automatic and alternate skills')
+    if sum(len(value) for value in output['skills'].values()) != 210:
+        raise ValueError('Expected all 210 current records, including automatic and alternate skills')
+    for key, binding in RUNTIME_VISUALS.items():
+        if key not in catalog.get('visuals', {}):
+            raise ValueError(f'Runtime semantic visual is missing from catalog: {key}')
+        visual_sources.setdefault(key, []).append([binding['hero'], binding['skill']])
     if set(object_sources) != set(OBJECTS) or set(visual_sources) != set(VISUALS):
         raise ValueError(f'Unbound object/visual keys: objects={set(object_sources) ^ set(OBJECTS)}, visuals={set(visual_sources) ^ set(VISUALS)}')
     for key, (hero, skill) in VISUALS.items():
-        binding = {'hero': hero, 'skill': skill, 'stage': 'impact'}
+        binding = RUNTIME_VISUALS.get(key, {'hero': hero, 'skill': skill, 'stage': 'impact'}).copy()
         if key in VISUAL_OVERRIDES:
             binding['byHero'] = {actor: {'hero': actor, 'skill': alternate, 'stage': 'impact'}
                                  for actor, alternate in VISUAL_OVERRIDES[key].items()}
         output['visuals'][key] = binding
     for key, rule in buffs.items():
-        output['statuses'][key] = status(key, rule)
-        if rule.get('kind') in {'mark', 'debuff'} and rule.get('maxStacks', 1) > 1:
+        output['statuses'][key] = v7_vfx_scene_registry.status(key, rule) or status(key, rule)
+        if rule.get('privateMark') or rule.get('kind') in {'mark', 'debuff'} and rule.get('maxStacks', 1) > 1:
             output['statuses'][key]['casterOnlyStacks'] = True
         validate_scene(output['statuses'][key], f'status.{key}', buffs)
+        if not output['statuses'][key].get('hidden'):
+            ref = output['statuses'][key]['reference']
+            reference_hashes[ref] = sha((ROOT / ref).read_bytes())
     for key, value in output['shields'].items():
         validate_scene(value, f'shield.{key}', buffs)
+        ref = value['reference']
+        reference_hashes[ref] = sha((ROOT / ref).read_bytes())
+    actual_shields = {(hero, effect.get('shieldType', 'universal'))
+                      for hero in v7_vfx_scene_registry.HEROES for rule in heroes[hero]['skills'].values()
+                      for effect in walk(rule) if effect.get('type') == 'shield'}
+    authored_shields = {(hero, kind) for hero, scenes in output['heroShields'].items() for kind in scenes}
+    if actual_shields != authored_shields:
+        raise ValueError(f'v7 actual shield source types differ from authored leases: {actual_shields ^ authored_shields}')
+    for hero, scenes in output['heroShields'].items():
+        for kind, value in scenes.items():
+            if kind not in output['shields']:
+                raise ValueError(f'{hero}: unknown shield type {kind}')
+            validate_scene(value, f'heroShield.{hero}.{kind}', buffs)
+            if not value['stages']['field']:
+                raise ValueError(f'heroShield.{hero}.{kind}: a real shield lease requires field geometry')
+            ref = value['reference']
+            reference_hashes[ref] = sha((ROOT / ref).read_bytes())
     for group in ('objects', 'visuals'):
         for key, binding in output[group].items():
             for entry in [binding, *binding.get('byHero', {}).values()]:
                 profile = output['skills'][entry['hero']][entry['skill']]
                 if not profile['stages'][entry['stage']]:
                     raise ValueError(f'{group}.{key}: bound stage is empty')
+    node_count, depth = structure(output)
+    scene_bytes = (stable(output) + '\n').encode('utf-8')
+    if len(scene_bytes) > 8 * 1024 * 1024:
+        raise ValueError('Native scene output exceeds the runtime 8 MiB load limit')
     report = {'schema': 1, 'audit': 'source_geometry_and_reference_coverage_only',
               'heroes': len(heroes), 'skillRecords': len(rows), 'statuses': len(buffs),
+              'v7Heroes': len(v7_vfx_scene_registry.HEROES), 'v7SkillRecords': sum(row['edition'] == 'v7' for row in rows),
+              'v7AuthorCheck': 'strict_original_reference_and_changed_authored_stages',
+              'sceneBytes': len(scene_bytes),
+              'structureNodes': node_count, 'structureDepth': depth,
               'hiddenStatuses': sum(value.get('hidden', False) for value in output['statuses'].values()),
               'privateStackStatuses': sum(value.get('casterOnlyStacks', False) for value in output['statuses'].values()),
               'shields': len(output['shields']), 'objects': len(OBJECTS), 'semanticVisuals': len(VISUALS),
+              'heroShieldScenes': len(authored_shields),
               'uniqueSkillGeometries': len({row['geometrySha256'] for row in rows}),
               'maxLayerFaces': max(faces_total(item) for value in output['skills'].values() for scene_value in value.values()
                                    for layers in scene_value['stages'].values() for item in layers),
               'maxStageFaces': max(stats['faces'] for row in rows for stats in row['stages'].values()),
               'catalogSha256': sha(CATALOG.read_bytes()), 'referenceSha256': reference_hashes,
-              'objectSources': object_sources, 'visualSources': visual_sources, 'skills': rows,
+              'objectSources': object_sources, 'visualSources': visual_sources,
+              'runtimeVisualSources': {key: {**binding,
+                  'sourceClass': 'dev/mobarena/fullmod/server/PillagerRuntime.class',
+                  'dispatch': 'visual:' + key} for key, binding in RUNTIME_VISUALS.items()},
+              'skills': rows,
               'runtimeValidation': 'not_performed', 'imageFidelityAcceptance': 'requires_in_game_reference_comparison'}
-    report['sceneSha256'] = sha((stable(output) + '\n').encode('utf-8'))
+    report['sceneSha256'] = sha(scene_bytes)
     return output, report, coverage(report)
 
 
@@ -298,7 +373,9 @@ def faces_total(item):
 def coverage(report):
     lines = ['# 逐技能 VFX 静态覆盖', '',
              '由 `python3 fullmod/art/build_native_skill_scenes.py` 生成；`--check` 只读比对。', '',
-             f'33 英雄、{report["skillRecords"]} 条技能记录、{report["statuses"]} 状态、6 类盾、7 类真实对象、{report["semanticVisuals"]} 个语义特效键。',
+             f'{report["heroes"]} 英雄、{report["skillRecords"]} 条技能记录、{report["statuses"]} 状态、6 类盾、7 类真实对象、{report["semanticVisuals"]} 个语义特效键。',
+             f'其中19位怪物重制与第34英雄掠夺者共{report["v7Heroes"]}位、{report["v7SkillRecords"]}条技能使用v7作者场景；严格核对原图路径与独立阶段构造，未变更英雄保留v6作者。',
+             f'{report["heroShieldScenes"]}份怪物专属护盾租约场景读取真实护盾来源英雄，友方受盾者也保留来源轮廓；六类共享母板保留兼容回退。',
              f'完整阶段几何摘要有 {report["uniqueSkillGeometries"]} 组，单层最多 {report["maxLayerFaces"]} 面，单阶段最多 {report["maxStageFaces"]} 面。', '',
              '本报告仅证明源码构造、精确 ID、阶段、参考资产与预算闭合，不证明 Minecraft Shader、多人可读性、帧率或图片逐像素还原。',
              '自动记录可以显式复用本技能阶段；未知技能必须拒绝，不能按槽位回退为通用碎片。', '',
@@ -315,6 +392,7 @@ def coverage(report):
         lines.append(f'| {row["skillName"]} `{row["skill"]}` | {row["slot"]} / {row["trigger"]} | {values} |')
     lines += ['', '## 运行时边界', '',
               '- 持续区域读取 `ClientRegions.Sample` 的实际中心、目标、朝向、年龄、蓄力倍率、拖线长度和引导时序。',
+              '- 掠夺者每支散矢、礼炮和架炮弹读取独立真实弹道租约；Q火药轨只使用实际撞墙/终点裁定后的起终点与长度，按实际3/12tick引信切换预警和燃爆。终章几何只接受服务端强化旗标。',
               '- 弹体、拾取胶块和弹垫读取 `ClientObjects.Sample` 的实际运动段，不创建虚构命中或伤害。',
               '- 命中独立保留每个确认落点；条件特效读取服务端确认的目标和层数，不猜附近敌人。',
               '- 敌方叠层标记只读取服务端发给施加者本人的 PrivateMarks；其他视角不显示圈环或计数，受术者自己的 Debuff UI 保留真实层数与时间。',

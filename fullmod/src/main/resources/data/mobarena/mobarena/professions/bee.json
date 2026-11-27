@@ -7,11 +7,11 @@
     "bee"
   ],
   "stats": {
-    "health": 680,
+    "health": 640,
     "attack_damage": 58,
     "ability_power": 56,
-    "armor": 10,
-    "magic_resist": 20,
+    "armor": 22,
+    "magic_resist": 30,
     "attack_speed": 1.55,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.5,
-    "move_speed": 0.112
+    "move_speed": 0.101471
   },
   "growth": {
     "health": 30.94,
@@ -181,6 +181,14 @@
       "charges": {
         "max": 3,
         "rechargeSeconds": 7
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 55,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
       }
     },
     "wingbeat": {
@@ -243,6 +251,14 @@
         "duration": 7,
         "hit": "once",
         "outline": "#EEC96B"
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 55,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
       }
     },
     "flower": {
@@ -295,7 +311,15 @@
           "requiresBuff": ""
         }
       },
-      "summary": "花圃持续为友方回春，并减速敌人。"
+      "summary": "花圃持续为友方回春，并减速敌人。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 55,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "sting": {
       "name": "舍命护巢针",
@@ -381,7 +405,15 @@
         "angle": 70
       },
       "summary": "以毒针击退敌人，同时为近处队友治疗并套盾。",
-      "healthCost": 50
+      "healthCost": 50,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        }
+      }
     },
     "nectar_return": {
       "name": "被动联动 · 残蜜返护",
@@ -425,6 +457,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 5,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "bee",
@@ -440,9 +486,53 @@
   "presentation": {
     "hover": {
       "enabled": true,
-      "height": 0.35,
+      "height": 0.45,
       "bobAmplitude": 0.03,
       "bobPeriodTicks": 72
+    },
+    "hurtProfile": "floating_hover",
+    "hurtMaterialSound": "minecraft:entity.bee.hurt",
+    "feedback": {
+      "archetype": "elastic",
+      "hitstopMs": 55,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 100,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#EDD372",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.slime.jump",
+        "transient": "minecraft:entity.slime.attack",
+        "sub": "minecraft:block.note_block.chime",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "combatRadii": {

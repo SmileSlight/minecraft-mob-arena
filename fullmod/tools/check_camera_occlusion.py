@@ -1,0 +1,89 @@
+"""Strict, read-only terrain cutaway interface check; does not claim in-game acceptance.
+
+Checks the CPU/GPU std140 contract and retains vanilla 1.21.11 terrain sampling.
+The mapped client jar is supplied explicitly or found in the local Loom cache.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import re
+import zipfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CLIENT = ROOT / "src/client"
+
+
+def code(value: str) -> str:
+    return re.sub(r"\s+", "", re.sub(r"//[^\n]*|/\*.*?\*/", "", value, flags=re.S))
+
+
+def functions(value: str, name: str) -> list[str]:
+    result = []
+    for match in re.finditer(r"\bvec4\s+" + name + r"\([^)]*\)\s*\{", value):
+        begin, end, depth = match.start(), match.end(), 1
+        while depth and end < len(value):
+            depth += (value[end] == "{") - (value[end] == "}")
+            end += 1
+        if depth:
+            raise AssertionError(f"Unbalanced {name}")
+        result.append(code(value[begin:end]))
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--minecraft-jar", type=Path)
+    args = parser.parse_args()
+    jar = args.minecraft_jar
+    if jar is None:
+        jars = list((Path.home() / ".gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-clientonly").glob("1.21.11-*/minecraft-clientonly-1.21.11-*.jar"))
+        if len(jars) != 1:
+            raise SystemExit("Provide --minecraft-jar for the mapped vanilla 1.21.11 client jar")
+        jar = jars[0]
+    java = (CLIENT / "java/dev/mobarena/fullmod/client/CameraOcclusion.java").read_text("utf-8")
+    shader = CLIENT / "resources/assets/mobarena/shaders/core/camera_roof"
+    vert, frag = shader.with_suffix(".vsh").read_text("utf-8"), shader.with_suffix(".fsh").read_text("utf-8")
+    with zipfile.ZipFile(jar) as archive:
+        vanilla_v = archive.read("assets/minecraft/shaders/core/terrain.vsh").decode()
+        vanilla_f = archive.read("assets/minecraft/shaders/core/terrain.fsh").decode()
+    for name in ("sampleNearest", "sampleRGSS"):
+        assert functions(frag, name) == functions(vanilla_f, name), f"Vanilla {name} sampling drift"
+    assert functions(vert, "minecraft_sample_lightmap") == functions(vanilla_v, "minecraft_sample_lightmap"), "Lightmap drift"
+    for assignment in (
+        "vec3 pos = Position + (ChunkPosition - CameraBlockPos) + CameraOffset;",
+        "gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);",
+        "vertexColor = Color * minecraft_sample_lightmap(Sampler2, UV2);",
+    ):
+        assert code(assignment) in code(vert) and code(assignment) in code(vanilla_v), assignment
+    assert "MAX_CELLS = 128" in java and "RoofCells[128]" in frag, "Cell budget mismatch"
+    assert "(4 + MAX_CELLS) * 16" in java and "int index = 64" in java, "std140 byte budget mismatch"
+    fields = re.search(r"uniform MobaRoof\s*\{(.*?)\};", frag, re.S).group(1)
+    assert re.findall(r"vec4\s+(\w+)(?:\[128\])?;", fields) == ["RoofFocusCount", "RoofMin", "RoofMax", "RoofStyle", "RoofCells"], "std140 field order mismatch"
+    for offset in (0, 4, 8, 12, 16, 20, 24, 32, 36, 40, 48, 52):
+        assert f"putFloat({offset}," in java, f"Missing uniform offset {offset}"
+    assert "precompilePipeline(pipeline).isValid()" in java and "if (!roof)" in java, "Collision fallback missing"
+    assert "MobaCamera.active()" in java and "maskFrame == renderFrame" in java, "Current MOBA frame scope missing"
+    assert "client.level != maskWorld" in java and "client.player != maskPlayer" in java, "Cursor world/player snapshot guards missing"
+    assert "from.distanceToSqr(eye)" in java and "camera.position().distanceToSqr(eye)" in java, "Cursor camera snapshot guard missing"
+    assert "BlockGetter.traverseBlocks" in java and "clipWithInteractionOverride" in java, "Native cursor shape traversal missing"
+    assert "CELLS.contains(cell)" in java and "CombatVisibility.region(client, hit)" in java, "Cursor exact-cell/region guard missing"
+    assert "MASK_STATES.get(cell) != state" in java, "Cursor changed-block snapshot guard missing"
+    assert "insideOpening(entry) && insideOpening(exit)" in java, "Opaque far-face cursor guard missing"
+    assert "localBounds.maxY > 1" in java and "localBounds.minX < 0" in java, "Extended cursor shape guard missing"
+    assert "CameraOcclusion.clipCursor(client, origin, end)" in (CLIENT / "java/dev/mobarena/fullmod/client/MobaCamera.java").read_text("utf-8"), "MOBA cursor integration missing"
+    assert "CameraOcclusion.beginFrame();" in (CLIENT / "java/dev/mobarena/fullmod/client/mixin/CameraCursorFrameMixin.java").read_text("utf-8"), "Cursor frame hook missing"
+    assert not re.search(r"\b(setBlock|setBlockAndUpdate|removeBlock|destroyBlock|setSectionDirty|setDirty|allChanged|needsUpdate)\s*\(", java), "World or section mutation in cutaway"
+    assert "RenderPass;setPipeline" in (CLIENT / "java/dev/mobarena/fullmod/client/mixin/CameraOcclusionMixin.java").read_text("utf-8"), "Terrain pass hook missing"
+    registered = json.loads((CLIENT / "resources/mobarena.client.mixins.json").read_text("utf-8"))["client"]
+    assert all(name in registered for name in ("CameraOcclusionMixin", "CameraSectionOcclusionMixin", "CameraCursorFrameMixin")), "Cutaway mixin missing"
+    assert not (CLIENT / "resources/assets/minecraft/shaders").exists(), "Vanilla shader namespace override"
+    assert "localRoofCutaway();" in frag and "discard;" in frag and "apply_fog" in frag, "Cutaway or fog path missing"
+    print("PASS camera cutaway: 128-cell/2112-byte CPU-GPU contract, vanilla terrain sampling/light/fog, scoped pipeline/mixins, collision fallback, no world/section mutation")
+    print("Boundary: source/interface verification only; GPU compilation and sealed-roof/canopy/solid-wall/F5/resource-reload acceptance require the live client.")
+
+
+if __name__ == "__main__":
+    main()

@@ -7,11 +7,11 @@
     "blaze"
   ],
   "stats": {
-    "health": 760,
+    "health": 840,
     "attack_damage": 56,
     "ability_power": 70,
-    "armor": 12,
-    "magic_resist": 22,
+    "armor": 28,
+    "magic_resist": 34,
     "attack_speed": 0.86,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 10.5,
-    "move_speed": 0.102
+    "move_speed": 0.098529
   },
   "growth": {
     "health": 32.13,
@@ -159,6 +159,14 @@
       "charges": {
         "max": 3,
         "rechargeSeconds": 6
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 150
+          }
+        }
       }
     },
     "updraft": {
@@ -202,11 +210,19 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "借热流浮空，获得白盾、加速并主动散热。"
+      "summary": "借热流浮空，获得白盾、加速并主动散热。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 150
+          }
+        }
+      }
     },
     "stoke": {
       "name": "护体炉棒",
-      "description": "净化软控制，获得16点护甲持续3秒，48/60/72/84/96（+22%法术强度）点白盾持续2秒，并获得130点魔法紫盾持续3秒。增加12点热量。",
+      "description": "净化软控制，获得16点护甲和12点魔抗持续3秒，48/60/72/84/96（+22%法术强度）点白盾持续2秒，并获得130点热浪白盾持续3秒。增加12点热量。",
       "trigger": "cast",
       "slot": 3,
       "maxRank": 5,
@@ -251,13 +267,22 @@
           "target": "self",
           "amount": 130,
           "duration": 60,
-          "shieldType": "magic",
+          "shieldType": "universal",
           "shieldMode": "timed",
-          "stackPolicy": "replace"
+          "stackPolicy": "replace",
+          "shieldKey": "blaze_heatwave_v7"
         }
       ],
       "input": "instant_buff",
-      "summary": "封炉收拢烈焰棒，净化软控并获得双盾与护甲。"
+      "summary": "封炉收拢烈焰棒，净化软控并获得热浪白盾、护甲与魔抗。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "durationMs": 150
+          }
+        }
+      }
     },
     "furnace": {
       "name": "开炉大喷射",
@@ -326,6 +351,15 @@
         "key": "blaze_open",
         "duration": 70,
         "remove": "blaze_rods"
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 70,
+            "amplitude": 0.025
+          }
+        }
       }
     },
     "heat_indicator_v6": {
@@ -379,7 +413,21 @@
       "falloff": 1
     },
     "projectileSpeed": 2.1,
-    "damageType": "physical"
+    "damageType": "physical",
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
+    }
   },
   "id": "blaze",
   "passiveId": "cage",
@@ -394,9 +442,53 @@
   "presentation": {
     "hover": {
       "enabled": true,
-      "height": 0.35,
+      "height": 0.4,
       "bobAmplitude": 0.03,
       "bobPeriodTicks": 72
+    },
+    "hurtProfile": "floating_hover",
+    "hurtMaterialSound": "minecraft:entity.blaze.hurt",
+    "feedback": {
+      "archetype": "explosive",
+      "hitstopMs": 75,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 150,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#F3B34D",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.blaze.shoot",
+        "transient": "minecraft:entity.generic.explode",
+        "sub": "minecraft:entity.generic.extinguish_fire",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "resourceSpellBoost": {

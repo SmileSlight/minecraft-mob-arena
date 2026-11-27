@@ -4,8 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": ["KeyboardMixin", "MouseMixin", "SelectedSlotSync", "BowHandMixin", "BowPoseMixin", "BowModelMixin", "StatusInventoryMixin",
     "SkillDecorationMixin", "TrainingTokenClickMixin", "AutoAimSlotMixin", "PlayerCostumeMixin", "CostumeLayersMixin",
-    "HiddenHeroHandMixin", "InventoryHeroPreviewMixin", "HeroInventorySlotsMixin", "CreativeInventorySlotAccess", "PlayerActionRootMixin", "PlayerCostumeHandMixin",
-    "ControlInputMixin", "ClientInputGateMixin", "PredictedMotionMixin", "ClientUnitPushMixin", "NativeAttackLockMixin", "NativeWeaponUseLockMixin",
-    "CombatPipelineAccess", "CombatOverlayMixin", "CameraFxMixin", "CameraFovAccess", "GameRendererFxMixin", "FirstPersonEffectFaces"],
+    "HiddenHeroHandMixin", "InventoryHeroPreviewMixin", "HeroInventorySlotsMixin", "CreativeInventorySlotAccess", "PlayerActionRootMixin", "PlayerCostumeHandMixin", "MonsterCostumeCullingMixin",
+    "ControlInputMixin", "ClientInputGateMixin", "PredictedMotionMixin", "ClientUnitPushMixin", "SmokeEntityVisibilityMixin", "OmenRevealRenderMixin", "NativeAttackLockMixin", "NativeWeaponUseLockMixin",
+    "CombatPipelineAccess", "CombatOverlayMixin", "CameraFxMixin", "CameraOcclusionMixin", "CameraSectionOcclusionMixin", "CameraCursorFrameMixin", "CameraFovAccess", "GameRendererFxMixin", "FirstPersonEffectFaces"],
   "injectors": { "defaultRequire": 1 }
 }

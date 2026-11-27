@@ -7,11 +7,11 @@
     "charged_creeper"
   ],
   "stats": {
-    "health": 900,
+    "health": 1020,
     "attack_damage": 58.8,
     "ability_power": 28,
-    "armor": 13,
-    "magic_resist": 13,
+    "armor": 34,
+    "magic_resist": 36,
     "attack_speed": 1.45,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.5,
-    "move_speed": 0.105
+    "move_speed": 0.1
   },
   "growth": {
     "health": 33.32,
@@ -157,11 +157,19 @@
         "maxTicks": 45,
         "minMultiplier": 1,
         "maxMultiplier": 2
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
       }
     },
     "leap": {
       "name": "雷弧穿刺",
-      "description": "向前突进最多5.85格，在宽1.4格的路径上造成45/60/75/90/105（+28%法术强度）点魔法伤害并感电3秒。自身获得15%加速持续1秒。",
+      "description": "向前突进最多4.5格，在宽1.4格的路径上造成45/60/75/90/105（+28%法术强度）点魔法伤害并感电3秒。自身获得15%加速持续1秒。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 7,
@@ -197,7 +205,7 @@
       ],
       "input": "aimed",
       "summary": "化身雷弧贯穿前方，伤害并感电路径上的敌人。",
-      "movementRangeScale": 1.3,
+      "movementRangeScale": 1.0,
       "travel": {
         "distance": 4.5,
         "ticks": 8,
@@ -207,7 +215,7 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "length": 5.85,
+        "length": 4.5,
         "radius": 0.7,
         "width": 1.4,
         "delay": 1,
@@ -215,6 +223,14 @@
         "every": 1,
         "hit": "once",
         "outline": "#76E3F5"
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
       }
     },
     "defuse": {
@@ -295,7 +311,15 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "泄放怒气换取白盾、黑盾与弹道格挡。高怒气时进入高压引信。"
+      "summary": "泄放怒气换取白盾、黑盾与弹道格挡。高怒气时进入高压引信。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 85,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
+      }
     },
     "overload": {
       "name": "天雷十字审判",
@@ -427,7 +451,15 @@
         "castVisual": "fuse_spark",
         "every": 1
       },
-      "summary": "降下十字天雷。高压引信会破甲并重创外端的敌人。"
+      "summary": "降下十字天雷。高压引信会破甲并重创外端的敌人。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 120,
+          "cameraShake": {
+            "durationMs": 250
+          }
+        }
+      }
     },
     "anger_hit": {
       "name": "静电弧",
@@ -504,6 +536,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 20,
+        "cameraShake": {
+          "amplitude": 0.025,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "charged_creeper",
@@ -519,6 +565,50 @@
   "presentation": {
     "appearance": {
       "model": "charged_creeper"
+    },
+    "hurtProfile": "quadruped_beast",
+    "hurtMaterialSound": "minecraft:block.amethyst_block.hit",
+    "feedback": {
+      "archetype": "explosive",
+      "hitstopMs": 85,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 180,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#9BE9F1",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.blaze.shoot",
+        "transient": "minecraft:entity.generic.explode",
+        "sub": "minecraft:entity.generic.extinguish_fire",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "combatRadii": {

@@ -7,11 +7,11 @@
     "phantom"
   ],
   "stats": {
-    "health": 760,
+    "health": 700,
     "attack_damage": 66,
     "ability_power": 42,
-    "armor": 12,
-    "magic_resist": 18,
+    "armor": 24,
+    "magic_resist": 30,
     "attack_speed": 1.55,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.1,
-    "move_speed": 0.109
+    "move_speed": 0.102941
   },
   "growth": {
     "health": 32.13,
@@ -150,6 +150,14 @@
         "distance": 3.4,
         "ticks": 8,
         "arc": 1.05
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        }
       }
     },
     "dive": {
@@ -212,6 +220,14 @@
       "recast": {
         "count": 2,
         "windowTicks": 80
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        }
       }
     },
     "bank": {
@@ -267,7 +283,15 @@
         "hit": "once",
         "outline": "#8799CC"
       },
-      "summary": "让目标区域的敌人睡眠，同时获得缓降并在身边留下幻翼假身。"
+      "summary": "让目标区域的敌人睡眠，同时获得缓降并在身边留下幻翼假身。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        }
+      }
     },
     "flyby": {
       "name": "暗翼大编队",
@@ -347,6 +371,14 @@
       "drag": {
         "startRange": 9,
         "maxLength": 14
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 95,
+          "cameraShake": {
+            "durationMs": 180
+          }
+        }
       }
     }
   },
@@ -362,6 +394,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "phantom",
@@ -377,9 +423,53 @@
   "presentation": {
     "hover": {
       "enabled": true,
-      "height": 0.35,
+      "height": 0.65,
       "bobAmplitude": 0.03,
       "bobPeriodTicks": 72
+    },
+    "hurtProfile": "floating_hover",
+    "hurtMaterialSound": "minecraft:entity.phantom.hurt",
+    "feedback": {
+      "archetype": "assassin",
+      "hitstopMs": 65,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 130,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#9DBDDA",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:entity.player.attack.crit",
+        "sub": "minecraft:item.trident.return",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
     }
   },
   "earlyOffensiveHit": true,

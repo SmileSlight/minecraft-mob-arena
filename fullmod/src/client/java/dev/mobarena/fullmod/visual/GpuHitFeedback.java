@@ -1,0 +1,192 @@
+package dev.mobarena.fullmod.visual;
+
+import dev.mobarena.fullmod.FeedbackPackets;
+import dev.mobarena.fullmod.client.ClientHitFeedback;
+import dev.mobarena.fullmod.client.CombatVisibility;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+/** Confirmed fragments, shields and benefit streams share the native 8192-face frame budget. */
+final class GpuHitFeedback {
+    private GpuHitFeedback() {}
+
+    static void draw(GpuSkillFx.Geometry geometry, long ignoredVisualTime, float partial) {
+        var client = Minecraft.getInstance();
+        if (client.level == null || client.player == null) return;
+        long now = System.nanoTime();
+        int budget = Math.min(geometry.limit, geometry.quads.size() + 512);
+        int previousLimit = geometry.limit;
+        geometry.limit = budget;
+        for (var visual : ClientHitFeedback.visuals()) {
+            if (geometry.quads.size() >= budget) break; // Do not transform CPU vertices beyond the shared limit.
+            FeedbackPackets.Event event = visual.event();
+            double progress = visual.progress(now);
+            if (progress >= 1 || !ClientHitFeedback.visible(event, client)) continue;
+            Vec3 floor = new Vec3(event.x(), event.y() + .024, event.z());
+            if (floor.distanceToSqr(geometry.eye) > 64 * 64 || !CombatVisibility.region(client, floor)) continue;
+            float alpha = (float)Math.min(1, (1 - progress) * 2.3);
+            Entity target = ClientHitFeedback.entity(client, event.target(), event.targetUuid());
+            Vec3 contact = target == null ? floor.add(0, .65, 0)
+                    : target.getPosition(partial).add(0, Math.min(1.5, target.getBbHeight() * .55), 0);
+            if (ClientHitFeedback.gain(event)) {
+                if (event.amount() > 0 && visual.profile().benefitReturnVfx().enabled()) benefit(geometry, visual, floor, progress, alpha, partial);
+                else if (event.amount() < 0) drain(geometry, floor, progress, alpha);
+                continue;
+            }
+            if (event.kind().equals("shield_absorb") || event.kind().equals("shield_break") || event.kind().equals("block")) {
+                shield(geometry, event, contact, progress, alpha); continue;
+            }
+            if (event.kind().equals("hit") || event.kind().equals("landing") || event.kind().equals("wall_slam")) {
+                int color = alpha(ClientHitFeedback.color(visual.profile().groundAnchor().color()), alpha);
+                hit(geometry, visual, contact, progress, color);
+                if (!event.basic() || !event.tier().equals("light")) anchor(geometry, visual, floor, progress, color);
+            }
+            if (event.kind().equals("control")) {
+                int color = alpha(0xffb9d9ee, alpha * .65f);
+                // A bounded floor glyph uses the packet's actual floor anchor, without guessing a status.
+                double width = .22 + Math.sin(progress * Math.PI) * .12;
+                Vec3 side = new Vec3(width, 0, 0), forward = new Vec3(0, 0, width);
+                geometry.line(floor.subtract(side), floor.add(side), .018, color);
+                geometry.line(floor.subtract(forward), floor.add(forward), .018, color);
+            }
+        }
+        geometry.limit = previousLimit;
+    }
+
+    private static void hit(GpuSkillFx.Geometry g, ClientHitFeedback.Visual visual, Vec3 at, double p, int color) {
+        var event = visual.event();
+        String material = visual.profile().archetype();
+        double strength = ClientHitFeedback.strength(event);
+        int count = event.basic() ? 3 : 5 + (int)(strength * 3);
+        double spread = .16 + strength * .24;
+        Vec3 incoming = new Vec3(event.dx(), 0, event.dz());
+        if (incoming.lengthSqr() < .0001) incoming = new Vec3(0, 0, 1);
+        Vec3 forward = incoming.normalize(), side = new Vec3(-forward.z, 0, forward.x);
+        for (int i = 0; i < count && g.quads.size() < g.limit; i++) {
+            double angle = event.id() * .73 + i * 2.39996;
+            Vec3 ray = forward.scale(.35 + Math.cos(angle) * .42).add(side.scale(Math.sin(angle)))
+                    .add(0, .28 + (i % 3) * .21, 0).normalize();
+            Vec3 tip = at.add(ray.scale(.025 + p * spread)).add(0, -.20 * p * p, 0);
+            switch (material) {
+                case "heavy" -> chip(g, tip, ray, .045 * (1 - p) + .012, color);
+                case "tidal" -> {
+                    Vec3 a = tip.subtract(ray.scale(.035)), b = tip.add(ray.scale(.035));
+                    g.line(a, b, .022 * (1 - p) + .006, color);
+                }
+                case "elastic" -> {
+                    Vec3 a = tip.subtract(ray.scale(.06 * (1 - p)));
+                    g.line(a, tip, .026 * (1 - p) + .007, color);
+                }
+                case "explosive" -> g.line(tip.subtract(ray.scale(.055 + strength * .05)), tip, .013, color);
+                case "shooter" -> g.line(tip.subtract(ray.scale(.055)), tip, .009, color);
+                default -> {
+                    // A narrow cut and small fragments keep a sword impact distinct from a large area ring.
+                    g.line(tip.subtract(side.scale(.045)), tip.add(side.scale(.045)), .012, color);
+                }
+            }
+        }
+    }
+
+    private static void anchor(GpuSkillFx.Geometry g, ClientHitFeedback.Visual visual, Vec3 floor, double p, int color) {
+        var anchor = visual.profile().groundAnchor();
+        if (anchor.type().equals("none") || anchor.decalDurationMs() == 0) return;
+        double radius = Math.min(.8, (.16 + p * .31) * anchor.radiusScale());
+        Vec3 front = new Vec3(visual.event().dx(), 0, visual.event().dz());
+        if (front.lengthSqr() < .001) front = new Vec3(0, 0, 1);
+        front = front.normalize();
+        Vec3 side = new Vec3(-front.z, 0, front.x);
+        if (!visual.event().kind().equals("wall_slam") && (anchor.type().equals("shockwave_ring") || anchor.type().equals("control_ring"))) {
+            // This is a contact-size broken footprint, bounded well below one block.
+            for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+                double a = i * Math.PI / 4, b = a + .40;
+                Vec3 from = floor.add(Math.cos(a) * radius, 0, Math.sin(a) * radius);
+                Vec3 to = floor.add(Math.cos(b) * radius, 0, Math.sin(b) * radius);
+                g.line(from, to, .013, alpha(color, .3f));
+            }
+            return;
+        }
+        if (!visual.event().kind().equals("wall_slam") && anchor.type().equals("dust")) {
+            for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
+                double a = i * 2.39996;
+                Vec3 ray = new Vec3(Math.cos(a), .18, Math.sin(a));
+                chip(g, floor.add(ray.scale(radius)), ray, .025 * (1 - p) + .006, alpha(color, .35f));
+            }
+            return;
+        }
+        // Three interrupted contact streaks make a floor anchor without obscuring aim or range geometry.
+        for (int i = -1; i <= 1 && g.quads.size() < g.limit; i++) {
+            Vec3 end = floor.add(front.scale(radius * (.7 + i * .12))).add(side.scale(i * radius * .62));
+            g.line(floor.add(front.scale(.06)).add(side.scale(i * .06)), end, anchor.type().equals("crack") ? .014 : .023,
+                    alpha(color, .4f));
+        }
+    }
+
+    private static void shield(GpuSkillFx.Geometry g, FeedbackPackets.Event event, Vec3 center, double p, float opacity) {
+        int color = alpha(ClientHitFeedback.shieldColor(event.shield()), opacity);
+        Vec3 incoming = new Vec3(event.dx(), 0, event.dz());
+        if (incoming.lengthSqr() < .001) incoming = new Vec3(0, 0, 1);
+        incoming = incoming.normalize();
+        Vec3 side = new Vec3(-incoming.z, 0, incoming.x);
+        Vec3 surface = center.subtract(incoming.scale(.34));
+        if (event.kind().equals("shield_break")) {
+            for (int i = 0; i < 9 && g.quads.size() < g.limit; i++) {
+                double angle = i * 2.39996;
+                Vec3 ray = side.scale(Math.cos(angle)).add(0, Math.sin(angle) * .8 + .3, 0).subtract(incoming.scale(.4));
+                Vec3 at = surface.add(ray.scale(p * .62)).add(0, -.32 * p * p, 0);
+                chip(g, at, ray, .045 * (1 - p) + .012, color);
+            }
+            return;
+        }
+        if (event.kind().equals("block")) {
+            // Spell/projectile block is a crisp angular deflection, never an absorption ripple.
+            Vec3 up = new Vec3(0, .27 * (1 - p) + .07, 0), horizontal = side.scale(.22 + p * .1);
+            g.line(surface.add(up), surface.add(horizontal), .026, color);
+            g.line(surface.add(horizontal), surface.subtract(up), .026, color);
+            g.line(surface.subtract(up), surface.subtract(horizontal), .026, color);
+            g.line(surface.subtract(horizontal), surface.add(up), .026, color);
+            g.line(surface, surface.add(side.scale(.16 + p * .35)).subtract(incoming.scale(p * .27)), .014, color);
+            return;
+        }
+        // Absorption uses one shield-colored local chevron. No body flash, blood, or red hurt pose.
+        double span = .12 + p * .19;
+        Vec3 up = new Vec3(0, span, 0);
+        g.line(surface.subtract(side.scale(span)), surface.add(up), .018, color);
+        g.line(surface.add(up), surface.add(side.scale(span)), .018, color);
+    }
+
+    private static void benefit(GpuSkillFx.Geometry g, ClientHitFeedback.Visual visual, Vec3 floor, double p, float opacity, float partial) {
+        var client = Minecraft.getInstance(); var event = visual.event();
+        Entity beneficiary = ClientHitFeedback.entity(client, event.beneficiary(), event.beneficiaryUuid());
+        if (beneficiary == null) return;
+        Vec3 chest = beneficiary.getPosition(partial).add(0, Math.min(1.4, beneficiary.getBbHeight() * .68), 0);
+        Vec3 from = floor.add(0, .5, 0);
+        int rgb = event.kind().equals("resource") ? 0xff83cfff : event.kind().equals("cooldown") ? 0xffffda75
+                : ClientHitFeedback.color(visual.profile().benefitReturnVfx().color());
+        for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
+            double phase = Math.clamp(p * 1.32 - i * .085, 0, 1);
+            Vec3 at = from.lerp(chest, phase).add(0, Math.sin(phase * Math.PI) * .42, 0);
+            Vec3 tail = from.lerp(chest, Math.max(0, phase - .06)).add(0, Math.sin(Math.max(0, phase - .06) * Math.PI) * .42, 0);
+            g.line(tail, at, .023 - i * .003, alpha(rgb, opacity));
+        }
+    }
+
+    private static void drain(GpuSkillFx.Geometry g, Vec3 floor, double p, float opacity) {
+        for (int i = 0; i < 5 && g.quads.size() < g.limit; i++) {
+            double angle = i * 2.39996;
+            Vec3 ray = new Vec3(Math.cos(angle), .7, Math.sin(angle));
+            chip(g, floor.add(0, .6, 0).add(ray.scale(p * .35)), ray, .028, alpha(0xff8c86e8, opacity));
+        }
+    }
+
+    private static void chip(GpuSkillFx.Geometry g, Vec3 at, Vec3 direction, double size, int color) {
+        Vec3 side = direction.cross(g.eye.subtract(at)).normalize().scale(size);
+        if (side.lengthSqr() < .00001) side = new Vec3(size, 0, 0);
+        Vec3 up = direction.normalize().scale(size * 1.4);
+        g.ribbon(at.subtract(side), at.add(up), at.add(side), at.subtract(up), color);
+    }
+
+    private static int alpha(int color, float opacity) {
+        return Math.clamp((int)(((color >>> 24) & 255) * opacity), 0, 255) << 24 | color & 0xffffff;
+    }
+}

@@ -138,7 +138,8 @@ public final class CombatPanels {
             if (slot != 0 && state != null) {
                 boolean upgradeHeld = SkeletonClient.ctrl();
                 if (!upgradeHeld && SkeletonGuide.rank(state, slot) == 0) unlearnedSkill(slot);
-                else if (upgradeHeld || SkillBadges.remainingTicks(state, slot) <= 0) {
+                else if (upgradeHeld || SkillBadges.remainingTicks(state, slot) <= 0
+                        || slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed()) {
                     draggingSkill = slot;
                     SkeletonClient.beginSkillDrag(draggingSkill);
                 }

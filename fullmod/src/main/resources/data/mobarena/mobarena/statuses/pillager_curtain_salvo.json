@@ -1,0 +1,14 @@
+{
+  "name": "礼炮架势",
+  "description": "移动锁定。左键逐发射击，再按大招键可以收炮。",
+  "kind": "form",
+  "mechanic": "none",
+  "duration": 120,
+  "maxStacks": 1,
+  "stats": {},
+  "color": "#D76D50",
+  "icon": "CROSSBOW",
+  "priority": 48,
+  "tenacity": false,
+  "interval": 20
+}

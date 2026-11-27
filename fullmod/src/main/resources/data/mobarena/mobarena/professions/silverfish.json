@@ -7,11 +7,11 @@
     "silverfish"
   ],
   "stats": {
-    "health": 800,
+    "health": 660,
     "attack_damage": 61,
     "ability_power": 42,
-    "armor": 18,
-    "magic_resist": 18,
+    "armor": 28,
+    "magic_resist": 32,
     "attack_speed": 1.7,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.1,
-    "move_speed": 0.111
+    "move_speed": 0.101471
   },
   "growth": {
     "health": 33.32,
@@ -187,6 +187,14 @@
         "minMultiplier": 1,
         "maxMultiplier": 1.7,
         "scaleRadius": true
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 55,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
       }
     },
     "sidetrack": {
@@ -243,7 +251,15 @@
       ],
       "input": "aimed",
       "summary": "向前冲刺，短暂免控并加速，唤出两只蠹虫攻击。",
-      "movementRangeScale": 1.3
+      "movementRangeScale": 1.3,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 55,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "masonry": {
       "name": "震砖掀",
@@ -298,7 +314,15 @@
         "hit": "once",
         "range": 8
       },
-      "summary": "掀起砖石拉拢并击飞敌人，自身获盾并缩短碎岩颚冷却。"
+      "summary": "掀起砖石拉拢并击飞敌人，自身获盾并缩短碎岩颚冷却。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 55,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
+      }
     },
     "fault": {
       "name": "石隙大断层",
@@ -355,6 +379,14 @@
       "drag": {
         "startRange": 8,
         "maxLength": 12
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 55,
+          "cameraShake": {
+            "durationMs": 100
+          }
+        }
       }
     }
   },
@@ -370,6 +402,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 10,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "silverfish",
@@ -386,5 +432,51 @@
     "hit": 0.55,
     "selection": 0.75,
     "push": 0.35
+  },
+  "presentation": {
+    "hurtProfile": "arthropod_creeping",
+    "hurtMaterialSound": "minecraft:block.gravel.hit",
+    "feedback": {
+      "archetype": "assassin",
+      "hitstopMs": 55,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 100,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#B8BFBC",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:entity.player.attack.crit",
+        "sub": "minecraft:item.trident.return",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
   }
 }

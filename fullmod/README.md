@@ -1,5 +1,9 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
+**当前 v7 开发包为 0.7.0-alpha.2**，包含 34 英雄、210 技能记录和 92 状态。开发分支为 `codex/v7-arena-geometry`，新增掠夺者、19 怪物改模、高清图标、原稿数值与确认命中反馈。双端使用同一 JAR，沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v6。[当前进度与验收范围](../docs/progress.zh-CN.md#fabric-070-alpha2) · [双端 JAR](dist/mobarena-0.7.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.2.mrpack)
+
+### 之前的开发快照
+
 **v7 开发版 0.7.0-alpha.1** 已接入首批平面战斗判定。新电脑可从 [v7 开发分支](https://github.com/SmileSlight/minecraft-mob-arena/tree/codex/v7-arena-geometry) 接续。客户端和服务端使用同一份 JAR。实机验收与后续批次见 [进度](../docs/progress.zh-CN.md#fabric-070-alpha1--v7-战斗判定首批)。[双端 JAR](dist/mobarena-0.7.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.1.mrpack)
 
 **当前已合入 `main` 的 v6 试玩包为 0.6.0-beta.10。** 客户端和服务端使用同一份 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 v6，目录含 33 职业、205 技能记录、87 状态。逐技能原生场景、专属资源 UI、施加者私有叠层标记和临时地形精确租约已接线；详细 HUD 继续隐藏 MobArena 动作栏白字、用 **M** 开关背包和点击训练/退出道具。完整源码与产物通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 交付；[PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 另归档 v7 资料，**没有实现v7英雄、怪物形态或新手感**。[发布与合并记录](../docs/progress.zh-CN.md#2026-11-27发布记录) · [双端 JAR](dist/mobarena-0.6.0-beta.10.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [VFX/资源作者交接](../docs/skill-vfx-runtime.zh-CN.md)

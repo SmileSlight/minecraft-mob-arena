@@ -7,11 +7,11 @@
     "piglin_brute"
   ],
   "stats": {
-    "health": 1100,
+    "health": 1080,
     "attack_damage": 74,
     "ability_power": 21,
-    "armor": 25,
-    "magic_resist": 14,
+    "armor": 36,
+    "magic_resist": 32,
     "attack_speed": 1.15,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -25,7 +25,7 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.2,
-    "move_speed": 0.1
+    "move_speed": 0.101471
   },
   "growth": {
     "health": 41.65,
@@ -167,7 +167,15 @@
         "count": 2,
         "windowTicks": 80
       },
-      "shieldedDamageMultiplier": 1.25
+      "shieldedDamageMultiplier": 1.25,
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 140
+          }
+        }
+      }
     },
     "stamp": {
       "name": "重踏",
@@ -224,6 +232,14 @@
       "recast": {
         "count": 2,
         "windowTicks": 80
+      },
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 140
+          }
+        }
       }
     },
     "stride": {
@@ -262,7 +278,15 @@
         }
       ],
       "input": "instant_buff",
-      "summary": "净化可解除的控制并加速，以物理橙盾保护自己。"
+      "summary": "净化可解除的控制并加速，以物理橙盾保护自己。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 140
+          }
+        }
+      }
     },
     "fervor": {
       "name": "赤金狂战嚎",
@@ -321,7 +345,15 @@
         "every": 1,
         "hit": "once"
       },
-      "summary": "震伤周围敌人并进入狂战，获得免控、魔免和吸血。"
+      "summary": "震伤周围敌人并进入狂战，获得免控、魔免和吸血。",
+      "presentation": {
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 140
+          }
+        }
+      }
     },
     "anger_hit": {
       "name": "被动联动 · 劈斩攒怒",
@@ -427,6 +459,20 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      }
     }
   },
   "id": "piglin_brute",
@@ -443,5 +489,51 @@
     "hit": 0.65,
     "selection": 1.05,
     "push": 0.35
+  },
+  "presentation": {
+    "hurtProfile": "humanoid_heavy_65",
+    "hurtMaterialSound": "minecraft:block.netherite_block.hit",
+    "feedback": {
+      "archetype": "assassin",
+      "hitstopMs": 70,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 140,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#D9A75C",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.player.attack.sweep",
+        "transient": "minecraft:entity.player.attack.crit",
+        "sub": "minecraft:item.trident.return",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
   }
 }

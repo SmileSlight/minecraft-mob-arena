@@ -17,7 +17,10 @@ public final class HeroAppearance {
     private static Map<Integer,String> published=Map.of();
     private HeroAppearance() {}
     static void set(int entity, String hero) {
-        if (!hero.equals(HEROES.get(entity))) PlayerActions.clear(entity);
+        if (!hero.equals(HEROES.get(entity))) {
+            PlayerActions.clear(entity);
+            ClientHitFeedback.clear(entity);
+        }
         ClientHover.appearanceChanged(entity, hero);
         if (hero.isEmpty()) HEROES.remove(entity);
         else HEROES.put(entity, hero);
@@ -27,11 +30,16 @@ public final class HeroAppearance {
     public static Map<Integer, String> all() { return published; }
     public static void inventoryPreview(EntityRenderState state) { GUI_STATES.add(state); }
     public static boolean inventoryState(EntityRenderState state) { return GUI_STATES.contains(state); }
-    public static boolean disguised(AvatarRenderState state) { return !inventoryState(state) && disguised(state.id); }
+    public static boolean disguised(AvatarRenderState state) {
+        if (inventoryState(state)) return !state.isSpectator && state.deathTime <= 0
+                && DefaultCostumes.isMonster(HEROES.get(state.id));
+        return disguised(state.id);
+    }
     public static boolean concealed(AvatarRenderState state) {
         var mc = Minecraft.getInstance();
         return !GUI_STATES.contains(state) && HEROES.containsKey(state.id) && mc.level != null
-                && mc.level.getEntity(state.id) instanceof Player player && player.isInvisible();
+                && mc.level.getEntity(state.id) instanceof Player player && player.isInvisible()
+                && !PillagerClient.revealed(mc, player);
     }
     public static boolean disguised(int entity) {
         String hero = HEROES.get(entity);
@@ -39,7 +47,9 @@ public final class HeroAppearance {
         var mc = Minecraft.getInstance();
         if(!DefaultCostumes.available(hero)) return false;
         if (mc.level == null || !(mc.level.getEntity(entity) instanceof Player player) || !player.isAlive()
-                || player.isSpectator() || player.isInvisible() || mc.player != null && player.isInvisibleTo(mc.player)) return false;
+                || player.isSpectator()) return false;
+        if ((player.isInvisible() || mc.player != null && player.isInvisibleTo(mc.player))
+                && !PillagerClient.revealed(mc, player)) return false;
         var camera = mc.gameRenderer.getMainCamera();
         if (camera.entity() != null && camera.entity().getId() == entity && !camera.isDetached()) return false;
         return !camera.isInitialized() || player.distanceToSqr(camera.position()) <= 96 * 96;
