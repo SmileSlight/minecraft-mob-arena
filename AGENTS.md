@@ -1,6 +1,6 @@
 # MobArena 开发交接
 
-本次发布准备使用隔离分支 `codex/publish-beta10-20261127`，最终合入目标为 **`main`**。实现基线为 `codex/fabric-v6-preview` 的 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801`，工作版本为 **0.6.0-beta.10 / 协议 v6**；原始 `codex/skill-vfx-fidelity-20261127` 实现工作区保留。本组仅发布已有源码、产物与验证进度，不新实现v7英雄、怪物形态或战斗手感。真实MR、合并和远端SHA以[最新发布记录](docs/progress.zh-CN.md#2026-11-27发布准备)为准，不将准备阶段或静态报告当作已交付。先读[本批交接](docs/skill-vfx-runtime.zh-CN.md)、[实现快照](docs/progress.zh-CN.md#fabric-060-beta10)与 [v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)。下方历史分支/实机记录不能当作 beta.10 验收。只使用 `fullmod/tools/roster_v6.py`，禁止旧 v5/Paper 配方覆盖 v6。主动最高五阶，同槽变招继承基础槽，存档兼容四阶。
+当前接续分支为 **`main`**，不使用 `master`。完整 v6 基线、beta.9/beta.10 源码与产物已通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 合入；v7 原稿、原图、五个资料包与 TODO 已通过 [PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 合入，但第34英雄、19位怪物重制和新手感未实现。当前版本 **0.6.0-beta.10 / 协议 v6**；原始实现基线 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801` 及工作区保留。真实提交/合并 SHA 与验证边界见[发布记录](docs/progress.zh-CN.md#2026-11-27发布记录)。先读[本批交接](docs/skill-vfx-runtime.zh-CN.md)、[实现快照](docs/progress.zh-CN.md#fabric-060-beta10)、[v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md)与 [v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)。下方历史分支/实机记录不能当作 beta.10 验收。只使用 `fullmod/tools/roster_v6.py`，禁止旧 v5/Paper 配方覆盖 v6。主动最高五阶，同槽变招继承基础槽，存档兼容四阶。
 
 ## 当前开发约定
 
@@ -56,7 +56,9 @@
 
 ## 新电脑接续
 
-新会话应独立克隆最终接续分支 `main`，核对版本、工作区、HEAD与实际远端SHA。beta.10实现时为本地快照，本次仓库交付状态以[最新发布记录](docs/progress.zh-CN.md#2026-11-27发布准备)为准；只有确认对应提交/MR已合入，才将主干视为本批源码来源。先读[本批交接](docs/skill-vfx-runtime.zh-CN.md)、[Fabric使用指南](fullmod/README.md)和[v6清单](docs/todo/hero-redesign-v6.zh-CN.md)；产物在 `fullmod/dist/`。完整源码不能用JAR代替，旧实机记录不能代替当前验收。
+新会话应独立克隆 `main`，核对版本、工作区、HEAD 与实际远端 SHA；本次源码、产物与 v7 资料均已合入，提交快照见[发布记录](docs/progress.zh-CN.md#2026-11-27发布记录)。先读[本批交接](docs/skill-vfx-runtime.zh-CN.md)、[Fabric 使用指南](fullmod/README.md)和[v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md)，既有实现与未验收项参考[v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)。产物在 `fullmod/dist/`，资料分包在 `docs/design-bundles/v7/`。完整源码不能用 JAR 代替，原图归档与旧实机记录不能代替当前验收。
+
+v7 本批仅归档，用户后续启动开发时按 TODO 的 P0–P7 实施。先定稿三半径与原版碰撞边界、掠夺者四阶稿与现行五阶的映射、R逐发/取消输入和反馈适配ID；不得自行插值数值或把模型缩放当命中箱实现。三份原稿与87份原始文件保留字节，资料完整性用 `python3 -B fullmod/tools/package_v7_design.py --check` 检查，不能修改原图或加容差掩盖差异。1:1模型与技能VFX还原须游戏内固定相机与阶段截帧证据；软件联系表、引用闭合和编译成功不等于验收。默认骑手/坐骑仍是同一战斗单位，延续私有叠层、真实CELL地形、scope清理和性能预算。
 
 0.5.0 的历史交付为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)，实现与产物提交为 [`43437d378f8ef6957473a8fd5105d097f2a7751e`](https://github.com/SmileSlight/minecraft-mob-arena/commit/43437d378f8ef6957473a8fd5105d097f2a7751e)，发布入口为 [fabric-v0.5.0](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)。`codex/league-controls-platform-20261126` 和开工基线 `e163670ba3ed617c4e3a7f6f33ece38543a9c5d8` 仅作历史溯源。
 

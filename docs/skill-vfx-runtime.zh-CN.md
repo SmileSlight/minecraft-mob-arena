@@ -1,6 +1,6 @@
 # beta.10 逐技能 VFX 与资源 UI
 
-日期：2026-11-27。原始实现分支为 `codex/skill-vfx-fidelity-20261127`，实现基线 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801`，原工作区保留；现使用隔离分支 `codex/publish-beta10-20261127` 准备发布，最终合入目标为 **`main`**。版本为 Fabric **0.6.0-beta.10 / 协议 v6**，面向 Minecraft Java **1.21.11**、Java **21**。本组仅交付已有源码、产物与验证进度，不新实现v7；真实提交、MR、合并及远端SHA以[最新发布记录](progress.zh-CN.md#2026-11-27发布准备)为准，不能仅凭准备阶段或静态报告判断仓库交付。
+日期：2026-11-27。完整源码、beta.10产物与本交接已通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 合入 **`main`**，合并提交 `61e3fce0b4a984c3d70dc2f82252fcc2d268c70e`。原始实现分支 `codex/skill-vfx-fidelity-20261127`、基线 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801` 及工作区保留。版本为 Fabric **0.6.0-beta.10 / 协议 v6**，面向 Minecraft Java **1.21.11**、Java **21**。v7另通过 [PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 归档原稿/原图与[分批TODO](todo/hero-redesign-v7.zh-CN.md)，不包含第34英雄、怪物重制或新手感实现。具体提交、合并快照和验证边界见[发布记录](progress.zh-CN.md#2026-11-27发布记录)，合入不等于Minecraft实机验收。
 
 ## 完成范围
 

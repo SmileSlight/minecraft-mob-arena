@@ -1,12 +1,31 @@
 # 当前开发进度与跨电脑接续
 
-## 2026-11-27发布准备
+## 2026-11-27发布记录
 
-本次使用隔离发布工作区 `/Users/bytedance/Documents/ChatGPT/mob-arena-publish-v7-20261127-ixL5Lx`，分支 `codex/publish-beta10-20261127`，最终合入目标为 **`main`**。实现基线为 `codex/fabric-v6-preview` 的 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801`。原始实现工作区 `/Users/bytedance/Documents/ChatGPT/mob-arena-v6-preview-20261127-e9eF9m` 与其本地改动保留，不以发布操作覆盖原工作区。
+最终合入与换机接续分支为 **`main`**，不使用 `master`。本次使用隔离发布工作区 `/Users/bytedance/Documents/ChatGPT/mob-arena-publish-v7-20261127-ixL5Lx`；原始实现工作区 `/Users/bytedance/Documents/ChatGPT/mob-arena-v6-preview-20261127-e9eF9m` 与本地改动保留。实现来源为 `codex/fabric-v6-preview` 的 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801` 及其后 beta.9/beta.10 改动。
 
-本组只交付下方已实现的beta.10源码、同版JAR/MRPACK、验证报告、进度与交接文档；版本仍为 **0.6.0-beta.10 / 协议v6，33职业、205技能记录、87状态**。新增英雄、v7怪物形态和战斗手感仅安排后续资料归档，本次不开始实现，也不刷新HTML或改变技能数值/时装。
+以下两个 PR 均已核对为 `base: main`、`state: closed`、`merged: true`：
 
-此节为发布准备快照，不确认已提交、推送、创建MR、合入或创建Release。实际MR链接、提交/合并SHA和`main`远端一致性将在发布操作完成后按真实结果回填；历史本地快照不替代最新交付状态。现有产物静态报告不判断Git发布，发布成功也不替代Minecraft双端、Shader/Mixin或多人实机验收。
+| 交付批次 | PR与分支 | 已核实提交 |
+| --- | --- | --- |
+| v6基线、beta.9/beta.10完整源码、产物与进度 | [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6)，`codex/publish-beta10-20261127` | PR head `96dcef12e041236e1c1836f393d07cf9ce079e71`；merge `61e3fce0b4a984c3d70dc2f82252fcc2d268c70e`，北京时间18:25:35合入。 |
+| v7原稿、原图、五个资料包与TODO | [PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7)，`codex/archive-v7-20261127` | PR head `c089bb1bd3458c959e919df9f8556c8e2e9e5fa6`；merge `19994c5d0fb65e6af8a95074304a2fd7cfc61017`，北京时间18:42:10合入。 |
+
+PR #6 的完整 tree 为 `65750f202bfa58ce750958b8670f2b4ae40afdd9`；PR #7 合并 tree 为 `7d9d7029c32c2f6b1345e92b79e7eb24ea56f196`，与最终归档分支一致。资料合并时远端 `main`、隔离工作区 `HEAD` 与 `origin/main` 均为 `19994c5d0fb65e6af8a95074304a2fd7cfc61017`，工作区干净。这是**功能与资料的交付快照**，后续状态文档或开发提交会改变主干HEAD；新电脑仍须查询实际远端SHA。
+
+当前版本仍为 **0.6.0-beta.10 / 协议v6，33职业、205技能记录、87状态**。JAR、MRPACK、SHA256SUMS与验证报告通过仓库 `fullmod/dist/` 交付，本次没有新建GitHub Release或标签。下方的构建、资源及归档记录保留对应版本快照，不从静态报告的 `publication: not_evaluated_by_static_audit` 推断 Git 状态。
+
+### v7五批归档已完成
+
+三份原稿与关联资料共 **87份原始文件、13,187,378字节**：3份Markdown、76张怪物JPEG、4张掠夺者JPEG、2张架构/时序PNG与2份PUML，82个图片引用闭合，原始字节与旧来源索引保留。五个ZIP共 **13,206,126字节**，采用固定时间戳与无压缩存储；清单记录每个原始文件和分包的哈希。[分包索引](design-bundles/v7/README.md) · [完整清单](design-bundles/v7/manifest.json) · [开发TODO](todo/hero-redesign-v7.zh-CN.md)
+
+五批按“原稿/掠夺者/手感 → 怪物模型 → 形变 → 图标 → 技能VFX/索引”提交，依次为 `50f939c6f70383dcdd86a53f13a62f1e0a665065`、`026353fafe3378cb4124ec7d6ec050b89bd648fd`、`e39ddc030e07b48de535d7d8892727f35a0e1922`、`667848bc621535a20efb6118f7df62fe74767ded`、`c089bb1bd3458c959e919df9f8556c8e2e9e5fa6`，全部随PR #7合入。归档差异为97个新增文件，未修改 `fullmod/src/`、`build.gradle`、`fullmod/dist/` 或HTML；`package_v7_design.py --check`与分包SHA校验通过。
+
+**归档完成不等于实现完成。** 第34英雄 `pillager`、19位非人形/骑鸡重制、三半径、新战斗手感及1:1原图还原均未开始实施，TODO的P0–P7保持未完成。先定稿碰撞边界、掠夺者四阶/现行五阶、R逐发与取消输入、反馈参数与权威玩法分离，再按批次开发。
+
+### 验证与未执行项
+
+已核对源码/产物与资料的Git对象、提交父链、完整tree、PR合入和远端ref；beta.10产物SHA保持不变。发布没有新增技能数值、模型、HTML或v7运行时代码。未跑单测、重编根Maven、启动Minecraft、设置EULA或部署；Shader/Mixin、逐技能图片保真、三端隐私、资源/地形UI、音效手感与FPS/TPS仍需实机验收。已知骷髅作者严格像素复现缺口继续保留，不用容差或重画资源掩盖。
 
 ## Fabric 0.6.0-beta.10
 
@@ -28,7 +47,7 @@ JAR/MRPACK 已导出。归档校验通过：**6010份源资源、385个Java21类
 
 未跑单测、Minecraft双端/服务器、设置EULA或部署。逐技能图片保真、Shader/Mixin实际应用、施加者/受术者/旁观者三端隐私、地形租约、资源条实机和FPS/TPS仍待验收；软件预览与资源检查不替代这些证据。历史Paper商店/工坊、技能复制、死亡续战/复活及战争迷雾等灵感项不属于本批VFX实施清单。
 
-本节为实现时的本地快照；源码、文档和产物的仓库交付状态以[最新发布章节](#2026-11-27发布准备)为准，不将此历史记录作为当前未推送或已合入断言。本批交接与待实机事项见[详细交接](skill-vfx-runtime.zh-CN.md)和[v6清单](todo/hero-redesign-v6.zh-CN.md)。
+本节为实现时的本地快照；源码、文档和产物已随PR #6合入，具体交付状态以[最新发布章节](#2026-11-27发布记录)为准，不将此历史记录作为当前未推送或已合入断言。本批交接与待实机事项见[详细交接](skill-vfx-runtime.zh-CN.md)和[v6清单](todo/hero-redesign-v6.zh-CN.md)。
 
 [双端JAR](../fullmod/dist/mobarena-0.6.0-beta.10.jar) · [客户端MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [静态归档报告](../fullmod/dist/verification-0.6.0-beta.10.json) · [软件预览](../fullmod/art/previews/native-scenes/README.md) · [逐技能覆盖](skill-vfx-coverage.zh-CN.md)
 
@@ -46,7 +65,7 @@ JAR/MRPACK 已导出。归档检查通过：6009 份源资源逐字节匹配、3
 
 未运行单测、Minecraft 客户端/服务器、接受 EULA 或部署。M 键开关、简版自定义热键松手、详细/简版提示切换、个人/创造背包点击与多人交互仍需实机验收，类和 Mixin 注册检查不能代替实际注入或游戏表现。
 
-未调整英雄配置、技能、图标、时装或 HTML。源码与产物目前仅在本地，**尚未提交、推送或合入，也未创建 PR/Release**；不能从 `main` 获取本批改动。下方 beta.8 的实机记录只覆盖其对应版本，不代表本次 M 键、背包点击或提示过滤的实机验收。
+本批未调整英雄配置、技能、图标、时装或 HTML。实现时源码与产物仅在本地；此后已随 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 一并合入 `main`，见[最新发布记录](#2026-11-27发布记录)。下方 beta.8 的实机记录只覆盖其对应版本，不代表本次 M 键、背包点击或提示过滤的实机验收。
 
 [双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.9.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.9.mrpack) · [静态归档报告](../fullmod/dist/verification-0.6.0-beta.9.json) · [玩家操作说明](../fullmod/README.md#背包设置与详细面板)
 
@@ -192,20 +211,20 @@ HTML 随模组版本更新为 0.5.1，仍是当前 33 / 194 / 72 的只读技能
 
 ## 当前换机接续
 
-本轮通过 [PR #5](https://github.com/SmileSlight/minecraft-mob-arena/pull/5) 向 `main` 交付完整 0.5.1 源码、仓库 `fullmod/dist/` 同版产物和 v6 TODO 资料。开始接续前确认 PR 已合入、主干版本及本地/远端 SHA 一致。[0.5.1 交接](handoff-fabric-0.5.1.zh-CN.md) · [v6 TODO](todo/hero-redesign-v6.zh-CN.md)
+最新交付为 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 的beta.10源码/产物，以及 [PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 的v7资料归档；两者均已合入 `main`。先读仓库 `AGENTS.md`、[beta.10交接](skill-vfx-runtime.zh-CN.md)、[v7 TODO](todo/hero-redesign-v7.zh-CN.md)和[五包索引](design-bundles/v7/README.md)，再从P0至P7接续。v7未实现，旧0.5.1交付和beta.8实机记录不能代替当前验收。
 
-新电脑从 `main` 拉取后进入 `fullmod/`，用 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test` 构建（Windows 用 `gradlew.bat`）。用 `python3 package_playtest.py build/libs/mobarena-0.5.1.jar` 导出双端 JAR、启动器导入包和 SHA-256 清单。
+新电脑从 `main` 拉取后，在仓库根执行 `python3 -B fullmod/tools/package_v7_design.py --check` 核对资料；原始文件已随仓库提供，无需再次解压五包。需要修改源码时进入 `fullmod/`，定向执行 `./gradlew compileJava compileClientJava validateCatalog remapJar -x test`（Windows用 `gradlew.bat`）；用 `python3 package_playtest.py build/libs/mobarena-0.6.0-beta.10.jar` 导出同版双端JAR和MRPACK。资料包不是模组安装包。
 
 使用有私库访问权限的 GitHub 账号，在独立目录克隆。已有克隆时先确认工作区，再切 `main` 并执行 `git pull --ff-only`。两台电脑继续同一项功能时，从最新 `main` 创建功能分支，在离开电脑前提交并推送。
 
 ```sh
-git clone --branch main https://github.com/SmileSlight/minecraft-mob-arena.git minecraft-mob-arena-fabric-20261126
-cd minecraft-mob-arena-fabric-20261126
+git clone --branch main https://github.com/SmileSlight/minecraft-mob-arena.git minecraft-mob-arena-fabric-20261127
+cd minecraft-mob-arena-fabric-20261127
 git status --short --branch
 git rev-parse HEAD origin/main
 ```
 
-本轮交付包含低空漂浮源码、0.5.1 HTML、说明文档与同版安装文件，以及供后续实施的 v6 原稿和参考图片。可选练习世界来自历史检查点，不是本轮游戏验收。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [0.5.1 交接](handoff-fabric-0.5.1.zh-CN.md)
+当前JAR/MRPACK、源码、报告、进度与v7设计资料均在主干；本次没有刷新既有beta.8 HTML，也未开始第34英雄和v7重制。可选练习世界来自历史检查点，不是本轮游戏验收。[本版 JAR 和 MRPACK](../fullmod/dist/) · [构建与安装](../fullmod/README.md) · [beta.10交接](skill-vfx-runtime.zh-CN.md)
 
 ## Fabric 0.4.6 技能详情与状态说明
 

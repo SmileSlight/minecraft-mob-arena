@@ -1,6 +1,6 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**本次发布准备的 v6 试玩包为 0.6.0-beta.10。** 客户端和服务端使用同一份 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 v6，目录含 33 职业、205 技能记录、87 状态。逐技能原生场景、专属资源 UI、施加者私有叠层标记和临时地形精确租约已接线；详细 HUD 继续隐藏 MobArena 动作栏白字、用 **M** 开关背包和点击训练/退出道具。隔离分支为`codex/publish-beta10-20261127`，实现基线`ba2d4d14669250d7f3fbb1579f5ad20c4ca31801`，最终合入`main`，原始实现工作区保留；本组仅交付已有源码、产物与验证进度，不新实现v7。真实提交/MR/合入状态见[最新发布记录](../docs/progress.zh-CN.md#2026-11-27发布准备)。[双端 JAR](dist/mobarena-0.6.0-beta.10.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [本批进度](../docs/progress.zh-CN.md#fabric-060-beta10) · [VFX/资源作者交接](../docs/skill-vfx-runtime.zh-CN.md)
+**当前已合入 `main` 的 v6 试玩包为 0.6.0-beta.10。** 客户端和服务端使用同一份 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 v6，目录含 33 职业、205 技能记录、87 状态。逐技能原生场景、专属资源 UI、施加者私有叠层标记和临时地形精确租约已接线；详细 HUD 继续隐藏 MobArena 动作栏白字、用 **M** 开关背包和点击训练/退出道具。完整源码与产物通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 交付；[PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 另归档 v7 资料，**没有实现v7英雄、怪物形态或新手感**。[发布与合并记录](../docs/progress.zh-CN.md#2026-11-27发布记录) · [双端 JAR](dist/mobarena-0.6.0-beta.10.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [VFX/资源作者交接](../docs/skill-vfx-runtime.zh-CN.md)
 
 历史 **0.5.1 / 协议 v4** 的名册和发布记录保留原版含义，不能代替 beta.10。数值为金色、Buff 名称为绿色、Debuff 名称为红色；已学习技能显示当前阶数，未学习时保留各阶斜线数值。按住 Ctrl 展开具体效果与规则。
 
@@ -10,7 +10,7 @@
 
 [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
-本次beta.10最终源码接续目标为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，产物通过仓库 `dist/` 提供；真实PR、合并与远端SHA核对记录见[最新发布记录](../docs/progress.zh-CN.md#2026-11-27发布准备)。0.5.1的历史主干交付仍保留原含义。静态报告的 `publication: not_evaluated_by_static_audit` 不判断 Git 发布状态。跨电脑接续先核对主干版本与远端 SHA。装备、召唤师技能和金币只预留提供者接口，默认不可用。
+源码接续入口为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，已发布产物通过仓库 `dist/` 提供；具体提交与合并 SHA 见[发布记录](../docs/progress.zh-CN.md#2026-11-27发布记录)。新电脑继续 v7 时先读 [分批 TODO](../docs/todo/hero-redesign-v7.zh-CN.md)与[原稿/原图分包](../docs/design-bundles/v7/README.md)，不从 `master` 接续。静态报告的 `publication: not_evaluated_by_static_audit` 不判断 Git 发布状态；源码已合入也不等于实机验收。装备、召唤师技能和金币只预留提供者接口，默认不可用。
 
 0.5.0 的历史交付为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)和 [fabric-v0.5.0 Release](https://github.com/SmileSlight/minecraft-mob-arena/releases/tag/fabric-v0.5.0)，其资产保留。当前 v6 人形时装与技能规则已接入，实施和未验收内容以[v6 清单](../docs/todo/hero-redesign-v6.zh-CN.md)与本批进度为准。
 
@@ -81,7 +81,7 @@
 
 蜜蜂、烈焰人、恶魂、幻翼、凋零默认低空漂浮，末影龙仅盘旋态启用、栖落态关闭。默认视觉抬高 0.35 格、起伏幅度 0.03 格、周期 72 tick，切相约 6 tick 平滑过渡，整身、手持模型和武器拖尾同步。它是职业基础外观设定，不占技能或 Buff 图标、不改文案和真实物理属性；第一人称相机与 GUI 不整体抬高，游泳、骑乘、滑翔、击飞/位移等动作避让。[数据包配置](../docs/datapack-fabric.zh-CN.md#低空漂浮)
 
-双端使用本次 0.5.1 才能显示该扩展。`hover_state` 是协议 v4 的可选渠道，旧 0.5.0 客户端可连接但不显示漂浮。[本版交接](../docs/handoff-fabric-0.5.1.zh-CN.md)
+该扩展从历史 0.5.1 引入，当前 beta.10 继续保留；双端仍应安装同版 beta.10，不与历史 v4 客户端混用。0.5.1 当时的可选 `hover_state` 渠道与验证记录见[历史交接](../docs/handoff-fabric-0.5.1.zh-CN.md)。
 
 ## 原生动作与移动控制
 
