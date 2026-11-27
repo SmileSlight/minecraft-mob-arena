@@ -1,8 +1,10 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前本机 v7 开发包为 0.7.0-alpha.6**，包含 34 英雄、210 技能记录和 92 状态。开发分支为 `codex/v7-arena-geometry`；本检查点包含源码与同版产物，具体提交和推送状态以实际Git ref为准。双端使用同一 JAR，沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v6。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.7.0-alpha.6.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.6.mrpack) · [同版静态报告](dist/verification-0.7.0-alpha.6.json)
+**当前本机 v7 开发包为 0.7.0-alpha.7**，包含 34 英雄、210 技能记录和 92 状态。开发分支为 `codex/v7-arena-geometry`；本检查点包含源码与同版产物，具体提交和推送状态以实际Git ref为准。双端使用同一 JAR，沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v6。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.7.0-alpha.7.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.7.mrpack) · [同版静态报告](dist/verification-0.7.0-alpha.7.json)
 
-本批接入俯视WASD转身、保留左右侧镜头的56°俯角/独立42°FOV、蠹虫2.5倍视觉尺寸，以及召唤物受控移动和敌方玩家优先索敌。按真实旧版GPU缺口重做13位保留人形与两套坐骑，补各波怪物缺失部件和凋灵骷髅巨刃，保持战斗半径与外观独立。完整作者、武器、派生清单、双端编译、目录、重映射和发行静态检查通过；双端已重开，当前镜头实际读数56°/42°、全局Options仍70°。新模型GPU、行走与召唤行为的完整实机回归仍在进行。
+**技能试玩已按用户要求暂停，后续可能重制技能。** 不再运行自动施法、召唤战斗或全技能回归；已完成源码保留，未实测项目继续标未验。alpha.7在原版世界加载就绪消息后补发外观，修复本人俯视偶发Steve、旁观端却正确的同步遗漏；已构建及启动，额外画面复核尚未完成。
+
+本批接入俯视WASD转身、保留左右侧镜头的56°俯角/独立42°FOV、蠹虫2.5倍视觉尺寸，以及召唤物受控移动和敌方玩家优先索敌。按真实旧版GPU缺口重做13位保留人形与两套坐骑，补各波怪物缺失部件和凋灵骷髅巨刃，保持战斗半径与外观独立。完整作者、武器、派生清单、双端编译、目录、重映射和发行静态检查通过。非施法行走/镜头11个选定场景实测通过，原全局FOV70°保留；新模型画面另列，召唤与技能实际验收按用户要求暂停。
 
 alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44项smoke和11英雄33张修模前摄影见[真实证据及边界](../docs/acceptance/v7/alpha5/README.zh-CN.md)。这些不代表alpha.6或全部技能数值通过。**多人性能项按用户验收决定通过，未实测，不再作为本轮阻塞或继续测试。** 测试始终静音并保留世界与角色进度，自动验证使用独立实例。
 
@@ -40,7 +42,7 @@ alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44�
 
 [Fabric 安装入口](https://fabricmc.net/use/) · [Fabric API 固定版本](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.6+1.21.11/)
 
-当前协议为 **v6**，不要混用 v4 等历史版本；新增计数、私有标记和地形场景为可选扩展，完整显示使用双端同版alpha.6。原版无模组客户端不能进入此服。各职业成长按稳定 ID 独立保存；运行时 `combat_actor` attachment 不写入存档、不复制到重生实体。开关各有独立偏好与原物暂存 attachment，不扩大原九格职业保存格式。迁移前先备份世界，不要把新存档交回旧模组继续写入。
+当前协议为 **v6**，不要混用 v4 等历史版本；新增计数、私有标记和地形场景为可选扩展，完整显示使用双端同版alpha.7。原版无模组客户端不能进入此服。各职业成长按稳定 ID 独立保存；运行时 `combat_actor` attachment 不写入存档、不复制到重生实体。开关各有独立偏好与原物暂存 attachment，不扩大原九格职业保存格式。迁移前先备份世界，不要把新存档交回旧模组继续写入。
 
 ## 玩家操作
 
@@ -139,8 +141,8 @@ python3 art/roster_v5_art.py --check
 python3 art/build_native_skill_scenes.py --check
 python3 tools/package_v7_design.py --check
 python3 art/retained_weapons.py --check
-python3 package_playtest.py build/libs/mobarena-0.7.0-alpha.6.jar
-python3 tools/check_release.py dist/mobarena-0.7.0-alpha.6.jar dist/MobArena-Fabric-0.7.0-alpha.6.mrpack --report dist/verification-0.7.0-alpha.6.json
+python3 package_playtest.py build/libs/mobarena-0.7.0-alpha.7.jar
+python3 tools/check_release.py dist/mobarena-0.7.0-alpha.7.jar dist/MobArena-Fabric-0.7.0-alpha.7.mrpack --report dist/verification-0.7.0-alpha.7.json
 ```
 
 发布映射 JAR 在 `build/libs/`，导出物在 `dist/`。`validateCatalog` 检查规则与同步预算，原生场景和归档检查另核对几何、阶段、参考哈希与新类。不要运行旧规则v5配方、`import_legacy_catalog.py` 或 `import_roster.main` 覆盖当前名册。本批按[美术作者顺序](art/README.md)定向生成时装与武器，`roster_v5_art.py`是当前派生美术作者；软件预览不是Minecraft截图。[当前验证记录](../docs/progress.zh-CN.md)
@@ -149,6 +151,6 @@ python3 tools/check_release.py dist/mobarena-0.7.0-alpha.6.jar dist/MobArena-Fab
 
 首次启动需要服主阅读并同意 [Minecraft EULA](https://www.minecraft.net/eula)，再运行 `python3 play.py server --accept-eula`；已接受后可省略该参数。本机已有接受记录。第二个终端运行 `python3 play.py client`，本地开发角色 `ArenaTester` 连接 `127.0.0.1:25566`，仅回环监听。启动工具会编译开发源集并下载发行源资源，不等于发行JAR安装验证；本轮已启动本机双端，选定实机证据见进度页。
 
-练习世界继续存放在 `run/server/skeleton-practice/`，名称仅为兼容旧目录。新电脑可在 server 命令添加 `--restore-checkpoint` 恢复[世界及角色快照](checkpoint/manifest.json)，已有世界优先。当前快照为2026-11-28更新alpha.6前正常保存的74文件，由alpha.5写入；包含当时世界及角色进度，不包含之后的实时变化。旧2026-11-25快照保留。
+练习世界继续存放在 `run/server/skeleton-practice/`，名称仅为兼容旧目录。新电脑可在 server 命令添加 `--restore-checkpoint` 恢复[世界及角色快照](checkpoint/manifest.json)，已有世界优先。主快照为2026-11-28更新alpha.7前正常保存的74文件，由alpha.6写入。manifest另保留25568副本中手动试玩角色VictimB的独立69文件快照，须单独恢复，不自动覆盖原服；均不包含保存之后的实时变化。旧快照保留。
 
 历史 [0.2.0 使用与实机证据](../docs/handoff-fabric-0.2.0.zh-CN.md)、[JAR](dist/mobarena-skeleton-0.2.0.jar)和[整合包](dist/MobArena-Fabric-0.2.0.mrpack)以及 [0.3.0 全英雄接入](../docs/handoff-fabric-0.3.0.zh-CN.md)、[0.3.1 图标/界面记录](../docs/handoff-fabric-0.3.1.zh-CN.md)保留，不能代替当前版本验收。新版本逐项实际通过和未验条件见[v7分账清单](../docs/todo/hero-redesign-v7.zh-CN.md)；多人性能已按用户决定通过，未实测，本轮不继续测试。

@@ -1,10 +1,20 @@
 {
-  "archive": "skeleton-practice-2026-11-28-alpha6.zip",
-  "sha256": "e26d9587e1dd4306d409ffd1def5a90c1a2109945430876c35b5947447fd4ca5",
-  "bytes": 4171392,
+  "archive": "skeleton-practice-2026-11-28-alpha7.zip",
+  "sha256": "a2e378d60f738780e0faa6d31c3e2e86ffce186d2891851ec93402f17bbc34c9",
+  "bytes": 4180043,
   "files": 74,
   "minecraft": "1.21.11",
-  "savedWithMod": "0.7.0-alpha.5",
-  "playtestRelease": "0.7.0-alpha.6",
-  "world": "skeleton-practice"
+  "savedWithMod": "0.7.0-alpha.6",
+  "playtestRelease": "0.7.0-alpha.7",
+  "world": "skeleton-practice",
+  "manualPlaytestCopy": {
+    "archive": "skeleton-practice-user-test-2026-11-28-alpha7.zip",
+    "sha256": "92c8069081b826c0fb08b7319cdddc1bf164bf379355cca55a8072ebbe789ad4",
+    "bytes": 4301046,
+    "files": 69,
+    "savedWithMod": "0.7.0-alpha.6",
+    "world": "skeleton-practice",
+    "manualRole": "VictimB",
+    "note": "Independent 25568 world containing the manually used test role; restore separately, never overwrite the primary world implicitly."
+  }
 }

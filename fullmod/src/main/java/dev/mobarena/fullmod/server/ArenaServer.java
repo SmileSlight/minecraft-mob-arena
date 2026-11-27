@@ -14,10 +14,12 @@ import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.platform.FabricPlatform;
 import dev.mobarena.fullmod.platform.ArenaEvents;
 import dev.mobarena.fullmod.platform.NativeCombatActor;
+import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -67,6 +69,9 @@ public final class ArenaServer {
     private static final Map<UUID, Integer> INPUT_LAST = new HashMap<>();
     private static final Map<UUID, ServerGamePacketListenerImpl> INPUT_OWNER = new HashMap<>();
     private static final Map<UUID, Integer> INPUT_CURRENT = new HashMap<>();
+    private record ReadyAppearance(WeakReference<ServerPlayer> body, WeakReference<ServerLevel> world, long revision) {}
+    // Values must not strongly reference a player (and therefore their handler).
+    private static final Map<ServerGamePacketListenerImpl, ReadyAppearance> READY_APPEARANCES = new WeakHashMap<>();
     private static int cueSequence;
     private static MinecraftServer server;
     private static int reactionDepth;
@@ -294,6 +299,7 @@ public final class ArenaServer {
             // Sequence ownership must be released before gameplay cleanup can fail.
             // A late callback from an old handler cannot erase a newer connection.
             forgetInputOwner(handler);
+            READY_APPEARANCES.remove(handler);
             PillagerRuntime.forgetSmoke(handler.player);
             clear(handler.player); removeDummy(handler.player); forget(handler.player);
             ArenaGeometrySync.forget(handler.player);
@@ -347,6 +353,7 @@ public final class ArenaServer {
         AttackEntityCallback.EVENT.register((player, level, hand, target, hit) ->
                 player instanceof ServerPlayer p && (active(p) || !ArenaStatuses.canAttack(p)) ? InteractionResult.FAIL : InteractionResult.PASS);
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
+            READY_APPEARANCES.clear();
             INPUT_OWNER.clear();
             for (var combat : combats()) clear(combat.owner);
             ArenaFields.reset(); ArenaStatuses.reset(); INPUTS.clear();
@@ -360,6 +367,7 @@ public final class ArenaServer {
             FabricPlatform.get().closeAll();
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
+            READY_APPEARANCES.clear();
             ACTORS.clear(); DUMMIES.clear(); LAST.clear(); META.clear(); EFFECTS.clear(); ATTRIBUTES.clear(); INPUT_LAST.clear(); INPUT_OWNER.clear(); INPUT_CURRENT.clear();
             PREPARED_HITS.clear(); DAMAGE_CALLS.clear(); server = null;
             ServerHeroHover.clear();
@@ -944,6 +952,31 @@ public final class ArenaServer {
         if (combat != null && combat.pillager() != null && (viewer == owner
                 || net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(owner).contains(viewer)))
             combat.pillager().sendState(viewer, now(), true);
+    }
+    /** Vanilla's client-loaded acknowledgement follows the client world lifecycle reset. */
+    public static void replayReadyAppearance(ServerGamePacketListenerImpl connection) {
+        var player = connection.player;
+        if (player.connection != connection || !currentInputPlayer(player)
+                || !ServerPlayNetworking.canSend(player, Wire.Appearance.TYPE)) return;
+        long revision = ArenaCatalog.snapshot().revision();
+        var before = READY_APPEARANCES.get(connection);
+        if (before != null && before.body.get() == player && before.world.get() == player.level()
+                && before.revision == revision) return;
+        // Self is authorized even while hidden. Peers still require native tracking
+        // and the same visibility gates as combat, including source-owned reveals.
+        sendAppearance(player, player);
+        player.level().players().stream()
+                .filter(owner -> owner != player && !owner.isRemoved() && !owner.hasDisconnected()
+                        && owner.level() == player.level() && player.distanceToSqr(owner) <= 96 * 96
+                        && player.level().hasChunkAt(owner.blockPosition())
+                        && net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(owner).contains(player)
+                        && (!owner.isInvisibleTo(player) || PillagerRuntime.revealed(player, owner))
+                        && CombatVision.entity(player, owner))
+                .sorted(java.util.Comparator.comparingDouble((ServerPlayer owner) -> player.distanceToSqr(owner))
+                        .thenComparingInt(ServerPlayer::getId))
+                .forEach(owner -> sendAppearance(player, owner));
+        READY_APPEARANCES.put(connection, new ReadyAppearance(new WeakReference<>(player),
+                new WeakReference<>(player.level()), revision));
     }
     private static void forget(ServerPlayer player) { LAST.remove(player.getUUID()); META.remove(player.getUUID()); EFFECTS.remove(player.getUUID()); ATTRIBUTES.remove(player.getUUID()); ServerHeroHover.forget(player); }
     public static void sync(ServerPlayer player) {

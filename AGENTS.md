@@ -2,11 +2,11 @@
 
 ## v7 当前开发分支
 
-当前 v7 接续分支为 **`codex/v7-arena-geometry`**，本机开发版本为 **`0.7.0-alpha.6 / 协议 v6`**，34 英雄、210 技能记录、92 状态。alpha.5源码/产物已推送 `ecff569`；本批追加俯视WASD转身、保留左右侧的56°/42°镜头、蠹虫2.5倍视觉尺寸、13位保留人形/两套坐骑改模、各波怪物缺件及凋灵骷髅巨刃，并修复NoAI召唤物站桩与敌方玩家优先索敌。**alpha.6完整作者、武器/派生清单、双端编译、目录、重映射和发行静态检查通过：6224资源、492类、47Mixin、1029派生美术；本检查点包含源码与同版产物，提交/推送以实际Git ref为准**。[双端JAR](fullmod/dist/mobarena-0.7.0-alpha.6.jar)、[客户端MRPACK](fullmod/dist/MobArena-Fabric-0.7.0-alpha.6.mrpack)与[静态报告](fullmod/dist/verification-0.7.0-alpha.6.json)必须同版交付。用户已授权持续完成v6/v7、静音实机、短暂重启保进度和仓库发布。
+当前 v7 接续分支为 **`codex/v7-arena-geometry`**，本机开发版本为 **`0.7.0-alpha.7 / 协议 v6`**，34英雄、210技能记录、92状态。alpha.6检查点为 `c3b1e01`，包含俯视WASD/56°与42°、蠹虫2.5倍视觉、13人形/两坐骑及各波改模、凋灵骷髅巨刃、受控召唤索敌移动。alpha.7在原生世界就绪后补发授权外观，保留旧协议/客户端清理。**双端编译、目录、重映射及发行检查通过：6224资源、493类、47Mixin、1029派生美术；提交/推送以实际Git ref为准**。[双端JAR](fullmod/dist/mobarena-0.7.0-alpha.7.jar)、[客户端MRPACK](fullmod/dist/MobArena-Fabric-0.7.0-alpha.7.mrpack)与[静态报告](fullmod/dist/verification-0.7.0-alpha.7.json)同版交付。用户仍授权仓库发布及保进度重启，**最新要求已暂停技能试玩，后续可能重制；禁止继续自动施法、召唤战斗/全技能回归，不把未验项改成通过**。模型/镜头非施法检查与技能验收分列。
 
 先读[当前进度](docs/progress.zh-CN.md)、[工程映射](docs/todo/fabric-v7-mapping.zh-CN.md)、[分账 TODO](docs/todo/hero-redesign-v7.zh-CN.md)及[v6遗留验收](docs/todo/hero-redesign-v6.zh-CN.md)。alpha.3 已有屋顶 GPU 与选定三端隐私场景的真实记录，alpha.4 的 34 英雄摄影仅 26 项完成流程、8 项因暂停界面中断，且修模前照片不能验收 alpha.5。alpha.5 已在独立服务端完成首次升阶、正常退出0、同UUID重连首包序号1和角色进度保留的定向实证；完整 GPU 对照、逐技能逐阶、功能隐私与其余生命周期回归仍进行中，不能从编译、源码 fixture 或软件预览推断全量通过。**多人性能项按用户验收决定通过，未实测；不再继续该项测试，也不作为本轮阻塞。** 历史同机限帧数据保留原范围，不扩写为跨 GPU 或压力测试结论。主动最高五阶，同槽变招继承基础槽，存档兼容四阶。
 
-玩法仍用 `fullmod/tools/roster_v6.py` 统一生成，末尾接入 `v7_pillager`、`v7_base_stats`、`v7_skill_tuning`、`v7_hover` 和 `v7_feedback`，禁止独立执行旧v5/Paper名册作者覆盖当前目录。模型用 `hero_costumes.py --v7` 加retained的15个定向style；完整命令见[美术作者顺序](fullmod/art/README.md)。凋灵骷髅武器必须先运行 `retained_weapons.py`，再运行 `roster_v5_art.py`，保留后者拒绝覆写旧模型的护栏；两者严格 `--check`。图标先旧作者再v7三作者，技能场景由 `build_native_skill_scenes.py` 汇总。只在 `fullmod/` 定向构建，不构建根Maven；源码/资源变化后重新核对同版JAR/MRPACK。世界和角色快照见[manifest](fullmod/checkpoint/manifest.json)，alpha.6更新前正常停服保存，已有世界优先。自动验证在独立25568实例，主用户25566不可被测试runner驱动；全部客户端静音，原始测试数据/临时探针留 `target/`。
+玩法仍用 `fullmod/tools/roster_v6.py` 统一生成，禁止旧v5/Paper名册作者覆盖当前目录。模型用 `hero_costumes.py --v7` 加retained15个定向style；完整命令见[美术作者顺序](fullmod/art/README.md)。凋灵骷髅先 `retained_weapons.py` 再 `roster_v5_art.py`，保留拒绝覆写护栏；严格 `--check`。只在 `fullmod/` 定向构建，不构建根Maven。世界/角色快照见[manifest](fullmod/checkpoint/manifest.json)：原服与人工25568副本均在更新alpha.7前正常保存，独立恢复且已有世界优先。**当前25568的VictimB已由用户手动试玩，禁止测试脚本驱动/TP/模式/养成回滚，也不以其手动变化判产品失败。** 如进行获准的非施法模型检查，只用ActorA/ObserverC并置远处2000区域；25566原服仍不得被脚本驱动。所有客户端静音，临时探针/原始数据留 `target/`。
 
 ## 历史 main / v6 交付快照（2026-11-27）
 
