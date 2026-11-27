@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "author": "art/v7_pillager_status_icons.py",
+  "sourcePolicy": "Pinned original boards; five distinct symbols; no generic fallback",
+  "statuses": [
+    {
+      "status": "pillager_omen",
+      "source": "docs/art-concepts/skill-vfx/34-pillager-vfx.jpg",
+      "sourceSHA256": "447d9c9770fbcee44b8eab448f4eeae97ca13e9cf4a154cc402f83f7c31e4154",
+      "cropLTRB": [
+        1063,
+        360,
+        1238,
+        551
+      ],
+      "rivetedFrame": true,
+      "meaning": "Ominous flag and crimson diamond mark",
+      "size": [
+        256,
+        256
+      ],
+      "pixelSHA256": "3a76d3462fb39549cc0c70ebd38cdf1595090b21daaf43178b241ed46e7f82f6",
+      "outputSHA256": "89cbc4afa1b9470ba15cea283742c0e999af662f243059527341d697f7b27c51",
+      "guiSprite": "status/pillager_omen",
+      "itemSelector": "status_icon/pillager_omen",
+      "excludedNeighbourBackground": [
+        0,
+        158,
+        41,
+        191
+      ]
+    },
+    {
+      "status": "pillager_smoke_blind",
+      "source": "docs/art-concepts/skill-icons/34-pillager-icons.jpg",
+      "sourceSHA256": "fd53c8e7e9dda049b4d704aa767f3478eda18de00ab8d2337b5bf1085cfc007c",
+      "cropLTRB": [
+        850,
+        34,
+        1158,
+        342
+      ],
+      "rivetedFrame": false,
+      "meaning": "Black powder canister inside dense charcoal smoke",
+      "size": [
+        256,
+        256
+      ],
+      "pixelSHA256": "76e8eec7a327042ff0714028c044dba8f2d0d038973008dc9f9f6ad23a744aa7",
+      "outputSHA256": "08fa8d138cab90c194b1f50c6a78dbc4da3f2c0408587135c51e0d477e503d9b",
+      "guiSprite": "status/pillager_smoke_blind",
+      "itemSelector": "status_icon/pillager_smoke_blind",
+      "excludedNeighbourBackground": null
+    },
+    {
+      "status": "pillager_hard_plate",
+      "source": "docs/art-concepts/skill-vfx/34-pillager-vfx.jpg",
+      "sourceSHA256": "447d9c9770fbcee44b8eab448f4eeae97ca13e9cf4a154cc402f83f7c31e4154",
+      "cropLTRB": [
+        860,
+        48,
+        1030,
+        267
+      ],
+      "rivetedFrame": true,
+      "meaning": "Amber forged armour ring and reinforced centre",
+      "size": [
+        256,
+        256
+      ],
+      "pixelSHA256": "57052bb0f025cfd1714b5efdada794ec9f5483cf12d69f50241fcaa035caba95",
+      "outputSHA256": "fe726fd8dc8d1a8e4554ff444cdd750c534c24ea8aeceec3d639b0f9693b404a",
+      "guiSprite": "status/pillager_hard_plate",
+      "itemSelector": "status_icon/pillager_hard_plate",
+      "excludedNeighbourBackground": null
+    },
+    {
+      "status": "pillager_curtain_salvo",
+      "source": "docs/art-concepts/skill-icons/34-pillager-icons.jpg",
+      "sourceSHA256": "fd53c8e7e9dda049b4d704aa767f3478eda18de00ab8d2337b5bf1085cfc007c",
+      "cropLTRB": [
+        485,
+        374,
+        793,
+        682
+      ],
+      "rivetedFrame": false,
+      "meaning": "Four crimson rockets over the wide cannon fan",
+      "size": [
+        256,
+        256
+      ],
+      "pixelSHA256": "8a6ee114c19b08ad30ac8c6d8bdd167035fadaf34cbcb96b5fb5854f4e0ad3a1",
+      "outputSHA256": "04d20c5280b05b3fcf5a0ee848ba915923836aec85a675596ac3ac7490b086e8",
+      "guiSprite": "status/pillager_curtain_salvo",
+      "itemSelector": "status_icon/pillager_curtain_salvo",
+      "excludedNeighbourBackground": null
+    },
+    {
+      "status": "pillager_finale_stride",
+      "source": "docs/art-concepts/skill-icons/34-pillager-icons.jpg",
+      "sourceSHA256": "fd53c8e7e9dda049b4d704aa767f3478eda18de00ab8d2337b5bf1085cfc007c",
+      "cropLTRB": [
+        850,
+        374,
+        1158,
+        682
+      ],
+      "rivetedFrame": false,
+      "meaning": "Single finale rocket, gold burst and speed streaks",
+      "size": [
+        256,
+        256
+      ],
+      "pixelSHA256": "0ae03e0e013bca4c734cb756db2dd631edffcc952f5721d6707f4ae2436ac5e8",
+      "outputSHA256": "f32d2d58a42159060fe62b6e7798ae4e7c20d48040b41dac8a277240ceb75124",
+      "guiSprite": "status/pillager_finale_stride",
+      "itemSelector": "status_icon/pillager_finale_stride",
+      "excludedNeighbourBackground": null
+    }
+  ]
+}

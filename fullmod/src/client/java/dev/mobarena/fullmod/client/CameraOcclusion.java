@@ -48,6 +48,8 @@ public final class CameraOcclusion {
     private static Vec3 eye = Vec3.ZERO, focus = Vec3.ZERO;
     private static long revision, uploadedRevision = -1;
     private static long renderFrame, maskFrame = -1;
+    private static long boundRevision = -1;
+    private static int terrainBindings;
     private static ClientLevel maskWorld;
     private static Entity maskPlayer;
     private static boolean registered, checked, disabled, graphCutaway, uniformUsed;
@@ -73,7 +75,7 @@ public final class CameraOcclusion {
     }
 
     /** A duration/partial tick is not a frame identity; start a fresh render scope explicitly. */
-    public static void beginFrame() { renderFrame++; }
+    public static void beginFrame() { renderFrame++; terrainBindings = 0; }
 
     /** Resolve eight near-plane rays; roofs may fade, but walls always shorten the camera. */
     public static Vec3 resolve(Minecraft client, Vec3 pivot, Vec3 intended, float partialTick) {
@@ -145,7 +147,33 @@ public final class CameraOcclusion {
             maskWorld = client.level;
             maskPlayer = client.player;
         }
+        // Camera.setup precedes LevelRenderer's render passes. Map/upload here, never from bind().
+        // A failed upload disables cutaway and resolves the same camera again against solid roofs.
+        if (!prepareFrame()) return resolve(client, pivot, intended, partialTick);
         return resolved;
+    }
+
+    private static boolean prepareFrame() {
+        if (!cutting()) return true;
+        try {
+            upload();
+            return true;
+        } catch (RuntimeException failure) {
+            fail(failure);
+            return false;
+        }
+    }
+
+    /** Read-only diagnostics for the native acceptance fixture; no GPU commands, UI or network work. */
+    public record Snapshot(boolean active, boolean enabled, boolean disabled, boolean cutting, int cells,
+                           long maskFrame, long renderFrame, long uploadedRevision, long revision,
+                           boolean uniformActive, boolean ready, int terrainBindings, long boundRevision) {}
+
+    public static Snapshot snapshot() {
+        boolean present = frameUniform != null;
+        return new Snapshot(MobaCamera.active(), checked && !disabled && !invalidated, disabled, cutting(),
+                CELLS.size(), maskFrame, renderFrame, uploadedRevision, revision, present,
+                cutting() && present && uploadedRevision == revision, terrainBindings, boundRevision);
     }
 
     /**
@@ -252,9 +280,13 @@ public final class CameraOcclusion {
         RenderPipeline replacement = cutting() ? Pipelines.COPIES.get(original) : null;
         if (replacement == null) { pass.setPipeline(original); return; }
         try {
-            upload();
+            if (frameUniform == null || uploadedRevision != revision)
+                throw new IllegalStateException("Roof uniform was not prepared before the terrain pass");
+            // This method runs INSIDE a vanilla render pass: only existing resources may be bound.
             pass.setPipeline(replacement);
             pass.setUniform("MobaRoof", frameUniform);
+            terrainBindings++;
+            boundRevision = revision;
         } catch (RuntimeException failure) {
             fail(failure);
             pass.setPipeline(original);

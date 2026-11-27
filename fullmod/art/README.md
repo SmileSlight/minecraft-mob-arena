@@ -1,6 +1,30 @@
 # Fabric artwork
 
-## Active beta.10 native scenes
+## Current v7 author environment
+
+Use an isolated environment with [Pillow 13.0.0](requirements.txt). Strict
+reproduction was verified on CPython 3.11.8 / Windows AMD64 with the official
+`pillow-13.0.0-cp311-cp311-win_amd64.whl` (libjpeg-turbo 3.2.0), SHA-256
+`d7710eb676e9bb68965cb045be0d333b4c0d7f9dfbaa7fbf121385b1588683d3`.
+The [Windows wheel lock](requirements-windows-cp311.lock) is platform-specific;
+other platforms use the version pin and must pass the same strict checks.
+Do not install over the system Python. From the repository root:
+
+```sh
+python3 -m venv target/art-author-env
+# Windows: target/art-author-env/Scripts/python.exe
+target/art-author-env/bin/python -m pip install -r fullmod/art/requirements.txt
+target/art-author-env/bin/python -B fullmod/art/hero_costumes.py --check
+target/art-author-env/bin/python -B fullmod/art/hero_costumes.py --v7 --check
+```
+
+On Windows, use `--require-hashes -r fullmod/art/requirements-windows-cp311.lock`
+to verify the tested wheel. The current roster has 34 heroes; the v7 selective
+author preserves the existing non-v7 artwork. Full and selective mesh encoders
+place Pillager after the three legacy mount rows, without reading the target's
+key order as the expected output. These checks do not replace in-game visual QA.
+
+## Historical beta.10 native scenes
 
 The active catalog is Fabric v6: 33 heroes, 205 skill records and 87 statuses.
 Do not run the historical v5 recipes below over it. From `fullmod/`:
@@ -39,15 +63,17 @@ hash closure, not actual Minecraft lighting, shaders, hit areas or fidelity.
 The beta.10 work does not regenerate costume or skill-icon assets, and does
 not synchronize HTML.
 
-Known author reproducibility gap: `art/hero_costumes.py --check` fails for the
-existing `skeleton.png` atlas on the current Pillow 12.2.0 / libjpeg-turbo
-3.1.4.1 image stack. Both atlases are RGB, 1152 x 672, but 8,296 pixels and
-9,592 channels differ; every changed channel differs by exactly 1. The model
-JSON and portrait PNG are byte-identical. The specific cause is unconfirmed;
-do not treat this as a compression-only difference. Keep the existing assets,
-do not accept pixel tolerances, and do not repaint or rewrite PNGs to pass the
-check. Archive/source-resource parity is separate from author reproducibility.
-See [the verification limits](../../docs/skill-vfx-runtime.zh-CN.md#构建与验证).
+The historical Pillow 12.2.0 / libjpeg-turbo 3.1.4.1 reproduction gap was
+resolved on 2026-11-28 by fixing the author environment above. The two isolated
+environments decode the reference JPEG identically; their BOX-resized 12x12
+`cloth` and `shaft` material samples differ. Pillow 12.2.0 reproduces the
+reported 8,296 changed pixels / 9,592 changed channels (absolute difference 1),
+while Pillow 13.0.0 reproduces the existing skeleton atlas, portrait and model
+byte-for-byte. No asset was repainted, rewritten or accepted with a tolerance.
+This identifies the observed resampling boundary, not the original author's
+unrecorded environment. Archive parity remains separate from author checks
+and actual Minecraft fidelity. The previous failure record remains in
+[the verification limits](../../docs/skill-vfx-runtime.zh-CN.md#构建与验证).
 
 ## Historical 0.5.0 recipe
 

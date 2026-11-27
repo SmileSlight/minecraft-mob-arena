@@ -1,6 +1,6 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前 v7 开发包为 0.7.0-alpha.2**，包含 34 英雄、210 技能记录和 92 状态。开发分支为 `codex/v7-arena-geometry`，新增掠夺者、19 怪物改模、高清图标、原稿数值与确认命中反馈。双端使用同一 JAR，沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v6。[当前进度与验收范围](../docs/progress.zh-CN.md#fabric-070-alpha2) · [双端 JAR](dist/mobarena-0.7.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.2.mrpack)
+**当前 v7 开发包为 0.7.0-alpha.3**，包含 34 英雄、210 技能记录和 92 状态。开发分支为 `codex/v7-arena-geometry`，新增掠夺者、19 怪物改模、高清图标、原稿数值与确认命中反馈。双端使用同一 JAR，沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v6。[当前进度与验收范围](../docs/progress.zh-CN.md#fabric-070-alpha3) · [双端 JAR](dist/mobarena-0.7.0-alpha.3.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.3.mrpack)
 
 ### 之前的开发快照
 

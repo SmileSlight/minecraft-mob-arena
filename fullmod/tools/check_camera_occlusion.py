@@ -33,6 +33,17 @@ def functions(value: str, name: str) -> list[str]:
     return result
 
 
+def java_body(value: str, signature: str) -> str:
+    start = value.index(signature)
+    begin = value.index("{", start)
+    end, depth = begin + 1, 1
+    while depth and end < len(value):
+        depth += (value[end] == "{") - (value[end] == "}")
+        end += 1
+    assert depth == 0, f"Unbalanced {signature}"
+    return re.sub(r"//[^\n]*|/\*.*?\*/", "", value[begin:end], flags=re.S)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--minecraft-jar", type=Path)
@@ -65,6 +76,13 @@ def main() -> None:
     for offset in (0, 4, 8, 12, 16, 20, 24, 32, 36, 40, 48, 52):
         assert f"putFloat({offset}," in java, f"Missing uniform offset {offset}"
     assert "precompilePipeline(pipeline).isValid()" in java and "if (!roof)" in java, "Collision fallback missing"
+    bind = java_body(java, "public static void bind(")
+    assert not re.search(r"\b(upload|prepareFrame|mapBuffer|createCommandEncoder|rotate|precompilePipeline)\s*\(", bind), "GPU resource mutation inside active terrain pass"
+    assert "uploadedRevision != revision" in bind, "Missing prepared-frame binding invariant"
+    resolve = java_body(java, "public static Vec3 resolve(")
+    assert "if (!prepareFrame()) return resolve(client, pivot, intended, partialTick);" in resolve, "Pre-pass prepare/same-frame collision fallback missing"
+    assert "upload();" in java_body(java, "private static boolean prepareFrame("), "Pre-pass uniform upload missing"
+    assert "public static Snapshot snapshot()" in java, "Native fixture diagnostics missing"
     assert "MobaCamera.active()" in java and "maskFrame == renderFrame" in java, "Current MOBA frame scope missing"
     assert "client.level != maskWorld" in java and "client.player != maskPlayer" in java, "Cursor world/player snapshot guards missing"
     assert "from.distanceToSqr(eye)" in java and "camera.position().distanceToSqr(eye)" in java, "Cursor camera snapshot guard missing"

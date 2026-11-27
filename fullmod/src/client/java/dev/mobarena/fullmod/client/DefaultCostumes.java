@@ -107,10 +107,10 @@ public final class DefaultCostumes {
     }
     private record Frame(float age, float stride, float speed, float headPitch, float headYaw,
                          BonePose action, BoneState head, BoneState body, BoneState rightArm, BoneState leftArm,
-                         BoneState rightLeg, BoneState leftLeg, HumanoidArm bowArm, boolean mounted, int actor) {
+                         BoneState rightLeg, BoneState leftLeg, HumanoidArm bowArm, boolean mounted, int actor, MountedRiderMotion.View riderMotion) {
         Frame mounted(boolean value) {
             return new Frame(age, stride, speed, headPitch, headYaw, action, head, body,
-                    rightArm, leftArm, rightLeg, leftLeg, bowArm, value, actor);
+                    rightArm, leftArm, rightLeg, leftLeg, bowArm, value, actor, riderMotion);
         }
     }
     private record Template(Model<? extends EntityRenderState> model, Supplier<? extends EntityRenderState> state) {}
@@ -213,6 +213,9 @@ public final class DefaultCostumes {
                 Math.max(Math.abs(bounds.minZ), Math.abs(bounds.maxZ))) * active.scale + .25;
         if (style.equals("slime")) radius *= 1.5;
         double margin = style.startsWith("ender_dragon") || style.equals("phantom") ? 1.25 : .30;
+        if (style.equals("spider") || style.equals("cave_spider") || style.equals("silverfish")) {
+            radius += .85; margin = .85;
+        }
         double top = bounds.maxY * active.scale + margin;
         if (style.equals("magma_cube")) top = Math.max(top, 2.95);
         if (style.equals("slime")) top = Math.max(top, 2.20);
@@ -386,7 +389,9 @@ public final class DefaultCostumes {
             Frame frame = new Frame(preview ? 0 : avatar.ageInTicks, preview ? 0 : avatar.walkAnimationPos, preview ? 0 : avatar.walkAnimationSpeed,
                     avatar.xRot, avatar.yRot, preview ? BonePose.REST : PlayerActions.rigSample(avatar.id), BoneState.of(player.head), BoneState.of(player.body),
                     BoneState.of(player.rightArm), BoneState.of(player.leftArm), BoneState.of(player.rightLeg), BoneState.of(player.leftLeg),
-                    bowArm, seated, preview ? -1 : avatar.id);
+                    bowArm, seated, preview ? -1 : avatar.id,
+                    MountedRiderMotion.prepare(preview ? -1 : avatar.id, hero, avatar.ageInTicks,
+                            avatar.walkAnimationPos, avatar.walkAnimationSpeed, !preview && seated));
             stack.pushPose();
             // Authored creature size is retained in world space. Only the separate
             // inventory picture fits the silhouette into its existing viewport.
@@ -514,7 +519,7 @@ public final class DefaultCostumes {
                     }
                 }
                 if (frame.mounted) {
-                    seated("right_leg", .29F); seated("left_leg", -.29F);
+                    seated("right_leg", .29F, frame.riderMotion.rider()); seated("left_leg", -.29F, frame.riderMotion.rider());
                 } else {
                     copy("right_leg", frame.rightLeg); copy("left_leg", frame.leftLeg);
                 }
@@ -554,7 +559,9 @@ public final class DefaultCostumes {
 
         private void animateMount(Frame frame) {
             resetPose();
-            float stride = frame.stride * .76F;
+            ModelPart support = part.apply("body");
+            if (support != null) frame.riderMotion.mount().add(support);
+            float stride = (Float.isFinite(frame.riderMotion.stride()) ? frame.riderMotion.stride() : frame.stride) * .76F;
             float speed = Math.clamp(frame.speed, 0, 1);
             float swing = wave(stride) * speed * .62F;
             pitch("left_front_leg", swing);
@@ -594,9 +601,9 @@ public final class DefaultCostumes {
                     bind.z() + from.z() - source.bind.z());
             target.setRotation(from.xRot(), from.yRot(), from.zRot());
         }
-        private void seated(String name, float yaw) {
+        private void seated(String name, float yaw, MountedRiderMotion.Pose rider) {
             ModelPart leg = part.apply(name);
-            if (leg != null) leg.setRotation(-1.4137F, yaw, yaw * .4F);
+            if (leg != null) MountedRiderMotion.seated(leg, rider, yaw);
         }
         private void add(String name, Joint pose, float weight) {
             ModelPart target = part.apply(name);

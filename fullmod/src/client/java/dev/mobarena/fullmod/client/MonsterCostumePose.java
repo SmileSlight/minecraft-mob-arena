@@ -3,11 +3,24 @@ package dev.mobarena.fullmod.client;
 import java.util.Set;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Frame-clock creature animation. All changes are visual; no entity bounds or motion are written. */
 final class MonsterCostumePose {
@@ -15,6 +28,18 @@ final class MonsterCostumePose {
             "guardian", "ghast", "phantom", "ender_dragon");
     private static final Map<Entity, OrbitClock> ORBITS = new WeakHashMap<>();
     private static final Map<Entity, GaitClock> GAITS = new WeakHashMap<>();
+    private static final Set<String> ARTHROPODS = Set.of("spider", "cave_spider", "silverfish");
+    private static final Map<Entity, WallClock> WALLS = new WeakHashMap<>();
+    private record WallContact(Vec3 normal, Vec3 point, double distance) {}
+    private static final class WallClock {
+        final String style;
+        final Quaternionf lean = new Quaternionf();
+        float age;
+        float probeAge = Float.NaN;
+        List<WallContact> contacts = List.of();
+        Vec3 normal = Vec3.ZERO, offset = Vec3.ZERO;
+        WallClock(String style, float age) { this.style = style; this.age = age; }
+    }
     private static final class OrbitClock {
         float age, time;
         OrbitClock(float age) { this.age = age; this.time = age; }
@@ -30,6 +55,8 @@ final class MonsterCostumePose {
 
     static void animate(Function<String, ModelPart> p, String style, int actor, float age, float stride, float speed,
                         float headPitch, float headYaw, BonePose action) {
+        float riderFrame = age; // Raw extraction token, shared by normal/flash/scratch submissions.
+        float renderPartial = Math.clamp(age - (float)Math.floor(age), 0, 1);
         if (actor >= 0) {
             float effective = (float)ClientHitFeedback.animationTicks(actor, age);
             stride = gaitTime(actor, age, effective, stride);
@@ -107,6 +134,8 @@ final class MonsterCostumePose {
         }
         if (style.equals("slime")) squash(body, (1 + sin(age * .12F) * .035F) * receiveScale);
         else if (style.equals("magma_cube")) squash(body, receiveScale);
+        if (ARTHROPODS.contains(style)) wallPose(body, style, actor, age, renderPartial);
+        if (style.equals("chicken_jockey")) MountedRiderMotion.chicken(p, actor, riderFrame, stride, speed);
         var clip = PlayerActions.actionView(actor);
         if (clip == null || !clip.hero().equals(style.replace("_grounded", ""))) return;
         float phase = clip.phase();
@@ -282,6 +311,139 @@ final class MonsterCostumePose {
                 * Math.clamp((effective - clock.effective) / elapsed, 0, 1);
         clock.age = age; clock.effective = effective; clock.rawStride = stride;
         return clock.stride;
+    }
+
+    /** Physical wall contacts drive this cosmetic tilt; it grants no climbing or movement. */
+    private static void wallPose(ModelPart body, String style, int actor, float age, float partial) {
+        var client = Minecraft.getInstance();
+        if (actor < 0 || client.level == null || !(client.level.getEntity(actor) instanceof LivingEntity entity)) return;
+        if (WALLS.size() > 1024) WALLS.clear();
+        WallClock clock = WALLS.get(entity);
+        if (clock == null || !clock.style.equals(style) || age < clock.age) {
+            clock = new WallClock(style, age); WALLS.put(entity, clock);
+        }
+        float elapsed = Math.clamp(age - clock.age, 0, 4);
+        clock.age = age;
+        boolean eligible = entity.isAlive() && !entity.isSpectator() && !entity.isPassenger()
+                && !entity.isSleeping() && !entity.isFallFlying() && !entity.isInWater() && !entity.isInLava()
+                && !ClientHover.active(actor);
+        double vertical = Math.max(entity.getDeltaMovement().y, entity.getY() - entity.yo);
+        // Spider's existing passive uses a tracked vanilla levitation effect. Its
+        // lingering ambush buff is deliberately not treated as a wall attachment.
+        boolean spiderClimb = style.equals("spider") && entity.isShiftKeyDown()
+                && entity.hasEffect(MobEffects.LEVITATION) && vertical > -.035;
+        boolean nativeClimb = entity.onClimbable()
+                && (Math.abs(vertical) > .006 || entity.horizontalCollision);
+        boolean climbing = eligible && !entity.onGround() && (spiderClimb || nativeClimb);
+        AABB bounds = HumanoidCostumes.visualBounds(style).inflate(.045);
+        double supportReach = Math.min(1, Math.max(entity.getBbWidth() * .5 + .26, .35));
+        double clearanceReach = Math.min(1.6, Math.max(supportReach, .12 + Math.hypot(
+                Math.max(Math.abs(bounds.minX), Math.abs(bounds.maxX)), Math.max(Math.abs(bounds.minZ), Math.abs(bounds.maxZ)))));
+        Vec3 renderPosition = entity.getPosition(partial);
+        var prediction = ClientMotion.visualOffset(actor);
+        renderPosition = renderPosition.add(prediction.x, prediction.y, prediction.z);
+        boolean recovering = Math.abs(clock.lean.w) < .99999F || clock.offset.lengthSqr() > .000001;
+        List<WallContact> contacts = List.of();
+        if (eligible && (climbing || recovering)) {
+            float frameAge = entity.tickCount + partial;
+            if (clock.probeAge != frameAge) {
+                clock.contacts = wallContacts(entity, renderPosition, clearanceReach); clock.probeAge = frameAge;
+            }
+            contacts = clock.contacts;
+        }
+        WallContact support = null;
+        double best = Double.POSITIVE_INFINITY;
+        for (WallContact contact : contacts) {
+            double actualDistance = entity.position().subtract(contact.point).dot(contact.normal);
+            if (actualDistance < 0 || actualDistance > supportReach) continue;
+            double continuity = contact.normal.dot(clock.normal) > .99 ? .045 : 0;
+            if (contact.distance - continuity < best) { best = contact.distance - continuity; support = contact; }
+        }
+        Quaternionf target = new Quaternionf();
+        if (climbing && support != null) {
+            clock.normal = support.normal;
+            target.rotationTo(new Vector3f(0, 1, 0), new Vector3f((float)clock.normal.x, 0, (float)clock.normal.z));
+        }
+        float follow = 1 - (float)Math.exp(-elapsed * (climbing && support != null ? .48F : .36F));
+        clock.lean.slerp(target, follow).normalize();
+        float yaw = Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot);
+        // Avatar model space flips X/Y, then turns by body yaw. Conjugating the
+        // world lean keeps wall attachment correct while the player's view turns.
+        Quaternionf modelToWorld = new Quaternionf().rotationY(radians(180 - yaw)).rotateZ((float)Math.PI);
+        Quaternionf localLean = new Quaternionf(modelToWorld).conjugate().mul(clock.lean).mul(modelToWorld);
+        Vector3f center = new Vector3f((float)((bounds.minX + bounds.maxX) * 8),
+                (float)(24 - (bounds.minY + bounds.maxY) * 8), (float)((bounds.minZ + bounds.maxZ) * 8));
+        Vector3f position = new Vector3f(body.x, body.y, body.z).sub(center);
+        localLean.transform(position).add(center);
+        Quaternionf rotation = new Quaternionf(localLean)
+                .mul(new Quaternionf().rotationZYX(body.zRot, body.yRot, body.xRot));
+        Vector3f euler = rotation.getEulerAnglesZYX(new Vector3f());
+        body.setRotation(euler.x, euler.y, euler.z);
+        body.setPos(position.x, position.y, position.z);
+        var bind = body.getInitialPose();
+        Quaternionf inverseBind = new Quaternionf().rotationZYX(bind.zRot(), bind.yRot(), bind.xRot()).conjugate();
+        BonePose receive = FeedbackActionAdapters.receive(actor);
+        Quaternionf receiveRoot = new Quaternionf().rotationXYZ(receive.pitch() * receive.weight(),
+                receive.yaw() * receive.weight(), receive.roll() * receive.weight());
+        // All support planes, including the second face at a corner, constrain
+        // the rotated visual bounds. Only the mesh moves out; the player does not.
+        Vec3 correction = Vec3.ZERO;
+        if (!contacts.isEmpty()) {
+            for (WallContact contact : contacts) {
+                double nearest = Double.POSITIVE_INFINITY;
+                for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++) {
+                    Vector3f corner = new Vector3f((float)((x == 0 ? bounds.minX : bounds.maxX) * 16),
+                            (float)(24 - (y == 0 ? bounds.minY : bounds.maxY) * 16),
+                            (float)((z == 0 ? bounds.minZ : bounds.maxZ) * 16)).sub(bind.x(), bind.y(), bind.z());
+                    inverseBind.transform(corner);
+                    rotation.transform(corner).add(position);
+                    corner.set(-corner.x / 16, 1.5F - corner.y / 16, corner.z / 16);
+                    corner.y -= .9F;
+                    receiveRoot.transform(corner);
+                    corner.y += .9F + receive.y() * receive.weight();
+                    corner.x += receive.x() * receive.weight(); corner.z += receive.z() * receive.weight();
+                    new Quaternionf().rotationY(radians(180 - yaw)).transform(corner);
+                    Vec3 world = renderPosition.add(corner.x, corner.y, corner.z).add(correction);
+                    nearest = Math.min(nearest, world.subtract(contact.point).dot(contact.normal));
+                }
+                if (nearest < .025) correction = correction.add(contact.normal.scale(Math.min(.85, .025 - nearest)));
+            }
+        }
+        float release = 1 - (float)Math.exp(-elapsed * .36F);
+        clock.offset = clock.offset.lerp(correction, release);
+        // Do not interpolate into a supporting face while rotation is catching up.
+        for (WallContact contact : contacts) {
+            double missing = correction.subtract(clock.offset).dot(contact.normal);
+            if (missing > 0) clock.offset = clock.offset.add(contact.normal.scale(missing));
+        }
+        Vector3f shift = new Vector3f((float)clock.offset.x, (float)clock.offset.y, (float)clock.offset.z);
+        new Quaternionf().rotationY(-radians(180 - yaw)).transform(shift);
+        new Quaternionf(receiveRoot).conjugate().transform(shift);
+        body.x -= shift.x * 16; body.y -= shift.y * 16; body.z += shift.z * 16;
+    }
+
+    private static List<WallContact> wallContacts(LivingEntity entity, Vec3 origin, double reach) {
+        List<WallContact> contacts = new ArrayList<>(4);
+        var box = entity.getBoundingBox();
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            Vec3 normal = null, point = null;
+            double distance = 0;
+            int hits = 0;
+            for (double height : new double[]{.26, .61}) {
+                Vec3 start = origin.add(0, Math.min(height, box.getYsize() * .6), 0);
+                Vec3 end = start.add(side.getStepX() * reach, 0, side.getStepZ() * reach);
+                BlockHitResult hit = entity.level().clip(new ClipContext(start, end,
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
+                if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection().getAxis() == Direction.Axis.Y) continue;
+                Vec3 face = hit.getDirection().getUnitVec3();
+                if (normal != null && face.dot(normal) < .99) continue;
+                if (point != null && Math.abs(hit.getLocation().subtract(point).dot(face)) > .04) continue;
+                normal = face; point = hit.getLocation(); distance += start.distanceTo(point); hits++;
+            }
+            // A low step or floor edge alone cannot masquerade as a vertical wall.
+            if (hits == 2) contacts.add(new WallContact(normal, point, distance / hits));
+        }
+        return contacts;
     }
 
     private static void squash(ModelPart body, float sy) {

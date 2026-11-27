@@ -1,0 +1,2 @@
+# Verified wheel for CPython 3.11 / Windows AMD64; not a cross-platform lock.
+Pillow==13.0.0 --hash=sha256:d7710eb676e9bb68965cb045be0d333b4c0d7f9dfbaa7fbf121385b1588683d3

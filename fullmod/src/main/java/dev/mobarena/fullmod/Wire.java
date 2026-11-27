@@ -94,6 +94,20 @@ public final class Wire {
         @Override public Type<BasicTarget> type() { return TYPE; }
     }
 
+    /** Optional point-cast sibling channel; existing Input and CastIntent bytes stay unchanged. */
+    public record TargetCast(int sequence, int slot, int phase, int entity, float dx, float dy, float dz)
+            implements CustomPacketPayload {
+        public static final Type<TargetCast> TYPE = channel("target_cast_v1");
+        public static final StreamCodec<RegistryFriendlyByteBuf, TargetCast> CODEC = StreamCodec.ofMember(
+                (value, buffer) -> {
+                    buffer.writeVarInt(value.sequence); buffer.writeVarInt(value.slot);
+                    buffer.writeVarInt(value.phase); buffer.writeVarInt(value.entity);
+                    buffer.writeFloat(value.dx); buffer.writeFloat(value.dy); buffer.writeFloat(value.dz);
+                }, buffer -> new TargetCast(buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
+                        buffer.readFloat(), buffer.readFloat(), buffer.readFloat()));
+        @Override public Type<TargetCast> type() { return TYPE; }
+    }
+
     /** One optional tracking record accompanying the normal basic projectile release cue. */
     public record BasicLock(int actor, int serial, int target) implements CustomPacketPayload {
         public static final Type<BasicLock> TYPE = channel("basic_lock");
@@ -320,6 +334,7 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Choose.TYPE, Choose.CODEC);
         PayloadTypeRegistry.playC2S().register(Aim.TYPE, Aim.CODEC);
         PayloadTypeRegistry.playC2S().register(BasicTarget.TYPE, BasicTarget.CODEC);
+        PayloadTypeRegistry.playC2S().register(TargetCast.TYPE, TargetCast.CODEC);
         PayloadTypeRegistry.playC2S().register(CastIntent.TYPE, CastIntent.CODEC);
         PayloadTypeRegistry.playS2C().register(Catalog.TYPE, Catalog.CODEC);
         PayloadTypeRegistry.playS2C().register(HeroState.TYPE, HeroState.CODEC);

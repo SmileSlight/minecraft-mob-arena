@@ -3792,7 +3792,12 @@
     "ethereal",
     "renewal",
     "invisible",
-    "camouflage"
+    "camouflage",
+    "pillager_omen",
+    "pillager_smoke_blind",
+    "pillager_hard_plate",
+    "pillager_curtain_salvo",
+    "pillager_finale_stride"
   ],
   "skillSlots": {
     "bee": {

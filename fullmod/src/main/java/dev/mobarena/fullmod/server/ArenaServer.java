@@ -10,6 +10,7 @@ import dev.mobarena.fullmod.AutoAimToken;
 import dev.mobarena.fullmod.CombatFeedback;
 import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.platform.FabricPlatform;
 import dev.mobarena.fullmod.platform.ArenaEvents;
 import dev.mobarena.fullmod.platform.NativeCombatActor;
@@ -163,6 +164,22 @@ public final class ArenaServer {
                 if (!request.manualFallback() || !Double.isFinite(fallback.lengthSqr())
                         || fallback.lengthSqr() < .0001 || fallback.lengthSqr() > 4) fallback = null;
                 combat(player).tapTarget(now(), entity instanceof LivingEntity target ? target : null, fallback);
+            });
+        });
+        ServerPlayNetworking.registerGlobalReceiver(Wire.TargetCast.TYPE, (request, context) -> {
+            var player = context.player();
+            Vec3 direction = new Vec3(request.dx(), request.dy(), request.dz());
+            if (!TargetCastRules.releasePhase(request.phase()) || request.slot() < 2 || request.slot() > 5
+                    || request.entity() < 0 || !TargetCastRules.validDirection(direction)) return;
+            queue(player, new Wire.Input(request.phase(), request.slot(), request.sequence()), () -> {
+                if (!claim(player, request.sequence())) return;
+                if (!ready(player)) { ServerMotion.reject(player, request.sequence()); return; }
+                var entity = player.level().getEntity(request.entity());
+                if (entity instanceof LivingEntity target)
+                    castInput(player, request.slot() - 2, request.sequence(), request.phase(), player.getYRot(), player.getXRot(),
+                            null, null, target, direction.normalize());
+                else ServerMotion.reject(player, request.sequence());
+                sync(player);
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(Wire.Aim.TYPE, (request, context) -> {
@@ -524,6 +541,10 @@ public final class ArenaServer {
         sync(player);
     }
     private static void castInput(ServerPlayer player, int index, int sequence, int phase, float yaw, float pitch, Vec3 origin, Vec3 end) {
+        castInput(player, index, sequence, phase, yaw, pitch, origin, end, null, null);
+    }
+    private static void castInput(ServerPlayer player, int index, int sequence, int phase, float yaw, float pitch,
+                                  Vec3 origin, Vec3 end, LivingEntity selectedTarget, Vec3 selectedDirection) {
         var combat = combat(player);
         if (index < 0 || index > 3 || combat == null || player.containerMenu != player.inventoryMenu) {
             if (casting(phase)) ServerMotion.reject(player, sequence); return;
@@ -536,7 +557,8 @@ public final class ArenaServer {
         try {
             boolean manual = phase == Wire.CAST_RELEASE_MANUAL;
             boolean fixedDrag = origin != null && end != null && (manual || !AutoAimControl.enabled(player));
-            Vec3 direction = manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
+            Vec3 direction = selectedTarget != null ? selectedDirection
+                    : manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
             if (direction == null || direction.lengthSqr() < .00001) direction = Vec3.directionFromRotation(pitch, yaw);
             if (fixedDrag) direction = end.subtract(player.getEyePosition());
             if (direction.lengthSqr() > .00001) {
@@ -544,7 +566,10 @@ public final class ArenaServer {
                 player.setXRot((float)-Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance())));
             }
             combat.stop();
-            if (fixedDrag)
+            if (selectedTarget != null)
+                accepted = phase == Wire.CAST ? combat.skills().castTarget(index, now(), selectedTarget)
+                        : combat.skills().releaseTargetCast(index, now(), selectedTarget);
+            else if (fixedDrag)
                 accepted = combat.skills().castAt(index, now(), origin, end.subtract(origin));
             else accepted = phase == Wire.CAST ? combat.skills().cast(index, now()) : combat.skills().releaseCast(index, now());
             HeroKit.selectWeapon(player, 0);

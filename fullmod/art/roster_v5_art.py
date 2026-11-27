@@ -380,6 +380,7 @@ def merge_v7(outputs, roster, art, actions, outfits, icon_sources):
     import hero_costumes
     import v6_skill_effects as fx
     import v7_pillager_weapon as weapon
+    import v7_pillager_status_icons as status_icons
 
     if "pillager" not in roster:
         raise ValueError("The v7 roster requires Pillager")
@@ -392,6 +393,9 @@ def merge_v7(outputs, roster, art, actions, outfits, icon_sources):
         if path.is_relative_to(ASSETS) and path.suffix == ".json":
             outputs[path] = data
     art["weapons"]["pillager"] = weapon.metadata()
+    for path, data in status_icons.build().items():
+        outputs[path] = data
+    art["statusIds"] = list(dict.fromkeys([*art.get("statusIds", []), *status_icons.STATUSES]))
     art["castBindings"]["pillager"] = {}
     authored_actions = weapon.actions()
     actions["skills"]["pillager"] = {"magazine": {"profile": "guard", "duration": 8, "power": .35},
@@ -424,7 +428,8 @@ def merge_v7(outputs, roster, art, actions, outfits, icon_sources):
     outfits["outfits"]["pillager"] = {"model": "pillager", "customMesh": True}
     sources = [Path(__file__), Path(weapon.__file__), Path(fx.__file__), Path(hero_costumes.__file__),
                ROOT / "tools/v7_pillager_actions.json", ROOT / "art/v7_pillager_shapes.py",
-               ROOT / "art/v7_monster_shapes.py", ROOT / "art/skeleton_kit.py", ROOT / "art/costume_shapes.py"]
+               ROOT / "art/v7_monster_shapes.py", ROOT / "art/skeleton_kit.py", ROOT / "art/costume_shapes.py",
+               Path(status_icons.__file__)]
     sources.extend(sorted((ROOT / "art").glob("v7_monster_shapes_*.py")))
     return {path.resolve().relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sources}
 
@@ -662,6 +667,11 @@ def verify(outputs, roster, art, actions, outfits, vanilla):
         if hero in DERIVED:
             for part in ("body", "left", "right"):
                 selector(f"outfit/{asset_key(hero)}/{part}")
+    for status in art.get("statusIds", []):
+        if status.startswith("pillager_"):
+            selector(f"status_icon/{status}")
+            if not (ASSETS / f"textures/gui/sprites/status/{status}.png").is_file():
+                errors.append(f"Missing Pillager status GUI sprite: {status}")
     for path, expected in outputs.items():
         if not path.is_file() or path.read_bytes() != payload(expected):
             errors.append(f"Generated JSON differs: {path.relative_to(ROOT)}")
@@ -682,7 +692,7 @@ def verify(outputs, roster, art, actions, outfits, vanilla):
         return False
     print(f"Checked {len(roster)} heroes, {sum(len(row['skills']) for row in roster.values())} skill selectors/cast bindings/actions, "
           f"{len(roster) * len(FRAMES)} weapon frames, {len(roster)} portraits, {len(visited)} reachable local models, "
-          f"{len(outputs)} reproducible JSON files; 0 PNG writes.")
+          f"{len(outputs)} reproducible resource files; 0 PNG writes.")
     print(f"Native outfit textures: {len(native)} {'verified against local 1.21.11 client JAR' if checked_native else 'paths retained; client JAR unavailable, resource check skipped'}. Runtime rendering/animations are not validated.")
     return True
 
@@ -701,10 +711,14 @@ def main():
                 if retained and path.is_file() and path.read_bytes() != payload(value):
                     raise ValueError(f"Refusing to overwrite retained pre-v7 item/model: {relative}")
         for path, value in outputs.items():
+            if path.suffix == ".png":
+                if not path.is_file() or path.read_bytes() != payload(value):
+                    raise ValueError(f"Run the scoped Pillager status-icon author first: {path}")
+                continue
             path.parent.mkdir(parents=True, exist_ok=True)
             if not path.is_file() or path.read_bytes() != payload(value):
                 path.write_bytes(payload(value))
-        print(f"Generated {len(outputs)} JSON files from the current Fabric catalog; no legacy import or PNG changes.")
+        print(f"Generated {sum(path.suffix == '.json' for path in outputs)} JSON files from the current Fabric catalog; no legacy import or PNG changes.")
     return 0 if verify(outputs, roster, art, actions, outfits, args.minecraft_client) else 1
 
 

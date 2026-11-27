@@ -8,6 +8,7 @@ import dev.mobarena.fullmod.FeedbackPackets;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.client.mixin.SelectedSlotSync;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import dev.mobarena.fullmod.visual.GpuSkillFx;
@@ -266,9 +267,11 @@ public final class SkeletonClient implements ClientModInitializer {
         if (cast && !cancellingSalvo && !ClientControl.allowsCast() || attack && !ClientControl.allowsAttack()) return;
         Minecraft client = Minecraft.getInstance();
         var player = client.player;
+        MobaCamera.CursorTarget selectedCast = cast && !cancellingSalvo ? cursorTargetCast(client, slot) : null;
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
         if (player != null && (cast || attack)) {
-            if (!cast || manual || !AutoAimPreference.enabled() || !AutoCastTarget.aim(client, slot))
+            if (selectedCast != null) MobaCamera.pointAim(client, selectedCast.point());
+            else if (!cast || manual || !AutoAimPreference.enabled() || !AutoCastTarget.aim(client, slot))
                 MobaCamera.aim(client);
             if (action != Wire.BASIC_TAP) sendAimDirection(player.getLookAngle());
             actionDirection = player.getLookAngle(); actionUntil = System.nanoTime() + 250_000_000L; actionSerial = -1;
@@ -276,13 +279,26 @@ public final class SkeletonClient implements ClientModInitializer {
                     player.onGround(), player.horizontalCollision));
         }
         int sequence = nextSequence();
-        ClientPlayNetworking.send(new Wire.Input(action, slot, sequence));
+        if (selectedCast != null) {
+            Vec3 direction = player.getLookAngle();
+            ClientPlayNetworking.send(new Wire.TargetCast(sequence, slot, action, selectedCast.entity(),
+                    (float)direction.x, (float)direction.y, (float)direction.z));
+        } else ClientPlayNetworking.send(new Wire.Input(action, slot, sequence));
         if (action == Wire.CAST || action == Wire.CAST_RELEASE) ClientMotion.predict(sequence, slot);
         if (player != null && (cast || attack)) {
             MobaCamera.restoreFacing(client);
             if (MobaCamera.active() && !CombatPreferences.leagueControls()) player.connection.send(new ServerboundMovePlayerPacket.Rot(
                     player.getYRot(), player.getXRot(), player.onGround(), player.horizontalCollision));
         }
+    }
+
+    private static MobaCamera.CursorTarget cursorTargetCast(Minecraft client, int slot) {
+        if (client.player == null || !MobaCamera.active() || slot < 2 || slot > 5
+                || !ClientPlayNetworking.canSend(Wire.TargetCast.TYPE)) return null;
+        var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
+        if (!TargetCastRules.pointTarget(skill)) return null;
+        var selected = MobaCamera.cursorTarget();
+        return selected.valid() && selected.entity() >= 0 ? selected : null;
     }
 
     private static int nextSequence() {
@@ -525,7 +541,8 @@ public final class SkeletonClient implements ClientModInitializer {
         Vec3 origin = dragOrigin, end = MobaCamera.aimPoint();
         dragSlot = 0; dragOrigin = null; previewStarted = 0;
         if (!playable(client) || !active() || !ClientControl.allowsCast()) { send(Wire.CAST_CANCEL, slot); return; }
-        if (origin != null && ClientPlayNetworking.canSend(Wire.CastIntent.TYPE)) {
+        if (cursorTargetCast(client, slot) != null) send(Wire.CAST_RELEASE_MANUAL, slot);
+        else if (origin != null && ClientPlayNetworking.canSend(Wire.CastIntent.TYPE)) {
             int sequence = nextSequence();
             ClientPlayNetworking.send(new Wire.CastIntent(sequence, slot, Wire.CAST_RELEASE_MANUAL,
                     origin.x, origin.y, origin.z, end.x, end.y, end.z));

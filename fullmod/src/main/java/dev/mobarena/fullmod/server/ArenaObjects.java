@@ -210,7 +210,10 @@ public final class ArenaObjects implements AutoCloseable {
             if (combat != null) combat.skills().reduceCooldown(skill, num(options, "hitCooldownSeconds", 0), 0, now);
         }
         double resource = num(options, "hitResource", 0), range = num(options, "hitResourceMinRange", 0);
-        if (!object.hitResourceAwarded && resource > 0 && victim.getBoundingBox().getCenter().distanceToSqr(object.origin) >= range * range
+        double distance = ArenaGeometry.usePlanar(object.controller)
+                ? victim.position().subtract(object.origin).horizontalDistanceSqr()
+                : victim.getBoundingBox().getCenter().distanceToSqr(object.origin);
+        if (!object.hitResourceAwarded && resource > 0 && distance >= range * range
                 && !ArenaStatuses.has(object.caster, "break_passive")) {
             object.hitResourceAwarded = true;
             ArenaServer.resource(object.caster, resource);

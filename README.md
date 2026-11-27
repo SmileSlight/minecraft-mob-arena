@@ -2,41 +2,43 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**已合入 `main`：双端 Fabric 0.6.0-beta.10 / 协议 v6。** Minecraft Java 1.21.11、Java 21，客户端和服务端都需要安装模组。根 Maven 工程、Paper 插件和旧试玩包仅保留历史参考，不是当前安装要求。
+**当前v7开发：`codex/v7-arena-geometry`，Fabric `0.7.0-alpha.3 / 协议 v6`。** 34英雄、210技能记录、92状态；本批基于alpha.2 checkpoint `efc7ebb`整合。Minecraft Java 1.21.11、Java 21，双端安装同版模组；根Maven/Paper和旧包保留历史用途。
 
-完整 v6 基线、beta.9 与 beta.10 源码和同版产物已通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 合入。包含 **33 英雄 / 205 技能记录的逐技能原生 VFX**、专属资源条、施加者私有叠层标记和临时地形精确租约，以及详细 HUD 白字过滤、**M** 背包与训练/退出道具点击。[双端 JAR](fullmod/dist/mobarena-0.6.0-beta.10.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [发布与验证记录](docs/progress.zh-CN.md#2026-11-27发布记录)
+掠夺者完整弹仓/四炮、19位怪物、明确技能差异、高清图标、原生场景、三半径和权威反馈已接入。alpha.3追加**贴墙、三骑50ms跟随、状态tooltip、掠夺者五状态专图、TargetCast与屋顶GPU修复**；双端编译、目录验证、重映射和发行静态检查已通过，**实际重启/本批补丁复测仍待执行**。旧游戏记录不覆盖新补丁。
 
-v7 新英雄、19 位怪物重制和战斗手感资料已通过 [PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 分五批归档到 `main`，**仅资料已交付，功能尚未实现**。后续从 [v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md) 接续；[设计分包索引](docs/design-bundles/v7/README.md)包含原稿、原图、架构图与校验和。
+此前三测试客户端结果仅覆盖alpha.2选定场景；工程、逐技能实测、1:1原图和性能分别记录，见[当前进度](docs/progress.zh-CN.md)、[工程映射](docs/todo/fabric-v7-mapping.zh-CN.md)与[分账TODO](docs/todo/hero-redesign-v7.zh-CN.md)。[五包设计资料](docs/design-bundles/v7/README.md)保留原稿、原图、架构图和校验和。
 
 [当前产物](fullmod/dist/) · [安装与玩家操作](fullmod/README.md) · [全英雄技能图鉴](fullmod/hero-guide.html) · [逐技能 VFX 与资源 UI 交接](docs/skill-vfx-runtime.zh-CN.md) · [进度与交付](docs/progress.zh-CN.md) · [v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md)
 
 ## 当前能力
 
-| 方向 | beta.10 实现范围 |
+| 方向 | alpha.2 checkpoint 主体工程 |
 | --- | --- |
-| 职业与成长 | 33 个职业、205 条技能记录、87 种状态；职业等级、技能加点、独立资源与扩展属性。记录含被动、变招及自动触发，不等于 205 个技能槽。 |
-| 战斗机制 | 条件组合、Buff/Debuff 与光环、蓄力、充能、多段、引导、拖拽直线、生命代价、属性联动、冷却返还、召唤物、弹道筛选及六类护盾。 |
+| 职业与成长 | 34职业、210技能记录、92状态；五阶主动与同槽变招、独立资源、属性成长及旧四阶存档兼容。记录含被动和自动触发，不等于210个技能槽。 |
+| 战斗机制 | 三半径、边缘普攻/中心点人、弹道筛选、六盾、蓄力/充能/多段/引导、状态/光环、位移、冷却返还与召唤；掠夺者四膛弹仓、三矢/终章及手动四炮。 |
 | 界面与控制 | 数字生命、职业专属条与离散槽、背包有效属性、详细 HUD、饼图倒计时；默认数字键持住预览/松开释放，League 用 WASD 和即时技能热键，不做点地导航。 |
-| 客户端表现 | 人形职业时装、人骑组合、3D 武器、骨骼动作、205 条显式分阶段 GPU 技能场景、六盾、状态特效与分层音效；装饰不改变玩家碰撞箱。 |
+| 客户端表现 | 19位怪物多骨骼（含龙双态）、保留的人形/双骑士、掠夺者武器/姿态、210条六阶段场景与30组来源盾；确认命中驱动局部反馈、收益回流、跳字与音效。 |
 | 叠层与地形 | 叠敌方层数的标记仅施加者可见，受术者保留自己的 Debuff UI；临时墙/竹阵按真实成功放置的方块与租约发光，不扫描天然方块。 |
 | 数据驱动 | 数据包定义职业、属性成长、技能、状态、范围、光环与原版函数；校验后原子重载并同步客户端。伤害与碰撞由服务端裁定。 |
 
-入门职业为骷髅、僵尸、苦力怕；进阶名册包含末影龙、凋零、远古守卫者、坚守者、劫掠兽、骑乘组合与特殊变种。数值见[职业手册](docs/roster-fabric-0.5.0.zh-CN.md)，逐技能构造和参考板映射见[VFX 静态覆盖](docs/skill-vfx-coverage.zh-CN.md)。
+入门职业为骷髅、僵尸、苦力怕；全名册与技能作者入口见[34英雄映射](docs/todo/fabric-v7-mapping.zh-CN.md)，实际数值以当前默认目录为准，逐技能构造见[VFX 静态覆盖](docs/skill-vfx-coverage.zh-CN.md)。
 
-**范围边界：** 正式玩家选职/退出仍未接入，当前仅有 OP 调试入口。商店余额/购买档、装备与召唤师技能玩法、游戏内时装建模工坊只预留接口；死亡续战/复活、完整镜像分身、敌方技能复制和战争迷雾不是本批实现要求。技能图标沿用 v6 图板导出的 177 张 PNG，本批未重画图标或更新 HTML。
+**范围边界：** 正式玩家选职/退出仍仅有OP调试入口。商店、装备与召唤师技能玩法、游戏内时装工坊只预留接口；死亡续战、完整镜像、敌方技能复制和战争迷雾不属本批要求。19位怪物已有113张256px新图标及掠夺者图标，其余职业原有图标保留；HTML仍为既有v6只读图鉴，未随v7刷新。
 
-v6 的配置、时装、人骑整体判定和本批逐技能场景已接入。129 张原始参考图继续保留；[软件几何预览](fullmod/art/previews/native-scenes/)明确标注 `SOFTWARE / AUTHOR SPACE / NOT IN-GAME`，不能当作游戏截图或逐像素保真验收。
+v6原稿/129张参考图与v7原稿/原图均原样保留；[软件几何预览](fullmod/art/previews/native-scenes/)始终标 `SOFTWARE / AUTHOR SPACE / NOT IN-GAME`，不替代固定机位游戏原图对照。人骑仍为同一战斗单位，外观与真实判定分离。
 
-## 下载与安装
+## 候选产物与安装
+
+下表为静态发行检查已通过的alpha.3候选产物；Git提交/推送和实际实测范围另以进度及真实ref为准。
 
 | 产物 | 用途 |
 | --- | --- |
-| [mobarena-0.6.0-beta.10.jar](fullmod/dist/mobarena-0.6.0-beta.10.jar) | 同一个 JAR 安装到客户端和专用服务器的 `mods/`。 |
-| [MobArena-Fabric-0.6.0-beta.10.mrpack](fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) | 支持 Modrinth 格式的启动器导入客户端；不包含专用服务器安装。 |
+| [mobarena-0.7.0-alpha.3.jar](fullmod/dist/mobarena-0.7.0-alpha.3.jar) | 候选双端JAR；同一份装到客户端和专用服务器的 `mods/`。 |
+| [MobArena-Fabric-0.7.0-alpha.3.mrpack](fullmod/dist/MobArena-Fabric-0.7.0-alpha.3.mrpack) | 支持Modrinth格式的客户端整合包，不包含专用服务器安装。 |
 | [SHA256SUMS](fullmod/dist/SHA256SUMS) | 校验仓库内当前及历史产物。 |
-| [静态验证报告](fullmod/dist/verification-0.6.0-beta.10.json) | 记录场景/目录/参考哈希、类、Mixin 注册、归档与内嵌 JAR 一致性；不是游戏实机或发布状态证明。 |
+| [alpha.3静态验证报告](fullmod/dist/verification-0.7.0-alpha.3.json) | 6224资源、488个Java类、45个Mixin、1011派生输出及归档/内嵌JAR一致性；不证明游戏验收通过。 |
 
-本版源码与产物已随 PR #6 合入 `main`，通过仓库 `fullmod/dist/` 下载；本次没有新建 GitHub Release 或标签。beta.9 与 0.5.1 等历史产物继续保留，具体提交与合并 SHA 见[发布记录](docs/progress.zh-CN.md#2026-11-27发布记录)。
+产物对应已记录的构建快照，后续源码补丁须随同版重建和归档检查交付。当前Git提交/分支、产物SHA与实际发布状态以[进度](docs/progress.zh-CN.md)为准；不能把历史PR #6/#7的main合入记录当作当前开发分支已经合并。
 
 双端使用 **Fabric Loader 0.18.4**、**Fabric API 0.141.6+1.21.11** 和同版 MobArena。不要混装协议 v4 的历史版本，也不需要 Paper、ProtocolLib、Fabled 或旧插件资源包。升级前备份世界和玩家存档，不把新存档交回旧版继续写入。
 
@@ -44,19 +46,19 @@ v6 的配置、时装、人骑整体判定和本批逐技能场景已接入。12
 
 ## 阅读技能与修改文案
 
-用浏览器直接打开 [fullmod/hero-guide.html](fullmod/hero-guide.html)。这是单文件只读图鉴，内嵌全英雄、状态与 2D 图标，可搜索、筛选、切换职业等级和技能阶数；**不包含模型、动画、演练或配置编辑**。旧 [editor.html](mob-core/src/main/resources/editor.html) 路径提供完全相同的内容。
+用浏览器打开 [fullmod/hero-guide.html](fullmod/hero-guide.html)。这是既有v6单文件只读图鉴，可搜索、筛选、切换职业等级和技能阶数，**不包含模型、动画、演练或配置编辑**。旧 [editor.html](mob-core/src/main/resources/editor.html) 保留兼容入口；本轮v7未刷新其名册和数值。
 
-[文案稿](docs/hero-copywriting.zh-CN.md)中的角色介绍和技能名称、简述、详述已回填到游戏资源、网页和本版产物，数值与 Buff/Debuff 名称保持不变。[文案工作流](docs/hero-copywriting-workflow.zh-CN.md)说明稳定 ID 导入、只读检查和持久覆盖；不要用 `export_hero_copy.mjs --force` 覆盖人工稿。
+既有v6[文案稿](docs/hero-copywriting.zh-CN.md)曾按[文案工作流](docs/hero-copywriting-workflow.zh-CN.md)回填游戏与网页；v7新增英雄、基础数值及明确技能差异以当前默认目录和作者配方为准，不能据冻结HTML推断游戏数值。不要用 `export_hero_copy.mjs --force` 覆盖人工稿。
 
 ## 开发与换机
 
-新会话在独立目录克隆 `main`，核对实际 HEAD、远端 SHA 和[发布记录](docs/progress.zh-CN.md#2026-11-27发布记录)。先读 [AGENTS.md](AGENTS.md)、[beta.10 交接](docs/skill-vfx-runtime.zh-CN.md)与 [v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md)，再按 P0–P7 逐批开发；[v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)保留已有实现与未验收边界。主干已包含源码、产物和设计资料，不要只复制 JAR 接续开发，也不要从 `master` 接续。
+接续本轮v7使用 `codex/v7-arena-geometry` 的完整源码，核对alpha.2来源checkpoint `efc7ebb`、alpha.3改动、实际HEAD与远端SHA。先读 [AGENTS.md](AGENTS.md)、[当前进度](docs/progress.zh-CN.md)、[工程映射](docs/todo/fabric-v7-mapping.zh-CN.md)和 [v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md)；v6遗留实机项合并进当前34英雄矩阵。未提交补丁需另行保留，重新克隆或复制JAR都不能恢复它们。
 
 ```sh
-git clone --branch main https://github.com/SmileSlight/minecraft-mob-arena.git minecraft-mob-arena-fabric
-cd minecraft-mob-arena-fabric
+git clone --branch codex/v7-arena-geometry https://github.com/SmileSlight/minecraft-mob-arena.git minecraft-mob-arena-v7
+cd minecraft-mob-arena-v7
 git status -sb
-git rev-parse HEAD origin/main
+git rev-parse HEAD origin/codex/v7-arena-geometry
 git switch -c codex/my-feature
 ```
 
@@ -66,10 +68,11 @@ git switch -c codex/my-feature
 cd fullmod
 ./gradlew compileJava compileClientJava validateCatalog remapJar -x test
 python3 art/build_native_skill_scenes.py --check
-python3 package_playtest.py build/libs/mobarena-0.6.0-beta.10.jar
+python3 package_playtest.py build/libs/mobarena-0.7.0-alpha.3.jar
+python3 tools/check_release.py dist/mobarena-0.7.0-alpha.3.jar dist/MobArena-Fabric-0.7.0-alpha.3.mrpack --report dist/verification-0.7.0-alpha.3.json
 ```
 
-Windows 使用 `gradlew.bat` 和 `py`。已有克隆先检查未提交改动，再更新 `main`；换机前提交并推送功能分支，接续时核对远端 SHA。默认数据包、作者配方、美术与导出检查命令见[v6 交接文档](docs/skill-vfx-runtime.zh-CN.md#构建与验证)。
+Windows使用 `gradlew.bat` 和 `py`。已有克隆先保留未提交改动，再更新对应v7分支并核对远端SHA；旧v5/Paper配方不能覆盖本版。追加补丁完成后统一构建、作者/资源检查与导出，不能把checkpoint成功结果用于未编译改动。
 
 | 任务 | 文档入口 |
 | --- | --- |
@@ -77,7 +80,7 @@ Windows 使用 `gradlew.bat` 和 `py`。已有克隆先检查未提交改动，�
 | 扩展职业、技能、状态与原版函数 | [数据包作者指南](docs/datapack-fabric.zh-CN.md) |
 | 骨骼动作、时装与 GPU 表现 | [动作与时装指南](docs/native-player-actions.zh-CN.md) · [美术配方](fullmod/art/README.md) |
 | 文案回填与图鉴更新 | [文案工作流](docs/hero-copywriting-workflow.zh-CN.md) · [HTML 图鉴说明](docs/html-guide.zh-CN.md) |
-| 当前实现、产物和剩余验收 | [逐技能 VFX 与资源 UI 交接](docs/skill-vfx-runtime.zh-CN.md) · [进度](docs/progress.zh-CN.md) |
+| 当前实现、产物和剩余验收 | [v7工程映射](docs/todo/fabric-v7-mapping.zh-CN.md) · [进度](docs/progress.zh-CN.md)；[beta.10交接](docs/skill-vfx-runtime.zh-CN.md)保留历史基线 |
 | v6 人形时装、技能重做与参考资产 | [开发 TODO](docs/todo/hero-redesign-v6.zh-CN.md) |
 | v7 第34英雄、怪物重制与战斗手感 | [分批 TODO](docs/todo/hero-redesign-v7.zh-CN.md) · [原稿与五个资料包](docs/design-bundles/v7/README.md) |
 
@@ -87,15 +90,17 @@ Windows 使用 `gradlew.bat` 和 `py`。已有克隆先检查未提交改动，�
 
 ## 验证边界
 
-beta.10 的定向构建、目录、几何与产物检查集中在[本批进度](docs/progress.zh-CN.md#fabric-060-beta10)和[静态报告](fullmod/dist/verification-0.6.0-beta.10.json)。本批未同步网页；既有图鉴保持只读技能说明。
+alpha.2 checkpoint的选定三端场景保留历史含义。alpha.3双端编译、目录、重映射与发行静态检查已通过，实际重启和新增补丁复测待执行；实际通过范围以[本批进度](docs/progress.zh-CN.md)及同版证据为准。
 
-**已知作者复现缺口：** 当前图像环境下 `hero_costumes.py --check` 对 `skeleton.png` 的严格像素复现失败，模型 JSON 与肖像仍完全一致。既有图片原样保留，不使用容差放过或重画资源；[具体证据与限制](docs/skill-vfx-runtime.zh-CN.md#构建与验证)单独记录，归档检查通过不代表全部作者检查通过。
+**旧骷髅作者复现缺口已在限定环境解决：** 隔离Windows AMD64 / CPython3.11.8 / Pillow13.0.0 / libjpeg-turbo3.2.0下，完整时装、选择性v7与派生美术严格检查均通过，原PNG/模型未改。Pillow12.2.0差异已定位到两个材质裁切的BOX重采样输出，JPEG解码相同；不能推断最初生成环境或其他平台均通过。环境与官方wheel哈希锁见[美术作者说明](fullmod/art/README.md)及 `fullmod/art/requirements-windows-cp311.lock`，历史失败记录继续保留。
 
-**本版未运行单测、未启动 Minecraft 客户端或服务端、未设置 EULA、未部署。** 当前 Shader/Mixin 实际运行、全英雄实战、鼠标与 HUD 手感、多人性能和高延迟仍待实机验收。历史 0.4.x 截图与测试不能代替本版验证；预发布也不等于游戏验收通过。
+完整逐英雄/逐阶、固定机位1:1、三端隐私与生命周期、Shader回退、实际高延迟和不同显卡FPS/TPS仍按TODO逐项验收；单个已运行场景不代表全量通过。静态SHA、作者空间预览、Mixin注册与预发布产物均不替代真实游戏证据。
 
 ## 历史资料
 
 以下仅适用于历史路线，不与当前 Fabric 安装混用：
+
+**2026-11-27 main交付快照：** [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 合入v6 `0.6.0-beta.10`（33/205/87）源码与产物；[PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 当时仅归档v7资料、尚未实现功能。alpha.1随后接入首批几何；这些历史“仅归档/尚未接入/未启动游戏”描述不适用于当前alpha.2开发分支。[历史发布记录](docs/progress.zh-CN.md#2026-11-27发布记录) · [beta.10 JAR](fullmod/dist/mobarena-0.6.0-beta.10.jar) · [beta.10 MRPACK](fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack)
 
 | 历史路线 | 保留入口 |
 | --- | --- |

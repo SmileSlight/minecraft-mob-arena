@@ -1,5 +1,17 @@
 # 当前开发进度与跨电脑接续
 
+## Fabric 0.7.0-alpha.3
+
+2026-11-28，继续在 `codex/v7-arena-geometry` 完成剩余工程与真实验收。目录保持34英雄、210技能记录、92状态和协议v6。alpha.2实机暴露的屋顶RenderPass缓冲上传错误已修复：资源上传提前至相机解析阶段，地形绘制只绑定已准备的切片，失败时同帧恢复实体碰撞镜头。
+
+本批另补齐虫蛛真实墙面法线90°贴壁/离壁、三骑手50ms历史跟随、状态条悬停说明、掠夺者五种独立256px状态图标，以及保留本次鼠标选中身份的可选TargetCast通道。末影人瞬击的落脚与后置射程、恶魂远距收益和客户端互推接管均对齐现有平面判定。旧Input/CastIntent字节保持兼容。
+
+双端编译、目录校验、重映射和发行审计通过：6224资源、488类、45个Mixin、1011份派生美术JSON。19项TargetCast公开API/codec检查通过。Pillow13.0.0隔离环境下完整时装、v7选择性作者和美术清单严格复现；此前差异定位于Pillow12.2.0的两处BOX重采样，原图片和模型未改写，作者环境已锁定。
+
+alpha.2已取得弹仓普攻、E余弹0–4、R四炮/收炮/拒绝普攻、Q撞墙、实体墙位移、相机状态代理和资源重载的选定程序证据；烟幕用例受天然怪物击退干扰，屋顶用例发现上述实际GPU错误，均保留失败记录。旧结果不验收alpha.3；当前正用重启后的三个隔离账号复测，并继续全英雄逐阶、原图、生命周期和性能验收。游戏保持静音，原世界与角色进度已保存并另备份。不同显卡需要真实其他设备，不能用本机限帧替代。
+
+[双端JAR](../fullmod/dist/mobarena-0.7.0-alpha.3.jar) · [客户端MRPACK](../fullmod/dist/MobArena-Fabric-0.7.0-alpha.3.mrpack) · [发行静态校验](../fullmod/dist/verification-0.7.0-alpha.3.json) · [工程/实机分账TODO](todo/hero-redesign-v7.zh-CN.md)
+
 ## Fabric 0.7.0-alpha.2
 
 v7 完整开发批次位于 `codex/v7-arena-geometry`。当前目录为 34 英雄、210 技能记录、92 状态，Minecraft Java 1.21.11、Java 21、Fabric 协议 v6。实现快照已包括 P0–P7 的主要源码和资源；实际游戏验收仍在进行。[工程映射](todo/fabric-v7-mapping.zh-CN.md) · [待办](todo/hero-redesign-v7.zh-CN.md)

@@ -7,6 +7,7 @@ import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.SkillPresentation;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -194,6 +195,21 @@ public final class ArenaSkills implements AutoCloseable {
         charging.put(index, new ChargeBegin(id, now)); return true;
     }
     public boolean releaseCast(int index, long now) { return castRuntime(index, now, chargeScale(index, now), null, null); }
+    /** One explicit cursor release. The reference is validated and remains local to this invocation. */
+    public boolean castTarget(int index, long now, LivingEntity target) {
+        if (!valid() || target == null || !pointTargetSlot(index)) return false;
+        charging.remove(index);
+        String id = activeSkill(index);
+        double scale = id == null ? 1 : num(obj(skills.getAsJsonObject(id), "charge"), "minMultiplier", 1);
+        return castRuntime(index, now, scale, null, null, target);
+    }
+    public boolean releaseTargetCast(int index, long now, LivingEntity target) {
+        return valid() && target != null && pointTargetSlot(index) && castRuntime(index, now, chargeScale(index, now), null, null, target);
+    }
+    private boolean pointTargetSlot(int index) {
+        String id = index < 0 || index > 3 ? null : activeSkill(index);
+        return id != null && TargetCastRules.pointTarget(skills.getAsJsonObject(id));
+    }
     public void cancelCast(int index, long now) { charging.remove(index); }
 
     boolean offensiveHit(LivingEntity target, long now) {
@@ -242,7 +258,10 @@ public final class ArenaSkills implements AutoCloseable {
         return castRuntime(index, now, chargeScale(index, now), start, heading.scale(length));
     }
     private boolean castRuntime(int index, long now, double scale, Vec3 dragOrigin, Vec3 dragDirection) {
-        if (index < 0 || index > 3) return false;
+        return castRuntime(index, now, scale, dragOrigin, dragDirection, null);
+    }
+    private boolean castRuntime(int index, long now, double scale, Vec3 dragOrigin, Vec3 dragDirection, LivingEntity selectedTarget) {
+        if (!valid() || index < 0 || index > 3) return false;
         var runtime = ArenaServer.combat(owner) == null ? null : ArenaServer.combat(owner).pillager();
         if (runtime != null && runtime.salvo()) {
             if (index == 3) { runtime.finishSalvo(now); return true; }
@@ -250,6 +269,7 @@ public final class ArenaSkills implements AutoCloseable {
         }
         String id = activeSkill(index); if (id == null) return false;
         var skill = skills.getAsJsonObject(id).deepCopy(); clock = now;
+        if (selectedTarget != null && !TargetCastRules.pointTarget(skill)) return false;
         if (runtime != null && !runtime.available(id)) return false;
         skill.addProperty("_castScale", Math.clamp(scale, .1, 8));
         if (skill.has("area")) {
@@ -285,9 +305,20 @@ public final class ArenaSkills implements AutoCloseable {
         if (!OpTraining.freeCooldown(owner) && cooldownTicks(index, now) > 0) { ArenaServer.combatTip(owner, "技能正在冷却"); return false; }
         var area = obj(skill, "area");
         double range = num(area, "range", num(skill, "targetRange", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
-        var target = ArenaFields.aim(owner, range, bool(area, "crossLayers", false));
+        boolean crossLayers = bool(area, "crossLayers", false);
+        LivingEntity target = selectedTarget;
+        if (target != null) {
+            if (!validCursorTarget(target, range, crossLayers)) return false;
+        } else target = ArenaFields.aim(owner, range, crossLayers);
+        LivingEntity castTarget = target;
         interruptChannels(now, false);
-        return inChain(() -> activate(id, skill, target, now, dragOrigin, dragDirection));
+        return inChain(() -> activate(id, skill, castTarget, now, dragOrigin, dragDirection));
+    }
+    private boolean validCursorTarget(LivingEntity target, double range, boolean crossLayers) {
+        return ArenaFields.recipient(owner, target, "enemy") && ArenaGeometry.centerInRange(owner, target, range, crossLayers)
+                && owner.level().hasChunkAt(target.blockPosition())
+                && (!target.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, target)) && CombatVision.entity(owner, target)
+                && ArenaFields.sight(owner, owner.getEyePosition(), lockSightPoint(target));
     }
     boolean earlyOffensiveHit() { return earlyOffensiveHit; }
     double healthResistance(String key) {
@@ -1204,9 +1235,14 @@ public final class ArenaSkills implements AutoCloseable {
                 yield blink(key, amount * SkillValues.movementScale(skill), duration, now, bool(skill, "blinkOverWall", false));
             }
             case "blink_strike" -> {
-                if (target == owner || !ArenaFields.sight(owner, owner.getEyePosition(), target.getEyePosition())) yield false;
-                var dir = target.getLookAngle().multiply(1, 0, 1).normalize(); Vec3 to = floor(target.position().subtract(dir.scale(1.5)));
-                yield to != null && skillBlink(to, now) && target.isAlive() && owner.distanceToSqr(target) <= 16 && ArenaServer.damage(owner, target, amount, key.isEmpty() ? "physical" : key, false, id);
+                boolean planar = ArenaGeometry.usePlanar(owner);
+                if (target == owner || target.level() != owner.level() || planar && !ArenaCombatLayers.same(owner, target)
+                        || !ArenaFields.sight(owner, owner.getEyePosition(), planar ? ArenaGeometry.actorCenter(owner, target) : target.getEyePosition())) yield false;
+                Vec3 feet = planar ? new Vec3(target.getX(), ArenaCombatLayers.surface(target), target.getZ()) : target.position();
+                var dir = target.getLookAngle().multiply(1, 0, 1).normalize(); Vec3 to = floor(feet.subtract(dir.scale(1.5)));
+                yield to != null && skillBlink(to, now) && target.isAlive()
+                        && (planar ? ArenaGeometry.centerInRange(owner, target, 4, false) : owner.distanceToSqr(target) <= 16)
+                        && ArenaServer.damage(owner, target, amount, key.isEmpty() ? "physical" : key, false, id);
             }
             case "function" -> objects.function(target, key, rank, amount, center, now);
             case "object" -> objects.create(key, amount, center, obj(e, "object"), now, id);

@@ -131,8 +131,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+    # These five high-resolution status illustrations have their own pinned
+    # original-board author. Keep the historical glyph recipe unchanged.
+    from v7_pillager_status_icons import STATUSES as PILLAGER_STATUSES, apply as pillager_icons
+    pillager_icons(check=args.check, bind=args.check)
     palette = {path.stem: json.loads(path.read_text(encoding="utf-8"))["color"]
-               for path in STATUSES.glob("*.json")}
+               for path in STATUSES.glob("*.json") if path.stem not in PILLAGER_STATUSES}
     palette.update(retreat_guard="#87cbf3", volley_guard="#86d8dc")
     if set(DESIGNS) != set(palette):
         raise ValueError(f"Status catalogue drift: {set(DESIGNS) ^ set(palette)}")
@@ -151,4 +155,4 @@ if __name__ == "__main__":
             if args.check:
                 raise ValueError(f"Missing or stale status icon: {key}")
             output.write_bytes(data.getvalue())
-    print(f"{len(DESIGNS)} distinct status sprites verified")
+    print(f"{len(DESIGNS)} retained glyphs and {len(PILLAGER_STATUSES)} distinct 256px Pillager status icons verified")

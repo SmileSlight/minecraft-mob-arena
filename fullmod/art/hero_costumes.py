@@ -195,8 +195,13 @@ def monster_metadata(mesh):
 
 
 def mesh_bytes(meshes):
+    # The optional v7 hero follows the legacy mount rows in both full and
+    # selective builds, regardless of the order in which recipes were baked.
+    ordered = dict(meshes)
+    if "pillager" in ordered:
+        ordered["pillager"] = ordered.pop("pillager")
     rows = [f"  {json.dumps(style)}: {json.dumps(shape, separators=(',', ':'))}"
-            for style, shape in meshes.items()]
+            for style, shape in ordered.items()]
     return ("{\n" + ",\n".join(rows) + "\n}\n").encode("utf-8")
 
 

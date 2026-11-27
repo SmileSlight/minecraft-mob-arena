@@ -129,6 +129,7 @@ public final class PlayerActions {
 
     public static void tick() {
         checkWorld();
+        MountedRiderMotion.tick();
         double now = now();
         CLIPS.entrySet().removeIf(entry -> !valid(entry.getKey(), entry.getValue())
                 || now(entry.getKey()) >= entry.getValue().start + entry.getValue().duration + (entry.getValue().windup ? 8 : 0));
@@ -138,11 +139,12 @@ public final class PlayerActions {
         if (prediction != null && now >= prediction.expires) rejectMobility(prediction.sequence);
     }
 
-    public static void clear() { CLIPS.clear(); SHOTS.clear(); BRACES.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
+    public static void clear() { CLIPS.clear(); SHOTS.clear(); BRACES.clear(); MountedRiderMotion.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
     public static void clear(int actor) {
         CLIPS.remove(actor);
         SHOTS.remove(actor);
         BRACES.remove(actor);
+        MountedRiderMotion.clear(actor);
         var player = Minecraft.getInstance().player;
         if (player != null && player.getId() == actor) prediction = null;
     }
@@ -178,6 +180,7 @@ public final class PlayerActions {
         CLIPS.clear();
         SHOTS.clear();
         BRACES.clear();
+        MountedRiderMotion.clear();
         generation = snapshot;
         prediction = null;
         world = current;
@@ -287,7 +290,7 @@ public final class PlayerActions {
         if (HeroAppearance.inventoryState(state) || state.isSpectator || state.deathTime > 0) return;
         if (DefaultCostumes.isMonster(HeroAppearance.all().get(state.id))) return;
         BonePose pose = sample(state.id);
-        if (!pose.active()) return;
+        if (!pose.active() && !MountedRiderMotion.layeredActor(state.id)) return;
         pose.head().apply(model.head, pose.weight());
         pose.body().apply(model.body, pose.weight());
         if ("pillager".equals(HeroAppearance.all().get(state.id))) {
@@ -310,6 +313,7 @@ public final class PlayerActions {
         }
         pose.rightLeg().apply(model.rightLeg, pose.weight());
         pose.leftLeg().apply(model.leftLeg, pose.weight());
+        MountedRiderMotion.avatar(model, state);
         // Overlay meshes share the animated joints instead of lagging behind the base skin.
         model.hat.loadPose(model.head.storePose());
         model.jacket.loadPose(model.body.storePose());
@@ -392,6 +396,7 @@ public final class PlayerActions {
         Vector3f hand = new Vector3f(0, tip ? 13 : 9, tip ? -8 : 0);
         new Quaternionf().rotationZYX(joint.roll(), joint.yaw(), joint.pitch()).transform(hand);
         hand.add((right ? -5 : 5) + joint.x(), 2 + joint.y(), joint.z());
+        MountedRiderMotion.point(actor, partialTick, hand);
         // ModelPart Y points down; avatar rendering flips X/Y before its body-yaw transform.
         hand.set(-hand.x / 16, 1.5F - hand.y / 16, hand.z / 16);
         hand.y -= .9F;
