@@ -13,7 +13,7 @@ from costume_shapes import Shape, C, P, T, A, M, E, D, S, SIDES
 # C/P are native body surfaces; S is the natural transition surface.  Hardware
 # uses narrow T/D strips, and E is reserved for the actual eye focal points.
 PALETTES = {
-    "bee": ("#DCA82C", "#ECC44B", "#94703A", "#EEC65C", "#13242A", "#20B8BB", "#29251E", "#D9E8D7"),
+    "bee": ("#D5A13D", "#EFD48A", "#916438", "#C0803D", "#183B39", "#66D6B6", "#292227", "#C5E8DC"),
     "guardian": ("#397F81", "#579493", "#8B784B", "#ED7A42", "#E1D8B9", "#EE3E24", "#254E50", "#76A9A4"),
     "phantom": ("#282B43", "#3C405E", "#B6AE9B", "#77728D", "#202A35", "#29E76E", "#161B2A", "#777B8D"),
     "chicken_jockey": ("#D9D3BC", "#F1E8D3", "#AF8746", "#A82B25", "#6D8950", "#F7F2D6", "#3C352C", "#287A83"),
@@ -22,6 +22,7 @@ PALETTES = {
 # Only the four pale wing membranes use S on the bee.  Veins/rims remain
 # opaque P, and the body, collar and pollen retain their opaque materials.
 ALPHAS = {"bee": {S: 150}}
+EXTRA_MATERIALS = {"bee": {"BEE_IVORY": "f7e4ba", "BEE_CHITIN": "654431", "BEE_NECTAR": "7fd7bc"}}
 
 
 def _axis(mesh, name, parent, start, end):
@@ -65,25 +66,32 @@ def _taper(mesh, name, parent, start, end, width, base, tip, steps=5):
 
 def _bee_wing(mesh, name, side, rear=False):
     sign = -1 if side == "right" else 1
-    length = 3.7 if rear else 4.5
+    length = 4.6 if rear else 6.2
     root = (sign * 3.35, 13.05, 2.5 if rear else -.4)
     mesh.bone(name, "body", root, (12 if rear else -10, sign * (26 if rear else -20), -sign * 30))
     # Thin leaf-shaped stepped membrane.  Separate roots give exactly four wings.
     for i in range(9):
         u = (i + .5) / 9
-        width = (.30 + math.sin(math.pi * u) * (1.23 if rear else 1.55))
-        z = (1 if rear else -1) * length * u * .43
+        width = (.18 + math.sin(math.pi * u) * (1.45 if rear else 2.05))
+        z = (1 if rear else -1) * length * u * .48
         mesh.center(name, S, sign * length * u, 0, z, length / 9 + .025, .16, width)
         if i in (2, 5, 7):
             mesh.center(name, P, sign * length * u, -.105, z, .09, .08, width * .91)
     mesh.rod(name + "_vein", name, P, (0, -.12, 0),
-             (sign * length, -.12, (1 if rear else -1) * length * .43), .12, .13)
+             (sign * length, -.12, (1 if rear else -1) * length * .48), .14, .15)
+    for branch in range(1, 4):
+        u = branch / 4
+        stem = (sign * length * u, -.13, (1 if rear else -1) * length * u * .48)
+        for edge in (-1, 1):
+            mesh.rod(f"{name}_branch_{branch}_{edge}", name, T, stem,
+                     (sign * length * (u + .11), -.13,
+                      stem[2] + edge * math.sin(math.pi * u) * (1.25 if rear else 1.72)), .09, .10)
     for edge in (-1, 1):
         previous = (0, -.08, 0)
         for i in range(1, 6):
             u = i / 5
             end = (sign * length * u, -.08,
-                   (1 if rear else -1) * length * u * .43 + edge * math.sin(math.pi * u) * .73)
+                   (1 if rear else -1) * length * u * .48 + edge * math.sin(math.pi * u) * (1.20 if rear else 1.68))
             mesh.rod(f"{name}_rim_{edge}_{i}", name, P, previous, end, .13, .13)
             previous = end
 
@@ -91,29 +99,65 @@ def _bee_wing(mesh, name, side, rear=False):
 def _bee():
     mesh = Shape()
     mesh.bone("body")
-    # The reference head meets the thorax immediately beneath the neck clasp.
-    # Keep its full block depth, but bring its rear surface to z=-.95 instead
-    # of leaving a 2.345px air gap ahead of the striped abdomen.
+    # Flower-nest queen: a faceted little face, mane, narrow thorax and pear
+    # abdomen replace the vanilla bee's single long rectangular barrel.
     mesh.bone("head", "body", (0, 16.15, -3.6))
-    _soft_box(mesh, "head", C, 0, 0, 0, 7.6, 6.85, 5.3, .25)
-    # A real furry thorax overlaps both volumes and remains attached when the
-    # head turns. The bronze clasp wraps this anatomy rather than spanning air.
-    _soft_box(mesh, "body", C, 0, 16.25, -.7, 7.2, 6.5, 2.1, .20)
-    mesh.bone("abdomen", "body", (0, 16.35, -.65))
-    for i, material in enumerate((C, D, C, D, C, D)):
-        _soft_box(mesh, "abdomen", material, 0, 0, .65 + i * 1.35,
-                  8.0 - max(0, i - 3) * .23, 7.0 - max(0, i - 3) * .14, 1.41, .18)
-        # The ragged alternating tufts break a machined, perfectly straight seam.
-        for sign, _ in SIDES:
-            for j in range(3):
-                mesh.center("abdomen", material, sign * (3.99 - max(0, i - 3) * .11),
-                            -2.4 + j * 2.4, .24 + i * 1.35 + (j % 2) * .13,
-                            .24, .68, .72)
-    # A narrow bronze neck clasp, with a hanging open hex pendant on each side.
-    mesh.center("body", T, 0, 12.72, -.92, 7.8, .26, .56)
+    for y, width, depth, height in ((-1.55, 4.6, 3.55, 1.45),
+                                    (0, 5.55, 4.1, 1.90), (1.55, 3.65, 3.25, 1.45)):
+        _soft_box(mesh, "head", C, 0, y, .25, width, height, depth, .30)
+    for y, width in ((-.92, 3.5), (.12, 4.05), (1.16, 2.75)):
+        mesh.center("head", "BEE_CHITIN", 0, y, -2.22, width, 1.15, .72)
     for sign, side in SIDES:
-        mesh.center("body", T, sign * 3.88, 15.4, -.96, .25, 5.55, .50)
-        pendant = mesh.bone("clasp_" + side, "body", (sign * 4.03, 16.6, -.96))
+        _soft_box(mesh, "head", C, sign * 2.02, .3, -2.02, 1.18, 2.85, 1.55, .14)
+    mesh.center("head", P, 0, -1.18, -2.50, 1.20, 1.40, .36)
+    for sign, side in SIDES:
+        _taper(mesh, "mandible_" + side, "head", (sign * .82, 1.8, -2.32),
+               (sign * 1.35, 2.85, -3.02), .58, "BEE_CHITIN", "BEE_IVORY", 3)
+    crest = mesh.bone("royal_crest", "head", (0, -2.55, -.45))
+    mesh.center(crest, T, 0, .08, 0, 4.4, .38, 1.55)
+    for x, height in ((-1.45, 2.8), (0, 4.1), (1.45, 2.8)):
+        _taper(mesh, "crest_prong_" + str(x), crest, (x, 0, 0),
+               (x * 1.35, -height, -.42), .82, T, P, 4)
+    mesh.center(crest, "BEE_NECTAR", 0, -.53, -.82, .78, 1.10, .32)
+    mesh.center(crest, "BEE_NECTAR", 0, -2.62, -.54, .68, 1.34, .33)
+    for sign in (-1, 1):
+        mesh.center(crest, P, sign * 1.77, -1.73, -.24, .82, 1.15, .50)
+        mesh.center(crest, "BEE_NECTAR", sign * 1.77, -1.80, -.54, .48, .70, .25)
+    # Furry thorax and open shoulder scales stay biological, not a human cuirass.
+    _soft_box(mesh, "body", C, 0, 16.05, -.65, 5.50, 6.0, 3.55, .48)
+    _soft_box(mesh, "body", D, 0, 16.25, 1.0, 3.50, 3.85, 3.6, .25)
+    for sign, side in SIDES:
+        for j in range(4):
+            mesh.center("body", "BEE_IVORY", sign * (2.6 + .16 * (j % 2)),
+                        13.85 + j * .62, -1.1 + .40 * (j % 2), .90, 1.12, 1.45)
+        shoulder = mesh.bone("shoulder_scale_" + side, "body", (sign * 2.45, 14.5, -.8), (0, 0, -sign * 18))
+        mesh.center(shoulder, T, 0, 0, 0, 1.35, 1.8, 2.25)
+        mesh.center(shoulder, P, sign * .1, -.22, -.12, .92, 1.35, 1.85)
+    for y, width in ((14.7, 2.1), (15.65, 2.75), (16.6, 2.1), (17.55, 1.35)):
+        mesh.center("body", T, 0, y, -2.45, width, .86, .42)
+    mesh.center("body", "BEE_NECTAR", 0, 15.65, -2.72, .93, 1.02, .22)
+    mesh.bone("abdomen", "body", (0, 16.35, -.65))
+    profiles = ((.85, 1.2, 3.8, 4.0), (2.1, 1.45, 5.7, 5.5),
+                (3.55, 1.55, 7.45, 6.35), (5.05, 1.55, 7.0, 5.9),
+                (6.45, 1.35, 5.4, 4.7), (7.6, 1.10, 3.4, 3.0))
+    for i, (z, depth, width, height) in enumerate(profiles):
+        material = C if i % 2 == 0 else D
+        _soft_box(mesh, "abdomen", material, 0, .12 * i, z, width, height, depth, .30)
+        # Raised amber dorsal plates and inset charcoal seams emphasize the
+        # wasp waist / swollen queen abdomen instead of a square striped box.
+        mesh.center("abdomen", P if i % 2 == 0 else "BEE_CHITIN", 0,
+                    .12 * i - height / 2 - .10, z, width * .60, .28, depth * .78)
+        for sign, _ in SIDES:
+            mesh.center("abdomen", C, sign * width * .47, .12 * i - .45,
+                        z, .38, height * .54, depth * .84)
+            if i in (2, 4):
+                mesh.center("abdomen", "BEE_NECTAR", sign * width * .50,
+                            -.35, z - depth * .16, .19, .48, .62)
+    # A narrow bronze neck clasp, with a hanging open hex pendant on each side.
+    mesh.center("body", T, 0, 13.3, -.92, 5.8, .26, .56)
+    for sign, side in SIDES:
+        mesh.center("body", T, sign * 2.95, 15.4, -.96, .25, 3.9, .50)
+        pendant = mesh.bone("clasp_" + side, "body", (sign * 3.10, 16.6, -.96))
         for y, z, h, d in ((-1.0, 0, .25, .75), (1.0, 0, .25, .75),
                             (-.53, -.48, .76, .22), (.53, -.48, .76, .22),
                             (-.53, .48, .76, .22), (.53, .48, .76, .22)):
@@ -122,13 +166,13 @@ def _bee():
         # Dark compound eyes with cyan upper facets, no humanoid face plate.
         for column in range(3):
             height = 2.35 if column == 1 else 1.78
-            mesh.center("head", M, sign * (1.03 + column * .73), .65, -2.77,
+            mesh.center("head", M, sign * (.88 + column * .68), .55, -2.77,
                         .71, height, .31)
             if column < 2:
-                mesh.center("head", E, sign * (1.03 + column * .73), -.25, -2.96,
+                mesh.center("head", E, sign * (.88 + column * .68), -.25, -2.96,
                             .65, .69 if column == 0 else .42, .12)
-        mesh.center("head", D, sign * 1.55, -2.0, -2.82, .60, .73, .24)
-        antenna = mesh.bone("antenna_" + side, "head", (sign * 1.5, -3.23, -.75))
+        mesh.center("head", D, sign * 1.55, -1.05, -2.82, .60, .73, .24)
+        antenna = mesh.bone("antenna_" + side, "head", (sign * 1.5, -2.35, -.75))
         mesh.rod("antenna_stem_" + side, antenna, D, (0, 0, 0),
                  (sign * .35, -1.65, -.36), .39, .41)
         mesh.rod("antenna_hook_" + side, antenna, D,
@@ -144,19 +188,29 @@ def _bee():
                             (sign * 1.0, 3.25, 1.18), .53, .60)
             mesh.center(shin, D, 0, 1.48, 0, .84, .42, .87)
             mesh.center(leg, D, sign * 1.07, 3.67, .99, .72, .56, 1.1)
+            mesh.center(leg, T, sign * .52, 1.45, .3, .72, .42, 1.15)
             for hair in (-1, 1):
                 mesh.center(leg, D, sign * .9 + hair * .35, 2.54, .89, .2, .56, .26)
             if i == 2:
                 pollen = mesh.bone("pollen_" + side, leg, (sign * 1.1, 2.65, .69))
-                _soft_box(mesh, pollen, C, 0, 0, 0, 1.75, 1.43, 1.75, .21)
+                _soft_box(mesh, pollen, "BEE_NECTAR", 0, 0, 0, 1.25, 1.65, 1.25, .15)
+                for petal in range(6):
+                    angle = petal * math.tau / 6
+                    mesh.center(pollen, P if petal % 2 else C, .70 * math.cos(angle), .14,
+                                .70 * math.sin(angle), .66, 1.12, .66)
                 for j in range(5):
                     mesh.center(pollen, P, (-.6 + (j % 3) * .6), .45 + (j // 3) * .35,
                                 -.51 + (j % 2) * .92, .36, .37, .37)
     mesh.bone("stinger_base", "abdomen", (0, .25, 8.25), (5, 0, 0))
     _soft_box(mesh, "stinger_base", D, 0, 0, .25, 2.7, 2.7, 1.3, .22)
+    mesh.center("stinger_base", T, 0, -1.20, .25, 2.25, .34, 1.85)
+    for sign, side in SIDES:
+        sheath = mesh.bone("needle_sheath_" + side, "stinger_base", (sign * 1.10, 0, .25), (0, sign * 22, 0))
+        mesh.center(sheath, "BEE_CHITIN", 0, 0, .45, .70, 1.48, 2.0)
+        mesh.center(sheath, T, 0, -.53, .57, .76, .29, 1.95)
     mesh.bone("stinger", "stinger_base", (0, 0, .82))
-    for i, (width, length) in enumerate(((1.50, .68), (1.12, .67), (.70, .66), (.30, .62))):
-        mesh.center("stinger", T if i % 2 == 0 else D, 0, 0, .34 + i * .64,
+    for i, (width, length) in enumerate(((1.70, .85), (1.25, .80), (.70, .80), (.24, .90))):
+        mesh.center("stinger", D if i % 2 == 0 else T, 0, 0, .42 + i * .78,
                     width, width, length)
     for sign, side in SIDES:
         _taper(mesh, "stinger_barb_" + side, "stinger", (sign * .37, 0, 1.6),

@@ -151,6 +151,7 @@ public final class ArenaServer {
     private ArenaServer() {}
 
     public static void init() {
+        ServerCorpses.init();
         NativeCombatActor.register(); HeroProfile.register(); Wardrobe.register(); OpTraining.register(); ArenaCatalog.register();
         AutoAimControl.register();
         CombatSettings.register(); ArenaSummons.register();
@@ -975,6 +976,7 @@ public final class ArenaServer {
                 .sorted(java.util.Comparator.comparingDouble((ServerPlayer owner) -> player.distanceToSqr(owner))
                         .thenComparingInt(ServerPlayer::getId))
                 .forEach(owner -> sendAppearance(player, owner));
+        ServerCorpses.replay(player);
         READY_APPEARANCES.put(connection, new ReadyAppearance(new WeakReference<>(player),
                 new WeakReference<>(player.level()), revision));
     }

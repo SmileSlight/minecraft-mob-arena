@@ -172,7 +172,7 @@ public final class DefaultCostumes {
                     living.walkAnimation.speed(partial), Mth.rotLerp(partial, living.xRotO, living.getXRot()),
                     Mth.wrapDegrees(Mth.rotLerp(partial, living.yHeadRotO, living.yHeadRot) - yaw), PlayerActions.rigSample(actor));
             Vec3[] points = new Vec3[4];
-            BonePose receive = FeedbackActionAdapters.receive(actor);
+            BonePose receive = PlayerActions.rootSample(actor);
             float impact = ClientHitFeedback.flashScale(actor);
             for (int side = 0; side < 2; side++) for (int end = 0; end < 2; end++) {
                 String limb = side == 0 ? "right" : "left";
@@ -188,7 +188,7 @@ public final class DefaultCostumes {
                     default -> new String[]{"jaw", "head", "body"};
                 };
                 Vector3f point = HumanoidCostumes.anatomyPoint(style, rig.parts, end == 1, candidates);
-                // Same feet pivot, confirmed receive root and body yaw as the world costume.
+                // Same feet pivot, confirmed action/receive root and body yaw as the world costume.
                 point.set(-point.x * active.scale * impact, (1.5F - point.y) * active.scale * impact, point.z * active.scale * impact);
                 point.y -= .9F;
                 new Quaternionf().rotationXYZ(receive.pitch() * receive.weight(), receive.yaw() * receive.weight(),
@@ -210,7 +210,7 @@ public final class DefaultCostumes {
         Spec active = activeForm(spec(hero), entity.getId());
         if (active == null) return vanilla;
         float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        BonePose action = isMonster(hero) ? FeedbackActionAdapters.receive(entity.getId()) : PlayerActions.sample(entity.getId());
+        BonePose action = PlayerActions.rootSample(entity.getId());
         AABB result = unionVisual(vanilla, player, active.species, active.scale, active.anchor, active.lift, partial, action);
         boolean humanoid = active.species.startsWith(ARMOR_PREFIX);
         boolean seated = humanoid && !active.layers.isEmpty() && (!"skeleton_horse_rider".equals(hero)

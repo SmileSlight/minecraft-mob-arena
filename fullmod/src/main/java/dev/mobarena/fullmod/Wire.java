@@ -330,6 +330,7 @@ public final class Wire {
     }
 
     public static void init() {
+        CorpsePackets.register();
         PayloadTypeRegistry.playC2S().register(Input.TYPE, Input.CODEC);
         PayloadTypeRegistry.playC2S().register(Choose.TYPE, Choose.CODEC);
         PayloadTypeRegistry.playC2S().register(Aim.TYPE, Aim.CODEC);

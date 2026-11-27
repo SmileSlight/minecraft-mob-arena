@@ -64,6 +64,7 @@ public final class SkeletonClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MobaCamera.init();
+        ClientCorpses.init();
         ClientArenaGeometry.init();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Appearance.TYPE, (value, context) -> HeroAppearance.set(value.entity(), value.hero()));
         ClientPlayNetworking.registerGlobalReceiver(Wire.HoverState.TYPE, (value, context) -> ClientHover.receive(value));
@@ -404,6 +405,17 @@ public final class SkeletonClient implements ClientModInitializer {
                         && preview == 0 && dragSlot == 0
                         && (CombatPreferences.leagueControls() || client.player.getInventory().getSelectedSlot() == 0)
                         && hoverAttack(client, right)) {
+                    consumed.add(code);
+                    return true;
+                }
+                if (right && action == GLFW.GLFW_PRESS && preview == 0 && dragSlot == 0
+                        && (CombatPreferences.leagueControls() || client.player.getInventory().getSelectedSlot() == 0)) {
+                    // A targetless top-down right press is still one tap, never the legacy held-fire route below.
+                    // Invalid/occluded cursor points and UI space consume the gesture without firing through them.
+                    if (!CombatPanels.pointerOverPanel() && MobaCamera.cursorTarget().valid() && ClientControl.allowsAttack()) {
+                        selectWeapon(client);
+                        send(Wire.BASIC_TAP, 1);
+                    }
                     consumed.add(code);
                     return true;
                 }

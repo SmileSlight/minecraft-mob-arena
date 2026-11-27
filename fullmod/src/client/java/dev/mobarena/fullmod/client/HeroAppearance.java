@@ -27,21 +27,29 @@ public final class HeroAppearance {
         published=Map.copyOf(HEROES);
     }
     static void clear() { HEROES.clear();published=Map.of();GUI_STATES.clear();ClientHover.clear(); }
-    public static Map<Integer, String> all() { return published; }
+    public static Map<Integer, String> all() {
+        var corpse = CorpseCaptureScope.appearance();
+        return corpse == null ? published : corpse;
+    }
     public static void inventoryPreview(EntityRenderState state) { GUI_STATES.add(state); }
     public static boolean inventoryState(EntityRenderState state) { return GUI_STATES.contains(state); }
     public static boolean disguised(AvatarRenderState state) {
+        var corpse = CorpseCaptureScope.actor(state.id);
+        if (corpse != null) return !corpse.hero().isEmpty() && DefaultCostumes.available(corpse.hero());
         if (inventoryState(state)) return !state.isSpectator && state.deathTime <= 0
                 && DefaultCostumes.isMonster(HEROES.get(state.id));
         return disguised(state.id);
     }
     public static boolean concealed(AvatarRenderState state) {
+        if (CorpseCaptureScope.actor(state.id) != null) return false;
         var mc = Minecraft.getInstance();
         return !GUI_STATES.contains(state) && HEROES.containsKey(state.id) && mc.level != null
                 && mc.level.getEntity(state.id) instanceof Player player && player.isInvisible()
                 && !PillagerClient.revealed(mc, player);
     }
     public static boolean disguised(int entity) {
+        var corpse = CorpseCaptureScope.actor(entity);
+        if (corpse != null) return !corpse.hero().isEmpty() && DefaultCostumes.available(corpse.hero());
         String hero = HEROES.get(entity);
         if (hero == null) return false;
         var mc = Minecraft.getInstance();

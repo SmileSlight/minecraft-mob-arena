@@ -17,8 +17,15 @@ PALETTES = {
     "cave_spider": ("193f46", "275d63", "655b50", "72d843", "258b39", "ef3028", "10282d", "81837c"),
     "spider": ("302922", "46372e", "a2937b", "872825", "62574b", "f32b25", "181614", "bfc0b1"),
     "killer_rabbit": ("ede9dc", "d4cbbb", "68635d", "632728", "46302a", "ff3b25", "261e1b", "ba8c83"),
-    "silverfish": ("858780", "60655e", "b8b9ad", "81c8b9", "666c46", "b959ab", "353c36", "a7a79a"),
+    "silverfish": ("7b929b", "2c414e", "c4cabb", "58a7a7", "927550", "a474c3", "15252e", "526c79"),
 }
+
+# Mineral colours belong to specific plates, inlaid faults and worn teeth;
+# they are neither a whole-body recolour nor a permanent poison/skill aura.
+EXTRA_MATERIALS = {"silverfish": {
+    "ORE_BLUE": "4d7187", "ORE_OCHRE": "9b805d", "ORE_QUARTZ": "c8d7d0",
+    "VEIN_CYAN": "4caaa6", "DRAIN_VIOLET": "976cb1", "FAULT_AMBER": "be9254",
+}}
 
 # Only the outer membrane belongs to the translucent pass.  Mouthparts also
 # use M, so a style-wide material alpha would incorrectly fade the fangs.
@@ -414,9 +421,25 @@ def _silverfish():
             x = (tile - 3) * w * .14
             y = -.25 - h * .5 * math.sqrt(max(.1, 1 - (2 * x / w) ** 2))
             for row in range(2):
-                mesh.center(segment, C if (tile + row + index) % 3 else S,
+                # Different mineral strata across the seven rings: blue slate
+                # shoulders, pale lifting plates, then ochre-broken tail rings.
+                plate = (C if index in (0, 2, 3) else "ORE_BLUE" if index in (1, 4) else S)
+                if (tile + row + index) % 4 == 0:
+                    plate = "ORE_OCHRE" if index >= 4 else S
+                mesh.center(segment, plate,
                             x + (.05 if row else -.05), y - .05,
                             (row - .5) * depth * .39, w * .14, .2, depth * .38)
+                if tile in (1, 3, 5) and row == (index + tile) % 2:
+                    # Broken, forked inlays sit ON each existing tile top.
+                    # Dark cut plus two short coloured arms reads as a vein,
+                    # rather than a continuous glowing cage around the animal.
+                    vein = "DRAIN_VIOLET" if index in (1, 4, 6) else "VEIN_CYAN"
+                    px, pz = x + (.05 if row else -.05), (row - .5) * depth * .39
+                    mesh.center(segment, D, px, y - .18, pz, w * .115, .055, depth * .30)
+                    mesh.center(segment, vein, px - w * .018, y - .225, pz,
+                                w * .026, .035, depth * .27)
+                    mesh.center(segment, vein, px + w * .019, y - .226, pz - depth * .055,
+                                w * .075, .035, depth * .055)
         # Seven overlapping stone splinters form a small splayed fan.  Roots
         # sit in the actual curved top scales: -.47*h buried the short side
         # splinters under those scales and left only three needle-like tips.
@@ -426,19 +449,36 @@ def _silverfish():
             x = spread * .095 * fan_scale
             top = -.25 - h * .5 * math.sqrt(1 - (2 * x / w) ** 2) - .11
             rise = (1.5 - abs(spread) * .18) * fan_scale
-            _rod(mesh, f"dorsal_bristle_{index}_{n}", segment, T,
+            shard, _ = _rod(mesh, f"dorsal_bristle_{index}_{n}", segment, T,
                  (x, top, -depth * .08),
                  (spread * .36 * fan_scale, top - rise,
                   depth * (.4 + abs(spread) * .045)),
                  .25 * fan_scale, .21 * fan_scale, tapered=True)
+            # Preserve every fan joint, but show stone, exposed ore and worn
+            # quartz at different depths of the same splinter.
+            boxes = mesh.bones[shard]["boxes"]
+            boxes[0] = (("ORE_BLUE" if index % 2 else P), *boxes[0][1:])
+            boxes[1] = (("FAULT_AMBER" if index in (0, 5, 6) else "VEIN_CYAN"), *boxes[1][1:])
+            boxes[2] = ("ORE_QUARTZ", *boxes[2][1:])
         if index < 5:
-            # Moss/rubble grows on limited gaps; never a uniform metal shell.
+            # Ochre rubble and quartz inclusions collect in limited cracks.
             for n in range(2):
                 mesh.center(segment, M, (-1 if (n + index) % 2 else 1) * w * .29,
                             -h * .39 + n * .18, depth * .28, .62 + .13 * n, .33, .67)
-            mesh.center(segment, S, w * .13, -h * .49, -.12, .75, .31, .55)
+            mesh.center(segment, "ORE_QUARTZ" if index in (2, 3) else "ORE_OCHRE",
+                        w * .13, -h * .49, -.12, .75, .31, .55)
         # Two lateral bristle bundles per segment, each with three short setae.
         for sign, side in ((-1, "right"), (1, "left")):
+            # Paired, rearward broken chevrons evoke drilling through seams
+            # and the two summoned insects.  All bars sit beyond the true
+            # ring's X extent, so they cannot disappear inside its stone.
+            groove = [(sign * (w * .5 + .045), -h * .18, -depth * .28),
+                      (sign * (w * .5 + .045), -h * .025, 0),
+                      (sign * (w * .5 + .045), -h * .18, depth * .28)]
+            _web(mesh, segment, groove, D, .19, f"ore_groove_{side}_{index}")
+            inlay = [(a + sign * .075, b, c) for a, b, c in groove]
+            _web(mesh, segment, inlay, "DRAIN_VIOLET" if index in (1, 4, 6) else "VEIN_CYAN",
+                 .075, f"ore_chevron_{side}_{index}")
             bristles = mesh.bone(f"bristles_{side}_{index}", segment, (sign * w * .43, h * .19, 0))
             for n in range(3):
                 reach = (1.4 - index * .075) * (1 - abs(n - 1) * .14)
@@ -456,12 +496,22 @@ def _silverfish():
     _hull(mesh, head, C, (0, -.1, 0), (4.5, 3.35, 3.9), 7)
     _hull(mesh, head, P, (0, .55, -1.05), (2.7, 1.95, 2.3), 5)
     mesh.center(head, C, 0, -.99, -1.1, 2.5, .36, 1.9)
+    # A fractured amber forehead seam and pale quarry-cut edges identify the
+    # rock crusher at the front; no toxic sac is invented for resource drain.
+    mesh.center(head, D, 0, -1.83, -.65, .42, .065, 1.3)
+    mesh.center(head, "FAULT_AMBER", -.06, -1.879, -.65, .12, .035, 1.2)
+    mesh.center(head, "FAULT_AMBER", .10, -1.88, -.90, .38, .035, .13)
     for sign, side in ((-1, "right"), (1, "left")):
-        mesh.center(head, D, sign * 1.72, -.07, -1.15, .68, .86, .95)
-        mesh.center(head, E, sign * 1.93, -.1, -1.28, .23, .43, .5)
+        # Crystal eyes turn over the front/side surface corner.  The former
+        # tiny side boxes were swallowed by the opaque head at its widest row.
+        eye = mesh.bone(f"ore_eye_{side}", head, (sign * 2.1, -.2, -2.03), (0, sign * -35, 0))
+        mesh.center(eye, D, 0, 0, 0, .72, .60, .20)
+        mesh.center(eye, E, 0, .015, -.14, .40, .31, .11)
+        mesh.center(eye, "ORE_QUARTZ", 0, -.37, -.01, .86, .12, .24)
         jaw = mesh.bone(f"jaw_{side}", head, (sign * 1.03, .62, -1.3))
-        _rod(mesh, f"mandible_base_{side}", jaw, P, (0, 0, 0), (sign * .25, .38, -.82), .51, tapered=True)
-        _rod(mesh, f"mandible_tip_{side}", jaw, T, (sign * .25, .38, -.8),
+        fang, _ = _rod(mesh, f"mandible_base_{side}", jaw, P, (0, 0, 0), (sign * .25, .38, -.82), .51, tapered=True)
+        mesh.center(fang, "FAULT_AMBER", 0, .37, -.27, .15, .55, .07)
+        _rod(mesh, f"mandible_tip_{side}", jaw, "ORE_QUARTZ", (sign * .25, .38, -.8),
              (-sign * .31, .65, -1.45), .32, tapered=True)
         antenna = mesh.bone(f"antenna_{side}", head, (sign * 1.55, .46, -.96))
         _web(mesh, antenna, [(0, 0, 0), (sign * .55, -.15, -1.0),

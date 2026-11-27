@@ -25,7 +25,7 @@ def entry(archive, path, data):
     archive.writestr(info, data)
 
 
-def package(jar, dest):
+def package(jar, dest, checksums=True):
     with ZipFile(jar) as mod:
         metadata = json.loads(mod.read("fabric.mod.json"))
         if mod.testzip() or metadata["id"] != "mobarena":
@@ -47,15 +47,20 @@ def package(jar, dest):
     with ZipFile(pack, "w") as archive:
         entry(archive, "modrinth.index.json", json.dumps(index, indent=2, ensure_ascii=False).encode("utf-8"))
         entry(archive, "overrides/mods/" + jar.name, raw)
-    products = sorted([*dest.glob("*.jar"), *dest.glob("*.mrpack")], key=lambda product: product.name)
-    checksum = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in products)
-    (dest / "SHA256SUMS").write_bytes(checksum.encode("ascii"))
-    print(checksum, end="")
+    if checksums:
+        products = sorted([*dest.glob("*.jar"), *dest.glob("*.mrpack")], key=lambda product: product.name)
+        checksum = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in products)
+        (dest / "SHA256SUMS").write_bytes(checksum.encode("ascii"))
+        print(checksum, end="")
+    else:
+        print(f"Exported {release.name} and {pack.name}; checksum generation skipped.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("jar", type=Path)
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
+    parser.add_argument("--skip-checksums", action="store_true",
+                        help="Export only the new JAR/MRPACK without computing or updating historical digests")
     args = parser.parse_args()
-    package(args.jar, args.output)
+    package(args.jar, args.output, checksums=not args.skip_checksums)

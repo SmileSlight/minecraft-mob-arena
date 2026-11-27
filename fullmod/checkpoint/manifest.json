@@ -1,20 +1,20 @@
 {
-  "archive": "skeleton-practice-2026-11-28-alpha7.zip",
-  "sha256": "a2e378d60f738780e0faa6d31c3e2e86ffce186d2891851ec93402f17bbc34c9",
-  "bytes": 4180043,
+  "archive": "skeleton-practice-2026-11-28-alpha8.zip",
+  "bytes": 4180044,
   "files": 74,
-  "minecraft": "1.21.11",
-  "savedWithMod": "0.7.0-alpha.6",
-  "playtestRelease": "0.7.0-alpha.7",
+  "savedWithMod": "0.7.0-alpha.7",
   "world": "skeleton-practice",
+  "checksumPolicy": "not-generated-user-request",
+  "minecraft": "1.21.11",
+  "playtestRelease": "0.7.0-alpha.8",
   "manualPlaytestCopy": {
-    "archive": "skeleton-practice-user-test-2026-11-28-alpha7.zip",
-    "sha256": "92c8069081b826c0fb08b7319cdddc1bf164bf379355cca55a8072ebbe789ad4",
-    "bytes": 4301046,
+    "archive": "skeleton-practice-user-test-2026-11-28-alpha8.zip",
+    "bytes": 4310541,
     "files": 69,
-    "savedWithMod": "0.7.0-alpha.6",
+    "savedWithMod": "0.7.0-alpha.7",
     "world": "skeleton-practice",
+    "checksumPolicy": "not-generated-user-request",
     "manualRole": "VictimB",
-    "note": "Independent 25568 world containing the manually used test role; restore separately, never overwrite the primary world implicitly."
+    "note": "Independent 25568 world; restore separately, never overwrite primary progress implicitly."
   }
 }

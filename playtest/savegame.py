@@ -23,11 +23,14 @@ def restore_if_new(server: Path, saves: Path = SAVES) -> bool:
 
     server.parent.mkdir(parents=True, exist_ok=True)
     with archive.open("rb") as source:
-        digest = hashlib.sha256()
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-        if digest.hexdigest() != manifest["sha256"]:
-            raise ValueError("测试存档 SHA-256 校验失败，请重新拉取仓库。")
+        # New checkpoints may explicitly omit digests at the owner's request.
+        # Historical manifests retain their existing integrity policy.
+        if manifest.get("checksumPolicy") != "not-generated-user-request":
+            digest = hashlib.sha256()
+            for block in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(block)
+            if digest.hexdigest() != manifest["sha256"]:
+                raise ValueError("测试存档 SHA-256 校验失败，请重新拉取仓库。")
 
         source.seek(0)
         with ZipFile(source) as bundle, tempfile.TemporaryDirectory(dir=server.parent) as tmp:
@@ -40,7 +43,16 @@ def restore_if_new(server: Path, saves: Path = SAVES) -> bool:
                 if (name.is_absolute() or ".." in name.parts or "\\" in item.filename
                         or ":" in item.filename or not name.parts):
                     raise ValueError("测试存档中有无效路径。")
-                target = staged.joinpath(*name.parts)
+                parts = name.parts
+                # Fabric passes its world directory, while historical Paper
+                # archives contain several worlds below a server directory.
+                if manifest.get("world") == server.name:
+                    if parts[0] != server.name:
+                        raise ValueError("单世界快照包含不属于本世界的文件。")
+                    parts = parts[1:]
+                    if not parts:
+                        continue
+                target = staged.joinpath(*parts)
                 if item.is_dir():
                     target.mkdir(parents=True, exist_ok=True)
                     continue

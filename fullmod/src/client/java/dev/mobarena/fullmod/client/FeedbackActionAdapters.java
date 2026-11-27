@@ -68,6 +68,8 @@ public final class FeedbackActionAdapters {
     static BonePose action(int actor, String hero, PlayerActions.ActionView view, BonePose base) {
         if (hero == null || hero.isEmpty()) return base;
         if (hero.equals("pillager")) return pillager(actor, view, base);
+        // Ordinary attacks already carry their exact load/contact/recovery and confirmed recoil sample.
+        if (PlayerActions.basicView(actor) != null) return base;
         if (view == null) return add(base, recoil(actor, hero));
         float phase = view.phase(), envelope = view.weight();
         float load = view.windup() ? smooth(Math.min(1, phase * 2)) : (float)Math.sin(Math.PI * phase);
@@ -113,7 +115,8 @@ public final class FeedbackActionAdapters {
 
     private static BonePose pillager(int actor, PlayerActions.ActionView view, BonePose authored) {
         float brace = PlayerActions.braceWeight(actor), shotPhase = PlayerActions.shotPhase(actor);
-        float load = view != null && view.skill().isEmpty() ? smooth(Math.min(1, view.phase() / .6F)) : 0;
+        PlayerActions.BasicView basic = PlayerActions.basicView(actor);
+        float load = basic != null ? smooth(basic.windupProgress()) : 0;
         float shot = shotPhase < 0 ? 0 : 1 - smooth(shotPhase);
         if (PlayerActions.shotEmpowered(actor)) shot *= 1.35F;
         // Reference idle: shoulder remains lowered, the grip sits at the waist and the muzzle slopes toward the knee.
@@ -135,15 +138,48 @@ public final class FeedbackActionAdapters {
         return mix(baseline, authored, Math.clamp(view.weight(), 0, 1));
     }
 
+    /** Creature anticipation/contact/recovery at the same accepted release as damage or projectile launch. */
+    static BonePose basicRoot(int actor) {
+        PlayerActions.BasicView basic = PlayerActions.basicView(actor);
+        if (basic == null || !DefaultCostumes.isMonster(basic.hero())) return BonePose.REST;
+        float load = basic.released() ? 0 : smooth(basic.windupProgress());
+        float follow = basic.released() ? 1-smooth(basic.recoveryProgress()) : 0;
+        float hit = basic.impulse();
+        float y = 0, z = .025F*load-.10F*hit-.025F*follow;
+        float pitch = .035F*load-.09F*hit, yaw = 0, roll = 0;
+        switch (adapter(actor)) {
+            case "quadruped_beast" -> {
+                y = -.018F*load+.012F*hit; z = .035F*load-.13F*hit-.035F*follow;
+                pitch = .045F*load-.10F*hit; yaw = .035F*load-.05F*hit;
+            }
+            case "floating_hover" -> {
+                y = .018F*load-.02F*hit; z = .025F*load-.095F*hit-.025F*follow;
+                pitch = .055F*load-.07F*hit; roll = .025F*load-.035F*hit;
+            }
+            case "arthropod_creeping" -> {
+                y = -.018F*load+.025F*hit; z = .025F*load-.12F*hit-.025F*follow;
+                pitch = .035F*load-.065F*hit; yaw = .04F*load-.06F*hit;
+            }
+            case "elastic_cube_gel" -> { z = .018F*load-.09F*hit-.025F*follow; pitch = 0; }
+            case "mounted_duo" -> { z = .025F*load-.075F*hit-.02F*follow; pitch = .025F*load-.06F*hit; }
+            default -> { }
+        }
+        return new BonePose(BonePose.Joint.ZERO,BonePose.Joint.ZERO,BonePose.Joint.ZERO,BonePose.Joint.ZERO,
+                BonePose.Joint.ZERO,BonePose.Joint.ZERO,0,y,z,pitch,yaw,roll,basic.weight());
+    }
+
     /** A mouth/core/front-claw impulse for creature first-person grips, with no imaginary player arms. */
     static boolean firstPerson(int actor, HumanoidArm arm, PoseStack stack, BonePose pose) {
         String hero = HeroAppearance.all().get(actor);
         String rig = adapter(actor);
         if (rig.startsWith("humanoid_") || rig.equals("mounted_duo")) return false;
         PlayerActions.ActionView view = PlayerActions.actionView(actor);
+        PlayerActions.BasicView basic = PlayerActions.basicView(actor);
         float phase = view == null ? 0 : view.phase();
-        float pulse = view == null ? 0 : (float)Math.sin(Math.PI * phase) * view.weight();
-        float charge = view != null && view.windup() ? view.weight() : pulse;
+        float pulse = basic != null ? basic.impulse() * basic.weight()
+                : view == null ? 0 : (float)Math.sin(Math.PI * phase) * view.weight();
+        float charge = basic != null ? (basic.released() ? 0 : smooth(basic.windupProgress())*basic.weight())
+                : view != null && view.windup() ? view.weight() : pulse;
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         float drive = pulse, pitch = -.06F * pulse, lift = 0;
         switch (rig) {
@@ -155,7 +191,7 @@ public final class FeedbackActionAdapters {
         }
         // Receive offsets are the same anatomical sample that third-person uses, reduced for aiming comfort.
         stack.translate(side * -.018F * drive + pose.x() * .2F, lift + pose.y() * .2F,
-                -.065F * drive + pose.z() * .35F);
+                (basic == null ? -.065F*drive : .025F*charge-.13F*drive) + pose.z() * .35F);
         stack.mulPose(Axis.XP.rotation(pitch + pose.pitch() * .25F));
         stack.mulPose(Axis.ZP.rotation(pose.roll() * .3F));
         return true;
@@ -253,12 +289,21 @@ public final class FeedbackActionAdapters {
 
     /** Shared nonhumanoid scale envelope; renderer applies horizontal reciprocal-square-root scale. */
     public static float receiveScaleY(int actor) {
-        var reaction = ClientHitFeedback.reaction(actor);
-        if (reaction == null || !IMPULSES.contains(reaction.kind())) return 1;
         String hero = HeroAppearance.all().get(actor);
         if (!adapter(hero).equals("elastic_cube_gel")) return 1;
-        float pulse = hitPulse(finite(reaction.progress(), 0, 0, 1)) * finite(reaction.strength(), .35F, 0, 1);
-        return 1 - pulse * ("magma_cube".equals(hero) ? .045F : .20F);
+        boolean magma = "magma_cube".equals(hero);
+        float scale = 1;
+        PlayerActions.BasicView basic = PlayerActions.basicView(actor);
+        if (basic != null) {
+            float load = basic.released() ? 0 : smooth(basic.windupProgress());
+            scale += (-(magma ? .035F : .16F)*load+(magma ? .055F : .13F)*basic.impulse())*basic.weight();
+        }
+        var reaction = ClientHitFeedback.reaction(actor);
+        if (reaction != null && IMPULSES.contains(reaction.kind())) {
+            float pulse = hitPulse(finite(reaction.progress(), 0, 0, 1)) * finite(reaction.strength(), .35F, 0, 1);
+            scale *= 1-pulse*(magma ? .045F : .20F);
+        }
+        return scale;
     }
 
     static BonePose add(BonePose a, BonePose b) {

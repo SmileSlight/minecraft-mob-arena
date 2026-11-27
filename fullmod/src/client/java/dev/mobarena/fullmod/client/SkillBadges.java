@@ -12,6 +12,7 @@ import java.util.Map;
 
 /** Icon-local overlays scale with both the native inventory and the enlarged combat bar. */
 public final class SkillBadges {
+    private static final float NUMBER_SCALE = .75f;
     private static final Identifier[][][] DIGITS = new Identifier[6][5][10];
     static {
         for (int count = 1; count <= 5; count++) for (int position = 0; position < count; position++)
@@ -87,9 +88,13 @@ public final class SkillBadges {
             float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             RadialCooldown.draw(g, x, y, 16, (cooldown - partial) / totalTicks(s, slot), 0xb10a1019);
             String seconds = Long.toString(Math.min(99_999L, (cooldown + 19L) / 20L));
+            g.pose().pushMatrix();
+            g.pose().translate(x + 8, y + 8);
+            g.pose().scale(NUMBER_SCALE, NUMBER_SCALE);
             for (int i = 0; i < seconds.length(); i++)
                 g.blit(RenderPipelines.GUI_TEXTURED, DIGITS[seconds.length()][i][seconds.charAt(i) - '0'],
-                        x, y, 0, 0, 16, 16, 32, 32, 32, 32);
+                        -8, -8, 0, 0, 16, 16, 32, 32, 32, 32);
+            g.pose().popMatrix();
         }
         if (rank == 0) {
             g.fill(x, y, x + 16, y + 16, 0xa10a1019);
@@ -138,14 +143,14 @@ public final class SkillBadges {
             costLabel(graphics, SkeletonGuide.value(resource), x + width - 1, y + 1, width - 9, scale, 0xffb5eaff);
         if (health > 0)
             costLabel(graphics, SkeletonGuide.value(health), x + width - 1,
-                    y + 1 + (resource > 0 ? Math.max(5, (int)Math.ceil(9 * scale)) : 0),
+                    y + 1 + (resource > 0 ? Math.max(5, (int)Math.ceil(9 * scale * NUMBER_SCALE)) : 0),
                     width - 9, scale, 0xffffaaad);
     }
 
     private static void costLabel(GuiGraphics graphics, String amount, int right, int y,
                                   int width, float maximumScale, int color) {
         var font = Minecraft.getInstance().font;
-        float scale = Math.min(maximumScale, (width - 2f) / Math.max(1, font.width(amount)));
+        float scale = NUMBER_SCALE * Math.min(maximumScale, (width - 2f) / Math.max(1, font.width(amount)));
         int labelWidth = (int)Math.ceil(font.width(amount) * scale);
         int height = (int)Math.ceil(8 * scale);
         graphics.fill(right - labelWidth - 1, y, right + 1, y + height, 0xde111f2f);

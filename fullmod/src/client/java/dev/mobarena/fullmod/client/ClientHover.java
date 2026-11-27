@@ -98,6 +98,8 @@ public final class ClientHover {
 
     /** Logical form, independent of the current visual lift and pose suppression. */
     static boolean active(int actor) {
+        var corpse = CorpseCaptureScope.actor(actor);
+        if (corpse != null) return corpse.dragonHover();
         checkContext();
         Hover hover = ACTORS.get(actor);
         if (hover == null || !hover.active || world == null
@@ -108,6 +110,7 @@ public final class ClientHover {
 
     /** World-Y displacement shared by the avatar root, held model and ribbon endpoints. */
     public static double offset(int actor) {
+        if (CorpseCaptureScope.actor(actor) != null) return 0;
         checkContext();
         Hover hover = ACTORS.get(actor);
         if (hover == null || world == null || !hover.hero.equals(HeroAppearance.all().get(actor))) return 0;

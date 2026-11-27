@@ -73,6 +73,7 @@ final class MonsterCostumePose {
         var body = p.apply("body");
         var head = p.apply("head");
         if (body == null) return;
+        boolean dragon = style.equals("ender_dragon") || style.equals("ender_dragon_grounded");
         speed = Math.clamp(speed, 0, 1);
         float weight = action.weight();
         float receiveScale = actor >= 0 ? FeedbackActionAdapters.receiveScaleY(actor) : 1;
@@ -88,7 +89,7 @@ final class MonsterCostumePose {
         }
         float gait = stride * .78F;
         float swing = sin(gait) * speed * .65F;
-        quadruped(p, swing);
+        if (!dragon) quadruped(p, swing);
         for (int i = 0; i < 4; i++) {
             for (String side : new String[]{"left", "right"}) {
                 int sign = side.equals("left") ? 1 : -1;
@@ -101,13 +102,14 @@ final class MonsterCostumePose {
             }
         }
         for (int i = 0; i < 7; i++) {
-            turn(p, "tail_" + i, sin(age * .10F - i * .65F) * .09F + swing * .08F);
+            if (!dragon) turn(p, "tail_" + i, sin(age * .10F - i * .65F) * .09F + swing * .08F);
             turn(p, "segment_" + i, sin(age * .10F - i * .7F) * (.035F + speed * .075F));
         }
-        wing(p, "wing_left", "wing_right", sin(age * (style.equals("bee") ? 2.4F : .21F))
+        if (!dragon) wing(p, "wing_left", "wing_right", sin(age * (style.equals("bee") ? 2.4F : .21F))
                 * (style.equals("bee") ? .77F : style.endsWith("grounded") ? .025F : .23F));
         wing(p, "wing_rear_left", "wing_rear_right", sin(age * 2.4F + .8F) * .64F);
-        wing(p, "wingtip_left", "wingtip_right", sin(age * .21F - .7F) * .14F);
+        if (!dragon) wing(p, "wingtip_left", "wingtip_right", sin(age * .21F - .7F) * .14F);
+        if (dragon) dragonLocomotion(p, style.endsWith("grounded"), age, gait, speed);
         for (int i = 0; i < 9; i++) {
             ModelPart tentacle = p.apply("tentacle_" + i);
             if (tentacle != null) {
@@ -154,20 +156,18 @@ final class MonsterCostumePose {
         if (style.equals("chicken_jockey")) MountedRiderMotion.chicken(p, actor, riderFrame, stride, speed);
         var clip = PlayerActions.actionView(actor);
         if (clip == null || !clip.hero().equals(style.replace("_grounded", ""))) return;
+        var basic = PlayerActions.basicView(actor);
+        if (basic != null && basic.serial() == clip.serial() && clip.skill().isEmpty()) {
+            basicAttack(p, style, basic);
+            return;
+        }
         float phase = clip.phase();
         float pulse = (float)Math.sin(phase * Math.PI) * clip.weight();
         float charge = clip.windup() ? clip.weight() : pulse;
         String skill = clip.skill();
         switch (style) {
             case "ender_dragon", "ender_dragon_grounded" -> {
-                if (skill.equals("breath") || skill.equals("landed_jaws") || skill.equals("cloud")) {
-                    pitch(p, "jaw", .78F * charge);
-                    pitch(p, "neck_base", -.16F * charge);
-                    pitch(p, "neck_upper", .12F * charge);
-                }
-                if (skill.equals("sweep") || skill.equals("seam")) {
-                    wing(p, "wing_left", "wing_right", .8F * pulse);
-                }
+                dragonAction(p, style.endsWith("grounded"), skill, charge, pulse);
             }
             case "magma_cube" -> {
                 float extension = skill.equals("spring") ? (clip.windup() ? -.16F : pulse) : 0;
@@ -280,6 +280,104 @@ final class MonsterCostumePose {
                 pitch(p, "jaw_left", .35F * pulse); pitch(p, "jaw_right", .35F * pulse);
                 if (style.equals("silverfish") && skill.equals("fault")) {
                     for (int i = 0; i < 7; i++) pitch(p, "segment_" + i, sin(i * .65F) * .19F * pulse);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    /** Actual authored attack parts share the server-confirmed ordinary attack's three stages. */
+    private static void basicAttack(Function<String, ModelPart> p, String style, PlayerActions.BasicView basic) {
+        float load = basic.released() ? 0 : smooth(basic.windupProgress()) * basic.weight();
+        float hit = basic.impulse() * basic.weight();
+        float follow = basic.released() ? (1-smooth(basic.recoveryProgress())) * basic.weight() : 0;
+        float bite = .58F*load+.06F*follow; // Open during preparation; close on the confirmed contact.
+        switch (style) {
+            case "ender_dragon", "ender_dragon_grounded" -> {
+                pitch(p,"jaw",bite); pitch(p,"neck_base",-.09F*load+.15F*hit);
+                pitch(p,"neck_upper",.07F*load-.12F*hit); pitch(p,"head",-.06F*load+.14F*hit);
+                if (!style.endsWith("grounded")) wing(p,"wing_left","wing_right",.08F*load-.16F*hit);
+            }
+            case "killer_rabbit", "ravager" -> {
+                pitch(p,"jaw",bite); pitch(p,"head",-.14F*load+.18F*hit);
+                if (style.equals("killer_rabbit")) {
+                    pitch(p,"front_leg_left",-.35F*load-.65F*hit); pitch(p,"front_leg_right",-.35F*load-.65F*hit);
+                    pitch(p,"front_paw_left",-.18F*hit); pitch(p,"front_paw_right",-.18F*hit);
+                } else pitch(p,"neck",-.10F*load+.20F*hit);
+            }
+            case "panda" -> {
+                pitch(p,"head",-.12F*load+.18F*hit);
+                pitch(p,"front_right_leg",-.45F*load-.85F*hit); pitch(p,"front_left_leg",-.35F*load-.55F*hit);
+            }
+            case "creeper", "charged_creeper" -> {
+                pitch(p,"head",-.18F*load+.24F*hit);
+                var head = p.apply("head");
+                if (head != null) head.z += .4F*load-1.4F*hit;
+                String right = style.equals("creeper") ? "leg_front_right" : "right_front_leg";
+                String left = style.equals("creeper") ? "leg_front_left" : "left_front_leg";
+                pitch(p,right,-.22F*load-.16F*hit); pitch(p,left,-.22F*load-.16F*hit);
+            }
+            case "chicken_jockey" -> {
+                pitch(p,"jaw",.30F*load+.04F*follow); pitch(p,"neck",-.08F*load+.20F*hit);
+                // The visible blade is a child of this rider's left arm, not an invisible player hand.
+                pitch(p,"rider_arm_left",-1.10F*load-.60F*follow);
+                turn(p,"rider_arm_left",-.35F*load+.45F*hit); roll(p,"rider_blade",.30F*load-.60F*hit);
+            }
+            case "silverfish", "spider", "cave_spider" -> {
+                float spread = .38F*load+.025F*follow;
+                turn(p,"jaw_left",spread); turn(p,"jaw_right",-spread);
+                pitch(p,"head",-.08F*load+.15F*hit);
+                if (!style.equals("silverfish")) {
+                    pitch(p,"leg_left_0",-.22F*load-.35F*hit); pitch(p,"leg_right_0",-.22F*load-.35F*hit);
+                }
+            }
+            case "phantom", "bee" -> {
+                pitch(p,"head",-.14F*load+.20F*hit);
+                wing(p,"wing_left","wing_right",.18F*load-.36F*hit);
+                if (style.equals("phantom")) wing(p,"wingtip_left","wingtip_right",.10F*load-.20F*hit);
+                else {
+                    wing(p,"wing_rear_left","wing_rear_right",.14F*load-.28F*hit);
+                    turn(p,"mandible_left",.22F*load+.02F*follow); turn(p,"mandible_right",-.22F*load-.02F*follow);
+                    pitch(p,"abdomen",-.15F*load+.20F*hit);
+                    var stinger = p.apply("stinger"); if (stinger != null) stinger.z += .60F*hit;
+                }
+            }
+            case "blaze" -> {
+                pitch(p,"head",.05F*load-.12F*hit);
+                var core = p.apply("core");
+                if (core != null) { core.xScale *= 1+.12F*load+.20F*hit; core.zScale *= 1+.12F*load+.20F*hit; }
+                for (int ring=0;ring<3;ring++) for (int rod=0;rod<4;rod++) {
+                    var part = p.apply("rod_"+ring+"_"+rod);
+                    if (part != null) { part.xRot += .12F*load-.22F*hit; part.z -= .60F*hit; }
+                }
+            }
+            case "wither" -> {
+                pitch(p,"jaw",.32F*load+.18F*follow); pitch(p,"head",.05F*load-.14F*hit);
+                pitch(p,"jaw_left",.12F*load+.06F*follow); pitch(p,"jaw_right",.12F*load+.06F*follow);
+                turn(p,"head_left",-.12F*load-.05F*follow); turn(p,"head_right",.12F*load+.05F*follow);
+                var core = p.apply("star_core");
+                if (core != null) { core.xScale *= 1+.06F*load+.10F*hit; core.yScale *= 1+.06F*load+.10F*hit; }
+            }
+            case "guardian", "elder_guardian" -> {
+                turn(p,"tail_0",-.18F*load+.30F*hit); turn(p,"tail_1",.12F*load-.22F*hit);
+                var eye = p.apply(style.equals("guardian") ? "head" : "eye");
+                if (eye != null) { eye.z += .25F*load-.65F*hit; eye.xScale *= 1+.12F*load+.08F*hit; }
+                for (int i=0;i<12;i++) {
+                    var spike = p.apply("spike_"+(i<10?"0":"")+i);
+                    if (spike != null) spike.yScale *= 1+.12F*load+.20F*hit;
+                }
+            }
+            case "ghast" -> {
+                ModelPart mouth = p.apply("mouth"), cover = p.apply("mouth_cover");
+                if (mouth != null) { mouth.yScale *= 1+.65F*load+.35F*follow; mouth.z -= .50F*hit; }
+                if (cover != null) cover.y += 4*load+1.8F*follow;
+                pitch(p,"head",.035F*load-.08F*hit);
+            }
+            case "slime", "magma_cube" -> {
+                var core = p.apply("core");
+                if (core != null) { core.z -= .70F*hit; core.yScale *= 1+.12F*load+.18F*hit; core.xRot += .15F*load-.22F*hit; }
+                if (style.equals("magma_cube")) for (int i=0;i<8;i++) {
+                    var layer = p.apply("layer_"+i); if (layer != null) layer.y -= (7-i)*.16F*hit;
                 }
             }
             default -> { }
@@ -617,6 +715,99 @@ final class MonsterCostumePose {
         }
     }
 
+    private static void dragonLocomotion(Function<String, ModelPart> p, boolean grounded,
+                                         float age, float gait, float speed) {
+        float beat = age * .115F;
+        var body = p.apply("body");
+        if (body != null) {
+            body.xRot += grounded ? sin(age * .045F) * .009F : -.035F - speed * .025F + sin(beat) * .012F;
+            if (grounded) body.y -= Math.abs(sin(gait)) * speed * .18F;
+        }
+        pitch(p, "neck_base", sin(age * .052F) * .018F);
+        pitch(p, "neck_upper", -sin(age * .052F - .5F) * .014F);
+        for (String side : new String[]{"left", "right"}) {
+            int sign = side.equals("left") ? 1 : -1;
+            if (grounded) {
+                turn(p, "wing_" + side, sign * sin(age * .045F) * .012F);
+                roll(p, "wing_elbow_" + side, sign * sin(age * .045F - .4F) * .012F);
+                turn(p, "wingtip_" + side, sign * sin(age * .045F - .7F) * .01F);
+            } else {
+                // The authored web is horizontal. Z rotation now produces a
+                // genuine shallow downstroke, not a sideways vertical fan.
+                roll(p, "wing_" + side, sign * sin(beat) * .18F);
+                roll(p, "wing_elbow_" + side, sign * sin(beat - .42F) * .065F);
+                roll(p, "wing_wrist_" + side, sign * sin(beat - .68F) * .045F);
+                roll(p, "wingtip_" + side, sign * sin(beat - .9F) * .06F);
+                pitch(p, "wingtip_" + side, sin(beat - .7F) * .025F);
+            }
+            for (int i = 0; i < 3; i++)
+                roll(p, "wing_finger_" + side + "_" + i,
+                        sign * sin(beat - .7F - i * .18F) * (grounded ? .004F : .012F));
+            for (String kind : new String[]{"front", "hind"}) {
+                String stem = side + "_" + kind;
+                boolean fore = kind.equals("front");
+                float phase = gait + ((sign > 0) == fore ? 0 : (float)Math.PI);
+                float upper, knee;
+                if (grounded) {
+                    upper = sin(phase) * speed * .34F;
+                    knee = -Math.max(0, sin(phase + .45F)) * speed * .43F;
+                } else {
+                    float delay = fore ? 0 : .8F;
+                    upper = sin(beat - delay) * .026F + speed * .06F;
+                    knee = sin(beat - delay - .5F) * .045F;
+                }
+                pitch(p, stem + "_leg", upper);
+                pitch(p, stem + "_knee", knee);
+                pitch(p, stem + "_ankle", -(upper + knee) * (grounded ? 1 : .7F));
+            }
+        }
+        for (int i = 0; i < 6; i++) {
+            turn(p, "tail_" + i, sin(age * .062F - i * .6F) * (.035F + i * .005F));
+            pitch(p, "tail_" + i, sin(age * .047F - i * .5F) * .018F);
+        }
+    }
+
+    private static void dragonAction(Function<String, ModelPart> p, boolean grounded,
+                                     String skill, float charge, float pulse) {
+        if (skill.equals("breath") || skill.equals("landed_jaws") || skill.equals("cloud")) {
+            pitch(p, "jaw", (skill.equals("landed_jaws") ? .90F : .72F) * charge);
+            pitch(p, "neck_base", (skill.equals("cloud") ? -.07F : .11F) * charge);
+            pitch(p, "neck_upper", -.08F * charge);
+            pitch(p, "head", .07F * charge);
+        }
+        if (skill.equals("landed_jaws")) {
+            var body = p.apply("body");
+            if (body != null) body.z -= .9F * pulse;
+        }
+        for (String side : new String[]{"left", "right"}) {
+            int sign = side.equals("left") ? 1 : -1;
+            if (skill.equals("sweep") && !grounded) {
+                roll(p, "wing_" + side, sign * .22F * pulse);
+                roll(p, "wing_elbow_" + side, sign * .12F * pulse);
+                roll(p, "wingtip_" + side, sign * .10F * pulse);
+                pitch(p, side + "_front_leg", .15F * pulse);
+                pitch(p, side + "_hind_leg", .15F * pulse);
+            } else if (skill.equals("seam") && grounded) {
+                turn(p, "wing_" + side, -sign * .27F * pulse);
+                turn(p, "wing_elbow_" + side, -sign * .34F * pulse);
+                turn(p, "wingtip_" + side, sign * .19F * pulse);
+                roll(p, "wing_" + side, sign * .12F * pulse);
+            } else if (skill.equals("cloud")) {
+                roll(p, "wing_" + side, sign * .16F * pulse);
+                pitch(p, side + "_front_leg", -.22F * pulse);
+                pitch(p, side + "_front_knee", .2F * pulse);
+            } else if (skill.equals("glide")) {
+                roll(p, "wing_" + side, sign * .10F * pulse);
+            }
+        }
+        var body = p.apply("body");
+        if (body != null) {
+            if (skill.equals("sweep")) body.xRot -= .09F * pulse;
+            else if (skill.equals("cloud")) body.xRot -= .11F * charge;
+            else if (skill.equals("glide")) body.xRot -= .045F * pulse;
+        }
+    }
+
     private static void quadruped(Function<String, ModelPart> p, float swing) {
         for (String name : new String[]{"left_front_leg", "front_left_leg", "leg_front_left", "front_leg_left",
                 "right_hind_leg", "hind_right_leg", "leg_rear_right", "hind_leg_right"}) pitch(p, name, swing);
@@ -636,6 +827,7 @@ final class MonsterCostumePose {
     private static void roll(Function<String, ModelPart> p, String name, float amount) {
         var part = p.apply(name); if (part != null) part.zRot += amount;
     }
+    private static float smooth(float value) { return value*value*(3-2*value); }
     private static float sin(float angle) { return (float)Math.sin(angle); }
     private static float radians(float degrees) { return (float)Math.toRadians(degrees); }
 }

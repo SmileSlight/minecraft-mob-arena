@@ -1,6 +1,8 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前本机 v7 开发包为 0.7.0-alpha.7**，包含 34 英雄、210 技能记录和 92 状态。开发分支为 `codex/v7-arena-geometry`；本检查点包含源码与同版产物，具体提交和推送状态以实际Git ref为准。双端使用同一 JAR，沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v6。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.7.0-alpha.7.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.7.mrpack) · [同版静态报告](dist/verification-0.7.0-alpha.7.json)
+**当前本机 v7 开发包为 0.7.0-alpha.8**，包含 34 英雄、210 技能记录和 92 状态。开发分支为 `codex/v7-arena-geometry`；具体提交和推送状态以实际Git ref为准。双端使用同一 JAR，沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v6。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.7.0-alpha.8.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.8.mrpack)
+
+alpha.8缩小技能倒计时/消耗数字，加入冻结模型的无碰撞尸体和怪物死亡无物品掉落，保留经验及角色成长奖励；蠹虫改矿脉纹、蜜蜂改蜂后护卫、末影龙扩大并重做水平翼/飞落双态。普攻共用真实前摇/释放/后摇，补非人形部件动作。双端编译、目录与重映射通过；本轮只定向验证上述功能，实际结果见当前进度。按用户要求不再做哈希/严格摘要检查，旧报告不覆盖本版。
 
 **技能试玩已按用户要求暂停，后续可能重制技能。** 不再运行自动施法、召唤战斗或全技能回归；已完成源码保留，未实测项目继续标未验。alpha.7在原版世界加载就绪消息后补发外观，修复本人俯视偶发Steve、旁观端却正确的同步遗漏；已构建及启动，额外画面复核尚未完成。
 
@@ -151,6 +153,6 @@ python3 tools/check_release.py dist/mobarena-0.7.0-alpha.7.jar dist/MobArena-Fab
 
 首次启动需要服主阅读并同意 [Minecraft EULA](https://www.minecraft.net/eula)，再运行 `python3 play.py server --accept-eula`；已接受后可省略该参数。本机已有接受记录。第二个终端运行 `python3 play.py client`，本地开发角色 `ArenaTester` 连接 `127.0.0.1:25566`，仅回环监听。启动工具会编译开发源集并下载发行源资源，不等于发行JAR安装验证；本轮已启动本机双端，选定实机证据见进度页。
 
-练习世界继续存放在 `run/server/skeleton-practice/`，名称仅为兼容旧目录。新电脑可在 server 命令添加 `--restore-checkpoint` 恢复[世界及角色快照](checkpoint/manifest.json)，已有世界优先。主快照为2026-11-28更新alpha.7前正常保存的74文件，由alpha.6写入。manifest另保留25568副本中手动试玩角色VictimB的独立69文件快照，须单独恢复，不自动覆盖原服；均不包含保存之后的实时变化。旧快照保留。
+练习世界继续存放在 `run/server/skeleton-practice/`，名称仅为兼容旧目录。新电脑可在 server 命令添加 `--restore-checkpoint` 恢复[世界及角色快照](checkpoint/manifest.json)，已有世界优先。主快照为2026-11-28更新alpha.8前正常保存的74文件，由alpha.7写入。manifest另保留25568副本中手动试玩角色VictimB的独立69文件快照，须单独恢复，不自动覆盖原服；均不包含保存之后的实时变化。本轮按用户要求不生成摘要，恢复仍检查文件大小、数量和路径。旧快照保留。
 
 历史 [0.2.0 使用与实机证据](../docs/handoff-fabric-0.2.0.zh-CN.md)、[JAR](dist/mobarena-skeleton-0.2.0.jar)和[整合包](dist/MobArena-Fabric-0.2.0.mrpack)以及 [0.3.0 全英雄接入](../docs/handoff-fabric-0.3.0.zh-CN.md)、[0.3.1 图标/界面记录](../docs/handoff-fabric-0.3.1.zh-CN.md)保留，不能代替当前版本验收。新版本逐项实际通过和未验条件见[v7分账清单](../docs/todo/hero-redesign-v7.zh-CN.md)；多人性能已按用户决定通过，未实测，本轮不继续测试。

@@ -231,6 +231,8 @@ public final class SkeletonVisuals {
         }
     }
     public static boolean hasStatus(int actor, String id) {
+        var corpse = dev.mobarena.fullmod.client.CorpseCaptureScope.actor(actor);
+        if (corpse != null) return id.equals("horse_dismounted_v6") && corpse.mountDismounted();
         var level = Minecraft.getInstance().level;
         if (level == null || level != timeline) return false;
         String kind = "status:" + id;

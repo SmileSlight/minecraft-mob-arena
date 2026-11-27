@@ -6,6 +6,7 @@ import dev.mobarena.combat.api.stat.StatBlock;
 import dev.mobarena.combat.engine.stat.DirtyStatBlock;
 import dev.mobarena.fullmod.platform.FabricPlatform;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.BasicAttackTiming;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -31,6 +32,7 @@ public final class ArenaCombat {
     private record Flight(int serial, Vec3 position, Vec3 direction, double left, double speed, double damage,
                           String kind, String hero, ProjectileRules rules, Set<UUID> hit, LivingEntity lock,
                           double surface, Vec3 origin, double reach) {}
+    private record ManualPress(long tick, int previousSerial, Vec3 direction, LivingEntity target) {}
     public final ServerPlayer owner;
     public final ServerLevel world;
     public final String heroId;
@@ -44,7 +46,9 @@ public final class ArenaCombat {
     private boolean held, closed, sneaking;
     private Vec3 tapDirection;
     private LivingEntity lockedTarget;
-    private long nextAttack, releaseAt = -1;
+    private long nextAttack, releaseAt = -1, actionUntil = -1;
+    private BasicAttackTiming attackTiming;
+    private ManualPress duePress;
     private double remainder;
     private String series = "";
     private int attackSerial;
@@ -108,40 +112,64 @@ public final class ArenaCombat {
                 * (pillager == null ? 1 : pillager.attackMultiplier()) : value;
     }
     void start(long now) {
-        if (pillager != null && pillager.salvo()) return;
+        if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
         held = true;
         if (releaseAt < 0 && now >= nextAttack) draw(now, null, null);
     }
     void tap(long now, Vec3 direction) {
-        if (pillager != null && pillager.salvo()) return;
-        if (releaseAt >= 0 || now < nextAttack) return;
-        draw(now, direction, null);
+        // A manual press is one action even if it arrives after an older legacy held gesture.
+        held = false;
+        if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
+        manualPress(now, direction, null);
     }
     void tapTarget(long now, LivingEntity target, Vec3 fallback) {
-        if (pillager != null && pillager.salvo()) return;
-        if (releaseAt >= 0 || now < nextAttack) return;
+        held = false;
+        if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
+        if (now < nextAttack || releaseAt >= 0 && now < releaseAt) return;
         Vec3 direction = lockedDirection(target);
-        if (direction != null) {
-            held = false;
-            draw(now, direction, target);
-        } else if (fallback != null) {
-            held = false;
-            draw(now, fallback.normalize(), null);
+        if (direction != null) manualPress(now, direction, target);
+        else if (fallback != null) manualPress(now, fallback.normalize(), null);
+    }
+    private void manualPress(long now, Vec3 direction, LivingEntity target) {
+        if (now < nextAttack) return;
+        if (releaseAt >= 0) {
+            // Only the contact-tick next press needs a same-tick handoff. Resolve contact in PROJECTILE,
+            // after STATUS motion/control, and never retain or retry this manual press on a later tick.
+            if (now >= releaseAt && (duePress == null || duePress.tick != now))
+                duePress = new ManualPress(now, attackSerial, direction, target);
+            return;
         }
+        draw(now, direction, target);
     }
     void stop() { held = false; cancelDraw(); }
     void releaseHold() { held = false; }
     void cancelDraw() {
-        if (releaseAt >= 0) {
+        boolean pending = releaseAt >= 0;
+        if (pending || actionUntil > ArenaServer.now()) {
             ArenaServer.cue(owner, null, Wire.CUE_CANCEL, attackSerial, owner.position(), Vec3.ZERO, 0, 0);
-            CombatSounds.basic(owner, "cancel");
+            if (pending) CombatSounds.basic(owner, "cancel");
         }
-        releaseAt = -1;
+        // Cancelling never refunds the attack period and never removes an already released projectile.
+        releaseAt = -1; actionUntil = -1; duePress = null;
+        attackTiming = null;
         tapDirection = null;
         lockedTarget = null;
     }
+    private boolean actorValid() {
+        return !closed && owner.isAlive() && !owner.isRemoved() && !owner.isSpectator() && owner.level() == world
+                && ArenaServer.combat(owner) == this && ArenaServer.active(owner);
+    }
+    private boolean attackOwnerValid() {
+        return actorValid() && owner.containerMenu == owner.inventoryMenu && owner.getInventory().getSelectedSlot() == 0;
+    }
+    private void settleDueRelease(long now) {
+        // Only the PROJECTILE phase settles contact, after this tick's status/motion processing.
+        if (releaseAt < 0 || now < releaseAt) return;
+        if (!attackOwnerValid() || !canAttack() || pillager != null && !pillager.canFireBasic(now)) cancelDraw();
+        else release(now);
+    }
     private void draw(long now, Vec3 direction, LivingEntity target) {
-        if (!canAttack()) return;
+        if (!attackOwnerValid() || !canAttack()) return;
         if (pillager != null && !pillager.canFireBasic(now)) return;
         if (str(obj(hero, "weapon"), "mode", "melee").equals("ranged") && flights.size() >= 64) return;
         skills.deflect();
@@ -149,9 +177,11 @@ public final class ArenaCombat {
         double ticks = cycle + (now == nextAttack ? remainder : 0);
         int period = Math.max(1, (int) Math.floor(ticks));
         remainder = ticks - period;
-        nextAttack = now + period;
         boolean ranged = str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
-        releaseAt = now + Math.max(0, (int) Math.floor(period * (ranged ? .66 : .45)));
+        attackTiming = BasicAttackTiming.of(period, ranged);
+        nextAttack = now + attackTiming.periodTicks();
+        releaseAt = now + attackTiming.windupTicks();
+        actionUntil = nextAttack;
         boolean charged = pillager != null ? pillager.view(now).remaining() == 1
                 : ArenaStatuses.has(owner, "attack_haste") || ArenaStatuses.has(owner, "damage_boost")
                 || ArenaStatuses.bonus(owner, "attack_damage") > 0 || ArenaStatuses.bonus(owner, "attack_speed") > 0;
@@ -164,11 +194,21 @@ public final class ArenaCombat {
         CombatSounds.basic(owner, "windup");
     }
     public void tickAttack(long now) {
-        if (!owner.isAlive() || owner.containerMenu != owner.inventoryMenu || owner.getInventory().getSelectedSlot() != 0) stop();
+        ManualPress press = duePress;
+        duePress = null;
+        if (!actorValid()) { stop(); return; }
+        if (!attackOwnerValid()) stop();
         else if (!canAttack()) cancelDraw();
         else {
-            if (releaseAt >= 0 && now >= releaseAt) release(now);
-            if ((held || forcedTarget() != null) && releaseAt < 0 && now >= nextAttack) draw(now, null, null);
+            boolean manual = press != null && press.tick == now && press.previousSerial == attackSerial;
+            settleDueRelease(now);
+            if (releaseAt < 0 && now >= nextAttack) {
+                if (manual) {
+                    Vec3 direction = press.target == null ? press.direction : lockedDirection(press.target);
+                    // A target accepted for this press cannot fall back to a different victim after STATUS.
+                    if (press.target == null || direction != null) draw(now, direction, press.target);
+                } else if (held || forcedTarget() != null) draw(now, null, null);
+            }
         }
         if (flights.isEmpty()) return;
         var next = new ArrayList<Flight>();
@@ -180,11 +220,13 @@ public final class ArenaCombat {
         flights.clear(); flights.addAll(next);
     }
     private void release(long now) {
+        if (!attackOwnerValid() || !canAttack() || pillager != null && !pillager.canFireBasic(now)) { cancelDraw(); return; }
         LivingEntity target = forcedTarget() == null ? lockedTarget : null;
         Vec3 direction = target == null ? ArenaGeometry.basicHeading(owner, attackDirection()) : lockedDirection(target);
         if (direction == null) { cancelDraw(); return; }
         releaseAt = -1;
-        if (!canAttack()) return;
+        // Cosmetic follow-through can overlap a very fast next cycle; it never extends nextAttack.
+        if (attackTiming != null) actionUntil = Math.max(actionUntil, now + attackTiming.visualRecoveryTicks());
         var weapon = obj(hero, "weapon");
         double damage = Math.max(0, stat("attack_damage"));
         Vec3 start = attackOrigin();
@@ -238,7 +280,8 @@ public final class ArenaCombat {
     }
 
     private Vec3 lockedDirection(LivingEntity target) {
-        if (!ServerAutoTarget.visible(owner, target)) return null;
+        if (target == null || target.isRemoved() || !target.isAlive() || target.level() != world
+                || world.getEntity(target.getId()) != target || !ServerAutoTarget.visible(owner, target)) return null;
         double range = Math.clamp(pillager == null ? stat("attack_range") : pillager.range(ArenaServer.now()), .1, 64);
         if (!ArenaGeometry.basicInRange(owner, target, range)) return null;
         Vec3 from = attackOrigin(), center = ArenaGeometry.actorCenter(owner, target);
