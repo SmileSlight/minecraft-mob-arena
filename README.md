@@ -2,11 +2,13 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**本目录工作版本：双端 Fabric 0.6.0-beta.10 / 协议 v6。** Minecraft Java 1.21.11、Java 21，客户端和服务端都需要安装模组。根 Maven 工程、Paper 插件和旧试玩包仅保留历史参考，不是当前安装要求。
+**已合入 `main`：双端 Fabric 0.6.0-beta.10 / 协议 v6。** Minecraft Java 1.21.11、Java 21，客户端和服务端都需要安装模组。根 Maven 工程、Paper 插件和旧试玩包仅保留历史参考，不是当前安装要求。
 
-本次在隔离分支 `codex/publish-beta10-20261127` 准备发布，实现基线为 `codex/fabric-v6-preview` 的 `ba2d4d14669250d7f3fbb1579f5ad20c4ca31801`，最终合入目标为 **`main`**；原始实现工作区保留。本批补齐 **33 英雄 / 205 技能记录的逐技能原生 VFX**，加入专属资源条、施加者私有叠层标记和临时地形精确租约。延续 beta.9 的详细 HUD 白字过滤、**M** 背包与训练/退出道具点击。本组只发布既有源码、产物和验证进度，不开始v7新增英雄、怪物形态或手感实施；真实MR/合并/远端SHA见[最新发布记录](docs/progress.zh-CN.md#2026-11-27发布准备)，准备阶段不是已交付证明。[双端 JAR](fullmod/dist/mobarena-0.6.0-beta.10.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [进度与验证边界](docs/progress.zh-CN.md#fabric-060-beta10)
+完整 v6 基线、beta.9 与 beta.10 源码和同版产物已通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 合入。包含 **33 英雄 / 205 技能记录的逐技能原生 VFX**、专属资源条、施加者私有叠层标记和临时地形精确租约，以及详细 HUD 白字过滤、**M** 背包与训练/退出道具点击。[双端 JAR](fullmod/dist/mobarena-0.6.0-beta.10.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [发布与验证记录](docs/progress.zh-CN.md#2026-11-27发布记录)
 
-[当前产物](fullmod/dist/) · [安装与玩家操作](fullmod/README.md) · [全英雄技能图鉴](fullmod/hero-guide.html) · [逐技能 VFX 与资源 UI 交接](docs/skill-vfx-runtime.zh-CN.md) · [进度与交付](docs/progress.zh-CN.md) · [v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)
+v7 新英雄、19 位怪物重制和战斗手感资料已通过 [PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 分五批归档到 `main`，**仅资料已交付，功能尚未实现**。后续从 [v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md) 接续；[设计分包索引](docs/design-bundles/v7/README.md)包含原稿、原图、架构图与校验和。
+
+[当前产物](fullmod/dist/) · [安装与玩家操作](fullmod/README.md) · [全英雄技能图鉴](fullmod/hero-guide.html) · [逐技能 VFX 与资源 UI 交接](docs/skill-vfx-runtime.zh-CN.md) · [进度与交付](docs/progress.zh-CN.md) · [v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md)
 
 ## 当前能力
 
@@ -34,7 +36,7 @@ v6 的配置、时装、人骑整体判定和本批逐技能场景已接入。12
 | [SHA256SUMS](fullmod/dist/SHA256SUMS) | 校验仓库内当前及历史产物。 |
 | [静态验证报告](fullmod/dist/verification-0.6.0-beta.10.json) | 记录场景/目录/参考哈希、类、Mixin 注册、归档与内嵌 JAR 一致性；不是游戏实机或发布状态证明。 |
 
-beta.10实现时为本地快照，现由隔离分支准备交付到`main`，当前提交与合入状态以[最新发布记录](docs/progress.zh-CN.md#2026-11-27发布准备)为准。beta.9 与 0.5.1 等历史产物继续保留；历史 Git 合入状态见[进度](docs/progress.zh-CN.md)。
+本版源码与产物已随 PR #6 合入 `main`，通过仓库 `fullmod/dist/` 下载；本次没有新建 GitHub Release 或标签。beta.9 与 0.5.1 等历史产物继续保留，具体提交与合并 SHA 见[发布记录](docs/progress.zh-CN.md#2026-11-27发布记录)。
 
 双端使用 **Fabric Loader 0.18.4**、**Fabric API 0.141.6+1.21.11** 和同版 MobArena。不要混装协议 v4 的历史版本，也不需要 Paper、ProtocolLib、Fabled 或旧插件资源包。升级前备份世界和玩家存档，不把新存档交回旧版继续写入。
 
@@ -48,7 +50,7 @@ beta.10实现时为本地快照，现由隔离分支准备交付到`main`，当�
 
 ## 开发与换机
 
-新会话在独立目录克隆`main`，核对实际HEAD、远端SHA和[最新发布记录](docs/progress.zh-CN.md#2026-11-27发布准备)。先读 [AGENTS.md](AGENTS.md)、[本批交接](docs/skill-vfx-runtime.zh-CN.md)与 [v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)。本次发布准备分支为`codex/publish-beta10-20261127`；在确认对应MR合入前，不将主干当作已包含本批改动，不要只复制JAR接续开发。
+新会话在独立目录克隆 `main`，核对实际 HEAD、远端 SHA 和[发布记录](docs/progress.zh-CN.md#2026-11-27发布记录)。先读 [AGENTS.md](AGENTS.md)、[beta.10 交接](docs/skill-vfx-runtime.zh-CN.md)与 [v7 TODO](docs/todo/hero-redesign-v7.zh-CN.md)，再按 P0–P7 逐批开发；[v6 清单](docs/todo/hero-redesign-v6.zh-CN.md)保留已有实现与未验收边界。主干已包含源码、产物和设计资料，不要只复制 JAR 接续开发，也不要从 `master` 接续。
 
 ```sh
 git clone --branch main https://github.com/SmileSlight/minecraft-mob-arena.git minecraft-mob-arena-fabric
@@ -77,6 +79,7 @@ Windows 使用 `gradlew.bat` 和 `py`。已有克隆先检查未提交改动，�
 | 文案回填与图鉴更新 | [文案工作流](docs/hero-copywriting-workflow.zh-CN.md) · [HTML 图鉴说明](docs/html-guide.zh-CN.md) |
 | 当前实现、产物和剩余验收 | [逐技能 VFX 与资源 UI 交接](docs/skill-vfx-runtime.zh-CN.md) · [进度](docs/progress.zh-CN.md) |
 | v6 人形时装、技能重做与参考资产 | [开发 TODO](docs/todo/hero-redesign-v6.zh-CN.md) |
+| v7 第34英雄、怪物重制与战斗手感 | [分批 TODO](docs/todo/hero-redesign-v7.zh-CN.md) · [原稿与五个资料包](docs/design-bundles/v7/README.md) |
 
 ## 验证边界
 
