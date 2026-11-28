@@ -153,6 +153,10 @@ public final class DefaultCostumes {
 
     /** Actual posed creature endpoints for weapon ribbons; null retains humanoid handling. */
     public static Vec3 anatomyOffset(int actor, boolean right, boolean tip, float partial) {
+        return anatomyOffset(actor, right, tip, partial, "");
+    }
+
+    static Vec3 anatomyOffset(int actor, boolean right, boolean tip, float partial, String socket) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.level.getEntity(actor) instanceof LivingEntity living)) return null;
         String hero = HeroAppearance.all().get(actor);
@@ -162,9 +166,20 @@ public final class DefaultCostumes {
         String style = active.species.substring(MONSTER_PREFIX.length());
         float age = living.tickCount + partial;
         AnatomyFrame cached = ANATOMY_FRAMES.get(living);
+        int slot = switch (socket) {
+            case "" -> (right ? 0 : 2) + (tip ? 1 : 0);
+            case "mouth" -> 4; case "eye" -> 5; case "tail" -> 6; case "claw", "forelimb", "hand" -> 7;
+            case "weapon" -> 8; case "core" -> 9; case "body" -> 10; case "wing" -> 11;
+            default -> -1;
+        };
+        if (slot < 0) return null;
+        if (slot >= 4 && !tip) slot += 8;
         if (cached == null || cached.owner.get() != living || !cached.style.equals(style) || cached.age != age) {
-            if (cached != null && cached.owner.get() != living) ANATOMY_FRAMES.remove(living);
             if (ANATOMY_FRAMES.size() > 1024) ANATOMY_FRAMES.clear();
+            cached = new AnatomyFrame(new java.lang.ref.WeakReference<>(living), style, age, new Vec3[20]);
+            ANATOMY_FRAMES.put(living, cached);
+        }
+        if (cached.points[slot] == null) {
             AnatomyRig rig = ANATOMY_RIGS.computeIfAbsent(style, key -> {
                 var root = HumanoidCostumes.bake(key); return new AnatomyRig(root, root.createPartLookup());
             });
@@ -173,14 +188,21 @@ public final class DefaultCostumes {
             MonsterCostumePose.animate(rig.parts, style, actor, age, living.walkAnimation.position(partial),
                     living.walkAnimation.speed(partial), Mth.rotLerp(partial, living.xRotO, living.getXRot()),
                     Mth.wrapDegrees(Mth.rotLerp(partial, living.yHeadRotO, living.yHeadRot) - yaw), PlayerActions.rigSample(actor));
-            Vec3[] points = new Vec3[4];
             BonePose receive = PlayerActions.rootSample(actor);
             float impact = ClientHitFeedback.flashScale(actor);
             float modelScale = active.scale * impact;
             Vec3 motion = ClientMotion.visualOffset(actor).add(0, ClientHover.offset(actor), 0);
-            for (int side = 0; side < 2; side++) for (int end = 0; end < 2; end++) {
-                String limb = side == 0 ? "right" : "left";
-                String[] candidates = switch (hero) {
+            String limb = right ? "right" : "left";
+            String[] candidates = switch (socket) {
+                case "mouth" -> new String[]{"breath_socket", "mouth", "muzzle", "fang_tip_right", "jaw", "mandible_right", "head"};
+                case "eye" -> new String[]{"eye", "eye_glow_right", "eye_right", "head"};
+                case "tail" -> new String[]{"stinger", "spinneret_1", "tail_5", "tail_2", "tail_0", "abdomen"};
+                case "claw", "forelimb", "hand", "weapon" -> new String[]{"pollen_right", "pollen_left", "right_front_toe_1", "steel_claw_right_1",
+                        "claw_right_0", "front_right_leg", "leg_front_right", "right_front_leg", "front_paw_right", "fang_tip_right"};
+                case "core" -> new String[]{"core", "heart_core", "capacitor_crystal", "fuse_flame", "venom_sac", "taiji_medallion", "abdomen", "body"};
+                case "body" -> new String[]{"body", "ribcage", "core", "abdomen"};
+                case "wing" -> new String[]{"wing_wrist_right", "wing_right", "fin_right"};
+                default -> switch (hero) {
                     case "bee" -> new String[]{"stinger", "head", "body"};
                     case "blaze", "slime", "magma_cube" -> new String[]{"core", "head", "body"};
                     case "guardian", "elder_guardian" -> new String[]{"eye", "head", "body"};
@@ -192,7 +214,9 @@ public final class DefaultCostumes {
                     case "killer_rabbit" -> new String[]{"front_leg_" + limb, "jaw", "head", "body"};
                     default -> new String[]{"jaw", "head", "body"};
                 };
-                Vector3f point = HumanoidCostumes.anatomyPoint(style, rig.parts, end == 1, candidates);
+            };
+            Vector3f point = HumanoidCostumes.anatomyPoint(style, rig.parts, tip, candidates);
+            if (point != null) {
                 // Same feet pivot, confirmed action/receive root and body yaw as the world costume.
                 point.set(-point.x * modelScale, (active.anchor / 16F - point.y) * modelScale
                         + (15F / 16F) * (.001F + active.lift), point.z * modelScale);
@@ -202,11 +226,10 @@ public final class DefaultCostumes {
                 point.y += .9F + receive.y() * receive.weight();
                 point.x += receive.x() * receive.weight(); point.z += receive.z() * receive.weight();
                 new Quaternionf().rotationY((float)Math.toRadians(180 - yaw)).transform(point);
-                points[side * 2 + end] = new Vec3(point.x, point.y, point.z).add(motion).scale(living.getScale());
+                cached.points[slot] = new Vec3(point.x, point.y, point.z).add(motion).scale(living.getScale());
             }
-            cached = new AnatomyFrame(new java.lang.ref.WeakReference<>(living), style, age, points); ANATOMY_FRAMES.put(living, cached);
         }
-        return cached.points[(right ? 0 : 2) + (tip ? 1 : 0)];
+        return cached.points[slot];
     }
 
     /** Render frustum only. Entity collision and all server radii are untouched. */

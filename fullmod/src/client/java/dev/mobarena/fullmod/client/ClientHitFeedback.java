@@ -433,6 +433,7 @@ public final class ClientHitFeedback {
     private static void sound(FeedbackPackets.Event event, FeedbackProfile profile, Minecraft client) {
         // Use the standard sound manager/category; the user's master=0 remains authoritative.
         if (client.options.getSoundSourceVolume(SoundSource.MASTER) <= 0) return;
+        if (CastAudio.feedback(event, client)) return;
         float pitch = (float)(profile.soundLayers().pitchMin() + client.level.random.nextDouble()
                 * (profile.soundLayers().pitchMax() - profile.soundLayers().pitchMin()));
         // WINDUP/CAST already play the wings and release at the bee. Contact adds weight only at a real target.

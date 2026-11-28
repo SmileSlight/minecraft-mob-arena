@@ -89,7 +89,30 @@
       "hostileTrigger": true,
       "name": "引信",
       "summary": "普攻与受击积累怒气，怒气越高引信越盛。",
-      "description": "普攻命中回复18怒气，受到敌方攻击回复12怒气；怒气越高，引信火花越盛。"
+      "description": "普攻命中回复18怒气，受到敌方攻击回复12怒气；怒气越高，引信火花越盛。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "powder",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "spark": {
       "slot": 1,
@@ -98,14 +121,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 8,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "powder",
+          "origin": "core",
+          "windupSource": "charge"
+        }
       },
       "trigger": "cast",
       "cooldown": 7.5,
@@ -150,7 +188,11 @@
       },
       "name": "火药爆",
       "summary": "蓄力炸开周围火药，伤害并减速敌人。",
-      "description": "蓄力最多2秒，使伤害和范围从1倍提高至1.8倍。基础半径2.1格，预警0.4秒后造成68/88/108/128/148（+40%法术强度）点魔法伤害，并减速40%，持续1秒。蓄满自动引爆。蓄力时按 Esc 或普攻会熄灭引信并立即进入冷却。"
+      "description": "蓄力最多2秒，使伤害和范围从1倍提高至1.8倍。基础半径2.1格，预警0.4秒后造成68/88/108/128/148（+40%法术强度）点魔法伤害，并减速40%，持续1秒。蓄满自动引爆。蓄力时按 Esc 或普攻会熄灭引信并立即进入冷却。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "leap": {
       "slot": 2,
@@ -159,14 +201,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
         "castWindup": 0,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "powder",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 8,
@@ -197,7 +254,11 @@
       },
       "name": "炽燃疾冲",
       "summary": "燃烧背部火药加速，并持续回复怒气。",
-      "description": "移速提高35%，持续2.2秒，期间逐步回复共15点怒气。"
+      "description": "移速提高35%，持续2.2秒，期间逐步回复共15点怒气。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "defuse": {
       "slot": 3,
@@ -206,14 +267,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
-        "castWindup": 1,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "powder",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 10,
@@ -246,7 +322,11 @@
       "input": "instant_buff",
       "name": "高压壳",
       "summary": "撑起球形气壳获得白盾；高怒施放进入高压引信。",
-      "description": "获得110/135/160/185/210（+28%法术强度）点白盾，持续3秒。施放前怒气至少85点时，额外获得持续5秒的高压引信。"
+      "description": "获得110/135/160/185/210（+28%法术强度）点白盾，持续3秒。施放前怒气至少85点时，额外获得持续5秒的高压引信。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "overload": {
       "slot": 4,
@@ -255,14 +335,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 110,
+          "hitstopMs": 100,
           "cameraShake": {
-            "durationMs": 240
+            "durationMs": 185,
+            "amplitude": 0.13
           }
         },
         "castWindup": 0,
-        "castRecovery": 8,
-        "castAim": "accept"
+        "castRecovery": 5,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 20,
+          "activeTicks": 4,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "powder",
+          "origin": "feet",
+          "windupSource": "area"
+        }
       },
       "trigger": "cast",
       "cooldown": 18,
@@ -372,7 +467,11 @@
       },
       "name": "十字过载核心",
       "summary": "引爆随身十字区域；高压引信会破甲并拉回外端敌人。",
-      "description": "展开单臂长5格、宽1.8格的随身十字爆区，预警1秒后造成185/230/275/320/365（+85%法术强度）点魔法伤害并击退。消耗「高压引信」时削减18点护甲3秒；至少3格外的敌人改为被拉向中心，追加55/70/85/100/115（+18%法术强度）点魔法伤害。"
+      "description": "展开单臂长5格、宽1.8格的随身十字爆区，预警1秒后造成185/230/275/320/365（+85%法术强度）点魔法伤害并击退。消耗「高压引信」时削减18点护甲3秒；至少3格外的敌人改为被拉向中心，追加55/70/85/100/115（+18%法术强度）点魔法伤害。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "anger_hurt": {
       "slot": 0,
@@ -393,7 +492,30 @@
       "hostileTrigger": true,
       "name": "受击引燃",
       "summary": "受击积累怒气。",
-      "description": "受到敌方攻击时回复12怒气。"
+      "description": "受到敌方攻击时回复12怒气。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "powder",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     }
   },
   "attackVisual": "fuse_spark",
@@ -411,17 +533,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 20,
+        "hitstopMs": 42,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.045,
+          "durationMs": 105
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "normal",
+        "soundFamily": "powder",
+        "origin": "body",
+        "windupSource": "cast"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "creeper",

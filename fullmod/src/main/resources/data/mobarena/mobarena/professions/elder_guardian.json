@@ -101,7 +101,30 @@
       "hostileTrigger": true,
       "name": "海晶棘",
       "summary": "受击弹棘反伤，并短暂虚弱攻击者。",
-      "description": "受到敌方攻击时，12根橙棘弹出，反击38/48/58/68（+20%法术强度）点魔法伤害，并施加15%虚弱1.5秒。每5秒可触发一次。"
+      "description": "受到敌方攻击时，12根橙棘弹出，反击38/48/58/68（+20%法术强度）点魔法伤害，并施加15%虚弱1.5秒。每5秒可触发一次。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "prism",
+          "origin": "body",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.045,
+            "durationMs": 105
+          }
+        }
+      }
     },
     "ray": {
       "slot": 1,
@@ -110,15 +133,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 14,
           "cameraShake": {
             "durationMs": 70,
             "amplitude": 0.025
           }
         },
         "castWindup": 0,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 10,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "prism",
+          "origin": "eye",
+          "windupSource": "channel"
+        }
       },
       "trigger": "cast",
       "cooldown": 7.5,
@@ -170,7 +207,11 @@
       },
       "name": "深渊凝视",
       "summary": "锁定敌人引导射线，逐轮伤害、缴械并降低攻速。",
-      "description": "锁定12格内目标，引导2秒。预警0.5秒后每0.5秒一轮，每轮造成65/85/105/125/145（+42%法术强度）点魔法伤害，缴械0.9秒，并使攻速降低30%。"
+      "description": "锁定12格内目标，引导2秒。预警0.5秒后每0.5秒一轮，每轮造成65/85/105/125/145（+42%法术强度）点魔法伤害，缴械0.9秒，并使攻速降低30%。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "reef": {
       "slot": 2,
@@ -179,14 +220,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castWindup": 6,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 6,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "prism",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 13,
@@ -231,6 +287,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#77DFCB"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "warding_tide": {
@@ -240,14 +300,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
-        "castWindup": 1,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "tide",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 12,
@@ -292,7 +367,11 @@
       },
       "name": "潮甲护佑",
       "summary": "净化自己与附近友军的软控，赋予免控黑盾。",
-      "description": "净化自身及5格内队友的软控制，并各自获得150点免控黑盾，持续4秒。黑盾存续期间可免疫新施加的控制。"
+      "description": "净化自身及5格内队友的软控制，并各自获得150点免控黑盾，持续4秒。黑盾存续期间可免疫新施加的控制。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "sanctum": {
       "slot": 4,
@@ -301,14 +380,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 14,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 70,
+            "amplitude": 0.025
           }
         },
-        "castWindup": 1,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 12,
+        "castRecovery": 5,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 12,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "tide",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 22,
@@ -358,7 +452,11 @@
       },
       "name": "深海大潮眼",
       "summary": "展开深海漩涡，分轮聚敌、伤害与恐惧，并治疗友军。",
-      "description": "在13格内展开半径4格、持续2.55秒的深海漩涡，每1秒结算一轮：向中心拉拢敌人，造成34/46/58/70/82（+18%法术强度）点魔法伤害并恐惧1.4秒；每轮治疗友军48/62/76/90/104（+22%法术强度）点生命。"
+      "description": "在13格内展开半径4格、持续2.55秒的深海漩涡，每1秒结算一轮：向中心拉拢敌人，造成34/46/58/70/82（+18%法术强度）点魔法伤害并恐惧1.4秒；每轮治疗友军48/62/76/90/104（+22%法术强度）点生命。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     }
   },
   "attackVisual": "prism_ray",
@@ -378,17 +476,33 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 16,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 65
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "prism",
+        "origin": "eye",
+        "windupSource": "cast"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "elder_guardian",

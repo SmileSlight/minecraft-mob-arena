@@ -226,12 +226,52 @@ final class MonsterCostumePose {
         var basic = PlayerActions.basicView(actor);
         if (basic != null && basic.serial() == clip.serial() && clip.skill().isEmpty()) {
             basicAttack(p, style, basic);
+            if (clip.frames() != null && style.equals("bee") && clip.frames().origin().equals("tail")) {
+                float turn = basic.released() ? 1 - smooth(basic.recoveryProgress()) : smooth(basic.windupProgress());
+                body.yRot += (float)Math.PI * turn;
+            }
             return;
         }
         float phase = clip.phase();
         float pulse = (float)Math.sin(phase * Math.PI) * clip.weight();
         float charge = clip.windup() ? clip.weight() : pulse;
         String skill = clip.skill();
+        if (clip.frames() != null) {
+            float drive = CastFrames.stroke(phase) * clip.exitWeight();
+            body.xRot += .075F * drive;
+            switch (clip.frames().origin()) {
+                case "mouth" -> {
+                    pitch(p, "head", -.12F * drive); pitch(p, "neck_upper", .10F * drive);
+                    pitch(p, "jaw", .23F * drive); pitch(p, "jaw_right", .15F * drive); pitch(p, "jaw_left", .15F * drive);
+                }
+                case "eye" -> {
+                    turn(p, "tail_0", -.20F * drive); pitch(p, "head", -.065F * drive);
+                    var eye = p.apply("eye");
+                    if (eye != null) eye.z -= .60F * drive;
+                }
+                case "wing" -> {
+                    wing(p, "wing_left", "wing_right", -.24F * drive);
+                    wing(p, "wing_rear_left", "wing_rear_right", -.16F * drive);
+                }
+                case "claw", "forelimb", "hand", "weapon" -> {
+                    pitch(p, "right_front_leg", -.30F * drive); pitch(p, "front_right_leg", -.30F * drive);
+                    pitch(p, "front_leg_right", -.30F * drive); pitch(p, "leg_right_0", -.25F * drive);
+                    pitch(p, "right_front_knee", .15F * drive); pitch(p, "front_paw_right", -.13F * drive);
+                }
+                case "tail" -> {
+                    pitch(p, "abdomen", -.19F * drive); pitch(p, "tail_0", -.18F * drive);
+                    turn(p, "tail_1", .24F * drive);
+                    float turn = clip.windup() ? smooth(Math.clamp(phase / .40F, 0, 1))
+                            : 1 - smooth(Math.clamp((phase - .57F) / .43F, 0, 1));
+                    body.yRot += (float)Math.PI * turn * clip.exitWeight();
+                }
+                case "core" -> {
+                    var core = p.apply("core");
+                    if (core != null) core.y -= .42F * drive;
+                }
+                default -> {}
+            }
+        }
         switch (style) {
             case "ender_dragon", "ender_dragon_grounded" -> {
                 dragonAction(p, style.endsWith("grounded"), skill, charge, pulse);
@@ -247,7 +287,14 @@ final class MonsterCostumePose {
             }
             case "panda" -> {
                 if (skill.equals("roll")) {
-                    body.xRot += phase * (float)Math.PI * 4;
+                    float spin = phase * (float)Math.PI * 4;
+                    if (clip.frames() != null) {
+                        // Charging folds the paws underneath. The two forward rolls begin when travel actually releases.
+                        float travel = smooth(Math.clamp((phase - .45F) / .55F, 0, 1));
+                        spin = clip.windup() ? -.13F * charge : travel * (float)Math.PI * 4;
+                    }
+                    body.xRot += clip.exitWeight() < 1
+                            ? (float)Math.IEEEremainder(spin, Math.PI * 2) * clip.exitWeight() : spin;
                     tuck(p, charge);
                 } else if (skill.equals("nap")) {
                     body.xRot -= 1.42F * clip.weight();
@@ -259,7 +306,14 @@ final class MonsterCostumePose {
                 }
             }
             case "killer_rabbit" -> {
-                if (skill.equals("sneeze")) body.xRot -= phase * (float)Math.PI * 2 * clip.weight();
+                if (skill.equals("sneeze")) {
+                    if (clip.frames() == null) body.xRot -= phase * (float)Math.PI * 2 * clip.weight();
+                    else if (clip.windup()) body.xRot += .16F * charge;
+                    else {
+                        float turn = smooth(Math.clamp((phase - .45F) / .55F, 0, 1)) * (float)Math.PI * 2;
+                        body.xRot -= (float)Math.IEEEremainder(turn, Math.PI * 2) * clip.exitWeight();
+                    }
+                }
                 if (skill.equals("grove")) {
                     pitch(p, "ear_left", -.8F * pulse); pitch(p, "ear_right", -.8F * pulse);
                     pitch(p, "front_leg_left", -1.0F * pulse); pitch(p, "front_leg_right", -1.0F * pulse);
@@ -343,6 +397,16 @@ final class MonsterCostumePose {
     private static void basicAttack(Function<String, ModelPart> p, String style, PlayerActions.BasicView basic) {
         float load = basic.released() ? 0 : smooth(basic.windupProgress()) * basic.weight();
         float hit = basic.impulse() * basic.weight();
+        if (basic.authoredPhase() >= 0) {
+            float drive = CastFrames.stroke(basic.authoredPhase());
+            load = Math.max(0, -drive) / .63F;
+            hit = Math.max(0, drive);
+            if (style.startsWith("ender_dragon")) {
+                pitch(p, "right_front_leg", -.37F * drive);
+                pitch(p, "right_front_knee", .22F * drive);
+                pitch(p, "right_front_ankle", -.16F * drive);
+            }
+        }
         float follow = basic.released() ? (1-smooth(basic.recoveryProgress())) * basic.weight() : 0;
         float bite = .58F*load+.06F*follow; // Open during preparation; close on the confirmed contact.
         switch (style) {

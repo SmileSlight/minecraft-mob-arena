@@ -83,7 +83,30 @@
       "effects": [],
       "name": "晶巢龙鳞",
       "summary": "切换形态后，强化下一次攻击或技能命中。",
-      "description": "每次切换盘旋或栖落后4秒内，下次攻击或技能命中额外造成28/40/52/64（+18%法术强度）点魔法伤害，并施加3秒「裂晶」。"
+      "description": "每次切换盘旋或栖落后4秒内，下次攻击或技能命中额外造成28/40/52/64（+18%法术强度）点魔法伤害，并施加3秒「裂晶」。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "dragon",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "breath": {
       "slot": 1,
@@ -92,15 +115,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 14,
           "cameraShake": {
             "durationMs": 70,
             "amplitude": 0.025
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 10,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "dragon",
+          "origin": "mouth",
+          "windupSource": "channel"
+        }
       },
       "trigger": "cast",
       "cooldown": 8,
@@ -151,7 +188,11 @@
       },
       "name": "龙息",
       "summary": "盘旋时引导龙息，持续伤害、减速并留下裂晶。",
-      "description": "在13格内选定半径3格区域，引导2秒，每0.5秒造成38/48/58/68/78（+18%法术强度）点魔法伤害、20%减速，并施加3秒「裂晶」。"
+      "description": "在13格内选定半径3格区域，引导2秒，每0.5秒造成38/48/58/68/78（+18%法术强度）点魔法伤害、20%减速，并施加3秒「裂晶」。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "landed_jaws": {
       "slot": 1,
@@ -162,12 +203,27 @@
         "feedback": {
           "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castWindup": 5,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "dragon",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "trigger": "variant",
       "cooldown": 4.5,
@@ -211,7 +267,11 @@
       },
       "name": "裂晶咬",
       "summary": "栖落时重咬前方；命中裂晶目标削减魔抗。",
-      "description": "撕咬前方长4格的扇形区域，造成108/132/156/180/204（+65%攻击力）点物理伤害。命中带有「裂晶」的目标时，削减18点魔抗3秒。"
+      "description": "撕咬前方长4格的扇形区域，造成108/132/156/180/204（+65%攻击力）点物理伤害。命中带有「裂晶」的目标时，削减18点魔抗3秒。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "sweep": {
       "slot": 2,
@@ -220,14 +280,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
-        "castWindup": 0,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 1,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "dragon",
+          "origin": "wing",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 8.5,
@@ -251,7 +326,11 @@
       "movementRangeScale": 1,
       "name": "掠空",
       "summary": "盘旋时免控向前突进。",
-      "description": "振翼向前突进最多4.5格，突进期间免疫控制。"
+      "description": "振翼向前突进最多4.5格，突进期间免疫控制。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "seam": {
       "slot": 2,
@@ -260,14 +339,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 5,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "dragon",
+          "origin": "wing",
+          "windupSource": "cast"
+        }
       },
       "trigger": "variant",
       "cooldown": 8.5,
@@ -300,7 +394,11 @@
       },
       "name": "震巢翼风",
       "summary": "栖落时以翼风震伤并击退近敌。",
-      "description": "震击周围4.2格，造成75/98/121/144/167（+38%法术强度）点魔法伤害并强力击退。"
+      "description": "震击周围4.2格，造成75/98/121/144/167（+38%法术强度）点魔法伤害并强力击退。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "glide": {
       "slot": 3,
@@ -309,14 +407,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
-        "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 1,
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "dragon",
+          "origin": "wing",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 7,
@@ -340,7 +453,11 @@
       "input": "instant_buff",
       "name": "栖落切换",
       "summary": "切换盘旋或栖落形态，并强化下一次命中。",
-      "description": "切换盘旋或栖落形态。栖落时护甲提高18点、魔抗提高14点，移速下降。切换后获得裂晶蓄势，持续4秒。"
+      "description": "切换盘旋或栖落形态。栖落时护甲提高18点、魔抗提高14点，移速下降。切换后获得裂晶蓄势，持续4秒。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "cloud": {
       "slot": 4,
@@ -349,14 +466,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 14,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 70,
+            "amplitude": 0.025
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 4,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "dragon",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 18,
@@ -406,7 +538,11 @@
       },
       "name": "终界大裂隙",
       "summary": "短暂免控后拖出直线裂隙，持续造成魔伤与易伤。",
-      "description": "立刻获得0.45秒免控，在13格内拖出长13格、宽1.4格的裂隙。预警0.5秒后持续2秒，每0.5秒造成82/108/134/160/186（+45%法术强度）点魔法伤害，并施加15%易伤。"
+      "description": "立刻获得0.45秒免控，在13格内拖出长13格、宽1.4格的裂隙。预警0.5秒后持续2秒，每0.5秒造成82/108/134/160/186（+45%法术强度）点魔法伤害，并施加15%易伤。",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "crystal_followup": {
       "slot": 0,
@@ -449,7 +585,30 @@
       "hostileTrigger": true,
       "name": "裂晶余震",
       "summary": "切相后的下一次命中附加魔伤与裂晶。",
-      "description": "命中后消耗裂晶蓄势；伤害随被动阶数成长。"
+      "description": "命中后消耗裂晶蓄势；伤害随被动阶数成长。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "dragon",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.045,
+            "durationMs": 105
+          }
+        }
+      }
     }
   },
   "attackVisual": "ender_mark",
@@ -467,17 +626,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 30,
+        "hitstopMs": 48,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.05,
+          "durationMs": 100
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 4,
+        "activeTicks": 2,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "heavy",
+        "soundFamily": "dragon",
+        "origin": "forelimb",
+        "windupSource": "cast"
+      },
+      "castWindup": 4,
+      "castRecovery": 3
     }
   },
   "id": "ender_dragon",

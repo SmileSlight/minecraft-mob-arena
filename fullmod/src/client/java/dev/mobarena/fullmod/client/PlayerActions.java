@@ -8,6 +8,7 @@ import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.BasicAttackTiming;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.FrameProfile;
 import dev.mobarena.fullmod.data.SkillPresentation;
 import dev.mobarena.fullmod.visual.GpuSkillFx;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
@@ -34,23 +35,27 @@ import org.joml.Vector3f;
 /** Semantic cues start local frame-clock clips; animation cannot create attacks or movement. */
 public final class PlayerActions {
     /** Authoritative clip view: elapsed phase 0..1, before windup pose remapping. */
-    public record ActionView(String hero, String skill, float phase, boolean windup, float weight, int serial) {}
+    public record ActionView(String hero, String skill, float phase, boolean windup, float weight, int serial,
+                             FrameProfile frames, float exitWeight) {}
     /** One server-accepted ordinary attack; released is latched only by its matching CAST/PROJECTILE cue. */
     public record BasicView(String hero, int serial, float windupProgress, boolean released,
-                            float recoveryProgress, float impulse, float weight) {}
+                            float recoveryProgress, float impulse, float weight, float authoredPhase) {}
     private record Clip(String hero, String skill, String profile, double start, int duration,
                         int serial, float power, boolean windup, boolean empowered, boolean staged, boolean contactRelease, long cueTick,
-                        List<Keyframe> keyframes, BonePose entry, Vec3 direction, LivingEntity owner) {}
+                        List<Keyframe> keyframes, BonePose entry, Vec3 direction, LivingEntity owner, FrameProfile frames) {}
     private record Keyframe(float time, BonePose pose) {}
     private record BasicCycle(Clip clip, BasicAttackTiming timing, double releasedAt) {}
+    private record PoseExit(Clip clip, BonePose pose, ActionView frame, double began) {}
     private record Shot(String hero, String skill, int serial, double start, float duration, boolean empowered, Vec3 direction, LivingEntity owner) {}
     private record Brace(double start, double until, boolean closing, int serial, LivingEntity owner, float amplitude) {}
     private record Prediction(String hero, String skill, int sequence, double expires, Clip clip) {}
     private static final Map<Integer, Clip> CLIPS = new HashMap<>();
+    private static final Map<Integer, PoseExit> EXITS = new HashMap<>();
     private static final Map<Integer, BasicCycle> BASICS = new HashMap<>();
     private static final Map<Integer, Shot> SHOTS = new HashMap<>();
     private static final Map<Integer, Brace> BRACES = new HashMap<>();
     private static final int MAX_ACTORS = 1024;
+    private static final Set<String> ARM_ORIGINS = Set.of("hand", "forelimb", "weapon", "claw");
     private static final JsonObject DEFAULTS = readDefaults();
     private static ClientLevel world;
     private static ArenaCatalog.Snapshot generation;
@@ -73,8 +78,15 @@ public final class PlayerActions {
         if (cue.phase() == Wire.CUE_CANCEL) {
             Clip previous = CLIPS.get(cue.actor());
             if (previous != null && (cue.serial() == 0 || previous.serial == cue.serial())) {
+                if (previous.frames != null && !previous.windup && !previous.skill.isEmpty()) {
+                    var frame = actionView(cue.actor());
+                    if (frame != null) {
+                        if (EXITS.size() >= MAX_ACTORS && !EXITS.containsKey(cue.actor())) EXITS.remove(EXITS.keySet().iterator().next());
+                        EXITS.put(cue.actor(), new PoseExit(previous, actionSample(cue.actor()), frame, now(cue.actor())));
+                    }
+                }
                 CLIPS.remove(cue.actor());
-                if (beeSting(previous)) DefaultCostumes.invalidateAnatomy(previous.owner);
+                if (beeSting(previous) || previous.frames != null) DefaultCostumes.invalidateAnatomy(previous.owner);
             }
             BasicCycle basic = BASICS.get(cue.actor());
             if (basic != null && (cue.serial() == 0 || basic.clip.serial == cue.serial())) BASICS.remove(cue.actor());
@@ -129,7 +141,10 @@ public final class PlayerActions {
         String profile = ClientRoster.string(binding, "profile", basic ? "punch" : "cast");
         if (!knownProfile(profile)) profile = "cast";
         int acceptedDuration = Math.clamp(cue.duration(), 1, 1200);
-        JsonObject definition = basic ? new JsonObject() : ClientRoster.skill(hero,skill);
+        JsonObject definition = basic ? ClientRoster.object(ClientRoster.hero(hero), "weapon") : ClientRoster.skill(hero,skill);
+        FrameProfile frames = FrameProfile.of(definition);
+        // Passive contacts and terminal travel bursts are located at the impact, not a second actor swing.
+        if (frames != null && (frames.windupSource().equals("trigger") || (cue.flags() & Wire.CUE_TERMINAL) != 0)) return;
         boolean staged = !basic && SkillPresentation.castTiming(definition);
         boolean contactRelease = staged && offensive(definition) && contactPhase(profile)>0;
         int authoredTicks = (int)bounded(binding,"duration",18,10,60);
@@ -138,43 +153,59 @@ public final class PlayerActions {
                 : contactRelease ? Math.max(8,Math.round(authoredTicks*(1-contactPhase(profile)))) : authoredTicks;
         boolean sting = hero.equals("bee") && skill.equals("sting");
         if (sting) duration = cue.phase() == Wire.CUE_WINDUP ? acceptedDuration : 13;
+        if (frames != null) duration = acceptedDuration;
         float power = (float) bounded(binding, "power", 1, .1, 2);
         Clip previous = CLIPS.get(cue.actor());
-        BonePose entry = previous == null ? BonePose.REST : actionSample(cue.actor());
+        if (frames != null && previous != null && previous.serial == cue.serial() && previous.skill.equals(skill)
+                && !previous.windup && cue.phase() == Wire.CUE_WINDUP && previous.cueTick >= cue.serverTick()) return;
+        BonePose entry = previous == null && !EXITS.containsKey(cue.actor()) ? BonePose.REST : actionSample(cue.actor());
         if (previous != null && previous.serial == cue.serial() && previous.skill.equals(skill)
                 && previous.windup == (cue.phase() == Wire.CUE_WINDUP)
                 && !(staged && cue.serverTick()>previous.cueTick)) return;
         // The server already accepted this attack: a previous skill's visual recovery cannot hide it.
         double start = now(cue.actor());
+        if (frames != null && mc.level != null) {
+            // The render clock can pause locally for hit feedback. Only the network transit age is subtracted.
+            start -= Math.clamp(mc.level.getGameTime() - cue.serverTick(), 0L, (long) duration);
+        }
         if (cue.phase() == Wire.CUE_CAST && mc.player != null && cue.actor() == mc.player.getId()
                 && prediction != null && prediction.hero.equals(hero) && prediction.skill.equals(skill)
                 && now() < prediction.expires) {
-            start = prediction.clip.start;
+            if (frames == null) start = prediction.clip.start;
             prediction = null;
         }
         if (CLIPS.size() >= MAX_ACTORS && previous == null) CLIPS.remove(CLIPS.keySet().iterator().next());
         Clip accepted = new Clip(hero, skill, profile, start, duration, cue.serial(), power,
                 cue.phase() == Wire.CUE_WINDUP, (cue.flags() & 256) != 0, staged,contactRelease,cue.serverTick(),
-                keyframes(binding), entry,new Vec3(cue.dx(),cue.dy(),cue.dz()), owner);
+                keyframes(binding), entry,new Vec3(cue.dx(),cue.dy(),cue.dz()), owner, frames);
         CLIPS.put(cue.actor(), accepted);
+        EXITS.remove(cue.actor());
         BASICS.remove(cue.actor());
         if (sting) {
             DefaultCostumes.invalidateAnatomy(owner);
             BeeStingAudio.cue(cue, owner);
         }
+        if (frames != null) {
+            DefaultCostumes.invalidateAnatomy(owner);
+            CastAudio.cue(owner, cue, frames, previous != null && previous.serial == cue.serial() && previous.skill.equals(skill));
+        }
         if (basic && cue.phase() == Wire.CUE_BASIC) {
             if (BASICS.size() >= MAX_ACTORS) BASICS.remove(BASICS.keySet().iterator().next());
-            BASICS.put(cue.actor(), new BasicCycle(accepted, BasicAttackTiming.of(duration, ClientRoster.ranged(hero)), -1));
+            BASICS.put(cue.actor(), new BasicCycle(accepted, BasicAttackTiming.of(duration, ClientRoster.ranged(hero),
+                    ClientRoster.object(ClientRoster.hero(hero), "weapon"), accepted.empowered), -1));
         }
     }
 
     public static void tick() {
         checkWorld();
         BeeStingAudio.tick();
+        CastAudio.tick();
         MountedRiderMotion.tick();
         double now = now();
         CLIPS.entrySet().removeIf(entry -> !valid(entry.getKey(), entry.getValue())
                 || clipExpired(entry.getKey(), entry.getValue()));
+        EXITS.entrySet().removeIf(entry -> !valid(entry.getKey(), entry.getValue().clip)
+                || now(entry.getKey()) - entry.getValue().began >= 1.5);
         BASICS.entrySet().removeIf(entry -> CLIPS.get(entry.getKey()) != entry.getValue().clip);
         SHOTS.entrySet().removeIf(entry -> owner(entry.getKey()) != entry.getValue().owner
                 || now(entry.getKey()) >= entry.getValue().start + entry.getValue().duration);
@@ -182,10 +213,12 @@ public final class PlayerActions {
         if (prediction != null && now >= prediction.expires) rejectMobility(prediction.sequence);
     }
 
-    public static void clear() { CLIPS.clear(); BASICS.clear(); SHOTS.clear(); BRACES.clear(); BeeStingAudio.clear(); MountedRiderMotion.clear(); MonsterCostumePose.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
+    public static void clear() { CLIPS.clear(); EXITS.clear(); BASICS.clear(); SHOTS.clear(); BRACES.clear(); BeeStingAudio.clear(); CastAudio.clear(); MountedRiderMotion.clear(); MonsterCostumePose.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
     public static void clear(int actor) {
         CLIPS.remove(actor);
+        EXITS.remove(actor);
         BeeStingAudio.clear(actor);
+        CastAudio.clear(actor);
         BASICS.remove(actor);
         SHOTS.remove(actor);
         BRACES.remove(actor);
@@ -208,7 +241,7 @@ public final class PlayerActions {
         Clip clip = new Clip(hero, skill, profile, start, duration, -sequence,
                 (float) bounded(binding, "power", 1, .1, 2), false, false,
                 SkillPresentation.castTiming(ClientRoster.skill(hero,skill)),false,-1,keyframes(binding),
-                actionSample(mc.player.getId()),mc.player.getLookAngle(),mc.player);
+                actionSample(mc.player.getId()),mc.player.getLookAngle(),mc.player, FrameProfile.of(ClientRoster.skill(hero, skill)));
         prediction = new Prediction(hero, skill, sequence, now() + 20, clip);
         BASICS.remove(mc.player.getId());
         if (CLIPS.size() >= MAX_ACTORS && !CLIPS.containsKey(mc.player.getId())) CLIPS.remove(CLIPS.keySet().iterator().next());
@@ -227,7 +260,9 @@ public final class PlayerActions {
         var snapshot = ArenaCatalog.clientSnapshot();
         if (current == world && generation == snapshot) return;
         CLIPS.clear();
+        EXITS.clear();
         BeeStingAudio.clear();
+        CastAudio.clear();
         BASICS.clear();
         SHOTS.clear();
         BRACES.clear();
@@ -246,12 +281,16 @@ public final class PlayerActions {
                 || CLIPS.get(actor) != cycle.clip || !valid(actor, cycle.clip) || cycle.releasedAt >= 0) return;
         Clip clip = redirect(actor,cycle.clip,direction);
         BASICS.put(actor, new BasicCycle(clip, cycle.timing, now(actor)));
+        if (clip.frames != null) {
+            DefaultCostumes.invalidateAnatomy(clip.owner);
+            CastAudio.release(clip.owner, serial, clip.frames, clip.empowered);
+        }
     }
 
     private static Clip redirect(int actor,Clip clip,Vec3 direction) {
         if (!Double.isFinite(direction.lengthSqr()) || direction.lengthSqr()<.0001) return clip;
         Clip aimed = new Clip(clip.hero,clip.skill,clip.profile,clip.start,clip.duration,clip.serial,clip.power,clip.windup,
-                clip.empowered,clip.staged,clip.contactRelease,clip.cueTick,clip.keyframes,clip.entry,direction,clip.owner);
+                clip.empowered,clip.staged,clip.contactRelease,clip.cueTick,clip.keyframes,clip.entry,direction,clip.owner,clip.frames);
         CLIPS.put(actor,aimed);
         BasicCycle basic = BASICS.get(actor);
         if (basic != null && basic.clip==clip) BASICS.put(actor,new BasicCycle(aimed,basic.timing,basic.releasedAt));
@@ -295,30 +334,53 @@ public final class PlayerActions {
         float impulse = released ? 1-smooth((float)Math.clamp((now(actor)-cycle.releasedAt)
                 / Math.min(2.5,cycle.timing.visualRecoveryTicks()),0,1)) : 0;
         float weight = released ? 1-smooth(recovery) : smooth(Math.min(1,load/.18F));
-        return new BasicView(cycle.clip.hero,cycle.clip.serial,load,released,recovery,impulse,weight);
+        float authored = -1;
+        if (cycle.clip.frames != null) {
+            authored = CastFrames.phase(cycle.clip.frames, !released, released ? now(actor) - cycle.releasedAt : age,
+                    released ? cycle.timing.visualRecoveryTicks() : cycle.timing.windupTicks());
+            weight = CastFrames.weight(authored);
+        }
+        return new BasicView(cycle.clip.hero,cycle.clip.serial,load,released,recovery,impulse,weight,authored);
     }
 
     public static ActionView actionView(int actor) {
         checkWorld();
         Clip clip = CLIPS.get(actor);
-        if (!valid(actor, clip)) return null;
+        if (!valid(actor, clip)) {
+            PoseExit exit = EXITS.get(actor);
+            float fade = exitWeight(actor, exit);
+            if (fade <= 0) return null;
+            ActionView frame = exit.frame;
+            return new ActionView(frame.hero, frame.skill, frame.phase, frame.windup,
+                    frame.weight * fade, frame.serial, frame.frames, fade);
+        }
         BasicCycle cycle = BASICS.get(actor);
         if (cycle != null && cycle.clip == clip) {
             BasicView basic = basicView(actor);
             if (basic == null) return null;
             float phase = basic.released ? (cycle.timing.windupTicks()+basic.recoveryProgress*cycle.timing.recoveryTicks())/cycle.timing.periodTicks()
                     : basic.windupProgress*cycle.timing.windupTicks()/cycle.timing.periodTicks();
-            return new ActionView(clip.hero,"",phase,false,basic.weight,clip.serial);
+            if (basic.authoredPhase >= 0) phase = basic.authoredPhase;
+            return new ActionView(clip.hero,"",phase,false,basic.weight,clip.serial,clip.frames,1);
         }
         double elapsed = now(actor) - clip.start;
         if (clipExpired(actor,clip)) return null;
         if (beeSting(clip)) return new ActionView(clip.hero, clip.skill, stingTick(clip, elapsed) / 18,
-                clip.windup, 1, clip.serial);
+                clip.windup, 1, clip.serial, null, 1);
+        if (clip.frames != null) {
+            float phase = CastFrames.phase(clip.frames, clip.windup, elapsed, clip.duration);
+            return new ActionView(clip.hero, clip.skill, phase, clip.windup, CastFrames.weight(phase), clip.serial, clip.frames, 1);
+        }
         float phase = (float) Math.clamp(elapsed / clip.duration, 0, 1);
         float weight = clip.staged ? clip.windup ? smooth(Math.min(1,phase/.16F)) : clip.contactRelease ? 1-smooth(phase) : envelope(phase,false)
                 : envelope(phase, clip.windup);
         float visiblePhase = clip.contactRelease && !clip.windup ? lerp(contactPhase(clip.profile),1,phase) : phase;
-        return new ActionView(clip.hero, clip.skill, visiblePhase, clip.windup, weight, clip.serial);
+        return new ActionView(clip.hero, clip.skill, visiblePhase, clip.windup, weight, clip.serial, null, 1);
+    }
+
+    private static float exitWeight(int actor, PoseExit exit) {
+        if (exit == null || !valid(actor, exit.clip)) return 0;
+        return 1 - smooth((float)Math.clamp((now(actor) - exit.began) / 1.5, 0, 1));
     }
 
     private static float envelope(float phase, boolean windup) {
@@ -397,7 +459,11 @@ public final class PlayerActions {
     private static BonePose actionSample(int actor) {
         checkWorld();
         Clip clip = CLIPS.get(actor);
-        if (!valid(actor, clip)) return BonePose.REST;
+        if (!valid(actor, clip)) {
+            PoseExit exit = EXITS.get(actor);
+            float fade = exitWeight(actor, exit);
+            return fade > 0 ? blend(BonePose.REST, exit.pose, fade) : BonePose.REST;
+        }
         BasicCycle basic = BASICS.get(actor);
         if (basic != null && basic.clip == clip) {
             BasicView view = basicView(actor);
@@ -416,6 +482,22 @@ public final class PlayerActions {
                         Mth.lerp(settle, pose.yaw(), (float)Math.PI), pose.roll(), 1);
             }
             return pose;
+        }
+        if (clip.frames != null) {
+            float phase = CastFrames.phase(clip.frames, clip.windup, elapsed, clip.duration);
+            float weight = CastFrames.weight(phase);
+            BonePose result = clip.keyframes.isEmpty() ? pose(clip.profile, phase, weight, clip.power)
+                    : keyedPose(clip.keyframes, phase, weight, clip.power);
+            float drive = CastFrames.stroke(phase);
+            boolean arm = ARM_ORIGINS.contains(clip.frames.origin());
+            BonePose.Joint reach = arm ? joint(0, .65F * drive, -1.5F * drive,
+                    -.20F * drive, .08F * drive, 0) : BonePose.Joint.ZERO;
+            BonePose motion = new BonePose(rotation(-.045F * drive, 0, 0), rotation(.11F * drive, arm ? -.13F * drive : 0, 0),
+                    reach, BonePose.Joint.ZERO, BonePose.Joint.ZERO, BonePose.Joint.ZERO,
+                    0, 0, -.040F * drive, .022F * drive, 0, 0, 1);
+            result = FeedbackActionAdapters.add(result, motion);
+            if (clip.entry.active() && clip.windup && elapsed < 1) return blend(clip.entry, result, smooth((float)Math.clamp(elapsed, 0, 1)));
+            return result;
         }
         float phase = (float) Math.clamp(elapsed / clip.duration, 0, 1);
         float weight = clip.staged ? clip.windup ? smooth(Math.min(1,phase/.16F)) : clip.contactRelease ? 1-smooth(phase) : envelope(phase,false)
@@ -458,6 +540,27 @@ public final class PlayerActions {
     }
     private static boolean finiteDirection(Vec3 direction) {
         return direction!=null && Double.isFinite(direction.lengthSqr()) && direction.lengthSqr()>.0001;
+    }
+
+    /** Actual posed emitter for caster-bound VFX. World-space hitboxes keep their own anchor. */
+    public static Vec3 castOrigin(int actor, String hero, String skill, String socket, Vec3 feet, float partial) {
+        var client = Minecraft.getInstance();
+        LivingEntity living = owner(actor);
+        if (living == null || !hero.equals(HeroAppearance.all().get(actor)) || !CombatVisibility.entity(client, living)) return null;
+        if (socket.equals("feet")) return feet;
+        boolean right = living.getMainArm() == HumanoidArm.RIGHT;
+        if (DefaultCostumes.isMonster(hero)) {
+            boolean tip = !(socket.equals("body") || socket.equals("core") || socket.equals("wing"));
+            Vec3 part = DefaultCostumes.anatomyOffset(actor, right, tip, partial, socket);
+            return part == null ? null : feet.add(part);
+        }
+        return switch (socket) {
+            case "weapon", "forelimb", "claw", "hand" -> feet.add(weaponOffset(actor, right, socket.equals("weapon"), partial))
+                    .add(ClientMotion.visualOffset(actor));
+            case "mouth", "eye" -> living.getEyePosition(partial).add(ClientMotion.visualOffset(actor));
+            case "body", "core" -> feet.add(0, living.getBbHeight() * .57, 0).add(ClientMotion.visualOffset(actor));
+            default -> null;
+        };
     }
 
     /** Render-only heading. Input, walking direction, selection and collision continue on their own clocks. */
@@ -654,6 +757,13 @@ public final class PlayerActions {
         var mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.level.getEntity(actor) instanceof LivingEntity entity)) return Vec3.ZERO;
         if (DefaultCostumes.isMonster(HeroAppearance.all().get(actor))) {
+            BasicCycle ordinary = BASICS.get(actor);
+            if (ordinary != null && CLIPS.get(actor) == ordinary.clip && ordinary.clip.frames != null) {
+                String socket = ordinary.clip.frames.origin();
+                if (socket.equals("feet")) return Vec3.ZERO;
+                Vec3 endpoint = DefaultCostumes.anatomyOffset(actor, right, tip, partialTick, socket);
+                if (endpoint != null) return endpoint;
+            }
             Vec3 endpoint = DefaultCostumes.anatomyOffset(actor, right, tip, partialTick);
             if (endpoint != null) return endpoint;
         }
@@ -852,6 +962,13 @@ public final class PlayerActions {
                 body=rotation(.11F*contact,view.released?-.18F*contact:.16F*load,0);
                 head=rotation(-.055F*contact,0,0);rootPitch=-.045F*contact;rootZ=-.04F*view.impulse;
             }
+        }
+        if (view.authoredPhase >= 0) {
+            float drive = CastFrames.stroke(view.authoredPhase);
+            right = new BonePose.Joint(right.x(), right.y(), right.z() - 1.4F * drive,
+                    right.pitch() - .24F * drive, right.yaw() - .09F * drive, right.roll());
+            body = new BonePose.Joint(body.x(), body.y(), body.z(), body.pitch() + .09F * drive,
+                    body.yaw() + .12F * drive, body.roll());
         }
         return new BonePose(scale(head,power),scale(body,power),scale(right,power),scale(left,power),
                 BonePose.Joint.ZERO,BonePose.Joint.ZERO,0,0,rootZ,rootPitch,rootYaw,0,view.weight);

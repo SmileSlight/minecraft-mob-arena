@@ -83,7 +83,30 @@
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
-      "effects": []
+      "effects": [],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "soul",
+          "origin": "mouth",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.045,
+            "durationMs": 105
+          }
+        }
+      }
     },
     "tear": {
       "slot": 1,
@@ -92,14 +115,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 80,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 170
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
-        "castWindup": 1,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 4,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "soul",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "name": "悲恸泣弹",
       "summary": "单发24格远程火球，爆炸伤害并引燃。",
@@ -127,7 +165,11 @@
             "hitResourceMinRange": 10
           }
         }
-      ]
+      ],
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "feint": {
       "slot": 2,
@@ -136,14 +178,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 80,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 170
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
-        "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 3,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 1,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "soul",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "name": "空哭诱饵",
       "summary": "假弹直击仅三成伤害；拍返者立即受到爆炸、致盲和减速。",
@@ -185,7 +242,11 @@
             ]
           }
         }
-      ]
+      ],
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "updraft": {
       "slot": 3,
@@ -194,14 +255,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 80,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 170
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
-        "castWindup": 1,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "soul",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "name": "幽烟虚行",
       "summary": "化为幽烟，加速飘行并免疫物理伤害。",
@@ -226,7 +302,11 @@
           "amount": 0.15,
           "duration": 44
         }
-      ]
+      ],
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "salvo": {
       "slot": 4,
@@ -235,15 +315,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 14,
           "cameraShake": {
             "durationMs": 70,
             "amplitude": 0.025
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 4,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "soul",
+          "origin": "mouth",
+          "windupSource": "channel"
+        }
       },
       "name": "三声长恸",
       "summary": "耗血瞬间恐惧震开近敌，再引导三轮远程魂火。",
@@ -303,6 +397,10 @@
         "every": 20,
         "hit": "repeat",
         "outline": "#DFB7C1"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     }
   },
@@ -323,17 +421,33 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 16,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 65
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "soul",
+        "origin": "mouth",
+        "windupSource": "cast"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "ghast",

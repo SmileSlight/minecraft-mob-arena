@@ -113,7 +113,30 @@
           "amount": 0.5,
           "duration": 60
         }
-      ]
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "light",
+          "soundFamily": "venom",
+          "origin": "mouth",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 16,
+          "cameraShake": {
+            "amplitude": 0.015,
+            "durationMs": 65
+          }
+        }
+      }
     },
     "pinch": {
       "slot": 1,
@@ -122,14 +145,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
-        "castWindup": 1,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castWindup": 3,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 1,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "venom",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "name": "萃毒咬",
       "summary": "撕咬周围敌人，按已有毒伤层数追加伤害，再叠加一层毒伤。",
@@ -248,6 +286,10 @@
         "duration": 1,
         "hit": "once",
         "outline": "#70BA63"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "burrow": {
@@ -257,14 +299,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
         "castWindup": 0,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "venom",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
       "name": "潜网疾行",
       "summary": "短暂加速，在自己铺设的毒网中移动更快。",
@@ -282,7 +339,11 @@
           "duration": 24
         }
       ],
-      "input": "instant_buff"
+      "input": "instant_buff",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "sac": {
       "slot": 3,
@@ -291,14 +352,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
         "castWindup": 0,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 10,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "venom",
+          "origin": "tail",
+          "windupSource": "area"
+        }
       },
       "name": "毒囊",
       "summary": "毒囊爆裂后留下自己的毒网，可供潜网疾行加速。",
@@ -367,6 +443,10 @@
         "duration": 60,
         "hit": "once",
         "outline": "#70BA63"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "mine": {
@@ -376,14 +456,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 14,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 70,
+            "amplitude": 0.025
           }
         },
-        "castWindup": 1,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 6,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 6,
+          "activeTicks": 2,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "venom",
+          "origin": "tail",
+          "windupSource": "cast"
+        }
       },
       "name": "剧毒爆脉",
       "summary": "从自身铺出缓慢前进的毒网，持续侵蚀敌人并供自己加速。",
@@ -452,6 +547,10 @@
           "distance": 10,
           "ticks": 80
         }
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     }
   },
@@ -470,17 +569,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 16,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 65
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 3,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "venom",
+        "origin": "mouth",
+        "windupSource": "cast"
+      },
+      "castWindup": 2,
+      "castRecovery": 1
     }
   },
   "id": "cave_spider",

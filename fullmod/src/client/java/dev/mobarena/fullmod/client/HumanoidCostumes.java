@@ -32,6 +32,8 @@ final class HumanoidCostumes {
     private static final java.util.Map<String, Double> VISUAL_RADII = new HashMap<>();
     record RenderPass(String id, boolean translucent, boolean emissive) {}
     private static final java.util.Map<String, List<RenderPass>> RENDER_PASSES = new HashMap<>();
+    private record SocketBind(float x, float y, float middleZ, float tipZ, List<String> chain) {}
+    private static final Map<String, SocketBind> SOCKETS = new HashMap<>();
 
     private HumanoidCostumes() {}
 
@@ -95,9 +97,19 @@ final class HumanoidCostumes {
 
     static Vector3f anatomyPoint(String style, Function<String, ModelPart> parts, boolean tip, String... candidates) {
         var bones = MESHES.getAsJsonObject(style).getAsJsonObject("bones");
-        String selected = "body";
+        String selected = null;
         for (String candidate : candidates) if (bones.has(candidate)
                 && !bones.getAsJsonObject(candidate).getAsJsonArray("boxes").isEmpty()) { selected = candidate; break; }
+        if (selected == null) return null;
+        String name = selected;
+        SocketBind bind = SOCKETS.computeIfAbsent(style + "/" + name, unused -> socketBind(bones, name));
+        var point = new Vector3f(bind.x, bind.y, tip ? bind.tipZ : bind.middleZ);
+        var stack = new PoseStack();
+        for (String bone : bind.chain) parts.apply(bone).translateAndRotate(stack);
+        return stack.last().pose().transformPosition(point);
+    }
+
+    private static SocketBind socketBind(JsonObject bones, String selected) {
         var boxes = bones.getAsJsonObject(selected).getAsJsonArray("boxes");
         float minX = Float.POSITIVE_INFINITY, minY = minX, minZ = minX;
         float maxX = Float.NEGATIVE_INFINITY, maxY = maxX, maxZ = maxX;
@@ -109,11 +121,8 @@ final class HumanoidCostumes {
             maxY = Math.max(maxY, y + row.get(6).getAsFloat());
             maxZ = Math.max(maxZ, z + row.get(7).getAsFloat());
         }
-        if (!Float.isFinite(minX)) return new Vector3f(0, 1, 0);
         // The bee carries its sting to the rear (+Z), opposite to a forward-facing mouth or blade.
-        float tipZ = selected.equals("stinger") ? maxZ : minZ;
-        var point = new Vector3f((minX + maxX) / 32, (minY + maxY) / 32,
-                (tip ? tipZ : (minZ + maxZ) / 2) / 16);
+        boolean rear = selected.equals("stinger") || selected.startsWith("tail_") || selected.startsWith("spinneret");
         var chain = new ArrayDeque<String>();
         String node = selected;
         while (node != null) {
@@ -121,9 +130,8 @@ final class HumanoidCostumes {
             var parent = bones.getAsJsonObject(node).get("parent");
             node = parent.isJsonNull() ? null : parent.getAsString();
         }
-        var stack = new PoseStack();
-        for (String name : chain) parts.apply(name).translateAndRotate(stack);
-        return stack.last().pose().transformPosition(point);
+        return new SocketBind((minX + maxX) / 32, (minY + maxY) / 32, (minZ + maxZ) / 32,
+                (rear ? maxZ : minZ) / 16, List.copyOf(chain));
     }
 
     static Identifier texture(String style) {

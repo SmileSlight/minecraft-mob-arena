@@ -2,7 +2,9 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.9.0-alpha.5。** 蜜蜂 R 甩尾刺出毒针，脚下蜂巢光纹向队友扩散。普通和闪电苦力怕 Q 满蓄自动引爆，取消蓄力消耗冷却。闪电苦力怕 R 改为斜向 X 形雷阵。[试玩与接续](docs/acceptance/v9/bee-sting-and-creepers/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.5.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.5.mrpack)
+**当前试玩包为 Fabric 0.9.0-alpha.6。** 英雄名册前两页的施法、预警、命中和收招已按技能类别重新编排。[逐招试玩与工程交接](docs/acceptance/v9/two-roster-pages/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.6.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.6.mrpack)
+
+Fabric 0.9.0-alpha.5 已发布。 蜜蜂 R 甩尾刺出毒针，脚下蜂巢光纹向队友扩散。普通和闪电苦力怕 Q 满蓄自动引爆，取消蓄力消耗冷却。闪电苦力怕 R 改为斜向 X 形雷阵。[试玩与接续](docs/acceptance/v9/bee-sting-and-creepers/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.5.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.5.mrpack)
 
 Fabric 0.9.0-alpha.4 重做了八套默认时装和肖像。[八英雄模型对照](docs/acceptance/v9/eight-costumes/README.zh-CN.md)
 

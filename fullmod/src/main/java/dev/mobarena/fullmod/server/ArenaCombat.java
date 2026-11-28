@@ -113,7 +113,7 @@ public final class ArenaCombat {
                 * (pillager == null ? 1 : pillager.attackMultiplier()) : value;
     }
     void start(long now) {
-        if (skills.stingBlocksBasic(now) && skills.bufferStingInput(now,-2,() -> start(ArenaServer.now()),() -> {})) return;
+        if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-2,() -> start(ArenaServer.now()),() -> {})) return;
         repeatTarget = null;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
         skills.interruptAttackCharges(now);
@@ -121,7 +121,7 @@ public final class ArenaCombat {
         if (releaseAt < 0 && now >= nextAttack) draw(now, null, null);
     }
     void tap(long now, Vec3 direction) {
-        if (skills.stingBlocksBasic(now) && skills.bufferStingInput(now,-1,() -> tap(ArenaServer.now(),direction),() -> {})) return;
+        if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-1,() -> tap(ArenaServer.now(),direction),() -> {})) return;
         repeatTarget = null;
         // A manual press is one action even if it arrives after an older legacy held gesture.
         held = false;
@@ -130,7 +130,7 @@ public final class ArenaCombat {
         manualPress(now, direction, null);
     }
     void tapTarget(long now, LivingEntity target, Vec3 fallback) {
-        if (skills.stingBlocksBasic(now) && skills.bufferStingInput(now,-1,
+        if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-1,
                 () -> tapTarget(ArenaServer.now(),target,fallback),() -> {})) return;
         held = false;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
@@ -152,10 +152,14 @@ public final class ArenaCombat {
         }
         draw(now, direction, target);
     }
-    void stop() { held = false; repeatTarget = null; skills.cancelBufferedStingBasic(false); cancelDraw(); }
-    void releaseHold() { held = false; skills.cancelBufferedStingBasic(true); }
+    void stop() { held = false; repeatTarget = null; skills.cancelBufferedBasic(false); cancelDraw(); }
+    void releaseHold() { held = false; skills.cancelBufferedBasic(true); }
+    void finishBasicTail(int serial) {
+        if (serial == attackSerial && releaseAt < 0) cancelDraw();
+    }
     void cancelDraw() {
         boolean pending = releaseAt >= 0;
+        if (!pending && skills.protectBasicRecovery(attackSerial,ArenaServer.now())) return;
         if (pending || actionUntil > ArenaServer.now()) {
             ArenaServer.cue(owner, null, Wire.CUE_CANCEL, attackSerial, owner.position(), Vec3.ZERO, 0, 0);
             if (pending) CombatSounds.basic(owner, "cancel");
@@ -189,13 +193,13 @@ public final class ArenaCombat {
         int period = Math.max(1, (int) Math.floor(ticks));
         remainder = ticks - period;
         boolean ranged = str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
-        attackTiming = BasicAttackTiming.of(period, ranged);
-        nextAttack = now + attackTiming.periodTicks();
-        releaseAt = now + attackTiming.windupTicks();
-        actionUntil = nextAttack;
         boolean charged = pillager != null ? pillager.view(now).remaining() == 1
                 : ArenaStatuses.has(owner, "attack_haste") || ArenaStatuses.has(owner, "damage_boost")
                 || ArenaStatuses.bonus(owner, "attack_damage") > 0 || ArenaStatuses.bonus(owner, "attack_speed") > 0;
+        attackTiming = BasicAttackTiming.of(period, ranged, obj(hero,"weapon"), charged);
+        nextAttack = now + attackTiming.periodTicks();
+        releaseAt = now + attackTiming.windupTicks();
+        actionUntil = nextAttack;
         series = heroId + (charged ? "|charged" : "");
         attackSerial = ArenaServer.nextCueSerial();
         tapDirection = direction;
@@ -258,6 +262,7 @@ public final class ArenaCombat {
         double range = ArenaGeometry.basicTravel(owner, Math.clamp(pillager == null ? stat("attack_range") : pillager.range(now), .1, 64));
         double speed = Math.clamp(num(weapon, "projectileSpeed", 3), .05, 10);
         String suffix = (pillager != null ? pillager.view(now).remaining() == 1 : series.contains("|charged")) ? "|charged" : "";
+        skills.beginBasicRecovery(serial,now,nextAttack,!suffix.isEmpty(),weapon);
         CombatSounds.basic(owner, "release");
         ArenaServer.cue(owner, null, ranged ? Wire.CUE_PROJECTILE : Wire.CUE_CAST, serial, start, direction,
                 ranged ? (int)Math.ceil(range / speed) : 4, suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
@@ -285,7 +290,7 @@ public final class ArenaCombat {
         return target != null && target(owner, target) && target.level() == owner.level() ? target : null;
     }
     private boolean canAttack() {
-        if (skills.stingBlocksBasic(ArenaServer.now())) return false;
+        if (skills.castBlocksBasic(ArenaServer.now())) return false;
         return forcedTarget() != null ? ArenaStatuses.canForcedAttack(owner) : ArenaStatuses.canAttack(owner);
     }
     private Vec3 attackDirection() {

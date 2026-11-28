@@ -156,6 +156,7 @@ public final class GpuSkillFx {
         FIELDS.clear();
         RESIDUES.clear();
         NativeSkillScenes.clear();
+        PageCombatFeedback.clear();
         CameraImpact.clear();
         CombatVisualClock.clear();
         SkillGpuRenderer.clear();
@@ -220,6 +221,7 @@ public final class GpuSkillFx {
         if (SkillGpuRenderer.available()) GpuHitFeedback.draw(geometry, now, partial);
         geometry.limit = MAX_QUADS - 512;
         if (SkillGpuRenderer.available()) {
+            SkeletonVisuals.basicShadows(geometry,world,partial);
             List<ClientTerrain.Sample> terrain = new ArrayList<>(ClientTerrain.sample(world.getGameTime() + partial));
             terrain.sort((a, b) -> Double.compare(a.origin().distanceToSqr(eye), b.origin().distanceToSqr(eye)));
             for (ClientTerrain.Sample sample : terrain) {
@@ -243,14 +245,23 @@ public final class GpuSkillFx {
                     || actor instanceof LivingEntity living && !living.isAlive())) continue;
             Vec3 actorAt = actor == null ? effect.origin : actor.getPosition(partial);
             ClientRegions.Sample region = regions.get(series(effect.cue.actor(), effect.cue.serial()));
+            boolean pageWindup = effect.page && effect.cue.phase() == Wire.CUE_WINDUP;
             Vec3 at = effect.field() && region != null ? region.center()
+                    : pageWindup ? effect.origin
                     : effect.projectile() || effect.impact() || terminal ? effect.origin : actorAt;
             if (at.distanceToSqr(eye) > MAX_DISTANCE_SQUARED || geometry.quads.size() >= geometry.limit) continue;
             double age = Math.max(0, now - effect.start) / 1_000_000_000.0;
             double progress = Math.clamp((double)(now - effect.start) / Math.max(1, effect.end - effect.start), 0, 1);
             float alpha = (float)Math.min(1, Math.min(progress * 9 + 0.12, (1 - progress) * 6));
             Vec3 heading = region == null ? effect.direction : region.direction();
-            double stageAge = region == null ? age * 20 : region.age();
+            double stageAge = region == null || effect.page && !effect.field() ? age * 20 : region.age();
+            if (pageWindup) {
+                // A late windup packet has already used part of its authority clock. Local hit stop
+                // can pause bones, but it must not move the warning or its fill behind the hit tick.
+                double elapsed = Math.clamp(world.getGameTime()+partial-effect.cue.serverTick(),0,effect.cue.duration());
+                stageAge = elapsed;
+                progress = elapsed / Math.max(1,effect.cue.duration());
+            }
             if (effect.field() && region != null) {
                 effect.lastAt = at; effect.lastDirection = heading; effect.lastAge = stageAge;
                 effect.lastArea = region.area().deepCopy();
@@ -304,7 +315,7 @@ public final class GpuSkillFx {
                 if (residue.at.distanceToSqr(eye) > MAX_DISTANCE_SQUARED) continue;
                 double progress = Math.clamp((double)(now - residue.start) / Math.max(1, residue.end - residue.start), 0, 1);
                 NativeSkillScenes.residue(geometry, residue.hero, residue.skill, residue.area, residue.at,
-                        residue.direction, world.getEntity(residue.actor), residue.age,
+                        residue.direction, world.getEntity(residue.actor), residue.age, (now-residue.start)/50_000_000.0,
                         NativeSkillScenes.residueAlpha(residue.hero, residue.skill, progress),
                         residue.serial, residue.flags, partial);
             }
@@ -324,10 +335,16 @@ public final class GpuSkillFx {
         JsonObject area = effect.lastArea == null ? ClientRoster.object(effect.definition, "area").deepCopy() : effect.lastArea;
         String anchor = ClientRoster.string(area, "anchor", "");
         // Expired/collided projectiles disappear at their true contact. No frozen duplicate ball.
-        if (ticks <= 0 || anchor.equals("projectile") || anchor.equals("path")) return;
+        if (anchor.equals("projectile") || anchor.equals("path")) return;
         long now = visualTimeNanos();
         double age = effect.lastAge < 0 ? Math.max(0, now - effect.start) / 50_000_000.0 : effect.lastAge;
-        if (age < ClientRoster.number(area, "delay", 0)) return;
+        double activeAge = age - ClientRoster.number(area, "delay", 0);
+        if (activeAge < 0) return;
+        if (effect.page && activeAge < 12 && PageSkillDecals.allowsAfterglow(effect.definition,area)) {
+            area.addProperty("_pageGroundTail",true);
+            ticks = Math.max(ticks,(int)Math.ceil(12-activeAge));
+        }
+        if (ticks <= 0) return;
         Vec3 at = effect.lastAt == null ? effect.origin : effect.lastAt;
         Vec3 direction = effect.lastDirection == null ? effect.direction : effect.lastDirection;
         if (RESIDUES.size() >= MAX_RESIDUES) RESIDUES.removeFirst();
@@ -593,6 +610,7 @@ public final class GpuSkillFx {
         final Vec3 origin, direction;
         final int color, target;
         final BeeStingVisuals.Cast sting;
+        final boolean page;
         final double radius, innerRadius, coreRadius, boxWidth, length, angle, projectileSpeed;
         final boolean basic, empowered, critical, groundAnchored, groundPaint, mobile, authoredModel;
         final ArrayDeque<TrailPoint> trail = new ArrayDeque<>();
@@ -617,6 +635,7 @@ public final class GpuSkillFx {
             this.family = ClientRoster.weaponFamily(hero, empowered);
             JsonObject area = ClientRoster.object(skill, "area"), fx = ClientRoster.object(skill, "clientFx");
             this.skillId = CueIds.skill(ArenaCatalog.clientSnapshot(), hero, cue.skill());
+            this.page = !basic && !NativeSkillScenes.groundStyle(NativeSkillScenes.profile(hero,skillId)).isEmpty();
             this.sting = BeeStingVisuals.matches(hero,skillId) && (cue.phase()==Wire.CUE_CAST || cue.phase()==Wire.CUE_WINDUP)
                     ? new BeeStingVisuals.Cast(cue,skill) : null;
             this.end = start + Math.clamp((long)(basic ? cue.duration()

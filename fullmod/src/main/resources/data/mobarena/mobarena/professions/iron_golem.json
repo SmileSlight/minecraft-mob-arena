@@ -82,7 +82,30 @@
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
-      "effects": []
+      "effects": [],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "iron",
+          "origin": "body",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "uppercut": {
       "slot": 1,
@@ -91,14 +114,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 160
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 6,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "iron",
+          "origin": "forelimb",
+          "windupSource": "area"
+        }
       },
       "name": "铁拳升空",
       "summary": "单次重勾拳，预警后伤害并击飞。",
@@ -138,6 +176,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#B3BA9F"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "poppy": {
@@ -147,14 +189,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 160
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
         "castWindup": 1,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 1,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "iron",
+          "origin": "hand",
+          "windupSource": "cast"
+        }
       },
       "name": "虞美人之誓",
       "summary": "举花为友军提供白盾，自身拦截两次弹道。",
@@ -198,6 +255,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#B3BA9F"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "repair": {
@@ -207,14 +268,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 160
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castWindup": 5,
+        "castRecovery": 4,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "iron",
+          "origin": "forelimb",
+          "windupSource": "cast"
+        }
       },
       "name": "锻铁震修",
       "summary": "重锤震退近敌并按已损生命自我修复。",
@@ -259,6 +335,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#B3BA9F"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "watch": {
@@ -268,14 +348,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 14,
           "cameraShake": {
-            "durationMs": 160
+            "durationMs": 70,
+            "amplitude": 0.025
           }
         },
-        "castWindup": 0,
-        "castRecovery": 8,
-        "castAim": "accept"
+        "castWindup": 7,
+        "castRecovery": 4,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 7,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "iron",
+          "origin": "forelimb",
+          "windupSource": "cast"
+        }
       },
       "name": "铁腕绝对镇压",
       "summary": "锁定近敌持续压制，按自身已损生命追加伤害。",
@@ -318,6 +413,10 @@
         "every": 8,
         "hit": "repeat",
         "outline": "#AAB3AC"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     }
   },
@@ -336,17 +435,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 35,
+        "hitstopMs": 48,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.05,
+          "durationMs": 100
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 5,
+        "activeTicks": 2,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "heavy",
+        "soundFamily": "iron",
+        "origin": "forelimb",
+        "windupSource": "cast"
+      },
+      "castWindup": 5,
+      "castRecovery": 3
     },
     "unarmed": true
   },

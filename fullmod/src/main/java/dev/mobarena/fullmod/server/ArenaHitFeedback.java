@@ -109,7 +109,9 @@ public final class ArenaHitFeedback {
         if (!(healthDealt > 0) || !Double.isFinite(healthDealt)) return;
         int serial = serial(source, skill);
         boolean empowered = basic && EMPOWERED.getOrDefault(new AttackKey(source.getUUID(), serial), 0L) > ArenaServer.now();
-        emit(source, target, null, "hit", execute ? "execute" : critical ? "heavy" : basic && !empowered ? "light" : "medium",
+        var weapon = basic ? dev.mobarena.fullmod.data.FrameProfile.of(ArenaJson.obj(ArenaServer.definition(source),"weapon")) : null;
+        boolean heavyWeapon = weapon != null && (empowered || weapon.feedbackTier().equals("heavy"));
+        emit(source, target, null, "hit", execute ? "execute" : critical || heavyWeapon ? "heavy" : basic && !empowered ? "light" : "medium",
                 damageKind, "", periodic ? "periodic" : critical ? "critical" : empowered ? "empowered" : "", safe(skill), healthDealt, basic, false, serial);
     }
 

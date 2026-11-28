@@ -11,6 +11,7 @@ import v8_cast_timings
 import v9_copy_cleanup
 import v9_bee_sting
 import v9_charged_cross
+import page_frame_profiles
 
 
 def apply_reviewed_copy(catalog):
@@ -56,6 +57,7 @@ def compose(source):
             spark['description'] += note
     v9_bee_sting.update(catalog)
     v9_charged_cross.apply(catalog)
+    page_frame_profiles.apply(catalog)
     catalog['designVersion']=9
     return catalog
 

@@ -26,8 +26,8 @@ public final class ClientRegions {
     private static final class Area {
         final String hero, skill;
         final Vec3 origin, heading;
-        final long serverBorn;
-        final double clientBorn;
+        final boolean serverTimed;
+        final double born;
         JsonObject definition;
         Release release;
         float castScale, lengthOverride;
@@ -38,12 +38,16 @@ public final class ClientRegions {
         Area(Wire.Region message, String hero, String skill, double now) {
             this.hero = hero; this.skill = skill;
             origin = point(message); heading = direction(message);
-            serverBorn = message.serverTick() - message.age(); clientBorn = now - message.age();
-            checkpoint = message; until = now + message.duration();
             definition = runtimeDefinition(message, hero, skill);
+            serverTimed = ClientRoster.object(definition, "presentation").has("frameProfile");
+            born = packetTime(message, now) - message.age();
+            checkpoint = message; until = packetTime(message, now) + message.duration();
             castScale = message.castScale(); lengthOverride = message.lengthOverride();
             dragged = (message.flags() & Wire.REGION_DRAGGED) != 0;
             release = new Release(definition, origin, heading);
+        }
+        double packetTime(Wire.Region message, double receipt) {
+            return serverTimed ? message.serverTick() : receipt;
         }
     }
     private static final Map<Key, Area> AREAS = new LinkedHashMap<>();
@@ -72,7 +76,7 @@ public final class ClientRegions {
             var created = new Area(message, hero, skill, now);
             AREAS.put(key, created); remember(key, created.release, now);
         } else if (area != null && message.serverTick() >= area.checkpoint.serverTick()) {
-            area.until = now + message.duration();
+            area.until = area.packetTime(message, now) + message.duration();
             boolean dragged = (message.flags() & Wire.REGION_DRAGGED) != 0;
             if (message.castScale() != area.castScale || message.lengthOverride() != area.lengthOverride || dragged != area.dragged) {
                 area.definition = runtimeDefinition(message, hero, skill);
@@ -123,7 +127,7 @@ public final class ClientRegions {
             Area state = entry.getValue();
             if (frameTick >= state.until) continue;
             JsonObject area = ClientRoster.object(state.definition, "area");
-            double age = Math.max(0, frameTick - state.clientBorn);
+            double age = Math.max(0, frameTick - state.born);
             Wire.Region checkpoint = state.checkpoint;
             // START retains the original launch point even when replayed to a late viewer.
             double since = Math.max(0, age - (checkpoint.mode() == Wire.REGION_START ? 0 : checkpoint.age()));

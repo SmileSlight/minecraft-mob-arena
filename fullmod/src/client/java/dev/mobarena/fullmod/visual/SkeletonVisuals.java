@@ -242,6 +242,30 @@ public final class SkeletonVisuals {
         long tick = level.getGameTime();
         return active.stream().anyMatch(t -> t.fx.owner() == actor && t.kind.equals(kind) && tick - t.updated < t.fx.duration());
     }
+
+    /** Use the same flight sample as the thrown model, including the confirmed target correction. */
+    static void basicShadows(GpuSkillFx.Geometry geometry, ClientLevel level, float partial) {
+        if (timeline != level) return;
+        long tick = level.getGameTime();
+        for (Timed effect : active) {
+            if (geometry.quads.size() >= geometry.limit) return;
+            if (!effect.kind.startsWith("basic:") || tick-effect.updated >= effect.fx.duration()) continue;
+            var basic = ClientRoster.parseBasic(effect.kind);
+            if (!ClientRoster.ranged(basic.hero())) continue;
+            JsonObject style = PageCombatFeedback.basicStyle(basic.hero());
+            if (style.isEmpty() || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
+            JsonObject weapon = ClientRoster.object(ClientRoster.hero(basic.hero()), "weapon");
+            double age = tick-effect.start+partial;
+            Vec3 at = basicPosition(effect,level,partial,age,ClientRoster.number(weapon,"projectileSpeed",3));
+            PageSkillDecals.draw(geometry,style,weapon,"projectile",at,effect.direction,
+                    level.getEntity(effect.fx.owner()),-1,age,0,null,partial);
+        }
+    }
+
+    private static Vec3 basicPosition(Timed effect, ClientLevel level, float partial, double age, double speed) {
+        return effect.lock == null ? effect.origin.add(effect.direction.scale(age*speed))
+                : effect.lock.offset(level,speed,partial);
+    }
     /** Remaining ticks from the actual tracked status lease, including late tracking refreshes. */
     public static int statusRemainingTicks(int actor,String id) {
         var level = Minecraft.getInstance().level;
@@ -1032,7 +1056,7 @@ public final class SkeletonVisuals {
                 if(ClientRoster.ranged(basic.hero())) {
                     JsonObject weapon=ClientRoster.object(ClientRoster.hero(basic.hero()),"weapon");
                     double speed=ClientRoster.number(weapon,"projectileSpeed",3);
-                    Vec3 at = t.lock == null ? pos.add(t.direction.scale(age * speed)) : t.lock.offset(level, speed, partial);
+                    Vec3 at = basicPosition(t,level,partial,age,speed);
                     Vec3 direction = t.lock == null ? t.direction : t.lock.direction;
                     piece(ClientRoster.projectileSelector(basic.hero(),basic.charged()),at,facing(direction),1,1,1);
                 }

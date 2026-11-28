@@ -653,7 +653,8 @@ public final class ArenaServer {
                 : manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
         if (aim == null || aim.lengthSqr() < .00001) aim = Vec3.directionFromRotation(pitch, yaw);
         Vec3 direction = fixedDrag ? end.subtract(player.getEyePosition()) : aim;
-        if (combat.skills().stingBlocksBasic(now()) && combat.skills().bufferStingInput(now(), index, () -> {
+        if ((combat.skills().castBlocksBasic(now()) || combat.skills().hasQueuedCharge(index))
+                && combat.skills().bufferCastInput(now(), index, () -> {
             if (ready(player) && combat(player) == combat) {
                 castInput(player, index, sequence, phase, yaw, pitch, origin, end, selectedTarget, direction);
                 sync(player);
@@ -847,7 +848,7 @@ public final class ArenaServer {
         double dealt = healthDealt + absorbed;
         if (dealt <= 0) return false;
         recordCombat(source, target);
-        if (!("sting".equals(skill) && "bee".equals(heroId(source)))) CombatSounds.hit(source, target, critical);
+        if (!("sting".equals(skill) && "bee".equals(heroId(source)))) CombatSounds.hit(source, target, skill, basic, critical);
         if (!periodic) {
             int serial = nextCueSerial();
             StatusCountSync.confirmed(source, serial, target, impactCounts);

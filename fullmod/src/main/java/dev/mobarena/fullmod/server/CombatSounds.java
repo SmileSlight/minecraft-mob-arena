@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.data.FrameProfile;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,8 +16,14 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 public final class CombatSounds {
     private CombatSounds() {}
 
-    public static void basic(ServerPlayer owner, String phase) { play(owner, null, phase, owner.position()); }
-    public static void hit(ServerPlayer owner, LivingEntity target, boolean critical) {
+    public static void basic(ServerPlayer owner, String phase) {
+        if (phase.equals("kill") || FrameProfile.of(obj(ArenaServer.definition(owner),"weapon")) == null)
+            play(owner,null,phase,owner.position());
+    }
+    public static void hit(ServerPlayer owner, LivingEntity target, String skill, boolean basic, boolean critical) {
+        JsonObject hero = ArenaServer.definition(owner);
+        JsonObject action = basic ? obj(hero,"weapon") : skill == null ? null : obj(obj(hero,"skills"),skill);
+        if (FrameProfile.of(action) != null) return;
         play(owner, null, critical ? "crit" : "hit", target.position());
     }
     public static void skill(ServerPlayer owner, JsonObject skill, String phase) {

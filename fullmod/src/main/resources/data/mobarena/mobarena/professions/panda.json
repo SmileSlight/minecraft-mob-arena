@@ -95,6 +95,29 @@
         "type": "distance_at_most",
         "subject": "target",
         "value": 5
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "bamboo",
+          "origin": "body",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
       }
     },
     "roll": {
@@ -106,14 +129,29 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 150
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 4,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "bamboo",
+          "origin": "body",
+          "windupSource": "charge"
+        }
       },
       "name": "滚滚冲",
       "summary": "原地蓄力后滚向前方；蓄力越久，滚得越快、越远，命中范围越窄。",
@@ -194,7 +232,11 @@
         "ticks": 12,
         "arc": 0.12
       },
-      "movementRangeScale": 1
+      "movementRangeScale": 1,
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "nap": {
       "trigger": "cast",
@@ -207,13 +249,27 @@
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 70,
-            "amplitude": 0.025
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "bamboo",
+          "origin": "body",
+          "windupSource": "channel"
+        }
       },
       "name": "醉卧太极",
       "summary": "仰卧引导刷新护盾并嘲讽近敌，结束时反击并虚弱。",
@@ -296,6 +352,10 @@
       "startBuff": {
         "key": "panda_prone",
         "duration": 40
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "sneeze": {
@@ -307,14 +367,29 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 150
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castWindup": 5,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "bamboo",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "name": "大喷嚏",
       "summary": "单次扇形喷嚏击退敌人，并短暂缴械。",
@@ -357,6 +432,10 @@
         "length": 4,
         "angle": 85,
         "originHeight": 1.3
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "grove": {
@@ -368,14 +447,29 @@
       "input": "instant_area",
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 14,
           "cameraShake": {
-            "durationMs": 150
+            "durationMs": 70,
+            "amplitude": 0.025
           }
         },
-        "castWindup": 1,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 8,
+        "castRecovery": 4,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 8,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "bamboo",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
       "name": "翠竹困阵",
       "summary": "以可拆竹墙围困敌人，阵中获得吸血。",
@@ -435,6 +529,10 @@
           "falloff": "none",
           "linger": 0
         }
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "tai_chi_strike": {
@@ -476,6 +574,29 @@
         "subject": "self",
         "key": "panda_tai_chi_v6",
         "value": 3
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "bamboo",
+          "origin": "forelimb",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 100,
+          "cameraShake": {
+            "amplitude": 0.13,
+            "durationMs": 185
+          }
+        }
       }
     }
   },
@@ -494,17 +615,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 25,
+        "hitstopMs": 48,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.05,
+          "durationMs": 100
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 4,
+        "activeTicks": 2,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "heavy",
+        "soundFamily": "bamboo",
+        "origin": "forelimb",
+        "windupSource": "cast"
+      },
+      "castWindup": 4,
+      "castRecovery": 3
     },
     "unarmed": true
   },

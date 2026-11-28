@@ -14,6 +14,7 @@ import dev.mobarena.fullmod.client.ClientMotion;
 import dev.mobarena.fullmod.client.DefaultCostumes;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.HeroAppearance;
+import dev.mobarena.fullmod.client.PlayerActions;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import net.minecraft.client.Minecraft;
@@ -130,10 +131,11 @@ public final class NativeSkillScenes {
         ATTACHED.put(key, new Attached(fx, previous == null || kind.startsWith("visual:") ? now : previous.start, now));
     }
 
-    public static void clear() { ATTACHED.clear(); PARTICLE_LEASES.clear(); particlesThisTick = 0; BeeStingVisuals.clear(); }
-    static void reload() { loaded = false; MESHES.clear(); MESH_ORDER.clear(); PARTICLE_LEASES.clear(); }
+    public static void clear() { ATTACHED.clear(); PARTICLE_LEASES.clear(); particlesThisTick = 0; BeeStingVisuals.clear(); PageSkillParticle.clear(); }
+    static void reload() { loaded = false; MESHES.clear(); MESH_ORDER.clear(); PARTICLE_LEASES.clear(); PageSkillParticle.clear(); }
     public static void end(int actor) {
         BeeStingVisuals.endWard(actor);
+        PageSkillParticle.end(actor);
         ATTACHED.values().removeIf(value -> value.fx.owner() == actor);
         PARTICLE_LEASES.keySet().removeIf(key -> key.startsWith(actor + ":"));
     }
@@ -141,6 +143,24 @@ public final class NativeSkillScenes {
     static JsonObject profile(String hero, String skill) {
         ensureLoaded();
         return ClientRoster.object(ClientRoster.object(ClientRoster.object(ART, "skills"), hero), skill);
+    }
+
+    static JsonObject groundStyle(JsonObject scene) {
+        return ClientRoster.object(ClientRoster.object(scene, "visual"), "groundFx");
+    }
+
+    private static void bindStyle(JsonObject area, JsonObject scene, String hero, String skill) {
+        JsonObject style = groundStyle(scene);
+        if (style.isEmpty()) return;
+        area.add("_pageStyle", style);
+        area.addProperty("_pageHero", hero);
+        area.addProperty("_pageSkill", skill);
+    }
+
+    private static Vec3 castSocket(Entity actor, String hero, String skill, JsonObject style, float partial) {
+        if (actor == null || style.isEmpty()) return null;
+        return PlayerActions.castOrigin(actor.getId(), hero, skill, ClientRoster.string(style,"socket","body"),
+                actor.getPosition(partial), partial);
     }
 
     static int visualTicks(String hero, String skill, int phase, int requested) {
@@ -169,18 +189,27 @@ public final class NativeSkillScenes {
     }
 
     static float residueAlpha(String hero, String skill, double progress) {
+        if (!groundStyle(profile(hero,skill)).isEmpty()) return (float)Math.pow(1-Math.clamp(progress,0,1),2);
         double hold = Math.clamp(ClientRoster.number(ClientRoster.object(profile(hero, skill), "visual"), "tailHold", .35), 0, .8);
         double fade = Math.clamp((progress - hold) / Math.max(.1, 1 - hold), 0, 1);
         return (float)(1 - fade * fade * (3 - 2 * fade));
     }
 
     static void residue(GpuSkillFx.Geometry out, String hero, String skill, JsonObject area,
-                        Vec3 at, Vec3 heading, Entity actor, double ageTicks, float alpha,
+                        Vec3 at, Vec3 heading, Entity actor, double ageTicks, double tailAge, float alpha,
                         int serial, int flags, float partial) {
         if (!CombatVisibility.region(Minecraft.getInstance(), at)) return;
-        JsonArray fields = layers(profile(hero, skill), "field");
+        JsonObject scene = profile(hero, skill);
+        if (ClientRoster.flag(area,"_pageGroundTail"))
+            PageSkillDecals.draw(out,groundStyle(scene),area,"residue",at,heading,actor,-1,
+                    ageTicks - ClientRoster.number(area,"delay",0) + tailAge,0,null,partial);
+        int meshTail = residueTicks(hero,skill);
+        if (meshTail <= 0 || tailAge >= meshTail) return;
+        if (!groundStyle(scene).isEmpty()) alpha = (float)Math.pow(1-Math.clamp(tailAge/meshTail,0,1),2);
+        JsonArray fields = layers(scene, "field");
         if (fields.isEmpty()) return;
         JsonObject frame = area.deepCopy();
+        bindStyle(frame, scene, hero, skill);
         frame.addProperty("_visualTail", true);
         frame.addProperty("_empowered", (flags & Wire.CUE_EMPOWERED) != 0);
         renderLayers(out, fields, frame, at, heading, actor, ageTicks, .9999, alpha, false,
@@ -189,23 +218,34 @@ public final class NativeSkillScenes {
 
     /** Bounded vanilla accents consume only real cue/object/region positions. */
     static void particles(String hero, String skill, int phase, int actorId, int serial, Vec3 at, Vec3 heading) {
-        String stage = phase == Wire.CUE_CAST ? "cast" : phase == Wire.CUE_IMPACT ? "impact"
+        String stage = phase == Wire.CUE_WINDUP ? "windup" : phase == Wire.CUE_CAST ? "cast" : phase == Wire.CUE_IMPACT ? "impact"
                 : phase == Wire.CUE_PROJECTILE ? "projectile" : phase == Wire.CUE_FIELD_START ? "field"
                 : phase == Wire.CUE_FIELD_END ? "residue" : "";
         if (stage.isEmpty() || skill.isEmpty()) return;
         var level = Minecraft.getInstance().level;
         Entity actor = level == null ? null : level.getEntity(actorId);
-        if (phase == Wire.CUE_CAST && actor != null && (actor.isInvisible() || actor.isSpectator())) return;
+        boolean emitterPhase = phase == Wire.CUE_CAST || phase == Wire.CUE_WINDUP;
+        if (emitterPhase && actor instanceof LivingEntity living && !CombatVisibility.entity(Minecraft.getInstance(),living)) return;
         JsonObject scene = profile(hero, skill);
         // Real cells own the particles on walls and on the creeping cave web.
         if (phase == Wire.CUE_FIELD_START && ClientRoster.flag(ClientRoster.object(scene, "visual"), "layered")
                 && usesTerrain(layers(scene, stage))) return;
         String key = actorId + ":" + serial + ":" + phase + ":" + Math.round(at.x * 4) + ":" + Math.round(at.y * 4) + ":" + Math.round(at.z * 4);
-        if (phase == Wire.CUE_CAST && hero.equals("ender_dragon") && skill.equals("breath")) {
+        JsonObject style = groundStyle(scene);
+        if (phase == Wire.CUE_FIELD_START && !style.isEmpty()) {
+            JsonObject runtime = ClientRegions.definition(actorId, serial);
+            JsonObject area = ClientRoster.object(runtime == null ? ClientRoster.skill(hero,skill) : runtime,"area");
+            if (ClientRoster.number(area,"delay",0) > 0) stage = "warning";
+            else if (List.of("projectile","path").contains(ClientRoster.string(area,"anchor",""))) stage = "projectile";
+        }
+        if (emitterPhase && !style.isEmpty()) {
+            Vec3 socket = castSocket(actor,hero,skill,style,Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            if (socket != null) at = socket;
+        } else if (phase == Wire.CUE_CAST && hero.equals("ender_dragon") && skill.equals("breath")) {
             at = dragonMouth(actor, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
             if (at == null) return;
         }
-        emit(scene, stage, key, at, heading);
+        emit(scene, stage, key, actorId, at, heading);
     }
 
     private static Vec3 dragonMouth(Entity actor, float partial) {
@@ -221,7 +261,7 @@ public final class NativeSkillScenes {
         return false;
     }
 
-    private static void emit(JsonObject scene, String stage, String key, Vec3 at, Vec3 heading) {
+    private static void emit(JsonObject scene, String stage, String key, int actorId, Vec3 at, Vec3 heading) {
         var client = Minecraft.getInstance();
         var level = client.level;
         if (level == null || client.player == null || !finite(at) || at.distanceToSqr(client.player.position()) > 48 * 48
@@ -254,6 +294,12 @@ public final class NativeSkillScenes {
         PARTICLE_LEASES.put(key, tick);
         while (PARTICLE_LEASES.size() > 512) PARTICLE_LEASES.remove(PARTICLE_LEASES.keySet().iterator().next());
         Vec3 forward = finite(heading) && heading.lengthSqr() > 1e-8 ? heading.normalize() : Vec3.ZERO;
+        JsonObject style = groundStyle(scene);
+        if (!style.isEmpty()) {
+            particlesThisTick += PageSkillParticle.emit(client,actorId,style,accent,
+                    Math.min(64-particlesThisTick,count),at,forward);
+            return;
+        }
         for (int i = 0; i < count && particlesThisTick < 64; i++, particlesThisTick++) {
             double angle = i * 2.399963 + (tick % 17) * .17, radius = .05 + (i % 3) * .045;
             double x = Math.cos(angle), z = Math.sin(angle);
@@ -308,10 +354,25 @@ public final class NativeSkillScenes {
         if (phase == Wire.CUE_FIELD_START) progress = stage.equals("warning") ? ageTicks / Math.max(1, delay) : stageAge / duration;
         int target = region == null ? -1 : region.target();
         if (actor != null) target = ClientStatusCounts.cueTarget(actor.getId(), serial, target);
+        bindStyle(area, scene, hero, skill);
+        JsonObject pageStyle = groundStyle(scene);
+        // Only the live region owns its delayed warning. Confirmed target-foot rings are drawn
+        // from FeedbackPackets rather than a generic terminal animation or empty cast.
+        if (!pageStyle.isEmpty() && (phase == Wire.CUE_FIELD_START || phase == Wire.CUE_PROJECTILE
+                || phase == Wire.CUE_WINDUP && region == null)) {
+            PageSkillDecals.draw(out,pageStyle,area,stage,geometryAt,heading,actor,target,stageAge,progress,region,partial);
+        }
+        if (!pageStyle.isEmpty() && (stage.equals("cast") || stage.equals("impact"))) {
+            double ticks = Math.max(1, ClientRoster.number(ClientRoster.object(scene,"visual"),
+                    stage.equals("cast") ? "castTicks" : "impactTicks", 10));
+            // 100–180 ms expansion, followed by a seven-to-twelve tick photographic afterimage.
+            double trailing = 1 - Math.clamp((stageAge-3)/Math.clamp(ticks-3,7,12),0,1);
+            alpha = (float)(Math.min(1,.18+stageAge*1.12) * trailing * trailing);
+        }
         if (phase == Wire.CUE_FIELD_START && region != null && !stage.equals("warning")
                 && ClientRoster.flag(ClientRoster.object(scene, "visual"), "layered")
                 && Minecraft.getInstance().level.getGameTime() % 5 == Math.floorMod(serial, 5) && !usesTerrain(layers)) {
-            emit(scene, stage, region.actor() + ":" + serial + ":live", at, heading);
+            emit(scene, stage, region.actor() + ":" + serial + ":live", region.actor(), at, heading);
         }
         renderLayers(out, layers, area, geometryAt, heading, actor, stageAge, progress, alpha, false,
                 target, phase == Wire.CUE_IMPACT, serial, partial);
@@ -330,10 +391,15 @@ public final class NativeSkillScenes {
         JsonArray selected = layers(scene, stage);
         if (selected.isEmpty()) selected = layers(scene, "cast");
         JsonObject area = new JsonObject();
+        String hero = ClientRoster.string(binding,"hero",""), skill = ClientRoster.string(binding,"skill","");
+        bindStyle(area,scene,hero,skill);
         area.addProperty("radius", ClientRoster.number(binding, "radius", 1));
         area.addProperty("shape", "sphere"); area.addProperty("anchor", kind.equals("pad") || kind.contains("blob") ? "ground" : "projectile");
         float alpha = (float)Math.min(1, sample.remaining() / 5.0);
         double progress = Math.clamp(sample.age() / Math.max(1, sample.age() + sample.remaining()), 0, .9999);
+        JsonObject style = groundStyle(scene);
+        if (!style.isEmpty() && stage.equals("projectile"))
+            PageSkillDecals.draw(out,style,area,stage,sample.center(),sample.direction(),actor,-1,sample.age(),progress,null,partial);
         renderLayers(out, selected, area, sample.center(), sample.direction(), actor, sample.age(), progress, alpha, false,
                 -1, false, sample.serial(), partial);
         return true;
@@ -349,6 +415,7 @@ public final class NativeSkillScenes {
             if (ClientRoster.string(item.getAsJsonObject(), "space", "").equals("terrain")) selected.add(item);
         if (selected.isEmpty()) return;
         JsonObject area = new JsonObject();
+        bindStyle(area, scene, sample.hero(), sample.skill());
         double progress = Math.clamp(sample.age() / Math.max(1, sample.age() + sample.remaining()), 0, .9999);
         renderLayers(out, selected, area, sample.origin(), sample.direction(), actor, sample.age(), progress,
                 (float)Math.min(1, sample.remaining() / 5), false, -1, false, -1, partial, sample);
@@ -357,7 +424,7 @@ public final class NativeSkillScenes {
             List<Vec3> live = sample.cells();
             if (!live.isEmpty()) {
                 Vec3 cell = live.get((int)(level.getGameTime() / 4 % live.size()));
-                emit(scene, "field", sample.actor() + ":" + sample.serial() + ":terrain", cell.add(0,
+                emit(scene, "field", sample.actor() + ":" + sample.serial() + ":terrain", sample.actor(), cell.add(0,
                         sample.material().equals("cave_web") ? .06 : .36, 0), sample.direction());
             }
         }
@@ -418,9 +485,10 @@ public final class NativeSkillScenes {
                 continue;
             }
             if (!visual && scene.has("visual") && client.level.getGameTime() % 6 == Math.floorMod(value.fx.owner(), 6)) {
-                emit(scene, stage, value.fx.owner() + ":" + kind + ":active", at, direction);
+                emit(scene, stage, value.fx.owner() + ":" + kind + ":active", value.fx.owner(), at, direction);
             }
             JsonObject attachmentRule = new JsonObject();
+            bindStyle(attachmentRule,scene,"","");
             attachmentRule.addProperty("_privateStacks", privateStacks);
             if (visual) {
                 JsonObject binding = ClientRoster.object(ClientRoster.object(ART, "visuals"), kind.substring(7));
@@ -470,10 +538,13 @@ public final class NativeSkillScenes {
         double distance = at.distanceToSqr(out.eye);
         int allowance = distance < 24 * 24 ? 2048 : distance < 48 * 48 ? 1024 : 512;
         int stop = Math.min(out.limit, out.quads.size() + allowance);
+        JsonObject style = ClientRoster.object(area, "_pageStyle");
+        Vec3 socket = null;
         int index = 0;
         for (JsonElement element : layers) {
             if (!element.isJsonObject() || out.quads.size() >= stop) break;
             JsonObject layer = element.getAsJsonObject();
+            String semanticRole = ClientRoster.string(layer,"role","");
             if (layer.has("whenEmpowered") && ClientRoster.flag(layer, "whenEmpowered") != ClientRoster.flag(area, "_empowered")) {
                 index++; continue;
             }
@@ -502,17 +573,21 @@ public final class NativeSkillScenes {
             double length = Math.clamp(ClientRoster.number(area, "length", 1), .05, 128);
             boolean terminalFan = ClientRoster.flag(layer, "terminalFan") && shape.equals("line_fan");
             boolean fromMouth = ClientRoster.flag(layer, "fromDragonMouth");
-            if (fromMouth) {
+            boolean fromSocket = !style.isEmpty() && !visualTail && !attachment && ClientRoster.flag(layer, "sourceSocket");
+            if (fromSocket && socket == null)
+                socket = castSocket(actor, ClientRoster.string(area,"_pageHero",""),ClientRoster.string(area,"_pageSkill",""),style,partial);
+            if (fromSocket && socket != null) origin = socket;
+            else if (fromMouth) {
                 origin = dragonMouth(actor, partial);
                 if (origin == null) { index++; continue; }
             }
             if (link && actor != null) {
-                if (!fromMouth) origin = actor.getEyePosition(partial);
+                if (!fromMouth && !(fromSocket && socket != null)) origin = actor.getEyePosition(partial);
                 // Breath ends at the authorized ground pool even if an enemy inside it subsequently moves.
                 direction = (fromMouth ? at : targetPoint(targetId, at, partial)).subtract(origin);
                 length = Math.max(.01, direction.length());
                 scale = scale.multiply(1, 1, length * (ClientRoster.flag(layer, "forward") ? 1 : .5));
-            } else if (space.equals("actor") && actor != null && !visualTail && !fromMouth) {
+            } else if (space.equals("actor") && actor != null && !visualTail && !fromMouth && !fromSocket) {
                 origin = actor.getPosition(partial);
             } else if (space.equals("target")) {
                 origin = targetPoint(targetId, at, partial);
@@ -629,7 +704,7 @@ public final class NativeSkillScenes {
                     double clearance = actor != null && actor == Minecraft.getInstance().getCameraEntity()
                             ? Math.clamp((middle.distanceTo(out.eye) - .22) / .48, 0, 1) : 1;
                     int color = alpha(face.color, visibility * clearance);
-                    if ((color >>> 24) > 1) out.surface(a, b, c, d, color, face.material);
+                    if ((color >>> 24) > 1) PageSkillMaterials.surface(out,a,b,c,d,color,face.material,style,semanticRole);
                 }
             }
             index++;

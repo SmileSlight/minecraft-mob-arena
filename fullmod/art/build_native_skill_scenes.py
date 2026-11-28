@@ -155,8 +155,20 @@ def faces(part):
 def validate_scene(value, where, buffs):
     finite(value, where)
     visual = value.get('visual', {})
-    if not isinstance(visual, dict) or set(visual) - {'castTicks', 'impactTicks', 'fieldTailTicks', 'tailHold', 'particles', 'layered'}:
+    if not isinstance(visual, dict) or set(visual) - {'castTicks', 'impactTicks', 'fieldTailTicks', 'tailHold', 'particles', 'layered', 'groundFx'}:
         raise ValueError(f'{where}: unknown visual lifetime fields')
+    roles = {'attack', 'control', 'benefit'}
+    ground = visual.get('groundFx')
+    if ground is not None:
+        if (not isinstance(ground, dict) or ground.get('role') not in roles
+                or ground.get('socket') not in {'mouth','eye','tail','claw','weapon','core','feet','body','wing'}
+                or ground.get('pattern') not in {'ripple','hex','fracture','weave','current','ember'}
+                or ground.get('budget') not in {24, 48}):
+            raise ValueError(f'{where}: invalid ground effect role, origin, pattern or particle budget')
+        for role in roles:
+            color = ground.get(role)
+            if not isinstance(color, str) or len(color) != 7 or color[0] != '#' or any(c not in '0123456789abcdefABCDEF' for c in color[1:]):
+                raise ValueError(f'{where}: invalid {role} ground effect color')
     if 'layered' in visual and not isinstance(visual['layered'], bool):
         raise ValueError(f'{where}: layered must be a boolean')
     for key, maximum in (('castTicks',80), ('impactTicks',80), ('fieldTailTicks',40)):
@@ -190,6 +202,8 @@ def validate_scene(value, where, buffs):
         primitive_count = face_count = 0
         for item in layers:
             name = item.get('id', '')
+            if item.get('role', 'attack') not in roles or not isinstance(item.get('sourceSocket', False), bool):
+                raise ValueError(f'{where}.{name}: invalid semantic layer role or source socket flag')
             if not name or name in identities:
                 raise ValueError(f'{where}.{stage}: missing/duplicate layer ID {name}')
             identities.add(name)
@@ -292,10 +306,22 @@ def build(catalog=None, *, fingerprints=True):
     visual_sources = {}
     geometry_identities = set()
     for hero, definition in sorted(heroes.items()):
-        output['skills'][hero] = {}
-        author = owners[hero]
+        author = overlay if v8 else owners[hero]
+        output['skills'][hero] = {skill: author.build(hero, skill, rule)
+                                 for skill, rule in definition['skills'].items()}
+    for key, rule in buffs.items():
+        output['statuses'][key] = v7_vfx_scene_registry.status(key, rule) or status(key, rule)
+        if v8:
+            output['statuses'][key] = overlay.status(key, rule, output['statuses'][key])
+        if rule.get('privateMark') or rule.get('kind') in {'mark', 'debuff'} and rule.get('maxStacks', 1) > 1:
+            output['statuses'][key]['casterOnlyStacks'] = True
+    if v9:
+        import page_timing_fx_a, page_timing_fx_b, page_timing_fx_c, page_timing_fx_d
+        for author in (page_timing_fx_a, page_timing_fx_b, page_timing_fx_c, page_timing_fx_d):
+            author.apply(output, catalog)
+    for hero, definition in sorted(heroes.items()):
         for skill, rule in definition['skills'].items():
-            value = overlay.build(hero, skill, rule) if v8 else author.build(hero, skill, rule)
+            value = output['skills'][hero][skill]
             if not v8 and hero in v7_vfx_scene_registry.HEROES and hero in legacy_owners:
                 legacy = legacy_owners[hero].build(hero, skill, rule)
                 if stable(value['stages']) == stable(legacy['stages']):
@@ -320,7 +346,7 @@ def build(catalog=None, *, fingerprints=True):
             rows.append({'hero': hero, 'heroName': definition.get('name', hero), 'skill': skill,
                          'skillName': rule.get('name', skill), 'slot': rule.get('slot', 0),
                          'trigger': rule.get('trigger', ''), 'reference': ref, 'features': value['features'],
-                         'author': overlay.__name__ if v8 else v7_vfx_scene_registry.author_name(hero) if hero in v7_vfx_scene_registry.HEROES else author.__name__,
+                         'author': overlay.__name__ if v8 else v7_vfx_scene_registry.author_name(hero) if hero in v7_vfx_scene_registry.HEROES else owners[hero].__name__,
                          'edition': 'v9' if v9 else 'v8' if v8 else 'v7' if hero in v7_vfx_scene_registry.HEROES else 'v6',
                          'stages': stats, 'geometrySha256': fingerprint(stable(geometry).encode())})
             for effect in walk(rule):
@@ -329,7 +355,7 @@ def build(catalog=None, *, fingerprints=True):
                 if effect.get('type') == 'visual':
                     visual_sources.setdefault(effect['key'], []).append([hero, skill])
         try:
-            (overlay if v8 else author).build(hero, '__unknown_skill__', {})
+            (overlay if v8 else owners[hero]).build(hero, '__unknown_skill__', {})
         except KeyError:
             pass
         else:
@@ -357,12 +383,7 @@ def build(catalog=None, *, fingerprints=True):
             binding['byHero'] = {actor: {'hero': actor, 'skill': alternate, 'stage': 'impact'}
                                  for actor, alternate in VISUAL_OVERRIDES[key].items()}
         output['visuals'][key] = binding
-    for key, rule in buffs.items():
-        output['statuses'][key] = v7_vfx_scene_registry.status(key, rule) or status(key, rule)
-        if v8:
-            output['statuses'][key] = overlay.status(key, rule, output['statuses'][key])
-        if rule.get('privateMark') or rule.get('kind') in {'mark', 'debuff'} and rule.get('maxStacks', 1) > 1:
-            output['statuses'][key]['casterOnlyStacks'] = True
+    for key in buffs:
         validate_scene(output['statuses'][key], f'status.{key}', buffs)
         if not output['statuses'][key].get('hidden'):
             ref = output['statuses'][key]['reference']

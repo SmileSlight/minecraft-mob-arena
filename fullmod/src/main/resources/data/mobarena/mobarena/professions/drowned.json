@@ -112,6 +112,29 @@
             "key": "drowned_tide_v6"
           }
         ]
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "tide",
+          "origin": "feet",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
       }
     },
     "tines": {
@@ -121,14 +144,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
         "castWindup": 0,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 8,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "tide",
+          "origin": "weapon",
+          "windupSource": "area"
+        }
       },
       "name": "掷锚戟",
       "summary": "单发投锚，拉扯、伤害并缠绕落点敌人，留下潮汐区。",
@@ -172,7 +210,11 @@
         "hit": "once",
         "outline": "#56C7A9"
       },
-      "linkedPassive": "drowned_tide_v6"
+      "linkedPassive": "drowned_tide_v6",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "riptide": {
       "slot": 2,
@@ -181,14 +223,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
-        "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 1,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 6,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "tide",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
       "name": "激流突",
       "summary": "单段前突；从水中或潮汐区起跳更远，擦伤减速。",
@@ -244,6 +301,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#70D4CE"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "shore": {
@@ -253,14 +314,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
-        "castWindup": 1,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "tide",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
       "name": "返潮护盾",
       "summary": "震退近敌，为自己和友军净软控、回血，为友军施加黑盾。",
@@ -321,7 +397,11 @@
         "hit": "once",
         "outline": "#56C7A9"
       },
-      "linkedPassive": "drowned_tide_v6"
+      "linkedPassive": "drowned_tide_v6",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "surge": {
       "slot": 4,
@@ -330,15 +410,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 14,
           "cameraShake": {
             "durationMs": 70,
             "amplitude": 0.025
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 15,
+          "activeTicks": 2,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "thunder",
+          "origin": "weapon",
+          "windupSource": "channel"
+        }
       },
       "name": "引雷三叉戟",
       "summary": "引导连锁雷击，在最多三名敌人间弹射并减速。",
@@ -370,6 +464,10 @@
         "intervalTicks": 15,
         "interruptible": true,
         "interruptOnDamage": true
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "drowned_tide_v6": {
@@ -391,7 +489,30 @@
           "target": "self",
           "key": "drowned_hit"
         }
-      ]
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "tide",
+          "origin": "feet",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     }
   },
   "attackVisual": "drowned_hit",
@@ -409,17 +530,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 42,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.045,
+          "durationMs": 105
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "normal",
+        "soundFamily": "tide",
+        "origin": "weapon",
+        "windupSource": "cast"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "drowned",

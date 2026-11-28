@@ -9,8 +9,8 @@
   "v7Heroes": 20,
   "v7SkillRecords": 0,
   "v7AuthorCheck": "strict_original_reference_and_changed_authored_stages",
-  "sceneBytes": 2514391,
-  "structureNodes": 238897,
+  "sceneBytes": 2001472,
+  "structureNodes": 188759,
   "structureDepth": 11,
   "hiddenStatuses": 10,
   "privateStackStatuses": 4,
@@ -18,9 +18,9 @@
   "objects": 5,
   "semanticVisuals": 4,
   "heroShieldScenes": 16,
-  "uniqueSkillGeometries": 157,
+  "uniqueSkillGeometries": 160,
   "maxLayerFaces": 870,
-  "maxStageFaces": 1224,
+  "maxStageFaces": 1110,
   "catalogSha256": null,
   "referenceSha256": {
     "docs/art-concepts-v7-monsters/skill-vfx/08-bee-monster-vfx.jpg": null,
@@ -173,9 +173,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 3,
-          "parts": 65,
-          "faces": 406
+          "layers": 1,
+          "parts": 6,
+          "faces": 52
         },
         "projectile": {
           "layers": 0,
@@ -188,9 +188,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 6,
+          "faces": 52
         }
       },
       "geometrySha256": null
@@ -214,9 +214,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 50,
-          "faces": 310
+          "layers": 1,
+          "parts": 10,
+          "faces": 98
         },
         "warning": {
           "layers": 0,
@@ -224,9 +224,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 16,
-          "faces": 112
+          "layers": 1,
+          "parts": 10,
+          "faces": 98
         },
         "projectile": {
           "layers": 0,
@@ -234,14 +234,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 3,
-          "parts": 177,
-          "faces": 1212
+          "layers": 2,
+          "parts": 26,
+          "faces": 314
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 8,
+          "faces": 102
         }
       },
       "geometrySha256": null
@@ -276,8 +276,8 @@
         },
         "cast": {
           "layers": 3,
-          "parts": 20,
-          "faces": 152
+          "parts": 18,
+          "faces": 140
         },
         "projectile": {
           "layers": 0,
@@ -285,14 +285,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 144,
-          "faces": 1014
+          "layers": 1,
+          "parts": 6,
+          "faces": 40
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 6,
+          "faces": 52
         }
       },
       "geometrySha256": null
@@ -317,8 +317,8 @@
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 10,
+          "faces": 98
         },
         "warning": {
           "layers": 0,
@@ -326,9 +326,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 16,
-          "faces": 112
+          "layers": 1,
+          "parts": 10,
+          "faces": 98
         },
         "projectile": {
           "layers": 0,
@@ -336,14 +336,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 3,
-          "parts": 179,
-          "faces": 1224
+          "layers": 2,
+          "parts": 138,
+          "faces": 1110
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 6,
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -417,9 +417,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 12,
+          "faces": 48
         },
         "warning": {
           "layers": 0,
@@ -427,9 +427,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 3,
-          "parts": 28,
-          "faces": 186
+          "layers": 2,
+          "parts": 22,
+          "faces": 108
         },
         "projectile": {
           "layers": 0,
@@ -443,8 +443,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 10,
+          "faces": 60
         }
       },
       "geometrySha256": null
@@ -468,9 +468,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 12,
+          "faces": 48
         },
         "warning": {
           "layers": 1,
@@ -478,9 +478,9 @@
           "faces": 8
         },
         "cast": {
-          "layers": 2,
-          "parts": 19,
-          "faces": 132
+          "layers": 1,
+          "parts": 12,
+          "faces": 48
         },
         "projectile": {
           "layers": 0,
@@ -488,14 +488,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 4,
-          "parts": 112,
-          "faces": 672
+          "layers": 3,
+          "parts": 36,
+          "faces": 342
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 10,
+          "faces": 60
         }
       },
       "geometrySha256": null
@@ -520,8 +520,8 @@
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 12,
+          "faces": 48
         },
         "warning": {
           "layers": 0,
@@ -529,9 +529,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 3,
-          "parts": 21,
-          "faces": 184
+          "layers": 1,
+          "parts": 12,
+          "faces": 48
         },
         "projectile": {
           "layers": 0,
@@ -539,14 +539,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 61,
-          "faces": 408
+          "layers": 1,
+          "parts": 12,
+          "faces": 48
         },
         "impact": {
-          "layers": 2,
-          "parts": 22,
-          "faces": 156
+          "layers": 1,
+          "parts": 12,
+          "faces": 48
         }
       },
       "geometrySha256": null
@@ -571,8 +571,8 @@
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 12,
+          "faces": 48
         },
         "warning": {
           "layers": 0,
@@ -581,8 +581,8 @@
         },
         "cast": {
           "layers": 3,
-          "parts": 117,
-          "faces": 832
+          "parts": 121,
+          "faces": 816
         },
         "projectile": {
           "layers": 0,
@@ -595,9 +595,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 2,
-          "parts": 22,
-          "faces": 176
+          "layers": 1,
+          "parts": 10,
+          "faces": 60
         }
       },
       "geometrySha256": null
@@ -621,9 +621,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 16,
-          "faces": 108
+          "layers": 1,
+          "parts": 12,
+          "faces": 48
         },
         "warning": {
           "layers": 1,
@@ -632,8 +632,8 @@
         },
         "cast": {
           "layers": 2,
-          "parts": 32,
-          "faces": 232
+          "parts": 36,
+          "faces": 216
         },
         "projectile": {
           "layers": 0,
@@ -641,14 +641,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 4,
-          "parts": 129,
-          "faces": 848
+          "layers": 1,
+          "parts": 20,
+          "faces": 190
         },
         "impact": {
-          "layers": 2,
-          "parts": 20,
-          "faces": 160
+          "layers": 1,
+          "parts": 10,
+          "faces": 60
         }
       },
       "geometrySha256": null
@@ -729,9 +729,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 13,
-          "faces": 88
+          "layers": 1,
+          "parts": 8,
+          "faces": 28
         },
         "projectile": {
           "layers": 0,
@@ -744,9 +744,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 2,
-          "parts": 13,
-          "faces": 92
+          "layers": 1,
+          "parts": 10,
+          "faces": 38
         }
       },
       "geometrySha256": null
@@ -770,9 +770,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 11,
-          "faces": 76
+          "layers": 1,
+          "parts": 8,
+          "faces": 28
         },
         "warning": {
           "layers": 0,
@@ -780,9 +780,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 13,
-          "faces": 88
+          "layers": 1,
+          "parts": 8,
+          "faces": 28
         },
         "projectile": {
           "layers": 0,
@@ -791,13 +791,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 24,
-          "faces": 702
+          "parts": 13,
+          "faces": 54
         },
         "impact": {
-          "layers": 3,
-          "parts": 19,
-          "faces": 124
+          "layers": 1,
+          "parts": 10,
+          "faces": 38
         }
       },
       "geometrySha256": null
@@ -831,9 +831,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 3,
-          "parts": 15,
-          "faces": 104
+          "layers": 2,
+          "parts": 26,
+          "faces": 132
         },
         "projectile": {
           "layers": 0,
@@ -847,8 +847,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "parts": 6,
+          "faces": 30
         }
       },
       "geometrySha256": null
@@ -878,13 +878,13 @@
         },
         "warning": {
           "layers": 2,
-          "parts": 7,
-          "faces": 72
+          "parts": 5,
+          "faces": 96
         },
         "cast": {
-          "layers": 2,
-          "parts": 9,
-          "faces": 96
+          "layers": 1,
+          "parts": 4,
+          "faces": 60
         },
         "projectile": {
           "layers": 0,
@@ -892,14 +892,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 3,
-          "parts": 55,
-          "faces": 912
+          "layers": 1,
+          "parts": 18,
+          "faces": 74
         },
         "impact": {
-          "layers": 2,
-          "parts": 19,
-          "faces": 128
+          "layers": 1,
+          "parts": 5,
+          "faces": 64
         }
       },
       "geometrySha256": null
@@ -924,8 +924,8 @@
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 24
         },
         "warning": {
           "layers": 0,
@@ -933,9 +933,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 19,
-          "faces": 152
+          "layers": 1,
+          "parts": 4,
+          "faces": 24
         },
         "projectile": {
           "layers": 0,
@@ -949,8 +949,8 @@
         },
         "impact": {
           "layers": 2,
-          "parts": 13,
-          "faces": 92
+          "parts": 7,
+          "faces": 72
         }
       },
       "geometrySha256": null
@@ -984,9 +984,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 15,
-          "faces": 124
+          "layers": 1,
+          "parts": 6,
+          "faces": 28
         },
         "projectile": {
           "layers": 0,
@@ -1000,8 +1000,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 6,
+          "faces": 30
         }
       },
       "geometrySha256": null
@@ -1025,9 +1025,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 30,
-          "faces": 240
+          "layers": 1,
+          "parts": 7,
+          "faces": 34
         },
         "warning": {
           "layers": 0,
@@ -1035,9 +1035,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 12,
-          "faces": 96
+          "layers": 1,
+          "parts": 7,
+          "faces": 34
         },
         "projectile": {
           "layers": 0,
@@ -1045,14 +1045,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 4,
-          "parts": 116,
-          "faces": 896
+          "layers": 1,
+          "parts": 21,
+          "faces": 144
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 3,
+          "faces": 24
         }
       },
       "geometrySha256": null
@@ -1086,9 +1086,9 @@
           "faces": 8
         },
         "cast": {
-          "layers": 2,
-          "parts": 12,
-          "faces": 96
+          "layers": 1,
+          "parts": 6,
+          "faces": 28
         },
         "projectile": {
           "layers": 0,
@@ -1096,14 +1096,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 3,
-          "parts": 74,
-          "faces": 616
+          "layers": 1,
+          "parts": 8,
+          "faces": 64
         },
         "impact": {
-          "layers": 2,
-          "parts": 17,
-          "faces": 144
+          "layers": 1,
+          "parts": 3,
+          "faces": 24
         }
       },
       "geometrySha256": null
@@ -1128,7 +1128,7 @@
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
+          "parts": 8,
           "faces": 40
         },
         "warning": {
@@ -1137,9 +1137,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 3,
-          "parts": 55,
-          "faces": 346
+          "layers": 1,
+          "parts": 8,
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -1152,9 +1152,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 6,
+          "faces": 30
         }
       },
       "geometrySha256": null
@@ -1179,18 +1179,18 @@
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 1,
-          "faces": 12
+          "parts": 7,
+          "faces": 34
         },
         "warning": {
-          "layers": 1,
-          "parts": 1,
-          "faces": 24
+          "layers": 4,
+          "parts": 32,
+          "faces": 234
         },
         "cast": {
-          "layers": 2,
-          "parts": 12,
-          "faces": 96
+          "layers": 1,
+          "parts": 6,
+          "faces": 28
         },
         "projectile": {
           "layers": 0,
@@ -1198,14 +1198,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 4,
-          "parts": 112,
-          "faces": 816
+          "layers": 2,
+          "parts": 18,
+          "faces": 144
         },
         "impact": {
-          "layers": 2,
-          "parts": 26,
-          "faces": 180
+          "layers": 1,
+          "parts": 3,
+          "faces": 24
         }
       },
       "geometrySha256": null
@@ -1251,8 +1251,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 23,
-          "faces": 256
+          "parts": 3,
+          "faces": 24
         }
       },
       "geometrySha256": null
@@ -1286,9 +1286,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 15,
-          "faces": 124
+          "layers": 1,
+          "parts": 6,
+          "faces": 28
         },
         "projectile": {
           "layers": 0,
@@ -1302,8 +1302,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 6,
+          "faces": 30
         }
       },
       "geometrySha256": null
@@ -1337,9 +1337,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 18,
-          "faces": 124
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -1353,8 +1353,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 4,
+          "faces": 38
         }
       },
       "geometrySha256": null
@@ -1378,9 +1378,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 7,
-          "faces": 112
+          "layers": 1,
+          "parts": 4,
+          "faces": 38
         },
         "warning": {
           "layers": 1,
@@ -1389,8 +1389,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 12,
+          "faces": 60
         },
         "projectile": {
           "layers": 0,
@@ -1398,14 +1398,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 73,
-          "faces": 480
+          "layers": 1,
+          "parts": 12,
+          "faces": 60
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 12,
+          "faces": 60
         }
       },
       "geometrySha256": null
@@ -1435,13 +1435,13 @@
         },
         "warning": {
           "layers": 1,
-          "parts": 1,
-          "faces": 36
+          "parts": 4,
+          "faces": 38
         },
         "cast": {
-          "layers": 2,
-          "parts": 14,
-          "faces": 112
+          "layers": 1,
+          "parts": 6,
+          "faces": 48
         },
         "projectile": {
           "layers": 0,
@@ -1450,13 +1450,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 38
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 4,
+          "faces": 38
         }
       },
       "geometrySha256": null
@@ -1480,9 +1480,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 13,
-          "faces": 88
+          "layers": 1,
+          "parts": 4,
+          "faces": 38
         },
         "warning": {
           "layers": 0,
@@ -1490,9 +1490,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 70,
-          "faces": 528
+          "layers": 1,
+          "parts": 62,
+          "faces": 464
         },
         "projectile": {
           "layers": 0,
@@ -1506,8 +1506,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 4,
+          "faces": 38
         }
       },
       "geometrySha256": null
@@ -1542,8 +1542,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 4,
+          "faces": 38
         },
         "projectile": {
           "layers": 0,
@@ -1551,14 +1551,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 101,
-          "faces": 624
+          "layers": 1,
+          "parts": 32,
+          "faces": 384
         },
         "impact": {
           "layers": 2,
-          "parts": 26,
-          "faces": 180
+          "parts": 14,
+          "faces": 68
         }
       },
       "geometrySha256": null
@@ -1592,9 +1592,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 18,
-          "faces": 124
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -1608,8 +1608,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 5,
+          "faces": 42
         }
       },
       "geometrySha256": null
@@ -1685,14 +1685,14 @@
           "faces": 0
         },
         "warning": {
-          "layers": 2,
-          "parts": 9,
-          "faces": 90
+          "layers": 1,
+          "parts": 7,
+          "faces": 62
         },
         "cast": {
-          "layers": 2,
-          "parts": 16,
-          "faces": 118
+          "layers": 1,
+          "parts": 6,
+          "faces": 52
         },
         "projectile": {
           "layers": 0,
@@ -1700,14 +1700,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 59,
-          "faces": 524
+          "layers": 1,
+          "parts": 7,
+          "faces": 62
         },
         "impact": {
-          "layers": 2,
-          "parts": 28,
-          "faces": 192
+          "layers": 1,
+          "parts": 10,
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -1731,9 +1731,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 5,
+          "faces": 40
         },
         "warning": {
           "layers": 0,
@@ -1741,9 +1741,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 10,
-          "faces": 208
+          "layers": 1,
+          "parts": 6,
+          "faces": 52
         },
         "projectile": {
           "layers": 0,
@@ -1751,14 +1751,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 38,
-          "faces": 432
+          "layers": 1,
+          "parts": 6,
+          "faces": 52
         },
         "impact": {
-          "layers": 2,
-          "parts": 33,
-          "faces": 186
+          "layers": 1,
+          "parts": 10,
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -1782,9 +1782,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "warning": {
           "layers": 0,
@@ -1793,8 +1793,8 @@
         },
         "cast": {
           "layers": 2,
-          "parts": 12,
-          "faces": 92
+          "parts": 22,
+          "faces": 152
         },
         "projectile": {
           "layers": 0,
@@ -1802,14 +1802,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 69,
-          "faces": 556
+          "layers": 1,
+          "parts": 10,
+          "faces": 80
         },
         "impact": {
-          "layers": 2,
-          "parts": 15,
-          "faces": 114
+          "layers": 1,
+          "parts": 10,
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -1833,9 +1833,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 7,
-          "faces": 52
+          "layers": 1,
+          "parts": 3,
+          "faces": 46
         },
         "warning": {
           "layers": 0,
@@ -1844,8 +1844,8 @@
         },
         "cast": {
           "layers": 2,
-          "parts": 10,
-          "faces": 90
+          "parts": 5,
+          "faces": 64
         },
         "projectile": {
           "layers": 0,
@@ -1858,9 +1858,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 3,
-          "parts": 58,
-          "faces": 344
+          "layers": 2,
+          "parts": 13,
+          "faces": 126
         }
       },
       "geometrySha256": null
@@ -1894,9 +1894,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -1904,14 +1904,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 3,
-          "parts": 67,
-          "faces": 572
+          "layers": 1,
+          "parts": 5,
+          "faces": 68
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 10,
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -1945,9 +1945,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 32,
-          "faces": 208
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -1960,9 +1960,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 26,
+          "faces": 152
         }
       },
       "geometrySha256": null
@@ -1986,8 +1986,8 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 8,
+          "layers": 1,
+          "parts": 9,
           "faces": 64
         },
         "warning": {
@@ -1997,7 +1997,7 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
+          "parts": 9,
           "faces": 64
         },
         "projectile": {
@@ -2006,14 +2006,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 3,
-          "parts": 19,
-          "faces": 108
+          "layers": 1,
+          "parts": 2,
+          "faces": 6
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 9,
+          "faces": 64
         }
       },
       "geometrySha256": null
@@ -2037,9 +2037,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 6,
-          "faces": 48
+          "layers": 1,
+          "parts": 9,
+          "faces": 64
         },
         "warning": {
           "layers": 0,
@@ -2048,7 +2048,7 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
+          "parts": 9,
           "faces": 64
         },
         "projectile": {
@@ -2063,8 +2063,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 10,
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -2088,9 +2088,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "warning": {
           "layers": 0,
@@ -2098,9 +2098,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 20,
-          "faces": 124
+          "layers": 1,
+          "parts": 12,
+          "faces": 72
         },
         "projectile": {
           "layers": 0,
@@ -2108,14 +2108,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 43,
-          "faces": 330
+          "layers": 1,
+          "parts": 6,
+          "faces": 144
         },
         "impact": {
-          "layers": 2,
-          "parts": 24,
-          "faces": 168
+          "layers": 1,
+          "parts": 12,
+          "faces": 72
         }
       },
       "geometrySha256": null
@@ -2139,9 +2139,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 7,
-          "faces": 54
+          "layers": 1,
+          "parts": 9,
+          "faces": 64
         },
         "warning": {
           "layers": 0,
@@ -2150,7 +2150,7 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
+          "parts": 9,
           "faces": 64
         },
         "projectile": {
@@ -2159,14 +2159,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 3,
-          "parts": 56,
-          "faces": 728
+          "layers": 2,
+          "parts": 16,
+          "faces": 224
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 10,
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -2200,9 +2200,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 3,
-          "parts": 26,
-          "faces": 196
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -2215,9 +2215,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         }
       },
       "geometrySha256": null
@@ -2241,9 +2241,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 11,
-          "faces": 88
+          "layers": 1,
+          "parts": 2,
+          "faces": 16
         },
         "warning": {
           "layers": 0,
@@ -2252,8 +2252,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 2,
+          "faces": 16
         },
         "projectile": {
           "layers": 0,
@@ -2261,14 +2261,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 4,
-          "parts": 83,
-          "faces": 532
+          "layers": 2,
+          "parts": 25,
+          "faces": 282
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 2,
+          "faces": 16
         }
       },
       "geometrySha256": null
@@ -2293,8 +2293,8 @@
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 6,
+          "faces": 24
         },
         "warning": {
           "layers": 0,
@@ -2302,9 +2302,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 20,
-          "faces": 152
+          "layers": 1,
+          "parts": 6,
+          "faces": 24
         },
         "projectile": {
           "layers": 0,
@@ -2312,14 +2312,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 31,
-          "faces": 174
+          "layers": 1,
+          "parts": 4,
+          "faces": 48
         },
         "impact": {
-          "layers": 2,
-          "parts": 13,
-          "faces": 104
+          "layers": 1,
+          "parts": 1,
+          "faces": 8
         }
       },
       "geometrySha256": null
@@ -2343,9 +2343,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 5,
+          "faces": 40
         },
         "warning": {
           "layers": 0,
@@ -2353,9 +2353,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 3,
-          "parts": 32,
-          "faces": 208
+          "layers": 2,
+          "parts": 16,
+          "faces": 136
         },
         "projectile": {
           "layers": 0,
@@ -2369,8 +2369,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 8,
+          "faces": 72
         }
       },
       "geometrySha256": null
@@ -2394,9 +2394,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 21,
-          "faces": 120
+          "layers": 1,
+          "parts": 16,
+          "faces": 80
         },
         "warning": {
           "layers": 0,
@@ -2406,7 +2406,7 @@
         "cast": {
           "layers": 1,
           "parts": 8,
-          "faces": 64
+          "faces": 72
         },
         "projectile": {
           "layers": 0,
@@ -2414,14 +2414,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 4,
-          "parts": 115,
-          "faces": 848
+          "layers": 2,
+          "parts": 27,
+          "faces": 260
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 21,
+          "faces": 224
         }
       },
       "geometrySha256": null
@@ -2445,9 +2445,9 @@
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 5,
+          "faces": 40
         },
         "warning": {
           "layers": 0,
@@ -2457,7 +2457,7 @@
         "cast": {
           "layers": 2,
           "parts": 14,
-          "faces": 100
+          "faces": 108
         },
         "projectile": {
           "layers": 0,
@@ -2471,8 +2471,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 9,
+          "faces": 64
         }
       },
       "geometrySha256": null
@@ -2507,8 +2507,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 21,
+          "faces": 224
         },
         "projectile": {
           "layers": 0,
@@ -2517,13 +2517,13 @@
         },
         "field": {
           "layers": 3,
-          "parts": 53,
-          "faces": 344
+          "parts": 37,
+          "faces": 322
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 10,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -2557,9 +2557,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 10,
-          "faces": 78
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -2572,9 +2572,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 2,
-          "parts": 14,
-          "faces": 110
+          "layers": 1,
+          "parts": 6,
+          "faces": 36
         }
       },
       "geometrySha256": null
@@ -2588,10 +2588,7 @@
       "trigger": "basic_hit_or_blink",
       "reference": "docs/art-concepts/skill-vfx/14-enderman-vfx.jpg",
       "features": [
-        "Design 9 concrete material route enderman.gaze; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "The real target mark lease owns its cut-glass sign. Actual energy gains use benefit feedback."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -2607,9 +2604,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -2622,9 +2619,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         }
       },
       "geometrySha256": null
@@ -2638,18 +2635,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/14-enderman-vfx.jpg",
       "features": [
-        "Design 9 concrete material route enderman.ambush; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "The claw pulls a diagonal seam shut; a single deeper cut tears across the actual marked victim."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 4,
+          "faces": 36
         },
         "warning": {
           "layers": 0,
@@ -2658,8 +2652,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 4,
+          "faces": 36
         },
         "projectile": {
           "layers": 0,
@@ -2672,9 +2666,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 9,
+          "faces": 76
         }
       },
       "geometrySha256": null
@@ -2688,18 +2682,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/14-enderman-vfx.jpg",
       "features": [
-        "Design 9 concrete material route enderman.borrow; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "Violet fingers contract over channelled stone; the actual carry lease displays the finished brick."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 24
         },
         "warning": {
           "layers": 0,
@@ -2708,8 +2699,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 5,
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -2723,8 +2714,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 5,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -2738,18 +2729,15 @@
       "trigger": "variant",
       "reference": "docs/art-concepts/skill-vfx/14-enderman-vfx.jpg",
       "features": [
-        "Design 9 concrete material route enderman.hurl; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/projectile; duration=11; particles are bounded accents only"
+        "A mortared violet brick tumbles with the real projectile; the seams break open at confirmed impact."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 24
         },
         "warning": {
           "layers": 0,
@@ -2758,13 +2746,13 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 4,
+          "faces": 24
         },
         "projectile": {
-          "layers": 2,
-          "parts": 22,
-          "faces": 116
+          "layers": 1,
+          "parts": 6,
+          "faces": 42
         },
         "field": {
           "layers": 0,
@@ -2772,9 +2760,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 11,
+          "faces": 92
         }
       },
       "geometrySha256": null
@@ -2788,18 +2776,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/14-enderman-vfx.jpg",
       "features": [
-        "Design 9 concrete material route enderman.afterimage; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "A stationary split sheds tiny glass slivers beside the costume echo left at the origin."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 8,
+          "faces": 72
         },
         "warning": {
           "layers": 0,
@@ -2809,7 +2794,7 @@
         "cast": {
           "layers": 1,
           "parts": 8,
-          "faces": 64
+          "faces": 72
         },
         "projectile": {
           "layers": 0,
@@ -2823,8 +2808,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 5,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -2838,18 +2823,15 @@
       "trigger": "variant",
       "reference": "docs/art-concepts/skill-vfx/14-enderman-vfx.jpg",
       "features": [
-        "Design 9 concrete material route enderman.return_image; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "An anchored fold draws in at the original image."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 8,
+          "faces": 72
         },
         "warning": {
           "layers": 0,
@@ -2859,7 +2841,7 @@
         "cast": {
           "layers": 1,
           "parts": 8,
-          "faces": 64
+          "faces": 72
         },
         "projectile": {
           "layers": 0,
@@ -2873,8 +2855,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 4,
+          "faces": 36
         }
       },
       "geometrySha256": null
@@ -2888,18 +2870,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/14-enderman-vfx.jpg",
       "features": [
-        "Design 9 concrete material route enderman.court; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=70; particles are bounded accents only"
+        "Bent void masonry propagates through three connected fault lines inside the stationary marked court."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 8,
+          "faces": 72
         },
         "warning": {
           "layers": 0,
@@ -2908,8 +2887,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 5,
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -2918,13 +2897,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 26,
-          "faces": 190
+          "parts": 9,
+          "faces": 96
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 8,
+          "faces": 72
         }
       },
       "geometrySha256": null
@@ -2938,18 +2917,15 @@
       "trigger": "variant",
       "reference": "docs/art-concepts/skill-vfx/14-enderman-vfx.jpg",
       "features": [
-        "Design 9 concrete material route enderman.frenzy_step; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "Paired crossing rakes accelerate out of the court step and close like shears on its marked victim."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 8,
+          "faces": 72
         },
         "warning": {
           "layers": 0,
@@ -2959,7 +2935,7 @@
         "cast": {
           "layers": 1,
           "parts": 8,
-          "faces": 64
+          "faces": 72
         },
         "projectile": {
           "layers": 0,
@@ -2973,8 +2949,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 8,
+          "faces": 72
         }
       },
       "geometrySha256": null
@@ -2988,10 +2964,7 @@
       "trigger": "kill",
       "reference": "docs/art-concepts/skill-vfx/14-enderman-vfx.jpg",
       "features": [
-        "Design 9 concrete material route enderman.rift_return; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "Cooldown return trails are emitted by successful reductions on the actual beneficiary."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -3007,9 +2980,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -3022,9 +2995,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         }
       },
       "geometrySha256": null
@@ -3038,10 +3011,7 @@
       "trigger": "trait",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/15-ghast-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route ghast.return_to_sender; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "The first qualifying object impact emits resource return feedback for the actual positive mana delta."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -3057,9 +3027,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -3072,9 +3042,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         }
       },
       "geometrySha256": null
@@ -3088,18 +3058,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/15-ghast-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route ghast.tear; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "Heat gathers between the lips, followed by a real ceramic tear and a fiery shattering core."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 32
         },
         "warning": {
           "layers": 0,
@@ -3108,13 +3075,13 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 32
         },
         "projectile": {
           "layers": 1,
-          "parts": 26,
-          "faces": 226
+          "parts": 12,
+          "faces": 116
         },
         "field": {
           "layers": 0,
@@ -3123,8 +3090,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 15,
+          "faces": 126
         }
       },
       "geometrySha256": null
@@ -3138,18 +3105,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/15-ghast-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route ghast.feint; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "The identical ceramic tear opens into a blind ash plume."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 4,
+          "faces": 32
         },
         "warning": {
           "layers": 0,
@@ -3158,13 +3122,13 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 32
         },
         "projectile": {
           "layers": 1,
-          "parts": 26,
-          "faces": 226
+          "parts": 12,
+          "faces": 116
         },
         "field": {
           "layers": 0,
@@ -3173,8 +3137,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 15,
+          "faces": 126
         }
       },
       "geometrySha256": null
@@ -3188,18 +3152,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/15-ghast-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route ghast.updraft; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "Two opalescent ribbons slip past the flanks and separate into cool mist; the ethereal body remains open."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 44
         },
         "warning": {
           "layers": 0,
@@ -3208,8 +3169,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 4,
+          "faces": 44
         },
         "projectile": {
           "layers": 0,
@@ -3223,8 +3184,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 4,
+          "faces": 44
         }
       },
       "geometrySha256": null
@@ -3238,18 +3199,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/15-ghast-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route ghast.salvo; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/follow; duration=41; particles are bounded accents only"
+        "The jaw compresses before each real artillery tear; paired exhaust folds roll outward on the repulse lease."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 32
         },
         "warning": {
           "layers": 1,
@@ -3258,23 +3216,23 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 44
         },
         "projectile": {
           "layers": 1,
-          "parts": 26,
-          "faces": 226
+          "parts": 13,
+          "faces": 124
         },
         "field": {
           "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "parts": 4,
+          "faces": 32
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 15,
+          "faces": 126
         }
       },
       "geometrySha256": null
@@ -3288,10 +3246,7 @@
       "trigger": "hurt",
       "reference": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/16-guardian-v8-icons.jpg",
       "features": [
-        "Design 9 concrete material route guardian.quill; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "One short bronze quill splinter at the confirmed attacker on retaliation."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -3307,9 +3262,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -3323,8 +3278,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 3,
+          "faces": 20
         }
       },
       "geometrySha256": null
@@ -3338,18 +3293,15 @@
       "trigger": "cast",
       "reference": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/16-guardian-v8-icons.jpg",
       "features": [
-        "Design 9 concrete material route guardian.thread; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/lock; duration=31; particles are bounded accents only"
+        "The eyelid lenses converge into a thin, sustained filament linking the actual single eye and locked target."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 12,
+          "faces": 72
         },
         "warning": {
           "layers": 1,
@@ -3358,8 +3310,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 12,
+          "faces": 72
         },
         "projectile": {
           "layers": 0,
@@ -3368,13 +3320,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 7,
-          "faces": 44
+          "parts": 6,
+          "faces": 54
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 5,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -3388,18 +3340,15 @@
       "trigger": "cast",
       "reference": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/16-guardian-v8-icons.jpg",
       "features": [
-        "Design 9 concrete material route guardian.flick; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "Six green optical plates open like an aperture and remain focused around the eye for its real status."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 12,
+          "faces": 72
         },
         "warning": {
           "layers": 0,
@@ -3408,8 +3357,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 12,
+          "faces": 72
         },
         "projectile": {
           "layers": 0,
@@ -3424,7 +3373,7 @@
         "impact": {
           "layers": 1,
           "parts": 12,
-          "faces": 96
+          "faces": 72
         }
       },
       "geometrySha256": null
@@ -3438,18 +3387,15 @@
       "trigger": "cast",
       "reference": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/16-guardian-v8-icons.jpg",
       "features": [
-        "Design 9 concrete material route guardian.scale; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "Amber barbs raise along the fish and unseat as one outward fan across the actual repulse radius."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 15,
+          "faces": 110
         },
         "warning": {
           "layers": 0,
@@ -3458,8 +3404,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 15,
+          "faces": 110
         },
         "projectile": {
           "layers": 0,
@@ -3468,13 +3414,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 42,
-          "faces": 324
+          "parts": 30,
+          "faces": 220
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 5,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -3488,18 +3434,15 @@
       "trigger": "cast",
       "reference": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/16-guardian-v8-icons.jpg",
       "features": [
-        "Design 9 concrete material route guardian.prism; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=line/fixed; duration=1; particles are bounded accents only"
+        "A faceted eye splits the spectrum within each confirmed reflection segment, with a brief watery contact spray."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 12,
+          "faces": 72
         },
         "warning": {
           "layers": 0,
@@ -3508,8 +3451,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 12,
+          "faces": 72
         },
         "projectile": {
           "layers": 0,
@@ -3518,13 +3461,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 7,
-          "faces": 44
+          "parts": 6,
+          "faces": 54
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 5,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -3538,10 +3481,7 @@
       "trigger": "trait",
       "reference": "docs/art-concepts/skill-vfx/17-iron-golem-vfx.jpg",
       "features": [
-        "Design 9 concrete material route iron_golem.cracks; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "The four crack thresholds follow the server golem_damage_stage HUD, including recovery and passive break."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -3557,9 +3497,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 11,
-          "faces": 82
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "projectile": {
           "layers": 0,
@@ -3572,9 +3512,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 16,
-          "faces": 120
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         }
       },
       "geometrySha256": null
@@ -3588,18 +3528,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/17-iron-golem-vfx.jpg",
       "features": [
-        "Design 9 concrete material route iron_golem.uppercut; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=cone/fixed; duration=1; particles are bounded accents only"
+        "An iron fist compresses before the delayed cone; warm knuckle planes sweep up into the confirmed knock-up."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 6,
+          "faces": 48
         },
         "warning": {
           "layers": 1,
@@ -3608,8 +3545,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 11,
-          "faces": 82
+          "parts": 6,
+          "faces": 48
         },
         "projectile": {
           "layers": 0,
@@ -3618,13 +3555,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 63,
-          "faces": 462
+          "parts": 8,
+          "faces": 64
         },
         "impact": {
           "layers": 1,
-          "parts": 16,
-          "faces": 120
+          "parts": 6,
+          "faces": 48
         }
       },
       "geometrySha256": null
@@ -3638,18 +3575,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/17-iron-golem-vfx.jpg",
       "features": [
-        "Design 9 concrete material route iron_golem.poppy; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "A folded poppy opens in the palm; actual shield recipients wear iron guard plates and a living flower."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 10,
+          "faces": 56
         },
         "warning": {
           "layers": 0,
@@ -3658,8 +3592,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 11,
-          "faces": 82
+          "parts": 10,
+          "faces": 56
         },
         "projectile": {
           "layers": 0,
@@ -3667,14 +3601,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 63,
-          "faces": 462
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "impact": {
           "layers": 1,
-          "parts": 16,
-          "faces": 120
+          "parts": 8,
+          "faces": 76
         }
       },
       "geometrySha256": null
@@ -3688,18 +3622,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/17-iron-golem-vfx.jpg",
       "features": [
-        "Design 9 concrete material route iron_golem.repair; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "A hard ground punch fractures the floor; warm replacement rivets and green tendrils return to the caster afterward."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 6,
+          "faces": 48
         },
         "warning": {
           "layers": 0,
@@ -3707,9 +3638,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 11,
-          "faces": 82
+          "layers": 2,
+          "parts": 14,
+          "faces": 124
         },
         "projectile": {
           "layers": 0,
@@ -3718,13 +3649,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 63,
-          "faces": 462
+          "parts": 12,
+          "faces": 96
         },
         "impact": {
           "layers": 1,
-          "parts": 16,
-          "faces": 120
+          "parts": 6,
+          "faces": 48
         }
       },
       "geometrySha256": null
@@ -3738,18 +3669,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/17-iron-golem-vfx.jpg",
       "features": [
-        "Design 9 concrete material route iron_golem.watch; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/lock; duration=30; particles are bounded accents only"
+        "Two open forearms clamp on the single restrained victim; each pressure pulse releases flecks of iron."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 6,
+          "faces": 48
         },
         "warning": {
           "layers": 0,
@@ -3758,8 +3686,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 11,
-          "faces": 82
+          "parts": 6,
+          "faces": 48
         },
         "projectile": {
           "layers": 0,
@@ -3768,13 +3696,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 63,
-          "faces": 462
+          "parts": 10,
+          "faces": 76
         },
         "impact": {
           "layers": 1,
-          "parts": 16,
-          "faces": 120
+          "parts": 6,
+          "faces": 48
         }
       },
       "geometrySha256": null
@@ -3788,10 +3716,8 @@
       "trigger": "kill",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/18-killer-rabbit-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route killer_rabbit.belly; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "killer_rabbit.belly | rabbit-kill-soft-fur-and-restored-stride",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -3808,8 +3734,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 6,
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -3823,8 +3749,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 6,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -3838,18 +3764,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/18-killer-rabbit-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route killer_rabbit.roll; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "killer_rabbit.roll | rabbit-forepaws-twin-slashes",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 6,
+          "faces": 32
         },
         "warning": {
           "layers": 1,
@@ -3858,7 +3782,7 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
+          "parts": 12,
           "faces": 64
         },
         "projectile": {
@@ -3868,13 +3792,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 26,
-          "faces": 182
+          "parts": 12,
+          "faces": 48
         },
         "impact": {
           "layers": 1,
           "parts": 12,
-          "faces": 96
+          "faces": 64
         }
       },
       "geometrySha256": null
@@ -3888,18 +3812,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/18-killer-rabbit-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route killer_rabbit.nap; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "killer_rabbit.nap | rabbit-incisors-close",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 6,
+          "faces": 32
         },
         "warning": {
           "layers": 0,
@@ -3908,8 +3830,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 6,
+          "faces": 32
         },
         "projectile": {
           "layers": 0,
@@ -3923,8 +3845,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 6,
+          "faces": 32
         }
       },
       "geometrySha256": null
@@ -3938,10 +3860,8 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/18-killer-rabbit-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route killer_rabbit.sneeze; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "killer_rabbit.sneeze | rabbit-backstep-hind-paw-scrape",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -3958,8 +3878,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 6,
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -3973,8 +3893,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 6,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -3988,18 +3908,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/18-killer-rabbit-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route killer_rabbit.grove; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=cone/fixed; duration=2; particles are bounded accents only"
+        "killer_rabbit.grove | rabbit-crosscut-from-paws",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 6,
+          "faces": 32
         },
         "warning": {
           "layers": 0,
@@ -4008,7 +3926,7 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
+          "parts": 12,
           "faces": 64
         },
         "projectile": {
@@ -4018,13 +3936,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 26,
-          "faces": 182
+          "parts": 10,
+          "faces": 74
         },
         "impact": {
           "layers": 1,
           "parts": 12,
-          "faces": 96
+          "faces": 64
         }
       },
       "geometrySha256": null
@@ -4038,10 +3956,8 @@
       "trigger": "linked_area",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/19-magma-cube-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route magma_cube.hearth; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "magma_cube.hearth | magma-landing-crust-closes",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -4058,8 +3974,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 18,
+          "faces": 120
         },
         "projectile": {
           "layers": 0,
@@ -4068,13 +3984,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "parts": 21,
+          "faces": 112
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 21,
+          "faces": 112
         }
       },
       "geometrySha256": null
@@ -4088,18 +4004,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/19-magma-cube-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route magma_cube.splash; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "magma_cube.splash | magma-falling-plate-lips",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 18,
+          "faces": 120
         },
         "warning": {
           "layers": 0,
@@ -4108,8 +4022,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 18,
+          "faces": 120
         },
         "projectile": {
           "layers": 0,
@@ -4118,13 +4032,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "parts": 24,
+          "faces": 160
         },
         "impact": {
           "layers": 1,
           "parts": 12,
-          "faces": 96
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -4138,18 +4052,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/19-magma-cube-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route magma_cube.spring; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "magma_cube.spring | magma-spring-core-exhale",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 18,
+          "faces": 120
         },
         "warning": {
           "layers": 1,
@@ -4158,8 +4070,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 18,
+          "faces": 120
         },
         "projectile": {
           "layers": 0,
@@ -4168,13 +4080,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "parts": 21,
+          "faces": 112
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 9,
+          "faces": 60
         }
       },
       "geometrySha256": null
@@ -4188,18 +4100,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/19-magma-cube-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route magma_cube.vent; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=line/fixed; duration=1; particles are bounded accents only"
+        "magma_cube.vent | magma-mouth-stream-ignition",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 18,
+          "faces": 120
         },
         "warning": {
           "layers": 0,
@@ -4208,8 +4118,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 12,
+          "faces": 96
         },
         "projectile": {
           "layers": 0,
@@ -4218,13 +4128,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "parts": 12,
+          "faces": 96
         },
         "impact": {
           "layers": 1,
           "parts": 12,
-          "faces": 96
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -4238,10 +4148,8 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/19-magma-cube-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route magma_cube.caldera; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=ring/ground; duration=48; particles are bounded accents only"
+        "magma_cube.caldera | magma-caldera-seeder",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -4258,8 +4166,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 18,
+          "faces": 120
         },
         "projectile": {
           "layers": 0,
@@ -4268,13 +4176,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "parts": 36,
+          "faces": 240
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 21,
+          "faces": 112
         }
       },
       "geometrySha256": null
@@ -4288,10 +4196,8 @@
       "trigger": "health_spent",
       "reference": "docs/art-concepts/skill-vfx/20-mutant-zombie-vfx.jpg",
       "features": [
-        "Design 9 concrete material route mutant_zombie.frenzy; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "mutant_zombie.frenzy | mutant-health-spend-tensed-fibres",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -4308,8 +4214,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 6,
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -4323,8 +4229,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 6,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -4338,18 +4244,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/20-mutant-zombie-vfx.jpg",
       "features": [
-        "Design 9 concrete material route mutant_zombie.lunge; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "mutant_zombie.lunge | mutant-both-forearms-drive",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 9,
+          "faces": 48
         },
         "warning": {
           "layers": 0,
@@ -4358,8 +4262,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 9,
+          "faces": 48
         },
         "projectile": {
           "layers": 0,
@@ -4368,13 +4272,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 26,
-          "faces": 182
+          "parts": 21,
+          "faces": 140
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 9,
+          "faces": 60
         }
       },
       "geometrySha256": null
@@ -4388,28 +4292,26 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/20-mutant-zombie-vfx.jpg",
       "features": [
-        "Design 9 concrete material route mutant_zombie.rend; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/ground; duration=1; particles are bounded accents only"
+        "mutant_zombie.rend | mutant-open-grip-grit",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 5,
+          "faces": 36
         },
         "warning": {
-          "layers": 1,
-          "parts": 1,
-          "faces": 36
+          "layers": 2,
+          "parts": 6,
+          "faces": 72
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 9,
+          "faces": 48
         },
         "projectile": {
           "layers": 0,
@@ -4418,13 +4320,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 63,
-          "faces": 462
+          "parts": 21,
+          "faces": 140
         },
         "impact": {
           "layers": 1,
           "parts": 12,
-          "faces": 96
+          "faces": 80
         }
       },
       "geometrySha256": null
@@ -4438,17 +4340,15 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/20-mutant-zombie-vfx.jpg",
       "features": [
-        "Design 9 concrete material route mutant_zombie.ironhide; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "mutant_zombie.ironhide | mutant-finished-regeneration",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
+          "parts": 6,
           "faces": 40
         },
         "warning": {
@@ -4458,8 +4358,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 10,
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -4473,8 +4373,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 10,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -4488,18 +4388,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts/skill-vfx/20-mutant-zombie-vfx.jpg",
       "features": [
-        "Design 9 concrete material route mutant_zombie.carrion; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/ground; duration=1; particles are bounded accents only"
+        "mutant_zombie.carrion | mutant-rising-clods",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 9,
+          "faces": 48
         },
         "warning": {
           "layers": 0,
@@ -4508,8 +4406,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 9,
+          "faces": 48
         },
         "projectile": {
           "layers": 0,
@@ -4518,13 +4416,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 63,
-          "faces": 462
+          "parts": 30,
+          "faces": 200
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 15,
+          "faces": 100
         }
       },
       "geometrySha256": null
@@ -4538,10 +4436,8 @@
       "trigger": "hurt",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/21-panda-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route panda.belly; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "panda.belly | panda-received-blow-bamboo-breath",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -4558,8 +4454,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 4,
+          "faces": 20
         },
         "projectile": {
           "layers": 0,
@@ -4573,8 +4469,8 @@
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 4,
+          "faces": 20
         }
       },
       "geometrySha256": null
@@ -4588,18 +4484,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/21-panda-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route panda.roll; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=line/fixed; duration=14; particles are bounded accents only"
+        "panda.roll | panda-leading-shoulder-leaves",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 10,
+          "faces": 50
         },
         "warning": {
           "layers": 0,
@@ -4609,7 +4503,7 @@
         "cast": {
           "layers": 1,
           "parts": 8,
-          "faces": 64
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -4618,13 +4512,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 45,
-          "faces": 300
+          "parts": 8,
+          "faces": 64
         },
         "impact": {
           "layers": 1,
           "parts": 12,
-          "faces": 96
+          "faces": 60
         }
       },
       "geometrySha256": null
@@ -4638,18 +4532,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/21-panda-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route panda.nap; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/follow; duration=31; particles are bounded accents only"
+        "panda.nap | panda-prone-palm-press",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 6,
+          "faces": 80
         },
         "warning": {
           "layers": 1,
@@ -4659,7 +4551,7 @@
         "cast": {
           "layers": 1,
           "parts": 8,
-          "faces": 64
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -4667,14 +4559,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 45,
-          "faces": 300
+          "layers": 2,
+          "parts": 18,
+          "faces": 140
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 8,
+          "faces": 40
         }
       },
       "geometrySha256": null
@@ -4688,18 +4580,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/21-panda-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route panda.sneeze; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=cone/fixed; duration=1; particles are bounded accents only"
+        "panda.sneeze | panda-muzzle-gust",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 4,
+          "faces": 20
         },
         "warning": {
           "layers": 0,
@@ -4708,8 +4598,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 14,
+          "faces": 92
         },
         "projectile": {
           "layers": 0,
@@ -4718,13 +4608,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 45,
-          "faces": 300
+          "parts": 14,
+          "faces": 92
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 10,
+          "faces": 50
         }
       },
       "geometrySha256": null
@@ -4738,18 +4628,16 @@
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/21-panda-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route panda.grove; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=60; particles are bounded accents only"
+        "panda.grove | panda-sows-bamboo-seeds",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
           "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "parts": 6,
+          "faces": 30
         },
         "warning": {
           "layers": 0,
@@ -4758,8 +4646,8 @@
         },
         "cast": {
           "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "parts": 10,
+          "faces": 50
         },
         "projectile": {
           "layers": 0,
@@ -4767,14 +4655,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 45,
-          "faces": 300
+          "layers": 2,
+          "parts": 44,
+          "faces": 164
         },
         "impact": {
           "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "parts": 10,
+          "faces": 50
         }
       },
       "geometrySha256": null
@@ -4788,10 +4676,8 @@
       "trigger": "attack",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/21-panda-monster-vfx.jpg",
       "features": [
-        "Design 9 concrete material route panda.tai_chi_strike; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "panda.tai_chi_strike | panda-empowered-palm-leaves",
+        "Actor sockets, server footprint, confirmed contact and visual residue have separate leases."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -4809,7 +4695,7 @@
         "cast": {
           "layers": 1,
           "parts": 8,
-          "faces": 64
+          "faces": 40
         },
         "projectile": {
           "layers": 0,
@@ -4822,9 +4708,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 16,
+          "faces": 130
         }
       },
       "geometrySha256": null

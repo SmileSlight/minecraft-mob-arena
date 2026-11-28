@@ -87,7 +87,30 @@
           "target": "self",
           "amount": 18
         }
-      ]
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "thunder",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "spark": {
       "slot": 1,
@@ -96,14 +119,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "thunder",
+          "origin": "core",
+          "windupSource": "charge"
+        }
       },
       "name": "感电爆",
       "summary": "蓄力电爆；命中感电目标向另外两敌弹射。",
@@ -162,6 +200,10 @@
         "duration": 1,
         "hit": "once",
         "outline": "#76E3F5"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "leap": {
@@ -171,14 +213,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 6,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "thunder",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "name": "雷弧穿刺",
       "summary": "单段直线穿刺，沿途伤敌并直接感电。",
@@ -224,6 +281,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#76E3F5"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "defuse": {
@@ -233,14 +294,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
-        "castWindup": 1,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "thunder",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "name": "泄压黑盾",
       "summary": "泄怒净化软控，获得黑盾；高怒点燃高压引信。",
@@ -281,7 +357,11 @@
           "amount": -30
         }
       ],
-      "input": "instant_buff"
+      "input": "instant_buff",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "overload": {
       "slot": 4,
@@ -290,14 +370,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 120,
+          "hitstopMs": 100,
           "cameraShake": {
-            "durationMs": 250
+            "durationMs": 185,
+            "amplitude": 0.13
           }
         },
         "castWindup": 0,
-        "castRecovery": 8,
-        "castAim": "accept"
+        "castRecovery": 6,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 40,
+          "activeTicks": 4,
+          "cancelableTicks": 8,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "thunder",
+          "origin": "feet",
+          "windupSource": "area"
+        }
       },
       "name": "交雷审判",
       "summary": "四道斜向雷痕随身展开，短暂预警后降下真伤。高压引信会将外端的敌人拉回中心。",
@@ -406,6 +501,10 @@
         "hit": "once",
         "outline": "#76E3F5",
         "diagonalCross": true
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "anger_hit": {
@@ -448,6 +547,29 @@
         "type": "resource_at_least",
         "subject": "self",
         "value": 50
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "light",
+          "soundFamily": "thunder",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 16,
+          "cameraShake": {
+            "amplitude": 0.015,
+            "durationMs": 65
+          }
+        }
       }
     },
     "anger_hurt": {
@@ -468,7 +590,30 @@
           "target": "self",
           "amount": 14
         }
-      ]
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "thunder",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     }
   },
   "attackVisual": "fuse_spark",
@@ -486,17 +631,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 20,
+        "hitstopMs": 42,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.045,
+          "durationMs": 105
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "normal",
+        "soundFamily": "thunder",
+        "origin": "body",
+        "windupSource": "cast"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "charged_creeper",

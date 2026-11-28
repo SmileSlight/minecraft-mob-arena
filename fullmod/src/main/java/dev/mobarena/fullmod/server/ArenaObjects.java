@@ -230,7 +230,18 @@ public final class ArenaObjects implements AutoCloseable {
         if (!object.hitResourceAwarded && resource > 0 && distance >= range * range
                 && !ArenaStatuses.has(object.caster, "break_passive")) {
             object.hitResourceAwarded = true;
-            ArenaServer.resource(object.caster, resource);
+            var combat = ArenaServer.combat(object.caster);
+            if (combat == null) return;
+            double before = combat.resource();
+            combat.resource(resource);
+            double gained = combat.resource() - before;
+            if (gained > 0) {
+                String passive = str(combat.hero, "passiveId", object.skill);
+                try (var feedback = ArenaHitFeedback.scope(object.caster, passive, object.id)) {
+                    ArenaHitFeedback.benefit(object.caster, object.caster, victim, "resource", gained,
+                            str(obj(combat.hero, "resource"), "type", "mana"));
+                }
+            }
         }
     }
     private static String damageType(ObjectState object) {

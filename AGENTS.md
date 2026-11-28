@@ -1,6 +1,10 @@
 # MobArena 开发交接
 
-## 当前交付 · 蜜蜂尾针和苦力怕蓄爆
+## 当前交付 · 名册前两页技能
+
+Fabric 0.9.0-alpha.6 的范围和启动说明见[阶段与特效验收](docs/acceptance/v9/two-roster-pages/README.zh-CN.md)。前两页按标准八人分页；蜜蜂 R 走独立的已验收路径。调整通用阶段前先核对已有的蓄力、引导与地面预警时钟。
+
+## 上次交付 · 蜜蜂尾针和苦力怕蓄爆
 
 Fabric 0.9.0-alpha.5 的[参考与时序](docs/design-bundles/bee-sting/skill-spec-08-bee-r-sting.zh-CN.md)和[试玩交接](docs/acceptance/v9/bee-sting-and-creepers/README.zh-CN.md)记录蜜蜂 R、两种苦力怕 Q 与闪电苦力怕 R。改动地面示意时一并核对服务端命中方向，改动蓄力时核对满蓄、主动取消和迟到松键三条入口。
 

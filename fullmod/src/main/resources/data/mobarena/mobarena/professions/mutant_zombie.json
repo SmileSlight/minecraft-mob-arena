@@ -91,7 +91,30 @@
           "duration": 120,
           "perRank": 0.003
         }
-      ]
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "earth",
+          "origin": "body",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "lunge": {
       "trigger": "cast",
@@ -102,14 +125,29 @@
       "input": "instant_area",
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
         "castWindup": 0,
-        "castRecovery": 8,
-        "castAim": "accept"
+        "castRecovery": 4,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "earth",
+          "origin": "forelimb",
+          "windupSource": "charge"
+        }
       },
       "name": "巨臂重锤",
       "summary": "蓄力横砸并拆除掩体，长蓄力可将敌人击飞。",
@@ -176,6 +214,10 @@
         "minMultiplier": 1,
         "maxMultiplier": 2,
         "scaleRadius": false
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "rend": {
@@ -187,14 +229,29 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castRecovery": 4,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 11,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "earth",
+          "origin": "hand",
+          "windupSource": "area"
+        }
       },
       "name": "抛石",
       "summary": "支付生命向远处抛掷巨石，砸伤并眩晕敌人。",
@@ -234,6 +291,10 @@
         "every": 1,
         "hit": "once",
         "range": 10
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "ironhide": {
@@ -245,14 +306,29 @@
       "input": "instant_buff",
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "earth",
+          "origin": "body",
+          "windupSource": "channel"
+        }
       },
       "name": "吞腐再生",
       "summary": "支付生命进入高韧性引导，完成后大量回复生命。",
@@ -283,6 +359,10 @@
       "startBuff": {
         "key": "mutant_zombie_regeneration_v6",
         "duration": 40
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "carrion": {
@@ -296,12 +376,31 @@
         "feedback": {
           "hitstopMs": 100,
           "cameraShake": {
-            "durationMs": 220
+            "durationMs": 185,
+            "amplitude": 0.13
           }
         },
-        "castWindup": 0,
-        "castRecovery": 9,
-        "castAim": "accept"
+        "castWindup": 1,
+        "castRecovery": 4,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 4,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "earth",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       },
       "name": "三连撼地狂砸",
       "summary": "连续跳起重砸三次，期间可选择下一落点；不重新选点则在原地再砸。",
@@ -374,17 +473,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 35,
+        "hitstopMs": 48,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.05,
+          "durationMs": 100
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 5,
+        "activeTicks": 2,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "heavy",
+        "soundFamily": "earth",
+        "origin": "forelimb",
+        "windupSource": "cast"
+      },
+      "castWindup": 5,
+      "castRecovery": 3
     }
   },
   "id": "mutant_zombie",

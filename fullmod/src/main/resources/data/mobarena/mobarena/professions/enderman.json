@@ -86,7 +86,30 @@
           "perRank": 2
         }
       ],
-      "blinkRadius": 4
+      "blinkRadius": 4,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "void",
+          "origin": "hand",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "ambush": {
       "slot": 1,
@@ -95,14 +118,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
-        "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 1,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 3,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "void",
+          "origin": "hand",
+          "windupSource": "cast"
+        }
       },
       "name": "虚空背袭",
       "summary": "单次闪到带印记敌人背后，背刺并减速。",
@@ -142,7 +180,11 @@
         "key": "enderman_offended_060",
         "value": 1
       },
-      "targetRange": 12
+      "targetRange": 12,
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "borrow": {
       "slot": 2,
@@ -151,14 +193,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
-        "castWindup": 1,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castWindup": 2,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 2,
+          "activeTicks": 1,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "void",
+          "origin": "hand",
+          "windupSource": "cast"
+        }
       },
       "name": "攫砖",
       "summary": "抱起影砖，再次施放可以投出；拆毁敌方掩体能强化投掷。",
@@ -181,7 +238,11 @@
           "amount": 0,
           "duration": 80
         }
-      ]
+      ],
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "hurl": {
       "slot": 2,
@@ -190,14 +251,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castWindup": 4,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "control",
+          "soundFamily": "void",
+          "origin": "hand",
+          "windupSource": "cast"
+        }
       },
       "name": "影掷",
       "summary": "投出影砖造成伤害和眩晕，刚拆墙时追加伤害。",
@@ -256,6 +332,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#AA846B"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "afterimage": {
@@ -265,14 +345,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 3,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "void",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "name": "紫雾留影",
       "summary": "留下与自己外观相同的假身，向前闪烁并隐身，随后可返回。",
@@ -336,7 +431,11 @@
         }
       ],
       "movementRangeScale": 1,
-      "blinkOverWall": true
+      "blinkOverWall": true,
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "return_image": {
       "slot": 3,
@@ -345,14 +444,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
         "castWindup": 0,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 3,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "void",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "name": "归影",
       "summary": "再次施放紫雾留影，回到留下假身的位置。",
@@ -381,7 +495,11 @@
           }
         }
       ],
-      "activationBuff": "enderman_anchor_060"
+      "activationBuff": "enderman_anchor_060",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "court": {
       "slot": 4,
@@ -390,14 +508,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
-        "castWindup": 1,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castWindup": 5,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "void",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
       "name": "末地夜庭公审",
       "summary": "夜庭群挂印记，短暂解锁高频折影并加速。",
@@ -439,6 +572,10 @@
         "every": 70,
         "hit": "once",
         "outline": "#C875FF"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "frenzy_step": {
@@ -448,14 +585,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
-        "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 1,
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 3,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "void",
+          "origin": "hand",
+          "windupSource": "cast"
+        }
       },
       "name": "夜庭 · 折影",
       "summary": "夜庭内更低消耗、更短冷却的近距背袭。",
@@ -482,7 +634,11 @@
         "key": "enderman_offended_060",
         "value": 1
       },
-      "targetRange": 8
+      "targetRange": 8,
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "rift_return": {
       "slot": 0,
@@ -517,7 +673,30 @@
           "percent": 0.5
         }
       ],
-      "hostileTrigger": true
+      "hostileTrigger": true,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "void",
+          "origin": "body",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     }
   },
   "attackVisual": "enderman_offense_060",
@@ -535,17 +714,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 16,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 65
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "void",
+        "origin": "hand",
+        "windupSource": "cast"
+      },
+      "castWindup": 3,
+      "castRecovery": 1
     }
   },
   "id": "enderman",

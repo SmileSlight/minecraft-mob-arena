@@ -130,6 +130,8 @@ def apply(hero, skill, rule, value, legacy):
     stages = value['stages']
     for stage, names in RESTORE[hero][skill].items():
         old = {item['id']: item for item in legacy['stages'][stage]}
+        if stage == 'windup' and not old and not rule.get('presentation', {}).get('castWindup') and not rule.get('charge') and not rule.get('channel'):
+            continue
         for name in names:
             item = deepcopy(old[name])
             # Stage particles, the solid silhouette, and the luminous trim share the same lease.

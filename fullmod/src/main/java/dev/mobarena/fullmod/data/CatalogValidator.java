@@ -70,6 +70,7 @@ public final class CatalogValidator {
             JsonObject hero = object(entry.getValue(), path);
             FeedbackProfile.validate(hero, path);
             FeedbackProfile.validate(obj(hero, "weapon"), path + ".weapon");
+            frameProfile(obj(hero, "weapon"), path + ".weapon");
             boolField(obj(hero, "weapon"), "unarmed", path + ".weapon");
             boolField(hero, "riderInertia", path);
             if (hero.has("combatRadii")) {
@@ -817,6 +818,7 @@ public final class CatalogValidator {
         }
     }
     private static void castPresentation(JsonObject skill, String trigger, String path) {
+        frameProfile(skill, path);
         var presentation = obj(skill, "presentation");
         boolean authored = presentation.has("castWindup") || presentation.has("castRecovery") || presentation.has("castAim");
         if (!authored) return;
@@ -827,6 +829,28 @@ public final class CatalogValidator {
         exactInteger(presentation, "castRecovery", 6, 0, 40, castPath);
         text(presentation, "castAim", 16, castPath);
         choice(str(presentation, "castAim", "accept"), Set.of("accept", "release"), castPath + ".castAim");
+    }
+
+    private static void frameProfile(JsonObject item, String path) {
+        JsonObject presentation = obj(item, "presentation");
+        if (!presentation.has("frameProfile")) return;
+        path += ".presentation.frameProfile";
+        JsonObject profile = obj(presentation, "frameProfile");
+        require(profile.keySet().containsAll(Set.of("windupTicks", "activeTicks", "cancelableTicks",
+                "bufferTicks", "windupMoveSpeedMult", "interruptibleBy", "interruptCooldownTicks",
+                "earlyDash", "feedbackTier", "soundFamily", "origin", "windupSource")), path, "incomplete frame profile");
+        exactInteger(profile, "windupTicks", 0, 0, 400, path);
+        exactInteger(profile, "activeTicks", 1, 1, 400, path);
+        exactInteger(profile, "cancelableTicks", 0, 0, 100, path);
+        exactInteger(profile, "bufferTicks", 0, 0, 3, path);
+        exactInteger(profile, "interruptCooldownTicks", 0, 0, 40, path);
+        scalar(profile, "windupMoveSpeedMult", 1, 0, 1, path);
+        boolField(profile, "earlyDash", path);
+        choice(str(profile,"interruptibleBy",""), Set.of("STANDARD","HARD_CC_ONLY","NONE"), path+".interruptibleBy");
+        choice(str(profile,"feedbackTier",""), Set.of("light","normal","control","heavy","utility"), path+".feedbackTier");
+        choice(str(profile,"windupSource",""), Set.of("cast","area","charge","channel","trigger","basic"), path+".windupSource");
+        choice(str(profile,"origin",""), Set.of("tail","mouth","eye","forelimb","weapon","core","feet","wing","hand","body"), path+".origin");
+        text(profile, "soundFamily", 24, path);
     }
 
     private static void projectile(JsonObject container, String path) {

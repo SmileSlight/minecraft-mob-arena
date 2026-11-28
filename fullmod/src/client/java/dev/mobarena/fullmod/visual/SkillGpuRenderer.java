@@ -67,11 +67,14 @@ final class SkillGpuRenderer {
         try {
             ensure(width, height, postEffects);
             BufferBuilder builder = new BufferBuilder(cpu, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            for (GpuSkillFx.Quad quad : frame.quads()) {
-                vertex(builder, quad.a()); vertex(builder, quad.b()); vertex(builder, quad.c()); vertex(builder, quad.d());
+            int solidIndices = 0;
+            for (GpuSkillFx.Quad quad : frame.quads()) if (PageSkillMaterials.writesDepth(quad)) {
+                putQuad(builder, quad);
+                solidIndices += 6;
             }
+            for (GpuSkillFx.Quad quad : frame.quads()) if (!PageSkillMaterials.writesDepth(quad)) putQuad(builder, quad);
             try (MeshData mesh = builder.buildOrThrow()) {
-                draw(mesh, frame, context, output, depth, width, height, postEffects);
+                draw(mesh, frame, context, output, depth, width, height, postEffects, solidIndices);
             }
             cpu.clear();
         } catch (RuntimeException failure) {
@@ -83,7 +86,7 @@ final class SkillGpuRenderer {
 
     private static void ensure(int width, int height, boolean postEffects) {
         if (!pipelinesChecked) {
-            for (RenderPipeline pipeline : new RenderPipeline[]{SkillRenderPipelines.SURFACE, SkillRenderPipelines.FLAT, SkillRenderPipelines.EMISSION,
+            for (RenderPipeline pipeline : new RenderPipeline[]{SkillRenderPipelines.SURFACE, SkillRenderPipelines.FLAT, SkillRenderPipelines.SOLID, SkillRenderPipelines.EMISSION,
                     SkillRenderPipelines.BLUR, SkillRenderPipelines.COMPOSITE}) {
                 if (!RenderSystem.getDevice().precompilePipeline(pipeline).isValid())
                     throw new IllegalStateException("Shader pipeline failed: " + pipeline.getLocation());
@@ -115,6 +118,10 @@ final class SkillGpuRenderer {
         builder.addVertex(vertex.x(), vertex.y(), vertex.z()).setUv(vertex.u(), vertex.v()).setColor(vertex.color());
     }
 
+    private static void putQuad(BufferBuilder builder, GpuSkillFx.Quad quad) {
+        vertex(builder, quad.a()); vertex(builder, quad.b()); vertex(builder, quad.c()); vertex(builder, quad.d());
+    }
+
     private static void writeUniform(CommandEncoder encoder, MappableRingBuffer buffer, float a, float b, float c, float d) {
         try (GpuBuffer.MappedView view = encoder.mapBuffer(buffer.currentBuffer(), false, true)) {
             var bytes = view.data().order(ByteOrder.nativeOrder());
@@ -123,7 +130,7 @@ final class SkillGpuRenderer {
     }
 
     private static void draw(MeshData mesh, GpuSkillFx.Frame frame, WorldRenderContext context,
-                             GpuTextureView output, GpuTextureView depth, int width, int height, boolean postEffects) {
+                             GpuTextureView output, GpuTextureView depth, int width, int height, boolean postEffects, int solidIndices) {
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         try (GpuBuffer.MappedView view = encoder.mapBuffer(vertices.currentBuffer().slice(0, mesh.vertexBuffer().remaining()), false, true)) {
             view.data().put(mesh.vertexBuffer());
@@ -131,10 +138,6 @@ final class SkillGpuRenderer {
         writeUniform(encoder, frameUniform, frame.time(), 1f / width, 1f / height, frame.warp());
         writeUniform(encoder, horizontalUniform, 2f / width, 0, 0, 0);
         writeUniform(encoder, verticalUniform, 0, 2f / height, 0, 0);
-        if (postEffects) {
-            encoder.copyTextureToTexture(output.texture(), scene.getColorTexture(), 0, 0, 0, 0, 0, width, height);
-            encoder.clearColorTexture(emission.getColorTexture(), 0);
-        }
         Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(context.matrices().last().pose());
         GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(modelView,
                 new Vector4f(1, 1, 1, 1), new Vector3f(), new Matrix4f());
@@ -142,11 +145,20 @@ final class SkillGpuRenderer {
         GpuBuffer indexBuffer = indices.getBuffer(mesh.drawState().indexCount());
         // The first lookup may upload the texture, which requires an idle command encoder.
         GpuTextureView honeycomb = Minecraft.getInstance().getTextureManager().getTexture(HONEYCOMB).getTextureView();
-        geometry(encoder, postEffects ? SkillRenderPipelines.SURFACE : SkillRenderPipelines.FLAT, output, depth,
-                mesh.drawState().indexCount(), transform, indexBuffer, indices.type(), honeycomb);
-        if (postEffects) {
+        int translucentIndices = mesh.drawState().indexCount() - solidIndices;
+        if (solidIndices > 0)
+            geometry(encoder,SkillRenderPipelines.SOLID,output,depth,0,solidIndices,transform,indexBuffer,indices.type(),honeycomb);
+        if (postEffects && translucentIndices > 0) {
+            encoder.copyTextureToTexture(output.texture(), scene.getColorTexture(), 0, 0, 0, 0, 0, width, height);
+            encoder.clearColorTexture(emission.getColorTexture(), 0);
+        }
+        if (translucentIndices > 0) {
+            geometry(encoder, postEffects ? SkillRenderPipelines.SURFACE : SkillRenderPipelines.FLAT, output, depth,
+                    solidIndices, translucentIndices, transform, indexBuffer, indices.type(), honeycomb);
+        }
+        if (postEffects && translucentIndices > 0) {
             geometry(encoder, SkillRenderPipelines.EMISSION, emission.getColorTextureView(), depth,
-                    mesh.drawState().indexCount(), transform, indexBuffer, indices.type(), honeycomb);
+                    solidIndices,translucentIndices, transform, indexBuffer, indices.type(), honeycomb);
             screen(encoder, SkillRenderPipelines.BLUR, emission.getColorTextureView(), blurA.getColorTextureView(), horizontalUniform.currentBuffer());
             screen(encoder, SkillRenderPipelines.BLUR, blurA.getColorTextureView(), blurB.getColorTextureView(), verticalUniform.currentBuffer());
             screen(encoder, SkillRenderPipelines.COMPOSITE, blurB.getColorTextureView(), output, null);
@@ -155,7 +167,7 @@ final class SkillGpuRenderer {
     }
 
     private static void geometry(CommandEncoder encoder, RenderPipeline pipeline, GpuTextureView output,
-                                 GpuTextureView depth, int count, GpuBufferSlice transform,
+                                 GpuTextureView depth, int firstIndex, int count, GpuBufferSlice transform,
                                  GpuBuffer indexBuffer, VertexFormat.IndexType indexType, GpuTextureView honeycomb) {
         try (RenderPass pass = encoder.createRenderPass(() -> "MobArena " + pipeline.getLocation(), output,
                 OptionalInt.empty(), depth, OptionalDouble.empty())) {
@@ -168,7 +180,7 @@ final class SkillGpuRenderer {
                 pass.bindTexture("SceneSampler", scene.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             pass.setVertexBuffer(0, vertices.currentBuffer());
             pass.setIndexBuffer(indexBuffer, indexType);
-            pass.drawIndexed(0, 0, count, 1);
+            pass.drawIndexed(0, firstIndex, count, 1);
         }
     }
 

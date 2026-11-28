@@ -103,7 +103,30 @@
           "duration": 30
         }
       ],
-      "hostileTrigger": true
+      "hostileTrigger": true,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "fang",
+          "origin": "feet",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "roll": {
       "slot": 1,
@@ -112,14 +135,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
         "castWindup": 0,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 6,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "fang",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "name": "跃咬",
       "summary": "两次充能的前跃撕咬，减速并留下裂口。",
@@ -174,6 +212,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#CACDBC"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "nap": {
@@ -183,14 +225,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 105,
+            "amplitude": 0.045
           }
         },
-        "castWindup": 1,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castWindup": 3,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 1,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "fang",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "name": "噬喉",
       "summary": "单体撕咬按已损生命增伤，消耗裂口进一步强化并重伤。",
@@ -267,7 +324,11 @@
           }
         }
       ],
-      "targetRange": 2.6
+      "targetRange": 2.6,
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "sneeze": {
       "slot": 3,
@@ -276,17 +337,36 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 6,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "fang",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "input": "aimed",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      },
       "name": "脱刃步",
       "summary": "背离选定敌人跳开，沿目标到自己的连线拉开距离。",
       "description": "选定9格内可见的敌人，沿该目标指向自己的直线继续远离，后跃最多3.2格。墙壁会缩短跳跃距离。",
@@ -311,14 +391,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 5,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "control",
+          "soundFamily": "fang",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "name": "赤瞳断头斩",
       "summary": "扇形真实伤害，低于18%生命时无视护盾直接斩杀。",
@@ -351,6 +446,10 @@
         "duration": 2,
         "every": 1,
         "hit": "once"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     }
   },
@@ -369,17 +468,33 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 10,
+        "hitstopMs": 16,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 65
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 3,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "fang",
+        "origin": "mouth",
+        "windupSource": "cast"
+      },
+      "castWindup": 2,
+      "castRecovery": 1
     }
   },
   "id": "killer_rabbit",

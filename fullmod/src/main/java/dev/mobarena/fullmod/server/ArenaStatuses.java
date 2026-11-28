@@ -352,17 +352,20 @@ public final class ArenaStatuses {
     }
     static void refreshControl(ServerPlayer player) { movement(player); }
     private static void movement(LivingEntity target) {
+        double frameSpeed = 1;
         if (target instanceof ServerPlayer player) {
             int mask = (!canMove(target) ? Wire.CONTROL_MOVE | Wire.CONTROL_JUMP : 0)
                     | (has(target, "grounded") ? Wire.CONTROL_JUMP : 0)
                     | (!canAttack(target) ? Wire.CONTROL_ATTACK : 0) | (!canCast(target) ? Wire.CONTROL_CAST : 0)
                     | (has(target, "suppression") ? Wire.CONTROL_SUPPRESSION : 0);
             var combat = ArenaServer.combat(player);
-            if (combat != null) combat.skills().interruptStingIfControlled();
+            if (combat != null) combat.skills().interruptWindupIfControlled();
             boolean charging = combat != null && combat.skills().chargeMovementLocked();
             boolean sting = combat != null && combat.skills().stingMovementLocked(ArenaServer.now());
-            if (charging || sting) mask |= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP;
-            long until = charging || sting ? clock + 12 : clock;
+            if (combat != null) frameSpeed = combat.skills().frameMoveSpeed(ArenaServer.now());
+            boolean frozen = charging || sting || frameSpeed == 0;
+            if (frozen) mask |= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP;
+            long until = frozen ? clock + 24 : clock;
             var states = STATES.getOrDefault(target, Map.of());
             for (String key : states.keySet()) {
                 Layer layer = best(target, key);
@@ -376,7 +379,7 @@ public final class ArenaStatuses {
         speed.removeModifier(additive); speed.removeModifier(ratio);
         double extra = bonus(target, "move_speed");
         if (extra != 0) speed.addOrUpdateTransientModifier(new AttributeModifier(additive, extra, AttributeModifier.Operation.ADD_VALUE));
-        double multiply = canMove(target) ? multiplier(target, "move_speed") : 0;
+        double multiply = canMove(target) ? multiplier(target, "move_speed") * frameSpeed : 0;
         if (multiply != 1) speed.addOrUpdateTransientModifier(new AttributeModifier(ratio, multiply - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
     private static void visibility(LivingEntity target) {

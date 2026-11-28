@@ -99,6 +99,29 @@
         "type": "resource_at_least",
         "subject": "self",
         "value": 90
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "fire",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.045,
+            "durationMs": 105
+          }
+        }
       }
     },
     "salvo": {
@@ -108,14 +131,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 14,
           "cameraShake": {
-            "durationMs": 150
+            "durationMs": 70,
+            "amplitude": 0.025
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "fire",
+          "origin": "core",
+          "windupSource": "cast"
+        }
       },
       "name": "三连火浪",
       "summary": "三次储能，每次释放三轮直线火浪。",
@@ -163,6 +201,10 @@
         "every": 7,
         "hit": "repeat",
         "outline": "#F9BA48"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "updraft": {
@@ -172,14 +214,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 150
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castWindup": 2,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 2,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "fire",
+          "origin": "core",
+          "windupSource": "cast"
+        }
       },
       "name": "高压排热",
       "summary": "原地排热，以蒸汽推开贴脸敌人并短暂加速。",
@@ -216,6 +273,10 @@
         "duration": 1,
         "hit": "once",
         "outline": "#F9BA48"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "stoke": {
@@ -225,14 +286,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 150
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
-        "castWindup": 1,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "fire",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "name": "护体炉棒",
       "summary": "收拢炉棒解除外露，获得双抗与减伤。",
@@ -259,7 +335,11 @@
           "amount": 12
         }
       ],
-      "input": "instant_buff"
+      "input": "instant_buff",
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "furnace": {
       "slot": 4,
@@ -268,15 +348,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 14,
           "cameraShake": {
             "durationMs": 70,
             "amplitude": 0.025
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castRecovery": 4,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "fire",
+          "origin": "mouth",
+          "windupSource": "channel"
+        }
       },
       "name": "开炉大喷射",
       "summary": "敞核引导扇形喷射，对引燃敌人削魔抗。",
@@ -340,6 +434,10 @@
         "every": 15,
         "hit": "repeat",
         "outline": "#F9BA48"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "heat_indicator_v6": {
@@ -377,6 +475,29 @@
             ]
           }
         ]
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "fire",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
       }
     }
   },
@@ -397,17 +518,33 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 16,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 65
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "fire",
+        "origin": "core",
+        "windupSource": "cast"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "blaze",

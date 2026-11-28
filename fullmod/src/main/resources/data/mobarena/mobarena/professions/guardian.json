@@ -106,6 +106,29 @@
         "type": "distance_at_most",
         "subject": "target",
         "value": 3
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "prism",
+          "origin": "body",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.045,
+            "durationMs": 105
+          }
+        }
       }
     },
     "thread": {
@@ -115,15 +138,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 14,
           "cameraShake": {
             "durationMs": 70,
             "amplitude": 0.025
           }
         },
         "castWindup": 0,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 10,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "prism",
+          "origin": "eye",
+          "windupSource": "channel"
+        }
       },
       "name": "棱光射线",
       "summary": "持续锁定激光，法术吸血并削魔抗；聚焦时伤害提高。",
@@ -203,6 +240,10 @@
         "interruptible": true,
         "interruptOnDamage": true,
         "moveWhileBuff": "guardian_focus_v8"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "flick": {
@@ -212,14 +253,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 0,
+            "amplitude": 0
           }
         },
         "castWindup": 1,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castRecovery": 1,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 1,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "prism",
+          "origin": "eye",
+          "windupSource": "cast"
+        }
       },
       "name": "海晶聚焦",
       "summary": "开启3秒聚焦，强化激光并允许移动引导。",
@@ -237,7 +293,11 @@
           "amount": 0,
           "duration": 60
         }
-      ]
+      ],
+      "sounds": {
+        "windup": "",
+        "release": ""
+      }
     },
     "scale": {
       "slot": 3,
@@ -246,14 +306,29 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
+        "castWindup": 5,
         "castRecovery": 3,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "prism",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
       "name": "逆鳞震刺",
       "summary": "橙刺震退近敌，造成魔伤并虚弱。",
@@ -296,6 +371,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#7CD5B4"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     },
     "prism": {
@@ -305,14 +384,29 @@
       "levelStep": 3,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 135,
+            "amplitude": 0.085
           }
         },
-        "castWindup": 1,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 5,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "prism",
+          "origin": "eye",
+          "windupSource": "cast"
+        }
       },
       "name": "棱镜折光廊",
       "summary": "射出一道可多次折射的光束，优先朝敌人折射。",
@@ -366,6 +460,10 @@
           "enemyPriority": true,
           "originHeight": 1.0
         }
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
       }
     }
   },
@@ -386,17 +484,33 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 10,
+        "hitstopMs": 16,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 65
         },
         "groundAnchor": {
           "type": "dust",
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "prism",
+        "origin": "eye",
+        "windupSource": "cast"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "guardian",

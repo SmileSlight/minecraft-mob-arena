@@ -35,7 +35,8 @@ public final class BowCycle {
         this.hero = hero;
         this.charged = charged;
         this.serial = serial;
-        BasicAttackTiming timing = BasicAttackTiming.of(period, ClientRoster.ranged(hero));
+        BasicAttackTiming timing = BasicAttackTiming.of(period, ClientRoster.ranged(hero),
+                ClientRoster.object(ClientRoster.hero(hero), "weapon"), charged);
         this.period = timing.periodTicks();
         windup = timing.windupTicks();
         visualRecovery = timing.visualRecoveryTicks();

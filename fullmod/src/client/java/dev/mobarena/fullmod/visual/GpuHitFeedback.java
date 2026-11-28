@@ -9,6 +9,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Confirmed fragments, shields and benefit streams share the native 8192-face frame budget. */
 final class GpuHitFeedback {
+    private record CooldownPulse(int actor, int beneficiary, String skill, long tick) {}
     private GpuHitFeedback() {}
 
     static void draw(GpuSkillFx.Geometry geometry, long ignoredVisualTime, float partial) {
@@ -18,6 +19,7 @@ final class GpuHitFeedback {
         int budget = Math.min(geometry.limit, geometry.quads.size() + 512);
         int previousLimit = geometry.limit;
         geometry.limit = budget;
+        var refunds = new java.util.HashSet<CooldownPulse>();
         for (var visual : ClientHitFeedback.visuals()) {
             if (geometry.quads.size() >= budget) break; // Do not transform CPU vertices beyond the shared limit.
             FeedbackPackets.Event event = visual.event();
@@ -31,7 +33,11 @@ final class GpuHitFeedback {
             Entity target = ClientHitFeedback.entity(client, event.target(), event.targetUuid());
             Vec3 contact = target == null ? floor.add(0, .65, 0)
                     : target.getPosition(partial).add(0, Math.min(1.5, target.getBbHeight() * .55), 0);
+            var style = PageCombatFeedback.style(visual);
+            if (!style.isEmpty()) PageCombatFeedback.contact(geometry,visual,style,floor,progress,partial);
             if (ClientHitFeedback.gain(event)) {
+                if (!style.isEmpty() && event.kind().equals("cooldown")
+                        && !refunds.add(new CooldownPulse(event.actor(),event.beneficiary(),event.skill(),event.tick()))) continue;
                 if (event.amount() > 0 && visual.profile().benefitReturnVfx().enabled()) benefit(geometry, visual, floor, progress, alpha, partial);
                 else if (event.amount() < 0) drain(geometry, floor, progress, alpha);
                 continue;
@@ -42,9 +48,9 @@ final class GpuHitFeedback {
             if (event.kind().equals("hit") || event.kind().equals("landing") || event.kind().equals("wall_slam")) {
                 int color = alpha(ClientHitFeedback.color(visual.profile().groundAnchor().color()), alpha);
                 hit(geometry, visual, contact, progress, color);
-                if (!event.basic() || !event.tier().equals("light")) anchor(geometry, visual, floor, progress, color);
+                if (style.isEmpty() && (!event.basic() || !event.tier().equals("light"))) anchor(geometry, visual, floor, progress, color);
             }
-            if (event.kind().equals("control")) {
+            if (style.isEmpty() && event.kind().equals("control")) {
                 int color = alpha(0xffb9d9ee, alpha * .65f);
                 // A bounded floor glyph uses the packet's actual floor anchor, without guessing a status.
                 double width = .22 + Math.sin(progress * Math.PI) * .12;
@@ -165,6 +171,8 @@ final class GpuHitFeedback {
         Vec3 from = floor.add(0, .5, 0);
         int rgb = event.kind().equals("resource") ? 0xff83cfff : event.kind().equals("cooldown") ? 0xffffda75
                 : ClientHitFeedback.color(visual.profile().benefitReturnVfx().color());
+        var style = PageCombatFeedback.style(visual);
+        if (!style.isEmpty()) rgb = 0xff000000 | PageSkillMaterials.roleColor(style,"benefit",rgb);
         for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
             double phase = Math.clamp(p * 1.32 - i * .085, 0, 1);
             Vec3 at = from.lerp(chest, phase).add(0, Math.sin(phase * Math.PI) * .42, 0);

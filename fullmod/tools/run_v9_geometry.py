@@ -1,8 +1,9 @@
 """Run the retained geometry and combat timing fixtures against an existing Loom build.
 
-Requires Java 21 and previously generated runServer classpath; never starts a
-game, generates production assets, compiles production code or computes digests.
+Requires Java 21, compiled main and client classes, processed resources and
+the Loom runServer classpath. Runs fixtures without starting Minecraft.
 """
+import argparse
 import json
 import os
 import re
@@ -21,14 +22,17 @@ suffix = '.exe' if os.name == 'nt' else ''
 java = str(Path(java_home)/('bin/java'+suffix)) if java_home else shutil.which('java')
 javac = str(Path(java_home)/('bin/javac'+suffix)) if java_home else shutil.which('javac')
 if not java or not javac: raise RuntimeError('Configure a Java 21 JDK in JAVA_HOME')
-argfile = MOD/'build/loom-cache/argFiles/runServer'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--classpath-file', type=Path, default=MOD/'build/loom-cache/argFiles/runServer',
+                    help='Two-line Java classpath argfile for this compiled checkout')
+argfile = parser.parse_args().classpath_file
 lines = argfile.read_text(encoding='utf-8-sig').splitlines()
 if len(lines) != 2 or lines[0].strip() not in {'-classpath','-cp','--class-path'}:
     raise ValueError('Expected the generated two-line Loom runServer classpath')
 classpath = lines[1].strip().strip('"')
 if str(MOD/'build/classes/java/main') not in classpath:
     raise ValueError('Build the current fullmod main classes first')
-fixtures = sorted((MOD/'tools/fixtures/v9').glob('*.java'))
+fixtures = sorted((MOD/'tools/fixtures/v9').glob('*.java')) + sorted((MOD/'tools/fixtures/page_frames').glob('*.java'))
 classes = OUT/'classes'
 classes.mkdir(exist_ok=True)
 
@@ -46,3 +50,10 @@ for fixture in fixtures:
     package = re.search(r'^package\s+([\w.]+);', fixture.read_text(encoding='utf-8'), re.MULTILINE)
     main_class = f'{package[1]}.{fixture.stem}' if package else fixture.stem
     invoke(java,fixture.stem,['-cp',str(classes)+os.pathsep+classpath,main_class])
+
+client_fixture = MOD/'tools/fixtures/page_frames/client/CastFrameCurveFixture.java'
+client_classpath = str(MOD/'build/classes/java/client') + os.pathsep + classpath
+invoke(javac, 'client-curve-compile', ['-proc:none', '--release', '21', '-encoding', 'UTF-8',
+                                      '-cp', client_classpath, '-d', classes, client_fixture])
+invoke(java, client_fixture.stem, ['-cp', str(classes) + os.pathsep + client_classpath,
+                                   'dev.mobarena.fullmod.client.CastFrameCurveFixture'])

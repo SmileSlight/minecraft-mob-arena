@@ -13,6 +13,9 @@ final class NativeSceneSchema {
             "sweep", "wave", "fall", "flicker", "billow", "ripple", "flutter", "recoil");
     private static final Set<String> KINDS = Set.of("box", "shard", "spike", "sphere", "ring", "arc", "line", "tube");
     private static final Set<String> MATERIALS = Set.of("solid", "glass", "energy", "smoke", "rune");
+    private static final Set<String> ROLES = Set.of("attack","control","benefit");
+    private static final Set<String> SOCKETS = Set.of("mouth","eye","tail","claw","weapon","core","feet","body","wing");
+    private static final Set<String> PATTERNS = Set.of("ripple","hex","fracture","weave","current","ember");
     private NativeSceneSchema() {}
 
     static void check(JsonObject root) {
@@ -78,6 +81,17 @@ final class NativeSceneSchema {
     private static void scene(JsonObject value) {
         for (String key : Set.of("hidden", "facing", "casterOnlyStacks")) flag(value, key);
         string(value, "placement", "body");
+        if (value.has("visual")) {
+            JsonObject visual = object(value.get("visual"));
+            if (visual.has("groundFx")) {
+                JsonObject style = object(visual.get("groundFx"));
+                require(SOCKETS.contains(string(style,"socket","")) && ROLES.contains(string(style,"role",""))
+                        && PATTERNS.contains(string(style,"pattern","")), "Invalid page skill material");
+                for (String role : ROLES) require(string(style,role,"").matches("#[0-9a-fA-F]{6}"), "Invalid semantic color");
+                double budget = number(style,"budget",0);
+                require(budget == 24 || budget == 48, "Invalid page skill particle budget");
+            }
+        }
         if (flag(value, "hidden")) return;
         JsonObject stages = object(value.get("stages"));
         require(STAGES.equals(stages.keySet()), "Missing or unknown scene stage");
@@ -89,7 +103,8 @@ final class NativeSceneSchema {
                 require(SPACES.contains(string(layer, "space", "")) && MOTIONS.contains(string(layer, "motion", "")), "Invalid scene space or motion");
                 require(Set.of("x", "y", "z").contains(string(layer, "axis", "y")), "Invalid spin axis");
                 for (String key : Set.of("id", "whenBuff", "whenConsumedBuff", "subject", "terrain")) string(layer, key, "");
-                for (String key : Set.of("pitch", "forward", "billboard", "boundary", "whenEmpowered", "fromDragonMouth")) flag(layer, key);
+                for (String key : Set.of("pitch", "forward", "billboard", "boundary", "whenEmpowered", "fromDragonMouth", "sourceSocket")) flag(layer, key);
+                if (layer.has("role")) require(ROLES.contains(string(layer,"role","")), "Invalid layer semantic color");
                 for (String key : Set.of("scale", "offset", "rotation")) if (layer.has(key)) vector(layer.get(key), key.equals("scale"));
                 double alpha = number(layer, "alpha", 1), delay = number(layer, "delay", 0), duration = number(layer, "duration", 1);
                 require(alpha >= 0 && alpha <= 1 && delay >= 0 && duration > 0 && delay + duration <= 1.001, "Invalid layer timing or alpha");

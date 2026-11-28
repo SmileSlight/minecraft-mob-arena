@@ -11,9 +11,10 @@ import net.minecraft.resources.Identifier;
 
 /** Separate shader names leave vanilla and third-party shader resources untouched. */
 final class SkillRenderPipelines {
-    static final RenderPipeline SURFACE = surface(false, false);
-    static final RenderPipeline FLAT = surface(false, true);
-    static final RenderPipeline EMISSION = surface(true, false);
+    static final RenderPipeline SURFACE = surface(false, false, false);
+    static final RenderPipeline FLAT = surface(false, true, false);
+    static final RenderPipeline EMISSION = surface(true, false, false);
+    static final RenderPipeline SOLID = surface(false, true, true);
     static final RenderPipeline BLUR = screen("skill_bloom_blur", false);
     static final RenderPipeline COMPOSITE = screen("skill_bloom_composite", true);
 
@@ -24,9 +25,9 @@ final class SkillRenderPipelines {
         return Identifier.fromNamespaceAndPath("mobarena", path);
     }
 
-    private static RenderPipeline surface(boolean emission, boolean flat) {
+    private static RenderPipeline surface(boolean emission, boolean flat, boolean solid) {
         RenderPipeline.Builder builder = RenderPipeline.builder()
-                .withLocation(id("pipeline/skill_" + (emission ? "emission" : flat ? "flat" : "surface")))
+                .withLocation(id("pipeline/skill_" + (solid ? "solid" : emission ? "emission" : flat ? "flat" : "surface")))
                 .withVertexShader(id("core/skill_surface"))
                 .withFragmentShader(id("core/skill_surface"))
                 .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
@@ -35,7 +36,7 @@ final class SkillRenderPipelines {
                 .withSampler("HoneycombSampler")
                 .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
                 .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
-                .withDepthWrite(false).withCull(false)
+                .withDepthWrite(solid).withCull(false)
                 .withBlend(emission ? BlendFunction.ADDITIVE : BlendFunction.TRANSLUCENT);
         if (emission) builder.withShaderDefine("SKILL_EMISSION");
         else if (flat) builder.withShaderDefine("SKILL_FLAT");
