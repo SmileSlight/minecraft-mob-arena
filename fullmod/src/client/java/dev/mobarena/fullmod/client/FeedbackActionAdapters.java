@@ -21,6 +21,18 @@ public final class FeedbackActionAdapters {
     private static final JsonObject DEFAULTS = readDefaults();
     private FeedbackActionAdapters() {}
 
+    /** Small additive breath/stride posture; native walking legs and first-person idle grips remain intact. */
+    static BonePose ambient(int actor,float age,float stride,float speed) {
+        String hero = HeroAppearance.all().get(actor);
+        if (hero==null || DefaultCostumes.isMonster(hero)) return BonePose.REST;
+        age = (float)ClientHitFeedback.animationTicks(actor,age);
+        float moving = Math.clamp(speed,0,1), breath = (float)Math.sin(age*.075F);
+        float heavy = adapter(actor).equals("humanoid_heavy_65_80") ? .6F : 1;
+        return new BonePose(rotation(.008F*breath,0,0),
+                joint(0,.055F*breath,0,.045F*moving*heavy,0,(float)Math.sin(stride*.7F)*moving*.018F),
+                BonePose.Joint.ZERO,BonePose.Joint.ZERO,BonePose.Joint.ZERO,BonePose.Joint.ZERO,0,0,0,0,0,0,1);
+    }
+
     /** Legacy size profiles retain the hero's anatomy; historical anatomy aliases are canonicalized. */
     public static String normalize(String requested, String hero) {
         if (requested != null && IDS.contains(requested)) return requested;

@@ -1,9 +1,9 @@
 {
   "kind": "CATALOG_BINDING_SOURCE_NOT_IN_GAME",
   "author": "art/v8_catalog_bindings.py",
-  "heroes": 34,
-  "skills": 199,
-  "helpers": 20,
+  "heroes": 33,
+  "skills": 195,
+  "helpers": 21,
   "slots": {
     "skeleton": {
       "passive": "notch",
@@ -194,13 +194,6 @@
       "e": "repair",
       "r": "watch"
     },
-    "chicken_jockey": {
-      "passive": "frenzy",
-      "q": "lunge",
-      "w": "rend",
-      "e": "ironhide",
-      "r": "carrion"
-    },
     "spider_jockey": {
       "passive": "notch",
       "q": "shaft",
@@ -267,7 +260,7 @@
       "helper": false,
       "icon": "skeleton/shove",
       "cast": "skeleton/shove",
-      "action": "backflip"
+      "action": "guard"
     },
     {
       "hero": "skeleton",
@@ -287,19 +280,19 @@
     },
     {
       "hero": "skeleton",
-      "skill": "return_shot_v8",
-      "helper": true,
-      "icon": "skeleton/shove",
-      "cast": "skeleton/draw",
-      "action": "bow"
-    },
-    {
-      "hero": "skeleton",
       "skill": "draw_impact",
       "helper": true,
       "icon": "skeleton/draw",
       "cast": "skeleton/draw",
       "action": "bow"
+    },
+    {
+      "hero": "skeleton",
+      "skill": "skeleton_counter_v9",
+      "helper": true,
+      "icon": "skeleton/shove",
+      "cast": "skeleton/shove",
+      "action": "great_slash"
     },
     {
       "hero": "zombie",
@@ -859,7 +852,7 @@
       "helper": false,
       "icon": "cave_spider/burrow",
       "cast": "cave_spider/burrow",
-      "action": "burrow"
+      "action": "guard"
     },
     {
       "hero": "cave_spider",
@@ -1083,7 +1076,7 @@
       "helper": false,
       "icon": "guardian/prism",
       "cast": "guardian/prism",
-      "action": "channel"
+      "action": "cast"
     },
     {
       "hero": "piglin_brute",
@@ -1467,7 +1460,7 @@
       "helper": false,
       "icon": "slime/bank_shot",
       "cast": "slime/bank_shot",
-      "action": "throw"
+      "action": "guard"
     },
     {
       "hero": "slime",
@@ -1491,7 +1484,15 @@
       "helper": false,
       "icon": "slime/quiver",
       "cast": "slime/quiver",
-      "action": "levitate"
+      "action": "slam"
+    },
+    {
+      "hero": "slime",
+      "skill": "quiver_fragment",
+      "helper": true,
+      "icon": "slime/quiver",
+      "cast": "slime/quiver",
+      "action": "slam"
     },
     {
       "hero": "ravager",
@@ -1532,46 +1533,6 @@
       "icon": "ravager/watch",
       "cast": "ravager/watch",
       "action": "shield_charge"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "frenzy",
-      "helper": false,
-      "icon": "chicken_jockey/frenzy",
-      "cast": "chicken_jockey/frenzy",
-      "action": "guard"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "lunge",
-      "helper": false,
-      "icon": "chicken_jockey/lunge",
-      "cast": "chicken_jockey/lunge",
-      "action": "claw"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "rend",
-      "helper": false,
-      "icon": "chicken_jockey/rend",
-      "cast": "chicken_jockey/rend",
-      "action": "plant"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "ironhide",
-      "helper": false,
-      "icon": "chicken_jockey/ironhide",
-      "cast": "chicken_jockey/lunge",
-      "action": "wingbeat"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "carrion",
-      "helper": false,
-      "icon": "chicken_jockey/carrion",
-      "cast": "chicken_jockey/carrion",
-      "action": "plant"
     },
     {
       "hero": "spider_jockey",
@@ -1840,256 +1801,34 @@
   ],
   "changedActions": [
     {
-      "hero": "zombie",
-      "skill": "ironhide",
-      "before": "roar",
-      "after": "guard"
-    },
-    {
-      "hero": "zombie",
-      "skill": "carrion",
-      "before": "shield_charge",
-      "after": "channel"
-    },
-    {
-      "hero": "creeper",
-      "skill": "spark",
-      "before": "throw",
-      "after": "channel"
-    },
-    {
-      "hero": "creeper",
-      "skill": "leap",
+      "hero": "skeleton",
+      "skill": "shove",
       "before": "backflip",
       "after": "guard"
     },
     {
-      "hero": "ender_dragon",
-      "skill": "cloud",
-      "before": "spin",
-      "after": "channel"
-    },
-    {
-      "hero": "wither",
-      "skill": "chorus_skull",
-      "before": "channel",
-      "after": "throw"
-    },
-    {
-      "hero": "wither",
-      "skill": "brand",
-      "before": "pull",
-      "after": "cast"
-    },
-    {
-      "hero": "elder_guardian",
-      "skill": "sanctum",
-      "before": "pull",
-      "after": "channel"
-    },
-    {
-      "hero": "warden",
-      "skill": "listen",
-      "before": "burrow",
-      "after": "cast"
-    },
-    {
-      "hero": "warden",
-      "skill": "pursue",
-      "before": "pull",
-      "after": "guard"
-    },
-    {
-      "hero": "stray",
-      "skill": "snowshoe",
-      "before": "backflip",
-      "after": "breath"
-    },
-    {
-      "hero": "wither_skeleton",
-      "skill": "edge",
-      "before": "spin",
-      "after": "great_slash"
-    },
-    {
-      "hero": "drowned",
-      "skill": "riptide",
-      "before": "spin",
-      "after": "shield_charge"
-    },
-    {
-      "hero": "drowned",
-      "skill": "surge",
-      "before": "thrust",
-      "after": "channel"
-    },
-    {
-      "hero": "zombified_piglin",
-      "skill": "warrant",
-      "before": "shield_charge",
-      "after": "channel"
-    },
-    {
       "hero": "cave_spider",
-      "skill": "sac",
-      "before": "plant",
-      "after": "throw"
-    },
-    {
-      "hero": "cave_spider",
-      "skill": "mine",
-      "before": "channel",
-      "after": "plant"
-    },
-    {
-      "hero": "silverfish",
-      "skill": "sidetrack",
+      "skill": "burrow",
       "before": "burrow",
-      "after": "plant"
-    },
-    {
-      "hero": "silverfish",
-      "skill": "masonry",
-      "before": "pull",
-      "after": "slam"
-    },
-    {
-      "hero": "bee",
-      "skill": "dust",
-      "before": "sweep",
-      "after": "throw"
-    },
-    {
-      "hero": "blaze",
-      "skill": "updraft",
-      "before": "levitate",
-      "after": "breath"
-    },
-    {
-      "hero": "guardian",
-      "skill": "flick",
-      "before": "sweep",
       "after": "guard"
-    },
-    {
-      "hero": "guardian",
-      "skill": "scale",
-      "before": "guard",
-      "after": "sweep"
     },
     {
       "hero": "guardian",
       "skill": "prism",
-      "before": "spin",
-      "after": "channel"
+      "before": "channel",
+      "after": "cast"
     },
     {
-      "hero": "piglin_brute",
-      "skill": "stride",
-      "before": "shield_charge",
-      "after": "guard"
-    },
-    {
-      "hero": "phantom",
-      "skill": "climb",
-      "before": "levitate",
-      "after": "blink"
-    },
-    {
-      "hero": "iron_golem",
-      "skill": "poppy",
-      "before": "plant",
-      "after": "guard"
-    },
-    {
-      "hero": "iron_golem",
-      "skill": "repair",
-      "before": "guard",
-      "after": "slam"
-    },
-    {
-      "hero": "iron_golem",
-      "skill": "watch",
-      "before": "slam",
-      "after": "pull"
-    },
-    {
-      "hero": "enderman",
-      "skill": "return_image",
-      "before": "guard",
-      "after": "blink"
-    },
-    {
-      "hero": "enderman",
-      "skill": "frenzy_step",
-      "before": "slash",
-      "after": "blink"
-    },
-    {
-      "hero": "piglin",
-      "skill": "barter",
-      "before": "plant",
-      "after": "guard"
-    },
-    {
-      "hero": "piglin",
-      "skill": "payout",
-      "before": "roar",
-      "after": "channel"
-    },
-    {
-      "hero": "piglin",
-      "skill": "bargain_pearl",
+      "hero": "slime",
+      "skill": "bank_shot",
       "before": "throw",
-      "after": "blink"
+      "after": "guard"
     },
     {
-      "hero": "ghast",
-      "skill": "feint",
-      "before": "sneeze",
-      "after": "breath"
-    },
-    {
-      "hero": "ghast",
-      "skill": "updraft",
+      "hero": "slime",
+      "skill": "quiver",
       "before": "levitate",
-      "after": "guard"
-    },
-    {
-      "hero": "ghast",
-      "skill": "salvo",
-      "before": "roar",
-      "after": "channel"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "ironhide",
-      "before": "blink",
-      "after": "wingbeat"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "carrion",
-      "before": "roar",
-      "after": "plant"
-    },
-    {
-      "hero": "skeleton_horse_rider",
-      "skill": "edge",
-      "before": "thrust",
-      "after": "sweep"
-    },
-    {
-      "hero": "skeleton_horse_rider",
-      "skill": "scabbard",
-      "before": "plant",
-      "after": "guard"
-    },
-    {
-      "hero": "mutant_zombie",
-      "skill": "rend",
-      "before": "plant",
-      "after": "throw"
+      "after": "slam"
     }
   ],
   "retiredBindingsRemoved": [
@@ -2103,6 +1842,7 @@
     "ravager/momentum_attack",
     "ravager/momentum_skill",
     "skeleton/kill_return",
+    "skeleton/return_shot_v8",
     "slime/gel_guard",
     "stray/frost_refund",
     "wither/chorus_break",

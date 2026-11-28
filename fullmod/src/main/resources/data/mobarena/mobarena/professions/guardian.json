@@ -1,6 +1,6 @@
 {
   "name": "守卫者",
-  "description": "以持续破抗吸血激光和长直线折光输出的法师；聚焦时可移动引导，彻底无位移、护盾或格挡，怕被贴脸。",
+  "description": "以持续破抗吸血激光和多段反射折光输出的法师。聚焦时可移动引导，折光从自身射出并优先朝敌人反射；没有位移、护盾或格挡。",
   "icon": "PRISMARINE_SHARD",
   "hidden": false,
   "skins": [
@@ -217,7 +217,7 @@
             "durationMs": 120
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -310,13 +310,13 @@
             "durationMs": 120
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },
       "name": "棱镜折光廊",
-      "summary": "拖出长直线爆发魔伤、破抗，并提高法术吸血。",
-      "description": "拖拽最长14格、宽1.4格的直线光路，沿线造成105/135/165/195/225（+60%法术强度）魔法伤害，降低18点魔抗，并获得25%法术吸血，持续3秒。",
+      "summary": "从自身射出反射法术，优先朝敌人折射，预览显示估计路径。",
+      "description": "从自身射出宽1.4格的光束，最多折射3次，总光程不超过14格；折射优先选择合法可见的敌人，并受真实墙面阻挡和反射限制。造成105/135/165/195/225（+60%法术强度）点魔法伤害并削减18点魔抗，同时获得25%法术吸血3秒。每名敌人每次施法仅受伤一次。按住技能显示按当前单位位置和墙体估计的完整路径，释放时重新以实际场景判定。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 18,
@@ -347,24 +347,25 @@
           "duration": 60
         }
       ],
-      "drag": {
-        "startRange": 10,
-        "maxLength": 14
-      },
       "area": {
         "shape": "line",
-        "anchor": "ground",
-        "range": 10,
+        "anchor": "fixed",
         "length": 14,
-        "radius": 0.7,
         "width": 1.4,
+        "radius": 0.7,
         "height": 3,
-        "duration": 1,
         "delay": 0,
+        "duration": 1,
         "every": 1,
         "hit": "once",
         "maxTargets": 16,
-        "outline": "#7CD5B4"
+        "outline": "#7CD5B4",
+        "ricochet": {
+          "maxBounces": 3,
+          "totalLength": 14,
+          "enemyPriority": true,
+          "originHeight": 1.0
+        }
       }
     }
   },

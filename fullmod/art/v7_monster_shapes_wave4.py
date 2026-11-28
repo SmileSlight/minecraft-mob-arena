@@ -269,6 +269,23 @@ def _panda():
         mesh.center(leaf, T, 0, 0, 0, .46, 4.5, .42)
         mesh.center(leaf, T, .16, .72, -.03, 1.03, 2.95, .30)
         mesh.center(leaf, T, .19, 1.65, -.03, .62, 1.20, .29)
+    # Author-space proportions only: longer, taller, narrower bear while the
+    # old sole plane Y=24 remains fixed. Every existing joint name survives.
+    for name, bone in mesh.bones.items():
+        x, y, z = bone["offset"]
+        bone["offset"] = (x * .85, 24 + (y - 24) * 1.2 if name == "body" else y * 1.2, z * 2)
+        bone["boxes"] = [(mat, x*.85, y*1.2, z*2, w*.85, h*1.2, d*2)
+                         for mat, x, y, z, w, h, d in bone["boxes"]]
+    # These wraps run horizontally across the hind paws. Re-aim their long
+    # local Y axes after the anisotropic morph, rather than lengthening the
+    # horizontal rope by the bear's vertical factor and widening one flank.
+    rise, run = .93 * 1.2, 7.10 * .85
+    for side in ("left", "right"):
+        for i in range(3):
+            bone = mesh.bones[f"rope_{side}_{i}"]
+            length = math.hypot(run, rise)
+            bone["rotation"] = (math.degrees(math.acos(rise / length)), 90, 0)
+            bone["boxes"] = [(A, -.38, 0, -.18, .76, length, .36)]
     return mesh.bones
 
 

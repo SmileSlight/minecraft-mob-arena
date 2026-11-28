@@ -106,7 +106,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },
@@ -183,7 +183,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 2,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -241,7 +241,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -290,7 +290,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },

@@ -1,5 +1,9 @@
 # MobArena 开发交接
 
+## 当前在做：用户试玩反馈 v9（2026-11-28）
+
+最新完整范围见 `docs/todo/playtest-feedback-v9.zh-CN.md`，覆盖基本操作/HUD、动作、6组模型及全英雄具象VFX/若干技能重设计。用户明确澄清连续选点跳砸是 **变异巨尸R**，普通僵尸R仍尸潮且召唤物防火。当前基线fc7e126，本轮生产产物0.9.0-alpha.1/协议v8，33英雄/195技能/91状态；双端构建与144项纯逻辑验证通过，定向实机另看docs/acceptance/v9及dist/verification-0.9.0-alpha.1.json，不得宣称全英雄GPU验收。八个既有作者分工：live_client_fixture=HUD/OP；action_adapters=动作/视觉时钟/原版受击弹开；costume_engine=形状/武器；cave_native_fix=规则A和Validator；moba_move_facing=规则B；native_visual_wave12_review=规则C；geometry_qa=共享形状/预览；native_visual_p2_review=具象VFX/粒子/视觉尾迹。根拥有ArenaSkills/ArenaCombat/ArenaFields/ArenaObjects/ArenaSummons/ServerMotion、SkeletonClient和统一生成。源码/资源/双端构建已完成，不覆盖运行的开发类路径；后续生成/build之前仍须正常保存停服停客户端，保留人工进度。禁止hash与多人性能沿用，勿操纵VictimB。新增规则用v9_roles_a/b/c纯内存作者，旧v8作者保留，根新roster_v9统一接线。用户之前已授权20并行槽位，本轮复用现有8代理，不自行开子代理。
+
 ## 当前交付：Design v8 全英雄技能重制
 
 用户已提交 `mobarena-v8-handoff-package.zip` 并要求实际调整全34英雄技能、全角色技能前摇/释放/后摇、末影龙更细长且宽翼/滞空肢体自然、末影人隐身自己/友军可见而敌人和怪物丢失视野。原ZIP及115个展开文件在 `docs/design-bundles/v8/`。JSON不是空文件：34英雄属性/半径/图片完整，Dragon/Enderman/Piglin有共8条变招技能描述，其余31个skills_v8数组为空；技能须与完整Markdown交叉读取，不能忽略JSON。用户明确确认**保留五阶，沿原四档线性步长外推第五阶**。个别新文档槽位变化（如Phantom W/E）按新设计接线，主技能ID保持稳定；用户新龙外观/已放大蠹虫要求优先包内旧体型表。旧时钟双方案Context仍不属于本次任务。

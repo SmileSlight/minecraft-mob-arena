@@ -21,18 +21,18 @@ final class ArenaShields {
     enum Type {
         UNIVERSAL("universal", "#F2F2EF"), MAGIC("magic", "#A575F3"), BLACK("black", "#15151B"),
         PHYSICAL("physical", "#E98736"), SPELL("spell", "#F3D698"), PROJECTILE("projectile", "#78B4D8"),
-        PHYSICAL_BLOCK("physical_block", "#E98736");
+        PHYSICAL_BLOCK("physical_block", "#E98736"), DAMAGE_BLOCK("damage_block", "#C5D2CF");
         final String key, color;
         Type(String key, String color) { this.key = key; this.color = color; }
         static Type parse(String key) {
             for (Type type : values()) if (type.key.equals(key)) return type;
             throw new IllegalArgumentException("Unknown shield type: " + key);
         }
-        boolean capacity() { return this != SPELL && this != PROJECTILE && this != PHYSICAL_BLOCK; }
-        String feedbackKey() { return this == PHYSICAL_BLOCK ? PHYSICAL.key : key; }
+        boolean capacity() { return this != SPELL && this != PROJECTILE && this != PHYSICAL_BLOCK && this != DAMAGE_BLOCK; }
+        String feedbackKey() { return this == PHYSICAL_BLOCK ? PHYSICAL.key : this == DAMAGE_BLOCK ? UNIVERSAL.key : key; }
         boolean matches(String kind, boolean spell, boolean projectile) {
             return switch (this) {
-                case UNIVERSAL -> true;
+                case UNIVERSAL, DAMAGE_BLOCK -> true;
                 case MAGIC, BLACK -> kind.equals("magic");
                 case PHYSICAL, PHYSICAL_BLOCK -> kind.equals("physical");
                 case SPELL -> spell;
@@ -123,7 +123,7 @@ final class ArenaShields {
             }
             for (Debit debit : debits) {
                 Layer layer = debit.shield;
-                boolean successfulBlock = layer.type == Type.PHYSICAL_BLOCK && debit.charges > 0;
+                boolean successfulBlock = (layer.type == Type.PHYSICAL_BLOCK || layer.type == Type.DAMAGE_BLOCK) && debit.charges > 0;
                 if (debit.amount <= 0 && !successfulBlock || layer.key.isEmpty() || layer.source != owner || !layer.hero.equals(combat.heroId)
                         || layer.absorptionNotified) continue;
                 layer.absorptionNotified = true;
@@ -296,7 +296,7 @@ final class ArenaShields {
         long now = ArenaServer.now();
         var layers = SHIELDS.getOrDefault(target, List.of());
         for (Type type : TYPES) {
-            if (type == Type.PHYSICAL_BLOCK) continue;
+            if (type == Type.PHYSICAL_BLOCK || type == Type.DAMAGE_BLOCK) continue;
             long until = latest(layers, type, now);
             if (until > now) send(viewer, visual(target, type, until, now));
         }
@@ -307,7 +307,7 @@ final class ArenaShields {
         if (layers.isEmpty() && !VISIBLE.containsKey(target) && !STYLES.containsKey(target)) return;
         var before = VISIBLE.computeIfAbsent(target, ignored -> new EnumMap<>(Type.class));
         for (Type type : TYPES) {
-            if (type == Type.PHYSICAL_BLOCK) continue;
+            if (type == Type.PHYSICAL_BLOCK || type == Type.DAMAGE_BLOCK) continue;
             long previous = before.getOrDefault(type, 0L), until = latest(layers, type, now);
             if (previous == until) continue;
             // Refreshing an aura's shield preserves its loop and only resynchronizes near expiry.

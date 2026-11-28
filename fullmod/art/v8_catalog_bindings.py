@@ -25,6 +25,11 @@ PROFILES = {'punch','claw','slash','great_slash','thrust','bow','crossbow','thro
             'roll','burrow','plant','sweep','sneeze','sleep','blink','wingbeat','channel'}
 
 
+def current_status_ids(status_ids, catalog):
+    """Filter the active legacy index; historical retirement lists are separate."""
+    return [key for key in status_ids if key in catalog['buffs']]
+
+
 def _profiles(spec):
     return dict(pair.split('=') for pair in spec.split())
 
@@ -189,7 +194,16 @@ def build(catalog=None, existing_outputs=None):
     if catalog.get('designVersion',0)<8:
         raise ValueError('Generate the v8 catalog before reconciling v8 bindings')
     roster = catalog['professions']
-    if set(roster) != set(ACTION_PROFILES):
+    profiles, helpers = deepcopy(ACTION_PROFILES), deepcopy(HELPERS)
+    if catalog.get('designVersion',0)>=9:
+        profiles.pop('chicken_jockey',None)
+        profiles['skeleton']['shove']='guard'
+        profiles['cave_spider']['burrow']='guard'
+        profiles['slime'].update(bank_shot='guard',quiver='slam')
+        profiles['guardian']['prism']='cast'
+        helpers['skeleton']['skeleton_counter_v9']=('shove','shove','great_slash')
+        helpers['slime']={'quiver_fragment':('quiver','quiver','slam')}
+    if set(roster) != set(profiles):
         raise ValueError('This author requires exactly the 34 reviewed v8 hero IDs')
     art = read(ASSETS/'arena_art.json')
     actions = read(ASSETS/'player_actions.json')
@@ -208,6 +222,9 @@ def build(catalog=None, existing_outputs=None):
     outputs, routes, changed_actions, retired = {}, [], [], []
     slots = {hero:_slots(hero,definition) for hero,definition in roster.items()}
     art['skillSlots'] = slots
+    # Legacy status selectors are optional; never keep a retired definition in
+    # this active index. Historical retiredBindingsRemoved remains unchanged.
+    art['statusIds'] = current_status_ids(art.get('statusIds',[]),catalog)
     art['castBindings'] = {}
     actions['skills'] = {}
 
@@ -229,7 +246,7 @@ def build(catalog=None, existing_outputs=None):
             helper = not manual and key != definition['passiveId']
             fallback = VARIANTS.get(hero,{}).get(key,key)
             if helper:
-                route = HELPERS.get(hero,{}).get(key)
+                route = helpers.get(hero,{}).get(key)
                 if route is None:
                     raise ValueError(f'Unmapped v8 helper (no slot fallback is allowed): {hero}/{key}')
                 image_source, cast_source, profile = route
@@ -269,10 +286,10 @@ def build(catalog=None, existing_outputs=None):
                 clip = deepcopy(old_actions.get(hero,{}).get(key,old_actions.get(hero,{}).get(fallback,{})))
                 if not clip:
                     if manual:
-                        clip = {'profile':ACTION_PROFILES[hero][key],'duration':18,'power':1}
+                        clip = {'profile':profiles[hero][key],'duration':18,'power':1}
                     else:
                         raise ValueError(f'Missing primary passive action: {hero}/{key}')
-                wanted = ACTION_PROFILES[hero][key] if manual else clip.get('profile','guard')
+                wanted = profiles[hero][key] if manual else clip.get('profile','guard')
                 if clip.get('profile') != wanted:
                     changed_actions.append({'hero':hero,'skill':key,'before':clip.get('profile'),'after':wanted})
                     clip.pop('keyframes',None)
@@ -308,6 +325,9 @@ def build(catalog=None, existing_outputs=None):
                 raise ValueError(f'Unexpected kit routing (held case must be preserved): {hero}/{role}')
             # Preserve every authored hand case, including Pillager's loaded model.
             model['fallback'] = _item(f'mobarena:item/skill/{_asset(hero)}/{_asset(skill_id)}')['model']
+            if definition.get('weapon',{}).get('unarmed',False):
+                for case in model.get('cases',[]):
+                    case['model']={'type':'minecraft:empty'}
             kit['hand_animation_on_swap'] = False
             put(path,kit)
     if art['weapons'] != old_weapons or actions['basic'] != old_basic:

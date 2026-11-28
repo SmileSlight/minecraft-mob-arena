@@ -12,6 +12,7 @@ import vfx_scenes_12_22
 import vfx_scenes_23_33
 import v7_vfx_scene_registry
 import v8_skill_scenes
+import v9_skill_scenes
 from vfx_scene_primitives import MATERIALS, MOTIONS, STAGES
 from vfx_shared_scenes import shields, status
 
@@ -143,6 +144,20 @@ def faces(part):
 
 def validate_scene(value, where, buffs):
     finite(value, where)
+    visual = value.get('visual', {})
+    if not isinstance(visual, dict) or set(visual) - {'castTicks', 'impactTicks', 'fieldTailTicks', 'tailHold', 'particles'}:
+        raise ValueError(f'{where}: unknown visual lifetime fields')
+    for key, maximum in (('castTicks',80), ('impactTicks',80), ('fieldTailTicks',40)):
+        if key in visual and (not isinstance(visual[key], int) or not 0 <= visual[key] <= maximum):
+            raise ValueError(f'{where}: invalid cosmetic {key}')
+    if not 0 <= visual.get('tailHold',.35) <= .8:
+        raise ValueError(f'{where}: invalid cosmetic hold fraction')
+    for stage, accent in visual.get('particles', {}).items():
+        if stage not in {'cast','impact','projectile','field','residue'} or not isinstance(accent,dict) or accent.get('type') not in {
+                'ash','smoke','flame','electric','snow','splash','crit','spore','soul','cloud'}:
+            raise ValueError(f'{where}: invalid bounded particle accent')
+        if not isinstance(accent.get('count'),int) or not 0 <= accent['count'] <= 12:
+            raise ValueError(f'{where}: particle accent exceeds per-event budget')
     if value.get('hidden'):
         if value.get('stages'):
             raise ValueError(f'{where}: concealed/form status may not have visible layers')
@@ -235,6 +250,8 @@ def build(catalog=None, *, fingerprints=True):
         catalog = json.loads(CATALOG.read_text(encoding='utf-8'))
     fingerprint = sha if fingerprints else lambda value: None
     v8 = catalog.get('designVersion', 0) >= 8
+    v9 = catalog.get('designVersion', 0) >= 9
+    overlay = v9_skill_scenes if v9 else v8_skill_scenes
     heroes, buffs = catalog['professions'], catalog['buffs']
     owners = {}
     for author in AUTHORS:
@@ -245,17 +262,16 @@ def build(catalog=None, *, fingerprints=True):
     legacy_owners = owners.copy()
     for hero in v7_vfx_scene_registry.HEROES:
         owners[hero] = v7_vfx_scene_registry
-    if set(owners) != set(heroes) or len(heroes) != 34:
-        raise ValueError(f'Explicit 34-hero authors differ from default catalog: {set(owners) ^ set(heroes)}')
-    if v8 and set(heroes) != v8_skill_scenes.HEROES:
-        raise ValueError('Design-v8 native-scene hero coverage differs from catalog')
+    expected_heroes = overlay.HEROES if v8 else set(owners)
+    if set(heroes) != set(expected_heroes):
+        raise ValueError(f'Explicit active native-scene authors differ from catalog: {set(expected_heroes) ^ set(heroes)}')
     output = {'schema': 1, 'units': 'meters', 'stages': list(STAGES),
               'budgets': {'layerFaces': MAX_LAYER_FACES, 'nearSceneFaces': MAX_STAGE_FACES, 'frameFaces': 8192},
               'skills': {}, 'statuses': {}, 'shields': shields(), 'heroShields': v7_vfx_scene_registry.shield_overrides(),
               'objects': OBJECTS, 'visuals': {}}
     if v8:
-        output['shields'] = v8_skill_scenes.shared_shields(output['shields'])
-        output['heroShields'] = v8_skill_scenes.shield_overrides(heroes, output['heroShields'], output['shields'])
+        output['shields'] = overlay.shared_shields(output['shields'])
+        output['heroShields'] = overlay.shield_overrides(heroes, output['heroShields'], output['shields'])
     rows = []
     reference_hashes = {}
     object_sources = {}
@@ -265,7 +281,7 @@ def build(catalog=None, *, fingerprints=True):
         output['skills'][hero] = {}
         author = owners[hero]
         for skill, rule in definition['skills'].items():
-            value = v8_skill_scenes.build(hero, skill, rule) if v8 else author.build(hero, skill, rule)
+            value = overlay.build(hero, skill, rule) if v8 else author.build(hero, skill, rule)
             if not v8 and hero in v7_vfx_scene_registry.HEROES and hero in legacy_owners:
                 legacy = legacy_owners[hero].build(hero, skill, rule)
                 if stable(value['stages']) == stable(legacy['stages']):
@@ -277,7 +293,8 @@ def build(catalog=None, *, fingerprints=True):
                                 part['kind'] in {'ring', 'arc'} for part in item['mesh']):
                             item['boundary'] = True
             stats = validate_scene(value, f'{hero}.{skill}', buffs)
-            if not value.get('hidden') and (not value['stages']['cast'] or not value['stages']['impact']):
+            impact_only = v9 and value.get('impactOnly') is True and rule.get('slot',0) == 0 and rule.get('trigger') not in {'cast','variant'}
+            if not value.get('hidden') and (not value['stages']['impact'] or not value['stages']['cast'] and not impact_only):
                 raise ValueError(f'{hero}.{skill}: explicit cast and contact stages are required')
             if rule.get('area', {}).get('delay', 0) > 0 and not value['stages']['warning']:
                 raise ValueError(f'{hero}.{skill}: delayed damage needs a public warning')
@@ -289,8 +306,8 @@ def build(catalog=None, *, fingerprints=True):
             rows.append({'hero': hero, 'heroName': definition.get('name', hero), 'skill': skill,
                          'skillName': rule.get('name', skill), 'slot': rule.get('slot', 0),
                          'trigger': rule.get('trigger', ''), 'reference': ref, 'features': value['features'],
-                         'author': 'v8_skill_scenes' if v8 else v7_vfx_scene_registry.author_name(hero) if hero in v7_vfx_scene_registry.HEROES else author.__name__,
-                         'edition': 'v8' if v8 else 'v7' if hero in v7_vfx_scene_registry.HEROES else 'v6',
+                         'author': overlay.__name__ if v8 else v7_vfx_scene_registry.author_name(hero) if hero in v7_vfx_scene_registry.HEROES else author.__name__,
+                         'edition': 'v9' if v9 else 'v8' if v8 else 'v7' if hero in v7_vfx_scene_registry.HEROES else 'v6',
                          'stages': stats, 'geometrySha256': fingerprint(stable(geometry).encode())})
             for effect in walk(rule):
                 if effect.get('type') == 'object':
@@ -298,7 +315,7 @@ def build(catalog=None, *, fingerprints=True):
                 if effect.get('type') == 'visual':
                     visual_sources.setdefault(effect['key'], []).append([hero, skill])
         try:
-            (v8_skill_scenes if v8 else author).build(hero, '__unknown_skill__', {})
+            (overlay if v8 else author).build(hero, '__unknown_skill__', {})
         except KeyError:
             pass
         else:
@@ -315,7 +332,7 @@ def build(catalog=None, *, fingerprints=True):
         visual_sources.setdefault(key, []).append([binding['hero'], binding['skill']])
     object_bindings = {key: value for key, value in OBJECTS.items() if not v8 or key in object_sources}
     if v8:
-        object_bindings = v8_skill_scenes.object_bindings(heroes, object_bindings)
+        object_bindings = overlay.object_bindings(heroes, object_bindings)
     visual_bindings = {key: value for key, value in VISUALS.items() if not v8 or key in visual_sources}
     output['objects'] = object_bindings
     if set(object_sources) != set(object_bindings) or set(visual_sources) != set(visual_bindings):
@@ -329,7 +346,7 @@ def build(catalog=None, *, fingerprints=True):
     for key, rule in buffs.items():
         output['statuses'][key] = v7_vfx_scene_registry.status(key, rule) or status(key, rule)
         if v8:
-            output['statuses'][key] = v8_skill_scenes.status(key, rule, output['statuses'][key])
+            output['statuses'][key] = overlay.status(key, rule, output['statuses'][key])
         if rule.get('privateMark') or rule.get('kind') in {'mark', 'debuff'} and rule.get('maxStacks', 1) > 1:
             output['statuses'][key]['casterOnlyStacks'] = True
         validate_scene(output['statuses'][key], f'status.{key}', buffs)
@@ -399,7 +416,7 @@ def coverage(report):
     lines = ['# 逐技能 VFX 静态覆盖', '',
              '由 `python3 fullmod/art/build_native_skill_scenes.py` 生成；`--check` 只读比对。', '',
              f'{report["heroes"]} 英雄、{report["skillRecords"]} 条技能记录、{report["statuses"]} 状态、{report["shields"]} 类真实防护外观、{report["objects"]} 类真实对象、{report["semanticVisuals"]} 个语义特效键。',
-             (f'Design v8 全{report["heroes"]}位使用按真实新规则裁定阶段的overlay；既有具象mesh保留，取消的护盾、分身、召唤及多余位移外观移除。'
+             (f'Design v{report.get("designVersion",8)} 全{report["heroes"]}位使用按真实新规则裁定阶段的overlay；具象材质主效、实际区域/弹体与独立视觉寿命分开，取消的护盾、分身、召唤及多余位移外观移除。'
               if report.get('designVersion',7)>=8 else
               f'其中19位怪物重制与第34英雄掠夺者共{report["v7Heroes"]}位、{report["v7SkillRecords"]}条技能使用v7作者场景；严格核对原图路径与独立阶段构造，未变更英雄保留v6作者。'),
              f'{report["heroShieldScenes"]}份怪物专属护盾租约场景读取真实护盾来源英雄，友方受盾者也保留来源轮廓；六类共享母板保留兼容回退。',

@@ -5,6 +5,9 @@ import dev.mobarena.fullmod.ArenaGeometryPackets;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.data.PlanarGeometry;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.movement.MotionCurve;
+import java.util.ArrayList;
 import dev.mobarena.fullmod.server.ArenaFields;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,6 +21,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -116,6 +122,71 @@ public final class ClientArenaGeometry {
         var actor = actor(entity);
         return actor == null ? ArenaFields.inside(area, center, previous, direction, entity)
                 : PlanarGeometry.inside(area, center, previous, direction, entity.position(), actor.hitRadius());
+    }
+
+    /** Read-only destination estimate matching ServerMotion.travel's native body/arc checks. */
+    public static Vec3 previewTravel(Player player, Vec3 direction, double distance, double arc) {
+        Vec3 from = player.position(), heading = direction.multiply(1, 0, 1).normalize();
+        if (heading.lengthSqr() < .0001 || !Double.isFinite(distance) || !Double.isFinite(arc)
+                || !player.isAlive() || player.isSpectator() || player.isPassenger()) return from;
+        double boundedArc = Math.clamp(arc, 0, 16);
+        for (double reach = Math.min(32, distance); reach >= .5; reach -= .5) {
+            Vec3 guess = from.add(heading.scale(reach));
+            if (!player.level().hasChunkAt(BlockPos.containing(guess))) continue;
+            var ground = player.level().clip(new ClipContext(guess.add(0, 1.1, 0), guess.add(0, -1.1, 0),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (ground.getType() == HitResult.Type.MISS || ground.getDirection() != Direction.UP) continue;
+            Vec3 destination = new Vec3(guess.x, ground.getLocation().y, guess.z);
+            int samples = Math.clamp((int)Math.ceil((from.distanceTo(destination) + boundedArc * 2) / .25), 1, 256);
+            boolean free = true;
+            for (int i = 1; i <= samples; i++) {
+                Vec3 point = MotionCurve.sample(from, destination, i / (double)samples, boundedArc);
+                var box = player.getBoundingBox().move(point.subtract(from));
+                if (point.y < player.level().getMinY() || point.y + player.getBbHeight() >= player.level().getMaxY()
+                        || !player.level().hasChunkAt(BlockPos.containing(point))
+                        || !player.level().getWorldBorder().isWithinBounds(box)) { free = false; break; }
+                for (int x = ((int)Math.floor(box.minX)) >> 4; x <= ((int)Math.floor(box.maxX)) >> 4 && free; x++)
+                    for (int z = ((int)Math.floor(box.minZ)) >> 4; z <= ((int)Math.floor(box.maxZ)) >> 4; z++)
+                        if (!player.level().hasChunk(x, z)) { free = false; break; }
+                if (!free || !player.level().noCollision(player, box)) { free = false; break; }
+            }
+            if (free) return destination;
+        }
+        return from;
+    }
+
+    /** Prediction uses only already authorized geometry, never hidden/untracked units. */
+    public static SkillShapeGeometry.Path ricochet(Player player, JsonObject area, Vec3 direction) {
+        var local = actor(player);
+        if (world == null || local == null) return new SkillShapeGeometry.Path(java.util.List.of());
+        var options = dev.mobarena.fullmod.data.DataJson.obj(area, "ricochet");
+        double height = dev.mobarena.fullmod.data.DataJson.num(options, "originHeight", 1);
+        Vec3 origin = groundAnchor(player, player.position()).add(0, height, 0);
+        double length = dev.mobarena.fullmod.data.DataJson.num(options, "totalLength", 14);
+        boolean crossLayers = dev.mobarena.fullmod.data.DataJson.bool(area, "crossLayers", false);
+        var candidates = new ArrayList<SkillShapeGeometry.Candidate>();
+        var client = Minecraft.getInstance();
+        for (Projection projection : projections.values()) {
+            var footprint = projection.actor;
+            if (footprint.entity() == player.getId() || !crossLayers && !sameLayer(local, footprint)) continue;
+            if (!(world.getEntity(footprint.entity()) instanceof LivingEntity entity) || entity instanceof ArmorStand
+                    || entity.isAlliedTo(player) || !CombatVisibility.entity(client, entity)
+                    || centerDistanceSquared(player, entity) > length * length
+                    || entity instanceof Player other && (other.isCreative() || !player.canHarmPlayer(other))) continue;
+            candidates.add(new SkillShapeGeometry.Candidate(entity.getId(),
+                    groundAnchor(entity, entity.position()).add(0, height, 0), footprint.hitRadius()));
+        }
+        return SkillShapeGeometry.ricochet(origin, direction.multiply(1, 0, 1), length,
+                dev.mobarena.fullmod.data.DataJson.integer(options, "maxBounces", 3),
+                dev.mobarena.fullmod.data.DataJson.num(area, "width", 1.4) * .5, candidates, (from, to) -> {
+                    if (!world.hasChunkAt(BlockPos.containing(from)) || !world.hasChunkAt(BlockPos.containing(to)))
+                        return new SkillShapeGeometry.Clip(from, Vec3.ZERO, true);
+                    var hit = world.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                    if (hit.getType() == HitResult.Type.MISS) return SkillShapeGeometry.Clip.miss(to);
+                    var normal = hit.getDirection();
+                    return new SkillShapeGeometry.Clip(hit.getLocation(),
+                            new Vec3(normal.getStepX(), normal.getStepY(), normal.getStepZ()), true);
+                });
     }
 
     public static LivingEntity pickThroughAim(Minecraft client, Vec3 from, Vec3 to, double reach, boolean crossLayers) {

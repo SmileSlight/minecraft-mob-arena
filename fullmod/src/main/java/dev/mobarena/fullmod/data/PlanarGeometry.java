@@ -50,6 +50,15 @@ public final class PlanarGeometry {
             }
             case "line" -> nearRectangle(along, side, 0, length, radius, hitRadius);
             case "box" -> nearRectangle(along, side, 0, length, num(area, "width", radius * 2) / 2, hitRadius);
+            // The selected enemy is the ellipse's center. This planted AoE tests feet centers,
+            // exactly like planted circles; costume size and hit-circle size cannot enlarge it.
+            case "ellipse" -> {
+                double a = length * .5, b = num(area, "width", radius * 2) * .5;
+                yield a > 0 && b > 0 && along * along / (a * a) + side * side / (b * b) <= 1 + EPSILON;
+            }
+            case "line_fan" -> nearRectangle(along, side, 0, length, num(area, "width", radius * 2) / 2, hitRadius)
+                    || nearSector(along - length, side, num(area, "endLength", 4),
+                            Math.toRadians(num(area, "endAngle", 110) * .5), hitRadius);
             case "cross" -> nearRectangle(along, side, -length, length, radius, hitRadius)
                     || nearRectangle(side, along, -length, length, radius, hitRadius);
             case "cone" -> nearSector(along, side, length, Math.toRadians(num(area, "angle", 70) / 2), hitRadius);

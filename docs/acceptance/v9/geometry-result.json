@@ -1,0 +1,25 @@
+{
+  "kind": "PURE_JAVA_PUBLIC_API_FIXTURE",
+  "in_game": false,
+  "utc": "2026-11-28T02:07:22.455282+00:00",
+  "classpath_source": "F:\\chatgpt\\minecraft-mob-arena\\fullmod\\build\\loom-cache\\argFiles\\runServer",
+  "production_sources_compiled": false,
+  "fixtures": [
+    {
+      "name": "SkillShapeGeometryFixture",
+      "exit": 0,
+      "checks": 38,
+      "pass": true,
+      "log": "F:\\chatgpt\\minecraft-mob-arena\\target\\fabric-v9-integration\\SkillShapeGeometryFixture.log"
+    },
+    {
+      "name": "WitherCastOriginsFixture",
+      "exit": 0,
+      "checks": 106,
+      "pass": true,
+      "log": "F:\\chatgpt\\minecraft-mob-arena\\target\\fabric-v9-integration\\WitherCastOriginsFixture.log"
+    }
+  ],
+  "compile_exit": 0,
+  "pass": true
+}

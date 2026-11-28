@@ -266,13 +266,7 @@ public final class ArenaObjects implements AutoCloseable {
                         && ArenaFields.sight(object.caster, object.position.add(0, .22, 0), target.position().add(0, .3, 0)));
         if (object.kind == Kind.PAD) {
             for (var target : contacts) if (!target.isShiftKeyDown() && now - object.bounced.getOrDefault(target.getUUID(), -40L) >= 30) {
-                object.bounced.put(target.getUUID(), now);
-                double power = num(object.options, "bouncePower", .85);
-                if (target instanceof ServerPlayer player) ServerMotion.launch(player, power, 24);
-                else {
-                    target.setDeltaMovement(target.getDeltaMovement().multiply(1, 0, 1).add(0, power, 0));
-                    target.hurtMarked = true;
-                }
+                if (padBounce(object, target)) object.bounced.put(target.getUUID(), now);
             }
         } else {
             boolean deny = contacts.stream().anyMatch(target -> ServerAutoTarget.hostile(object.caster, target));
@@ -288,6 +282,65 @@ public final class ArenaObjects implements AutoCloseable {
                 remove(object);
             }
         }
+    }
+    private static boolean padBounce(ObjectState object, LivingEntity target) {
+        if (target.isPassenger() || !ArenaStatuses.canDisplace(target)) return false;
+        if (!str(object.options, "direction", "").equals("movement")) {
+            // Older catalogs retain their vertical pad behavior.
+            double power = num(object.options, "bouncePower", .85);
+            if (target instanceof ServerPlayer player) return ServerMotion.launch(player, power, 24);
+            target.setDeltaMovement(target.getDeltaMovement().multiply(1, 0, 1).add(0, power, 0));
+            target.hurtMarked = true;
+            return true;
+        }
+        // getKnownMovement is the native player movement sample, unlike their often-zero deltaMovement.
+        // Capture it before the pad changes velocity or starts an authoritative movement plan.
+        Vec3 direction = V9RoleBRuntime.movementDirection(target.getKnownMovement(), Vec3.directionFromRotation(0, target.getYRot()));
+        double distance = Math.clamp(num(object.options, "bounceDistance", 4.2), 0, 32);
+        int ticks = Math.clamp(integer(object.options, "bounceTicks", 12), 1, 40);
+        float arc = (float)Math.clamp(num(object.options, "bounceArc", .85), 0, 16);
+        if (target instanceof ServerPlayer player)
+            return ServerMotion.padBounce(player, direction, distance, ticks, arc) != null;
+        Vec3 destination = padDestination(target, direction, distance, arc);
+        if (destination == null) return false;
+        Vec3 horizontal = destination.subtract(target.position()).multiply(1, 0, 1).scale(1.0 / ticks);
+        // Native mobs keep native gravity/drag/AI and native block resolution. This is an impulse,
+        // not a second entity-position scheduler; players use the exact server-owned curve above.
+        double gravity = target.getGravity();
+        if (!Double.isFinite(gravity)) return false;
+        double upward = Math.sqrt(2 * Math.max(0, gravity) * arc);
+        target.setDeltaMovement(horizontal.add(0, upward, 0));
+        target.hurtMarked = true;
+        return true;
+    }
+    private static Vec3 padDestination(LivingEntity target, Vec3 direction, double distance, float arc) {
+        Vec3 from = target.position();
+        for (double reach = distance; reach >= .5; reach -= .5) {
+            Vec3 guess = from.add(direction.scale(reach));
+            var level = target.level();
+            if (!level.hasChunkAt(BlockPos.containing(guess))) continue;
+            var ground = level.clip(new net.minecraft.world.level.ClipContext(guess.add(0, 1.1, 0), guess.add(0, -1.1, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, target));
+            if (ground.getType() == HitResult.Type.MISS || ground.getDirection() != Direction.UP) continue;
+            Vec3 to = new Vec3(guess.x, ground.getLocation().y, guess.z);
+            if (padPathFree(target, from, to, arc)) return to;
+        }
+        return padPathFree(target, from, from, arc) ? from : null;
+    }
+    private static boolean padPathFree(LivingEntity target, Vec3 from, Vec3 to, float arc) {
+        int samples = Math.clamp((int)Math.ceil((from.distanceTo(to) + arc * 2) / .25), 1, 256);
+        var level = target.level();
+        for (int i = 1; i <= samples; i++) {
+            Vec3 point = dev.mobarena.fullmod.movement.MotionCurve.sample(from, to, i / (double)samples, arc);
+            var box = target.getBoundingBox().move(point.subtract(from));
+            if (point.y < level.getMinY() || point.y + target.getBbHeight() >= level.getMaxY()
+                    || !level.hasChunkAt(BlockPos.containing(point)) || !level.getWorldBorder().isWithinBounds(box)) return false;
+            for (int x = ((int)Math.floor(box.minX)) >> 4; x <= ((int)Math.floor(box.maxX)) >> 4; x++)
+                for (int z = ((int)Math.floor(box.minZ)) >> 4; z <= ((int)Math.floor(box.maxZ)) >> 4; z++)
+                    if (!level.hasChunk(x, z)) return false;
+            if (!level.noCollision(target, box)) return false;
+        }
+        return true;
     }
     boolean deflect(long now) {
         if (!ArenaStatuses.canAttack(owner)) return false;

@@ -63,6 +63,23 @@ public final class ServerMotion {
     public static boolean impulse(ServerPlayer player, Vec3 direction, double power, int sequence) {
         return impulse(player, direction, power, sequence, true);
     }
+
+    /** A pad supplies external displacement; it never borrows a voluntary dash input sequence. */
+    static Vec3 padBounce(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc) {
+        if (!MotionCurve.finite(direction) || !Double.isFinite(distance) || distance<=0) return null;
+        Vec3 from=player.position(), heading=direction.multiply(1,0,1).normalize();
+        if (heading.lengthSqr()<.0001 || !ArenaStatuses.canDisplace(player)) return null;
+        for (double reach=Math.min(distance,32); reach>=.5; reach-=.5) {
+            Vec3 guess=from.add(heading.scale(reach));
+            if (!player.level().hasChunkAt(BlockPos.containing(guess))) continue;
+            var ground=ArenaFields.clip(player,guess.add(0,1.1,0),guess.add(0,-1.1,0));
+            if (ground.getType()==net.minecraft.world.phys.HitResult.Type.MISS
+                    || ground.getDirection()!=net.minecraft.core.Direction.UP) continue;
+            Vec3 to=new Vec3(guess.x,ground.getLocation().y,guess.z);
+            if (start(player,to,ticks,arc,0,Wire.MOTION_LAUNCH,false,false)) return to;
+        }
+        return null;
+    }
     public static boolean impulse(ServerPlayer player, Vec3 direction, double power, int sequence, boolean voluntary) {
         if (!MotionCurve.finite(direction) || direction.lengthSqr() < .0001 || !Double.isFinite(power) || power <= 0) return false;
         Vec3 from = player.position(), dir = direction.multiply(1, 0, 1).normalize();

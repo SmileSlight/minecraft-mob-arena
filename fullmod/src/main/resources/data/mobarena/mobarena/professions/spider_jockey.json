@@ -132,7 +132,7 @@
             "durationMs": 110
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -216,7 +216,7 @@
             "durationMs": 110
           }
         },
-        "castWindup": 2,
+        "castWindup": 1,
         "castRecovery": 4,
         "castAim": "accept"
       },
@@ -328,13 +328,13 @@
             "durationMs": 110
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },
       "name": "绝路天罗围猎",
-      "summary": "巨蛛喷网、骑手三箭围猎，持续伤害并强减速。",
-      "description": "拖出12格、宽1.8格蛛网带，持续3秒，每秒造成40/52/64/76/88（+25%攻击力）点物理伤害，并使敌人减速45%。",
+      "summary": "从自身向前铺展叠网长带，巨蛛与骑手持续围猎。",
+      "description": "从自身沿选定方向铺展12格、宽1.8格的多层蛛网长带，方向在释放时固定。网带持续3秒，每秒造成40/52/64/76/88（+25%攻击力）点物理伤害并减速45%。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 17,
@@ -360,21 +360,18 @@
         }
       ],
       "area": {
-        "shape": "line",
+        "shape": "box",
         "anchor": "fixed",
         "radius": 0.9,
+        "length": 12,
+        "width": 1.8,
+        "height": 2.4,
         "delay": 0,
         "duration": 60,
         "every": 20,
         "hit": "repeat",
-        "length": 12,
-        "width": 1.8,
-        "height": 2.4,
-        "range": 8
-      },
-      "drag": {
-        "startRange": 8,
-        "maxLength": 12
+        "outline": "#9B79B7",
+        "previewPattern": "stacked_web"
       },
       "input": "aimed"
     },

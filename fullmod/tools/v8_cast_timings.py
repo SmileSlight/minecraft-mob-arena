@@ -65,7 +65,9 @@ def apply(professions):
             windup, recovery = TIMINGS.get(hero_id, {}).get(skill_id, fallback)
             if waiting or movement or cleanse:
                 windup = 0
+            else:
+                windup = min(1,windup)
             presentation = skill.setdefault('presentation', {})
-            presentation.setdefault('castWindup', windup)
+            presentation['castWindup'] = windup
             presentation.setdefault('castRecovery', recovery)
             presentation.setdefault('castAim', 'accept')

@@ -8,8 +8,8 @@
       "shove": "bone_kick",
       "draw": "bone_draw",
       "palisade": "palisade",
-      "return_shot_v8": "bone_draw",
-      "draw_impact": "bone_draw"
+      "draw_impact": "bone_draw",
+      "skeleton_counter_v9": "bone_kick"
     },
     "zombie": {
       "frenzy": "zombie_horde",
@@ -208,7 +208,8 @@
       "bank_shot": "slime_globcast",
       "body_slam": "slime_slam",
       "springboard": "slime_springpadcast",
-      "quiver": "slime_quiver"
+      "quiver": "slime_quiver",
+      "quiver_fragment": "slime_quiver"
     },
     "ravager": {
       "cracks": "v5_ravager_cracks",
@@ -216,13 +217,6 @@
       "poppy": "v5_ravager_poppy",
       "repair": "v5_ravager_repair",
       "watch": "v5_ravager_watch"
-    },
-    "chicken_jockey": {
-      "frenzy": "v5_chicken_jockey_frenzy",
-      "lunge": "v5_chicken_jockey_lunge",
-      "rend": "v5_chicken_jockey_rend",
-      "ironhide": "v5_chicken_jockey_lunge",
-      "carrion": "v5_chicken_jockey_carrion"
     },
     "spider_jockey": {
       "notch": "v5_spider_jockey_notch",
@@ -3714,24 +3708,14 @@
     "exhausted",
     "bone_notch",
     "skeleton_draw",
-    "zombie_scent",
-    "zombie_march",
     "dragon_grounded",
     "dragon_crack",
-    "wither_blight",
-    "wither_eclipse",
-    "reef_spines",
-    "reef_steadfast",
     "sculk_echo",
-    "echo_stride",
     "skeleton_stride_040",
     "wither_chorus_050",
     "charged_fuse_060",
     "wither_blue_mail_060",
-    "elder_fatigue_060",
     "zombified_piglin_grudge",
-    "zombified_piglin_march",
-    "bee_spent",
     "blaze_rods",
     "blaze_open",
     "piglin_brute_fury",
@@ -3977,13 +3961,6 @@
       "e": "repair",
       "r": "watch"
     },
-    "chicken_jockey": {
-      "passive": "frenzy",
-      "q": "lunge",
-      "w": "rend",
-      "e": "ironhide",
-      "r": "carrion"
-    },
     "spider_jockey": {
       "passive": "notch",
       "q": "shaft",
@@ -4028,8 +4005,8 @@
     }
   },
   "rosterV5": {
-    "heroes": 34,
-    "skills": 199,
+    "heroes": 33,
+    "skills": 195,
     "derivedHeroes": {
       "ravager": "iron_golem",
       "chicken_jockey": "zombie",
@@ -4046,8 +4023,8 @@
       "skeleton/shove": "skeleton/shove",
       "skeleton/draw": "skeleton/draw",
       "skeleton/palisade": "skeleton/palisade",
-      "skeleton/return_shot_v8": "skeleton/shove",
       "skeleton/draw_impact": "skeleton/draw",
+      "skeleton/skeleton_counter_v9": "skeleton/shove",
       "zombie/frenzy": "zombie/frenzy",
       "zombie/lunge": "zombie/lunge",
       "zombie/rend": "zombie/rend",
@@ -4197,16 +4174,12 @@
       "slime/body_slam": "slime/body_slam",
       "slime/springboard": "slime/springboard",
       "slime/quiver": "slime/quiver",
+      "slime/quiver_fragment": "slime/quiver",
       "ravager/cracks": "ravager/cracks",
       "ravager/uppercut": "ravager/uppercut",
       "ravager/poppy": "ravager/poppy",
       "ravager/repair": "ravager/repair",
       "ravager/watch": "ravager/watch",
-      "chicken_jockey/frenzy": "chicken_jockey/frenzy",
-      "chicken_jockey/lunge": "chicken_jockey/lunge",
-      "chicken_jockey/rend": "chicken_jockey/rend",
-      "chicken_jockey/ironhide": "chicken_jockey/ironhide",
-      "chicken_jockey/carrion": "chicken_jockey/carrion",
       "spider_jockey/notch": "spider_jockey/notch",
       "spider_jockey/shaft": "spider_jockey/shaft",
       "spider_jockey/shove": "spider_jockey/shove",
@@ -4244,8 +4217,8 @@
   },
   "rosterV8": {
     "author": "art/v8_catalog_bindings.py",
-    "heroes": 34,
-    "skills": 199,
+    "heroes": 33,
+    "skills": 195,
     "iconPolicy": "Preserve dedicated flat icons; explicit same-hero helper aliases",
     "retiredBindingsRemoved": [
       "bee/nectar_return",
@@ -4258,6 +4231,7 @@
       "ravager/momentum_attack",
       "ravager/momentum_skill",
       "skeleton/kill_return",
+      "skeleton/return_shot_v8",
       "slime/gel_guard",
       "stray/frost_refund",
       "wither/chorus_break",

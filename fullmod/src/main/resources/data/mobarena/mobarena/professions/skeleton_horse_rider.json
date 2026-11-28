@@ -94,7 +94,7 @@
             "durationMs": 140
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },
@@ -260,8 +260,8 @@
         "castAim": "accept"
       },
       "name": "雷暴绝命骑冲",
-      "summary": "蓄雷后贯穿战线，以势能强化真实伤害。",
-      "description": "蓄雷0.6秒，沿拖拽15格、宽1.8格战线贯穿敌人，造成110/142/174/206/238（+38%攻击力）点真实伤害并强力击退。当前势能使伤害获得1至1.5倍倍率。",
+      "summary": "从自身向前冲锋，长按延长冲锋距离，终点挥出弧扇裁决。",
+      "description": "蓄力最多2秒，从自身位置沿直线冲锋3至15格，终点向前展开4格、110度弧扇。冲锋路径与终点弧扇对每个敌人合计只命中一次，造成110/142/174/206/238（+38%攻击力）点真实伤害并击退。短按会短冲；地形提前阻挡时，在实际终点展开弧扇，特效与真实行进距离一致。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 20,
@@ -285,29 +285,46 @@
         }
       ],
       "area": {
-        "shape": "line",
+        "shape": "line_fan",
         "anchor": "fixed",
         "radius": 0.9,
-        "delay": 12,
-        "duration": 39,
+        "delay": 0,
+        "duration": 24,
         "every": 1,
         "hit": "once",
-        "length": 15,
+        "length": 3,
         "width": 1.8,
         "height": 2.4,
-        "range": 10
-      },
-      "drag": {
-        "startRange": 10,
-        "maxLength": 15
+        "range": 15,
+        "endLength": 4,
+        "endAngle": 110,
+        "chargeGeometry": {
+          "minLength": 3,
+          "maxLength": 15,
+          "minWidth": 1.8,
+          "maxWidth": 1.8,
+          "minTravelTicks": 4,
+          "maxTravelTicks": 18
+        }
       },
       "travel": {
         "impact": "line",
-        "ticks": 18,
-        "arc": 0.12
+        "ticks": 4,
+        "arc": 0.12,
+        "finishRadius": 4,
+        "finishShape": "cone",
+        "finishLength": 4,
+        "finishAngle": 110
       },
       "movementRangeScale": 1.0,
-      "input": "aimed"
+      "input": "aimed",
+      "charge": {
+        "maxTicks": 40,
+        "minMultiplier": 1,
+        "maxMultiplier": 2,
+        "scaleRadius": false,
+        "scaleDamage": false
+      }
     }
   },
   "attackVisual": "wither_skeleton_hit",

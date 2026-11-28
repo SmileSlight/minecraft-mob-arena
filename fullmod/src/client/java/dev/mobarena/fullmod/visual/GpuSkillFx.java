@@ -41,6 +41,9 @@ public final class GpuSkillFx {
     private static final RenderStateDataKey<Frame> FRAME = RenderStateDataKey.create();
     private static final List<Effect> EFFECTS = new ArrayList<>();
     private static final Map<Long, Effect> FIELDS = new LinkedHashMap<>();
+    // Cosmetic snapshots only: these never enter ClientRegions or the damage/terrain pipeline.
+    private static final List<Residue> RESIDUES = new ArrayList<>();
+    private static final int MAX_RESIDUES = 96;
     private static ClientLevel world;
     private static boolean registered;
 
@@ -73,6 +76,7 @@ public final class GpuSkillFx {
             else {
                 EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial());
                 FIELDS.remove(series(cue.actor(), cue.serial()));
+                RESIDUES.removeIf(value -> value.actor == cue.actor() && value.serial == cue.serial());
             }
             return;
         }
@@ -80,7 +84,7 @@ public final class GpuSkillFx {
             // Ending a one-tick hit region must not truncate its longer skeletal follow-through.
             EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
                     && effect.cue.phase() == Wire.CUE_PROJECTILE);
-            FIELDS.remove(series(cue.actor(), cue.serial()));
+            retireField(series(cue.actor(), cue.serial()));
             return;
         }
         String hero = CueIds.hero(snapshot, cue.hero());
@@ -96,6 +100,8 @@ public final class GpuSkillFx {
                     && effect.origin.distanceToSqr(new Vec3(cue.x(), cue.y(), cue.z())) < .0001)) return;
         }
         CameraImpact.cue(cue, skill);
+        NativeSkillScenes.particles(hero, skillId, cue.phase(), cue.actor(), cue.serial(),
+                new Vec3(cue.x(), cue.y(), cue.z()), new Vec3(cue.dx(), cue.dy(), cue.dz()));
         if (cue.duration() <= 0) return;
         // PlayerActions animates the actual weapon and SkeletonVisuals draws the species' projectile.
         // The only extra light for a basic attack belongs at its confirmed point of contact.
@@ -125,6 +131,7 @@ public final class GpuSkillFx {
     public static void end(int actor) {
         EFFECTS.removeIf(effect -> effect.cue.actor() == actor);
         FIELDS.values().removeIf(effect -> effect.cue.actor() == actor);
+        RESIDUES.removeIf(value -> value.actor == actor);
         NativeSkillScenes.end(actor);
     }
 
@@ -132,11 +139,13 @@ public final class GpuSkillFx {
         sameWorld();
         long now = visualTimeNanos();
         EFFECTS.removeIf(effect -> !effect.field() && now >= effect.end);
+        RESIDUES.removeIf(value -> now >= value.end);
     }
 
     public static void clear() {
         EFFECTS.clear();
         FIELDS.clear();
+        RESIDUES.clear();
         NativeSkillScenes.clear();
         CameraImpact.clear();
         CombatVisualClock.clear();
@@ -171,7 +180,8 @@ public final class GpuSkillFx {
                     sample.area())) continue;
             regions.put(series(sample.actor(), sample.serial()), sample);
         }
-        FIELDS.keySet().removeIf(key -> !regions.containsKey(key));
+        for (long key : new ArrayList<>(FIELDS.keySet())) if (!regions.containsKey(key)) retireField(key);
+        RESIDUES.removeIf(value -> now >= value.end);
         List<ClientRegions.Sample> nearestFields = new ArrayList<>(regions.values());
         nearestFields.sort((a, b) -> Double.compare(a.center().distanceToSqr(eye), b.center().distanceToSqr(eye)));
         List<Effect> visible = new ArrayList<>(EFFECTS);
@@ -226,7 +236,11 @@ public final class GpuSkillFx {
             float alpha = (float)Math.min(1, Math.min(progress * 9 + 0.12, (1 - progress) * 6));
             Vec3 heading = region == null ? effect.direction : region.direction();
             double stageAge = region == null ? age * 20 : region.age();
-            if (effect.field()) alpha = region == null ? 0 : (float)Math.min(1, region.remaining() / 5.0);
+            if (effect.field() && region != null) {
+                effect.lastAt = at; effect.lastDirection = heading; effect.lastAge = stageAge;
+                effect.lastArea = region.area().deepCopy();
+            }
+            if (effect.field()) alpha = region == null ? 0 : NativeSkillScenes.fieldAlpha(effect.hero, effect.skillId, region.remaining());
             if (!effect.basic && NativeSkillScenes.draw(geometry, effect.hero, effect.skillId, effect.definition,
                     effect.cue.phase(), at, heading, actor, stageAge, progress, alpha, region,
                     effect.cue.serial(), effect.cue.flags(), partial)) continue;
@@ -265,6 +279,20 @@ public final class GpuSkillFx {
                 if (sample.center().distanceToSqr(eye) > MAX_DISTANCE_SQUARED) continue;
                 NativeSkillScenes.object(geometry, sample, world.getEntity(sample.actor()), partial);
             }
+            // Live objects/fields keep priority. A short terminal hold/fade retains only the last
+            // visible material footprint; it cannot keep a projectile or collision wall alive.
+            List<Residue> residues = new ArrayList<>(RESIDUES);
+            residues.sort((a, b) -> Double.compare(a.at.distanceToSqr(eye), b.at.distanceToSqr(eye)));
+            for (Residue residue : residues) {
+                if (geometry.quads.size() >= MAX_QUADS) break;
+                if (regions.containsKey(series(residue.actor, residue.serial))) continue;
+                if (residue.at.distanceToSqr(eye) > MAX_DISTANCE_SQUARED) continue;
+                double progress = Math.clamp((double)(now - residue.start) / Math.max(1, residue.end - residue.start), 0, 1);
+                NativeSkillScenes.residue(geometry, residue.hero, residue.skill, residue.area, residue.at,
+                        residue.direction, world.getEntity(residue.actor), residue.age,
+                        NativeSkillScenes.residueAlpha(residue.hero, residue.skill, progress),
+                        residue.serial, residue.flags, partial);
+            }
         }
         geometry.quads.sort((a, b) -> Double.compare(quadDistance(b), quadDistance(a)));
         // Only immutable geometry and scalars cross the extraction/drawing boundary.
@@ -273,6 +301,26 @@ public final class GpuSkillFx {
     }
 
     private static long series(int actor, int serial) { return ((long)actor << 32) | (serial & 0xffffffffL); }
+
+    private static void retireField(long key) {
+        Effect effect = FIELDS.remove(key);
+        if (effect == null || effect.basic) return;
+        int ticks = NativeSkillScenes.residueTicks(effect.hero, effect.skillId);
+        JsonObject area = effect.lastArea == null ? ClientRoster.object(effect.definition, "area").deepCopy() : effect.lastArea;
+        String anchor = ClientRoster.string(area, "anchor", "");
+        // Expired/collided projectiles disappear at their true contact. No frozen duplicate ball.
+        if (ticks <= 0 || anchor.equals("projectile") || anchor.equals("path")) return;
+        long now = visualTimeNanos();
+        double age = effect.lastAge < 0 ? Math.max(0, now - effect.start) / 50_000_000.0 : effect.lastAge;
+        if (age < ClientRoster.number(area, "delay", 0)) return;
+        Vec3 at = effect.lastAt == null ? effect.origin : effect.lastAt;
+        Vec3 direction = effect.lastDirection == null ? effect.direction : effect.lastDirection;
+        if (RESIDUES.size() >= MAX_RESIDUES) RESIDUES.removeFirst();
+        RESIDUES.add(new Residue(effect.hero, effect.skillId, effect.cue.actor(), effect.cue.serial(),
+                effect.cue.flags(), area, at, direction, age, now, now + ticks * 50_000_000L));
+        NativeSkillScenes.particles(effect.hero, effect.skillId, Wire.CUE_FIELD_END, effect.cue.actor(),
+                effect.cue.serial(), at, direction);
+    }
 
     private static double visualDistance(Effect effect, Map<Long, ClientRegions.Sample> regions, Vec3 eye, float partial) {
         Entity actor = world.getEntity(effect.cue.actor());
@@ -534,13 +582,15 @@ public final class GpuSkillFx {
         List<GroundTile> ground;
         Vec3 groundAt;
         long groundTick;
+        Vec3 lastAt, lastDirection;
+        JsonObject lastArea;
+        double lastAge = -1;
 
         Effect(Wire.Cue cue, String hero, JsonObject skill, long start) {
             this.cue = cue;
             this.definition = skill;
             this.hero = hero;
             this.start = start;
-            this.end = start + Math.clamp((long)cue.duration(), 1, 12000) * 50_000_000L;
             this.origin = new Vec3(cue.x(), cue.y(), cue.z());
             this.direction = new Vec3(cue.dx(), cue.dy(), cue.dz());
             this.target = ClientStatusCounts.cueTarget(cue.actor(), cue.serial(), -1);
@@ -550,6 +600,8 @@ public final class GpuSkillFx {
             this.family = ClientRoster.weaponFamily(hero, empowered);
             JsonObject area = ClientRoster.object(skill, "area"), fx = ClientRoster.object(skill, "clientFx");
             this.skillId = CueIds.skill(ArenaCatalog.clientSnapshot(), hero, cue.skill());
+            this.end = start + Math.clamp((long)(basic ? cue.duration()
+                    : NativeSkillScenes.visualTicks(hero, skillId, cue.phase(), cue.duration())), 1, 12000) * 50_000_000L;
             JsonObject authored = V6SkillArt.profile(hero, skillId);
             this.authoredModel = !authored.isEmpty();
             String motion = ClientRoster.string(ClientRoster.castProfile(hero, skillId), "motion", "burst");
@@ -581,6 +633,8 @@ public final class GpuSkillFx {
     record Vertex(float x, float y, float z, float u, float v, int color) {}
     record Quad(Vertex a, Vertex b, Vertex c, Vertex d) {}
     private record TrailPoint(Vec3 inner, Vec3 outer, long time) {}
+    private record Residue(String hero, String skill, int actor, int serial, int flags, JsonObject area,
+                           Vec3 at, Vec3 direction, double age, long start, long end) {}
     private record GroundTile(Vec3 a, Vec3 b, Vec3 c, Vec3 d, float u, float v) {}
 
     static final class Geometry {

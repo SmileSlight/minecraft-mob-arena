@@ -83,6 +83,8 @@ def build(catalog=None):
     roster = catalog["professions"]
     outputs, sources, crops, icons = {}, [], [], []
     for hero, (filename, primary) in BOARDS.items():
+        if hero not in catalog['professions']:
+            continue
         skills = roster[hero]["skills"]
         if not set(primary) <= set(skills):
             raise ValueError(f"Missing v8 stable primary icon IDs: {hero}")
@@ -216,7 +218,7 @@ def main():
         for path, data in outputs.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-    print(f"Authored {report['iconCount']} flat v8 GUI icons from 25 cells on five boards, "
+    print(f"Authored {report['iconCount']} flat GUI icons from {report['sourceCellCount']} cells on {report['sourceBoardCount']} boards, "
           f"plus {report['newStatusIconCount']} new status glyphs.")
 
 

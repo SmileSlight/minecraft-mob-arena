@@ -188,9 +188,11 @@ def geometry(hero):
         grip()
         if hero=="piglin_brute":
             part(0,3,0,2.4,7,2.4,2)
-            part(-2.7,5,0,5.3,5.7,2.45,0,22.5)
-            part(-5.1,4.6,0,1.3,7,2.8,1,22.5)
-            part(2.15,5.8,0,3.5,2.6,2,3)
+            # Blade faces +X in hold space; the old negative-X edge pointed
+            # inward/left while the short counterweight faced the strike.
+            part(2.7,5,0,5.3,5.7,2.45,0,-22.5)
+            part(5.1,4.6,0,1.3,7,2.8,1,-22.5)
+            part(-2.15,5.8,0,3.5,2.6,2,3)
         elif hero=="drowned":
             part(0,3,0,1.7,13,1.7,0)
             part(0,9.8,0,1.05,3,1.05,3)
@@ -314,8 +316,8 @@ def charged_geometry(hero):
         ring(3.7,15.3,4)
         part(0,16.4,0,2,4,2,3,22.5)
     elif hero == "piglin_brute":
-        part(-6.3,5,0,2.1,8.2,2.8,1,22.5)
-        part(3.8,5.5,0,3.7,4.5,2.7,0,-22.5)
+        part(6.3,5,0,2.1,8.2,2.8,1,-22.5)
+        part(-3.8,5.5,0,3.7,4.5,2.7,0,22.5)
         ring(2.4,-.8,4,3)
     elif hero == "phantom":
         for side in [-1,1]:

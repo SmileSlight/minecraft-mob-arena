@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import com.google.gson.JsonArray;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
@@ -155,6 +156,18 @@ public final class ClientRegions {
                 if ((checkpoint.flags() & Wire.REGION_REFLECTED) != 0 && state.reflectionNormal != null)
                     center = center.add(state.reflectionNormal.scale(.06));
                 direction = heading;
+                // Only the server's cosmetic split-gel flight has this authored arc.
+                // Its separate fixed landing region owns damage; a flight cannot hit.
+                JsonObject visualFlight = ClientRoster.object(ClientRoster.object(state.definition, "v9"), "visualFlight");
+                if (state.hero.equals("slime") && state.skill.equals("quiver_fragment")
+                        && (checkpoint.flags() & Wire.REGION_PROJECTILE) != 0 && !visualFlight.isEmpty()) {
+                    double ticks = Math.max(1, checkpoint.duration() + checkpoint.age());
+                    double t = Math.clamp(age / ticks, 0, 1);
+                    double arc = Math.clamp(ClientRoster.number(visualFlight, "arc", 0), 0, 4);
+                    center = center.add(0, 4 * arc * t * (1 - t), 0);
+                    direction = heading.scale(Math.max(.001, checkpoint.speed()))
+                            .add(0, 4 * arc * (1 - 2 * t) / ticks, 0).normalize();
+                }
             } else if (anchor.equals("path")) {
                 var path = area.has("path") && area.get("path").isJsonArray() ? area.getAsJsonArray("path") : new JsonArray();
                 if (path.size() >= 2) {
@@ -182,12 +195,8 @@ public final class ClientRegions {
     }
     private static JsonObject runtimeDefinition(Wire.Region message, String hero, String skill) {
         var definition = ClientRoster.skill(hero, skill).deepCopy();
-        var area = ClientRoster.object(definition, "area");
+        var area = SkillShapeGeometry.resolveArea(definition, message.castScale());
         definition.add("area", area);
-        var charge = ClientRoster.object(definition, "charge");
-        if (!charge.has("scaleRadius") || charge.get("scaleRadius").getAsBoolean())
-            for (String key : List.of("radius", "length", "width", "innerRadius", "centerRadius"))
-                if (area.has(key)) area.addProperty(key, Math.min(128, ClientRoster.number(area, key, 0) * message.castScale()));
         if (definition.has("channel")) {
             var channel = ClientRoster.object(definition, "channel");
             int duration = (int)ClientRoster.number(channel, "durationTicks", 20);
@@ -200,7 +209,8 @@ public final class ClientRegions {
             }
         }
         if ((message.flags() & Wire.REGION_DRAGGED) != 0 && message.lengthOverride() >= 0) {
-            area.addProperty("anchor", "fixed"); area.addProperty("shape", "line");
+            area.addProperty("anchor", "fixed");
+            if (!ClientRoster.string(area, "shape", "sphere").equals("line_fan")) area.addProperty("shape", "line");
             area.addProperty("length", message.lengthOverride());
             definition.addProperty("_dragged", true);
             if (definition.has("powderTrail")) {

@@ -2,7 +2,9 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前 Design v8：`codex/v7-arena-geometry`，Fabric `0.8.0-alpha.1 / 协议 v7`。** 34 英雄、199 技能记录、101 状态。Minecraft Java 1.21.11、Java 21，双端安装同版模组；根 Maven/Paper 和旧包保留历史用途。
+**当前试玩反馈 v9：`codex/v7-arena-geometry`，Fabric `0.9.0-alpha.1 / 协议 v8`。** 33 英雄、195 技能记录、91 状态。Minecraft Java 1.21.11、Java 21，双端安装同版模组；根 Maven/Paper 和旧包保留历史用途。
+
+v9 接入本轮操作/HUD、动作、模型与技能机制调整，鸡骑士退出可选名册。连续选点跳砸对应变异巨尸，普通僵尸保留防火尸潮。完整实现、验证边界和生成顺序见 [v9 交接](docs/acceptance/v9/README.zh-CN.md)及[本批清单](docs/todo/playtest-feedback-v9.zh-CN.md)。[双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.1.mrpack)。下方 v8 与 alpha.3 段落保留历史含义。
 
 v8 按新资料重制全英雄技能，保留五阶与养成，接入真实前摇/释放/后摇；龙改细长宽翼及滞空肢体姿势，末影人隐身自己/友军可见、敌人和怪物丢失目标。源码实现、构建与实机分账见 [v8 TODO](docs/todo/hero-redesign-v8.zh-CN.md)、[原稿及 JSON](docs/design-bundles/v8/README.md)和[最新进度](docs/progress.zh-CN.md)。本轮不做哈希审计或多人性能测试。下方 alpha.3 内容是历史快照。
 

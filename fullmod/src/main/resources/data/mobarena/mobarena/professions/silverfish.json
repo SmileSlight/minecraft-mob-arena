@@ -212,7 +212,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -305,13 +305,13 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },
       "name": "石隙大断层",
-      "summary": "沿拖拽断层震伤、减速并持续抽干资源。",
-      "description": "拖出12格、宽1.5格断层，造成92/118/144/170/196（+50%法术强度）点魔法伤害、30%减速，并使目标3.5秒内每秒流失12点职业资源。",
+      "summary": "以选中敌人为中心震裂长椭圆断层，抽干区域内敌人的资源。",
+      "description": "选中8格内敌人，以其脚下为中心沿施法方向展开全长12格、全宽1.5格的长椭圆断层。区域内敌人受到92/118/144/170/196（+50%法术强度）点魔法伤害、30%减速，并在3.5秒内每秒流失12点职业资源。以脚底中心判定范围，不只影响选中的敌人；没有职业资源的单位不受资源流失影响。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 17,
@@ -345,21 +345,18 @@
         }
       ],
       "area": {
-        "shape": "line",
-        "anchor": "ground",
+        "shape": "ellipse",
+        "anchor": "lock",
+        "range": 8,
+        "length": 12,
+        "width": 1.5,
         "radius": 0.75,
+        "height": 3,
         "delay": 0,
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "range": 8,
-        "length": 12,
-        "width": 1.5,
-        "height": 3
-      },
-      "drag": {
-        "startRange": 8,
-        "maxLength": 12
+        "outline": "#A9A7CA"
       },
       "input": "aimed"
     }

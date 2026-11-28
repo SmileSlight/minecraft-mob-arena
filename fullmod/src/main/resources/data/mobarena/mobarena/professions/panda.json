@@ -116,8 +116,8 @@
         "castAim": "accept"
       },
       "name": "滚滚冲",
-      "summary": "蓄力化作熊球翻滚，长蓄力命中可击飞。",
-      "description": "蓄力最多2秒，将伤害由100%提高至180%。向前翻滚3.5格，造成50/66/82/98/114（+42%攻击力）点物理伤害与减速；蓄力超过1秒时，减速改为0.55秒击飞。",
+      "summary": "原地蓄力后滚向前方；蓄力越久，滚得越快、越远，命中范围越窄。",
+      "description": "蓄力最多2秒，期间不能移动或起跳，但可以转向。随蓄力增加，滚动距离从3.5格增至8格、宽度从3格收窄至1.2格，滚动时间从0.6秒缩短至0.35秒，伤害由100%提高至180%。命中造成50/66/82/98/114（+42%攻击力）点物理伤害并减速；蓄力超过1秒时，减速改为0.55秒击飞。",
       "cooldown": 6.5,
       "cost": 0,
       "interval": 20,
@@ -164,23 +164,34 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 2.3,
+        "radius": 1.5,
         "outline": "#D9DFCA",
         "delay": 0,
-        "duration": 10,
+        "duration": 14,
         "every": 1,
         "hit": "once",
-        "length": 3.5
+        "length": 3.5,
+        "width": 3,
+        "chargeGeometry": {
+          "minLength": 3.5,
+          "maxLength": 8,
+          "minWidth": 3,
+          "maxWidth": 1.2,
+          "minTravelTicks": 12,
+          "maxTravelTicks": 7
+        }
       },
       "charge": {
         "maxTicks": 40,
         "minMultiplier": 1,
         "maxMultiplier": 1.8,
-        "scaleRadius": false
+        "scaleRadius": false,
+        "lockMovement": true,
+        "allowTurn": true
       },
       "travel": {
         "impact": "line",
-        "ticks": 8,
+        "ticks": 12,
         "arc": 0.12
       },
       "movementRangeScale": 1
@@ -301,7 +312,7 @@
             "durationMs": 150
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -362,7 +373,7 @@
             "durationMs": 150
           }
         },
-        "castWindup": 4,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },
@@ -494,7 +505,8 @@
           "decalDurationMs": 200
         }
       }
-    }
+    },
+    "unarmed": true
   },
   "id": "panda",
   "passiveId": "belly",

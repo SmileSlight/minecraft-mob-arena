@@ -60,6 +60,13 @@ public final class HeroKit {
         int count = op(p) ? 9 : 7;
         for (int i=0; i<9; i++) {
             var s = inv.getItem(i);
+            if (i == 0 && dev.mobarena.fullmod.data.BasicAttackRules.unarmed(definition)) {
+                if (!s.isEmpty()) {
+                    inv.setItem(0,ItemStack.EMPTY);
+                    if (!isKit(s)) relocate(p,s);
+                }
+                continue;
+            }
             String model = i < 6 ? "kit/" + hero.replace(':', '/') + "/" + IDS[i] : IDS[i];
             String name = NAMES[i];
             if (i == 0) name = ArenaJson.str(ArenaJson.obj(definition, "weapon"), "name", hero);
@@ -88,7 +95,7 @@ public final class HeroKit {
     static void relocate(ServerPlayer p, ItemStack item) {
         // Only use non-reserved slots while equipped. Never overwrite picked-up items.
         var inv = p.getInventory();
-        for (int i=op(p) ? 11 : 9; i<AutoAimToken.SLOT && !item.isEmpty(); i++) {
+        for (int i=op(p) ? TrainingTokens.RESOURCE.index + 1 : 9; i<AutoAimToken.SLOT && !item.isEmpty(); i++) {
             if (CombatSettings.ownsSlot(p, i)) continue;
             var current=inv.getItem(i);
             if (current.isEmpty() || ItemStack.isSameItemSameComponents(item,current) && current.getCount()<current.getMaxStackSize())

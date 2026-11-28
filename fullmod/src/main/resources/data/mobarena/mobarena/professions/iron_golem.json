@@ -152,7 +152,7 @@
             "durationMs": 160
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },
@@ -347,7 +347,8 @@
           "decalDurationMs": 200
         }
       }
-    }
+    },
+    "unarmed": true
   },
   "id": "iron_golem",
   "passiveId": "cracks",

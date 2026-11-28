@@ -110,6 +110,15 @@ public final class PillagerRuntime implements AutoCloseable {
                 salvo() ? salvoRounds : 0, 4, salvo() ? (int)Math.max(0, salvoUntil - now) : 0);
     }
     public boolean salvo() { return salvoRounds > 0 && salvoUntil > 0; }
+    /** Owner-private actual deployed-channel lease; no UI or cue duration is inferred. */
+    public JsonObject progressSnapshot(long now) {
+        if (!valid() || !salvo() || now >= salvoUntil) return null;
+        var value = new JsonObject();
+        value.addProperty("kind", "channel"); value.addProperty("skill", "curtain_salvo");
+        value.addProperty("serial", salvoSerial); value.addProperty("startedTick", salvoBorn);
+        value.addProperty("endTick", salvoUntil); value.addProperty("serverTick", now);
+        return value;
+    }
     int shotPeriodTicks() { return magazine.shotPeriodTicks(); }
     double range(long now) { return magazine.currentRange(now); }
     ProjectileRules basicProjectileRules(long now) {

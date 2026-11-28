@@ -167,7 +167,7 @@ public final class DefaultCostumes {
                 var root = HumanoidCostumes.bake(key); return new AnatomyRig(root, root.createPartLookup());
             });
             rig.root.getAllParts().forEach(ModelPart::resetPose);
-            float yaw = Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot);
+            float yaw = PlayerActions.renderYaw(actor,Mth.rotLerp(partial,living.yBodyRotO,living.yBodyRot));
             MonsterCostumePose.animate(rig.parts, style, actor, age, living.walkAnimation.position(partial),
                     living.walkAnimation.speed(partial), Mth.rotLerp(partial, living.xRotO, living.getXRot()),
                     Mth.wrapDegrees(Mth.rotLerp(partial, living.yHeadRotO, living.yHeadRot) - yaw), PlayerActions.rigSample(actor));
@@ -239,6 +239,7 @@ public final class DefaultCostumes {
                     Math.max(Math.abs(authored.minZ),Math.abs(authored.maxZ))) + .25;
             if (style.equals("slime")) radius *= 1.5;
             double margin = style.startsWith("ender_dragon") || style.equals("phantom") ? 1.25 : .30;
+            if (style.equals("wither")) { radius += .25; margin = .65; }
             if (style.equals("spider") || style.equals("cave_spider") || style.equals("silverfish")) {
                 double clearance = MonsterCostumePose.wallCorrectionLimit(style);
                 radius += clearance; margin = clearance;
@@ -258,7 +259,7 @@ public final class DefaultCostumes {
         double entityScale = player.getScale();
         float w = action.weight();
         Quaternionf root = new Quaternionf().rotationXYZ(action.pitch()*w,action.yaw()*w,action.roll()*w);
-        float bodyYaw = Mth.rotLerp(partial,player.yBodyRotO,player.yBodyRot);
+        float bodyYaw = PlayerActions.renderYaw(player.getId(),Mth.rotLerp(partial,player.yBodyRotO,player.yBodyRot));
         Quaternionf facing = new Quaternionf().rotationY((float)Math.toRadians(180-bodyYaw));
         Vec3 at = player.getPosition(partial), motion = ClientMotion.visualOffset(player.getId());
         double hover = ClientHover.offset(player.getId());

@@ -1,0 +1,186 @@
+package dev.mobarena.fullmod.client;
+
+import dev.mobarena.fullmod.DecoyPackets;
+import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.HeroHover;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/** Frozen complete hero visuals attached to an existing damageable summon; no client world entity is created. */
+public final class ClientDecoys {
+    private static final Logger LOG = LoggerFactory.getLogger("MobArena/Decoys");
+    private static final int MAX_ENTRIES = 128, MAX_TOTAL_CUBES = 65536;
+    private static final Map<UUID, Entry> ENTRIES = new LinkedHashMap<>();
+    private static ClientLevel world;
+    private static Object connection;
+    private static ArenaCatalog.Snapshot catalog;
+    private static boolean initialized;
+    private static long ticks, nextWarning;
+
+    private static final class Entry {
+        final DecoyPackets.Add lease;
+        final int visualId;
+        final long received;
+        LivingEntityRenderState state;
+        CorpseCommands commands;
+        CompletableFuture<Optional<PlayerSkin>> skin;
+        long retryAfter;
+        Entry(DecoyPackets.Add lease) {
+            this.lease = lease;
+            this.visualId = -1 - (int)(lease.appearance().serial() & 0x3fffffffL);
+            this.received = ticks;
+        }
+        boolean expired() { return ticks - received >= lease.remainingTicks(); }
+    }
+    private ClientDecoys() {}
+
+    public static void init() {
+        if (initialized) return;
+        initialized = true;
+        ClientPlayNetworking.registerGlobalReceiver(DecoyPackets.Add.TYPE, (value, context) -> receive(context.client(), value));
+        ClientPlayNetworking.registerGlobalReceiver(DecoyPackets.Remove.TYPE, (value, context) -> remove(context.client(), value));
+        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, level) -> reset(client, level));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> reset(client, null)));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            bind(client);
+            ticks++;
+            ENTRIES.values().removeIf(Entry::expired);
+        });
+        WorldRenderEvents.BEFORE_ENTITIES.register(ClientDecoys::render);
+    }
+
+    private static void reset(Minecraft client, ClientLevel level) {
+        ENTRIES.clear(); world = level; connection = client.getConnection(); catalog = ArenaCatalog.clientSnapshot();
+    }
+    private static void bind(Minecraft client) {
+        if (world != client.level || connection != client.getConnection() || catalog != ArenaCatalog.clientSnapshot()) reset(client, client.level);
+    }
+    private static void receive(Minecraft client, DecoyPackets.Add lease) {
+        bind(client);
+        if (world == null || !world.dimension().identifier().equals(lease.appearance().dimension())
+                || catalog.revision() != lease.appearance().revision()) return;
+        Entry prior = ENTRIES.get(lease.subject());
+        if (prior != null && prior.lease.appearance().serial() >= lease.appearance().serial()) return;
+        ENTRIES.put(lease.subject(), new Entry(lease));
+        while (ENTRIES.size() > MAX_ENTRIES) ENTRIES.remove(ENTRIES.keySet().iterator().next());
+    }
+    private static void remove(Minecraft client, DecoyPackets.Remove lease) {
+        bind(client);
+        Entry prior = ENTRIES.get(lease.subject());
+        if (prior != null && prior.lease.appearance().serial() <= lease.serial()) ENTRIES.remove(lease.subject());
+    }
+
+    /** Hide immediately after the authorized lease arrives, including while the player skin is loading. */
+    public static boolean hideNative(Entity target) {
+        Entry entry = ENTRIES.get(target.getUUID());
+        return target.level() == world && entry != null && entry.lease.entity() == target.getId() && !entry.expired();
+    }
+    public static void resourceReload() {
+        for (Entry entry : ENTRIES.values()) {
+            entry.commands = null; entry.state = null; entry.skin = null; entry.retryAfter = ticks + 1;
+        }
+    }
+
+    private static void prepare(Minecraft client, Entry entry) {
+        if (entry.state != null || world == null) return;
+        var value = entry.lease.appearance();
+        if (!DefaultCostumes.available(value.hero())) return;
+        if (entry.skin == null) entry.skin = client.getSkinManager().get(value.profile());
+        if (!entry.skin.isDone()) return;
+        PlayerSkin skin = (entry.skin.isCompletedExceptionally() ? Optional.<PlayerSkin>empty() : entry.skin.getNow(Optional.empty()))
+                .orElseGet(() -> client.getSkinManager().createLookup(value.profile(), false).get());
+        RemotePlayer proxy = new RemotePlayer(world, value.profile()) {
+            @Override public PlayerSkin getSkin() { return skin; }
+        };
+        // The native extractor sees a detached living player and the exact
+        // captured public metadata/equipment. It never reads a later owner form.
+        proxy.setId(value.entity()); proxy.setUUID(value.subject());
+        proxy.setPos(value.x(), value.y(), value.z());
+        proxy.setYRot(value.yaw()); proxy.setXRot(value.pitch());
+        proxy.yBodyRot = proxy.yBodyRotO = value.bodyYaw();
+        proxy.yHeadRot = proxy.yHeadRotO = value.headYaw();
+        proxy.tickCount = value.age(); proxy.setSilent(true);
+        proxy.getEntityData().assignValues(value.metadata().packedItems());
+        for (var item : value.equipment().getSlots()) proxy.setItemSlot(item.getFirst(), item.getSecond().copy());
+        try (var scope = CorpseCaptureScope.enter(value, entry.visualId)) {
+            var extracted = client.getEntityRenderDispatcher().extractEntity(proxy, 0);
+            if (!(extracted instanceof LivingEntityRenderState state)) return;
+            // Reuse the detached submission mechanism, not its corpse pose.
+            state.deathTime = 0; state.hasRedOverlay = false; state.walkAnimationSpeed = 0;
+            state.ageInTicks = value.age(); state.isAutoSpinAttack = false;
+            state.isInvisible = false; state.isInvisibleToPlayer = false;
+            state.nameTag = null; state.nameTagAttachment = null; state.leashStates = null;
+            state.shadowPieces.clear(); state.shadowRadius = 0;
+            state.displayFireAnimation = false; state.outlineColor = 0; state.passengerOffset = null;
+            if (state instanceof AvatarRenderState avatar) { avatar.id = entry.visualId; avatar.arrowCount = 0; avatar.stingerCount = 0; }
+            entry.state = state;
+        }
+    }
+
+    private static int cubeCount() {
+        int result = 0;
+        for (Entry entry : ENTRIES.values()) if (entry.commands != null) result += entry.commands.cubeCount();
+        return result;
+    }
+    private static double lift(Entry entry) {
+        var value = entry.lease.appearance();
+        if (!value.dragonHover()) return 0;
+        HeroHover hover = HeroHover.read(catalog.hero(value.hero()));
+        return hover.height() + Math.sin(value.age() * Math.PI * 2 / hover.bobPeriodTicks()) * hover.bobAmplitude();
+    }
+    private static void render(WorldRenderContext context) {
+        Minecraft client = Minecraft.getInstance(); bind(client);
+        if (world == null || client.player == null) return;
+        Vec3 camera = context.worldState().cameraRenderState.pos;
+        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        for (Entry entry : List.copyOf(ENTRIES.values())) {
+            if (entry.expired()) continue;
+            Entity target = world.getEntity(entry.lease.entity());
+            if (target == null || !target.getUUID().equals(entry.lease.subject()) || !target.isAlive()) continue;
+            Vec3 position = target.getPosition(partial);
+            if (position.distanceToSqr(camera) > 96 * 96) continue;
+            try {
+                if (entry.commands == null && ticks >= entry.retryAfter) {
+                    entry.retryAfter = ticks + 20;
+                    prepare(client, entry);
+                    if (entry.state == null) continue;
+                    var captured = new CorpseCommands();
+                    try (var scope = CorpseCaptureScope.enter(entry.lease.appearance(), entry.visualId)) {
+                        client.getEntityRenderDispatcher().submit(entry.state, context.worldState().cameraRenderState,
+                                0, 0, 0, new com.mojang.blaze3d.vertex.PoseStack(), captured);
+                    }
+                    if (captured.empty() || cubeCount() + captured.cubeCount() > MAX_TOTAL_CUBES) continue;
+                    entry.commands = captured; entry.state = null;
+                }
+                if (entry.commands != null) entry.commands.submit(context.commandQueue(), context.matrices(),
+                        position.x - camera.x, position.y - camera.y + lift(entry), position.z - camera.z);
+            } catch (RuntimeException failure) {
+                entry.state = null; entry.commands = null;
+                if (ticks >= nextWarning) {
+                    nextWarning = ticks + 200;
+                    LOG.warn("A complete hero decoy visual could not be captured; its server hitbox is unchanged", failure);
+                }
+            }
+        }
+    }
+}

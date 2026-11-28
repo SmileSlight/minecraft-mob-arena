@@ -20,7 +20,7 @@ public final class CatalogValidator {
             "returning", "owned_buff", "chasing_mark");
     public static final Set<String> TRIGGERS = Set.of("cast", "variant", "attack", "basic_hit_or_blink", "offensive_hit",
             "support_hit", "hurt", "health_spent", "pulse", "area", "sneak", "kill", "linked_area", "trait", "shield_absorbed");
-    private static final Set<String> SHAPES = Set.of("sphere", "ring", "cross", "cone", "line", "box");
+    private static final Set<String> SHAPES = Set.of("sphere", "ring", "cross", "cone", "line", "box", "ellipse", "line_fan");
     private static final Set<String> ANCHORS = Set.of("fixed", "follow", "ground", "path", "projectile", "lock");
     private static final Set<String> MECHANICS = Set.of("airborne", "armor_break", "attack_haste", "attack_slow", "blind",
             "break_passive", "camouflage", "cc_immune", "charm", "damage_boost", "disarm", "ethereal", "exposed",
@@ -70,6 +70,7 @@ public final class CatalogValidator {
             JsonObject hero = object(entry.getValue(), path);
             FeedbackProfile.validate(hero, path);
             FeedbackProfile.validate(obj(hero, "weapon"), path + ".weapon");
+            boolField(obj(hero, "weapon"), "unarmed", path + ".weapon");
             boolField(hero, "riderInertia", path);
             if (hero.has("combatRadii")) {
                 String radiiPath = path + ".combatRadii";
@@ -203,7 +204,7 @@ public final class CatalogValidator {
                     String source = str(skill, "triggerSource", "");
                     if (trigger.equals("shield_absorbed"))
                         require(!source.isEmpty() && hasReactiveShield(skills, source), skillPath + ".triggerSource",
-                                "requires a named self capacity shield or physical-hit block");
+                                "requires a named self capacity shield or one-hit damage block");
                     else require(trigger.equals("kill") && skills.has(source), skillPath + ".triggerSource",
                             "requires the kill trigger and a declared source skill");
                 }
@@ -227,9 +228,10 @@ public final class CatalogValidator {
                             skillPath + ".targetRange", "requires a number greater than 0 and at most 64 blocks");
                 }
                 boolField(skill, "requireInitialTarget", skillPath);
-                require(!bool(skill, "requireInitialTarget", false) || skill.has("area")
+                require(!bool(skill, "requireInitialTarget", false)
+                                || (skill.has("area") || obj(skill, "v9").has("targetRetreat"))
                                 && Set.of("cast", "variant").contains(trigger),
-                        skillPath + ".requireInitialTarget", "requires an active regional skill");
+                        skillPath + ".requireInitialTarget", "requires an active regional or target-retreat skill");
                 if (trigger.equals("basic_hit_or_blink")) {
                     require(!skill.has("area"), skillPath + ".area", "this trigger acts on one event target");
                     JsonElement radius = skill.get("blinkRadius");
@@ -247,6 +249,7 @@ public final class CatalogValidator {
                 scalar(skill, "shieldedDamageMultiplier", 1, 1, 3, skillPath);
                 scalar(skill, "healthCost", 0, 0, 1_000_000, skillPath);
                 lifecycle(skill, trigger, skillPath);
+                if (skill.has("v9")) v9Skill(skill, skills, buffs, trigger, skillPath);
                 exactInteger(skill, "maxRank", 1, 1, SkillValues.MAX_LEARNED_RANK, skillPath);
                 scalar(skill, "movementRangeScale", 1, .5, 1.6, skillPath);
                 boolField(skill, "blinkOverWall", skillPath);
@@ -260,7 +263,7 @@ public final class CatalogValidator {
                 }
                 if (skill.has("hostileTrigger")) {
                     boolField(skill, "hostileTrigger", skillPath);
-                    require(Set.of("attack", "offensive_hit", "hurt", "kill").contains(trigger), skillPath + ".hostileTrigger",
+                    require(Set.of("attack", "offensive_hit", "hurt", "kill", "shield_absorbed").contains(trigger), skillPath + ".hostileTrigger",
                             "requires an attacked, attacker, or slain entity");
                 }
                 String consumeBuff = str(skill, "consumeBuff", "");
@@ -302,6 +305,18 @@ public final class CatalogValidator {
                     if (travel.has("finishRadius")) {
                         scalar(travel, "finishRadius", 1, .1, 16, travelPath);
                         require(str(travel, "impact", "").equals("line"), travelPath, "only line travel has a terminal impact");
+                    }
+                    if (travel.has("finishShape") || travel.has("finishLength") || travel.has("finishAngle")) {
+                        choice(str(travel, "finishShape", ""), Set.of("cone"), travelPath + ".finishShape");
+                        require(str(travel, "impact", "").equals("line") && travel.has("finishRadius"),
+                                travelPath, "a terminal fan requires line travel with a terminal impact");
+                        scalar(travel, "finishLength", 4, .1, 16, travelPath);
+                        scalar(travel, "finishAngle", 110, 1, 179, travelPath);
+                    }
+                    if (travel.has("approachSpeedMultiplier")) {
+                        scalar(travel, "approachSpeedMultiplier", 1.5, .1, 4, travelPath);
+                        require(str(travel, "impact", "").equals("line") && skill.has("drag"),
+                                travelPath, "an approach phase requires a dragged line-travel skill");
                     }
                     boolField(travel, "targetGround", travelPath);
                     if (bool(travel, "targetGround", false))
@@ -491,11 +506,62 @@ public final class CatalogValidator {
         for (String key : new String[]{"radius", "length", "width", "height"})
             scalar(area, key, 1, 0, 128, path);
         scalar(area, "angle", 70, 0, 360, path);
+        if (str(area, "shape", "sphere").equals("ellipse")) {
+            scalar(area, "length", 1, .1, 128, path);
+            scalar(area, "width", 1, .1, 128, path);
+            require(area.has("length") && area.has("width"), path, "ellipse requires full length and full width");
+        }
+        if (str(area, "shape", "sphere").equals("line_fan")) {
+            scalar(area, "length", 1, .1, 128, path);
+            scalar(area, "width", 1, .1, 128, path);
+            scalar(area, "endLength", 1, .1, 128, path);
+            scalar(area, "endAngle", 70, .1, 360, path);
+            require(area.has("length") && area.has("width") && area.has("endLength") && area.has("endAngle"),
+                    path, "line_fan requires its linear channel and terminal fan geometry");
+        } else require(!area.has("endLength") && !area.has("endAngle"), path, "terminal fan options require line_fan");
+        if (area.has("chargeGeometry")) {
+            var geometry = object(area.get("chargeGeometry"), path + ".chargeGeometry");
+            require(geometry.keySet().equals(Set.of("minLength", "maxLength", "minWidth", "maxWidth", "minTravelTicks", "maxTravelTicks")),
+                    path + ".chargeGeometry", "requires complete minimum and maximum charge geometry");
+            // The endpoints name minimum/maximum charge, not sorted dimensions:
+            // a fully charged roll may be narrower and take fewer travel ticks.
+            scalar(geometry, "minLength", 1, .01, 128, path + ".chargeGeometry");
+            scalar(geometry, "maxLength", 1, .01, 128, path + ".chargeGeometry");
+            scalar(geometry, "minWidth", 1, .01, 128, path + ".chargeGeometry");
+            scalar(geometry, "maxWidth", 1, .01, 128, path + ".chargeGeometry");
+            exactInteger(geometry, "minTravelTicks", 1, 1, 1200, path + ".chargeGeometry");
+            exactInteger(geometry, "maxTravelTicks", 1, 1, 1200, path + ".chargeGeometry");
+        }
+        if (area.has("previewPattern")) {
+            choice(str(area, "previewPattern", ""), Set.of("radial_web", "stacked_web"), path + ".previewPattern");
+            String expected = str(area, "previewPattern", "").equals("radial_web") ? "sphere" : "box";
+            require(str(area, "shape", "sphere").equals(expected), path + ".previewPattern", "requires the matching real web footprint");
+        }
         double radius = num(area, "radius", 2.5);
         scalar(area, "innerRadius", radius * .5, 0, radius, path);
         scalar(area, "centerRadius", 0, 0, radius, path);
         int duration = integer(area, "duration", 1), delay = integer(area, "delay", 0);
         require(duration > delay && duration <= 72000 && delay >= 0, path, "duration must exceed delay and be at most 72000 ticks");
+        if (area.has("advance")) {
+            var advance = object(area.get("advance"), path + ".advance");
+            require(advance.keySet().equals(Set.of("distance", "ticks")), path + ".advance", "requires distance and ticks");
+            scalar(advance, "distance", 1, .01, 64, path + ".advance");
+            int ticks = exactInteger(advance, "ticks", 1, 1, 1200, path + ".advance");
+            require(Set.of("fixed", "ground").contains(str(area, "anchor", "fixed")) && duration >= delay + ticks,
+                    path + ".advance", "requires a fixed or ground field whose active duration covers its motion");
+        }
+        if (area.has("ricochet")) {
+            var ricochet = object(area.get("ricochet"), path + ".ricochet");
+            require(Set.of("maxBounces", "totalLength", "enemyPriority", "originHeight").containsAll(ricochet.keySet()),
+                    path + ".ricochet", "unknown ricochet field");
+            exactInteger(ricochet, "maxBounces", 3, 0, 3, path + ".ricochet");
+            scalar(ricochet, "totalLength", 14, .1, 128, path + ".ricochet");
+            scalar(ricochet, "originHeight", 1, 0, 4, path + ".ricochet");
+            boolField(ricochet, "enemyPriority", path + ".ricochet");
+            require(bool(ricochet, "enemyPriority", true), path + ".ricochet.enemyPriority", "the ricochet solver prioritizes enemy redirection");
+            require(str(area, "shape", "").equals("line") && str(area, "anchor", "fixed").equals("fixed"),
+                    path + ".ricochet", "requires a fixed linear field");
+        }
         require(integer(area, "every", 1) > 0 && integer(area, "every", 1) <= 72000, path + ".every", "requires 1..72000 ticks");
         if (area.has("hit")) choice(str(area, "hit", "once"), Set.of("once", "repeat", "per_leg"), path + ".hit");
         boolField(area, "penetrationPerLeg", path);
@@ -584,7 +650,7 @@ public final class CatalogValidator {
                 .filter(JsonElement::isJsonObject).map(JsonElement::getAsJsonObject)
                 .anyMatch(effect -> str(effect, "type", "").equals("shield") && str(effect, "target", "self").equals("self")
                         && str(effect, "shieldKey", "").equals(key)
-                        && Set.of("universal", "physical", "magic", "black", "physical_block").contains(str(effect, "shieldType", "universal")));
+                        && Set.of("universal", "physical", "magic", "black", "physical_block", "damage_block").contains(str(effect, "shieldType", "universal")));
     }
 
     private static void objectEffect(JsonObject effect, JsonObject buffs, JsonObject skills, String path) {
@@ -592,6 +658,13 @@ public final class CatalogValidator {
         if (effect.has("anchor")) choice(str(effect, "anchor", ""), Set.of("owner", "ground"), path + ".anchor");
         JsonObject options = obj(effect, "object");
         boolField(options, "crossLayers", path + ".object");
+        if (options.has("direction") || options.has("bounceDistance") || options.has("bounceTicks") || options.has("bounceArc")) {
+            require(str(effect, "key", "").equals("pad"), path + ".object", "movement bounce options require an elastic pad");
+            choice(str(options, "direction", "movement"), Set.of("movement"), path + ".object.direction");
+            scalar(options, "bounceDistance", 4.2, .5, 16, path + ".object");
+            exactInteger(options, "bounceTicks", 12, 2, 30, path + ".object");
+            scalar(options, "bounceArc", .85, 0, 3, path + ".object");
+        }
         projectile(options, path);
         double hitSeconds = scalar(options, "hitCooldownSeconds", 0, 0, 3600, path);
         if (options.has("hitCooldownSkill") || hitSeconds > 0)
@@ -666,6 +739,9 @@ public final class CatalogValidator {
             double maximum = scalar(options, "maxMultiplier", minimum, .1, 8, path + ".charge");
             require(maximum >= minimum, path + ".charge.maxMultiplier", "cannot be less than minMultiplier");
             boolField(options, "scaleRadius", path + ".charge");
+            boolField(options, "scaleDamage", path + ".charge");
+            boolField(options, "lockMovement", path + ".charge");
+            boolField(options, "allowTurn", path + ".charge");
         }
         if (skill.has("drag")) {
             var options = obj(skill, "drag");
@@ -674,6 +750,67 @@ public final class CatalogValidator {
         }
     }
 
+    private static void v9Skill(JsonObject skill, JsonObject skills, JsonObject buffs, String trigger, String path) {
+        var rules = object(skill.get("v9"), path + ".v9");
+        require(!rules.isEmpty() && Set.of("basicKnockback", "splitSlam", "jumpChain", "targetRetreat", "visualFlight").containsAll(rules.keySet()),
+                path + ".v9", "unknown or empty v9 runtime contract");
+        require(!(rules.has("splitSlam") && rules.has("jumpChain")), path + ".v9", "one skill cannot run two landing timelines");
+        for (var entry : rules.entrySet()) {
+            String key = entry.getKey(), rulePath = path + ".v9." + key;
+            var rule = object(entry.getValue(), rulePath);
+            if (key.equals("visualFlight")) {
+                require(trigger.equals("linked_area") && rule.keySet().equals(Set.of("arc")), rulePath,
+                        "visual flight belongs to an existing child-impact helper");
+                scalar(rule, "arc", .9, 0, 3, rulePath);
+                continue;
+            }
+            require(Set.of("cast", "variant").contains(trigger), rulePath, "requires an active skill");
+            switch (key) {
+                case "basicKnockback" -> {
+                    require(rule.keySet().equals(Set.of("status", "power")), rulePath, "requires a status and knockback power");
+                    text(rule, "status", 96, rulePath);
+                    require(buffs.has(str(rule, "status", "")), rulePath + ".status", "unknown status");
+                    scalar(rule, "power", .45, 0, 1.6, rulePath);
+                }
+                case "splitSlam" -> {
+                    require(Set.of("jumpTicks", "jumpArc", "count", "spreadRadius", "fragmentRadius", "firstDelayTicks",
+                                    "intervalTicks", "fragmentMultiplier", "bonus", "repeatDebuff").containsAll(rule.keySet()),
+                            rulePath, "unknown split-slam field");
+                    require(skill.has("area") && str(obj(skill, "area"), "anchor", "").equals("ground"), rulePath, "requires a selected landing point");
+                    exactInteger(rule, "jumpTicks", 10, 4, 30, rulePath); scalar(rule, "jumpArc", 1.25, .3, 3, rulePath);
+                    exactInteger(rule, "count", 5, 1, 5, rulePath); scalar(rule, "spreadRadius", 2.4, .1, 8, rulePath);
+                    scalar(rule, "fragmentRadius", 1.7, .1, 8, rulePath);
+                    exactInteger(rule, "firstDelayTicks", 5, 1, 40, rulePath); exactInteger(rule, "intervalTicks", 2, 1, 20, rulePath);
+                    scalar(rule, "fragmentMultiplier", .5, 0, 4, rulePath);
+                    if (rule.has("bonus")) pillagerDamage(rule.get("bonus"), skills, buffs, rulePath + ".bonus");
+                    if (rule.has("repeatDebuff")) {
+                        var debuff = object(rule.get("repeatDebuff"), rulePath + ".repeatDebuff");
+                        require(str(debuff, "type", "").equals("buff") && str(debuff, "target", "").equals("enemy")
+                                        && buffs.has(str(debuff, "key", "")), rulePath + ".repeatDebuff", "requires a declared enemy status effect");
+                        scalar(debuff, "amount", 0, 0, 1_000_000, rulePath + ".repeatDebuff");
+                        scalar(debuff, "perRank", 0, 0, 1_000_000, rulePath + ".repeatDebuff");
+                        exactInteger(debuff, "duration", 20, 1, 72000, rulePath + ".repeatDebuff");
+                        exactInteger(debuff, "stacks", 1, 1, 64, rulePath + ".repeatDebuff");
+                        effectOptions(debuff, "buff", skills, buffs, rulePath + ".repeatDebuff");
+                        if (debuff.has("condition")) condition(debuff.get("condition"), buffs, rulePath + ".repeatDebuff.condition", 0, null);
+                    }
+                }
+                case "jumpChain" -> {
+                    require(Set.of("count", "jumpTicks", "jumpArc", "landingPauseTicks").containsAll(rule.keySet()), rulePath, "unknown jump-chain field");
+                    require(skill.has("area") && str(obj(skill, "area"), "anchor", "").equals("ground"), rulePath, "requires a selected landing point");
+                    exactInteger(rule, "count", 3, 1, 3, rulePath); exactInteger(rule, "jumpTicks", 10, 4, 30, rulePath);
+                    scalar(rule, "jumpArc", 1.3, .3, 3, rulePath); exactInteger(rule, "landingPauseTicks", 6, 1, 40, rulePath);
+                }
+                case "targetRetreat" -> {
+                    require(Set.of("distance", "ticks", "arc").containsAll(rule.keySet()), rulePath, "unknown target-retreat field");
+                    require(bool(skill, "requireInitialTarget", false), rulePath, "requires a real initial enemy target");
+                    scalar(rule, "distance", 3.2, .5, 16, rulePath); exactInteger(rule, "ticks", 9, 2, 30, rulePath);
+                    scalar(rule, "arc", .75, 0, 3, rulePath);
+                }
+                default -> throw new IllegalArgumentException(rulePath + ": unknown v9 runtime contract");
+            }
+        }
+    }
     private static void castPresentation(JsonObject skill, String trigger, String path) {
         var presentation = obj(skill, "presentation");
         boolean authored = presentation.has("castWindup") || presentation.has("castRecovery") || presentation.has("castAim");
@@ -702,8 +839,52 @@ public final class CatalogValidator {
             require(regional && Set.of("projectile", "path").contains(str(container, "anchor", "fixed")),
                     path + ".projectile.volleyCount", "requires a projectile or path skill region");
         }
+        require(!rule.has("volleyOrigins"), path + ".projectile.volleyOrigins", "head origins use the shared pose sampler preset");
+        if (rule.has("originPreset")) {
+            choice(str(rule, "originPreset", ""), Set.of("wither_center", "wither_heads"), path + ".projectile.originPreset");
+            boolean heads = str(rule, "originPreset", "").equals("wither_heads");
+            require(regional && str(container, "anchor", "fixed").equals("projectile")
+                            && integer(rule, "volleyCount", 1) == (heads ? 3 : 1)
+                            && (!heads || str(rule, "volleyPattern", "").equals("converge"))
+                            && !container.has("originHeight"),
+                    path + ".projectile.originPreset", "requires a matching head volley without a second origin-height offset");
+        }
+        if (rule.has("volleyPattern")) {
+            choice(str(rule, "volleyPattern", ""), Set.of("converge"), path + ".projectile.volleyPattern");
+            require(regional && str(container, "anchor", "fixed").equals("projectile")
+                            && integer(rule, "volleyCount", 1) == 3 && num(container, "range", 0) > 0
+                            && str(rule, "originPreset", "").equals("wither_heads"),
+                    path + ".projectile.volleyPattern", "requires three projectile regions with a shared positive-range endpoint");
+        }
     }
     private static void effectOptions(JsonObject effect, String type, JsonObject skills, JsonObject buffs, String path) {
+        if (effect.has("wallShape") || effect.has("wallWidth") || effect.has("wallHeight")
+                || effect.has("atCenter") || effect.has("contactBuffs")) {
+            require(type.equals("terrain"), path, "wall options require a terrain effect");
+            choice(str(effect, "wallShape", "line"), Set.of("line", "square"), path + ".wallShape");
+            exactInteger(effect, "wallWidth", 3, 1, 9, path);
+            exactInteger(effect, "wallHeight", 2, 1, 4, path);
+            boolField(effect, "atCenter", path);
+            require(!effect.has("ringRadius"), path, "grid wall options cannot be combined with a terrain ring");
+            if (str(effect, "wallShape", "line").equals("square"))
+                require(bool(effect, "atCenter", false) && integer(effect, "wallWidth", 3) >= 3,
+                        path, "a square enclosure requires a selected center and at least three cells per side");
+            if (effect.has("contactBuffs")) {
+                var contacts = array(effect, "contactBuffs");
+                require(effect.get("contactBuffs").isJsonArray() && contacts.size() > 0 && contacts.size() <= 4,
+                        path + ".contactBuffs", "requires one to four wall-contact statuses");
+                for (var entry : contacts) {
+                    var contact = object(entry, path + ".contactBuffs[]");
+                    require(Set.of("key", "amount", "duration").containsAll(contact.keySet()),
+                            path + ".contactBuffs[]", "unknown wall-contact status field");
+                    String key = str(contact, "key", "");
+                    require(buffs.has(key) && Set.of("attack_slow", "silence").contains(str(obj(buffs, key), "mechanic", "none")),
+                            path + ".contactBuffs[].key", "requires an attack-speed slow or silence status");
+                    scalar(contact, "amount", 0, 0, 1, path + ".contactBuffs[]");
+                    exactInteger(contact, "duration", 20, 1, 200, path + ".contactBuffs[]");
+                }
+            }
+        }
         boolField(effect, "refreshOnly", path);
         if (effect.has("refreshOnly")) {
             require(type.equals("buff"), path + ".refreshOnly", "only status application can refresh an existing owned layer");
@@ -786,7 +967,7 @@ public final class CatalogValidator {
             }
         }
         if (type.equals("shield")) {
-            choice(str(effect, "shieldType", "universal"), Set.of("universal", "magic", "black", "physical", "spell", "projectile", "physical_block"), path + ".shieldType");
+            choice(str(effect, "shieldType", "universal"), Set.of("universal", "magic", "black", "physical", "spell", "projectile", "physical_block", "damage_block"), path + ".shieldType");
             boolField(effect, "projectileOnly", path);
             require(!bool(effect, "projectileOnly", false) || str(effect, "shieldType", "").equals("physical"),
                     path + ".projectileOnly", "requires a physical shield");
@@ -795,11 +976,11 @@ public final class CatalogValidator {
             if (effect.has("shieldKey")) id(str(effect, "shieldKey", ""), path + ".shieldKey");
             exactInteger(effect, "stacks", 1, 1, 32, path); exactInteger(effect, "duration", 20, 0, 72000, path);
             scalar(effect, "decayPerSecond", 0, 0, 1_000_000, path);
-            if (str(effect, "shieldType", "universal").equals("physical_block")) {
+            if (Set.of("physical_block", "damage_block").contains(str(effect, "shieldType", "universal"))) {
                 for (String key : new String[]{"amount", "perRank", "adRatio", "apRatio", "decayPerSecond"})
                     scalar(effect, key, 0, 0, 0, path);
                 require(!effect.has("scaling") || obj(effect, "scaling").isEmpty(), path + ".scaling",
-                        "a physical-hit block has charges, not scalable capacity");
+                        "a one-hit damage block has charges, not scalable capacity");
                 choice(str(effect, "shieldMode", "timed"), Set.of("timed", "charges"), path + ".shieldMode");
             }
         } else if (type.equals("cooldown")) {
@@ -829,6 +1010,11 @@ public final class CatalogValidator {
             exactInteger(effect, "count", 1, 1, 6, path); exactInteger(effect, "duration", 200, 1, 1200, path);
             var summon = effect.has("summon") ? object(effect.get("summon"), path + ".summon") : new JsonObject();
             boolField(summon, "atCaster", path + ".summon");
+            boolField(summon, "fireImmune", path + ".summon");
+            if (summon.has("appearance")) {
+                choice(str(summon, "appearance", ""), Set.of("owner_costume"), path + ".summon.appearance");
+                require(str(summon, "behavior", "attack").equals("decoy"), path + ".summon.appearance", "requires a decoy");
+            }
             if (summon.has("targetPriorityBuff")) require(buffs.has(str(summon, "targetPriorityBuff", "")),
                     path + ".summon.targetPriorityBuff", "requires a declared status");
             choice(str(summon, "behavior", "attack"), Set.of("attack", "guard", "decoy"), path + ".summon.behavior");

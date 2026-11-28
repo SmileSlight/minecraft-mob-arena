@@ -1,0 +1,15 @@
+{
+  "name": "潜网疾行",
+  "description": "移速提高25%；踏上自己仍有效的毒网时提高至50%。",
+  "kind": "buff",
+  "mechanic": "haste",
+  "duration": 24,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0.25,
+  "stats": {},
+  "color": "#638E59",
+  "icon": "SPIDER_EYE",
+  "priority": 45,
+  "tenacity": false
+}

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.function.Function;
 import java.lang.ref.WeakReference;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
+import dev.mobarena.fullmod.data.WitherCastOrigins;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -32,6 +33,12 @@ final class MonsterCostumePose {
     private static final Map<Entity, GaitClock> GAITS = new WeakHashMap<>();
     private static final Set<String> ARTHROPODS = Set.of("spider", "cave_spider", "silverfish");
     private static final Map<Entity, WallClock> WALLS = new WeakHashMap<>();
+    private static final Map<Entity, ChorusClock> CHORUS = new WeakHashMap<>();
+    private static final class ChorusClock {
+        final WeakReference<Entity> owner;
+        float age, amount, frame = Float.NaN;
+        ChorusClock(Entity owner,float age) { this.owner=new WeakReference<>(owner); this.age=age; }
+    }
     private record WallContact(Vec3 normal, Vec3 point, double distance) {}
     private static final class WallClock {
         final WeakReference<Entity> owner;
@@ -61,10 +68,20 @@ final class MonsterCostumePose {
 
     private MonsterCostumePose() {}
 
+    static void clear() { ORBITS.clear(); GAITS.clear(); WALLS.clear(); CHORUS.clear(); }
+    static void clear(int actor) {
+        ORBITS.keySet().removeIf(entity -> entity.getId()==actor);
+        GAITS.keySet().removeIf(entity -> entity.getId()==actor);
+        WALLS.keySet().removeIf(entity -> entity.getId()==actor);
+        CHORUS.keySet().removeIf(entity -> entity.getId()==actor);
+    }
+
     static void animate(Function<String, ModelPart> p, String style, int actor, float age, float stride, float speed,
                         float headPitch, float headYaw, BonePose action) {
         float riderFrame = age; // Raw extraction token, shared by normal/flash/scratch submissions.
         float renderPartial = Math.clamp(age - (float)Math.floor(age), 0, 1);
+        headPitch = PlayerActions.renderPitch(actor,headPitch);
+        headYaw = PlayerActions.renderHeadYaw(actor,headYaw);
         if (actor >= 0) {
             float effective = (float)ClientHitFeedback.animationTicks(actor, age);
             stride = gaitTime(actor, age, effective, stride);
@@ -77,14 +94,16 @@ final class MonsterCostumePose {
         speed = Math.clamp(speed, 0, 1);
         float weight = action.weight();
         float receiveScale = actor >= 0 ? FeedbackActionAdapters.receiveScaleY(actor) : 1;
-        if (head != null) {
+        if (head != null && !style.equals("wither")) {
             head.xRot += radians(headPitch) * .45F + action.head().pitch() * weight * .4F;
             head.yRot += radians(headYaw) * .65F + action.head().yaw() * weight * .4F;
         }
-        body.xRot += action.body().pitch() * weight * .16F;
-        body.yRot += action.body().yaw() * weight * .20F;
-        body.zRot += action.body().roll() * weight * .16F;
-        if (FLOATING.contains(style)) {
+        if (!style.equals("wither")) {
+            body.xRot += action.body().pitch() * weight * .16F;
+            body.yRot += action.body().yaw() * weight * .20F;
+            body.zRot += action.body().roll() * weight * .16F;
+        }
+        if (FLOATING.contains(style) && !style.equals("wither")) {
             body.zRot += sin(age * .055F) * .018F;
         }
         float gait = stride * .78F;
@@ -120,7 +139,7 @@ final class MonsterCostumePose {
             pitch(p, "tentacle_" + i + "_tip", sin(age * .075F + i * .65F - 1.2F) * .15F);
         }
         if (style.equals("creeper")) creeperFuse(p, age);
-        if (style.equals("charged_creeper")) chargedArcs(p, age);
+        if (style.equals("charged_creeper")) chargedArcs(p,orbitTime(actor,age,riderFrame));
         if (style.equals("blaze")) {
             float fireTime = orbitTime(actor, age, riderFrame);
             orbitRods(p, fireTime, weight);
@@ -128,10 +147,7 @@ final class MonsterCostumePose {
         }
         if (style.equals("wither")) {
             witherVortex(p, age);
-            turn(p, "head_left", sin(age * .053F) * .12F);
-            turn(p, "head_right", sin(age * .047F + 2) * .14F);
-            pitch(p, "head_left", sin(age * .061F + 1) * .045F);
-            pitch(p, "head_right", sin(age * .058F + 3) * .045F);
+            witherFormation(p,actor,age,riderFrame,renderPartial);
         }
         if (style.equals("ghast")) ghastTipSmoke(p, age);
         if (style.equals("guardian") || style.equals("elder_guardian")) {
@@ -150,8 +166,21 @@ final class MonsterCostumePose {
             pitch(p, "leg_left", swing); pitch(p, "leg_right", -swing);
             pitch(p, "head", Math.abs(swing) * .16F);
         }
-        if (style.equals("slime")) squash(body, (1 + sin(age * .12F) * .035F) * receiveScale);
-        else if (style.equals("magma_cube")) squash(body, receiveScale);
+        float gelScale = 1, gelHop = 0;
+        if (style.equals("slime") || style.equals("magma_cube")) {
+            boolean grounded = true;
+            var level = Minecraft.getInstance().level;
+            if (actor>=0 && level!=null && level.getEntity(actor) instanceof LivingEntity living)
+                grounded = living.onGround() && !living.isInWater() && !living.isInLava();
+            float moving = grounded ? Math.clamp(speed*2.5F,0,1) : 0;
+            float flight = Math.abs(sin(gait*1.1F));
+            float elastic = style.equals("slime") ? 1 : .45F;
+            gelScale = 1+(-.18F*(1-flight)+.10F*flight)*moving*elastic;
+            if (style.equals("slime")) gelScale += sin(age*.12F)*.025F*(1-moving);
+            gelHop = (style.equals("slime") ? 3.5F : 2.4F)*flight*moving;
+            squash(body,gelScale*receiveScale);
+            body.y -= gelHop;
+        }
         if (ARTHROPODS.contains(style)) wallPose(body, style, actor, age, renderPartial);
         if (style.equals("chicken_jockey")) MountedRiderMotion.chicken(p, actor, riderFrame, stride, speed);
         var clip = PlayerActions.actionView(actor);
@@ -192,7 +221,8 @@ final class MonsterCostumePose {
                 if (skill.equals("quiver")) sy = 1 + sin(phase * (float)Math.PI * 6) * .40F * clip.weight();
                 if (skill.equals("springboard") || skill.equals("body_slam"))
                     sy = clip.windup() ? .67F : 1 + (.35F - phase * .70F) * clip.weight();
-                squash(body, Math.clamp(sy, .667F, 1.407F) * receiveScale);
+                squash(body, Math.clamp(sy, .667F, 1.407F) * receiveScale*gelScale);
+                body.y -= gelHop;
             }
             case "panda" -> {
                 if (skill.equals("roll")) {
@@ -241,12 +271,6 @@ final class MonsterCostumePose {
             case "wither" -> {
                 pitch(p, "jaw", .48F * charge);
                 pitch(p, "jaw_left", .48F * charge); pitch(p, "jaw_right", .48F * charge);
-                turn(p, "head_left", -.20F * charge); turn(p, "head_right", .20F * charge);
-                if (skill.equals("storm")) {
-                    var left = p.apply("head_left"); var right = p.apply("head_right");
-                    if (left != null) { left.x -= 3 * charge; left.y -= 3 * charge; }
-                    if (right != null) { right.x += 3 * charge; right.y -= 3 * charge; }
-                }
             }
             case "ghast" -> {
                 var mouth = p.apply("mouth");
@@ -635,6 +659,18 @@ final class MonsterCostumePose {
             arc.xScale *= breathe;
             arc.zScale *= breathe;
         }
+        String[] chains = {"storm_arc_upper","storm_arc_middle","storm_arc_lower_left","storm_arc_lower_right",
+                "skin_fissure_0","skin_fissure_1","skin_fissure_2","skin_fissure_3","skin_fissure_4"};
+        for (int chain=0;chain<chains.length;chain++) for (int segment=0;segment<16;segment++) {
+            ModelPart spark = p.apply(chains[chain]+"_segment_"+segment);
+            if (spark==null) continue;
+            float phase = age*.92F+chain*1.71F+segment*2.13F;
+            // The author groups translucent band and white core under this one segment root.
+            spark.visible = sin(phase)>-.68F;
+            spark.x += sin(phase*1.17F)*.09F; spark.y += sin(phase*1.53F)*.12F;
+            spark.z += sin(phase*.83F)*.08F;
+            spark.zRot += sin(phase*1.31F)*.018F;
+        }
     }
 
     private static void tuck(Function<String, ModelPart> p, float amount) {
@@ -657,7 +693,42 @@ final class MonsterCostumePose {
         }
     }
 
-    /** Cosmetic motion shares the effective visual age above, including actor hitstop. */
+    /** Formation follows the real status intro; exit smoothing uses actor time. Mouth motion shares world time with release origins. */
+    private static void witherFormation(Function<String,ModelPart> p,int actor,float age,float frame,float partial) {
+        var level = Minecraft.getInstance().level;
+        Entity entity = actor<0 || level==null ? null : level.getEntity(actor);
+        int remaining = actor<0 ? 0 : SkeletonVisuals.statusRemainingTicks(actor,WitherCastOrigins.CHORUS);
+        float desired = remaining>0 ? WitherCastOrigins.intro(WitherCastOrigins.CHORUS_TICKS-remaining+partial) : 0;
+        float amount = desired;
+        if (entity!=null) {
+            if (CHORUS.size()>1024) CHORUS.clear();
+            ChorusClock clock = CHORUS.get(entity);
+            if (clock==null || clock.owner.get()!=entity || age<clock.age) {
+                CHORUS.remove(entity); clock=new ChorusClock(entity,age); clock.amount=desired; CHORUS.put(entity,clock);
+            }
+            if (clock.frame!=frame) {
+                float elapsed = Math.clamp(age-clock.age,0,4);
+                clock.amount = remaining>0 ? desired : Math.max(0,clock.amount-elapsed/WitherCastOrigins.INTRO_TICKS);
+                clock.age=age; clock.frame=frame;
+            }
+            amount=clock.amount;
+        }
+        ModelPart body = p.apply("body");
+        if (body!=null) body.y-=WitherCastOrigins.BODY_LIFT_PIXELS*amount;
+        double worldTicks = level==null ? age : level.getGameTime()+partial;
+        String[] heads = {"head_left","head","head_right"};
+        for (int i=0;i<heads.length;i++) {
+            ModelPart head = p.apply(heads[i]);
+            if (head==null) continue;
+            if (i!=1) {
+                head.x+=(i==0?1:-1)*WitherCastOrigins.SIDE_SPREAD_PIXELS*amount;
+                head.y-=WitherCastOrigins.SIDE_RISE_PIXELS*amount;
+            }
+            head.xRot+=WitherCastOrigins.headPitch(i,worldTicks);
+            head.yRot+=WitherCastOrigins.headYaw(i,worldTicks);
+        }
+    }
+
     private static void witherVortex(Function<String, ModelPart> p, float age) {
         ModelPart ring = p.apply("smoke_vortex");
         if (ring != null) {

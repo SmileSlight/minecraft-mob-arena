@@ -41,7 +41,7 @@ FORM_INFO = {
     "creeper": {"hover": 0, "features": "four independent short feet; crossed hide harness; single TNT tank and fuse"},
     "wither": {"hover": .50, "features": "three skulls and jaws; open barrel ribs; five-joint spine; torn shoulder shrouds; low smoke vortex and floating broken ribs"},
     "elder_guardian": {"hover": .40, "features": "one eye; exactly twelve radial spikes; three-joint tail and forked fins"},
-    "ghast": {"hover": .80, "features": "36.8px cube; exactly nine three-joint tentacles; translucent smoke tips; lifting lids and opening mouth"},
+    "ghast": {"hover": .80, "features": "29.44px cube; exactly nine three-joint tentacles; translucent smoke tips; lifting lids and opening mouth"},
 }
 
 
@@ -225,6 +225,8 @@ def _skull(mesh, name, parent, offset, scale=1, crown=False):
     for xx in (-1.92, -1.12, -.32, .48, 1.28, 2.08):
         b(T, xx, 1.57, -3.43, .39, .76, .46)
     jaw = name.replace("head", "jaw", 1)
+    mesh.bone(name.replace("head", "mouth_origin", 1), name,
+              (0, 2.03 * scale, -3.72 * scale))
     mesh.bone(jaw, name, (0, 2.15 * scale, .70 * scale))
     _center(mesh, jaw, C, 0, .85 * scale, -.80 * scale, 5.4 * scale, 1.27 * scale, 5.4 * scale)
     for xx in (-1.94, -1.16, -.38, .4, 1.18, 1.96):
@@ -260,31 +262,31 @@ def _wither():
                 3.8 if xx else 4.4, 4.3 if xx else 5.0, 3.9)
 
     # Open barrel ribcage.  The thin spinal column leaves large shadow gaps.
-    _center(mesh, "body", C, 0, 6.3, 3.60, 4.2, 13.0, 3.05)
-    for i, (yy, width, depth) in enumerate(((1.7, 18.0, 10.4), (4.1, 19.5, 12.0),
-                                          (6.6, 19.8, 12.7), (9.1, 18.6, 12.0),
-                                          (11.4, 16.3, 10.3), (13.35, 12.0, 7.7))):
+    _center(mesh, "body", C, 0, 6.3, 2.88, 3.36, 10.4, 2.44)
+    for i, (yy, width, depth) in enumerate(((2.62, 15.84, 8.32), (4.54, 14.4, 9.6),
+                                          (6.54, 12.72, 10.16), (8.54, 10.4, 9.6),
+                                          (10.38, 8.0, 8.24), (11.94, 4.8, 6.16))):
         # Each side has a sloped front rib, a side turn, and the rear arch.
         for sign, side in ((-1, "right"), (1, "left")):
             rib = mesh.bone(f"rib_{i}_{side}", "body", (0, yy, 0), (0, 0, sign * (5 + i * 1.2)))
             _center(mesh, rib, P, sign * width * .255, .20, -depth / 2,
-                    width * .48, 1.18, 1.53)
-            _center(mesh, rib, C, sign * width * .48, .05, -.05, 1.49, 1.50, depth)
+                    width * .48, .944, 1.224)
+            _center(mesh, rib, C, sign * width * .48, .05, -.05, 1.192, 1.20, depth)
             _center(mesh, rib, C, sign * width * .255, 0, depth / 2,
-                    width * .48, 1.25, 1.55)
+                    width * .48, 1.0, 1.24)
             # Sparse weathered caps, never a continuous enclosing chest plate.
-            _center(mesh, rib, T, sign * width * .35, -.25, -depth / 2 - .47, 2.05, .23, .44)
-    _center(mesh, "body", C, 0, 7.75, -5.84, 1.25, 11.6, 1.37)
-    mesh.bone("star_core", "body", (0, 7.0, -6.30), (0, 0, 45))
-    _center(mesh, "star_core", E, 0, 0, 0, 3.25, 3.25, 2.15)
-    _center(mesh, "star_core", A, 0, 0, -.85, 4.25, 1.02, .75)
-    _center(mesh, "star_core", E, 0, 0, -.85, 1.02, 4.25, .76)
+            _center(mesh, rib, T, sign * width * .35, -.20, -depth / 2 - .376, 1.64, .184, .352)
+    _center(mesh, "body", C, 0, 7.46, -4.672, 1.0, 9.28, 1.096)
+    mesh.bone("star_core", "body", (0, 6.86, -5.04), (0, 0, 45))
+    _center(mesh, "star_core", E, 0, 0, 0, 2.6, 2.6, 1.72)
+    _center(mesh, "star_core", A, 0, 0, -.68, 3.4, .816, .60)
+    _center(mesh, "star_core", E, 0, 0, -.68, .816, 3.4, .608)
     # The concept shows the same blue star through the rear ribcage.  Its
     # outward star points face +Z, instead of being buried on the front face.
-    mesh.bone("star_core_rear", "body", (0, 7.0, 6.30), (0, 0, 45))
-    _center(mesh, "star_core_rear", E, 0, 0, 0, 3.25, 3.25, 2.15)
-    _center(mesh, "star_core_rear", A, 0, 0, .85, 4.25, 1.02, .75)
-    _center(mesh, "star_core_rear", E, 0, 0, .85, 1.02, 4.25, .76)
+    mesh.bone("star_core_rear", "body", (0, 6.86, 5.04), (0, 0, 45))
+    _center(mesh, "star_core_rear", E, 0, 0, 0, 2.6, 2.6, 1.72)
+    _center(mesh, "star_core_rear", A, 0, 0, .68, 3.4, .816, .60)
+    _center(mesh, "star_core_rear", E, 0, 0, .68, .816, 3.4, .608)
 
     # Cloth hangs from the shoulder sockets, not from phantom human arms.
     for sign, side in ((-1, "right"), (1, "left")):
@@ -603,6 +605,13 @@ def _ghast():
             _center(mesh, smoke, "GHAST_TIP_HAZE", (-1 if i % 2 else 1) * (.57 + j * .12),
                     .76 + j * .82, .35 * math.sin(i + j),
                     .52 - j * .13, .52 - j * .13, .52 - j * .13)
+    # Uniform visual-only reduction around the old Y=24 tentacle anchor.
+    # Hover, projectile recipes and all combat radii belong to other systems.
+    for name, bone in mesh.bones.items():
+        x, y, z = bone["offset"]
+        bone["offset"] = (x * .8, 24 + (y - 24) * .8 if name == "body" else y * .8, z * .8)
+        bone["boxes"] = [(mat, *(value * .8 for value in values))
+                         for mat, *values in bone["boxes"]]
     return mesh.bones
 
 

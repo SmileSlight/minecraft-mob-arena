@@ -33,6 +33,9 @@ final class CombatHud {
         ClientStats.init();
         StatusStrip.init();
         HeroResourceLabels.init();
+        LivingHealthBars.init();
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register(
+                (stack, context, flags, lines) -> SkeletonGuide.trainingTooltip(stack, lines));
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
             if (!overlay || !CombatPreferences.details()) return true;
             if (CombatFeedback.RESOURCE_SHORTAGE.matches(message)) {

@@ -1,6 +1,8 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前 Design v8 开发包为 0.8.0-alpha.1**，包含 34 英雄、199 技能记录和 101 状态。开发分支为 `codex/v7-arena-geometry`；具体提交和推送状态以实际 Git ref 为准。双端使用同一 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 **v7**；须同时更新客户端和服务器。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.8.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.8.0-alpha.1.mrpack) · [v8 分账 TODO](../docs/todo/hero-redesign-v8.zh-CN.md)
+**当前试玩反馈 v9 开发包为 0.9.0-alpha.1**，包含 33 英雄、195 技能记录和 91 状态。开发分支为 `codex/v7-arena-geometry`；具体提交和推送状态以实际 Git ref 为准。双端使用同一 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 **v8**；须同时更新客户端和服务器。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.1.mrpack) · [v9 交接](../docs/acceptance/v9/README.zh-CN.md)
+
+本轮操作/HUD、动作、模型及新技能规则已实现并构建，游戏内定向验证与未验范围另列；不把源码或软件预览当作全英雄手感验收。原版世界与角色进度保留；所有测试静音。下面 v8 和更早段落是历史记录。离线图鉴已按 v9 刷新为 33/195/91。
 
 本批按用户提供的 v8 完整技能总档与 JSON 重制全英雄，保留 5 阶主动、同槽变招和原养成。加入权威前摇/释放/后摇、新的技能交互和真实来源特效；末影龙收细躯干肢体、扩大翼膜，末影人隐身友军及自己可见。源码、生成、构建和定向实机结果分别列入进度，不宣称全 34 英雄已逐技能验收。下列 alpha.8 与更早内容保留历史背景。
 
@@ -22,7 +24,7 @@ alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44�
 
 [离线全英雄 HTML 图鉴](hero-guide.html) · [全职业数值与技能手册](../docs/roster-fabric-0.5.0.zh-CN.md) · [逐技能 VFX 静态覆盖](../docs/skill-vfx-coverage.zh-CN.md) · [v6 清单与验收](../docs/todo/hero-redesign-v6.zh-CN.md)。[旧版图鉴](../docs/fabric-skill-gallery.zh-CN.md)保留 0.4.x 内容，不是本轮默认数值。
 
-规则与时装作者入口为 `tools/roster_v6.py`、`art/hero_costumes.py`；旧体素技能模型由 `art/v6_skill_effects.py` 保留作为回退。逐技能原生网格由 `art/build_native_skill_scenes.py` 与三个 `vfx_scenes_*` 模块生成，`--check` 只读核对。新增 PNG/模型不能仅靠服务端数据包分发；本批不刷新 HTML。
+当前规则作者入口为 `tools/roster_v9.py`；美术生成顺序以 v9 交接文档为准。下述 v6 是历史作者：`art/hero_costumes.py`；旧体素技能模型由 `art/v6_skill_effects.py` 保留作为回退。逐技能原生网格由 `art/build_native_skill_scenes.py` 与三个 `vfx_scenes_*` 模块生成，`--check` 只读核对。新增 PNG/模型不能仅靠服务端数据包分发；本批不刷新 HTML。
 
 [SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
@@ -36,7 +38,7 @@ alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44�
 
 数字为金色、Buff 名绿色、Debuff 名红色。主动技能、同槽变招与自动记录分开；变招在游戏中继承同槽阶数。资源显示以当前职业类型为准，猪灵为战斗金粒，不是商店金币；回复与自然衰减按每五秒展示。状态卡是默认定义，施加时长/强度及前提在具体技能内另列；重伤不削减护盾。
 
-页面保留历史 v6 配置快照，本批未刷新 HTML；当前技能以 v8 JSON 和完整总档为准。页面不连接运行中的服务器，也不模拟实际玩家加点或最终伤害。后续获准刷新图鉴时，可在仓库根目录执行 `node fullmod/tools/build_hero_guide.mjs` 同源生成两个入口。模板在 `tools/hero-guide.template.html`；勿运行旧 Paper 图标/预览同步脚本覆盖它。单独刷新图鉴不需要构建模组。0.5.1 延续 0.5.0 已回填的全英雄文案，低空漂浮与末影龙条件修复不改角色或技能文字。
+页面已按 v9 当前默认 JSON 刷新，33英雄、195技能记录、91状态。页面不连接运行中的服务器，也不模拟实际玩家加点或最终伤害。后续获准刷新图鉴时，可在仓库根目录执行 `node fullmod/tools/build_hero_guide.mjs` 同源生成两个入口。模板在 `tools/hero-guide.template.html`；勿运行旧 Paper 图标/预览同步脚本覆盖它。单独刷新图鉴不需要构建模组。0.5.1 延续 0.5.0 已回填的全英雄文案，低空漂浮与末影龙条件修复不改角色或技能文字。
 
 批准后的[润色稿](../docs/hero-copywriting.zh-CN.md)通过 `node fullmod/tools/import_hero_copy.mjs --apply` 回填；无参数仅预览，`--check` 只读校验。仅替换文字，持久覆盖 `tools/hero-copywriting.zh-CN.json` 在作者工具生成描述后应用，保留数值、条件和稳定 ID。所有步骤及当前产物边界见[文案工作流](../docs/hero-copywriting-workflow.zh-CN.md)。外部数据包若完整覆盖职业或状态，仍需自行同步对应文案，不能用模组默认值覆盖服务器自定义规则。
 

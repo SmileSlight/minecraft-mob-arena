@@ -1,7 +1,15 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import com.google.common.collect.ImmutableMultimap;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.PropertyMap;
+import com.mojang.datafixers.util.Pair;
+import dev.mobarena.fullmod.CorpsePackets;
+import dev.mobarena.fullmod.DecoyPackets;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.SummonTypes;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -9,13 +17,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -43,6 +57,9 @@ public final class ArenaSummons implements AutoCloseable {
         final Vec3 rushDirection;
         final long rushEnd;
         final SummonMotion motion;
+        final boolean fireImmune;
+        final DecoyPackets.Add appearance;
+        final Set<UUID> appearanceAudience = new HashSet<>();
         long nextAttack;
         LivingEntity target;
         Unit(ServerPlayer owner, Mob entity, String skill, JsonObject options, Vec3 origin, double damage, int duration, long now) {
@@ -58,9 +75,12 @@ public final class ArenaSummons implements AutoCloseable {
             this.slow = num(options, "hitSlow", 0);
             this.deathRadius = num(options, "deathSlowRadius", 0);
             this.hitResourceDrain = Math.clamp(num(options, "hitResourceDrain", 0), 0, 1_000_000);
+            this.fireImmune = bool(options, "fireImmune", false);
             this.rushDirection = owner.getLookAngle().multiply(1, 0, 1).normalize();
             this.rushEnd = now + integer(options, "rushTicks", 0);
             this.until = now + Math.clamp(duration, 1, 1200); this.nextAttack = now + interval;
+            this.appearance = behavior.equals("decoy") && str(options, "appearance", "").equals("owner_costume")
+                    ? costumeSnapshot(owner, entity, (int)(until - now), now) : null;
         }
         boolean currentOwner() {
             return owner.isAlive() && !owner.isRemoved() && !owner.hasDisconnected()
@@ -107,14 +127,59 @@ public final class ArenaSummons implements AutoCloseable {
     public static boolean decoy(LivingEntity target) {
         Unit unit = ACTIVE.get(target.getUUID()); return unit != null && unit.entity == target && unit.behavior.equals("decoy");
     }
+    /** Native fire damage is rejected by the central ALLOW_DAMAGE hook, not by giving an immunity buff. */
+    public static boolean fireImmune(LivingEntity target) {
+        Unit unit = ACTIVE.get(target.getUUID());
+        return unit != null && unit.entity == target && unit.fireImmune && unit.valid(ArenaServer.now());
+    }
     static void replay(LivingEntity target, ServerPlayer viewer) {
-        if (!ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
         var unit = ACTIVE.get(target.getUUID());
         long now = ArenaServer.now();
         if (unit == null || !unit.valid(now)) return;
+        if (unit.appearance != null) { sendAppearance(unit, viewer, now); return; }
+        if (!ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
         Vec3 at = target.position();
         ServerPlayNetworking.send(viewer, new Wire.Fx("summon:" + unit.hero, target.getId(), at.x, at.y, at.z,
                 0, 0, 0, (int)(unit.until - now)));
+    }
+
+    private static <T> SynchedEntityData.DataValue<T> copyMetadata(SynchedEntityData.DataValue<T> value) {
+        return new SynchedEntityData.DataValue<>(value.id(), value.serializer(), value.serializer().copy(value.value()));
+    }
+
+    /** A complete detached native player recipe, captured before E applies blink/concealment. */
+    private static DecoyPackets.Add costumeSnapshot(ServerPlayer owner, Mob target, int duration, long now) {
+        String hero = ArenaServer.heroId(owner);
+        if (hero.isEmpty()) return null;
+        var metadata = new ArrayList<SynchedEntityData.DataValue<?>>();
+        var values = owner.getEntityData().getNonDefaultValues();
+        if (values != null) for (var value : values) metadata.add(copyMetadata(value));
+        var equipment = new ArrayList<Pair<EquipmentSlot, net.minecraft.world.item.ItemStack>>();
+        for (var slot : EquipmentSlot.VALUES) equipment.add(Pair.of(slot, owner.getItemBySlot(slot).copy()));
+        var original = owner.getGameProfile();
+        var profile = new GameProfile(original.id(), original.name(), new PropertyMap(ImmutableMultimap.copyOf(original.properties())));
+        HeroHover hover = HeroHover.read(ArenaCatalog.snapshot().hero(hero));
+        boolean hoverActive = hover.enabled()
+                && (hover.requiredBuff().isEmpty() || ArenaStatuses.stacks(owner, hover.requiredBuff()) > 0)
+                && (hover.disabledBuff().isEmpty() || ArenaStatuses.stacks(owner, hover.disabledBuff()) == 0);
+        var snapshot = new CorpsePackets.Add(ArenaServer.nextCueSerial(), ArenaCatalog.snapshot().revision(), owner.getUUID(), owner.getId(),
+                BuiltInRegistries.ENTITY_TYPE.getKey(owner.getType()), owner.level().dimension().identifier(),
+                profile.name(), true, hero, hoverActive, ArenaStatuses.stacks(owner, "horse_dismounted_v6") > 0,
+                owner.getX(), owner.getY(), owner.getZ(), owner.getY(), owner.getYRot(), owner.getXRot(), owner.yBodyRot, owner.yHeadRot,
+                now, Math.max(0, owner.tickCount), duration, 1, 0,
+                new ClientboundSetEntityDataPacket(owner.getId(), List.copyOf(metadata)),
+                new ClientboundSetEquipmentPacket(owner.getId(), List.copyOf(equipment)), profile);
+        // The existing bounded snapshot codec checks native metadata/equipment/profile sizes.
+        return CorpsePackets.fits(snapshot, owner.level().registryAccess())
+                ? new DecoyPackets.Add(target.getUUID(), target.getId(), duration, snapshot) : null;
+    }
+
+    private static void sendAppearance(Unit unit, ServerPlayer viewer, long now) {
+        if (unit.appearance == null || !unit.valid(now) || viewer.level() != unit.entity.level() || viewer.hasDisconnected()
+                || !ServerPlayNetworking.canSend(viewer, DecoyPackets.Add.TYPE)
+                || !ServerPlayNetworking.canSend(viewer, DecoyPackets.Remove.TYPE)) return;
+        ServerPlayNetworking.send(viewer, unit.appearance.withRemainingTicks((int)Math.clamp(unit.until - now, 1, 1200)));
+        unit.appearanceAudience.add(viewer.getUUID());
     }
     int count(String type, double radius, long now) {
         var id = Identifier.parse(type);
@@ -159,9 +224,17 @@ public final class ArenaSummons implements AutoCloseable {
             if (attack != null) attack.setBaseValue(0);
             var unit = new Unit(owner, mob, skill, options, at,
                     Math.max(0, num(options, "damage", damage)), duration, now);
+            if (str(options, "appearance", "").equals("owner_costume") && unit.appearance == null) { mob.discard(); continue; }
             ACTIVE.put(mob.getUUID(), unit); units.add(unit);
             if (!owner.level().addFreshEntity(mob)) { ACTIVE.remove(mob.getUUID()); units.remove(unit); mob.discard(); continue; }
-            ArenaServer.fxOn(owner, mob, "summon:" + unit.hero, at, Vec3.ZERO, (int)(unit.until - now));
+            if (unit.fireImmune) mob.clearFire();
+            if (unit.appearance != null) {
+                mob.setYRot(owner.getYRot()); mob.setXRot(owner.getXRot());
+                mob.yBodyRot = mob.yBodyRotO = owner.yBodyRot;
+                mob.yHeadRot = mob.yHeadRotO = owner.yHeadRot;
+                for (ServerPlayer viewer : PlayerLookup.tracking(mob)) sendAppearance(unit, viewer, now);
+                if (owner.level() == mob.level() && owner.distanceToSqr(mob) <= 96 * 96) sendAppearance(unit, owner, now);
+            } else ArenaServer.fxOn(owner, mob, "summon:" + unit.hero, at, Vec3.ZERO, (int)(unit.until - now));
             made = true;
         }
         return made;
@@ -175,6 +248,7 @@ public final class ArenaSummons implements AutoCloseable {
                 continue;
             }
             Mob mob = unit.entity;
+            if (unit.fireImmune) mob.clearFire();
             if (unit.behavior.equals("decoy")) {
                 unit.motion.rush(unit.rushDirection, now < unit.rushEnd ? .25 : 0, ArenaStatuses.canMove(mob));
                 if (now % 10 == 0) for (Mob enemy : owner.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(unit.range),
@@ -256,7 +330,15 @@ public final class ArenaSummons implements AutoCloseable {
         units.remove(unit);
         ACTIVE.remove(unit.entity.getUUID(), unit);
         unit.motion.close();
-        if (owner.level() == unit.entity.level())
+        if (unit.appearance != null) {
+            var server = unit.entity.level().getServer();
+            for (UUID viewerId : unit.appearanceAudience) {
+                ServerPlayer viewer = server.getPlayerList().getPlayer(viewerId);
+                if (viewer != null && ServerPlayNetworking.canSend(viewer, DecoyPackets.Remove.TYPE))
+                    ServerPlayNetworking.send(viewer, new DecoyPackets.Remove(unit.entity.getUUID(), unit.appearance.appearance().serial()));
+            }
+            unit.appearanceAudience.clear();
+        } else if (owner.level() == unit.entity.level())
             ArenaServer.fxOn(owner, unit.entity, "summon_end:" + unit.hero, unit.entity.position(), Vec3.ZERO, 1);
         unit.entity.discard();
     }

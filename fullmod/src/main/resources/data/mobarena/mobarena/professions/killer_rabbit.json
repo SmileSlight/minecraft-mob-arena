@@ -1,6 +1,6 @@
 {
   "name": "杀人兔",
-  "description": "依靠击杀全刷双充能跃咬续战的脆身刺客，以短暂法术格挡躲关键技能，并无视护盾斩杀低生命敌人。",
+  "description": "依靠击杀全刷双充能跃咬续战的脆身刺客，沿选定敌人的反方向跳离，并以扇形裂齿斩杀残血敌人。",
   "icon": "BAMBOO",
   "hidden": false,
   "skins": [
@@ -188,7 +188,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -285,32 +285,24 @@
         "castRecovery": 4,
         "castAim": "accept"
       },
-      "name": "脱刃步",
-      "summary": "菱晶格挡一次完整技能，同时后翻退步。",
-      "description": "瞬间撑起0.75秒菱晶法术格挡，挡下一次完整技能，同时后空翻退3.2格。",
       "trigger": "cast",
       "input": "aimed",
+      "name": "脱刃步",
+      "summary": "背离选定敌人跳开，沿目标到自己的连线拉开距离。",
+      "description": "选定9格内可见的敌人，沿该目标指向自己的直线继续远离，后跃最多3.2格。这次跳跃不提供护盾、法术格挡或控制免疫；墙壁会缩短距离。没有有效敌方目标时不会消耗冷却。",
       "cooldown": 9,
       "cost": 0,
       "interval": 20,
-      "effects": [
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 0,
-          "duration": 15,
-          "shieldType": "spell",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "stacks": 1
-        },
-        {
-          "type": "recoil",
-          "target": "self",
-          "amount": 0.6666666666666667
+      "requireInitialTarget": true,
+      "targetRange": 9,
+      "effects": [],
+      "v9": {
+        "targetRetreat": {
+          "distance": 3.2,
+          "ticks": 9,
+          "arc": 0.75
         }
-      ],
-      "movementRangeScale": 1
+      }
     },
     "grove": {
       "slot": 4,
@@ -324,7 +316,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 4,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },

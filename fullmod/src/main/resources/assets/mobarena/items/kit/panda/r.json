@@ -12,8 +12,7 @@
           "thirdperson_righthand"
         ],
         "model": {
-          "type": "minecraft:model",
-          "model": "mobarena:item/weapon/panda/idle"
+          "type": "minecraft:empty"
         }
       }
     ],

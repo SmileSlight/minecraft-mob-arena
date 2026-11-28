@@ -341,7 +341,8 @@ public final class ArenaServer {
             }
         });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((target, source, amount) ->
-                source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !ArenaStatuses.immune(target, damageKind(target, source)));
+                (!source.is(DamageTypeTags.IS_FIRE) || !ArenaSummons.fireImmune(target))
+                        && (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !ArenaStatuses.immune(target, damageKind(target, source))));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((target, source, base, taken, blocked) -> {
             if (!ownedDamage(target, source) && taken > 0 && target instanceof ServerPlayer player && active(player) && player.isAlive()) {
                 LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
@@ -604,8 +605,9 @@ public final class ArenaServer {
             }
             case Wire.EQUIPMENT -> { if (CombatSettings.leagueControls(player)) BattleLoadout.useEquipment(player, input.slot() - 1); }
             case Wire.SUMMONER -> { if (CombatSettings.leagueControls(player)) BattleLoadout.useSummoner(player, input.slot() - 1); }
-            case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL -> {
-                var token = input.action() == Wire.TEST_COOLDOWN ? TrainingTokens.COOLDOWN : TrainingTokens.LEVEL;
+            case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL, Wire.TEST_RESOURCE -> {
+                var token = input.action() == Wire.TEST_COOLDOWN ? TrainingTokens.COOLDOWN
+                        : input.action() == Wire.TEST_LEVEL ? TrainingTokens.LEVEL : TrainingTokens.RESOURCE;
                 if (input.slot() == token.index && player.containerMenu == player.inventoryMenu) OpTraining.use(player, token);
             }
             default -> { return; }
@@ -622,6 +624,7 @@ public final class ArenaServer {
             if (casting(phase)) ServerMotion.reject(player, sequence); return;
         }
         if (phase == Wire.CAST_CANCEL) { combat.skills().cancelCast(index, now()); return; }
+        combat.stop();
         if (phase == Wire.CAST_BEGIN) { combat.stop(); combat.skills().beginCast(index, now()); return; }
         boolean accepted = false;
         INPUT_CURRENT.put(player.getUUID(), sequence);
@@ -827,6 +830,7 @@ public final class ArenaServer {
             var combat = combat(source);
             if (combat != null) {
                 ArenaSkills skills = combat.skills();
+                skills.v9BBasicHit(target,now());
                 if (skills.earlyOffensiveHit()) skills.offensiveHit(target, now());
                 skills.trigger("attack", target, now());
                 if (!skills.earlyOffensiveHit()) skills.offensiveHit(target, now());

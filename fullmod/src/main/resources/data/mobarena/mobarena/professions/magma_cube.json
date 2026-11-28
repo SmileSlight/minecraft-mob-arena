@@ -248,7 +248,7 @@
             "durationMs": 160
           }
         },
-        "castWindup": 2,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -388,7 +388,8 @@
           "decalDurationMs": 200
         }
       }
-    }
+    },
+    "unarmed": true
   },
   "id": "magma_cube",
   "passiveId": "hearth",

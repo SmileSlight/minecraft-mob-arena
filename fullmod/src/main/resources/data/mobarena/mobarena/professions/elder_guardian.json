@@ -184,7 +184,7 @@
             "durationMs": 120
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -197,13 +197,41 @@
           "type": "terrain",
           "target": "self",
           "key": "prismarine",
-          "duration": 80
+          "duration": 80,
+          "wallShape": "square",
+          "wallWidth": 5,
+          "wallHeight": 2,
+          "atCenter": true,
+          "contactBuffs": [
+            {
+              "key": "attack_slow",
+              "amount": 0.5,
+              "duration": 24
+            },
+            {
+              "key": "silence",
+              "duration": 8
+            }
+          ]
         }
       ],
       "input": "aimed",
-      "name": "神殿升礁",
-      "summary": "升起可拆海晶石墙，阻挡双方通行与弹道。",
-      "description": "在前方升起持续4秒的可拆海晶石墙，阻挡敌我通行与弹道；不提供白盾或加速。"
+      "name": "神殿围礁",
+      "summary": "以敌方目标为中心升起海晶围墙；接触墙体的敌人降低攻速并短暂沉默。",
+      "description": "锁定10格内敌人，以其施放时脚底为中心升起占地5×5格、高2格的海晶围墙，持续4秒。围墙可拆，阻挡敌我通行与弹道；只在有效墙格接触处施加效果，内场不会凭空触发。敌人接触墙体时攻速降低50%，持续1.2秒，持续接触会刷新；每面围墙对每名敌人仅首次接触沉默0.4秒。",
+      "targetRange": 10,
+      "requireInitialTarget": true,
+      "area": {
+        "shape": "sphere",
+        "anchor": "lock",
+        "lockedTargetOnly": true,
+        "radius": 0.1,
+        "range": 10,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#77DFCB"
+      }
     },
     "warding_tide": {
       "slot": 3,
@@ -278,7 +306,7 @@
             "durationMs": 120
           }
         },
-        "castWindup": 4,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },

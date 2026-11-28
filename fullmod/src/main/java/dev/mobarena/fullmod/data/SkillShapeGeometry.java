@@ -1,0 +1,160 @@
+package dev.mobarena.fullmod.data;
+
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import net.minecraft.world.phys.Vec3;
+
+import static dev.mobarena.fullmod.data.DataJson.*;
+
+/** Pure shape resolution shared by accepted casts and their local aiming prediction. */
+public final class SkillShapeGeometry {
+    private static final double EPSILON = 1.0e-7;
+    private static final int MAX_CANDIDATES = 512;
+    private SkillShapeGeometry() {}
+
+    /** Returns a detached area; a cast's strength must be the accepted, clamped strength. */
+    public static JsonObject resolveArea(JsonObject skill, double strength) {
+        JsonObject area = obj(skill, "area").deepCopy(), charge = obj(skill, "charge");
+        if (bool(charge, "scaleRadius", true)) {
+            double scale = Double.isFinite(strength) ? Math.clamp(strength, .1, 8) : 1;
+            for (String key : List.of("radius", "length", "width", "innerRadius", "centerRadius"))
+                if (area.has(key)) area.addProperty(key, Math.min(128, num(area, key, 0) * scale));
+        }
+        JsonObject geometry = obj(area, "chargeGeometry");
+        if (geometry.size() > 0) {
+            double progress = chargeProgress(skill, strength);
+            for (String key : List.of("Length", "Width")) {
+                String output = key.toLowerCase(java.util.Locale.ROOT);
+                if (geometry.has("min" + key) && geometry.has("max" + key))
+                    area.addProperty(output, interpolate(geometry, key, progress, num(area, output, 0)));
+            }
+            // Existing line adjudication uses radius as half width.
+            if (area.has("width")) area.addProperty("radius", num(area, "width", 0) * .5);
+        }
+        return area;
+    }
+
+    public static double chargeProgress(JsonObject skill, double strength) {
+        JsonObject charge = obj(skill, "charge");
+        double low = num(charge, "minMultiplier", 1), high = num(charge, "maxMultiplier", low);
+        return !Double.isFinite(strength) || high <= low ? 0 : Math.clamp((strength - low) / (high - low), 0, 1);
+    }
+
+    public static int travelTicks(JsonObject skill, double strength, int fallback) {
+        JsonObject geometry = obj(obj(skill, "area"), "chargeGeometry");
+        return Math.clamp((int)Math.round(interpolate(geometry, "TravelTicks", chargeProgress(skill, strength), fallback)), 1, 1200);
+    }
+
+    private static double interpolate(JsonObject geometry, String key, double progress, double fallback) {
+        double low = num(geometry, "min" + key, fallback), high = num(geometry, "max" + key, low);
+        return low + (high - low) * progress;
+    }
+
+    public record Candidate(int id, Vec3 center, double hitRadius) {}
+    public record Segment(Vec3 from, Vec3 to, int target) {}
+    public record Clip(Vec3 point, Vec3 normal, boolean blocked) {
+        public static Clip miss(Vec3 end) { return new Clip(end, Vec3.ZERO, false); }
+    }
+    @FunctionalInterface public interface Clipper { Clip clip(Vec3 from, Vec3 to); }
+    public record Path(List<Segment> segments) {
+        public Path { segments = List.copyOf(segments); }
+        public double length() { return segments.stream().mapToDouble(s -> s.from.distanceTo(s.to)).sum(); }
+    }
+
+    /**
+     * First ray follows aim. An enemy contact redirects to the nearest unobstructed unvisited enemy;
+     * a wall contact reflects the current ray. All segments share one optical-length budget.
+     * Callers supply only legal visible enemies on the permitted support layer, and native COLLIDER clips.
+     */
+    public static Path ricochet(Vec3 origin, Vec3 direction, double totalLength, int maxBounces,
+                                double halfWidth, List<Candidate> candidates, Clipper clipper) {
+        if (!finite(origin) || !finite(direction) || !Double.isFinite(totalLength) || totalLength <= 0)
+            return new Path(List.of());
+        List<Candidate> available = candidates.stream().filter(c -> c.id > 0 && finite(c.center)
+                        && Double.isFinite(c.hitRadius) && c.hitRadius >= 0)
+                .sorted(Comparator.comparingDouble((Candidate c) -> c.center.distanceToSqr(origin)).thenComparingInt(Candidate::id))
+                .limit(MAX_CANDIDATES).toList();
+        Vec3 point = origin, heading = direction.normalize();
+        if (heading.lengthSqr() < EPSILON) return new Path(List.of());
+        double remaining = Math.min(128, totalLength), width = Math.clamp(halfWidth, 0, 16);
+        int redirects = Math.clamp(maxBounces, 0, 3);
+        var visited = new HashSet<Integer>();
+        List<Segment> result = new ArrayList<>(redirects + 1);
+        boolean seekEnemy = false;
+        for (int part = 0; part <= redirects && remaining > EPSILON; part++) {
+            if (seekEnemy) {
+                Candidate next = nearestVisible(point, remaining, available, visited, clipper);
+                if (next != null) heading = next.center.subtract(point).normalize();
+            }
+            Vec3 end = point.add(heading.scale(remaining));
+            Clip wall = safeClip(clipper, point, end);
+            double wallDistance = wall.point.distanceTo(point);
+            Candidate first = null;
+            double firstDistance = wallDistance + EPSILON;
+            for (Candidate candidate : available) {
+                if (visited.contains(candidate.id)) continue;
+                // Support-layer eligibility is separate; contact itself is planar like other hero beams.
+                double time = PlanarGeometry.segmentContact(point.x, point.z, end.x, end.z,
+                        candidate.center.x, candidate.center.z, candidate.hitRadius + width);
+                if (!Double.isFinite(time)) continue;
+                double distance = remaining * time;
+                if (distance > wallDistance + EPSILON || wall.blocked && distance >= wallDistance - EPSILON) continue;
+                if (distance < firstDistance - EPSILON || Math.abs(distance - firstDistance) <= EPSILON
+                        && (first == null || candidate.id < first.id)) {
+                    first = candidate;
+                    firstDistance = distance;
+                }
+            }
+            Vec3 finish = first == null ? wall.point : point.add(heading.scale(firstDistance));
+            result.add(new Segment(point, finish, first == null ? -1 : first.id));
+            remaining -= point.distanceTo(finish);
+            point = finish;
+            if (first != null) {
+                visited.add(first.id);
+                seekEnemy = true;
+            } else if (wall.blocked && wall.normal.lengthSqr() > EPSILON) {
+                Vec3 normal = wall.normal.normalize();
+                heading = heading.subtract(normal.scale(2 * heading.dot(normal))).normalize();
+                // Move strictly outside the contacted face; count this numerical escape in the budget.
+                double escape = Math.min(.002, remaining);
+                point = point.add(heading.scale(escape));
+                remaining -= escape;
+                seekEnemy = false;
+            } else break;
+        }
+        return new Path(result);
+    }
+
+    private static Candidate nearestVisible(Vec3 point, double remaining, List<Candidate> candidates,
+                                            HashSet<Integer> visited, Clipper clipper) {
+        Candidate winner = null;
+        double best = Double.POSITIVE_INFINITY;
+        for (Candidate candidate : candidates) {
+            if (visited.contains(candidate.id)) continue;
+            double distance = candidate.center.distanceTo(point);
+            if (distance > remaining + EPSILON || distance < EPSILON || distance > best + EPSILON) continue;
+            Clip clip = safeClip(clipper, point, candidate.center);
+            if (clip.blocked && clip.point.distanceTo(point) < distance - EPSILON) continue;
+            if (distance < best - EPSILON || winner == null || candidate.id < winner.id) {
+                winner = candidate;
+                best = distance;
+            }
+        }
+        return winner;
+    }
+
+    private static Clip safeClip(Clipper clipper, Vec3 from, Vec3 to) {
+        Clip clip = clipper.clip(from, to);
+        if (clip == null || !finite(clip.point) || !finite(clip.normal)) return new Clip(from, Vec3.ZERO, true);
+        // A callback must not extend a ray or introduce a remote endpoint.
+        if (clip.point.distanceToSqr(from) > to.distanceToSqr(from) + EPSILON) return new Clip(from, Vec3.ZERO, true);
+        return clip;
+    }
+
+    private static boolean finite(Vec3 value) {
+        return value != null && Double.isFinite(value.x) && Double.isFinite(value.y) && Double.isFinite(value.z);
+    }
+}

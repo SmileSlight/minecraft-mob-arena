@@ -8,20 +8,10 @@
     256,
     256
   ],
-  "sourceBoardCount": 5,
-  "sourceCellCount": 25,
-  "iconCount": 27,
+  "sourceBoardCount": 4,
+  "sourceCellCount": 20,
+  "iconCount": 22,
   "sources": [
-    {
-      "hero": "chicken_jockey",
-      "path": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/12-chicken-jockey-v8-icons.jpg",
-      "size": [
-        1280,
-        720
-      ],
-      "cellCount": 5,
-      "sourceUnmodified": true
-    },
     {
       "hero": "guardian",
       "path": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/16-guardian-v8-icons.jpg",
@@ -64,101 +54,6 @@
     }
   ],
   "crops": [
-    {
-      "hero": "chicken_jockey",
-      "cell": 0,
-      "slot": 0,
-      "primarySkill": "frenzy",
-      "source": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/12-chicken-jockey-v8-icons.jpg",
-      "cropLTRB": [
-        110,
-        23,
-        442,
-        355
-      ],
-      "outputSize": [
-        256,
-        256
-      ],
-      "resampling": "LANCZOS downsample only",
-      "frame": "complete frame and four corner gems"
-    },
-    {
-      "hero": "chicken_jockey",
-      "cell": 1,
-      "slot": 1,
-      "primarySkill": "lunge",
-      "source": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/12-chicken-jockey-v8-icons.jpg",
-      "cropLTRB": [
-        474,
-        23,
-        806,
-        355
-      ],
-      "outputSize": [
-        256,
-        256
-      ],
-      "resampling": "LANCZOS downsample only",
-      "frame": "complete frame and four corner gems"
-    },
-    {
-      "hero": "chicken_jockey",
-      "cell": 2,
-      "slot": 2,
-      "primarySkill": "rend",
-      "source": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/12-chicken-jockey-v8-icons.jpg",
-      "cropLTRB": [
-        838,
-        23,
-        1170,
-        355
-      ],
-      "outputSize": [
-        256,
-        256
-      ],
-      "resampling": "LANCZOS downsample only",
-      "frame": "complete frame and four corner gems"
-    },
-    {
-      "hero": "chicken_jockey",
-      "cell": 3,
-      "slot": 3,
-      "primarySkill": "ironhide",
-      "source": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/12-chicken-jockey-v8-icons.jpg",
-      "cropLTRB": [
-        292,
-        363,
-        624,
-        695
-      ],
-      "outputSize": [
-        256,
-        256
-      ],
-      "resampling": "LANCZOS downsample only",
-      "frame": "complete frame and four corner gems"
-    },
-    {
-      "hero": "chicken_jockey",
-      "cell": 4,
-      "slot": 4,
-      "primarySkill": "carrion",
-      "source": "docs/design-bundles/v8/mobarena-v8-handoff-package/images/v8-skill-rework/12-chicken-jockey-v8-icons.jpg",
-      "cropLTRB": [
-        656,
-        363,
-        988,
-        695
-      ],
-      "outputSize": [
-        256,
-        256
-      ],
-      "resampling": "LANCZOS downsample only",
-      "frame": "complete frame and four corner gems"
-    },
     {
       "hero": "guardian",
       "cell": 0,
@@ -542,66 +437,6 @@
   ],
   "icons": [
     {
-      "hero": "chicken_jockey",
-      "skill": "frenzy",
-      "slot": 0,
-      "trigger": "pulse",
-      "sourceCell": 0,
-      "baseSkill": "frenzy",
-      "mapping": "dedicated passive/Q/W/E/R board cell",
-      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/frenzy.png",
-      "model": "fullmod/src/main/resources/assets/mobarena/models/item/skill/chicken_jockey/frenzy.json",
-      "selector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/frenzy.json"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "lunge",
-      "slot": 1,
-      "trigger": "cast",
-      "sourceCell": 1,
-      "baseSkill": "lunge",
-      "mapping": "dedicated passive/Q/W/E/R board cell",
-      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/lunge.png",
-      "model": "fullmod/src/main/resources/assets/mobarena/models/item/skill/chicken_jockey/lunge.json",
-      "selector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/lunge.json"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "rend",
-      "slot": 2,
-      "trigger": "cast",
-      "sourceCell": 2,
-      "baseSkill": "rend",
-      "mapping": "dedicated passive/Q/W/E/R board cell",
-      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/rend.png",
-      "model": "fullmod/src/main/resources/assets/mobarena/models/item/skill/chicken_jockey/rend.json",
-      "selector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/rend.json"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "ironhide",
-      "slot": 3,
-      "trigger": "cast",
-      "sourceCell": 3,
-      "baseSkill": "ironhide",
-      "mapping": "dedicated passive/Q/W/E/R board cell",
-      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/ironhide.png",
-      "model": "fullmod/src/main/resources/assets/mobarena/models/item/skill/chicken_jockey/ironhide.json",
-      "selector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/ironhide.json"
-    },
-    {
-      "hero": "chicken_jockey",
-      "skill": "carrion",
-      "slot": 4,
-      "trigger": "cast",
-      "sourceCell": 4,
-      "baseSkill": "carrion",
-      "mapping": "dedicated passive/Q/W/E/R board cell",
-      "output": "fullmod/src/main/resources/assets/mobarena/textures/item/skill/chicken_jockey/carrion.png",
-      "model": "fullmod/src/main/resources/assets/mobarena/models/item/skill/chicken_jockey/carrion.json",
-      "selector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/chicken_jockey/carrion.json"
-    },
-    {
       "hero": "guardian",
       "skill": "quill",
       "slot": 0,
@@ -866,18 +701,8 @@
       "selector": "fullmod/src/main/resources/assets/mobarena/items/skill_icon/stray/frost_third_hit.json"
     }
   ],
-  "newStatusIconCount": 14,
+  "newStatusIconCount": 11,
   "newStatusIcons": [
-    {
-      "status": "skeleton_return_shot_v8",
-      "name": "回马箭",
-      "glyph": "arrow/up",
-      "output": "fullmod/src/main/resources/assets/mobarena/textures/gui/sprites/status/skeleton_return_shot_v8.png",
-      "outputSize": [
-        20,
-        20
-      ]
-    },
     {
       "status": "zombie_carrion_windup_v8",
       "name": "尸潮蓄势",
@@ -909,16 +734,6 @@
       ]
     },
     {
-      "status": "chicken_jockey_v8_feather_rush",
-      "name": "羽潮疾行",
-      "glyph": "wing/up",
-      "output": "fullmod/src/main/resources/assets/mobarena/textures/gui/sprites/status/chicken_jockey_v8_feather_rush.png",
-      "outputSize": [
-        20,
-        20
-      ]
-    },
-    {
       "status": "ghast_ethereal_v8",
       "name": "幽烟虚无",
       "glyph": "loom/gem",
@@ -933,16 +748,6 @@
       "name": "海晶聚焦",
       "glyph": "eye/spark",
       "output": "fullmod/src/main/resources/assets/mobarena/textures/gui/sprites/status/guardian_focus_v8.png",
-      "outputSize": [
-        20,
-        20
-      ]
-    },
-    {
-      "status": "ravager_momentum_v8",
-      "name": "蛮角冲势",
-      "glyph": "voice/double",
-      "output": "fullmod/src/main/resources/assets/mobarena/textures/gui/sprites/status/ravager_momentum_v8.png",
       "outputSize": [
         20,
         20

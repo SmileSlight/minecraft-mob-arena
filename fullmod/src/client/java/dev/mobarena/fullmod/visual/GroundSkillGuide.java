@@ -128,6 +128,42 @@ final class GroundSkillGuide {
         outline(start, lastRim);
     }
 
+    void ellipse(Vec3 center, Vec3 direction, double length, double width) {
+        Vec3 right = side(direction), start = surface(center), previous = null, first = null;
+        int samples = 36;
+        for (int i = 0; i <= samples; i++) {
+            double angle = 2 * Math.PI * i / samples;
+            Vec3 point = surface(center.add(direction.scale(Math.cos(angle) * length * .5))
+                    .add(right.scale(Math.sin(angle) * width * .5)));
+            if (i == 0) first = point;
+            else {
+                area(start, start, previous, point, argb(CYAN, 10), argb(CYAN, 57));
+                outline(previous, point);
+            }
+            previous = point;
+        }
+        outline(previous, first);
+    }
+
+    /** Internal strands decorate an unchanged full disc/rectangle damage footprint. */
+    void web(Vec3 center, Vec3 direction, double radius, double length, double width, boolean stacked) {
+        if (stacked) {
+            Vec3 right = side(direction);
+            for (int i = 0; i <= 5; i++) {
+                Vec3 along = center.add(direction.scale(length * i / 5));
+                line(along.add(right.scale(width * .5)), along.subtract(right.scale(width * .5)), false);
+            }
+            line(center, center.add(direction.scale(length)), true);
+        } else {
+            for (int i = 0; i < 8; i++) {
+                double angle = 2 * Math.PI * i / 8;
+                line(center, center.add(Math.sin(angle) * radius, 0, Math.cos(angle) * radius), false);
+            }
+            // One interior web ring keeps terrain and draw budgets bounded.
+            ring(center, radius * .52, 0, 16, CYAN, 130, 0, .028, 1);
+        }
+    }
+
     void cross(Vec3 center, Vec3 direction, double halfLength, double halfWidth) {
         double inner = Math.min(halfWidth, halfLength);
         Vec3 side = side(direction);

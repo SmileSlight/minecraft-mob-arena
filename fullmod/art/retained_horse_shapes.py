@@ -139,6 +139,15 @@ def _rider():
     for sign, side in ((-1, "right"), (1, "left")):
         mesh.rod("collar_" + side, "body", T,
                  (sign * 3.25, .6, 2.65), (0, 3.1, 2.82), .48, .42)
+    # Slender cavalry silhouette; keep six native hand/hip bind anchors and
+    # both shin pivots unchanged, so the held lance and saddle remain aligned.
+    for name, bone in mesh.bones.items():
+        if bone["parent"] is not None:
+            x, y, z = bone["offset"]
+            bone["offset"] = (x*.87, y*1.10 if name.startswith(("rider_plume_", "head_ridge_")) else y, z)
+        bone["boxes"] = [(mat, x*.87, y*1.10 if name in ("head", "hat") else y,
+                           z, w*.87, h*1.10 if name in ("head", "hat") else h, d)
+                         for mat, x, y, z, w, h, d in bone["boxes"]]
     return mesh.bones
 
 
@@ -235,4 +244,17 @@ def _horse():
         mesh.rod("breast_trim_" + side, body, T,
                  (sign * 3.85, 12.65, -7.40), (0, 18.0, -7.46), .43, .35)
     mesh.center(body, T, 0, 15.70, -7.59, 1.08, 1.67, .38)
+    # One visual size step: the trunk grows longitudinally, and the upright
+    # neck/head grows upward. Saddle Y=10.6 and the four old hoof soles remain
+    # fixed, avoiding a detached rider or a visual floor penetration.
+    for name, bone in mesh.bones.items():
+        node = name
+        while node is not None and node != "neck":
+            node = mesh.bones[node]["parent"]
+        neck_part = node == "neck"
+        x, y, z = bone["offset"]
+        bone["offset"] = (x, y*1.35 if neck_part and name != "neck" else y, z*1.20)
+        bone["boxes"] = [(mat, x, y*1.35 if neck_part else y, z*1.20,
+                           w, h*1.35 if neck_part else h, d*1.20)
+                         for mat, x, y, z, w, h, d in bone["boxes"]]
     return mesh.bones

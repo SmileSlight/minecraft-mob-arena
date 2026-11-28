@@ -41,6 +41,10 @@ public final class CombatStats {
         out.add("stats", stats);
         var skillStates = new JsonObject();
         var skills = actor.skills();
+        JsonObject progress = skills.progressSnapshot(now);
+        if (progress == null && actor.pillager() != null) progress = actor.pillager().progressSnapshot(now);
+        out.add("castProgress", progress);
+        out.addProperty("trainingFreeResource", OpTraining.freeResource(player));
         for (int index = 0; index < 4; index++) {
             String id = skills.activeSkill(index);
             if (id == null) continue;

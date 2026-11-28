@@ -96,7 +96,7 @@
             "durationMs": 170
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -137,9 +137,8 @@
       "area": {
         "shape": "sphere",
         "anchor": "projectile",
-        "originHeight": 1.5,
-        "radius": 0.85,
-        "speed": 0.6,
+        "radius": 0.28,
+        "speed": 0.7,
         "duration": 21,
         "every": 1,
         "outline": "#A1B6C5",
@@ -149,12 +148,14 @@
           "hitPlayers": true,
           "hitMobs": true,
           "penetration": 2,
-          "falloff": 0.7
-        }
+          "falloff": 0.7,
+          "originPreset": "wither_center"
+        },
+        "range": 14
       },
       "name": "凋亡黑颅",
-      "summary": "单发穿透魂颅；合唱期间切换为三首连锁齐射。",
-      "description": "发射单发黑颅，造成72/94/116/138/160（+45%法术强度）点魔法伤害并附加3秒凋零。可再穿透2名敌人，每次穿透后伤害保留70%。「三首合唱」期间切换为三颗可在最多3名敌人间连锁弹射的魂颅。"
+      "summary": "沿窄长弹道发射穿透魂颅；合唱期间三首朝同一落点齐射。",
+      "description": "沿最远14格、弹道直径0.56格的直线发射黑颅，造成72/94/116/138/160（+45%法术强度）点魔法伤害，并附加3秒凋零。可再穿透2名敌人，每次穿透后伤害保留70%。三首合唱期间改为三头不同始点、同一落点的会聚齐射。"
     },
     "chorus_skull": {
       "slot": 1,
@@ -168,7 +169,7 @@
             "durationMs": 170
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -198,9 +199,8 @@
       "area": {
         "shape": "sphere",
         "anchor": "projectile",
-        "originHeight": 1.5,
-        "radius": 0.85,
-        "speed": 0.6,
+        "radius": 0.28,
+        "speed": 0.7,
         "duration": 21,
         "every": 1,
         "outline": "#A1B6C5",
@@ -211,12 +211,15 @@
           "hitMobs": true,
           "penetration": 0,
           "falloff": 1,
-          "volleyCount": 3
-        }
+          "volleyCount": 3,
+          "volleyPattern": "converge",
+          "originPreset": "wither_heads"
+        },
+        "range": 14
       },
       "name": "三首魂颅",
-      "summary": "合唱期间三首齐射，魂颅连锁最多3名敌人。",
-      "description": "三首各射出一颗魂颅，每颗对最多3名敌人造成72/94/116/138/160（+45%法术强度）点魔法伤害，并附加3秒凋零。"
+      "summary": "三头分别射出魂颅，三条窄长弹道在所选落点会聚。",
+      "description": "三首从各自头部同时射出一颗魂颅，三条直径0.56格的窄长弹道朝14格内同一落点会聚。每颗魂颅命中后可在最多3名敌人间连锁，分别造成72/94/116/138/160（+45%法术强度）点魔法伤害，并附加3秒凋零。"
     },
     "brand": {
       "slot": 2,
@@ -230,7 +233,7 @@
             "durationMs": 170
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -332,8 +335,8 @@
       ],
       "input": "instant_buff",
       "name": "焦黑骨盾",
-      "summary": "召来六面骨盾，获得白盾与一次法术格挡。",
-      "description": "六面焦黑骷髅骨盾环绕公转，获得95/120/145/170/195（+25%法术强度）点白盾，并获得1次法术格挡，持续3秒。"
+      "summary": "唤起大型骷髅骨盾护身，获得白盾与一次法术格挡。",
+      "description": "大型焦黑骷髅骨盾环绕护身，获得95/120/145/170/195（+25%法术强度）点白盾，并获得1次法术格挡，持续3秒。骨盾外观不增加碰撞或拦截范围。"
     },
     "storm": {
       "slot": 4,
@@ -407,8 +410,8 @@
         "outline": "#A1B6C5"
       },
       "name": "三首葬魂曲",
-      "summary": "开启三首合唱；持续结束时震爆周围敌人。",
-      "description": "进入6秒「三首合唱」，法术强度提高55点，免疫减速，Q升级为三首齐射；双侧副首离体悬浮。持续结束时震爆周围4格，造成110/145/180/215/250（+55%法术强度）点魔法伤害并击退。"
+      "summary": "合唱时副首外浮、躯体升高修长，魂颅会聚；结束时震爆周围。",
+      "description": "进入6秒三首合唱，法术强度提高55点并免疫减速；左右副首向外悬浮，整体升高、躯体略微拉长。Q切换为三首朝同一落点射出的会聚魂颅。持续结束时震爆周围4格，造成110/145/180/215/250（+55%法术强度）点魔法伤害并击退。外观变化不扩大竞技判定。"
     }
   },
   "attackVisual": "black_bloom",

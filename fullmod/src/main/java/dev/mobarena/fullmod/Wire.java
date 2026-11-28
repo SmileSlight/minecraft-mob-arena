@@ -9,7 +9,7 @@ import dev.mobarena.fullmod.data.CatalogLimits;
 
 /** Versioned play channels shared by the dedicated server and the client. Slots are one-based. */
 public final class Wire {
-    public static final int PROTOCOL = 7;
+    public static final int PROTOCOL = 8;
     public static final int BASIC_TAP = 11;
     public static final int CAST = 1, UPGRADE = 2, BASIC_START = 3, BASIC_STOP = 4,
             SELECT = 5, LEAVE = 6, LEVEL_UP = 7, TEST_COOLDOWN = 8, TEST_LEVEL = 9, BASIC_CANCEL = 10;
@@ -20,6 +20,8 @@ public final class Wire {
     public static final int TOGGLE_CAMERA_SIDE = 21, AIM_UPDATE = 22, CAST_RELEASE_MANUAL = 23;
     /** One manually aimed Pillager cannon round; normal basic input never fires the deployed cannon. */
     public static final int PILLAGER_FIRE = 24;
+    /** OP-only inventory training switch. It never changes HP, charge counts or the Pillager magazine. */
+    public static final int TEST_RESOURCE = 25;
     public static final int CUE_BASIC = 1, CUE_WINDUP = 2, CUE_CAST = 3, CUE_IMPACT = 4,
             CUE_FIELD_START = 5, CUE_FIELD_END = 6, CUE_PROJECTILE = 7, CUE_CANCEL = 8;
     public static final int CUE_EMPOWERED = 1 << 8, CUE_CRITICAL = 1 << 9, CUE_TERMINAL = 1 << 10;
@@ -332,6 +334,7 @@ public final class Wire {
     }
 
     public static void init() {
+        DecoyPackets.register();
         CorpsePackets.register();
         PayloadTypeRegistry.playC2S().register(Input.TYPE, Input.CODEC);
         PayloadTypeRegistry.playC2S().register(Choose.TYPE, Choose.CODEC);

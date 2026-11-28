@@ -188,10 +188,12 @@ def bake_costume(style, palette, board, shapes, alphas=None, bone_alphas=None, e
     seed = int.from_bytes(hashlib.sha256(style.encode("ascii")).digest()[:4], "big")
     rng = random.Random(seed)
     finish = MATERIAL_FINISHES.get(style, "metal")
+    flat_materials = set(getattr(monsters.author(style), "FLAT_MATERIALS", {}).get(style, ())) if style in monsters.STYLES else set()
+    texture_materials = getattr(monsters.author(style), "MATERIAL_TEXTURES", {}).get(style, {}) if style in monsters.STYLES else {}
     for ox, oy, width, tall, depth, material in pieces:
         rgb = colors[material]
         left, top = ox * DENSITY, oy * DENSITY
-        for face in faces(0, 0, 0, width, tall, depth):
+        for face_index, face in enumerate(faces(0, 0, 0, width, tall, depth)):
             _, u, v, face_width, face_height, view, _ = face
             (mean, surface), sx, sy = rng.choice(samples[material][view]), rng.randrange(15), rng.randrange(15)
             for y in range(math.floor(v * DENSITY), math.ceil((v + face_height) * DENSITY)):
@@ -204,6 +206,14 @@ def bake_costume(style, palette, board, shapes, alphas=None, bone_alphas=None, e
                                         + max(-15, min(15, tone - base)) * .4 + relief)
                                   for base, observed, tone, relief in zip(rgb, source, mean, grain))
                     color = tuple(max(0, min(255, c)) for c in color)
+                    if material in texture_materials:
+                        patch = texture_materials[material]
+                        pu, pv, pw, ph = patch["faces"][face_index]
+                        px = min(pw - 1, max(0, math.floor((x / DENSITY - u) * pw / face_width)))
+                        py = min(ph - 1, max(0, math.floor((y / DENSITY - v) * ph / face_height)))
+                        color = ImageColor.getrgb("#" + patch["palette"][int(patch["rows"][pv + py][pu + px], 36)])
+                    elif material in flat_materials:
+                        color = rgb
                     pixels[left + x, top + y] = (*color, alpha_by_uv[(ox, oy)]) if rgba else color
     stream = BytesIO()
     image.save(stream, "PNG")
@@ -411,10 +421,15 @@ def main():
     args = parser.parse_args()
     designs = json.loads((ASSETS / "humanoid_costumes.json").read_text(encoding="utf-8"))
     heads = json.loads((ASSETS / "humanoid_heads.json").read_text(encoding="utf-8"))
-    roster = json.loads(CATALOG.read_text(encoding="utf-8"))["professions"]
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    roster = catalog["professions"]
     if "pillager" in roster:
         designs["pillager"] = {"palette": pillager.PALETTES["pillager"]}
-    if set(designs) != set(roster) | {"ender_dragon_grounded"}:
+    expected_designs = set(roster) | {"ender_dragon_grounded"}
+    # Keep the retired costume available for existing saved profiles.
+    if int(catalog.get("designVersion", 0)) >= 9:
+        expected_designs.add("chicken_jockey")
+    if set(designs) != expected_designs:
         raise ValueError("Costume designs must cover the complete roster and the grounded dragon")
     boards = {path.stem.split("-", 1)[1].removesuffix("-3view").replace("-", "_"): path
               for path in CONCEPTS.glob("*-3view.jpg")}

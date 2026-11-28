@@ -13,6 +13,7 @@ import java.util.Map;
 /** Icon-local overlays scale with both the native inventory and the enlarged combat bar. */
 public final class SkillBadges {
     private static final float NUMBER_SCALE = .75f;
+    private static final float COOLDOWN_NUMBER_SCALE = NUMBER_SCALE * .5f;
     private static final Identifier[][][] DIGITS = new Identifier[6][5][10];
     static {
         for (int count = 1; count <= 5; count++) for (int position = 0; position < count; position++)
@@ -90,7 +91,7 @@ public final class SkillBadges {
             String seconds = Long.toString(Math.min(99_999L, (cooldown + 19L) / 20L));
             g.pose().pushMatrix();
             g.pose().translate(x + 8, y + 8);
-            g.pose().scale(NUMBER_SCALE, NUMBER_SCALE);
+            g.pose().scale(COOLDOWN_NUMBER_SCALE, COOLDOWN_NUMBER_SCALE);
             for (int i = 0; i < seconds.length(); i++)
                 g.blit(RenderPipelines.GUI_TEXTURED, DIGITS[seconds.length()][i][seconds.charAt(i) - '0'],
                         -8, -8, 0, 0, 16, 16, 32, 32, 32, 32);
@@ -136,6 +137,8 @@ public final class SkillBadges {
     static void drawCost(GuiGraphics graphics, int slot, int x, int y, int width, boolean compact) {
         var skill = ClientRoster.skill(SkeletonClient.hero(), ClientRoster.skillId(SkeletonClient.hero(), slot, true));
         double resource = ClientRoster.number(skill, "cost", 0);
+        var actual = ClientStats.current();
+        if (actual != null && actual.trainingFreeResource()) resource = 0;
         double health = ClientRoster.number(skill, "healthCost", 0);
         if (resource <= 0 && health <= 0) return;
         float scale = compact ? .57f : .85f;

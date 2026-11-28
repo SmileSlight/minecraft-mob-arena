@@ -1,0 +1,43 @@
+{
+  "version": "0.9.0-alpha.1",
+  "protocol": 8,
+  "minecraft": "1.21.11",
+  "java": 21,
+  "heroes": 33,
+  "skillRecords": 195,
+  "statuses": 91,
+  "classes": 565,
+  "mixinEntries": 57,
+  "artifacts": [
+    {
+      "file": "mobarena-0.9.0-alpha.1.jar",
+      "bytes": 31822878
+    },
+    {
+      "file": "MobArena-Fabric-0.9.0-alpha.1.mrpack",
+      "bytes": 30299127
+    }
+  ],
+  "build": "compileJava compileClientJava validateCatalog remapJar -x test: PASS",
+  "geometryChecks": 144,
+  "geometryPass": true,
+  "nativeScenes": {
+    "sceneBytes": 2161184,
+    "uniqueSkillGeometries": 149,
+    "maxLayerFaces": 870,
+    "maxStageFaces": 870
+  },
+  "targetedRuntime": {
+    "status": "PENDING"
+  },
+  "temporaryFixturesInRelease": false,
+  "notClaimed": [
+    "all 33 heroes and every rank/combo GPU acceptance",
+    "all costumes 1:1 to concept artwork",
+    "multiplayer performance measured"
+  ],
+  "multiplayerPerformance": "WAIVED_BY_USER",
+  "digestAudit": "NOT_RUN",
+  "worlds": "Pre-upgrade v8 normally saved snapshots: main 74 files; private manual world 86 files. Existing live worlds win.",
+  "publication": "See actual Git branch/ref; report does not assert a remote commit."
+}

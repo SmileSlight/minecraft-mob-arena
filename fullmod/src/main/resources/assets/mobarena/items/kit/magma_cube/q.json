@@ -12,8 +12,7 @@
           "thirdperson_righthand"
         ],
         "model": {
-          "type": "minecraft:model",
-          "model": "mobarena:item/weapon/magma_cube/idle"
+          "type": "minecraft:empty"
         }
       }
     ],

@@ -12,6 +12,7 @@ public final class TargetCastRules {
 
     public static boolean pointTarget(JsonObject skill) {
         if (skill == null || skill.has("drag")) return false;
+        if (obj(skill, "v9").has("targetRetreat")) return true;
         if (skill.has("area")) return str(obj(skill, "area"), "anchor", "fixed").equals("lock");
         return array(skill, "effects").asList().stream().anyMatch(row -> {
             JsonObject effect = row.getAsJsonObject();

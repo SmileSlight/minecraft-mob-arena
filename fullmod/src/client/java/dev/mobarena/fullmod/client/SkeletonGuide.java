@@ -160,7 +160,7 @@ final class SkeletonGuide {
                 lines.add(colored("剩余 " + charges.charges() + " / 最大 " + charges.maxCharges() + " 充能", DETAIL));
         }
         boolean expanded = SkeletonClient.ctrl();
-        String body = overhead && slot == 1 ? "右键朝光标方向普攻一次。"
+        String body = overhead && slot == 1 ? "点击射程内目标后持续普攻；移动、施法或目标离开射程即停止。"
                 : expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
         if (!body.isBlank()) wrap(lines, body, DESCRIPTION);
         else if (!expanded && !entry.effects().isEmpty()) wrap(lines, entry.effects().getFirst(), DESCRIPTION);
@@ -183,6 +183,15 @@ final class SkeletonGuide {
         } else lines.add(text("按住 Ctrl 查看详细数据", HINT));
     }
 
+    static void trainingTooltip(net.minecraft.world.item.ItemStack stack, List<Component> lines) {
+        if (TrainingTokens.of(stack) != TrainingTokens.RESOURCE) return;
+        boolean free = TrainingTokens.RESOURCE.modelId(true).equals(stack.get(net.minecraft.core.component.DataComponents.ITEM_MODEL));
+        controlCard(lines, "灵能棱晶", "训练道具  ·  仅管理员", free ? "无限资源" : "正常资源",
+                free ? "点击恢复主动技能的正常资源消耗。" : "点击使主动技能资源消耗为0。",
+                "主动资源消耗为0；生命代价/独立充能仍有效。",
+                "怒气/热量机制、资源阈值、独立弹仓和层数仍按真实状态结算；仅服务器验证OP后生效。");
+    }
+
     private static boolean controlTooltip(String model, List<Component> lines) {
         for (var token : ControlTokens.values()) if (model.equals(token.on.getPath()) || model.equals(token.off.getPath())) {
             boolean on = model.equals(token.on.getPath());
@@ -193,7 +202,7 @@ final class SkeletonGuide {
                         "召唤师技能、六格装备与金币由战斗模块提供，空槽只显示预留位置。");
                 case LEAGUE -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
                         on ? "点击关闭俯视战斗控制。" : "点击开启俯视战斗控制。",
-                        "WASD 移动，右键朝光标普攻一次，" + BattleKeys.inventoryLabel(CombatPreferences.details()) + " 打开背包。",
+                        "WASD 移动；点选射程内目标后持续普攻，移动或施法停止。" + BattleKeys.inventoryLabel(CombatPreferences.details()) + " 打开背包。",
                         "1–4 施放英雄技能，Q/E 使用召唤师技能，R/T/F/G/V/B 使用装备技能。");
                 case CAMERA_UNLOCK -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
                         on ? "点击恢复镜头跟随英雄。" : "点击开启镜头边缘平移。",
@@ -226,7 +235,7 @@ final class SkeletonGuide {
             boolean free = model.equals(TrainingTokens.COOLDOWN.model(true));
             controlCard(lines, "冷却沙漏", "训练道具  ·  仅管理员", free ? "主动技能无冷却" : "正常冷却",
                     free ? "点击恢复主动技能的正常冷却。" : "点击跳过主动技能的冷却，可连续试放。",
-                    "每次施放仍须满足技能条件并支付资源。",
+                    "每次施放仍须满足技能条件，资源是否扣除由灵能棱晶开关决定。",
                     "普攻间隔和被动技能的冷却照常计算。");
         } else if (model.equals(TrainingTokens.LEVEL.model(false)) || model.equals(TrainingTokens.LEVEL.model(true))) {
             boolean maxed = model.equals(TrainingTokens.LEVEL.model(true));

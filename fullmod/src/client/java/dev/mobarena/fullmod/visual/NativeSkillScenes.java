@@ -16,6 +16,8 @@ import dev.mobarena.fullmod.data.ArenaCatalog;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -41,6 +43,9 @@ public final class NativeSkillScenes {
     private static final Map<String, Attached> ATTACHED = new LinkedHashMap<>();
     private static final Map<JsonArray, List<Face>> MESHES = new IdentityHashMap<>();
     private static final ArrayDeque<JsonArray> MESH_ORDER = new ArrayDeque<>();
+    private static final Map<String, Long> PARTICLE_LEASES = new LinkedHashMap<>();
+    private static long particleTick = Long.MIN_VALUE;
+    private static int particlesThisTick;
     private static final int MAX_ATTACHED = 256, MAX_CACHED_LAYERS = 512, MAX_LAYER_FACES = 1536;
 
     private NativeSkillScenes() {}
@@ -118,13 +123,93 @@ public final class NativeSkillScenes {
         ATTACHED.put(key, new Attached(fx, previous == null || kind.startsWith("visual:") ? now : previous.start, now));
     }
 
-    public static void clear() { ATTACHED.clear(); }
-    static void reload() { loaded = false; MESHES.clear(); MESH_ORDER.clear(); }
-    public static void end(int actor) { ATTACHED.values().removeIf(value -> value.fx.owner() == actor); }
+    public static void clear() { ATTACHED.clear(); PARTICLE_LEASES.clear(); particlesThisTick = 0; }
+    static void reload() { loaded = false; MESHES.clear(); MESH_ORDER.clear(); PARTICLE_LEASES.clear(); }
+    public static void end(int actor) {
+        ATTACHED.values().removeIf(value -> value.fx.owner() == actor);
+        PARTICLE_LEASES.keySet().removeIf(key -> key.startsWith(actor + ":"));
+    }
 
     static JsonObject profile(String hero, String skill) {
         ensureLoaded();
         return ClientRoster.object(ClientRoster.object(ClientRoster.object(ART, "skills"), hero), skill);
+    }
+
+    static int visualTicks(String hero, String skill, int phase, int requested) {
+        String key = phase == Wire.CUE_CAST ? "castTicks" : phase == Wire.CUE_IMPACT ? "impactTicks" : "";
+        JsonObject visual = ClientRoster.object(profile(hero, skill), "visual");
+        return key.isEmpty() || !visual.has(key) ? requested
+                : (int)Math.clamp(ClientRoster.number(visual, key, requested), 1, 80);
+    }
+
+    static int residueTicks(String hero, String skill) {
+        return (int)Math.clamp(ClientRoster.number(ClientRoster.object(profile(hero, skill), "visual"), "fieldTailTicks", 0), 0, 40);
+    }
+
+    static float fieldAlpha(String hero, String skill, double remaining) {
+        return residueTicks(hero, skill) > 0 ? 1 : (float)Math.min(1, remaining / 5.0);
+    }
+
+    static float residueAlpha(String hero, String skill, double progress) {
+        double hold = Math.clamp(ClientRoster.number(ClientRoster.object(profile(hero, skill), "visual"), "tailHold", .35), 0, .8);
+        double fade = Math.clamp((progress - hold) / Math.max(.1, 1 - hold), 0, 1);
+        return (float)(1 - fade * fade * (3 - 2 * fade));
+    }
+
+    static void residue(GpuSkillFx.Geometry out, String hero, String skill, JsonObject area,
+                        Vec3 at, Vec3 heading, Entity actor, double ageTicks, float alpha,
+                        int serial, int flags, float partial) {
+        if (!CombatVisibility.region(Minecraft.getInstance(), at)) return;
+        JsonArray fields = layers(profile(hero, skill), "field");
+        if (fields.isEmpty()) return;
+        JsonObject frame = area.deepCopy();
+        frame.addProperty("_visualTail", true);
+        frame.addProperty("_empowered", (flags & Wire.CUE_EMPOWERED) != 0);
+        renderLayers(out, fields, frame, at, heading, actor, ageTicks, .9999, alpha, false,
+                -1, false, serial, partial);
+    }
+
+    /** Bounded vanilla accents consume only real cue/object/region positions. */
+    static void particles(String hero, String skill, int phase, int actorId, int serial, Vec3 at, Vec3 heading) {
+        var client = Minecraft.getInstance();
+        var level = client.level;
+        if (level == null || client.player == null || !finite(at) || at.distanceToSqr(client.player.position()) > 48 * 48
+                || !CombatVisibility.region(client, at)) return;
+        Entity actor = level.getEntity(actorId);
+        if (phase == Wire.CUE_CAST && actor != null && (actor.isInvisible() || actor.isSpectator())) return;
+        String stage = phase == Wire.CUE_CAST ? "cast" : phase == Wire.CUE_IMPACT ? "impact"
+                : phase == Wire.CUE_PROJECTILE ? "projectile" : phase == Wire.CUE_FIELD_START ? "field"
+                : phase == Wire.CUE_FIELD_END ? "residue" : "";
+        JsonObject accents = ClientRoster.object(ClientRoster.object(profile(hero, skill), "visual"), "particles");
+        JsonObject accent = ClientRoster.object(accents, stage);
+        int count = (int)Math.clamp(ClientRoster.number(accent, "count", 0), 0, 12);
+        ParticleOptions type = switch (ClientRoster.string(accent, "type", "")) {
+            case "ash" -> ParticleTypes.ASH;
+            case "smoke" -> ParticleTypes.SMOKE;
+            case "flame" -> ParticleTypes.SMALL_FLAME;
+            case "electric" -> ParticleTypes.ELECTRIC_SPARK;
+            case "snow" -> ParticleTypes.SNOWFLAKE;
+            case "splash" -> ParticleTypes.SPLASH;
+            case "crit" -> ParticleTypes.CRIT;
+            case "spore" -> ParticleTypes.SPORE_BLOSSOM_AIR;
+            case "soul" -> ParticleTypes.SOUL;
+            case "cloud" -> ParticleTypes.CLOUD;
+            default -> null;
+        };
+        if (type == null || count == 0) return;
+        long tick = level.getGameTime();
+        if (particleTick != tick) { particleTick = tick; particlesThisTick = 0; }
+        String key = actorId + ":" + serial + ":" + phase + ":" + Math.round(at.x * 4) + ":" + Math.round(at.y * 4) + ":" + Math.round(at.z * 4);
+        if (PARTICLE_LEASES.getOrDefault(key, Long.MIN_VALUE) == tick) return;
+        PARTICLE_LEASES.put(key, tick);
+        while (PARTICLE_LEASES.size() > 512) PARTICLE_LEASES.remove(PARTICLE_LEASES.keySet().iterator().next());
+        Vec3 forward = finite(heading) && heading.lengthSqr() > 1e-8 ? heading.normalize() : Vec3.ZERO;
+        for (int i = 0; i < count && particlesThisTick < 64; i++, particlesThisTick++) {
+            double angle = i * 2.399963 + (tick % 17) * .17, radius = .05 + (i % 3) * .045;
+            double x = Math.cos(angle), z = Math.sin(angle);
+            level.addParticle(type, at.x + x * radius, at.y + .05 + (i % 4) * .035, at.z + z * radius,
+                    forward.x * .018 + x * .015, .018 + (i % 3) * .006, forward.z * .018 + z * .015);
+        }
     }
 
     static boolean draw(GpuSkillFx.Geometry out, String hero, String skill, JsonObject definition, int phase,
@@ -213,6 +298,15 @@ public final class NativeSkillScenes {
         double progress = Math.clamp(sample.age() / Math.max(1, sample.age() + sample.remaining()), 0, .9999);
         renderLayers(out, selected, area, sample.origin(), sample.direction(), actor, sample.age(), progress,
                 (float)Math.min(1, sample.remaining() / 5), false, -1, false, -1, partial);
+        var level = Minecraft.getInstance().level;
+        if (level != null && level.getGameTime() % 4 == 0) {
+            List<Vec3> live = ClientTerrain.cells(sample.actor(), sample.serial(), sample.material());
+            if (!live.isEmpty()) {
+                Vec3 cell = live.get((int)(level.getGameTime() / 4 % live.size()));
+                particles(sample.hero(), sample.skill(), Wire.CUE_FIELD_START, sample.actor(), (int)sample.serial(),
+                        cell.add(0, .36, 0), sample.direction());
+            }
+        }
     }
 
     static void attached(GpuSkillFx.Geometry out, long now, float partial) {
@@ -338,19 +432,27 @@ public final class NativeSkillScenes {
             Vec3 scale = vector(layer, "scale", new Vec3(1, 1, 1)), offset = vector(layer, "offset", Vec3.ZERO);
             Vec3 origin = at, direction = heading;
             String space = ClientRoster.string(layer, "space", "fit"), shape = ClientRoster.string(area, "shape", "");
+            boolean visualTail = ClientRoster.flag(area, "_visualTail");
+            if (visualTail && (space.equals("terrain") || space.equals("link") || ClientRoster.flag(layer, "noTail"))) { index++; continue; }
             boolean link = space.equals("link") || space.equals("path") && ClientRoster.string(area, "anchor", "").equals("lock");
             double radius = Math.clamp(ClientRoster.number(area, "radius", 1), .05, 64);
             double length = Math.clamp(ClientRoster.number(area, "length", 1), .05, 128);
+            boolean terminalFan = ClientRoster.flag(layer, "terminalFan") && shape.equals("line_fan");
             if (link && actor != null) {
                 origin = actor.getEyePosition(partial); direction = targetPoint(targetId, at, partial).subtract(origin);
                 length = Math.max(.01, direction.length());
                 scale = scale.multiply(1, 1, length * (ClientRoster.flag(layer, "forward") ? 1 : .5));
-            } else if (space.equals("actor") && actor != null) {
+            } else if (space.equals("actor") && actor != null && !visualTail) {
                 origin = actor.getPosition(partial);
             } else if (space.equals("target")) {
                 origin = targetPoint(targetId, at, partial);
             } else if (!attachment && List.of("fit", "field", "ground", "path").contains(space)) {
-                if (shape.equals("line") || shape.equals("box")) {
+                if (terminalFan) {
+                    double reach = Math.clamp(ClientRoster.number(area, "endLength", 4), .05, 64);
+                    scale = scale.multiply(reach, 1, reach);
+                    Vec3 flat = heading.multiply(1, 0, 1).normalize();
+                    origin = origin.add(flat.scale(length));
+                } else if (shape.equals("line") || shape.equals("box") || shape.equals("line_fan") || shape.equals("ellipse")) {
                     scale = scale.multiply(Math.max(.05, ClientRoster.number(area, "width", radius * 2)) * .5, 1,
                             length * (ClientRoster.flag(layer, "forward") ? 1 : .5));
                 } else if (shape.equals("cone")) scale = scale.multiply(length, 1, length);
@@ -369,12 +471,13 @@ public final class NativeSkillScenes {
             if (space.equals("terrain")) {
                 right = new Vec3(1, 0, 0); up = new Vec3(0, 1, 0); direction = new Vec3(0, 0, 1);
             }
-            if (link || !attachment && (shape.equals("line") || shape.equals("box"))
+            if (link || !attachment && !terminalFan && (shape.equals("line") || shape.equals("box") || shape.equals("line_fan"))
                     && List.of("fit", "field", "ground", "path").contains(space)) {
                 if (!ClientRoster.flag(layer, "forward")) origin = origin.add(direction.scale(length * .5));
             }
             origin = origin.add(right.scale(offset.x)).add(up.scale(offset.y)).add(direction.scale(offset.z));
-            String motion = ClientRoster.string(layer, "motion", "still");
+            if (ClientRoster.flag(area, "_visualTail") && (space.equals("terrain") || ClientRoster.flag(layer, "noTail"))) { index++; continue; }
+            String motion = visualTail ? "still" : ClientRoster.string(layer, "motion", "still");
             Vec3 stableScale = scale, stableOrigin = origin;
             double time = age * .05 * ClientRoster.number(layer, "speed", 1), turn = 0, roll = 0;
             double visibility = alpha * ClientRoster.number(layer, "alpha", 1);

@@ -105,7 +105,7 @@
             "durationMs": 140
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },
@@ -313,7 +313,8 @@
             "damage": 28,
             "range": 12,
             "intervalTicks": 20,
-            "atCaster": true
+            "atCaster": true,
+            "fireImmune": true
           },
           "oncePerCast": true
         }
@@ -343,8 +344,8 @@
         "endBuff": "zombie_carrion_windup_v8"
       },
       "name": "尸潮过境",
-      "summary": "蓄势后释放尸潮，并召唤两名重装僵尸。",
-      "description": "高韧性蓄势1秒，仅硬控制可打断，随后沿长6.5格、宽1.6格轰出尸潮，造成135/175/215/255/295（+75%攻击力）点物理伤害并减速35%。召唤2名重装僵尸，持续9秒，各有150生命，每秒造成28伤害。"
+      "summary": "蓄势后释放尸潮，并召唤两名防火的重装僵尸。",
+      "description": "高韧性蓄势1秒，仅硬控制可打断，随后沿长6.5格、宽1.6格轰出尸潮，造成135/175/215/255/295（+75%攻击力）点物理伤害并减速35%。召唤2名重装僵尸，持续9秒，各有150生命，每秒造成28伤害。召唤尸免疫日晒点燃与火焰伤害，但仍可被其他伤害击杀；该技能没有连续跳砸。"
     },
     "rot_resilience": {
       "slot": 0,

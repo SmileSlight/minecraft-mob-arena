@@ -58,6 +58,14 @@ public final class CombatPanels {
                 && !mc.player.isSpectator() && !mc.options.hideGui;
     }
 
+    /** Native chat reserves space above the actual buff rows and current cast meter. */
+    public static int chatBottom() {
+        var bounds = layout();
+        int top = StatusStrip.hudTop(Math.round(bounds.top() - 3 * bounds.scale()));
+        if (CastProgressBar.visible()) top -= CastProgressBar.height(bounds.scale()) + 3;
+        return Math.max(48, top - 8);
+    }
+
     static boolean cursorAvailable() {
         var mc = Minecraft.getInstance();
         return MobaCamera.active() && mc.screen == null && mc.getOverlay() == null && mc.isWindowActive()
@@ -70,7 +78,7 @@ public final class CombatPanels {
         if (!visible()) return HeroResourceBars.hudContains(pointerX, pointerY);
         var bounds = layout();
         return inside(bounds.x(pointerX), bounds.y(pointerY), 0, 0, WIDTH, bounds.height())
-                || StatusStrip.hudContains(pointerX, pointerY);
+                || StatusStrip.hudContains(pointerX, pointerY) || CastProgressBar.contains(pointerX, pointerY);
     }
 
     public static int hoverSkill() {
@@ -160,6 +168,7 @@ public final class CombatPanels {
     }
 
     static void hidden() {
+        CastProgressBar.clearBounds();
         pointerX = pointerY = -1;
         draggingSkill = 0;
         resourceFlashUntil = 0;
@@ -234,6 +243,9 @@ public final class CombatPanels {
         StatusStrip.drawHud(graphics, Math.round(bounds.left() + SKILLS_X * bounds.scale()),
                 Math.round(bounds.top() - 3 * bounds.scale()), Math.round(198 * bounds.scale()), bounds.scale(),
                 canHover ? (int)pointerX : -1, canHover ? (int)pointerY : -1);
+        int progressBottom = StatusStrip.hudTop(Math.round(bounds.top() - 3 * bounds.scale())) - 3;
+        CastProgressBar.draw(graphics, mc, Math.round(bounds.left() + (SKILLS_X + 99) * bounds.scale()),
+                progressBottom, Math.round(198 * bounds.scale()), bounds.scale());
         if (canHover) tooltip(graphics, mc, state, wire, bounds, mx, my, hoveredSkill, hoveredUpgrade);
     }
 

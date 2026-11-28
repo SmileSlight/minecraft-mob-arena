@@ -112,7 +112,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -235,7 +235,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 4,
         "castAim": "accept"
       },
@@ -286,7 +286,7 @@
             "durationMs": 130
           }
         },
-        "castWindup": 5,
+        "castWindup": 1,
         "castRecovery": 7,
         "castAim": "accept"
       },

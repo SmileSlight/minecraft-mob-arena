@@ -1,0 +1,15 @@
+{
+  "name": "毒网疾行",
+  "description": "潜网疾行期间踏在自己的毒网中，移速提高至50%；离网后恢复基础加速。",
+  "kind": "buff",
+  "mechanic": "haste",
+  "duration": 2,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0.5,
+  "stats": {},
+  "color": "#638E59",
+  "icon": "SPIDER_EYE",
+  "priority": 45,
+  "tenacity": false
+}

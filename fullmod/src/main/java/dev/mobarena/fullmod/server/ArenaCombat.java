@@ -46,6 +46,8 @@ public final class ArenaCombat {
     private boolean held, closed, sneaking;
     private Vec3 tapDirection;
     private LivingEntity lockedTarget;
+    private LivingEntity repeatTarget;
+    private Vec3 repeatAnchor;
     private long nextAttack, releaseAt = -1, actionUntil = -1;
     private BasicAttackTiming attackTiming;
     private ManualPress duePress;
@@ -112,11 +114,13 @@ public final class ArenaCombat {
                 * (pillager == null ? 1 : pillager.attackMultiplier()) : value;
     }
     void start(long now) {
+        repeatTarget = null; repeatAnchor = null;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
         held = true;
         if (releaseAt < 0 && now >= nextAttack) draw(now, null, null);
     }
     void tap(long now, Vec3 direction) {
+        repeatTarget = null; repeatAnchor = null;
         // A manual press is one action even if it arrives after an older legacy held gesture.
         held = false;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
@@ -125,8 +129,10 @@ public final class ArenaCombat {
     void tapTarget(long now, LivingEntity target, Vec3 fallback) {
         held = false;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
-        if (now < nextAttack || releaseAt >= 0 && now < releaseAt) return;
         Vec3 direction = lockedDirection(target);
+        repeatTarget = direction == null ? null : target;
+        repeatAnchor = direction == null ? null : owner.position();
+        if (now < nextAttack || releaseAt >= 0 && now < releaseAt) return;
         if (direction != null) manualPress(now, direction, target);
         else if (fallback != null) manualPress(now, fallback.normalize(), null);
     }
@@ -141,7 +147,7 @@ public final class ArenaCombat {
         }
         draw(now, direction, target);
     }
-    void stop() { held = false; cancelDraw(); }
+    void stop() { held = false; repeatTarget = null; repeatAnchor = null; cancelDraw(); }
     void releaseHold() { held = false; }
     void cancelDraw() {
         boolean pending = releaseAt >= 0;
@@ -194,6 +200,9 @@ public final class ArenaCombat {
         CombatSounds.basic(owner, "windup");
     }
     public void tickAttack(long now) {
+        if (repeatTarget != null && (repeatAnchor == null
+                || owner.position().subtract(repeatAnchor).horizontalDistanceSqr() > .0004
+                || lockedDirection(repeatTarget) == null)) stop();
         ManualPress press = duePress;
         duePress = null;
         if (!actorValid()) { stop(); return; }
@@ -207,7 +216,8 @@ public final class ArenaCombat {
                     Vec3 direction = press.target == null ? press.direction : lockedDirection(press.target);
                     // A target accepted for this press cannot fall back to a different victim after STATUS.
                     if (press.target == null || direction != null) draw(now, direction, press.target);
-                } else if (held || forcedTarget() != null) draw(now, null, null);
+                } else if (repeatTarget != null) draw(now, lockedDirection(repeatTarget), repeatTarget);
+                else if (held || forcedTarget() != null) draw(now, null, null);
             }
         }
         if (flights.isEmpty()) return;

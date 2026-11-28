@@ -16,8 +16,10 @@ abstract class CorpseVisibilityMixin {
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
     private void mobarena$replaceDeadBody(Entity entity, Frustum frustum, double x, double y, double z,
                                          CallbackInfoReturnable<Boolean> cir) {
-        if (ClientCorpses.hideNative(entity)) cir.setReturnValue(false);
+        if (ClientCorpses.hideNative(entity) || dev.mobarena.fullmod.client.ClientDecoys.hideNative(entity)) cir.setReturnValue(false);
     }
     @Inject(method = "onResourceManagerReload", at = @At("HEAD"))
-    private void mobarena$invalidateCorpseModels(ResourceManager resources, CallbackInfo ci) { ClientCorpses.resourceReload(); }
+    private void mobarena$invalidateCorpseModels(ResourceManager resources, CallbackInfo ci) {
+        ClientCorpses.resourceReload(); dev.mobarena.fullmod.client.ClientDecoys.resourceReload();
+    }
 }

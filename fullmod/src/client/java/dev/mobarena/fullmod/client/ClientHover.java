@@ -122,8 +122,9 @@ public final class ClientHover {
         if (!visible(player) || poseSuppressed(player)) return 0;
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         if (camera.entity() == player && !camera.isDetached()) return 0;
-        double phase = now / 50_000_000.0 / hover.definition.bobPeriodTicks() * Math.PI * 2 + actor * .618;
-        return hover.weight(now) * (hover.definition.height() + Math.sin(phase) * hover.definition.bobAmplitude());
+        double ticks = hover.hero.equals("wither") ? world.getGameTime()
+                +Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false) : now/50_000_000.0;
+        return hover.weight(now)*dev.mobarena.fullmod.data.WitherCastOrigins.hover(hover.definition,ticks,actor);
     }
 
     static void appearanceChanged(int actor, String hero) {

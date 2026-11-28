@@ -1,5 +1,6 @@
 """Build the v6 3D skill meshes from the project's skill boards and combat catalog."""
 import argparse
+from copy import deepcopy
 import json
 import math
 import struct
@@ -442,6 +443,15 @@ def same_baked_rotation_origins(left, right):
     return normalize(left) == normalize(right)
 
 
+def prune_retired_statuses(manifest, catalog, retired_ids):
+    """Only remove reviewed retired private statuses from this legacy index."""
+    result = deepcopy(manifest)
+    retired = set(retired_ids) - set(catalog['buffs'])
+    result['statuses'] = {key: value for key, value in result.get('statuses', {}).items()
+                          if key not in retired}
+    return result
+
+
 def generate(check):
     catalog = {path.stem: json.loads(path.read_text(encoding='utf-8')) for path in sorted(CATALOG.glob('*.json'))}
     if catalog.keys() != HEROES.keys():
@@ -589,4 +599,22 @@ def generate(check):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='check generated files without writing')
-    generate(parser.parse_args().check)
+    parser.add_argument('--prune-retired-statuses', action='store_true',
+                        help='Only prune audited retired private status entries; generate no meshes')
+    args = parser.parse_args()
+    if args.prune_retired_statuses:
+        if args.check:
+            parser.error('--prune-retired-statuses cannot be combined with --check')
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+        from v9_copy_cleanup import RETIRED_PRIVATE_STATUSES
+        current = json.loads((STATUSES.parent / 'catalog/default.json').read_text(encoding='utf-8'))
+        path = ASSETS / 'v6_skill_effects.json'
+        previous = json.loads(path.read_text(encoding='utf-8'))
+        updated = prune_retired_statuses(previous, current, RETIRED_PRIVATE_STATUSES)
+        if updated != previous:
+            path.write_text(json.dumps(updated, ensure_ascii=False, separators=(',', ':')) + '\n',
+                            encoding='utf-8')
+        print(f"Pruned {len(previous.get('statuses', {})) - len(updated['statuses'])} retired status entries; no meshes generated")
+    else:
+        generate(args.check)

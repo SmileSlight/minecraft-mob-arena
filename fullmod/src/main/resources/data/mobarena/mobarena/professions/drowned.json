@@ -258,7 +258,7 @@
             "durationMs": 120
           }
         },
-        "castWindup": 2,
+        "castWindup": 1,
         "castRecovery": 4,
         "castAim": "accept"
       },

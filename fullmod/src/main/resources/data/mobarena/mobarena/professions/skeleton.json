@@ -1,6 +1,6 @@
 {
   "name": "骷髅",
-  "description": "依靠七步游射、折返骨镖与后跃回马箭拉开距离的脆皮射手；没有护盾或净化。",
+  "description": "凭七步游射与折返骨镖牵制的脆皮弓手；原地反击架势抵挡一次来袭伤害，反击命中可缩短自身冷却。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
@@ -114,7 +114,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -213,25 +213,23 @@
       "cooldown": 9,
       "cost": 10,
       "interval": 20,
+      "input": "instant_buff",
       "effects": [
         {
-          "type": "recoil",
+          "type": "shield",
           "target": "self",
-          "amount": 0.8750000000000001
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "skeleton_return_shot_v8",
           "amount": 0,
-          "duration": 70
+          "duration": 25,
+          "shieldType": "damage_block",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "stacks": 1,
+          "shieldKey": "skeleton_counter_v9"
         }
       ],
-      "input": "aimed",
-      "movementRangeScale": 1,
-      "name": "后跃",
-      "summary": "后跃拉开距离，并强化下一次回身普攻。",
-      "description": "向后跃退最多4.2格，不提供护盾或净化。获得3.5秒「回马箭」：下一次普攻射程增加1.5格，以回身满弦重射额外造成35/50/65/80/95（+25%攻击力）点物理伤害，命中后消耗。"
+      "name": "折骨反制",
+      "summary": "原地架弓抵挡一次伤害，向近处攻击者反击；命中缩短本技能冷却。",
+      "description": "原地进入1.25秒反击架势，不发生位移。抵挡下一次独立的物理、魔法或真实伤害；成功格挡后，向8格内的攻击者反击，造成52/70/88/106/124（+35%攻击力）点物理伤害。反击实际命中时，返还「折骨反制」35%的剩余冷却。每次架势最多格挡及反击一次；冷却9秒，消耗10能量。"
     },
     "draw": {
       "slot": 3,
@@ -266,7 +264,7 @@
       "input": "instant_buff",
       "name": "连弦箭雨",
       "summary": "单次开启短暂速射，普攻附加物理伤害。",
-      "description": "开启3.5秒速射，攻速提高45%/50%/55%/60%，普通攻击附加12/16/20/24/28点物理伤害。"
+      "description": "开启3.5秒速射，攻速提高45%/50%/55%/60%/65%，普通攻击附加12/16/20/24/28点物理伤害。"
     },
     "palisade": {
       "slot": 4,
@@ -324,51 +322,6 @@
       "summary": "唤起单轮双环骨桩与中央骨柱，伤害并禁锢敌人。",
       "description": "在12格内选地，预警0.6秒后升起单轮骨桩阵：外环半径3.4格、内环半径2格，中央骨柱半径0.65格。造成130/170/210/250/290（+65%攻击力）点物理伤害并禁锢1秒。"
     },
-    "return_shot_v8": {
-      "slot": 0,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 65,
-          "cameraShake": {
-            "durationMs": 100
-          }
-        }
-      },
-      "trigger": "attack",
-      "cooldown": 0,
-      "cost": 0,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 35,
-          "perRank": 15,
-          "adRatio": 0.25,
-          "apRatio": 0
-        },
-        {
-          "type": "remove_buff",
-          "target": "self",
-          "key": "skeleton_return_shot_v8"
-        }
-      ],
-      "learnedRankSlot": 2,
-      "hostileTrigger": true,
-      "condition": {
-        "type": "buff",
-        "subject": "self",
-        "key": "skeleton_return_shot_v8",
-        "value": 1
-      },
-      "name": "回马箭",
-      "summary": "后跃后的下一次普攻附加物理伤害。",
-      "description": "回马箭命中后消耗，附加伤害随「后跃」阶数成长。"
-    },
     "draw_impact": {
       "slot": 0,
       "maxRank": 5,
@@ -400,6 +353,44 @@
       "name": "连弦骨矢",
       "summary": "速射期间普攻附加伤害。",
       "description": "附加12/16/20/24/28点物理伤害，随「连弦箭雨」阶数成长。"
+    },
+    "skeleton_counter_v9": {
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "shield_absorbed",
+      "triggerSource": "skeleton_counter_v9",
+      "slot": 0,
+      "learnedRankSlot": 2,
+      "cooldown": 0,
+      "cost": 0,
+      "interval": 20,
+      "hostileTrigger": true,
+      "condition": {
+        "type": "distance_at_most",
+        "subject": "target",
+        "value": 8
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 52,
+          "perRank": 18,
+          "adRatio": 0.35
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "shove",
+          "percent": 0.35,
+          "requireHit": true
+        }
+      ],
+      "name": "折骨反斩",
+      "summary": "成功格挡后反击攻击者，命中返还反击架势的剩余冷却。",
+      "description": "成功格挡后反击8格内攻击者，造成52/70/88/106/124（+35%攻击力）点物理伤害；伤害实际命中后返还「折骨反制」35%的剩余冷却，阶数随该技能成长。"
     }
   },
   "attackVisual": "bone_sparks",

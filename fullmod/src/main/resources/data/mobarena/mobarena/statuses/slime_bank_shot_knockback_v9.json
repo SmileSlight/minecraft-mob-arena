@@ -1,0 +1,11 @@
+{
+  "name": "弹性重击",
+  "description": "普通攻击命中后将目标向远离自己的方向击退。控制免疫可阻止这次位移。",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 80,
+  "maxStacks": 1,
+  "stats": {},
+  "color": "#84CF8A",
+  "icon": "SLIME_BALL"
+}

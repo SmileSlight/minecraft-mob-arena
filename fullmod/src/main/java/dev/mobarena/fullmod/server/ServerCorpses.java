@@ -120,7 +120,9 @@ public final class ServerCorpses {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> { LEASES.clear(); PENDING.clear(); running = null; nextWarningTick = 0; });
     }
 
-    private static boolean eligible(LivingEntity entity) { return entity instanceof ServerPlayer || entity instanceof Mob; }
+    private static boolean eligible(LivingEntity entity) {
+        return !ArenaSummons.decoy(entity) && (entity instanceof ServerPlayer || entity instanceof Mob);
+    }
 
     private static void capture(LivingEntity dead) {
         if (!eligible(dead) || !(dead.level() instanceof ServerLevel level)) return;

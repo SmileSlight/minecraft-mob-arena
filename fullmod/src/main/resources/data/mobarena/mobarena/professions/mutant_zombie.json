@@ -1,6 +1,6 @@
 {
   "name": "变异巨尸",
-  "description": "没有位移的双足巨坦。耗血施法积累狂化，抛石控制远敌，再以三段重砸压迫前排。",
+  "description": "耗血施法积累狂化的双足巨坦，以抛石控制远敌，再连续选择落点跳起重砸。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
@@ -304,11 +304,22 @@
         "castAim": "accept"
       },
       "name": "三连撼地狂砸",
-      "summary": "六秒内三段重砸，每段短暂免控并恐惧前方敌人。",
-      "description": "6秒内可分三段施放。每段立即获得0.5秒控制免疫，沿6×1.8格震裂地面，造成115/148/181/214/247（+70%攻击力）点物理伤害、35%减速与0.85秒恐惧。",
+      "summary": "连续跳起重砸三次，期间可选择下一落点；不重新选点则在原地再砸。",
+      "description": "连续进行三次跳跃重砸，每次落地后停顿0.3秒再起跳。初次施放选择8格内的落点，后续施法输入只更新下一次跳跃落点，不会立即打断或重播当前动作；不重新选点时，在当前落点再次起跳重砸。每次落地震击半径2.6格，造成115/148/181/214/247（+70%攻击力）点物理伤害、35%减速和0.85秒恐惧。每次起跳获得0.5秒控制免疫；硬控制可在免疫结束后打断后续连跳。",
       "cooldown": 19,
       "cost": 0,
       "interval": 20,
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 8,
+        "radius": 2.6,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#D7AD65"
+      },
       "effects": [
         {
           "type": "damage",
@@ -316,8 +327,8 @@
           "key": "physical",
           "amount": 115,
           "perRank": 33,
-          "adRatio": 0.7,
-          "apRatio": 0
+          "apRatio": 0,
+          "adRatio": 0.7
         },
         {
           "type": "buff",
@@ -334,25 +345,17 @@
           "duration": 17
         }
       ],
-      "recast": {
-        "count": 3,
-        "windowTicks": 120
-      },
       "startBuff": {
         "key": "cc_immune",
         "duration": 10
       },
-      "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "radius": 0.9,
-        "outline": "#D7AD65",
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "length": 6,
-        "width": 1.8
+      "v9": {
+        "jumpChain": {
+          "count": 3,
+          "jumpTicks": 10,
+          "jumpArc": 1.3,
+          "landingPauseTicks": 6
+        }
       }
     }
   },

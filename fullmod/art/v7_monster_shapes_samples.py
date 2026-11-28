@@ -45,6 +45,30 @@ BONE_ALPHAS = {
 # brow plates, hoof cuffs or the rest of the saddle hardware.
 EXTRA_MATERIALS = {"ravager": {"CHAIN_IRON": "858b88", "CHAIN_EDGE": "a0a6a1"}}
 
+# Original 1.21.11 blaze.png head pixels, read from the official local client
+# resource. The six 8x8 faces retain the vanilla white eyes/dark pupils and
+# yellow-to-charred-orange gradient, without concept-board colour blending.
+_BLAZE_COLORS = ("000000", "310e0b", "5f0201", "6c3100", "8b3401", "ab7501",
+                 "d17800", "fc9600", "ffd528", "fff847", "ffff84", "ffffff")
+_BLAZE_HEAD_ROWS = (
+    "00000000889999884443432200000000", "0000000089aa98983323233400000000",
+    "00000000889aa9883232332400000000", "000000009a8aaaa94332222300000000",
+    "000000009989aa984322223300000000", "000000008999a9893232222400000000",
+    "000000009aa99a984323323400000000", "00000000889999894433243200000000",
+    "99aa9aa9a999999a9aa9aa999aaaa9aa", "8aa8a9889aaaa9a8889a8aa889aa6989",
+    "69a8987889aa999887898a9676877687", "569697767b1981b76779696567746467",
+    "45667575656657655757665446434446", "44454464543445344644544443234324",
+    "24344323433434333234434323232323", "23223223232323223223223322232223",
+)
+EXTRA_MATERIALS["blaze"] = {"VANILLA_BLAZE_HEAD": "fff847"}
+FLAT_MATERIALS = {"blaze": tuple(EXTRA_MATERIALS["blaze"])}
+MATERIAL_TEXTURES = {"blaze": {"VANILLA_BLAZE_HEAD": {
+    "palette": _BLAZE_COLORS, "rows": _BLAZE_HEAD_ROWS,
+    # Same face order as hero_costumes.faces: front/right/top/left/back/bottom.
+    "faces": ((8, 8, 8, 8), (16, 8, 8, 8), (8, 0, 8, 8),
+              (0, 8, 8, 8), (24, 8, 8, 8), (16, 0, 8, 8)),
+}}}
+
 SIDES = ((-1, "right"), (1, "left"))
 
 
@@ -116,7 +140,7 @@ def _dragon_web(mesh, bone, sign, outline):
 def _dragon_wing(mesh, side, sign, grounded):
     # Shoulder -> elbow -> wrist -> outer web/fingers, rather than one
     # vertical placard parented straight to the torso.
-    root = mesh.bone("wing_" + side, "body", (sign * 4.0, 3.9, -3.1))
+    root = mesh.bone("wing_" + side, "body", (sign * 2.0, 5.8, -4.185))
     elbow_at = (3.9, .6, 5.3) if grounded else (11.5, -1.4, -3.0)
     wrist_at = (2.1, -3.7, 5.9) if grounded else (10.0, -.85, -2.3)
     p = lambda point: (sign * point[0], point[1], point[2])
@@ -158,14 +182,27 @@ def _dragon_wing(mesh, side, sign, grounded):
             t = (i + .5) / 4
             _crystal(mesh, f"wing_crystal_{side}_{i}", outer,
                      (sign * (.6 + .3 * i), 1.4 + 11 * t, 1.5 + 5.8 * t), .7 + .08 * i, -12)
+    # Larger membranes grow through the existing elbow/wrist hierarchy. The
+    # grounded fold keeps its vertical reach so the web cannot enter the floor.
+    for name, bone in mesh.bones.items():
+        node = name
+        while node is not None and node != root:
+            node = mesh.bones[node]["parent"]
+        if node != root:
+            continue
+        sx, sy, sz = 1.30, 1.0 if grounded else 1.20, 1.30
+        if name != root:
+            bone["offset"] = tuple(v * s for v, s in zip(bone["offset"], (sx, sy, sz)))
+        bone["boxes"] = [(mat, x*sx, y*sy, z*sz, w*sx, h*sy, d*sz)
+                         for mat, x, y, z, w, h, d in bone["boxes"]]
 
 
 def _dragon_leg_angles(sign, fore, grounded):
     if grounded:
-        return ((-12 if fore else 14, 0, sign * 5),
-                (16 if fore else -28, 0, 0), (-4 if fore else 14, 0, 0))
-    return ((55 if fore else 68, 0, sign * 6),
-            (-96 if fore else -112, 0, 0), (41 if fore else 44, 0, 0))
+        return ((-22 if fore else 32, 0, sign * 5),
+                (36 if fore else -52, 0, 0), (-14 if fore else 20, 0, 0))
+    return ((60 if fore else 76, 0, sign * 6),
+            (-105 if fore else -122, 0, 0), (45 if fore else 46, 0, 0))
 
 
 def _dragon_finish(mesh):
@@ -192,10 +229,19 @@ def _dragon_finish(mesh):
             node = bone["parent"]
         return point
 
-    floor = max(world((xx, yy, zz), name)[1]
-                for name, bone in mesh.bones.items() if name.endswith("_ankle") or "_toe_" in name
-                for _, x, y, z, w, h, d in bone["boxes"]
+    soles = {}
+    for side in ("left", "right"):
+        for kind in ("front", "hind"):
+            stem = f"{side}_{kind}"
+            soles[stem] = max(world((xx, yy, zz), name)[1]
+                for name in [stem + "_ankle"] + [stem + f"_toe_{i}" for i in range(3)]
+                for _, x, y, z, w, h, d in mesh.bones[name]["boxes"]
                 for xx in (x, x + w) for yy in (y, y + h) for zz in (z, z + d))
+    floor = max(soles.values())
+    for stem, sole in soles.items():
+        bone = mesh.bones[stem + "_leg"]
+        x, y, z = bone["offset"]
+        bone["offset"] = (x, y + floor - sole, z)
     mesh.bones["body"]["offset"] = (0, 24 - floor, 0)
     scale = 1.6
     for name, bone in mesh.bones.items():
@@ -205,6 +251,13 @@ def _dragon_finish(mesh):
             bone["offset"] = (x, y + 24 * (1 - scale), z)
         bone["boxes"] = [(material, *(round(value * scale, 3) for value in values))
                          for material, *values in bone["boxes"]]
+    # Rounding dense cuboids must not accumulate into a new planted-foot Y.
+    floor = max(world((xx, yy, zz), name)[1]
+                for stem in soles for name in [stem + "_ankle"] + [stem + f"_toe_{i}" for i in range(3)]
+                for _, x, y, z, w, h, d in mesh.bones[name]["boxes"]
+                for xx in (x, x + w) for yy in (y, y + h) for zz in (z, z + d))
+    x, y, z = mesh.bones["body"]["offset"]
+    mesh.bones["body"]["offset"] = (x, y + 24 - floor, z)
     return mesh.bones
 
 
@@ -213,21 +266,21 @@ def _dragon(grounded=False):
     body = mesh.bone("body")
     # Narrow sternum, tucked waist and long pelvis let the wings dominate the
     # silhouette, following Riot's current Shyvana dragon-form proportions.
-    _block(mesh, body, P, 0, 8.8, .0, 8.5, 7.4, 12.0)
-    _block(mesh, body, P, 0, 9.2, 7.4, 6.7, 6.3, 7.8)
-    _block(mesh, body, S, 0, 9.9, 11.5, 7.2, 6.4, 6.2)
-    _block(mesh, body, P, 0, 6.6, -4.0, 9.1, 8.4, 10.4)
+    _block(mesh, body, P, 0, 8.8, .0, 4.25, 3.7, 16.2)
+    _block(mesh, body, P, 0, 9.0, 9.99, 3.35, 3.15, 10.53)
+    _block(mesh, body, S, 0, 9.35, 15.525, 3.6, 3.2, 8.37)
+    _block(mesh, body, P, 0, 7.7, -5.4, 4.55, 4.2, 14.04)
     for sign, side in SIDES:
         for i in range(7):
-            z = -5.4 + i * 2.65
-            mesh.center(body, S if i % 2 == 0 else P, sign * (4.4, 4.25, 4.1, 4.1, 4.1, 3.28, 3.5)[i],
-                        8.2 + .18 * (i % 2), z, .72, 4.4 - .18 * i, 2.7)
+            z = (-5.4 + i * 2.65) * 1.35
+            mesh.center(body, S if i % 2 == 0 else P, sign * .5 * (4.4, 4.25, 4.1, 4.1, 4.1, 3.28, 3.5)[i],
+                        8.5 + .09 * (i % 2), z, .36, 2.2 - .09 * i, 3.645)
             if i in (2, 5):
-                mesh.center(body, A, sign * (4.6 if i == 2 else 3.72), 9.5, z, .1, 1.1, .22)
+                mesh.center(body, A, sign * (2.3 if i == 2 else 1.86), 9.15, z, .1, .55, .297)
         for fore, z in ((True, -5.0), (False, 9.1)):
             kind = "front" if fore else "hind"
             upper_angle, knee_angle, ankle_angle = _dragon_leg_angles(sign, fore, grounded)
-            leg = mesh.bone(f"{side}_{kind}_leg", body, (sign * 3.5, 10.4 if fore else 10.817, z), upper_angle)
+            leg = mesh.bone(f"{side}_{kind}_leg", body, (sign * 1.85, 9.8 if fore else 10.05, z * 1.35), upper_angle)
             mesh.center(leg, P, sign * .27, 2.7, .1, 2.3 if fore else 3.0, 6.25, 2.7 if fore else 3.35)
             mesh.center(leg, S, sign * .4, .9, -.35, 2.5 if fore else 3.05, 1.8, 2.85)
             knee = mesh.bone(f"{side}_{kind}_knee", leg, (sign * .45, 5.2, -.2 if fore else .8), knee_angle)
@@ -241,7 +294,7 @@ def _dragon(grounded=False):
                 mesh.center(toe, S, 0, .35, -.55, .64, 1.03, 2.4)
                 mesh.center(toe, T, 0, .67, -1.85, .44, .54, 1.5)
     # An extended S-neck places the narrow hunting skull ahead of the chest.
-    neck = mesh.bone("neck_base", body, (0, 5.8, -6.8))
+    neck = mesh.bone("neck_base", body, (0, 6.5, -9.18))
     mesh.center(neck, P, 0, -1.3, -1.7, 4.55, 6.1, 8.4)
     upper = mesh.bone("neck_upper", neck, (0, -5.1 if grounded else -4.2, -3.1),
                       (-7 if grounded else -4, 0, 0))
@@ -278,15 +331,15 @@ def _dragon(grounded=False):
             mesh.center(jaw, T, sign * 1.78, -.2, -1.0 - i * 1.5, .25, .5, .35)
     _crystal(mesh, "crown_crystal", head, (0, -1.65, .3), .66, -12)
     for i in range(7):
-        z = -5.5 + i * 2.8
-        ridge_y = 2.0 if i < 3 else 4.8 if i < 5 else 5.8 if i == 5 else 6.3
+        z = (-5.5 + i * 2.8) * 1.35
+        ridge_y = 4.4 if i < 3 else 6.1 if i < 5 else 6.5 if i == 5 else 6.9
         _crystal(mesh, f"dorsal_crystal_{i}", body, (0, ridge_y, z),
                  .96 + .18 * math.sin((i + 1) * .65), 14)
         mesh.rod(f"dorsal_spine_{i}", body, P, (0, ridge_y + 1.2, z),
                  (0, ridge_y - .9, z + 1.9), .62, .65)
-    tail = mesh.bone("tail_0", body, (0, 9.2, 12.1), (-5, 0, 0))
+    tail = mesh.bone("tail_0", body, (0, 9.0, 16.335), (-5, 0, 0))
     for i in range(6):
-        size, length = 3.0 - .38 * i, 2.8 - .14 * i
+        size, length = 2.5 - .31 * i, (2.8 - .14 * i) * 1.20
         mesh.center(tail, P, 0, 0, length / 2, size, size * .76, length + .3)
         mesh.center(tail, S, 0, -size * .31, length / 2, size * .82, .57, length + .07)
         _crystal(mesh, f"tail_crystal_{i}", tail, (0, -size * .38, length * .53), .5 - .043 * i, -16)
@@ -299,40 +352,17 @@ def _dragon(grounded=False):
     return _dragon_finish(mesh)
 
 
+def _blaze_head(mesh, head):
+    # One cube, six exact palette-indexed texture patches. Keeping this as
+    # texture data avoids hundreds of pixel cuboids and their hidden faces.
+    mesh.center(head, "VANILLA_BLAZE_HEAD", 0, 0, 0, 9.4, 8.8, 8.8)
+
+
 def _blaze():
     mesh = Shape()
     body = mesh.bone("body")
     head = mesh.bone("head", body, (0, .4, 0))
-    mesh.center(head, P, 0, 0, 0, 9.4, 8.8, 8.8)
-    mesh.center(head, P, -.15, -.3, -.15, 9.8, 7.8, 8.55)
-    # Recessed brow and white-gold eyes.  The chipped coronet never encloses the
-    # skull; most of every side remains rough orange sulphur stone.
-    for sign, side in SIDES:
-        mesh.center(head, D, sign * 2.1, .1, -4.5, 3.35, 1.3, .25)
-        mesh.center(head, E, sign * 2.1, .2, -4.67, 2.42, .53, .14)
-        brow = mesh.bone("brow_" + side, head, (sign * 2.25, -2.0, -4.4), (0, 0, sign * -10))
-        mesh.center(brow, D, 0, 0, 0, 4.2, 1.48, .7)
-        mesh.center(brow, T, 0, -.5, -.38, 4.28, .26, .2)
-        _chain(mesh, "coronet_" + side, head,
-               [(sign * 4.3, -2.4, -3.4), (sign * 4.6, -4.4, -1.6), (sign * 4.45, -5.1, 1.7)],
-               T, .58, .65, .84)
-        mesh.center(head, D, sign * 4.62, -2.15, -.5, .55, 1.6, 5.2)
-        for i in range(2 if sign < 0 else 3):
-            mesh.center(head, T, sign * 4.65, -3.3 - .5 * (i % 2), -2.7 + i * 1.5, .6, .88, .6)
-    crest = mesh.bone("brow_sigil", head, (0, -2.4, -4.9), (0, 0, 45))
-    mesh.center(crest, T, 0, 0, 0, 1.6, 1.6, .4)
-    mesh.center(crest, D, 0, 0, -.25, 1.05, 1.05, .18)
-    mesh.center(crest, A, 0, 0, -.37, .43, .43, .12)
-    # Branching, sparse hot cracks on front and side, with visible stone gaps.
-    for i, points in enumerate((
-        [(-4.6, 2.2, -4.48), (-3.2, 2.2, -4.48), (-3.2, 3.5, -4.48), (-2.3, 3.5, -4.48)],
-        [(1.0, -4.1, -4.48), (1.0, -2.7, -4.48), (2.0, -2.7, -4.48), (2.0, -1.1, -4.48)],
-        [(4.97, -2.5, .3), (4.97, -.7, .3), (4.97, -.7, 1.6), (4.97, 1.7, 1.6), (4.97, 1.7, 3.2)],
-        [(-4.97, -.4, 1.0), (-4.97, 1.6, 1.0), (-4.97, 1.6, -1.0), (-4.97, 3.5, -1.0)],
-        [(-2.8, -3.7, 4.47), (-2.8, -1.8, 4.47), (-1.4, -1.8, 4.47), (-1.4, .3, 4.47), (1.0, .3, 4.47)],
-        [(2.1, 3.9, 4.47), (2.1, 2.0, 4.47), (3.5, 2.0, 4.47), (3.5, .9, 4.47)],
-    )):
-        _chain(mesh, f"skull_fissure_{i}", head, points, A, .13, .14, 1)
+    _blaze_head(mesh, head)
     # The reference has a solid, incandescent sun at the centre of the soot,
     # not a small gold outline around a dark hole. Overlapping white-gold
     # volumes expose the same filled core from front, side and rear views.
@@ -424,6 +454,7 @@ def _charged_bolt(mesh, name, parent, points, width):
     """
     root = mesh.bone(name, parent)
     for i, (a, b) in enumerate(zip(points, points[1:])):
+        segment = mesh.bone(f"{name}_segment_{i}", root, a)
         mid = (b[0], a[1], a[2]) if i % 2 == 0 else (a[0], b[1], a[2])
         for j, (start, end) in enumerate(((a, mid), (mid, b))):
             length = math.dist(start, end)
@@ -436,8 +467,10 @@ def _charged_bolt(mesh, name, parent, points, width):
                 direction = tuple((y-x)/length for x, y in zip(start, end))
                 start = tuple(x + d*inset for x, d in zip(start, direction))
                 end = tuple(y - d*inset for y, d in zip(end, direction))
-            mesh.rod(f"{name}_band_{i}_{j}", root, A, start, end, width, width * .84)
-            mesh.rod(f"{name}_core_{i}_{j}", root, E, start, end, width * .34, width * .31)
+            start = tuple(value - origin for value, origin in zip(start, a))
+            end = tuple(value - origin for value, origin in zip(end, a))
+            mesh.rod(f"{name}_band_{i}_{j}", segment, A, start, end, width, width * .84)
+            mesh.rod(f"{name}_core_{i}_{j}", segment, E, start, end, width * .34, width * .31)
     return root
 
 
@@ -504,7 +537,7 @@ def _charged_creeper():
         mesh.center(tower, T, 0, .75, -.1, 2.68, 1.5, 2.4)
         for y in (.35, 1.2):
             mesh.center(tower, M, sign * .83, y, -1.36, .27, .27, .18)
-    for name, radius, y, phase, coverage in (("upper", 8.5, -.9, 18, 285), ("middle", 7.9, 10.6, 132, 265), ("lower", 8.4, 21.3, 61, 270)):
+    for name, radius, y, phase, coverage in (("upper", 8.5, -.9, 18, 285), ("middle", 7.9, 10.6, 132, 265)):
         points = []
         for i in range(12):
             a = math.radians(phase + coverage * i / 11)
@@ -513,6 +546,14 @@ def _charged_creeper():
         # Outer band is 4.1–4.8% of the 11.6px head width; its thin white core
         # stays distinct instead of replacing the reference's 3D electric belt.
         _charged_bolt(mesh, "storm_arc_" + name, body, points, .48 if name != "middle" else .56)
+    # Two open, vertically stepped discharges replace the old low horizontal
+    # belt. They can flicker independently and never form a static floor ring.
+    lower = mesh.bone("storm_arc_lower", body)
+    for sign, side in SIDES:
+        points = [(sign*6.7, 14.8, 2.5), (sign*8.3, 17.3, 3.5),
+                  (sign*7.2, 19.1, 1.2), (sign*8.7, 21.1, -.5),
+                  (sign*6.3, 22.1, -3.8)]
+        _charged_bolt(mesh, "storm_arc_lower_" + side, lower, points, .48)
     for i, points in enumerate((
         [(-3.86, 8.1, -3.58), (-2.2, 9.1, -3.58), (-2.6, 11.1, -3.58), (-1.8, 11.9, -3.58)],
         [(5.86, -2.0, -1.3), (5.86, -.8, -.6), (5.86, .6, -1.4), (5.86, 2.0, -.8)],

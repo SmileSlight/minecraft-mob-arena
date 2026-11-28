@@ -1,6 +1,6 @@
 {
   "name": "坚守者",
-  "description": "深暗之域的听声重坦。坚守者无需普攻叠层，仅凭感知附近移动目标即可锁定「声纹」，进而以回声听井挡弹、循声索命追猎目标，并蓄起普通受击无法打断的贯岩真伤音爆——唯有踩在羊毛等静音方块上潜行方能避其锋芒。",
+  "description": "感知附近移动敌人并叠加声纹的深暗重坦。幽匿听井持续伤敌、叠声纹并致盲，循声索拉回目标，贯岩音爆沿满层声纹目标方向蓄起锥形真伤；潜行或静音地表可避开声纹监听。",
   "icon": "SCULK_CATALYST",
   "hidden": false,
   "skins": [
@@ -128,7 +128,7 @@
             "durationMs": 180
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 6,
         "castAim": "accept"
       },
@@ -182,7 +182,7 @@
             "durationMs": 180
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -332,8 +332,8 @@
         "castAim": "accept"
       },
       "name": "贯岩音爆",
-      "summary": "满层锁向蓄音，贯岩音爆造成真伤与恐惧。",
-      "description": "锁定满3层声纹目标的方向，高韧性蓄音1.5秒，仅硬控制可以打断。沿12×2.5格贯穿岩壁，消耗命中目标声纹，造成185/235/285/335/385（+55% AP）真实伤害并恐惧1.6秒。冷却18秒，消耗20能量。",
+      "summary": "沿满层声纹目标方向蓄音，向前方锥形区域释放贯岩音爆。",
+      "description": "锁定满3层声纹目标的方向，高韧性蓄音1.5秒，仅硬控制可以打断。向前方12格、55度锥形区域释放贯穿岩壁的音爆，消耗命中目标的声纹，造成185/235/285/335/385（+55%法术强度）点真实伤害，并恐惧1.6秒。冷却18秒，消耗20能量。",
       "trigger": "cast",
       "cooldown": 18,
       "cost": 20,
@@ -377,7 +377,7 @@
         "interruptOnSilence": false
       },
       "area": {
-        "shape": "line",
+        "shape": "cone",
         "anchor": "fixed",
         "radius": 1.25,
         "length": 12,
@@ -387,7 +387,8 @@
         "every": 1,
         "hit": "once",
         "occlusion": "ignore",
-        "outline": "#68D0C3"
+        "outline": "#68D0C3",
+        "angle": 55
       }
     }
   },

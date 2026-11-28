@@ -15,6 +15,8 @@ import java.util.Map;
 public final class ClientStats {
     public record Slot(String id, String name, boolean enabled, int cooldownTicks, int totalCooldownTicks) {}
     public record SkillState(int charges, int maxCharges) {}
+    public record CastProgress(String kind, String skill, int serial, long startedTick, long endTick,
+                               long serverTick, long receivedGameTime) {}
     public record Snapshot(boolean active, String hero, String name, int level, int maxLevel,
                            long xp, long xpNeeded, int skillPoints, double hp, double maxHp, double shield,
                            double resource, double maxResource, String resourceType,
@@ -22,13 +24,15 @@ public final class ClientStats {
                            Map<String, SkillState> skillStates,
                            List<Slot> equipment, List<Slot> summoners, double gold,
                            boolean goldAvailable, boolean equipmentAvailable, boolean summonersAvailable,
-                           List<HeroResourceBars.Entry> heroResources) {
+                           List<HeroResourceBars.Entry> heroResources, CastProgress castProgress, boolean trainingFreeResource) {
         public double stat(String id) { return stats.getOrDefault(id, 0.0); }
         public SkillState skillState(String id) { return skillStates.get(id); }
         public boolean synced() { return !stats.isEmpty(); }
     }
 
     private static Snapshot snapshot;
+    private static net.minecraft.client.player.LocalPlayer progressOwner;
+    private static net.minecraft.client.multiplayer.ClientLevel progressWorld;
     private static boolean initialized;
 
     private ClientStats() {}
@@ -40,7 +44,10 @@ public final class ClientStats {
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, level) -> reset());
     }
 
-    public static void reset() { snapshot = null; SkillBadges.resetClocks(); HeroResourceBars.resetHudBounds(); }
+    public static void reset() {
+        snapshot = null; progressOwner = null; progressWorld = null;
+        SkillBadges.resetClocks(); HeroResourceBars.resetHudBounds();
+    }
 
     public static void accept(String json) {
         try {
@@ -65,7 +72,10 @@ public final class ClientStats {
                     number(row, "healthRegenPer5", 0), number(row, "resourceRegenPer5", 0),
                     Map.copyOf(stats), skillStates(row), slots(row, "equipment", 6), slots(row, "summoners", 2),
                     number(row, "gold", 0), flag(row, "goldAvailable"), flag(row, "equipmentAvailable"), flag(row, "summonersAvailable"),
-                    HeroResourceBars.parse(row));
+                    HeroResourceBars.parse(row), progress(row), flag(row, "trainingFreeResource"));
+            var client = net.minecraft.client.Minecraft.getInstance();
+            progressOwner = client.player;
+            progressWorld = client.level;
         } catch (RuntimeException ignored) {
             // Keep the last complete snapshot when an optional provider sends malformed data.
         }
@@ -81,7 +91,35 @@ public final class ClientStats {
                 (int)ClientRoster.number(ClientRoster.object(ClientRoster.hero(hero), "progression"), "maxLevel", 18),
                 state.xp(), state.xpNeeded(), state.points(), state.hp(), state.maxHp(), state.shield(),
                 state.energy(), state.maxEnergy(), meta == null ? "none" : meta.resourceType(),
-                0, 0, Map.of(), Map.of(), List.of(), List.of(), 0, false, false, false, List.of());
+                0, 0, Map.of(), Map.of(), List.of(), List.of(), 0, false, false, false, List.of(), null, false);
+    }
+
+    private static CastProgress progress(JsonObject row) {
+        var value = ClientRoster.object(row, "castProgress");
+        String kind = text(value, "kind", ""), skill = text(value, "skill", "");
+        if (!java.util.Set.of("charge", "channel").contains(kind) || skill.isEmpty()) return null;
+        for (String key : java.util.List.of("serial", "startedTick", "endTick", "serverTick"))
+            if (!value.has(key) || !value.get(key).isJsonPrimitive() || !value.getAsJsonPrimitive(key).isNumber()) return null;
+        int serial = value.get("serial").getAsInt();
+        long start = value.get("startedTick").getAsLong(), end = value.get("endTick").getAsLong(), now = value.get("serverTick").getAsLong();
+        var client = net.minecraft.client.Minecraft.getInstance();
+        if (serial <= 0 || end <= start || end - start > 72000 || now < start || client.level == null
+                || ClientRoster.skill(text(row, "hero", ""), skill).isEmpty()) return null;
+        if (kind.equals("channel") && now >= end) return null;
+        return new CastProgress(kind, skill, serial, start, end, now, client.level.getGameTime());
+    }
+
+    /** Only the current actual player/world and a recent owner-private server lease can produce a bar. */
+    static CastProgress currentProgress() {
+        var client = net.minecraft.client.Minecraft.getInstance();
+        Snapshot value = current();
+        if (value == null || !value.synced() || client.player != progressOwner || client.level != progressWorld
+                || client.player == null || !client.player.isAlive() || client.player.isSpectator()) return null;
+        CastProgress progress = value.castProgress();
+        if (progress == null) return null;
+        long elapsed = client.level.getGameTime() - progress.receivedGameTime();
+        if (elapsed < 0 || elapsed > 40 || progress.kind().equals("channel") && progress.serverTick() + elapsed >= progress.endTick()) return null;
+        return progress;
     }
 
     private static Map<String, SkillState> skillStates(JsonObject row) {

@@ -47,6 +47,7 @@ public final class SkeletonClient implements ClientModInitializer {
     private static final Map<Integer, Long> charged = new HashMap<>();
     private static int preview;
     private static boolean firing;
+    private static boolean cursorRepeating;
     private static boolean cannonPressHeld;
     private static int dragSlot;
     private static Vec3 dragOrigin;
@@ -188,6 +189,13 @@ public final class SkeletonClient implements ClientModInitializer {
                     || GLFW.glfwGetKey(client.getWindow().handle(), BattleKeys.inventoryKey(true)) != GLFW.GLFW_PRESS))
                 detailedInventoryHeld = false;
             pointerMoved();
+            if (cursorRepeating && (!playable(client) || !MobaCamera.active()
+                    || client.player.getInventory().getSelectedSlot() != 0
+                    || client.options.keyUp.isDown() || client.options.keyDown.isDown()
+                    || client.options.keyLeft.isDown() || client.options.keyRight.isDown())) {
+                cursorRepeating = false;
+                send(Wire.BASIC_CANCEL, 1);
+            }
             boolean league = CombatPreferences.leagueControls();
             if (league != leagueLast) { interrupt(); leagueLast = league; }
             if (client.level != null) BowCycle.tick(client.level.getGameTime());
@@ -202,6 +210,7 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> SkeletonGuide.tooltip(model(stack), lines));
         CombatHud.init();
+        ClientDecoys.init();
         ClientHitFeedback.init();
         SkeletonVisuals.init();
         PlayerActions.init(); GpuSkillFx.init(); ClientMotion.init();
@@ -432,6 +441,16 @@ public final class SkeletonClient implements ClientModInitializer {
                     && action == GLFW.GLFW_PRESS && PillagerClient.leftClick(client)) {
                 cannonPressHeld = true; consumed.add(code); return true;
             }
+            if (!MobaCamera.active() && client.player.getInventory().getSelectedSlot() == 0
+                    && client.player.getMainHandItem().isEmpty()
+                    && dev.mobarena.fullmod.data.BasicAttackRules.unarmed(ClientRoster.hero(hero()))
+                    && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
+                if (action == GLFW.GLFW_PRESS) { startHeldAttack(); consumed.add(code); }
+                else if (action == GLFW.GLFW_RELEASE && consumed.remove(code)) {
+                    firing = false; send(Wire.BASIC_STOP,1);
+                }
+                return true;
+            }
             if (CombatPreferences.leagueControls() && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
                 if (action == GLFW.GLFW_RELEASE) { consumed.remove(code); return true; }
                 if (action == GLFW.GLFW_PRESS) {
@@ -461,6 +480,7 @@ public final class SkeletonClient implements ClientModInitializer {
         Vec3 direction = cursor.point().subtract(client.player.getEyePosition()).normalize();
         ClientPlayNetworking.send(new Wire.BasicTarget(nextSequence(), cursor.entity(), manualFallback,
                 (float)direction.x, (float)direction.y, (float)direction.z));
+        cursorRepeating = true;
         return true;
     }
 
@@ -631,8 +651,9 @@ public final class SkeletonClient implements ClientModInitializer {
         preview = 0;
         dragSlot = 0; dragOrigin = null; previewStarted = 0;
         if (casting != 0) send(Wire.CAST_CANCEL, casting);
-        if (firing) {
+        if (firing || cursorRepeating) {
             firing = false;
+            cursorRepeating = false;
             send(Wire.BASIC_CANCEL, 1);
         }
     }

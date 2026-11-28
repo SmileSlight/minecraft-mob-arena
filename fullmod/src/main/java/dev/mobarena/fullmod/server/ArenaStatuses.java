@@ -350,13 +350,17 @@ public final class ArenaStatuses {
         var states = STATES.get(target); if (states != null) states.keySet().removeIf(k -> mechanics.contains(mechanic(k)));
         visibility(target); movement(target); present(target);
     }
+    static void refreshControl(ServerPlayer player) { movement(player); }
     private static void movement(LivingEntity target) {
         if (target instanceof ServerPlayer player) {
             int mask = (!canMove(target) ? Wire.CONTROL_MOVE | Wire.CONTROL_JUMP : 0)
                     | (has(target, "grounded") ? Wire.CONTROL_JUMP : 0)
                     | (!canAttack(target) ? Wire.CONTROL_ATTACK : 0) | (!canCast(target) ? Wire.CONTROL_CAST : 0)
                     | (has(target, "suppression") ? Wire.CONTROL_SUPPRESSION : 0);
-            long until = clock;
+            var combat = ArenaServer.combat(player);
+            boolean charging = combat != null && combat.skills().chargeMovementLocked();
+            if (charging) mask |= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP;
+            long until = charging ? clock + 12 : clock;
             var states = STATES.getOrDefault(target, Map.of());
             for (String key : states.keySet()) {
                 Layer layer = best(target, key);
@@ -536,7 +540,7 @@ public final class ArenaStatuses {
         // Anti-heal affects healing, not the strength of newly created shields.
         amount *= 1 + Math.max(-1, ArenaServer.stat(source, "heal_shield_power"));
         String hero = ArenaServer.heroId(source); var definition = ArenaCatalog.snapshot().skill(hero, skill);
-        String suffix = type.equals("physical_block") ? "格挡" : "护盾";
+        String suffix = type.equals("physical_block") || type.equals("damage_block") ? "格挡" : "护盾";
         String name = definition == null ? suffix : str(definition, "name", "技能") + " · " + suffix;
         boolean added = ArenaShields.add(source, target, amount, duration, mode, decay, charges, now, skill, key,
                 type, stackPolicy, passive, name, projectileOnly);
@@ -593,6 +597,7 @@ public final class ArenaStatuses {
                 case SPELL -> "抵挡一次敌方技能及其附带效果。";
                 case PROJECTILE -> "拦截命中自己的敌方弹道。";
                 case PHYSICAL_BLOCK -> "完整阻断下一次独立物理伤害后消耗；没有护盾容量，魔法或真实伤害不消耗此架势。";
+                case DAMAGE_BLOCK -> "完整阻断下一次独立伤害后消耗；没有护盾容量。持续伤害的一次结算也会消耗架势。";
             });
             row.addProperty("duration", s.until == Long.MAX_VALUE ? 0 : s.until - s.born);
             row.addProperty("maxDuration", s.until == Long.MAX_VALUE ? 0 : s.until - s.born); row.addProperty("started", s.born);

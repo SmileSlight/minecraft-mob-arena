@@ -1,6 +1,14 @@
 # 当前开发进度与跨电脑接续
 
-## Design v8 · Fabric 0.8.0-alpha.1
+## 试玩反馈 v9 · Fabric 0.9.0-alpha.1
+
+本轮实现 33 英雄、195 技能记录、91 状态，协议 v8。连续跳砸属于变异巨尸；普通僵尸保留防火尸潮。操作/HUD、全目录特效时长与具象材质、模型比例、共享范围与多项技能规则、旧描述/私有资源清理已接入。详情、实际验证边界和接续命令见 [v9 交接](acceptance/v9/README.zh-CN.md)与 [v9 清单](todo/playtest-feedback-v9.zh-CN.md)。
+
+双端编译、目录校验、重映射通过；纯 Java 几何 38 项和凋零口部矩阵/共同终点 106 项通过。源码实现与静态验证不等于全英雄逐技能 GPU/手感验收。两个升级前保存的世界快照已归档，保留当前人工进度；多人性能免测，不执行哈希审计。
+
+[双端 JAR](../fullmod/dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.1.mrpack) · [本版验证记录](../fullmod/dist/verification-0.9.0-alpha.1.json) · [世界快照](../fullmod/checkpoint/manifest.json)。源码及产物交付当前开发分支，实际提交/远端以 Git ref 为准。
+
+## Design v8 · Fabric 0.8.0-alpha.1（上一版）
 
 当前接续分支 **`codex/v7-arena-geometry`**，协议升为 **v7**，必须双端同版。新资料已整合为34英雄、199技能记录（145手动/变招）、101状态，主技能ID、独立养成与原九格暂存保持。JSON不是空文件：完整英雄属性/半径/图片及8条变招记录已与全量Markdown交叉读取。用户确认保留5阶，沿4档线性步长外推第5阶。[原稿/JSON/原图](design-bundles/v8/README.md) · [v8实现与未验事项](todo/hero-redesign-v8.zh-CN.md)
 

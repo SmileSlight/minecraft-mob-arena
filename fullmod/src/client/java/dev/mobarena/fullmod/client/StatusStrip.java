@@ -270,6 +270,12 @@ public final class StatusStrip {
         return column < bounds.columns() && row >= 0 && (long)row * bounds.columns() + column < bounds.count();
     }
 
+    static int hudTop(int fallback) {
+        var bounds = hudBounds;
+        return bounds == null || bounds.count() == 0 ? fallback
+                : bounds.bottom() - ((bounds.count() + bounds.columns() - 1) / bounds.columns()) * bounds.row();
+    }
+
     public static void inventory(Screen screen, GuiGraphics g, int mouseX, int mouseY) {
         if (!(screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen)) return;
         var mc = Minecraft.getInstance();

@@ -165,7 +165,7 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 1,
         "castRecovery": 5,
         "castAim": "accept"
       },
@@ -236,8 +236,8 @@
         "castAim": "accept"
       },
       "name": "金蝉空蜕",
-      "summary": "蜕下脆弱假身，后跃并潜行。",
-      "description": "原地留下一具蜘蛛假身，生命45、持续5秒。本体向后跃3.4格并潜行2秒；现身触发被动伏击，不获得护盾或净化。",
+      "summary": "留下当前完整时装的假身，后跃并潜行。",
+      "description": "原地留下一具穿戴当前完整英雄时装的脆弱假身，生命45、持续5秒。本体向后跃3.4格并潜行2秒；现身准备被动伏击。假身可受击，不提供护盾或净化。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 10.5,
@@ -257,7 +257,8 @@
             "damage": 0,
             "range": 12,
             "intervalTicks": 20,
-            "atCaster": true
+            "atCaster": true,
+            "appearance": "owner_costume"
           }
         },
         {
@@ -292,8 +293,8 @@
         "castAim": "accept"
       },
       "name": "天罗大蛛网",
-      "summary": "拖出狭长蛛网带，缠绕并持续残废敌人。",
-      "description": "拖出12格、宽1.5格蛛网带，0.55秒后造成95/120/145/170/195（+50%攻击力）点物理伤害，缠绕0.8秒，并残废35%持续1.6秒。",
+      "summary": "以自身为中心向外放射血红蛛网，缠绕并残废敌人。",
+      "description": "从自身向周围放射半径6格的蛛网，0.55秒后造成95/120/145/170/195（+50%攻击力）点物理伤害、缠绕0.8秒，并残废35%持续1.6秒。残废会降低移动速度并阻止主动位移，可由明确移除残废的净化解除。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 19,
@@ -327,23 +328,18 @@
         }
       ],
       "area": {
-        "shape": "line",
-        "anchor": "ground",
-        "radius": 0.75,
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 6,
+        "height": 3,
         "delay": 11,
         "duration": 12,
         "every": 1,
         "hit": "once",
-        "range": 8,
-        "length": 12,
-        "width": 1.5,
-        "height": 3
+        "outline": "#9B3B42",
+        "previewPattern": "radial_web"
       },
-      "drag": {
-        "startRange": 8,
-        "maxLength": 12
-      },
-      "input": "aimed"
+      "input": "instant_area"
     },
     "ambush_hit_v6": {
       "name": "伏击",
