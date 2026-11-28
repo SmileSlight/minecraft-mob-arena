@@ -10,12 +10,12 @@
 
 | 英雄 | 技能 | 技能栏 | 实机记录 |
 | --- | --- | --- | --- |
-| 蜜蜂 | [金粉撒](frames/bee--dust.webp) | Q | 尸壳受击变红，脚下浮起小金环；棕金范围线内能看见零星贴地金粉。 |
+| 蜜蜂 | [金粉撒](frames/bee--dust.webp) | Q | 尸壳受击变红，脚下浮起小金环。棕金范围线内能看见零星贴地金粉。 |
 | 蜜蜂 | [振翅护航](frames/bee--wingbeat.webp) | W | 蜜蜂贴着浅金范围圈的边缘飞过，身体两侧分别拖出一条弯曲的金色翼迹。 |
 | 蜜蜂 | [繁花之圃](frames/bee--flower.webp) | E | 淡绿圆圈内的草地长出红、黄、蓝三色四瓣花，花心和旁边的花粉点可辨。 |
 | 蜜蜂 | [舍命护巢针](frames/bee--sting.webp) | R | 尾针朝受击目标甩出金色尖芒，绿色光点在目标身边散开，蜂巢纹从蜜蜂脚下展开。 |
-| 烈焰人 | [三连火浪](frames/blaze--salvo.webp) | Q | 橙色窄长通道贯穿受击尸壳，通道内有三股平行细火线；目标身上与脚边各有一处亮光。 |
-| 烈焰人 | [高压排热](frames/blaze--updraft.webp) | W | 淡蓝细圈内可见数道贴地的蓝灰气流从烈焰人脚边向外弯出；蒸汽轮廓较淡。 |
+| 烈焰人 | [三连火浪](frames/blaze--salvo.webp) | Q | 橙色窄长通道贯穿受击尸壳，通道内有三股平行细火线。目标身上与脚边各有一处亮光。 |
+| 烈焰人 | [高压排热](frames/blaze--updraft.webp) | W | 淡蓝细圈内可见数道贴地的蓝灰气流从烈焰人脚边向外弯出。蒸汽轮廓较淡。 |
 | 烈焰人 | [护体炉棒](frames/blaze--stoke.webp) | E | 可分辨出围在身体周围的褐金色竖炉棒与数层金光，脚边有一圈细小亮屑。 |
 | 烈焰人 | [开炉大喷射](frames/blaze--furnace.webp) | R | 橙色亮核从施法者前方喷出，数股宽火流向扇面两侧分开，扇内目标受击变红。 |
 | 洞穴蜘蛛 | [萃毒咬](frames/cave_spider--pinch.webp) | Q | 洞穴蜘蛛脚下出现绿圈，数道浅绿细线从脚边伸出，左前方的尸壳受击变红。 |
@@ -25,7 +25,7 @@
 | 闪电苦力怕 | [感电爆](frames/charged_creeper--spark.webp) | Q | 数股蓝白折线电弧从脚边向青色地面圈展开，近处目标受击变红。 |
 | 闪电苦力怕 | [雷弧穿刺](frames/charged_creeper--leap.webp) | W | 施法者贴近受击变红的尸壳，经过的草地上仍留有一段细蓝电痕。 |
 | 闪电苦力怕 | [泄压黑盾](frames/charged_creeper--defuse.webp) | E | 角色一侧浮着暗色蜂巢纹盾面，盾缘有亮青色光点，另一侧可见短而弯曲的灰绿气流。 |
-| 闪电苦力怕 | [交雷审判](frames/charged_creeper--overload.webp) | R | 引爆前 9 tick，四条青色预警带从苦力怕脚下交叉伸出，四个尽头均完整入镜；各带内能看见较暗的折线电纹。 |
+| 闪电苦力怕 | [交雷审判](frames/charged_creeper--overload.webp) | R | 引爆前 9 tick，四条青色预警带从苦力怕脚下交叉伸出，四个尽头均完整入镜。各带内能看见较暗的折线电纹。 |
 | 苦力怕 | [火药爆](frames/creeper--spark.webp) | Q | 爆点四周迸出橙黄火星，草地上有琥珀色外圈，圈内目标泛红。 |
 | 苦力怕 | [炽燃疾冲](frames/creeper--leap.webp) | W | 身后两条细橙色火线清楚可见，引信尾焰贴近后脚。 |
 | 苦力怕 | [高压壳](frames/creeper--defuse.webp) | E | 浅黄绿色透光壳包住全身，壳沿亮点和内部轮廓都可辨。 |
@@ -72,7 +72,7 @@
 | 岩浆怪 | [炽流喷口](frames/magma_cube--vent.webp) | E | 多道窄金橙流线穿过目标，长条两侧和尽头清晰可辨。 |
 | 岩浆怪 | [火山口大爆发](frames/magma_cube--caldera.webp) | R | 断续的岩壳碎片沿外环排列，内侧有另一圈亮线，正中露出草地。 |
 | 变异巨尸 | [巨臂重锤](frames/mutant_zombie--lunge.webp) | Q | 巨尸俯身出拳，脚下向四面裂开，边缘目标随之闪红。 |
-| 变异巨尸 | [抛石](frames/mutant_zombie--rend.webp) | W | 巨尸抬手，目标脚下张开土黄色裂纹，头顶出现黄色标记；本帧为落石之后。 |
+| 变异巨尸 | [抛石](frames/mutant_zombie--rend.webp) | W | 巨尸抬手，目标脚下张开土黄色裂纹，头顶出现黄色标记。本帧为落石之后。 |
 | 变异巨尸 | [吞腐再生](frames/mutant_zombie--ironhide.webp) | E | 巨尸独自抬起双臂，躯干周围可见红环和淡绿弧光。 |
 | 变异巨尸 | [三连撼地狂砸](frames/mutant_zombie--carrion.webp) | R | 巨尸落在目标近旁，目标闪红，落点下是一圈向外分叉的裂纹。 |
 | 熊猫 | [滚滚冲](frames/panda--roll.webp) | Q | 熊猫蜷身翻滚，前方目标闪红，浅色尾迹与地面的直道边线同时可见。 |
