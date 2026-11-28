@@ -1,6 +1,8 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前试玩反馈 v9 开发包为 0.9.0-alpha.1**，包含 33 英雄、195 技能记录和 91 状态。开发分支为 `codex/v7-arena-geometry`；具体提交和推送状态以实际 Git ref 为准。双端使用同一 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 **v8**；须同时更新客户端和服务器。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.1.mrpack) · [v9 交接](../docs/acceptance/v9/README.zh-CN.md)
+**当前开发包为 0.9.0-alpha.2**。Windows 和 macOS 的两端均使用 Minecraft Java 1.21.11、Java 21 和 Fabric。使用已有练习世界时沿用原进度。[首页八位英雄与本版验收详情](../docs/acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.2.mrpack)
+
+**上一版 v9 开发包为 0.9.0-alpha.1**，包含 33 英雄、195 技能记录和 91 状态。开发分支为 `codex/v7-arena-geometry`；具体提交和推送状态以实际 Git ref 为准。双端使用同一 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 **v8**；须同时更新客户端和服务器。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.1.mrpack) · [v9 交接](../docs/acceptance/v9/README.zh-CN.md)
 
 本轮操作/HUD、动作、模型及新技能规则已实现并构建，游戏内定向验证与未验范围另列；不把源码或软件预览当作全英雄手感验收。原版世界与角色进度保留；所有测试静音。下面 v8 和更早段落是历史记录。离线图鉴已按 v9 刷新为 33/195/91。
 

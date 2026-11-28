@@ -7,6 +7,7 @@ import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.SkillPresentation;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.WitherCastOrigins;
@@ -115,6 +116,7 @@ public final class ArenaSkills implements AutoCloseable {
         int pathSegment;
         double returnSpeed = .8;
         Vec3 travelEnd, travelPrevious, projectileEnd;
+        GroundWeb web;
         long travelUntil;
         boolean approachingLine, finishing;
         Zone(String id, JsonObject skill, int rank, long now, Vec3 origin, Vec3 direction, LivingEntity lock,
@@ -691,7 +693,11 @@ public final class ArenaSkills implements AutoCloseable {
                         }
                     }
                 }
+                boolean creepingWeb = heroId.equals("cave_spider") && id.equals("mine") && area.has("advance");
+                if (creepingWeb) shotOrigin = new Vec3(shotOrigin.x, surface, shotOrigin.z);
                 var zone = new Zone(id, skill, rank, now, shotOrigin, shotHeading, target, shotLease, surface);
+                if (creepingWeb)
+                    zone.web = new GroundWeb(owner, zone.serial, zone.area, shotOrigin, shotHeading, now, zone.until);
                 zone.projectileEnd = shotEnd;
                 zone.travelEnd = destination;
                 if (destination != null) zone.travelUntil = now+integer(travel,"ticks",6);
@@ -837,9 +843,6 @@ public final class ArenaSkills implements AutoCloseable {
             chargeLockPresented = movementLocked; ArenaStatuses.refreshControl(owner);
         }
         v9BTick(now);
-        roleC.tick(now,zones.stream().anyMatch(z -> Set.of("sac","mine").contains(z.id)
-                && z.until>now && now-z.born>=integer(z.area,"delay",0)
-                && ArenaFields.inside(owner,z.area,z.center,z.previous,z.direction,owner,z.surface)));
         Vec3 position = owner.position();
         walkedDirection = lastObservedPosition == null ? Vec3.ZERO : position.subtract(lastObservedPosition).multiply(1,0,1);
         walkedThisTick = walkedDirection.horizontalDistanceSqr() > .0004 && walkedDirection.horizontalDistanceSqr() <= 9;
@@ -927,8 +930,14 @@ public final class ArenaSkills implements AutoCloseable {
                 stop(zone, 0, now);
                 continue;
             }
-            if ((age - delay) % Math.max(1, integer(zone.area, "every", 1)) == 0) inChain(() -> { scan(zone, now); return true; });
+            // An immediate web already pulsed on acceptance; do not hit again in its birth tick.
+            if ((zone.web == null || age > 0) && (age - delay) % Math.max(1, integer(zone.area, "every", 1)) == 0)
+                inChain(() -> { scan(zone, now); return true; });
         }
+        if (heroId.equals("cave_spider")) roleC.tick(now, zones.stream().anyMatch(z -> z.web != null
+                ? z.web.contains(owner)
+                : z.id.equals("sac") && now >= z.born + integer(z.area, "delay", 0)
+                    && ArenaFields.inside(owner, z.area, z.center, z.center, z.direction, owner, z.surface)));
         objects.tick(now);
         summons.tick(now);
     }
@@ -1122,6 +1131,7 @@ public final class ArenaSkills implements AutoCloseable {
         for (Zone zone : zones) {
             StatusCountSync.replayTarget(owner, zone.serial, zone.lock, viewer);
             ArenaServer.sendRegion(viewer, region(zone, Wire.REGION_START, now));
+            if (zone.web != null) zone.web.replay(viewer, now);
             if (zone.returning || zone.bounced) ArenaServer.sendRegion(viewer, region(zone, Wire.REGION_REDIRECT, now));
             ArenaServer.sendCue(viewer, new Wire.Cue(snapshot.revision(), owner.getId(), heroIndex,
                     CueIds.skill(snapshot, heroId, zone.id), Wire.CUE_FIELD_START, zone.serial, now,
@@ -1164,6 +1174,10 @@ public final class ArenaSkills implements AutoCloseable {
             next = owner.position().add(0, num(z.area, "originHeight", 0), 0);
             z.direction = ArenaFields.heading(owner, z.area);
             z.surface = ArenaCombatLayers.surface(owner);
+        } else if (z.area.has("advance")) {
+            next = SkillShapeGeometry.advanceCenter(z.area, z.origin, z.pathDirection, age);
+            if (!world.hasChunkAt(net.minecraft.core.BlockPos.containing(next))) return false;
+            if (z.web != null) z.web.update(next, now);
         } else if (anchor.equals("lock")) {
             next = z.lock.position();
             z.surface = ArenaCombatLayers.surface(z.lock);
@@ -1243,7 +1257,8 @@ public final class ArenaSkills implements AutoCloseable {
                 ? z.projectile.sweep(owner, z.previous, z.center, num(z.area, "radius", .5), z.surface, bool(z.area, "crossLayers", false)).stream()
                         .limit(Math.clamp(integer(z.area, "maxTargets", 64), 1, 64)).toList()
                 : ArenaFields.targets(owner, z.area, z.center, z.previous, z.direction, z.surface, target -> moving
-                        ? z.projectile.blocksBody(owner, target) : arr(z.skill, "effects").asList().stream().anyMatch(item -> {
+                        ? z.projectile.blocksBody(owner, target)
+                        : (z.web == null || z.web.contains(target)) && arr(z.skill, "effects").asList().stream().anyMatch(item -> {
                             String selection = str(item.getAsJsonObject(), "target", "self");
                             return selection.equals("self") ? target == owner : ArenaFields.recipient(owner, target, selection);
                         }));
@@ -1263,7 +1278,8 @@ public final class ArenaSkills implements AutoCloseable {
             Vec3 sightOrigin = z.center.add(0, .15, 0);
             if (moving && ArenaGeometry.usePlanar(owner))
                 sightOrigin = ArenaGeometry.contact(owner, target, z.previous, z.center, num(z.area, "radius", .5));
-            if (!str(z.area, "occlusion", "sight").equals("ignore")
+            // Connected support tiles have already resolved this ground effect's terrain contact.
+            if (z.web == null && !str(z.area, "occlusion", "sight").equals("ignore")
                     && !ArenaFields.sight(owner, sightOrigin, ArenaGeometry.actorCenter(owner, target))) continue;
             boolean targeted = aura || !z.hit.contains(target.getUUID());
             if (targeted) {
@@ -1761,6 +1777,7 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private void stop(Zone z, int linger, long now) {
         if (!zones.remove(z)) return; liveZones--;
+        if (z.web != null) z.web.close(now);
         endTravel(z,now);
         endChannelBuff(z.skill);
         showRegion(z, Wire.REGION_END, now);

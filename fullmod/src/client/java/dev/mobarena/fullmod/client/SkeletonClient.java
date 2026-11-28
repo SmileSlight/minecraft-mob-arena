@@ -139,14 +139,10 @@ public final class SkeletonClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(SceneStatusPackets.Terrain.TYPE, (value, context) -> ClientTerrain.receive(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.Control.TYPE, (value, context) -> {
             ClientControl.receive(value);
-            if (!ClientControl.allowsCast() || !ClientControl.allowsAttack()) {
-                int slot = dragSlot != 0 ? dragSlot : preview;
-                if (slot != 0 && ClientControl.canCleanseCast(slot)) {
-                    // Keep only the declared immediate self-cleanse preview through a control lease refresh.
-                    // Attacks are still stopped, and suppression takes the ordinary interrupt path.
-                    if (firing) { firing = false; send(Wire.BASIC_CANCEL, 1); }
-                } else interrupt();
-            }
+            int slot = dragSlot != 0 ? dragSlot : preview;
+            if (slot != 0 && (!ClientControl.allowsCast() || !ClientControl.allowsAttack())
+                    && !ClientControl.canCleanseCast(slot)) cancelPreview();
+            if (!ClientControl.allowsAttack()) stopAttacking();
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.TYPE, (value, context) -> ClientMotion.receive(value));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
@@ -163,6 +159,7 @@ public final class SkeletonClient implements ClientModInitializer {
             dragSlot = 0; dragOrigin = null; leagueLast = false;
             ClientStats.reset();
             firing = false;
+            cursorRepeating = false;
             cannonPressHeld = false;
             consumed.clear();
             detailedInventoryHeld = false;
@@ -192,7 +189,7 @@ public final class SkeletonClient implements ClientModInitializer {
             if (cursorRepeating && (!playable(client) || !MobaCamera.active()
                     || client.player.getInventory().getSelectedSlot() != 0
                     || client.options.keyUp.isDown() || client.options.keyDown.isDown()
-                    || client.options.keyLeft.isDown() || client.options.keyRight.isDown())) {
+                    || client.options.keyLeft.isDown() || client.options.keyRight.isDown() || client.options.keyJump.isDown())) {
                 cursorRepeating = false;
                 send(Wire.BASIC_CANCEL, 1);
             }
@@ -284,6 +281,7 @@ public final class SkeletonClient implements ClientModInitializer {
         boolean castInput = cast || action == Wire.CAST_BEGIN;
         boolean cancellingSalvo = cast && slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed();
         if (castInput && !cancellingSalvo && !ClientControl.allowsCast(slot) || attack && !ClientControl.allowsAttack()) return;
+        if (action == Wire.BASIC_TAP || action == Wire.BASIC_START) cursorRepeating = false;
         Minecraft client = Minecraft.getInstance();
         var player = client.player;
         MobaCamera.CursorTarget selectedCast = cast && !cancellingSalvo ? cursorTargetCast(client, slot) : null;
@@ -456,7 +454,7 @@ public final class SkeletonClient implements ClientModInitializer {
                 if (action == GLFW.GLFW_PRESS) {
                     boolean right = event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
                     if (right) {
-                        if (dragSlot != 0 || preview != 0) { interrupt(); selectWeapon(client); }
+                        if (dragSlot != 0 || preview != 0) { cancelPreview(); selectWeapon(client); }
                         else if (MobaCamera.cursorTarget().valid()) {
                             selectWeapon(client);
                             send(Wire.BASIC_TAP, 1);
@@ -526,7 +524,9 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     private static void beginSkillPreview(Minecraft client, int slot, boolean upgrade) {
-        interrupt(); selectWeapon(client);
+        cancelPreview();
+        if (firing) stopAttacking();
+        selectWeapon(client);
         if (upgrade) { send(Wire.UPGRADE, slot); return; }
         if (SkeletonGuide.rank(state, slot) == 0) {
             if (CombatPreferences.details()) CombatPanels.unlearnedSkill(slot);
@@ -568,7 +568,9 @@ public final class SkeletonClient implements ClientModInitializer {
         if (ctrl()) { send(Wire.UPGRADE, slot); return; }
         if ((!ClientControl.allowsCast(slot) && !(slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed()))
                 || SkeletonGuide.rank(state, slot) < 1) return;
-        interrupt(); selectWeapon(client);
+        cancelPreview();
+        if (firing) stopAttacking();
+        selectWeapon(client);
         if (PillagerClient.toggle(slot)) return;
         dragSlot = slot; dragOrigin = null;
         previewStarted = System.nanoTime();
@@ -590,7 +592,7 @@ public final class SkeletonClient implements ClientModInitializer {
         } else send(Wire.CAST_RELEASE_MANUAL, slot);
     }
 
-    public static void cancelSkillDrag() { interrupt(); }
+    public static void cancelSkillDrag() { cancelPreview(); }
 
     private static boolean route(long window, int code, int action, int modifiers, Predicate<KeyMapping> matches,
                                  boolean rightClick) {
@@ -617,7 +619,7 @@ public final class SkeletonClient implements ClientModInitializer {
         if (state == null && (!use || !ClientPlayNetworking.canSend(Wire.Input.TYPE)
                 || !model(client.player.getMainHandItem()).equals("select"))) return false;
         if (active() && preview != 0 && (rightClick || use)) {
-            interrupt();
+            cancelPreview();
             selectWeapon(client);
         } else if (active() && !CombatPreferences.leagueControls() && slot >= 2 && slot <= 5) {
             beginSkillPreview(client, slot, (modifiers & GLFW.GLFW_MOD_CONTROL) != 0);
@@ -647,10 +649,18 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     static void interrupt() {
+        cancelPreview();
+        stopAttacking();
+    }
+
+    private static void cancelPreview() {
         int casting = dragSlot != 0 ? dragSlot : preview;
         preview = 0;
         dragSlot = 0; dragOrigin = null; previewStarted = 0;
         if (casting != 0) send(Wire.CAST_CANCEL, casting);
+    }
+
+    private static void stopAttacking() {
         if (firing || cursorRepeating) {
             firing = false;
             cursorRepeating = false;

@@ -2,7 +2,9 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩反馈 v9：`codex/v7-arena-geometry`，Fabric `0.9.0-alpha.1 / 协议 v8`。** 33 英雄、195 技能记录、91 状态。Minecraft Java 1.21.11、Java 21，双端安装同版模组；根 Maven/Paper 和旧包保留历史用途。
+**当前试玩包为 Fabric 0.9.0-alpha.2**，开发分支为 `codex/v7-arena-geometry`。名册首页八位英雄的技能叠加粒子、光效和实体网格。此版还更新头顶生命条、俯视连续普攻、末影龙胸翼、洞穴蜘蛛毒网及全名册技能文案。[本版试玩记录](docs/acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.2.mrpack)
+
+**上一版 v9：`codex/v7-arena-geometry`，Fabric `0.9.0-alpha.1 / 协议 v8`。** 33 英雄、195 技能记录、91 状态。Minecraft Java 1.21.11、Java 21，双端安装同版模组；根 Maven/Paper 和旧包保留历史用途。
 
 v9 接入本轮操作/HUD、动作、模型与技能机制调整，鸡骑士退出可选名册。连续选点跳砸对应变异巨尸，普通僵尸保留防火尸潮。完整实现、验证边界和生成顺序见 [v9 交接](docs/acceptance/v9/README.zh-CN.md)及[本批清单](docs/todo/playtest-feedback-v9.zh-CN.md)。[双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.1.mrpack)。下方 v8 与 alpha.3 段落保留历史含义。
 

@@ -1,5 +1,9 @@
 # 当前开发进度与跨电脑接续
 
+## 首页技能特效复验 · Fabric 0.9.0-alpha.2
+
+名册第一页依次为蜜蜂、烈焰人、洞穴蜘蛛、闪电苦力怕、苦力怕、溺尸、远古守卫者、末影龙。末影龙按用户新参考图整形，颈肩、胸腹、翼膜、四肢和尾部随飞行或着地呈现不同姿态。当前源数据入口为 `fullmod/tools/roster_v9.py`。新电脑请检出 `codex/v7-arena-geometry`。[本批修改、截图与验收边界](acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.2.mrpack) · [升级前保存的世界](../fullmod/checkpoint/manifest.json)。
+
 ## 试玩反馈 v9 · Fabric 0.9.0-alpha.1
 
 本轮实现 33 英雄、195 技能记录、91 状态，协议 v8。连续跳砸属于变异巨尸；普通僵尸保留防火尸潮。操作/HUD、全目录特效时长与具象材质、模型比例、共享范围与多项技能规则、旧描述/私有资源清理已接入。详情、实际验证边界和接续命令见 [v9 交接](acceptance/v9/README.zh-CN.md)与 [v9 清单](todo/playtest-feedback-v9.zh-CN.md)。

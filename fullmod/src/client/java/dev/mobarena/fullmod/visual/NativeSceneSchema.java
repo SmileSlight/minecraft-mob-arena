@@ -89,7 +89,7 @@ final class NativeSceneSchema {
                 require(SPACES.contains(string(layer, "space", "")) && MOTIONS.contains(string(layer, "motion", "")), "Invalid scene space or motion");
                 require(Set.of("x", "y", "z").contains(string(layer, "axis", "y")), "Invalid spin axis");
                 for (String key : Set.of("id", "whenBuff", "whenConsumedBuff", "subject", "terrain")) string(layer, key, "");
-                for (String key : Set.of("pitch", "forward", "billboard", "boundary", "whenEmpowered")) flag(layer, key);
+                for (String key : Set.of("pitch", "forward", "billboard", "boundary", "whenEmpowered", "fromDragonMouth")) flag(layer, key);
                 for (String key : Set.of("scale", "offset", "rotation")) if (layer.has(key)) vector(layer.get(key), key.equals("scale"));
                 double alpha = number(layer, "alpha", 1), delay = number(layer, "delay", 0), duration = number(layer, "duration", 1);
                 require(alpha >= 0 && alpha <= 1 && delay >= 0 && duration > 0 && delay + duration <= 1.001, "Invalid layer timing or alpha");

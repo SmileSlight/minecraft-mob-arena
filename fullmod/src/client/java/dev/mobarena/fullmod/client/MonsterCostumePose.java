@@ -318,7 +318,8 @@ final class MonsterCostumePose {
         float bite = .58F*load+.06F*follow; // Open during preparation; close on the confirmed contact.
         switch (style) {
             case "ender_dragon", "ender_dragon_grounded" -> {
-                pitch(p,"jaw",bite); pitch(p,"neck_base",-.09F*load+.15F*hit);
+                pitch(p,"jaw",bite - (style.endsWith("grounded") ? .11F : .15F)*hit);
+                pitch(p,"neck_base",-.09F*load+.15F*hit);
                 pitch(p,"neck_upper",.07F*load-.12F*hit); pitch(p,"head",-.06F*load+.14F*hit);
                 if (!style.endsWith("grounded")) wing(p,"wing_left","wing_right",.08F*load-.16F*hit);
             }
@@ -797,24 +798,26 @@ final class MonsterCostumePose {
         }
         pitch(p, "neck_base", sin(age * .052F) * .018F);
         pitch(p, "neck_upper", -sin(age * .052F - .5F) * .014F);
+        pitch(p, "jaw", (.5F + .5F * sin(age * .085F - .6F)) * (grounded ? .018F : .031F));
         for (String side : new String[]{"left", "right"}) {
             int sign = side.equals("left") ? 1 : -1;
             if (grounded) {
-                turn(p, "wing_" + side, sign * sin(age * .045F) * .012F);
-                roll(p, "wing_elbow_" + side, sign * sin(age * .045F - .4F) * .012F);
-                turn(p, "wingtip_" + side, sign * sin(age * .045F - .7F) * .01F);
+                float breathing = age * .055F;
+                foldedWing(p, "wing_" + side, sign * (sin(breathing) * .033F + sin(gait) * speed * .025F));
+                foldedWing(p, "wing_elbow_" + side, sign * sin(breathing - .36F) * .025F);
             } else {
-                // The authored web is horizontal. Z rotation now produces a
-                // genuine shallow downstroke, not a sideways vertical fan.
-                roll(p, "wing_" + side, sign * sin(beat) * .21F);
-                roll(p, "wing_elbow_" + side, sign * sin(beat - .42F) * .055F);
-                roll(p, "wing_wrist_" + side, sign * sin(beat - .68F) * .025F);
-                roll(p, "wingtip_" + side, sign * sin(beat - .9F) * .045F);
-                pitch(p, "wingtip_" + side, sin(beat - .7F) * .025F);
+                roll(p, "wing_" + side, sign * sin(beat) * (.28F + speed * .06F));
+                var elbow = p.apply("wing_elbow_" + side);
+                if (elbow != null) {
+                    // Hinge about the adjoining membrane edge. The forearm
+                    // follows the shoulder; the hand catches air a beat later.
+                    float tuck = (1 - sin(beat - .48F)) * .5F;
+                    elbow.xScale *= 1 - .12F * tuck;
+                    elbow.zRot += sign * sin(beat - .48F) * .17F;
+                }
+                roll(p, "wing_wrist_" + side, sign * sin(beat - .84F) * .10F);
+                roll(p, "wingtip_" + side, sign * sin(beat - 1.10F) * .05F);
             }
-            for (int i = 0; i < 3; i++)
-                roll(p, "wing_finger_" + side + "_" + i,
-                        sign * sin(beat - .7F - i * .18F) * (grounded ? .004F : .012F));
             for (String kind : new String[]{"front", "hind"}) {
                 String stem = side + "_" + kind;
                 boolean fore = kind.equals("front");
@@ -850,6 +853,12 @@ final class MonsterCostumePose {
         }
     }
 
+    private static void foldedWing(Function<String, ModelPart> parts, String name, float angle) {
+        var joint = parts.apply(name);
+        // The grounded fold maps the flight seam (0,0,1) to (0,.36,.73).
+        if (joint != null) joint.rotateBy(new Quaternionf().rotationAxis(angle, 0, .44229F, .89687F));
+    }
+
     private static void dragonAction(Function<String, ModelPart> p, boolean grounded,
                                      String skill, float charge, float pulse) {
         if (skill.equals("breath") || skill.equals("landed_jaws") || skill.equals("cloud")) {
@@ -871,10 +880,9 @@ final class MonsterCostumePose {
                 pitch(p, side + "_front_leg", .15F * pulse);
                 pitch(p, side + "_hind_leg", .15F * pulse);
             } else if (skill.equals("seam") && grounded) {
-                turn(p, "wing_" + side, -sign * .27F * pulse);
-                turn(p, "wing_elbow_" + side, -sign * .34F * pulse);
-                turn(p, "wingtip_" + side, sign * .19F * pulse);
-                roll(p, "wing_" + side, sign * .12F * pulse);
+                foldedWing(p, "wing_" + side, -sign * .34F * pulse);
+                foldedWing(p, "wing_elbow_" + side, -sign * .21F * pulse);
+                foldedWing(p, "wingtip_" + side, sign * .13F * pulse);
             } else if (skill.equals("cloud")) {
                 roll(p, "wing_" + side, sign * .16F * pulse);
                 pitch(p, side + "_front_leg", -.22F * pulse);

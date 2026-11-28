@@ -1,6 +1,6 @@
 {
   "name": "栖落相",
-  "description": "栖落时护甲提高18点、魔抗提高14点，移速降至325。",
+  "description": "栖落时护甲提高18点、魔抗提高14点，移速下降。",
   "kind": "form",
   "mechanic": "none",
   "duration": 72000,

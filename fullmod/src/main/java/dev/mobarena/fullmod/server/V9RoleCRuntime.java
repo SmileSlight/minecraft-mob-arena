@@ -38,10 +38,11 @@ public final class V9RoleCRuntime implements AutoCloseable {
         if (lastTick == now) return;
         lastTick = now;
         if (!valid()) return;
-        if (onOwnWeb && ArenaStatuses.stacks(owner, STRIDE) > 0) {
-            // Haste mechanics take the strongest value, so this replaces the
-            // 25% movement bonus with 50%; it does not multiply the two bonuses.
-            ArenaStatuses.apply(owner, owner, WEB_STRIDE, .50, 2, 1, "v9_web_stride", 1, false, now);
+        int remaining = (int) ArenaStatuses.remainingTicks(owner, STRIDE);
+        if (onOwnWeb && remaining > 0) {
+            // Match the real W expiry so clients receive a continuous status; leaving the web ends it immediately.
+            if (ArenaStatuses.remainingTicks(owner, WEB_STRIDE) != remaining)
+                ArenaStatuses.apply(owner, owner, WEB_STRIDE, .50, remaining, 1, "v9_web_stride", 1, false, now);
         } else ArenaStatuses.remove(owner, WEB_STRIDE);
     }
 

@@ -194,10 +194,11 @@
     const NEW_HEROES = new Set(['ravager', 'chicken_jockey', 'spider_jockey', 'skeleton_horse_rider', 'charged_creeper', 'killer_rabbit', 'mutant_zombie']);
     const SLOT_NAMES = { 1: 'Q', 2: 'W', 3: 'E', 4: 'R' };
     const RESOURCE_NAMES = { mana: '法力', energy: '能量', rage: '怒气', heat: '热量', none: '无资源条' };
-    const TRIGGERS = { cast: '主动施放', variant: '同槽变招', attack: '普攻命中', hurt: '受到伤害', kill: '击杀触发', area: '范围触发', pulse: '周期触发', sneak: '潜行触发', basic_hit_or_blink: '普攻命中 / 瞬移', offensive_hit: '普攻或主动技能命中', linked_area: '技能落点联动', trait: '常驻被动', shield_absorbed: '护盾吸收伤害' };
+    const TRIGGERS = { cast: '主动施放', variant: '同槽变招', attack: '普攻命中', hurt: '受到伤害', kill: '击杀触发', area: '范围触发', pulse: '周期触发', sneak: '潜行触发', basic_hit_or_blink: '普攻命中 / 瞬移', offensive_hit: '普攻或主动技能命中', support_hit: '技能命中敌人或治疗友军', health_spent: '施法消耗生命', linked_area: '技能落点联动', trait: '常驻被动', shield_absorbed: '护盾吸收伤害' };
     const SUBJECTS = { self: '自身', target: '目标', enemy: '敌方', ally: '友方', both: '双方', area: '范围内单位' };
-    const SHAPES = { sphere: '球形', cylinder: '圆柱形', line: '直线', cone: '扇形', box: '矩形', ring: '环形', cross: '十字' };
-    const ANCHORS = { self: '自身', target: '目标', ground: '选定地面', fixed: '固定地面', follow: '跟随施术者', path: '运动轨迹', lock: '锁定目标', look: '面向方向', feet: '脚下' };
+    const SHAPES = { sphere: '圆形', cylinder: '圆柱形', line: '直线', cone: '扇形', box: '矩形', ring: '环形', cross: '十字', ellipse: '椭圆形', line_fan: '直线与末端扇形' };
+    const ANCHORS = { self: '自身', target: '目标', ground: '选定地面', fixed: '释放时固定', follow: '跟随施术者', path: '运动轨迹', lock: '锁定目标', look: '面向方向', feet: '脚下', projectile: '随飞行物移动' };
+    const SURFACES = { 'mobarena:roster/burrow': '石质地面', 'mobarena:roster/frost': '冰雪地面', 'mobarena:roster/reef': '海晶石或海晶灯', 'mobarena:quiet_footing': '静音地面' };
     const SHIELDS = { universal: '白盾', magic: '魔法紫盾', black: '免控黑盾', physical: '物理橙盾', spell: '法术格挡', projectile: '弹道格挡' };
     const SHIELD_RULES = { universal: '吸收物理、魔法与真实伤害。', magic: '只吸收魔法伤害。', black: '吸收魔法伤害，存续期间阻止新控制，不自动净化既有控制。', physical: '只吸收物理伤害。', spell: '一次性阻挡整次技能及其后续伤害与负面状态。', projectile: '阻挡飞行弹道，不阻挡普通范围伤害。' };
     const STAT_LABELS = { health: '生命上限', attack_damage: '攻击力', ability_power: '法术强度', armor: '护甲', magic_resist: '魔法抗性', attack_speed: '攻击速度', crit_chance: '暴击几率', crit_multiplier: '暴击倍率', health_regen: '生命恢复 / 5 秒', mana: '法力上限', mana_regen: '法力恢复 / 5 秒', ability_haste: '技能急速', armor_penetration: '物理穿透', life_steal: '生命偷取', spell_vamp: '法术吸血', tenacity: '韧性', heal_shield_power: '治疗与护盾加成', attack_range: '攻击距离', move_speed: '移动速度' };
@@ -364,28 +365,36 @@
       return el('section', { class: 'hero-panel', 'aria-label': '职业属性' }, el('div', { class: 'panel-heading' }, el('h3', {}, '职业面板'), el('label', { class: 'level-control' }, '职业等级', range, output)), highlights, details);
     }
     function conditionText(condition) {
-      if (!condition || condition.type === 'always') return '无额外条件';
-      const subject = SUBJECTS[condition.subject || 'self'] || condition.subject;
+      if (!condition || condition.type === 'always') return '';
+      const subject = SUBJECTS[condition.subject || 'self'] || '单位';
       const value = finite(condition.value, 1);
-      const name = BUFFS[condition.key]?.name || condition.key || '';
+      const name = BUFFS[condition.key]?.name;
       const children = (condition.children || []).map(conditionText);
+      if (children.some((text) => !text)) return '';
       switch (condition.type) {
         case 'all': return '全部满足：' + children.map((text) => '（' + text + '）').join(' 且 ');
         case 'any': return '至少满足一个：' + children.map((text) => '（' + text + '）').join(' 或 ');
         case 'not': return '不满足：' + children.map((text) => '（' + text + '）').join('；');
-        case 'buff': return subject + '具有「' + name + '」' + (value > 1 ? '至少 ' + fmt(value) + ' 层' : '');
+        case 'buff': return name ? subject + '具有「' + name + '」' + (value > 1 ? '至少 ' + fmt(value) + ' 层' : '') : '';
+        case 'owned_buff': return name ? subject + '带有你施加的「' + name + '」' : '';
+        case 'consumed_buff': return name ? '本次施放消耗「' + name + '」' : '';
+        case 'chasing_mark': return name ? '正追赶 ' + fmt(value) + '格内带有自己「' + name + '」的目标' : '';
         case 'health_below': return subject + '生命低于 ' + percent(value);
         case 'resource_at_least': return subject + '资源至少 ' + fmt(value);
+        case 'cast_resource_at_least': return '施放前资源至少 ' + fmt(value);
         case 'distance_at_least': return '与目标距离至少 ' + fmt(value) + '格';
         case 'distance_at_most': return '与目标距离至多 ' + fmt(value) + '格';
-        case 'surface_tag': return subject + '接触地表标签 ' + name;
-        case 'effect': return subject + '最近 ' + fmt(value) + '秒内产生技能效果标记 ' + name;
+        case 'surface_tag': return SURFACES[condition.key] ? subject + '站在' + SURFACES[condition.key] + '上' : '';
+        case 'solid_wall_nearby': return subject + '距离实心墙不超过 ' + fmt(value) + '格';
+        case 'wall_nearby': return condition.key === 'mobarena:roster/climb' ? subject + '靠近可攀爬墙面' : '';
+        case 'in_water': return subject + '在水中';
+        case 'returning': return '飞行物正在折返';
         case 'sprinting': return subject + '正在疾跑';
         case 'moving': return subject + '正在移动且未潜行';
         case 'level_at_least': return subject + '职业等级至少 ' + fmt(value) + '级';
         case 'chance': return '触发概率 ' + percent(value);
         case 'looking_at': return subject + '朝向另一方，视线偏角不超过 ' + fmt(value) + '°，且视线畅通';
-        default: return condition.type + '：' + (name || fmt(value));
+        default: return '';
       }
     }
     function projectileRule(projectile) {
@@ -395,53 +404,68 @@
       if (finite(projectile.penetration) > 0) parts.push('首个目标后可再穿透 ' + fmt(projectile.penetration) + ' 个，每次保留 ' + percent(projectile.falloff ?? 1) + ' 伤害');
       return parts.join('；') + '。';
     }
-    function ruleLines(skill) {
-      const lines = ['触发方式：' + (TRIGGERS[skill.trigger] || skill.trigger || '主动施放') + '。'];
-      if (skill.condition) lines.push('技能条件：' + conditionText(skill.condition) + '。');
-      if (skill.activationBuff) lines.push('变招状态：' + (BUFFS[skill.activationBuff]?.name || skill.activationBuff) + '。');
+    function ruleLines(skill, hero) {
+      const trigger = TRIGGERS[skill.trigger || 'cast'];
+      const lines = trigger ? ['触发方式：' + trigger + '。'] : [];
+      const condition = conditionText(skill.condition);
+      if (condition) lines.push('技能条件：' + condition + '。');
+      const activation = BUFFS[skill.activationBuff]?.name;
+      if (activation) lines.push('变招状态：' + activation + '。');
       if (skill.area) {
         const area = skill.area;
         const geometry = [];
-        if (area.radius != null) geometry.push((['line', 'cross'].includes(area.shape) ? '半宽' : area.shape === 'ring' ? '外半径' : '半径') + ' ' + fmt(area.radius) + '格');
+        if (area.radius != null && !['cone', 'box', 'ellipse', 'line_fan'].includes(area.shape)) geometry.push((['line', 'cross'].includes(area.shape) ? '半宽' : area.shape === 'ring' ? '外半径' : '半径') + ' ' + fmt(area.radius) + '格');
         if (area.range != null) geometry.push('选点距离 ' + fmt(area.range) + '格');
-        if (area.width != null && area.shape === 'box') geometry.push('全宽 ' + fmt(area.width) + '格');
+        if (area.width != null && ['box', 'ellipse', 'line_fan'].includes(area.shape)) geometry.push('全宽 ' + fmt(area.width) + '格');
         if (area.innerRadius != null) geometry.push('内半径 ' + fmt(area.innerRadius) + '格');
         if (area.length != null) geometry.push((area.shape === 'cross' ? '中心到端点 ' : '长度 ') + fmt(area.length) + '格');
         if (area.angle != null) geometry.push('夹角 ' + fmt(area.angle) + '°');
-        lines.push('范围：' + (SHAPES[area.shape] || area.shape) + ' · ' + (ANCHORS[area.anchor] || area.anchor) + (geometry.length ? '；' + geometry.join('，') : '') + '。');
+        if (area.endLength != null) geometry.push('末端扇形长度 ' + fmt(area.endLength) + '格');
+        if (area.endAngle != null) geometry.push('末端扇形夹角 ' + fmt(area.endAngle) + '°');
+        const shape = [SHAPES[area.shape], ANCHORS[area.anchor]].filter(Boolean).join(' · ');
+        if (shape || geometry.length) lines.push('范围：' + [shape, geometry.join('，')].filter(Boolean).join('；') + '。');
         if (area.delay) lines.push('首次生效前等待 ' + seconds(area.delay) + '。');
         if (area.projectile) lines.push(projectileRule(area.projectile));
         if (area.aura) {
           const aura = area.aura;
-          lines.push('光环：' + ({ uniform: '等强', linear: '从中心向边缘线性递减', steps: '分级递减', stepped: '分级递减' }[aura.falloff || 'uniform'] || aura.falloff) + (aura.falloff === 'linear' ? '，边缘最低 ' + percent(aura.minMultiplier ?? .25) + ' 强度' : '') + (['steps', 'stepped'].includes(aura.falloff) ? '，共 ' + fmt(aura.steps ?? 3) + ' 档' : '') + '；离开范围' + (finite(aura.linger) > 0 ? '后保留 ' + seconds(aura.linger) : '立即移除该来源的状态') + '。');
-          if (aura.requiresBuff) lines.push('光环维持前提：「' + (BUFFS[aura.requiresBuff]?.name || aura.requiresBuff) + '」。');
+          const falloff = { none: '范围内强度一致', uniform: '范围内强度一致', linear: '从中心向边缘递减', steps: '分级递减', stepped: '分级递减' }[aura.falloff || 'uniform'];
+          if (falloff) lines.push('光环：' + falloff + (aura.falloff === 'linear' ? '，边缘最低 ' + percent(aura.minMultiplier ?? .25) + ' 强度' : '') + (['steps', 'stepped'].includes(aura.falloff) ? '，共 ' + fmt(aura.steps ?? 3) + ' 档' : '') + '；离开范围' + (finite(aura.linger) > 0 ? '后保留 ' + seconds(aura.linger) : '后失去光环效果') + '。');
+          if (BUFFS[aura.requiresBuff]?.name) lines.push('维持光环需要「' + BUFFS[aura.requiresBuff].name + '」。');
         }
       }
       if (skill.targetRange != null) lines.push('目标距离上限：' + fmt(skill.targetRange) + '格。');
       if (skill.blinkRadius != null) lines.push('瞬移安全落点搜索半径：' + fmt(skill.blinkRadius) + '格。');
       if (skill.charge) lines.push('蓄力最长 ' + seconds(skill.charge.maxTicks) + '，倍率 ' + fmt(skill.charge.minMultiplier ?? 1) + ' 至 ' + fmt(skill.charge.maxMultiplier ?? 1) + ' 倍' + (skill.charge.scaleRadius ? '，范围同步放大' : '') + '；即时快捷键施放使用最低倍率。');
       if (skill.charges) lines.push('充能上限 ' + fmt(skill.charges.max) + ' 次；每次回复 ' + fmt(skill.charges.rechargeSeconds) + '秒。');
-      if (skill.recast) lines.push(seconds(skill.recast.windowTicks) + '内可施放 ' + fmt(skill.recast.count) + ' 段，每段仍支付资源 / 生命；段数不代表任意独立技能脚本。');
+      if (skill.recast) lines.push(seconds(skill.recast.windowTicks) + '内可施放 ' + fmt(skill.recast.count) + ' 段。');
       if (skill.channel) {
         const channel = skill.channel;
-        lines.push('引导 ' + seconds(channel.durationTicks) + '；' + (channel.interruptOnDamage ? '受到伤害可中断' : '普通受击不会中断') + '，' + (channel.interruptible !== false ? '硬控制会打断' : '不由普通硬控制中断') + '；换职、死亡、重载仍会清理。');
-        lines.push(finite(channel.intervalTicks) > 0 ? '每 ' + seconds(channel.intervalTicks) + ' 结算一轮，伤害 / 治疗为每轮数值。' : '引导完成后才释放效果。');
+        lines.push('引导 ' + seconds(channel.durationTicks) + '；' + (channel.interruptOnDamage ? '受到伤害可中断' : '普通受击不会中断') + '，' + (channel.interruptible !== false ? '硬控制会打断' : '普通硬控制不会打断') + '。');
+        lines.push(finite(channel.intervalTicks) > 0 ? '引导期间每 ' + seconds(channel.intervalTicks) + ' 生效一次。' : '引导完成时生效。');
       }
-      if (skill.drag) lines.push('拖拽定型：起点选择距离 ' + fmt(skill.drag.startRange) + '格，最大长度 ' + fmt(skill.drag.maxLength) + '格；当前仅支持直线。');
+      if (skill.drag) lines.push('在 ' + fmt(skill.drag.startRange) + '格内选定起点，拖出最长 ' + fmt(skill.drag.maxLength) + '格的轨迹。');
       for (const [index, effect] of (skill.effects || []).entries()) {
         if (effect.type === 'visual') continue;
         const label = '效果 ' + (index + 1);
-        if (effect.condition) lines.push(label + '条件：' + conditionText(effect.condition) + '。');
+        const requirement = conditionText(effect.condition);
+        if (effect.condition && effect.condition.type !== 'always' && !requirement) continue;
+        if (requirement) lines.push(label + '条件：' + requirement + '。');
         if (effect.type === 'shield') {
           const kind = effect.shieldType || 'universal';
-          lines.push(label + '「' + (SHIELDS[kind] || kind) + '」：' + (SHIELD_RULES[kind] || '') + ' ' + (effect.stackPolicy === 'add' ? '同来源容量相加。' : effect.stackPolicy === 'replace' ? '同来源按替换规则处理。' : '叠加方式按护盾来源与规则处理。') + '同名被动盾不叠加，重伤不削减护盾。');
+          if (SHIELDS[kind]) lines.push(label + '「' + SHIELDS[kind] + '」：' + SHIELD_RULES[kind] + (effect.stackPolicy === 'add' ? '再次获得时护盾量相加。' : effect.stackPolicy === 'replace' ? '再次获得时替换原护盾。' : ''));
         }
-        if (effect.type === 'cooldown') lines.push(label + '返还' + (effect.key === 'all' ? '全部技能' : '技能 ' + effect.key) + '冷却' + (effect.seconds ? ' ' + fmt(effect.seconds) + '秒' : '') + (effect.percent ? ' ' + percent(effect.percent) : '') + (effect.requireHit ? '；必须本次成功命中' : '') + '。');
+        if (effect.type === 'cooldown') {
+          const name = effect.key === 'all' ? '全部技能' : hero.skills[effect.key]?.name;
+          if (name) lines.push(label + '返还「' + name + '」的剩余冷却' + (effect.seconds ? ' ' + fmt(effect.seconds) + '秒' : '') + (effect.percent ? ' ' + percent(effect.percent) : '') + (effect.requireHit ? '，命中时生效' : '') + '。');
+        }
         if (effect.type === 'summon') {
           const summon = effect.summon || {};
           const entityId = (effect.key || '').replace(/^minecraft:/, '');
-          lines.push(label + '召唤 ' + fmt(effect.count ?? 1) + ' 个' + (DATA.professions[entityId]?.name || effect.key) + '，寿命 ' + seconds(effect.duration ?? 160) + '；' + ({ attack: '主动攻击敌军', guard: '守卫附近区域', decoy: '停留原地的脆弱假身' }[summon.behavior || 'attack']) + '。');
-          lines.push('召唤物配置：生命 ' + fmt(summon.health ?? 120) + '，伤害 ' + fmt(summon.damage ?? 25) + '，索敌距离 ' + fmt(summon.range ?? 12) + '格，攻击间隔 ' + seconds(summon.intervalTicks ?? 20) + '。');
+          const behavior = { attack: '主动攻击敌军', guard: '守卫附近区域', decoy: '留在原地' }[summon.behavior || 'attack'];
+          const creature = summon.behavior === 'decoy' ? '假身' : DATA.professions[entityId]?.name || '召唤物';
+          lines.push(label + '召唤 ' + fmt(effect.count ?? 1) + ' 个' + creature + '，持续 ' + seconds(effect.duration ?? 160) + (behavior ? '，' + behavior : '') + '。');
+          const attack = summon.behavior === 'decoy' ? '' : '，伤害 ' + fmt(summon.damage ?? 25) + '，索敌距离 ' + fmt(summon.range ?? 12) + '格，攻击间隔 ' + seconds(summon.intervalTicks ?? 20);
+          lines.push('召唤物生命 ' + fmt(summon.health ?? 120) + attack + '。');
         }
         if (effect.type === 'execute') lines.push(label + '斩杀阈值 ' + percent(effect.threshold ?? .2) + (effect.ignoreShield ? '，满足阈值可绕过容量护盾' : '') + '；不绕过原生无敌或法术格挡。');
       }
@@ -457,7 +481,7 @@
         case 'attack_slow': return '攻速降低 ' + amount;
         case 'attack_haste': return '攻速提高 ' + amount;
         case 'weaken': return '造成伤害降低 ' + amount;
-        case 'grievous': return '受到治疗降低 ' + amount + '，不削减护盾';
+        case 'grievous': return '受到治疗降低 ' + amount;
         case 'damage_boost': return '造成伤害提高 ' + amount;
         case 'exposed': return '受到伤害提高 ' + amount;
         case 'lifesteal': return '生命偷取增加 ' + amount;
@@ -466,12 +490,12 @@
         case 'mr_break': return '魔法抗性降低 ' + amount + '点';
         case 'poison': case 'wither': case 'ignite': return '每 ' + seconds(buff.interval ?? 20) + ' 造成 ' + amount + '点持续伤害 / 层';
         case 'resource_drain': return '每 ' + seconds(buff.interval ?? 20) + ' 流失 ' + amount + '点资源';
-        default: return values.some((value) => value !== 0) ? '控制 / 机制强度 ' + amount : '';
+        default: return '';
       }
     }
     function statusApplication(effect, skill) {
       const buff = BUFFS[effect.key];
-      if (!buff) return effect.key || '';
+      if (!buff) return '';
       const duration = finite(effect.duration) > 0 ? effect.duration : buff.duration ?? 20;
       const values = Array.from({ length: maxRank(skill) }, (_, i) => {
         const magnitude = finite(effect.strength ?? effect.amount) + i * finite(effect.perRank);
@@ -484,8 +508,13 @@
     function statusApplications(skill) {
       const lines = [];
       for (const effect of skill.effects || []) {
-        if (['buff', 'toggle_buff'].includes(effect.type)) lines.push((effect.type === 'toggle_buff' ? '切换开启时 · ' : '') + (SUBJECTS[effect.target || 'self'] || effect.target) + '：' + statusApplication(effect, skill) + (effect.condition ? ' 前提：' + conditionText(effect.condition) + '。' : ''));
-        if (effect.type === 'object') for (const impact of objectImpacts(effect)) lines.push('弹体' + ({ hit: '命中', direct: '直接命中', bank: '折射命中', fooled: '诱骗命中', return: '回弹命中' }[impact.scope || 'hit'] || impact.scope) + '：' + statusApplication(impact, skill));
+        const requirement = conditionText(effect.condition);
+        if (effect.condition && effect.condition.type !== 'always' && !requirement) continue;
+        if (['buff', 'toggle_buff'].includes(effect.type) && BUFFS[effect.key]) lines.push((effect.type === 'toggle_buff' ? '切换开启时 · ' : '') + (SUBJECTS[effect.target || 'self'] || '目标') + '：' + statusApplication(effect, skill) + (requirement ? ' 前提：' + requirement + '。' : ''));
+        if (effect.type === 'object') for (const impact of objectImpacts(effect)) {
+          const event = { hit: '命中', direct: '直接命中', bank: '折射命中', fooled: '诱骗命中', return: '回弹命中' }[impact.scope || 'hit'];
+          if (event && BUFFS[impact.key]) lines.push('弹体' + event + '：' + statusApplication(impact, skill));
+        }
       }
       return lines;
     }
@@ -503,7 +532,7 @@
         const statusLines = statusApplications(skill);
         applications.hidden = !statusLines.length;
         applications.replaceChildren(el('small', {}, '状态参数 · 基础强度与施加时长'), ...statusLines.map((line) => el('p', {}, rich(rankText(line, rank, skill)))));
-        rulesList.replaceChildren(...ruleLines(skill).map((line) => el('li', {}, rich(rankText(line, rank, skill)))));
+        rulesList.replaceChildren(...ruleLines(skill, hero).map((line) => el('li', {}, rich(rankText(line, rank, skill)))));
       }
       updateDescription();
       const max = maxRank(skill);
@@ -524,7 +553,7 @@
       const buff = BUFFS[id];
       const type = isNegative(buff) ? 'debuff' : 'buff';
       const stats = Object.entries(buff.stats || {}).map(([key, value]) => (STAT_LABELS[key] || key) + ' ' + (finite(value) >= 0 ? '+' : '') + (PERCENT_STATS.has(key) ? percent(value) : key === 'health_regen' || key === 'mana_regen' ? fmt(finite(value) * 5) : fmt(value))).join('，');
-      const description = buff.mechanic === 'grievous' ? '降低受到的治疗，不削减已有或新获得的护盾。净化负面状态可解除。' : id === 'skeleton_stride_040' ? '远距普攻命中后获得短暂移速加成，当前默认强度固定为 15%。具体持续时间以技能施加参数为准。' : buff.description || '按技能规则生效。';
+      const description = buff.description || '';
       const power = statusPowerText(buff, [finite(buff.strength)]);
       return el('article', { class: 'status-card ' + type, 'data-status-id': id }, relation ? el('div', { class: 'status-relation' }, [...relation].join(' / ')) : null, el('h4', {}, buff.name || id, el('span', {}, type === 'debuff' ? 'DEBUFF' : 'BUFF')), el('p', {}, rich(description)), power ? el('p', {}, rich('默认强度：' + power + '。')) : null, el('p', { class: 'status-rule' }, rich('默认 ' + seconds(buff.duration ?? 20) + ' · 上限 ' + fmt(buff.maxStacks ?? 1) + ' 层' + (buff.tenacity ? ' · 受韧性影响' : ' · 不受韧性缩短') + (stats ? '\n属性：' + stats : ''))));
     }
@@ -578,7 +607,7 @@
     $('printGuide').addEventListener('click', () => window.print());
     $('edition').replaceChildren(el('b', {}, 'FABRIC ' + DATA.meta.version), el('br'), 'MC ' + DATA.meta.minecraft, el('span', { class: 'edition-extra' }, ' / OFFLINE'));
     $('summary').replaceChildren(...[['heroCount', '英雄'], ['skillCount', '技能记录'], ['statusCount', '种状态']].map(([key, label]) => el('span', {}, el('strong', {}, DATA.meta[key]), label)), el('span', { class: 'legend' }, el('span', { class: 'token-number' }, '数值'), el('span', { class: 'token-buff' }, 'Buff'), el('span', { class: 'token-debuff' }, 'Debuff')));
-    $('provenance').replaceChildren('SOURCE / ' + DATA.meta.source, el('br'), 'FABRIC ' + DATA.meta.version + ' · DESIGN V' + DATA.meta.designVersion + ' · SHA256 ' + DATA.meta.sourceDigest, el('br'), '单文件离线图鉴 · 数据与图标内嵌 · 无模型、动画、外部请求或配置写入');
+    $('provenance').replaceChildren('SOURCE / ' + DATA.meta.source, el('br'), 'FABRIC ' + DATA.meta.version + ' · DESIGN V' + DATA.meta.designVersion + (DATA.meta.sourceDigest ? ' · SHA256 ' + DATA.meta.sourceDigest : ''), el('br'), '单文件离线图鉴 · 数据与图标内嵌');
     function readHash() {
       const id = location.hash.slice(1).replace(/^hero-/, '');
       if (DATA.professions[id]) { state.selected = id; state.view = 'hero'; }

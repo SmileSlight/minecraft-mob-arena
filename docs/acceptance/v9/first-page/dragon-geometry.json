@@ -1,0 +1,50 @@
+{
+  "units": "Minecraft blocks",
+  "verification": "Produced mesh and atlas measurements, static bind pose",
+  "forms": {
+    "ender_dragon": {
+      "oldChestShellXYZ": [
+        0.455,
+        0.42,
+        1.404
+      ],
+      "newChestShellXYZ": [
+        0.91,
+        0.84,
+        2.808
+      ],
+      "chestSizeRatio": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "oldSpan": 8.9946,
+      "newSpan": 7.128,
+      "oldMiddleWingSweepDeg": -12.95,
+      "newMiddleWingSweepDeg": 56.14,
+      "angleConvention": "positive aft of the span axis"
+    },
+    "ender_dragon_grounded": {
+      "oldChestShellXYZ": [
+        0.455,
+        0.42,
+        1.404
+      ],
+      "newChestShellXYZ": [
+        0.91,
+        0.84,
+        2.808
+      ],
+      "chestSizeRatio": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "oldSpan": 2.4946,
+      "newSpan": 2.9046,
+      "oldMiddleWingSweepDeg": 70.41,
+      "newMiddleWingSweepDeg": 70.41,
+      "angleConvention": "positive aft of the span axis"
+    }
+  }
+}

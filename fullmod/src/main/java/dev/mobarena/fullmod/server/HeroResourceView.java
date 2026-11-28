@@ -34,7 +34,7 @@ public final class HeroResourceView {
                     row.addProperty("durationTicks", magazine.reloadTicks());
                     row.addProperty("bonusPercent", magazine.nextShotBoost() * 100);
                     text(row, "前三发散矢，最后一发终章礼炮；空仓后自动换弹。",
-                            "弹数与换弹进度由服务端真实弹仓同步。银色槽为散矢，红金槽为最后一发礼炮。换弹期间可以移动和施法。"
+                            "银色槽为散矢，红金槽为最后一发礼炮。换弹期间可以移动和施法。"
                                     + (magazine.nextShotBoost() > 0 ? "下一发受到滑步装填强化。" : ""));
                     resources.add(row);
                     if (magazine.salvo()) {
@@ -43,7 +43,7 @@ public final class HeroResourceView {
                         salvo.addProperty("segmentCount", magazine.salvoCapacity());
                         salvo.addProperty("state", "deployed");
                         salvo.addProperty("remainingTicks", magazine.salvoTicksLeft());
-                        text(salvo, "左键每次发射一炮，再按大招键收炮。", "架炮期间锁定移动；剩余炮弹与架炮时限均由服务端同步。右键保留普攻指令，不会代替左键发炮。硬控会打断架炮。");
+                        text(salvo, "左键每次发射一炮，再按大招键收炮。", "架炮时无法移动。硬控制会打断架炮。");
                         resources.add(salvo);
                     }
                 }
@@ -57,9 +57,8 @@ public final class HeroResourceView {
                     primary(row, actor, now);
                     row.add("thresholds", thresholds(empower));
                     if (actor.heroId.equals("creeper")) row.add("tickSeparators", thresholds(50));
-                    text(row, "攻击或受击积攒怒气，达到阈值强化技能。", "此条读取真实怒气；当前配置的强化阈值为" + rounded(empower) + "。"
-                            + (actor.heroId.equals("creeper") ? "50点仅为参考分隔刻度，不触发强化。" : "")
-                            + "刻度不代替冷却、等级、目标或施法前资源判断。");
+                    text(row, "攻击或受击积攒怒气，达到阈值强化技能。", "达到" + rounded(empower) + "点怒气后，"
+                            + (actor.heroId.equals("piglin_brute") ? "获得赤金狂呼。" : "此时施放" + (actor.heroId.equals("creeper") ? "高压壳" : "泄压黑盾") + "可强化下一次大招。"));
                     resources.add(row);
                 }
                 case "ravager" -> {
@@ -71,7 +70,7 @@ public final class HeroResourceView {
                     row.addProperty("enabled", skills.resourceSkillEnabled("cracks"));
                     row.addProperty("regenPer5", Math.max(0, rate) * 5);
                     row.addProperty("decayPer5", Math.max(0, -rate) * 5);
-                    text(row, "挑击、挡箭与冲撞积势，满势强化下一次普攻或撞击。", "冲势上限100；纯移动每秒积攒10点，停步2秒后每秒衰减10点。挑击每命中一名敌方英雄获得25点，正面每挡下一次弹道获得35点，大招每撞到一名敌人获得30点。满势普攻或撞击消耗全部冲势，附加伤害与小幅击退。增长和衰减提示读取服务端实际移动与等待时钟。");
+                    text(row, "挑击、挡箭与冲撞积势，满势强化下一次普攻或撞击。", "冲势上限100；纯移动每秒积攒10点，停步2秒后每秒衰减10点。挑击每命中一名敌方英雄获得25点，正面每挡下一次弹道获得35点，大招每撞到一名敌人获得30点。满势普攻或撞击消耗全部冲势，附加伤害与小幅击退。");
                     resources.add(row);
                 }
                 case "skeleton_horse_rider" -> {
@@ -93,7 +92,7 @@ public final class HeroResourceView {
                     primary(row, actor, now);
                     row.add("thresholds", thresholds(hot, overheat));
                     row.addProperty("state", heat >= overheat ? "overheat" : heat >= hot ? "hot" : "cool");
-                    text(row, "施法升温，散热后再战；高热有反噬风险。", "热量达到" + rounded(overheat) + "时按现有过热被动结算反噬并扣除热量；达到" + rounded(hot) + "进入高热提示。此条为职业热量，不是法力。");
+                    text(row, "施法升温，散热后再战；高热有反噬风险。", "达到" + rounded(hot) + "点热量时技能伤害提高。达到" + rounded(overheat) + "点时灼伤自身并排出热量。");
                     resources.add(row);
                 }
                 case "piglin" -> {
@@ -104,7 +103,7 @@ public final class HeroResourceView {
                     row.addProperty("segmentCount", 5);
                     row.addProperty("stacks", Math.clamp((int)Math.floor(gold / step), 0, 5));
                     row.add("thresholds", thresholds(20, 40, 60, 80, 100));
-                    text(row, "普攻击杀赚金粒，易物或清算支付金粒。", "战斗金粒与商店金币完全独立。每满20点对应一档总清算；当前档数仅是金粒条件，不代表目标、等级或冷却条件已经满足。");
+                    text(row, "普攻击杀赚金粒，易物或清算支付金粒。", "战斗金粒与商店金币完全独立。每满20点对应一档总清算；对黄金悬赏的目标发动清算时，会消耗全部金粒。");
                     resources.add(row);
                 }
                 case "panda" -> {
@@ -113,7 +112,7 @@ public final class HeroResourceView {
                     var row = item("panda_tai_chi", "太极劲", "segments", count, maximum, count >= maximum,
                             statusColor(key, "#E1CE9C"), "status:panda_tai_chi_v6");
                     status(row, player, key, count, maximum);
-                    text(row, "受近敌攻击积劲，满劲后反手出拳。", "当前" + count + "/" + maximum + "层；满层后下一次普攻释放太极重拳并消耗全部层数。剩余状态时间由服务端同步，不在客户端计数普攻。");
+                    text(row, "受近敌攻击积劲，满劲后反手出拳。", "当前" + count + "/" + maximum + "层；满层后下一次普攻释放太极重拳并消耗全部层数。");
                     resources.add(row);
                 }
                 case "chicken_jockey" -> {
@@ -129,7 +128,7 @@ public final class HeroResourceView {
                             actual >= maximum, "#EABE6F", "ArenaSummons.count:owned_chickens");
                     row.addProperty("actualCount", actual); row.addProperty("radius", radius);
                     row.addProperty("segmentCount", maximum); row.addProperty("statusKey", "chicken_flock_v6");
-                    text(row, "自己的近距战鸡强化移速与攻速。", "服务端当前计算自己召唤的战鸡，范围" + rounded(radius) + "格，最多" + maximum + "只；不包含其他友军的小鸡或野生鸡。实际范围内存活战鸡" + actual + "只。");
+                    text(row, "自己的近距战鸡强化移速与攻速。", "周围" + rounded(radius) + "格内，每只自己召唤的存活战鸡提供一层加成，最多" + maximum + "层。当前范围内共有" + actual + "只。");
                     resources.add(row);
                 }
                 case "stray" -> {
@@ -140,7 +139,7 @@ public final class HeroResourceView {
                             enabled && progress == every - 1, "#A6E7F6", "ArenaSkills.basicHits%attackEvery");
                     row.addProperty("segmentCount", every); row.addProperty("hitsUntilProc", every - progress);
                     row.addProperty("enabled", enabled);
-                    text(row, "每第三次有效普攻命中附加寒霜减速。", "当前有效普攻周期" + progress + "/" + every + "，再命中" + (every - progress) + "次触发寒霜。以服务端实际命中计数，不把空挥或发射次数算作命中。");
+                    text(row, "每第三次有效普攻命中附加寒霜减速。", "当前有效普攻周期" + progress + "/" + every + "，再命中" + (every - progress) + "次触发寒霜。");
                     resources.add(row);
                 }
                 case "mutant_zombie" -> {
@@ -149,7 +148,7 @@ public final class HeroResourceView {
                     var row = item("mutant_frenzy", "巨躯狂化", "segments", count, maximum, count >= maximum,
                             statusColor(key, "#A5C66B"), "status:mutant_zombie_frenzy_v6");
                     status(row, player, key, count, maximum);
-                    text(row, "付出生命积累狂化，层数独立计时。", "当前" + count + "/" + maximum + "层。每层按现有被动提高韧性并回复已损生命；层数和剩余时间由真实状态读取，不根据模型变化推算。");
+                    text(row, "付出生命积累狂化，层数独立计时。", "当前" + count + "/" + maximum + "层。每层提高韧性，并根据已损失的生命持续回复。");
                     resources.add(row);
                 }
                 case "iron_golem" -> {
@@ -160,13 +159,13 @@ public final class HeroResourceView {
                     row.addProperty("bonusArmor", finite(skills.healthResistance("armor")));
                     row.addProperty("bonusMagicResist", finite(skills.healthResistance("magicResist")));
                     row.add("thresholds", thresholds(20, 40, 60, 80));
-                    text(row, "每损失20%生命增加一阶耐久裂纹。", "当前" + steps + "/4阶，现有实现每失去20%最大生命加一阶，最多四阶；被动被停用或未解锁时阶数为零。护甲加成" + rounded(skills.healthResistance("armor")) + "，魔抗加成" + rounded(skills.healthResistance("magicResist")) + "。");
+                    text(row, "每损失20%生命增加一阶耐久裂纹。", "当前" + steps + "/4阶。护甲加成" + rounded(skills.healthResistance("armor")) + "，魔抗加成" + rounded(skills.healthResistance("magicResist")) + "。");
                     resources.add(row);
                 }
                 case "warden" -> targets(resources, player, actor.hero, "sculk_echo", "声纹", 3,
-                        "叠满声纹后可触发强化追猎或音爆。", "条附着于敌方受术者；声纹阈值由真实服务端状态判定，净化或消费后立即清除。");
+                        "叠满声纹后可触发强化追猎或音爆。", "敌人身上有两层声纹时可被循声索拉回，三层时可被贯岩音爆锁定。净化负面状态可清除声纹。");
                 case "cave_spider" -> targets(resources, player, actor.hero, "poison", "毒伤", 4,
-                        "敌方毒层越高，毒爆联动越强。", "条附着于敌方受术者；层数是技能判断实际读取的毒伤总层数，最多四层，净化后立即清除。");
+                        "敌方毒层越高，毒爆联动越强。", "毒伤最多叠加四层。叠满后使敌人受到破坏和重伤，净化负面状态可清除毒伤。");
                 default -> { }
             }
         }

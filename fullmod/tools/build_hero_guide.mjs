@@ -135,7 +135,7 @@ function canonical(value) {
   return Object.fromEntries(Object.keys(value).sort(compare).map(key => [key, canonical(value[key])]));
 }
 
-export async function buildHeroGuideData() {
+export async function buildHeroGuideData({ includeFingerprint = true } = {}) {
   const gradle = await readFile(path.join(fullmod, 'build.gradle'), 'utf8');
   const version = gradle.match(/^\s*version\s*=\s*(['"])([^'"\r\n]+)\1\s*$/m)?.[2];
   const minecraft = gradle.match(/^\s*minecraft\s+(['"])com\.mojang:minecraft:([^'"\r\n]+)\1\s*$/m)?.[2];
@@ -165,7 +165,7 @@ export async function buildHeroGuideData() {
   // Only combat records and their 2D icons enter this payload; no catalog skin/FX geometry.
   const source = 'Fabric resources: fullmod/src/main/resources/data';
   const content = canonical({ version, minecraft, designVersion, source, professions, buffs });
-  const sourceDigest = createHash('sha256').update(JSON.stringify(content)).digest('hex');
+  const sourceDigest = includeFingerprint ? createHash('sha256').update(JSON.stringify(content)).digest('hex') : undefined;
   return {
     meta: { version, minecraft, designVersion, sourceDigest,
       heroCount: Object.keys(professions).length, skillCount, statusCount: Object.keys(buffs).length, source },
@@ -174,11 +174,11 @@ export async function buildHeroGuideData() {
   };
 }
 
-export async function renderHeroGuide() {
+export async function renderHeroGuide(options) {
   const template = await readFile(templateFile, 'utf8');
   if (template.split(marker).length !== 2)
     throw new Error(`${relative(templateFile)}: expected exactly one ${marker} placeholder`);
-  const data = await buildHeroGuideData();
+  const data = await buildHeroGuideData(options);
   const escapes = { '<': '\\u003c', '>': '\\u003e', '&': '\\u0026', '\u2028': '\\u2028', '\u2029': '\\u2029' };
   const json = JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, value => escapes[value]);
   return { data, html: template.replace(marker, () => json) };
@@ -186,10 +186,10 @@ export async function renderHeroGuide() {
 
 async function main() {
   const args = process.argv.slice(2);
-  if (args.length > 1 || args.length === 1 && args[0] !== '--check')
-    throw new Error('Usage: node fullmod/tools/build_hero_guide.mjs [--check]');
-  const { data, html } = await renderHeroGuide();
-  if (args[0] === '--check') {
+  if (args.some(arg => !['--check', '--skip-fingerprints'].includes(arg)))
+    throw new Error('Usage: node fullmod/tools/build_hero_guide.mjs [--check] [--skip-fingerprints]');
+  const { data, html } = await renderHeroGuide({ includeFingerprint: !args.includes('--skip-fingerprints') });
+  if (args.includes('--check')) {
     const stale = [];
     const expected = Buffer.from(html, 'utf8');
     for (const file of outputs) {
@@ -205,9 +205,8 @@ async function main() {
   }
   const iconCount = Object.values(data.professions).reduce((count, hero) =>
     count + Object.values(hero.skills).filter(skill => skill.guideIcon).length, 0);
-  console.log(`${args[0] === '--check' ? 'Checked' : 'Generated'} hero guide: ${data.meta.heroCount} professions, `
-    + `${data.meta.skillCount} skills, ${data.meta.statusCount} statuses, ${iconCount} embedded skill icons; `
-    + `source SHA256 ${data.meta.sourceDigest}`);
+  console.log(`${args.includes('--check') ? 'Checked' : 'Generated'} hero guide: ${data.meta.heroCount} professions, `
+    + `${data.meta.skillCount} skills, ${data.meta.statusCount} statuses, ${iconCount} embedded skill icons`);
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {

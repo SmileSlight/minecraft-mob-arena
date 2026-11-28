@@ -1,6 +1,6 @@
 {
   "name": "眩晕",
-  "description": "无法主动移动、普攻或施法。队友可用铁傀儡的「虞美人之誓」解除眩晕。控制净化或负面净化均可解除。",
+  "description": "无法主动移动、普攻或施法。控制净化或负面净化可解除。",
   "kind": "debuff",
   "mechanic": "stun",
   "strength": 0,

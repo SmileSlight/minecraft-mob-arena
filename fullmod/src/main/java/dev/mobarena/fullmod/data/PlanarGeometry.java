@@ -11,6 +11,25 @@ public final class PlanarGeometry {
 
     private PlanarGeometry() {}
 
+    /** Closest XZ approach of a camera ray while it passes through the selectable body height.
+     *  The ray has already been shortened at the first visible block. This is cursor picking only. */
+    public static double cursorBodyTime(Vec3 from, Vec3 end, double x, double z, double bottom, double top) {
+        double dy = end.y - from.y;
+        double near = 0, far = 1;
+        if (Math.abs(dy) < EPSILON) {
+            if (from.y < bottom || from.y > top) return Double.POSITIVE_INFINITY;
+        } else {
+            double a = (bottom - from.y) / dy, b = (top - from.y) / dy;
+            near = Math.max(0, Math.min(a, b));
+            far = Math.min(1, Math.max(a, b));
+            if (near > far) return Double.POSITIVE_INFINITY;
+        }
+        double dx = end.x - from.x, dz = end.z - from.z;
+        double lengthSquared = dx * dx + dz * dz;
+        if (lengthSquared < EPSILON) return near;
+        return Math.clamp(((x - from.x) * dx + (z - from.z) * dz) / lengthSquared, near, far);
+    }
+
     /** First contact along a closed line segment with a closed circle. Infinity represents a miss. */
     public static double segmentContact(double x0, double z0, double x1, double z1, double x, double z, double radius) {
         double ox = x - x0, oz = z - z0, radiusSqr = radius * radius;

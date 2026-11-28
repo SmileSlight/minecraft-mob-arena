@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.SceneStatusPackets;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,9 +19,15 @@ import net.minecraft.world.phys.Vec3;
 /** Exact server-owned temporary cells. Decorative seams never infer ownership from nearby blocks. */
 public final class ClientTerrain {
     public record Sample(int actor, long serial, String hero, String skill, String material, Vec3 origin,
-                         Vec3 direction, List<Vec3> cells, double age, double remaining) {}
+                         Vec3 direction, List<Vec3> cells, double age, double remaining, double radius) {
+        public Sample(int actor, long serial, String hero, String skill, String material, Vec3 origin,
+                      Vec3 direction, List<Vec3> cells, double age, double remaining) {
+            this(actor, serial, hero, skill, material, origin, direction, cells, age, remaining, 0);
+        }
+        public boolean web() { return material.equals("cave_web"); }
+    }
     private record Key(int actor, long serial) {}
-    private record Wall(Sample sample, long tick, double born, double until) {}
+    private record Wall(Sample sample, JsonObject webArea, long tick, double born, double until) {}
     private static final Map<Key, Wall> WALLS = new LinkedHashMap<>();
     private static ClientLevel world;
     private ClientTerrain() {}
@@ -38,22 +45,27 @@ public final class ClientTerrain {
             if (cells.size() > 384) throw new IllegalArgumentException("Too many temporary cells");
             String hero = data.get("hero").getAsString(), skill = data.get("skill").getAsString();
             String material = data.get("material").getAsString();
-            if (ClientRoster.skill(hero, skill).isEmpty() || !List.of("prismarine", "dark_prismarine", "packed_ice", "obsidian", "bamboo_block").contains(material))
+            JsonObject definition = ClientRoster.skill(hero, skill);
+            boolean web = material.equals("cave_web") && hero.equals("cave_spider") && skill.equals("mine");
+            if (definition.isEmpty() || !web && !List.of("prismarine", "dark_prismarine", "packed_ice", "obsidian", "bamboo_block").contains(material))
                 throw new IllegalArgumentException("Unknown temporary terrain binding");
+            double radius = web ? data.get("radius").getAsDouble() : 0;
+            if (web && (!Double.isFinite(radius) || radius <= 0 || radius > 64)) throw new IllegalArgumentException("Invalid web radius");
             long born = data.get("born").getAsLong(), until = data.get("until").getAsLong();
             if (born > cue.tick() || until <= cue.tick() || until - born > 12000) throw new IllegalArgumentException("Invalid terrain lease");
             Vec3 origin = vector(data.get("origin")), direction = vector(data.get("direction")).normalize();
             List<Vec3> positions = new ArrayList<>(cells.size());
             for (var cell : cells) {
                 Vec3 point = vector(cell);
-                if (point.x != Math.rint(point.x) || point.y != Math.rint(point.y) || point.z != Math.rint(point.z))
+                if (point.x != Math.rint(point.x) || !web && point.y != Math.rint(point.y) || point.z != Math.rint(point.z))
                     throw new IllegalArgumentException("Terrain cell is not a block coordinate");
-                positions.add(point.add(.5, .5, .5));
+                positions.add(point.add(.5, web ? .016 : .5, .5));
             }
             double now = world.getGameTime();
-            Sample sample = new Sample(cue.actor(), cue.serial(), hero, skill, material, origin, direction, List.copyOf(positions), 0, 0);
+            Sample sample = new Sample(cue.actor(), cue.serial(), hero, skill, material, origin, direction, List.copyOf(positions), 0, 0, radius);
             if (WALLS.size() >= 256 && before == null) WALLS.remove(WALLS.keySet().iterator().next());
-            WALLS.put(key, new Wall(sample, cue.tick(), now - (cue.tick() - born), now + (until - cue.tick())));
+            WALLS.put(key, new Wall(sample, web ? ClientRoster.object(definition, "area") : null,
+                    cue.tick(), now - (cue.tick() - born), now + (until - cue.tick())));
         } catch (RuntimeException invalid) {
             WALLS.remove(key);
         }
@@ -72,9 +84,8 @@ public final class ClientTerrain {
         List<Sample> result = new ArrayList<>(WALLS.size());
         for (Wall wall : WALLS.values()) {
             if (wall.until <= frameTick) continue;
-            Sample source = wall.sample;
-            result.add(new Sample(source.actor, source.serial, source.hero, source.skill, source.material, source.origin,
-                    source.direction, source.cells, Math.max(0, frameTick - wall.born), wall.until - frameTick));
+            Sample sample = sample(wall, frameTick);
+            if (!sample.cells.isEmpty()) result.add(sample);
         }
         return result;
     }
@@ -83,10 +94,26 @@ public final class ClientTerrain {
         sameWorld();
         Wall wall = WALLS.get(new Key(actor, serial));
         if (world == null || wall == null || wall.until <= world.getGameTime() || !wall.sample.material.equals(material)) return List.of();
-        return wall.sample.cells.stream().filter(point -> {
+        return sample(wall, world.getGameTime()).cells;
+    }
+
+    private static Sample sample(Wall wall, double frameTick) {
+        Sample source = wall.sample;
+        double age = Math.max(0, frameTick - wall.born);
+        Vec3 center = source.web() ? SkillShapeGeometry.advanceCenter(wall.webArea, source.origin, source.direction, age) : source.origin;
+        List<Vec3> live = source.cells.stream().filter(point -> {
+            if (source.web()) {
+                double dx = point.x - center.x, dz = point.z - center.z;
+                if (dx * dx + dz * dz > source.radius * source.radius) return false;
+                BlockPos floor = BlockPos.containing(point.x, point.y - .018, point.z);
+                return world.hasChunkAt(floor) && !world.getBlockState(floor).isAir()
+                        && CombatVisibility.region(Minecraft.getInstance(), point);
+            }
             BlockPos pos = BlockPos.containing(point);
-            return world.hasChunkAt(pos) && BuiltInRegistries.BLOCK.getKey(world.getBlockState(pos).getBlock()).getPath().equals(material);
+            return world.hasChunkAt(pos) && BuiltInRegistries.BLOCK.getKey(world.getBlockState(pos).getBlock()).getPath().equals(source.material);
         }).toList();
+        return new Sample(source.actor, source.serial, source.hero, source.skill, source.material, center,
+                source.direction, live, age, wall.until - frameTick, source.radius);
     }
 
     private static Vec3 vector(JsonElement value) {

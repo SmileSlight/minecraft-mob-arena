@@ -1,6 +1,6 @@
 {
   "name": "劫掠硬甲",
-  "description": "每层提高10点护甲，持续4秒，上限两层；不由受击或普攻刷新。",
+  "description": "滑步后每层提供10点护甲，持续4秒，最多叠加2层。",
   "kind": "buff",
   "mechanic": "none",
   "duration": 80,

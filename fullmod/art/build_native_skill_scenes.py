@@ -154,8 +154,10 @@ def faces(part):
 def validate_scene(value, where, buffs):
     finite(value, where)
     visual = value.get('visual', {})
-    if not isinstance(visual, dict) or set(visual) - {'castTicks', 'impactTicks', 'fieldTailTicks', 'tailHold', 'particles'}:
+    if not isinstance(visual, dict) or set(visual) - {'castTicks', 'impactTicks', 'fieldTailTicks', 'tailHold', 'particles', 'layered'}:
         raise ValueError(f'{where}: unknown visual lifetime fields')
+    if 'layered' in visual and not isinstance(visual['layered'], bool):
+        raise ValueError(f'{where}: layered must be a boolean')
     for key, maximum in (('castTicks',80), ('impactTicks',80), ('fieldTailTicks',40)):
         if key in visual and (not isinstance(visual[key], int) or not 0 <= visual[key] <= maximum):
             raise ValueError(f'{where}: invalid cosmetic {key}')
@@ -163,7 +165,8 @@ def validate_scene(value, where, buffs):
         raise ValueError(f'{where}: invalid cosmetic hold fraction')
     for stage, accent in visual.get('particles', {}).items():
         if stage not in {'cast','impact','projectile','field','residue'} or not isinstance(accent,dict) or accent.get('type') not in {
-                'ash','smoke','flame','electric','snow','splash','crit','spore','soul','cloud'}:
+                'ash','smoke','flame','electric','snow','splash','crit','spore','soul','cloud',
+                'wax','honey','slime','dragon_breath','bubble_pop'}:
             raise ValueError(f'{where}: invalid bounded particle accent')
         if not isinstance(accent.get('count'),int) or not 0 <= accent['count'] <= 12:
             raise ValueError(f'{where}: particle accent exceeds per-event budget')

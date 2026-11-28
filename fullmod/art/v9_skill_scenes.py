@@ -10,6 +10,8 @@ from copy import deepcopy
 import math
 
 import v8_skill_scenes as v8
+import v9_page_one_a
+import v9_page_one_b
 from vfx_scene_primitives import Mesh, STAGES, layer, scene
 
 
@@ -515,6 +517,12 @@ def build(hero, skill, rule, legacy_scene=None):
         f'actual footprint={area.get("shape","none")}/{anchor or "none"}; duration={duration}; particles are bounded accents only'],**stages)
     value['visual']=dict(castTicks=16 if rule.get('slot',0)>0 else 10,impactTicks=14,
                          fieldTailTicks=tail,tailHold=.35,particles=particles)
+    for author in (v9_page_one_a, v9_page_one_b):
+        if hero in author.HEROES:
+            author.apply(hero, skill, rule, value, old)
+            value['visual']['layered'] = True
+            value['features'].append('First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events.')
+            break
     return value
 
 
@@ -529,6 +537,12 @@ def shared_shields(existing):
 
 def shield_overrides(heroes, existing, shared):
     result=v8.shield_overrides(heroes,existing,shared)
+    # These leases already carry the source hero's luminous protection. Let a
+    # few wax flakes, sparks or bubbles follow the same recipient and expiry.
+    for hero, accent in {'bee':'wax', 'charged_creeper':'electric', 'creeper':'smoke',
+                         'drowned':'bubble_pop', 'elder_guardian':'splash'}.items():
+        for shield in result.get(hero, {}).values():
+            shield['visual'] = {'particles': {'field': {'type': accent, 'count': 1}}}
     if 'wither' in result:
         ribs=Mesh('#514C50')
         for sign in (-1,1):
@@ -566,19 +580,20 @@ def status(key, rule, legacy_scene):
             ['Design 9 chorus ash only; actual three heads belong to the costume action rig'],
             field=[layer('v9-chorus-coal-ash-no-duplicate-heads',_chips('#77736A',8),space='actor',offset=(0,1.7,0),scale=(1.5,.7,1.1),motion='flutter')])
     if key in {'cave_spider_stride_v9','cave_spider_web_stride_v9'}:
-        return scene('docs/art-concepts/skill-vfx/10-cave-spider-vfx.jpg',
-            ['Design 9 real web-stride recipient: dark-green silk fibres, no invulnerability or shield'],
-            field=[layer('v9-real-cave-stride-silk',_silk('cave_spider',{},projectile=True),space='actor',offset=(0,.24,-.3),motion='flutter')])
+        return v9_page_one_a.stride_status(key)
     if key=='slime_bank_shot_knockback_v9':
         return scene('docs/art-concepts/skill-vfx/28-slime-vfx.jpg',
             ['Design 9 real empowered-basic knockback state: tangible gel coating, no extra flying ball'],
             field=[layer('v9-real-slime-knockback-gel-coating',_gel({}),space='actor',offset=(0,.6,.25),scale=(.55,.7,.5),motion='wave')])
     # Keep other real status identities, but no perpetual spinning light annuli.
     result=deepcopy(old)
+    if key in v9_page_one_b.STATUS_KEYS:
+        return v9_page_one_b.apply_status(key,rule,result,old)
     if result.get('hidden'):return result
     for stage,items in result['stages'].items():
         for item in items:
             if item.get('motion') in {'spin','orbit','ripple','coil'}:item['motion']='still'
             item['mesh']=[p for p in item['mesh'] if p['kind'] not in {'ring','arc'}]
         result['stages'][stage]=[item for item in items if item['mesh']]
+    v9_page_one_a.apply_status(key,rule,result,old)
     return result

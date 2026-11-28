@@ -37,6 +37,42 @@ public final class SkillShapeGeometry {
         return area;
     }
 
+    /** The launch heading and origin stay fixed for the entire ground-field lease, including late replay. */
+    public static Vec3 advanceCenter(JsonObject area, Vec3 origin, Vec3 heading, double age) {
+        JsonObject advance = obj(area, "advance");
+        double elapsed = age - num(area, "delay", 0);
+        double fraction = Math.clamp(elapsed / Math.max(1, num(advance, "ticks", 1)), 0, 1);
+        return origin.add(heading.multiply(1, 0, 1).normalize().scale(num(advance, "distance", 0) * fraction));
+    }
+
+    private static int lastFieldPulse(JsonObject area) {
+        int start = integer(area, "delay", 0), every = Math.max(1, integer(area, "every", 1));
+        int active = integer(area, "duration", 1) - 1 - start;
+        return start + active / every * every;
+    }
+
+    /** Broad phase for auto-aim only. The web remains visible between damage pulses. */
+    public static double advancePulseReach(JsonObject area) {
+        Vec3 end = advanceCenter(area, Vec3.ZERO, new Vec3(0, 0, 1), lastFieldPulse(area));
+        return end.z + num(area, "radius", 0);
+    }
+
+    /** Check the same feet and tile centers as the live field, at actual damage ticks only. */
+    public static boolean advanceCanHit(JsonObject area, Vec3 origin, Vec3 target) {
+        Vec3 direction = target.subtract(origin).multiply(1, 0, 1).normalize();
+        double radius = num(area, "radius", 0);
+        double tileX = Math.floor(target.x) + .5, tileZ = Math.floor(target.z) + .5;
+        int start = integer(area, "delay", 0), step = Math.max(1, integer(area, "every", 1));
+        int finish = start + integer(obj(area, "advance"), "ticks", 1);
+        for (int age = start, last = lastFieldPulse(area); age <= last; age += step) {
+            Vec3 center = advanceCenter(area, origin, direction, age);
+            if (target.subtract(center).horizontalDistanceSqr() <= radius * radius
+                    && Math.hypot(tileX - center.x, tileZ - center.z) <= radius) return true;
+            if (age >= finish) break;
+        }
+        return false;
+    }
+
     public static double chargeProgress(JsonObject skill, double strength) {
         JsonObject charge = obj(skill, "charge");
         double low = num(charge, "minMultiplier", 1), high = num(charge, "maxMultiplier", low);

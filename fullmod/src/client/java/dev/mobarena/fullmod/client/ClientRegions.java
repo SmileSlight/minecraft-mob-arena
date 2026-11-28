@@ -142,6 +142,8 @@ public final class ClientRegions {
                     direction = ClientRoster.number(area, "originHeight", -1) >= 0 ? look
                             : look.multiply(1, 0, 1).normalize();
                 }
+            } else if (area.has("advance")) {
+                center = SkillShapeGeometry.advanceCenter(area, state.origin, state.heading, age);
             } else if (anchor.equals("lock")) {
                 Entity target = level.getEntity(checkpoint.target());
                 if (target != null) center = target.getPosition((float)Math.clamp(frameTick - level.getGameTime(), 0, 1));

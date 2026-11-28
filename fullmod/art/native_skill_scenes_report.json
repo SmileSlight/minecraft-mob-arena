@@ -9,18 +9,18 @@
   "v7Heroes": 20,
   "v7SkillRecords": 0,
   "v7AuthorCheck": "strict_original_reference_and_changed_authored_stages",
-  "sceneBytes": 2161056,
-  "structureNodes": 204290,
+  "sceneBytes": 2555999,
+  "structureNodes": 242822,
   "structureDepth": 11,
-  "hiddenStatuses": 10,
+  "hiddenStatuses": 9,
   "privateStackStatuses": 4,
   "shields": 8,
   "objects": 5,
   "semanticVisuals": 4,
   "heroShieldScenes": 16,
-  "uniqueSkillGeometries": 149,
+  "uniqueSkillGeometries": 157,
   "maxLayerFaces": 870,
-  "maxStageFaces": 870,
+  "maxStageFaces": 1224,
   "catalogSha256": null,
   "referenceSha256": {
     "docs/art-concepts-v7-monsters/skill-vfx/08-bee-monster-vfx.jpg": null,
@@ -58,6 +58,7 @@
     "docs/art-concepts/skill-vfx/33-zombified-piglin-vfx.jpg": null,
     "docs/art-concepts/skill-vfx/00-shared-shields-and-auras-vfx.jpg": null,
     "docs/art-concepts/skill-vfx/05-wither-vfx.jpg": null,
+    "docs/art-concepts/skill-vfx/03-creeper-vfx.jpg": null,
     "docs/art-concepts/skill-vfx/28-slime-vfx.jpg": null,
     "docs/art-concepts/skill-vfx/10-cave-spider-vfx.jpg": null
   },
@@ -154,7 +155,8 @@
         "Design 9 concrete material route bee.nectar; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -170,9 +172,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 3,
+          "parts": 65,
+          "faces": 406
         },
         "projectile": {
           "layers": 0,
@@ -185,9 +187,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -204,15 +206,16 @@
         "Design 9 concrete material route bee.dust; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/ground; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/ground; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 50,
+          "faces": 310
         },
         "warning": {
           "layers": 0,
@@ -220,9 +223,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 16,
+          "faces": 112
         },
         "projectile": {
           "layers": 0,
@@ -230,14 +233,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 120,
-          "faces": 870
+          "layers": 3,
+          "parts": 177,
+          "faces": 1212
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -254,7 +257,8 @@
         "Design 9 concrete material route bee.wingbeat; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -270,9 +274,9 @@
           "faces": 36
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 3,
+          "parts": 20,
+          "faces": 152
         },
         "projectile": {
           "layers": 0,
@@ -280,14 +284,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 120,
-          "faces": 870
+          "layers": 2,
+          "parts": 144,
+          "faces": 1014
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -304,7 +308,8 @@
         "Design 9 concrete material route bee.flower; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/ground; duration=80; particles are bounded accents only"
+        "actual footprint=sphere/ground; duration=80; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -320,9 +325,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 16,
+          "faces": 112
         },
         "projectile": {
           "layers": 0,
@@ -330,14 +335,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 120,
-          "faces": 870
+          "layers": 3,
+          "parts": 179,
+          "faces": 1224
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -354,15 +359,16 @@
         "Design 9 concrete material route bee.sting; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=cone/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=cone/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 11,
+          "faces": 72
         },
         "warning": {
           "layers": 0,
@@ -370,9 +376,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 44,
+          "faces": 280
         },
         "projectile": {
           "layers": 0,
@@ -380,14 +386,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 120,
-          "faces": 870
+          "layers": 3,
+          "parts": 165,
+          "faces": 1014
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 3,
+          "parts": 30,
+          "faces": 204
         }
       },
       "geometrySha256": null
@@ -404,7 +410,8 @@
         "Design 9 concrete material route blaze.cage; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -420,9 +427,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 3,
+          "parts": 28,
+          "faces": 186
         },
         "projectile": {
           "layers": 0,
@@ -454,7 +461,8 @@
         "Design 9 concrete material route blaze.salvo; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=line/fixed; duration=15; particles are bounded accents only"
+        "actual footprint=line/fixed; duration=15; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -470,9 +478,9 @@
           "faces": 8
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 19,
+          "faces": 132
         },
         "projectile": {
           "layers": 0,
@@ -480,14 +488,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "layers": 4,
+          "parts": 112,
+          "faces": 672
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -504,7 +512,8 @@
         "Design 9 concrete material route blaze.updraft; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -520,9 +529,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 3,
+          "parts": 21,
+          "faces": 184
         },
         "projectile": {
           "layers": 0,
@@ -530,14 +539,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "layers": 2,
+          "parts": 61,
+          "faces": 408
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 22,
+          "faces": 156
         }
       },
       "geometrySha256": null
@@ -554,7 +563,8 @@
         "Design 9 concrete material route blaze.stoke; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -570,9 +580,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 3,
+          "parts": 117,
+          "faces": 832
         },
         "projectile": {
           "layers": 0,
@@ -585,9 +595,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 22,
+          "faces": 176
         }
       },
       "geometrySha256": null
@@ -604,15 +614,16 @@
         "Design 9 concrete material route blaze.furnace; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=cone/fixed; duration=46; particles are bounded accents only"
+        "actual footprint=cone/fixed; duration=46; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 16,
+          "faces": 108
         },
         "warning": {
           "layers": 1,
@@ -620,9 +631,9 @@
           "faces": 44
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 32,
+          "faces": 232
         },
         "projectile": {
           "layers": 0,
@@ -630,14 +641,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "layers": 4,
+          "parts": 129,
+          "faces": 848
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 20,
+          "faces": 160
         }
       },
       "geometrySha256": null
@@ -701,7 +712,8 @@
         "Design 9 concrete material route cave_spider.poison; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -717,9 +729,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "layers": 2,
+          "parts": 13,
+          "faces": 88
         },
         "projectile": {
           "layers": 0,
@@ -732,9 +744,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "layers": 2,
+          "parts": 13,
+          "faces": 92
         }
       },
       "geometrySha256": null
@@ -751,15 +763,16 @@
         "Design 9 concrete material route cave_spider.pinch; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 11,
+          "faces": 76
         },
         "warning": {
           "layers": 0,
@@ -767,9 +780,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "layers": 2,
+          "parts": 13,
+          "faces": 88
         },
         "projectile": {
           "layers": 0,
@@ -782,9 +795,9 @@
           "faces": 702
         },
         "impact": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "layers": 3,
+          "parts": 19,
+          "faces": 124
         }
       },
       "geometrySha256": null
@@ -801,7 +814,8 @@
         "Design 9 concrete material route cave_spider.burrow; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -817,9 +831,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "layers": 3,
+          "parts": 15,
+          "faces": 104
         },
         "projectile": {
           "layers": 0,
@@ -851,7 +865,8 @@
         "Design 9 concrete material route cave_spider.sac; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/ground; duration=50; particles are bounded accents only"
+        "actual footprint=sphere/ground; duration=50; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -862,14 +877,14 @@
           "faces": 0
         },
         "warning": {
-          "layers": 1,
-          "parts": 1,
-          "faces": 36
+          "layers": 2,
+          "parts": 7,
+          "faces": 72
         },
         "cast": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "layers": 2,
+          "parts": 9,
+          "faces": 96
         },
         "projectile": {
           "layers": 0,
@@ -877,14 +892,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 24,
-          "faces": 702
+          "layers": 3,
+          "parts": 55,
+          "faces": 912
         },
         "impact": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "layers": 2,
+          "parts": 19,
+          "faces": 128
         }
       },
       "geometrySha256": null
@@ -901,7 +916,8 @@
         "Design 9 concrete material route cave_spider.mine; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=50; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=80; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -917,9 +933,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "layers": 2,
+          "parts": 19,
+          "faces": 152
         },
         "projectile": {
           "layers": 0,
@@ -928,13 +944,13 @@
         },
         "field": {
           "layers": 1,
-          "parts": 24,
-          "faces": 702
+          "parts": 73,
+          "faces": 474
         },
         "impact": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 56
+          "layers": 2,
+          "parts": 13,
+          "faces": 92
         }
       },
       "geometrySha256": null
@@ -951,7 +967,8 @@
         "Design 9 concrete material route charged_creeper.fuse; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -967,9 +984,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 15,
+          "faces": 124
         },
         "projectile": {
           "layers": 0,
@@ -1001,15 +1018,16 @@
         "Design 9 concrete material route charged_creeper.spark; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 30,
+          "faces": 240
         },
         "warning": {
           "layers": 0,
@@ -1017,9 +1035,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 12,
+          "faces": 96
         },
         "projectile": {
           "layers": 0,
@@ -1027,14 +1045,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 67,
-          "faces": 552
+          "layers": 4,
+          "parts": 116,
+          "faces": 896
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -1051,7 +1069,8 @@
         "Design 9 concrete material route charged_creeper.leap; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=line/fixed; duration=8; particles are bounded accents only"
+        "actual footprint=line/fixed; duration=8; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1067,9 +1086,9 @@
           "faces": 8
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 12,
+          "faces": 96
         },
         "projectile": {
           "layers": 0,
@@ -1077,14 +1096,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 67,
-          "faces": 552
+          "layers": 3,
+          "parts": 74,
+          "faces": 616
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 17,
+          "faces": 144
         }
       },
       "geometrySha256": null
@@ -1101,7 +1120,8 @@
         "Design 9 concrete material route charged_creeper.defuse; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1117,9 +1137,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 3,
+          "parts": 55,
+          "faces": 346
         },
         "projectile": {
           "layers": 0,
@@ -1132,9 +1152,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -1151,15 +1171,16 @@
         "Design 9 concrete material route charged_creeper.overload; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=cross/follow; duration=1; particles are bounded accents only"
+        "actual footprint=cross/follow; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 0,
-          "parts": 0,
-          "faces": 0
+          "layers": 1,
+          "parts": 1,
+          "faces": 12
         },
         "warning": {
           "layers": 1,
@@ -1167,9 +1188,9 @@
           "faces": 24
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 12,
+          "faces": 96
         },
         "projectile": {
           "layers": 0,
@@ -1177,14 +1198,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 67,
-          "faces": 552
+          "layers": 4,
+          "parts": 112,
+          "faces": 816
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 26,
+          "faces": 180
         }
       },
       "geometrySha256": null
@@ -1248,7 +1269,8 @@
         "Design 9 concrete material route charged_creeper.anger_hurt; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1264,9 +1286,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 15,
+          "faces": 124
         },
         "projectile": {
           "layers": 0,
@@ -1298,7 +1320,8 @@
         "Design 9 concrete material route creeper.fuse; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1314,9 +1337,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 18,
+          "faces": 124
         },
         "projectile": {
           "layers": 0,
@@ -1348,15 +1371,16 @@
         "Design 9 concrete material route creeper.spark; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 7,
+          "faces": 112
         },
         "warning": {
           "layers": 1,
@@ -1374,14 +1398,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "layers": 2,
+          "parts": 73,
+          "faces": 480
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -1398,7 +1422,8 @@
         "Design 9 concrete material route creeper.leap; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/follow; duration=41; particles are bounded accents only"
+        "actual footprint=sphere/follow; duration=41; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1414,9 +1439,9 @@
           "faces": 36
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 14,
+          "faces": 112
         },
         "projectile": {
           "layers": 0,
@@ -1448,15 +1473,16 @@
         "Design 9 concrete material route creeper.defuse; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 13,
+          "faces": 88
         },
         "warning": {
           "layers": 0,
@@ -1464,9 +1490,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 70,
+          "faces": 528
         },
         "projectile": {
           "layers": 0,
@@ -1498,7 +1524,8 @@
         "Design 9 concrete material route creeper.overload; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=cross/follow; duration=1; particles are bounded accents only"
+        "actual footprint=cross/follow; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1524,14 +1551,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 49,
-          "faces": 336
+          "layers": 2,
+          "parts": 101,
+          "faces": 624
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 26,
+          "faces": 180
         }
       },
       "geometrySha256": null
@@ -1548,7 +1575,8 @@
         "Design 9 concrete material route creeper.anger_hurt; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1564,9 +1592,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 18,
+          "faces": 124
         },
         "projectile": {
           "layers": 0,
@@ -1645,7 +1673,8 @@
         "Design 9 concrete material route drowned.tines; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/ground; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/ground; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1656,14 +1685,14 @@
           "faces": 0
         },
         "warning": {
-          "layers": 1,
-          "parts": 1,
-          "faces": 36
+          "layers": 2,
+          "parts": 9,
+          "faces": 90
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 16,
+          "faces": 118
         },
         "projectile": {
           "layers": 0,
@@ -1671,14 +1700,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 36,
-          "faces": 288
+          "layers": 2,
+          "parts": 59,
+          "faces": 524
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 28,
+          "faces": 192
         }
       },
       "geometrySha256": null
@@ -1695,7 +1724,8 @@
         "Design 9 concrete material route drowned.riptide; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/follow; duration=7; particles are bounded accents only"
+        "actual footprint=sphere/follow; duration=7; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1711,9 +1741,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 10,
+          "faces": 208
         },
         "projectile": {
           "layers": 0,
@@ -1721,14 +1751,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 36,
-          "faces": 288
+          "layers": 2,
+          "parts": 38,
+          "faces": 432
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 33,
+          "faces": 186
         }
       },
       "geometrySha256": null
@@ -1745,7 +1775,8 @@
         "Design 9 concrete material route drowned.shore; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1761,9 +1792,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 12,
+          "faces": 92
         },
         "projectile": {
           "layers": 0,
@@ -1771,14 +1802,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 36,
-          "faces": 288
+          "layers": 2,
+          "parts": 69,
+          "faces": 556
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 15,
+          "faces": 114
         }
       },
       "geometrySha256": null
@@ -1795,15 +1826,16 @@
         "Design 9 concrete material route drowned.surge; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 7,
+          "faces": 52
         },
         "warning": {
           "layers": 0,
@@ -1811,9 +1843,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 44
+          "layers": 2,
+          "parts": 10,
+          "faces": 90
         },
         "projectile": {
           "layers": 0,
@@ -1826,9 +1858,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 36,
-          "faces": 288
+          "layers": 3,
+          "parts": 58,
+          "faces": 344
         }
       },
       "geometrySha256": null
@@ -1845,7 +1877,8 @@
         "Design 9 concrete material route drowned.drowned_tide_v6; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=80; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=80; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1871,9 +1904,9 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 36,
-          "faces": 288
+          "layers": 3,
+          "parts": 67,
+          "faces": 572
         },
         "impact": {
           "layers": 1,
@@ -1895,7 +1928,8 @@
         "Design 9 concrete material route elder_guardian.spines; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -1911,9 +1945,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 32,
+          "faces": 208
         },
         "projectile": {
           "layers": 0,
@@ -1945,15 +1979,16 @@
         "Design 9 concrete material route elder_guardian.ray; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/lock; duration=31; particles are bounded accents only"
+        "actual footprint=sphere/lock; duration=31; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 8,
+          "faces": 64
         },
         "warning": {
           "layers": 1,
@@ -1971,14 +2006,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 7,
-          "faces": 44
+          "layers": 3,
+          "parts": 19,
+          "faces": 108
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -1995,15 +2030,16 @@
         "Design 9 concrete material route elder_guardian.reef; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/lock; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/lock; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 6,
+          "faces": 48
         },
         "warning": {
           "layers": 0,
@@ -2021,9 +2057,9 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 3,
-          "faces": 18
+          "layers": 3,
+          "parts": 19,
+          "faces": 58
         },
         "impact": {
           "layers": 1,
@@ -2045,7 +2081,8 @@
         "Design 9 concrete material route elder_guardian.warding_tide; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -2061,9 +2098,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 20,
+          "faces": 124
         },
         "projectile": {
           "layers": 0,
@@ -2071,14 +2108,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 42,
-          "faces": 324
+          "layers": 2,
+          "parts": 43,
+          "faces": 330
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 24,
+          "faces": 168
         }
       },
       "geometrySha256": null
@@ -2095,15 +2132,16 @@
         "Design 9 concrete material route elder_guardian.sanctum; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/ground; duration=51; particles are bounded accents only"
+        "actual footprint=sphere/ground; duration=51; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 7,
+          "faces": 54
         },
         "warning": {
           "layers": 0,
@@ -2121,9 +2159,9 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 42,
-          "faces": 324
+          "layers": 3,
+          "parts": 56,
+          "faces": 728
         },
         "impact": {
           "layers": 1,
@@ -2145,7 +2183,8 @@
         "Design 9 concrete material route ender_dragon.crystal; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -2161,9 +2200,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 3,
+          "parts": 26,
+          "faces": 196
         },
         "projectile": {
           "layers": 0,
@@ -2195,15 +2234,16 @@
         "Design 9 concrete material route ender_dragon.breath; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/ground; duration=40; particles are bounded accents only"
+        "actual footprint=sphere/ground; duration=40; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 11,
+          "faces": 88
         },
         "warning": {
           "layers": 0,
@@ -2221,9 +2261,9 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 26,
-          "faces": 190
+          "layers": 4,
+          "parts": 83,
+          "faces": 532
         },
         "impact": {
           "layers": 1,
@@ -2245,7 +2285,8 @@
         "Design 9 concrete material route ender_dragon.landed_jaws; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=cone/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=cone/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -2261,9 +2302,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 20,
+          "faces": 152
         },
         "projectile": {
           "layers": 0,
@@ -2271,14 +2312,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 27,
-          "faces": 126
+          "layers": 2,
+          "parts": 31,
+          "faces": 174
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 13,
+          "faces": 104
         }
       },
       "geometrySha256": null
@@ -2295,7 +2336,8 @@
         "Design 9 concrete material route ender_dragon.sweep; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -2311,9 +2353,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 3,
+          "parts": 32,
+          "faces": 208
         },
         "projectile": {
           "layers": 0,
@@ -2345,15 +2387,16 @@
         "Design 9 concrete material route ender_dragon.seam; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only"
+        "actual footprint=sphere/fixed; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 1,
-          "parts": 5,
-          "faces": 40
+          "layers": 2,
+          "parts": 21,
+          "faces": 120
         },
         "warning": {
           "layers": 0,
@@ -2371,9 +2414,9 @@
           "faces": 0
         },
         "field": {
-          "layers": 2,
-          "parts": 89,
-          "faces": 652
+          "layers": 4,
+          "parts": 115,
+          "faces": 848
         },
         "impact": {
           "layers": 1,
@@ -2395,7 +2438,8 @@
         "Design 9 concrete material route ender_dragon.glide; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -2411,9 +2455,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 14,
+          "faces": 100
         },
         "projectile": {
           "layers": 0,
@@ -2445,7 +2489,8 @@
         "Design 9 concrete material route ender_dragon.cloud; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=line/ground; duration=40; particles are bounded accents only"
+        "actual footprint=line/ground; duration=40; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -2471,9 +2516,9 @@
           "faces": 0
         },
         "field": {
-          "layers": 1,
-          "parts": 26,
-          "faces": 190
+          "layers": 3,
+          "parts": 53,
+          "faces": 344
         },
         "impact": {
           "layers": 1,
@@ -2495,7 +2540,8 @@
         "Design 9 concrete material route ender_dragon.crystal_followup; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
         "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
         "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=none/none; duration=1; particles are bounded accents only"
+        "actual footprint=none/none; duration=1; particles are bounded accents only",
+        "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
@@ -2511,9 +2557,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 1,
-          "parts": 8,
-          "faces": 64
+          "layers": 2,
+          "parts": 10,
+          "faces": 78
         },
         "projectile": {
           "layers": 0,
@@ -2526,9 +2572,9 @@
           "faces": 0
         },
         "impact": {
-          "layers": 1,
-          "parts": 12,
-          "faces": 96
+          "layers": 2,
+          "parts": 14,
+          "faces": 110
         }
       },
       "geometrySha256": null

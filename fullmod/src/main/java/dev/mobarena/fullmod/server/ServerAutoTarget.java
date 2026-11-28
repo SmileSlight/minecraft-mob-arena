@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.Direction;
@@ -31,7 +32,18 @@ public final class ServerAutoTarget {
         return visible(owner, target, false);
     }
     private static boolean visible(ServerPlayer owner, LivingEntity target, boolean crossLayers) {
-        return target != null && hostile(owner, target) && target.level() == owner.level()
+        return target != null && hostile(owner, target) && visibleUnit(owner, target, crossLayers);
+    }
+
+    /** A manually clicked combat target may be a neutral mob. Nearby neutral mobs are never auto-acquired. */
+    static boolean selectableForBasic(ServerPlayer owner, LivingEntity target) {
+        return target != null && ArenaCombat.target(owner, target)
+                && (!target.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, target))
+                && visibleUnit(owner, target, false);
+    }
+
+    private static boolean visibleUnit(ServerPlayer owner, LivingEntity target, boolean crossLayers) {
+        return target.level() == owner.level()
                 && owner.level().hasChunkAt(target.blockPosition())
                 && (!ArenaGeometry.usePlanar(owner) || crossLayers || ArenaCombatLayers.same(owner, target))
                 && CombatVision.entity(owner, target)
@@ -96,6 +108,7 @@ public final class ServerAutoTarget {
         double range = num(area, "range", num(skill, "targetRange", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
         if (anchor.equals("projectile")) range = num(area, "speed", .8) * Math.max(0, num(area, "duration", 1) - 1) + num(area, "radius", 0);
         if (anchor.equals("follow") || anchor.equals("fixed")) range = Math.max(num(area, "radius", 2.5), num(area, "length", 0));
+        if (area.has("advance")) range = SkillShapeGeometry.advancePulseReach(area);
         if (anchor.equals("path")) {
             double travel = 0;
             for (var row : arr(area, "path")) { var node = row.getAsJsonObject(); travel = Math.max(travel, Math.hypot(num(node, "x", 0), num(node, "z", 0))); }
@@ -122,7 +135,9 @@ public final class ServerAutoTarget {
                     if (direction != null) return direction;
                     continue;
                 }
-                if (anchor.equals("follow") || anchor.equals("fixed")) {
+                if (area.has("advance")) {
+                    if (SkillShapeGeometry.advanceCanHit(area, owner.position(), target.position())) return delta.normalize();
+                } else if (anchor.equals("follow") || anchor.equals("fixed")) {
                     if (ArenaFields.inside(owner, area, from, from, delta.normalize(), target, ArenaCombatLayers.surface(owner)))
                         return delta.normalize();
                 } else {

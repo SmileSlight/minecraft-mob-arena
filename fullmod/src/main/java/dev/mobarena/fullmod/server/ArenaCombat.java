@@ -47,7 +47,6 @@ public final class ArenaCombat {
     private Vec3 tapDirection;
     private LivingEntity lockedTarget;
     private LivingEntity repeatTarget;
-    private Vec3 repeatAnchor;
     private long nextAttack, releaseAt = -1, actionUntil = -1;
     private BasicAttackTiming attackTiming;
     private ManualPress duePress;
@@ -114,13 +113,13 @@ public final class ArenaCombat {
                 * (pillager == null ? 1 : pillager.attackMultiplier()) : value;
     }
     void start(long now) {
-        repeatTarget = null; repeatAnchor = null;
+        repeatTarget = null;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
         held = true;
         if (releaseAt < 0 && now >= nextAttack) draw(now, null, null);
     }
     void tap(long now, Vec3 direction) {
-        repeatTarget = null; repeatAnchor = null;
+        repeatTarget = null;
         // A manual press is one action even if it arrives after an older legacy held gesture.
         held = false;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
@@ -131,7 +130,6 @@ public final class ArenaCombat {
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
         Vec3 direction = lockedDirection(target);
         repeatTarget = direction == null ? null : target;
-        repeatAnchor = direction == null ? null : owner.position();
         if (now < nextAttack || releaseAt >= 0 && now < releaseAt) return;
         if (direction != null) manualPress(now, direction, target);
         else if (fallback != null) manualPress(now, fallback.normalize(), null);
@@ -147,7 +145,7 @@ public final class ArenaCombat {
         }
         draw(now, direction, target);
     }
-    void stop() { held = false; repeatTarget = null; repeatAnchor = null; cancelDraw(); }
+    void stop() { held = false; repeatTarget = null; cancelDraw(); }
     void releaseHold() { held = false; }
     void cancelDraw() {
         boolean pending = releaseAt >= 0;
@@ -200,9 +198,12 @@ public final class ArenaCombat {
         CombatSounds.basic(owner, "windup");
     }
     public void tickAttack(long now) {
-        if (repeatTarget != null && (repeatAnchor == null
-                || owner.position().subtract(repeatAnchor).horizontalDistanceSqr() > .0004
-                || lockedDirection(repeatTarget) == null)) stop();
+        if (repeatTarget != null) {
+            // Native body push and the final deceleration after releasing WASD are not movement orders.
+            var input = owner.getLastClientInput();
+            if (input.forward() || input.backward() || input.left() || input.right() || input.jump()
+                    || !inLockRange(repeatTarget)) stop();
+        }
         ManualPress press = duePress;
         duePress = null;
         if (!actorValid()) { stop(); return; }
@@ -216,7 +217,10 @@ public final class ArenaCombat {
                     Vec3 direction = press.target == null ? press.direction : lockedDirection(press.target);
                     // A target accepted for this press cannot fall back to a different victim after STATUS.
                     if (press.target == null || direction != null) draw(now, direction, press.target);
-                } else if (repeatTarget != null) draw(now, lockedDirection(repeatTarget), repeatTarget);
+                } else if (repeatTarget != null) {
+                    Vec3 direction = lockedDirection(repeatTarget);
+                    if (direction != null) draw(now, direction, repeatTarget);
+                }
                 else if (held || forcedTarget() != null) draw(now, null, null);
             }
         }
@@ -289,11 +293,17 @@ public final class ArenaCombat {
         return owner.getEyePosition().add(0, -.18, 0);
     }
 
-    private Vec3 lockedDirection(LivingEntity target) {
-        if (target == null || target.isRemoved() || !target.isAlive() || target.level() != world
-                || world.getEntity(target.getId()) != target || !ServerAutoTarget.visible(owner, target)) return null;
+    private boolean inLockRange(LivingEntity target) {
+        if (target == null || target.isRemoved() || world.getEntity(target.getId()) != target
+                || !ServerAutoTarget.selectableForBasic(owner, target)) return false;
         double range = Math.clamp(pillager == null ? stat("attack_range") : pillager.range(ArenaServer.now()), .1, 64);
-        if (!ArenaGeometry.basicInRange(owner, target, range)) return null;
+        if (ArenaGeometry.usePlanar(owner)) return ArenaGeometry.basicInRange(owner, target, range);
+        return target.getBoundingBox().inflate(.28).distanceToSqr(attackOrigin()) <= range * range;
+    }
+
+    private Vec3 lockedDirection(LivingEntity target) {
+        if (!inLockRange(target)) return null;
+        double range = Math.clamp(pillager == null ? stat("attack_range") : pillager.range(ArenaServer.now()), .1, 64);
         Vec3 from = attackOrigin(), center = ArenaGeometry.actorCenter(owner, target);
         if (!ArenaFields.sight(owner, from, center)) return null;
         Vec3 direction = ArenaGeometry.basicHeading(owner, center.subtract(from).normalize());
@@ -324,7 +334,8 @@ public final class ArenaCombat {
         Vec3 from = flight.position, direction = flight.direction;
         LivingEntity lock = flight.lock;
         if (lock != null) {
-            if (lock.isRemoved() || !ServerAutoTarget.hostile(owner, lock) || !CombatVision.entity(owner, lock)
+            if (lock.isRemoved() || !ArenaCombat.target(owner, lock)
+                    || lock.isInvisibleTo(owner) && !PillagerRuntime.revealed(owner, lock) || !CombatVision.entity(owner, lock)
                     || !owner.level().hasChunkAt(lock.blockPosition()) || flight.hit.contains(lock.getUUID())
                     || ArenaGeometry.usePlanar(owner) && !ArenaCombatLayers.same(flight.surface, lock)) lock = null;
             else {

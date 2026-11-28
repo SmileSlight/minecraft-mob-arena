@@ -1,6 +1,6 @@
 {
   "name": "抱砖",
-  "description": "再次施放W投出影砖；不提供护甲或护盾。",
+  "description": "抱持影砖4秒。期间再次施放攫砖可投出影砖。",
   "mechanic": "none",
   "kind": "buff",
   "duration": 80,

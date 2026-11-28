@@ -16,6 +16,17 @@ public final class SkillShapeGeometryFixture {
         return PlanarGeometry.inside(area,Vec3.ZERO,Vec3.ZERO,new Vec3(0,0,1),new Vec3(x,0,z),hitRadius);
     }
     public static void main(String[] args) {
+        // A ray through the chest of a tall mob crosses the ground behind its selection circle.
+        Vec3 camera = new Vec3(-4, 7.6, 0), cursorFloor = new Vec3(1.0666667, 0, 0);
+        double bodyTime = PlanarGeometry.cursorBodyTime(camera,cursorFloor,0,0,0,1.95);
+        close(camera.lerp(cursorFloor,bodyTime).x,0,"oblique cursor hits chest");
+        double footTime = PlanarGeometry.cursorBodyTime(camera,cursorFloor,0,0,0,0);
+        check(camera.lerp(cursorFloor,footTime).x > .45,"same ray misses native mob foot circle");
+        check(!Double.isFinite(PlanarGeometry.cursorBodyTime(camera,camera.lerp(cursorFloor,.6),0,0,0,1.95)),
+                "wall before body limits selection ray");
+        close(PlanarGeometry.cursorBodyTime(new Vec3(0,5,0),Vec3.ZERO,0,0,0,2),.6,"vertical ray uses nearest body cap");
+        check(!Double.isFinite(PlanarGeometry.cursorBodyTime(new Vec3(-3,3,0),new Vec3(3,3,0),0,0,0,2)),
+                "horizontal ray above a body misses it");
         JsonObject ellipse=json("{\"shape\":\"ellipse\",\"anchor\":\"lock\",\"length\":12,\"width\":1.5}");
         check(inside(ellipse,0,6,0),"ellipse major closed boundary");
         check(!inside(ellipse,0,6.001,100),"ellipse uses feet, never huge collider");
@@ -78,6 +89,24 @@ public final class SkillShapeGeometryFixture {
                 List.of(new SkillShapeGeometry.Candidate(99,new Vec3(0,0,8),.3)),wall);
         check(blocked.segments().stream().noneMatch(s->s.target()==99),"cannot choose target through native wall");
         check(SkillShapeGeometry.ricochet(Vec3.ZERO,Vec3.ZERO,14,3,0,List.of(),miss).segments().isEmpty(),"zero direction bounded");
+        JsonObject web=json("{\"delay\":2,\"advance\":{\"distance\":10,\"ticks\":80}}");
+        Vec3 origin=new Vec3(-7.5,42,12.25), aim=new Vec3(-3,5,4);
+        check(SkillShapeGeometry.advanceCenter(web,origin,aim,0).equals(origin),"web remains at origin before activation");
+        check(SkillShapeGeometry.advanceCenter(web,origin,aim,2).equals(origin),"web starts at actual release origin");
+        Vec3 middleWeb=SkillShapeGeometry.advanceCenter(web,origin,aim,42);
+        close(middleWeb.x,origin.x-3,"web advances in selected negative X heading");
+        close(middleWeb.z,origin.z+4,"web advances in selected positive Z heading");
+        close(middleWeb.y,origin.y,"pitched aim does not move a ground field upward");
+        close(SkillShapeGeometry.advanceCenter(web,origin,aim,42.5).distanceTo(middleWeb),.0625,"frame interpolation");
+        close(SkillShapeGeometry.advanceCenter(web,origin,aim,200).distanceTo(origin),10,"replay clamps to authored path");
+        var liveWeb=json("{\"duration\":80,\"every\":16,\"radius\":5,\"advance\":{\"distance\":10,\"ticks\":80}}");
+        Vec3 foot=new Vec3(.5,12,.5);
+        close(SkillShapeGeometry.advancePulseReach(liveWeb),13,"quick aim reaches final actual damage pulse");
+        check(SkillShapeGeometry.advanceCanHit(liveWeb,foot,foot.add(-12,0,0)),"quick aim turns toward remote web target");
+        check(SkillShapeGeometry.advanceCanHit(liveWeb,foot,foot.add(0,0,13)),"closed final pulse edge");
+        check(!SkillShapeGeometry.advanceCanHit(liveWeb,foot,foot.add(0,0,14)),"no claimed damage in visual-only tail");
+        var sparse=json("{\"duration\":21,\"every\":20,\"radius\":1,\"advance\":{\"distance\":10,\"ticks\":20}}");
+        check(!SkillShapeGeometry.advanceCanHit(sparse,foot,foot.add(5,0,0)),"no imaginary hit between pulses");
         System.out.println("SkillShapeGeometryFixture checks="+checks+" PASS");
     }
 }

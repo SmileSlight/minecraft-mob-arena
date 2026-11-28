@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.mobarena.fullmod.MobArena;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -14,17 +15,22 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
+import net.minecraft.world.scores.DisplaySlot;
 
 /** Native synchronized HP for visible living creatures, including neutral, passive and allied units. */
 final class LivingHealthBars {
-    private record Bar(Vec3 position, Quaternionf facing, float fraction, float absorption,
-                       float maximum, int color, FormattedCharSequence text, int textWidth) {}
+    // Texture rows share an identical frame. Only the filled part of a relation row is sampled.
+    private static final int SELF = 0, ALLY = 1, ENEMY = 2, EMPTY = 3;
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("mobarena", "textures/gui/overhead_health.png");
+    private record Bar(Vec3 position, boolean aboveName, float fraction, float shieldFraction, int row,
+                       FormattedCharSequence text, int textWidth) {}
     private static final RenderStateDataKey<List<Bar>> FRAME = RenderStateDataKey.create();
     private static final int MAX_BARS = 256;
     private static boolean initialized;
@@ -40,8 +46,8 @@ final class LivingHealthBars {
     private static boolean eligible(Minecraft client, LivingEntity entity) {
         if (entity instanceof ArmorStand || !CombatVisibility.entity(client, entity)) return false;
         if (entity == client.player) {
-            // First-person and concealed self presentations never gain a revealing floating bar.
-            return client.gameRenderer.getMainCamera().isDetached() && !entity.isInvisible();
+            return client.gameRenderer.getMainCamera().isDetached()
+                    && (!entity.isInvisible() || FriendlyConcealment.visible(entity));
         }
         return client.player.hasLineOfSight(entity);
     }
@@ -56,8 +62,8 @@ final class LivingHealthBars {
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
         var candidates = new ArrayList<LivingEntity>();
         for (var entity : context.world().entitiesForRendering())
-            if (entity instanceof LivingEntity living && eligible(client, living)
-                    && living.position().distanceToSqr(eye) <= 64 * 64) candidates.add(living);
+            if (entity instanceof LivingEntity living && living.position().distanceToSqr(eye) <= 64 * 64
+                    && eligible(client, living)) candidates.add(living);
         candidates.sort(Comparator.<LivingEntity>comparingDouble(entity -> entity.position().distanceToSqr(eye))
                 .thenComparingInt(LivingEntity::getId));
         var bars = new ArrayList<Bar>();
@@ -74,15 +80,34 @@ final class LivingHealthBars {
             }
             String text = entity == client.player
                     ? Math.max(0, (int)Math.ceil(hp)) + " / " + (int)Math.ceil(maximum) : "";
-            boolean hostile = entity instanceof Player || entity instanceof net.minecraft.world.entity.monster.Enemy;
-            int color = entity == client.player ? 0xff78e27e : client.player.isAlliedTo(entity) ? 0xff63bce8
-                    : hostile ? 0xffdf6a5c : 0xffdfc878;
-            bars.add(new Bar(entity.getPosition(partial).add(0, height + .34, 0),
-                    new Quaternionf(context.camera().rotation()), Math.clamp(hp / maximum, 0, 1),
-                    Math.max(0, Float.isFinite(absorption) ? absorption : 0), maximum, color,
-                    Component.literal(text).getVisualOrderText(), client.font.width(text)));
+            float shieldFraction = Float.isFinite(absorption) ? Math.clamp(absorption / maximum, 0, 1) : 0;
+            Vec3 anchor = new Vec3(0, height + .34, 0);
+            boolean aboveName = entity != client.player && (entity instanceof Player || entity.hasCustomName());
+            if (aboveName) {
+                Vec3 name = entity.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, entity.getYRot(partial));
+                if (name != null) {
+                    // Vanilla adds .5 above NAME_TAG and raises player names by a line for below-name scores.
+                    boolean withScore = entity instanceof Player
+                            && entity.level().getScoreboard().getDisplayObjective(DisplaySlot.BELOW_NAME) != null;
+                    double nameY = name.y + .5 + (withScore ? client.font.lineHeight * 1.15 * .025 : 0);
+                    anchor = new Vec3(name.x, Math.max(anchor.y, nameY), name.z);
+                }
+            }
+            bars.add(new Bar(entity.getPosition(partial).add(anchor), aboveName,
+                    Math.clamp(hp / maximum, 0, 1), shieldFraction, relation(client.player, entity),
+                    text.isEmpty() ? FormattedCharSequence.EMPTY : Component.literal(text).getVisualOrderText(),
+                    text.isEmpty() ? 0 : client.font.width(text)));
         }
         context.worldState().setData(FRAME, List.copyOf(bars));
+    }
+
+    private static int relation(Player viewer, LivingEntity target) {
+        if (viewer == target) return SELF;
+        if (viewer.isAlliedTo(target) || target.isAlliedTo(viewer)) return ALLY;
+        String owner = target.getAttached(MobArena.SUMMON_OWNER);
+        if (owner != null && (viewer.getScoreboardName().equals(owner)
+                || viewer.isAlliedTo(viewer.level().getScoreboard().getPlayersTeam(owner)))) return ALLY;
+        return ENEMY;
     }
 
     private static void render(WorldRenderContext context) {
@@ -93,20 +118,19 @@ final class LivingHealthBars {
         for (var bar : bars) {
             poses.pushPose();
             poses.translate(bar.position.x - eye.x, bar.position.y - eye.y, bar.position.z - eye.z);
-            poses.mulPose(bar.facing);
+            poses.mulPose(context.worldState().cameraRenderState.orientation);
+            // Camera-up keeps the name, shield and HP separated even when looking straight down.
+            if (bar.aboveName) poses.translate(0, .4f, 0);
             poses.scale(.025f, -.025f, .025f);
-            context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
-                quad(pose, buffer, -24, -5, 24, 3, 0xee0a1117);
-                quad(pose, buffer, -23, -4, 23, 2, 0xff3b2526);
-                quad(pose, buffer, -23, -4, -23 + 46 * bar.fraction, 2, bar.color);
-                // Fixed quarter divisions retain the readable League-style segmented silhouette.
-                for (int mark = 1; mark < 4; mark++) {
-                    float x = -23 + 46 * mark / 4f;
-                    quad(pose, buffer, x, -4, x + .55f, 2, 0xa6101920);
-                }
-                if (bar.absorption > 0) quad(pose, buffer, -23, 3.5f,
-                        -23 + 46 * Math.clamp(bar.absorption / bar.maximum, 0, 1), 5, 0xffc9e9f1);
+            context.commandQueue().submitCustomGeometry(poses, RenderTypes.text(TEXTURE), (pose, buffer) -> {
+                // World quads are distance sorted. Draw adjacent slices so no sorting order can hide HP.
+                float split = (2 + 124 * bar.fraction) / 128f;
+                slice(pose, buffer, 0, split, bar.row);
+                slice(pose, buffer, split, 1, EMPTY);
             });
+            if (bar.shieldFraction > 0)
+                context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) ->
+                        quad(pose, buffer, -27, 3.5f, -27 + 54 * bar.shieldFraction, 5, 0xffc9e9f1));
             if (bar.textWidth > 0) {
                 poses.pushPose();
                 poses.translate(0, -14, 0);
@@ -117,6 +141,15 @@ final class LivingHealthBars {
             }
             poses.popPose();
         }
+    }
+
+    private static void slice(PoseStack.Pose pose, VertexConsumer buffer, float u0, float u1, int row) {
+        float left = 56 * u0 - 28, right = 56 * u1 - 28;
+        float v0 = row / 4f, v1 = (row + 1) / 4f;
+        buffer.addVertex(pose, left, 2.5f, 0).setColor(-1).setUv(u0, v1).setLight(LightTexture.FULL_BRIGHT);
+        buffer.addVertex(pose, right, 2.5f, 0).setColor(-1).setUv(u1, v1).setLight(LightTexture.FULL_BRIGHT);
+        buffer.addVertex(pose, right, -4.5f, 0).setColor(-1).setUv(u1, v0).setLight(LightTexture.FULL_BRIGHT);
+        buffer.addVertex(pose, left, -4.5f, 0).setColor(-1).setUv(u0, v0).setLight(LightTexture.FULL_BRIGHT);
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer buffer, float left, float top, float right, float bottom, int color) {

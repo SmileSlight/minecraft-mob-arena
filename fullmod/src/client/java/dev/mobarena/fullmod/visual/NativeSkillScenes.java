@@ -10,15 +10,16 @@ import dev.mobarena.fullmod.client.ClientObjects;
 import dev.mobarena.fullmod.client.ClientTerrain;
 import dev.mobarena.fullmod.client.ClientStatusCounts;
 import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.ClientMotion;
+import dev.mobarena.fullmod.client.DefaultCostumes;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -46,6 +47,7 @@ public final class NativeSkillScenes {
     private static final Map<String, Long> PARTICLE_LEASES = new LinkedHashMap<>();
     private static long particleTick = Long.MIN_VALUE;
     private static int particlesThisTick;
+    private static final ParticleOptions DRAGON_BREATH = PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, .65f);
     private static final int MAX_ATTACHED = 256, MAX_CACHED_LAYERS = 512, MAX_LAYER_FACES = 1536;
 
     private NativeSkillScenes() {}
@@ -146,6 +148,10 @@ public final class NativeSkillScenes {
         return (int)Math.clamp(ClientRoster.number(ClientRoster.object(profile(hero, skill), "visual"), "fieldTailTicks", 0), 0, 40);
     }
 
+    static boolean layered(String hero, String skill) {
+        return ClientRoster.flag(ClientRoster.object(profile(hero, skill), "visual"), "layered");
+    }
+
     static float fieldAlpha(String hero, String skill, double remaining) {
         return residueTicks(hero, skill) > 0 ? 1 : (float)Math.min(1, remaining / 5.0);
     }
@@ -171,16 +177,47 @@ public final class NativeSkillScenes {
 
     /** Bounded vanilla accents consume only real cue/object/region positions. */
     static void particles(String hero, String skill, int phase, int actorId, int serial, Vec3 at, Vec3 heading) {
+        String stage = phase == Wire.CUE_CAST ? "cast" : phase == Wire.CUE_IMPACT ? "impact"
+                : phase == Wire.CUE_PROJECTILE ? "projectile" : phase == Wire.CUE_FIELD_START ? "field"
+                : phase == Wire.CUE_FIELD_END ? "residue" : "";
+        if (stage.isEmpty() || skill.isEmpty()) return;
+        var level = Minecraft.getInstance().level;
+        Entity actor = level == null ? null : level.getEntity(actorId);
+        if (phase == Wire.CUE_CAST && actor != null && (actor.isInvisible() || actor.isSpectator())) return;
+        JsonObject scene = profile(hero, skill);
+        // Real cells own the particles on walls and on the creeping cave web.
+        if (phase == Wire.CUE_FIELD_START && ClientRoster.flag(ClientRoster.object(scene, "visual"), "layered")
+                && usesTerrain(layers(scene, stage))) return;
+        String key = actorId + ":" + serial + ":" + phase + ":" + Math.round(at.x * 4) + ":" + Math.round(at.y * 4) + ":" + Math.round(at.z * 4);
+        if (phase == Wire.CUE_CAST && hero.equals("ender_dragon") && skill.equals("breath")) {
+            at = dragonMouth(actor, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            if (at == null) return;
+        }
+        emit(scene, stage, key, at, heading);
+    }
+
+    private static Vec3 dragonMouth(Entity actor, float partial) {
+        if (!(actor instanceof LivingEntity caster) || !CombatVisibility.entity(Minecraft.getInstance(), caster)
+                || !"ender_dragon".equals(HeroAppearance.all().get(caster.getId()))) return null;
+        Vec3 socket = DefaultCostumes.anatomyOffset(caster.getId(), true, true, partial);
+        return socket == null ? null : caster.getPosition(partial)
+                .add(socket.add(ClientMotion.visualOffset(caster.getId())).scale(caster.getScale()));
+    }
+
+    private static boolean usesTerrain(JsonArray layers) {
+        for (var item : layers) if (ClientRoster.string(item.getAsJsonObject(), "space", "").equals("terrain")) return true;
+        return false;
+    }
+
+    private static void emit(JsonObject scene, String stage, String key, Vec3 at, Vec3 heading) {
         var client = Minecraft.getInstance();
         var level = client.level;
         if (level == null || client.player == null || !finite(at) || at.distanceToSqr(client.player.position()) > 48 * 48
                 || !CombatVisibility.region(client, at)) return;
-        Entity actor = level.getEntity(actorId);
-        if (phase == Wire.CUE_CAST && actor != null && (actor.isInvisible() || actor.isSpectator())) return;
-        String stage = phase == Wire.CUE_CAST ? "cast" : phase == Wire.CUE_IMPACT ? "impact"
-                : phase == Wire.CUE_PROJECTILE ? "projectile" : phase == Wire.CUE_FIELD_START ? "field"
-                : phase == Wire.CUE_FIELD_END ? "residue" : "";
-        JsonObject accents = ClientRoster.object(ClientRoster.object(profile(hero, skill), "visual"), "particles");
+        long tick = level.getGameTime();
+        if (particleTick != tick) { particleTick = tick; particlesThisTick = 0; }
+        if (particlesThisTick >= 64 || PARTICLE_LEASES.getOrDefault(key, Long.MIN_VALUE) == tick) return;
+        JsonObject accents = ClientRoster.object(ClientRoster.object(scene, "visual"), "particles");
         JsonObject accent = ClientRoster.object(accents, stage);
         int count = (int)Math.clamp(ClientRoster.number(accent, "count", 0), 0, 12);
         ParticleOptions type = switch (ClientRoster.string(accent, "type", "")) {
@@ -194,13 +231,14 @@ public final class NativeSkillScenes {
             case "spore" -> ParticleTypes.SPORE_BLOSSOM_AIR;
             case "soul" -> ParticleTypes.SOUL;
             case "cloud" -> ParticleTypes.CLOUD;
+            case "wax" -> ParticleTypes.WAX_ON;
+            case "honey" -> ParticleTypes.FALLING_HONEY;
+            case "slime" -> ParticleTypes.ITEM_SLIME;
+            case "bubble_pop" -> ParticleTypes.BUBBLE_POP;
+            case "dragon_breath" -> DRAGON_BREATH;
             default -> null;
         };
         if (type == null || count == 0) return;
-        long tick = level.getGameTime();
-        if (particleTick != tick) { particleTick = tick; particlesThisTick = 0; }
-        String key = actorId + ":" + serial + ":" + phase + ":" + Math.round(at.x * 4) + ":" + Math.round(at.y * 4) + ":" + Math.round(at.z * 4);
-        if (PARTICLE_LEASES.getOrDefault(key, Long.MIN_VALUE) == tick) return;
         PARTICLE_LEASES.put(key, tick);
         while (PARTICLE_LEASES.size() > 512) PARTICLE_LEASES.remove(PARTICLE_LEASES.keySet().iterator().next());
         Vec3 forward = finite(heading) && heading.lengthSqr() > 1e-8 ? heading.normalize() : Vec3.ZERO;
@@ -258,6 +296,11 @@ public final class NativeSkillScenes {
         if (phase == Wire.CUE_FIELD_START) progress = stage.equals("warning") ? ageTicks / Math.max(1, delay) : stageAge / duration;
         int target = region == null ? -1 : region.target();
         if (actor != null) target = ClientStatusCounts.cueTarget(actor.getId(), serial, target);
+        if (phase == Wire.CUE_FIELD_START && region != null && !stage.equals("warning")
+                && ClientRoster.flag(ClientRoster.object(scene, "visual"), "layered")
+                && Minecraft.getInstance().level.getGameTime() % 5 == Math.floorMod(serial, 5) && !usesTerrain(layers)) {
+            emit(scene, stage, region.actor() + ":" + serial + ":live", at, heading);
+        }
         renderLayers(out, layers, area, geometryAt, heading, actor, stageAge, progress, alpha, false,
                 target, phase == Wire.CUE_IMPACT, serial, partial);
         return true;
@@ -294,17 +337,16 @@ public final class NativeSkillScenes {
             if (ClientRoster.string(item.getAsJsonObject(), "space", "").equals("terrain")) selected.add(item);
         if (selected.isEmpty()) return;
         JsonObject area = new JsonObject();
-        area.addProperty("_terrainActor", sample.actor()); area.addProperty("_terrainSerial", Long.toString(sample.serial()));
         double progress = Math.clamp(sample.age() / Math.max(1, sample.age() + sample.remaining()), 0, .9999);
         renderLayers(out, selected, area, sample.origin(), sample.direction(), actor, sample.age(), progress,
-                (float)Math.min(1, sample.remaining() / 5), false, -1, false, -1, partial);
+                (float)Math.min(1, sample.remaining() / 5), false, -1, false, -1, partial, sample);
         var level = Minecraft.getInstance().level;
         if (level != null && level.getGameTime() % 4 == 0) {
-            List<Vec3> live = ClientTerrain.cells(sample.actor(), sample.serial(), sample.material());
+            List<Vec3> live = sample.cells();
             if (!live.isEmpty()) {
                 Vec3 cell = live.get((int)(level.getGameTime() / 4 % live.size()));
-                particles(sample.hero(), sample.skill(), Wire.CUE_FIELD_START, sample.actor(), (int)sample.serial(),
-                        cell.add(0, .36, 0), sample.direction());
+                emit(scene, "field", sample.actor() + ":" + sample.serial() + ":terrain", cell.add(0,
+                        sample.material().equals("cave_web") ? .06 : .36, 0), sample.direction());
             }
         }
     }
@@ -358,6 +400,9 @@ public final class NativeSkillScenes {
             double age = (now - value.start) / 50_000_000.0;
             double progress = (double)(now - value.updated) / duration;
             float alpha = (float)Math.min(1, (1 - progress) * (visual ? 3 : 5));
+            if (!visual && scene.has("visual") && client.level.getGameTime() % 6 == Math.floorMod(value.fx.owner(), 6)) {
+                emit(scene, stage, value.fx.owner() + ":" + kind + ":active", at, direction);
+            }
             JsonObject attachmentRule = new JsonObject();
             attachmentRule.addProperty("_privateStacks", privateStacks);
             if (visual) {
@@ -390,11 +435,6 @@ public final class NativeSkillScenes {
                 .add(entity.getPosition(partial).subtract(entity.position()));
     }
 
-    private static List<Vec3> terrain(JsonObject area, String material) {
-        if (!area.has("_terrainActor") || !area.has("_terrainSerial")) return List.of();
-        return ClientTerrain.cells(area.get("_terrainActor").getAsInt(), area.get("_terrainSerial").getAsLong(), material);
-    }
-
     private static JsonArray layers(JsonObject scene, String stage) {
         JsonObject stages = ClientRoster.object(scene, "stages");
         return stages.has(stage) && stages.get(stage).isJsonArray() ? stages.getAsJsonArray(stage) : new JsonArray();
@@ -403,6 +443,12 @@ public final class NativeSkillScenes {
     private static void renderLayers(GpuSkillFx.Geometry out, JsonArray layers, JsonObject area, Vec3 at, Vec3 heading,
                                      Entity actor, double age, double progress, float alpha, boolean attachment,
                                      int targetId, boolean impact, int serial, float partial) {
+        renderLayers(out, layers, area, at, heading, actor, age, progress, alpha, attachment, targetId, impact, serial, partial, null);
+    }
+
+    private static void renderLayers(GpuSkillFx.Geometry out, JsonArray layers, JsonObject area, Vec3 at, Vec3 heading,
+                                     Entity actor, double age, double progress, float alpha, boolean attachment,
+                                     int targetId, boolean impact, int serial, float partial, ClientTerrain.Sample terrain) {
         if (!finite(at) || !finite(heading) || alpha <= .005f) return;
         double distance = at.distanceToSqr(out.eye);
         int allowance = distance < 24 * 24 ? 2048 : distance < 48 * 48 ? 1024 : 512;
@@ -438,11 +484,18 @@ public final class NativeSkillScenes {
             double radius = Math.clamp(ClientRoster.number(area, "radius", 1), .05, 64);
             double length = Math.clamp(ClientRoster.number(area, "length", 1), .05, 128);
             boolean terminalFan = ClientRoster.flag(layer, "terminalFan") && shape.equals("line_fan");
+            boolean fromMouth = ClientRoster.flag(layer, "fromDragonMouth");
+            if (fromMouth) {
+                origin = dragonMouth(actor, partial);
+                if (origin == null) { index++; continue; }
+            }
             if (link && actor != null) {
-                origin = actor.getEyePosition(partial); direction = targetPoint(targetId, at, partial).subtract(origin);
+                if (!fromMouth) origin = actor.getEyePosition(partial);
+                // Breath ends at the authorized ground pool even if an enemy inside it subsequently moves.
+                direction = (fromMouth ? at : targetPoint(targetId, at, partial)).subtract(origin);
                 length = Math.max(.01, direction.length());
                 scale = scale.multiply(1, 1, length * (ClientRoster.flag(layer, "forward") ? 1 : .5));
-            } else if (space.equals("actor") && actor != null && !visualTail) {
+            } else if (space.equals("actor") && actor != null && !visualTail && !fromMouth) {
                 origin = actor.getPosition(partial);
             } else if (space.equals("target")) {
                 origin = targetPoint(targetId, at, partial);
@@ -500,7 +553,7 @@ public final class NativeSkillScenes {
             if (link) { scale = new Vec3(scale.x, scale.y, stableScale.z); origin = stableOrigin; }
             if (space.equals("terrain")) {
                 scale = stableScale; origin = stableOrigin;
-                visibility *= .82 + .18 * Math.sin(time * 3);
+                if (!ClientRoster.flag(layer, "webSurface")) visibility *= .82 + .18 * Math.sin(time * 3);
                 turn = roll = 0;
             }
             if ((ClientRoster.flag(area, "_warning") || ClientRoster.flag(layer, "boundary"))
@@ -520,22 +573,36 @@ public final class NativeSkillScenes {
                 up = camera.cross(right).normalize(); direction = camera;
             }
             JsonArray mesh = layer.has("mesh") ? layer.getAsJsonArray("mesh") : new JsonArray();
-            List<Vec3> origins = space.equals("terrain") ? terrain(area,
-                    ClientRoster.string(layer, "terrain", "prismarine")).stream().map(cell -> cell.add(offset)).toList() : List.of(origin);
-            cells: for (Vec3 cell : origins) {
+            boolean onTerrain = space.equals("terrain");
+            if (onTerrain && (terrain == null || !terrain.material().equals(ClientRoster.string(layer, "terrain", "prismarine")))) continue;
+            if (onTerrain && terrain.web() && ClientRoster.flag(layer, "webSurface")) {
+                CaveWebSurface web = new CaveWebSurface(terrain);
+                for (Face face : compiled(mesh)) {
+                    if (out.quads.size() >= stop) break;
+                    double light = visibility;
+                    if (face.material == 2) light *= .86 + .14 * Math.sin(time * 2.2 + face.a.x * 5 + face.a.z * 3);
+                    web.draw(out, stop, web.framePoint(face.a), web.framePoint(face.b),
+                            web.framePoint(face.c), web.framePoint(face.d), alpha(face.color, light), face.material);
+                }
+                index++;
+                continue;
+            }
+            List<Vec3> origins = onTerrain ? terrain.cells() : List.of(origin);
+            cells: for (Vec3 position : origins) {
                 if (out.quads.size() >= stop) break;
-                if (space.equals("terrain")) {
-                    var level = Minecraft.getInstance().level;
-                    BlockPos block = BlockPos.containing(cell.subtract(offset));
-                    if (level == null || !level.hasChunkAt(block) || !BuiltInRegistries.BLOCK.getKey(level.getBlockState(block).getBlock())
-                            .getPath().equals(ClientRoster.string(layer, "terrain", "prismarine"))) continue;
+                Vec3 cell = onTerrain ? position.add(offset) : position;
+                Vec3 cellScale = scale;
+                if (onTerrain && terrain.web()) {
+                    double edge = terrain.radius() - position.subtract(terrain.origin()).horizontalDistance();
+                    double growth = .16 + .84 * Math.clamp(edge / .8, 0, 1);
+                    cellScale = scale.scale(growth);
                 }
                 for (Face face : compiled(mesh)) {
                     if (out.quads.size() >= stop) break cells;
-                    Vec3 a = world(face.a, scale, rotation, cell, right, up, direction);
-                    Vec3 b = world(face.b, scale, rotation, cell, right, up, direction);
-                    Vec3 c = world(face.c, scale, rotation, cell, right, up, direction);
-                    Vec3 d = world(face.d, scale, rotation, cell, right, up, direction);
+                    Vec3 a = world(face.a, cellScale, rotation, cell, right, up, direction);
+                    Vec3 b = world(face.b, cellScale, rotation, cell, right, up, direction);
+                    Vec3 c = world(face.c, cellScale, rotation, cell, right, up, direction);
+                    Vec3 d = world(face.d, cellScale, rotation, cell, right, up, direction);
                     Vec3 middle = a.add(b).add(c).add(d).scale(.25);
                     // Own first-person surfaces fade near the eye instead of covering the entire screen.
                     double clearance = actor != null && actor == Minecraft.getInstance().getCameraEntity()

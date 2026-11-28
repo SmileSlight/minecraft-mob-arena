@@ -92,6 +92,9 @@ def paint_surface(x, y, material, finish):
 
 def pack_bones(shapes):
     """Return the exact mesh and material UV pieces without opening any image."""
+    if any(bone.get("corners") for bone in shapes.values()):
+        # Keep dense sculpted surfaces at full texel density without oversized GPU textures.
+        return pack_faceted_bones(shapes)
     # A dense row pack keeps the longest garment and mounted legs on the same atlas.
     x = y = 1
     row = 0
@@ -110,6 +113,29 @@ def pack_bones(shapes):
         bones[name] = {**bone, "boxes": boxes}
     height = y + row + 1
     return {"width": ATLAS_WIDTH, "height": height, "bones": bones}, pieces
+
+
+def pack_faceted_bones(shapes):
+    islands = []
+    bones = {name: {**bone, "boxes": [None] * len(bone["boxes"])} for name, bone in shapes.items()}
+    for name, bone in shapes.items():
+        for index, (material, *box) in enumerate(bone["boxes"]):
+            w, h, d = box[-3:]
+            span, tall = math.ceil(2 * (w + d)) + 2, math.ceil(h + d) + 2
+            islands.append((tall, span, name, index, material, box))
+    # Long, thin wing strips sit beside similar strips rather than beside tall horn sections.
+    width = 512
+    x = y = 1
+    row = 0
+    pieces = []
+    for tall, span, name, index, material, box in sorted(islands, key=lambda i: (-i[0], -i[1])):
+        if x + span >= width:
+            x, y, row = 1, y + row, 0
+        bones[name]["boxes"][index] = [x, y, *box]
+        pieces.append((x, y, *box[-3:], material))
+        x += span
+        row = max(row, tall)
+    return {"width": width, "height": y + row + 1, "bones": bones}, pieces
 
 
 def surface_properties(shapes, alphas=None, bone_alphas=None, emissive_bones=(), bone_emissive=None):
@@ -171,6 +197,12 @@ def bake_costume(style, palette, board, shapes, alphas=None, bone_alphas=None, e
         extra_materials = getattr(monsters.author(style), "EXTRA_MATERIALS", {}).get(style)
     colors.update({material: ImageColor.getrgb("#" + value.lstrip("#"))
                    for material, value in (extra_materials or {}).items()})
+    if style in {"ender_dragon", "ender_dragon_grounded"}:
+        from dragon_paint import bake
+        mesh, _ = pack_bones(shapes)
+        stream = BytesIO()
+        bake(mesh, shapes, colors, DENSITY, costume_faces, transform).save(stream, "PNG")
+        return mesh, stream.getvalue()
     if style == "creeper":
         colors.update(TNT=(149, 61, 50), LABEL=(201, 175, 137))
     references = reference(board)
@@ -232,6 +264,34 @@ def faces(x, y, z, w, h, d):
     )
 
 
+def costume_faces(bone, index, row):
+    """Map each face's four UV corners to bone-local positions in model pixels."""
+    ordinary = faces(*row[-6:])
+    points = bone.get("corners", {}).get(str(index))
+    if points is None:
+        return ordinary
+    # Order on each face is top-left, top-right, bottom-right, bottom-left on
+    # the native texture net (including the flipped V of the bottom face).
+    indices = ((0, 4, 6, 2), (4, 5, 7, 6), (1, 5, 4, 0),
+               (1, 0, 2, 3), (5, 1, 3, 7), (3, 7, 6, 2))
+    result = []
+    for side, (face, order) in enumerate(zip(ordinary, indices)):
+        _, u, v, width, height, view, light = face
+        a, b, c, d = corners = tuple(points[i] for i in order)
+        ax, ay, az = (c[i] - a[i] for i in range(3))
+        bx, by, bz = (b[i] - d[i] for i in range(3))
+        x, y, z = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
+        if side == 5:
+            x, y, z = -x, -y, -z
+        area = x*x + y*y + z*z
+        if area > 0:
+            # Blend the existing six face lights in the actual facet's direction.
+            light = (x*x * (.73 if x > 0 else .8) + y*y * (.6 if y > 0 else 1.12)
+                     + z*z * (.77 if z > 0 else .99)) / area
+        result.append((corners, u, v, width, height, view, light))
+    return result
+
+
 def transform(point, bone):
     """The costume rig uses Minecraft's Z, Y, X application order."""
     x, y, z = point
@@ -245,8 +305,12 @@ def transform(point, bone):
 def visual_bounds(bones):
     points = []
     for name, bone in bones.items():
-        for _, _, x, y, z, w, h, d in bone["boxes"]:
-            for point in ((xx, yy, zz) for xx in (x, x + w) for yy in (y, y + h) for zz in (z, z + d)):
+        for index, row in enumerate(bone["boxes"]):
+            corners = bone.get("corners", {}).get(str(index))
+            if corners is None:
+                x, y, z, w, h, d = row[-6:]
+                corners = ((xx, yy, zz) for xx in (x, x + w) for yy in (y, y + h) for zz in (z, z + d))
+            for point in corners:
                 node = name
                 while node is not None:
                     point = transform(point, bones[node])
@@ -340,15 +404,35 @@ def portrait(texture, bones, whole=False):
             parent = bones[parent]["parent"]
         if not whole and "head" not in chain:
             continue
-        for ox, oy, x, y, z, w, h, d in bone["boxes"]:
-            for corners, u, v, width, height, _, light in faces(x, y, z, w, h, d):
+        for index, row in enumerate(bone["boxes"]):
+            ox, oy = row[:2]
+            shaped = str(index) in bone.get("corners", {})
+            for side, (corners, u, v, width, height, _, light) in enumerate(costume_faces(bone, index, row)):
                 for node in chain:
                     corners = tuple(transform(corner, bones[node]) for corner in corners)
                 u, v = u + ox, v + oy
-                quads.append((tuple(project(*corner) for corner in corners),
-                              ((u, v), (u + width, v), (u + width, v + height), (u, v + height)), light))
+                uv = ((u, v), (u + width, v), (u + width, v + height), (u, v + height))
+                points = tuple(project(*corner) for corner in corners)
+                if shaped:
+                    # Match the game's 0–2 triangle diagonal in native vertex order.
+                    order = (2, 3, 0, 1) if side == 5 else (1, 0, 3, 2)
+                    points, uv = tuple(points[i] for i in order), tuple(uv[i] for i in order)
+                quads.append((points, uv, light))
 
     return render_portrait(texture, quads, DENSITY)
+
+
+def _raster_shapes(points, uv):
+    if any(abs(points[0][i] + points[2][i] - points[1][i] - points[3][i]) > 1e-7 for i in range(3)):
+        for order in ((0, 1, 2), (0, 2, 3)):
+            yield tuple(points[i] for i in order), tuple(uv[i] for i in order)
+    else:
+        yield points, uv
+
+
+def _owns_edge(a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    return dy < -1e-10 or abs(dy) <= 1e-10 and dx > 0
 
 
 def render_portrait(texture, quads, density):
@@ -366,7 +450,8 @@ def render_portrait(texture, quads, density):
         # Opaque core first, then the translucent shell back-to-front. The shell
         # must not write depth over the crystal inside it.
         def translucent(quad):
-            u, v = quad[1][0]
+            u = min(p[0] for p in quad[1])
+            v = min(p[1] for p in quad[1])
             return palette[int(density * u), int(density * v)][3] < 255
         quads = sorted(quads, key=lambda q: (translucent(q), -sum(p[2] for p in q[0])))
     z_buffer = [math.inf] * (PORTRAIT_SIZE * PORTRAIT_SIZE)
@@ -379,33 +464,51 @@ def render_portrait(texture, quads, density):
     for corners, uv, light in quads:
         points = tuple((center + (x - (left + right) / 2) * scale,
                         center + (y - (top + bottom) / 2) * scale, z) for x, y, z in corners)
-        a, b, _, d = points
-        ax, ay, az = (b[i] - a[i] for i in range(3))
-        bx, by, bz = (d[i] - a[i] for i in range(3))
-        det = ax * by - ay * bx
-        if abs(det) < .001:
-            continue
-        for y in range(max(0, math.floor(min(p[1] for p in points))),
-                       min(PORTRAIT_SIZE, math.ceil(max(p[1] for p in points)))):
-            for x in range(max(0, math.floor(min(p[0] for p in points))),
-                           min(PORTRAIT_SIZE, math.ceil(max(p[0] for p in points)))):
-                dx, dy = x + .5 - a[0], y + .5 - a[1]
-                horizontal, vertical = (dx * by - dy * bx) / det, (ax * dy - ay * dx) / det
-                if not (0 <= horizontal < 1 and 0 <= vertical < 1) or pixels[x, y][3] == 0:
-                    continue
-                z = a[2] + horizontal * az + vertical * bz
-                index = y * PORTRAIT_SIZE + x
-                if z >= z_buffer[index]:
-                    continue
-                texel = palette[int(density * (uv[0][0] + horizontal * (uv[1][0] - uv[0][0]))),
-                                int(density * (uv[0][1] + vertical * (uv[3][1] - uv[0][1])))]
-                rgb = tuple(min(255, int(channel * light)) for channel in texel[:3])
-                alpha = texel[3] if len(texel) == 4 else 255
-                if alpha == 255:
-                    z_buffer[index] = z
-                background = pixels[x, y]
-                pixels[x, y] = (*[round((a * alpha + b * (255 - alpha)) / 255)
-                                  for a, b in zip(rgb, background[:3])], 255)
+        for patch, tex in _raster_shapes(points, uv):
+            a, b, c = patch[0], patch[1], patch[-1]
+            ax, ay, az = (b[i] - a[i] for i in range(3))
+            bx, by, bz = (c[i] - a[i] for i in range(3))
+            det = ax * by - ay * bx
+            if abs(det) < .001:
+                continue
+            triangle = len(patch) == 3
+            if triangle:
+                # Only one triangle owns a shared edge, even for translucent fins.
+                own_a, own_b, own_c = (_owns_edge(p, q) if det > 0 else _owns_edge(q, p)
+                                       for p, q in ((b, c), (c, a), (a, b)))
+            du1, dv1 = tex[1][0] - tex[0][0], tex[1][1] - tex[0][1]
+            du2, dv2 = tex[-1][0] - tex[0][0], tex[-1][1] - tex[0][1]
+            min_u = math.floor(min(p[0] for p in uv) * density)
+            min_v = math.floor(min(p[1] for p in uv) * density)
+            max_u = math.ceil(max(p[0] for p in uv) * density) - 1
+            max_v = math.ceil(max(p[1] for p in uv) * density) - 1
+            for y in range(max(0, math.floor(min(p[1] for p in patch))),
+                           min(PORTRAIT_SIZE, math.ceil(max(p[1] for p in patch)))):
+                for x in range(max(0, math.floor(min(p[0] for p in patch))),
+                               min(PORTRAIT_SIZE, math.ceil(max(p[0] for p in patch)))):
+                    dx, dy = x + .5 - a[0], y + .5 - a[1]
+                    h, v = (dx * by - dy * bx) / det, (ax * dy - ay * dx) / det
+                    if triangle:
+                        w = 1 - h - v
+                        if (min(w, h, v) < -1e-10 or abs(w) <= 1e-10 and not own_a
+                                or abs(h) <= 1e-10 and not own_b or abs(v) <= 1e-10 and not own_c):
+                            continue
+                    elif not (0 <= h < 1 and 0 <= v < 1):
+                        continue
+                    index = y * PORTRAIT_SIZE + x
+                    z = a[2] + h * az + v * bz
+                    if z >= z_buffer[index] or pixels[x, y][3] == 0:
+                        continue
+                    u_tex = int(density * (tex[0][0] + h * du1 + v * du2))
+                    v_tex = int(density * (tex[0][1] + h * dv1 + v * dv2))
+                    texel = palette[max(min_u, min(u_tex, max_u)), max(min_v, min(v_tex, max_v))]
+                    rgb = tuple(min(255, int(channel * light)) for channel in texel[:3])
+                    alpha = texel[3] if len(texel) == 4 else 255
+                    if alpha == 255:
+                        z_buffer[index] = z
+                    background = pixels[x, y]
+                    pixels[x, y] = (*[round((fg * alpha + bg * (255 - alpha)) / 255)
+                                      for fg, bg in zip(rgb, background[:3])], 255)
     stream = BytesIO()
     output.save(stream, "PNG")
     return stream.getvalue()

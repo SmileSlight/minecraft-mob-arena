@@ -17,7 +17,7 @@ RUNTIME_REQUIREMENTS = {
     "silverfish.fault": "target-centered 12 x 1.5 ground ellipse; all enemies in the ellipse, not just the locked target",
     "spider.molt/enderman.afterimage": "summon.appearance=owner_costume captures the complete currently equipped hero costume",
     "cave_spider.burrow": "V9RoleCRuntime.tick(now,onOwnWeb) reads only live own sac/mine ground regions",
-    "cave_spider.mine": "area.advance moves the real field and visual sample 3 blocks over 50 ticks, then closes the lease",
+    "cave_spider.mine": "area.advance moves the field and its active floor cells along the release heading",
 }
 
 # Root owns these changes, which intentionally are not emitted as skill rules.
@@ -116,7 +116,7 @@ def _spider_fields(catalog):
 
 def _cave_spider(catalog):
     catalog["buffs"][STRIDE] = _stride_status("潜网疾行", "移速提高25%；踏上自己仍有效的毒网时提高至50%。", .25, 24)
-    catalog["buffs"][WEB_STRIDE] = _stride_status("毒网疾行", "潜网疾行期间踏在自己的毒网中，移速提高至50%；离网后恢复基础加速。", .50, 2)
+    catalog["buffs"][WEB_STRIDE] = _stride_status("毒网疾行", "潜网疾行期间踏在自己的毒网中，移速提高至50%；离网后恢复基础加速。", .50, 24)
     skill = _copy(catalog, "cave_spider", "pinch")
     skill.pop("healthCost", None)
     skill.pop("healthCostPercent", None)
@@ -145,14 +145,14 @@ def _cave_spider(catalog):
     skill = _copy(catalog, "cave_spider", "mine")
     skill.pop("drag", None)
     skill["input"] = "aimed"
-    skill["area"] = dict(shape="sphere", anchor="fixed", radius=3.4, height=3,
-                         delay=0, duration=50, every=16, hit="repeat", outline="#466D3E",
-                         advance=dict(distance=3, ticks=50))
+    skill["area"] = dict(shape="sphere", anchor="fixed", radius=5, height=3,
+                         delay=0, duration=80, every=16, hit="repeat", outline="#466D3E",
+                         advance=dict(distance=10, ticks=80))
     _text(skill, "从自身铺出缓慢前进的毒网，持续侵蚀敌人并供自己加速。",
-          "从自身沿选定方向铺出半径3.4格的毒网，2.5秒内缓慢前进3格，到达距离后消失。"
+          "沿选定方向放出半径5格的毒网。毒网在4秒内向前蔓延10格。"
           "每0.8秒造成42/56/70/84/98（+22%法术强度）点魔法伤害并刷新已有毒伤；"
           "四层毒伤目标额外受到45/60/75/90/105（+20%法术强度）点魔法伤害并致盲0.6秒。"
-          "自己在毒网内开启潜网疾行时移速更高。")
+          "潜网疾行期间，站在毒网上的移速加成提高至50%。")
 
 
 def update(catalog):

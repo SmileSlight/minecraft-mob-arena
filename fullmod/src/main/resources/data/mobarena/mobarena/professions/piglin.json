@@ -802,7 +802,7 @@
       "levelStep": 5,
       "name": "黑石钱袋 · 击杀收入",
       "summary": "击杀获得战斗金粒。",
-      "description": "击杀敌人时额外获得20战斗金粒，不返还技能冷却。",
+      "description": "击杀敌人时额外获得20战斗金粒。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,

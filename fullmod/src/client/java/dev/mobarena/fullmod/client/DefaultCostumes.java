@@ -181,6 +181,7 @@ public final class DefaultCostumes {
                     case "blaze", "slime", "magma_cube" -> new String[]{"core", "head", "body"};
                     case "guardian", "elder_guardian" -> new String[]{"eye", "head", "body"};
                     case "ghast" -> new String[]{"mouth", "head", "body"};
+                    case "ender_dragon" -> new String[]{"breath_socket", "jaw", "head"};
                     case "panda" -> new String[]{"front_" + limb + "_leg", "head", "body"};
                     case "chicken_jockey" -> new String[]{"rider_blade", "jaw", "head", "body"};
                     case "cave_spider", "spider", "silverfish" -> new String[]{"jaw_" + limb, "head", "body"};

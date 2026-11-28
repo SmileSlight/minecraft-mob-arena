@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.ArenaGeometryPackets;
 import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.data.PlanarGeometry;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.server.ArenaFields;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.util.Comparator;
@@ -115,7 +116,7 @@ final class AutoCastTarget {
             }
             return new Shot(Kind.PATH, skill, area, travel + extent, height);
         }
-        return new Shot(Kind.FIELD, skill, area, extent, height);
+        return new Shot(Kind.FIELD, skill, area, area.has("advance") ? SkillShapeGeometry.advancePulseReach(area) : extent, height);
     }
 
     // A remote unit's status stacks are authoritative on the server. Only reject known failures.
@@ -152,6 +153,8 @@ final class AutoCastTarget {
         if (shot.kind == Kind.GROUND) return ground(owner, target, shot);
         if (shot.kind == Kind.PATH) return path(owner, target, shot, origin);
         Vec3 delta = center.subtract(origin);
+        if (shot.kind == Kind.FIELD && shot.area.has("advance"))
+            return SkillShapeGeometry.advanceCanHit(shot.area, origin, target.position()) ? delta : null;
         if (shot.kind == Kind.FIELD)
             return ClientArenaGeometry.inside(shot.area, origin, origin, delta, target) ? delta : null;
         if (clip(owner, origin, center).getType() != HitResult.Type.MISS) return null;

@@ -7,14 +7,16 @@ anatomy owns the silhouette.  All equipment is attached to that anatomy.
 """
 
 import math
+import dragon_paint
 
 from costume_shapes import Shape, C, P, T, A, M, E, D, S
+from dragon_head import build_dragon_head
 
 
 PALETTES = {
     # cloth/membrane, native skin, trim, accent, mask/hardware, eye, dark, secondary
-    "ender_dragon": ("302334", "22282a", "8b8a80", "a17acb", "44494b", "edb2ff", "0f1316", "3d4445"),
-    "ender_dragon_grounded": ("302334", "22282a", "8b8a80", "a17acb", "44494b", "edb2ff", "0f1316", "3d4445"),
+    "ender_dragon": dragon_paint.PALETTE,
+    "ender_dragon_grounded": dragon_paint.PALETTE,
     "blaze": ("302c27", "b56420", "b2903c", "ffc126", "484036", "fff1ae", "201e1b", "5b5550"),
     "charged_creeper": ("514036", "6d8051", "393c38", "4fc2e2", "986146", "efffff", "17221b", "83915e"),
     "ravager": ("602c2d", "484943", "c7baa0", "8e5c32", "383a38", "ffb342", "242722", "62625b"),
@@ -26,8 +28,8 @@ ALPHAS = {"blaze": {C: 64, S: 24}}
 # Only this authored subtree receives fullbright lighting, never the soot or
 # the complete creature. Child corona volumes inherit the same core pose.
 EMISSIVE_BONES = {
-    "ender_dragon": ("eye_glow_left", "eye_glow_right"),
-    "ender_dragon_grounded": ("eye_glow_left", "eye_glow_right"),
+    "ender_dragon": ("eye_glow_left", "eye_glow_right", "heart_core"),
+    "ender_dragon_grounded": ("eye_glow_left", "eye_glow_right", "heart_core"),
     "blaze": ("core",),
     "charged_creeper": ("storm_arc_upper", "storm_arc_middle", "storm_arc_lower",
                         "skin_fissure_0", "skin_fissure_1", "skin_fissure_2",
@@ -44,6 +46,7 @@ BONE_ALPHAS = {
 # Local iron colours keep chain links legible without brightening the hide,
 # brow plates, hoof cuffs or the rest of the saddle hardware.
 EXTRA_MATERIALS = {"ravager": {"CHAIN_IRON": "858b88", "CHAIN_EDGE": "a0a6a1"}}
+EXTRA_MATERIALS.update({style: dragon_paint.MATERIALS for style in dragon_paint.STYLES})
 
 # Original 1.21.11 blaze.png head pixels, read from the official local client
 # resource. The six 8x8 faces retain the vanilla white eyes/dark pupils and
@@ -93,110 +96,6 @@ def _chain(mesh, name, parent, points, material, width, depth=None, taper=.84):
                  width * taper ** i, depth * taper ** i)
 
 
-def _long_rod(mesh, name, parent, material, start, end, width, depth):
-    delta = tuple(b - a for a, b in zip(start, end))
-    length = math.sqrt(sum(value * value for value in delta))
-    pitch = math.degrees(math.acos(max(-1, min(1, delta[1] / length))))
-    yaw = math.degrees(math.atan2(delta[0], delta[2]))
-    joint = mesh.bone(name, parent, start, (round(pitch, 3), round(yaw, 3), 0))
-    count = max(1, math.ceil(length / (23.5 - depth)))
-    for i in range(count):
-        mesh.add(joint, material, -width / 2, length * i / count, -depth / 2,
-                 width, length / count, depth)
-    return joint
-
-
-def _crystal(mesh, name, parent, point, size, lean=0):
-    crystal = mesh.bone(name, parent, point, (lean, 0, 10 if lean >= 0 else -10))
-    mesh.center(crystal, S, 0, -.13 * size, 0, .94 * size, .58 * size, .85 * size)
-    mesh.center(crystal, A, 0, -.83 * size, 0, .62 * size, 1.1 * size, .58 * size)
-    mesh.center(crystal, A, 0, -1.56 * size, 0, .35 * size, .6 * size, .33 * size)
-    mesh.center(crystal, E, -.08 * size, -1.88 * size, -.03 * size,
-                .13 * size, .21 * size, .16 * size)
-
-
-def _dragon_web(mesh, bone, sign, outline):
-    """A stepped XZ wing surface; Y follows its authored camber/fold."""
-    step = .64
-    x = min(point[0] for point in outline) + step / 2
-    while x < max(point[0] for point in outline):
-        crossings = []
-        for a, b in zip(outline, outline[1:] + outline[:1]):
-            if (a[0] <= x < b[0]) or (b[0] <= x < a[0]):
-                t = (x - a[0]) / (b[0] - a[0])
-                crossings.append((a[2] + t * (b[2] - a[2]), a[1] + t * (b[1] - a[1])))
-        crossings.sort()
-        for (z0, y0), (z1, y1) in zip(crossings[::2], crossings[1::2]):
-            if z1 - z0 <= .12:
-                continue
-            count = max(1, math.ceil(max((z1 - z0) / 2.2, abs(y1 - y0) / 1.25)))
-            for j in range(count):
-                t = (j + .5) / count
-                mesh.center(bone, C, sign * x, y0 + t * (y1 - y0), z0 + t * (z1 - z0),
-                            step + .04, .25 + abs(y1 - y0) / count, (z1 - z0) / count + .035)
-        x += step
-
-
-def _dragon_wing(mesh, side, sign, grounded):
-    # Shoulder -> elbow -> wrist -> outer web/fingers, rather than one
-    # vertical placard parented straight to the torso.
-    root = mesh.bone("wing_" + side, "body", (sign * 2.0, 5.8, -4.185))
-    elbow_at = (3.9, .6, 5.3) if grounded else (11.5, -1.4, -3.0)
-    wrist_at = (2.1, -3.7, 5.9) if grounded else (10.0, -.85, -2.3)
-    p = lambda point: (sign * point[0], point[1], point[2])
-    mesh.rod("wing_upper_" + side, root, P, (0, 0, 0), p(elbow_at), 1.7, 1.45)
-    elbow = mesh.bone("wing_elbow_" + side, root, p(elbow_at))
-    mesh.center(elbow, S, 0, 0, 0, 2.0, 1.8, 2.0)
-    mesh.rod("wing_span_" + side, elbow, P, (0, 0, 0), p(wrist_at), 1.05, .9)
-    wrist = mesh.bone("wing_wrist_" + side, elbow, p(wrist_at))
-    mesh.center(wrist, P, 0, 0, 0, 1.6, 1.4, 1.8)
-    outer = mesh.bone("wingtip_" + side, wrist)
-    if grounded:
-        tip = (1.85, 2.0, 11.0)
-        fingers = ((1.9, 19.2, 10.0), (.3, 17.3, 5.9), (-1.5, 15.1, -.2))
-        notches = ((1.1, 13.4, 7.1), (-.4, 11.4, 2.6))
-        elbow_edge, shoulder_edge = (-2.1, 3.7, -5.9), (-6.0, 3.1, -11.2)
-    else:
-        tip = (10.6, -1.2, -1.8)
-        fingers = ((11.4, 1.7, 13.5), (2.0, 3.1, 20.5), (-8.3, 3.6, 18.0))
-        notches = ((6.4, 2.4, 12.2), (-3.0, 3.3, 16.4))
-        elbow_edge, shoulder_edge = (-10.0, .85, 2.3), (-21.5, 2.25, 5.3)
-    outline = [(0, 0, 0), tip, fingers[0], notches[0], fingers[1],
-               notches[1], fingers[2], shoulder_edge, elbow_edge]
-    _dragon_web(mesh, outer, sign, outline)
-    mesh.rod("wing_tip_spar_" + side, outer, P, (0, 0, 0), p(tip), .75, .65)
-    for i, end in enumerate(fingers):
-        _long_rod(mesh, f"wing_finger_{side}_{i}", outer, P, (0, 0, 0), p(end),
-                  .73 - .1 * i, .61 - .08 * i)
-        mesh.rod(f"wing_hook_{side}_{i}", outer, T, p(end),
-                 p((end[0] - .55, end[1] + .6, end[2] + .75)), .28, .27)
-    # A hooked wing thumb and overlapping leading scales expose the joints.
-    _chain(mesh, "wing_thumb_" + side, wrist,
-           [(0, 0, 0), (sign * .9, -1.7, -.5), (sign * 1.1, -2.2, -1.7)], T, .44, .41, .68)
-    for i in range(5):
-        t = (i + .4) / 5
-        mesh.center(elbow, S, sign * wrist_at[0] * t, wrist_at[1] * t - .45,
-                    wrist_at[2] * t, 1.1, .36, .9)
-    if grounded:
-        for i in range(4):
-            t = (i + .5) / 4
-            _crystal(mesh, f"wing_crystal_{side}_{i}", outer,
-                     (sign * (.6 + .3 * i), 1.4 + 11 * t, 1.5 + 5.8 * t), .7 + .08 * i, -12)
-    # Larger membranes grow through the existing elbow/wrist hierarchy. The
-    # grounded fold keeps its vertical reach so the web cannot enter the floor.
-    for name, bone in mesh.bones.items():
-        node = name
-        while node is not None and node != root:
-            node = mesh.bones[node]["parent"]
-        if node != root:
-            continue
-        sx, sy, sz = 1.30, 1.0 if grounded else 1.20, 1.30
-        if name != root:
-            bone["offset"] = tuple(v * s for v, s in zip(bone["offset"], (sx, sy, sz)))
-        bone["boxes"] = [(mat, x*sx, y*sy, z*sz, w*sx, h*sy, d*sz)
-                         for mat, x, y, z, w, h, d in bone["boxes"]]
-
-
 def _dragon_leg_angles(sign, fore, grounded):
     if grounded:
         return ((-22 if fore else 32, 0, sign * 5),
@@ -229,14 +128,19 @@ def _dragon_finish(mesh):
             node = bone["parent"]
         return point
 
-    soles = {}
-    for side in ("left", "right"):
-        for kind in ("front", "hind"):
-            stem = f"{side}_{kind}"
-            soles[stem] = max(world((xx, yy, zz), name)[1]
-                for name in [stem + "_ankle"] + [stem + f"_toe_{i}" for i in range(3)]
-                for _, x, y, z, w, h, d in mesh.bones[name]["boxes"]
-                for xx in (x, x + w) for yy in (y, y + h) for zz in (z, z + d))
+    def sole_y(stem):
+        points = []
+        for name in [stem + "_ankle"] + [stem + f"_toe_{i}" for i in range(3)]:
+            bone = mesh.bones[name]
+            for i, (_, x, y, z, w, h, d) in enumerate(bone["boxes"]):
+                corners = bone.get("corners", {}).get(str(i))
+                if corners is None:
+                    corners = [(xx, yy, zz) for xx in (x, x+w) for yy in (y, y+h) for zz in (z, z+d)]
+                points.extend(world(point, name)[1] for point in corners)
+        return max(points)
+
+    soles = {f"{side}_{kind}": sole_y(f"{side}_{kind}")
+             for side in ("left", "right") for kind in ("front", "hind")}
     floor = max(soles.values())
     for stem, sole in soles.items():
         bone = mesh.bones[stem + "_leg"]
@@ -251,11 +155,11 @@ def _dragon_finish(mesh):
             bone["offset"] = (x, y + 24 * (1 - scale), z)
         bone["boxes"] = [(material, *(round(value * scale, 3) for value in values))
                          for material, *values in bone["boxes"]]
-    # Rounding dense cuboids must not accumulate into a new planted-foot Y.
-    floor = max(world((xx, yy, zz), name)[1]
-                for stem in soles for name in [stem + "_ankle"] + [stem + f"_toe_{i}" for i in range(3)]
-                for _, x, y, z, w, h, d in mesh.bones[name]["boxes"]
-                for xx in (x, x + w) for yy in (y, y + h) for zz in (z, z + d))
+        if "corners" in bone:
+            bone["corners"] = {index: [tuple(round(v * scale, 4) for v in point) for point in points]
+                               for index, points in bone["corners"].items()}
+    # Ground all four claws at their actual tips, including swept curved talons.
+    floor = max(sole_y(stem) for stem in soles)
     x, y, z = mesh.bones["body"]["offset"]
     mesh.bones["body"]["offset"] = (x, y + 24 - floor, z)
     return mesh.bones
@@ -264,91 +168,18 @@ def _dragon_finish(mesh):
 def _dragon(grounded=False):
     mesh = Shape(uv_bounds=(152, 128))
     body = mesh.bone("body")
-    # Narrow sternum, tucked waist and long pelvis let the wings dominate the
-    # silhouette, following Riot's current Shyvana dragon-form proportions.
-    _block(mesh, body, P, 0, 8.8, .0, 4.25, 3.7, 16.2)
-    _block(mesh, body, P, 0, 9.0, 9.99, 3.35, 3.15, 10.53)
-    _block(mesh, body, S, 0, 9.35, 15.525, 3.6, 3.2, 8.37)
-    _block(mesh, body, P, 0, 7.7, -5.4, 4.55, 4.2, 14.04)
+    from dragon_reference_body import leg, neck, tail, trunk
+    from dragon_reference_wings import add_wing
+
+    trunk(mesh, body)
     for sign, side in SIDES:
-        for i in range(7):
-            z = (-5.4 + i * 2.65) * 1.35
-            mesh.center(body, S if i % 2 == 0 else P, sign * .5 * (4.4, 4.25, 4.1, 4.1, 4.1, 3.28, 3.5)[i],
-                        8.5 + .09 * (i % 2), z, .36, 2.2 - .09 * i, 3.645)
-            if i in (2, 5):
-                mesh.center(body, A, sign * (2.3 if i == 2 else 1.86), 9.15, z, .1, .55, .297)
-        for fore, z in ((True, -5.0), (False, 9.1)):
-            kind = "front" if fore else "hind"
-            upper_angle, knee_angle, ankle_angle = _dragon_leg_angles(sign, fore, grounded)
-            leg = mesh.bone(f"{side}_{kind}_leg", body, (sign * 1.85, 9.8 if fore else 10.05, z * 1.35), upper_angle)
-            mesh.center(leg, P, sign * .27, 2.7, .1, 2.3 if fore else 3.0, 6.25, 2.7 if fore else 3.35)
-            mesh.center(leg, S, sign * .4, .9, -.35, 2.5 if fore else 3.05, 1.8, 2.85)
-            knee = mesh.bone(f"{side}_{kind}_knee", leg, (sign * .45, 5.2, -.2 if fore else .8), knee_angle)
-            mesh.center(knee, P, 0, 2.8, 0, 1.58 if fore else 1.88, 6.1, 1.9)
-            mesh.center(knee, S, 0, .2, -.18, 2.0, 1.45, 2.2)
-            ankle = mesh.bone(f"{side}_{kind}_ankle", knee, (0, 6.0, -.2), ankle_angle)
-            mesh.center(ankle, P, 0, .95, -1.0, 2.65, 1.6, 4.3)
-            for i in range(3):
-                toe = mesh.bone(f"{side}_{kind}_toe_{i}", ankle,
-                                ((i - 1) * .9, 1.2, -2.2), (0 if grounded else 22, 0, 0))
-                mesh.center(toe, S, 0, .35, -.55, .64, 1.03, 2.4)
-                mesh.center(toe, T, 0, .67, -1.85, .44, .54, 1.5)
-    # An extended S-neck places the narrow hunting skull ahead of the chest.
-    neck = mesh.bone("neck_base", body, (0, 6.5, -9.18))
-    mesh.center(neck, P, 0, -1.3, -1.7, 4.55, 6.1, 8.4)
-    upper = mesh.bone("neck_upper", neck, (0, -5.1 if grounded else -4.2, -3.1),
-                      (-7 if grounded else -4, 0, 0))
-    mesh.center(upper, P, 0, -1.05, -1.7, 3.4, 4.5, 7.5)
-    for node, y, z, width, count in ((neck, -3.8, -5.7, 3.8, 4), (upper, -3.1, -5.3, 2.8, 3)):
-        for i in range(count):
-            mesh.center(node, S, 0, y + i * 1.28, z + i * .13, width - .13 * i, .82, .54)
-    head = mesh.bone("head", upper, (0, -2.9 if grounded else -2.2, -3.7),
-                     (7 if grounded else 4, 0, 0))
-    mesh.center(head, P, 0, -.12, -1.5, 5.65, 3.35, 6.8)
-    mesh.center(head, P, 0, .35, -5.9, 4.5, 2.0, 7.75)
-    mesh.center(head, S, 0, .89, -6.3, 4.25, .9, 8.1)
+        for fore in (True, False):
+            leg(mesh, body, sign, side, fore, grounded, _dragon_leg_angles(sign, fore, grounded))
+    head = neck(mesh, body, grounded)
+    build_dragon_head(mesh, head, grounded)
+    tail(mesh, body)
     for sign, side in SIDES:
-        mesh.center(head, D, sign * 2.64, -.49, -3.0, .43, 1.15, 2.8)
-        eye = mesh.bone("eye_glow_" + side, head)
-        mesh.center(eye, E, sign * 2.84, -.5, -3.15, .13, .39, 1.45)
-        mesh.center(head, P, sign * 2.73, -1.14, -3.0, .8, .57, 3.7)
-        mesh.center(head, D, sign * 1.3, -.17, -10.1, .85, .4, .16)
-        _chain(mesh, "horn_" + side, head,
-               [(sign * 2.05, -1.43, .8), (sign * 3.45, -3.19, 1.6),
-                (sign * 4.1, -4.37, .0), (sign * 3.77, -4.79, -2.7),
-                (sign * 3.12, -4.37, -4.5)], P, 1.25, 1.15, .76)
-        mesh.center(head, T, sign * 3.18, -4.42, -4.34, .35, .35, .69)
-        for i in range(2):
-            _chain(mesh, f"cheek_spur_{side}_{i}", head,
-                   [(sign * 2.45, .16 + i * .64, .8), (sign * (4.05 - i * .24), -.16 + i * .56, 3.2),
-                    (sign * (4.35 - i * .24), -.8 + i * .56, 4.1)], S, .58, .55, .65)
-    jaw = mesh.bone("jaw", head, (0, 1.0, -2.4), (5 if grounded else 9, 0, 0))
-    mesh.center(jaw, D, 0, .2, -3.0, 3.95, .57, 8.2)
-    mesh.center(jaw, P, 0, .72, -3.15, 4.25, .79, 8.5)
-    for sign, _ in SIDES:
-        for i in range(4):
-            mesh.center(head, T, sign * 1.93, 1.27, -3.4 - i * 1.5, .26, .67 if i == 0 else .45, .38)
-            mesh.center(jaw, T, sign * 1.78, -.2, -1.0 - i * 1.5, .25, .5, .35)
-    _crystal(mesh, "crown_crystal", head, (0, -1.65, .3), .66, -12)
-    for i in range(7):
-        z = (-5.5 + i * 2.8) * 1.35
-        ridge_y = 4.4 if i < 3 else 6.1 if i < 5 else 6.5 if i == 5 else 6.9
-        _crystal(mesh, f"dorsal_crystal_{i}", body, (0, ridge_y, z),
-                 .96 + .18 * math.sin((i + 1) * .65), 14)
-        mesh.rod(f"dorsal_spine_{i}", body, P, (0, ridge_y + 1.2, z),
-                 (0, ridge_y - .9, z + 1.9), .62, .65)
-    tail = mesh.bone("tail_0", body, (0, 9.0, 16.335), (-5, 0, 0))
-    for i in range(6):
-        size, length = 2.5 - .31 * i, (2.8 - .14 * i) * 1.20
-        mesh.center(tail, P, 0, 0, length / 2, size, size * .76, length + .3)
-        mesh.center(tail, S, 0, -size * .31, length / 2, size * .82, .57, length + .07)
-        _crystal(mesh, f"tail_crystal_{i}", tail, (0, -size * .38, length * .53), .5 - .043 * i, -16)
-        if i < 5:
-            tail = mesh.bone(f"tail_{i + 1}", tail, (0, .06, length), (-2 - i, 4 if i % 2 else -3, 0))
-    for sign, side in SIDES:
-        _chain(mesh, "tail_fork_" + side, tail,
-               [(0, 0, 1.9), (sign * 1.2, -.4, 2.8), (sign * 2.1, -1.1, 3.9)], P, .75, .71, .6)
-        _dragon_wing(mesh, side, sign, grounded)
+        add_wing(mesh, side, sign, grounded)
     return _dragon_finish(mesh)
 
 

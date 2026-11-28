@@ -212,21 +212,29 @@ public final class ClientArenaGeometry {
 
     static LivingEntity pickThroughCursor(Minecraft client, Vec3 from, Vec3 blockHit) {
         var local = actor(client.player);
-        double height = blockHit.y - from.y;
-        if (local == null || Math.abs(height) < 1e-6) return null;
+        if (local == null) return null;
         LivingEntity winner = null;
         double bestDistance = Double.POSITIVE_INFINITY;
         double bestTime = Double.POSITIVE_INFINITY;
+        float partial = client.gameRenderer.getMainCamera().getPartialTickTime();
         for (Projection projection : projections.values()) {
             var candidate = projection.actor;
             if (candidate.entity() == local.entity() || !sameLayer(local, candidate)) continue;
-            double time = (candidate.surfaceY() - from.y) / height;
-            if (time < 0 || time > 1 + 1e-6) continue;
             if (!(world.getEntity(candidate.entity()) instanceof LivingEntity entity) || !entity.isPickable()
                     || entity instanceof ArmorStand) continue;
-            double dx = entity.getX() - Math.fma(blockHit.x - from.x, time, from.x);
-            double dz = entity.getZ() - Math.fma(blockHit.z - from.z, time, from.z);
-            double distance = dx * dx + dz * dz;
+            // Resolve the visible body as well as the foot circle. At an oblique camera angle
+            // a click on a humanoid's chest intersects the ground well behind its feet.
+            Vec3 position = entity.getPosition(partial);
+            double time = PlanarGeometry.cursorBodyTime(from, blockHit, position.x, position.z,
+                    position.y, position.y + entity.getBbHeight());
+            double distance = cursorDistance(from, blockHit, time, position);
+            if (Math.abs(position.y - candidate.surfaceY()) > .001) {
+                // Jumping keeps the original support circle available without making the gap pickable.
+                double footTime = PlanarGeometry.cursorBodyTime(from, blockHit, position.x, position.z,
+                        candidate.surfaceY(), candidate.surfaceY());
+                double footDistance = cursorDistance(from, blockHit, footTime, position);
+                if (footDistance < distance) { time = footTime; distance = footDistance; }
+            }
             if (distance > candidate.selectionRadius() * candidate.selectionRadius() + PICK_EPSILON || distance > bestDistance + PICK_EPSILON
                     || !CombatVisibility.entity(client, entity)) continue;
             if (Math.abs(distance - bestDistance) <= PICK_EPSILON && (time > bestTime + PICK_EPSILON
@@ -238,5 +246,12 @@ public final class ClientArenaGeometry {
             bestTime = time;
         }
         return winner;
+    }
+
+    private static double cursorDistance(Vec3 from, Vec3 to, double time, Vec3 position) {
+        if (!Double.isFinite(time)) return Double.POSITIVE_INFINITY;
+        double dx = position.x - Math.fma(to.x - from.x, time, from.x);
+        double dz = position.z - Math.fma(to.z - from.z, time, from.z);
+        return dx * dx + dz * dz;
     }
 }

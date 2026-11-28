@@ -1,6 +1,6 @@
 {
   "name": "红眼减伤",
-  "description": "怒吼后短暂减少25%所受伤害，不提供护盾容量。",
+  "description": "怒吼后短暂减少25%所受伤害。",
   "kind": "buff",
   "mechanic": "damage_reduction",
   "duration": 40,

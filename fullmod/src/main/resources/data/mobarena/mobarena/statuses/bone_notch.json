@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 60,
   "stats": {},
-  "description": "骷髅的骨镖命中带骨刺的敌人时，会附加禁锢并削减护甲。",
+  "description": "骨刺标记持续附着在目标身上。净化负面状态可清除标记。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

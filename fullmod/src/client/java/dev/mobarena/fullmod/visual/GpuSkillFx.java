@@ -113,7 +113,8 @@ public final class GpuSkillFx {
         // Runtime regions own world-space range geometry; action cues still drive bones, sound and camera feedback.
         if (cue.phase() == Wire.CUE_CAST) EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor()
                 && effect.cue.serial() == cue.serial() && effect.cue.phase() == Wire.CUE_WINDUP);
-        if (cue.phase() == Wire.CUE_CAST && runtimeWorldFx && (cue.flags() & Wire.CUE_TERMINAL) == 0) return;
+        if (cue.phase() == Wire.CUE_CAST && runtimeWorldFx && (cue.flags() & Wire.CUE_TERMINAL) == 0
+                && !NativeSkillScenes.layered(hero, skillId)) return;
         if (cue.phase() != Wire.CUE_IMPACT && !NativeSkillScenes.has(hero, skillId, skill)
                 && SkeletonVisuals.isPalisade(hero, skillId, ClientRoster.object(skill, "area"))) return;
         if (cue.phase() == Wire.CUE_FIELD_START) {

@@ -621,6 +621,18 @@ public final class SkeletonVisuals {
             Vec3 rangeAnchor = ClientArenaGeometry.groundAnchor(player, base).add(0, .045, 0);
             boolean sight = !ClientRoster.string(area, "occlusion", "sight").equals("ignore");
             if (sight) projection.sightFrom(player.getEyePosition());
+            if (area.has("advance")) {
+                double radius = ClientRoster.number(area, "radius", 0);
+                Vec3 finish = SkillShapeGeometry.advanceCenter(area, rangeAnchor, direction, ClientRoster.number(area,"duration",1));
+                Vec3 edge = new Vec3(-direction.z, 0, direction.x).scale(radius);
+                projection.castRange(rangeAnchor, radius);
+                projection.line(rangeAnchor.add(edge), finish.add(edge), false);
+                projection.line(rangeAnchor.subtract(edge), finish.subtract(edge), false);
+                projection.line(rangeAnchor, finish, true);
+                projection.circle(finish, radius);
+                projection.web(finish, direction, radius, 0, 0, false);
+                return;
+            }
             if (!ClientRoster.object(area,"ricochet").isEmpty()) {
                 var path=ClientArenaGeometry.ricochet(player,area,direction);
                 // Every bend is planned by the same bounded solver used by authoritative fields.

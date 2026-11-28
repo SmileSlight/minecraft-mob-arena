@@ -603,8 +603,8 @@ public final class ArenaServer {
                 };
                 if (input.slot() == token.slot) CombatSettings.toggle(player, token);
             }
-            case Wire.EQUIPMENT -> { if (CombatSettings.leagueControls(player)) BattleLoadout.useEquipment(player, input.slot() - 1); }
-            case Wire.SUMMONER -> { if (CombatSettings.leagueControls(player)) BattleLoadout.useSummoner(player, input.slot() - 1); }
+            case Wire.EQUIPMENT -> { if (CombatSettings.leagueControls(player) && BattleLoadout.useEquipment(player, input.slot() - 1)) combat.stop(); }
+            case Wire.SUMMONER -> { if (CombatSettings.leagueControls(player) && BattleLoadout.useSummoner(player, input.slot() - 1)) combat.stop(); }
             case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL, Wire.TEST_RESOURCE -> {
                 var token = input.action() == Wire.TEST_COOLDOWN ? TrainingTokens.COOLDOWN
                         : input.action() == Wire.TEST_LEVEL ? TrainingTokens.LEVEL : TrainingTokens.RESOURCE;
@@ -624,8 +624,15 @@ public final class ArenaServer {
             if (casting(phase)) ServerMotion.reject(player, sequence); return;
         }
         if (phase == Wire.CAST_CANCEL) { combat.skills().cancelCast(index, now()); return; }
-        combat.stop();
-        if (phase == Wire.CAST_BEGIN) { combat.stop(); combat.skills().beginCast(index, now()); return; }
+        if (phase == Wire.CAST_BEGIN) {
+            // A range preview alone does not replace a clicked attack order. Starting a real
+            // charge is a gameplay action, however, and must not be interrupted by the next shot.
+            if (combat.skills().beginCast(index, now())) {
+                var skill = obj(obj(combat.hero, "skills"), combat.skills().activeSkill(index));
+                if (!obj(skill, "charge").isEmpty()) combat.stop();
+            }
+            return;
+        }
         boolean accepted = false;
         INPUT_CURRENT.put(player.getUUID(), sequence);
         float latestYaw = player.getYRot(), latestPitch = player.getXRot();
@@ -640,13 +647,13 @@ public final class ArenaServer {
                 player.setYRot((float)Math.toDegrees(Math.atan2(-direction.x, direction.z)));
                 player.setXRot((float)-Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance())));
             }
-            combat.stop();
             if (selectedTarget != null)
                 accepted = phase == Wire.CAST ? combat.skills().castTarget(index, now(), selectedTarget)
                         : combat.skills().releaseTargetCast(index, now(), selectedTarget);
             else if (fixedDrag)
                 accepted = combat.skills().castAt(index, now(), origin, end.subtract(origin));
             else accepted = phase == Wire.CAST ? combat.skills().cast(index, now()) : combat.skills().releaseCast(index, now());
+            if (accepted) combat.stop();
             HeroKit.selectWeapon(player, 0);
         } finally {
             player.setYRot(latestYaw); player.setXRot(latestPitch);
@@ -991,6 +998,9 @@ public final class ArenaServer {
         var before = READY_APPEARANCES.get(connection);
         if (before != null && before.body.get() == player && before.world.get() == player.level()
                 && before.revision == revision) return;
+        // The same world reset clears client selection circles. Re-snapshot currently authorized
+        // units at the next geometry flush, including stationary mobs with unchanged radii.
+        ArenaGeometrySync.forget(player);
         // Self is authorized even while hidden. Peers still require native tracking
         // and the same visibility gates as combat, including source-owned reveals.
         sendAppearance(player, player);

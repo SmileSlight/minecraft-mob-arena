@@ -11,6 +11,21 @@ import v8_cast_timings
 import v9_copy_cleanup
 
 
+def apply_reviewed_copy(catalog):
+    # UI, class resources and the offline guide consume the same finished rows.
+    reviewed = json.loads(Path(__file__).with_name('v9_reviewed_copy.zh-CN.json').read_text(encoding='utf-8'))
+    for hero_id, copy in reviewed['professions'].items():
+        hero = catalog['professions'][hero_id]
+        if 'description' in copy:
+            hero['description'] = copy['description']
+        for skill_id, fields in copy.get('skills', {}).items():
+            if not fields.keys() <= {'summary', 'description'}:
+                raise ValueError(f'Unexpected copy field for {hero_id}/{skill_id}')
+            hero['skills'][skill_id].update(fields)
+    for status_id, fields in reviewed['buffs'].items():
+        catalog['buffs'][status_id]['description'] = fields['description']
+
+
 def compose(source):
     if source.get('designVersion',0) < 8:
         raise ValueError('Build v8 defaults first; do not import old Paper/v6 rules into v9')
@@ -30,6 +45,7 @@ def compose(source):
                     if field in skill: skill[field]=RANK_SERIES.sub(fifth_value,skill[field])
     v8_cast_timings.apply(catalog['professions'])
     catalog=v9_copy_cleanup.update(catalog)
+    apply_reviewed_copy(catalog)
     catalog['designVersion']=9
     return catalog
 

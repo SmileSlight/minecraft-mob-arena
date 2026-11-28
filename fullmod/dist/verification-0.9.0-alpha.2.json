@@ -1,0 +1,71 @@
+{
+  "version": "0.9.0-alpha.2",
+  "minecraft": "1.21.11",
+  "java": 21,
+  "protocol": 8,
+  "heroes": 33,
+  "skills": 195,
+  "statuses": 91,
+  "artifacts": [
+    {
+      "file": "mobarena-0.9.0-alpha.2.jar",
+      "bytes": 34154664
+    },
+    {
+      "file": "MobArena-Fabric-0.9.0-alpha.2.mrpack",
+      "bytes": 32631246
+    }
+  ],
+  "firstPageHeroes": [
+    "bee",
+    "blaze",
+    "cave_spider",
+    "charged_creeper",
+    "creeper",
+    "drowned",
+    "elder_guardian",
+    "ender_dragon"
+  ],
+  "firstPageActiveAndFormSkills": 34,
+  "thirdPartyTestCodePackaged": false,
+  "pureGeometryChecks": {
+    "shared": 55,
+    "wither": 106
+  },
+  "nativeClientSceneSchema": "PASS",
+  "build": "compileJava compileClientJava validateCatalog remapJar: PASS",
+  "copy": {
+    "skillsReviewed": 195,
+    "skillTextsChanged": 87,
+    "heroIntroductionsChanged": 20,
+    "statusDescriptionsChanged": 14
+  },
+  "evidence": "docs/acceptance/v9/first-page/README.zh-CN.md",
+  "multiplayerPerformance": "waived",
+  "checkpoints": {
+    "savedWith": "0.9.0-alpha.1",
+    "primaryFiles": 74,
+    "privateFiles": 86
+  },
+  "nativeClientCostumeBake": {
+    "styles": 37,
+    "dragonSolidsPerForm": 2146
+  },
+  "targetClickInputChecks": 9,
+  "dragonDimensions": "docs/acceptance/v9/first-page/dragon-reference-metrics.json",
+  "artAndInputGallery": "docs/acceptance/v9/first-page/gpu-gallery.zh-CN.md",
+  "finalHeadSectionMeasurements": "docs/acceptance/v9/first-page/dragon-head-thickness.json",
+  "nativeHealthPixelMeasurement": "docs/acceptance/v9/first-page/health-pixel-measurement.json",
+  "finalDragonAtlasDimensions": {
+    "ender_dragon": [
+      2048,
+      2488
+    ],
+    "ender_dragon_grounded": [
+      2048,
+      2116
+    ]
+  },
+  "selectedGpuFrames": 18,
+  "finalThickHeadGpu": "docs/acceptance/v9/first-page/images/dragon-thick-face.png"
+}

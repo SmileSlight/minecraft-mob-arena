@@ -1,6 +1,12 @@
 # MobArena 开发交接
 
+## 当前交付 · 首页复验与末影龙整形
+
+Fabric 0.9.0-alpha.2 沿用协议 v8。请从 [本版接续与实机画面](docs/acceptance/v9/first-page/README.zh-CN.md) 开始。首页特效仅覆盖八位英雄，训练参考见 [原生画面](docs/acceptance/v9/first-page/gpu-gallery.zh-CN.md)。两份用户龙形参考保存在 `docs/art-concepts-v7-monsters/reference-updates/`，以参考龙的施法体态为准，第二份用于加厚比例对照。静音，保留本地世界，不向人工客户端发送试玩操作。下列 v9 和更早的段落记录原批次交接。
+
 ## 当前在做：用户试玩反馈 v9（2026-11-28）
+
+**2026-11-28 16:26 用户复验追加（最高优先级，与下文冲突时以此为准）**：见 [`docs/todo/playtest-feedback-v9-addendum-2026-11-28.md`](docs/todo/playtest-feedback-v9-addendum-2026-11-28.md)。六点摘要：①技能特效必须是 **粒子+光效+实体网格叠加**，上一轮把原光效删掉换成实体模型的做法要 **返工**，先只交英雄名册第一页给用户验收；②头顶血条几乎满血却显示空槽、按参考图显示黑槽、密集短刻度及敌红友蓝己绿，精确生命值只给本人；③俯视选定目标后的持续自动攻击实测未生效；④末影龙胸腔放大两倍、飞行时翅膀中段向后折并收窄；⑤洞穴蜘蛛R范围过小、蛛网未沿指定方向缓慢蔓延、站在网上需独立特效；⑥全技能描述不得残留旧机制文字。
 
 最新完整范围见 `docs/todo/playtest-feedback-v9.zh-CN.md`，覆盖基本操作/HUD、动作、6组模型及全英雄具象VFX/若干技能重设计。用户明确澄清连续选点跳砸是 **变异巨尸R**，普通僵尸R仍尸潮且召唤物防火。当前基线fc7e126，本轮生产产物0.9.0-alpha.1/协议v8，33英雄/195技能/91状态；双端构建与144项纯逻辑验证通过，定向实机另看docs/acceptance/v9及dist/verification-0.9.0-alpha.1.json，不得宣称全英雄GPU验收。八个既有作者分工：live_client_fixture=HUD/OP；action_adapters=动作/视觉时钟/原版受击弹开；costume_engine=形状/武器；cave_native_fix=规则A和Validator；moba_move_facing=规则B；native_visual_wave12_review=规则C；geometry_qa=共享形状/预览；native_visual_p2_review=具象VFX/粒子/视觉尾迹。根拥有ArenaSkills/ArenaCombat/ArenaFields/ArenaObjects/ArenaSummons/ServerMotion、SkeletonClient和统一生成。源码/资源/双端构建已完成，不覆盖运行的开发类路径；后续生成/build之前仍须正常保存停服停客户端，保留人工进度。禁止hash与多人性能沿用，勿操纵VictimB。新增规则用v9_roles_a/b/c纯内存作者，旧v8作者保留，根新roster_v9统一接线。用户之前已授权20并行槽位，本轮复用现有8代理，不自行开子代理。
 

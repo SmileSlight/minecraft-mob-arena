@@ -1,12 +1,14 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.List;
 import java.util.ArrayList;
@@ -170,6 +172,7 @@ final class HumanoidCostumes {
 
         var mesh = new MeshDefinition();
         var parts = new HashMap<String, PartDefinition>();
+        var shaped = new HashMap<String, Map<Integer, JsonArray>>();
         for (var entry : bones.entrySet()) {
             String name = entry.getKey();
             if (selected != null && !retained.contains(name)) continue;
@@ -184,13 +187,19 @@ final class HumanoidCostumes {
                 indices = new HashSet<>();
                 if (selected.has(name)) for (var index : selected.getAsJsonArray(name)) indices.add(index.getAsInt());
             }
-            int index = 0;
-            for (var value : bone.getAsJsonArray("boxes")) {
-                if (indices != null && !indices.contains(index++)) continue;
-                var row = value.getAsJsonArray();
+            var boxes = bone.getAsJsonArray("boxes");
+            var corners = bone.getAsJsonObject("corners");
+            int bakedIndex = 0;
+            for (int index = 0; index < boxes.size(); index++) {
+                if (indices != null && !indices.contains(index)) continue;
+                var row = boxes.get(index).getAsJsonArray();
                 cubes.texOffs(row.get(0).getAsInt(), row.get(1).getAsInt())
                         .addBox(row.get(2).getAsFloat(), row.get(3).getAsFloat(), row.get(4).getAsFloat(),
                                 row.get(5).getAsFloat(), row.get(6).getAsFloat(), row.get(7).getAsFloat());
+                if (corners != null && corners.has(Integer.toString(index)))
+                    shaped.computeIfAbsent(name, ignored -> new HashMap<>())
+                            .put(bakedIndex, corners.getAsJsonArray(Integer.toString(index)));
+                bakedIndex++;
             }
             var offset = bone.getAsJsonArray("offset");
             var rotation = bone.getAsJsonArray("rotation");
@@ -199,7 +208,44 @@ final class HumanoidCostumes {
                     radians(rotation.get(1).getAsFloat()), radians(rotation.get(2).getAsFloat()));
             parts.put(name, parent.addOrReplaceChild(name, cubes, pose));
         }
-        return LayerDefinition.create(mesh, shape.get("width").getAsInt(), shape.get("height").getAsInt()).bakeRoot();
+        var root = LayerDefinition.create(mesh, shape.get("width").getAsInt(), shape.get("height").getAsInt()).bakeRoot();
+        if (!shaped.isEmpty()) root.visit(new PoseStack(), (pose, path, index, cube) -> {
+            var bone = shaped.get(path.substring(path.lastIndexOf('/') + 1));
+            if (bone != null && bone.containsKey(index)) shapeFaces(cube, bone.get(index));
+        });
+        return root;
+    }
+
+    /** Keep the baked face winding and atlas UVs while fitting the six native quads to their authored corners. */
+    private static void shapeFaces(ModelPart.Cube cube, JsonArray corners) {
+        if (corners.size() != 8) throw new IllegalArgumentException("Expected eight costume mesh corners");
+        var points = new Vector3f[8];
+        for (int i = 0; i < points.length; i++) {
+            var p = corners.get(i).getAsJsonArray();
+            if (p.size() != 3) throw new IllegalArgumentException("Expected three costume corner coordinates");
+            points[i] = new Vector3f(p.get(0).getAsFloat(), p.get(1).getAsFloat(), p.get(2).getAsFloat());
+            if (!points[i].isFinite()) throw new IllegalArgumentException("Non-finite costume corner");
+        }
+        for (int faceIndex = 0; faceIndex < cube.polygons.length; faceIndex++) {
+            var face = cube.polygons[faceIndex];
+            var vertices = face.vertices();
+            for (int j = 0; j < vertices.length; j++) {
+                var v = vertices[j];
+                int corner = (v.x() == cube.maxX ? 4 : 0) | (v.y() == cube.maxY ? 2 : 0)
+                        | (v.z() == cube.maxZ ? 1 : 0);
+                var p = points[corner];
+                vertices[j] = new ModelPart.Vertex(p.x, p.y, p.z, v.u(), v.v());
+            }
+            // Crossed diagonals sum both triangle areas, including faces tapered to a single triangle.
+            var normal = diagonal(vertices[0], vertices[2]).cross(diagonal(vertices[1], vertices[3]));
+            if (normal.lengthSquared() > 0) normal.normalize();
+            else normal.set(face.normal()); // A fully collapsed end cap produces no fragments.
+            cube.polygons[faceIndex] = new ModelPart.Polygon(vertices, normal);
+        }
+    }
+
+    private static Vector3f diagonal(ModelPart.Vertex from, ModelPart.Vertex to) {
+        return new Vector3f(to.x() - from.x(), to.y() - from.y(), to.z() - from.z());
     }
 
     static void animate(ModelPart root, float age, BonePose action) {

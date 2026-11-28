@@ -7,6 +7,7 @@ import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.datafixers.util.Pair;
 import dev.mobarena.fullmod.CorpsePackets;
 import dev.mobarena.fullmod.DecoyPackets;
+import dev.mobarena.fullmod.MobArena;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.HeroHover;
@@ -225,6 +226,7 @@ public final class ArenaSummons implements AutoCloseable {
             var unit = new Unit(owner, mob, skill, options, at,
                     Math.max(0, num(options, "damage", damage)), duration, now);
             if (str(options, "appearance", "").equals("owner_costume") && unit.appearance == null) { mob.discard(); continue; }
+            mob.setAttached(MobArena.SUMMON_OWNER, owner.getScoreboardName());
             ACTIVE.put(mob.getUUID(), unit); units.add(unit);
             if (!owner.level().addFreshEntity(mob)) { ACTIVE.remove(mob.getUUID()); units.remove(unit); mob.discard(); continue; }
             if (unit.fireImmune) mob.clearFire();
