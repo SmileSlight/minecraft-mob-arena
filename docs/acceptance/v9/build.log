@@ -3,12 +3,9 @@
 Fabric Loom: 1.14.10
 
 > Task :compileJava UP-TO-DATE
-> Task :processResources UP-TO-DATE
-> Task :classes UP-TO-DATE
-
-> Task :compileClientJava
-注: F:\chatgpt\minecraft-mob-arena\fullmod\src\client\java\dev\mobarena\fullmod\client\ClientMotion.java使用或覆盖了已过时的 API。
-注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+> Task :processResources
+> Task :classes
+> Task :compileClientJava UP-TO-DATE
 
 > Task :validateCatalog
 Catalog validation OK: 33 heroes, 195 skills, 91 statuses
@@ -23,6 +20,11 @@ Configuration/reference diagnostics only; Minecraft commands, sound registries a
 
 [Incubating] Problems report is available at: file:///F:/chatgpt/minecraft-mob-arena/fullmod/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 10s
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.2.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 26s
 8 actionable tasks: 4 executed, 4 up-to-date
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.2.1/userguide/configuration_cache_enabling.html

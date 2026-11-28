@@ -1,0 +1,83 @@
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.data.PlanarGeometry;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.data.TargetCastRules;
+import java.util.List;
+import net.minecraft.world.phys.Vec3;
+
+/** Public-API checks; source prepared only. Root may compile/run after the coordinated build. */
+public final class SkillShapeGeometryFixture {
+    private static int checks;
+    private static JsonObject json(String value) { return JsonParser.parseString(value).getAsJsonObject(); }
+    private static void check(boolean value, String name) { checks++; if (!value) throw new AssertionError(name); }
+    private static void close(double actual, double expected, String name) { check(Math.abs(actual-expected)<1e-7,name+": "+actual); }
+    private static boolean inside(JsonObject area,double x,double z,double hitRadius) {
+        return PlanarGeometry.inside(area,Vec3.ZERO,Vec3.ZERO,new Vec3(0,0,1),new Vec3(x,0,z),hitRadius);
+    }
+    public static void main(String[] args) {
+        JsonObject ellipse=json("{\"shape\":\"ellipse\",\"anchor\":\"lock\",\"length\":12,\"width\":1.5}");
+        check(inside(ellipse,0,6,0),"ellipse major closed boundary");
+        check(!inside(ellipse,0,6.001,100),"ellipse uses feet, never huge collider");
+        check(inside(ellipse,.75,0,0),"ellipse minor closed boundary");
+        check(!inside(ellipse,.751,0,0),"ellipse outside minor");
+        check(!inside(ellipse,.7,5,0),"ellipse excludes bounding-box corner");
+        check(PlanarGeometry.inside(ellipse,Vec3.ZERO,Vec3.ZERO,new Vec3(1,0,0),new Vec3(6,0,0),0),"ellipse orientation");
+        check(TargetCastRules.pointTarget(json("{\"area\":{\"shape\":\"ellipse\",\"anchor\":\"lock\"}}")),"ellipse preserves selected-entity intent");
+        check(!TargetCastRules.pointTarget(json("{\"area\":{\"anchor\":\"fixed\",\"ricochet\":{}}}")),"self-origin ricochet is aimed");
+        check(TargetCastRules.pointTarget(json("{\"effects\":[],\"requireInitialTarget\":true,\"v9\":{\"targetRetreat\":{\"distance\":3.2}}}")),"retreat preserves exact selected unit despite no hostile effect");
+        JsonObject fan=json("{\"shape\":\"line_fan\",\"length\":3,\"width\":1.8,\"endLength\":4,\"endAngle\":110}");
+        check(inside(fan,.9,1,0),"line closed side");
+        check(inside(fan,2,5,0),"fan wing outside straight strip");
+        check(inside(fan,0,7,0),"fan far closed boundary");
+        check(!inside(fan,0,7.001,0),"fan outside far edge");
+        check(!inside(fan,1.1,2.9,0),"no invented disc around line/fan join");
+        check(inside(fan,1.1,1,.2),"line collider tangency retained");
+        JsonObject panda=json("{\"charge\":{\"minMultiplier\":1,\"maxMultiplier\":1.8,\"scaleRadius\":false},\"area\":{\"shape\":\"line\",\"length\":3.5,\"width\":3,\"radius\":1.5,\"chargeGeometry\":{\"minLength\":3.5,\"maxLength\":8,\"minWidth\":3,\"maxWidth\":1.2,\"minTravelTicks\":12,\"maxTravelTicks\":7}}}");
+        var low=SkillShapeGeometry.resolveArea(panda,1);
+        var middle=SkillShapeGeometry.resolveArea(panda,1.4);
+        var high=SkillShapeGeometry.resolveArea(panda,1.8);
+        close(low.get("length").getAsDouble(),3.5,"panda short length");
+        close(high.get("length").getAsDouble(),8,"panda full length");
+        close(high.get("radius").getAsDouble(),.6,"panda narrower collision");
+        close(middle.get("length").getAsDouble(),5.75,"panda linear midpoint");
+        close(middle.get("width").getAsDouble(),2.1,"panda midpoint width");
+        check(SkillShapeGeometry.travelTicks(panda,1.4,99)==10,"same rounded travel midpoint");
+        close(panda.getAsJsonObject("area").get("length").getAsDouble(),3.5,"catalog remains detached");
+        JsonObject horse=json("{\"charge\":{\"minMultiplier\":1,\"maxMultiplier\":2,\"scaleRadius\":false},\"area\":{\"shape\":\"line_fan\",\"length\":3,\"width\":1.8,\"endLength\":4,\"chargeGeometry\":{\"minLength\":3,\"maxLength\":15,\"minWidth\":1.8,\"maxWidth\":1.8,\"minTravelTicks\":4,\"maxTravelTicks\":18}}}");
+        close(SkillShapeGeometry.resolveArea(horse,1.5).get("length").getAsDouble(),9,"horse held midpoint");
+        close(SkillShapeGeometry.resolveArea(horse,2).get("endLength").getAsDouble(),4,"horse fan not multiplied");
+        check(SkillShapeGeometry.travelTicks(horse,2,99)==18,"horse travel cap");
+        close(SkillShapeGeometry.resolveArea(json("{\"area\":{\"radius\":2}}"),2).get("radius").getAsDouble(),4,"legacy accepted area scaling");
+        var miss=(SkillShapeGeometry.Clipper)(from,to)->SkillShapeGeometry.Clip.miss(to);
+        var straight=SkillShapeGeometry.ricochet(Vec3.ZERO,new Vec3(0,0,1),14,3,.7,List.of(),miss);
+        check(straight.segments().size()==1,"empty scene one aimed segment");
+        close(straight.length(),14,"one shared optical budget");
+        var a=new SkillShapeGeometry.Candidate(20,new Vec3(0,0,4),.2);
+        var b=new SkillShapeGeometry.Candidate(2,new Vec3(3,0,4),.2);
+        var c=new SkillShapeGeometry.Candidate(3,new Vec3(0,0,9),.2);
+        var path=SkillShapeGeometry.ricochet(Vec3.ZERO,new Vec3(0,0,1),14,3,0,List.of(a,b,c),miss);
+        check(path.segments().getFirst().target()==20,"first segment follows aim");
+        check(path.segments().get(1).target()==2,"contact chooses nearest unvisited enemy");
+        check(path.equals(SkillShapeGeometry.ricochet(Vec3.ZERO,new Vec3(0,0,1),14,3,0,List.of(c,a,b),miss)),"input order cannot change chain");
+        check(path.segments().size()<=4 && path.length()<=14.000001,"redirect and shared length bounded");
+        check(path.segments().stream().filter(s->s.target()>0).map(SkillShapeGeometry.Segment::target).distinct().count()==
+                path.segments().stream().filter(s->s.target()>0).count(),"chain never reselects same unit");
+        SkillShapeGeometry.Clipper wall=(from,to)-> {
+            if(from.z<5 && to.z>=5) {
+                double time=(5-from.z)/(to.z-from.z);
+                return new SkillShapeGeometry.Clip(from.lerp(to,time),new Vec3(0,0,-1),true);
+            }
+            return SkillShapeGeometry.Clip.miss(to);
+        };
+        var reflected=SkillShapeGeometry.ricochet(Vec3.ZERO,new Vec3(0,0,1),14,3,0,List.of(),wall);
+        check(reflected.segments().size()==2,"native wall creates one reflection");
+        close(reflected.segments().getFirst().to().z,5,"first segment ends at real wall");
+        check(reflected.segments().get(1).to().z<0 && reflected.length()<=14,"reflected distance consumes same budget");
+        var blocked=SkillShapeGeometry.ricochet(Vec3.ZERO,new Vec3(0,0,1),14,3,0,
+                List.of(new SkillShapeGeometry.Candidate(99,new Vec3(0,0,8),.3)),wall);
+        check(blocked.segments().stream().noneMatch(s->s.target()==99),"cannot choose target through native wall");
+        check(SkillShapeGeometry.ricochet(Vec3.ZERO,Vec3.ZERO,14,3,0,List.of(),miss).segments().isEmpty(),"zero direction bounded");
+        System.out.println("SkillShapeGeometryFixture checks="+checks+" PASS");
+    }
+}

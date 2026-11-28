@@ -1,0 +1,45 @@
+"""Run the two retained pure geometry fixtures against an existing Loom build.
+
+Requires Java 21 and previously generated runServer classpath; never starts a
+game, generates production assets, compiles production code or computes digests.
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+MOD = Path(__file__).resolve().parents[1]
+OUT = MOD.parent / 'target/v9-geometry'
+OUT.mkdir(parents=True, exist_ok=True)
+java_home = os.environ.get('JAVA_HOME')
+if not java_home and os.environ.get('APPDATA'):
+    candidate = Path(os.environ['APPDATA']) / '.minecraft/runtime/java-runtime-delta'
+    if candidate.is_dir(): java_home = str(candidate)
+suffix = '.exe' if os.name == 'nt' else ''
+java = str(Path(java_home)/('bin/java'+suffix)) if java_home else shutil.which('java')
+javac = str(Path(java_home)/('bin/javac'+suffix)) if java_home else shutil.which('javac')
+if not java or not javac: raise RuntimeError('Configure a Java 21 JDK in JAVA_HOME')
+argfile = MOD/'build/loom-cache/argFiles/runServer'
+lines = argfile.read_text(encoding='utf-8-sig').splitlines()
+if len(lines) != 2 or lines[0].strip() not in {'-classpath','-cp','--class-path'}:
+    raise ValueError('Expected the generated two-line Loom runServer classpath')
+classpath = lines[1].strip().strip('"')
+if str(MOD/'build/classes/java/main') not in classpath:
+    raise ValueError('Build the current fullmod main classes first')
+fixtures = sorted((MOD/'tools/fixtures/v9').glob('*.java'))
+classes = OUT/'classes'
+classes.mkdir(exist_ok=True)
+
+def invoke(executable, name, arguments):
+    file = OUT/(name+'.args')
+    file.write_text('\n'.join(json.dumps(str(value),ensure_ascii=False) for value in arguments)+'\n',encoding='utf-8')
+    result = subprocess.run([executable,'@'+str(file)],capture_output=True,text=True,encoding='utf-8',errors='replace')
+    output = result.stdout+result.stderr
+    (OUT/(name+'.log')).write_text(output,encoding='utf-8')
+    print(output,end='')
+    result.check_returncode()
+
+invoke(javac,'compile',['-proc:none','--release','21','-encoding','UTF-8','-cp',classpath,'-d',classes,*fixtures])
+for fixture in fixtures:
+    invoke(java,fixture.stem,['-cp',str(classes)+os.pathsep+classpath,fixture.stem])

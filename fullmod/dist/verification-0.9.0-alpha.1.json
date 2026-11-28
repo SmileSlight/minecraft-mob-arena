@@ -11,24 +11,5938 @@
   "artifacts": [
     {
       "file": "mobarena-0.9.0-alpha.1.jar",
-      "bytes": 31822878
+      "bytes": 31822848
     },
     {
       "file": "MobArena-Fabric-0.9.0-alpha.1.mrpack",
-      "bytes": 30299127
+      "bytes": 30299024
     }
   ],
   "build": "compileJava compileClientJava validateCatalog remapJar -x test: PASS",
   "geometryChecks": 144,
   "geometryPass": true,
   "nativeScenes": {
-    "sceneBytes": 2161184,
+    "sceneBytes": 2161056,
     "uniqueSkillGeometries": 149,
     "maxLayerFaces": 870,
     "maxStageFaces": 870
   },
   "targetedRuntime": {
-    "status": "PENDING"
+    "status": "PASS",
+    "startedAt": "2026-11-28T02:19:43.362829700Z",
+    "port": 25568,
+    "mutatedPlayer": "ActorA only",
+    "observer": "ObserverC presence only, never mutated",
+    "checks": {
+      "normal_cooldown_mode": true,
+      "resource_mode_false": true,
+      "normal_cost_cast_accepted": true,
+      "normal_cost_exactly_ten": true,
+      "resource_mode_true": true,
+      "unlearned_rejected_even_infinite": true,
+      "unlearned_has_no_cooldown": true,
+      "infinite_attachment_survives_combat_rebind": true,
+      "infinite_cost_cast_at_zero_accepted": true,
+      "infinite_cost_stays_zero": true,
+      "damage_block_not_capacity": true,
+      "real_native_hit_blocked": true,
+      "real_block_consumes_one_charge": true,
+      "real_block_counter_deals_damage": true,
+      "real_counter_refunds_35pct_remaining": true,
+      "second_native_hit_not_blocked": true,
+      "generic_block_created_magic": true,
+      "generic_block_stops_magic": true,
+      "generic_block_created_true": true,
+      "generic_block_stops_true": true,
+      "ordinary_zombie_r_accepted": true,
+      "ordinary_zombie_r_real_two_summons": true,
+      "summon_fire_immune_17": true,
+      "native_fire_damage_rejected_17": true,
+      "summon_still_takes_nonfire_damage_17": true,
+      "summon_fire_immune_18": true,
+      "native_fire_damage_rejected_18": true,
+      "summon_still_takes_nonfire_damage_18": true,
+      "summons_clear_burning_ticks": true,
+      "target_attack_has_real_windup": true,
+      "rapid_click_release_stable": true,
+      "rapid_click_serial_stable": true,
+      "rapid_click_does_not_starve_actual_hits": true,
+      "one_target_click_repeats_without_further_clicks": true,
+      "stop_clears_repeat_target": true,
+      "cleanup_profile_hero_restored": true,
+      "cleanup_no_fixture_mobs": true,
+      "cleanup_actor_position_restored": true
+    },
+    "notTested": "GPU/animation; complete hero matrix; disk/reconnect persistence of infinite resource; natural sunlight cycle",
+    "repeatMovementOutOfRange": "NOT_TESTED; explicit stop is verified; movement/range cancellation not exercised",
+    "cleanup": "DONE; ActorA profile/inventory/mode/health/training flags restored; summoned scope closed",
+    "finishedAt": "2026-11-28T02:19:45.705837800Z",
+    "elapsedTicks": 46,
+    "evidence": "ACTUAL_PRIVATE_SERVER_ENTITIES; no VictimB or ObserverC mutation; no production changes; no digest audit"
+  },
+  "selectedGpu": {
+    "status": "SELECTED_ACTUAL_GPU_PASS",
+    "source": "Native Screenshot.grab fenced main framebuffer; no image editing",
+    "digestAudit": "NOT_RUN",
+    "notClaimed": "Full hero/rank/combo acceptance; physical keyboard/mouse testing; 1:1 artwork reproduction",
+    "captures": [
+      {
+        "role": "ActorA",
+        "requestId": "v9-3c803680b059",
+        "image": "images/skeleton-boomerang-and-detailed-hud.png",
+        "actualGpuProvenance": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+        "dimensions": [
+          1280,
+          720
+        ],
+        "submittedRender": 85591,
+        "readbackRender": 85592,
+        "snapshot": {
+          "localPlayerInstanceSerial": 1,
+          "fixtureBuildMarker": "api09",
+          "fixtureBuild": {
+            "fixtureBuildMarker": "api09",
+            "loadedCodeSource": "file:/F:/chatgpt/minecraft-mob-arena/target/fabric-v7-acceptance/clients/ActorA/isolated-alpha5/.fabric/processedMods/mobarena_acceptance_client_fixtu.1-dev-only-64b5720b4b825f21.jar",
+            "loadedJarPath": "F:\\chatgpt\\minecraft-mob-arena\\target\\fabric-v7-acceptance\\clients\\ActorA\\isolated-alpha5\\.fabric\\processedMods\\mobarena_acceptance_client_fixtu.1-dev-only-64b5720b4b825f21.jar",
+            "loadedJarSha256": "SKIPPED_BY_USER_REQUEST"
+          },
+          "source": "actual client public accessors; synchronized records can lag server tick",
+          "clientTick": 1120,
+          "worldRenderSerial": 85591,
+          "windowActive": true,
+          "screen": null,
+          "overlay": null,
+          "cameraType": "THIRD_PERSON_BACK",
+          "chatVisibility": "FULL",
+          "configuredFovDegrees": 70,
+          "mobaCameraPitchDegrees": 56.0,
+          "mobaCameraYawDegrees": 90.0,
+          "mobaCameraDistanceBlocks": 11.0,
+          "mobaCameraParametersMeaning": "Public MobaCamera settings/current zoom distance; nativeCamera is the actual last-setup camera pose",
+          "nativeCamera": {
+            "initialized": true,
+            "detached": true,
+            "entityId": 3,
+            "entityUuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+            "entityInCurrentWorld": true,
+            "partialTick": 0.019661307,
+            "position": {
+              "x": 1006.6511220932007,
+              "y": -49.26058566570282,
+              "z": 1000.5
+            },
+            "pitchDegrees": 56.0,
+            "yawDegrees": 90.0
+          },
+          "effectiveProjectionFovDegrees": 42.0,
+          "effectiveProjectionFovSource": "GameRenderer.getFov(mainCamera, mainCamera.getPartialTickTime(), true) through existing CameraFovAccess invoker",
+          "effectiveProjectionFovSampling": "Native getter evaluated at this snapshot; standalone tick uses the main camera's last render setup, capture snapshot runs at END_MAIN",
+          "framebufferWidth": 1280,
+          "framebufferHeight": 720,
+          "fixtureNativeMoveActive": false,
+          "nativeMovementKeys": {
+            "up": false,
+            "down": false,
+            "left": false,
+            "right": false
+          },
+          "mobaCameraActive": true,
+          "leagueControls": false,
+          "autoAimEnabled": false,
+          "mobaCursorTarget": {
+            "point": {
+              "x": 999.4072965763191,
+              "y": -60.0,
+              "z": 1000.5
+            },
+            "valid": true,
+            "entity": -1
+          },
+          "nativeGameMode": "creative",
+          "active": true,
+          "hero": "skeleton",
+          "clientStatsCurrent": {
+            "active": true,
+            "hero": "skeleton",
+            "name": "骷髅",
+            "level": 18,
+            "maxLevel": 18,
+            "xp": 0,
+            "xpNeeded": 0,
+            "skillPoints": 0,
+            "hp": 1165.75,
+            "maxHp": 1165.75,
+            "shield": 0.0,
+            "resource": 70.0,
+            "maxResource": 80.0,
+            "resourceType": "energy",
+            "healthRegenPer5": 8.4,
+            "resourceRegenPer5": 35.0,
+            "stats": {
+              "magic_resist": 39.05,
+              "health_regen": 1.68,
+              "move_speed": 0.098529,
+              "armor_penetration": 0.0,
+              "heal_shield_power": 0.0,
+              "armor": 38.45,
+              "attack_damage": 143.36,
+              "spell_vamp": 0.0,
+              "attack_speed": 1.425,
+              "ability_haste": 0.0,
+              "crit_chance": 0.0,
+              "tenacity": 0.0,
+              "life_steal": 0.0,
+              "mana_regen": 0.0,
+              "crit_multiplier": 1.5,
+              "health": 1165.75,
+              "ability_power": 0.0,
+              "mana": 0.0,
+              "attack_range": 12.0
+            },
+            "skillStates": {},
+            "equipment": [
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              }
+            ],
+            "summoners": [
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              }
+            ],
+            "gold": 0.0,
+            "goldAvailable": false,
+            "equipmentAvailable": false,
+            "summonersAvailable": false,
+            "heroResources": [],
+            "castProgress": null,
+            "trainingFreeResource": false
+          },
+          "clientStatsSynced": true,
+          "wireState": {
+            "active": true,
+            "level": 18,
+            "xp": 0,
+            "xpNeeded": 0,
+            "points": 0,
+            "hp": 1165.75,
+            "maxHp": 1165.75,
+            "energy": 70.0,
+            "maxEnergy": 80.0,
+            "shield": 0.0,
+            "q": 5,
+            "w": 5,
+            "e": 5,
+            "r": 5,
+            "qCd": 107,
+            "wCd": 0,
+            "eCd": 0,
+            "rCd": 0,
+            "strideTicks": 0,
+            "hasteTicks": 0,
+            "shieldTicks": 0
+          },
+          "heroState": {
+            "hero": "skeleton",
+            "attackRange": 12.0,
+            "attackSpeed": 1.425,
+            "resourceType": "energy",
+            "activeQ": "shaft",
+            "activeW": "shove",
+            "activeE": "draw",
+            "activeR": "palisade"
+          },
+          "heroAppearances": {
+            "2": "zombie",
+            "3": "skeleton"
+          },
+          "pillagerDeployed": false,
+          "hardware": {
+            "vendor": "NVIDIA Corporation",
+            "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+            "backend": "OpenGL",
+            "version": "3.3.0 NVIDIA 617.42",
+            "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+          },
+          "recentClientRegionSamples": [
+            {
+              "clientTick": 1116,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778522,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 999.7,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 1.0,
+              "remaining": 20,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1117,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778523,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.9,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 2.0,
+              "remaining": 19,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1118,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778524,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.1,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 3.0,
+              "remaining": 18,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1119,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778525,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 997.3,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 4.0,
+              "remaining": 17,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1120,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778526,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 996.5,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 5.0,
+              "remaining": 16,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            }
+          ],
+          "recentClientRegionSamplesLimit": 64,
+          "recentClientRegionSamplesFullCount": 5,
+          "recentClientRegionSamplesTruncated": false,
+          "recentClientRegionSamplesCountMeaning": "fullCount is public region observations since current ClientLevel instance began; only latest64 retained; area is an explicit scalar summary",
+          "cameraOcclusion": {
+            "active": true,
+            "enabled": true,
+            "disabled": false,
+            "cutting": false,
+            "cells": 0,
+            "maskFrame": 85704,
+            "renderFrame": 85704,
+            "uploadedRevision": -1,
+            "revision": 60233,
+            "uniformActive": false,
+            "ready": false,
+            "terrainBindings": 0,
+            "boundRevision": -1
+          },
+          "world": {
+            "dimension": "minecraft:overworld",
+            "gameTime": 1778526,
+            "dayTime": 97754
+          },
+          "player": {
+            "id": 3,
+            "uuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+            "name": "ActorA",
+            "type": "minecraft:player",
+            "x": 1000.5,
+            "y": -60.0,
+            "z": 1000.5,
+            "yaw": 90.0,
+            "pitch": 55.991302,
+            "nativeVelocity": {
+              "x": 0.0,
+              "y": -0.0784000015258789,
+              "z": 0.0
+            },
+            "eyeY": -58.37999999523163,
+            "eyeHeight": 1.62,
+            "renderHoverOffset": 0.0,
+            "nativeBoundingBox": {
+              "minX": 1000.1999999880791,
+              "minY": -60.0,
+              "minZ": 1000.1999999880791,
+              "maxX": 1000.8000000119209,
+              "maxY": -58.200000047683716,
+              "maxZ": 1000.8000000119209
+            },
+            "costumeCullingBounds": {
+              "minX": 1000.1999999880791,
+              "minY": -60.0,
+              "minZ": 1000.1999999880791,
+              "maxX": 1000.8000000119209,
+              "maxY": -58.200000047683716,
+              "maxZ": 1000.8000000119209
+            },
+            "alive": true,
+            "onGround": true,
+            "horizontalCollision": false,
+            "invisible": false,
+            "heroAppearance": "skeleton",
+            "distance": 0.0,
+            "lineOfSight": true,
+            "invisibleToPlayer": false,
+            "yBodyRot": 40.0,
+            "yBodyRotO": 40.0,
+            "yHeadRot": 90.0,
+            "yHeadRotO": 90.0,
+            "walkAnimationSpeed": 0.0,
+            "nativeHealth": 1165.75,
+            "nativeMaxHealth": 1165.75,
+            "clientPublicStatusCounts": {}
+          },
+          "entityVisibilityMeaning": "Client tracked within 128 blocks; visibleEntities uses player line of sight and vanilla invisibility, not an assertion of camera pixel visibility",
+          "trackedEntityLimit": 64,
+          "trackedEntitiesFullCount": 5,
+          "trackedEntityOrder": "distanceFromLocalPlayerSquared ascending, then entity id ascending; within128blocks",
+          "trackedEntitiesTruncated": false,
+          "trackedEntities": [
+            {
+              "id": 3,
+              "uuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+              "name": "ActorA",
+              "type": "minecraft:player",
+              "x": 1000.5,
+              "y": -60.0,
+              "z": 1000.5,
+              "yaw": 90.0,
+              "pitch": 55.991302,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": -0.0784000015258789,
+                "z": 0.0
+              },
+              "eyeY": -58.37999999523163,
+              "eyeHeight": 1.62,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "costumeCullingBounds": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": "skeleton",
+              "distance": 0.0,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 40.0,
+              "yBodyRotO": 40.0,
+              "yHeadRot": 90.0,
+              "yHeadRotO": 90.0,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 1165.75,
+              "nativeMaxHealth": 1165.75,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 1,
+              "uuid": "22c3d323-1cae-4ae3-9ebf-3f92cd00726a",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1036.121842861693,
+              "y": -60.0,
+              "z": 1037.1337680508086,
+              "yaw": 137.8125,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "costumeCullingBounds": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 51.09744,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 112.5,
+              "yBodyRotO": 112.5,
+              "yHeadRot": 112.5,
+              "yHeadRotO": 112.5,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 22.0,
+              "nativeMaxHealth": 22.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 4,
+              "uuid": "153a161c-3678-45f7-9b5b-7448b8389594",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1031.876953125,
+              "y": -60.0,
+              "z": 1063.1279296875,
+              "yaw": -136.40625,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1031.1787109375,
+                "minY": -60.0,
+                "minZ": 1062.4296875,
+                "maxX": 1032.5751953125,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.826171875
+              },
+              "costumeCullingBounds": {
+                "minX": 1031.1787109375,
+                "minY": -60.0,
+                "minZ": 1062.4296875,
+                "maxX": 1032.5751953125,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.826171875
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 70.04835,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 209.53125,
+              "yBodyRotO": 209.53125,
+              "yHeadRot": 209.53125,
+              "yHeadRotO": 209.53125,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 23.0,
+              "nativeMaxHealth": 23.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 5,
+              "uuid": "70f10408-3214-4c9a-8a67-471510742c06",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1017.140625,
+              "y": -60.0,
+              "z": 1071.13134765625,
+              "yaw": 132.1875,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1016.4423828125,
+                "minY": -60.0,
+                "minZ": 1070.43310546875,
+                "maxX": 1017.8388671875,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.82958984375
+              },
+              "costumeCullingBounds": {
+                "minX": 1016.4423828125,
+                "minY": -60.0,
+                "minZ": 1070.43310546875,
+                "maxX": 1017.8388671875,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.82958984375
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 72.565125,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 308.4375,
+              "yBodyRotO": 308.4375,
+              "yHeadRot": 300.9375,
+              "yHeadRotO": 300.9375,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 24.0,
+              "nativeMaxHealth": 24.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 8,
+              "uuid": "16c14bdd-f485-4541-8468-95cf95e3258e",
+              "name": "绵羊",
+              "type": "minecraft:sheep",
+              "x": 1051.2205779256517,
+              "y": -60.0,
+              "z": 1081.8376664338223,
+              "yaw": -140.625,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.764999985694885,
+              "eyeHeight": 1.235,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1050.7705779375726,
+                "minY": -60.0,
+                "minZ": 1081.3876664457432,
+                "maxX": 1051.6705779137308,
+                "maxY": -58.700000047683716,
+                "maxZ": 1082.2876664219013
+              },
+              "costumeCullingBounds": {
+                "minX": 1050.7705779375726,
+                "minY": -60.0,
+                "minZ": 1081.3876664457432,
+                "maxX": 1051.6705779137308,
+                "maxY": -58.700000047683716,
+                "maxZ": 1082.2876664219013
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 95.85611,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -144.84375,
+              "yBodyRotO": -144.84375,
+              "yHeadRot": -144.84375,
+              "yHeadRotO": -144.84375,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 8.0,
+              "nativeMaxHealth": 8.0,
+              "clientPublicStatusCounts": {}
+            }
+          ],
+          "visibleEntities": [
+            {
+              "id": 3,
+              "uuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+              "name": "ActorA",
+              "type": "minecraft:player",
+              "x": 1000.5,
+              "y": -60.0,
+              "z": 1000.5,
+              "yaw": 90.0,
+              "pitch": 55.991302,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": -0.0784000015258789,
+                "z": 0.0
+              },
+              "eyeY": -58.37999999523163,
+              "eyeHeight": 1.62,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "costumeCullingBounds": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": "skeleton",
+              "distance": 0.0,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 40.0,
+              "yBodyRotO": 40.0,
+              "yHeadRot": 90.0,
+              "yHeadRotO": 90.0,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 1165.75,
+              "nativeMaxHealth": 1165.75,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 1,
+              "uuid": "22c3d323-1cae-4ae3-9ebf-3f92cd00726a",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1036.121842861693,
+              "y": -60.0,
+              "z": 1037.1337680508086,
+              "yaw": 137.8125,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "costumeCullingBounds": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 51.09744,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 112.5,
+              "yBodyRotO": 112.5,
+              "yHeadRot": 112.5,
+              "yHeadRotO": 112.5,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 22.0,
+              "nativeMaxHealth": 22.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 4,
+              "uuid": "153a161c-3678-45f7-9b5b-7448b8389594",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1031.876953125,
+              "y": -60.0,
+              "z": 1063.1279296875,
+              "yaw": -136.40625,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1031.1787109375,
+                "minY": -60.0,
+                "minZ": 1062.4296875,
+                "maxX": 1032.5751953125,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.826171875
+              },
+              "costumeCullingBounds": {
+                "minX": 1031.1787109375,
+                "minY": -60.0,
+                "minZ": 1062.4296875,
+                "maxX": 1032.5751953125,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.826171875
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 70.04835,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 209.53125,
+              "yBodyRotO": 209.53125,
+              "yHeadRot": 209.53125,
+              "yHeadRotO": 209.53125,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 23.0,
+              "nativeMaxHealth": 23.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 5,
+              "uuid": "70f10408-3214-4c9a-8a67-471510742c06",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1017.140625,
+              "y": -60.0,
+              "z": 1071.13134765625,
+              "yaw": 132.1875,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1016.4423828125,
+                "minY": -60.0,
+                "minZ": 1070.43310546875,
+                "maxX": 1017.8388671875,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.82958984375
+              },
+              "costumeCullingBounds": {
+                "minX": 1016.4423828125,
+                "minY": -60.0,
+                "minZ": 1070.43310546875,
+                "maxX": 1017.8388671875,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.82958984375
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 72.565125,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 308.4375,
+              "yBodyRotO": 308.4375,
+              "yHeadRot": 300.9375,
+              "yHeadRotO": 300.9375,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 24.0,
+              "nativeMaxHealth": 24.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 8,
+              "uuid": "16c14bdd-f485-4541-8468-95cf95e3258e",
+              "name": "绵羊",
+              "type": "minecraft:sheep",
+              "x": 1051.2205779256517,
+              "y": -60.0,
+              "z": 1081.8376664338223,
+              "yaw": -140.625,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.764999985694885,
+              "eyeHeight": 1.235,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1050.7705779375726,
+                "minY": -60.0,
+                "minZ": 1081.3876664457432,
+                "maxX": 1051.6705779137308,
+                "maxY": -58.700000047683716,
+                "maxZ": 1082.2876664219013
+              },
+              "costumeCullingBounds": {
+                "minX": 1050.7705779375726,
+                "minY": -60.0,
+                "minZ": 1081.3876664457432,
+                "maxX": 1051.6705779137308,
+                "maxY": -58.700000047683716,
+                "maxZ": 1082.2876664219013
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 95.85611,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -144.84375,
+              "yBodyRotO": -144.84375,
+              "yHeadRot": -144.84375,
+              "yHeadRotO": -144.84375,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 8.0,
+              "nativeMaxHealth": 8.0,
+              "clientPublicStatusCounts": {}
+            }
+          ],
+          "clientPrivateMarks": []
+        }
+      },
+      {
+        "role": "ActorA",
+        "requestId": "v9-ef3e54febd63",
+        "image": "images/skeleton-palisade-center-and-outer-bones.png",
+        "actualGpuProvenance": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+        "dimensions": [
+          1280,
+          720
+        ],
+        "submittedRender": 91459,
+        "readbackRender": 91459,
+        "snapshot": {
+          "localPlayerInstanceSerial": 1,
+          "fixtureBuildMarker": "api09",
+          "fixtureBuild": {
+            "fixtureBuildMarker": "api09",
+            "loadedCodeSource": "file:/F:/chatgpt/minecraft-mob-arena/target/fabric-v7-acceptance/clients/ActorA/isolated-alpha5/.fabric/processedMods/mobarena_acceptance_client_fixtu.1-dev-only-64b5720b4b825f21.jar",
+            "loadedJarPath": "F:\\chatgpt\\minecraft-mob-arena\\target\\fabric-v7-acceptance\\clients\\ActorA\\isolated-alpha5\\.fabric\\processedMods\\mobarena_acceptance_client_fixtu.1-dev-only-64b5720b4b825f21.jar",
+            "loadedJarSha256": "SKIPPED_BY_USER_REQUEST"
+          },
+          "source": "actual client public accessors; synchronized records can lag server tick",
+          "clientTick": 1879,
+          "worldRenderSerial": 91459,
+          "windowActive": true,
+          "screen": null,
+          "overlay": null,
+          "cameraType": "THIRD_PERSON_BACK",
+          "chatVisibility": "FULL",
+          "configuredFovDegrees": 70,
+          "mobaCameraPitchDegrees": 56.0,
+          "mobaCameraYawDegrees": 90.0,
+          "mobaCameraDistanceBlocks": 11.0,
+          "mobaCameraParametersMeaning": "Public MobaCamera settings/current zoom distance; nativeCamera is the actual last-setup camera pose",
+          "nativeCamera": {
+            "initialized": true,
+            "detached": true,
+            "entityId": 3,
+            "entityUuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+            "entityInCurrentWorld": true,
+            "partialTick": 0.5796381,
+            "position": {
+              "x": 1006.6511220932007,
+              "y": -49.26058566570282,
+              "z": 1000.5
+            },
+            "pitchDegrees": 56.0,
+            "yawDegrees": 90.0
+          },
+          "effectiveProjectionFovDegrees": 45.425224,
+          "effectiveProjectionFovSource": "GameRenderer.getFov(mainCamera, mainCamera.getPartialTickTime(), true) through existing CameraFovAccess invoker",
+          "effectiveProjectionFovSampling": "Native getter evaluated at this snapshot; standalone tick uses the main camera's last render setup, capture snapshot runs at END_MAIN",
+          "framebufferWidth": 1280,
+          "framebufferHeight": 720,
+          "fixtureNativeMoveActive": false,
+          "nativeMovementKeys": {
+            "up": false,
+            "down": false,
+            "left": false,
+            "right": false
+          },
+          "mobaCameraActive": true,
+          "leagueControls": false,
+          "autoAimEnabled": false,
+          "mobaCursorTarget": {
+            "point": {
+              "x": 999.4072965763191,
+              "y": -60.0,
+              "z": 1000.5
+            },
+            "valid": true,
+            "entity": -1
+          },
+          "nativeGameMode": "creative",
+          "active": true,
+          "hero": "skeleton",
+          "clientStatsCurrent": {
+            "active": true,
+            "hero": "skeleton",
+            "name": "骷髅",
+            "level": 18,
+            "maxLevel": 18,
+            "xp": 0,
+            "xpNeeded": 0,
+            "skillPoints": 0,
+            "hp": 1165.75,
+            "maxHp": 1165.75,
+            "shield": 0.0,
+            "resource": 65.0,
+            "maxResource": 80.0,
+            "resourceType": "energy",
+            "healthRegenPer5": 8.4,
+            "resourceRegenPer5": 35.0,
+            "stats": {
+              "magic_resist": 39.05,
+              "health_regen": 1.68,
+              "move_speed": 0.098529,
+              "armor_penetration": 0.0,
+              "heal_shield_power": 0.0,
+              "armor": 38.45,
+              "attack_damage": 143.36,
+              "spell_vamp": 0.0,
+              "attack_speed": 1.425,
+              "ability_haste": 0.0,
+              "crit_chance": 0.0,
+              "tenacity": 0.0,
+              "life_steal": 0.0,
+              "mana_regen": 0.0,
+              "crit_multiplier": 1.5,
+              "health": 1165.75,
+              "ability_power": 0.0,
+              "mana": 0.0,
+              "attack_range": 12.0
+            },
+            "skillStates": {},
+            "equipment": [
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              }
+            ],
+            "summoners": [
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              }
+            ],
+            "gold": 0.0,
+            "goldAvailable": false,
+            "equipmentAvailable": false,
+            "summonersAvailable": false,
+            "heroResources": [],
+            "castProgress": null,
+            "trainingFreeResource": false
+          },
+          "clientStatsSynced": true,
+          "wireState": {
+            "active": true,
+            "level": 18,
+            "xp": 0,
+            "xpNeeded": 0,
+            "points": 0,
+            "hp": 1165.75,
+            "maxHp": 1165.75,
+            "energy": 65.0,
+            "maxEnergy": 80.0,
+            "shield": 0.0,
+            "q": 5,
+            "w": 5,
+            "e": 5,
+            "r": 5,
+            "qCd": 0,
+            "wCd": 0,
+            "eCd": 0,
+            "rCd": 0,
+            "strideTicks": 0,
+            "hasteTicks": 0,
+            "shieldTicks": 0
+          },
+          "heroState": {
+            "hero": "skeleton",
+            "attackRange": 12.0,
+            "attackSpeed": 1.425,
+            "resourceType": "energy",
+            "activeQ": "shaft",
+            "activeW": "shove",
+            "activeE": "draw",
+            "activeR": "palisade"
+          },
+          "heroAppearances": {
+            "2": "zombie",
+            "3": "skeleton"
+          },
+          "pillagerDeployed": false,
+          "hardware": {
+            "vendor": "NVIDIA Corporation",
+            "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+            "backend": "OpenGL",
+            "version": "3.3.0 NVIDIA 617.42",
+            "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+          },
+          "recentClientRegionSamples": [
+            {
+              "clientTick": 1116,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778522,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 999.7,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 1.0,
+              "remaining": 20,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1117,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778523,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.9,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 2.0,
+              "remaining": 19,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1118,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778524,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.1,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 3.0,
+              "remaining": 18,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1119,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778525,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 997.3,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 4.0,
+              "remaining": 17,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1120,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778526,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 996.5,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 5.0,
+              "remaining": 16,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1121,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778527,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 995.7,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 6.0,
+              "remaining": 15,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1122,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778528,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 994.9,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 7.0,
+              "remaining": 14,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1123,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778529,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 994.1,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 8.0,
+              "remaining": 13,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1124,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778530,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 993.3,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 9.0,
+              "remaining": 12,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1125,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778531,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 992.5,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 10.0,
+              "remaining": 11,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1126,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778532,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 993.3,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 11.0,
+              "remaining": 10,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1127,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778533,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 994.1,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 12.0,
+              "remaining": 9,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1128,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778534,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 994.9,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 13.0,
+              "remaining": 8,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1129,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778535,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 995.7,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 14.0,
+              "remaining": 7,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1130,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778536,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 996.5,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 15.0,
+              "remaining": 6,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1131,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778537,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 997.3,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 16.0,
+              "remaining": 5,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1132,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778538,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.1,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 17.0,
+              "remaining": 4,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1133,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778539,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.9,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 18.0,
+              "remaining": 3,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1134,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778540,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 999.7,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 19.0,
+              "remaining": 2,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1135,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778541,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 1000.5,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 20.0,
+              "remaining": 1,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "path",
+                "every": 1,
+                "duration": 21,
+                "originHeight": 1.25,
+                "radius": 0.8,
+                "shape": "sphere"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1412,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778818,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 1.0,
+              "remaining": 12,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1413,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778819,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 2.0,
+              "remaining": 11,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1414,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778820,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 3.0,
+              "remaining": 10,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1415,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778821,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 4.0,
+              "remaining": 9,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1416,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778822,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 5.0,
+              "remaining": 8,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1417,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778823,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 6.0,
+              "remaining": 7,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1418,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778824,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 7.0,
+              "remaining": 6,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1419,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778825,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 8.0,
+              "remaining": 5,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1420,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778826,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 9.0,
+              "remaining": 4,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1421,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778827,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 10.0,
+              "remaining": 3,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1422,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778828,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 11.0,
+              "remaining": 2,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1423,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778829,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 12.0,
+              "remaining": 1,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1865,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779272,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 1.0,
+              "remaining": 12,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1866,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779273,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 2.0,
+              "remaining": 11,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1867,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779274,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 3.0,
+              "remaining": 10,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1868,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779275,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 4.0,
+              "remaining": 9,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1869,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779276,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 5.0,
+              "remaining": 8,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1870,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779277,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 6.0,
+              "remaining": 7,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1871,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779278,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 7.0,
+              "remaining": 6,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1872,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779279,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 8.0,
+              "remaining": 5,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1873,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779280,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 9.0,
+              "remaining": 4,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1874,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779281,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 10.0,
+              "remaining": 3,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1875,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779282,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 11.0,
+              "remaining": 2,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1876,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779283,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 12.0,
+              "remaining": 1,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "anchor": "ground",
+                "every": 1,
+                "delay": 12,
+                "duration": 13,
+                "centerRadius": 0.65,
+                "innerRadius": 2.0,
+                "radius": 3.4,
+                "shape": "ring"
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            }
+          ],
+          "recentClientRegionSamplesLimit": 64,
+          "recentClientRegionSamplesFullCount": 44,
+          "recentClientRegionSamplesTruncated": false,
+          "recentClientRegionSamplesCountMeaning": "fullCount is public region observations since current ClientLevel instance began; only latest64 retained; area is an explicit scalar summary",
+          "cameraOcclusion": {
+            "active": true,
+            "enabled": true,
+            "disabled": false,
+            "cutting": false,
+            "cells": 0,
+            "maskFrame": 91572,
+            "renderFrame": 91572,
+            "uploadedRevision": -1,
+            "revision": 66101,
+            "uniformActive": false,
+            "ready": false,
+            "terrainBindings": 0,
+            "boundRevision": -1
+          },
+          "world": {
+            "dimension": "minecraft:overworld",
+            "gameTime": 1779286,
+            "dayTime": 98514
+          },
+          "player": {
+            "id": 3,
+            "uuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+            "name": "ActorA",
+            "type": "minecraft:player",
+            "x": 1000.5,
+            "y": -60.0,
+            "z": 1000.5,
+            "yaw": 90.0,
+            "pitch": -0.0,
+            "nativeVelocity": {
+              "x": 0.0,
+              "y": -0.0784000015258789,
+              "z": 0.0
+            },
+            "eyeY": -58.37999999523163,
+            "eyeHeight": 1.62,
+            "renderHoverOffset": 0.0,
+            "nativeBoundingBox": {
+              "minX": 1000.1999999880791,
+              "minY": -60.0,
+              "minZ": 1000.1999999880791,
+              "maxX": 1000.8000000119209,
+              "maxY": -58.200000047683716,
+              "maxZ": 1000.8000000119209
+            },
+            "costumeCullingBounds": {
+              "minX": 1000.1999999880791,
+              "minY": -60.0,
+              "minZ": 1000.1999999880791,
+              "maxX": 1000.8000000119209,
+              "maxY": -58.200000047683716,
+              "maxZ": 1000.8000000119209
+            },
+            "alive": true,
+            "onGround": true,
+            "horizontalCollision": false,
+            "invisible": false,
+            "heroAppearance": "skeleton",
+            "distance": 0.0,
+            "lineOfSight": true,
+            "invisibleToPlayer": false,
+            "yBodyRot": 40.0,
+            "yBodyRotO": 40.0,
+            "yHeadRot": 90.0,
+            "yHeadRotO": 90.0,
+            "walkAnimationSpeed": 0.0,
+            "nativeHealth": 1165.75,
+            "nativeMaxHealth": 1165.75,
+            "clientPublicStatusCounts": {}
+          },
+          "entityVisibilityMeaning": "Client tracked within 128 blocks; visibleEntities uses player line of sight and vanilla invisibility, not an assertion of camera pixel visibility",
+          "trackedEntityLimit": 64,
+          "trackedEntitiesFullCount": 5,
+          "trackedEntityOrder": "distanceFromLocalPlayerSquared ascending, then entity id ascending; within128blocks",
+          "trackedEntitiesTruncated": false,
+          "trackedEntities": [
+            {
+              "id": 3,
+              "uuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+              "name": "ActorA",
+              "type": "minecraft:player",
+              "x": 1000.5,
+              "y": -60.0,
+              "z": 1000.5,
+              "yaw": 90.0,
+              "pitch": -0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": -0.0784000015258789,
+                "z": 0.0
+              },
+              "eyeY": -58.37999999523163,
+              "eyeHeight": 1.62,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "costumeCullingBounds": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": "skeleton",
+              "distance": 0.0,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 40.0,
+              "yBodyRotO": 40.0,
+              "yHeadRot": 90.0,
+              "yHeadRotO": 90.0,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 1165.75,
+              "nativeMaxHealth": 1165.75,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 1,
+              "uuid": "22c3d323-1cae-4ae3-9ebf-3f92cd00726a",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1036.121842861693,
+              "y": -60.0,
+              "z": 1037.1337680508086,
+              "yaw": 138.31927,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "costumeCullingBounds": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 51.09744,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 216.5625,
+              "yBodyRotO": 216.5625,
+              "yHeadRot": 216.5625,
+              "yHeadRotO": 216.5625,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 22.0,
+              "nativeMaxHealth": 22.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 4,
+              "uuid": "153a161c-3678-45f7-9b5b-7448b8389594",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1031.876903958648,
+              "y": -60.0,
+              "z": 1063.1278327027237,
+              "yaw": -136.09271,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1031.178661771148,
+                "minY": -60.0,
+                "minZ": 1062.4295905152237,
+                "maxX": 1032.575146146148,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.8260748902237
+              },
+              "costumeCullingBounds": {
+                "minX": 1031.178661771148,
+                "minY": -60.0,
+                "minZ": 1062.4295905152237,
+                "maxX": 1032.575146146148,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.8260748902237
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 70.04824,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 18.28125,
+              "yBodyRotO": 18.28125,
+              "yHeadRot": 18.28125,
+              "yHeadRotO": 18.28125,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 23.0,
+              "nativeMaxHealth": 23.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 5,
+              "uuid": "70f10408-3214-4c9a-8a67-471510742c06",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1017.1406076199327,
+              "y": -60.0,
+              "z": 1071.1314692475846,
+              "yaw": 133.07396,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1016.4423654324327,
+                "minY": -60.0,
+                "minZ": 1070.4332270600846,
+                "maxX": 1017.8388498074327,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.8297114350846
+              },
+              "costumeCullingBounds": {
+                "minX": 1016.4423654324327,
+                "minY": -60.0,
+                "minZ": 1070.4332270600846,
+                "maxX": 1017.8388498074327,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.8297114350846
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 72.56524,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 590.625,
+              "yBodyRotO": 590.625,
+              "yHeadRot": 590.625,
+              "yHeadRotO": 590.625,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 24.0,
+              "nativeMaxHealth": 24.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 8,
+              "uuid": "16c14bdd-f485-4541-8468-95cf95e3258e",
+              "name": "绵羊",
+              "type": "minecraft:sheep",
+              "x": 1051.2205779256517,
+              "y": -60.0,
+              "z": 1081.8376664338223,
+              "yaw": -140.50555,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.764999985694885,
+              "eyeHeight": 1.235,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1050.7705779375726,
+                "minY": -60.0,
+                "minZ": 1081.3876664457432,
+                "maxX": 1051.6705779137308,
+                "maxY": -58.700000047683716,
+                "maxZ": 1082.2876664219013
+              },
+              "costumeCullingBounds": {
+                "minX": 1050.7705779375726,
+                "minY": -60.0,
+                "minZ": 1081.3876664457432,
+                "maxX": 1051.6705779137308,
+                "maxY": -58.700000047683716,
+                "maxZ": 1082.2876664219013
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 95.85611,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -278.4375,
+              "yBodyRotO": -278.4375,
+              "yHeadRot": -278.4375,
+              "yHeadRotO": -278.4375,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 8.0,
+              "nativeMaxHealth": 8.0,
+              "clientPublicStatusCounts": {}
+            }
+          ],
+          "visibleEntities": [
+            {
+              "id": 3,
+              "uuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+              "name": "ActorA",
+              "type": "minecraft:player",
+              "x": 1000.5,
+              "y": -60.0,
+              "z": 1000.5,
+              "yaw": 90.0,
+              "pitch": -0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": -0.0784000015258789,
+                "z": 0.0
+              },
+              "eyeY": -58.37999999523163,
+              "eyeHeight": 1.62,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "costumeCullingBounds": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": "skeleton",
+              "distance": 0.0,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 40.0,
+              "yBodyRotO": 40.0,
+              "yHeadRot": 90.0,
+              "yHeadRotO": 90.0,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 1165.75,
+              "nativeMaxHealth": 1165.75,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 1,
+              "uuid": "22c3d323-1cae-4ae3-9ebf-3f92cd00726a",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1036.121842861693,
+              "y": -60.0,
+              "z": 1037.1337680508086,
+              "yaw": 138.31927,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "costumeCullingBounds": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 51.09744,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 216.5625,
+              "yBodyRotO": 216.5625,
+              "yHeadRot": 216.5625,
+              "yHeadRotO": 216.5625,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 22.0,
+              "nativeMaxHealth": 22.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 4,
+              "uuid": "153a161c-3678-45f7-9b5b-7448b8389594",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1031.876903958648,
+              "y": -60.0,
+              "z": 1063.1278327027237,
+              "yaw": -136.09271,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1031.178661771148,
+                "minY": -60.0,
+                "minZ": 1062.4295905152237,
+                "maxX": 1032.575146146148,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.8260748902237
+              },
+              "costumeCullingBounds": {
+                "minX": 1031.178661771148,
+                "minY": -60.0,
+                "minZ": 1062.4295905152237,
+                "maxX": 1032.575146146148,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.8260748902237
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 70.04824,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 18.28125,
+              "yBodyRotO": 18.28125,
+              "yHeadRot": 18.28125,
+              "yHeadRotO": 18.28125,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 23.0,
+              "nativeMaxHealth": 23.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 5,
+              "uuid": "70f10408-3214-4c9a-8a67-471510742c06",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1017.1406076199327,
+              "y": -60.0,
+              "z": 1071.1314692475846,
+              "yaw": 133.07396,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1016.4423654324327,
+                "minY": -60.0,
+                "minZ": 1070.4332270600846,
+                "maxX": 1017.8388498074327,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.8297114350846
+              },
+              "costumeCullingBounds": {
+                "minX": 1016.4423654324327,
+                "minY": -60.0,
+                "minZ": 1070.4332270600846,
+                "maxX": 1017.8388498074327,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.8297114350846
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 72.56524,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 590.625,
+              "yBodyRotO": 590.625,
+              "yHeadRot": 590.625,
+              "yHeadRotO": 590.625,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 24.0,
+              "nativeMaxHealth": 24.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 8,
+              "uuid": "16c14bdd-f485-4541-8468-95cf95e3258e",
+              "name": "绵羊",
+              "type": "minecraft:sheep",
+              "x": 1051.2205779256517,
+              "y": -60.0,
+              "z": 1081.8376664338223,
+              "yaw": -140.50555,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.764999985694885,
+              "eyeHeight": 1.235,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1050.7705779375726,
+                "minY": -60.0,
+                "minZ": 1081.3876664457432,
+                "maxX": 1051.6705779137308,
+                "maxY": -58.700000047683716,
+                "maxZ": 1082.2876664219013
+              },
+              "costumeCullingBounds": {
+                "minX": 1050.7705779375726,
+                "minY": -60.0,
+                "minZ": 1081.3876664457432,
+                "maxX": 1051.6705779137308,
+                "maxY": -58.700000047683716,
+                "maxZ": 1082.2876664219013
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 95.85611,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -278.4375,
+              "yBodyRotO": -278.4375,
+              "yHeadRot": -278.4375,
+              "yHeadRotO": -278.4375,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 8.0,
+              "nativeMaxHealth": 8.0,
+              "clientPublicStatusCounts": {}
+            }
+          ],
+          "clientPrivateMarks": []
+        }
+      },
+      {
+        "role": "ObserverC",
+        "requestId": "v9-85649d8476a5",
+        "image": "images/dragon-full-body.png",
+        "actualGpuProvenance": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+        "dimensions": [
+          1280,
+          720
+        ],
+        "submittedRender": 76965,
+        "readbackRender": 76965,
+        "snapshot": {
+          "localPlayerInstanceSerial": 1,
+          "fixtureBuildMarker": "api09",
+          "fixtureBuild": {
+            "fixtureBuildMarker": "api09",
+            "loadedCodeSource": "file:/F:/chatgpt/minecraft-mob-arena/target/fabric-v7-acceptance/clients/ObserverC/isolated-alpha5/.fabric/processedMods/mobarena_acceptance_client_fixtu.1-dev-only-64b5720b4b825f21.jar",
+            "loadedJarPath": "F:\\chatgpt\\minecraft-mob-arena\\target\\fabric-v7-acceptance\\clients\\ObserverC\\isolated-alpha5\\.fabric\\processedMods\\mobarena_acceptance_client_fixtu.1-dev-only-64b5720b4b825f21.jar",
+            "loadedJarSha256": "SKIPPED_BY_USER_REQUEST"
+          },
+          "source": "actual client public accessors; synchronized records can lag server tick",
+          "clientTick": 2854,
+          "worldRenderSerial": 76965,
+          "windowActive": false,
+          "screen": null,
+          "overlay": null,
+          "cameraType": "FIRST_PERSON",
+          "chatVisibility": "FULL",
+          "configuredFovDegrees": 70,
+          "mobaCameraPitchDegrees": 56.0,
+          "mobaCameraYawDegrees": 90.0,
+          "mobaCameraDistanceBlocks": 11.0,
+          "mobaCameraParametersMeaning": "Public MobaCamera settings/current zoom distance; nativeCamera is the actual last-setup camera pose",
+          "nativeCamera": {
+            "initialized": true,
+            "detached": false,
+            "entityId": 2,
+            "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+            "entityInCurrentWorld": true,
+            "partialTick": 0.39974463,
+            "position": {
+              "x": 1000.5,
+              "y": -46.38000011444092,
+              "z": 985.5
+            },
+            "pitchDegrees": 40.0,
+            "yawDegrees": 0.0
+          },
+          "effectiveProjectionFovDegrees": 76.433655,
+          "effectiveProjectionFovSource": "GameRenderer.getFov(mainCamera, mainCamera.getPartialTickTime(), true) through existing CameraFovAccess invoker",
+          "effectiveProjectionFovSampling": "Native getter evaluated at this snapshot; standalone tick uses the main camera's last render setup, capture snapshot runs at END_MAIN",
+          "framebufferWidth": 1280,
+          "framebufferHeight": 720,
+          "fixtureNativeMoveActive": false,
+          "nativeMovementKeys": {
+            "up": false,
+            "down": false,
+            "left": false,
+            "right": false
+          },
+          "mobaCameraActive": false,
+          "leagueControls": false,
+          "autoAimEnabled": false,
+          "mobaCursorTarget": {
+            "point": {
+              "x": 1000.5,
+              "y": -56.66368758678436,
+              "z": 997.7574777603149
+            },
+            "valid": false,
+            "entity": -1
+          },
+          "nativeGameMode": "spectator",
+          "active": true,
+          "hero": "zombie",
+          "clientStatsCurrent": {
+            "active": true,
+            "hero": "zombie",
+            "name": "僵尸",
+            "level": 1,
+            "maxLevel": 18,
+            "xp": 0,
+            "xpNeeded": 280,
+            "skillPoints": 1,
+            "hp": 1120.0,
+            "maxHp": 1120.0,
+            "shield": 0.0,
+            "resource": 0.0,
+            "maxResource": 0.0,
+            "resourceType": "none",
+            "healthRegenPer5": 4.48,
+            "resourceRegenPer5": 0.0,
+            "stats": {
+              "attack_range": 2.8,
+              "mana": 0.0,
+              "ability_power": 0.0,
+              "health": 1120.0,
+              "crit_multiplier": 1.5,
+              "mana_regen": 0.0,
+              "life_steal": 0.0,
+              "tenacity": 0.0,
+              "crit_chance": 0.0,
+              "ability_haste": 0.0,
+              "attack_speed": 1.25,
+              "spell_vamp": 0.0,
+              "attack_damage": 64.4,
+              "armor": 38.0,
+              "heal_shield_power": 0.0,
+              "armor_penetration": 0.0,
+              "move_speed": 0.098529,
+              "health_regen": 0.896,
+              "magic_resist": 32.0
+            },
+            "skillStates": {},
+            "equipment": [
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              }
+            ],
+            "summoners": [
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              },
+              {
+                "id": "",
+                "name": "未接入",
+                "enabled": false,
+                "cooldownTicks": 0,
+                "totalCooldownTicks": 0
+              }
+            ],
+            "gold": 0.0,
+            "goldAvailable": false,
+            "equipmentAvailable": false,
+            "summonersAvailable": false,
+            "heroResources": [],
+            "castProgress": null,
+            "trainingFreeResource": false
+          },
+          "clientStatsSynced": true,
+          "wireState": {
+            "active": true,
+            "level": 1,
+            "xp": 0,
+            "xpNeeded": 280,
+            "points": 1,
+            "hp": 1120.0,
+            "maxHp": 1120.0,
+            "energy": 0.0,
+            "maxEnergy": 0.0,
+            "shield": 0.0,
+            "q": 0,
+            "w": 0,
+            "e": 0,
+            "r": 0,
+            "qCd": 0,
+            "wCd": 0,
+            "eCd": 0,
+            "rCd": 0,
+            "strideTicks": 0,
+            "hasteTicks": 0,
+            "shieldTicks": 0
+          },
+          "heroState": {
+            "hero": "zombie",
+            "attackRange": 2.8,
+            "attackSpeed": 1.25,
+            "resourceType": "none",
+            "activeQ": "lunge",
+            "activeW": "rend",
+            "activeE": "ironhide",
+            "activeR": "carrion"
+          },
+          "heroAppearances": {
+            "3": "ender_dragon",
+            "2": "zombie"
+          },
+          "pillagerDeployed": false,
+          "hardware": {
+            "vendor": "NVIDIA Corporation",
+            "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+            "backend": "OpenGL",
+            "version": "3.3.0 NVIDIA 617.42",
+            "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+          },
+          "recentClientRegionSamples": [
+            {
+              "clientTick": 1122,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778522,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 999.7,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 1.0,
+              "remaining": 20,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1123,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778523,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.9,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 2.0,
+              "remaining": 19,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1124,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778524,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.1,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 3.0,
+              "remaining": 18,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1125,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778525,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 997.3,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 4.0,
+              "remaining": 17,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1126,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778526,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 996.5,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 5.0,
+              "remaining": 16,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1127,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778527,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 995.7,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 6.0,
+              "remaining": 15,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1128,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778528,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 994.9,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 7.0,
+              "remaining": 14,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1129,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778529,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 994.1,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 8.0,
+              "remaining": 13,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1130,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778530,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 993.3,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 9.0,
+              "remaining": 12,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1131,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778531,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 992.5,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 10.0,
+              "remaining": 11,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1132,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778532,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 993.3,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 11.0,
+              "remaining": 10,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1133,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778533,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 994.1,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 12.0,
+              "remaining": 9,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1134,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778534,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 994.9,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 13.0,
+              "remaining": 8,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1135,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778535,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 995.7,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 14.0,
+              "remaining": 7,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1136,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778536,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 996.5,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 15.0,
+              "remaining": 6,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1137,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778537,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 997.3,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 16.0,
+              "remaining": 5,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1138,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778538,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.1,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 17.0,
+              "remaining": 4,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1139,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778539,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 998.9,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 18.0,
+              "remaining": 3,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1140,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778540,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 999.7,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 19.0,
+              "remaining": 2,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1141,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778541,
+              "actor": 3,
+              "serial": 1,
+              "hero": "skeleton",
+              "skill": "shaft",
+              "center": {
+                "x": 1000.5,
+                "y": -58.75,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": 1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 20.0,
+              "remaining": 1,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "originHeight": 1.25,
+                "duration": 21,
+                "every": 1,
+                "anchor": "path",
+                "shape": "sphere",
+                "radius": 0.8
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 12
+            },
+            {
+              "clientTick": 1418,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778818,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 1.0,
+              "remaining": 12,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1419,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778819,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 2.0,
+              "remaining": 11,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1420,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778820,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 3.0,
+              "remaining": 10,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1421,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778821,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 4.0,
+              "remaining": 9,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1422,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778822,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 5.0,
+              "remaining": 8,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1423,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778823,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 6.0,
+              "remaining": 7,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1424,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778824,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 7.0,
+              "remaining": 6,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1425,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778825,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 8.0,
+              "remaining": 5,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1426,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778826,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 9.0,
+              "remaining": 4,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1427,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778827,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 10.0,
+              "remaining": 3,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1428,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778828,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 11.0,
+              "remaining": 2,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1429,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1778829,
+              "actor": 3,
+              "serial": 2,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 12.0,
+              "remaining": 1,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1871,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779271,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 1.0,
+              "remaining": 12,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1872,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779272,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 2.0,
+              "remaining": 11,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1873,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779273,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 3.0,
+              "remaining": 10,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1874,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779274,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 4.0,
+              "remaining": 9,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1875,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779275,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 5.0,
+              "remaining": 8,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1876,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779276,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 6.0,
+              "remaining": 7,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1877,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779277,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 7.0,
+              "remaining": 6,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1878,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779278,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 8.0,
+              "remaining": 5,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1879,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779279,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 9.0,
+              "remaining": 4,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1880,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779280,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 10.0,
+              "remaining": 3,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1881,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779281,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 11.0,
+              "remaining": 2,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            },
+            {
+              "clientTick": 1882,
+              "dimension": "minecraft:overworld",
+              "worldGameTime": 1779282,
+              "actor": 3,
+              "serial": 3,
+              "hero": "skeleton",
+              "skill": "palisade",
+              "center": {
+                "x": 999.418145982511,
+                "y": -59.985,
+                "z": 1000.5
+              },
+              "direction": {
+                "x": -1.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "age": 12.0,
+              "remaining": 1,
+              "dragged": false,
+              "projectile": false,
+              "area": {
+                "centerRadius": 0.65,
+                "duration": 13,
+                "delay": 12,
+                "every": 1,
+                "anchor": "ground",
+                "shape": "ring",
+                "radius": 3.4,
+                "innerRadius": 2.0
+              },
+              "areaSummaryOnly": true,
+              "areaSourceFieldsCount": 11
+            }
+          ],
+          "recentClientRegionSamplesLimit": 64,
+          "recentClientRegionSamplesFullCount": 44,
+          "recentClientRegionSamplesTruncated": false,
+          "recentClientRegionSamplesCountMeaning": "fullCount is public region observations since current ClientLevel instance began; only latest64 retained; area is an explicit scalar summary",
+          "cameraOcclusion": {
+            "active": false,
+            "enabled": false,
+            "disabled": false,
+            "cutting": false,
+            "cells": 0,
+            "maskFrame": -1,
+            "renderFrame": 77091,
+            "uploadedRevision": -1,
+            "revision": 0,
+            "uniformActive": false,
+            "ready": false,
+            "terrainBindings": 0,
+            "boundRevision": -1
+          },
+          "world": {
+            "dimension": "minecraft:overworld",
+            "gameTime": 1780254,
+            "dayTime": 99482
+          },
+          "player": {
+            "id": 2,
+            "uuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+            "name": "ObserverC",
+            "type": "minecraft:player",
+            "x": 1000.5,
+            "y": -48.0,
+            "z": 985.5,
+            "yaw": 0.0,
+            "pitch": 40.0,
+            "nativeVelocity": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "eyeY": -46.37999999523163,
+            "eyeHeight": 1.62,
+            "renderHoverOffset": 0.0,
+            "nativeBoundingBox": {
+              "minX": 1000.1999999880791,
+              "minY": -48.0,
+              "minZ": 985.1999999880791,
+              "maxX": 1000.8000000119209,
+              "maxY": -46.200000047683716,
+              "maxZ": 985.8000000119209
+            },
+            "costumeCullingBounds": {
+              "minX": 1000.1999999880791,
+              "minY": -48.0,
+              "minZ": 985.1999999880791,
+              "maxX": 1000.8000000119209,
+              "maxY": -46.200000047683716,
+              "maxZ": 985.8000000119209
+            },
+            "alive": true,
+            "onGround": false,
+            "horizontalCollision": false,
+            "invisible": true,
+            "heroAppearance": "zombie",
+            "distance": 0.0,
+            "lineOfSight": true,
+            "invisibleToPlayer": false,
+            "yBodyRot": 0.0,
+            "yBodyRotO": 0.0,
+            "yHeadRot": 0.0,
+            "yHeadRotO": 0.0,
+            "walkAnimationSpeed": 0.0,
+            "nativeHealth": 1120.0,
+            "nativeMaxHealth": 1120.0,
+            "clientPublicStatusCounts": {}
+          },
+          "entityVisibilityMeaning": "Client tracked within 128 blocks; visibleEntities uses player line of sight and vanilla invisibility, not an assertion of camera pixel visibility",
+          "trackedEntityLimit": 64,
+          "trackedEntitiesFullCount": 7,
+          "trackedEntityOrder": "distanceFromLocalPlayerSquared ascending, then entity id ascending; within128blocks",
+          "trackedEntitiesTruncated": false,
+          "trackedEntities": [
+            {
+              "id": 2,
+              "uuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+              "name": "ObserverC",
+              "type": "minecraft:player",
+              "x": 1000.5,
+              "y": -48.0,
+              "z": 985.5,
+              "yaw": 0.0,
+              "pitch": 40.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -46.37999999523163,
+              "eyeHeight": 1.62,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1000.1999999880791,
+                "minY": -48.0,
+                "minZ": 985.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -46.200000047683716,
+                "maxZ": 985.8000000119209
+              },
+              "costumeCullingBounds": {
+                "minX": 1000.1999999880791,
+                "minY": -48.0,
+                "minZ": 985.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -46.200000047683716,
+                "maxZ": 985.8000000119209
+              },
+              "alive": true,
+              "onGround": false,
+              "horizontalCollision": false,
+              "invisible": true,
+              "heroAppearance": "zombie",
+              "distance": 0.0,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 0.0,
+              "yBodyRotO": 0.0,
+              "yHeadRot": 0.0,
+              "yHeadRotO": 0.0,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 1120.0,
+              "nativeMaxHealth": 1120.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 3,
+              "uuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+              "name": "ActorA",
+              "type": "minecraft:player",
+              "x": 1000.5,
+              "y": -60.0,
+              "z": 1000.5,
+              "yaw": 90.0,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.37999999523163,
+              "eyeHeight": 1.62,
+              "renderHoverOffset": 0.7755501713892219,
+              "nativeBoundingBox": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "costumeCullingBounds": {
+                "minX": 991.9476352691651,
+                "minY": -60.341993184853024,
+                "minZ": 991.9476352691651,
+                "maxX": 1009.0523647308349,
+                "maxY": -55.03195564346356,
+                "maxZ": 1009.0523647308349
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": "ender_dragon",
+              "distance": 19.209373,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 40.0,
+              "yBodyRotO": 40.0,
+              "yHeadRot": 90.0,
+              "yHeadRotO": 90.0,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 1320.0,
+              "nativeMaxHealth": 1320.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 1,
+              "uuid": "22c3d323-1cae-4ae3-9ebf-3f92cd00726a",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1036.121842861693,
+              "y": -60.0,
+              "z": 1037.1337680508086,
+              "yaw": 138.31927,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "costumeCullingBounds": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 63.86675,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 150.46875,
+              "yBodyRotO": 150.46875,
+              "yHeadRot": 150.46875,
+              "yHeadRotO": 150.46875,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 22.0,
+              "nativeMaxHealth": 22.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 4,
+              "uuid": "153a161c-3678-45f7-9b5b-7448b8389594",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1031.876903958648,
+              "y": -60.0,
+              "z": 1063.1278327027237,
+              "yaw": -136.09271,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1031.178661771148,
+                "minY": -60.0,
+                "minZ": 1062.4295905152237,
+                "maxX": 1032.575146146148,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.8260748902237
+              },
+              "costumeCullingBounds": {
+                "minX": 1031.178661771148,
+                "minY": -60.0,
+                "minZ": 1062.4295905152237,
+                "maxX": 1032.575146146148,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.8260748902237
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 84.58481,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -37.96875,
+              "yBodyRotO": -37.96875,
+              "yHeadRot": -37.96875,
+              "yHeadRotO": -37.96875,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 23.0,
+              "nativeMaxHealth": 23.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 5,
+              "uuid": "70f10408-3214-4c9a-8a67-471510742c06",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1017.1406076199327,
+              "y": -60.0,
+              "z": 1071.1314692475846,
+              "yaw": 133.07396,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1016.4423654324327,
+                "minY": -60.0,
+                "minZ": 1070.4332270600846,
+                "maxX": 1017.8388498074327,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.8297114350846
+              },
+              "costumeCullingBounds": {
+                "minX": 1016.4423654324327,
+                "minY": -60.0,
+                "minZ": 1070.4332270600846,
+                "maxX": 1017.8388498074327,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.8297114350846
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 88.054855,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 322.03125,
+              "yBodyRotO": 322.03125,
+              "yHeadRot": 322.03125,
+              "yHeadRotO": 322.03125,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 24.0,
+              "nativeMaxHealth": 24.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 7,
+              "uuid": "a120de31-34d1-41a6-b229-8d256e5aba77",
+              "name": "绵羊",
+              "type": "minecraft:sheep",
+              "x": 1031.6770833333333,
+              "y": -60.0,
+              "z": 894.8065592447916,
+              "yaw": -210.9375,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": -0.0783739241897089,
+                "z": 0.0
+              },
+              "eyeY": -58.764999985694885,
+              "eyeHeight": 1.235,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1031.2270833452542,
+                "minY": -60.0,
+                "minZ": 894.3565592567126,
+                "maxX": 1032.1270833214123,
+                "maxY": -58.700000047683716,
+                "maxZ": 895.2565592328707
+              },
+              "costumeCullingBounds": {
+                "minX": 1031.2270833452542,
+                "minY": -60.0,
+                "minZ": 894.3565592567126,
+                "maxX": 1032.1270833214123,
+                "maxY": -58.700000047683716,
+                "maxZ": 895.2565592328707
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 96.65046,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -210.9375,
+              "yBodyRotO": -210.9375,
+              "yHeadRot": -200.625,
+              "yHeadRotO": -210.9375,
+              "walkAnimationSpeed": 0.21234494,
+              "nativeHealth": 8.0,
+              "nativeMaxHealth": 8.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 10,
+              "uuid": "695923c2-513d-4a2c-a666-181060964f96",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1033.502685546875,
+              "y": -60.0,
+              "z": 891.43505859375,
+              "yaw": -26.71875,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": -0.0783739241897089,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1032.804443359375,
+                "minY": -60.0,
+                "minZ": 890.73681640625,
+                "maxX": 1034.200927734375,
+                "maxY": -58.39999997615814,
+                "maxZ": 892.13330078125
+              },
+              "costumeCullingBounds": {
+                "minX": 1032.804443359375,
+                "minY": -60.0,
+                "minZ": 890.73681640625,
+                "maxX": 1034.200927734375,
+                "maxY": -58.39999997615814,
+                "maxZ": 892.13330078125
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 100.40613,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -26.71875,
+              "yBodyRotO": -26.71875,
+              "yHeadRot": -26.71875,
+              "yHeadRotO": -26.71875,
+              "walkAnimationSpeed": 0.05897885,
+              "nativeHealth": 27.0,
+              "nativeMaxHealth": 27.0,
+              "clientPublicStatusCounts": {}
+            }
+          ],
+          "visibleEntities": [
+            {
+              "id": 2,
+              "uuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+              "name": "ObserverC",
+              "type": "minecraft:player",
+              "x": 1000.5,
+              "y": -48.0,
+              "z": 985.5,
+              "yaw": 0.0,
+              "pitch": 40.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -46.37999999523163,
+              "eyeHeight": 1.62,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1000.1999999880791,
+                "minY": -48.0,
+                "minZ": 985.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -46.200000047683716,
+                "maxZ": 985.8000000119209
+              },
+              "costumeCullingBounds": {
+                "minX": 1000.1999999880791,
+                "minY": -48.0,
+                "minZ": 985.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -46.200000047683716,
+                "maxZ": 985.8000000119209
+              },
+              "alive": true,
+              "onGround": false,
+              "horizontalCollision": false,
+              "invisible": true,
+              "heroAppearance": "zombie",
+              "distance": 0.0,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 0.0,
+              "yBodyRotO": 0.0,
+              "yHeadRot": 0.0,
+              "yHeadRotO": 0.0,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 1120.0,
+              "nativeMaxHealth": 1120.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 3,
+              "uuid": "5d9203e1-1aa6-34b4-9fdf-0c10be50ceaf",
+              "name": "ActorA",
+              "type": "minecraft:player",
+              "x": 1000.5,
+              "y": -60.0,
+              "z": 1000.5,
+              "yaw": 90.0,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.37999999523163,
+              "eyeHeight": 1.62,
+              "renderHoverOffset": 0.7755501713892219,
+              "nativeBoundingBox": {
+                "minX": 1000.1999999880791,
+                "minY": -60.0,
+                "minZ": 1000.1999999880791,
+                "maxX": 1000.8000000119209,
+                "maxY": -58.200000047683716,
+                "maxZ": 1000.8000000119209
+              },
+              "costumeCullingBounds": {
+                "minX": 991.9476352691651,
+                "minY": -60.341993184853024,
+                "minZ": 991.9476352691651,
+                "maxX": 1009.0523647308349,
+                "maxY": -55.03195564346356,
+                "maxZ": 1009.0523647308349
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": "ender_dragon",
+              "distance": 19.209373,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 40.0,
+              "yBodyRotO": 40.0,
+              "yHeadRot": 90.0,
+              "yHeadRotO": 90.0,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 1320.0,
+              "nativeMaxHealth": 1320.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 1,
+              "uuid": "22c3d323-1cae-4ae3-9ebf-3f92cd00726a",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1036.121842861693,
+              "y": -60.0,
+              "z": 1037.1337680508086,
+              "yaw": 138.31927,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "costumeCullingBounds": {
+                "minX": 1035.423600674193,
+                "minY": -60.0,
+                "minZ": 1036.4355258633086,
+                "maxX": 1036.820085049193,
+                "maxY": -58.39999997615814,
+                "maxZ": 1037.8320102383086
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 63.86675,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 150.46875,
+              "yBodyRotO": 150.46875,
+              "yHeadRot": 150.46875,
+              "yHeadRotO": 150.46875,
+              "walkAnimationSpeed": 0.0,
+              "nativeHealth": 22.0,
+              "nativeMaxHealth": 22.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 4,
+              "uuid": "153a161c-3678-45f7-9b5b-7448b8389594",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1031.876903958648,
+              "y": -60.0,
+              "z": 1063.1278327027237,
+              "yaw": -136.09271,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1031.178661771148,
+                "minY": -60.0,
+                "minZ": 1062.4295905152237,
+                "maxX": 1032.575146146148,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.8260748902237
+              },
+              "costumeCullingBounds": {
+                "minX": 1031.178661771148,
+                "minY": -60.0,
+                "minZ": 1062.4295905152237,
+                "maxX": 1032.575146146148,
+                "maxY": -58.39999997615814,
+                "maxZ": 1063.8260748902237
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 84.58481,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -37.96875,
+              "yBodyRotO": -37.96875,
+              "yHeadRot": -37.96875,
+              "yHeadRotO": -37.96875,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 23.0,
+              "nativeMaxHealth": 23.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 5,
+              "uuid": "70f10408-3214-4c9a-8a67-471510742c06",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1017.1406076199327,
+              "y": -60.0,
+              "z": 1071.1314692475846,
+              "yaw": 133.07396,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1016.4423654324327,
+                "minY": -60.0,
+                "minZ": 1070.4332270600846,
+                "maxX": 1017.8388498074327,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.8297114350846
+              },
+              "costumeCullingBounds": {
+                "minX": 1016.4423654324327,
+                "minY": -60.0,
+                "minZ": 1070.4332270600846,
+                "maxX": 1017.8388498074327,
+                "maxY": -58.39999997615814,
+                "maxZ": 1071.8297114350846
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 88.054855,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": 322.03125,
+              "yBodyRotO": 322.03125,
+              "yHeadRot": 322.03125,
+              "yHeadRotO": 322.03125,
+              "walkAnimationSpeed": 1.4e-45,
+              "nativeHealth": 24.0,
+              "nativeMaxHealth": 24.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 7,
+              "uuid": "a120de31-34d1-41a6-b229-8d256e5aba77",
+              "name": "绵羊",
+              "type": "minecraft:sheep",
+              "x": 1031.6770833333333,
+              "y": -60.0,
+              "z": 894.8065592447916,
+              "yaw": -210.9375,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": -0.0783739241897089,
+                "z": 0.0
+              },
+              "eyeY": -58.764999985694885,
+              "eyeHeight": 1.235,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1031.2270833452542,
+                "minY": -60.0,
+                "minZ": 894.3565592567126,
+                "maxX": 1032.1270833214123,
+                "maxY": -58.700000047683716,
+                "maxZ": 895.2565592328707
+              },
+              "costumeCullingBounds": {
+                "minX": 1031.2270833452542,
+                "minY": -60.0,
+                "minZ": 894.3565592567126,
+                "maxX": 1032.1270833214123,
+                "maxY": -58.700000047683716,
+                "maxZ": 895.2565592328707
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 96.65046,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -210.9375,
+              "yBodyRotO": -210.9375,
+              "yHeadRot": -200.625,
+              "yHeadRotO": -210.9375,
+              "walkAnimationSpeed": 0.21234494,
+              "nativeHealth": 8.0,
+              "nativeMaxHealth": 8.0,
+              "clientPublicStatusCounts": {}
+            },
+            {
+              "id": 10,
+              "uuid": "695923c2-513d-4a2c-a666-181060964f96",
+              "name": "马",
+              "type": "minecraft:horse",
+              "x": 1033.502685546875,
+              "y": -60.0,
+              "z": 891.43505859375,
+              "yaw": -26.71875,
+              "pitch": 0.0,
+              "nativeVelocity": {
+                "x": 0.0,
+                "y": -0.0783739241897089,
+                "z": 0.0
+              },
+              "eyeY": -58.480000019073486,
+              "eyeHeight": 1.52,
+              "renderHoverOffset": 0.0,
+              "nativeBoundingBox": {
+                "minX": 1032.804443359375,
+                "minY": -60.0,
+                "minZ": 890.73681640625,
+                "maxX": 1034.200927734375,
+                "maxY": -58.39999997615814,
+                "maxZ": 892.13330078125
+              },
+              "costumeCullingBounds": {
+                "minX": 1032.804443359375,
+                "minY": -60.0,
+                "minZ": 890.73681640625,
+                "maxX": 1034.200927734375,
+                "maxY": -58.39999997615814,
+                "maxZ": 892.13330078125
+              },
+              "alive": true,
+              "onGround": true,
+              "horizontalCollision": false,
+              "invisible": false,
+              "heroAppearance": null,
+              "distance": 100.40613,
+              "lineOfSight": true,
+              "invisibleToPlayer": false,
+              "yBodyRot": -26.71875,
+              "yBodyRotO": -26.71875,
+              "yHeadRot": -26.71875,
+              "yHeadRotO": -26.71875,
+              "walkAnimationSpeed": 0.05897885,
+              "nativeHealth": 27.0,
+              "nativeMaxHealth": 27.0,
+              "clientPublicStatusCounts": {}
+            }
+          ],
+          "clientPrivateMarks": []
+        }
+      }
+    ],
+    "clientNativeSceneLoadErrorsAfterFix": {
+      "actor": [],
+      "observer": []
+    },
+    "automaticClients": "Both normally exited 0 after restoring ActorA Pillager, training state, preferences and ObserverC camera position",
+    "temporaryServerFixture": "REMOVED; final private server argv contains no fabric.addMods, only production classes/resources"
   },
   "temporaryFixturesInRelease": false,
   "notClaimed": [

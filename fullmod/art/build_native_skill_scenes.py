@@ -127,6 +127,15 @@ def vector(value, where, positive=False):
             raise ValueError(f'{where}: size must be positive')
 
 
+def rotation(value, where):
+    """Match NativeSceneSchema's degree bound, separately from world-space vectors."""
+    if not isinstance(value, (list, tuple)) or len(value) != 3:
+        raise ValueError(f'{where}: expected three degree angles')
+    for number in value:
+        if not isinstance(number, (int, float)) or isinstance(number, bool) or not math.isfinite(number) or abs(number) > 720:
+            raise ValueError(f'{where}: degree angle exceeds runtime bounds: {number}')
+
+
 def faces(part):
     kind = part['kind']
     if kind == 'box':
@@ -193,8 +202,7 @@ def validate_scene(value, where, buffs):
             vector(item.get('scale', []), f'{where}.{name}.scale', positive=True)
             vector(item.get('offset', []), f'{where}.{name}.offset')
             if 'rotation' in item:
-                if len(item['rotation']) != 3 or any(abs(n) > 720 for n in item['rotation']):
-                    raise ValueError(f'{where}.{name}: invalid rotation')
+                rotation(item['rotation'], f'{where}.{name}.rotation')
             if not 0 <= item.get('alpha', -1) <= 1 or item.get('speed', 0) < 0:
                 raise ValueError(f'{where}.{name}: invalid alpha/speed')
             if not 0 <= item.get('delay', -1) < 1 or not 0 < item.get('duration', -1) <= 1.001:
@@ -205,7 +213,7 @@ def validate_scene(value, where, buffs):
             if not mesh or len(mesh) > 256:
                 raise ValueError(f'{where}.{name}: missing/oversized primitive list')
             layer_faces = 0
-            for part in mesh:
+            for part_index, part in enumerate(mesh):
                 if part.get('kind') not in KINDS or part.get('material') not in MATERIALS:
                     raise ValueError(f'{where}.{name}: unsupported primitive/material')
                 color = part.get('color', '')
@@ -213,6 +221,8 @@ def validate_scene(value, where, buffs):
                     raise ValueError(f'{where}.{name}: invalid RGB color')
                 if not 0 <= part.get('alpha', -1) <= 1:
                     raise ValueError(f'{where}.{name}: invalid primitive alpha')
+                if 'rotation' in part:
+                    rotation(part['rotation'], f'{where}.{name}.mesh[{part_index}].rotation')
                 if part['kind'] in {'box', 'shard', 'spike'}:
                     vector(part.get('size', []), f'{where}.{name}.size', positive=True)
                     vector(part.get('center', []), f'{where}.{name}.center')

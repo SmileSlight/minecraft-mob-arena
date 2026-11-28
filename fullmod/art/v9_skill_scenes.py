@@ -126,7 +126,7 @@ def _fractures(rule, color='#777D78', *, metal=False, ember=False):
         h = .09 + .055*(i % 4)
         m.box(x, h*.35, z, .17, h, .13, rotation=(0, i*31, -12+i%4*8))
         m.shard(x+.03, h+.05, z, .08, .22+(i%3)*.07, .07,
-                '#B5B7A8' if metal else '#9FA293', rotation=(12, i*41, 22))
+                '#B5B7A8' if metal else '#9FA293', rotation=(12, (i*41)%360, 22))
         m.tube([(x-.07,.018,z-.04),(x,.024,z),(x+.12,.018,z+.08)], .012,
                '#D4B16A' if ember else '#373A36', 'energy' if ember else 'solid', .8)
     return m
@@ -276,7 +276,7 @@ def _feathers(rule):
 def _void(rule, *, sculk=False):
     m=Mesh('#242C2D' if sculk else '#332B3B')
     for i,(x,z) in enumerate(_points(rule,17)):
-        m.shard(x,.11+(i%3)*.06,z,.09,.24+(i%3)*.06,.06,rotation=(20,i*53,25))
+        m.shard(x,.11+(i%3)*.06,z,.09,.24+(i%3)*.06,.06,rotation=(20,(i*53)%360,25))
         if i%2==0:m.box(x+.025,.12,z,.025,.13,.025,'#84B9B2' if sculk else '#AA8BBD','energy',.7)
     return m
 
