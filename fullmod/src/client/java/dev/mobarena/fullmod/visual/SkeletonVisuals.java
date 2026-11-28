@@ -482,6 +482,11 @@ public final class SkeletonVisuals {
         private Vec3 aim(Player player, double distance, boolean floor) {
             Vec3 from = player.getEyePosition(), look = MobaCamera.active()
                     ? SkeletonClient.previewDirection() : player.getLookAngle();
+            if (floor && MobaCamera.active()) {
+                Vec3 ground = MobaCamera.cursorGround();
+                if (ground == null) return null;
+                look = ground.add(0, -.012, 0).subtract(from).normalize();
+            }
             var hit = clip(player, from, from.add(look.scale(distance)));
             Vec3 end = hit.getLocation();
             if (!floor) return end;
@@ -654,20 +659,17 @@ public final class SkeletonVisuals {
                 if(actual<.001 && ClientRoster.string(area,"shape","").equals("line_fan"))area.addProperty("endLength",0);
             }
             String travelImpact = ClientRoster.string(travel, "impact", "");
-            if (travelImpact.equals("landing")) {
+            String anchor=ClientRoster.string(area,"anchor","fixed");
+            boolean cursorLanding = MobaCamera.active() && anchor.equals("ground") && ClientRoster.flag(travel, "targetGround");
+            if (travelImpact.equals("landing") && !cursorLanding) {
                 mobility(base, ClientRoster.number(travel, "distance", 5) * SkillValues.movementScale(skill));
                 return;
             }
             if (skill.has("drag") && SkeletonClient.previewOrigin() != null) {
-                var lineArea = area.deepCopy();
-                Vec3 start = SkeletonClient.previewOrigin(), end = MobaCamera.aimPoint();
-                double maximum = ClientRoster.number(drag, "maxLength", 12);
-                Vec3 delta = end.subtract(start).multiply(1, 0, 1);
-                Vec3 heading = horizontal(delta);
-                Vec3 finish = start.add(heading.scale(Math.min(maximum, delta.length())));
-                lane(start.add(0, .045, 0), finish.add(0, .045, 0),
-                        ClientRoster.number(lineArea, "radius", 2.5), heading);
                 projection.castRange(base.add(0, .045, 0), ClientRoster.number(drag, "startRange", 10));
+                var segment = ClientArenaGeometry.drag(player, skill, SkeletonClient.previewOrigin(), MobaCamera.cursorGround());
+                if (segment != null) lane(segment.start().add(0, .045, 0), segment.end().add(0, .045, 0),
+                        ClientRoster.number(area, "radius", 2.5), horizontal(segment.end().subtract(segment.start())));
                 return;
             }
             if (area.size()==0) {
@@ -712,7 +714,6 @@ public final class SkeletonVisuals {
                 else circle(base.add(0,.06,0),.72);
                 return;
             }
-            String anchor=ClientRoster.string(area,"anchor","fixed");
             Vec3 origin=base.add(0,ClientRoster.number(area,"originHeight",.045),0);
             if (anchor.equals("ground") || anchor.equals("lock")) {
                 double reach = anchor.equals("lock") ? ClientRoster.targetRange(skill, area)
@@ -721,6 +722,9 @@ public final class SkeletonVisuals {
                 if (anchor.equals("lock")) {
                     Entity target=aimedEnemy(player,reach,crossLayers);
                     center=target == null ? null : ClientArenaGeometry.groundAnchor(target, target.position());
+                } else if (MobaCamera.active() && net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
+                    Vec3 ground = MobaCamera.cursorGround();
+                    center = ground == null ? null : ClientArenaGeometry.groundCastPoint(player, ground, reach, ClientRoster.flag(area, "crossLayers"));
                 } else center=aim(player,reach,true);
                 if (center!=null) {
                     if (sight) projection.sightFrom(center.add(0,.35,0));

@@ -107,6 +107,32 @@ public final class SkillShapeGeometryFixture {
         check(!SkillShapeGeometry.advanceCanHit(liveWeb,foot,foot.add(0,0,14)),"no claimed damage in visual-only tail");
         var sparse=json("{\"duration\":21,\"every\":20,\"radius\":1,\"advance\":{\"distance\":10,\"ticks\":20}}");
         check(!SkillShapeGeometry.advanceCanHit(sparse,foot,foot.add(5,0,0)),"no imaginary hit between pulses");
+        JsonObject ground=json("{\"area\":{\"anchor\":\"ground\",\"shape\":\"sphere\",\"range\":8}}");
+        check(TargetCastRules.groundPoint(ground),"Bee Q consumes the actual cursor point");
+        check(!TargetCastRules.pointTarget(ground),"ground cast is not an entity lock");
+        ground.add("drag",json("{\"maxLength\":12}"));
+        check(TargetCastRules.groundPoint(ground),"ground/drag hybrid tap also accepts a point");
+        check(!TargetCastRules.groundPoint(json("{\"area\":{\"anchor\":\"lock\"}}")),"locked skill keeps its own intent");
+        Vec3 hovered=foot.add(2.75,.5,-1.25);
+        check(TargetCastRules.clampGroundPoint(foot,hovered,8).equals(hovered),"near hovered support retains exact XYZ");
+        check(TargetCastRules.clampGroundPoint(foot,foot,8).equals(foot),"can plant at caster feet");
+        Vec3 clipped=TargetCastRules.clampGroundPoint(foot,foot.add(-6,2,8),5);
+        close(clipped.x,foot.x-3,"out-of-range clamp preserves selected azimuth X");
+        close(clipped.z,foot.z+4,"out-of-range clamp preserves selected azimuth Z");
+        close(clipped.y,foot.y+1,"clamped floor probe estimates sloping ground");
+        check(TargetCastRules.clampGroundPoint(foot,clipped,5).equals(clipped),"exact range boundary is stable");
+        check(TargetCastRules.clampGroundPoint(foot,new Vec3(Double.NaN,0,0),8)==null,"nonfinite cursor rejected");
+        check(TargetCastRules.clampGroundPoint(foot,new Vec3(30_000_001,0,0),8)==null,"invalid world coordinate rejected before clamping");
+        Vec3 platform=new Vec3(0,64,0), ledge=new Vec3(20,74,0);
+        check(TargetCastRules.groundProbe(platform,ledge,8,64,false).equals(new Vec3(8,64,0)),"distant high ledge cannot leave a same-layer floor probe in midair");
+        check(TargetCastRules.groundProbe(platform,ledge,8,64,true).equals(new Vec3(8,68,0)),"cross-layer probe retains chosen elevation");
+        check(TargetCastRules.groundProbe(platform,new Vec3(4,64.5,0),8,64,false).equals(new Vec3(4,64.5,0)),"nearby slab remains the selected support");
+        Vec3 start=TargetCastRules.groundProbe(platform,new Vec3(9,64,0),9,64,false);
+        close(start.x,9,"Phantom drag may start at its full horizontal nine-block range");
+        close(TargetCastRules.groundProbe(start,new Vec3(36,64,0),14,64,false).x,23,"drag endpoint is capped from accepted start");
+        Vec3 dragonStart=TargetCastRules.groundProbe(platform,ledge,13,64,false);
+        check(dragonStart.equals(new Vec3(13,64,0)),"Dragon drag origin clamps at thirteen blocks on caster layer");
+        check(TargetCastRules.groundProbe(dragonStart,new Vec3(13,64,7),13,64,false).equals(new Vec3(13,64,7)),"drag keeps the selected world endpoint after the start was clipped");
         System.out.println("SkillShapeGeometryFixture checks="+checks+" PASS");
     }
 }

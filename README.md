@@ -2,7 +2,9 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.9.0-alpha.2**，开发分支为 `codex/v7-arena-geometry`。名册首页八位英雄的技能叠加粒子、光效和实体网格。此版还更新头顶生命条、俯视连续普攻、末影龙胸翼、洞穴蜘蛛毒网及全名册技能文案。[本版试玩记录](docs/acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.2.mrpack)
+**当前试玩包为 Fabric 0.9.0-alpha.3。** 俯视角地面技能使用光标所选的实际落点。瞄准生物时，范围圈落在它脚下，超出施法距离时裁到边界。[修复与验证](docs/acceptance/v9/ground-aim/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.3.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.3.mrpack)
+
+**上一试玩包为 Fabric 0.9.0-alpha.2**，开发分支为 `codex/v7-arena-geometry`。名册首页八位英雄的技能叠加粒子、光效和实体网格。此版还更新头顶生命条、俯视连续普攻、末影龙胸翼、洞穴蜘蛛毒网及全名册技能文案。[本版试玩记录](docs/acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.2.mrpack)
 
 **上一版 v9：`codex/v7-arena-geometry`，Fabric `0.9.0-alpha.1 / 协议 v8`。** 33 英雄、195 技能记录、91 状态。Minecraft Java 1.21.11、Java 21，双端安装同版模组；根 Maven/Paper 和旧包保留历史用途。
 

@@ -2,12 +2,14 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.ArenaGeometryPackets;
+import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.server.ArenaFields;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.util.Comparator;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
@@ -34,11 +36,11 @@ final class AutoCastTarget {
     private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH }
     private record Shot(Kind kind, JsonObject skill, JsonObject area, double range, double height) {}
 
-    static boolean aim(Minecraft client, int slot) {
+    static Vec3 aimPoint(Minecraft client, int slot) {
         LocalPlayer owner = client.player;
-        if (owner == null || client.level == null) return false;
+        if (owner == null || client.level == null) return null;
         Shot shot = profile(owner, slot);
-        if (shot == null || shot.range <= 0) return false;
+        if (shot == null || shot.range <= 0) return null;
         var ownerGeometry = ClientArenaGeometry.actor(owner);
         double scan = Math.min(shot.range + (ownerGeometry == null ? 1 : CombatRadii.MAX_RADIUS),
                 (client.options.getEffectiveRenderDistance() + 2) * 16.0);
@@ -53,13 +55,18 @@ final class AutoCastTarget {
                 .thenComparingDouble(target -> ClientArenaGeometry.centerDistanceSquared(owner, target)).thenComparingInt(LivingEntity::getId));
         for (LivingEntity candidate : candidates) {
             if (Boolean.FALSE.equals(condition(owner, candidate, object(shot.skill, "condition")))) continue;
+            if (shot.kind == Kind.GROUND && MobaCamera.active() && ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
+                Vec3 foot = groundFoot(owner, candidate, shot);
+                Vec3 center = ClientArenaGeometry.groundCastPoint(owner, foot, shot.range, ClientRoster.flag(shot.area,"crossLayers"));
+                if (center != null && ClientArenaGeometry.inside(shot.area, center, center, foot.subtract(owner.position()), candidate))
+                    return center;
+                continue;
+            }
             Vec3 direction = direction(owner, candidate, shot);
             if (direction == null || direction.lengthSqr() < 1e-8) continue;
-            owner.setYRot((float)Math.toDegrees(Math.atan2(-direction.x, direction.z)));
-            owner.setXRot((float)-Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance())));
-            return true;
+            return owner.getEyePosition().add(direction);
         }
-        return false;
+        return null;
     }
 
     private static boolean eligibleLayer(ArenaGeometryPackets.Actor owner, LivingEntity target, boolean crossLayers) {
@@ -95,7 +102,8 @@ final class AutoCastTarget {
                 double range = switch (string(effect, "key", "")) {
                     case "bank" -> 12; case "feint" -> 18; case "tear", "salvo" -> 24; default -> 0;
                 };
-                if (range > 0) return new Shot(Kind.MISSILE, skill, area, number(object(effect, "object"), "range", range), eye);
+                if (string(area, "anchor", "").equals("ground")) offensive = true;
+                else if (range > 0) return new Shot(Kind.MISSILE, skill, area, number(object(effect, "object"), "range", range), eye);
             }
             if (!type.equals("visual") && (target.equals("enemy") || target.equals("target"))) offensive = true;
         }
@@ -198,8 +206,8 @@ final class AutoCastTarget {
         return box.contains(from) ? 0 : box.clip(from, to).map(from::distanceToSqr).orElse(Double.POSITIVE_INFINITY);
     }
 
-    private static Vec3 ground(LocalPlayer owner, LivingEntity target, Shot shot) {
-        Vec3 foot = ClientArenaGeometry.groundAnchor(target, target.position()), eye = owner.getEyePosition();
+    private static Vec3 groundFoot(LocalPlayer owner, LivingEntity target, Shot shot) {
+        Vec3 foot = ClientArenaGeometry.groundAnchor(target, target.position());
         Vec3 flat = foot.subtract(owner.position()).multiply(1, 0, 1).normalize();
         // A ring without a central pillar only hits in its annulus.
         if (string(shot.area, "shape", "").equals("ring") && number(shot.area, "centerRadius", 0) == 0) {
@@ -207,6 +215,11 @@ final class AutoCastTarget {
             if (flat.lengthSqr() == 0) flat = new Vec3(0, 0, 1);
             foot = foot.subtract(flat.scale((radius + number(shot.area, "innerRadius", radius / 2)) / 2));
         }
+        return foot;
+    }
+
+    private static Vec3 ground(LocalPlayer owner, LivingEntity target, Shot shot) {
+        Vec3 foot = groundFoot(owner, target, shot), eye = owner.getEyePosition();
         var surface = clip(owner, foot.add(0, .15, 0), foot.add(0, -8, 0));
         if (surface.getType() == HitResult.Type.MISS || surface.getDirection() != Direction.UP) return null;
         Vec3 dir = surface.getLocation().add(0, -.012, 0).subtract(eye).normalize();

@@ -112,6 +112,32 @@ public final class ClientArenaGeometry {
         return actor == null ? position : new Vec3(position.x, actor.surfaceY(), position.z);
     }
 
+    public static Vec3 groundCastPoint(Player owner, Vec3 requested, double range, boolean crossLayers) {
+        var footprint = actor(owner);
+        double surface = footprint == null ? owner.getY() : footprint.surfaceY();
+        Vec3 point = ArenaFields.cursorGround(owner, requested, range, surface, crossLayers || footprint == null);
+        return visibleGround(owner, point, crossLayers) ? point : null;
+    }
+
+    public record Drag(Vec3 start, Vec3 end) {}
+
+    public static Drag drag(Player owner, JsonObject skill, Vec3 requestedStart, Vec3 requestedEnd) {
+        var options = ClientRoster.object(skill, "drag");
+        boolean cross = ClientRoster.flag(ClientRoster.object(skill, "area"), "crossLayers");
+        Vec3 start = groundCastPoint(owner, requestedStart, ClientRoster.number(options, "startRange", 10), cross);
+        if (start == null || requestedEnd == null) return null;
+        Vec3 end = ArenaFields.dragEnd(owner, start, requestedEnd, ClientRoster.number(options, "maxLength", 12),
+                cross || actor(owner) == null);
+        return visibleGround(owner, end, cross) && end.subtract(start).horizontalDistanceSqr() >= .01 ? new Drag(start, end) : null;
+    }
+
+    private static boolean visibleGround(Player owner, Vec3 point, boolean crossLayers) {
+        var footprint = actor(owner);
+        return point != null && CombatVisibility.region(Minecraft.getInstance(), point)
+                && (footprint == null || crossLayers
+                || Math.abs(footprint.surfaceY() - (point.y - ArenaFields.CURSOR_FLOOR_LIFT)) <= ArenaGeometryPackets.LAYER_TOLERANCE);
+    }
+
     public static Vec3 aimPoint(Entity entity) {
         var center = entity.getBoundingBox().getCenter();
         var actor = actor(entity);

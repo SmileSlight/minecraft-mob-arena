@@ -194,6 +194,18 @@ public final class ArenaServer {
                 sync(player);
             });
         });
+        ServerPlayNetworking.registerGlobalReceiver(Wire.GroundCast.TYPE, (request, context) -> {
+            var player = context.player();
+            Vec3 point = new Vec3(request.x(), request.y(), request.z());
+            if (!TargetCastRules.releasePhase(request.phase()) || request.slot() < 2 || request.slot() > 5
+                    || !dev.mobarena.fullmod.movement.MotionCurve.finite(point)) return;
+            queue(player, new Wire.Input(request.phase(), request.slot(), request.sequence()), () -> {
+                if (!claim(player, request.sequence())) return;
+                if (!ready(player)) { ServerMotion.reject(player, request.sequence()); return; }
+                castInput(player, request.slot() - 2, request.sequence(), request.phase(), player.getYRot(), player.getXRot(), point, null);
+                sync(player);
+            });
+        });
         ServerPlayNetworking.registerGlobalReceiver(Wire.Aim.TYPE, (request, context) -> {
             var player = context.player();
             queue(player, new Wire.Input(Wire.AIM_UPDATE, 1, request.sequence()), () -> {
@@ -638,8 +650,10 @@ public final class ArenaServer {
         float latestYaw = player.getYRot(), latestPitch = player.getXRot();
         try {
             boolean manual = phase == Wire.CAST_RELEASE_MANUAL;
+            // A ground cursor has one point. The separate drag intent carries a start and an end.
+            boolean groundPicked = origin != null && end == null;
             boolean fixedDrag = origin != null && end != null && (manual || !AutoAimControl.enabled(player));
-            Vec3 direction = selectedTarget != null ? selectedDirection
+            Vec3 direction = groundPicked ? origin.subtract(player.getEyePosition()) : selectedTarget != null ? selectedDirection
                     : manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
             if (direction == null || direction.lengthSqr() < .00001) direction = Vec3.directionFromRotation(pitch, yaw);
             if (fixedDrag) direction = end.subtract(player.getEyePosition());
@@ -647,7 +661,8 @@ public final class ArenaServer {
                 player.setYRot((float)Math.toDegrees(Math.atan2(-direction.x, direction.z)));
                 player.setXRot((float)-Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance())));
             }
-            if (selectedTarget != null)
+            if (groundPicked) accepted = combat.skills().castGround(index, now(), origin, phase);
+            else if (selectedTarget != null)
                 accepted = phase == Wire.CAST ? combat.skills().castTarget(index, now(), selectedTarget)
                         : combat.skills().releaseTargetCast(index, now(), selectedTarget);
             else if (fixedDrag)

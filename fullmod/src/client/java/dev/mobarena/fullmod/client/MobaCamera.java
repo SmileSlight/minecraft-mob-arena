@@ -9,6 +9,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -27,8 +28,8 @@ public final class MobaCamera {
     private static Level facingWorld;
     private static boolean walking;
     private static float walkingYaw, restingYaw;
-    public record CursorTarget(Vec3 point, boolean valid, int entity) {
-        CursorTarget(Vec3 point, boolean valid) { this(point, valid, -1); }
+    public record CursorTarget(Vec3 point, boolean valid, int entity, Vec3 ground) {
+        CursorTarget(Vec3 point, boolean valid) { this(point, valid, -1, null); }
     }
     private static CursorTarget worldTarget;
 
@@ -231,6 +232,10 @@ public final class MobaCamera {
 
     public static Vec3 aimPoint() { return cursorTarget(Minecraft.getInstance()).point(); }
     public static CursorTarget cursorTarget() { return cursorTarget(Minecraft.getInstance()); }
+    public static Vec3 cursorGround() {
+        CursorTarget cursor = cursorTarget();
+        return cursor.valid() ? cursor.ground() : null;
+    }
 
     public static void pointAim(Minecraft client, Vec3 target) {
         if (client.player == null || target == null) return;
@@ -246,7 +251,7 @@ public final class MobaCamera {
         if (!active() || !available(client) || client.screen != null || client.getOverlay() != null || !client.isWindowActive())
             return new CursorTarget(fallback, false);
         if (CombatPanels.pointerOverPanel()) return worldTarget != null
-                ? new CursorTarget(worldTarget.point(), CombatVisibility.region(client, worldTarget.point()))
+                ? new CursorTarget(worldTarget.point(), CombatVisibility.region(client, worldTarget.point()), -1, worldTarget.ground())
                 : new CursorTarget(fallback, CombatVisibility.region(client, fallback));
         var camera = client.gameRenderer.getMainCamera();
         if (!camera.isInitialized() || !camera.isDetached() || camera.entity() != client.player) return new CursorTarget(fallback, false);
@@ -260,11 +265,15 @@ public final class MobaCamera {
         client.gameRenderer.getProjectionMatrix(fov).invert().transformProject(ray);
         ray.normalize().rotate(camera.rotation());
         Vec3 origin = camera.position(), end = origin.add(new Vec3(ray).scale(96));
-        Vec3 hit = CameraOcclusion.clipCursor(client, origin, end).getLocation();
+        var block = CameraOcclusion.clipCursor(client, origin, end);
+        Vec3 hit = block.getLocation();
         LivingEntity selected = ClientArenaGeometry.actor(client.player) == null
                 ? nativeCursorEntity(client, origin, hit) : ClientArenaGeometry.pickThroughCursor(client, origin, hit);
         Vec3 point = selected == null ? hit : ClientArenaGeometry.aimPoint(selected);
-        worldTarget = new CursorTarget(point, CombatVisibility.region(client, point), selected == null ? -1 : selected.getId());
+        // Units have two independent destinations: missiles aim at their body, ground areas at their feet.
+        Vec3 ground = selected != null ? ClientArenaGeometry.groundAnchor(selected, selected.getPosition(camera.getPartialTickTime()))
+                : block.getType() == HitResult.Type.BLOCK ? hit : null;
+        worldTarget = new CursorTarget(point, CombatVisibility.region(client, point), selected == null ? -1 : selected.getId(), ground);
         return worldTarget;
     }
 

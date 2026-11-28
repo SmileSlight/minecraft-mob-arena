@@ -254,7 +254,8 @@ public final class SkeletonClient implements ClientModInitializer {
     public static Vec3 previewDirection() {
         var client = Minecraft.getInstance();
         if (client.player == null) return Vec3.ZERO;
-        Vec3 point = MobaCamera.aimPoint();
+        Vec3 point = dragOrigin == null ? MobaCamera.aimPoint() : MobaCamera.cursorGround();
+        if (point == null) return client.player.getLookAngle();
         Vec3 origin = dragOrigin == null ? client.player.getEyePosition() : dragOrigin;
         return MobaCamera.active() ? point.subtract(origin).normalize() : client.player.getLookAngle();
     }
@@ -285,11 +286,20 @@ public final class SkeletonClient implements ClientModInitializer {
         Minecraft client = Minecraft.getInstance();
         var player = client.player;
         MobaCamera.CursorTarget selectedCast = cast && !cancellingSalvo ? cursorTargetCast(client, slot) : null;
+        boolean groundCast = cast && !cancellingSalvo && MobaCamera.active() && slot >= 2 && slot <= 5
+                && TargetCastRules.groundPoint(ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true)));
+        Vec3 ground = groundCast ? MobaCamera.cursorGround() : null;
+        Vec3 automatic = cast && selectedCast == null && !manual && AutoAimPreference.enabled()
+                ? AutoCastTarget.aimPoint(client, slot) : null;
+        if (groundCast && ground == null && ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) ground = automatic;
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
         if (player != null && (cast || attack)) {
             if (selectedCast != null) MobaCamera.pointAim(client, selectedCast.point());
-            else if (!cast || manual || !AutoAimPreference.enabled() || !AutoCastTarget.aim(client, slot))
-                MobaCamera.aim(client);
+            else if (automatic != null) MobaCamera.pointAim(client, automatic);
+            else if (groundCast) {
+                if (ground == null) { send(Wire.CAST_CANCEL, slot); return; }
+                MobaCamera.pointAim(client, ground.add(0, -.012, 0));
+            } else MobaCamera.aim(client);
             if (action != Wire.BASIC_TAP) sendAimDirection(player.getLookAngle());
             actionDirection = player.getLookAngle(); actionUntil = System.nanoTime() + 250_000_000L; actionSerial = -1;
             player.connection.send(new ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(),
@@ -300,6 +310,8 @@ public final class SkeletonClient implements ClientModInitializer {
             Vec3 direction = player.getLookAngle();
             ClientPlayNetworking.send(new Wire.TargetCast(sequence, slot, action, selectedCast.entity(),
                     (float)direction.x, (float)direction.y, (float)direction.z));
+        } else if (ground != null && ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
+            ClientPlayNetworking.send(new Wire.GroundCast(sequence, slot, action, ground.x, ground.y, ground.z));
         } else ClientPlayNetworking.send(new Wire.Input(action, slot, sequence));
         if (action == Wire.CAST || action == Wire.CAST_RELEASE) ClientMotion.predict(sequence, slot);
         if (player != null && (cast || attack)) {
@@ -517,9 +529,10 @@ public final class SkeletonClient implements ClientModInitializer {
         var client = Minecraft.getInstance();
         if (!active() || !MobaCamera.active() || !playable(client)) return;
         CombatPanels.pointerMoved(guiX(client), guiY(client));
-        if (dragSlot != 0 && dragOrigin == null && !CombatPanels.pointerOverPanel()) {
-            var cursor = MobaCamera.cursorTarget();
-            if (cursor.valid()) dragOrigin = cursor.point();
+        int heldSlot = dragSlot != 0 ? dragSlot : preview;
+        if (heldSlot != 0 && dragOrigin == null && !CombatPanels.pointerOverPanel()) {
+            var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), heldSlot, true));
+            if (skill != null && skill.has("drag")) dragOrigin = MobaCamera.cursorGround();
         }
     }
 
@@ -540,8 +553,7 @@ public final class SkeletonClient implements ClientModInitializer {
         previewStarted = System.nanoTime();
         var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
         if (MobaCamera.active() && skill != null && skill.has("drag") && !CombatPanels.pointerOverPanel()) {
-            var cursor = MobaCamera.cursorTarget();
-            if (cursor.valid()) dragOrigin = cursor.point();
+            dragOrigin = MobaCamera.cursorGround();
         }
         send(Wire.CAST_BEGIN, slot);
     }
@@ -555,11 +567,8 @@ public final class SkeletonClient implements ClientModInitializer {
             send(Wire.CAST_CANCEL, slot);
             return;
         }
-        if (manual && origin != null && ClientPlayNetworking.canSend(Wire.CastIntent.TYPE)) {
-            Vec3 end = MobaCamera.aimPoint();
-            ClientPlayNetworking.send(new Wire.CastIntent(nextSequence(), slot, Wire.CAST_RELEASE_MANUAL,
-                    origin.x, origin.y, origin.z, end.x, end.y, end.z));
-        } else send(manual ? Wire.CAST_RELEASE_MANUAL : Wire.CAST_RELEASE, slot);
+        if (manual) releaseManualSkill(slot, origin);
+        else send(Wire.CAST_RELEASE, slot);
     }
 
     public static void beginSkillDrag(int slot) {
@@ -581,11 +590,23 @@ public final class SkeletonClient implements ClientModInitializer {
         var client = Minecraft.getInstance();
         int slot = dragSlot;
         if (slot == 0) return;
-        Vec3 origin = dragOrigin, end = MobaCamera.aimPoint();
+        Vec3 origin = dragOrigin;
         dragSlot = 0; dragOrigin = null; previewStarted = 0;
         if (!playable(client) || !active() || !ClientControl.allowsCast(slot)) { send(Wire.CAST_CANCEL, slot); return; }
-        if (cursorTargetCast(client, slot) != null) send(Wire.CAST_RELEASE_MANUAL, slot);
-        else if (origin != null && ClientPlayNetworking.canSend(Wire.CastIntent.TYPE)) {
+        releaseManualSkill(slot, origin);
+    }
+
+    private static void releaseManualSkill(int slot, Vec3 origin) {
+        if (origin != null && ClientPlayNetworking.canSend(Wire.CastIntent.TYPE)) {
+            Vec3 end = MobaCamera.cursorGround();
+            if (end == null) { send(Wire.CAST_CANCEL, slot); return; }
+            if (ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
+                var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
+                if (ClientArenaGeometry.drag(Minecraft.getInstance().player, skill, origin, end) == null) {
+                    send(Wire.CAST_CANCEL, slot);
+                    return;
+                }
+            }
             int sequence = nextSequence();
             ClientPlayNetworking.send(new Wire.CastIntent(sequence, slot, Wire.CAST_RELEASE_MANUAL,
                     origin.x, origin.y, origin.z, end.x, end.y, end.z));

@@ -96,12 +96,7 @@ public final class ServerAutoTarget {
         if (id == null) return ServerAimIntent.direction(owner);
         var skill = obj(obj(combat.hero, "skills"), id);
         if (skill.size() == 0) return ServerAimIntent.direction(owner);
-        boolean offensive = arr(skill, "effects").asList().stream().anyMatch(row -> {
-            var effect = row.getAsJsonObject();
-            return List.of("enemy", "target").contains(str(effect, "target", "self")) && !str(effect, "type", "").equals("visual")
-                    || str(effect, "type", "").equals("object");
-        });
-        if (!offensive) return ServerAimIntent.direction(owner);
+        if (!offensive(skill)) return ServerAimIntent.direction(owner);
         var area = obj(skill, "area");
         boolean crossLayers = bool(area, "crossLayers", false);
         String anchor = str(area, "anchor", "lock");
@@ -151,6 +146,30 @@ public final class ServerAutoTarget {
         return ServerAimIntent.direction(owner);
     }
 
+    private static boolean offensive(JsonObject skill) {
+        return arr(skill, "effects").asList().stream().anyMatch(row -> {
+            var effect = row.getAsJsonObject();
+            return List.of("enemy", "target").contains(str(effect, "target", "self")) && !str(effect, "type", "").equals("visual")
+                    || str(effect, "type", "").equals("object");
+        });
+    }
+
+    /** Quick auto-cast competes only with a real legal target. An empty search leaves the cursor intact. */
+    static Vec3 groundPoint(ServerPlayer owner, JsonObject skill) {
+        if (!offensive(skill)) return null;
+        JsonObject area = obj(skill, "area");
+        double range = num(area, "range", 10);
+        for (var target : candidates(owner, range + 1, bool(area, "crossLayers", false))) {
+            if (!condition(owner, target, obj(skill, "condition"))) continue;
+            Vec3 foot = groundAimFoot(owner, new Vec3(target.getX(), ArenaCombatLayers.surface(target), target.getZ()), area);
+            Vec3 ground = ArenaFields.cursorGround(owner, foot, range, ArenaCombatLayers.surface(owner), bool(area, "crossLayers", false));
+            if (ground != null && CombatVision.region(owner, ground)
+                    && ArenaFields.inside(owner, area, ground, ground, foot.subtract(owner.position()), target, ArenaCombatLayers.floor(owner, ground)))
+                return ground;
+        }
+        return null;
+    }
+
     private static boolean firstActor(ServerPlayer owner, LivingEntity target, Vec3 from, Vec3 to, double radius, boolean crossLayers) {
         boolean planar = ArenaGeometry.usePlanar(owner);
         double margin = planar ? 0 : radius;
@@ -166,14 +185,18 @@ public final class ServerAutoTarget {
                 });
     }
 
-    private static Vec3 groundDirection(ServerPlayer owner, LivingEntity target, JsonObject area, double range) {
-        Vec3 foot = target.position(), eye = owner.getEyePosition();
+    private static Vec3 groundAimFoot(ServerPlayer owner, Vec3 foot, JsonObject area) {
         Vec3 flat = foot.subtract(owner.position()).multiply(1, 0, 1).normalize();
         if (str(area, "shape", "").equals("ring") && num(area, "centerRadius", 0) == 0) {
             double radius = num(area, "radius", 2.5);
             if (flat.lengthSqr() < .0001) flat = new Vec3(0, 0, 1);
             foot = foot.subtract(flat.scale((radius + num(area, "innerRadius", radius / 2)) / 2));
         }
+        return foot;
+    }
+
+    private static Vec3 groundDirection(ServerPlayer owner, LivingEntity target, JsonObject area, double range) {
+        Vec3 foot = groundAimFoot(owner, target.position(), area), eye = owner.getEyePosition();
         if (!owner.level().hasChunkAt(BlockPos.containing(foot))) return null;
         var surface = ArenaFields.clip(owner, foot.add(0, .15, 0), foot.add(0, -8, 0));
         if (surface.getType() == HitResult.Type.MISS || surface.getDirection() != Direction.UP) return null;

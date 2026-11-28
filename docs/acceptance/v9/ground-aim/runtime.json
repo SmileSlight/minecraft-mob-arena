@@ -1,0 +1,504 @@
+{
+  "client": "ActorA",
+  "server": "iso5-ground-qa-srv",
+  "port": 25569,
+  "samples": [
+    {
+      "trial": "left-zombie",
+      "quick": false,
+      "rightSide": false,
+      "entityAtPointer": 13,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1032.5,
+        61,
+        1035.4
+      ],
+      "expectedXZGround": [
+        1032.5,
+        61,
+        1035.4
+      ],
+      "screenPosition": [
+        393.1440734863281,
+        360.9996643066406
+      ],
+      "hoverBodyHeightFraction": 0.82,
+      "autoAim": false,
+      "pressClientTick": 186,
+      "framebuffer": "left-zombie.png",
+      "framebufferWidth": 1280,
+      "framebufferHeight": 720,
+      "captureProvenance": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "releaseClientTick": 196,
+      "preview": [
+        1032.5,
+        61.015,
+        1035.4
+      ],
+      "previewFrames": 9,
+      "maxSampledPreviewError": 0.0,
+      "authoritative": [
+        1032.5,
+        61.015,
+        1035.4
+      ],
+      "releaseError": 0.0,
+      "serial": 1,
+      "serverTick": 2248746,
+      "previewReleaseDifference": 0.0,
+      "targetHpBefore": 1024.0,
+      "targetHpAfter": 870.0
+    },
+    {
+      "trial": "left-terrain",
+      "quick": false,
+      "rightSide": false,
+      "entityAtPointer": -1,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1030.25,
+        61,
+        1030.3
+      ],
+      "expectedXZGround": [
+        1030.25,
+        61,
+        1030.3
+      ],
+      "screenPosition": [
+        791.6943969726562,
+        293.8446350097656
+      ],
+      "hoverBodyHeightFraction": null,
+      "autoAim": false,
+      "pressClientTick": 202,
+      "releaseClientTick": 208,
+      "preview": [
+        1030.2500017595996,
+        61.015,
+        1030.3000010377866
+      ],
+      "previewFrames": 5,
+      "maxSampledPreviewError": 2.0428392004699877e-06,
+      "authoritative": [
+        1030.2500017595996,
+        61.015,
+        1030.3000010377866
+      ],
+      "releaseError": 2.0428392004699877e-06,
+      "serial": 4,
+      "serverTick": 2248758,
+      "previewReleaseDifference": 0.0
+    },
+    {
+      "trial": "left-quick-zombie",
+      "quick": true,
+      "rightSide": false,
+      "entityAtPointer": 13,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1032.5,
+        61,
+        1035.4
+      ],
+      "expectedXZGround": [
+        1032.5,
+        61,
+        1035.4
+      ],
+      "screenPosition": [
+        393.1440734863281,
+        360.9996643066406
+      ],
+      "hoverBodyHeightFraction": 0.82,
+      "autoAim": false,
+      "pressClientTick": 210,
+      "authoritative": [
+        1032.5,
+        61.015,
+        1035.4
+      ],
+      "releaseError": 0.0,
+      "serial": 5,
+      "serverTick": 2248760,
+      "targetHpBefore": 870.0,
+      "targetHpAfter": 716.0
+    },
+    {
+      "trial": "left-outside-range",
+      "quick": false,
+      "rightSide": false,
+      "entityAtPointer": -1,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1028.1,
+        61,
+        1025.35
+      ],
+      "expectedXZGround": [
+        1028.3072205946853,
+        61,
+        1025.6867334663636
+      ],
+      "screenPosition": [
+        1092.9674072265625,
+        186.2967071533203
+      ],
+      "hoverBodyHeightFraction": null,
+      "autoAim": false,
+      "pressClientTick": 218,
+      "releaseClientTick": 224,
+      "preview": [
+        1028.30722135827,
+        61.015,
+        1025.6867329964655
+      ],
+      "previewFrames": 5,
+      "maxSampledPreviewError": 8.965856756438503e-07,
+      "authoritative": [
+        1028.30722135827,
+        61.015,
+        1025.6867329964655
+      ],
+      "releaseError": 8.965856756438503e-07,
+      "serial": 7,
+      "serverTick": 2248774,
+      "previewReleaseDifference": 0.0
+    },
+    {
+      "trial": "right-zombie",
+      "quick": false,
+      "rightSide": true,
+      "entityAtPointer": 13,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1032.5,
+        61,
+        1035.4
+      ],
+      "expectedXZGround": [
+        1032.5,
+        61,
+        1035.4
+      ],
+      "screenPosition": [
+        886.85595703125,
+        360.9996643066406
+      ],
+      "hoverBodyHeightFraction": 0.82,
+      "autoAim": false,
+      "pressClientTick": 240,
+      "framebuffer": "right-zombie.png",
+      "framebufferWidth": 1280,
+      "framebufferHeight": 720,
+      "captureProvenance": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "releaseClientTick": 250,
+      "preview": [
+        1032.5,
+        61.015,
+        1035.4
+      ],
+      "previewFrames": 9,
+      "maxSampledPreviewError": 0.0,
+      "authoritative": [
+        1032.5,
+        61.015,
+        1035.4
+      ],
+      "releaseError": 0.0,
+      "serial": 8,
+      "serverTick": 2248800,
+      "previewReleaseDifference": 0.0,
+      "targetHpBefore": 716.0,
+      "targetHpAfter": 562.0
+    },
+    {
+      "trial": "right-terrain",
+      "quick": false,
+      "rightSide": true,
+      "entityAtPointer": -1,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1034.75,
+        61,
+        1030.3
+      ],
+      "expectedXZGround": [
+        1034.75,
+        61,
+        1030.3
+      ],
+      "screenPosition": [
+        488.3055419921875,
+        293.8446350097656
+      ],
+      "hoverBodyHeightFraction": null,
+      "autoAim": false,
+      "pressClientTick": 258,
+      "releaseClientTick": 264,
+      "preview": [
+        1034.7499982404004,
+        61.015,
+        1030.3000000087598
+      ],
+      "previewFrames": 5,
+      "maxSampledPreviewError": 1.7596214311690783e-06,
+      "authoritative": [
+        1034.7499982404004,
+        61.015,
+        1030.3000000087598
+      ],
+      "releaseError": 1.7596214311690783e-06,
+      "serial": 10,
+      "serverTick": 2248814,
+      "previewReleaseDifference": 0.0
+    },
+    {
+      "trial": "right-quick-zombie",
+      "quick": true,
+      "rightSide": true,
+      "entityAtPointer": 13,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1032.5,
+        61,
+        1035.4
+      ],
+      "expectedXZGround": [
+        1032.5,
+        61,
+        1035.4
+      ],
+      "screenPosition": [
+        886.85595703125,
+        360.9996643066406
+      ],
+      "hoverBodyHeightFraction": 0.82,
+      "autoAim": false,
+      "pressClientTick": 268,
+      "authoritative": [
+        1032.5,
+        61.015,
+        1035.4
+      ],
+      "releaseError": 0.0,
+      "serial": 11,
+      "serverTick": 2248818,
+      "targetHpBefore": 562.0,
+      "targetHpAfter": 408.0
+    },
+    {
+      "trial": "right-outside-range",
+      "quick": false,
+      "rightSide": true,
+      "entityAtPointer": -1,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1036.9,
+        61,
+        1025.35
+      ],
+      "expectedXZGround": [
+        1036.6927794053147,
+        61,
+        1025.6867334663636
+      ],
+      "screenPosition": [
+        187.0325469970703,
+        186.2967071533203
+      ],
+      "hoverBodyHeightFraction": null,
+      "autoAim": false,
+      "pressClientTick": 274,
+      "releaseClientTick": 280,
+      "preview": [
+        1036.6927783483811,
+        61.015,
+        1025.686732815943
+      ],
+      "previewFrames": 5,
+      "maxSampledPreviewError": 1.2410300211249499e-06,
+      "authoritative": [
+        1036.6927783483811,
+        61.015,
+        1025.686732815943
+      ],
+      "releaseError": 1.2410300211249499e-06,
+      "serial": 14,
+      "serverTick": 2248830,
+      "previewReleaseDifference": 0.0
+    },
+    {
+      "trial": "right-auto-held-terrain",
+      "quick": false,
+      "rightSide": true,
+      "entityAtPointer": -1,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1034.75,
+        61,
+        1030.3
+      ],
+      "expectedXZGround": [
+        1034.75,
+        61,
+        1030.3
+      ],
+      "screenPosition": [
+        488.3055419921875,
+        293.8446350097656
+      ],
+      "hoverBodyHeightFraction": null,
+      "autoAim": true,
+      "pressClientTick": 288,
+      "releaseClientTick": 294,
+      "preview": [
+        1034.7499982404004,
+        61.015,
+        1030.3000000087598
+      ],
+      "previewFrames": 5,
+      "maxSampledPreviewError": 1.7596214311690783e-06,
+      "authoritative": [
+        1034.7499982404004,
+        61.015,
+        1030.3000000087598
+      ],
+      "releaseError": 1.7596214311690783e-06,
+      "serial": 15,
+      "serverTick": 2248844,
+      "previewReleaseDifference": 0.0
+    },
+    {
+      "trial": "right-auto-tap-nearest",
+      "quick": true,
+      "rightSide": true,
+      "entityAtPointer": -1,
+      "player": [
+        1032.5,
+        61.0,
+        1032.5
+      ],
+      "targetFoot": [
+        1032.5,
+        61.0,
+        1035.4
+      ],
+      "intendedWorldPoint": [
+        1034.75,
+        61,
+        1030.3
+      ],
+      "expectedXZGround": [
+        1032.5,
+        61,
+        1035.4
+      ],
+      "screenPosition": [
+        488.3055419921875,
+        293.8446350097656
+      ],
+      "hoverBodyHeightFraction": null,
+      "autoAim": true,
+      "pressClientTick": 298,
+      "authoritative": [
+        1032.5,
+        61.015,
+        1035.4
+      ],
+      "releaseError": 0.0,
+      "serial": 16,
+      "serverTick": 2248848,
+      "targetHpBefore": 408.0,
+      "targetHpAfter": 254.0
+    }
+  ],
+  "previewSource": "GroundSkillGuide.disc returned in actual client render loop with matching held Q radius 2.5",
+  "releaseSource": "Server Wire.Region REGION_START for bee/dust received by actual client",
+  "inputs": "Real Minecraft mouse motion and keyboard press/release callbacks via local QA client, no desktop input",
+  "toleranceBlocks": 0.06,
+  "initialFocus": false,
+  "result": "PASS"
+}

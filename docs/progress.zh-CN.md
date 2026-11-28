@@ -1,5 +1,9 @@
 # 当前开发进度与跨电脑接续
 
+## 俯视地面技能落点 · Fabric 0.9.0-alpha.3
+
+瞄准生物、空地和射程边界使用同一个可施法的地面坐标。可选 Fabric 消息为 `ground_cast_v1`，协议仍为 v8。源代码、复核范围、双端与升级前世界快照见[本次交接](acceptance/v9/ground-aim/README.zh-CN.md)。
+
 ## 首页技能特效复验 · Fabric 0.9.0-alpha.2
 
 名册第一页依次为蜜蜂、烈焰人、洞穴蜘蛛、闪电苦力怕、苦力怕、溺尸、远古守卫者、末影龙。末影龙按用户新参考图整形，颈肩、胸腹、翼膜、四肢和尾部随飞行或着地呈现不同姿态。当前源数据入口为 `fullmod/tools/roster_v9.py`。新电脑请检出 `codex/v7-arena-geometry`。[本批修改、截图与验收边界](acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.2.mrpack) · [升级前保存的世界](../fullmod/checkpoint/manifest.json)。

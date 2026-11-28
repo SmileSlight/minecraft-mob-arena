@@ -112,6 +112,18 @@ public final class Wire {
         @Override public Type<TargetCast> type() { return TYPE; }
     }
 
+    /** Exact ground cursor at release, independent of the player's native camera direction. */
+    public record GroundCast(int sequence, int slot, int phase, double x, double y, double z) implements CustomPacketPayload {
+        public static final Type<GroundCast> TYPE = channel("ground_cast_v1");
+        public static final StreamCodec<RegistryFriendlyByteBuf, GroundCast> CODEC = StreamCodec.ofMember(
+                (value, buffer) -> {
+                    buffer.writeVarInt(value.sequence); buffer.writeVarInt(value.slot); buffer.writeVarInt(value.phase);
+                    buffer.writeDouble(value.x); buffer.writeDouble(value.y); buffer.writeDouble(value.z);
+                }, buffer -> new GroundCast(buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
+                        buffer.readDouble(), buffer.readDouble(), buffer.readDouble()));
+        @Override public Type<GroundCast> type() { return TYPE; }
+    }
+
     /** One optional tracking record accompanying the normal basic projectile release cue. */
     public record BasicLock(int actor, int serial, int target) implements CustomPacketPayload {
         public static final Type<BasicLock> TYPE = channel("basic_lock");
@@ -341,6 +353,7 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Aim.TYPE, Aim.CODEC);
         PayloadTypeRegistry.playC2S().register(BasicTarget.TYPE, BasicTarget.CODEC);
         PayloadTypeRegistry.playC2S().register(TargetCast.TYPE, TargetCast.CODEC);
+        PayloadTypeRegistry.playC2S().register(GroundCast.TYPE, GroundCast.CODEC);
         PayloadTypeRegistry.playC2S().register(CastIntent.TYPE, CastIntent.CODEC);
         PayloadTypeRegistry.playS2C().register(Catalog.TYPE, Catalog.CODEC);
         PayloadTypeRegistry.playS2C().register(HeroState.TYPE, HeroState.CODEC);

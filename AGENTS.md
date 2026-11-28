@@ -1,6 +1,10 @@
 # MobArena 开发交接
 
-## 当前交付 · 首页复验与末影龙整形
+## 当前交付 · 地面技能光标修复
+
+Fabric 0.9.0-alpha.3 的工程入口和静音实机验收在 [地面选点热修](docs/acceptance/v9/ground-aim/README.zh-CN.md)。选中单位的身体瞄点与脚下地面点用途不同；改动施法时同步核对客户端范围圈、松键坐标和服务端实际区域。人工角色仅随原世界正常保存、退出与重开。
+
+## 上一交付 · 首页复验与末影龙整形
 
 Fabric 0.9.0-alpha.2 沿用协议 v8。请从 [本版接续与实机画面](docs/acceptance/v9/first-page/README.zh-CN.md) 开始。首页特效仅覆盖八位英雄，训练参考见 [原生画面](docs/acceptance/v9/first-page/gpu-gallery.zh-CN.md)。两份用户龙形参考保存在 `docs/art-concepts-v7-monsters/reference-updates/`，以参考龙的施法体态为准，第二份用于加厚比例对照。静音，保留本地世界，不向人工客户端发送试玩操作。下列 v9 和更早的段落记录原批次交接。
 

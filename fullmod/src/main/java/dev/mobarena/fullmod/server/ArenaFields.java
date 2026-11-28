@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.*;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.SceneStatusPackets;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
@@ -156,6 +158,40 @@ public final class ArenaFields {
         if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation().subtract(owner.getLookAngle().scale(.02));
         var floor = clip(owner, to.add(0, .05, 0), to.add(0, -8, 0));
         return floor.getType() != HitResult.Type.MISS && floor.getDirection() == Direction.UP ? floor.getLocation().add(0, .015, 0) : null;
+    }
+
+    public static final double CURSOR_FLOOR_LIFT = .015;
+
+    /** Resolve an explicit cursor sample on the native world's actual collision surface. */
+    public static Vec3 cursorGround(Player owner, Vec3 requested, double range, double casterSurface, boolean crossLayers) {
+        return cursorGround(owner, owner.position(), owner.getEyePosition(), requested, range, casterSurface, crossLayers);
+    }
+
+    public static Vec3 dragEnd(Player owner, Vec3 start, Vec3 requested, double length, boolean crossLayers) {
+        if (start == null) return null;
+        return cursorGround(owner, start, start.add(0, .2, 0), requested, length, start.y - CURSOR_FLOOR_LIFT, crossLayers);
+    }
+
+    private static Vec3 cursorGround(Player owner, Vec3 origin, Vec3 eye, Vec3 requested, double range, double support, boolean crossLayers) {
+        Vec3 point = TargetCastRules.groundProbe(origin, requested, range, support, crossLayers);
+        var level = owner.level();
+        if (point == null || point.y < level.getMinY() - 1 || point.y > level.getMinY() + level.getHeight() + 1)
+            return null;
+        BlockPos column = BlockPos.containing(point);
+        if (!level.hasChunkAt(column) || !level.getWorldBorder().isWithinBounds(column)) return null;
+        // Visit each crossed column, including short diagonal crossings at a chunk corner.
+        boolean loaded = BlockGetter.traverseBlocks(eye.multiply(1, 0, 1), point.multiply(1, 0, 1), level,
+                (world, pos) -> world.hasChunkAt(pos) && world.getWorldBorder().isWithinBounds(pos) ? null : Boolean.FALSE,
+                world -> Boolean.TRUE);
+        if (!loaded) return null;
+        double above = point.equals(requested) ? .15 : dev.mobarena.fullmod.ArenaGeometryPackets.LAYER_TOLERANCE + .15;
+        var floor = level.clip(new ClipContext(point.add(0, above, 0), point.add(0, -2.1, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        if (floor.getType() == HitResult.Type.MISS || floor.isInside() || floor.getDirection() != Direction.UP) return null;
+        Vec3 foot = floor.getLocation();
+        var sight = level.clip(new ClipContext(eye, foot.add(0, .15, 0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, owner));
+        return sight.getType() == HitResult.Type.MISS ? foot.add(0, CURSOR_FLOOR_LIFT, 0) : null;
     }
     public static boolean onSurface(LivingEntity target, String tag) {
         return target.level().getBlockState(BlockPos.containing(target.position().add(0, -.05, 0)))

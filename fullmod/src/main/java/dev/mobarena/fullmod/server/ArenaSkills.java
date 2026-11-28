@@ -241,10 +241,37 @@ public final class ArenaSkills implements AutoCloseable {
         return Math.min(integer(skill, "maxRank", 1), 1 + (level - required) / Math.max(1, integer(skill, "levelStep", 5)));
     }
     public boolean cast(int index, long now) {
+        return cast(index, now, null);
+    }
+    private boolean cast(int index, long now, Vec3 ground) {
         cancelCharge(charging.remove(index)); releasedCharge = null;
         String id = activeSkill(index);
         double scale = id == null ? 1 : num(obj(skills.getAsJsonObject(id), "charge"), "minMultiplier", 1);
-        return castRuntime(index, now, scale, null, null);
+        return castRuntime(index, now, scale, ground, null);
+    }
+
+    boolean castGround(int index, long now, Vec3 requested, int phase) {
+        String id = activeSkill(index);
+        if (!valid() || id == null || !TargetCastRules.groundPoint(obj(skills, id))) return false;
+        JsonObject skill = obj(skills, id), area = obj(skill, "area");
+        Vec3 automatic = phase != Wire.CAST_RELEASE_MANUAL && AutoAimControl.enabled(owner)
+                ? ServerAutoTarget.groundPoint(owner, skill) : null;
+        Vec3 foot = automatic != null ? automatic : resolveGround(area, requested, num(area, "range", 10));
+        if (!legalGround(area, foot)) {
+            cancelCharge(charging.remove(index));
+            return false;
+        }
+        return withFacing(foot.subtract(owner.getEyePosition()), () -> phase == Wire.CAST
+                ? cast(index, now, foot) : releaseRuntime(index, now, foot, null, null));
+    }
+
+    private Vec3 resolveGround(JsonObject area, Vec3 point, double range) {
+        return ArenaFields.cursorGround(owner, point, range, ArenaCombatLayers.surface(owner), bool(area, "crossLayers", false));
+    }
+
+    private boolean legalGround(JsonObject area, Vec3 point) {
+        return point != null && CombatVision.region(owner, point) && (bool(area, "crossLayers", false)
+                || !ArenaGeometry.usePlanar(owner) || ArenaCombatLayers.same(point.y - ArenaFields.CURSOR_FLOOR_LIFT, owner));
     }
     public boolean beginCast(int index, long now) {
         String id = activeSkill(index);
@@ -319,13 +346,10 @@ public final class ArenaSkills implements AutoCloseable {
     }
     public Vec3 validateDragOrigin(int index, Vec3 point) {
         String id = activeSkill(index); if (id == null || point == null || !valid()) return null;
-        var drag = obj(skills.getAsJsonObject(id), "drag");
-        if (drag.isEmpty() || !Double.isFinite(point.lengthSqr())
-                || owner.getEyePosition().distanceToSqr(point) > Math.pow(num(drag, "startRange", 10), 2)
-                || !owner.level().hasChunkAt(net.minecraft.core.BlockPos.containing(point))
-                || !owner.level().getWorldBorder().isWithinBounds(net.minecraft.core.BlockPos.containing(point))) return null;
-        Vec3 floor = floor(point);
-        return floor != null && ArenaFields.sight(owner, owner.getEyePosition(), floor.add(0, .2, 0)) ? floor : null;
+        JsonObject skill = obj(skills, id), area = obj(skill, "area"), drag = obj(skill, "drag");
+        if (drag.isEmpty()) return null;
+        Vec3 floor = resolveGround(area, point, num(drag, "startRange", 10));
+        return legalGround(area, floor) ? floor : null;
     }
     /** direction is an unnormalized world-space end-minus-start vector for a drag cast. */
     public boolean castAt(int index, long now, Vec3 origin, Vec3 direction) {
@@ -333,19 +357,11 @@ public final class ArenaSkills implements AutoCloseable {
         if (!skills.getAsJsonObject(id).has("drag")) return releaseCast(index, now);
         Vec3 start = validateDragOrigin(index, origin);
         if (start == null || direction == null || !Double.isFinite(direction.lengthSqr())) return false;
-        var drag = obj(skills.getAsJsonObject(id), "drag");
-        Vec3 flat = direction.multiply(1, 0, 1);
-        double length = Math.min(flat.length(), num(drag, "maxLength", 12));
-        if (length < .1) return false;
-        Vec3 heading = flat.normalize();
-        for (double distance = 0; distance <= length; distance += .5) {
-            Vec3 p = start.add(heading.scale(distance));
-            if (!owner.level().hasChunkAt(net.minecraft.core.BlockPos.containing(p))
-                    || !owner.level().getWorldBorder().isWithinBounds(net.minecraft.core.BlockPos.containing(p))) return false;
-        }
-        Vec3 end = floor(start.add(heading.scale(length)));
-        if (end == null || !ArenaFields.sight(owner, start.add(0, .2, 0), end.add(0, .2, 0))) return false;
-        return releaseRuntime(index,now,start,heading.scale(length),null);
+        JsonObject skill = obj(skills, id), area = obj(skill, "area"), drag = obj(skill, "drag");
+        Vec3 end = ArenaFields.dragEnd(owner, start, origin.add(direction), num(drag, "maxLength", 12), bool(area, "crossLayers", false));
+        if (!legalGround(area, end)) return false;
+        Vec3 segment = end.subtract(start).multiply(1, 0, 1);
+        return segment.lengthSqr() >= .01 && releaseRuntime(index,now,start,segment,null);
     }
     private boolean castRuntime(int index, long now, double scale, Vec3 dragOrigin, Vec3 dragDirection) {
         return castRuntime(index, now, scale, dragOrigin, dragDirection, null);
@@ -388,10 +404,10 @@ public final class ArenaSkills implements AutoCloseable {
                     area.addProperty("delay", Math.max(minDelay, integer(area, "delay", 0)));
                 }
             }
-            if (dragOrigin != null) {
+            if (dragOrigin != null && dragDirection != null) {
                 skill.addProperty("_dragged", true);
                 area.addProperty("shape", "line"); area.addProperty("anchor", "fixed"); area.addProperty("length", dragDirection.length());
-            }
+            } else if (dragOrigin != null) skill.addProperty("_groundPicked", true);
         }
         if (rank(id, skill) < 1) { ArenaServer.unlearnedSkill(owner, index + 2); return false; }
         if (!ArenaStatuses.canCast(owner) && !ArenaStatuses.canCleanseCast(owner,skill)) { ArenaServer.combatTip(owner, "当前控制状态无法施法"); return false; }
@@ -821,7 +837,12 @@ public final class ArenaSkills implements AutoCloseable {
         ArenaServer.withInputSequence(owner,current.sequence,() -> withFacing(direction,() -> {
             Vec3 origin = current.fixedOrigin ? current.origin : current.skill.has("area")
                     ? ArenaFields.origin(owner,area,releaseTarget) : owner.position();
-            if (origin == null) {
+            boolean dragged = bool(current.skill, "_dragged", false) && current.skill.has("drag");
+            boolean groundPicked = bool(current.skill, "_groundPicked", false) || dragged;
+            double startRange = dragged ? num(obj(current.skill, "drag"), "startRange", range) : range;
+            Vec3 supported = groundPicked ? resolveGround(area, origin, startRange) : origin;
+            // Keep the accepted point through windup. A changed floor or newly obstructed cast cancels it.
+            if (supported == null || groundPicked && (supported.distanceToSqr(origin) > .0001 || !legalGround(area, supported))) {
                 ArenaServer.cue(owner,current.id,Wire.CUE_CANCEL,current.lease.feedbackSerial,current.origin,direction,0,cueFlags(current.rank,current.lease));
                 return false;
             }

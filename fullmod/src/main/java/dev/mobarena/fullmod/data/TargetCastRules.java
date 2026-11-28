@@ -10,6 +10,29 @@ import static dev.mobarena.fullmod.data.DataJson.*;
 public final class TargetCastRules {
     private TargetCastRules() {}
 
+    public static boolean groundPoint(JsonObject skill) {
+        return skill != null && str(obj(skill, "area"), "anchor", "").equals("ground");
+    }
+
+    /** Clamp the picked location to the caster's ground circle, retaining nearby cursor coordinates. */
+    public static Vec3 clampGroundPoint(Vec3 casterFeet, Vec3 requested, double range) {
+        if (!finitePoint(casterFeet) || !finitePoint(requested) || !Double.isFinite(range) || range <= 0) return null;
+        double distance = requested.subtract(casterFeet).horizontalDistance();
+        return distance > range ? casterFeet.lerp(requested, range / distance) : requested;
+    }
+
+    /** A remote ledge's height must not move a same-layer probe away from the floor at the range edge. */
+    public static Vec3 groundProbe(Vec3 origin, Vec3 requested, double range, double support, boolean crossLayers) {
+        Vec3 point = clampGroundPoint(origin, requested, range);
+        if (point == null || !Double.isFinite(support)) return null;
+        return crossLayers || point.equals(requested) ? point : new Vec3(point.x, support, point.z);
+    }
+
+    private static boolean finitePoint(Vec3 point) {
+        return point != null && Double.isFinite(point.lengthSqr())
+                && Math.abs(point.x) <= 30_000_000 && Math.abs(point.z) <= 30_000_000;
+    }
+
     public static boolean pointTarget(JsonObject skill) {
         if (skill == null || skill.has("drag")) return false;
         if (obj(skill, "v9").has("targetRetreat")) return true;

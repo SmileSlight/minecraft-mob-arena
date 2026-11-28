@@ -1,0 +1,33 @@
+{
+  "version": "0.9.0-alpha.3",
+  "minecraft": "1.21.11",
+  "java": 21,
+  "protocol": 8,
+  "optionalPlayChannel": "mobarena:v8/ground_cast_v1",
+  "heroes": 33,
+  "skills": 195,
+  "statuses": 91,
+  "artifacts": [
+    { "file": "mobarena-0.9.0-alpha.3.jar", "bytes": 34162975 },
+    { "file": "MobArena-Fabric-0.9.0-alpha.3.mrpack", "bytes": 32639322 }
+  ],
+  "embeddedJarMatchesRelease": true,
+  "thirdPartyTestCodePackaged": false,
+  "build": "compileJava compileClientJava validateCatalog remapJar: PASS",
+  "pureGeometryChecks": { "shared": 74, "wither": 106 },
+  "nativeGroundAim": {
+    "hero": "bee",
+    "skill": "bee/dust",
+    "casts": 10,
+    "heldCasts": 7,
+    "cameraSides": ["left", "right"],
+    "maxHeldPreviewToReleaseErrorBlocksXZ": 0,
+    "result": "PASS",
+    "evidence": "docs/acceptance/v9/ground-aim/runtime.json"
+  },
+  "checkpoints": {
+    "savedWith": "0.9.0-alpha.2",
+    "primaryFiles": 74,
+    "privateFiles": 86
+  }
+}
