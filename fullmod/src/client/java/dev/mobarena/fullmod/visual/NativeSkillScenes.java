@@ -15,6 +15,7 @@ import dev.mobarena.fullmod.client.DefaultCostumes;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.particles.ParticleOptions;
@@ -84,6 +85,7 @@ public final class NativeSkillScenes {
     }
 
     private static JsonObject sourceShield(String kind) {
+        if (kind.equals(BeeStingVisuals.WARD)) return profile("bee","sting");
         String[] parts = kind.split(":", 3);
         if (parts.length != 3 || !parts[0].equals("shield_style")) return new JsonObject();
         return ClientRoster.object(ClientRoster.object(ClientRoster.object(ART, "heroShields"), parts[2]), parts[1]);
@@ -104,6 +106,9 @@ public final class NativeSkillScenes {
     public static void fx(Wire.Fx fx) {
         GpuSkillFx.sameWorld();
         String kind = fx.kind();
+        if (kind.equals("bee_sting_ward")) { BeeStingVisuals.ward(fx); return; }
+        if (kind.equals("shield_style_end:universal:bee_sting") || kind.equals("shield_end:universal"))
+            BeeStingVisuals.endWard(fx.owner());
         if (kind.equals("clear")) { end(fx.owner()); return; }
         if (kind.startsWith("status_end:") || kind.startsWith("shield_end:") || kind.startsWith("shield_style_end:")) {
             String start = kind.replace("_end:", ":");
@@ -125,9 +130,10 @@ public final class NativeSkillScenes {
         ATTACHED.put(key, new Attached(fx, previous == null || kind.startsWith("visual:") ? now : previous.start, now));
     }
 
-    public static void clear() { ATTACHED.clear(); PARTICLE_LEASES.clear(); particlesThisTick = 0; }
+    public static void clear() { ATTACHED.clear(); PARTICLE_LEASES.clear(); particlesThisTick = 0; BeeStingVisuals.clear(); }
     static void reload() { loaded = false; MESHES.clear(); MESH_ORDER.clear(); PARTICLE_LEASES.clear(); }
     public static void end(int actor) {
+        BeeStingVisuals.endWard(actor);
         ATTACHED.values().removeIf(value -> value.fx.owner() == actor);
         PARTICLE_LEASES.keySet().removeIf(key -> key.startsWith(actor + ":"));
     }
@@ -146,6 +152,12 @@ public final class NativeSkillScenes {
 
     static int residueTicks(String hero, String skill) {
         return (int)Math.clamp(ClientRoster.number(ClientRoster.object(profile(hero, skill), "visual"), "fieldTailTicks", 0), 0, 40);
+    }
+
+    static void stingSocket(GpuSkillFx.Geometry out, String stage, Vec3 at, Vec3 heading,
+                            double age, double progress,float alpha,float partial) {
+        renderLayers(out,layers(profile("bee","sting"),stage),new JsonObject(),at,heading,null,age,
+                Math.clamp(progress,0,.9999),alpha,false,-1,false,-1,partial);
     }
 
     static boolean layered(String hero, String skill) {
@@ -400,6 +412,11 @@ public final class NativeSkillScenes {
             double age = (now - value.start) / 50_000_000.0;
             double progress = (double)(now - value.updated) / duration;
             float alpha = (float)Math.min(1, (1 - progress) * (visual ? 3 : 5));
+            if (kind.equals(BeeStingVisuals.WARD) && actor instanceof LivingEntity living) {
+                BeeStingVisuals.shield(out,living,actor.getPosition(partial),now,alpha);
+                rendered++;
+                continue;
+            }
             if (!visual && scene.has("visual") && client.level.getGameTime() % 6 == Math.floorMod(value.fx.owner(), 6)) {
                 emit(scene, stage, value.fx.owner() + ":" + kind + ":active", at, direction);
             }
@@ -509,7 +526,11 @@ public final class NativeSkillScenes {
                     scale = scale.multiply(Math.max(.05, ClientRoster.number(area, "width", radius * 2)) * .5, 1,
                             length * (ClientRoster.flag(layer, "forward") ? 1 : .5));
                 } else if (shape.equals("cone")) scale = scale.multiply(length, 1, length);
-                else if (shape.equals("cross")) scale = scale.multiply(length, 1, length);
+                else if (shape.equals("cross")) {
+                    Vec3 flat = heading.multiply(1, 0, 1);
+                    direction = SkillShapeGeometry.footprintHeading(area, flat.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : flat);
+                    scale = scale.multiply(length, 1, length);
+                }
                 else scale = scale.multiply(radius, 1, radius);
             }
             String anchor = ClientRoster.string(area, "anchor", "");

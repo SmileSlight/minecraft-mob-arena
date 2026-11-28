@@ -1,10 +1,11 @@
-"""Run the two retained pure geometry fixtures against an existing Loom build.
+"""Run the retained geometry and combat timing fixtures against an existing Loom build.
 
 Requires Java 21 and previously generated runServer classpath; never starts a
 game, generates production assets, compiles production code or computes digests.
 """
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -42,4 +43,6 @@ def invoke(executable, name, arguments):
 
 invoke(javac,'compile',['-proc:none','--release','21','-encoding','UTF-8','-cp',classpath,'-d',classes,*fixtures])
 for fixture in fixtures:
-    invoke(java,fixture.stem,['-cp',str(classes)+os.pathsep+classpath,fixture.stem])
+    package = re.search(r'^package\s+([\w.]+);', fixture.read_text(encoding='utf-8'), re.MULTILINE)
+    main_class = f'{package[1]}.{fixture.stem}' if package else fixture.stem
+    invoke(java,fixture.stem,['-cp',str(classes)+os.pathsep+classpath,main_class])

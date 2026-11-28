@@ -435,6 +435,14 @@ public final class ClientHitFeedback {
         if (client.options.getSoundSourceVolume(SoundSource.MASTER) <= 0) return;
         float pitch = (float)(profile.soundLayers().pitchMin() + client.level.random.nextDouble()
                 * (profile.soundLayers().pitchMax() - profile.soundLayers().pitchMin()));
+        // WINDUP/CAST already play the wings and release at the bee. Contact adds weight only at a real target.
+        if (event.hero().equals("bee") && event.skill().equals("sting") && !event.basic()) {
+            if (event.kind().equals("cast")) return;
+            if (event.kind().equals("hit")) {
+                play("", "minecraft:entity.player.attack.knockback", event, client, .30F, .88F * pitch);
+                return;
+            }
+        }
         if (event.kind().equals("basic") || event.kind().equals("cast")) {
             play(profile.soundLayers().cast(), "minecraft:entity.player.attack.sweep", event, client, .32f, pitch); return;
         }

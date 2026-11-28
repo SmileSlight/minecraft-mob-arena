@@ -335,7 +335,8 @@ final class ArenaShields {
         Map<Style, Long> styles = new LinkedHashMap<>();
         // A parry has its own blade stance, never a generic capacity-shield shell.
         for (Layer layer : layers) if (layer.live(now) && !layer.hero.isEmpty()) {
-            Style style = new Style(layer.type, layer.hero);
+            String sourceStyle = layer.hero.equals("bee") && layer.skill.equals("sting") ? "bee_sting" : layer.hero;
+            Style style = new Style(layer.type, sourceStyle);
             if (styles.size() < 32 || styles.containsKey(style)) styles.merge(style, Math.min(layer.until, now + 12000), Math::max);
         }
         return styles;

@@ -121,6 +121,8 @@ public final class CombatPanels {
         return 0;
     }
 
+    static void clearSkillDrag() { draggingSkill = 0; }
+
     public static boolean onClick(double guiX, double guiY, int button) {
         pointerMoved(guiX, guiY);
         if (button == 1 && draggingSkill != 0) {
@@ -148,8 +150,8 @@ public final class CombatPanels {
                 if (!upgradeHeld && SkeletonGuide.rank(state, slot) == 0) unlearnedSkill(slot);
                 else if (upgradeHeld || SkillBadges.remainingTicks(state, slot) <= 0
                         || slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed()) {
+                    SkeletonClient.beginSkillDrag(slot);
                     draggingSkill = slot;
-                    SkeletonClient.beginSkillDrag(draggingSkill);
                 }
             }
         }

@@ -110,8 +110,10 @@ final class HumanoidCostumes {
             maxZ = Math.max(maxZ, z + row.get(7).getAsFloat());
         }
         if (!Float.isFinite(minX)) return new Vector3f(0, 1, 0);
+        // The bee carries its sting to the rear (+Z), opposite to a forward-facing mouth or blade.
+        float tipZ = selected.equals("stinger") ? maxZ : minZ;
         var point = new Vector3f((minX + maxX) / 32, (minY + maxY) / 32,
-                (tip ? minZ : (minZ + maxZ) / 2) / 16);
+                (tip ? tipZ : (minZ + maxZ) / 2) / 16);
         var chain = new ArrayDeque<String>();
         String node = selected;
         while (node != null) {

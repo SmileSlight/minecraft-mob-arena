@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 100,
   "stats": {},
-  "description": "强化天雷十字审判：将至少3格外端敌人拉回中心，并追加真实伤害，持续5秒。",
+  "description": "持续5秒。交雷审判命中距自身至少3格的敌人时，将其拉向雷阵中心并追加真实伤害。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.*;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.SceneStatusPackets;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -238,6 +239,8 @@ public final class ArenaFields {
         }
         if (b.maxY < center.y - .3 || b.minY > center.y + num(area, "height", 2.5)) return false;
         Vec3 delta = p.subtract(center).multiply(1, 0, 1), forward = dir.multiply(1, 0, 1).normalize();
+        if (shape.equals("cross"))
+            forward = SkillShapeGeometry.footprintHeading(area, forward.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : forward);
         double along = delta.dot(forward), across = delta.dot(new Vec3(forward.z, 0, -forward.x));
         double extent = Math.max(b.getXsize(), b.getZsize()) / 2;
         if (shape.equals("ellipse") || shape.equals("line_fan"))

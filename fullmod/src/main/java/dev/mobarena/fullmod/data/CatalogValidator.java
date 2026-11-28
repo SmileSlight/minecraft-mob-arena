@@ -499,6 +499,9 @@ public final class CatalogValidator {
         projectile(area, path, true);
         exactInteger(area, "maxTargets", 64, 1, 64, path);
         choice(str(area, "shape", "sphere"), SHAPES, path + ".shape");
+        boolField(area, "diagonalCross", path);
+        if (area.has("diagonalCross"))
+            require(str(area, "shape", "").equals("cross"), path + ".diagonalCross", "requires a cross-shaped area");
         choice(str(area, "anchor", "fixed"), ANCHORS, path + ".anchor");
         boolField(area, "lockedTargetOnly", path);
         if (bool(area, "lockedTargetOnly", false))
@@ -740,6 +743,8 @@ public final class CatalogValidator {
             require(maximum >= minimum, path + ".charge.maxMultiplier", "cannot be less than minMultiplier");
             boolField(options, "scaleRadius", path + ".charge");
             boolField(options, "scaleDamage", path + ".charge");
+            boolField(options, "autoRelease", path + ".charge");
+            boolField(options, "cooldownOnCancel", path + ".charge");
             boolField(options, "lockMovement", path + ".charge");
             boolField(options, "allowTurn", path + ".charge");
         }

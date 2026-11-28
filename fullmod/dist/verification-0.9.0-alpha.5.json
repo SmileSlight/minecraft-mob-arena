@@ -1,0 +1,34 @@
+{
+  "version": "0.9.0-alpha.5",
+  "minecraft": "1.21.11",
+  "java": 21,
+  "protocol": 8,
+  "heroes": 33,
+  "skills": 195,
+  "statuses": 92,
+  "build": "compileJava compileClientJava validateCatalog remapJar: PASS",
+  "artifacts": [
+    {
+      "file": "mobarena-0.9.0-alpha.5.jar",
+      "bytes": 35190451
+    },
+    {
+      "file": "MobArena-Fabric-0.9.0-alpha.5.mrpack",
+      "bytes": 33662210
+    }
+  ],
+  "embeddedJarMatchesRelease": true,
+  "thirdPartyTestCodePackaged": false,
+  "logicFixtures": {
+    "skillGeometry": 104,
+    "witherCastOrigins": 106,
+    "stingRecovery": "passed"
+  },
+  "inGame": "docs/acceptance/v9/bee-sting-and-creepers/in-game/combat.json",
+  "visualAcceptance": "docs/acceptance/v9/bee-sting-and-creepers/README.zh-CN.md",
+  "checkpoints": {
+    "savedWith": "0.9.0-alpha.4",
+    "primaryFiles": 74,
+    "privateFiles": 86
+  }
+}

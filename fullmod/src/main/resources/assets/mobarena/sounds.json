@@ -1,0 +1,14 @@
+{
+  "cast.bee_wing_frenzy_hiss": {
+    "sounds": [{ "name": "minecraft:block.beehive.exit", "type": "event" }]
+  },
+  "hit.stinger_pierce_snap": {
+    "sounds": [{ "name": "minecraft:entity.bee.sting", "type": "event" }]
+  },
+  "sub.honeycomb_warm_chord": {
+    "sounds": [{ "name": "minecraft:block.note_block.harp", "type": "event" }]
+  },
+  "cue.honeycomb_ward_chime": {
+    "sounds": [{ "name": "minecraft:block.amethyst_block.chime", "type": "event" }]
+  }
+}

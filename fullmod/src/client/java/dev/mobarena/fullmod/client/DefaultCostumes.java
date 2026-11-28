@@ -149,6 +149,8 @@ public final class DefaultCostumes {
 
     public static boolean isMonster(String hero) { return hero != null && HumanoidCostumes.monster(hero); }
 
+    static void invalidateAnatomy(Entity owner) { ANATOMY_FRAMES.remove(owner); }
+
     /** Actual posed creature endpoints for weapon ribbons; null retains humanoid handling. */
     public static Vec3 anatomyOffset(int actor, boolean right, boolean tip, float partial) {
         var mc = Minecraft.getInstance();
@@ -174,6 +176,8 @@ public final class DefaultCostumes {
             Vec3[] points = new Vec3[4];
             BonePose receive = PlayerActions.rootSample(actor);
             float impact = ClientHitFeedback.flashScale(actor);
+            float modelScale = active.scale * impact;
+            Vec3 motion = ClientMotion.visualOffset(actor).add(0, ClientHover.offset(actor), 0);
             for (int side = 0; side < 2; side++) for (int end = 0; end < 2; end++) {
                 String limb = side == 0 ? "right" : "left";
                 String[] candidates = switch (hero) {
@@ -190,14 +194,15 @@ public final class DefaultCostumes {
                 };
                 Vector3f point = HumanoidCostumes.anatomyPoint(style, rig.parts, end == 1, candidates);
                 // Same feet pivot, confirmed action/receive root and body yaw as the world costume.
-                point.set(-point.x * active.scale * impact, (1.5F - point.y) * active.scale * impact, point.z * active.scale * impact);
+                point.set(-point.x * modelScale, (active.anchor / 16F - point.y) * modelScale
+                        + (15F / 16F) * (.001F + active.lift), point.z * modelScale);
                 point.y -= .9F;
                 new Quaternionf().rotationXYZ(receive.pitch() * receive.weight(), receive.yaw() * receive.weight(),
                         receive.roll() * receive.weight()).transform(point);
                 point.y += .9F + receive.y() * receive.weight();
                 point.x += receive.x() * receive.weight(); point.z += receive.z() * receive.weight();
                 new Quaternionf().rotationY((float)Math.toRadians(180 - yaw)).transform(point);
-                points[side * 2 + end] = new Vec3(point.x, point.y + ClientHover.offset(actor) + active.lift, point.z);
+                points[side * 2 + end] = new Vec3(point.x, point.y, point.z).add(motion).scale(living.getScale());
             }
             cached = new AnatomyFrame(new java.lang.ref.WeakReference<>(living), style, age, points); ANATOMY_FRAMES.put(living, cached);
         }

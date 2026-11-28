@@ -214,6 +214,14 @@ final class MonsterCostumePose {
         if (ARTHROPODS.contains(style)) wallPose(body, style, actor, age, renderPartial);
         if (style.equals("chicken_jockey")) MountedRiderMotion.chicken(p, actor, riderFrame, stride, speed);
         var clip = PlayerActions.actionView(actor);
+        if (style.equals("bee")) {
+            var needle = p.apply("stinger");
+            if (needle != null) {
+                boolean striking = clip != null && clip.hero().equals("bee") && clip.skill().equals("sting")
+                        && (clip.windup() || clip.phase() * 18 < 8);
+                needle.visible = actor < 0 || striking || !SkeletonVisuals.hasStatus(actor, "bee_stingless");
+            }
+        }
         if (clip == null || !clip.hero().equals(style.replace("_grounded", ""))) return;
         var basic = PlayerActions.basicView(actor);
         if (basic != null && basic.serial() == clip.serial() && clip.skill().isEmpty()) {
@@ -300,9 +308,14 @@ final class MonsterCostumePose {
                 if (style.equals("bee")) wing(p, "wing_rear_left", "wing_rear_right", .33F * pulse);
                 if (style.equals("phantom") && skill.equals("dive")) body.xRot += .32F * pulse;
                 if (style.equals("bee") && skill.equals("sting")) {
-                    pitch(p, "abdomen", -.35F * charge);
+                    float tick = phase * 18;
+                    float coil = clip.windup() ? smooth(Math.clamp(tick / 4, 0, 1)) : 0;
+                    float thrust = clip.windup() ? 0 : 1 - smooth(Math.clamp((tick - 5) / 4, 0, 1));
+                    pitch(p, "abdomen", .26F * coil - .16F * thrust);
+                    turn(p, "needle_sheath_left", .20F * coil + .32F * thrust);
+                    turn(p, "needle_sheath_right", -.20F * coil - .32F * thrust);
                     var stinger = p.apply("stinger");
-                    if (stinger != null) stinger.z += 1.8F * charge;
+                    if (stinger != null) stinger.z += 2.0F * thrust - .75F * coil;
                 }
             }
             case "chicken_jockey" -> {

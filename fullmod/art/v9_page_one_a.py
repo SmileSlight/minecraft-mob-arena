@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import math
+import bee_sting_scene
 
 import v7_vfx_scene_registry as original
 from vfx_scene_primitives import Mesh, layer, scene
@@ -33,12 +34,6 @@ RESTORE = {
         'flower': {
             'field': ('flower-seven-green-gold-healing-crosses', 'flower-golden-pollen-rain'),
             'impact': ('flower-real-renewal-contact',),
-        },
-        'sting': {
-            'windup': ('sting-retractile-black-gold-tail-charge',),
-            'cast': ('sting-five-metre-flat-honeycomb-wave',),
-            'field': ('sting-nine-barbed-black-gold-needles', 'sting-emerald-liquid-spray'),
-            'impact': ('sting-venom-drop-contact', 'sting-white-gold-protection-flash'),
         },
     },
     'blaze': {
@@ -277,6 +272,9 @@ PARTICLES = {
 
 def apply(hero, skill, rule, value, legacy):
     if value.get('hidden') or value.get('impactOnly'):
+        return
+    if (hero, skill) == ('bee','sting'):
+        bee_sting_scene.apply(value, rule)
         return
     stages = value['stages']
     choices = RESTORE[hero].get(skill, {})

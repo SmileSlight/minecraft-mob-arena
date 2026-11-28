@@ -21,6 +21,8 @@ final class GpuHitFeedback {
         for (var visual : ClientHitFeedback.visuals()) {
             if (geometry.quads.size() >= budget) break; // Do not transform CPU vertices beyond the shared limit.
             FeedbackPackets.Event event = visual.event();
+            if (BeeStingVisuals.matches(event.hero(),event.skill()) && (event.kind().equals("hit")
+                    || event.kind().equals("resource") || event.kind().equals("control"))) continue;
             double progress = visual.progress(now);
             if (progress >= 1 || !ClientHitFeedback.visible(event, client)) continue;
             Vec3 floor = new Vec3(event.x(), event.y() + .024, event.z());

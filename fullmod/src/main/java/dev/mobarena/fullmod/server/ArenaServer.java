@@ -639,24 +639,30 @@ public final class ArenaServer {
         if (phase == Wire.CAST_BEGIN) {
             // A range preview alone does not replace a clicked attack order. Starting a real
             // charge is a gameplay action, however, and must not be interrupted by the next shot.
-            if (combat.skills().beginCast(index, now())) {
+            if (combat.skills().beginCast(index, now(), sequence)) {
                 var skill = obj(obj(combat.hero, "skills"), combat.skills().activeSkill(index));
                 if (!obj(skill, "charge").isEmpty()) combat.stop();
             }
             return;
         }
+        boolean manual = phase == Wire.CAST_RELEASE_MANUAL;
+        // A ground cursor has one point. The separate drag intent carries a start and an end.
+        boolean groundPicked = origin != null && end == null;
+        boolean fixedDrag = origin != null && end != null && (manual || !AutoAimControl.enabled(player));
+        Vec3 aim = selectedDirection != null ? selectedDirection : groundPicked ? origin.subtract(player.getEyePosition())
+                : manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
+        if (aim == null || aim.lengthSqr() < .00001) aim = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 direction = fixedDrag ? end.subtract(player.getEyePosition()) : aim;
+        if (combat.skills().stingBlocksBasic(now()) && combat.skills().bufferStingInput(now(), index, () -> {
+            if (ready(player) && combat(player) == combat) {
+                castInput(player, index, sequence, phase, yaw, pitch, origin, end, selectedTarget, direction);
+                sync(player);
+            } else ServerMotion.reject(player, sequence);
+        }, () -> ServerMotion.reject(player, sequence))) return;
         boolean accepted = false;
         INPUT_CURRENT.put(player.getUUID(), sequence);
         float latestYaw = player.getYRot(), latestPitch = player.getXRot();
         try {
-            boolean manual = phase == Wire.CAST_RELEASE_MANUAL;
-            // A ground cursor has one point. The separate drag intent carries a start and an end.
-            boolean groundPicked = origin != null && end == null;
-            boolean fixedDrag = origin != null && end != null && (manual || !AutoAimControl.enabled(player));
-            Vec3 direction = groundPicked ? origin.subtract(player.getEyePosition()) : selectedTarget != null ? selectedDirection
-                    : manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
-            if (direction == null || direction.lengthSqr() < .00001) direction = Vec3.directionFromRotation(pitch, yaw);
-            if (fixedDrag) direction = end.subtract(player.getEyePosition());
             if (direction.lengthSqr() > .00001) {
                 player.setYRot((float)Math.toDegrees(Math.atan2(-direction.x, direction.z)));
                 player.setXRot((float)-Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance())));
@@ -668,7 +674,10 @@ public final class ArenaServer {
             else if (fixedDrag)
                 accepted = combat.skills().castAt(index, now(), origin, end.subtract(origin));
             else accepted = phase == Wire.CAST ? combat.skills().cast(index, now()) : combat.skills().releaseCast(index, now());
-            if (accepted) combat.stop();
+            if (accepted) {
+                combat.skills().finishStingAction();
+                combat.stop();
+            }
             HeroKit.selectWeapon(player, 0);
         } finally {
             player.setYRot(latestYaw); player.setXRot(latestPitch);
@@ -838,7 +847,7 @@ public final class ArenaServer {
         double dealt = healthDealt + absorbed;
         if (dealt <= 0) return false;
         recordCombat(source, target);
-        CombatSounds.hit(source, target, critical);
+        if (!("sting".equals(skill) && "bee".equals(heroId(source)))) CombatSounds.hit(source, target, critical);
         if (!periodic) {
             int serial = nextCueSerial();
             StatusCountSync.confirmed(source, serial, target, impactCounts);

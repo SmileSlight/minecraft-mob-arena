@@ -283,16 +283,97 @@
         "feedback": {
           "hitstopMs": 75,
           "cameraShake": {
-            "durationMs": 130
+            "amplitude": 0.16,
+            "decay": 16,
+            "frequency": 42,
+            "durationMs": 140,
+            "falloffBlocks": 14
+          },
+          "groundAnchor": {
+            "type": "none"
+          },
+          "knockback": {
+            "horizontal": 1.1,
+            "verticalLift": 0.24,
+            "wallSlamBonus": true
+          },
+          "benefitReturnVfx": {
+            "enabled": false
+          },
+          "soundLayers": {
+            "pitchVariance": [
+              0.95,
+              1.05
+            ]
           }
         },
-        "castWindup": 1,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castWindup": 5,
+        "castRecovery": 13,
+        "castAim": "accept",
+        "animation": {
+          "duration": 18,
+          "angleUnit": "degrees",
+          "keyframes": [
+            {
+              "time": 0.0,
+              "root": {
+                "yaw": 0,
+                "pitch": 0,
+                "y": 0,
+                "z": 0
+              }
+            },
+            {
+              "time": 0.2222222222222222,
+              "root": {
+                "yaw": 165,
+                "pitch": 22,
+                "y": 0.14,
+                "z": 0
+              }
+            },
+            {
+              "time": 0.2777777777777778,
+              "root": {
+                "yaw": 180,
+                "pitch": -18,
+                "y": 0.06,
+                "z": -0.25
+              }
+            },
+            {
+              "time": 0.4444444444444444,
+              "root": {
+                "yaw": 180,
+                "pitch": -8,
+                "y": 0.08,
+                "z": -0.1
+              }
+            },
+            {
+              "time": 0.7222222222222222,
+              "root": {
+                "yaw": 360,
+                "pitch": 0,
+                "y": 0.02,
+                "z": 0
+              }
+            },
+            {
+              "time": 1.0,
+              "root": {
+                "yaw": 360,
+                "pitch": 0,
+                "y": 0,
+                "z": 0
+              }
+            }
+          ]
+        }
       },
       "name": "舍命护巢针",
-      "summary": "耗血尾针击退上毒，同时展开友军蜂巢白盾。",
-      "description": "消耗50生命，以正前方3.8格、70°扇形尾针造成85/110/135/160/185（+45%法术强度）魔法伤害，强力击退并叠2层毒伤；同时为自身周围5格友军提供125/160/195/230/265（+38%法术强度）白盾，持续3秒。",
+      "summary": "甩尾将面前的敌人击退并叠加毒伤，同时为周围队友撑起白盾。",
+      "description": "锁定朝向并蓄势0.25秒，期间可被硬控打断。出针时才消耗50点生命和20点法力，并进入冷却。\n对正前方3.8格、70°扇形内的敌人造成85/110/135/160/185（+45%法术强度）魔法伤害，强力击退并施加2层毒伤，持续2.5秒。\n为5格内的队友提供125/160/195/230/265（+38%法术强度）白盾，持续3秒。自身失针3秒。出针0.15秒后可用振翅提前脱离后摇，0.3秒后可自由衔接移动、普攻或技能。",
       "trigger": "cast",
       "cooldown": 18,
       "cost": 20,
@@ -301,22 +382,23 @@
         {
           "type": "damage",
           "target": "enemy",
+          "key": "magic",
           "amount": 85,
           "perRank": 25,
-          "adRatio": 0,
-          "apRatio": 0.45,
-          "key": "magic"
+          "apRatio": 0.45
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 1.1
+          "amount": 1.1,
+          "verticalLift": 0.24
         },
         {
           "type": "buff",
           "target": "enemy",
+          "key": "poison",
           "stacks": 2,
-          "key": "poison"
+          "duration": 50
         },
         {
           "type": "shield",
@@ -329,6 +411,12 @@
           "shieldMode": "timed",
           "stackPolicy": "replace",
           "allyRadius": 5
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "bee_stingless",
+          "duration": 60
         }
       ],
       "input": "aimed",
@@ -339,10 +427,17 @@
         "radius": 1,
         "length": 3.8,
         "angle": 70,
-        "originHeight": 1.05,
+        "originHeight": 0.55,
         "duration": 1,
         "hit": "once",
-        "outline": "#F2CA50"
+        "outline": "#FFD447"
+      },
+      "sounds": {
+        "windup": "",
+        "release": ""
+      },
+      "clientFx": {
+        "fov": 0
       }
     }
   },

@@ -13,6 +13,7 @@ import vfx_scenes_23_33
 import v7_vfx_scene_registry
 import v8_skill_scenes
 import v9_skill_scenes
+import bee_sting_scene
 from vfx_scene_primitives import MATERIALS, MOTIONS, STAGES
 from vfx_shared_scenes import shields, status
 
@@ -25,7 +26,7 @@ REPORT = ROOT / 'fullmod/art/native_skill_scenes_report.json'
 COVERAGE = ROOT / 'docs/skill-vfx-coverage.zh-CN.md'
 AUTHORS = (vfx_scenes_01_11, vfx_scenes_12_22, vfx_scenes_23_33)
 REFERENCE_ROOTS = (ROOT / 'docs/art-concepts/skill-vfx', ROOT / 'docs/art-concepts-v7-monsters/skill-vfx',
-                   ROOT / v8_skill_scenes.V8_REF)
+                   ROOT / v8_skill_scenes.V8_REF, ROOT / 'docs/design-bundles/bee-sting/art-concepts-v8-updates')
 SPACES = {'unit', 'actor', 'target', 'fit', 'field', 'ground', 'path', 'link', 'terrain'}
 KINDS = {'box', 'shard', 'spike', 'sphere', 'ring', 'arc', 'line', 'tube'}
 MAX_LAYER_FACES = 1536
@@ -467,12 +468,18 @@ def main():
     args = parser.parse_args()
     output, report, markdown = build(fingerprints=not args.skip_fingerprints)
     products = {OUTPUT: stable(output) + '\n', REPORT: json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + '\n', COVERAGE: markdown}
+    tile = RES / 'assets/mobarena/textures/effect/honeycomb_tile.png'
+    tile_bytes = bee_sting_scene.honeycomb_tile()
     if args.check:
         stale = [str(path.relative_to(ROOT)) for path, value in products.items()
                  if not path.is_file() or path.read_text(encoding='utf-8') != value]
+        if not tile.is_file() or tile.read_bytes() != tile_bytes:
+            stale.append(str(tile.relative_to(ROOT)))
         if stale:
             raise SystemExit('Missing/stale native VFX outputs: ' + ', '.join(stale))
     else:
+        tile.parent.mkdir(parents=True, exist_ok=True)
+        tile.write_bytes(tile_bytes)
         for path, value in products.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(value, encoding='utf-8', newline='\n')

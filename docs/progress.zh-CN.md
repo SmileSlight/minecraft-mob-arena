@@ -1,5 +1,9 @@
 # 当前开发进度与跨电脑接续
 
+## 蜜蜂尾针、蓄爆和斜向雷阵 · Fabric 0.9.0-alpha.5
+
+蜜蜂 R 的甩尾、毒针扇和蜂巢盾圈按新文档及实机参考重做。两种苦力怕 Q 由服务端处理满蓄和取消，闪电苦力怕 R 的预警、特效与判定共用斜向四臂。[试玩记录与工程入口](acceptance/v9/bee-sting-and-creepers/README.zh-CN.md)
+
 ## 八套默认时装重塑 · Fabric 0.9.0-alpha.4
 
 凋零、烈焰人、苦力怕、闪电苦力怕、蠹虫、史莱姆、岩浆怪和熊猫已按新版三视图重建，名册选角与战斗栏读取相应的新头像。[模型原画对照与接续步骤](acceptance/v9/eight-costumes/README.zh-CN.md)

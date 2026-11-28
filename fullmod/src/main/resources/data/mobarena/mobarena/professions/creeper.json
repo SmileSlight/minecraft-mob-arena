@@ -144,11 +144,13 @@
         "maxTicks": 40,
         "minMultiplier": 1,
         "maxMultiplier": 1.8,
-        "scaleRadius": true
+        "scaleRadius": true,
+        "autoRelease": true,
+        "cooldownOnCancel": true
       },
       "name": "火药爆",
       "summary": "蓄力炸开周围火药，伤害并减速敌人。",
-      "description": "蓄力最多2秒，使伤害和范围从1倍提高至1.8倍。基础半径2.1格，预警0.4秒后造成68/88/108/128/148（+40%法术强度）点魔法伤害，并减速40%，持续1秒。"
+      "description": "蓄力最多2秒，使伤害和范围从1倍提高至1.8倍。基础半径2.1格，预警0.4秒后造成68/88/108/128/148（+40%法术强度）点魔法伤害，并减速40%，持续1秒。蓄满自动引爆。蓄力时按 Esc 或普攻会熄灭引信并立即进入冷却。"
     },
     "leap": {
       "slot": 2,

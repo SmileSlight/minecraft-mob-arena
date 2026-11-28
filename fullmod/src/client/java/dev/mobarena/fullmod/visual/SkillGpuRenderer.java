@@ -17,6 +17,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MappableRingBuffer;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -31,6 +32,7 @@ import java.util.OptionalInt;
 final class SkillGpuRenderer {
     private static final Logger LOG = LoggerFactory.getLogger("MobArena/SkillGPU");
     private static final int MAX_PIXELS = 3840 * 2160;
+    private static final Identifier HONEYCOMB = Identifier.fromNamespaceAndPath("mobarena","textures/effect/honeycomb_tile.png");
     private static final int VERTEX_BYTES = GpuSkillFx.MAX_QUADS * 4 * DefaultVertexFormat.POSITION_TEX_COLOR.getVertexSize();
     private static ByteBufferBuilder cpu;
     private static MappableRingBuffer vertices, frameUniform, horizontalUniform, verticalUniform;
@@ -138,11 +140,13 @@ final class SkillGpuRenderer {
                 new Vector4f(1, 1, 1, 1), new Vector3f(), new Matrix4f());
         var indices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
         GpuBuffer indexBuffer = indices.getBuffer(mesh.drawState().indexCount());
+        // The first lookup may upload the texture, which requires an idle command encoder.
+        GpuTextureView honeycomb = Minecraft.getInstance().getTextureManager().getTexture(HONEYCOMB).getTextureView();
         geometry(encoder, postEffects ? SkillRenderPipelines.SURFACE : SkillRenderPipelines.FLAT, output, depth,
-                mesh.drawState().indexCount(), transform, indexBuffer, indices.type());
+                mesh.drawState().indexCount(), transform, indexBuffer, indices.type(), honeycomb);
         if (postEffects) {
             geometry(encoder, SkillRenderPipelines.EMISSION, emission.getColorTextureView(), depth,
-                    mesh.drawState().indexCount(), transform, indexBuffer, indices.type());
+                    mesh.drawState().indexCount(), transform, indexBuffer, indices.type(), honeycomb);
             screen(encoder, SkillRenderPipelines.BLUR, emission.getColorTextureView(), blurA.getColorTextureView(), horizontalUniform.currentBuffer());
             screen(encoder, SkillRenderPipelines.BLUR, blurA.getColorTextureView(), blurB.getColorTextureView(), verticalUniform.currentBuffer());
             screen(encoder, SkillRenderPipelines.COMPOSITE, blurB.getColorTextureView(), output, null);
@@ -152,13 +156,14 @@ final class SkillGpuRenderer {
 
     private static void geometry(CommandEncoder encoder, RenderPipeline pipeline, GpuTextureView output,
                                  GpuTextureView depth, int count, GpuBufferSlice transform,
-                                 GpuBuffer indexBuffer, VertexFormat.IndexType indexType) {
+                                 GpuBuffer indexBuffer, VertexFormat.IndexType indexType, GpuTextureView honeycomb) {
         try (RenderPass pass = encoder.createRenderPass(() -> "MobArena " + pipeline.getLocation(), output,
                 OptionalInt.empty(), depth, OptionalDouble.empty())) {
             pass.setPipeline(pipeline);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transform);
             pass.setUniform("SkillFrame", frameUniform.currentBuffer());
+            pass.bindTexture("HoneycombSampler", honeycomb, RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
             if (pipeline == SkillRenderPipelines.SURFACE)
                 pass.bindTexture("SceneSampler", scene.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             pass.setVertexBuffer(0, vertices.currentBuffer());

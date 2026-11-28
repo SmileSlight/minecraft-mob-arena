@@ -422,7 +422,7 @@
         if (area.angle != null) geometry.push('夹角 ' + fmt(area.angle) + '°');
         if (area.endLength != null) geometry.push('末端扇形长度 ' + fmt(area.endLength) + '格');
         if (area.endAngle != null) geometry.push('末端扇形夹角 ' + fmt(area.endAngle) + '°');
-        const shape = [SHAPES[area.shape], ANCHORS[area.anchor]].filter(Boolean).join(' · ');
+        const shape = [area.diagonalCross ? 'X形交叉' : SHAPES[area.shape], ANCHORS[area.anchor]].filter(Boolean).join(' · ');
         if (shape || geometry.length) lines.push('范围：' + [shape, geometry.join('，')].filter(Boolean).join('；') + '。');
         if (area.delay) lines.push('首次生效前等待 ' + seconds(area.delay) + '。');
         if (area.projectile) lines.push(projectileRule(area.projectile));

@@ -81,13 +81,17 @@ public final class ServerMotion {
         return null;
     }
     public static boolean impulse(ServerPlayer player, Vec3 direction, double power, int sequence, boolean voluntary) {
+        return impulse(player, direction, power, sequence, voluntary, MotionCurve.DASH_ARC);
+    }
+
+    static boolean impulse(ServerPlayer player, Vec3 direction, double power, int sequence, boolean voluntary, float arc) {
         if (!MotionCurve.finite(direction) || direction.lengthSqr() < .0001 || !Double.isFinite(power) || power <= 0) return false;
         Vec3 from = player.position(), dir = direction.multiply(1, 0, 1).normalize();
         if (dir.lengthSqr() < .0001) return false;
         double distance = MotionCurve.dashDistance(power);
         for (double scale = 1; scale >= .1; scale -= .1) {
             if (start(player, from.add(dir.scale(distance * scale)), MotionCurve.DASH_TICKS,
-                    MotionCurve.DASH_ARC, voluntary ? sequence : 0, Wire.MOTION_DASH, false, voluntary)) return true;
+                    arc, voluntary ? sequence : 0, Wire.MOTION_DASH, false, voluntary)) return true;
         }
         return false;
     }

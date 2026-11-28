@@ -257,7 +257,7 @@ public final class SkeletonVisuals {
         NativeSkillScenes.fx(fx);
         String kind = fx.kind();
         // Optional source-style metadata is consumed by native scenes; legacy clients retain typed shields.
-        if (kind.startsWith("shield_style:") || kind.startsWith("shield_style_end:")) return;
+        if (kind.equals("bee_sting_ward") || kind.startsWith("shield_style:") || kind.startsWith("shield_style_end:")) return;
         if (kind.startsWith("zone_end:")) {
             String serial = kind.substring("zone_end:".length());
             active.removeIf(t -> t.kind.startsWith("zone:" + serial + ":"));
@@ -553,7 +553,7 @@ public final class SkeletonVisuals {
             line(a.add(side),a.subtract(side),false); line(b.add(side),b.subtract(side),false);
         }
         private void outline(JsonObject area, Vec3 center, Vec3 look) {
-            Vec3 direction=horizontal(look);
+            Vec3 direction=SkillShapeGeometry.footprintHeading(area, horizontal(look));
             String shape=ClientRoster.string(area,"shape","sphere");
             double radius=ClientRoster.number(area,"radius",2.5), length=ClientRoster.number(area,"length",5);
             if (shape.equals("cross")) {
@@ -1137,7 +1137,7 @@ public final class SkeletonVisuals {
             boolean projectile = anchor.equals("projectile"), mobile = projectile || anchor.equals("path");
             boolean grounded = !mobile && (anchor.equals("ground")
                     || !area.has("originHeight") && ClientRoster.flag(profile, "grounded"));
-            Vec3 forward = projectile ? direction.normalize() : horizontal(direction);
+            Vec3 forward = projectile ? direction.normalize() : SkillShapeGeometry.footprintHeading(area, horizontal(direction));
             Quaternionf rotation=facing(forward);
             switch(motion) {
                 case "rise"->{y*=rise;}

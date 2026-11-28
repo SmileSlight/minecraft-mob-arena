@@ -13,6 +13,7 @@ SPRITES = PROJECT / "src/main/resources/assets/mobarena/textures/gui/sprites/sta
 
 # Each stroke is a polyline. A closed silhouette begins with '*'.
 GLYPHS = {
+    "shed_stinger": "*2,15 7,9 8,12 10,11 8,15|*10,8 14,3 17,3 16,7 12,10 13,7",
     "claw": "2,14 6,7 5,12|7,16 11,6 10,12|12,15 17,4 15,11",
     "shield": "*4,4 10,2 16,4 15,12 10,17 5,12|7,6 10,5 13,6",
     "broken_shield": "9,3 3,5 4,12 8,16 8,11 10,10 8,8 10,6|13,3 17,5 16,12 11,17 12,11 11,9 14,7",
@@ -95,6 +96,7 @@ DESIGNS = {
     "lifesteal":"tooth/plus", "spellvamp":"drop/plus", "damage_boost":"sword/up", "exposed":"target/cut",
     "cc_immune":"chain/plus", "magic_immune":"diamond/plus", "invulnerable":"shield", "ethereal":"loom/spark",
     "renewal":"flower", "invisible":"eye", "camouflage":"leaf", "retreat_guard":"shield_step", "volley_guard":"shield_bow",
+    "bee_stingless":"shed_stinger",
 }
 
 # Kept separately so the v8 author can generate only new status sprites without

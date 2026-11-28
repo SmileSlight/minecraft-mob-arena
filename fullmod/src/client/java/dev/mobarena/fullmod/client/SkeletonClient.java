@@ -131,6 +131,9 @@ public final class SkeletonClient implements ClientModInitializer {
             GpuSkillFx.cue(value);
             SkeletonVisuals.cue(value);
         });
+        ClientPlayNetworking.registerGlobalReceiver(Wire.ChargeEnd.TYPE, (value, context) -> {
+            if (chargePress == value.press() && (preview != 0 || dragSlot != 0)) clearHeldPreview();
+        });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Region.TYPE, (value, context) -> ClientRegions.receive(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.ObjectCue.TYPE, (value, context) -> ClientObjects.receive(value));
         ClientPlayNetworking.registerGlobalReceiver(SceneStatusPackets.Counts.TYPE, (value, context) -> ClientStatusCounts.receive(value));
@@ -273,6 +276,8 @@ public final class SkeletonClient implements ClientModInitializer {
         return id != null && id.getNamespace().equals("mobarena") ? id.getPath() : "";
     }
 
+    private static int chargePress;
+
     public static void send(int action, int slot) {
         if (!ClientPlayNetworking.canSend(Wire.Input.TYPE)) return;
         boolean cannon = action == Wire.PILLAGER_FIRE;
@@ -306,6 +311,7 @@ public final class SkeletonClient implements ClientModInitializer {
                     player.onGround(), player.horizontalCollision));
         }
         int sequence = nextSequence();
+        if (action == Wire.CAST_BEGIN) chargePress = sequence;
         if (selectedCast != null) {
             Vec3 direction = player.getLookAngle();
             ClientPlayNetworking.send(new Wire.TargetCast(sequence, slot, action, selectedCast.entity(),
@@ -369,6 +375,19 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     public static boolean key(long window, int action, KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE && action == GLFW.GLFW_PRESS
+                && window == Minecraft.getInstance().getWindow().handle() && committedChargeHeld()) {
+            cancelPreview();
+            return true;
+        }
+        var game = Minecraft.getInstance();
+        if (action == GLFW.GLFW_PRESS && window == game.getWindow().handle() && playable(game)
+                && game.options.keyAttack.matches(event) && committedChargeHeld()) {
+            cancelPreview();
+            selectWeapon(game);
+            if (ClientControl.allowsAttack()) send(Wire.BASIC_TAP, 1);
+            return true;
+        }
         if (detailedInventoryKey(window, action, event)) return true;
         if (leagueKey(window, action, event)) return true;
         if (route(window, event.key(), action, event.modifiers(), binding -> binding.matches(event), false)) return true;
@@ -420,6 +439,12 @@ public final class SkeletonClient implements ClientModInitializer {
             consumed.remove(code); firing = false; send(Wire.BASIC_STOP, 1); return true;
         }
         if (client.getWindow().handle() == window && playable(client) && active()) {
+            if (action == GLFW.GLFW_PRESS && committedChargeHeld()
+                    && (!MobaCamera.active() || !CombatPanels.pointerOverPanel())
+                    && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
+                cancelPreview();
+                selectWeapon(client);
+            }
             if (MobaCamera.active()) {
                 pointerMoved();
                 double x = guiX(client), y = guiY(client);
@@ -676,9 +701,20 @@ public final class SkeletonClient implements ClientModInitializer {
 
     private static void cancelPreview() {
         int casting = dragSlot != 0 ? dragSlot : preview;
-        preview = 0;
-        dragSlot = 0; dragOrigin = null; previewStarted = 0;
+        clearHeldPreview();
         if (casting != 0) send(Wire.CAST_CANCEL, casting);
+    }
+
+    private static void clearHeldPreview() {
+        CombatPanels.clearSkillDrag();
+        preview = 0; dragSlot = 0; dragOrigin = null; previewStarted = 0; chargePress = 0;
+    }
+
+    private static boolean committedChargeHeld() {
+        int slot = dragSlot != 0 ? dragSlot : preview;
+        if (slot == 0) return false;
+        var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
+        return ClientRoster.flag(ClientRoster.object(skill, "charge"), "cooldownOnCancel");
     }
 
     private static void stopAttacking() {

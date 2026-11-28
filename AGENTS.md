@@ -1,6 +1,10 @@
 # MobArena 开发交接
 
-## 当前交付 · 八英雄三视图重塑
+## 当前交付 · 蜜蜂尾针和苦力怕蓄爆
+
+Fabric 0.9.0-alpha.5 的[参考与时序](docs/design-bundles/bee-sting/skill-spec-08-bee-r-sting.zh-CN.md)和[试玩交接](docs/acceptance/v9/bee-sting-and-creepers/README.zh-CN.md)记录蜜蜂 R、两种苦力怕 Q 与闪电苦力怕 R。改动地面示意时一并核对服务端命中方向，改动蓄力时核对满蓄、主动取消和迟到松键三条入口。
+
+## 上次交付 · 八英雄三视图重塑
 
 Fabric 0.9.0-alpha.4 的原画、网格、头像、渲染与打包入口见[八英雄模型交接](docs/acceptance/v9/eight-costumes/README.zh-CN.md)。这八套默认时装由 `fullmod/art/v7_monster_shapes.py` 中的 `REFERENCE_AUTHORS` 选择模型作者，使用 `reference-updates/eight-heroes` 中以英雄 ID 命名的原图。角色的游戏内受击与移动规则由原有战斗代码负责。
 

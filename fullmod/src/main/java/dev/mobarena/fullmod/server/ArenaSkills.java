@@ -47,7 +47,7 @@ public final class ArenaSkills implements AutoCloseable {
     private final V9RoleCRuntime roleC;
     private boolean chargeLockPresented;
     private final SkillLifecycle lifecycle = new SkillLifecycle();
-    private record ChargeBegin(String id, long tick, int serial) {}
+    private record ChargeBegin(String id, long tick, int serial, int press) {}
     private final Map<Integer, ChargeBegin> charging = new HashMap<>();
     private ChargeBegin releasedCharge;
     private record EffectTarget(int index, UUID target) {}
@@ -82,6 +82,8 @@ public final class ArenaSkills implements AutoCloseable {
     private record PendingCast(String id, JsonObject skill, LivingEntity target, int rank, Vec3 origin,
                                Vec3 direction, boolean fixedOrigin, long releaseAt, CastLease lease, int sequence) {}
     private PendingCast pending;
+    private final BeeStingRecovery sting = new BeeStingRecovery();
+    private boolean stingControlSent;
     private long nextChannelPulse;
     private Vec3 returnAnchor;
     private long returnUntil, clock;
@@ -273,7 +275,7 @@ public final class ArenaSkills implements AutoCloseable {
         return point != null && CombatVision.region(owner, point) && (bool(area, "crossLayers", false)
                 || !ArenaGeometry.usePlanar(owner) || ArenaCombatLayers.same(point.y - ArenaFields.CURSOR_FLOOR_LIFT, owner));
     }
-    public boolean beginCast(int index, long now) {
+    public boolean beginCast(int index, long now, int press) {
         String id = activeSkill(index);
         if (!valid() || pending != null || id == null || rank(id, skills.getAsJsonObject(id)) < 1) return false;
         JsonObject skill = skills.getAsJsonObject(id), charge = obj(skill,"charge");
@@ -282,9 +284,10 @@ public final class ArenaSkills implements AutoCloseable {
         if (explicit && ((!OpTraining.freeCooldown(owner) && cooldownTicks(index,now)>0)
                 || !OpTraining.freeResource(owner) && ArenaServer.resource(owner)<num(skill,"cost",0)
                 || owner.getHealth()<=num(skill,"healthCost",0))) return false;
+        if (charging.containsKey(index) && bool(charge, "cooldownOnCancel", false)) return false;
         cancelCharge(charging.remove(index));
         int serial = explicit ? ArenaServer.nextCueSerial() : 0;
-        charging.put(index,new ChargeBegin(id,now,serial));
+        charging.put(index,new ChargeBegin(id,now,serial,press));
         if (explicit) {
             ArenaServer.cue(owner,id,Wire.CUE_WINDUP,serial,owner.position(),owner.getLookAngle(),
                     Math.clamp(integer(charge,"maxTicks",40),1,200),rank(id,skill)&7);
@@ -310,8 +313,47 @@ public final class ArenaSkills implements AutoCloseable {
         return id != null && TargetCastRules.pointTarget(skills.getAsJsonObject(id));
     }
     public void cancelCast(int index, long now) {
-        cancelCharge(charging.remove(index));
-        if (pending != null && integer(pending.skill,"slot",0)==index+1) cancelPending();
+        interruptCharge(index, now);
+        sting.cancelBuffered(index);
+        if (pending != null && !stingWindup() && integer(pending.skill,"slot",0)==index+1) cancelPending();
+    }
+
+    private boolean beeSting(String id) { return heroId.equals("bee") && "sting".equals(id); }
+    private boolean stingWindup() { return pending != null && beeSting(pending.id); }
+    boolean stingMovementLocked(long now) { return sting.movementLocked(now); }
+    void interruptStingIfControlled() {
+        if (stingWindup() && !ArenaStatuses.canChannel(owner, false)) cancelPending();
+    }
+    boolean stingBlocksBasic(long now) { return stingWindup() || sting.movementLocked(now); }
+    boolean bufferStingInput(long now, int slot, Runnable perform, Runnable reject) {
+        if (stingWindup()) { reject.run(); return true; }
+        return sting.intercept(now, slot, perform, reject);
+    }
+    void cancelBufferedStingBasic(boolean holdOnly) {
+        sting.cancelBuffered(-2);
+        if (!holdOnly) sting.cancelBuffered(-1);
+    }
+    void finishStingAction() {
+        if (sting.serial() == 0) return;
+        int serial = sting.serial();
+        sting.end();
+        ArenaServer.cue(owner,"sting",Wire.CUE_CANCEL,serial,owner.position(),Vec3.ZERO,0,0);
+        refreshStingControl(ArenaServer.now());
+    }
+    private void refreshStingControl(long now) {
+        boolean locked = sting.movementLocked(now);
+        if (locked == stingControlSent) return;
+        stingControlSent = locked;
+        ArenaStatuses.refreshControl(owner);
+    }
+    private void tickSting(long now) {
+        if (sting.serial() == 0) return;
+        refreshStingControl(now);
+        if (sting.expired(now)) { sting.end(); return; }
+        sting.tick(now);
+        if (sting.serial() == 0 || sting.movementLocked(now)) return;
+        var input = owner.getLastClientInput();
+        if (input.forward() || input.backward() || input.left() || input.right() || input.jump()) finishStingAction();
     }
 
     boolean offensiveHit(LivingEntity target, long now) {
@@ -334,11 +376,60 @@ public final class ArenaSkills implements AutoCloseable {
         if (charge != null && charge.serial>0)
             ArenaServer.cue(owner,charge.id,Wire.CUE_CANCEL,charge.serial,owner.position(),Vec3.ZERO,0,0);
     }
+    private void interruptCharge(int index, long now) {
+        ChargeBegin begin = charging.remove(index);
+        if (begin == null) return;
+        JsonObject skill = obj(skills, begin.id);
+        if (bool(obj(skill, "charge"), "cooldownOnCancel", false) && !OpTraining.freeCooldown(owner))
+            cooldowns.merge(begin.id, now + cooldownLength(skill), Math::max);
+        cancelCharge(begin);
+        endChargePreview(begin);
+    }
+
+    private void endChargePreview(ChargeBegin begin) {
+        if (bool(obj(obj(skills, begin.id), "charge"), "autoRelease", false)
+                && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(owner, Wire.ChargeEnd.TYPE))
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(owner, new Wire.ChargeEnd(begin.press));
+    }
+
+    private long cooldownLength(JsonObject skill) {
+        return (long)Math.ceil(num(skill, "cooldown", 0) * 20 / (1 + Math.max(0, ArenaServer.stat(owner, "ability_haste")) / 100));
+    }
+
+    void interruptAttackCharges(long now) {
+        if (charging.isEmpty()) return;
+        for (int slot = 0; slot < 4; slot++) {
+            var held = charging.get(slot);
+            if (held != null && bool(obj(obj(skills, held.id), "charge"), "cooldownOnCancel", false))
+                interruptCharge(slot, now);
+        }
+    }
     private void clearCharges() {
         charging.values().forEach(this::cancelCharge); charging.clear(); releasedCharge = null;
     }
+    private void tickCharges(long now) {
+        if (charging.isEmpty()) return;
+        // Releasing a charge can mutate skills and other charges, so re-read each live slot.
+        for (int slot = 0; slot < 4; slot++) {
+            ChargeBegin held = charging.get(slot);
+            if (held == null) continue;
+            JsonObject skill = obj(skills, held.id), charge = obj(skill, "charge");
+            long age = now - held.tick;
+            if (age > 400 || !ArenaStatuses.canCast(owner) && !ArenaStatuses.canCleanseCast(owner, skill)
+                    || !held.id.equals(activeSkill(slot)) || owner.containerMenu != owner.inventoryMenu) {
+                interruptCharge(slot, now);
+            } else if (bool(charge, "autoRelease", false) && age >= integer(charge, "maxTicks", 40)) {
+                releaseCast(slot, now);
+                endChargePreview(held);
+                ArenaServer.sync(owner);
+            }
+        }
+    }
     private boolean releaseRuntime(int index,long now,Vec3 origin,Vec3 direction,LivingEntity target) {
         ChargeBegin begin = charging.get(index);
+        String id = activeSkill(index);
+        if (id != null && bool(obj(obj(skills,id), "charge"), "autoRelease", false)
+                && (begin == null || !id.equals(begin.id))) return false;
         if (begin != null && !begin.id.equals(activeSkill(index))) cancelCharge(begin);
         boolean accepted = castRuntime(index,now,chargeScale(index,now),origin,direction,target);
         if (!accepted) cancelCharge(begin);
@@ -370,7 +461,7 @@ public final class ArenaSkills implements AutoCloseable {
         ChargeBegin heldCharge = releasedCharge;
         releasedCharge = null;
         if (!valid() || index < 0 || index > 3) return false;
-        if (pending != null) return false;
+        if (pending != null || !sting.canFollow(now, index)) return false;
         var runtime = ArenaServer.combat(owner) == null ? null : ArenaServer.combat(owner).pillager();
         if (runtime != null && runtime.salvo()) {
             if (index == 3) { runtime.finishSalvo(now); return true; }
@@ -378,6 +469,7 @@ public final class ArenaSkills implements AutoCloseable {
         }
         String id = activeSkill(index); if (id == null) return false;
         var skill = skills.getAsJsonObject(id).deepCopy(); clock = now;
+        if (beeSting(id) && ArenaStatuses.stacks(owner, "bee_stingless") > 0) return false;
         if (heldCharge != null && heldCharge.id.equals(id) && !obj(skill,"charge").isEmpty()) {
             skill.addProperty("_chargeStarted",heldCharge.tick);
             skill.addProperty("_chargeSerial",heldCharge.serial);
@@ -569,19 +661,15 @@ public final class ArenaSkills implements AutoCloseable {
         if (!freeCost && resourceBeforeCost < cost) { if (manual) ArenaServer.resourceShortage(owner); return false; }
         double healthCost = num(skill, "healthCost", 0);
         if (owner.getHealth() <= healthCost) { if (manual) ArenaServer.combatTip(owner, "生命不足，无法支付技能消耗"); return false; }
-        FIRED.add(token); if (!freeCost) ArenaServer.resource(owner, -cost);
-        if (healthCost > 0) {
-            owner.setHealth((float)(owner.getHealth() - healthCost));
-            if (manual) trigger("health_spent", null, now, id);
-        }
+        boolean deferred = beeSting(id) && SkillPresentation.castWindup(skill) > 0;
+        FIRED.add(token);
+        if (!deferred) payCost(id, now, manual, freeCost, cost, healthCost);
         String consumed = str(skill, "consumeBuff", "");
         boolean hasConsumable = !consumed.isEmpty() && ArenaStatuses.stacks(owner, consumed) > 0;
         CastLease effects = new CastLease(resourceBeforeCost, hasConsumable ? consumed : "", num(skill,"_castScale",1),
                 skill.has("_chargeStarted") ? skill.get("_chargeStarted").getAsLong() : now,integer(skill,"_chargeSerial",0));
         if (hasConsumable) ArenaStatuses.remove(owner, consumed);
-        long cooldown = (long) Math.ceil(num(skill, "cooldown", 0) * 20 / (1 + Math.max(0, ArenaServer.stat(owner, "ability_haste")) / 100));
-        if (cooldown > 0 && !free && !recasting && !skill.has("charges")) cooldowns.put(id, now + cooldown);
-        lifecycle.accepted(id, skill, now, free);
+        if (!deferred) beginCooldown(id, skill, now, free, recasting);
         Vec3 heading = explicitDirection == null ? ArenaFields.heading(owner,area) : explicitDirection.normalize();
         if (manual && skill.has("travel")) {
             JsonObject travel = obj(skill,"travel");
@@ -603,6 +691,35 @@ public final class ArenaSkills implements AutoCloseable {
             }
         }
         return executeAccepted(id,skill,target,rank,origin,heading,surface,effects,replacedAura,now);
+    }
+
+    private void payCost(String id, long now, boolean manual, boolean free, double cost, double healthCost) {
+        if (!free) ArenaServer.resource(owner, -cost);
+        if (healthCost <= 0) return;
+        owner.setHealth((float)(owner.getHealth() - healthCost));
+        if (manual) trigger("health_spent", null, now, id);
+    }
+
+    private void beginCooldown(String id, JsonObject skill, long now, boolean free, boolean recasting) {
+        long cooldown = cooldownLength(skill);
+        if (cooldown > 0 && !free && !recasting && !skill.has("charges")) cooldowns.put(id, now + cooldown);
+        lifecycle.accepted(id, skill, now, free);
+    }
+
+    private boolean startStingImpact(PendingCast cast, long now) {
+        boolean freeResource = OpTraining.freeResource(owner);
+        double mana = num(cast.skill,"cost",0), health = num(cast.skill,"healthCost",0);
+        if (owner.getHealth() <= health || !freeResource && ArenaServer.resource(owner) < mana) {
+            if (owner.getHealth() <= health) ArenaServer.combatTip(owner, "生命不足，无法支付技能消耗");
+            else ArenaServer.resourceShortage(owner);
+            ArenaServer.cue(owner,cast.id,Wire.CUE_CANCEL,cast.lease.feedbackSerial,owner.position(),cast.direction,0,0);
+            return false;
+        }
+        payCost(cast.id, now, true, freeResource, mana, health);
+        beginCooldown(cast.id, cast.skill, now, OpTraining.freeCooldown(owner), false);
+        sting.begin(now, cast.lease.feedbackSerial);
+        refreshStingControl(now);
+        return true;
     }
 
     private boolean executeAccepted(String id, JsonObject skill, LivingEntity target, int rank, Vec3 origin,
@@ -808,8 +925,10 @@ public final class ArenaSkills implements AutoCloseable {
     private void tickPending(long now) {
         PendingCast current = pending;
         if (current == null) return;
-        if (!valid() || owner.containerMenu != owner.inventoryMenu
-                || !ArenaStatuses.canCast(owner) && !ArenaStatuses.canCleanseCast(owner,current.skill)
+        boolean lockedSting = beeSting(current.id);
+        if (!valid() || (!lockedSting && owner.containerMenu != owner.inventoryMenu)
+                || (lockedSting ? !ArenaStatuses.canChannel(owner, false)
+                        : !ArenaStatuses.canCast(owner) && !ArenaStatuses.canCleanseCast(owner,current.skill))
                 || (current.skill.has("travel") || arr(current.skill,"effects").asList().stream()
                     .anyMatch(e -> MOBILITY.contains(str(e.getAsJsonObject(),"type","")))) && !ArenaStatuses.canDash(owner)) {
             cancelPending(); return;
@@ -853,12 +972,15 @@ public final class ArenaSkills implements AutoCloseable {
                 ArenaServer.cue(owner,current.id,Wire.CUE_CANCEL,current.lease.feedbackSerial,origin,direction,0,cueFlags(current.rank,current.lease));
                 return false;
             }
-            return inChain(() -> executeAccepted(current.id,current.skill,releaseTarget,current.rank,
-                    origin,direction,surface,current.lease,replaced,now));
+            return inChain(() -> {
+                if (lockedSting && !startStingImpact(current, now)) return false;
+                return executeAccepted(current.id,current.skill,releaseTarget,current.rank,
+                        origin,direction,surface,current.lease,replaced,now);
+            });
         }));
     }
     public void tick(long now) {
-        clock = now; if (!valid()) { cancelPending(); clearCharges(); v9BClose(); return; }
+        clock = now; if (!valid()) { cancelPending(); finishStingAction(); clearCharges(); v9BClose(); return; }
         boolean movementLocked = chargeMovementLocked();
         if (movementLocked != chargeLockPresented || movementLocked && now % 10 == 0) {
             chargeLockPresented = movementLocked; ArenaStatuses.refreshControl(owner);
@@ -869,13 +991,10 @@ public final class ArenaSkills implements AutoCloseable {
         walkedThisTick = walkedDirection.horizontalDistanceSqr() > .0004 && walkedDirection.horizontalDistanceSqr() <= 9;
         lastObservedPosition = position;
         sampleRiderMomentum();
+        tickSting(now);
         roleE.tick(now);
         tickPending(now);
-        charging.entrySet().removeIf(row -> {
-            if (now-row.getValue().tick<=400 && (ArenaStatuses.canCast(owner)
-                    || ArenaStatuses.canCleanseCast(owner,obj(skills,row.getValue().id)))) return false;
-            cancelCharge(row.getValue()); return true;
-        });
+        tickCharges(now);
         if (channel != null) {
             var config = obj(channel.skill, "channel");
             if (bool(config, "interruptible", true) && (!ArenaStatuses.canChannel(owner, bool(config, "interruptOnSilence", true))
@@ -1547,6 +1666,8 @@ public final class ArenaSkills implements AutoCloseable {
         for (int index = 0; index < Math.min(count, allies.size()); index++) {
             ServerPlayer ally = allies.get(index);
             if (!effect(id, effect, ally, magnitude(id, effect, rank, ally), rank, center, passive, now)) continue;
+            if (beeSting(id) && str(effect,"type","").equals("shield"))
+                ArenaServer.fxOn(owner, ally, "bee_sting_ward", owner.position(), Vec3.ZERO, 60);
             applied = true;
             if (!passive && str(effect, "type", "").equals("heal")) supportHit(ally, cast, now);
         }
@@ -1666,12 +1787,17 @@ public final class ArenaSkills implements AutoCloseable {
                 if (type.equals("knockback") && bool(e, "radial", false)) dir = target.position().subtract(center).multiply(1, 0, 1).normalize();
                 if (type.equals("recoil")) dir = dir.scale(-1);
                 if (amount <= 0 || dir.lengthSqr() < .0001) yield false;
-                if (target instanceof ServerPlayer player)
+                if (target instanceof ServerPlayer player) {
+                    float arc = e.has("verticalLift")
+                            ? (float)Math.clamp(num(e,"verticalLift",0),0,1.5) * dev.mobarena.fullmod.movement.MotionCurve.DASH_TICKS / 4
+                            : dev.mobarena.fullmod.movement.MotionCurve.DASH_ARC;
                     yield ServerMotion.impulse(player, dir, Math.min(3.5, amount * (player == owner && MOBILITY.contains(type)
                                     ? SkillValues.movementScale(skills.getAsJsonObject(id)) : 1)),
                             player == owner ? ArenaServer.inputSequence(owner) : 0,
-                            player == owner && (type.equals("dash") || type.equals("recoil")));
-                target.setDeltaMovement(dir.scale(Math.min(3.5, amount)).add(0, type.equals("dash") || type.equals("recoil") ? .25 : .12, 0)); target.hurtMarked = true; yield true;
+                            player == owner && (type.equals("dash") || type.equals("recoil")), arc);
+                }
+                double lift = Math.clamp(num(e,"verticalLift",type.equals("dash") || type.equals("recoil") ? .25 : .12),0,1.5);
+                target.setDeltaMovement(dir.scale(Math.min(3.5, amount)).add(0,lift,0)); target.hurtMarked = true; yield true;
             }
             case "blink" -> {
                 JsonObject skill = skills.getAsJsonObject(id);
@@ -1889,7 +2015,7 @@ public final class ArenaSkills implements AutoCloseable {
         return dev.mobarena.fullmod.data.PlanarGeometry.segmentContact(from.x, from.z, to.x, to.z,
                 target.getX(), target.getZ(), ArenaRadii.hit(target) + halfWidth);
     }
-    public boolean deflect() { cancelPending(); clearCharges(); return objects.deflect(ArenaServer.now()); }
+    public boolean deflect() { finishStingAction(); cancelPending(); clearCharges(); return objects.deflect(ArenaServer.now()); }
 
     // v9 role B: owner-scoped jump/slam execution. Shared cast/scan/tick hooks are wired by the integration owner.
     private static final class V9BCast {
@@ -2160,7 +2286,7 @@ public final class ArenaSkills implements AutoCloseable {
 
     @Override public void close() {
         if (closed) return; closed = true;
-        cancelPending(); interruptChannels(clock, false); clearCharges(); v9BClose(); roleC.close();
+        cancelPending(); finishStingAction(); interruptChannels(clock, false); clearCharges(); v9BClose(); roleC.close();
         for (var z : List.copyOf(zones)) stop(z, 0, clock);
         objects.close(); summons.close(); roleE.close(); ArenaFields.clearSource(owner); ArenaStatuses.clearSource(owner); returnAnchor = null;
     }

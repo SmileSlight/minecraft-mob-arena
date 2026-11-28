@@ -358,9 +358,11 @@ public final class ArenaStatuses {
                     | (!canAttack(target) ? Wire.CONTROL_ATTACK : 0) | (!canCast(target) ? Wire.CONTROL_CAST : 0)
                     | (has(target, "suppression") ? Wire.CONTROL_SUPPRESSION : 0);
             var combat = ArenaServer.combat(player);
+            if (combat != null) combat.skills().interruptStingIfControlled();
             boolean charging = combat != null && combat.skills().chargeMovementLocked();
-            if (charging) mask |= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP;
-            long until = charging ? clock + 12 : clock;
+            boolean sting = combat != null && combat.skills().stingMovementLocked(ArenaServer.now());
+            if (charging || sting) mask |= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP;
+            long until = charging || sting ? clock + 12 : clock;
             var states = STATES.getOrDefault(target, Map.of());
             for (String key : states.keySet()) {
                 Layer layer = best(target, key);

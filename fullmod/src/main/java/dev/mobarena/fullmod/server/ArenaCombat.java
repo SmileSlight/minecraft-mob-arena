@@ -113,21 +113,28 @@ public final class ArenaCombat {
                 * (pillager == null ? 1 : pillager.attackMultiplier()) : value;
     }
     void start(long now) {
+        if (skills.stingBlocksBasic(now) && skills.bufferStingInput(now,-2,() -> start(ArenaServer.now()),() -> {})) return;
         repeatTarget = null;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
+        skills.interruptAttackCharges(now);
         held = true;
         if (releaseAt < 0 && now >= nextAttack) draw(now, null, null);
     }
     void tap(long now, Vec3 direction) {
+        if (skills.stingBlocksBasic(now) && skills.bufferStingInput(now,-1,() -> tap(ArenaServer.now(),direction),() -> {})) return;
         repeatTarget = null;
         // A manual press is one action even if it arrives after an older legacy held gesture.
         held = false;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
+        skills.interruptAttackCharges(now);
         manualPress(now, direction, null);
     }
     void tapTarget(long now, LivingEntity target, Vec3 fallback) {
+        if (skills.stingBlocksBasic(now) && skills.bufferStingInput(now,-1,
+                () -> tapTarget(ArenaServer.now(),target,fallback),() -> {})) return;
         held = false;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
+        skills.interruptAttackCharges(now);
         Vec3 direction = lockedDirection(target);
         repeatTarget = direction == null ? null : target;
         if (now < nextAttack || releaseAt >= 0 && now < releaseAt) return;
@@ -145,8 +152,8 @@ public final class ArenaCombat {
         }
         draw(now, direction, target);
     }
-    void stop() { held = false; repeatTarget = null; cancelDraw(); }
-    void releaseHold() { held = false; }
+    void stop() { held = false; repeatTarget = null; skills.cancelBufferedStingBasic(false); cancelDraw(); }
+    void releaseHold() { held = false; skills.cancelBufferedStingBasic(true); }
     void cancelDraw() {
         boolean pending = releaseAt >= 0;
         if (pending || actionUntil > ArenaServer.now()) {
@@ -278,6 +285,7 @@ public final class ArenaCombat {
         return target != null && target(owner, target) && target.level() == owner.level() ? target : null;
     }
     private boolean canAttack() {
+        if (skills.stingBlocksBasic(ArenaServer.now())) return false;
         return forcedTarget() != null ? ArenaStatuses.canForcedAttack(owner) : ArenaStatuses.canAttack(owner);
     }
     private Vec3 attackDirection() {

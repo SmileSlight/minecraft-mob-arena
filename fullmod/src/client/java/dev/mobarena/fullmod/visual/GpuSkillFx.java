@@ -10,6 +10,7 @@ import dev.mobarena.fullmod.client.ClientTerrain;
 import dev.mobarena.fullmod.client.ClientStatusCounts;
 import dev.mobarena.fullmod.client.PlayerActions;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
@@ -74,7 +75,8 @@ public final class GpuSkillFx {
         if (cue.phase() == Wire.CUE_CANCEL) {
             if (cue.serial() == 0) end(cue.actor());
             else {
-                EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial());
+                EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
+                        && !(effect.sting != null && effect.sting.released));
                 FIELDS.remove(series(cue.actor(), cue.serial()));
                 RESIDUES.removeIf(value -> value.actor == cue.actor() && value.serial == cue.serial());
             }
@@ -89,6 +91,11 @@ public final class GpuSkillFx {
         }
         String hero = CueIds.hero(snapshot, cue.hero());
         String skillId = CueIds.skill(snapshot, hero, cue.skill());
+        if (BeeStingVisuals.matches(hero,skillId)) {
+            if (cue.phase()==Wire.CUE_FIELD_START || cue.phase()==Wire.CUE_PROJECTILE) return;
+            if (cue.phase()==Wire.CUE_CAST && EFFECTS.stream().anyMatch(e -> e.sting!=null && e.sting.released
+                    && e.cue.actor()==cue.actor() && e.cue.serial()==cue.serial())) return;
+        }
         JsonObject runtime = ClientRegions.definition(cue.actor(), cue.serial());
         JsonObject skill = runtime != null ? runtime : skillId.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
         if (cue.phase() == Wire.CUE_PROJECTILE && runtime != null && ClientRoster.flag(runtime, "_regionProjectile")) return;
@@ -139,6 +146,7 @@ public final class GpuSkillFx {
     public static void tick() {
         sameWorld();
         long now = visualTimeNanos();
+        BeeStingVisuals.tick(now);
         EFFECTS.removeIf(effect -> !effect.field() && now >= effect.end);
         RESIDUES.removeIf(value -> now >= value.end);
     }
@@ -175,6 +183,7 @@ public final class GpuSkillFx {
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
         Map<Long, ClientRegions.Sample> regions = new HashMap<>();
         for (ClientRegions.Sample sample : ClientRegions.sample(world.getGameTime() + partial)) {
+            if (BeeStingVisuals.matches(sample.hero(),sample.skill())) continue;
             // Replayed regions can reach this renderer without ever receiving their original cast cue.
             if (!NativeSkillScenes.has(sample.hero(), sample.skill(), sample.definition())
                     && sample.skill().equals("palisade") && SkeletonVisuals.isPalisade(sample.hero(), sample.skill(),
@@ -223,6 +232,11 @@ public final class GpuSkillFx {
         int groundQueries = 0;
         for (Effect effect : visible) {
             Entity actor = world.getEntity(effect.cue.actor());
+            if (effect.sting!=null) {
+                if (effect.sting.near(eye) && geometry.quads.size()<geometry.limit)
+                    effect.sting.draw(geometry,actor,Math.max(0,now-effect.start)/50_000_000.0,partial);
+                continue;
+            }
             boolean terminal = (effect.cue.flags() & Wire.CUE_TERMINAL) != 0;
             boolean followsRig = !effect.field() && !effect.projectile() && !effect.impact() && !terminal;
             if (followsRig && (actor == null || actor.isInvisible() || actor.isSpectator()
@@ -369,7 +383,8 @@ public final class GpuSkillFx {
     private static void field(Geometry g, Effect effect, Vec3 origin, Vec3 direction, float alpha) {
         int color = withAlpha(effect.color, alpha * 0.54f);
         Vec3 center = origin.add(0, 0.03, 0);
-        Vec3 forward = horizontal(direction), side = new Vec3(-forward.z, 0, forward.x);
+        Vec3 forward = SkillShapeGeometry.footprintHeading(ClientRoster.object(effect.definition, "area"), horizontal(direction));
+        Vec3 side = new Vec3(-forward.z, 0, forward.x);
         double width = effect.radius;
         switch (effect.shape) {
             case "line" -> g.rectangle(center, center.add(forward.scale(effect.length)), side.scale(width), color);
@@ -577,6 +592,7 @@ public final class GpuSkillFx {
         final long start, end;
         final Vec3 origin, direction;
         final int color, target;
+        final BeeStingVisuals.Cast sting;
         final double radius, innerRadius, coreRadius, boxWidth, length, angle, projectileSpeed;
         final boolean basic, empowered, critical, groundAnchored, groundPaint, mobile, authoredModel;
         final ArrayDeque<TrailPoint> trail = new ArrayDeque<>();
@@ -601,6 +617,8 @@ public final class GpuSkillFx {
             this.family = ClientRoster.weaponFamily(hero, empowered);
             JsonObject area = ClientRoster.object(skill, "area"), fx = ClientRoster.object(skill, "clientFx");
             this.skillId = CueIds.skill(ArenaCatalog.clientSnapshot(), hero, cue.skill());
+            this.sting = BeeStingVisuals.matches(hero,skillId) && (cue.phase()==Wire.CUE_CAST || cue.phase()==Wire.CUE_WINDUP)
+                    ? new BeeStingVisuals.Cast(cue,skill) : null;
             this.end = start + Math.clamp((long)(basic ? cue.duration()
                     : NativeSkillScenes.visualTicks(hero, skillId, cue.phase(), cue.duration())), 1, 12000) * 50_000_000L;
             JsonObject authored = V6SkillArt.profile(hero, skillId);

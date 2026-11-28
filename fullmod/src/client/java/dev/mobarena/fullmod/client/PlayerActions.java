@@ -72,7 +72,10 @@ public final class PlayerActions {
         checkWorld();
         if (cue.phase() == Wire.CUE_CANCEL) {
             Clip previous = CLIPS.get(cue.actor());
-            if (previous != null && (cue.serial() == 0 || previous.serial == cue.serial())) CLIPS.remove(cue.actor());
+            if (previous != null && (cue.serial() == 0 || previous.serial == cue.serial())) {
+                CLIPS.remove(cue.actor());
+                if (beeSting(previous)) DefaultCostumes.invalidateAnatomy(previous.owner);
+            }
             BasicCycle basic = BASICS.get(cue.actor());
             if (basic != null && (cue.serial() == 0 || basic.clip.serial == cue.serial())) BASICS.remove(cue.actor());
             Shot shot = SHOTS.get(cue.actor());
@@ -133,6 +136,8 @@ public final class PlayerActions {
         int duration = basic ? acceptedDuration : cue.phase()==Wire.CUE_WINDUP
                 ? Math.max(acceptedDuration,Math.round(authoredTicks*contactPhase(profile)))
                 : contactRelease ? Math.max(8,Math.round(authoredTicks*(1-contactPhase(profile)))) : authoredTicks;
+        boolean sting = hero.equals("bee") && skill.equals("sting");
+        if (sting) duration = cue.phase() == Wire.CUE_WINDUP ? acceptedDuration : 13;
         float power = (float) bounded(binding, "power", 1, .1, 2);
         Clip previous = CLIPS.get(cue.actor());
         BonePose entry = previous == null ? BonePose.REST : actionSample(cue.actor());
@@ -153,6 +158,10 @@ public final class PlayerActions {
                 keyframes(binding), entry,new Vec3(cue.dx(),cue.dy(),cue.dz()), owner);
         CLIPS.put(cue.actor(), accepted);
         BASICS.remove(cue.actor());
+        if (sting) {
+            DefaultCostumes.invalidateAnatomy(owner);
+            BeeStingAudio.cue(cue, owner);
+        }
         if (basic && cue.phase() == Wire.CUE_BASIC) {
             if (BASICS.size() >= MAX_ACTORS) BASICS.remove(BASICS.keySet().iterator().next());
             BASICS.put(cue.actor(), new BasicCycle(accepted, BasicAttackTiming.of(duration, ClientRoster.ranged(hero)), -1));
@@ -161,6 +170,7 @@ public final class PlayerActions {
 
     public static void tick() {
         checkWorld();
+        BeeStingAudio.tick();
         MountedRiderMotion.tick();
         double now = now();
         CLIPS.entrySet().removeIf(entry -> !valid(entry.getKey(), entry.getValue())
@@ -172,9 +182,10 @@ public final class PlayerActions {
         if (prediction != null && now >= prediction.expires) rejectMobility(prediction.sequence);
     }
 
-    public static void clear() { CLIPS.clear(); BASICS.clear(); SHOTS.clear(); BRACES.clear(); MountedRiderMotion.clear(); MonsterCostumePose.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
+    public static void clear() { CLIPS.clear(); BASICS.clear(); SHOTS.clear(); BRACES.clear(); BeeStingAudio.clear(); MountedRiderMotion.clear(); MonsterCostumePose.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
     public static void clear(int actor) {
         CLIPS.remove(actor);
+        BeeStingAudio.clear(actor);
         BASICS.remove(actor);
         SHOTS.remove(actor);
         BRACES.remove(actor);
@@ -216,6 +227,7 @@ public final class PlayerActions {
         var snapshot = ArenaCatalog.clientSnapshot();
         if (current == world && generation == snapshot) return;
         CLIPS.clear();
+        BeeStingAudio.clear();
         BASICS.clear();
         SHOTS.clear();
         BRACES.clear();
@@ -300,6 +312,8 @@ public final class PlayerActions {
         }
         double elapsed = now(actor) - clip.start;
         if (clipExpired(actor,clip)) return null;
+        if (beeSting(clip)) return new ActionView(clip.hero, clip.skill, stingTick(clip, elapsed) / 18,
+                clip.windup, 1, clip.serial);
         float phase = (float) Math.clamp(elapsed / clip.duration, 0, 1);
         float weight = clip.staged ? clip.windup ? smooth(Math.min(1,phase/.16F)) : clip.contactRelease ? 1-smooth(phase) : envelope(phase,false)
                 : envelope(phase, clip.windup);
@@ -322,6 +336,14 @@ public final class PlayerActions {
         if (clip == null || owner(actor) != clip.owner) return false;
         String appearance = HeroAppearance.all().get(actor);
         return appearance == null || appearance.equals(clip.hero);
+    }
+
+    private static boolean beeSting(Clip clip) { return clip.hero.equals("bee") && clip.skill.equals("sting"); }
+
+    // Cue receipt is the phase boundary. A delayed release can hold the final coiled pose, but never predicts a strike.
+    private static float stingTick(Clip clip, double elapsed) {
+        return clip.windup ? (float)Math.clamp(elapsed / clip.duration, 0, 1) * 5
+                : 5 + (float)Math.clamp(elapsed, 0, 13);
     }
 
     private static void closeBrace(int actor, Brace brace) {
@@ -383,6 +405,18 @@ public final class PlayerActions {
         }
         double elapsed = now(actor) - clip.start;
         if (clipExpired(actor,clip)) return BonePose.REST;
+        if (beeSting(clip) && !clip.keyframes.isEmpty()) {
+            float tick = stingTick(clip, elapsed);
+            float poseTick = clip.windup ? Math.min(4, tick) : tick;
+            BonePose pose = keyedPose(clip.keyframes, poseTick / 18, 1, 1);
+            if (clip.windup && tick > 4) {
+                float settle = smooth(tick - 4);
+                return new BonePose(pose.head(), pose.body(), pose.rightArm(), pose.leftArm(), pose.rightLeg(),
+                        pose.leftLeg(), pose.x(), pose.y(), pose.z(), pose.pitch(),
+                        Mth.lerp(settle, pose.yaw(), (float)Math.PI), pose.roll(), 1);
+            }
+            return pose;
+        }
         float phase = (float) Math.clamp(elapsed / clip.duration, 0, 1);
         float weight = clip.staged ? clip.windup ? smooth(Math.min(1,phase/.16F)) : clip.contactRelease ? 1-smooth(phase) : envelope(phase,false)
                 : envelope(phase, clip.windup);
@@ -548,9 +582,13 @@ public final class PlayerActions {
 
     /** Whole-body render pose, shared by costume roots, authored weapon endpoints and visual culling. */
     public static BonePose rootSample(int actor) {
-        return DefaultCostumes.isMonster(HeroAppearance.all().get(actor))
-                ? FeedbackActionAdapters.add(FeedbackActionAdapters.receive(actor), FeedbackActionAdapters.basicRoot(actor))
-                : sample(actor);
+        String hero = HeroAppearance.all().get(actor);
+        if (!DefaultCostumes.isMonster(hero)) return sample(actor);
+        BonePose motion = FeedbackActionAdapters.basicRoot(actor);
+        Clip clip = CLIPS.get(actor);
+        if ("bee".equals(hero) && valid(actor, clip) && beeSting(clip) && !clip.keyframes.isEmpty())
+            motion = actionSample(actor);
+        return FeedbackActionAdapters.add(FeedbackActionAdapters.receive(actor), motion);
     }
 
     public static boolean hand(int actor, HumanoidArm arm, PoseStack stack) {

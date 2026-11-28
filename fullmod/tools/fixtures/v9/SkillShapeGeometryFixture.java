@@ -15,7 +15,41 @@ public final class SkillShapeGeometryFixture {
     private static boolean inside(JsonObject area,double x,double z,double hitRadius) {
         return PlanarGeometry.inside(area,Vec3.ZERO,Vec3.ZERO,new Vec3(0,0,1),new Vec3(x,0,z),hitRadius);
     }
+
+    private static void creeperCrosses() {
+        JsonObject axial = json("{\"shape\":\"cross\",\"anchor\":\"follow\",\"radius\":0.9,\"length\":5}");
+        JsonObject diagonal = axial.deepCopy();
+        diagonal.addProperty("diagonalCross", true);
+        double k = Math.sqrt(.5);
+        for (int sign : List.of(-1, 1)) {
+            for (Vec3 axis : List.of(new Vec3(0, 0, sign), new Vec3(sign, 0, 0))) {
+                Vec3 endpoint = axis.scale(5);
+                check(inside(axial, endpoint.x, endpoint.z, 0), "ordinary + reaches axial endpoint");
+                check(!inside(diagonal, endpoint.x, endpoint.z, 0), "charged X misses axial endpoint");
+            }
+            for (int zSign : List.of(-1, 1)) {
+                Vec3 arm = new Vec3(sign * k, 0, zSign * k);
+                Vec3 side = new Vec3(arm.z, 0, -arm.x), tip = arm.scale(5);
+                check(inside(diagonal, tip.x, tip.z, 0), "charged X reaches diagonal endpoint");
+                check(!inside(axial, tip.x, tip.z, 0), "ordinary + misses diagonal endpoint");
+                Vec3 edge = tip.add(side.scale(.9)), outside = tip.add(side.scale(.91));
+                check(inside(diagonal, edge.x, edge.z, 0), "charged diagonal full width");
+                check(!inside(diagonal, outside.x, outside.z, 0), "charged diagonal width is bounded");
+            }
+        }
+        check(inside(axial, 0, 0, 0) && inside(diagonal, 0, 0, 0), "both centers hit");
+        Vec3 follow = new Vec3(k, 0, k), axialTip = new Vec3(5, 0, 0);
+        check(PlanarGeometry.inside(diagonal,Vec3.ZERO,Vec3.ZERO,follow,axialTip,0), "X turns with caster");
+        check(!PlanarGeometry.inside(axial,Vec3.ZERO,Vec3.ZERO,follow,axialTip,0), "+ turns with caster");
+        Vec3 desired = new Vec3(3, -.8, 4);
+        Vec3 facing = SkillShapeGeometry.facingForArm(diagonal,desired);
+        close(SkillShapeGeometry.footprintHeading(diagonal,facing).distanceTo(desired),0,"quick aim undoes X turn");
+        close(facing.y,desired.y,"quick aim preserves elevation");
+        check(PlanarGeometry.inside(diagonal,Vec3.ZERO,Vec3.ZERO,facing,desired,0),"quick aim reaches chosen unit");
+    }
+
     public static void main(String[] args) {
+        creeperCrosses();
         // A ray through the chest of a tall mob crosses the ground behind its selection circle.
         Vec3 camera = new Vec3(-4, 7.6, 0), cursorFloor = new Vec3(1.0666667, 0, 0);
         double bodyTime = PlanarGeometry.cursorBodyTime(camera,cursorFloor,0,0,0,1.95);

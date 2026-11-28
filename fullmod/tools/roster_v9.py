@@ -9,6 +9,8 @@ from v6_progression_and_mobility import RANK_SERIES, fifth_value
 import v9_roles_a, v9_roles_b, v9_roles_c
 import v8_cast_timings
 import v9_copy_cleanup
+import v9_bee_sting
+import v9_charged_cross
 
 
 def apply_reviewed_copy(catalog):
@@ -46,6 +48,14 @@ def compose(source):
     v8_cast_timings.apply(catalog['professions'])
     catalog=v9_copy_cleanup.update(catalog)
     apply_reviewed_copy(catalog)
+    for hero_id in ('creeper', 'charged_creeper'):
+        spark = catalog['professions'][hero_id]['skills']['spark']
+        spark['charge'].update(autoRelease=True, cooldownOnCancel=True)
+        note = '蓄满自动引爆。蓄力时按 Esc 或普攻会熄灭引信并立即进入冷却。'
+        if note not in spark['description']:
+            spark['description'] += note
+    v9_bee_sting.update(catalog)
+    v9_charged_cross.apply(catalog)
     catalog['designVersion']=9
     return catalog
 

@@ -5,14 +5,14 @@
   "fingerprintsComputed": false,
   "heroes": 33,
   "skillRecords": 195,
-  "statuses": 91,
+  "statuses": 92,
   "v7Heroes": 20,
   "v7SkillRecords": 0,
   "v7AuthorCheck": "strict_original_reference_and_changed_authored_stages",
-  "sceneBytes": 2555999,
-  "structureNodes": 242822,
+  "sceneBytes": 2514391,
+  "structureNodes": 238897,
   "structureDepth": 11,
-  "hiddenStatuses": 9,
+  "hiddenStatuses": 10,
   "privateStackStatuses": 4,
   "shields": 8,
   "objects": 5,
@@ -24,6 +24,7 @@
   "catalogSha256": null,
   "referenceSha256": {
     "docs/art-concepts-v7-monsters/skill-vfx/08-bee-monster-vfx.jpg": null,
+    "docs/design-bundles/bee-sting/art-concepts-v8-updates/08-bee-r-ingame-vfx-reference.jpg": null,
     "docs/art-concepts-v7-monsters/skill-vfx/09-blaze-monster-vfx.jpg": null,
     "docs/art-concepts-v7-monsters/skill-vfx/10-cave-spider-monster-vfx.jpg": null,
     "docs/art-concepts-v7-monsters/skill-vfx/11-charged-creeper-monster-vfx.jpg": null,
@@ -354,21 +355,20 @@
       "skillName": "舍命护巢针",
       "slot": 4,
       "trigger": "cast",
-      "reference": "docs/art-concepts-v7-monsters/skill-vfx/08-bee-monster-vfx.jpg",
+      "reference": "docs/design-bundles/bee-sting/art-concepts-v8-updates/08-bee-r-ingame-vfx-reference.jpg",
       "features": [
-        "Design 9 concrete material route bee.sting; primary is bone/stone/metal/ice/silk/water, never a spinning annulus",
-        "WINDUP/CAST use actual cues; flight and field use current real server object/region samples",
-        "bounded visual terminal hold/fade does not extend damage, control, projectile or terrain leases",
-        "actual footprint=cone/fixed; duration=1; particles are bounded accents only",
+        "Five open tapered tail needles with a narrow obsidian spine, travelling warm-gold and emerald light, and a platinum impulse front",
+        "Twelve colliding ballistic venom droplets and fading ground splashes; the ally pulse instead uses pollen and small green crosses",
+        "One continuous five-block honeycomb ground decal and individual ward plates belonging to confirmed shield recipients",
         "First-page review: material geometry, signature light and bounded vanilla particles share the actual skill events."
       ],
       "author": "v9_skill_scenes",
       "edition": "v9",
       "stages": {
         "windup": {
-          "layers": 2,
-          "parts": 11,
-          "faces": 72
+          "layers": 1,
+          "parts": 3,
+          "faces": 24
         },
         "warning": {
           "layers": 0,
@@ -376,9 +376,9 @@
           "faces": 0
         },
         "cast": {
-          "layers": 2,
-          "parts": 44,
-          "faces": 280
+          "layers": 1,
+          "parts": 2,
+          "faces": 16
         },
         "projectile": {
           "layers": 0,
@@ -386,14 +386,14 @@
           "faces": 0
         },
         "field": {
-          "layers": 3,
-          "parts": 165,
-          "faces": 1014
+          "layers": 0,
+          "parts": 0,
+          "faces": 0
         },
         "impact": {
-          "layers": 3,
-          "parts": 30,
-          "faces": 204
+          "layers": 1,
+          "parts": 4,
+          "faces": 20
         }
       },
       "geometrySha256": null
@@ -1163,7 +1163,7 @@
       "hero": "charged_creeper",
       "heroName": "闪电苦力怕",
       "skill": "overload",
-      "skillName": "天雷十字审判",
+      "skillName": "交雷审判",
       "slot": 4,
       "trigger": "cast",
       "reference": "docs/art-concepts-v7-monsters/skill-vfx/11-charged-creeper-monster-vfx.jpg",

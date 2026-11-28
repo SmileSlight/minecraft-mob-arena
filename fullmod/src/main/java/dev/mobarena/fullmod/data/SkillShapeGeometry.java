@@ -13,7 +13,23 @@ import static dev.mobarena.fullmod.data.DataJson.*;
 public final class SkillShapeGeometry {
     private static final double EPSILON = 1.0e-7;
     private static final int MAX_CANDIDATES = 512;
+    private static final double DIAGONAL = Math.sqrt(.5);
     private SkillShapeGeometry() {}
+
+    /** Follow updates store the caster's facing. Rotate only when resolving the footprint. */
+    public static Vec3 footprintHeading(JsonObject area, Vec3 facing) {
+        return bool(area, "diagonalCross", false) ? diagonalTurn(facing, 1) : facing;
+    }
+
+    /** Face so the first arm of an automatically aimed field passes through the chosen target. */
+    public static Vec3 facingForArm(JsonObject area, Vec3 arm) {
+        return bool(area, "diagonalCross", false) ? diagonalTurn(arm, -1) : arm;
+    }
+
+    private static Vec3 diagonalTurn(Vec3 vector, int sign) {
+        return new Vec3((vector.x + sign * vector.z) * DIAGONAL, vector.y,
+                (vector.z - sign * vector.x) * DIAGONAL);
+    }
 
     /** Returns a detached area; a cast's strength must be the accepted, clamped strength. */
     public static JsonObject resolveArea(JsonObject skill, double strength) {

@@ -49,6 +49,7 @@ public final class PlanarGeometry {
         Vec3 delta = target.subtract(center);
         Vec3 forward = new Vec3(direction.x, 0, direction.z).normalize();
         if (forward.lengthSqr() < EPSILON) forward = new Vec3(0, 0, 1);
+        forward = SkillShapeGeometry.footprintHeading(area, forward);
         double distanceSqr = delta.horizontalDistanceSqr(), along = delta.dot(forward), side = delta.x * forward.z - delta.z * forward.x;
         double radius = num(area, "radius", 2.5), length = num(area, "length", 5);
         return switch (str(area, "shape", "sphere")) {

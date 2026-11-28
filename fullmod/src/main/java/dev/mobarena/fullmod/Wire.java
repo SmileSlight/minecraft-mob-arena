@@ -78,6 +78,14 @@ public final class Wire {
         @Override public Type<Stats> type() { return TYPE; }
     }
 
+    /** A server-completed charge releases only the preview opened by the same press. */
+    public record ChargeEnd(int press) implements CustomPacketPayload {
+        public static final Type<ChargeEnd> TYPE = channel("charge_end");
+        public static final StreamCodec<RegistryFriendlyByteBuf, ChargeEnd> CODEC = StreamCodec.ofMember(
+                (v, b) -> b.writeVarInt(v.press), b -> new ChargeEnd(b.readVarInt()));
+        @Override public Type<ChargeEnd> type() { return TYPE; }
+    }
+
     /** Cursor intent never contains a position to apply to the player. */
     public record Aim(int sequence, float dx, float dy, float dz) implements CustomPacketPayload {
         public static final Type<Aim> TYPE = channel("aim");
@@ -366,6 +374,7 @@ public final class Wire {
         PayloadTypeRegistry.playS2C().register(Guards.TYPE, Guards.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.TYPE, Fx.CODEC);
         PayloadTypeRegistry.playS2C().register(Cue.TYPE, Cue.CODEC);
+        PayloadTypeRegistry.playS2C().register(ChargeEnd.TYPE, ChargeEnd.CODEC);
         PayloadTypeRegistry.playS2C().register(BasicLock.TYPE, BasicLock.CODEC);
         PayloadTypeRegistry.playS2C().register(Control.TYPE, Control.CODEC);
         PayloadTypeRegistry.playS2C().register(Motion.TYPE, Motion.CODEC);

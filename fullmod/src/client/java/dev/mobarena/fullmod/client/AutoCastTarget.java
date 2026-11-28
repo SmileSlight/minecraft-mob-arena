@@ -163,8 +163,10 @@ final class AutoCastTarget {
         Vec3 delta = center.subtract(origin);
         if (shot.kind == Kind.FIELD && shot.area.has("advance"))
             return SkillShapeGeometry.advanceCanHit(shot.area, origin, target.position()) ? delta : null;
-        if (shot.kind == Kind.FIELD)
-            return ClientArenaGeometry.inside(shot.area, origin, origin, delta, target) ? delta : null;
+        if (shot.kind == Kind.FIELD) {
+            Vec3 facing = SkillShapeGeometry.facingForArm(shot.area, delta);
+            return ClientArenaGeometry.inside(shot.area, origin, origin, facing, target) ? facing : null;
+        }
         if (clip(owner, origin, center).getType() != HitResult.Type.MISS) return null;
         var ownerGeometry = ClientArenaGeometry.actor(owner);
         var targetGeometry = ClientArenaGeometry.actor(target);

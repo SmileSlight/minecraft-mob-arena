@@ -1,0 +1,16 @@
+{
+  "name": "失针",
+  "description": "尾针已经脱落，将在3秒后长出。失针期间无法再次使出舍命护巢针。",
+  "kind": "form",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {},
+  "visual": "",
+  "color": "#D5AB56",
+  "icon": "HONEYCOMB",
+  "priority": 55,
+  "tenacity": false,
+  "interval": 20
+}
