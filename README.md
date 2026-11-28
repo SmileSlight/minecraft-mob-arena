@@ -2,7 +2,9 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.9.0-alpha.3。** 俯视角地面技能使用光标所选的实际落点。瞄准生物时，范围圈落在它脚下，超出施法距离时裁到边界。[修复与验证](docs/acceptance/v9/ground-aim/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.3.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.3.mrpack)
+**当前试玩包为 Fabric 0.9.0-alpha.4。** 凋零、烈焰人、两种苦力怕、蠹虫、史莱姆、岩浆怪和熊猫采用新的三视图模型，名册与战斗面板同步使用新肖像。[八英雄模型对照](docs/acceptance/v9/eight-costumes/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.4.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.4.mrpack)
+
+Fabric 0.9.0-alpha.3 修复了俯视角瞄准生物时，地面技能范围圈偏离脚下的问题。[修复与验证](docs/acceptance/v9/ground-aim/README.zh-CN.md)
 
 **上一试玩包为 Fabric 0.9.0-alpha.2**，开发分支为 `codex/v7-arena-geometry`。名册首页八位英雄的技能叠加粒子、光效和实体网格。此版还更新头顶生命条、俯视连续普攻、末影龙胸翼、洞穴蜘蛛毒网及全名册技能文案。[本版试玩记录](docs/acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.2.mrpack)
 

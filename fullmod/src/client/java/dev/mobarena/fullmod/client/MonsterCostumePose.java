@@ -32,6 +32,16 @@ final class MonsterCostumePose {
     private static final Map<Entity, OrbitClock> ORBITS = new WeakHashMap<>();
     private static final Map<Entity, GaitClock> GAITS = new WeakHashMap<>();
     private static final Set<String> ARTHROPODS = Set.of("spider", "cave_spider", "silverfish");
+    private static final String[] SIDES = {"left", "right"};
+    private static final String[] ARC_ROOTS = {"storm_arc_upper", "storm_arc_middle", "storm_arc_lower"};
+    private static final String[] ARC_CHAINS = {"storm_arc_upper", "storm_arc_middle", "storm_arc_lower_left",
+            "storm_arc_lower_right", "skin_fissure_0", "skin_fissure_1", "skin_fissure_2", "skin_fissure_3", "skin_fissure_4"};
+    private static final String[][] ARC_SEGMENTS = new String[ARC_CHAINS.length][16];
+    static {
+        for (int i = 0; i < ARC_CHAINS.length; i++) {
+            for (int j = 0; j < ARC_SEGMENTS[i].length; j++) ARC_SEGMENTS[i][j] = ARC_CHAINS[i] + "_segment_" + j;
+        }
+    }
     private static final Map<Entity, WallClock> WALLS = new WeakHashMap<>();
     private static final Map<Entity, ChorusClock> CHORUS = new WeakHashMap<>();
     private static final class ChorusClock {
@@ -109,14 +119,17 @@ final class MonsterCostumePose {
         float gait = stride * .78F;
         float swing = sin(gait) * speed * .65F;
         if (!dragon) quadruped(p, swing);
-        for (int i = 0; i < 4; i++) {
-            for (String side : new String[]{"left", "right"}) {
+        boolean silverfish = style.equals("silverfish");
+        for (int i = 0; i < (silverfish ? 5 : 4); i++) {
+            for (String side : SIDES) {
                 int sign = side.equals("left") ? 1 : -1;
                 ModelPart leg = p.apply("leg_" + side + "_" + i);
                 if (leg != null) {
                     float phase = gait + i * 1.6F + (sign < 0 ? (float)Math.PI : 0);
-                    leg.yRot += sin(phase) * speed * .28F;
-                    leg.zRot += -sign * Math.max(0, sin(phase + 1.57F)) * speed * .24F;
+                    float lift = Math.max(0, sin(phase + 1.57F)) * speed;
+                    leg.yRot += sin(phase) * speed * .28F * (silverfish ? sign : 1);
+                    leg.zRot -= sign * lift * .24F;
+                    if (silverfish) roll(p, "knee_" + side + "_" + i, -sign * lift * .16F);
                 }
             }
         }
@@ -180,6 +193,23 @@ final class MonsterCostumePose {
             gelHop = (style.equals("slime") ? 3.5F : 2.4F)*flight*moving;
             squash(body,gelScale*receiveScale);
             body.y -= gelHop;
+            if (style.equals("magma_cube")) MagmaCubePose.locomotion(p, gait, moving);
+            else {
+                // Internal mass lags the rising shell, then settles through the landing.
+                float recoil = sin(gait * 2.2F) * moving;
+                var core = p.apply("core");
+                if (core != null) {
+                    core.y += .3F * recoil;
+                    core.zRot += .025F * sin(gait) * moving;
+                }
+                var bubbles = p.apply("bubbles");
+                if (bubbles != null) {
+                    bubbles.y += .15F * sin(age * .085F) + .26F * recoil;
+                    bubbles.x += .10F * sin(age * .067F);
+                }
+                var pebbles = p.apply("pebbles");
+                if (pebbles != null) pebbles.y -= .20F * flight * flight * moving;
+            }
         }
         if (ARTHROPODS.contains(style)) wallPose(body, style, actor, age, renderPartial);
         if (style.equals("chicken_jockey")) MountedRiderMotion.chicken(p, actor, riderFrame, stride, speed);
@@ -198,24 +228,7 @@ final class MonsterCostumePose {
             case "ender_dragon", "ender_dragon_grounded" -> {
                 dragonAction(p, style.endsWith("grounded"), skill, charge, pulse);
             }
-            case "magma_cube" -> {
-                float extension = skill.equals("spring") ? (clip.windup() ? -.16F : pulse) : 0;
-                for (int i = 0; i < 8; i++) {
-                    var layer = p.apply("layer_" + i);
-                    if (layer != null) {
-                        layer.y -= i * 2.3F * extension;
-                        if (skill.equals("vent")) {
-                            if (i >= 4) { layer.y -= 2.1F * charge; layer.xRot -= .13F * charge; }
-                            else if (i == 3) layer.xRot += .20F * charge;
-                        }
-                    }
-                }
-                var core = p.apply("core");
-                if (core != null) {
-                    core.yScale *= 1 + .64F * Math.max(0, extension);
-                    core.y -= 13.075F * (core.yScale - 1);
-                }
-            }
+            case "magma_cube" -> MagmaCubePose.cast(p, skill, clip.windup(), charge, pulse);
             case "slime" -> {
                 float sy = 1;
                 if (skill.equals("quiver")) sy = 1 + sin(phase * (float)Math.PI * 6) * .40F * clip.weight();
@@ -232,7 +245,10 @@ final class MonsterCostumePose {
                     body.xRot -= 1.42F * clip.weight();
                     body.y += 3 * clip.weight();
                     tuck(p, clip.weight());
-                } else if (skill.equals("sneeze")) pitch(p, "head", -.45F * pulse);
+                } else if (skill.equals("sneeze")) {
+                    pitch(p, "head", -.45F * pulse);
+                    pitch(p, "jaw", .22F * pulse);
+                }
             }
             case "killer_rabbit" -> {
                 if (skill.equals("sneeze")) body.xRot -= phase * (float)Math.PI * 2 * clip.weight();
@@ -332,6 +348,7 @@ final class MonsterCostumePose {
             }
             case "panda" -> {
                 pitch(p,"head",-.12F*load+.18F*hit);
+                pitch(p,"jaw",.10F*load+.16F*hit);
                 pitch(p,"front_right_leg",-.45F*load-.85F*hit); pitch(p,"front_left_leg",-.35F*load-.55F*hit);
             }
             case "creeper", "charged_creeper" -> {
@@ -373,7 +390,10 @@ final class MonsterCostumePose {
                 if (core != null) { core.xScale *= 1+.12F*load+.20F*hit; core.zScale *= 1+.12F*load+.20F*hit; }
                 for (int ring=0;ring<3;ring++) for (int rod=0;rod<4;rod++) {
                     var part = p.apply("rod_"+ring+"_"+rod);
-                    if (part != null) { part.xRot += .12F*load-.22F*hit; part.z -= .60F*hit; }
+                    if (part != null && !centredRod(part.getInitialPose())) {
+                        part.xRot += .12F*load-.22F*hit;
+                        part.z -= .60F*hit;
+                    }
                 }
             }
             case "wither" -> {
@@ -398,12 +418,10 @@ final class MonsterCostumePose {
                 if (cover != null) cover.y += 4*load+1.8F*follow;
                 pitch(p,"head",.035F*load-.08F*hit);
             }
-            case "slime", "magma_cube" -> {
+            case "magma_cube" -> MagmaCubePose.strike(p, load, hit, follow);
+            case "slime" -> {
                 var core = p.apply("core");
                 if (core != null) { core.z -= .70F*hit; core.yScale *= 1+.12F*load+.18F*hit; core.xRot += .15F*load-.22F*hit; }
-                if (style.equals("magma_cube")) for (int i=0;i<8;i++) {
-                    var layer = p.apply("layer_"+i); if (layer != null) layer.y -= (7-i)*.16F*hit;
-                }
             }
             default -> { }
         }
@@ -439,9 +457,13 @@ final class MonsterCostumePose {
             float radius = 1 + action * .09F;
             rod.x = (bind.x() * c - bind.z() * s) * radius;
             rod.z = (bind.x() * s + bind.z() * c) * radius;
-            rod.y += sin(age * .10F + i + layer * 1.1F) * .35F;
-            rod.yRot += angle;
+            if (!centredRod(bind)) rod.y += sin(age * .10F + i + layer * 1.1F) * .35F;
+            rod.yRot -= angle;
         }
+    }
+
+    private static boolean centredRod(PartPose bind) {
+        return bind.x() == 0 && bind.z() == 0;
     }
 
     private static float orbitTime(int actor, float age, float rawFrame) {
@@ -649,9 +671,8 @@ final class MonsterCostumePose {
 
     /** Gentle local-clock plasma motion, confined to explicit electric subtrees. */
     private static void chargedArcs(Function<String, ModelPart> p, float age) {
-        String[] layers = {"upper", "middle", "lower"};
-        for (int i = 0; i < layers.length; i++) {
-            ModelPart arc = p.apply("storm_arc_" + layers[i]);
+        for (int i = 0; i < ARC_ROOTS.length; i++) {
+            ModelPart arc = p.apply(ARC_ROOTS[i]);
             if (arc == null) continue;
             float phase = age * (.075F + .009F * i) + i * 2.17F;
             arc.yRot += sin(phase) * .07F;
@@ -660,17 +681,19 @@ final class MonsterCostumePose {
             arc.xScale *= breathe;
             arc.zScale *= breathe;
         }
-        String[] chains = {"storm_arc_upper","storm_arc_middle","storm_arc_lower_left","storm_arc_lower_right",
-                "skin_fissure_0","skin_fissure_1","skin_fissure_2","skin_fissure_3","skin_fissure_4"};
-        for (int chain=0;chain<chains.length;chain++) for (int segment=0;segment<16;segment++) {
-            ModelPart spark = p.apply(chains[chain]+"_segment_"+segment);
-            if (spark==null) continue;
-            float phase = age*.92F+chain*1.71F+segment*2.13F;
-            // The author groups translucent band and white core under this one segment root.
-            spark.visible = sin(phase)>-.68F;
-            spark.x += sin(phase*1.17F)*.09F; spark.y += sin(phase*1.53F)*.12F;
-            spark.z += sin(phase*.83F)*.08F;
-            spark.zRot += sin(phase*1.31F)*.018F;
+        for (int chain = 0; chain < ARC_CHAINS.length; chain++) {
+            if (p.apply(ARC_CHAINS[chain]) == null) continue;
+            for (int segment = 0; segment < ARC_SEGMENTS[chain].length; segment++) {
+                ModelPart spark = p.apply(ARC_SEGMENTS[chain][segment]);
+                if (spark == null) continue;
+                float phase = age * .92F + chain * 1.71F + segment * 2.13F;
+                // The translucent band and white core share this segment in both material passes.
+                spark.visible = sin(phase) > -.68F;
+                spark.x += sin(phase * 1.17F) * .09F;
+                spark.y += sin(phase * 1.53F) * .12F;
+                spark.z += sin(phase * .83F) * .08F;
+                spark.zRot += sin(phase * 1.31F) * .018F;
+            }
         }
     }
 
@@ -716,6 +739,13 @@ final class MonsterCostumePose {
         }
         ModelPart body = p.apply("body");
         if (body!=null) body.y-=WitherCastOrigins.BODY_LIFT_PIXELS*amount;
+        float drift = sin(age * .066F);
+        pitch(p, "tabard_front", -.032F * drift - .055F * amount);
+        pitch(p, "tabard_back", .046F * sin(age * .066F - .9F) + .06F * amount);
+        roll(p, "chain_left", .038F * sin(age * .09F));
+        roll(p, "chain_right", .039F * sin(age * .09F - .75F));
+        roll(p, "mantle_left", -.12F * amount);
+        roll(p, "mantle_right", .12F * amount);
         double worldTicks = level==null ? age : level.getGameTime()+partial;
         String[] heads = {"head_left","head","head_right"};
         for (int i=0;i<heads.length;i++) {

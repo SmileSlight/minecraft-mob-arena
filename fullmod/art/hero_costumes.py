@@ -19,6 +19,7 @@ ASSETS = FULLMOD / "src/main/resources/assets/mobarena"
 CATALOG = FULLMOD / "src/main/resources/data/mobarena/mobarena/catalog/default.json"
 CONCEPTS = FULLMOD.parent / "docs/art-concepts/armor-3views"
 MONSTER_CONCEPTS = FULLMOD.parent / "docs/art-concepts-v7-monsters/models-3views"
+REFERENCE_BOARDS = MONSTER_CONCEPTS.parent / "reference-updates/eight-heroes"
 # Integer UV coordinates are in model pixels; the actual PNG is four times as dense.
 DENSITY = 4
 ATLAS_WIDTH = 160
@@ -197,6 +198,21 @@ def bake_costume(style, palette, board, shapes, alphas=None, bone_alphas=None, e
         extra_materials = getattr(monsters.author(style), "EXTRA_MATERIALS", {}).get(style)
     colors.update({material: ImageColor.getrgb("#" + value.lstrip("#"))
                    for material, value in (extra_materials or {}).items()})
+    if style in monsters.REFERENCE_AUTHORS:
+        from reference_surface import bake
+        author = monsters.author(style)
+        mesh, _ = pack_bones(shapes)
+        if hasattr(author, "bake"):
+            # Some designs project their own board onto the complete bind pose (layered basalt).
+            image = author.bake(mesh, shapes, colors, DENSITY, costume_faces, transform)
+        else:
+            properties = author_properties(style, shapes)
+            flat = getattr(author, "FLAT_MATERIALS", {}).get(style, ())
+            materials = getattr(author, "MATERIAL_TEXTURES", {}).get(style, {})
+            image = bake(style, mesh, shapes, colors, board, properties, flat, material_textures=materials)
+        stream = BytesIO()
+        image.save(stream, "PNG")
+        return mesh, stream.getvalue()
     if style in {"ender_dragon", "ender_dragon_grounded"}:
         from dragon_paint import bake
         mesh, _ = pack_bones(shapes)
@@ -215,7 +231,7 @@ def bake_costume(style, palette, board, shapes, alphas=None, bone_alphas=None, e
                    for name, bone in mesh["bones"].items() for index, box in enumerate(bone["boxes"])}
     height = mesh["height"]
     rgba = bool(alphas or bone_alphas)
-    image = Image.new("RGBA" if rgba else "RGB", (ATLAS_WIDTH * DENSITY, height * DENSITY))
+    image = Image.new("RGBA" if rgba else "RGB", (mesh["width"] * DENSITY, height * DENSITY))
     pixels = image.load()
     seed = int.from_bytes(hashlib.sha256(style.encode("ascii")).digest()[:4], "big")
     rng = random.Random(seed)
@@ -351,16 +367,21 @@ def mesh_bytes(meshes):
     return ("{\n" + ",\n".join(rows) + "\n}\n").encode("utf-8")
 
 
+def portrait_item_outputs(style):
+    """Use the same painted portrait for the selection item and the combat HUD."""
+    values = {
+        f"models/item/roster/portrait/{style}.json": {"parent": "minecraft:item/generated",
+            "textures": {"layer0": f"mobarena:item/portrait/{style}"}},
+        f"items/portrait/{style}.json": {"model": {"type": "minecraft:model",
+            "model": f"mobarena:item/roster/portrait/{style}"}, "hand_animation_on_swap": False},
+    }
+    return {ASSETS / path: (json.dumps(value, separators=(",", ":")) + "\n").encode("utf-8")
+              for path, value in values.items()}
+
+
 def pillager_json_outputs():
     """Small JSON bindings; the generated PNG remains an independent artifact."""
-    values = {
-        "models/item/roster/portrait/pillager.json": {"parent": "minecraft:item/generated",
-            "textures": {"layer0": "mobarena:item/portrait/pillager"}},
-        "items/portrait/pillager.json": {"model": {"type": "minecraft:model",
-            "model": "mobarena:item/roster/portrait/pillager"}, "hand_animation_on_swap": False},
-    }
-    result = {ASSETS / path: (json.dumps(value, separators=(",", ":")) + "\n").encode("utf-8")
-              for path, value in values.items()}
+    result = portrait_item_outputs("pillager")
     manifest_path = ASSETS / "default_outfits.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     manifest["outfits"]["pillager"] = {"model": "pillager", "customMesh": True}
@@ -540,6 +561,7 @@ def main():
     monster_boards = {path.stem.split("-", 1)[1].removesuffix("-monster-3view").replace("-", "_"): path
                       for path in MONSTER_CONCEPTS.glob("*-monster-3view.jpg")}
     monster_boards["ender_dragon_grounded"] = monster_boards["ender_dragon"]
+    monster_boards.update({style: REFERENCE_BOARDS / f"{style}.jpg" for style in monsters.REFERENCE_AUTHORS})
     selected = set(args.styles) if args.styles else (set(monsters.STYLES) | ({"pillager"} if "pillager" in roster else set())) if args.v7 else None
     if selected is not None and not selected <= set(designs) | set(MOUNT_PALETTES):
         raise ValueError(f"Unknown costume styles: {selected - set(designs) - set(MOUNT_PALETTES)}")
@@ -579,7 +601,9 @@ def main():
             meshes[style], texture = bake_costume(style, monsters.palette(style, design["palette"]),
                                                   monster_boards[style], shapes, alphas, bone_alphas)
             monster_metadata(meshes[style], style, shapes)
-            artwork = portrait(texture, meshes[style]["bones"], whole=True)
+            # A face stays legible in the small HUD slot. The three heads of the Wither frame it together.
+            head_crop = style in {"panda", "blaze", "creeper", "charged_creeper", "silverfish"}
+            artwork = portrait(texture, meshes[style]["bones"], whole=not head_crop)
         else:
             meshes[style], texture = bake_costume(style, retained_palette(style, design["palette"]),
                                                   boards[style], humanoid(style, design, heads),
@@ -588,6 +612,10 @@ def main():
             artwork = portrait(texture, meshes[style]["bones"])
         write(path, texture)
         write(portraits / path.name, artwork)
+        if style in monsters.REFERENCE_AUTHORS:
+            write(ASSETS / "textures/item/portrait" / path.name, artwork)
+            for target, data in portrait_item_outputs(style).items():
+                write(target, data)
     for style, palette in MOUNT_PALETTES.items():
         if selected is not None and style not in selected:
             continue

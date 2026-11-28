@@ -1,0 +1,728 @@
+{
+  "release": "0.9.0-alpha.4",
+  "scene": "25569 disposable world; ActorA wearing the initial costume; spectator ObserverC taking the photo",
+  "lighting": "Clear sky, noon, neutral open-sky stage, F1 HUD hidden. The source image is an unedited native Minecraft framebuffer.",
+  "scope": "Selected in-game poses on this client; does not certify all poses or exact reference identity.",
+  "photos": [
+    {
+      "image": "blaze.png",
+      "requestId": "p1-84a7fa8c-39-capture",
+      "nativeRender": 105273,
+      "readbackAfter": 105273,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 1828,
+      "verifiedHero": "blaze",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.019632816,
+        "position": {
+          "x": 1053.555423,
+          "y": 72.63936288555908,
+          "z": 1055.799065
+        },
+        "pitchDegrees": 8.0,
+        "yawDegrees": 152.0
+      },
+      "actorBodyYaw": -0.61735857,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        539,
+        153,
+        734,
+        671
+      ],
+      "widthFraction": 0.1523,
+      "heightFraction": 0.7194,
+      "hero": "blaze",
+      "view": "blaze",
+      "plannedCamera": {
+        "eye": [
+          1053.5554228809992,
+          72.63936282430676,
+          1055.7990652015574
+        ],
+        "target": [
+          1052.48101875,
+          72.31772959804213,
+          1053.7784049179097
+        ],
+        "distance": 2.3110301060038596,
+        "yaw": 152,
+        "pitch": 8,
+        "hover": 0.386201473042136,
+        "bounds": [
+          [
+            -7.2303,
+            -7.2249,
+            -7.3519
+          ],
+          [
+            6.6229,
+            25.416,
+            6.2877
+          ]
+        ]
+      }
+    },
+    {
+      "image": "charged_creeper.png",
+      "requestId": "p1-84a7fa8c-51-capture",
+      "nativeRender": 105354,
+      "readbackAfter": 105354,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 1882,
+      "verifiedHero": "charged_creeper",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.19963264,
+        "position": {
+          "x": 1053.810446,
+          "y": 72.52762588555908,
+          "z": 1055.551708
+        },
+        "pitchDegrees": 12.0,
+        "yawDegrees": 148.0
+      },
+      "actorBodyYaw": 1.3638477,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        510,
+        152,
+        715,
+        606
+      ],
+      "widthFraction": 0.1602,
+      "heightFraction": 0.6306,
+      "hero": "charged_creeper",
+      "view": "charged_creeper",
+      "plannedCamera": {
+        "eye": [
+          1053.810445861089,
+          72.52762589647932,
+          1055.5517083348868
+        ],
+        "target": [
+          1052.5044,
+          72.00375625,
+          1053.461598046875
+        ],
+        "distance": 2.519673830840617,
+        "yaw": 148,
+        "pitch": 12,
+        "hover": 0.0,
+        "bounds": [
+          [
+            -6.6035,
+            -8.1155,
+            -7.8612
+          ],
+          [
+            6.7443,
+            23.9953,
+            13.301
+          ]
+        ]
+      }
+    },
+    {
+      "image": "creeper.png",
+      "requestId": "p1-b38c2f66-41-capture",
+      "nativeRender": 222631,
+      "readbackAfter": 222632,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 2885,
+      "verifiedHero": "creeper",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.019296527,
+        "position": {
+          "x": 1053.939122,
+          "y": 72.77358488555909,
+          "z": 1055.779597
+        },
+        "pitchDegrees": 12.0,
+        "yawDegrees": 148.0
+      },
+      "actorBodyYaw": -1.051741,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        523,
+        199,
+        703,
+        615
+      ],
+      "widthFraction": 0.1406,
+      "heightFraction": 0.5778,
+      "hero": "creeper",
+      "view": "creeper",
+      "plannedCamera": {
+        "eye": [
+          1053.9391216445047,
+          72.77358533608965,
+          1055.7795972523018
+        ],
+        "target": [
+          1052.5,
+          72.1963375,
+          1053.4765211931106
+        ],
+        "distance": 2.7764087426696324,
+        "yaw": 148,
+        "pitch": 12,
+        "hover": 0.0,
+        "bounds": [
+          [
+            -6.0742,
+            -14.2781,
+            -7.8612
+          ],
+          [
+            6.0742,
+            23.9953,
+            13.301
+          ]
+        ]
+      }
+    },
+    {
+      "image": "magma_cube.png",
+      "requestId": "p1-84a7fa8c-75-capture",
+      "nativeRender": 108359,
+      "readbackAfter": 108359,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 1983,
+      "verifiedHero": "magma_cube",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.019618273,
+        "position": {
+          "x": 1054.140396,
+          "y": 72.52252988555908,
+          "z": 1056.15765
+        },
+        "pitchDegrees": 13.0,
+        "yawDegrees": 146.0
+      },
+      "actorBodyYaw": -0.79092246,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        482,
+        199,
+        777,
+        571
+      ],
+      "widthFraction": 0.2305,
+      "heightFraction": 0.5167,
+      "hero": "magma_cube",
+      "view": "magma_cube",
+      "plannedCamera": {
+        "eye": [
+          1054.1403963540042,
+          72.5225296043677,
+          1056.157649778491
+        ],
+        "target": [
+          1052.50316875,
+          71.846584375,
+          1053.7303600362227
+        ],
+        "distance": 3.0048546842302546,
+        "yaw": 146,
+        "pitch": 13,
+        "hover": 0.0,
+        "bounds": [
+          [
+            -13.7639,
+            -4.5528,
+            -14.113
+          ],
+          [
+            13.8653,
+            25.4621,
+            13.9903
+          ]
+        ]
+      }
+    },
+    {
+      "image": "panda.png",
+      "requestId": "p1-84a7fa8c-87-capture",
+      "nativeRender": 112797,
+      "readbackAfter": 112798,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 2030,
+      "verifiedHero": "panda",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.019601703,
+        "position": {
+          "x": 1054.595426,
+          "y": 72.61150588555908,
+          "z": 1056.115868
+        },
+        "pitchDegrees": 12.0,
+        "yawDegrees": 139.0
+      },
+      "actorBodyYaw": 22.188978,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        443,
+        214,
+        793,
+        547
+      ],
+      "widthFraction": 0.2734,
+      "heightFraction": 0.4625,
+      "hero": "panda",
+      "view": "panda",
+      "plannedCamera": {
+        "eye": [
+          1054.5954262603113,
+          72.61150611319935,
+          1056.1158684441507
+        ],
+        "target": [
+          1052.510900509045,
+          71.936140625,
+          1053.7178958758554
+        ],
+        "distance": 3.24832858384734,
+        "yaw": 139,
+        "pitch": 12,
+        "hover": 0.0,
+        "bounds": [
+          [
+            -11.53,
+            -5.9565,
+            -21.1
+          ],
+          [
+            11.3388,
+            24.0,
+            18.46
+          ]
+        ]
+      }
+    },
+    {
+      "image": "silverfish.png",
+      "requestId": "p1-84a7fa8c-99-capture",
+      "nativeRender": 117222,
+      "readbackAfter": 117222,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 2076,
+      "verifiedHero": "silverfish",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.019585252,
+        "position": {
+          "x": 1054.601516,
+          "y": 72.54144988555908,
+          "z": 1055.573895
+        },
+        "pitchDegrees": 17.0,
+        "yawDegrees": 134.0
+      },
+      "actorBodyYaw": 10.519156,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        401,
+        273,
+        797,
+        533
+      ],
+      "widthFraction": 0.3094,
+      "heightFraction": 0.3611,
+      "hero": "silverfish",
+      "view": "silverfish",
+      "plannedCamera": {
+        "eye": [
+          1054.6015160712589,
+          72.54145046024082,
+          1055.5738951409596
+        ],
+        "target": [
+          1052.5065995427528,
+          71.651078125,
+          1053.5508577652236
+        ],
+        "distance": 3.0453437212235794,
+        "yaw": 134,
+        "pitch": 17,
+        "hover": 0.0,
+        "bounds": [
+          [
+            -10.5059,
+            3.3699,
+            -22.7417
+          ],
+          [
+            10.5059,
+            23.7956,
+            24.5115
+          ]
+        ]
+      }
+    },
+    {
+      "image": "slime.png",
+      "requestId": "p1-84a7fa8c-111-capture",
+      "nativeRender": 122622,
+      "readbackAfter": 122623,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 2123,
+      "verifiedHero": "slime",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.019568443,
+        "position": {
+          "x": 1053.414227,
+          "y": 72.15546588555908,
+          "z": 1055.598934
+        },
+        "pitchDegrees": 13.0,
+        "yawDegrees": 154.0
+      },
+      "actorBodyYaw": 8.017418,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        495,
+        211,
+        777,
+        576
+      ],
+      "widthFraction": 0.2203,
+      "heightFraction": 0.5069,
+      "hero": "slime",
+      "view": "slime",
+      "plannedCamera": {
+        "eye": [
+          1053.4142265698042,
+          72.15546614067921,
+          1055.5989338529926
+        ],
+        "target": [
+          1052.505480561271,
+          71.676875,
+          1053.735728420677
+        ],
+        "distance": 2.1275345522392133,
+        "yaw": 154,
+        "pitch": 13,
+        "hover": 0.0,
+        "bounds": [
+          [
+            -10.3409,
+            2.34,
+            -10.0679
+          ],
+          [
+            10.4005,
+            24.0,
+            9.857
+          ]
+        ]
+      }
+    },
+    {
+      "image": "wither.png",
+      "requestId": "p1-84a7fa8c-123-capture",
+      "nativeRender": 127363,
+      "readbackAfter": 127364,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 2172,
+      "verifiedHero": "wither",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.019551158,
+        "position": {
+          "x": 1053.532421,
+          "y": 73.18134188555908,
+          "z": 1056.395999
+        },
+        "pitchDegrees": 7.0,
+        "yawDegrees": 159.0
+      },
+      "actorBodyYaw": 7.505851,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        525,
+        143,
+        766,
+        692
+      ],
+      "widthFraction": 0.1883,
+      "heightFraction": 0.7625,
+      "hero": "wither",
+      "view": "wither",
+      "plannedCamera": {
+        "eye": [
+          1053.5324206107707,
+          73.18134240602801,
+          1056.39599887874
+        ],
+        "target": [
+          1052.5014699283647,
+          72.82811654692875,
+          1053.7102805297654
+        ],
+        "distance": 2.898397982870634,
+        "yaw": 159,
+        "pitch": 7,
+        "hover": 0.47109154692875865,
+        "bounds": [
+          [
+            -13.04,
+            -18.7179,
+            -5.45
+          ],
+          [
+            13.04,
+            23.2931,
+            6.5062
+          ]
+        ]
+      }
+    },
+    {
+      "image": "creeper-rear.png",
+      "requestId": "p1-da509a96-41-capture",
+      "nativeRender": 275154,
+      "readbackAfter": 275155,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 3598,
+      "verifiedHero": "creeper",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.019148707,
+        "position": {
+          "x": 1054.055784,
+          "y": 72.77288188555909,
+          "z": 1051.371924
+        },
+        "pitchDegrees": 12.0,
+        "yawDegrees": 35.0
+      },
+      "actorBodyYaw": -0.8237965,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        546,
+        208,
+        711,
+        575
+      ],
+      "widthFraction": 0.1289,
+      "heightFraction": 0.5097,
+      "hero": "creeper",
+      "view": "creeper-rear",
+      "plannedCamera": {
+        "eye": [
+          1054.0557839639118,
+          72.77288156477059,
+          1051.3719243265964
+        ],
+        "target": [
+          1052.5,
+          72.1963375,
+          1053.5938140935784
+        ],
+        "distance": 2.773023789585465,
+        "yaw": 35,
+        "pitch": 12,
+        "hover": 0.0,
+        "bounds": [
+          [
+            -6.0742,
+            -14.2781,
+            -7.8612
+          ],
+          [
+            6.0742,
+            23.9953,
+            13.301
+          ]
+        ]
+      }
+    },
+    {
+      "image": "charged_creeper-rear.png",
+      "requestId": "p1-da509a96-55-capture",
+      "nativeRender": 279955,
+      "readbackAfter": 279956,
+      "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+      "width": 1280,
+      "height": 720,
+      "clientTick": 3649,
+      "verifiedHero": "charged_creeper",
+      "camera": {
+        "initialized": true,
+        "detached": false,
+        "entityId": 10,
+        "entityUuid": "487c16ce-4e03-3ad0-9cfe-b6f41b4b28aa",
+        "entityInCurrentWorld": true,
+        "partialTick": 0.019130707,
+        "position": {
+          "x": 1053.92314,
+          "y": 72.52737588555908,
+          "z": 1051.542877
+        },
+        "pitchDegrees": 12.0,
+        "yawDegrees": 35.0
+      },
+      "actorBodyYaw": 10.934527,
+      "hardware": {
+        "vendor": "NVIDIA Corporation",
+        "renderer": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2",
+        "backend": "OpenGL",
+        "version": "3.3.0 NVIDIA 617.42",
+        "implementation": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 GL version 3.3.0 NVIDIA 617.42, NVIDIA Corporation"
+      },
+      "approximatePixelBounds": [
+        541,
+        174,
+        706,
+        560
+      ],
+      "widthFraction": 0.1289,
+      "heightFraction": 0.5361,
+      "hero": "charged_creeper",
+      "view": "charged_creeper-rear",
+      "plannedCamera": {
+        "eye": [
+          1053.9231401776397,
+          72.52737629707944,
+          1051.5428766831799
+        ],
+        "target": [
+          1052.5101698216736,
+          72.00375625,
+          1053.5608074806385
+        ],
+        "distance": 2.518473324034547,
+        "yaw": 35,
+        "pitch": 12,
+        "hover": 0.0,
+        "bounds": [
+          [
+            -6.6035,
+            -8.1155,
+            -7.8612
+          ],
+          [
+            6.7443,
+            23.9953,
+            13.301
+          ]
+        ]
+      }
+    }
+  ]
+}

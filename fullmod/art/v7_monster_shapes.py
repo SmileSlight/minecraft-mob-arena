@@ -18,10 +18,24 @@ MODULES = (
     "v7_monster_shapes_wave3", "v7_monster_shapes_wave4",
 )
 
+# These replacement rigs have their own three-view boards and material definitions.
+REFERENCE_AUTHORS = {
+    "blaze": "reference_blaze",
+    "charged_creeper": "reference_creepers",
+    "creeper": "reference_creepers",
+    "magma_cube": "reference_magma_cube",
+    "panda": "reference_panda",
+    "silverfish": "reference_silverfish",
+    "slime": "reference_slime",
+    "wither": "reference_wither",
+}
+
 
 def author(style):
     if style not in STYLES:
         return None
+    if style in REFERENCE_AUTHORS:
+        return import_module(REFERENCE_AUTHORS[style])
     for name in MODULES:
         module = import_module(name)
         if style in getattr(module, "PALETTES", {}):

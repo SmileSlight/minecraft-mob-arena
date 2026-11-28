@@ -1,6 +1,6 @@
 {
   "name": "炽燃疾冲",
-  "description": "移速提高35%，尾腹火药燃烧期间逐次回复怒气。",
+  "description": "移速提高35%，背部火药燃烧期间逐次回复怒气。",
   "kind": "buff",
   "mechanic": "haste",
   "duration": 44,

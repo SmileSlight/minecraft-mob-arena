@@ -1,6 +1,10 @@
 # MobArena 开发交接
 
-## 当前交付 · 地面技能光标修复
+## 当前交付 · 八英雄三视图重塑
+
+Fabric 0.9.0-alpha.4 的原画、网格、头像、渲染与打包入口见[八英雄模型交接](docs/acceptance/v9/eight-costumes/README.zh-CN.md)。这八套默认时装由 `fullmod/art/v7_monster_shapes.py` 中的 `REFERENCE_AUTHORS` 选择模型作者，使用 `reference-updates/eight-heroes` 中以英雄 ID 命名的原图。角色的游戏内受击与移动规则由原有战斗代码负责。
+
+## 上次交付 · 地面技能光标修复
 
 Fabric 0.9.0-alpha.3 的工程入口和静音实机验收在 [地面选点热修](docs/acceptance/v9/ground-aim/README.zh-CN.md)。选中单位的身体瞄点与脚下地面点用途不同；改动施法时同步核对客户端范围圈、松键坐标和服务端实际区域。人工角色仅随原世界正常保存、退出与重开。
 

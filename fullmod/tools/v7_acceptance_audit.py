@@ -239,7 +239,7 @@ def audit():
         "blaze": (r"rod_\d+_\d+", {f"rod_{layer}_{index}" for layer in range(3) for index in range(4)}),
         "ghast": (r"tentacle_\d+", {f"tentacle_{index}" for index in range(9)}),
         "silverfish": (r"segment_\d+", {f"segment_{index}" for index in range(7)}),
-        "magma_cube": (r"layer_\d+", {f"layer_{index}" for index in range(8)}),
+        "magma_cube": (r"layer_\d+", {f"layer_{index}" for index in range(5)}),
         "cave_spider": (r"leg_(left|right)_\d+", {f"leg_{side}_{index}" for side in ("left", "right") for index in range(4)}),
         "spider": (r"leg_(left|right)_\d+", {f"leg_{side}_{index}" for side in ("left", "right") for index in range(4)}),
     }

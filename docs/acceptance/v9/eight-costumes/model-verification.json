@@ -1,0 +1,38 @@
+{
+  "version": "0.9.0-alpha.4",
+  "baseline": "810832b",
+  "resourceCheck": "python -B fullmod/tools/check_reference_costumes.py --base 810832b",
+  "sourceResources": {
+    "changedStyles": 8,
+    "unchangedMeshEntries": 29,
+    "changedArtFiles": 41,
+    "changedGameDataFiles": 4,
+    "changedGameData": "Anatomy wording in four descriptions and summaries for magma_cube and creeper. Other fields match the baseline.",
+    "verified": "Default outfit selection, all bone parents and transforms, animated anchors, circular HUD portraits, selector item bindings and textures, atlas dimensions, six face-center alpha samples per cube, exclusive draw-pass membership."
+  },
+  "nativeModelPart": {
+    "client": "Minecraft Java 1.21.11",
+    "input": "Production costume_meshes.json",
+    "verified": "Baked each complete model and all of its submitted pass models. Each cube has finite positions, normalized atlas coordinates and unit normals. The pass cube counts sum to the complete mesh.",
+    "cubeCount": 7880,
+    "quadCount": 47280,
+    "witherCastOriginAssertionsPassed": 106
+  },
+  "styles": {
+    "blaze": {"bones":17,"cubes":501,"facetedCubes":501,"passes":2,"atlas":[2048,172]},
+    "charged_creeper": {"bones":47,"cubes":1090,"facetedCubes":1076,"passes":3,"atlas":[2048,452]},
+    "creeper": {"bones":21,"cubes":989,"facetedCubes":971,"passes":3,"atlas":[2048,432]},
+    "magma_cube": {"bones":7,"cubes":1423,"facetedCubes":1421,"passes":2,"atlas":[2048,1924]},
+    "panda": {"bones":15,"cubes":1473,"facetedCubes":1473,"passes":1,"atlas":[2048,1152]},
+    "silverfish": {"bones":44,"cubes":625,"facetedCubes":625,"passes":2,"atlas":[2048,412]},
+    "slime": {"bones":6,"cubes":185,"facetedCubes":185,"passes":3,"atlas":[2048,220]},
+    "wither": {"bones":30,"cubes":1594,"facetedCubes":1594,"passes":2,"atlas":[2048,648]}
+  },
+  "release": {
+    "jarBytes": 35157392,
+    "mrpackBytes": 33631881,
+    "jarEntries": 7553,
+    "verified": "46 production resources match the JAR. The MRPACK contains its Modrinth index and the identical published JAR. Both declare 0.9.0-alpha.4. No duplicate entries or acceptance fixtures found."
+  },
+  "renderingScope": "The native checks ran without a game window. The three-view comparison artwork uses the production geometry and textures."
+}

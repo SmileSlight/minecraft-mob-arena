@@ -1,6 +1,8 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.9.0-alpha.3**。客户端与服务端一起更新即可使用新的俯视地面选点。[修复与实测](../docs/acceptance/v9/ground-aim/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.3.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.3.mrpack)
+**当前开发包为 0.9.0-alpha.4**。八位英雄的默认时装和肖像按新的三视图重制。Windows、macOS 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。[模型对照与开发入口](../docs/acceptance/v9/eight-costumes/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.4.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.4.mrpack)
+
+0.9.0-alpha.3 的俯视地面选点修复随本版提供。[实测](../docs/acceptance/v9/ground-aim/README.zh-CN.md)
 
 **上一开发包为 0.9.0-alpha.2**。Windows 和 macOS 的两端均使用 Minecraft Java 1.21.11、Java 21 和 Fabric。使用已有练习世界时沿用原进度。[首页八位英雄与本版验收详情](../docs/acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.2.mrpack)
 

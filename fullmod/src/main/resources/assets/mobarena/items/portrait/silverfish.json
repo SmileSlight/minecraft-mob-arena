@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/silverfish/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/silverfish/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/silverfish/right"}]},"hand_animation_on_swap":false}
+{"model":{"type":"minecraft:model","model":"mobarena:item/roster/portrait/silverfish"},"hand_animation_on_swap":false}

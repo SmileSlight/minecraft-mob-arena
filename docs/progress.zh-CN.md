@@ -1,5 +1,9 @@
 # 当前开发进度与跨电脑接续
 
+## 八套默认时装重塑 · Fabric 0.9.0-alpha.4
+
+凋零、烈焰人、苦力怕、闪电苦力怕、蠹虫、史莱姆、岩浆怪和熊猫已按新版三视图重建，名册选角与战斗栏读取相应的新头像。[模型原画对照与接续步骤](acceptance/v9/eight-costumes/README.zh-CN.md)
+
 ## 俯视地面技能落点 · Fabric 0.9.0-alpha.3
 
 瞄准生物、空地和射程边界使用同一个可施法的地面坐标。可选 Fabric 消息为 `ground_cast_v1`，协议仍为 v8。源代码、复核范围、双端与升级前世界快照见[本次交接](acceptance/v9/ground-aim/README.zh-CN.md)。
