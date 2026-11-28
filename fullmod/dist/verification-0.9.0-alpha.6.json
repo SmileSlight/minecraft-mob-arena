@@ -33,11 +33,17 @@
   "fixtures": {
     "skillGeometry": 104,
     "witherCastOrigins": 106,
-    "frameProfileAssertions": 7212,
+    "frameProfileAssertions": 7320,
     "clientCurveAssertions": 8023,
     "beeStingAndGeneralRecovery": "passed"
   },
   "verification": "docs/acceptance/v9/two-roster-pages/README.zh-CN.md",
   "matrix": "docs/acceptance/v9/two-roster-pages/skill-matrix.zh-CN.md",
-  "checkpointSavedWith": "0.9.0-alpha.4"
+  "checkpointSavedWith": "0.9.0-alpha.4",
+  "nativeInputs": "docs/acceptance/v9/two-roster-pages/native-inputs/combat.json",
+  "capturedCasts": {
+    "activeAndVariantCases": 69,
+    "heroes": 16,
+    "source": "docs/acceptance/v9/two-roster-pages/in-game/coverage.json"
+  }
 }

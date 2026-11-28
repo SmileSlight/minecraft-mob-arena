@@ -1,0 +1,369 @@
+{
+  "version": "0.9.0-alpha.6",
+  "port": 25569,
+  "method": "Two actual muted Minecraft 1.21.11 clients using local keyboard/mouse callbacks; S2C Cue/Region serials, live entity health, position and HUD resource/cooldown snapshots. Cooldown peaks can be a few ticks below the original timer due to batched HUD synchronization.",
+  "sessions": {
+    "initial": {
+      "fixture": "isolated-alpha5-api09-pages6-qa",
+      "observations": [
+        {
+          "case": "bee-q-hard-control",
+          "wind": [
+            [
+              18,
+              2277744
+            ]
+          ],
+          "cancels": [
+            [
+              18,
+              2277746
+            ]
+          ],
+          "release": [],
+          "enemyInput": [
+            {
+              "op": "arm_taunt",
+              "triggerSkill": "dust",
+              "triggerPhase": 2,
+              "triggerServerTick": 2277744,
+              "triggerWorldTick": 2277743,
+              "triggerSerial": 18,
+              "issuedClientTick": 4850,
+              "issuedWorldTick": 2277743,
+              "followSlot": 2
+            }
+          ],
+          "areas": [],
+          "cooldownPeak": 38,
+          "expectedPenaltyTicks": 40,
+          "resourceBefore": 96.0,
+          "resourceMinimum": 96.0,
+          "hpBefore": 1165.98,
+          "hpMinimum": 1165.98,
+          "trialId": "bee-q-hard-control-7b790a7760"
+        },
+        {
+          "case": "bee-q-retry",
+          "wind": [
+            [
+              25,
+              2277810
+            ]
+          ],
+          "casts": [
+            [
+              25,
+              2277813
+            ]
+          ],
+          "areas": [
+            [
+              25,
+              2277813
+            ]
+          ],
+          "resourceBefore": 96.0,
+          "resourceMinimum": 87.0,
+          "expectedCost": 9,
+          "cooldownPeak": 127,
+          "trialId": "bee-q-retry-7b790a7760"
+        },
+        {
+          "case": "drowned-q-area-clock",
+          "wind": [
+            [
+              26,
+              2277887
+            ]
+          ],
+          "casts": [
+            [
+              26,
+              2277895
+            ]
+          ],
+          "area": [
+            [
+              26,
+              2277887
+            ]
+          ],
+          "hpBefore": 1024.0,
+          "hpMinimum": 837.6,
+          "resourceBefore": 105.0,
+          "resourceMinimum": 95.0,
+          "cooldownPeak": 149,
+          "trialId": "drowned-q-area-clock-7b790a7760"
+        },
+        {
+          "case": "bee-q-buffer-wingbeat",
+          "first": [
+            [
+              29,
+              2277960
+            ]
+          ],
+          "follow": [
+            [
+              30,
+              2277964
+            ]
+          ],
+          "reactive": [
+            {
+              "op": "arm_follow",
+              "triggerSkill": "dust",
+              "triggerPhase": 3,
+              "triggerServerTick": 2277960,
+              "triggerWorldTick": 2277959,
+              "triggerSerial": 29,
+              "issuedClientTick": 5062,
+              "issuedWorldTick": 2277960,
+              "followSlot": 2
+            }
+          ],
+          "displacement": 3.2000000000000455,
+          "followCooldown": 170,
+          "trialId": "bee-q-buffer-wingbeat-7b790a7760"
+        },
+        {
+          "case": "creeper-q-full-charge",
+          "heldStart": 2278038,
+          "auto": 2278078,
+          "scale": 1.8,
+          "cooldownPeak": 150,
+          "physicalRelease": 5190,
+          "firstHit": 5188,
+          "regions": 1,
+          "trialId": "creeper-q-full-charge-7b790a7760"
+        },
+        {
+          "case": "enderman-e-instant",
+          "windups": [],
+          "casts": [
+            [
+              33,
+              2278152
+            ]
+          ],
+          "inputClientTick": 5252,
+          "firstMovedClientTick": 5253,
+          "distance": 7.0,
+          "trialId": "enderman-e-instant-7b790a7760"
+        },
+        {
+          "case": "charged-creeper-q-cancel-and-gpu",
+          "windupTick": 2283821,
+          "cancelTick": 2283839,
+          "cooldownPeak": 159,
+          "testTargetMinHp": 1024.0,
+          "regionStarts": 0,
+          "frameWidth": 1280,
+          "frameHeight": 720,
+          "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+          "readbackRender": 77932,
+          "submittedRender": 77932,
+          "trialId": "charged-creeper-q-cancel-and-gpu-2d7d6ba5c7"
+        },
+        {
+          "case": "drowned-r-channel-clock",
+          "wind": [
+            [
+              59,
+              2284682
+            ]
+          ],
+          "casts": [
+            [
+              59,
+              2284697
+            ],
+            [
+              59,
+              2284712
+            ],
+            [
+              59,
+              2284727
+            ],
+            [
+              59,
+              2284742
+            ]
+          ],
+          "observedHpDrops": [
+            [
+              11799,
+              787.755
+            ],
+            [
+              11814,
+              551.51
+            ],
+            [
+              11829,
+              315.265
+            ],
+            [
+              11844,
+              79.02002
+            ]
+          ],
+          "resourceBefore": 105.0,
+          "resourceMinimum": 85.5,
+          "cooldownPeak": 377,
+          "observedIssue": "Four cast animation cues for one serial. Fixed before the final run.",
+          "trialId": "drowned-r-channel-clock-b5fe2e6118"
+        }
+      ]
+    },
+    "final": {
+      "fixture": "isolated-alpha5-api09-pages6-final",
+      "observations": [
+        {
+          "case": "bee-q-hard-control",
+          "wind": [
+            [
+              4,
+              2291256
+            ]
+          ],
+          "cancels": [
+            [
+              4,
+              2291258
+            ]
+          ],
+          "release": [],
+          "enemyInput": [
+            {
+              "op": "arm_taunt",
+              "triggerSkill": "dust",
+              "triggerPhase": 2,
+              "triggerServerTick": 2291256,
+              "triggerWorldTick": 2291254,
+              "triggerSerial": 4,
+              "issuedClientTick": 4693,
+              "issuedWorldTick": 2291254,
+              "followSlot": 2
+            }
+          ],
+          "areas": [],
+          "cooldownPeak": 38,
+          "expectedPenaltyTicks": 40,
+          "resourceBefore": 96.0,
+          "resourceMinimum": 96.0,
+          "hpBefore": 1165.98,
+          "hpMinimum": 1165.98,
+          "trialId": "bee-q-hard-control-b704de2cfb"
+        },
+        {
+          "case": "bee-q-retry",
+          "wind": [
+            [
+              11,
+              2291321
+            ]
+          ],
+          "casts": [
+            [
+              11,
+              2291324
+            ]
+          ],
+          "areas": [
+            [
+              11,
+              2291324
+            ]
+          ],
+          "resourceBefore": 96.0,
+          "resourceMinimum": 87.0,
+          "expectedCost": 9,
+          "cooldownPeak": 130,
+          "trialId": "bee-q-retry-b704de2cfb"
+        },
+        {
+          "case": "drowned-q-area-clock",
+          "wind": [
+            [
+              12,
+              2291393
+            ]
+          ],
+          "casts": [
+            [
+              12,
+              2291401
+            ]
+          ],
+          "area": [
+            [
+              12,
+              2291393
+            ]
+          ],
+          "hpBefore": 1024.0,
+          "hpMinimum": 837.6,
+          "resourceBefore": 105.0,
+          "resourceMinimum": 95.0,
+          "cooldownPeak": 147,
+          "trialId": "drowned-q-area-clock-b704de2cfb"
+        },
+        {
+          "case": "drowned-r-channel-clock",
+          "wind": [
+            [
+              15,
+              2291463
+            ]
+          ],
+          "casts": [
+            [
+              15,
+              2291478
+            ]
+          ],
+          "observedHpDrops": [
+            [
+              4913,
+              787.755
+            ],
+            [
+              4928,
+              551.51
+            ],
+            [
+              4943,
+              315.265
+            ],
+            [
+              4958,
+              79.02002
+            ]
+          ],
+          "resourceBefore": 105.0,
+          "resourceMinimum": 85.5,
+          "cooldownPeak": 378,
+          "trialId": "drowned-r-channel-clock-b704de2cfb"
+        },
+        {
+          "case": "charged-creeper-q-cancel-and-gpu",
+          "windupTick": 2292976,
+          "cancelTick": 2292995,
+          "cooldownPeak": 160,
+          "testTargetMinHp": 1024.0,
+          "regionStarts": 0,
+          "screenshot": "charged-creeper-windup.png",
+          "frameWidth": 1280,
+          "frameHeight": 720,
+          "source": "ACTUAL_GPU_FRAME; Minecraft main render target; native Screenshot.grab; fenced next-frame pre-clear readback; NOT SOFTWARE PREVIEW",
+          "readbackRender": 93065,
+          "submittedRender": 93065,
+          "trialId": "charged-creeper-q-cancel-and-gpu-6d314dde8e"
+        }
+      ]
+    }
+  }
+}

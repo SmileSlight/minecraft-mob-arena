@@ -4,7 +4,13 @@
 
 这 16 位英雄有 64 个常规主动技能、5 个变招、24 个被动及关联触发和 16 种普攻。蜜蜂 R 沿用上一版实机通过的甩尾、五针、蜂巢和护盾，其余 108 项有独立的动作配置。逐招表中的一个 tick 为 50 毫秒。[109 项逐招表](skill-matrix.zh-CN.md) · [用户提供的制作准则与结构图](../../../design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md) · [蜜蜂 R 实机对照](../bee-sting-and-creepers/README.zh-CN.md)
 
+两名静音客户端在最终构建里拍摄了 69 个基础主动和变招。每项都有服务器确认的释放和对应的观察端实机帧。图册给出了截图中的可见细节，以及单张图难以分辨的部分。[打开逐招实机图册](in-game/README.zh-CN.md) · [第一页总览](in-game/page-1.jpg) · [第二页总览](in-game/page-2.jpg)
+
 ## 进练习场后可以对照的细节
+
+68 个改造主动与变招均通过动作曲线测试。标准预警、借用原区域计时的预警、蓄力和引导分别有对应的时钟断言。细看材质规则、打断与缓冲的测试范围，可对照[十二项验收记录](guideline-review.zh-CN.md)。
+
+独立练习服使用真实键鼠输入验证了打断与连招。蜜蜂 Q 起手后第 2 tick 遭嘲讽，保留资源且只受短罚；成功施放后预输入的 W 在 Q 生效后第 4 tick 位移。溺尸 Q 在第 8 tick 命中。溺尸 R 只扣一次 23 法力、播放一次出手，后续四次命中间隔各 15 tick。闪电苦力怕 Q 第 19 tick 按 Esc 后进入 160 tick 冷却，木桩生命保持满值。[各轮实测与原始记录](native-inputs/README.zh-CN.md) · [蓄力实机帧](native-inputs/charged-creeper-windup.png)
 
 | 操作 | 观察点 |
 | --- | --- |

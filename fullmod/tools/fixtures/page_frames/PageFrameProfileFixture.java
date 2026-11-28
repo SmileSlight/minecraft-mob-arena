@@ -4,9 +4,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.BasicAttackTiming;
 import dev.mobarena.fullmod.data.FrameProfile;
+import dev.mobarena.fullmod.data.SkillPresentation;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
+import static dev.mobarena.fullmod.data.DataJson.*;
 
 /** Exercise the production frame reader and the server's post-release input gate on shipped data. */
 public final class PageFrameProfileFixture {
@@ -112,6 +114,32 @@ public final class PageFrameProfileFixture {
         }
     }
 
+    private static void windupClock(String id, JsonObject skill, FrameProfile frame) {
+        String source = frame.windupSource();
+        if (source.equals("cast")) {
+            check(id, SkillPresentation.castWindup(skill) == frame.windupTicks(),
+                    "server cast gate bypasses the authored windup");
+            return;
+        }
+        check(id, SkillPresentation.castWindup(skill) == 0, "duplicate cast windup");
+        int delay = integer(obj(skill, "area"), "delay", 0);
+        if (source.equals("channel")) {
+            var channel = obj(skill, "channel");
+            check(id, !channel.isEmpty(), "missing channel clock");
+            boolean startEffect = !obj(skill, "startBuff").isEmpty() || array(skill, "effects").asList().stream()
+                    .anyMatch(effect -> bool(effect.getAsJsonObject(), "firstPulse", false));
+            int interval = integer(channel, "intervalTicks", 0);
+            // A channel's initial gameplay effect may precede its first regular damage pulse.
+            int first = interval > 0 ? Math.max(delay, interval) : integer(channel, "durationTicks", 20);
+            check(id, frame.windupTicks() == (startEffect ? 0 : first),
+                    "channel onset differs from its published windup");
+        } else {
+            check(id, (source.equals("area") && skill.has("area")) || (source.equals("charge") && skill.has("charge")),
+                    "missing area / charge timing owner");
+            check(id, frame.windupTicks() == delay, "release fuse differs from its published windup");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         var stream = PageFrameProfileFixture.class.getResourceAsStream("/data/mobarena/mobarena/catalog/default.json");
         if (stream == null) throw new IllegalStateException("Missing built catalog");
@@ -144,6 +172,7 @@ public final class PageFrameProfileFixture {
                     check(id, presentation.get("castWindup").getAsInt() == 5 && presentation.get("castRecovery").getAsInt() == 13,
                             "protected sting's cue windows differ");
                 } else {
+                    windupClock(id, skill, profile);
                     recoveryWindows(id, profile);
                 }
             }
