@@ -46,6 +46,17 @@ public final class OpTraining {
         return HeroKit.op(p) && ArenaServer.active(p) && p.getAttachedOrElse(freeResource, false);
     }
 
+    /** Auto-enable all three OP sandbox toggles (No-CD, Max-Level, Free-Resource) upon hero selection. */
+    static void enableAllDefaults(ServerPlayer p) {
+        if (!HeroKit.op(p)) return;
+        p.setAttached(free, true);
+        p.setAttached(freeResource, true);
+        var profile = HeroProfile.get(p);
+        if (profile.level() < profile.maxLevel()) {
+            profile.toggleTraining().save(p);
+        }
+    }
+
     public static void use(ServerPlayer p, TrainingTokens token) {
         if (!p.isAlive() || p.isSpectator() || !HeroKit.op(p) || !ArenaServer.active(p)
                 || p.containerMenu != p.inventoryMenu || !p.containerMenu.getCarried().isEmpty()) return;

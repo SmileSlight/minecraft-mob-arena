@@ -1,6 +1,6 @@
 {
   "name": "幻翼",
-  "description": "夜空中的伏击者。以翼尘催眠敌人，再用俯冲或空袭击破梦境。掠翼升可越墙接近猎物或脱离战斗。",
+  "description": "猎食失眠者的夜空梦魇刺客。越墙掠翼悄然切入，洒下星尘令猎物沉入睡梦，再以高空俯冲或长线空袭惊碎梦境、瞬秒残敌。",
   "icon": "PHANTOM_MEMBRANE",
   "hidden": false,
   "skins": [
@@ -75,9 +75,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "猎夜瞳",
-      "summary": "命中残血目标获得短时增伤并揭露目标。",
-      "description": "攻击或技能命中生命低于50%的目标时，自己的伤害提高18%，持续2秒，并使目标显形3秒。",
+      "name": "猎夜幽瞳",
+      "summary": "伤害半血以下敌人时短暂提升自身伤害，并使目标显形。",
+      "description": "普通攻击或技能命中生命值低于50%的目标时，自身获得18%增伤（持续2秒），并使目标标记显形3秒。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -102,6 +102,29 @@
         "type": "health_below",
         "subject": "target",
         "value": 0.5
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "night",
+          "origin": "wing",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
       }
     },
     "climb": {
@@ -120,11 +143,25 @@
         },
         "castWindup": 0,
         "castRecovery": 3,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "night",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
-      "name": "掠翼升",
-      "summary": "单段快速掠过障碍，并获得短时加速。",
-      "description": "沿瞄准方向掠行3.8格，可越过墙体并落在合法空位，随后加速20%，持续1.2秒。",
+      "name": "掠影穿云",
+      "summary": "沿瞄准方向越墙掠行，落地后获得短暂加速。",
+      "description": "沿瞄准方向轻盈掠行3.8格，可翻越地形墙体，落地后获得20%加速，持续1.2秒。",
       "cooldown": 7.5,
       "cost": 10,
       "interval": 20,
@@ -160,11 +197,25 @@
         },
         "castWindup": 0,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "night",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
-      "name": "俯冲裂斩",
-      "summary": "俯冲砸击落点，唤醒睡眠目标时追加破梦重击。",
-      "description": "向11格内半径2.2格区域高速俯冲，造成70/92/114/136/158（+52%攻击力）点物理伤害。若目标正在睡眠，额外造成65/85/105/125/145（+35%攻击力）点物理伤害并将其唤醒。",
+      "name": "破梦俯冲",
+      "summary": "高速俯冲轰击落点敌人；惊醒沉睡目标时造成高额破梦伤害。",
+      "description": "向11格内半径2.2格的区域高速俯冲，造成70/92/114/136/158（+52%攻击力）点物理伤害；若目标处于睡眠状态，将其惊醒并额外造成65/85/105/125/145（+35%攻击力）点物理伤害。",
       "cooldown": 8,
       "cost": 12,
       "interval": 20,
@@ -229,11 +280,25 @@
         },
         "castWindup": 0,
         "castRecovery": 4,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 11,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "night",
+          "origin": "feet",
+          "windupSource": "area"
+        }
       },
-      "name": "催眠翼尘",
-      "summary": "洒下星尘使敌人入睡，直接伤害会惊醒目标。",
-      "description": "向10格内半径2.3格区域洒下星尘。0.55秒预警后，敌人陷入1.8秒睡眠；受到直接伤害会提前醒来。",
+      "name": "催眠星尘",
+      "summary": "向目标区域洒下翼尘，短暂延迟后令范围内敌人陷入睡眠。",
+      "description": "向10格内半径2.3格的区域洒下星尘，经0.55秒预警后令敌人陷入1.8秒睡眠（受到直接伤害会提前惊醒）。",
       "cooldown": 10,
       "cost": 12,
       "interval": 20,
@@ -274,11 +339,25 @@
         },
         "castWindup": 0,
         "castRecovery": 7,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 2,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "heavy",
+          "soundFamily": "night",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
-      "name": "暗翼空袭",
-      "summary": "先以普通移速150%掠至选定起点，再沿直线切过敌人；对沉睡者追加伤害。",
-      "description": "先以普通移动速度的150%掠行至9格内选定的技能起点，再沿14×1.5格直线穿行，造成105/135/165/195/225（+65%攻击力）点物理伤害，并减速25%、持续1秒。对沉睡目标先追加70/95/120/145/170（+38%攻击力）点物理伤害。掠向起点时会被墙壁挡住。",
+      "name": "夜幕空袭",
+      "summary": "召唤两只小型夜翼呈三角编队疾掠并沿宽幅直线空袭，对沉睡目标造成巨额追加伤害。",
+      "description": "召唤两只不可选中的小型幻翼翼卫组成三角编队，先以150%基础移动速度疾掠至9格内选定的航线起点（会被墙体阻挡），随后沿14×5格宽幅直线穿行切割（范围覆盖两侧翼卫远端翼尖），造成105/135/165/195/225（+65%攻击力）点物理伤害与持续1秒的25%减速；命中处于睡眠状态的目标时，先追加70/95/120/145/170（+38%攻击力）点物理伤害。",
       "cooldown": 18,
       "cost": 22,
       "interval": 20,
@@ -318,14 +397,14 @@
       "area": {
         "shape": "line",
         "anchor": "ground",
-        "radius": 0.75,
+        "radius": 2.5,
         "outline": "#657ED3",
         "delay": 0,
         "duration": 31,
         "every": 1,
         "hit": "once",
         "length": 14,
-        "width": 1.5,
+        "width": 5.0,
         "height": 3,
         "range": 9,
         "maxTargets": 64
@@ -368,7 +447,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "normal",
+        "soundFamily": "night",
+        "origin": "wing",
+        "windupSource": "basic"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "phantom",

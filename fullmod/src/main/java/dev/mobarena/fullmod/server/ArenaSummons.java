@@ -12,6 +12,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.SummonTypes;
+import dev.mobarena.fullmod.movement.MotionCurve;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -24,19 +25,23 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import static dev.mobarena.fullmod.server.ArenaJson.*;
 
@@ -46,22 +51,26 @@ public final class ArenaSummons implements AutoCloseable {
     private static final String MARKER = "mobarena_temporary_summon";
     private static final Map<UUID, Unit> ACTIVE = new HashMap<>();
     private static boolean registered;
+    private record DecoyLeap(Vec3 from, Vec3 to, Vec3 dir, long startTick, int ticks, float arc,
+                             int serial, int rank, Set<UUID> alreadyHit) {}
     private static final class Unit {
         final ServerPlayer owner;
         final Mob entity;
         final String hero, skill, behavior, damageType, targetPriorityBuff;
         final long until;
         final Vec3 origin;
-        final double damage, range, attackRange;
+        final double damage, range, attackRange, rushSpeed;
         final double slow, deathRadius, hitResourceDrain;
         final int interval;
         final Vec3 rushDirection;
-        final long rushEnd;
+        long rushEnd;
         final SummonMotion motion;
         final boolean fireImmune;
         final DecoyPackets.Add appearance;
         final Set<UUID> appearanceAudience = new HashSet<>();
         long nextAttack;
+        int pounceWindupSerial;
+        DecoyLeap leap;
         LivingEntity target;
         Unit(ServerPlayer owner, Mob entity, String skill, JsonObject options, Vec3 origin, double damage, int duration, long now) {
             this.owner = owner; this.entity = entity; this.hero = ArenaServer.heroId(owner); this.skill = skill;
@@ -77,8 +86,11 @@ public final class ArenaSummons implements AutoCloseable {
             this.deathRadius = num(options, "deathSlowRadius", 0);
             this.hitResourceDrain = Math.clamp(num(options, "hitResourceDrain", 0), 0, 1_000_000);
             this.fireImmune = bool(options, "fireImmune", false);
-            this.rushDirection = owner.getLookAngle().multiply(1, 0, 1).normalize();
+            Vec3 look = owner.getLookAngle().multiply(1, 0, 1);
+            if (look.lengthSqr() < 1e-6) look = Vec3.directionFromRotation(0, owner.getYRot());
+            this.rushDirection = look.normalize();
             this.rushEnd = now + integer(options, "rushTicks", 0);
+            this.rushSpeed = this.hero.equals("spider") ? 0.20 : 0.25;
             this.until = now + Math.clamp(duration, 1, 1200); this.nextAttack = now + interval;
             this.appearance = behavior.equals("decoy") && str(options, "appearance", "").equals("owner_costume")
                     ? costumeSnapshot(owner, entity, (int)(until - now), now) : null;
@@ -189,6 +201,86 @@ public final class ArenaSummons implements AutoCloseable {
                 && owner.distanceToSqr(unit.entity) <= radius * radius) count++;
         return count;
     }
+    List<Mob> spiderDecoys(long now) {
+        if (closed) return List.of();
+        List<Mob> out = new ArrayList<>();
+        for (Unit unit : units) {
+            if (unit.valid(now) && unit.behavior.equals("decoy") && unit.hero.equals("spider")) out.add(unit.entity);
+        }
+        return out;
+    }
+
+    void windupDecoyPounce(Vec3 targetSpot, int windupTicks, long now) {
+        if (closed || targetSpot == null) return;
+        for (Unit unit : List.copyOf(units)) {
+            if (!unit.valid(now) || !unit.behavior.equals("decoy") || !unit.hero.equals("spider")) continue;
+            Mob mob = unit.entity;
+            Vec3 delta = targetSpot.subtract(mob.position()).multiply(1, 0, 1);
+            Vec3 dir = delta.lengthSqr() > 1e-6 ? delta.normalize() : unit.rushDirection;
+            float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+            mob.setYRot(yaw); mob.setYHeadRot(yaw); mob.yBodyRot = yaw;
+            int serial = ArenaServer.nextCueSerial();
+            unit.pounceWindupSerial = serial;
+            ArenaServer.cueAs(mob, owner, "pounce", Wire.CUE_WINDUP, serial, mob.position(), dir, windupTicks, 0);
+        }
+    }
+
+    void cancelDecoyPounce(long now) {
+        if (closed) return;
+        for (Unit unit : List.copyOf(units)) {
+            if (!unit.valid(now) || !unit.behavior.equals("decoy") || !unit.hero.equals("spider")) continue;
+            if (unit.pounceWindupSerial > 0) {
+                ArenaServer.cueAs(unit.entity, owner, "pounce", Wire.CUE_CANCEL, unit.pounceWindupSerial,
+                        unit.entity.position(), Vec3.ZERO, 0, 0);
+                unit.pounceWindupSerial = 0;
+            }
+        }
+    }
+
+    void startDecoyPounce(Vec3 targetSpot, int ticks, int rank, Set<UUID> castHits, long now) {
+        if (closed || targetSpot == null) return;
+        for (Unit unit : List.copyOf(units)) {
+            if (!unit.valid(now) || !unit.behavior.equals("decoy") || !unit.hero.equals("spider")) continue;
+            if (!ArenaStatuses.canMove(unit.entity)) continue;
+            Mob mob = unit.entity;
+            unit.rushEnd = now;
+            Vec3 from = mob.position();
+            Vec3 flat = targetSpot.subtract(from).multiply(1, 0, 1);
+            Vec3 dir = flat.lengthSqr() > 1e-6 ? flat.normalize() : unit.rushDirection;
+            Vec3 to = findLeapLanding(mob, from, targetSpot, dir);
+            double dist = from.distanceTo(to);
+            float arc = (float) (0.30 + 0.06 * Math.min(5.0, dist));
+            int serial = unit.pounceWindupSerial > 0 ? unit.pounceWindupSerial : ArenaServer.nextCueSerial();
+            unit.pounceWindupSerial = 0;
+            unit.leap = new DecoyLeap(from, to, dir, now, Math.max(2, ticks), arc, serial, rank, castHits);
+            float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+            mob.setYRot(yaw); mob.setYHeadRot(yaw); mob.yBodyRot = yaw;
+            ArenaServer.cueAs(mob, owner, "pounce", Wire.CUE_CAST, serial, to, dir, 12, rank & 7);
+        }
+    }
+
+    private Vec3 findLeapLanding(Mob mob, Vec3 from, Vec3 targetSpot, Vec3 dir) {
+        Vec3 flat = targetSpot.subtract(from).multiply(1, 0, 1);
+        double maxDist = Math.min(9.0, flat.length());
+        for (double reach = maxDist; reach >= 0.5; reach -= 0.5) {
+            Vec3 guess = from.add(dir.scale(reach));
+            if (!mob.level().hasChunkAt(BlockPos.containing(guess))) continue;
+            var wall = ArenaFields.clip(owner, from.add(0, 0.5, 0), guess.add(0, 0.5, 0));
+            if (wall.getType() != HitResult.Type.MISS) continue;
+            var ground = ArenaFields.clip(owner, guess.add(0, 1.1, 0), guess.add(0, -1.6, 0));
+            if (ground.getType() == HitResult.Type.MISS || ground.getDirection() != Direction.UP) continue;
+            Vec3 dest = new Vec3(guess.x, ground.getLocation().y + 0.02, guess.z);
+            if (mob.level().noCollision(mob, mob.getBoundingBox().move(dest.subtract(mob.position())))) return dest;
+        }
+        return from;
+    }
+
+    private void syncTeleport(Mob mob, boolean onGround) {
+        var packet = ClientboundTeleportEntityPacket.teleport(mob.getId(), PositionMoveRotation.of(mob), Set.of(), onGround);
+        for (ServerPlayer viewer : PlayerLookup.tracking(mob)) viewer.connection.send(packet);
+        if (owner.level() == mob.level() && owner.distanceToSqr(mob) <= 96 * 96) owner.connection.send(packet);
+    }
+
     /** Apply a timed owner-authored status to every live unit in this summon scope. */
     public boolean buffAll(String key, double amount, int duration, int stacks, long now) {
         if (closed) return false;
@@ -208,7 +300,8 @@ public final class ArenaSummons implements AutoCloseable {
         center = center.add(forward.scale(num(options, "spawnAhead", 0)));
         for (int i = 0; i < Math.clamp(count, 1, 6) && units.size() < 8 && ACTIVE.size() < 128; i++) {
             double angle = i * Math.PI * 2 / Math.max(1, count);
-            Vec3 guess = center.add(Math.sin(angle) * 1.2, .2, Math.cos(angle) * 1.2);
+            boolean singleDecoy = count == 1 && str(options, "behavior", "attack").equals("decoy");
+            Vec3 guess = singleDecoy ? center.add(0, .2, 0) : center.add(Math.sin(angle) * 1.2, .2, Math.cos(angle) * 1.2);
             if (!owner.level().hasChunkAt(BlockPos.containing(guess)) || !owner.level().getWorldBorder().isWithinBounds(BlockPos.containing(guess))) continue;
             var floor = ArenaFields.clip(owner, guess.add(0, 1, 0), guess.add(0, -3, 0));
             if (floor.getType() == net.minecraft.world.phys.HitResult.Type.MISS) continue;
@@ -231,9 +324,11 @@ public final class ArenaSummons implements AutoCloseable {
             if (!owner.level().addFreshEntity(mob)) { ACTIVE.remove(mob.getUUID()); units.remove(unit); mob.discard(); continue; }
             if (unit.fireImmune) mob.clearFire();
             if (unit.appearance != null) {
-                mob.setYRot(owner.getYRot()); mob.setXRot(owner.getXRot());
-                mob.yBodyRot = mob.yBodyRotO = owner.yBodyRot;
-                mob.yHeadRot = mob.yHeadRotO = owner.yHeadRot;
+                float yaw = unit.rushDirection.horizontalDistanceSqr() > 1e-6
+                        ? (float) Math.toDegrees(Math.atan2(-unit.rushDirection.x, unit.rushDirection.z)) : owner.getYRot();
+                mob.setYRot(yaw); mob.setXRot(owner.getXRot());
+                mob.yBodyRot = mob.yBodyRotO = yaw;
+                mob.yHeadRot = mob.yHeadRotO = yaw;
                 for (ServerPlayer viewer : PlayerLookup.tracking(mob)) sendAppearance(unit, viewer, now);
                 if (owner.level() == mob.level() && owner.distanceToSqr(mob) <= 96 * 96) sendAppearance(unit, owner, now);
             } else ArenaServer.fxOn(owner, mob, "summon:" + unit.hero, at, Vec3.ZERO, (int)(unit.until - now));
@@ -252,7 +347,30 @@ public final class ArenaSummons implements AutoCloseable {
             Mob mob = unit.entity;
             if (unit.fireImmune) mob.clearFire();
             if (unit.behavior.equals("decoy")) {
-                unit.motion.rush(unit.rushDirection, now < unit.rushEnd ? .25 : 0, ArenaStatuses.canMove(mob));
+                if (unit.leap != null) {
+                    DecoyLeap leap = unit.leap;
+                    long elapsed = now - leap.startTick();
+                    if (elapsed > 0) {
+                        double frac = Math.clamp((double) elapsed / leap.ticks(), 0.0, 1.0);
+                        Vec3 nextPos = MotionCurve.sample(leap.from(), leap.to(), frac, leap.arc());
+                        mob.setPos(nextPos.x, nextPos.y, nextPos.z);
+                        float yaw = (float) Math.toDegrees(Math.atan2(-leap.dir().x, leap.dir().z));
+                        mob.setYRot(yaw); mob.setYHeadRot(yaw); mob.yBodyRot = yaw;
+                        mob.fallDistance = 0; mob.hurtMarked = true;
+                        syncTeleport(mob, frac >= 1.0);
+                        if (elapsed >= leap.ticks()) {
+                            unit.leap = null;
+                            mob.setOnGround(true);
+                            var combat = ArenaServer.combat(owner);
+                            if (combat != null) combat.skills().decoyPounceImpact(mob, leap.to(), leap.dir(),
+                                    leap.rank(), leap.serial(), leap.alreadyHit(), now);
+                        }
+                    }
+                } else {
+                    boolean rushing = now < unit.rushEnd;
+                    unit.motion.rush(unit.rushDirection, rushing ? unit.rushSpeed : 0, ArenaStatuses.canMove(mob));
+                    if (rushing && mob.horizontalCollision) unit.rushEnd = now;
+                }
                 if (now % 10 == 0) for (Mob enemy : owner.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(unit.range),
                         candidate -> candidate != mob && hostile(unit, candidate))) {
                     if (enemy.getTarget() == owner || enemy.getTarget() == null) enemy.setTarget(mob);

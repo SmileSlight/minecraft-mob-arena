@@ -47,6 +47,9 @@ public final class CatalogValidator {
             require(integer(buff, "duration", 20) >= 0, path + ".duration", "cannot be negative");
             require(integer(buff, "interval", 20) > 0, path + ".interval", "must be positive");
             require(integer(buff, "maxStacks", 1) > 0, path + ".maxStacks", "must be positive");
+            scalar(buff, "perLevel", 0, 0, 1000, path);
+            scalar(buff, "targetMaxHealthRatio", 0, 0, 1, path);
+            scalar(buff, "monsterPercentCap", 0, 0, 100_000, path);
             boolField(buff, "independentStacks", path);
             boolField(buff, "privateMark", path);
             require(!bool(buff, "privateMark", false) || str(buff, "kind", "").equals("mark"),
@@ -720,6 +723,15 @@ public final class CatalogValidator {
         if (skill.has("charges")) {
             var options = obj(skill, "charges");
             exactInteger(options, "max", 1, 1, 8, path + ".charges");
+            if (options.has("maxByRank")) {
+                var arr = array(options, "maxByRank");
+                require(arr.size() >= 1 && arr.size() <= 8, path + ".charges.maxByRank", "requires 1..8 entries");
+                for (var item : arr) {
+                    require(item.isJsonPrimitive() && item.getAsJsonPrimitive().isNumber(), path + ".charges.maxByRank", "requires integer");
+                    int v = item.getAsInt();
+                    require(v >= 1 && v <= 8, path + ".charges.maxByRank", "requires 1..8");
+                }
+            }
             scalar(options, "rechargeSeconds", 1, .05, 3600, path + ".charges");
         }
         if (skill.has("recast")) {
@@ -860,7 +872,7 @@ public final class CatalogValidator {
     private static void projectile(JsonObject container, String path, boolean regional) {
         if (!container.has("projectile")) return;
         JsonObject rule = object(container.get("projectile"), path + ".projectile");
-        for (String key : new String[]{"blockByActors", "blockByWalls", "hitPlayers", "hitMobs", "passThroughExcluded"}) boolField(rule, key, path + ".projectile");
+        for (String key : new String[]{"blockByActors", "blockByWalls", "hitPlayers", "hitMobs", "passThroughExcluded", "hitAllies"}) boolField(rule, key, path + ".projectile");
         exactInteger(rule, "penetration", 0, 0, 16, path + ".projectile");
         scalar(rule, "falloff", 1, 0, 1, path + ".projectile");
         if (rule.has("volleyCount")) {
@@ -972,6 +984,10 @@ public final class CatalogValidator {
         require(!effect.has("adScale") && !effect.has("apScale"), path, "use canonical adRatio/apRatio damage coefficients");
         if (Set.of("damage", "chain_damage", "blink_strike").contains(type))
             require(!effect.has("damageType"), path + ".damageType", "damage effects use key; weapon/object options use damageType");
+        if (effect.has("centerDamageBonus")) {
+            require(type.equals("damage"), path + ".centerDamageBonus", "requires a damage effect");
+            scalar(effect, "centerDamageBonus", 0, 0, 5, path);
+        }
         if (type.equals("chain_damage")) {
             boolField(effect, "chainSecondaryOnly", path);
             if (effect.has("chainBuffs")) {

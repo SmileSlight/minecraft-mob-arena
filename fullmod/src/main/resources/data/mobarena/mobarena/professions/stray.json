@@ -1,6 +1,6 @@
 {
   "name": "流浪者",
-  "description": "普攻射程达13格的寒霜弓手。冰镜拦下突袭，极地霜风推开近敌，为下一支追猎寒箭拉开距离。",
+  "description": "坐拥十三格超远射程的极寒狙击射手。三环霜矢步步蚕食移速，以寒冰障壁与法术护盾拦下突刺，借极地霜风推开近敌，再以凛冬冰墓冻结敌群生机。",
   "icon": "BOW",
   "hidden": false,
   "skins": [
@@ -76,9 +76,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 40,
-      "name": "寒霜息",
-      "summary": "每第三次普攻减速。命中已减速目标回能并短暂加速。",
-      "description": "每第三次普攻命中施加25%减速，持续1.5秒。攻击或技能命中已减速敌人时回复9点能量，在冰雪表面额外回复5点，并提高15%移速1秒；该回能与加速每2秒最多触发一次。",
+      "name": "凛霜吐息",
+      "summary": "每第三次普攻减速目标；攻击已减速敌人时回复能量并获得短暂加速。",
+      "description": "每第3次普通攻击命中施加持续1.5秒的25%减速。普攻或技能命中已处于减速状态的敌人时，回复9点能量（立于冰雪地表额外回复5点）并获得持续1秒的15%加速（冷却2秒）。",
       "trigger": "offensive_hit",
       "input": "aimed",
       "cooldown": 2,
@@ -114,6 +114,29 @@
         "subject": "target",
         "value": 1,
         "key": "slow"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "frost",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
       }
     },
     "fletch": {
@@ -131,11 +154,25 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "frost",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "追猎寒箭",
-      "summary": "寒箭穿过怪物、穿透英雄，命中疾跑者追加魔法伤害与残废。",
-      "description": "射出直径0.5格的寒箭，可穿过怪物，最多命中三名英雄。每名被命中的英雄受到64/82/100/118/136（+48%攻击力）点物理伤害，移速降低30%、攻速降低20%，持续1.5秒。命中疾跑者额外造成38/48/58/68/78点魔法伤害，并施加25%残废1.3秒。",
+      "name": "穿云寒矢",
+      "summary": "射出可穿透多名敌人的寒箭；命中疾跑中的敌人追加伤害与残废。",
+      "description": "射出直径0.9格的凛冽寒箭，至多贯穿3名敌人，造成64/82/100/118/136（+48%攻击力）点物理伤害，同时施加30%减速与20%攻速减缓（持续1.5秒）。若目标正在疾跑，额外追加38/48/58/68/78点魔法伤害与持续1.3秒的25%残废。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 6.5,
@@ -194,8 +231,8 @@
       "area": {
         "shape": "sphere",
         "anchor": "projectile",
-        "originHeight": 1.4,
-        "radius": 0.25,
+        "originHeight": 1.0,
+        "radius": 0.45,
         "outline": "#A9E6F2",
         "delay": 0,
         "duration": 16,
@@ -206,10 +243,9 @@
           "blockByActors": true,
           "blockByWalls": true,
           "hitPlayers": true,
-          "hitMobs": false,
+          "hitMobs": true,
           "penetration": 2,
-          "falloff": 1,
-          "passThroughExcluded": true
+          "falloff": 1
         }
       }
     },
@@ -228,11 +264,25 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "frost",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "冰镜",
-      "summary": "前方升起4格宽、3格高的冰墙，并获得一次法术格挡。",
-      "description": "在前方3格升起一道4格宽、3格高的冰墙，持续4秒。冰墙可被拆除，阻挡通行与弹道。自身在3秒内可格挡一次敌方技能。",
+      "name": "玄冰障壁",
+      "summary": "在身前升起可拆毁的冰墙阻挡通行与弹道，同时自身获得一次法术格挡。",
+      "description": "在前方3格升起宽4格、高3格的可拆毁冰墙（持续4秒），阻挡单位通行与飞行弹道；自身同时在3秒内可格挡1次敌方技能。",
       "trigger": "cast",
       "input": "instant_buff",
       "cooldown": 12,
@@ -274,11 +324,25 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "frost",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "极地霜风",
-      "summary": "向前吹出寒风，推开并减速近敌，自身短暂加速。",
-      "description": "向前方4.5格、85度的扇形区域吹出寒风，造成45/60/75/90/105（+30%法术强度）点魔法伤害，将敌人推开并减速40%，持续1.5秒。自身获得20%移速，持续1.5秒。",
+      "name": "极地朔风",
+      "summary": "向前吹出刺骨狂风，推开并减速近身敌人，同时提升自身移动速度。",
+      "description": "朝前方4.5格、85°扇形区域吹出极寒朔风，造成45/60/75/90/105（+30%法术强度）点魔法伤害，推开敌人并施加40%减速（持续1.5秒），自身同时获得持续1.5秒的20%加速。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 10,
@@ -342,11 +406,25 @@
         },
         "castWindup": 0,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 13,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "frost",
+          "origin": "feet",
+          "windupSource": "area"
+        }
       },
-      "name": "凛冬冻墓",
-      "summary": "远处环状冻墓爆裂，强减速并施加重伤。",
-      "description": "在12格内召出外半径3.8格、内半径1.8格的环状冻墓，预警0.65秒后爆裂，造成105/135/165/195/225（+52%法术强度）点魔法伤害，并施加55%减速与50%重伤，持续2.5秒。",
+      "name": "凛冬冰墓",
+      "summary": "在远处唤起环形极寒冰墓，爆裂后重创敌人并施加高额减速与重伤。",
+      "description": "在12格内唤出外半径3.8格、内半径1.8格的环状冰墓，经0.65秒预警后轰然爆裂，造成105/135/165/195/225（+52%法术强度）点魔法伤害，并施加持续2.5秒的55%减速与50%重伤。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 19,
@@ -395,9 +473,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 20,
-      "name": "寒霜三环",
-      "summary": "第三次普攻附加减速。",
-      "description": "每第三次普攻命中使目标减速25%，持续1.5秒。",
+      "name": "凛霜吐息 · 霜矢",
+      "summary": "每第三次普通攻击附带寒霜减速。",
+      "description": "每第3次普通攻击命中使目标受到持续1.5秒的25%减速。",
       "trigger": "attack",
       "input": "aimed",
       "cooldown": 0,
@@ -412,7 +490,30 @@
         }
       ],
       "hostileTrigger": true,
-      "attackEvery": 3
+      "attackEvery": 3,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "frost",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     }
   },
   "attackVisual": "stray_hit",
@@ -442,7 +543,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "frost",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 2,
+      "castRecovery": 2
     }
   },
   "id": "stray",

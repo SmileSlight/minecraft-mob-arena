@@ -1,14 +1,14 @@
 # MobArena 跨 Agent 交接
 
-更新于 2026-11-29。本项目把 Minecraft 生物做成可操作的 MOBA 英雄。当前开发的是 **Minecraft Java 1.21.11 的双端 Fabric 模组**。最近一次交付已把名册前两页的技能动作和特效做成可试玩版本。**接下来先让用户验收这两页，以反馈决定修哪些招、是否推广到后页。**
+更新于 2026-11-30。本项目把 Minecraft 生物做成可操作的 MOBA 英雄。当前开发的是 **Minecraft Java 1.21.11 的双端 Fabric 模组**。最近一次交付（alpha.7）按用户多轮试玩反馈把**全部 33 位英雄**的技能动作、特效与地形影响打磨了一遍，并新增技能制作准则 v2.0。**接下来继续以用户试玩反馈驱动逐招修正。** [alpha.7 改动与验证边界](acceptance/v9/alpha7-full-roster-polish/README.zh-CN.md)
 
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
-| 源码仓库与开发分支 | `SmileSlight/minecraft-mob-arena`，`codex/v7-arena-geometry`。GitHub 默认分支是 `main`，新电脑请明确指定开发分支。[打开开发分支](https://github.com/SmileSlight/minecraft-mob-arena/tree/codex/v7-arena-geometry) |
-| 试玩版本 | `0.9.0-alpha.6`，网络协议 v8，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。双端安装同版 JAR。[构建配置](../fullmod/build.gradle) |
-| 最近两笔功能与验收提交 | `ecba257` 实现前两页动作与特效，`c235ee9` 收录实际施放画面与输入记录。后者是编写本交接时已推送的试玩基线。 |
-| 实际内容量 | **33 位可选英雄、195 条技能记录、92 个状态**。技能记录含被动、关联触发及变招。选角界面读取生产目录。旧的 `data/mobarena/hero_roster.json` 只有 26 项。鸡骑士已从可选名册移除。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) · [同版验证报告](../fullmod/dist/verification-0.9.0-alpha.6.json) |
-| 可直接交给试玩者 | [双端模组 JAR](../fullmod/dist/mobarena-0.9.0-alpha.6.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.6.mrpack) · [两页验收入口](acceptance/v9/two-roster-pages/README.zh-CN.md) |
+| 源码仓库与开发分支 | `SmileSlight/minecraft-mob-arena`。alpha.7 已同时推送到 `codex/v7-arena-geometry` 并合入 `main`。[打开 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
+| 试玩版本 | `0.9.0-alpha.7`，网络协议 v8，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。双端安装同版 JAR。[构建配置](../fullmod/build.gradle) |
+| 最近功能提交 | alpha.7 全名册打磨（见 `git log`）。上一基线为 alpha.6 的 `ecba257` / `c235ee9`。 |
+| 实际内容量 | **33 位可选英雄、195 条技能记录、92 个状态**。技能记录含被动、关联触发及变招。选角界面读取生产目录。旧的 `data/mobarena/hero_roster.json` 只有 26 项。鸡骑士已从可选名册移除。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
+| 可直接交给试玩者 | [双端模组 JAR](../fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack) · [alpha.7 验收入口](acceptance/v9/alpha7-full-roster-polish/README.zh-CN.md) |
 
 ## 最近交给用户验收的内容
 

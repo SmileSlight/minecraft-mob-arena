@@ -1,6 +1,6 @@
 {
   "name": "抱砖",
-  "description": "抱持影砖4秒。期间再次施放攫砖可投出影砖。",
+  "description": "抱持影砖4秒，期间可再次施放「裂影飞岩」将其掷出。",
   "mechanic": "none",
   "kind": "buff",
   "duration": 80,

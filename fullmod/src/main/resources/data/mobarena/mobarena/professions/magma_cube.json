@@ -1,6 +1,6 @@
 {
   "name": "岩浆怪",
-  "description": "层叠的玄武岩包裹熔核，以弹簧跳跃跨越地形，落地溅火并用重压引爆控制。喷口需要支付生命。",
+  "description": "玄武岩层包裹炽热熔核的重装先锋。两段弹簧高跃越障进场，落地溅射熔浆引燃四周并凝结护盾，衔接瞬发重砸眩晕灼烧中的对手，再以中心高温的实心火山熔池封锁阵地。",
   "icon": "MAGMA_CREAM",
   "hidden": false,
   "skins": [
@@ -75,9 +75,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "熔核溅射",
-      "summary": "重压拍砸下或熔岩弹簧落地时引燃近敌，并获得物理护盾。",
-      "description": "重压拍砸下或熔岩弹簧落地时，向周围2.8格溅射熔浆，施加2秒引燃，并获得75/92/109/126（+6%最大生命）点物理护盾，持续3秒。该效果每4秒最多触发一次。",
+      "name": "熔核迸溅",
+      "summary": "重砸或弹簧跳跃落地时向四周溅射熔浆，引燃近敌并为自身凝结物理护盾。",
+      "description": "「玄武重砸」砸落或「熔岩弹跃」落地时，向周围2.8格溅射熔浆施加2秒复合引燃（每秒造成最低20+2/级 + 2.5%目标最大生命值的魔法伤害），并为自身提供75/92/109/126（+6%自身最大生命值）点物理护盾，持续3秒。冷却时间4秒。",
       "cooldown": 4,
       "cost": 0,
       "interval": 20,
@@ -86,7 +86,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "ignite",
-          "amount": 0,
+          "amount": 20,
           "duration": 40
         },
         {
@@ -143,7 +143,7 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "input": "instant_area",
+      "input": "aimed",
       "presentation": {
         "feedback": {
           "hitstopMs": 70,
@@ -170,9 +170,9 @@
           "windupSource": "charge"
         }
       },
-      "name": "重压拍",
-      "summary": "蓄力砸击周围敌人；带引燃的目标还会被眩晕。",
-      "description": "蓄力最多2秒，将伤害由100%提高至190%。砸击周围2.8格，造成64/82/100/118/136（+45%攻击力）点物理伤害并小幅击退。命中已经引燃的敌人时，额外眩晕0.65秒。",
+      "name": "玄武重砸",
+      "summary": "瞬发向前砸出熔岩震波，命中每个敌人都将引发同范围二次余震。",
+      "description": "无需蓄力立即向前重砸，在椭圆区域内造成物理伤害、击退并眩晕灼烧目标；每命中一名敌人，都会以该敌人为中心再次爆发一道相同范围的熔岩冲击波。",
       "cooldown": 6,
       "cost": 8,
       "interval": 20,
@@ -207,26 +207,24 @@
         }
       ],
       "area": {
-        "shape": "sphere",
+        "shape": "ellipse",
         "anchor": "fixed",
-        "radius": 2.8,
-        "outline": "#F28739",
+        "length": 5.2,
+        "width": 3.0,
+        "radius": 1.5,
+        "originHeight": 0.35,
         "delay": 0,
         "duration": 1,
         "every": 1,
-        "hit": "once"
-      },
-      "charge": {
-        "maxTicks": 40,
-        "minMultiplier": 1,
-        "maxMultiplier": 1.9,
-        "scaleRadius": false
+        "hit": "once",
+        "outline": "#FF5E14"
       },
       "linkedPassive": "hearth",
       "sounds": {
         "windup": "",
         "release": ""
-      }
+      },
+      "echoOnHit": true
     },
     "spring": {
       "trigger": "cast",
@@ -261,9 +259,9 @@
           "windupSource": "cast"
         }
       },
-      "name": "熔岩弹簧",
-      "summary": "四秒内可跳跃两次，落地触发熔核溅射。",
-      "description": "在4秒内可连续施放两次，每段消耗12能量。每次朝前高跃最多7.15格，落地时触发熔核溅射。",
+      "name": "熔岩弹跃",
+      "summary": "层叠岩躯向前高跃越障，短时间内可连续施放两段，每次落地均会触发熔核迸溅。",
+      "description": "4秒内可连续施放2段（每段消耗12点能量），每次向前高跃至多7.15格，落地时触发「熔核迸溅」。",
       "cooldown": 8.5,
       "cost": 12,
       "interval": 20,
@@ -328,9 +326,9 @@
           "windupSource": "cast"
         }
       },
-      "name": "炽流喷口",
-      "summary": "支付生命喷出直线熔流，减速并引燃敌人。",
-      "description": "消耗45生命和10能量，喷出7×1.8格直线熔流，造成52/68/84/100/116（+35%法术强度）点魔法伤害，并减速45%、施加引燃，持续2.5秒。",
+      "name": "赤流喷涌",
+      "summary": "消耗部分生命向前喷射炽热熔流，减速并引燃路径上的敌人。",
+      "description": "消耗45点生命与10点能量，向前喷出7×1.8格的直线熔流，造成48/63/78/93/108（+32%法术强度）点魔法伤害，并施加持续2.5秒的45%减速与复合引燃。",
       "cooldown": 8,
       "cost": 10,
       "interval": 20,
@@ -339,10 +337,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 52,
-          "perRank": 16,
+          "amount": 48,
+          "perRank": 15,
           "adRatio": 0,
-          "apRatio": 0.35
+          "apRatio": 0.32
         },
         {
           "type": "buff",
@@ -355,7 +353,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "ignite",
-          "amount": 12,
+          "amount": 20,
           "duration": 50,
           "apRatio": 0.08
         }
@@ -411,9 +409,9 @@
           "windupSource": "area"
         }
       },
-      "name": "火山口大爆发",
-      "summary": "唤起中空熔池，持续灼伤并使敌人易伤。",
-      "description": "在11格内选定落点，0.6秒预警后形成外半径4格、内半径1.8格的中空熔池。熔池持续2.4秒，每0.8秒造成48/62/76/90/104（+24%法术强度）点魔法伤害，施加引燃与20%易伤。",
+      "name": "熔渊喷发",
+      "summary": "在目标区域唤起实心火山熔池，越靠近熔池中心每秒伤害越高，并施加引燃与易伤。",
+      "description": "在11格内选定落点，经0.6秒预警后唤起半径4格的实心火山熔池，持续3秒（每0.5秒结算一次）。熔池外圈每秒造成64/82/100/118/136（+34%法术强度）点魔法伤害，越靠近熔池中心每秒伤害越高，中心处最高提升80%（每秒至多115.2/147.6/180/212.4/244.8 + 61.2%法术强度），并持续施加复合引燃与15%易伤。",
       "cooldown": 19,
       "cost": 22,
       "interval": 20,
@@ -422,37 +420,37 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 48,
-          "perRank": 14,
+          "amount": 32,
+          "perRank": 9,
           "adRatio": 0,
-          "apRatio": 0.24
+          "apRatio": 0.17,
+          "centerDamageBonus": 0.8
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "ignite",
-          "amount": 12,
-          "duration": 30,
+          "amount": 20,
+          "duration": 40,
           "apRatio": 0.08
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "exposed",
-          "amount": 0.2,
-          "duration": 24
+          "amount": 0.15,
+          "duration": 20
         }
       ],
       "area": {
-        "shape": "ring",
+        "shape": "sphere",
         "anchor": "ground",
         "radius": 4,
         "outline": "#F28739",
         "delay": 12,
-        "duration": 60,
-        "every": 16,
+        "duration": 63,
+        "every": 10,
         "hit": "repeat",
-        "innerRadius": 1.8,
         "range": 11
       },
       "sounds": {

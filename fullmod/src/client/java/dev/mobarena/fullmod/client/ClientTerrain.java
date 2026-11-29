@@ -47,7 +47,7 @@ public final class ClientTerrain {
             String material = data.get("material").getAsString();
             JsonObject definition = ClientRoster.skill(hero, skill);
             boolean web = material.equals("cave_web") && hero.equals("cave_spider") && skill.equals("mine");
-            if (definition.isEmpty() || !web && !List.of("prismarine", "dark_prismarine", "packed_ice", "obsidian", "bamboo_block").contains(material))
+            if (definition.isEmpty() || !web && !List.of("prismarine", "dark_prismarine", "packed_ice", "obsidian", "bamboo_block", "cracked_stone_bricks", "stone_brick_wall").contains(material))
                 throw new IllegalArgumentException("Unknown temporary terrain binding");
             double radius = web ? data.get("radius").getAsDouble() : 0;
             if (web && (!Double.isFinite(radius) || radius <= 0 || radius > 64)) throw new IllegalArgumentException("Invalid web radius");
@@ -95,6 +95,42 @@ public final class ClientTerrain {
         Wall wall = WALLS.get(new Key(actor, serial));
         if (world == null || wall == null || wall.until <= world.getGameTime() || !wall.sample.material.equals(material)) return List.of();
         return sample(wall, world.getGameTime()).cells;
+    }
+
+    /** Returns true if pos is a server-owned temporary skill obstacle/wall (e.g. Stray ice wall, Elder Guardian wall). */
+    public static boolean isSkillObstacle(BlockPos pos) {
+        if (world == null || pos == null || WALLS.isEmpty()) return false;
+        double now = world.getGameTime();
+        for (Wall wall : WALLS.values()) {
+            if (wall.until <= now || wall.sample.web()) continue;
+            for (Vec3 pt : wall.sample.cells) {
+                if ((int) Math.floor(pt.x) == pos.getX()
+                        && (int) Math.floor(pt.y) == pos.getY()
+                        && (int) Math.floor(pt.z) == pos.getZ()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Client-side prediction match for Elder Guardian passing through its own temporary stone_brick_wall. */
+    public static boolean ownWallPassThrough(net.minecraft.world.entity.Entity entity, BlockPos pos) {
+        if (world == null || entity == null || pos == null || WALLS.isEmpty()) return false;
+        int actor = entity.getId();
+        double now = world.getGameTime();
+        for (Wall wall : WALLS.values()) {
+            if (wall.until <= now || wall.sample.actor != actor) continue;
+            if (!wall.sample.material.equals("stone_brick_wall")) continue;
+            for (Vec3 pt : wall.sample.cells) {
+                if ((int) Math.floor(pt.x) == pos.getX()
+                        && (int) Math.floor(pt.y) == pos.getY()
+                        && (int) Math.floor(pt.z) == pos.getZ()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static Sample sample(Wall wall, double frameTick) {

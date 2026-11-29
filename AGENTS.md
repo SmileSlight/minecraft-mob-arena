@@ -1,6 +1,10 @@
 # MobArena 开发交接
 
-## 当前交付 · 名册前两页技能
+## 当前交付 · 全名册技能打磨
+
+Fabric 0.9.0-alpha.7 覆盖全部 33 位英雄的动作、特效、地形影响、HUD 消耗角标与多项机制修正，见[本版改动与验证边界](docs/acceptance/v9/alpha7-full-roster-polish/README.zh-CN.md)。改招前先读[技能制作准则 v2.0](docs/design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md)；英雄 JSON 改动须同步 `catalog/default.json`。
+
+## 上次交付 · 名册前两页技能
 
 Fabric 0.9.0-alpha.6 的范围和启动说明见[阶段与特效验收](docs/acceptance/v9/two-roster-pages/README.zh-CN.md)。前两页按标准八人分页；蜜蜂 R 走独立的已验收路径。调整通用阶段前先核对已有的蓄力、引导与地面预警时钟。
 

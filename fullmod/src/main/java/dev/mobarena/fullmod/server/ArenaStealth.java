@@ -10,8 +10,8 @@ public final class ArenaStealth {
 
     public static boolean hidden(LivingEntity subject) {
         return subject instanceof ServerPlayer player && ArenaServer.active(player)
-                && "enderman".equals(ArenaServer.heroId(player)) && player.isInvisible()
-                && ArenaStatuses.has(player, "invisible");
+                && player.isInvisible()
+                && (ArenaStatuses.has(player, "invisible") || ArenaStatuses.has(player, "camouflage"));
     }
 
     public static boolean friendly(LivingEntity viewer, LivingEntity subject) {

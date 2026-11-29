@@ -13,6 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class SkeletonScreen extends Screen {
+    private static int lastPage = 0;
+    private static String lastSelected = "";
     private final boolean training;
     private final List<ItemStack> icons = new ArrayList<>();
     private ItemStack portrait;
@@ -28,7 +30,15 @@ final class SkeletonScreen extends Screen {
     SkeletonScreen(boolean training) {
         super(Component.literal(training ? "英雄训练" : "选择英雄"));
         this.training = training;
-        selected = training ? SkeletonClient.hero() : ClientRoster.visibleHeroes().stream().findFirst().orElse("skeleton");
+        if (training) {
+            selected = SkeletonClient.hero();
+        } else {
+            List<String> heroes = ClientRoster.visibleHeroes();
+            page = lastPage;
+            selected = (!lastSelected.isEmpty() && heroes.contains(lastSelected))
+                    ? lastSelected
+                    : heroes.stream().findFirst().orElse("skeleton");
+        }
         rebuildIcons();
     }
     private static ItemStack icon(String model) {
@@ -71,21 +81,25 @@ final class SkeletonScreen extends Screen {
             int count = Math.max(1, (panelHeight - 65) / 24);
             int pages = Math.max(1, (heroes.size() + count - 1) / count);
             page = Math.clamp(page, 0, pages - 1);
+            lastPage = page;
             for (int i = page * count; i < Math.min(heroes.size(), (page + 1) * count); i++) {
                 String hero = heroes.get(i);
                 addRenderableWidget(Button.builder(Component.literal(ClientRoster.name(hero)), b -> {
                     selected = hero;
+                    lastSelected = hero;
                     rebuildIcons();
                 }).bounds(left + 8, top + 29 + (i % count) * 24, 102, 20).build());
             }
             Button previous = addRenderableWidget(Button.builder(Component.literal("<"), b -> {
                 page--;
+                lastPage = page;
                 clearWidgets();
                 init();
             }).bounds(left + 8, bottom, 25, 20).build());
             previous.active = page > 0;
             Button next = addRenderableWidget(Button.builder(Component.literal(">"), b -> {
                 page++;
+                lastPage = page;
                 clearWidgets();
                 init();
             }).bounds(left + 84, bottom, 26, 20).build());
@@ -140,7 +154,7 @@ final class SkeletonScreen extends Screen {
             g.drawString(font, "英雄名册", left + 12, top + 12, 0xffd0ae74);
             g.fill(left + 115, top + 8, left + 116, top + panelHeight - 8, 0xff52605d);
         }
-        drawIcon(g, portrait, details, top + 9, 22, null, 0);
+        drawIcon(g, portrait, details, top + 9, 22, null, 0, selected, training);
         g.drawString(font, ClientRoster.name(selected) + (training ? " / 训练场" : ""), details + 29, top + 16, 0xffffdf9d);
         var definition = ClientRoster.hero(selected);
         var stats = ClientRoster.object(definition, "stats");
@@ -163,7 +177,7 @@ final class SkeletonScreen extends Screen {
             int contentHeight = iconSize + (showSkillLabels ? font.lineHeight + 2 : 0);
             int iconY = y + (cardHeight - contentHeight) / 2;
             drawIcon(g, icons.get(i), iconX, iconY, iconSize,
-                    training && state != null && state.active() && i > 0 ? state : null, i + 1);
+                    training && state != null && state.active() && i > 0 ? state : null, i + 1, selected, training);
             String label = switch (i) { case 0 -> "普攻"; case 1 -> "Q"; case 2 -> "W"; case 3 -> "E"; case 4 -> "R"; default -> "被动"; };
             if (showSkillLabels)
                 g.drawString(font, label, x + (cardWidth - font.width(label)) / 2, iconY + iconSize + 2, 0xffdfd4ae, false);
@@ -176,12 +190,14 @@ final class SkeletonScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         if (hovered >= 0) g.setTooltipForNextFrame(font, icons.get(hovered), mouseX, mouseY);
     }
-    private static void drawIcon(GuiGraphics g, ItemStack icon, int x, int y, int size, Wire.State state, int slot) {
+    private static void drawIcon(GuiGraphics g, ItemStack icon, int x, int y, int size, Wire.State state, int slot,
+                                 String hero, boolean activeVariant) {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(size / 16f, size / 16f);
         g.renderItem(icon, 0, 0);
         if (state != null) SkillBadges.draw(g, state, slot, 0, 0);
+        else if (slot >= 2 && slot <= 5) SkillBadges.drawCostForHero(g, hero, slot, 0, 0, 16, true, activeVariant);
         g.pose().popMatrix();
     }
     @Override public boolean isPauseScreen() { return false; }

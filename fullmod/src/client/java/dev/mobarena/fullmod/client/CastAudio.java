@@ -34,7 +34,19 @@ final class CastAudio {
             Map.entry("fang", new Voice("entity.rabbit.jump", "entity.player.attack.sweep", "entity.player.attack.crit", "block.note_block.hat")),
             Map.entry("magma", new Voice("entity.magma_cube.squish", "entity.magma_cube.jump", "entity.generic.burn", "block.lava.pop")),
             Map.entry("earth", new Voice("block.gravel.step", "entity.player.attack.strong", "block.deepslate.break", "block.note_block.basedrum")),
-            Map.entry("bamboo", new Voice("block.bamboo.step", "entity.player.attack.sweep", "block.bamboo_wood.hit", "block.note_block.xylophone")));
+            Map.entry("bamboo", new Voice("block.bamboo.step", "entity.player.attack.sweep", "block.bamboo_wood.hit", "block.note_block.xylophone")),
+            Map.entry("night", new Voice("entity.phantom.flap", "entity.phantom.swoop", "entity.phantom.bite", "block.amethyst_block.chime")),
+            Map.entry("gold", new Voice("item.armor.equip_gold", "entity.player.attack.sweep", "block.gilded_blackstone.break", "block.bell.use")),
+            Map.entry("crossbow", new Voice("item.crossbow.loading_end", "item.crossbow.shoot", "entity.firework_rocket.blast", "block.note_block.snare")),
+            Map.entry("siege", new Voice("entity.ravager.roar", "entity.ravager.attack", "block.anvil.land", "block.note_block.basedrum")),
+            Map.entry("stone", new Voice("entity.silverfish.ambient", "block.stone.break", "entity.silverfish.hurt", "block.deepslate.step")),
+            Map.entry("bone", new Voice("entity.skeleton.step", "entity.arrow.shoot", "entity.skeleton.hurt", "block.bone_block.break")),
+            Map.entry("slime", new Voice("entity.slime.squish", "entity.slime.jump", "block.slime_block.fall", "block.slime_block.step")),
+            Map.entry("web", new Voice("entity.spider.ambient", "entity.spider.step", "block.cobweb.break", "entity.player.attack.crit")),
+            Map.entry("frost", new Voice("entity.stray.ambient", "entity.arrow.shoot", "block.glass.break", "block.powder_snow.step")),
+            Map.entry("sculk", new Voice("entity.warden.sonic_charge", "entity.warden.sonic_boom", "block.sculk_shrieker.shriek", "block.sculk_sensor.clicking")),
+            Map.entry("wither", new Voice("entity.wither.ambient", "entity.wither.shoot", "entity.wither.break_block", "block.soul_sand.break")),
+            Map.entry("rot", new Voice("entity.zombie.ambient", "entity.player.attack.strong", "entity.zombie.attack_iron_door", "block.rooted_dirt.break")));
     private static final Map<Long, Tail> TAILS = new LinkedHashMap<>();
     private static final Map<Benefit, Long> BENEFIT_TICKS = new LinkedHashMap<>();
     private static final Map<Long, Contact> CONTACTS = new LinkedHashMap<>();

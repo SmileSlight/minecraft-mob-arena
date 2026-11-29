@@ -48,8 +48,8 @@ public final class SkillValues {
             case "bank" -> List.of(impact("direct", "slow", .35, 24), impact("bank", "root", 0, 20));
             case "feint" -> List.of(impact("direct", "slow", .2, 20), impact("fooled", "blind", 0, 24), impact("fooled", "slow", .35, 24));
             case "tear", "salvo" -> {
-                var ignite = impact("hit", "ignite", 14, 40);
-                ignite.addProperty("apRatio", .1);
+                var ignite = impact("hit", "ignite", 20, 40);
+                ignite.addProperty("apRatio", .08);
                 yield List.of(ignite, impact("return", "stun", 0, 16));
             }
             default -> List.of();

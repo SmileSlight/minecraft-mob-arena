@@ -6,8 +6,8 @@ from page_timing_fx_a_silk import apply_cave_charged, apply_cave_charged_status
 from vfx_scene_primitives import Mesh, layer
 
 
-BEE = {'attack': '#CF994D', 'control': '#94A474', 'benefit': '#A6D397'}
-BLAZE = {'attack': '#D5803E', 'control': '#8DBDCE', 'benefit': '#D5BC75'}
+BEE = {'attack': '#FFD447', 'control': '#6EFF82', 'benefit': '#4DFF73'}
+BLAZE = {'attack': '#FF7A18', 'control': '#6AE8FF', 'benefit': '#FFD447'}
 
 
 def _release(key, mesh, motion, role, **options):

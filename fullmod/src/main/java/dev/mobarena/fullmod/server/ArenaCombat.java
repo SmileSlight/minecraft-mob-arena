@@ -302,7 +302,7 @@ public final class ArenaCombat {
     }
     private Vec3 attackOrigin() {
         if (ArenaGeometry.usePlanar(owner))
-            return new Vec3(owner.getX(), ArenaCombatLayers.surface(owner) + owner.getEyeHeight() - .18, owner.getZ());
+            return new Vec3(owner.getX(), ArenaCombatLayers.surface(owner) + Math.min(1.05, owner.getEyeHeight() * .65), owner.getZ());
         return owner.getEyePosition().add(0, -.18, 0);
     }
 

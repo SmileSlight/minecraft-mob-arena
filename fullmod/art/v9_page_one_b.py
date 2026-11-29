@@ -49,8 +49,7 @@ RESTORE = {
     'ender_dragon': {
         'crystal': {'cast': ['v8-v7-dragon-crystal-free-amethyst-scales']},
         'breath': {'windup': ['v8-v7-dragon-breath-mouth-crystal-charge'],
-                   'field': ['v8-v7-dragon-breath-linked-voxel-stream', 'v8-v7-dragon-breath-boiling-purple-pool',
-                             'v8-v7-dragon-breath-torn-crystal-pool-rim']},
+                   'field': []},
         'landed_jaws': {'cast': ['v8-v7-dragon-jaws-black-ivory-interlocking-bite'],
                         'impact': ['v8-v7-dragon-jaws-white-fang-incision']},
         'sweep': {'cast': ['v8-v7-dragon-air-sweep-bilateral-wing-wakes', 'v8-v7-dragon-air-sweep-shed-crystal-scale']},

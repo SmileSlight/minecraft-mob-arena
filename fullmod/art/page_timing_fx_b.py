@@ -31,10 +31,10 @@ PROFILES = {
 }
 
 PALETTES = {
-    'creeper': ('#E7AF69', '#ACBE62', '#DED398'),
-    'drowned': ('#DAB77F', '#68C7D1', '#B8D69D'),
-    'elder_guardian': ('#DDA55F', '#5ABFBB', '#B9D498'),
-    'ender_dragon': ('#C393D6', '#9E85C9', '#C4D5A2'),
+    'creeper': ('#FF9B26', '#7CFF3B', '#B8FF6B'),
+    'drowned': ('#28E0FF', '#1CE8FF', '#58FFB2'),
+    'elder_guardian': ('#FF6B2B', '#2DE2D0', '#70FFE6'),
+    'ender_dragon': ('#D946FF', '#9B4DFF', '#FF8BFF'),
 }
 
 
@@ -304,8 +304,7 @@ def _dragon(k, rule, stages):
         stages['windup'] = [_socket('violet-throat-condensate',plume,'pulse',fromDragonMouth=True)]
         stages['cast'] = [_socket('dragon-mouth-condensate-releases',plume,'recoil',fromDragonMouth=True)]
         stages['field'] = [layer('living-breath-from-jaw-to-ground',_breath(),'wave','link',
-                                 fromDragonMouth=True,sourceSocket=True),
-                           layer('fractured-amethyst-pool',_crack(),space='field')]
+                                 fromDragonMouth=True,sourceSocket=True)]
         stages['impact'] = [layer('brittle-violet-scale',plume,'shatter','unit')]
     elif k == 'landed_jaws':
         # Teeth at the moving mouth remain small; the paired incisions describe the real forward cone.

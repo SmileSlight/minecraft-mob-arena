@@ -39,10 +39,28 @@ public final class ArenaFields {
     private static final int MAX_CELLS = 384, MAX_JOURNAL_BYTES = 1_048_576;
     private static final int MAX_TERRAIN_VIEWERS = 128, TERRAIN_AUDIENCE_INTERVAL = 10;
     private static final String EMPTY_TERRAIN = "{\"cells\":[]}";
-    private static final Set<String> COVER = Set.of("prismarine", "dark_prismarine", "packed_ice", "obsidian");
+    private static final Set<String> COVER = Set.of("prismarine", "dark_prismarine", "packed_ice", "obsidian", "cracked_stone_bricks", "stone_brick_wall");
+    private static volatile java.util.function.BiPredicate<net.minecraft.world.entity.Entity, BlockPos> clientWallPass;
     private static MinecraftServer server;
     private static Path journal;
     private static long wallSequence;
+
+    public static void setClientWallPass(java.util.function.BiPredicate<net.minecraft.world.entity.Entity, BlockPos> predicate) {
+        clientWallPass = predicate;
+    }
+
+    public static boolean clientOwnWallPassThrough(net.minecraft.world.entity.Entity entity, BlockPos pos) {
+        var pred = clientWallPass;
+        return pred != null && pred.test(entity, pos);
+    }
+
+    /** True when the given entity is the owning Elder Guardian of a temporary stone_brick_wall at pos. */
+    public static boolean ownWallPassThrough(ServerLevel level, net.minecraft.world.entity.Entity entity, BlockPos pos) {
+        if (level == null || entity == null || pos == null || CELLS.isEmpty()) return false;
+        Cell cell = CELLS.get(key(level, pos));
+        if (cell == null || !cell.owner.equals(entity.getUUID())) return false;
+        return cell.placed.is(net.minecraft.world.level.block.Blocks.STONE_BRICK_WALL) && cell.until > ArenaServer.now();
+    }
 
     /** Presentation leases only; actual surviving geometry always comes from CELLS. */
     private static final class TerrainScene {
@@ -199,6 +217,7 @@ public final class ArenaFields {
                 .is(TagKey.create(Registries.BLOCK, Identifier.parse(tag)));
     }
     public static Vec3 heading(ServerPlayer owner, JsonObject area) {
+        if (ArenaGeometry.usePlanar(owner)) return ArenaGeometry.basicHeading(owner, owner.getLookAngle());
         return num(area, "originHeight", -1) >= 0 ? owner.getLookAngle().normalize() : owner.getLookAngle().multiply(1, 0, 1).normalize();
     }
     static boolean nearTaggedWall(LivingEntity owner, String id) {
@@ -320,7 +339,7 @@ public final class ArenaFields {
                     String placedId = str(row, "placed", "air"); if (!COVER.contains(placedId)) continue;
                     var placed = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(placedId)).defaultBlockState();
                     // Load only journalled cells on recovery, never chunks while ordinary skills scan.
-                    if (level.getBlockState(pos).equals(placed)) level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    if (level.getBlockState(pos).is(placed.getBlock())) level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 }
             }
             Files.deleteIfExists(journal);
@@ -368,15 +387,18 @@ public final class ArenaFields {
                 if (x == 0 || z == 0 || x == width - 1 || z == width - 1)
                     columns.add(base.offset(first + x, 0, first + z));
         } else for (int x = 0; x < width; x++) columns.add(base.relative(side, first + x));
+        boolean pushUnits = "iceblind".equals(skill) || "packed_ice".equals(material);
         for (BlockPos low : columns) {
             if (!level.hasChunkAt(low) || level.getBlockState(low.below()).isAir()
-                    || !level.getEntitiesOfClass(LivingEntity.class, new AABB(low).expandTowards(0, height - 1, 0)).isEmpty()) continue;
+                    || !pushUnits && !level.getEntitiesOfClass(LivingEntity.class, new AABB(low).expandTowards(0, height - 1, 0)).isEmpty()) continue;
             boolean valid = true;
             for (int y = 0; y < height; y++) {
                 BlockPos pos = low.above(y);
+                BlockState current = level.getBlockState(pos);
+                boolean open = pushUnits ? (current.isAir() || current.canBeReplaced()) : current.isAir();
                 if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
                         || server.isUnderSpawnProtection(level, pos, owner) || CELLS.containsKey(key(level, pos))
-                        || !level.getBlockState(pos).isAir()) { valid = false; break; }
+                        || !open) { valid = false; break; }
             }
             if (!valid) continue;
             for (int y = 0; y < height; y++) {
@@ -388,9 +410,98 @@ public final class ArenaFields {
         if (planned.isEmpty() || CELLS.size() + planned.size() > MAX_CELLS || owned + planned.size() > 64) return null;
         for (var cell : planned) CELLS.put(key(level, cell.pos), cell);
         if (!persist()) { for (var cell : planned) CELLS.remove(key(level, cell.pos)); return null; }
+        if (pushUnits) pushEntitiesOutOfWall(level, planned, front);
         for (var cell : planned) level.setBlock(cell.pos, placed, 3);
         terrainScene(owner, skill, material, planned, releaseDirection, options);
         return Vec3.atBottomCenterOf(base);
+    }
+
+    /** Displaces any living units overlapping planned wall cells along the shortest unobstructed horizontal path. */
+    private static void pushEntitiesOutOfWall(ServerLevel level, List<Cell> planned, Direction front) {
+        if (planned.isEmpty()) return;
+        final double skin = 0.12;
+        var wallBoxes = new ArrayList<AABB>(planned.size());
+        var skinBoxes = new ArrayList<AABB>(planned.size());
+        AABB union = new AABB(planned.getFirst().pos);
+        for (Cell cell : planned) {
+            AABB b = new AABB(cell.pos);
+            wallBoxes.add(b);
+            skinBoxes.add(b.inflate(skin, 0.0, skin));
+            union = union.minmax(b);
+        }
+        Vec3 frontDir = new Vec3(front.getStepX(), 0, front.getStepZ());
+        Vec3[] dirs = {
+                frontDir, frontDir.scale(-1),
+                new Vec3(1, 0, 0), new Vec3(-1, 0, 0), new Vec3(0, 0, 1), new Vec3(0, 0, -1),
+                new Vec3(1, 0, 1).normalize(), new Vec3(-1, 0, 1).normalize(),
+                new Vec3(1, 0, -1).normalize(), new Vec3(-1, 0, -1).normalize()
+        };
+        var entities = level.getEntitiesOfClass(LivingEntity.class, union.inflate(1.5, 0.25, 1.5),
+                e -> e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand));
+        for (LivingEntity entity : entities) {
+            AABB box = entity.getBoundingBox();
+            AABB overlapCheck = box.inflate(0.02, -0.01, 0.02);
+            BlockPos nearestCell = null;
+            double nearestDistSqr = Double.POSITIVE_INFINITY;
+            for (int i = 0; i < wallBoxes.size(); i++) {
+                if (!overlapCheck.intersects(wallBoxes.get(i))) continue;
+                BlockPos p = planned.get(i).pos;
+                double d = entity.position().subtract(p.getX() + 0.5, entity.getY(), p.getZ() + 0.5).horizontalDistanceSqr();
+                if (d < nearestDistSqr) { nearestDistSqr = d; nearestCell = p; }
+            }
+            if (nearestCell == null) continue;
+            Vec3 fromCenter = new Vec3(entity.getX() - (nearestCell.getX() + 0.5), 0, entity.getZ() - (nearestCell.getZ() + 0.5));
+            Vec3 bestDest = null;
+            Vec3 bestDir = frontDir;
+            double bestScore = Double.POSITIVE_INFINITY;
+            for (Vec3 dir : dirs) {
+                double dist = clearWallDistance(box, skinBoxes, dir);
+                if (!Double.isFinite(dist) || dist > 12.0) continue;
+                Vec3 dest = entity.position().add(dir.x * dist, 0, dir.z * dist);
+                AABB destBox = box.move(dir.x * dist, 0, dir.z * dist);
+                BlockPos destPos = BlockPos.containing(dest);
+                if (!level.hasChunkAt(destPos) || !level.getWorldBorder().isWithinBounds(destBox)) continue;
+                if (!level.noCollision(entity, destBox)) continue;
+                boolean supported = !level.getBlockState(BlockPos.containing(dest.x, dest.y - 0.1, dest.z)).isAir()
+                        || !level.getBlockState(BlockPos.containing(dest.x, dest.y - 1.1, dest.z)).isAir();
+                double bias = fromCenter.dot(dir) > 0.001 ? -0.02 : (frontDir.dot(dir) > 0.5 ? -0.005 : 0.0);
+                double score = dist + (supported ? 0.0 : 4.0) + bias;
+                if (score < bestScore) { bestScore = score; bestDest = dest; bestDir = dir; }
+            }
+            if (bestDest == null) continue;
+            if (entity instanceof ServerPlayer player) {
+                if (!ServerMotion.nudgeOutOfWall(player, bestDest, bestDir)) {
+                    player.setPos(bestDest.x, bestDest.y, bestDest.z);
+                    player.setDeltaMovement(bestDir.scale(0.18).add(0, 0.06, 0));
+                    player.hurtMarked = true;
+                }
+            } else {
+                entity.setPos(bestDest.x, bestDest.y, bestDest.z);
+                entity.setDeltaMovement(bestDir.scale(0.18).add(0, 0.06, 0));
+                entity.hurtMarked = true;
+            }
+        }
+    }
+
+    private static double clearWallDistance(AABB box, List<AABB> skinBoxes, Vec3 dir) {
+        double dist = 0.0;
+        for (int iter = 0; iter < 24; iter++) {
+            AABB moved = box.move(dir.x * dist, 0, dir.z * dist);
+            AABB trim = new AABB(moved.minX, moved.minY + 0.01, moved.minZ, moved.maxX, moved.maxY - 0.01, moved.maxZ);
+            AABB hit = null;
+            for (AABB sb : skinBoxes) {
+                if (trim.intersects(sb)) { hit = sb; break; }
+            }
+            if (hit == null) return dist;
+            double stepX = dir.x > 1e-4 ? (hit.maxX - moved.minX) / dir.x
+                    : dir.x < -1e-4 ? (moved.maxX - hit.minX) / (-dir.x) : Double.POSITIVE_INFINITY;
+            double stepZ = dir.z > 1e-4 ? (hit.maxZ - moved.minZ) / dir.z
+                    : dir.z < -1e-4 ? (moved.maxZ - hit.minZ) / (-dir.z) : Double.POSITIVE_INFINITY;
+            double step = Math.min(stepX, stepZ);
+            if (!Double.isFinite(step) || step < 0) return Double.POSITIVE_INFINITY;
+            dist += step + 0.005;
+        }
+        return Double.POSITIVE_INFINITY;
     }
     public static Vec3 terrainRing(ServerPlayer owner, String material, Vec3 center, double radius, int duration, long now) {
         return terrainRing(owner, material, center, radius, duration, now, "");
@@ -442,7 +553,7 @@ public final class ArenaFields {
         long now = ArenaServer.now();
         refreshTerrain(now);
         List<BlockPos> actual = planned.stream().filter(cell -> CELLS.get(key(cell.world, cell.pos)) == cell && cell.world.hasChunkAt(cell.pos)
-                && cell.world.getBlockState(cell.pos).equals(cell.placed)).map(cell -> cell.pos).toList();
+                && cell.world.getBlockState(cell.pos).is(cell.placed.getBlock())).map(cell -> cell.pos).toList();
         if (actual.isEmpty()) return;
         if (TERRAIN_SCENES.size() >= MAX_CELLS) {
             var eldest = TERRAIN_SCENES.entrySet().iterator().next();
@@ -519,7 +630,7 @@ public final class ArenaFields {
         var live = scene.cells.stream().filter(pos -> {
             Cell cell = CELLS.get(key(scene.world, pos));
             return cell != null && cell.wall == scene.serial && cell.until > now
-                    && scene.world.hasChunkAt(pos) && scene.world.getBlockState(pos).equals(cell.placed);
+                    && scene.world.hasChunkAt(pos) && scene.world.getBlockState(pos).is(cell.placed.getBlock());
         }).toList();
         if (live.isEmpty()) return;
         AABB bounds = new AABB(live.getFirst());
@@ -549,7 +660,7 @@ public final class ArenaFields {
         for (Cell cell : CELLS.values()) if (TERRAIN_SCENES.containsKey(cell.wall)) {
             known.add(cell.wall);
             // Never discover geometry by scanning natural blocks or load a chunk for a visual check.
-            if (cell.until > now && cell.world.hasChunkAt(cell.pos) && cell.world.getBlockState(cell.pos).equals(cell.placed))
+            if (cell.until > now && cell.world.hasChunkAt(cell.pos) && cell.world.getBlockState(cell.pos).is(cell.placed.getBlock()))
                 actual.computeIfAbsent(cell.wall, ignored -> new ArrayList<>()).add(cell.pos);
         }
         for (var row : List.copyOf(TERRAIN_SCENES.entrySet())) {
@@ -591,13 +702,13 @@ public final class ArenaFields {
     /** Removes only an actual surviving enemy temporary-wall lease at this impact cell. */
     public static Vec3 breakWallAt(ServerPlayer owner, BlockPos pos) {
         var first = CELLS.get(key(owner.level(), pos));
-        if (first == null || first.owner.equals(owner.getUUID()) || !owner.level().getBlockState(first.pos).equals(first.placed)) return null;
+        if (first == null || first.owner.equals(owner.getUUID()) || !owner.level().getBlockState(first.pos).is(first.placed.getBlock())) return null;
         var other = owner.level().getServer().getPlayerList().getPlayer(first.owner); if (other != null && owner.isAlliedTo(other)) return null;
         restore(c -> c.wall == first.wall); return Vec3.atCenterOf(first.pos);
     }
     private static void restore(java.util.function.Predicate<Cell> predicate) {
         for (var cell : List.copyOf(CELLS.values())) if (predicate.test(cell)) {
-            if (cell.world.getBlockState(cell.pos).equals(cell.placed)) cell.world.setBlock(cell.pos, cell.before, 3);
+            if (cell.world.getBlockState(cell.pos).is(cell.placed.getBlock())) cell.world.setBlock(cell.pos, cell.before, 3);
             CELLS.remove(key(cell.world, cell.pos));
         }
         persist();

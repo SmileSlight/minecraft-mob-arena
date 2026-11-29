@@ -1,6 +1,6 @@
 {
   "name": "末地夜庭",
-  "description": "3.5秒内Q切换为高频折影。",
+  "description": "持续3.5秒，「虚空背刺」替换为短冷却、低消耗的「夜庭折影」。",
   "mechanic": "none",
   "kind": "form",
   "duration": 70,

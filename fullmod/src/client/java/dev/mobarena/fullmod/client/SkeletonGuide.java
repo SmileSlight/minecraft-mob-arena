@@ -92,6 +92,15 @@ final class SkeletonGuide {
         return Math.min((int)ClientRoster.number(skill,"maxRank",1),1+(level-required)/Math.max(1,(int)ClientRoster.number(skill,"levelStep",5)));
     }
     static int skillSlot(String model) {
+        if (model != null && model.startsWith("skill_icon/")) {
+            String hero = ClientRoster.heroOfModel(model);
+            String id = ClientRoster.skillOfModel(model, hero);
+            if (!id.isEmpty()) {
+                int s = (int) ClientRoster.number(ClientRoster.skill(hero, id), "slot", -1);
+                if (s >= 1 && s <= 4) return s + 1;
+                if (s == 0) return 6;
+            }
+        }
         return switch (ClientRoster.role(model)) { case "q" -> 2; case "w" -> 3; case "e" -> 4;
             case "r" -> 5; case "passive" -> 6; default -> 0; };
     }

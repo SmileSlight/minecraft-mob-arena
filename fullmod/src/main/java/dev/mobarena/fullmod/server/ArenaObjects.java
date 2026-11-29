@@ -50,7 +50,9 @@ public final class ArenaObjects implements AutoCloseable {
             this.world = owner.level(); this.casterHero = this.controllerHero = ArenaServer.heroId(owner);
             this.skill = skill; this.projectile = ProjectileRules.of(options, true); this.health = num(options, "health", 0);
             surface = kind.missile() ? ArenaCombatLayers.surface(owner) : ArenaCombatLayers.floor(owner, at);
-            this.direction = owner.getLookAngle().normalize(); this.born = now; this.options = options;
+            this.direction = kind.missile() && ArenaGeometry.usePlanar(owner)
+                    ? ArenaGeometry.basicHeading(owner, owner.getLookAngle()) : owner.getLookAngle().normalize();
+            this.born = now; this.options = options;
             this.remaining = num(options, "range", kind == Kind.BANK ? 12 : kind == Kind.FEINT ? 18 : 24);
             this.statuses = impacts(owner, kind, options);
         }
@@ -77,7 +79,11 @@ public final class ArenaObjects implements AutoCloseable {
         if (ACTIVE.size() >= 256 || owned.size() >= 12) return false;
         int serial = ArenaServer.nextCueSerial();
         double scatter = num(options, "scatter", 0);
-        Vec3 at = kind.missile() ? owner.getEyePosition() : scatter > 0 ? scatter(center, scatter, serial)
+        Vec3 at = kind.missile()
+                ? (ArenaGeometry.usePlanar(owner)
+                    ? new Vec3(owner.getX(), ArenaCombatLayers.surface(owner) + 1.0, owner.getZ())
+                    : owner.getEyePosition())
+                : scatter > 0 ? scatter(center, scatter, serial)
                 : center.add(0, kind == Kind.PAD ? 0 : .19, 0);
         var object = new ObjectState(serial, owner, kind, amount, at, now, options, skill); ACTIVE.put(object.id, object); owned.add(object.id);
         if (kind == Kind.HOP_BLOB) ServerMotion.launch(owner, .39, 12);
@@ -174,6 +180,14 @@ public final class ArenaObjects implements AutoCloseable {
             remove(object); return;
         }
         object.position = to; object.remaining -= distance;
+        // Detonate explosive missiles (Ghast Q tear & R salvo) when they reach their exact max range!
+        if (object.remaining <= .001) {
+            if (object.kind == Kind.TEAR || object.kind == Kind.SALVO) {
+                burst(object, object.redirected ? num(object.options, "returnMultiplier", 1.55)
+                        : num(object.options, "directMultiplier", 1), now);
+            }
+            remove(object);
+        }
     }
     private void impact(ObjectState object, LivingEntity victim, long now) {
         if (object.kind == Kind.FEINT) {
@@ -213,6 +227,7 @@ public final class ArenaObjects implements AutoCloseable {
             statusImpacts(object, victim, now);
         }
         ArenaServer.fx(controller, "object_burst:" + object.kind.name().toLowerCase(Locale.ROOT), object.position, Vec3.ZERO, 8);
+        ArenaServer.cue(object.caster, object.skill, Wire.CUE_IMPACT, object.id, object.position, object.direction, 16, 0);
     }
     private static void awardHit(ObjectState object, LivingEntity victim, long now) {
         var options = object.options;
@@ -355,10 +370,13 @@ public final class ArenaObjects implements AutoCloseable {
     }
     boolean deflect(long now) {
         if (!ArenaStatuses.canAttack(owner)) return false;
-        Vec3 from = owner.getEyePosition(), dir = owner.getLookAngle();
+        Vec3 from = owner.getEyePosition(), dir = ArenaGeometry.usePlanar(owner)
+                ? ArenaGeometry.basicHeading(owner, owner.getLookAngle()) : owner.getLookAngle();
         ObjectState selected = null; double best = 3.75;
         for (var object : ACTIVE.values()) {
-            if (!valid(object) || object.kind == Kind.BANK || !object.kind.missile() || object.redirected || object.controller.level() != owner.level() || !ArenaFields.recipient(object.controller, owner, "enemy")
+            if (!valid(object) || object.kind == Kind.BANK || !object.kind.missile() || object.redirected
+                    || !bool(object.options, "deflectable", true)
+                    || object.controller.level() != owner.level() || !ArenaFields.recipient(object.controller, owner, "enemy")
                     || ArenaGeometry.usePlanar(owner) && !ArenaCombatLayers.same(object.surface, owner)) continue;
             Vec3 delta = object.position.subtract(from); double along = delta.dot(dir);
             if (along < 0 || along >= best || delta.lengthSqr() - along * along > .64 || !ArenaFields.sight(owner, from, object.position)) continue;

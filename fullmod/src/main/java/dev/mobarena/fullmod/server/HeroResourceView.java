@@ -35,10 +35,10 @@ public final class HeroResourceView {
                     row.addProperty("bonusPercent", magazine.nextShotBoost() * 100);
                     text(row, "前三发散矢，最后一发终章礼炮；空仓后自动换弹。",
                             "银色槽为散矢，红金槽为最后一发礼炮。换弹期间可以移动和施法。"
-                                    + (magazine.nextShotBoost() > 0 ? "下一发受到滑步装填强化。" : ""));
+                                    + (magazine.nextShotBoost() > 0 ? "下一发受到「滑步快装」强化。" : ""));
                     resources.add(row);
                     if (magazine.salvo()) {
-                        var salvo = item("pillager_salvo", "灾厄礼炮齐射", "segments", magazine.salvoRounds(), magazine.salvoCapacity(),
+                        var salvo = item("pillager_salvo", "灾厄谢幕礼炮", "segments", magazine.salvoRounds(), magazine.salvoCapacity(),
                                 magazine.salvoRounds() == 1, "#E87252", "PillagerRuntime.salvo");
                         salvo.addProperty("segmentCount", magazine.salvoCapacity());
                         salvo.addProperty("state", "deployed");
@@ -51,37 +51,47 @@ public final class HeroResourceView {
                     double value = actor.resource();
                     double empower = actor.heroId.equals("piglin_brute") ? threshold(actor.hero, "full_anger", 85)
                             : effectResourceThreshold(obj(obj(actor.hero, "skills"), "defuse"), 85);
-                    var row = item(actor.heroId + "_rage", "怒气", "bar", value, actor.maximumResource(), value >= empower,
-                            actor.heroId.equals("charged_creeper") ? "#7DC9EB" : actor.heroId.equals("piglin_brute") ? "#EFAC62" : "#C1D878",
-                            "ArenaCombat.resource:rage");
+                    String resLabel = actor.heroId.equals("charged_creeper") ? "电能"
+                            : actor.heroId.equals("creeper") ? "火药" : "怒气";
+                    String resColor = actor.heroId.equals("charged_creeper") ? "#1B56FF"
+                            : actor.heroId.equals("creeper") ? "#4A4F57" : "#EFAC62";
+                    var row = item(actor.heroId + "_rage", resLabel, "bar", value, actor.maximumResource(), value >= empower,
+                            resColor, "ArenaCombat.resource:rage");
+                    row.addProperty("groundRing", true);
                     primary(row, actor, now);
                     row.add("thresholds", thresholds(empower));
                     if (actor.heroId.equals("creeper")) row.add("tickSeparators", thresholds(50));
-                    text(row, "攻击或受击积攒怒气，达到阈值强化技能。", "达到" + rounded(empower) + "点怒气后，"
-                            + (actor.heroId.equals("piglin_brute") ? "获得赤金狂呼。" : "此时施放" + (actor.heroId.equals("creeper") ? "高压壳" : "泄压黑盾") + "可强化下一次大招。"));
+                    String shortDesc = actor.heroId.equals("charged_creeper") ? "攻击或受击积攒电能，电能增长时伴随雷击，达到阈值强化技能。"
+                            : actor.heroId.equals("creeper") ? "攻击、受击或突进积攒火药，达到阈值强化技能。"
+                            : "攻击或受击积攒怒气，达到阈值强化技能。";
+                    String detailDesc = "达到" + rounded(empower) + "点" + resLabel + "后，"
+                            + (actor.heroId.equals("piglin_brute") ? "获得赤金狂呼。" : "此时施放" + (actor.heroId.equals("creeper") ? "「增压气壳」" : "「泄压雷障」") + "可强化下一次大招。");
+                    text(row, shortDesc, detailDesc);
                     resources.add(row);
                 }
                 case "ravager" -> {
                     double momentum = skills.roleE().ravagerMomentum();
                     double rate = skills.roleE().ravagerMomentumRate();
-                    var row = item("ravager_momentum", "蛮角冲势", "bar", momentum, 100,
-                            momentum >= 100, "#D4A969", "V8RoleERuntime.ravagerMomentum");
+                    var row = item("ravager_momentum", "摧城冲势", "bar", momentum, 100,
+                            momentum >= 100, momentum >= 100 ? "#FF9A36" : "#D89A48", "V8RoleERuntime.ravagerMomentum");
+                    row.addProperty("groundRing", true);
                     row.add("thresholds", thresholds(25, 50, 75));
                     row.addProperty("enabled", skills.resourceSkillEnabled("cracks"));
                     row.addProperty("regenPer5", Math.max(0, rate) * 5);
                     row.addProperty("decayPer5", Math.max(0, -rate) * 5);
-                    text(row, "挑击、挡箭与冲撞积势，满势强化下一次普攻或撞击。", "冲势上限100；纯移动每秒积攒10点，停步2秒后每秒衰减10点。挑击每命中一名敌方英雄获得25点，正面每挡下一次弹道获得35点，大招每撞到一名敌人获得30点。满势普攻或撞击消耗全部冲势，附加伤害与小幅击退。");
+                    text(row, "奔行、挑击与冲撞积势，满势强化下一次普攻或撞击。", "冲势上限100；纯移动每秒积攒10点，停步2秒后每秒衰减10点。挑击每命中一名敌方英雄获得25点，重蹄冲撞每命中一人获得20点，呼朋唤友自身每命中一人获得25点。满势普攻或撞击消耗全部冲势，附加伤害与小幅击退。");
                     resources.add(row);
                 }
                 case "skeleton_horse_rider" -> {
                     double momentum = skills.riderMomentum();
                     var row = item("rider_inertia", "驰骋势能", "bar", momentum * 100, 100,
                             momentum >= 1, "#D2F9FF", "V8RoleERuntime.riderMomentum");
+                    row.addProperty("groundRing", true);
                     row.addProperty("primary", false);
                     row.addProperty("mounted", true);
                     row.addProperty("bonusPercent", finite((skills.riderAttackMultiplier() - 1) * 100));
                     row.add("thresholds", thresholds(50, 100));
-                    text(row, "技能与奔跑积势，势能提供0至35%攻击力。", "纯移动每秒积攒8点，最多到50；雷蹄疾驰与技能命中可突破至100。满势首次普攻或冲撞附加14点破甲，受到硬控时势能立即清零。当前攻击力增幅为" + rounded((skills.riderAttackMultiplier() - 1) * 100) + "%。势能与能量分别结算。");
+                    text(row, "技能与奔跑积势，势能提供0至35%攻击力。", "纯移动每秒积攒8点，最多到50；「燎原旋矛」「幽冥掷矛」与「亡骑震蹄」命中可突破至100。满势首次普攻或技能命中附加14点破甲，受到硬控时势能立即清零。当前攻击力增幅为" + rounded((skills.riderAttackMultiplier() - 1) * 100) + "%。势能与能量分别结算。");
                     resources.add(row);
                 }
                 case "blaze" -> {
@@ -89,6 +99,7 @@ public final class HeroResourceView {
                     double hot = threshold(actor.hero, "heat_indicator_v6", 50), overheat = threshold(actor.hero, "cage", 90);
                     var row = item("blaze_heat", "热量", "bar", heat, actor.maximumResource(), heat >= overheat,
                             heat >= overheat ? "#FF5A3F" : heat >= hot ? "#FF9C44" : "#F8CF79", "ArenaCombat.resource:heat");
+                    row.addProperty("groundRing", true);
                     primary(row, actor, now);
                     row.add("thresholds", thresholds(hot, overheat));
                     row.addProperty("state", heat >= overheat ? "overheat" : heat >= hot ? "hot" : "cool");
@@ -99,11 +110,12 @@ public final class HeroResourceView {
                     double gold = actor.resource(), step = 20;
                     var row = item("piglin_battle_gold", "战斗金粒", "bar", gold, actor.maximumResource(), gold >= step,
                             "#F1CB56", "ArenaCombat.resource:piglin_battle_gold");
+                    row.addProperty("groundRing", true);
                     primary(row, actor, now);
                     row.addProperty("segmentCount", 5);
                     row.addProperty("stacks", Math.clamp((int)Math.floor(gold / step), 0, 5));
                     row.add("thresholds", thresholds(20, 40, 60, 80, 100));
-                    text(row, "普攻击杀赚金粒，易物或清算支付金粒。", "战斗金粒与商店金币完全独立。每满20点对应一档总清算；对黄金悬赏的目标发动清算时，会消耗全部金粒。");
+                    text(row, "普攻击杀赚金粒，易物或清算支付金粒。", "战斗金粒与商店金币完全独立。每满20点对应一档「堡垒大清算」；对黄金悬赏的目标发动清算时，会消耗全部金粒。");
                     resources.add(row);
                 }
                 case "panda" -> {
@@ -111,6 +123,7 @@ public final class HeroResourceView {
                     int maximum = maximumStacks(key, 3), count = ArenaStatuses.stacks(player, key);
                     var row = item("panda_tai_chi", "太极劲", "segments", count, maximum, count >= maximum,
                             statusColor(key, "#E1CE9C"), "status:panda_tai_chi_v6");
+                    row.addProperty("groundRing", true);
                     status(row, player, key, count, maximum);
                     text(row, "受近敌攻击积劲，满劲后反手出拳。", "当前" + count + "/" + maximum + "层；满层后下一次普攻释放太极重拳并消耗全部层数。");
                     resources.add(row);
@@ -135,7 +148,7 @@ public final class HeroResourceView {
                     int every = Math.clamp(integer(obj(obj(actor.hero, "skills"), "frost_third_hit"), "attackEvery", 3), 1, 16);
                     int progress = (int)Math.floorMod(skills.basicHitCount(), every);
                     boolean enabled = ArenaServer.level(player) > 0 && !ArenaStatuses.has(player, "break_passive");
-                    var row = item("stray_frost_cycle", "寒霜息", "segments", progress, every,
+                    var row = item("stray_frost_cycle", "凛霜吐息", "segments", progress, every,
                             enabled && progress == every - 1, "#A6E7F6", "ArenaSkills.basicHits%attackEvery");
                     row.addProperty("segmentCount", every); row.addProperty("hitsUntilProc", every - progress);
                     row.addProperty("enabled", enabled);
@@ -153,7 +166,7 @@ public final class HeroResourceView {
                 }
                 case "iron_golem" -> {
                     int steps = skills.healthResistanceSteps();
-                    var row = item("golem_damage_stage", "裂纹铁躯", "segments", steps, 4, steps >= 4,
+                    var row = item("golem_damage_stage", "百炼裂躯", "segments", steps, 4, steps >= 4,
                             "#BBD3BC", "ArenaSkills.healthResistanceSteps");
                     row.addProperty("segmentCount", 4);
                     row.addProperty("bonusArmor", finite(skills.healthResistance("armor")));
@@ -163,7 +176,7 @@ public final class HeroResourceView {
                     resources.add(row);
                 }
                 case "warden" -> targets(resources, player, actor.hero, "sculk_echo", "声纹", 3,
-                        "叠满声纹后可触发强化追猎或音爆。", "敌人身上有两层声纹时可被循声索拉回，三层时可被贯岩音爆锁定。净化负面状态可清除声纹。");
+                        "叠满声纹后可触发强化追猎或音爆。", "敌人身上有两层声纹时可被「循声索命」拉回，三层时可被「贯岩灭世音爆」锁定。净化负面状态可清除声纹。");
                 case "cave_spider" -> targets(resources, player, actor.hero, "poison", "毒伤", 4,
                         "敌方毒层越高，毒爆联动越强。", "毒伤最多叠加四层。叠满后使敌人受到破坏和重伤，净化负面状态可清除毒伤。");
                 default -> { }

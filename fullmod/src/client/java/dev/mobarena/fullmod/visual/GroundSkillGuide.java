@@ -185,28 +185,34 @@ final class GroundSkillGuide {
     }
 
     void channel(Vec3 start, Vec3 end, double halfWidth, Vec3 direction, boolean arrow) {
-        if (start.subtract(end).horizontalDistanceSqr() < .0004) return;
+        double distance = end.subtract(start).horizontalDistance();
+        if (distance < .02) return;
         Vec3 side = side(direction);
-        strip(start, end, side, halfWidth);
+        // LOL-style sleek pointed arrowhead tip (ZERO blunt flat rectangular cap at the far end!)
+        double arrowLength = Math.min(distance * .32, Math.clamp(halfWidth * 1.75, .65, 1.65));
+        Vec3 shoulders = end.subtract(direction.scale(arrowLength));
         Vec3 offset = side.scale(halfWidth);
-        line(start.add(offset), end.add(offset), false);
-        line(start.subtract(offset), end.subtract(offset), false);
-        line(start.add(offset), start.subtract(offset), false);
-        line(end.add(offset), end.subtract(offset), false);
-        if (arrow) {
-            double distance = end.subtract(start).horizontalDistance();
-            double arrowLength = Math.min(distance * .36, Math.clamp(halfWidth * 1.8, .48, 1.25));
-            Vec3 shoulders = end.subtract(direction.scale(arrowLength));
-            Vec3 arrowSide = side.scale(halfWidth * .7);
-            Vec3 left = shoulders.add(arrowSide), right = shoulders.subtract(arrowSide);
-            area(surface(left), surface(right), surface(end), surface(end), argb(CYAN, 72), argb(RETICLE, 212));
-            outline(surface(left), surface(end));
-            outline(surface(right), surface(end));
-            Vec3 railStart = end.subtract(direction.scale(Math.min(distance * .52, arrowLength * 3)));
-            Vec3 railEnd = end.subtract(direction.scale(arrowLength * .52));
-            Vec3 outer = side.scale(halfWidth * .82), inner = side.scale(halfWidth * .34);
-            stroke(surface(railStart.add(outer)), surface(railEnd.add(inner)), .026, argb(RETICLE, 146));
-            stroke(surface(railStart.subtract(outer)), surface(railEnd.subtract(inner)), .026, argb(RETICLE, 146));
+        Vec3 wingOffset = side.scale(halfWidth * 1.18);
+        // Tapered translucent shaft from start -> shoulders
+        strip(start, shoulders, side, halfWidth);
+        line(start.add(offset), shoulders.add(offset), false);
+        line(start.subtract(offset), shoulders.subtract(offset), false);
+        // Sleek LOL chevron flare + pointed tip at end!
+        Vec3 leftWing = shoulders.add(wingOffset), rightWing = shoulders.subtract(wingOffset);
+        Vec3 sLeft = surface(shoulders.add(offset)), sRight = surface(shoulders.subtract(offset));
+        Vec3 wLeft = surface(leftWing), wRight = surface(rightWing), tip = surface(end);
+        area(wLeft, wRight, tip, tip, argb(CYAN, 78), argb(RETICLE, 224));
+        outline(sLeft, wLeft);
+        outline(sRight, wRight);
+        outline(wLeft, tip);
+        outline(wRight, tip);
+        // Inner glowing center directional chevrons inside the shaft
+        if (distance > 1.8) {
+            Vec3 c1 = end.subtract(direction.scale(arrowLength * 1.65));
+            Vec3 c2 = end.subtract(direction.scale(arrowLength * .82));
+            Vec3 inner = side.scale(halfWidth * .55);
+            stroke(surface(c1.add(inner)), surface(c2), .030, argb(RETICLE, 165));
+            stroke(surface(c1.subtract(inner)), surface(c2), .030, argb(RETICLE, 165));
         }
     }
 

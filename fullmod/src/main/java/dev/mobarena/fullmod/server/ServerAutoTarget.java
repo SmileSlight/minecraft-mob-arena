@@ -131,16 +131,17 @@ public final class ServerAutoTarget {
                     continue;
                 }
                 if (area.has("advance")) {
-                    if (SkillShapeGeometry.advanceCanHit(area, owner.position(), target.position())) return delta.normalize();
+                    if (SkillShapeGeometry.advanceCanHit(area, owner.position(), target.position())) return delta.multiply(1, 0, 1).normalize();
                 } else if (anchor.equals("follow") || anchor.equals("fixed")) {
-                    Vec3 facing = SkillShapeGeometry.facingForArm(area, delta.normalize());
+                    Vec3 facing = SkillShapeGeometry.facingForArm(area, delta.multiply(1, 0, 1).normalize());
                     if (ArenaFields.inside(owner, area, from, from, facing, target, ArenaCombatLayers.surface(owner)))
                         return facing;
                 } else {
                     boolean lock = anchor.equals("lock");
                     boolean inRange = ArenaGeometry.usePlanar(owner) && lock
                             ? ArenaGeometry.centerInRange(owner, target, range, crossLayers) : delta.length() <= range + .7;
-                    if (inRange && (!lock || firstActor(owner, target, owner.getEyePosition(), center, .15, crossLayers))) return delta.normalize();
+                    if (inRange && (!lock || firstActor(owner, target, owner.getEyePosition(), center, .15, crossLayers)))
+                        return ArenaGeometry.usePlanar(owner) ? delta.multiply(1, 0, 1).normalize() : delta.normalize();
                 }
             }
         }

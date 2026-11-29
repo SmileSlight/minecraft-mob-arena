@@ -31,9 +31,11 @@ abstract class AutoAimSlotMixin {
         boolean admin = actual.getContainerSlot() == 7 && model.equals("upgrade")
                 || actual.getContainerSlot() == 8 && model.equals("exit");
         if (!auto && !admin && (token == null || actual.getContainerSlot() != token.slot)) return;
+        boolean creativeHotbar = client.screen instanceof CreativeModeInventoryScreen
+                && actual.getContainerSlot() >= 0 && actual.getContainerSlot() < 9;
         boolean personal = client.screen instanceof InventoryScreen
-                || client.screen instanceof CreativeModeInventoryScreen creative && creative.isInventoryOpen();
-        if (personal && type == ClickType.PICKUP && (button == 0 || button == 1)
+                || client.screen instanceof CreativeModeInventoryScreen creative && (creative.isInventoryOpen() || creativeHotbar);
+        if (personal && (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE) && (button == 0 || button == 1)
                 && client.screen instanceof AbstractContainerScreen<?> screen && screen.getMenu().getCarried().isEmpty()) {
             if (admin) ControlItemActions.activate(actual.getItem());
             else {

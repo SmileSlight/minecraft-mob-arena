@@ -1,6 +1,6 @@
 {
   "name": "溺尸",
-  "description": "自造潮汐区巡礁的硬辅，以投锚先手、激流接近和团队黑盾护阵；离水偏笨重，引雷三叉戟易被打断。",
+  "description": "借潮汐掌控战场的深海战辅。投掷海锚先手留人、铺设潮汐水域，借激流远跃切入或以返潮黑盾净化全队，最终高举三叉戟引落滚滚天雷。",
   "icon": "TRIDENT",
   "hidden": false,
   "skins": [
@@ -74,9 +74,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "巡礁",
-      "summary": "在水、礁石或自己的潮汐区中回蓝并短暂加速。",
-      "description": "踏足水体、海晶礁石或自身Q/E留下的4秒临时潮汐区时，每2秒回复10法力并加速20%，持续1.5秒。",
+      "name": "暗潮巡游",
+      "summary": "身处水域、海晶礁石或己方潮汐区时，周期性回复法力并获得加速。",
+      "description": "踏足水体、海晶礁石或自身技能留下的潮汐区时，每2秒回复10点法力并获得20%加速，持续1.5秒。",
       "trigger": "pulse",
       "input": "aimed",
       "cooldown": 0,
@@ -154,7 +154,7 @@
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 8,
+          "windupTicks": 5,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -168,9 +168,9 @@
           "windupSource": "area"
         }
       },
-      "name": "掷锚戟",
-      "summary": "单发投锚，拉扯、伤害并缠绕落点敌人，留下潮汐区。",
-      "description": "向10格内半径2.5格区域投出单发三叉戟，0.4秒后向中心拉扯敌人，造成60/78/96/114/132（+42%攻击力）物理伤害，缠绕0.8秒。落地留下4秒潮汐区。",
+      "name": "深海掷锚",
+      "summary": "沿直线掷出三叉戟锚链，将路径敌人拉回并缠绕，同时留下潮汐区。",
+      "description": "向前方10.5格、宽1.8格的直线投出三叉戟，0.25秒后将路径上的敌人拉向自身，造成60/78/96/114/132（+42%攻击力）点物理伤害与0.8秒缠绕，并留下持续4秒的潮汐区。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 7.5,
@@ -200,15 +200,17 @@
         }
       ],
       "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "range": 10,
-        "radius": 2.5,
-        "delay": 8,
-        "duration": 9,
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 10.5,
+        "width": 1.8,
+        "radius": 0.9,
+        "originHeight": 0.55,
+        "delay": 5,
+        "duration": 6,
         "every": 1,
         "hit": "once",
-        "outline": "#56C7A9"
+        "outline": "#1CE8FF"
       },
       "linkedPassive": "drowned_tide_v6",
       "sounds": {
@@ -247,9 +249,9 @@
           "windupSource": "cast"
         }
       },
-      "name": "激流突",
-      "summary": "单段前突；从水中或潮汐区起跳更远，擦伤减速。",
-      "description": "向前突进4格，擦过的敌人减速20%，持续0.8秒。从水中或自己的潮汐区起跳时，突进距离延长至5格，并使自身移速提高20%，持续1.2秒。",
+      "name": "激流破浪",
+      "summary": "向前突进并减速擦碰的敌人；从水中或潮汐区起跳时跃得更远并获得加速。",
+      "description": "向前突进4格，使沿途擦碰的敌人减速20%，持续0.8秒。若从水中或己方潮汐区起跳，突进距离延长至7格，并在落地后获得20%加速，持续1.2秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 8,
@@ -286,7 +288,7 @@
       "movementRangeScale": 1,
       "travel": {
         "distance": 4,
-        "waterDistance": 5,
+        "waterDistance": 7,
         "waterAreaSkill": "drowned_tide_v6",
         "ticks": 6,
         "arc": 0.2,
@@ -338,9 +340,9 @@
           "windupSource": "cast"
         }
       },
-      "name": "返潮护盾",
-      "summary": "震退近敌，为自己和友军净软控、回血，为友军施加黑盾。",
-      "description": "击退半径3.8格内敌人并留下4秒潮汐区。为自身与友军净除软控制，回复45/60/75/90/105（+22%法术强度）生命，并为友军施加130点免控黑盾，持续3秒。",
+      "name": "返潮圣盾",
+      "summary": "震退周围敌人并铺开潮汐区，为自身与友军净化软控、回复生命并赋予友军免控黑盾。",
+      "description": "震退周围3.8格内的敌人并留下半径扩大一倍（5格）、持续4秒的大范围潮汐区。同时净化自身与范围内友军的软控制，回复45/60/75/90/105（+22%法术强度）点生命，并为友军施加130点免控黑盾，持续3秒。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 11,
@@ -401,7 +403,8 @@
       "sounds": {
         "windup": "",
         "release": ""
-      }
+      },
+      "linkedAreaScale": 2.0
     },
     "surge": {
       "slot": 4,
@@ -434,9 +437,9 @@
           "windupSource": "channel"
         }
       },
-      "name": "引雷三叉戟",
-      "summary": "引导连锁雷击，在最多三名敌人间弹射并减速。",
-      "description": "引导3秒，每0.75秒发出一轮雷击，在最多3名敌人间弹射。每轮造成78/100/122/144/166（+45%法术强度）魔法伤害并减速35%，持续1.5秒。",
+      "name": "召雷三叉戟",
+      "summary": "高举三叉戟持续引导天雷，在多名敌人之间弹射伤害并造成减速。",
+      "description": "引导3秒，每0.75秒唤下一道连锁闪电，在至多3名敌人之间弹射，每轮造成78/100/122/144/166（+45%法术强度）点魔法伤害与35%减速，持续1.5秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 19,
@@ -471,9 +474,9 @@
       }
     },
     "drowned_tide_v6": {
-      "name": "潮汐区",
-      "summary": "掷锚戟与返潮护盾留下可供溺尸游猎的潮汐区。",
-      "description": "掷锚戟与返潮护盾留下持续4秒的潮汐区。踏在区域内可触发巡礁，从中使用激流突可跃得更远。",
+      "name": "暗潮巡游 · 潮汐区",
+      "summary": "技能落点留下的潮汐水域，可触发被动并强化激流突进。",
+      "description": "「深海掷锚」与「返潮圣盾」会在落点留下持续4秒的潮汐区，供自身触发「暗潮巡游」与强化「激流破浪」。",
       "trigger": "linked_area",
       "area": {
         "shape": "sphere",

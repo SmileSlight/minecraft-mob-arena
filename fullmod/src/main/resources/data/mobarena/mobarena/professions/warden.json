@@ -1,6 +1,6 @@
 {
   "name": "坚守者",
-  "description": "感知附近移动敌人并叠加声纹的深暗重坦。幽匿听井持续伤敌、叠声纹并致盲，循声索拉回目标，贯岩音爆沿满层声纹目标方向蓄起锥形真伤；潜行或静音地表可避开声纹监听。",
+  "description": "凭声波猎杀猎物的深暗之域重装梦魇。即使不动一兵一卒，周围奔行的脚步也会不断叠高声纹；一旦声纹锁定，循声强拽与无视岩壁的灭世音爆将令猎物无处遁形。",
   "icon": "SCULK_CATALYST",
   "hidden": false,
   "skins": [
@@ -74,9 +74,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "听声辨位",
-      "summary": "监听移动敌人叠声纹；潜行与静音表面可避开。",
-      "description": "每秒监听6格内未潜行且未立于羊毛、地毯等静音表面的移动敌人，叠1层声纹；最高3层，持续6秒。",
+      "name": "深暗回响",
+      "summary": "自动监听附近移动的敌人叠加声纹；保持潜行或立于静音方块可避开感知。",
+      "description": "每秒感知周围6格内未处于潜行、且未站在羊毛或地毯等静音地表上的移动敌人，为其叠加1层「声纹」（持续6秒，最多3层）。",
       "trigger": "area",
       "cooldown": 0,
       "cost": 0,
@@ -114,6 +114,29 @@
             ]
           }
         ]
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "sculk",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
       }
     },
     "tap": {
@@ -128,13 +151,27 @@
             "durationMs": 180
           }
         },
-        "castWindup": 1,
+        "castWindup": 6,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 6,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "sculk",
+          "origin": "core",
+          "windupSource": "cast"
+        }
       },
-      "name": "裂地叩",
-      "summary": "周围震击，叠声纹并短暂沉默。",
-      "description": "震荡周围3.2格，造成75/96/117/138/159（+48%攻击力）点物理伤害，叠加1层声纹并沉默0.75秒。",
+      "name": "撼地盲叩",
+      "summary": "猛击地面震荡周围敌人，叠加一层声纹并造成短暂沉默。",
+      "description": "重叩地面震荡周围3.2格内的敌人，造成75/96/117/138/159（+48%攻击力）点物理伤害，叠加1层「声纹」并施加0.75秒沉默。",
       "trigger": "cast",
       "cooldown": 5,
       "cost": 8,
@@ -182,13 +219,27 @@
             "durationMs": 180
           }
         },
-        "castWindup": 1,
+        "castWindup": 5,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "sculk",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
       "name": "幽匿听井",
-      "summary": "持续听井伤敌叠声纹并致盲。",
-      "description": "在10格内开辟半径3格的听井，持续2秒。听井每秒对未站在静音地表的敌人造成26/36/46/56/66（+15%法术强度）点魔法伤害，叠加1层声纹并致盲0.6秒。",
+      "summary": "开辟一片共鸣听井，持续伤害非静音地表的敌人、叠加声纹并使其致盲。",
+      "description": "在10格内开辟半径3格、持续2秒的幽匿听井，每秒对未站在静音地表的敌人造成26/36/46/56/66（+15%法术强度）点魔法伤害，叠加1层「声纹」并施加0.6秒致盲。",
       "trigger": "cast",
       "cooldown": 9.5,
       "cost": 11,
@@ -270,13 +321,27 @@
             "durationMs": 100
           }
         },
-        "castWindup": 1,
+        "castWindup": 5,
         "castRecovery": 3,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "sculk",
+          "origin": "core",
+          "windupSource": "cast"
+        }
       },
-      "name": "循声索",
-      "summary": "拉回两层声纹目标；满层追加恐惧。",
-      "description": "将至少有2层声纹的目标拉向自身，并使其减速35%，持续1.2秒。若目标已有3层声纹，额外施加0.6秒恐惧。",
+      "name": "循声索命",
+      "summary": "将叠有两层以上声纹的猎物强行拽向自身并减速；满层声纹时追加恐惧。",
+      "description": "锁定带有至少2层「声纹」的目标将其拉向自身，并施加持续1.2秒的35%减速；若目标已叠满3层「声纹」，额外施加0.6秒恐惧。",
       "trigger": "cast",
       "cooldown": 9,
       "cost": 10,
@@ -329,11 +394,25 @@
         },
         "castWindup": 0,
         "castRecovery": 8,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 30,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "sculk",
+          "origin": "core",
+          "windupSource": "channel"
+        }
       },
-      "name": "贯岩音爆",
-      "summary": "沿满层声纹目标方向蓄音，向前方锥形区域释放贯岩音爆。",
-      "description": "朝带有3层声纹的目标蓄音1.5秒，硬控制可打断蓄音。随后朝前方12格、55度的锥形区域释放贯墙音爆，造成185/235/285/335/385（+55%法术强度）点真实伤害，并恐惧1.6秒。音爆消耗命中敌人的声纹。",
+      "name": "贯岩灭世音爆",
+      "summary": "朝满层声纹猎物蓄力聚音，轰出无视地形墙体的锥形真实伤害音爆并造成长时间恐惧。",
+      "description": "锁定带有3层「声纹」的目标方向高韧性蓄音1.5秒（仅硬控可打断），随后朝前方12格、55°锥形区域轰出贯穿岩壁的毁灭音爆，消耗命中敌人的「声纹」，造成185/235/285/335/385（+55%法术强度）点真实伤害与1.6秒恐惧。",
       "trigger": "cast",
       "cooldown": 18,
       "cost": 20,
@@ -417,7 +496,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 4,
+        "activeTicks": 2,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "heavy",
+        "soundFamily": "sculk",
+        "origin": "core",
+        "windupSource": "basic"
+      },
+      "castWindup": 4,
+      "castRecovery": 3
     }
   },
   "id": "warden",

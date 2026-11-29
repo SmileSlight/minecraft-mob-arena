@@ -1,6 +1,6 @@
 {
   "name": "蠹虫",
-  "description": "贴墙或借石面潜行的战术辅助。让侦查蠹虫追咬敌人，再用断层持续削减敌人的职业资源。",
+  "description": "潜藏岩缝蚕食灵能的诡诈战术辅助。贴墙踏石即可隐入暗处，驱使虫群与碎岩利颚不断抽干敌方蓝量与怒气，再以震砖聚敌和长轴大断层瓦解对手施法循环。",
   "icon": "FLINT",
   "hidden": false,
   "skins": [
@@ -73,9 +73,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "石纹匿",
-      "summary": "贴墙或站在石面时潜行，可隐匿、回能并加速。",
-      "description": "在实心墙1格内或石质地表进入潜行，回复10点能量、获得25%加速2秒，并潜行隐匿2.5秒。每5秒一次。",
+      "name": "岩纹潜匿",
+      "summary": "贴近墙体或踏在石质地表潜行时，回复能量、获得加速并进入潜行隐蔽。",
+      "description": "在实心墙1格内或石质地表按下潜行时，立即回复10点能量、获得25%加速（持续2秒），并进入持续2.5秒的潜行。冷却时间5秒。",
       "trigger": "sneak",
       "slot": 0,
       "cooldown": 5,
@@ -116,6 +116,29 @@
             "value": 1
           }
         ]
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "stone",
+          "origin": "mouth",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
       }
     },
     "gnaw": {
@@ -131,11 +154,25 @@
         },
         "castWindup": 0,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "stone",
+          "origin": "mouth",
+          "windupSource": "charge"
+        }
       },
-      "name": "碎岩颚",
-      "summary": "蓄力啃咬并使目标流失资源，贴墙或石面追加伤害。",
-      "description": "啃咬周围2.4格，造成54/72/90/108/126（+42%攻击力）点物理伤害，附加2.5秒资源流失。贴墙或石面追加28/36/44/52/60点魔法伤害。最多蓄力1.75秒，倍率1至1.7倍。",
+      "name": "蚀灵碎颚",
+      "summary": "蓄力啃咬周围敌人并使其持续流失资源；贴墙或立于石面时追加魔法伤害。",
+      "description": "蓄力至多1.75秒（倍率1至1.7倍），啃咬周围2.4格内的敌人，造成54/72/90/108/126（+42%攻击力）点物理伤害并施加2.5秒资源流失；若自身贴墙或立于石质地表，额外追加28/36/44/52/60点魔法伤害。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 5.5,
@@ -214,11 +251,25 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "stone",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
-      "name": "缝隙唤蠹",
-      "summary": "钻出两只侦查蠹虫，持续攻击并削减敌人的职业资源。",
-      "description": "朝前方召唤两只侦查蠹虫，各有75点生命，持续7秒。每只蠹虫每秒可攻击一次，命中造成16点物理伤害，并使目标流失4点职业资源。",
+      "name": "岩隙虫群",
+      "summary": "唤出两只侦查蠹虫追咬敌人，每次撕咬均会削减目标的职业资源。",
+      "description": "向前方唤出2只拥有75点生命的侦查蠹虫，持续7秒。每只蠹虫每秒撕咬一次，造成16点物理伤害并使目标流失4点职业资源。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 9,
@@ -258,11 +309,25 @@
         },
         "castWindup": 0,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 8,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "stone",
+          "origin": "feet",
+          "windupSource": "area"
+        }
       },
-      "name": "震砖掀",
-      "summary": "震裂地砖，将敌人拉拢并击飞打断引导。",
-      "description": "8格内选定半径2.2格地面，0.4秒后将敌人拉向中心并击飞0.65秒。",
+      "name": "掀砖地陷",
+      "summary": "震翻目标区域地砖，短暂延迟后将敌人拉向中心并击飞。",
+      "description": "选定8格内半径2.2格的地面，经0.4秒预警后掀翻岩层，将范围内敌人拉向中心并击飞0.65秒。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 10,
@@ -307,11 +372,25 @@
         },
         "castWindup": 1,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "stone",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
-      "name": "石隙大断层",
-      "summary": "以目标为中心震裂椭圆形断层，使范围内的敌人持续流失职业资源。",
-      "description": "选中8格内的敌人，以其脚下为中心沿施法方向震出长12格、宽1.5格的椭圆形断层。脚下位于断层内的敌人受到92/118/144/170/196（+50%法术强度）点魔法伤害，减速30%，持续1.5秒，并在3.5秒内每秒流失12点职业资源。",
+      "name": "地脉崩裂",
+      "summary": "以目标脚下为中心震开狭长椭圆断层，伤害、减速范围内敌人并持续抽干其职业资源。",
+      "description": "锁定8格内一名敌人，以其脚下为中心沿施法方向震开长12格、宽1.5格的椭圆断层。断层内的敌人受到92/118/144/170/196（+50%法术强度）点魔法伤害与持续1.5秒的30%减速，并在3.5秒内每秒流失12点职业资源。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 17,
@@ -386,7 +465,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "normal",
+        "soundFamily": "stone",
+        "origin": "mouth",
+        "windupSource": "basic"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "silverfish",

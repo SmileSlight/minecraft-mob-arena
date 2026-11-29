@@ -30,7 +30,7 @@ final class LivingHealthBars {
     private static final int SELF = 0, ALLY = 1, ENEMY = 2, EMPTY = 3;
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("mobarena", "textures/gui/overhead_health.png");
     private record Bar(Vec3 position, boolean aboveName, float fraction, float shieldFraction, int row,
-                       FormattedCharSequence text, int textWidth) {}
+                       FormattedCharSequence text, int textWidth, PillagerClient.AmmoView pillagerAmmo) {}
     private static final RenderStateDataKey<List<Bar>> FRAME = RenderStateDataKey.create();
     private static final int MAX_BARS = 256;
     private static boolean initialized;
@@ -93,10 +93,13 @@ final class LivingHealthBars {
                     anchor = new Vec3(name.x, Math.max(anchor.y, nameY), name.z);
                 }
             }
+            PillagerClient.AmmoView pillagerAmmo = entity instanceof Player
+                    && "pillager".equals(HeroAppearance.all().get(entity.getId()))
+                    ? PillagerClient.ammoView(entity.getId()) : null;
             bars.add(new Bar(entity.getPosition(partial).add(anchor), aboveName,
                     Math.clamp(hp / maximum, 0, 1), shieldFraction, relation(client.player, entity),
                     text.isEmpty() ? FormattedCharSequence.EMPTY : Component.literal(text).getVisualOrderText(),
-                    text.isEmpty() ? 0 : client.font.width(text)));
+                    text.isEmpty() ? 0 : client.font.width(text), pillagerAmmo));
         }
         context.worldState().setData(FRAME, List.copyOf(bars));
     }
@@ -131,6 +134,50 @@ final class LivingHealthBars {
             if (bar.shieldFraction > 0)
                 context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) ->
                         quad(pose, buffer, -27, 3.5f, -27 + 54 * bar.shieldFraction, 5, 0xffc9e9f1));
+            if (bar.pillagerAmmo != null) {
+                var ammo = bar.pillagerAmmo;
+                float top = bar.shieldFraction > 0 ? 6.2f : 4.2f;
+                float bottom = top + 4.4f;
+                context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
+                    // Outer dark steel casing bar (LOL Graves-style 4-shell rack directly beneath overhead HP bar)
+                    quad(pose, buffer, -28f, top - 0.8f, 28f, bottom + 0.8f, 0xe811161b);
+                    int cap = Math.clamp(ammo.capacity(), 1, 4);
+                    float innerLeft = -27f, totalW = 54f, gap = 1.6f;
+                    float segW = (totalW - gap * (cap - 1)) / cap;
+                    if (ammo.reloading()) {
+                        for (int i = 0; i < cap; i++) {
+                            float x0 = innerLeft + i * (segW + gap);
+                            quad(pose, buffer, x0, top, x0 + segW, bottom, 0xff222a30);
+                        }
+                        float fillW = totalW * Math.clamp(ammo.reloadProgress(), 0f, 1f);
+                        if (fillW > 0.2f) quad(pose, buffer, innerLeft, top + 0.6f, innerLeft + fillW, bottom - 0.6f, 0xffd5b978);
+                    } else {
+                        for (int i = 0; i < cap; i++) {
+                            float x0 = innerLeft + i * (segW + gap);
+                            float x1 = x0 + segW;
+                            // Right-aligned consumption like HUD (or left-to-right remaining): slot 3 is always the 4th Finale shell
+                            boolean filled = i >= cap - ammo.remaining();
+                            boolean finaleSlot = i == cap - 1;
+                            if (!filled) {
+                                quad(pose, buffer, x0, top, x1, bottom, 0xff1c2329);
+                            } else {
+                                int bodyColor = finaleSlot
+                                        ? (ammo.salvo() ? 0xffff6a3d : 0xffffb84d)
+                                        : (ammo.salvo() ? 0xffe05a47 : 0xffdde6ee);
+                                int primerColor = finaleSlot ? 0xfffff0b3 : (ammo.salvo() ? 0xffffc27a : 0xffc89b52);
+                                int shadeColor = finaleSlot ? 0xffb83228 : (ammo.salvo() ? 0xff942d26 : 0xff8194a6);
+                                // Lower shadow half + upper bright shell body + brass primer cap on left edge
+                                quad(pose, buffer, x0, top, x1, bottom, shadeColor);
+                                quad(pose, buffer, x0, top, x1, top + (bottom - top) * 0.58f, bodyColor);
+                                quad(pose, buffer, x0, top, x0 + 2.1f, bottom, primerColor);
+                                if (ammo.boosted() && i == cap - ammo.remaining()) {
+                                    quad(pose, buffer, x0, top - 0.6f, x1, top, 0xffffe999);
+                                }
+                            }
+                        }
+                    }
+                });
+            }
             if (bar.textWidth > 0) {
                 poses.pushPose();
                 poses.translate(0, -14, 0);

@@ -1,414 +1,507 @@
 {
-  "name": "劫掠兽",
-  "description": "攻城先锋。移动、挑击、正面挡箭与冲撞都会积累冲势；满势后可用普攻或冲撞将敌人撞开。",
-  "icon": "IRON_INGOT",
-  "hidden": false,
-  "skins": [
-    "ravager"
-  ],
-  "stats": {
-    "health": 1540,
-    "attack_damage": 74,
-    "ability_power": 35,
-    "armor": 44,
-    "magic_resist": 36,
-    "attack_speed": 1.1,
-    "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.68,
-    "mana": 0,
-    "mana_regen": 0,
-    "ability_haste": 0,
-    "armor_penetration": 0,
-    "life_steal": 0,
-    "spell_vamp": 0,
-    "tenacity": 0,
-    "heal_shield_power": 0,
-    "attack_range": 3.8,
-    "move_speed": 0.097059
-  },
-  "growth": {
-    "health": 45.22,
-    "attack_damage": 4.9,
-    "ability_power": 4.9,
-    "armor": 0.85,
-    "magic_resist": 0.8
-  },
-  "resource": {
-    "type": "none",
-    "max": 0,
-    "regen": 0,
-    "initial": 0
-  },
-  "progression": {
-    "maxLevel": 18,
-    "xpToNext": [
-      280,
-      340,
-      460,
-      640,
-      880,
-      1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
-    ],
-    "pointsPerLevel": 1,
-    "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
-  },
-  "skills": {
-    "cracks": {
-      "maxRank": 4,
-      "requiredLevel": 1,
-      "levelStep": 5,
-      "name": "蛮角冲势",
-      "summary": "挑击、挡箭和冲撞积攒冲势，满势强化下一次普攻或撞击。",
-      "description": "移动时每秒获得10点冲势，停步2秒后每秒流失10点。满100点时，下一次普攻或撞击消耗全部冲势，额外造成65/88/111/134（+7%自身最大生命）点物理伤害并小幅击退。",
-      "trigger": "trait",
-      "slot": 0,
-      "cooldown": 0,
-      "cost": 0,
-      "interval": 20,
-      "effects": []
-    },
-    "uppercut": {
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 85,
-          "cameraShake": {
-            "durationMs": 180
-          }
-        },
-        "castWindup": 1,
-        "castRecovery": 7,
-        "castAim": "accept"
-      },
-      "name": "双角挑",
-      "summary": "挑飞前方敌人，命中英雄时积攒冲势。",
-      "description": "挑击前方3.6格、80°扇形，造成70/92/114/136/158（+50%攻击力）点物理伤害并击飞0.75秒。每命中一名敌方英雄，立刻获得25点冲势。",
-      "trigger": "cast",
-      "slot": 1,
-      "cooldown": 6.5,
-      "cost": 0,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 70,
-          "perRank": 22,
-          "adRatio": 0.5,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "airborne",
-          "amount": 0.68,
-          "duration": 15,
-          "requireHit": true
-        }
-      ],
-      "area": {
-        "shape": "cone",
-        "anchor": "fixed",
-        "radius": 1,
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "length": 3.6,
-        "angle": 80,
-        "originHeight": 0.95
-      },
-      "input": "aimed"
-    },
-    "poppy": {
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 85,
-          "cameraShake": {
-            "durationMs": 180
-          }
-        },
-        "castWindup": 1,
-        "castRecovery": 6,
-        "castAim": "accept"
-      },
-      "name": "灾厄狂哮",
-      "summary": "原地咆哮，震伤并恐惧周围敌人。",
-      "description": "对5格内敌人造成78/100/122/144/166（+36%攻击力）点物理伤害并恐惧1.3秒。",
-      "trigger": "cast",
-      "slot": 2,
-      "cooldown": 12,
-      "cost": 0,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 78,
-          "perRank": 22,
-          "adRatio": 0.36,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "fear",
-          "amount": 0,
-          "duration": 26,
-          "requireHit": true
-        }
-      ],
-      "area": {
-        "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 5,
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once"
-      },
-      "input": "instant_area"
-    },
-    "repair": {
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 85,
-          "cameraShake": {
-            "durationMs": 180
-          }
-        },
-        "castWindup": 1,
-        "castRecovery": 3,
-        "castAim": "accept"
-      },
-      "name": "铁眉御矢",
-      "summary": "原地压低铁眉，挡下正前方弹道并积攒冲势。",
-      "description": "保持2.5秒挡箭架势。最多格挡来自前方的两次飞行弹道，每成功挡下一次立刻获得35点冲势。",
-      "trigger": "cast",
-      "slot": 3,
-      "cooldown": 11,
-      "cost": 0,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "ravager_projectile_guard_v8",
-          "amount": 0,
-          "duration": 50,
-          "stacks": 2
-        }
-      ],
-      "input": "instant_buff"
-    },
-    "watch": {
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 110,
-          "cameraShake": {
-            "durationMs": 240
-          }
-        },
-        "castWindup": 0,
-        "castRecovery": 8,
-        "castAim": "accept"
-      },
-      "name": "破城狂奔",
-      "summary": "蓄力后撞穿敌阵，终点或撞墙震裂地面。",
-      "description": "蓄力最多1.8秒，冲锋倍率1至1.8倍，最长14格、宽2.4格。免控冲锋造成100/132/164/196/228（+58%攻击力+8%自身最大生命）点物理伤害并撞飞沿途敌人，每撞到一人获得30点冲势。终点或撞墙震击3.8格，眩晕1秒并削减18点护甲。",
-      "trigger": "cast",
-      "slot": 4,
-      "cooldown": 22,
-      "cost": 0,
-      "interval": 20,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 100,
-          "perRank": 32,
-          "adRatio": 0.58,
-          "apRatio": 0,
-          "scaling": {
-            "ownerMaxHealth": 0.08
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "airborne",
-          "amount": 0.55,
-          "duration": 12,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "stun",
-          "amount": 0,
-          "duration": 20,
-          "finishOnly": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "armor_break",
-          "amount": 18,
-          "duration": 60,
-          "finishOnly": true
-        }
-      ],
-      "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "radius": 0.6666666666666666,
-        "delay": 0,
-        "duration": 24,
-        "every": 1,
-        "hit": "once",
-        "length": 7.777777777777778,
-        "width": 1.3333333333333333
-      },
-      "charge": {
-        "maxTicks": 36,
-        "minMultiplier": 1,
-        "maxMultiplier": 1.8,
-        "scaleRadius": true
-      },
-      "startBuff": {
-        "key": "cc_immune",
-        "duration": 24
-      },
-      "travel": {
-        "impact": "line",
-        "ticks": 14,
-        "arc": 0.05,
-        "finishRadius": 3.8
-      },
-      "movementRangeScale": 1.0,
-      "input": "aimed"
-    }
-  },
-  "attackVisual": "iron_golem_hit",
-  "weapon": {
-    "model": "iron_ingot",
-    "name": "劫掠双角",
-    "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
-    "presentation": {
-      "feedback": {
-        "hitstopMs": 35,
-        "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
-        },
-        "groundAnchor": {
-          "type": "dust",
-          "radiusScale": 0.5,
-          "decalDurationMs": 200
-        }
-      }
-    }
-  },
-  "id": "ravager",
-  "passiveId": "cracks",
-  "sounds": {
-    "windup": "minecraft:entity.iron_golem.step",
-    "release": "minecraft:entity.iron_golem.attack",
-    "hit": "minecraft:entity.iron_golem.hurt",
-    "cast": "minecraft:entity.iron_golem.repair",
-    "kill": "minecraft:entity.iron_golem.death",
-    "cancel": "minecraft:block.tripwire.click_off"
-  },
-  "presentation": {
-    "appearance": {
-      "model": "ravager"
-    },
-    "hurtProfile": "quadruped_beast",
-    "hurtMaterialSound": "minecraft:entity.ravager.hurt",
-    "feedback": {
-      "archetype": "heavy",
-      "hitstopMs": 85,
-      "cameraShake": {
-        "amplitude": 0.12,
-        "decay": 14,
-        "frequency": 34,
-        "durationMs": 180,
-        "falloffBlocks": 16
-      },
-      "groundAnchor": {
-        "type": "shockwave_ring",
-        "color": "#BCB19C",
-        "radiusScale": 1,
-        "decalDurationMs": 500
-      },
-      "hitFlash": {
-        "color": "#FFFFFF",
-        "durationMs": 60,
-        "scaleBump": 0.04
-      },
-      "benefitReturnVfx": {
-        "enabled": true,
-        "color": "#75E5A0",
-        "audioCue": "minecraft:block.note_block.chime"
-      },
-      "shieldOverride": {
-        "absorbFlashOnly": true,
-        "breakHitstopMs": 55,
-        "parryHitstopMs": 65,
-        "parrySound": "minecraft:item.shield.block"
-      },
-      "soundLayers": {
-        "cast": "minecraft:entity.player.attack.sweep",
-        "transient": "minecraft:block.anvil.hit",
-        "sub": "minecraft:entity.generic.big_fall",
-        "pitchVariance": [
-          0.92,
-          1.08
-        ]
-      }
-    }
-  },
-  "combatRadii": {
-    "hit": 0.8,
-    "push": 0.5,
-    "selection": 1.45
-  }
+    "name":  "劫掠兽",
+    "description":  "势不可挡的四足攻城巨兽。奔行、双角挑飞与重蹄加速冲撞皆能积聚摧城冲势，撞墙触发强控，大招「呼朋唤友」更能召来同形巨兽对向合围碾碎敌阵。",
+    "icon":  "IRON_INGOT",
+    "hidden":  false,
+    "skins":  [
+                  "ravager"
+              ],
+    "stats":  {
+                  "health":  1540,
+                  "attack_damage":  74,
+                  "ability_power":  35,
+                  "armor":  44,
+                  "magic_resist":  36,
+                  "attack_speed":  1.1,
+                  "crit_chance":  0,
+                  "crit_multiplier":  1.5,
+                  "health_regen":  1.68,
+                  "mana":  0,
+                  "mana_regen":  0,
+                  "ability_haste":  0,
+                  "armor_penetration":  0,
+                  "life_steal":  0,
+                  "spell_vamp":  0,
+                  "tenacity":  0,
+                  "heal_shield_power":  0,
+                  "attack_range":  3.8,
+                  "move_speed":  0.097059
+              },
+    "growth":  {
+                   "health":  45.22,
+                   "attack_damage":  4.9,
+                   "ability_power":  4.9,
+                   "armor":  0.85,
+                   "magic_resist":  0.8
+               },
+    "resource":  {
+                     "type":  "none",
+                     "max":  0,
+                     "regen":  0,
+                     "initial":  0
+                 },
+    "progression":  {
+                        "maxLevel":  18,
+                        "xpToNext":  [
+                                         280,
+                                         340,
+                                         460,
+                                         640,
+                                         880,
+                                         1180,
+                                         1150,
+                                         1270,
+                                         1350,
+                                         1425,
+                                         1495,
+                                         1565,
+                                         1685,
+                                         1705,
+                                         1775,
+                                         1870,
+                                         1915
+                                     ],
+                        "pointsPerLevel":  1,
+                        "killXp":  12,
+                        "bonusPointLevels":  [
+                                                 17,
+                                                 18
+                                             ]
+                    },
+    "skills":  {
+                   "cracks":  {
+                                  "maxRank":  4,
+                                  "requiredLevel":  1,
+                                  "levelStep":  5,
+                                  "name":  "摧城冲势",
+                                  "summary":  "移动与技能交锋会积攒冲势，满势后强化下一次普通攻击或冲撞并击退目标。",
+                                  "description":  "移动时每秒获得10点冲势（停步2秒后每秒衰减10点）。叠满100点冲势时，下一次普攻或技能冲撞将消耗全部冲势，额外造成65/88/111/134（+7%自身最大生命值）点物理伤害并小幅击退目标。",
+                                  "trigger":  "trait",
+                                  "slot":  0,
+                                  "cooldown":  0,
+                                  "cost":  0,
+                                  "interval":  20,
+                                  "effects":  [
+
+                                              ],
+                                  "presentation":  {
+                                                       "frameProfile":  {
+                                                                            "windupTicks":  0,
+                                                                            "activeTicks":  1,
+                                                                            "cancelableTicks":  0,
+                                                                            "bufferTicks":  0,
+                                                                            "windupMoveSpeedMult":  1,
+                                                                            "interruptibleBy":  "NONE",
+                                                                            "interruptCooldownTicks":  0,
+                                                                            "earlyDash":  false,
+                                                                            "feedbackTier":  "utility",
+                                                                            "soundFamily":  "siege",
+                                                                            "origin":  "mouth",
+                                                                            "windupSource":  "trigger"
+                                                                        },
+                                                       "feedback":  {
+                                                                        "hitstopMs":  0,
+                                                                        "cameraShake":  {
+                                                                                            "amplitude":  0.0,
+                                                                                            "durationMs":  0
+                                                                                        }
+                                                                    }
+                                                   }
+                              },
+                   "uppercut":  {
+                                    "maxRank":  5,
+                                    "requiredLevel":  1,
+                                    "levelStep":  2,
+                                    "presentation":  {
+                                                         "feedback":  {
+                                                                          "hitstopMs":  85,
+                                                                          "cameraShake":  {
+                                                                                              "durationMs":  180
+                                                                                          }
+                                                                      },
+                                                         "castWindup":  1,
+                                                         "castRecovery":  7,
+                                                         "castAim":  "accept",
+                                                         "frameProfile":  {
+                                                                              "windupTicks":  5,
+                                                                              "activeTicks":  2,
+                                                                              "cancelableTicks":  5,
+                                                                              "bufferTicks":  3,
+                                                                              "windupMoveSpeedMult":  0.0,
+                                                                              "interruptibleBy":  "STANDARD",
+                                                                              "interruptCooldownTicks":  40,
+                                                                              "earlyDash":  false,
+                                                                              "feedbackTier":  "control",
+                                                                              "soundFamily":  "siege",
+                                                                              "origin":  "mouth",
+                                                                              "windupSource":  "cast"
+                                                                          }
+                                                     },
+                                    "name":  "崩山角挑",
+                                    "summary":  "猛甩双角挑飞前方扇形敌人，每命中一名敌方英雄均会积攒冲势。",
+                                    "description":  "猛挑前方3.6格、80°扇形内的敌人，造成70/92/114/136/158（+50%攻击力）点物理伤害并击飞0.75秒；每命中一名敌方英雄，立即获得25点冲势。",
+                                    "trigger":  "cast",
+                                    "slot":  1,
+                                    "cooldown":  6.5,
+                                    "cost":  0,
+                                    "interval":  20,
+                                    "effects":  [
+                                                    {
+                                                        "type":  "damage",
+                                                        "target":  "enemy",
+                                                        "key":  "physical",
+                                                        "amount":  70,
+                                                        "perRank":  22,
+                                                        "adRatio":  0.5,
+                                                        "apRatio":  0
+                                                    },
+                                                    {
+                                                        "type":  "buff",
+                                                        "target":  "enemy",
+                                                        "key":  "airborne",
+                                                        "amount":  0.68,
+                                                        "duration":  15,
+                                                        "requireHit":  true
+                                                    }
+                                                ],
+                                    "area":  {
+                                                 "shape":  "cone",
+                                                 "anchor":  "fixed",
+                                                 "radius":  1,
+                                                 "delay":  0,
+                                                 "duration":  1,
+                                                 "every":  1,
+                                                 "hit":  "once",
+                                                 "length":  3.6,
+                                                 "angle":  80,
+                                                 "originHeight":  0.95
+                                             },
+                                    "input":  "aimed"
+                                },
+                   "poppy":  {
+                                 "maxRank":  5,
+                                 "requiredLevel":  1,
+                                 "levelStep":  2,
+                                 "presentation":  {
+                                                      "feedback":  {
+                                                                       "hitstopMs":  85,
+                                                                       "cameraShake":  {
+                                                                                           "durationMs":  180
+                                                                                       }
+                                                                   },
+                                                      "castWindup":  1,
+                                                      "castRecovery":  6,
+                                                      "castAim":  "accept",
+                                                      "frameProfile":  {
+                                                                           "windupTicks":  5,
+                                                                           "activeTicks":  2,
+                                                                           "cancelableTicks":  5,
+                                                                           "bufferTicks":  3,
+                                                                           "windupMoveSpeedMult":  0.0,
+                                                                           "interruptibleBy":  "STANDARD",
+                                                                           "interruptCooldownTicks":  40,
+                                                                           "earlyDash":  false,
+                                                                           "feedbackTier":  "control",
+                                                                           "soundFamily":  "siege",
+                                                                           "origin":  "mouth",
+                                                                           "windupSource":  "cast"
+                                                                       }
+                                                  },
+                                 "name":  "灾厄怒咆",
+                                 "summary":  "爆发震天咆哮，重创周围敌人并使其陷入恐惧。",
+                                 "description":  "原地发出狂暴咆哮，对周围5格内的敌人造成78/100/122/144/166（+36%攻击力）点物理伤害并施加1.3秒恐惧。",
+                                 "trigger":  "cast",
+                                 "slot":  2,
+                                 "cooldown":  12,
+                                 "cost":  0,
+                                 "interval":  20,
+                                 "effects":  [
+                                                 {
+                                                     "type":  "damage",
+                                                     "target":  "enemy",
+                                                     "key":  "physical",
+                                                     "amount":  78,
+                                                     "perRank":  22,
+                                                     "adRatio":  0.36,
+                                                     "apRatio":  0
+                                                 },
+                                                 {
+                                                     "type":  "buff",
+                                                     "target":  "enemy",
+                                                     "key":  "fear",
+                                                     "amount":  0,
+                                                     "duration":  26,
+                                                     "requireHit":  true
+                                                 }
+                                             ],
+                                 "area":  {
+                                              "shape":  "sphere",
+                                              "anchor":  "fixed",
+                                              "radius":  5,
+                                              "delay":  0,
+                                              "duration":  1,
+                                              "every":  1,
+                                              "hit":  "once"
+                                          },
+                                 "input":  "instant_area"
+                             },
+                   "repair":  {
+                                  "maxRank":  5,
+                                  "requiredLevel":  1,
+                                  "levelStep":  2,
+                                  "presentation":  {
+                                                       "feedback":  {
+                                                                        "hitstopMs":  85,
+                                                                        "cameraShake":  {
+                                                                                            "durationMs":  170
+                                                                                        }
+                                                                    },
+                                                       "castWindup":  3,
+                                                       "castRecovery":  5,
+                                                       "castAim":  "accept",
+                                                       "frameProfile":  {
+                                                                            "windupTicks":  3,
+                                                                            "activeTicks":  12,
+                                                                            "cancelableTicks":  5,
+                                                                            "bufferTicks":  3,
+                                                                            "windupMoveSpeedMult":  0,
+                                                                            "interruptibleBy":  "STANDARD",
+                                                                            "interruptCooldownTicks":  40,
+                                                                            "earlyDash":  true,
+                                                                            "feedbackTier":  "control",
+                                                                            "soundFamily":  "siege",
+                                                                            "origin":  "body",
+                                                                            "windupSource":  "cast"
+                                                                        }
+                                                   },
+                                  "name":  "重蹄冲撞",
+                                  "summary":  "压低双角朝指定方向由慢至快短距冲撞，击退敌人并依速度与冲势增伤，撞墙眩晕1秒。",
+                                  "description":  "压低铁额朝前方6.5格发起由慢转快的短距加速冲撞，对沿途敌人造成58/76/94/112/130（+42%攻击力）点物理伤害并击退；伤害随当前加速进度与「摧城冲势」额外提高至多60%（每命中一名敌人获得20点冲势）。被击退的敌人若撞击墙体，将立刻承受1秒眩晕。",
+                                  "trigger":  "cast",
+                                  "slot":  3,
+                                  "cooldown":  10,
+                                  "cost":  0,
+                                  "interval":  20,
+                                  "effects":  [
+                                                  {
+                                                      "type":  "damage",
+                                                      "target":  "enemy",
+                                                      "key":  "physical",
+                                                      "amount":  58,
+                                                      "perRank":  18,
+                                                      "adRatio":  0.42,
+                                                      "apRatio":  0
+                                                  },
+                                                  {
+                                                      "type":  "knockback",
+                                                      "target":  "enemy",
+                                                      "amount":  0.95,
+                                                      "requireHit":  true
+                                                  }
+                                              ],
+                                  "area":  {
+                                               "shape":  "line",
+                                               "anchor":  "fixed",
+                                               "radius":  0.9,
+                                               "delay":  0,
+                                               "duration":  14,
+                                               "every":  1,
+                                               "hit":  "once",
+                                               "length":  6.5,
+                                               "width":  1.8
+                                           },
+                                  "movementRangeScale":  1,
+                                  "input":  "aimed"
+                              },
+                   "watch":  {
+                                 "maxRank":  5,
+                                 "requiredLevel":  3,
+                                 "levelStep":  3,
+                                 "presentation":  {
+                                                      "feedback":  {
+                                                                       "hitstopMs":  110,
+                                                                       "cameraShake":  {
+                                                                                           "durationMs":  240
+                                                                                       }
+                                                                   },
+                                                      "castWindup":  3,
+                                                      "castRecovery":  7,
+                                                      "castAim":  "accept",
+                                                      "frameProfile":  {
+                                                                           "windupTicks":  3,
+                                                                           "activeTicks":  16,
+                                                                           "cancelableTicks":  6,
+                                                                           "bufferTicks":  3,
+                                                                           "windupMoveSpeedMult":  0,
+                                                                           "interruptibleBy":  "HARD_CC_ONLY",
+                                                                           "interruptCooldownTicks":  40,
+                                                                           "earlyDash":  true,
+                                                                           "feedbackTier":  "heavy",
+                                                                           "soundFamily":  "siege",
+                                                                           "origin":  "body",
+                                                                           "windupSource":  "cast"
+                                                                       }
+                                                  },
+                                 "name":  "呼朋唤友",
+                                 "summary":  "朝狭长路径发起免控冲锋，同时在远端召唤同形劫掠兽对向奔袭至中点消散，被双兽夹击的敌人承受额外重创与破甲减速。",
+                                 "description":  "朝前方12格、宽2.0格的狭长路径发起免控冲锋，同时在路径远端召唤一头同形劫掠兽向中点对向狂奔（将于中点汇合前消散），自身继续冲锋至终点。每头劫掠兽对沿途敌人造成75/100/125/150/175（+45%攻击力+5%自身最大生命值）点物理伤害并击飞0.5秒（自身每命中一人获得25点冲势）；同时被双兽命中的敌人额外承受65/85/105/125/145（+30%攻击力）点物理伤害、削减20点护甲并减速40%（持续2.5秒）。",
+                                 "trigger":  "cast",
+                                 "slot":  4,
+                                 "cooldown":  22,
+                                 "cost":  0,
+                                 "interval":  20,
+                                 "effects":  [
+                                                 {
+                                                     "type":  "damage",
+                                                     "target":  "enemy",
+                                                     "key":  "physical",
+                                                     "amount":  75,
+                                                     "perRank":  25,
+                                                     "adRatio":  0.45,
+                                                     "apRatio":  0,
+                                                     "scaling":  {
+                                                                     "ownerMaxHealth":  0.05
+                                                                 }
+                                                 },
+                                                 {
+                                                     "type":  "buff",
+                                                     "target":  "enemy",
+                                                     "key":  "airborne",
+                                                     "amount":  0.5,
+                                                     "duration":  10,
+                                                     "requireHit":  true
+                                                 }
+                                             ],
+                                 "area":  {
+                                              "shape":  "line",
+                                              "anchor":  "fixed",
+                                              "radius":  1,
+                                              "delay":  0,
+                                              "duration":  18,
+                                              "every":  1,
+                                              "hit":  "once",
+                                              "length":  12,
+                                              "width":  2
+                                          },
+                                 "startBuff":  {
+                                                   "key":  "cc_immune",
+                                                   "duration":  18
+                                               },
+                                 "travel":  {
+                                                "impact":  "line",
+                                                "ticks":  16,
+                                                "arc":  0.04
+                                            },
+                                 "movementRangeScale":  1,
+                                 "input":  "aimed"
+                             }
+               },
+    "attackVisual":  "iron_golem_hit",
+    "weapon":  {
+                   "model":  "iron_ingot",
+                   "name":  "劫掠双角",
+                   "mode":  "melee",
+                   "projectile":  {
+                                      "blockByActors":  true,
+                                      "blockByWalls":  true,
+                                      "hitPlayers":  true,
+                                      "hitMobs":  true,
+                                      "penetration":  0,
+                                      "falloff":  1
+                                  },
+                   "presentation":  {
+                                        "feedback":  {
+                                                         "hitstopMs":  35,
+                                                         "cameraShake":  {
+                                                                             "amplitude":  0.025,
+                                                                             "durationMs":  70
+                                                                         },
+                                                         "groundAnchor":  {
+                                                                              "type":  "dust",
+                                                                              "radiusScale":  0.5,
+                                                                              "decalDurationMs":  200
+                                                                          }
+                                                     },
+                                        "frameProfile":  {
+                                                             "windupTicks":  4,
+                                                             "activeTicks":  2,
+                                                             "cancelableTicks":  5,
+                                                             "bufferTicks":  3,
+                                                             "windupMoveSpeedMult":  1,
+                                                             "interruptibleBy":  "STANDARD",
+                                                             "interruptCooldownTicks":  0,
+                                                             "earlyDash":  false,
+                                                             "feedbackTier":  "heavy",
+                                                             "soundFamily":  "siege",
+                                                             "origin":  "mouth",
+                                                             "windupSource":  "basic"
+                                                         },
+                                        "castWindup":  4,
+                                        "castRecovery":  3
+                                    }
+               },
+    "id":  "ravager",
+    "passiveId":  "cracks",
+    "sounds":  {
+                   "windup":  "minecraft:entity.iron_golem.step",
+                   "release":  "minecraft:entity.iron_golem.attack",
+                   "hit":  "minecraft:entity.iron_golem.hurt",
+                   "cast":  "minecraft:entity.iron_golem.repair",
+                   "kill":  "minecraft:entity.iron_golem.death",
+                   "cancel":  "minecraft:block.tripwire.click_off"
+               },
+    "presentation":  {
+                         "appearance":  {
+                                            "model":  "ravager"
+                                        },
+                         "hurtProfile":  "quadruped_beast",
+                         "hurtMaterialSound":  "minecraft:entity.ravager.hurt",
+                         "feedback":  {
+                                          "archetype":  "heavy",
+                                          "hitstopMs":  85,
+                                          "cameraShake":  {
+                                                              "amplitude":  0.12,
+                                                              "decay":  14,
+                                                              "frequency":  34,
+                                                              "durationMs":  180,
+                                                              "falloffBlocks":  16
+                                                          },
+                                          "groundAnchor":  {
+                                                               "type":  "shockwave_ring",
+                                                               "color":  "#BCB19C",
+                                                               "radiusScale":  1,
+                                                               "decalDurationMs":  500
+                                                           },
+                                          "hitFlash":  {
+                                                           "color":  "#FFFFFF",
+                                                           "durationMs":  60,
+                                                           "scaleBump":  0.04
+                                                       },
+                                          "benefitReturnVfx":  {
+                                                                   "enabled":  true,
+                                                                   "color":  "#75E5A0",
+                                                                   "audioCue":  "minecraft:block.note_block.chime"
+                                                               },
+                                          "shieldOverride":  {
+                                                                 "absorbFlashOnly":  true,
+                                                                 "breakHitstopMs":  55,
+                                                                 "parryHitstopMs":  65,
+                                                                 "parrySound":  "minecraft:item.shield.block"
+                                                             },
+                                          "soundLayers":  {
+                                                              "cast":  "minecraft:entity.player.attack.sweep",
+                                                              "transient":  "minecraft:block.anvil.hit",
+                                                              "sub":  "minecraft:entity.generic.big_fall",
+                                                              "pitchVariance":  [
+                                                                                    0.92,
+                                                                                    1.08
+                                                                                ]
+                                                          }
+                                      }
+                     },
+    "combatRadii":  {
+                        "hit":  0.8,
+                        "push":  0.5,
+                        "selection":  1.45
+                    }
 }

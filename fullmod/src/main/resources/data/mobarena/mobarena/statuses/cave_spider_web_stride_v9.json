@@ -1,6 +1,6 @@
 {
   "name": "毒网疾行",
-  "description": "潜网疾行期间踏在自己的毒网中，移速提高至50%；离网后恢复基础加速。",
+  "description": "「织网掠影」期间踏在己方毒网中，加速提升至50%，离网后恢复为25%。",
   "kind": "buff",
   "mechanic": "haste",
   "duration": 24,

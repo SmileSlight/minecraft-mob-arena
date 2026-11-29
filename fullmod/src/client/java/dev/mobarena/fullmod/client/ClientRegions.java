@@ -137,14 +137,40 @@ public final class ClientRegions {
                 Vec3 from = point(checkpoint), delta = state.origin.subtract(from);
                 center = from.add(delta.normalize().scale(Math.min(delta.length(), since * Math.max(.01, checkpoint.speed()))));
                 direction = delta.normalize();
+            } else if (ClientRoster.flag(area, "trackOriginToEnd")) {
+                Vec3 lockedEnd = state.origin.add(state.heading.multiply(1, 0, 1).normalize().scale(ClientRoster.number(area, "length", 9)));
+                Entity actor = level.getEntity(entry.getKey().actor);
+                if (actor != null) {
+                    float partial = (float)Math.clamp(frameTick - level.getGameTime(), 0, 1);
+                    center = actor.getPosition(partial).add(0, ClientRoster.number(area, "originHeight", 0), 0);
+                }
+                Vec3 toEnd = lockedEnd.subtract(center).multiply(1, 0, 1);
+                if (toEnd.lengthSqr() > 1e-4) direction = toEnd.normalize();
             } else if (anchor.equals("follow")) {
                 Entity actor = level.getEntity(entry.getKey().actor);
                 if (actor != null) {
                     float partial = (float)Math.clamp(frameTick - level.getGameTime(), 0, 1);
                     center = actor.getPosition(partial).add(0, ClientRoster.number(area, "originHeight", 0), 0);
-                    Vec3 look = actor.getViewVector(partial);
-                    direction = ClientRoster.number(area, "originHeight", -1) >= 0 ? look
-                            : look.multiply(1, 0, 1).normalize();
+                    boolean turnable = allowsTurn(state.definition)
+                            || actor == Minecraft.getInstance().player && SkeletonClient.isTurnableChargeHeld();
+                    Vec3 look = turnable ? SkeletonClient.liveAimDirection(actor, partial) : actor.getViewVector(partial);
+                    if (look != null && look.lengthSqr() > 1e-6) {
+                        Vec3 flat = look.multiply(1, 0, 1);
+                        direction = ClientRoster.number(area, "originHeight", -1) >= 0 && !MobaCamera.active()
+                                ? look.normalize()
+                                : (flat.lengthSqr() > 1e-6 ? flat.normalize() : direction);
+                    }
+                }
+            } else if (allowsTurn(state.definition) && anchor.equals("fixed")
+                    && (age < ClientRoster.number(area, "delay", 0) || state.definition.has("channel"))) {
+                Entity actor = level.getEntity(entry.getKey().actor);
+                if (actor != null) {
+                    float partial = (float)Math.clamp(frameTick - level.getGameTime(), 0, 1);
+                    center = actor.getPosition(partial).add(0, ClientRoster.number(area, "originHeight", 0), 0);
+                    Vec3 look = SkeletonClient.liveAimDirection(actor, partial);
+                    if (look != null && look.horizontalDistanceSqr() > 1e-6) {
+                        direction = new Vec3(look.x, 0, look.z).normalize();
+                    }
                 }
             } else if (area.has("advance")) {
                 center = SkillShapeGeometry.advanceCenter(area, state.origin, state.heading, age);
@@ -199,6 +225,10 @@ public final class ClientRegions {
         }
         return result;
     }
+    private static boolean allowsTurn(JsonObject definition) {
+        return ClientRoster.flag(ClientRoster.object(definition, "charge"), "allowTurn")
+                || ClientRoster.flag(ClientRoster.object(definition, "channel"), "allowTurn");
+    }
     private static JsonObject runtimeDefinition(Wire.Region message, String hero, String skill) {
         var definition = ClientRoster.skill(hero, skill).deepCopy();
         var area = SkillShapeGeometry.resolveArea(definition, message.castScale());
@@ -238,6 +268,7 @@ public final class ClientRegions {
             if (message.lengthOverride() >= 0) area.addProperty("length", message.lengthOverride());
             if (!salvo.isEmpty()) area.addProperty("radius", ClientRoster.number(salvo, "collisionRadius", .9));
             else if (basic) area.addProperty("radius", (message.flags() & Wire.REGION_EMPOWERED) != 0 ? .18 : .12);
+            area.addProperty("_regionProjectile", true);
             definition.addProperty("_regionProjectile", true);
         }
         definition.addProperty("_empowered", (message.flags() & Wire.REGION_EMPOWERED) != 0);

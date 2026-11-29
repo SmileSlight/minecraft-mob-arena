@@ -1,6 +1,6 @@
 {
   "name": "猪灵",
-  "description": "远程黑石弩手，以战斗金粒换取重矢、抗火盾或珍珠闪，再对黄金悬赏目标清空金粒完成总清算。",
+  "description": "精于悬赏与筹码算计的黑石诡弩手。借普攻与赏金击杀积攒战斗金粒，随时在重矢、金盾与珍珠闪现间易物应变，最后向通缉目标倾空钱袋完成连环清算。",
   "icon": "GOLD_INGOT",
   "hidden": false,
   "skins": [
@@ -67,9 +67,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "黑石钱袋",
-      "summary": "普攻与击杀积攒独立的战斗金粒。",
-      "description": "普通攻击命中获得6战斗金粒，击杀敌人额外获得20。金粒最多100，自然每秒恢复2.5，每20点为一档，共5档；与商店金币独立。",
+      "name": "黑石金囊",
+      "summary": "普攻与击杀积攒独立的战斗金粒，用于开启易物或发动大招清算。",
+      "description": "普通攻击命中获得6点战斗金粒，击杀敌人额外获得20点（上限100点，每秒自然恢复2.5点，与商店金币相互独立）；每20点金粒计为1档，共5档。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -80,7 +80,30 @@
           "amount": 6
         }
       ],
-      "hostileTrigger": true
+      "hostileTrigger": true,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "bolt": {
       "trigger": "cast",
@@ -98,11 +121,25 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "穿甲弩",
-      "summary": "射出一发穿甲弩箭，对悬赏目标追加伤害。",
-      "description": "射出一发黑石弩箭，造成64/84/104/124/144（+50%攻击力）点物理伤害并削减12点护甲。命中黄金悬赏目标时，追加30/40/50/60/70点物理伤害。",
+      "name": "碎甲黑矢",
+      "summary": "射出黑石弩箭造成伤害并破甲，命中黄金悬赏目标时追加额外伤害。",
+      "description": "射出一支黑石重矢，造成64/84/104/124/144（+50%攻击力）点物理伤害并削减12点护甲；命中带有「黄金悬赏」的目标时，额外追加30/40/50/60/70点物理伤害。",
       "cooldown": 5.5,
       "cost": 0,
       "interval": 20,
@@ -148,7 +185,7 @@
         "duration": 11,
         "every": 1,
         "hit": "once",
-        "originHeight": 1.25,
+        "originHeight": 1.05,
         "speed": 1.4
       }
     },
@@ -168,11 +205,25 @@
         },
         "castWindup": 1,
         "castRecovery": 3,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "以物易物",
-      "summary": "支付金粒，开启三选一的易物窗口。",
-      "description": "消耗20战斗金粒，开启3秒易物窗口。下次施放Q、W或E时，分别换成禁金矢、抗火盾或珍珠闪，只能选择其中一项。",
+      "name": "黄金易物",
+      "summary": "支付一档金粒开启易物窗口，使接下来施放的基础技能升级为三选一强化招式。",
+      "description": "消耗20点战斗金粒开启3秒「易物窗口」：期间3个基础技能槽分别替换为「易物：禁魔金矢」「易物：炽金护盾」与「易物：珍珠迁跃」，施放其中任意一项即消耗该窗口。",
       "cooldown": 9,
       "cost": 20,
       "interval": 20,
@@ -202,11 +253,25 @@
         },
         "castWindup": 1,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "黄金通缉",
-      "summary": "锁定远处目标，挂上悬赏并短暂魅惑。",
-      "description": "锁定14格内目标，施加5秒黄金悬赏，并魅惑0.5秒。",
+      "name": "黄金通缉令",
+      "summary": "锁定远距敌人挂上黄金悬赏，并使其短暂魅惑。",
+      "description": "锁定14格内一名敌人，施加持续5秒的「黄金悬赏」并造成0.5秒魅惑。",
       "cooldown": 9,
       "cost": 0,
       "interval": 20,
@@ -249,11 +314,25 @@
         },
         "castWindup": 1,
         "castRecovery": 7,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "gold",
+          "origin": "feet",
+          "windupSource": "cast"
+        }
       },
-      "name": "堡垒总清算",
-      "summary": "清空金粒，对悬赏目标按金粒档数连续清算。",
-      "description": "锁定14格内的黄金悬赏目标，消耗全部战斗金粒，至少需要20点。每满20点发射一段清算，最多5段；每段造成35/45/55/65/75（+22%攻击力）点物理伤害，并缴械0.6秒。",
+      "name": "堡垒大清算",
+      "summary": "倾空全部战斗金粒，按金粒档数对悬赏目标发动多段连射并持续缴械。",
+      "description": "锁定14格内带有「黄金悬赏」的目标并倾空全部战斗金粒（至少需20点）：每满20点金粒射出1发清算金矢（最多5发），每发造成35/45/55/65/75（+22%攻击力）点物理伤害并施加0.6秒缴械。",
       "cooldown": 19,
       "cost": 20,
       "interval": 20,
@@ -652,11 +731,25 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "易物 · 禁金矢",
-      "summary": "消耗易物窗口，射出缴械减速的宽幅金矢。",
-      "description": "消耗易物窗口，射出宽幅金矢，造成98/126/154/182/210（+58%攻击力）点物理伤害，并缴械0.9秒、减速40%。",
+      "name": "易物：禁魔金矢",
+      "summary": "消耗易物窗口，射出宽幅金矢重创敌人并造成缴械与减速。",
+      "description": "消耗「易物窗口」，射出宽幅重金矢，造成98/126/154/182/210（+58%攻击力）点物理伤害，并施加0.9秒缴械与40%减速。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -700,7 +793,7 @@
         "duration": 11,
         "every": 1,
         "hit": "once",
-        "originHeight": 1.25,
+        "originHeight": 1.05,
         "speed": 1.1
       }
     },
@@ -720,11 +813,25 @@
         },
         "castWindup": 1,
         "castRecovery": 3,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "易物 · 抗火盾",
-      "summary": "消耗易物窗口，获得抗火和短时白盾。",
-      "description": "消耗易物窗口，获得3秒抗火及95/120/145/170/195（+28%攻击力）点白盾，护盾持续3秒。",
+      "name": "易物：炽金护盾",
+      "summary": "消耗易物窗口，获得抗火效果与护盾。",
+      "description": "消耗「易物窗口」，获得3秒抗火与95/120/145/170/195（+28%攻击力）点白盾，护盾持续3秒。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -769,11 +876,25 @@
         },
         "castWindup": 0,
         "castRecovery": 4,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "易物 · 珍珠闪",
-      "summary": "消耗易物窗口，向前安全闪现。",
-      "description": "消耗易物窗口，沿瞄准方向安全闪现最多5.5格。",
+      "name": "易物：珍珠迁跃",
+      "summary": "消耗易物窗口，朝瞄准方向安全闪烁。",
+      "description": "消耗「易物窗口」，沿瞄准方向瞬间闪烁至多5.5格。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -800,9 +921,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "黑石钱袋 · 击杀收入",
-      "summary": "击杀获得战斗金粒。",
-      "description": "击杀敌人时额外获得20战斗金粒。",
+      "name": "黑石金囊 · 赏金",
+      "summary": "击杀敌人时获得额外战斗金粒。",
+      "description": "击杀敌人时额外获得20点战斗金粒。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -813,7 +934,30 @@
           "amount": 20
         }
       ],
-      "hostileTrigger": true
+      "hostileTrigger": true,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     }
   },
   "attackVisual": "piglin_bolt_060",
@@ -843,7 +987,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "gold",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 2,
+      "castRecovery": 2
     }
   },
   "id": "piglin",

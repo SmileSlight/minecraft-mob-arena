@@ -156,15 +156,15 @@ final class AutoCastTarget {
     }
 
     private static Vec3 direction(LocalPlayer owner, LivingEntity target, Shot shot) {
-        Vec3 center = ClientArenaGeometry.aimPoint(target), origin = owner.position().add(0, shot.height, 0);
+        Vec3 center = ClientArenaGeometry.aimPoint(target), origin = owner.position().add(0, Math.max(shot.height, .9), 0);
         if (clip(owner, owner.getEyePosition(), center).getType() != HitResult.Type.MISS) return null;
         if (shot.kind == Kind.GROUND) return ground(owner, target, shot);
         if (shot.kind == Kind.PATH) return path(owner, target, shot, origin);
         Vec3 delta = center.subtract(origin);
         if (shot.kind == Kind.FIELD && shot.area.has("advance"))
-            return SkillShapeGeometry.advanceCanHit(shot.area, origin, target.position()) ? delta : null;
+            return SkillShapeGeometry.advanceCanHit(shot.area, origin, target.position()) ? delta.multiply(1, 0, 1) : null;
         if (shot.kind == Kind.FIELD) {
-            Vec3 facing = SkillShapeGeometry.facingForArm(shot.area, delta);
+            Vec3 facing = SkillShapeGeometry.facingForArm(shot.area, delta.multiply(1, 0, 1));
             return ClientArenaGeometry.inside(shot.area, origin, origin, facing, target) ? facing : null;
         }
         if (clip(owner, origin, center).getType() != HitResult.Type.MISS) return null;
@@ -180,7 +180,7 @@ final class AutoCastTarget {
             }
             Vec3 end = origin.add(delta.multiply(1, 0, 1).normalize().scale(shot.range));
             return Double.isFinite(PlanarGeometry.segmentContact(origin.x, origin.z, end.x, end.z,
-                    center.x, center.z, targetGeometry.hitRadius())) ? delta : null;
+                    center.x, center.z, targetGeometry.hitRadius())) ? delta.multiply(1, 0, 1) : null;
         }
         Vec3 end = origin.add(delta.normalize().scale(shot.range));
         AABB hitbox = target.getBoundingBox();

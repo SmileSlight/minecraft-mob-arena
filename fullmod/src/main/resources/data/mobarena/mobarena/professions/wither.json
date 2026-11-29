@@ -1,6 +1,6 @@
 {
   "name": "凋零",
-  "description": "以凋零持续侵蚀和回血的三首法坦，骨盾提供一次法术格挡，合唱期间魂颅三首齐射，终曲震爆近敌。",
+  "description": "散布凋零疫病、汲取生机的三首灾厄法坦。黑颅贯穿敌阵挂上蚀骨凋零，摄魂低语令染疫者噤声，开启三首葬魂曲后更可升空齐射魂颅，在终章冥爆中主宰团战。",
   "icon": "WITHER_SKELETON_SKULL",
   "hidden": false,
   "skins": [
@@ -81,8 +81,31 @@
       "interval": 20,
       "effects": [],
       "name": "凋零蚀魂",
-      "summary": "技能挂凋零；附近敌人的凋零实际伤害为自己回血。",
-      "description": "技能命中为目标施加3秒「凋零」，持续扣除生命。10格内敌人承受你施加的凋零伤害时，你回复实际生命伤害的20%。"
+      "summary": "技能命中施加持续掉血的凋零状态，并从附近敌人的凋零伤害中汲取生命。",
+      "description": "技能命中敌人时施加持续3秒的「凋零」；周围10格内的敌人承受由你施加的凋零伤害时，你将回复相当于实际伤害20%的生命。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "wither",
+          "origin": "mouth",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "skull": {
       "slot": 1,
@@ -98,7 +121,21 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "wither",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 4.5,
@@ -154,8 +191,8 @@
         "range": 14
       },
       "name": "凋亡黑颅",
-      "summary": "沿窄长弹道发射穿透魂颅；合唱期间三首朝同一落点齐射。",
-      "description": "沿最远14格、弹道直径0.56格的直线发射黑颅，造成72/94/116/138/160（+45%法术强度）点魔法伤害，并附加3秒凋零。可再穿透2名敌人，每次穿透后伤害保留70%。三首合唱期间改为三头不同始点、同一落点的会聚齐射。"
+      "summary": "发射窄长穿透黑颅伤害敌人并施加凋零；大招合唱期间升级为三首会聚齐射。",
+      "description": "发射射程14格、直径0.56格的穿透黑颅，造成72/94/116/138/160（+45%法术强度）点魔法伤害并施加3秒「凋零」（可额外穿透2名敌人，每次穿透保留70%伤害）。「三首葬魂曲」期间替换为「三首齐射」。"
     },
     "chorus_skull": {
       "slot": 1,
@@ -171,7 +208,21 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "wither",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "trigger": "variant",
       "cooldown": 4.5,
@@ -217,9 +268,9 @@
         },
         "range": 14
       },
-      "name": "三首魂颅",
-      "summary": "三头分别射出魂颅，三条窄长弹道在所选落点会聚。",
-      "description": "三首从各自头部同时射出一颗魂颅，三条直径0.56格的窄长弹道朝14格内同一落点会聚。每颗魂颅命中后可在最多3名敌人间连锁，分别造成72/94/116/138/160（+45%法术强度）点魔法伤害，并附加3秒凋零。"
+      "name": "三首齐射",
+      "summary": "三颗头颅同时发射魂颅，在指定落点交汇并在敌群间连锁弹射。",
+      "description": "三颗头颅同时射出直径0.56格的魂颅，在14格内的选定落点会聚；每颗魂颅命中后可在至多3名敌人间连锁，造成72/94/116/138/160（+45%法术强度）点魔法伤害并施加3秒「凋零」。"
     },
     "brand": {
       "slot": 2,
@@ -235,7 +286,21 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "wither",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 9,
@@ -287,8 +352,8 @@
       "input": "aimed",
       "targetRange": 10,
       "name": "摄魂禁言",
-      "summary": "侵蚀单体；已有凋零的敌人还会被沉默。",
-      "description": "对10格内目标造成90/116/142/168/194（+48%法术强度）点魔法伤害。目标原先带有凋零时，额外沉默1秒。"
+      "summary": "以暗影侵蚀单体目标；若目标已处于凋零状态，额外使其沉默。",
+      "description": "侵蚀10格内一名目标，造成90/116/142/168/194（+48%法术强度）点魔法伤害；若目标已带有「凋零」，额外施加1秒沉默。"
     },
     "ward": {
       "slot": 3,
@@ -304,7 +369,21 @@
         },
         "castWindup": 1,
         "castRecovery": 3,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "wither",
+          "origin": "mouth",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 11,
@@ -334,9 +413,9 @@
         }
       ],
       "input": "instant_buff",
-      "name": "焦黑骨盾",
-      "summary": "唤起大型骷髅骨盾护身，获得白盾与一次法术格挡。",
-      "description": "焦黑骨盾环绕自身3秒，提供95/120/145/170/195（+25%法术强度）点白盾，并可格挡一次敌方技能。"
+      "name": "焦骨冥障",
+      "summary": "唤起环身焦黑骨盾，同时获得护盾值与一次法术格挡。",
+      "description": "唤起环绕自身3秒的焦黑骨盾，提供95/120/145/170/195（+25%法术强度）点白盾，并可格挡1次敌方技能。"
     },
     "storm": {
       "slot": 4,
@@ -353,7 +432,21 @@
         },
         "castWindup": 0,
         "castRecovery": 4,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 120,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "wither",
+          "origin": "mouth",
+          "windupSource": "area"
+        }
       },
       "trigger": "cast",
       "cooldown": 20,
@@ -410,8 +503,8 @@
         "outline": "#A1B6C5"
       },
       "name": "三首葬魂曲",
-      "summary": "三首升空合唱，强化法术与魂颅齐射，终曲震退近敌。",
-      "description": "升空合唱6秒，法术强度提高55点并免疫减速。两颗副首向外悬浮，施放凋亡黑颅时，三首会朝同一落点齐射。合唱结束时震爆周围4格，造成110/145/180/215/250（+55%法术强度）点魔法伤害并击退敌人。"
+      "summary": "升空奏响六秒冥界合唱，提升法强、免疫减速并解锁三首齐射，曲终时震爆退敌。",
+      "description": "升空进入6秒合唱形态：法术强度提高55点、免疫减速，且「凋亡黑颅」升级为「三首齐射」。合唱结束时引爆周围4格冥能，造成110/145/180/215/250（+55%法术强度）点魔法伤害并击退敌人。"
     }
   },
   "attackVisual": "black_bloom",
@@ -441,7 +534,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "wither",
+        "origin": "mouth",
+        "windupSource": "basic"
+      },
+      "castWindup": 2,
+      "castRecovery": 2
     }
   },
   "id": "wither",

@@ -6,10 +6,10 @@ from v8_skill_scenes import build as build_v8
 from vfx_scene_primitives import Mesh, STAGES, layer
 
 
-IVORY, AMBER, BLOOD = '#F5E9D0', '#D6A05D', '#AA4A55'
-LAVA, BASALT, ASH = '#EBA152', '#71615A', '#ACA198'
-LOAM, SHALE, MOSS = '#A78864', '#756F69', '#A6BD89'
-JADE, GOLD, BAMBOO = '#97CAA3', '#D8C28E', '#758652'
+IVORY, AMBER, BLOOD = '#FFF5F5', '#FFB838', '#FF1F3D'
+LAVA, BASALT, ASH = '#FF5E14', '#2A1D1A', '#FFE054'
+LOAM, SHALE, MOSS = '#E8B044', '#596350', '#5CFF38'
+JADE, GOLD, BAMBOO = '#58E85A', '#FFD85E', '#38B848'
 
 
 def ribbon(mesh, points, width, fringe, light):
@@ -313,25 +313,25 @@ def panda(rules):
 # Socket, semantic color role, ground treatment, cast/impact/residue particles.
 # A missing hit accent is intentional for a retreat and an uninterrupted self-heal.
 PROFILES={
-    'killer_rabbit': (rabbit, ('#E3CCAB','#BD7894','#9FBAB2'), {
+    'killer_rabbit': (rabbit, ('#FF1F3D','#FF8A9A','#FFF2F2'), {
         'belly':('feet','benefit','current','spore',None,None),
         'roll':('claw','attack','fracture','cloud','crit','cloud'),
         'nap':('mouth','attack','weave','crit','crit',None),
         'sneeze':('feet','benefit','current','cloud',None,None),
         'grove':('claw','attack','fracture','crit','crit','ash')}),
-    'magma_cube': (magma, ('#E6A05A','#BF8197','#AABA8B'), {
+    'magma_cube': (magma, ('#FF5E14','#FFE054','#FF9A2E'), {
         'hearth':('feet','attack','ember','flame',None,'ash'),
         'splash':('core','attack','fracture','ash','flame','ash'),
         'spring':('core','attack','ember','flame','ash','ash'),
         'vent':('mouth','attack','current','flame','flame','ash'),
         'caldera':('core','attack','ember','ash','flame','ash')}),
-    'mutant_zombie': (mutant, ('#D2AB7D','#BB98C4','#B8CE9D'), {
+    'mutant_zombie': (mutant, ('#5CFF38','#E8B044','#7AFF66'), {
         'frenzy':('body','benefit','weave','spore',None,None),
         'lunge':('claw','attack','fracture','ash','crit','ash'),
         'rend':('claw','control','fracture','ash','crit','ash'),
         'ironhide':('core','benefit','weave','spore',None,None),
         'carrion':('feet','attack','fracture','cloud','ash','ash')}),
-    'panda': (panda, ('#DBCFB2','#9FADCC','#A2C9A2'), {
+    'panda': (panda, ('#FFD85E','#58E85A','#FFFDF0'), {
         'belly':('body','benefit','weave','spore',None,None),
         'tai_chi_strike':('claw','attack','ripple','cloud','crit',None),
         'roll':('body','attack','current','cloud','crit','cloud'),

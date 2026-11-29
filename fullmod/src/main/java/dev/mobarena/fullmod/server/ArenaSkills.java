@@ -13,12 +13,16 @@ import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.WitherCastOrigins;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.*;
 import java.util.*;
@@ -95,6 +99,9 @@ public final class ArenaSkills implements AutoCloseable {
     private double presentedFrameSpeed = 1;
     private boolean stingControlSent;
     private long nextChannelPulse;
+    private static final int CHANNEL_STARTUP_LOCK_TICKS = 10;
+    private long channelStartTick = -1000;
+    private boolean channelLockPresented;
     private Vec3 returnAnchor;
     private long returnUntil, clock;
     private Vec3 riderPosition;
@@ -119,6 +126,10 @@ public final class ArenaSkills implements AutoCloseable {
         double surface;
         final LivingEntity lock;
         final Set<UUID> hit = new HashSet<>();
+        Set<UUID> sharedHit;
+        LivingEntity visualActor;
+        int parentSerial;
+        final List<LivingEntity> carried = new ArrayList<>();
         final CastLease effects;
         final ProjectileRules projectile;
         double impactScale = 1;
@@ -132,6 +143,7 @@ public final class ArenaSkills implements AutoCloseable {
         GroundWeb web;
         long travelUntil;
         boolean approachingLine, finishing;
+        LivingEntity cueActor(ServerPlayer owner) { return visualActor != null ? visualActor : owner; }
         Zone(String id, JsonObject skill, int rank, long now, Vec3 origin, Vec3 direction, LivingEntity lock,
              CastLease effects, double surface) {
             this.id = id; this.skill = skill.deepCopy(); this.area = obj(this.skill, "area"); this.rank = rank; this.born = now;
@@ -222,14 +234,20 @@ public final class ArenaSkills implements AutoCloseable {
         if (lifecycle.recast(id, now)) return 0;
         if (v9BJump != null && id.equals(v9BJump.cast.id)) return 0;
         var skill = skills.getAsJsonObject(id);
-        if (skill.has("charges")) return lifecycle.charges(id, skill, now) > 0 ? 0
+        if (skill.has("charges")) return lifecycle.charges(id, skill, rank(id, skill), now) > 0 ? 0
                 : (int)Math.clamp(lifecycle.ready(id, now) - now, 0, Integer.MAX_VALUE);
         return (int)Math.clamp(cooldowns.getOrDefault(id, 0L) - now, 0L, Integer.MAX_VALUE);
     }
     public int chargeCount(int index, long now) { return chargeCount(activeSkill(index), now); }
     public int chargeCount(String id, long now) {
-        return id == null || !skills.has(id) || !skills.getAsJsonObject(id).has("charges") ? 0
-                : lifecycle.charges(id, skills.getAsJsonObject(id), now);
+        if (id == null || !skills.has(id)) return 0;
+        var skill = skills.getAsJsonObject(id);
+        return !skill.has("charges") ? 0 : lifecycle.charges(id, skill, rank(id, skill), now);
+    }
+    public int maxChargeCount(String id) {
+        if (id == null || !skills.has(id)) return 0;
+        var skill = skills.getAsJsonObject(id);
+        return !skill.has("charges") ? 0 : SkillLifecycle.maxCharges(skill, rank(id, skill));
     }
     public V8RoleERuntime roleE() { return roleE; }
     double riderMomentum() { return roleE.riderMomentum(); }
@@ -329,7 +347,12 @@ public final class ArenaSkills implements AutoCloseable {
         if (explicit) {
             finishFramedAction(now);
             refreshFrameControl(now);
-            ArenaServer.cue(owner,id,Wire.CUE_WINDUP,serial,owner.position(),owner.getLookAngle(),
+            Vec3 windupDir = owner.getLookAngle();
+            if (bool(charge, "allowTurn", false)) {
+                Vec3 intent = ServerAimIntent.direction(owner);
+                if (intent != null && intent.lengthSqr() > 1e-6) windupDir = intent;
+            }
+            ArenaServer.cue(owner,id,Wire.CUE_WINDUP,serial,owner.position(),windupDir,
                     Math.clamp(integer(charge,"maxTicks",40),1,200),rank(id,skill)&7);
             CombatSounds.skill(owner,skill,"charge");
         }
@@ -371,6 +394,9 @@ public final class ArenaSkills implements AutoCloseable {
         };
     }
     private boolean freeBasicMovement;
+    private boolean freeCastRecovery(String skillId) {
+        return heroId.equals("zombified_piglin") && "warrant".equals(skillId);
+    }
     private boolean basicRecovery(int serial, long now) {
         return recovery.skill() == null && recovery.serial() == serial && recovery.movementLocked(now);
     }
@@ -394,9 +420,20 @@ public final class ArenaSkills implements AutoCloseable {
         return skill.has("travel") || obj(skill,"v9").has("targetRetreat") || arr(skill,"effects").asList().stream()
                 .anyMatch(e -> MOBILITY.contains(str(e.getAsJsonObject(),"type","")));
     }
+    boolean channelStartupLocked(long now) {
+        if (now - channelStartTick >= CHANNEL_STARTUP_LOCK_TICKS) return false;
+        if (channel != null && channel.end >= now) return true;
+        for (var zone : zones) if (zone.skill.has("channel") && zone.until > now) return true;
+        return false;
+    }
     double frameMoveSpeed(long now) {
-        if (mayMoveWhileChanneling()) return 1;
-        if (recovery.movementLocked(now)) return recovery.skill() == null && freeBasicMovement ? 1 : 0;
+        if (mayMoveWhileChanneling()) {
+            String activeId = channel != null ? channel.id : (frameWindup != null ? frameWindup.id : recovery.skill());
+            if (heroId.equals("mutant_zombie") && "ironhide".equals(activeId)) return 0.7;
+            return 1;
+        }
+        if (channelStartupLocked(now)) return 0;
+        if (recovery.movementLocked(now)) return (recovery.skill() == null && freeBasicMovement) || freeCastRecovery(recovery.skill()) ? 1 : 0;
         double speed = frameWindup == null ? 1 : frameWindup.profile.windupMoveSpeedMult();
         for (ChargeBegin held : charging.values()) {
             JsonObject skill = obj(skills,held.id);
@@ -407,7 +444,7 @@ public final class ArenaSkills implements AutoCloseable {
         return speed;
     }
     private boolean mayMoveWhileChanneling() {
-        String id = frameWindup != null ? frameWindup.id : recovery.skill();
+        String id = channel != null ? channel.id : (frameWindup != null ? frameWindup.id : recovery.skill());
         if (id == null) return false;
         String key = str(obj(obj(skills,id),"channel"),"moveWhileBuff","");
         return !key.isEmpty() && (ArenaStatuses.stacks(owner,key) > 0 || ArenaStatuses.has(owner,key));
@@ -441,7 +478,7 @@ public final class ArenaSkills implements AutoCloseable {
         clearFrameWindup(cast.lease,now);
         if (pending != null && pending.lease == cast.lease) cancelPending();
         if (channel != null && channel.lease == cast.lease) interruptChannels(now,false);
-        for (Zone zone : List.copyOf(zones)) if (zone.effects == cast.lease) stop(zone,0,now);
+        for (Zone zone : List.copyOf(zones)) if (zone.effects == cast.lease || zone.parentSerial == cast.lease.feedbackSerial) stop(zone,0,now);
     }
     private void finishFramedAction(long now) {
         if (recovery.serial() == 0) return;
@@ -462,7 +499,7 @@ public final class ArenaSkills implements AutoCloseable {
         if (recovery.serial() == 0) return;
         recovery.tick(now);
         if (recovery.expired(now)) { recovery.end(); return; }
-        if (recovery.serial() == 0 || recovery.movementLocked(now)) return;
+        if (recovery.serial() == 0 || recovery.movementLocked(now) || freeCastRecovery(recovery.skill())) return;
         var input = owner.getLastClientInput();
         if (input.forward() || input.backward() || input.left() || input.right() || input.jump()) finishFramedAction(now);
     }
@@ -600,7 +637,10 @@ public final class ArenaSkills implements AutoCloseable {
                     || !held.id.equals(activeSkill(slot)) || owner.containerMenu != owner.inventoryMenu) {
                 interruptCharge(slot, now);
             } else if (bool(charge, "autoRelease", false) && age >= integer(charge, "maxTicks", 40)) {
-                releaseCast(slot, now);
+                int releaseSlot = slot;
+                Vec3 intent = bool(charge, "allowTurn", false) ? ServerAimIntent.direction(owner) : null;
+                if (intent != null && intent.lengthSqr() > 1e-6) withFacing(intent, () -> releaseCast(releaseSlot, now));
+                else releaseCast(releaseSlot, now);
                 endChargePreview(held);
                 ArenaServer.sync(owner);
             }
@@ -643,13 +683,13 @@ public final class ArenaSkills implements AutoCloseable {
         ChargeBegin heldCharge = releasedCharge;
         releasedCharge = null;
         if (!valid() || index < 0 || index > 3) return false;
-        if (pending != null || frameWindup != null || !sting.canFollow(now, index)
-                || recovery.serial() != 0 && !recovery.canFollow(now,dashSlot(index))) return false;
         var runtime = ArenaServer.combat(owner) == null ? null : ArenaServer.combat(owner).pillager();
         if (runtime != null && runtime.salvo()) {
-            if (index == 3) { runtime.finishSalvo(now); return true; }
+            if (index == 3) { finishFramedAction(now); runtime.finishSalvo(now); return true; }
             return false;
         }
+        if (pending != null || frameWindup != null || !sting.canFollow(now, index)
+                || recovery.serial() != 0 && !recovery.canFollow(now,dashSlot(index))) return false;
         String id = activeSkill(index); if (id == null) return false;
         var skill = skills.getAsJsonObject(id).deepCopy(); clock = now;
         if (beeSting(id) && ArenaStatuses.stacks(owner, "bee_stingless") > 0) return false;
@@ -701,6 +741,13 @@ public final class ArenaSkills implements AutoCloseable {
         if (target != null) {
             if (!validCursorTarget(target, range, crossLayers)) return false;
         } else target = ArenaFields.aim(owner, range, crossLayers);
+        if (heroId.equals("warden") && "pursue".equals(id) && (target == null || !matchesSkill(skill, target, now))) {
+            target = owner.level().getEntitiesOfClass(LivingEntity.class,
+                            ArenaGeometry.searchBox(owner, owner.position(), owner.position(), range),
+                            enemy -> validCursorTarget(enemy, range, crossLayers) && matchesSkill(skill, enemy, now))
+                    .stream().min(Comparator.<LivingEntity>comparingDouble(enemy -> ArenaGeometry.centerDistanceSqr(owner, enemy))
+                            .thenComparingInt(LivingEntity::getId)).orElse(target);
+        }
         LivingEntity castTarget = target;
         interruptChannels(now, false);
         return inChain(() -> activate(id, skill, castTarget, now, dragOrigin, dragDirection));
@@ -807,7 +854,7 @@ public final class ArenaSkills implements AutoCloseable {
         if (rank < 1 || FIRED.contains(token) || FIRED.size() >= 64 || effectsInChain >= 2048) return false;
         if (manual && !matches(obj(skill,"initialTargetCondition"),target,now)) return false;
         boolean recasting = lifecycle.recast(id, now), free = manual && OpTraining.freeCooldown(owner);
-        if (!free && !recasting && (skill.has("charges") ? lifecycle.charges(id, skill, now) <= 0 : cooldowns.getOrDefault(id, 0L) > now)) return false;
+        if (!free && !recasting && (skill.has("charges") ? lifecycle.charges(id, skill, rank, now) <= 0 : cooldowns.getOrDefault(id, 0L) > now)) return false;
         var area = obj(skill, "area"); boolean regional = skill.has("area");
         if (!regional && !matchesSkill(skill, target, now)) return false;
         if (regional && bool(skill, "requireInitialTarget", false) && (target == null || !matchesSkill(skill, target, now))) {
@@ -875,6 +922,10 @@ public final class ArenaSkills implements AutoCloseable {
                 refreshFrameControl(now);
                 cueTarget(effects.feedbackSerial,target);
                 ArenaServer.cue(owner,id,Wire.CUE_WINDUP,effects.feedbackSerial,origin,heading,windup,cueFlags(rank,effects));
+                if (heroId.equals("spider") && id.equals("pounce")) {
+                    double dist = num(skill, "_travelDistance", num(obj(skill, "travel"), "distance", 3)) * SkillValues.movementScale(skill);
+                    summons.windupDecoyPounce(origin.add(heading.scale(dist)), windup, now);
+                }
                 CombatSounds.skill(owner,skill,"charge");
                 return true;
             }
@@ -887,6 +938,7 @@ public final class ArenaSkills implements AutoCloseable {
     /** Existing travelling, on-start effects and charge releases are already active on deployment. */
     private static boolean borrowsWindup(FrameProfile frame, JsonObject skill) {
         if (skill.has("travel") || skill.has("charge") || !obj(skill,"startBuff").isEmpty() || hasFirstPulse(skill)) return false;
+        if (skill.has("smokeImpact") || skill.has("powderTrail") || skill.has("salvo")) return false;
         if (frame.windupSource().equals("channel") && skill.has("channel"))
             return !skill.has("area") || integer(obj(skill,"area"),"delay",0) > 0;
         return frame.windupSource().equals("area") && integer(obj(skill,"area"),"delay",0) > 0;
@@ -924,6 +976,11 @@ public final class ArenaSkills implements AutoCloseable {
         if (needsDestination ? !canPayFrame(cast,now) : !borrowed && !commitFrame(lease,now)) return false;
         boolean accepted = executeAccepted(id,skill,target,rank,origin,heading,surface,lease,replaced,now);
         if (accepted && needsDestination) return commitFrame(lease,now);
+        if (accepted && borrowed && frameWindup != null && frameWindup.lease == lease) {
+            boolean ownedByRuntime = (channel != null && channel.lease == lease)
+                    || zones.stream().anyMatch(z -> z.effects == lease);
+            if (!ownedByRuntime) return commitFrame(lease, now);
+        }
         if (!accepted) {
             clearFrameWindup(lease,now);
             ArenaServer.cue(owner,id,Wire.CUE_CANCEL,lease.feedbackSerial,origin,heading,0,0);
@@ -983,7 +1040,7 @@ public final class ArenaSkills implements AutoCloseable {
         boolean manual = MANUAL.contains(str(skill,"trigger","cast")), regional = skill.has("area");
         JsonObject area = obj(skill,"area");
         if (manual) {
-            roleE.onCast(id,now);
+            roleE.onCast(id, rank, origin, heading, effects.feedbackSerial, now);
             CombatSounds.skill(owner, skill, integer(area, "delay", 0) > 0 ? "charge" : "release");
             JsonObject start = obj(skill, "startBuff");
             if (!start.isEmpty()) {
@@ -997,6 +1054,7 @@ public final class ArenaSkills implements AutoCloseable {
         if (special != null) return special;
         special = v9GuardianRicochet(id,skill,target,rank,origin,heading,surface,effects,now);
         if (special != null) return special;
+        if (manual && roleE.startSpecial(id, skill, rank, origin, heading, effects.feedbackSerial, now)) return true;
         if (manual && pillagerCombat != null && pillagerCombat.pillager() != null
                 && pillagerCombat.pillager().activate(id,skill,rank,origin,now,effects.feedbackSerial)) return true;
         if (replacedAura != null) stop(replacedAura, 0, now);
@@ -1006,12 +1064,45 @@ public final class ArenaSkills implements AutoCloseable {
                 int interval = integer(obj(skill, "channel"), "intervalTicks", 0);
                 int serial = effects.feedbackSerial;
                 channel = new Channel(id, skill, target, rank, origin, heading, now + duration, interval, serial, effects);
+                channelStartTick = now;
+                refreshFrameControl(now);
                 nextChannelPulse = interval > 0 ? now + interval : now + duration;
                 cueTarget(serial, target);
                 if (FrameProfile.of(skill) != null && frameWindup == null) castCue(id,skill,effects,origin,heading,rank);
                 else {
                     int warning = frameWindup == null ? duration : (int)(nextChannelPulse-now);
                     ArenaServer.cue(owner,id,Wire.CUE_WINDUP,serial,origin,heading,warning,cueFlags(rank,effects));
+                }
+                return true;
+            }
+            if (heroId.equals("warden") && "pursue".equals(id)) {
+                double pursueRange = num(area, "range", num(skill, "targetRange", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
+                boolean crossLayers = bool(area, "crossLayers", false);
+                List<LivingEntity> pulled = new ArrayList<>();
+                if (target != null && validCursorTarget(target, pursueRange, crossLayers) && matchesSkill(skill, target, now)) {
+                    pulled.add(target);
+                }
+                owner.level().getEntitiesOfClass(LivingEntity.class,
+                                ArenaGeometry.searchBox(owner, owner.position(), owner.position(), pursueRange),
+                                enemy -> enemy != target && validCursorTarget(enemy, pursueRange, crossLayers)
+                                        && matchesSkill(skill, enemy, now))
+                        .stream().sorted(Comparator.<LivingEntity>comparingDouble(enemy -> ArenaGeometry.centerDistanceSqr(owner, enemy))
+                                .thenComparingInt(LivingEntity::getId))
+                        .limit(8).forEach(pulled::add);
+                if (pulled.isEmpty() && target != null) pulled.add(target);
+                int serial = effects.feedbackSerial;
+                if (manual) {
+                    cueTarget(serial, pulled.isEmpty() ? target : pulled.getFirst());
+                    ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, origin, heading, animationTicks(id, skill), cueFlags(rank, effects));
+                }
+                for (int i = 0; i < pulled.size() && i < 8; i++) {
+                    LivingEntity victim = pulled.get(i);
+                    apply(id, skill, victim, rank, i == 0, true, origin, null, effects, now);
+                    if (manual && victim.isAlive()) {
+                        ArenaServer.cue(owner, id, Wire.CUE_IMPACT, serial, victim.position(),
+                                owner.position().subtract(victim.position()), 14, cueFlags(rank, effects));
+                        StatusCountSync.confirmed(owner, serial, victim, StatusCountSync.snapshot(victim));
+                    }
                 }
                 return true;
             }
@@ -1048,6 +1139,8 @@ public final class ArenaSkills implements AutoCloseable {
             Vec3 reference = headShot ? headStarts.get(headStarts.size() == 3 ? 1 : 0) : origin;
             Vec3 projectileEnd = null;
             if (headShot) {
+                Vec3 flatHeading = heading.multiply(1, 0, 1);
+                if (flatHeading.lengthSqr() > 1.0e-10) heading = flatHeading.normalize();
                 double pathLimit = num(area, "speed", .7) * Math.max(1, integer(area, "duration", 21) - 1);
                 Vec3 requested = WitherCastOrigins.convergeEndpoint(reference, heading,
                         Math.min(14, num(area, "range", 14)), headStarts, pathLimit);
@@ -1094,7 +1187,14 @@ public final class ArenaSkills implements AutoCloseable {
                 zone.projectileEnd = shotEnd;
                 zone.travelEnd = destination;
                 if (destination != null) zone.travelUntil = now+integer(travel,"ticks",6);
+                if (heroId.equals("spider") && (id.equals("pounce") || id.equals("snare")) && emitted == 0) {
+                    zone.sharedHit = new HashSet<>();
+                }
                 zones.add(zone); liveZones++;
+                if (manual && skill.has("channel")) {
+                    channelStartTick = now;
+                    refreshFrameControl(now);
+                }
                 cueTarget(zone.serial, target);
                 showRegion(zone, Wire.REGION_START, now);
                 ArenaServer.cue(owner, id, Wire.CUE_FIELD_START, zone.serial, shotOrigin, zone.direction, (int)(zone.until - now), cueFlags(rank, shotLease));
@@ -1104,6 +1204,35 @@ public final class ArenaSkills implements AutoCloseable {
                     boolean activeDeployment = f != null && frameWindup == null && !f.windupSource().equals("charge");
                     if (delay == 0 || activeDeployment) castCue(id,skill,shotLease,shotOrigin,zone.direction,rank);
                     else ArenaServer.cue(owner,id,Wire.CUE_WINDUP,zone.serial,shotOrigin,zone.direction,delay,cueFlags(rank,shotLease));
+                }
+                if (heroId.equals("spider") && id.equals("pounce") && emitted == 0 && !bool(skill, "_decoyPounce", false)) {
+                    Vec3 pounceTarget = destination != null ? destination
+                            : origin.add(heading.scale(num(skill, "_travelDistance", num(travel, "distance", 3)) * SkillValues.movementScale(skill)));
+                    summons.startDecoyPounce(pounceTarget, integer(travel, "ticks", 6), rank, zone.sharedHit, now);
+                }
+                if (heroId.equals("spider") && id.equals("snare") && emitted == 0 && !bool(skill, "_decoySnare", false)) {
+                    int snareDelay = integer(area, "delay", 11);
+                    for (Mob decoy : summons.spiderDecoys(now)) {
+                        if (zones.size() >= 12 || liveZones >= 256) break;
+                        JsonObject decoySkill = skill.deepCopy();
+                        decoySkill.addProperty("_decoySnare", true);
+                        Vec3 decoyOrigin = decoy.position();
+                        Vec3 decoyDir = decoy.getLookAngle().multiply(1, 0, 1);
+                        if (decoyDir.lengthSqr() < 1e-6) decoyDir = zone.direction;
+                        else decoyDir = decoyDir.normalize();
+                        double decoySurface = ArenaGeometry.usePlanar(owner) ? ArenaCombatLayers.floor(owner, decoyOrigin) : decoyOrigin.y;
+                        CastLease decoyLease = new CastLease(shotLease.resourceBeforeCost, shotLease.consumedBuff, shotLease.strength, shotLease.started);
+                        var decoyZone = new Zone(id, decoySkill, rank, now, decoyOrigin, decoyDir, null, decoyLease, decoySurface);
+                        decoyZone.visualActor = decoy;
+                        decoyZone.parentSerial = zone.serial;
+                        decoyZone.sharedHit = zone.sharedHit;
+                        zones.add(decoyZone); liveZones++;
+                        showRegion(decoyZone, Wire.REGION_START, now);
+                        ArenaServer.cueAs(decoy, owner, id, Wire.CUE_FIELD_START, decoyZone.serial, decoyOrigin, decoyDir,
+                                (int)(decoyZone.until - now), cueFlags(rank, decoyLease));
+                        ArenaServer.cueAs(decoy, owner, id, Wire.CUE_WINDUP, decoyZone.serial, decoyOrigin, decoyDir,
+                                snareDelay, cueFlags(rank, decoyLease));
+                    }
                 }
                 if (integer(area, "delay", 0) == 0) {
                     zone.released = true;
@@ -1174,6 +1303,9 @@ public final class ArenaSkills implements AutoCloseable {
     private void cancelPending() {
         PendingCast current = pending;
         pending = null;
+        if (current != null && heroId.equals("spider") && current.id.equals("pounce")) {
+            summons.cancelDecoyPounce(ArenaServer.now());
+        }
         if (current != null) clearFrameWindup(current.lease,ArenaServer.now());
         if (current != null) ArenaServer.cue(owner,current.id,Wire.CUE_CANCEL,current.lease.feedbackSerial,
                 current.origin,current.direction,0,cueFlags(current.rank,current.lease));
@@ -1250,7 +1382,7 @@ public final class ArenaSkills implements AutoCloseable {
     }
     public void tick(long now) {
         clock = now; if (!valid()) { cancelPending(); finishStingAction(); clearCharges(); v9BClose(); return; }
-        boolean movementLocked = chargeMovementLocked();
+        boolean movementLocked = chargeMovementLocked() || channelStartupLocked(now);
         if (movementLocked != chargeLockPresented || movementLocked && now % 10 == 0) {
             chargeLockPresented = movementLocked; ArenaStatuses.refreshControl(owner);
         }
@@ -1333,9 +1465,15 @@ public final class ArenaSkills implements AutoCloseable {
                 if (!commitFrame(zone.effects,now)) { stop(zone,0,now); continue; }
                 zone.released = true;
                 if (MANUAL.contains(str(zone.skill, "trigger", ""))) {
-                    CombatSounds.skill(owner, zone.skill, "release");
-                    cueTarget(zone.serial, zone.lock);
-                    castCue(zone.id,zone.skill,zone.effects,zone.center,zone.direction,zone.rank);
+                    LivingEntity actor = zone.cueActor(owner);
+                    if (actor == owner) {
+                        CombatSounds.skill(owner, zone.skill, "release");
+                        cueTarget(zone.serial, zone.lock);
+                        castCue(zone.id,zone.skill,zone.effects,zone.center,zone.direction,zone.rank);
+                    } else {
+                        ArenaServer.cueAs(actor, owner, zone.id, Wire.CUE_CAST, zone.serial, zone.center, zone.direction,
+                                animationTicks(zone.id, zone.skill), cueFlags(zone.rank, zone.effects));
+                    }
                 }
             }
             String impact = str(obj(zone.skill, "travel"), "impact", "");
@@ -1368,6 +1506,7 @@ public final class ArenaSkills implements AutoCloseable {
                 && ArenaFields.sight(owner, owner.getEyePosition(), lockSightPoint(target)) ? target : null;
     }
     private boolean movingChannel(JsonObject config) {
+        if (channelStartupLocked(clock)) return false;
         String buff = str(config,"moveWhileBuff","");
         return walkedThisTick && (buff.isEmpty() || ArenaStatuses.stacks(owner,buff) == 0 && !ArenaStatuses.has(owner,buff));
     }
@@ -1438,12 +1577,70 @@ public final class ArenaSkills implements AutoCloseable {
             zone.area.addProperty("shape", shape);
         }
         zone.travelPrevious = current;
+        if (!zone.carried.isEmpty()) {
+            pinCarriedEnemies(zone, current, delta, now);
+        }
         if (now < zone.travelUntil) return true;
         finishTravelLine(zone, now);
         return false;
     }
 
+    private void pinCarriedEnemies(Zone zone, Vec3 current, Vec3 riderVel, long now) {
+        Vec3 forward = zone.direction.multiply(1, 0, 1);
+        if (forward.lengthSqr() < 1.0e-6) forward = owner.getLookAngle().multiply(1, 0, 1);
+        forward = forward.lengthSqr() < 1.0e-6 ? new Vec3(0, 0, 1) : forward.normalize();
+        Vec3 frontTarget = current.add(forward.scale(1.35));
+        var wallClip = ArenaFields.clip(owner, current.add(0, 0.5, 0), frontTarget.add(0, 0.5, 0));
+        Vec3 safeBase = wallClip.getType() != HitResult.Type.MISS
+                ? wallClip.getLocation().subtract(forward.scale(0.45)) : frontTarget;
+        safeBase = new Vec3(safeBase.x, current.y, safeBase.z);
+        for (LivingEntity victim : List.copyOf(zone.carried)) {
+            if (victim == null || !victim.isAlive() || victim.isRemoved() || victim.level() != owner.level()) continue;
+            if (!ArenaStatuses.canDisplace(victim) && !ArenaStatuses.hasFrom(victim, "grab", owner)) continue;
+            Vec3 goal = safeBase;
+            var box = victim.getBoundingBox().move(goal.subtract(victim.position()));
+            if (!owner.level().noCollision(victim, box)) {
+                Vec3 back = goal.subtract(current).multiply(1, 0, 1);
+                double len = back.length();
+                Vec3 resolved = null;
+                for (double s = Math.max(0, len - 0.25); s >= 0; s -= 0.25) {
+                    Vec3 candidate = len > 1e-4 ? current.add(back.scale(s / len)) : current;
+                    if (owner.level().noCollision(victim, victim.getBoundingBox().move(candidate.subtract(victim.position())))) {
+                        resolved = candidate;
+                        break;
+                    }
+                }
+                goal = resolved != null ? resolved : current;
+            }
+            ArenaStatuses.apply(owner, victim, "grab", 0, 3, 1, "", 1, false, now, null);
+            if (victim instanceof ServerPlayer player) {
+                ServerMotion.commitCarried(player, goal, riderVel);
+            } else {
+                victim.setPos(goal.x, goal.y, goal.z);
+                victim.setDeltaMovement(riderVel);
+                victim.fallDistance = 0;
+                victim.hurtMarked = true;
+            }
+            var tp = ClientboundTeleportEntityPacket.teleport(victim.getId(), PositionMoveRotation.of(victim), Set.of(), victim.onGround());
+            var vel = new ClientboundSetEntityMotionPacket(victim.getId(), riderVel);
+            for (ServerPlayer viewer : PlayerLookup.tracking(victim)) {
+                viewer.connection.send(tp);
+                viewer.connection.send(vel);
+            }
+            if (owner.level() == victim.level() && owner.distanceToSqr(victim) <= 96 * 96) {
+                owner.connection.send(tp);
+                owner.connection.send(vel);
+            }
+        }
+    }
+
     private void finishTravelLine(Zone zone, long now) {
+        for (LivingEntity victim : zone.carried) {
+            if (victim != null && victim.isAlive() && ArenaStatuses.hasFrom(victim, "grab", owner)) {
+                ArenaStatuses.remove(victim, "grab");
+            }
+        }
+        zone.carried.clear();
         JsonObject travel = obj(zone.skill, "travel");
         double radius = num(travel, "finishRadius", 0);
         if (radius <= 0 || zone.finishing) return;
@@ -1480,6 +1677,7 @@ public final class ArenaSkills implements AutoCloseable {
         // hooks. A second late callback must not spend a newly filled state.
     }
     public void interruptDamage(long now) { interruptChannels(now, true); }
+    public void interruptChannelByAction(long now) { interruptChannels(now, false); }
     private void endChannelBuff(JsonObject skill) {
         String key = str(obj(skill, "channel"), "endBuff", "");
         if (!key.isEmpty()) ArenaStatuses.remove(owner, key);
@@ -1526,7 +1724,7 @@ public final class ArenaSkills implements AutoCloseable {
         double returnSpeed = zone.projectileEnd != null ? num(zone.area, "speed", .7) : num(zone.area, "returnSpeed", zone.returnSpeed);
         float lengthOverride = zone.projectileEnd != null ? (float)zone.origin.distanceTo(zone.projectileEnd)
                 : dragged ? (float)num(zone.area, "length", 0) : -1;
-        return new Wire.Region(snapshot.revision(), owner.getId(), CueIds.hero(snapshot, heroId), CueIds.skill(snapshot, heroId, zone.id),
+        return new Wire.Region(snapshot.revision(), zone.cueActor(owner).getId(), CueIds.hero(snapshot, heroId), CueIds.skill(snapshot, heroId, zone.id),
                 zone.serial, now, mode, at.x, at.y, at.z, (float)dir.x, (float)dir.y, (float)dir.z,
                 (int)Math.clamp(zone.until - now, 0, 12000), zone.lock == null ? -1 : zone.lock.getId(), flags,
                 (int)Math.clamp(now - zone.born, 0, Integer.MAX_VALUE), (float)returnSpeed,
@@ -1543,7 +1741,12 @@ public final class ArenaSkills implements AutoCloseable {
         for (ChargeBegin charge : charging.values()) if (charge.serial>0) {
             JsonObject skill = obj(skills,charge.id);
             long remaining = Math.max(1,integer(obj(skill,"charge"),"maxTicks",40)-(now-charge.tick));
-            replayWindup(viewer,charge.id,charge.serial,owner.position(),owner.getLookAngle(),remaining,rank(charge.id,skill)&7,now);
+            Vec3 dir = owner.getLookAngle();
+            if (bool(obj(skill,"charge"),"allowTurn",false)) {
+                Vec3 intent = ServerAimIntent.direction(owner);
+                if (intent != null && intent.lengthSqr() > 1e-6) dir = intent;
+            }
+            replayWindup(viewer,charge.id,charge.serial,owner.position(),dir,remaining,rank(charge.id,skill)&7,now);
         }
         if (pending != null && pending.releaseAt > now)
             replayWindup(viewer,pending.id,pending.lease.feedbackSerial,pending.origin,pending.direction,
@@ -1553,13 +1756,13 @@ public final class ArenaSkills implements AutoCloseable {
             ArenaServer.sendRegion(viewer, region(zone, Wire.REGION_START, now));
             if (zone.web != null) zone.web.replay(viewer, now);
             if (zone.returning || zone.bounced) ArenaServer.sendRegion(viewer, region(zone, Wire.REGION_REDIRECT, now));
-            ArenaServer.sendCue(viewer, new Wire.Cue(snapshot.revision(), owner.getId(), heroIndex,
+            ArenaServer.sendCue(viewer, new Wire.Cue(snapshot.revision(), zone.cueActor(owner).getId(), heroIndex,
                     CueIds.skill(snapshot, heroId, zone.id), Wire.CUE_FIELD_START, zone.serial, now,
                     zone.center.x, zone.center.y, zone.center.z, (float)zone.direction.x, (float)zone.direction.y,
                     (float)zone.direction.z, (int)Math.clamp(zone.until - now, 0, 12000), cueFlags(zone.rank, zone.effects)));
             long remaining = zone.born + integer(zone.area, "delay", 0) - now;
             if (!zone.released && !zone.effects.framedActionSent && remaining > 0)
-                replayWindup(viewer, zone.id, zone.serial, zone.center, zone.direction, remaining, cueFlags(zone.rank, zone.effects), now);
+                replayWindup(viewer, zone.cueActor(owner), zone.id, zone.serial, zone.center, zone.direction, remaining, cueFlags(zone.rank, zone.effects), now);
         }
         if (channel != null && channel.end > now && !channel.lease.framedActionSent) {
             StatusCountSync.replayTarget(owner, channel.serial, channel.target, viewer);
@@ -1569,8 +1772,11 @@ public final class ArenaSkills implements AutoCloseable {
         objects.replay(viewer);
     }
     private void replayWindup(ServerPlayer viewer, String skill, int serial, Vec3 origin, Vec3 direction, long duration, int flags, long now) {
+        replayWindup(viewer, owner, skill, serial, origin, direction, duration, flags, now);
+    }
+    private void replayWindup(ServerPlayer viewer, LivingEntity actor, String skill, int serial, Vec3 origin, Vec3 direction, long duration, int flags, long now) {
         var snapshot = ArenaCatalog.snapshot();
-        ArenaServer.sendCue(viewer, new Wire.Cue(snapshot.revision(), owner.getId(), CueIds.hero(snapshot, heroId),
+        ArenaServer.sendCue(viewer, new Wire.Cue(snapshot.revision(), actor.getId(), CueIds.hero(snapshot, heroId),
                 CueIds.skill(snapshot, heroId, skill), Wire.CUE_WINDUP, serial, now, origin.x, origin.y, origin.z,
                 (float)direction.x, (float)direction.y, (float)direction.z, (int)Math.min(12000, duration), flags));
     }
@@ -1591,9 +1797,25 @@ public final class ArenaSkills implements AutoCloseable {
             double speed = num(z.area, "returnSpeed", z.returnSpeed), remaining = z.center.distanceTo(z.origin);
             if (remaining <= speed) { next = z.origin; z.until = now + 1; }
             else next = z.center.add(z.origin.subtract(z.center).normalize().scale(speed));
+        } else if (bool(z.area, "trackOriginToEnd", false)) {
+            Vec3 lockedEnd = z.origin.add(z.pathDirection.multiply(1, 0, 1).normalize().scale(num(z.area, "length", 9)));
+            next = owner.position().add(0, num(z.area, "originHeight", 0), 0);
+            Vec3 toEnd = lockedEnd.subtract(next).multiply(1, 0, 1);
+            if (toEnd.lengthSqr() > 1e-4) z.direction = toEnd.normalize();
+            z.surface = ArenaCombatLayers.surface(owner);
         } else if (anchor.equals("follow")) {
             next = owner.position().add(0, num(z.area, "originHeight", 0), 0);
-            if (!z.fixedFacing) z.direction = ArenaFields.heading(owner, z.area);
+            if (!z.fixedFacing) {
+                Vec3 intent = (bool(obj(z.skill, "charge"), "allowTurn", false)
+                        || bool(obj(z.skill, "channel"), "allowTurn", false)) ? ServerAimIntent.direction(owner) : null;
+                if (intent != null && intent.lengthSqr() > 1e-6) {
+                    Vec3 flat = intent.multiply(1, 0, 1);
+                    z.direction = num(z.area, "originHeight", -1) >= 0 ? intent.normalize()
+                            : (flat.lengthSqr() > 1e-6 ? flat.normalize() : ArenaFields.heading(owner, z.area));
+                } else {
+                    z.direction = ArenaFields.heading(owner, z.area);
+                }
+            }
             z.surface = ArenaCombatLayers.surface(owner);
         } else if (z.area.has("advance")) {
             next = SkillShapeGeometry.advanceCenter(z.area, z.origin, z.pathDirection, age);
@@ -1693,7 +1915,7 @@ public final class ArenaSkills implements AutoCloseable {
             if (bool(z.area, "lockedTargetOnly", false) && target != z.lock) continue;
             if (moving && !z.projectile.blocksBody(owner, target)) continue;
             if (moving && z.hit.contains(target.getUUID()) && !repeat) continue;
-            if (moving && !z.projectile.canDamage(owner, target)) {
+            if (moving && !z.projectile.canHit(owner, target)) {
                 if (z.projectile.blockByActors() && target != owner) { stop(z, 0, now); return; }
                 continue;
             }
@@ -1701,22 +1923,34 @@ public final class ArenaSkills implements AutoCloseable {
                     && z.projectile.stopsAfter(z.hit.size() - 1)) continue;
             if (!matchesSkill(z.skill, target, now)) continue;
             Vec3 sightOrigin = z.center.add(0, .15, 0);
-            if (moving && ArenaGeometry.usePlanar(owner))
+            if (moving && ArenaGeometry.usePlanar(owner)) {
                 sightOrigin = ArenaGeometry.contact(owner, target, z.previous, z.center, num(z.area, "radius", .5));
+                double safeY = Math.max(sightOrigin.y, z.surface + .85);
+                if (safeY > sightOrigin.y) sightOrigin = new Vec3(sightOrigin.x, safeY, sightOrigin.z);
+            }
             // Connected support tiles have already resolved this ground effect's terrain contact.
             if (z.web == null && !str(z.area, "occlusion", "sight").equals("ignore")
                     && !ArenaFields.sight(owner, sightOrigin, ArenaGeometry.actorCenter(owner, target))) continue;
-            boolean targeted = aura || !z.hit.contains(target.getUUID());
+            boolean targeted = aura || (!z.hit.contains(target.getUUID()) && (z.sharedHit == null || !z.sharedHit.contains(target.getUUID())));
             if (targeted) {
-                if (moving && ArenaStatuses.interceptProjectile(owner,target,z.previous)) { stop(z, 0, now); return; }
+                if (moving && ArenaFields.recipient(owner, target, "enemy") && ArenaStatuses.interceptProjectile(owner,target,z.previous)) { stop(z, 0, now); return; }
                 z.skill.addProperty("_impactScale", z.impactScale);
                 int previousHits = z.hit.size();
+                if (heroId.equals("spider") && z.id.equals("spool") && target != owner) {
+                    cueTarget(z.serial, target);
+                    ArenaServer.cue(owner, z.id, Wire.CUE_IMPACT, z.serial, target.position(),
+                            owner.position().subtract(target.position()), 10, cueFlags(z.rank, z.effects));
+                }
                 apply(z.id, z.skill, target, z.rank, !z.selfHit, true, z.center, z, now);
                 if (bool(z.area,"consumeOnHit",false) && target != owner) {
                     if (z.skill.has("travel") && ServerMotion.active(owner)) ServerMotion.cancel(owner);
                     stop(z,0,now); return;
                 }
-                if (!aura) { z.hit.add(target.getUUID()); z.selfHit = true; }
+                if (!aura) {
+                    z.hit.add(target.getUUID());
+                    if (z.sharedHit != null) z.sharedHit.add(target.getUUID());
+                    z.selfHit = true;
+                }
                 if (moving && z.projectile.stopsAfter(previousHits) && !bool(z.area, "penetrationPerLeg", false)) { stop(z, 0, now); return; }
                 if (moving) z.impactScale *= z.projectile.falloff();
             }
@@ -1726,7 +1960,13 @@ public final class ArenaSkills implements AutoCloseable {
         String linkedPassive = str(z.skill, "linkedPassive", "");
         if (!linkedPassive.isEmpty() && !z.linkedResolved && selfEligible && !ArenaStatuses.has(owner, "break_passive")) {
             z.linkedResolved = true;
-            activate(linkedPassive, obj(skills, linkedPassive), null, now, z.center, z.direction);
+            JsonObject linked = obj(skills, linkedPassive).deepCopy();
+            double areaScale = num(z.skill, "linkedAreaScale", 1);
+            if (Math.abs(areaScale - 1) > 1e-4) {
+                linked.addProperty("_castScale", areaScale);
+                linked.add("area", SkillShapeGeometry.resolveArea(linked, areaScale));
+            }
+            activate(linkedPassive, linked, null, now, z.center, z.direction);
         }
         if (aura) for (String key : List.copyOf(z.members.keySet())) if (!z.seenMembers.contains(key)) {
             ArenaStatuses.releaseLease(z.members.remove(key), key.substring(key.indexOf('/') + 1), integer(obj(z.area, "aura"), "linger", 0), now);
@@ -1893,7 +2133,18 @@ public final class ArenaSkills implements AutoCloseable {
                 if (resource >= num(boost, "minimum", 0) && resource < num(boost, "maximum", 0))
                     amount *= num(boost, "multiplier", 1);
             }
-            if (!isSelf && type.equals("damage")) amount *= shieldedMultiplier;
+            if (!isSelf && type.equals("damage")) {
+                amount *= shieldedMultiplier;
+                double centerBonus = num(effect, "centerDamageBonus", 0);
+                if (centerBonus > 0 && aura != null) {
+                    double radius = Math.max(0.1, num(aura.area, "radius", 2.5));
+                    double dist = ArenaGeometry.usePlanar(owner)
+                            ? Math.sqrt(target.position().subtract(center).horizontalDistanceSqr())
+                            : target.getBoundingBox().getCenter().distanceTo(center);
+                    double proximity = 1.0 - Math.clamp(dist / radius, 0.0, 1.0);
+                    amount *= 1.0 + centerBonus * proximity;
+                }
+            }
             effectsInChain++;
             boolean done;
             int priorStacks = showBenefit && isSelf && type.equals("buff") ? ArenaStatuses.stacks(owner,str(effect,"key","")) : -1;
@@ -1920,8 +2171,18 @@ public final class ArenaSkills implements AutoCloseable {
             }
             if (done && damageEffect) {
                 v9BDamageSucceeded(aura,target,now);
+                // Magma Cube Q (splash): on hitting an enemy, trigger a matching secondary shockwave centered on that enemy!
+                if (!passive && target != owner && bool(skill, "echoOnHit", false) && !bool(skill, "_echoSecondary", false)) {
+                    spawnHitEcho(id, skill, target, rank, aura != null ? aura.direction : owner.getLookAngle(), cast, now);
+                }
                 if (!passive && target != owner && cast.roleHits.size()<256 && cast.roleHits.add(target.getUUID()))
                     roleE.onSkillHit(id,target,now);
+                // Skeleton Horse Rider 4 (sentence): carry hit enemies forward along the charge until the terminal fan slash!
+                if (!passive && aura != null && !aura.finishing && aura.id.equals("sentence")
+                        && str(hero, "id", "").equals("skeleton_horse_rider")
+                        && target != owner && ArenaStatuses.canDisplace(target) && !aura.carried.contains(target)) {
+                    aura.carried.add(target);
+                }
                 damageHit = true;
                 if (earlyOffensiveHit && !passive && other != null && other != owner && !cast.offensiveReaction)
                     cast.offensiveReaction = offensiveHit(other, now);
@@ -2072,6 +2333,14 @@ public final class ArenaSkills implements AutoCloseable {
             case "break_wall" -> ArenaFields.breakWall(owner) != null;
             case "visual" -> { ArenaServer.fx(owner, "visual:" + key, target.position(), owner.getLookAngle(), Math.max(6, duration)); yield true; }
             case "recoil", "dash", "knockback", "pull" -> {
+                if (type.equals("pull") && ArenaFields.recipient(owner, target, "ally") && bool(e, "pullToCaster", false)) {
+                    Vec3 toAlly = target.position().subtract(owner.position()).multiply(1, 0, 1);
+                    double dist = toAlly.length();
+                    Vec3 dirFromCaster = dist > 1.0e-4 ? toAlly.scale(1.0 / dist) : owner.getLookAngle().multiply(1, 0, 1).normalize();
+                    double stopOffset = Math.min(1.15, Math.max(0.65, dist * 0.22));
+                    Vec3 destination = owner.position().add(dirFromCaster.scale(stopOffset));
+                    yield ServerMotion.rescuePull(owner, target, destination, 6);
+                }
                 if ((type.equals("knockback") || type.equals("pull")) && !ArenaStatuses.canDisplace(target)) yield false;
                 Vec3 pullCenter = type.equals("pull") && bool(e,"pullToCaster",false) ? owner.position() : center;
                 Vec3 dir = type.equals("pull") ? pullCenter.subtract(target.position()).multiply(1, 0, 1).normalize() : owner.getLookAngle().multiply(1, 0, 1).normalize();
@@ -2128,14 +2397,48 @@ public final class ArenaSkills implements AutoCloseable {
         ArenaHitFeedback.benefit(source, owner, origin, "cooldown", Math.max(0, readyBefore - Math.max(now, readyAfter)) / 20.0, skill);
         return reduced;
     }
+    private void spawnHitEcho(String id, JsonObject skill, LivingEntity hitTarget, int rank, Vec3 heading, CastLease parentLease, long now) {
+        if (!valid() || hitTarget == null || zones.size() >= 12 || liveZones >= 256) return;
+        JsonObject echo = skill.deepCopy();
+        echo.addProperty("_echoSecondary", true);
+        echo.remove("echoOnHit");
+        echo.remove("charge");
+        // Random 0.5s ~ 1.0s (10..20 ticks) delayed secondary shockwave!
+        int delayTicks = 10 + owner.getRandom().nextInt(11);
+        JsonObject area = obj(echo, "area");
+        area.addProperty("anchor", "fixed");
+        area.addProperty("delay", delayTicks);
+        area.addProperty("duration", delayTicks + 2);
+        area.addProperty("every", 1);
+        area.addProperty("hit", "once");
+        Vec3 echoOrigin = hitTarget.position();
+        Vec3 flatHeading = heading.multiply(1, 0, 1);
+        Vec3 dir = flatHeading.lengthSqr() > 1e-5 ? flatHeading.normalize() : owner.getLookAngle().multiply(1, 0, 1).normalize();
+        if (dir.lengthSqr() < 1e-5) dir = new Vec3(0, 0, 1);
+        double surface = ArenaGeometry.usePlanar(owner) ? ArenaCombatLayers.floor(owner, echoOrigin) : echoOrigin.y;
+        CastLease echoLease = new CastLease(parentLease.resourceBeforeCost, parentLease.consumedBuff, 1.0, now);
+        Zone z = new Zone(id, echo, rank, now, echoOrigin, dir, null, echoLease, surface);
+        z.released = true;
+        zones.add(z); liveZones++;
+        showRegion(z, Wire.REGION_START, now);
+        ArenaServer.cue(owner, id, Wire.CUE_FIELD_START, z.serial, echoOrigin, dir, delayTicks + 12, cueFlags(rank, echoLease));
+    }
+
     private boolean chainDamage(LivingEntity first, double amount, String type, String id, JsonObject effect, long now) {
         Set<UUID> seen = new HashSet<>();
         LivingEntity target = first;
+        Vec3 prevAnchor = null;
         boolean applied = false;
         boolean secondaryOnly = bool(effect, "chainSecondaryOnly", false);
         for (int hop = 0; hop < 3 && target != null && valid(); hop++) {
             if (hop > 0 || !secondaryOnly) {
                 if (!ArenaServer.damage(owner, target, amount, type.isEmpty() ? "magic" : type, false, id)) break;
+                if (hop > 0 && prevAnchor != null) {
+                    Vec3 nextAnchor = lockSightPoint(target);
+                    Vec3 link = nextAnchor.subtract(prevAnchor);
+                    ArenaServer.cue(owner, id, Wire.CUE_IMPACT, ArenaServer.nextCueSerial(),
+                            prevAnchor, link, 16, Wire.CUE_EMPOWERED);
+                }
                 for (var value : arr(effect, "chainBuffs")) {
                     var buff = value.getAsJsonObject();
                     ArenaStatuses.apply(owner, target, str(buff, "key", ""), num(buff, "amount", 0),
@@ -2147,6 +2450,7 @@ public final class ArenaSkills implements AutoCloseable {
             if (hop == 2) break;
             LivingEntity source = secondaryOnly ? first : target;
             Vec3 previous = lockSightPoint(source);
+            prevAnchor = previous;
             boolean planar = ArenaGeometry.usePlanar(owner);
             boolean crossLayers = bool(obj(obj(skills, id), "area"), "crossLayers", false);
             java.util.function.ToDoubleFunction<LivingEntity> distance = next -> {
@@ -2220,15 +2524,55 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private void stop(Zone z, int linger, long now) {
         if (!zones.remove(z)) return; liveZones--;
+        for (LivingEntity victim : z.carried) {
+            if (victim != null && victim.isAlive() && ArenaStatuses.hasFrom(victim, "grab", owner)) {
+                ArenaStatuses.remove(victim, "grab");
+            }
+        }
+        z.carried.clear();
         clearFrameWindup(z.effects,now);
         if (z.web != null) z.web.close(now);
         endTravel(z,now);
         endChannelBuff(z.skill);
         showRegion(z, Wire.REGION_END, now);
-        ArenaServer.cue(owner, z.id, Wire.CUE_FIELD_END, z.serial, z.center, Vec3.ZERO, 0, cueFlags(z.rank, z.effects));
-        if (!z.released) ArenaServer.cue(owner, z.id, Wire.CUE_CANCEL, z.serial, z.center, Vec3.ZERO, 0, cueFlags(z.rank, z.effects));
+        ArenaServer.cueAs(z.cueActor(owner), owner, z.id, Wire.CUE_FIELD_END, z.serial, z.center, Vec3.ZERO, 0, cueFlags(z.rank, z.effects));
+        if (!z.released) ArenaServer.cueAs(z.cueActor(owner), owner, z.id, Wire.CUE_CANCEL, z.serial, z.center, Vec3.ZERO, 0, cueFlags(z.rank, z.effects));
         for (var row : z.members.entrySet()) ArenaStatuses.releaseLease(row.getValue(), row.getKey().substring(row.getKey().indexOf('/') + 1), linger, now);
         z.members.clear();
+    }
+
+    void decoyPounceImpact(Mob decoy, Vec3 landingSpot, Vec3 dir, int rank, int serial, Set<UUID> alreadyHit, long now) {
+        if (!valid() || decoy == null || !decoy.isAlive()) return;
+        JsonObject skill = obj(skills, "pounce");
+        if (skill.isEmpty()) return;
+        JsonObject area = obj(skill, "area").deepCopy();
+        area.addProperty("anchor", "fixed");
+        double surface = ArenaGeometry.usePlanar(owner) ? ArenaCombatLayers.floor(owner, landingSpot) : landingSpot.y;
+        double baseDmg = 68.0 + 20.0 * Math.max(0, rank - 1) + 0.48 * ArenaServer.stat(owner, "attack_damage");
+        for (var row : arr(skill, "effects")) {
+            var eff = row.getAsJsonObject();
+            if (str(eff, "type", "").equals("damage")) {
+                baseDmg = magnitude("pounce", eff, rank, null);
+                break;
+            }
+        }
+        ArenaServer.cueAs(decoy, owner, "pounce", Wire.CUE_CAST, serial, landingSpot, dir, 6, (rank & 7) | Wire.CUE_TERMINAL);
+        var targets = ArenaFields.targets(owner, area, landingSpot, landingSpot, dir, surface,
+                target -> ArenaFields.recipient(owner, target, "enemy"));
+        try (var feedback = ArenaHitFeedback.scope(owner, "pounce", serial)) {
+            for (LivingEntity target : targets) {
+                if (!valid() || !target.isAlive() || target == decoy) continue;
+                if (!ArenaFields.sight(owner, landingSpot.add(0, 0.35, 0), ArenaGeometry.actorCenter(owner, target))) continue;
+                boolean duplicate = alreadyHit != null && !alreadyHit.add(target.getUUID());
+                double dmg = duplicate ? baseDmg * 0.50 : baseDmg;
+                if (ArenaServer.damage(owner, target, dmg, "physical", false, "pounce")) {
+                    if (target.isAlive()) {
+                        ArenaStatuses.apply(owner, target, "grounded", 0.3, 24, 1, "", 1, false, now);
+                        ArenaServer.cueAs(decoy, owner, "pounce", Wire.CUE_IMPACT, serial, target.position(), dir, 6, 0);
+                    }
+                }
+            }
+        }
     }
     /**
      * Accepted instant optical beam. Null delegates to the ordinary skill path;
@@ -2374,9 +2718,46 @@ public final class ArenaSkills implements AutoCloseable {
                 && V9RoleBRuntime.retreatDirection(target.position(), owner.position()).lengthSqr() > 1.0e-8;
     }
 
+    /** True while Mutant Zombie's R 3-hop chain is waiting for the player's next click/recast. */
+    public boolean hasJumpChainWaiting() {
+        return v9BJump != null && v9BFlight == null && v9BJump.timeline.waitingForClick();
+    }
+
+    /** Triggered by left/right mouse click or repeated R input to immediately leap to the clicked destination. */
+    public boolean jumpChainClick(Vec3 destination, long now) {
+        if (v9BJump == null || v9BFlight != null || !v9BJump.timeline.waitingForClick()) return false;
+        double range = num(obj(v9BJump.cast.skill, "area"), "range", 8);
+        Vec3 target = destination;
+        if (target == null || !Double.isFinite(target.x) || !Double.isFinite(target.y) || !Double.isFinite(target.z)) {
+            target = ArenaFields.ground(owner, range);
+        }
+        if (target == null) {
+            Vec3 flat = owner.getLookAngle().multiply(1, 0, 1);
+            if (flat.lengthSqr() > 1e-5) target = owner.position().add(flat.normalize().scale(Math.min(5.5, range * 0.7)));
+        }
+        if (target == null) return false;
+        Vec3 delta = target.subtract(owner.position());
+        if (delta.horizontalDistanceSqr() > range * range) {
+            target = owner.position().add(delta.scale(range / delta.horizontalDistance()));
+        }
+        Vec3 legal = floor(target);
+        if (legal == null) legal = target;
+        Vec3 launchTo = v9BJump.timeline.launchClick(legal, now);
+        if (launchTo == null) return false;
+        if (!v9BStartFlight(v9BJump.cast, launchTo,
+                obj(obj(v9BJump.cast.skill, "v9"), "jumpChain"), v9BJump.timeline.stage(), now)) {
+            v9BClose();
+            return false;
+        }
+        return true;
+    }
+
     /** Route a repeated R input here before resource/cooldown consumption; it never restarts the current hop. */
     private boolean v9BRetarget(String id, Vec3 destination, long now) {
         if (v9BJump == null || !v9BJump.cast.id.equals(id)) return false;
+        if (v9BFlight == null && v9BJump.timeline.waitingForClick()) {
+            return jumpChainClick(destination, now);
+        }
         double range = num(obj(v9BJump.cast.skill, "area"), "range", 8);
         if (destination != null && Double.isFinite(destination.x) && Double.isFinite(destination.y)
                 && Double.isFinite(destination.z) && owner.position().subtract(destination).horizontalDistanceSqr() <= range * range
@@ -2398,6 +2779,8 @@ public final class ArenaSkills implements AutoCloseable {
         int ticks = Math.clamp(integer(rule, "jumpTicks", 10), 4, 30);
         float arc = (float)Math.clamp(num(rule, "jumpArc", 1.25), .3, 3);
         Vec3 destination = null;
+        // Use fresh server-owned motion sequence (0) on hops 2 & 3 so the expired Hop-1 sequence never blocks the leap!
+        int motionSeq = stage == 0 ? cast.sequence : 0;
         // Native body collision may shorten a jump; never teleport through a blocked trajectory.
         for (int attempt = 10; attempt >= 0; attempt--) {
             Vec3 guess = from.add(delta.scale(attempt / 10d));
@@ -2405,12 +2788,20 @@ public final class ArenaSkills implements AutoCloseable {
             Vec3 legal = floor(guess);
             if (legal == null || ArenaGeometry.usePlanar(owner)
                     && !ArenaCombatLayers.same(ArenaCombatLayers.floor(owner, legal), owner)) continue;
-            if (ServerMotion.move(owner, legal, ticks, arc, cast.sequence, false)) { destination = legal; break; }
+            if (ServerMotion.move(owner, legal, ticks, arc, motionSeq, false)) { destination = legal; break; }
         }
         if (destination == null) {
             ArenaServer.cue(owner, cast.id, Wire.CUE_CANCEL, cast.lease.feedbackSerial,
                     from, cast.heading, 0, cueFlags(cast.rank, cast.lease));
             return false;
+        }
+        Vec3 jumpDelta = destination.subtract(from).multiply(1, 0, 1);
+        Vec3 jumpHeading = jumpDelta.lengthSqr() > 1e-4 ? jumpDelta.normalize() : cast.heading;
+        if (jumpDelta.lengthSqr() > 1e-4) {
+            float jumpYaw = (float) Math.toDegrees(Math.atan2(-jumpHeading.x, jumpHeading.z));
+            owner.setYRot(jumpYaw);
+            owner.setYHeadRot(jumpYaw);
+            owner.yBodyRot = jumpYaw;
         }
         v9BFlight = new V9BFlight(cast, destination, now + ticks, stage);
         if (heroId.equals("mutant_zombie")) {
@@ -2419,7 +2810,7 @@ public final class ArenaSkills implements AutoCloseable {
                     num(immunity, "amount", 0), integer(immunity, "duration", 10), 1, "", 1, false, now);
         }
         ArenaServer.cue(owner, cast.id, Wire.CUE_WINDUP, cast.lease.feedbackSerial,
-                destination, cast.heading, ticks, cueFlags(cast.rank, cast.lease));
+                destination, jumpHeading, ticks, cueFlags(cast.rank, cast.lease));
         return true;
     }
 
@@ -2464,9 +2855,15 @@ public final class ArenaSkills implements AutoCloseable {
             }
         }
         if (v9BJump != null && v9BFlight == null) {
+            if (v9BJump.timeline.expired(now)) {
+                v9BJump = null;
+                return;
+            }
             Vec3 next = v9BJump.timeline.poll(owner.position(), now);
-            if (next != null && !v9BStartFlight(v9BJump.cast, next,
-                    obj(obj(v9BJump.cast.skill, "v9"), "jumpChain"), v9BJump.timeline.stage(), now)) v9BClose();
+            if (next != null) {
+                if (!v9BStartFlight(v9BJump.cast, next,
+                        obj(obj(v9BJump.cast.skill, "v9"), "jumpChain"), v9BJump.timeline.stage(), now)) v9BClose();
+            }
         }
     }
 

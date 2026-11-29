@@ -44,6 +44,8 @@ final class MonsterCostumePose {
     }
     private static final Map<Entity, WallClock> WALLS = new WeakHashMap<>();
     private static final Map<Entity, ChorusClock> CHORUS = new WeakHashMap<>();
+    private record SlimeSplit(int serial, long landedNanos) {}
+    private static final Map<Integer, SlimeSplit> SLIME_SPLITS = new java.util.HashMap<>();
     private static final class ChorusClock {
         final WeakReference<Entity> owner;
         float age, amount, frame = Float.NaN;
@@ -78,12 +80,13 @@ final class MonsterCostumePose {
 
     private MonsterCostumePose() {}
 
-    static void clear() { ORBITS.clear(); GAITS.clear(); WALLS.clear(); CHORUS.clear(); }
+    static void clear() { ORBITS.clear(); GAITS.clear(); WALLS.clear(); CHORUS.clear(); SLIME_SPLITS.clear(); }
     static void clear(int actor) {
         ORBITS.keySet().removeIf(entity -> entity.getId()==actor);
         GAITS.keySet().removeIf(entity -> entity.getId()==actor);
         WALLS.keySet().removeIf(entity -> entity.getId()==actor);
         CHORUS.keySet().removeIf(entity -> entity.getId()==actor);
+        SLIME_SPLITS.remove(actor);
     }
 
     static void animate(Function<String, ModelPart> p, String style, int actor, float age, float stride, float speed,
@@ -118,7 +121,18 @@ final class MonsterCostumePose {
         }
         float gait = stride * .78F;
         float swing = sin(gait) * speed * .65F;
-        if (!dragon) quadruped(p, swing);
+        // Organic breathing & subtle weight-shift polish for non-humanoid rigs.
+        if (!dragon && !style.equals("wither") && !style.equals("slime") && !style.equals("magma_cube")) {
+            float breath = sin(age * .085F);
+            body.xRot += breath * .022F * (1 - speed * .5F) + speed * .045F;
+            body.zRot += sin(gait) * speed * .042F + sin(age * .045F) * .014F * (1 - speed);
+            if (!FLOATING.contains(style)) body.y -= Math.abs(sin(gait)) * speed * .36F;
+            if (head != null) {
+                head.xRot += breath * .018F * (1 - speed) - Math.abs(sin(gait)) * speed * .05F;
+                head.yRot += sin(age * .042F) * .026F * (1 - speed) - sin(gait) * speed * .045F;
+            }
+        }
+        if (!dragon) quadruped(p, swing, gait, speed);
         boolean silverfish = style.equals("silverfish");
         for (int i = 0; i < (silverfish ? 5 : 4); i++) {
             for (String side : SIDES) {
@@ -152,10 +166,10 @@ final class MonsterCostumePose {
             pitch(p, "tentacle_" + i + "_tip", sin(age * .075F + i * .65F - 1.2F) * .15F);
         }
         if (style.equals("creeper")) creeperFuse(p, age);
-        if (style.equals("charged_creeper")) chargedArcs(p,orbitTime(actor,age,riderFrame));
+        if (style.equals("charged_creeper")) chargedArcs(p, actor, orbitTime(actor, age, riderFrame));
         if (style.equals("blaze")) {
             float fireTime = orbitTime(actor, age, riderFrame);
-            orbitRods(p, fireTime, weight);
+            orbitRods(p, fireTime, Math.max(weight, Math.min(1F, speed * 2.2F)));
             riseBlazeSmoke(p, fireTime);
         }
         if (style.equals("wither")) {
@@ -186,12 +200,16 @@ final class MonsterCostumePose {
             if (actor>=0 && level!=null && level.getEntity(actor) instanceof LivingEntity living)
                 grounded = living.onGround() && !living.isInWater() && !living.isInLava();
             float moving = grounded ? Math.clamp(speed*2.5F,0,1) : 0;
-            float flight = Math.abs(sin(gait*1.1F));
-            float elastic = style.equals("slime") ? 1 : .45F;
+            boolean magma = style.equals("magma_cube");
+            float rawFlight = Math.abs(sin(gait * (magma ? .46F : 1.1F)));
+            float flight = magma ? rawFlight * (float)Math.sqrt(rawFlight) : rawFlight;
+            float elastic = magma ? .42F : 1;
             gelScale = 1+(-.18F*(1-flight)+.10F*flight)*moving*elastic;
             if (style.equals("slime")) gelScale += sin(age*.12F)*.025F*(1-moving);
-            gelHop = (style.equals("slime") ? 3.5F : 2.4F)*flight*moving;
-            squash(body,gelScale*receiveScale);
+            else gelScale += sin(age*.07F)*.016F*(1-moving);
+            gelHop = (magma ? 2.15F : 3.5F)*flight*moving;
+            if (style.equals("slime")) scaleSlime(body, slimePostSplitScale(actor), gelScale * receiveScale);
+            else squash(body, gelScale * receiveScale);
             body.y -= gelHop;
             if (style.equals("magma_cube")) MagmaCubePose.locomotion(p, gait, moving);
             else {
@@ -209,6 +227,19 @@ final class MonsterCostumePose {
                 }
                 var pebbles = p.apply("pebbles");
                 if (pebbles != null) pebbles.y -= .20F * flight * flight * moving;
+                if (style.equals("slime") && actor >= 0 && SkeletonVisuals.hasStatus(actor, "slime_bank_shot_knockback_v9")) {
+                    float empowerPulse = 1.0F + 0.055F * sin(age * 0.34F);
+                    var shell = p.apply("shell");
+                    if (shell != null) {
+                        shell.xScale *= 1.08F * empowerPulse;
+                        shell.yScale *= 1.08F / (float) Math.sqrt(empowerPulse);
+                        shell.zScale *= 1.08F * empowerPulse;
+                    }
+                    if (bubbles != null) {
+                        bubbles.y += sin(age * 0.42F) * 0.28F;
+                        bubbles.yRot += age * 0.09F;
+                    }
+                }
             }
         }
         if (ARTHROPODS.contains(style)) wallPose(body, style, actor, age, renderPartial);
@@ -274,15 +305,85 @@ final class MonsterCostumePose {
         }
         switch (style) {
             case "ender_dragon", "ender_dragon_grounded" -> {
-                dragonAction(p, style.endsWith("grounded"), skill, charge, pulse);
+                dragonAction(p, style.endsWith("grounded"), skill, phase, charge, pulse);
             }
             case "magma_cube" -> MagmaCubePose.cast(p, skill, clip.windup(), charge, pulse);
             case "slime" -> {
-                float sy = 1;
-                if (skill.equals("quiver")) sy = 1 + sin(phase * (float)Math.PI * 6) * .40F * clip.weight();
-                if (skill.equals("springboard") || skill.equals("body_slam"))
-                    sy = clip.windup() ? .67F : 1 + (.35F - phase * .70F) * clip.weight();
-                squash(body, Math.clamp(sy, .667F, 1.407F) * receiveScale*gelScale);
+                float sy = 1.0F;
+                float uniformScale = slimePostSplitScale(actor);
+                var core = p.apply("core");
+                switch (skill) {
+                    case "bank_shot" -> {
+                        // Elastic repulsion puff-out wave
+                        float wave = (float) Math.sin(phase * Math.PI * 2.0);
+                        sy = 1.0F - 0.22F * wave * clip.weight();
+                        uniformScale *= 1.0F + 0.14F * pulse;
+                        if (core != null) core.z -= 0.75F * pulse;
+                    }
+                    case "body_slam" -> {
+                        // Compress (squash) -> stretch tall in flight -> heavy pancake squash on landing -> elastic settle
+                        if (clip.windup() || phase < 0.16F) {
+                            float t = clip.windup() ? smooth(phase) : smooth(phase / 0.16F);
+                            sy = 1.0F - 0.44F * t; // deep squash 0.56
+                            body.xRot += 0.14F * t;
+                        } else if (phase < 0.62F) {
+                            float airT = (phase - 0.16F) / 0.46F;
+                            float stretch = (float) Math.sin(airT * Math.PI);
+                            sy = 0.72F + 0.76F * stretch; // tall vertical stretch up to 1.48 in flight
+                            body.xRot += 0.24F * (float) Math.cos(airT * Math.PI);
+                        } else if (phase < 0.84F) {
+                            float landT = (phase - 0.62F) / 0.22F;
+                            float slam = (float) Math.sin(landT * Math.PI);
+                            sy = 1.0F - 0.48F * slam; // heavy landing impact squash down to 0.52
+                        } else {
+                            float recT = (phase - 0.84F) / 0.16F;
+                            sy = 1.0F + 0.18F * (float) Math.sin(recT * Math.PI * 2.0) * (1.0F - recT);
+                        }
+                    }
+                    case "springboard" -> {
+                        // Inhale/tilt back -> snap forward to spit out the slime ball
+                        if (clip.windup()) {
+                            float t = smooth(phase);
+                            sy = 1.0F - 0.24F * t;
+                            uniformScale *= 1.0F + 0.10F * t;
+                            body.xRot -= 0.28F * t;
+                            if (core != null) core.z += 0.55F * t;
+                        } else {
+                            float spit = (float) Math.sin(Math.min(1.0F, phase * 2.2F) * Math.PI);
+                            sy = 1.0F + 0.26F * spit;
+                            body.xRot += 0.30F * spit;
+                            if (core != null) core.z -= 1.15F * spit;
+                        }
+                    }
+                    case "quiver" -> {
+                        // Same squash windup as body_slam PLUS visibly growing bigger (1.44x) -> stretched leap ->
+                        // on landing splits into 5 chunks and visibly becomes smaller (0.62x)!
+                        if (clip.windup() || phase < 0.16F) {
+                            float t = clip.windup() ? smooth(phase) : smooth(phase / 0.16F);
+                            sy = 1.0F - 0.44F * t;
+                            uniformScale = 1.0F + 0.44F * t;
+                            body.xRot += 0.14F * t;
+                        } else if (phase < 0.56F) {
+                            float airT = (phase - 0.16F) / 0.40F;
+                            float stretch = (float) Math.sin(airT * Math.PI);
+                            sy = 0.72F + 0.72F * stretch;
+                            uniformScale = 1.44F;
+                            body.xRot += 0.22F * (float) Math.cos(airT * Math.PI);
+                        } else {
+                            // Landing & split! Latch smaller post-split size so it stays visibly smaller while fragments slam
+                            long nowNs = System.nanoTime();
+                            SlimeSplit prev = SLIME_SPLITS.get(actor);
+                            if (prev == null || prev.serial != clip.serial()) {
+                                SLIME_SPLITS.put(actor, new SlimeSplit(clip.serial(), nowNs));
+                            }
+                            float landT = Math.clamp((phase - 0.56F) / 0.24F, 0, 1);
+                            float slam = (float) Math.sin(landT * Math.PI);
+                            sy = 1.0F - 0.46F * slam;
+                            uniformScale = 1.44F - 0.82F * smooth(Math.clamp((phase - 0.56F) / 0.12F, 0, 1));
+                        }
+                    }
+                }
+                scaleSlime(body, uniformScale, Math.clamp(sy, 0.50F, 1.50F) * receiveScale * gelScale);
                 body.y -= gelHop;
             }
             case "panda" -> {
@@ -321,8 +422,56 @@ final class MonsterCostumePose {
                 pitch(p, "jaw", .4F * pulse);
             }
             case "ravager" -> {
-                pitch(p, "neck", (skill.equals("uppercut") ? -.55F : .17F) * pulse);
-                pitch(p, "jaw", (skill.equals("poppy") ? .85F : .35F) * charge);
+                switch (skill) {
+                    case "uppercut" -> {
+                        pitch(p, "neck", -.55F * pulse);
+                        pitch(p, "jaw", .25F * charge);
+                    }
+                    case "poppy" -> {
+                        pitch(p, "neck", -.30F * pulse);
+                        pitch(p, "jaw", .92F * charge);
+                    }
+                    case "repair" -> {
+                        // Accelerating battering ram: head lowered, horns pointed forward, legs pumping progressively faster!
+                        float w = clip.weight();
+                        float lean = clip.windup() ? smooth(phase) * 0.65F * w : w;
+                        pitch(p, "neck", 0.44F * lean);
+                        pitch(p, "head", 0.28F * lean);
+                        pitch(p, "jaw", -0.08F * lean);
+                        body.xRot += 0.14F * lean;
+                        if (!clip.windup()) {
+                            // Smooth monotonic quadratic phase: starts slow and accelerates cleanly with zero jitter
+                            float legCycle = (phase * 0.45F + phase * phase * 1.45F) * (float) (Math.PI * 2.0);
+                            float ramSwing = sin(legCycle) * (0.45F + 0.45F * phase) * w;
+                            pitch(p, "left_front_leg", ramSwing);
+                            pitch(p, "right_front_leg", -ramSwing);
+                            pitch(p, "left_hind_leg", -ramSwing * 0.92F);
+                            pitch(p, "right_hind_leg", ramSwing * 0.92F);
+                        }
+                    }
+                    case "watch" -> {
+                        // Call of the Stampede: summoning roar on windup, then full-speed head-down siege charge!
+                        float w = clip.weight();
+                        if (clip.windup()) {
+                            pitch(p, "neck", -0.35F * charge);
+                            pitch(p, "jaw", 0.88F * charge);
+                            body.xRot -= 0.12F * charge;
+                        } else {
+                            pitch(p, "neck", 0.38F * w);
+                            pitch(p, "head", 0.22F * w);
+                            body.xRot += 0.12F * w;
+                            float gallop = sin(phase * (float) Math.PI * 7.0F) * 0.72F * w;
+                            pitch(p, "left_front_leg", gallop);
+                            pitch(p, "right_front_leg", -gallop * 0.85F);
+                            pitch(p, "left_hind_leg", -gallop);
+                            pitch(p, "right_hind_leg", gallop * 0.85F);
+                        }
+                    }
+                    default -> {
+                        pitch(p, "neck", .17F * pulse);
+                        pitch(p, "jaw", .35F * charge);
+                    }
+                }
             }
             case "blaze" -> {
                 var core = p.apply("core");
@@ -358,9 +507,52 @@ final class MonsterCostumePose {
                 if (cover != null) cover.y += 6 * charge;
             }
             case "phantom", "bee" -> {
-                wing(p, "wing_left", "wing_right", .38F * pulse);
-                if (style.equals("bee")) wing(p, "wing_rear_left", "wing_rear_right", .33F * pulse);
-                if (style.equals("phantom") && skill.equals("dive")) body.xRot += .32F * pulse;
+                if (style.equals("phantom")) {
+                    switch (skill) {
+                        case "bank" -> {
+                            // Skill 2 (催眠星尘): rear up and rapidly flap/shake wings 3 times to release sleep dust
+                            float env = sin(phase * (float) Math.PI);
+                            float shake = sin(phase * (float) Math.PI * 6.0F) * env;
+                            body.y -= 1.8F * env;
+                            body.xRot -= 0.24F * env;
+                            body.zRot += 0.14F * shake;
+                            pitch(p, "head", 0.22F * env);
+                            wing(p, "wing_left", "wing_right", 0.85F * shake);
+                            wing(p, "wingtip_left", "wingtip_right", 0.65F * sin(phase * (float) Math.PI * 6.0F - 0.6F) * env);
+                            pitch(p, "tail_0", 0.24F * env);
+                            pitch(p, "tail_1", 0.18F * shake);
+                        }
+                        case "climb" -> {
+                            // Skill 1 (掠影穿云): tuck wings tight then snap-spread forward into glide
+                            float snap = sin(phase * (float) Math.PI);
+                            body.xRot += 0.18F * snap;
+                            wing(p, "wing_left", "wing_right", -0.55F * snap);
+                            wing(p, "wingtip_left", "wingtip_right", -0.45F * snap);
+                            pitch(p, "tail_0", -0.22F * snap);
+                        }
+                        case "dive" -> {
+                            // Skill 3 (破梦俯冲): nose-down predatory stoop with swept-back wings
+                            body.xRot += 0.42F * pulse;
+                            wing(p, "wing_left", "wing_right", -0.42F * pulse);
+                            wing(p, "wingtip_left", "wingtip_right", -0.35F * pulse);
+                            pitch(p, "tail_0", -0.26F * pulse);
+                        }
+                        case "flyby" -> {
+                            // Skill 4 (夜幕空袭): sleek delta-wing high-speed banking pass
+                            body.xRot += 0.24F * pulse;
+                            body.zRot += 0.28F * sin(phase * (float) Math.PI * 2.0F);
+                            wing(p, "wing_left", "wing_right", -0.50F * pulse);
+                            wing(p, "wingtip_left", "wingtip_right", -0.30F * pulse);
+                        }
+                        default -> {
+                            wing(p, "wing_left", "wing_right", .38F * pulse);
+                            wing(p, "wingtip_left", "wingtip_right", .24F * pulse);
+                        }
+                    }
+                } else {
+                    wing(p, "wing_left", "wing_right", .38F * pulse);
+                    wing(p, "wing_rear_left", "wing_rear_right", .33F * pulse);
+                }
                 if (style.equals("bee") && skill.equals("sting")) {
                     float tick = phase * 18;
                     float coil = clip.windup() ? smooth(Math.clamp(tick / 4, 0, 1)) : 0;
@@ -383,10 +575,179 @@ final class MonsterCostumePose {
                     rider.z += 3 * pulse; rider.xRot -= .3F * pulse;
                 }
             }
-            case "silverfish", "cave_spider", "spider" -> {
-                pitch(p, "jaw_left", .35F * pulse); pitch(p, "jaw_right", .35F * pulse);
-                if (style.equals("silverfish") && skill.equals("fault")) {
-                    for (int i = 0; i < 7; i++) pitch(p, "segment_" + i, sin(i * .65F) * .19F * pulse);
+            case "silverfish" -> {
+                switch (skill) {
+                    case "gnaw" -> {
+                        // Coiled chitin strike: windup flares mandibles & coils segments high, release whips 360° & snaps jaws shut
+                        float coil = clip.windup() ? smooth(phase) : (1F - smooth(Math.clamp(phase * 1.4F, 0F, 1F)));
+                        float snap = clip.windup() ? 0F : sin(Math.min(1F, phase * 3.2F) * (float) Math.PI);
+                        turn(p, "jaw_left", .62F * coil - .32F * snap);
+                        turn(p, "jaw_right", -.62F * coil + .32F * snap);
+                        pitch(p, "jaw_left", .25F * coil + .30F * snap);
+                        pitch(p, "jaw_right", .25F * coil + .30F * snap);
+                        body.xRot -= .24F * coil - .28F * snap;
+                        body.y -= .65F * coil;
+                        for (int i = 0; i < 7; i++) {
+                            pitch(p, "segment_" + i, -.12F * coil + sin(i * .75F + phase * 8F) * .16F * snap);
+                            turn(p, "segment_" + i, sin(phase * 9F - i * .6F) * .28F * snap);
+                        }
+                        pitch(p, "leg_left_0", -.45F * coil); pitch(p, "leg_right_0", -.45F * coil);
+                    }
+                    case "sidetrack" -> {
+                        // Burrow-call screech: digs front claws down then rears head & ripples segments tail-to-head
+                        float dig = clip.windup() ? smooth(phase) : 0F;
+                        float call = clip.windup() ? 0F : sin(Math.min(1F, phase * 1.35F) * (float) Math.PI);
+                        body.xRot += .32F * dig - .36F * call;
+                        body.y -= .55F * call;
+                        float chitter = sin(phase * 22F) * .22F * call;
+                        turn(p, "jaw_left", .38F * call + chitter);
+                        turn(p, "jaw_right", -.38F * call - chitter);
+                        for (int i = 0; i < 7; i++) {
+                            pitch(p, "segment_" + i, sin(phase * 10F + i * .7F) * .18F * (dig + call));
+                        }
+                        for (int i = 0; i < 3; i++) {
+                            pitch(p, "leg_left_" + i, (.45F * dig - .35F * call) * (i % 2 == 0 ? 1F : -1F));
+                            pitch(p, "leg_right_" + i, (.45F * dig - .35F * call) * (i % 2 == 0 ? -1F : 1F));
+                        }
+                    }
+                    case "masonry" -> {
+                        // Seismic floor-heave: flattens & drums legs in windup, then violently arches upward to heave tiles
+                        float drum = clip.windup() ? smooth(phase) : 0F;
+                        float heave = clip.windup() ? 0F : sin(Math.min(1F, phase * 1.8F) * (float) Math.PI);
+                        body.xRot += .16F * drum - .44F * heave;
+                        body.y -= 1.15F * heave;
+                        for (int i = 0; i < 7; i++) {
+                            pitch(p, "segment_" + i, sin(phase * 24F + i) * .08F * drum - .15F * heave * (1F - i * .12F));
+                        }
+                        for (int i = 0; i < 5; i++) {
+                            float tap = sin(phase * 28F + i * 1.3F) * .32F * drum;
+                            pitch(p, "leg_left_" + i, tap + .28F * heave);
+                            pitch(p, "leg_right_" + i, -tap + .28F * heave);
+                        }
+                    }
+                    case "fault" -> {
+                        // Tectonic fault slam: rears entire segmented spine high, then slams nose-to-tail into the earth
+                        float rear = clip.windup() ? smooth(phase) : (1F - smooth(Math.clamp(phase * 2.2F, 0F, 1F)));
+                        float slam = clip.windup() ? 0F : sin(Math.min(1F, phase * 2.0F) * (float) Math.PI);
+                        body.xRot -= .42F * rear - .34F * slam;
+                        body.y -= 1.25F * rear;
+                        turn(p, "jaw_left", .50F * rear); turn(p, "jaw_right", -.50F * rear);
+                        for (int i = 0; i < 7; i++) {
+                            float wave = sin(i * .75F - phase * 12F);
+                            pitch(p, "segment_" + i, -.16F * rear + wave * .26F * slam);
+                        }
+                    }
+                    default -> {
+                        pitch(p, "jaw_left", .35F * pulse); pitch(p, "jaw_right", .35F * pulse);
+                    }
+                }
+            }
+            case "cave_spider", "spider" -> {
+                switch (skill) {
+                    case "sac" -> {
+                        // Curl spider abdomen downward & forward to launch the venom sac toward the target center!
+                        pitch(p, "jaw_left", .35F * pulse); pitch(p, "jaw_right", .35F * pulse);
+                        float aimBend = clip.windup() ? smooth(phase) : (1F - smooth(Math.clamp((phase - 0.18F) / 0.82F, 0F, 1F)));
+                        float recoil = clip.windup() ? 0F : (float) Math.sin(Math.min(1F, phase * 3.5F) * Math.PI);
+                        pitch(p, "abdomen", 0.56F * aimBend - 0.24F * recoil);
+                        body.xRot -= 0.18F * aimBend;
+                        body.y -= 0.45F * aimBend;
+                    }
+                    case "pounce" -> {
+                        // Skill 1: Predator crouch windup -> airborne forward leap -> fang-bite landing slam!
+                        if (clip.windup()) {
+                            float crouch = smooth(phase);
+                            body.xRot += 0.20F * crouch;
+                            pitch(p, "abdomen", 0.30F * crouch);
+                            pitch(p, "head", -0.22F * crouch);
+                            turn(p, "jaw_left", 0.46F * crouch); turn(p, "jaw_right", -0.46F * crouch);
+                            for (int i = 0; i < 4; i++) {
+                                roll(p, "leg_left_" + i, -0.34F * crouch);
+                                roll(p, "leg_right_" + i, 0.34F * crouch);
+                                pitch(p, "leg_left_" + i, (i < 2 ? -0.28F : 0.24F) * crouch);
+                                pitch(p, "leg_right_" + i, (i < 2 ? -0.28F : 0.24F) * crouch);
+                            }
+                        } else {
+                            // First ~55% of clip: airborne pounce arc; final ~45%: landing bite impact & settle
+                            float leap = sin(Math.clamp(phase / 0.58F, 0F, 1F) * (float) Math.PI);
+                            float land = sin(Math.clamp((phase - 0.52F) / 0.38F, 0F, 1F) * (float) Math.PI);
+                            body.xRot += -0.40F * leap + 0.24F * land;
+                            body.y -= 1.55F * leap;
+                            pitch(p, "abdomen", -0.26F * leap + 0.18F * land);
+                            turn(p, "jaw_left", 0.52F * leap - 0.30F * land);
+                            turn(p, "jaw_right", -0.52F * leap + 0.30F * land);
+                            pitch(p, "leg_left_0", -0.78F * leap + 0.28F * land);
+                            pitch(p, "leg_right_0", -0.78F * leap + 0.28F * land);
+                            pitch(p, "leg_left_1", -0.52F * leap);
+                            pitch(p, "leg_right_1", -0.52F * leap);
+                            pitch(p, "leg_left_2", 0.48F * leap);
+                            pitch(p, "leg_right_2", 0.48F * leap);
+                            pitch(p, "leg_left_3", 0.65F * leap);
+                            pitch(p, "leg_right_3", 0.65F * leap);
+                        }
+                    }
+                    case "spool" -> {
+                        // Skill 2: Abdomen curls forward-under aiming spinneret -> snappy silk launch -> braced tug-back!
+                        if (clip.windup()) {
+                            float curl = smooth(phase);
+                            body.xRot -= 0.24F * curl;
+                            body.y -= 0.72F * curl;
+                            pitch(p, "abdomen", 0.72F * curl);
+                            pitch(p, "spinnerets", 0.35F * curl);
+                            pitch(p, "head", 0.20F * curl);
+                            for (int i = 0; i < 4; i++) {
+                                pitch(p, "leg_left_" + i, (i < 2 ? -0.18F : 0.26F) * curl);
+                                pitch(p, "leg_right_" + i, (i < 2 ? -0.18F : 0.26F) * curl);
+                            }
+                        } else {
+                            float snap = sin(Math.min(1F, phase * 2.8F) * (float) Math.PI);
+                            float tug = 1F - smooth(Math.clamp((phase - 0.25F) / 0.75F, 0F, 1F));
+                            body.xRot += 0.14F * snap - 0.16F * tug;
+                            pitch(p, "abdomen", 0.46F * tug - 0.34F * snap);
+                            turn(p, "jaw_left", 0.28F * snap); turn(p, "jaw_right", -0.28F * snap);
+                            for (int i = 0; i < 2; i++) {
+                                pitch(p, "leg_left_" + i, 0.24F * tug);
+                                pitch(p, "leg_right_" + i, 0.24F * tug);
+                            }
+                        }
+                    }
+                    case "molt" -> {
+                        // Skill 3: Crisp arched vault-back while shedding husk
+                        float vault = sin(Math.min(1F, phase * 1.4F) * (float) Math.PI);
+                        body.xRot -= 0.36F * vault;
+                        body.y -= 1.20F * vault;
+                        pitch(p, "abdomen", -0.32F * vault);
+                        for (int i = 0; i < 4; i++) {
+                            roll(p, "leg_left_" + i, 0.30F * vault);
+                            roll(p, "leg_right_" + i, -0.30F * vault);
+                        }
+                    }
+                    case "snare" -> {
+                        // Skill 4: High rearing spin-weave during windup -> violent slam releasing giant orb-weaver web!
+                        if (clip.windup()) {
+                            float rear = smooth(phase);
+                            body.xRot -= 0.32F * rear;
+                            body.y -= 1.15F * rear;
+                            pitch(p, "abdomen", -0.38F * rear);
+                            turn(p, "jaw_left", 0.44F * rear); turn(p, "jaw_right", -0.44F * rear);
+                            for (int i = 0; i < 4; i++) {
+                                float drum = sin(phase * 22F + i * 1.4F) * 0.26F * rear;
+                                pitch(p, "leg_left_" + i, drum + (i == 0 ? -0.48F * rear : 0F));
+                                pitch(p, "leg_right_" + i, -drum + (i == 0 ? -0.48F * rear : 0F));
+                            }
+                        } else {
+                            float slam = sin(Math.min(1F, phase * 2.2F) * (float) Math.PI);
+                            body.xRot += 0.28F * slam;
+                            pitch(p, "abdomen", 0.34F * slam);
+                            for (int i = 0; i < 4; i++) {
+                                roll(p, "leg_left_" + i, -0.38F * slam);
+                                roll(p, "leg_right_" + i, 0.38F * slam);
+                            }
+                        }
+                    }
+                    default -> {
+                        pitch(p, "jaw_left", .35F * pulse); pitch(p, "jaw_right", .35F * pulse);
+                    }
                 }
             }
             default -> { }
@@ -746,15 +1107,41 @@ final class MonsterCostumePose {
         body.y = 24 - (24 - body.getInitialPose().y()) * sy;
     }
 
-    /** Gentle local-clock plasma motion, confined to explicit electric subtrees. */
-    private static void chargedArcs(Function<String, ModelPart> p, float age) {
+    private static void scaleSlime(ModelPart body, float uniformScale, float sy) {
+        float yScale = uniformScale * sy;
+        float xzScale = uniformScale / (float) Math.sqrt(Math.max(0.35F, sy));
+        body.yScale = yScale;
+        body.xScale = xzScale;
+        body.zScale = xzScale;
+        body.y = 24 - (24 - body.getInitialPose().y()) * yScale;
+    }
+
+    private static float slimePostSplitScale(int actor) {
+        SlimeSplit split = SLIME_SPLITS.get(actor);
+        if (split == null) return 1.0F;
+        double elapsedSec = (System.nanoTime() - split.landedNanos) / 1_000_000_000.0;
+        if (elapsedSec < 0 || elapsedSec > 3.0) {
+            SLIME_SPLITS.remove(actor);
+            return 1.0F;
+        }
+        // Stay visibly smaller (0.62x) for 2.1s while split fragments slam, then smoothly regrow over 0.9s
+        if (elapsedSec < 2.1) return 0.62F;
+        float regrow = smooth((float) ((elapsedSec - 2.1) / 0.9));
+        return 0.62F + 0.38F * regrow;
+    }
+
+    /** Gentle local-clock plasma motion, compact when idle and hidden during active Q/W/E/R casts. */
+    private static void chargedArcs(Function<String, ModelPart> p, int actor, float age) {
+        boolean hide = actor >= 0 && dev.mobarena.fullmod.visual.GpuSkillFx.hasActiveSkill(actor);
         for (int i = 0; i < ARC_ROOTS.length; i++) {
             ModelPart arc = p.apply(ARC_ROOTS[i]);
             if (arc == null) continue;
+            arc.visible = !hide;
+            if (hide) continue;
             float phase = age * (.075F + .009F * i) + i * 2.17F;
             arc.yRot += sin(phase) * .07F;
             arc.y += sin(phase * 1.43F) * .13F;
-            float breathe = 1 + sin(phase * 1.71F) * .018F;
+            float breathe = .78F * (1 + sin(phase * 1.71F) * .018F);
             arc.xScale *= breathe;
             arc.zScale *= breathe;
         }
@@ -763,6 +1150,10 @@ final class MonsterCostumePose {
             for (int segment = 0; segment < ARC_SEGMENTS[chain].length; segment++) {
                 ModelPart spark = p.apply(ARC_SEGMENTS[chain][segment]);
                 if (spark == null) continue;
+                if (hide && ARC_CHAINS[chain].startsWith("storm_arc_")) {
+                    spark.visible = false;
+                    continue;
+                }
                 float phase = age * .92F + chain * 1.71F + segment * 2.13F;
                 // The translucent band and white core share this segment in both material passes.
                 spark.visible = sin(phase) > -.68F;
@@ -894,69 +1285,120 @@ final class MonsterCostumePose {
         }
     }
 
+    /**
+     * 1:1 Shyvana-geometry Ender Dragon locomotion:
+     * - Preserves EXACT 1:1 proportions from shyvana.glb (ZERO artificial head/torso/leg scaling!).
+     * - Grounded: feet rest cleanly at Y=24.0 ground plane (body.y NEVER pushed below 0 so limbs NEVER sink into earth!),
+     *   subtle predatory breathing, smooth quadruped prowl gait, and graceful tail sway.
+     * - Airborne: elevated flight posture with fluid constant-frequency wingbeats (ZERO jitter!),
+     *   aerodynamically swept legs, and sinuous aerial tail wave.
+     */
     private static void dragonLocomotion(Function<String, ModelPart> p, boolean grounded,
                                          float age, float gait, float speed) {
-        float beat = age * .105F;
+        float move = Math.clamp(speed, 0F, 1F);
+        float beat = age * 0.115F;
+        float serpWave = age * 0.095F;
+        float idle = 1F - move;
+
         var body = p.apply("body");
         if (body != null) {
-            body.xRot += grounded ? sin(age * .045F) * .009F : -.045F - speed * .035F + sin(beat) * .021F;
-            if (grounded) body.y -= Math.abs(sin(gait)) * speed * .18F;
-            else body.y -= sin(beat - .25F) * .45F;
+            if (grounded) {
+                // Keep exact ground plane contact: body.y only lifts UP (-Y) slightly on stride, NEVER sinks (+Y) into ground!
+                body.xRot += sin(age * .068F) * .018F * idle + move * .028F;
+                body.zRot += sin(gait) * move * .045F;
+                body.yRot += sin(gait) * move * .038F;
+                body.y -= Math.abs(sin(gait)) * move * .38F + (0.5F + 0.5F * sin(age * .068F)) * .08F * idle;
+            } else {
+                // Airborne hover/glide: gently lifted chest & rhythmic wingbeat bob
+                body.xRot += -.08F - move * .045F + sin(beat) * .035F;
+                body.yRot += sin(serpWave) * (.042F + move * .058F);
+                body.zRot += sin(serpWave - .5F) * (.032F + move * .055F);
+                body.y -= 2.2F + sin(beat - .25F) * .75F;
+            }
         }
-        pitch(p, "neck_base", sin(age * .052F) * .018F);
-        pitch(p, "neck_upper", -sin(age * .052F - .5F) * .014F);
-        pitch(p, "jaw", (.5F + .5F * sin(age * .085F - .6F)) * (grounded ? .018F : .031F));
+
+        // Expressive natural neck & head motion (preserving Shyvana's exact 1:1 head/neck silhouette!)
+        if (grounded) {
+            pitch(p, "neck_base", sin(age * .068F - .3F) * .032F * idle + sin(gait * 2) * move * .036F);
+            pitch(p, "neck_upper", -sin(age * .068F - .8F) * .028F * idle - sin(gait * 2 - .4F) * move * .030F);
+            pitch(p, "head", sin(age * .068F - 1.2F) * .024F * idle + Math.abs(sin(gait)) * move * .028F);
+            turn(p, "neck_base", sin(age * .045F) * .055F * idle - sin(gait) * move * .058F);
+            turn(p, "neck_upper", sin(age * .045F - .55F) * .048F * idle - sin(gait - .4F) * move * .050F);
+            turn(p, "head", sin(age * .045F - 1.0F) * .040F * idle + sin(gait) * move * .062F);
+            pitch(p, "jaw", (.5F + .5F * sin(age * .092F - .6F)) * (.048F + move * .035F));
+        } else {
+            pitch(p, "neck_base", -.10F + sin(beat - .4F) * .044F);
+            pitch(p, "neck_upper", .11F - sin(beat - .9F) * .040F);
+            pitch(p, "head", -.03F + sin(beat - 1.3F) * .036F);
+            turn(p, "neck_base", sin(serpWave - .55F) * (.052F + move * .068F));
+            turn(p, "neck_upper", sin(serpWave - 1.05F) * (.046F + move * .060F));
+            turn(p, "head", -sin(serpWave - .85F) * (.038F + move * .050F));
+            pitch(p, "jaw", (.5F + .5F * sin(age * .095F - .5F)) * (.055F + move * .040F));
+        }
+
+        // Articulated Shyvana bat-dragon wings & grounded/airborne quadruped limbs
         for (String side : new String[]{"left", "right"}) {
             int sign = side.equals("left") ? 1 : -1;
             if (grounded) {
-                float breathing = age * .055F;
-                foldedWing(p, "wing_" + side, sign * (sin(breathing) * .033F + sin(gait) * speed * .025F));
-                foldedWing(p, "wing_elbow_" + side, sign * sin(breathing - .36F) * .025F);
+                // Grounded wyvern stance: fold both wings flat & backward along flanks (no stiff T-pose spread!),
+                // with subtle organic breathing & stride sway!
+                float breathing = age * .068F;
+                float breatheSway = sin(breathing) * .032F;
+                float strideSway = sin(gait) * move * .045F;
+                pitch(p, "wing_" + side, -.06F + sin(breathing - .25F) * .018F);
+                turn(p, "wing_" + side, -sign * (.74F - breatheSway - strideSway));
+                roll(p, "wing_" + side, sign * (.38F + breatheSway * .6F));
+                turn(p, "wing_elbow_" + side, -sign * (.18F - sin(breathing - .45F) * .025F));
+                roll(p, "wing_elbow_" + side, sign * (.14F + sin(gait - .3F) * move * .028F));
+                turn(p, "wing_wrist_" + side, -sign * (.08F - sin(breathing - .70F) * .020F));
+                roll(p, "wingtip_" + side, sign * (sin(breathing - .95F) * .022F));
             } else {
-                roll(p, "wing_" + side, sign * sin(beat) * (.28F + speed * .06F));
-                var elbow = p.apply("wing_elbow_" + side);
-                if (elbow != null) {
-                    // Hinge about the adjoining membrane edge. The forearm
-                    // follows the shoulder; the hand catches air a beat later.
-                    float tuck = (1 - sin(beat - .48F)) * .5F;
-                    elbow.xScale *= 1 - .12F * tuck;
-                    elbow.zRot += sign * sin(beat - .48F) * .17F;
-                }
-                roll(p, "wing_wrist_" + side, sign * sin(beat - .84F) * .10F);
-                roll(p, "wingtip_" + side, sign * sin(beat - 1.10F) * .05F);
+                // Sweeping rhythmic aerial wingbeats (strictly constant-frequency beat -> ZERO jitter!)
+                roll(p, "wing_" + side, sign * (.18F + sin(beat) * (.36F + move * .07F)));
+                roll(p, "wing_elbow_" + side, sign * (sin(beat - .48F) * .24F));
+                roll(p, "wing_wrist_" + side, sign * (sin(beat - .84F) * .18F));
+                roll(p, "wingtip_" + side, sign * (sin(beat - 1.12F) * .12F));
             }
             for (String kind : new String[]{"front", "hind"}) {
                 String stem = side + "_" + kind;
                 boolean fore = kind.equals("front");
                 float phase = gait + ((sign > 0) == fore ? 0 : (float)Math.PI);
-                float upper, knee, ankle, claw;
                 if (grounded) {
-                    upper = sin(phase) * speed * .34F;
-                    knee = -Math.max(0, sin(phase + .45F)) * speed * .43F;
-                    ankle = -(upper + knee);
-                    claw = -Math.max(0, sin(phase + .45F)) * speed * .18F;
+                    // Clean ground-preserving gait: at idle (move==0), exact 0 rotation so feet sit flush on Y=24.0!
+                    // When walking, lift leg UP during swing phase so claws never dip below ground plane!
+                    float lift = Math.max(0F, sin(phase + .45F)) * move;
+                    float swing = sin(phase) * move * .34F;
+                    pitch(p, stem + "_leg", swing);
+                    pitch(p, stem + "_knee", -lift * .42F);
+                    pitch(p, stem + "_ankle", -(swing - lift * .42F) * .85F);
                 } else {
-                    // Paws follow the downstroke through hip, knee and ankle
-                    // with distinct delays; they do not freeze in a bind pose.
+                    // Airborne: gracefully tuck fore-arms forward-up & sweep hind-legs aerodynamically back!
                     phase = beat - (fore ? .3F : .95F) + sign * .10F;
-                    upper = sin(phase) * (fore ? .12F : .09F) + speed * (fore ? .10F : .07F);
-                    knee = sin(phase - .55F) * .16F;
-                    ankle = -(upper + knee) * .55F + sin(phase - 1.05F) * .12F;
-                    claw = .04F + Math.max(0, sin(phase - 1.15F)) * .14F;
-                    roll(p, stem + "_leg", sign * sin(phase - .2F) * .035F);
-                    turn(p, stem + "_knee", sign * sin(phase - .55F) * .035F);
+                    pitch(p, stem + "_leg", (fore ? -.28F : .38F) + sin(phase) * .10F);
+                    pitch(p, stem + "_knee", (fore ? .36F : -.22F) + sin(phase - .55F) * .14F);
+                    pitch(p, stem + "_ankle", (fore ? -.15F : .18F) + sin(phase - 1.0F) * .10F);
                 }
-                pitch(p, stem + "_leg", upper);
-                pitch(p, stem + "_knee", knee);
-                pitch(p, stem + "_ankle", ankle);
-                for (int i = 0; i < 3; i++)
-                    pitch(p, stem + "_toe_" + i,
-                            claw + (grounded ? 0 : sin(phase - 1.15F - i * .13F) * .025F));
             }
         }
+        // Smooth traveling wave down tail_0..tail_5 (preserves Shyvana's exact curled tail!)
         for (int i = 0; i < 6; i++) {
-            turn(p, "tail_" + i, sin(age * .062F - i * .6F) * (.035F + i * .005F));
-            pitch(p, "tail_" + i, sin(age * .047F - i * .5F) * .018F);
+            float tailYaw = grounded
+                    ? sin(age * .072F - i * .58F) * (.048F + i * .012F) - sin(gait - i * .45F) * move * (.058F + i * .012F)
+                    : sin(serpWave - 0.85F - i * .68F) * (.078F + move * .060F + i * .016F);
+            float tailPitch = grounded
+                    ? sin(age * .055F - i * .5F) * .022F
+                    : sin(beat - 0.65F - i * .52F) * (.036F + i * .007F);
+            turn(p, "tail_" + i, tailYaw);
+            pitch(p, "tail_" + i, tailPitch);
+        }
+    }
+
+    private static void scalePart(Function<String, ModelPart> p, String name, float sx, float sy, float sz) {
+        var part = p.apply(name);
+        if (part != null) {
+            part.xScale *= sx;
+            part.yScale *= sy;
+            part.zScale *= sz;
         }
     }
 
@@ -967,50 +1409,117 @@ final class MonsterCostumePose {
     }
 
     private static void dragonAction(Function<String, ModelPart> p, boolean grounded,
-                                     String skill, float charge, float pulse) {
+                                     String skill, float phase, float charge, float pulse) {
         if (skill.equals("breath") || skill.equals("landed_jaws") || skill.equals("cloud")) {
-            pitch(p, "jaw", (skill.equals("landed_jaws") ? .90F : .72F) * charge);
-            pitch(p, "neck_base", (skill.equals("cloud") ? -.07F : .11F) * charge);
-            pitch(p, "neck_upper", -.08F * charge);
-            pitch(p, "head", .07F * charge);
+            // Shyvana Dragon-Form ferocious jaw lunge & roaring neck snap!
+            float snap = skill.equals("landed_jaws") ? (float)Math.sin(Math.min(1, phase * 1.4F) * Math.PI) : charge;
+            pitch(p, "jaw", (skill.equals("landed_jaws") ? 1.15F : .96F) * snap);
+            pitch(p, "neck_base", (skill.equals("cloud") ? -.24F : (skill.equals("landed_jaws") ? .28F : -.16F)) * charge);
+            pitch(p, "neck_upper", (skill.equals("landed_jaws") ? -.22F : .18F) * charge);
+            pitch(p, "head", (skill.equals("landed_jaws") ? .20F : -.12F) * charge);
+            turn(p, "neck_upper", sin(phase * (float)Math.PI * 2) * .15F * pulse);
         }
         if (skill.equals("landed_jaws")) {
+            // Shyvana Twin Bite explosive forward pounce + slashing fore-claws!
             var body = p.apply("body");
-            if (body != null) body.z -= .9F * pulse;
+            if (body != null) { body.z -= 1.85F * pulse; body.xRot += .12F * pulse; }
+            for (String side : new String[]{"left", "right"}) {
+                int sign = side.equals("left") ? 1 : -1;
+                pitch(p, side + "_front_leg", -.55F * pulse);
+                pitch(p, side + "_front_knee", .42F * pulse);
+                // Flare wings slightly outward during Twin Bite lunge!
+                turn(p, "wing_" + side, sign * .32F * pulse);
+                roll(p, "wing_" + side, -sign * .18F * pulse);
+            }
         }
         for (String side : new String[]{"left", "right"}) {
             int sign = side.equals("left") ? 1 : -1;
             if (skill.equals("sweep") && !grounded) {
-                roll(p, "wing_" + side, sign * .22F * pulse);
-                roll(p, "wing_elbow_" + side, sign * .12F * pulse);
-                roll(p, "wingtip_" + side, sign * .10F * pulse);
-                pitch(p, side + "_front_leg", .15F * pulse);
-                pitch(p, side + "_hind_leg", .15F * pulse);
+                float flap = sin(phase * (float)Math.PI * 2.2F);
+                roll(p, "wing_" + side, sign * (.48F * pulse + .26F * flap * pulse));
+                roll(p, "wing_elbow_" + side, sign * (.30F * pulse + .18F * flap * pulse));
+                roll(p, "wing_wrist_" + side, sign * .22F * pulse);
+                roll(p, "wingtip_" + side, sign * .18F * pulse);
+                pitch(p, side + "_front_leg", -.35F * pulse);
+                pitch(p, side + "_hind_leg", .28F * pulse);
             } else if (skill.equals("seam") && grounded) {
-                foldedWing(p, "wing_" + side, -sign * .34F * pulse);
-                foldedWing(p, "wing_elbow_" + side, -sign * .21F * pulse);
-                foldedWing(p, "wingtip_" + side, sign * .13F * pulse);
+                // Whip folded wings wide open forward-outward to unleash the seam gust!
+                turn(p, "wing_" + side, sign * .82F * pulse);
+                roll(p, "wing_" + side, -sign * .42F * pulse);
+                turn(p, "wing_elbow_" + side, sign * .24F * pulse);
+                roll(p, "wingtip_" + side, -sign * .18F * pulse);
             } else if (skill.equals("cloud")) {
-                roll(p, "wing_" + side, sign * .16F * pulse);
-                pitch(p, side + "_front_leg", -.22F * pulse);
-                pitch(p, side + "_front_knee", .2F * pulse);
+                if (grounded) {
+                    turn(p, "wing_" + side, sign * .68F * pulse);
+                    roll(p, "wing_" + side, -sign * .36F * pulse);
+                    turn(p, "wing_elbow_" + side, sign * .20F * pulse);
+                } else {
+                    roll(p, "wing_" + side, sign * .36F * pulse);
+                    roll(p, "wing_elbow_" + side, sign * .24F * pulse);
+                }
+                pitch(p, side + "_front_leg", -.38F * pulse);
+                pitch(p, side + "_front_knee", .32F * pulse);
             } else if (skill.equals("glide")) {
-                roll(p, "wing_" + side, sign * .10F * pulse);
+                // Dramatic Shyvana Dragon's Descent takeoff wingbeat & skyward roar!
+                float flapWave = sin(phase * (float)Math.PI * 3.0F);
+                float liftArc = (float)Math.sin(Math.min(1, phase) * Math.PI);
+                if (grounded) {
+                    // Unfurl wings completely from flat-swept resting pose into powerful takeoff strokes!
+                    turn(p, "wing_" + side, sign * .78F * liftArc);
+                    roll(p, "wing_" + side, -sign * (.48F * liftArc - .36F * flapWave * liftArc));
+                    turn(p, "wing_elbow_" + side, sign * .20F * liftArc);
+                    roll(p, "wing_elbow_" + side, -sign * (.18F * liftArc - .24F * flapWave * liftArc));
+                } else {
+                    roll(p, "wing_" + side, sign * (.58F * flapWave * liftArc - .24F * liftArc));
+                    roll(p, "wing_elbow_" + side, sign * (.38F * sin(phase * (float)Math.PI * 3.0F - .55F) * liftArc));
+                    roll(p, "wing_wrist_" + side, sign * (.26F * sin(phase * (float)Math.PI * 3.0F - .95F) * liftArc));
+                    roll(p, "wingtip_" + side, sign * (.20F * sin(phase * (float)Math.PI * 3.0F - 1.25F) * liftArc));
+                }
+                pitch(p, side + "_front_leg", -.46F * liftArc);
+                pitch(p, side + "_hind_leg", .38F * liftArc);
             }
         }
         var body = p.apply("body");
         if (body != null) {
-            if (skill.equals("sweep")) body.xRot -= .09F * pulse;
-            else if (skill.equals("cloud")) body.xRot -= .11F * charge;
-            else if (skill.equals("glide")) body.xRot -= .045F * pulse;
+            if (skill.equals("sweep")) {
+                body.xRot -= .16F * pulse;
+                pitch(p, "neck_base", -.15F * pulse);
+                pitch(p, "head", .12F * pulse);
+            } else if (skill.equals("seam")) {
+                body.xRot -= .14F * pulse;
+                pitch(p, "neck_base", -.18F * pulse);
+                pitch(p, "jaw", .60F * pulse);
+            } else if (skill.equals("cloud")) {
+                body.xRot -= .22F * charge;
+                body.y -= 1.2F * charge;
+            } else if (skill.equals("glide")) {
+                // Rear chest skyward & launch upward during E form switch!
+                body.xRot -= .32F * pulse;
+                body.y -= 2.6F * pulse;
+                pitch(p, "neck_base", -.28F * pulse);
+                pitch(p, "neck_upper", .14F * pulse);
+                pitch(p, "head", -.16F * pulse);
+                pitch(p, "jaw", .76F * pulse);
+            }
         }
     }
 
-    private static void quadruped(Function<String, ModelPart> p, float swing) {
+    private static void quadruped(Function<String, ModelPart> p, float swing, float gait, float speed) {
+        float liftA = Math.max(0, sin(gait + .55F)) * speed;
+        float liftB = Math.max(0, -sin(gait + .55F)) * speed;
         for (String name : new String[]{"left_front_leg", "front_left_leg", "leg_front_left", "front_leg_left",
-                "right_hind_leg", "hind_right_leg", "leg_rear_right", "hind_leg_right"}) pitch(p, name, swing);
+                "right_hind_leg", "hind_right_leg", "leg_rear_right", "hind_leg_right"}) {
+            ModelPart leg = p.apply(name);
+            if (leg != null) { leg.xRot += swing; leg.y -= liftA * .42F; }
+        }
         for (String name : new String[]{"right_front_leg", "front_right_leg", "leg_front_right", "front_leg_right",
-                "left_hind_leg", "hind_left_leg", "leg_rear_left", "hind_leg_left"}) pitch(p, name, -swing);
+                "left_hind_leg", "hind_left_leg", "leg_rear_left", "hind_leg_left"}) {
+            ModelPart leg = p.apply(name);
+            if (leg != null) { leg.xRot -= swing; leg.y -= liftB * .42F; }
+        }
+        // Secondary knee / paw follow-through for quadrupeds that expose knees/paws
+        pitch(p, "front_paw_left", -liftA * .28F); pitch(p, "front_paw_right", -liftB * .28F);
+        pitch(p, "hind_paw_left", -liftB * .24F); pitch(p, "hind_paw_right", -liftA * .24F);
     }
 
     private static void wing(Function<String, ModelPart> p, String left, String right, float amount) {

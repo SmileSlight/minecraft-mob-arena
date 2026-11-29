@@ -1,6 +1,6 @@
 {
   "name": "恶魂",
-  "description": "恶魂在远处发射泪晶火球。敌人可以拍返真火球，假弹却会在拍返者面前爆炸。化为幽烟时可避开物理伤害，但会承受更多魔法伤害。",
+  "description": "漂浮下界穹顶的超远距心理博弈法师。真假难辨的泪晶火球让敢于迎面拍返的对手付出代价，遇袭时化作幽烟免疫物理兵刃，再以三连魂火洗礼远方。",
   "icon": "GHAST_TEAR",
   "hidden": false,
   "skins": [
@@ -75,15 +75,36 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "还泪",
-      "summary": "技能火球远距命中回蓝；真火球可被迎面拍返。",
-      "description": "技能火球在至少10格外命中敌人时回复12法力。真火球可被敌人迎面拍返；拍返后砸中自身时眩晕0.8秒。",
-      "trigger": "trait",
+      "name": "冥泣余烬",
+      "summary": "技能命中削减目标魔抗、施加复合引燃并回复法力。",
+      "description": "技能命中敌人时撕裂其14点魔抗并施加持续2.5秒的复合引燃（冷却3秒），同时为恶魂回复10点法力；远程炮击命中还可额外返还法力。",
+      "trigger": "offensive_hit",
       "input": "aimed",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
-      "effects": [],
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "mr_break",
+          "amount": 14,
+          "duration": 60
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "ignite",
+          "amount": 22,
+          "duration": 50,
+          "apRatio": 0.1
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 10
+        }
+      ],
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -106,7 +127,8 @@
             "durationMs": 105
           }
         }
-      }
+      },
+      "cooldownSeconds": 3
     },
     "tear": {
       "slot": 1,
@@ -139,9 +161,9 @@
           "windupSource": "cast"
         }
       },
-      "name": "悲恸泣弹",
-      "summary": "单发24格远程火球，爆炸伤害并引燃。",
-      "description": "射出单发最远24格的泪晶火球，爆炸半径2.6格，造成68/88/108/128/148（+65%法术强度）魔法伤害并引燃2秒。",
+      "name": "冥火泣弹",
+      "summary": "发射高速不可反弹的冥火炮弹，命中爆炸并点燃敌人。",
+      "description": "向目标方向发射一枚无法被反弹的高速下界冥火弹（极限距离10格），命中敌人或到达极限距离时轰然引爆，造成62/80/98/116/134（+60%法术强度）点范围魔法伤害并施加2秒复合引燃；远距离命中返还法力。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 6.5,
@@ -152,17 +174,27 @@
           "type": "object",
           "target": "self",
           "key": "tear",
-          "amount": 68,
-          "perRank": 20,
-          "apRatio": 0.65,
+          "amount": 62,
+          "perRank": 18,
+          "apRatio": 0.6,
           "object": {
-            "range": 24,
+            "range": 10,
             "radius": 2.6,
             "windup": 0,
             "directMultiplier": 1,
             "returnMultiplier": 1,
             "hitResource": 12,
-            "hitResourceMinRange": 10
+            "hitResourceMinRange": 6,
+            "deflectable": false,
+            "speed": 0.95,
+            "statuses": [
+              {
+                "scope": "hit",
+                "key": "ignite",
+                "strength": 20,
+                "duration": 40
+              }
+            ]
           }
         }
       ],
@@ -202,50 +234,52 @@
           "windupSource": "cast"
         }
       },
-      "name": "空哭诱饵",
-      "summary": "假弹直击仅三成伤害；拍返者立即受到爆炸、致盲和减速。",
-      "description": "射出一颗酷似悲恸泣弹的假弹，最远飞行18格。敌人尝试拍返时，假弹在其面前爆炸，造成55/72/89/106/123（+50%法术强度）点魔法伤害，并使其致盲、减速40%，持续1.4秒。直接命中的假弹只造成上述伤害的30%。",
+      "name": "哀嚎魂阵",
+      "summary": "向指定区域轰落幽魂烈焰，造成范围伤害、减速与致盲。",
+      "description": "向目标地面倾泻一发幽蓝哀嚎魂弹，短暂延迟后引爆幽魂烈焰，对范围内敌人造成魔法伤害、40%减速与1.2秒致盲。",
       "trigger": "cast",
-      "input": "aimed",
+      "input": "ground",
       "cooldown": 9,
       "cost": 12,
       "interval": 20,
       "effects": [
         {
-          "type": "object",
-          "target": "self",
-          "key": "feint",
-          "amount": 55,
-          "perRank": 17,
-          "apRatio": 0.5,
-          "object": {
-            "range": 18,
-            "radius": 2.6,
-            "windup": 0,
-            "directMultiplier": 0.3,
-            "feintMultiplier": 0.3,
-            "hitResource": 12,
-            "hitResourceMinRange": 10,
-            "statuses": [
-              {
-                "scope": "fooled",
-                "key": "blind",
-                "strength": 0,
-                "duration": 28
-              },
-              {
-                "scope": "fooled",
-                "key": "slow",
-                "strength": 0.4,
-                "duration": 28
-              }
-            ]
-          }
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 68,
+          "perRank": 19,
+          "apRatio": 0.55
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.4,
+          "duration": 32
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "blind",
+          "amount": 0,
+          "duration": 24
         }
       ],
       "sounds": {
         "windup": "",
         "release": ""
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 18,
+        "radius": 3.0,
+        "delay": 9,
+        "duration": 10,
+        "every": 1,
+        "hit": "once",
+        "outline": "#78E6FF"
       }
     },
     "updraft": {
@@ -279,9 +313,9 @@
           "windupSource": "cast"
         }
       },
-      "name": "幽烟虚行",
-      "summary": "化为幽烟，加速飘行并免疫物理伤害。",
-      "description": "化为幽烟2.2秒，移速提高15%并免疫物理伤害。期间无法普攻，受到的魔法伤害提高35%。",
+      "name": "幽烟虚化",
+      "summary": "化为半透明幽烟加速飘行，免疫一切物理伤害，但承受更多魔法伤害。",
+      "description": "进入持续2.2秒的虚无状态：获得15%加速并免疫全部物理伤害，但期间无法普通攻击，且承受的魔法伤害提高35%。",
       "trigger": "cast",
       "input": "instant_buff",
       "cooldown": 12,
@@ -340,8 +374,8 @@
         }
       },
       "name": "三声长恸",
-      "summary": "耗血瞬间恐惧震开近敌，再引导三轮远程魂火。",
-      "description": "消耗60生命，瞬间恐惧并震开4格内敌人0.8秒；随后引导3秒，向瞄准方向连续轰出3轮最远24格的魂火。每轮爆炸半径2.2格，造成60/78/96/114/132（+45%法术强度）魔法伤害并引燃2秒。",
+      "summary": "支付生命震退并恐惧近身敌人，随后引导轰出三轮超远距魂火。",
+      "description": "消耗60点生命发出一声悲鸣，立即震开周围4格内的敌人并施加0.8秒恐惧。随后引导3秒，朝瞄准方向连续轰出3轮射程24格的魂火，每轮在半径2.2格内造成56/72/88/104/120（+42%法术强度）点魔法伤害并施加2秒复合引燃。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 21,
@@ -352,9 +386,9 @@
           "type": "object",
           "target": "self",
           "key": "salvo",
-          "amount": 60,
-          "perRank": 18,
-          "apRatio": 0.45,
+          "amount": 56,
+          "perRank": 16,
+          "apRatio": 0.42,
           "object": {
             "range": 24,
             "radius": 2.2,
@@ -362,7 +396,9 @@
             "directMultiplier": 1,
             "returnMultiplier": 1,
             "hitResource": 12,
-            "hitResourceMinRange": 10
+            "hitResourceMinRange": 10,
+            "deflectable": false,
+            "speed": 0.92
           }
         },
         {

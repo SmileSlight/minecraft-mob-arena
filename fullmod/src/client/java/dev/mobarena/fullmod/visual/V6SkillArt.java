@@ -69,7 +69,7 @@ public final class V6SkillArt {
         if (level == null || skill.isEmpty()) return;
         if (cue.phase() == Wire.CUE_CANCEL) {
             var prior = FORMS.get(cue.actor());
-            if (prior != null && prior.serial == cue.serial()) FORMS.remove(cue.actor());
+            if (prior != null && prior.serial == cue.serial() && prior.windingUp) FORMS.remove(cue.actor());
             return;
         }
         boolean preparing = cue.phase() == Wire.CUE_WINDUP;

@@ -130,6 +130,19 @@ public final class MobaCamera {
     public static void restoreFacing(Minecraft client) {
         if (active() && available(client) && client.screen == null && client.getOverlay() == null) {
             if (facingOwner != client.player || facingWorld != client.level) resetFacing(client.player);
+            // 1. Skills that explicitly allow turning during charge/channel track live aim direction in real time!
+            if (SkeletonClient.isTurnableChargeHeld()) {
+                Vec3 aim = SkeletonClient.previewDirection();
+                if (aim != null && aim.horizontalDistanceSqr() > 1e-5) {
+                    restingYaw = (float) Math.toDegrees(Math.atan2(-aim.x, aim.z));
+                }
+                client.player.setYRot(restingYaw);
+                client.player.yHeadRot = restingYaw;
+                client.player.yBodyRot = restingYaw;
+                client.player.setXRot(0);
+                return;
+            }
+            // 2. Any movable state (including movable non-turning charge/channel!) faces movement direction while moving!
             if (walking && !ClientControl.locksMove() && !ClientMotion.driving()) {
                 faceWalking(client.player);
                 return;
@@ -180,6 +193,15 @@ public final class MobaCamera {
         if (!active() || !available(client) || facingOwner != client.player || facingWorld != client.level
                 || client.screen != null || client.getOverlay() != null || ClientControl.locksMove() || ClientMotion.driving()) {
             walking = false;
+            return;
+        }
+        if (SkeletonClient.isTurnableChargeHeld()) {
+            Vec3 aim = SkeletonClient.previewDirection();
+            if (aim != null && aim.horizontalDistanceSqr() > 1e-6) {
+                float aimYaw = (float)Math.toDegrees(Math.atan2(-aim.x, aim.z));
+                client.player.yBodyRot = aimYaw;
+                client.player.yHeadRot = aimYaw;
+            }
             return;
         }
         if (walking) {

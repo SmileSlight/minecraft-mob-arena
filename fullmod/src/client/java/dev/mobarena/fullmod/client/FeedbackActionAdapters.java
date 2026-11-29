@@ -21,16 +21,47 @@ public final class FeedbackActionAdapters {
     private static final JsonObject DEFAULTS = readDefaults();
     private FeedbackActionAdapters() {}
 
-    /** Small additive breath/stride posture; native walking legs and first-person idle grips remain intact. */
+    /** Organic animation-overhaul-inspired idle breathing & athletic stride articulation for humanoids. */
     static BonePose ambient(int actor,float age,float stride,float speed) {
         String hero = HeroAppearance.all().get(actor);
         if (hero==null || DefaultCostumes.isMonster(hero)) return BonePose.REST;
         age = (float)ClientHitFeedback.animationTicks(actor,age);
-        float moving = Math.clamp(speed,0,1), breath = (float)Math.sin(age*.075F);
-        float heavy = adapter(actor).equals("humanoid_heavy_65_80") ? .6F : 1;
-        return new BonePose(rotation(.008F*breath,0,0),
-                joint(0,.055F*breath,0,.045F*moving*heavy,0,(float)Math.sin(stride*.7F)*moving*.018F),
-                BonePose.Joint.ZERO,BonePose.Joint.ZERO,BonePose.Joint.ZERO,BonePose.Joint.ZERO,0,0,0,0,0,0,1);
+        float moving = Math.clamp(speed,0,1);
+        float idle = 1 - moving;
+        float breath = (float)Math.sin(age*.085F);
+        float slowDrift = (float)Math.sin(age*.042F);
+        float gait = stride * .6662F;
+        float stepSin = (float)Math.sin(gait);
+        float stepCos = (float)Math.cos(gait);
+        float bounce = Math.abs(stepCos);
+        boolean heavyRig = adapter(actor).equals("humanoid_heavy_65_80");
+        float agile = heavyRig ? .72F : 1.0F;
+        // Head: subtle breathing nod when idle, stabilizing counter-yaw while shoulders twist during walk.
+        BonePose.Joint head = joint(0, -.12F * bounce * moving + .06F * breath * idle, 0,
+                .022F * breath * idle + .035F * moving * agile,
+                .028F * slowDrift * idle - stepSin * moving * .065F * agile,
+                stepSin * moving * .022F * agile);
+        // Torso: athletic forward lean, counter-rotating shoulder twist, side sway & natural vertical stride bob.
+        BonePose.Joint body = joint(0, .10F * breath * idle - .32F * bounce * moving, 0,
+                .018F * breath * idle + .095F * moving * agile,
+                stepSin * moving * .115F * agile,
+                .014F * slowDrift * idle + stepSin * moving * .042F * agile);
+        // Arms: relaxed breathing shoulder flare at idle + dynamic counter-swing & outward athletic clearance on walk.
+        BonePose.Joint rightArm = joint(.15F * idle, .14F * breath * idle - .22F * bounce * moving, -.18F * moving,
+                .04F * breath * idle - .08F * moving,
+                -stepSin * moving * .09F * agile,
+                .065F + .025F * breath * idle + .055F * moving);
+        BonePose.Joint leftArm = joint(-.15F * idle, .14F * breath * idle - .22F * bounce * moving, -.18F * moving,
+                -.04F * breath * idle - .08F * moving,
+                -stepSin * moving * .09F * agile,
+                -.065F - .025F * breath * idle - .055F * moving);
+        // Legs: subtle hip-weight shift at idle & crisper stride lift when walking.
+        BonePose.Joint rightLeg = joint(0, -.18F * Math.max(0, stepSin) * moving, 0,
+                0, .03F * idle, .022F * idle);
+        BonePose.Joint leftLeg = joint(0, -.18F * Math.max(0, -stepSin) * moving, 0,
+                0, -.03F * idle, -.022F * idle);
+        return new BonePose(head, body, rightArm, leftArm, rightLeg, leftLeg,
+                0, 0, 0, 0, 0, 0, 1);
     }
 
     /** Legacy size profiles retain the hero's anatomy; historical anatomy aliases are canonicalized. */
@@ -137,11 +168,15 @@ public final class FeedbackActionAdapters {
                 rotation(-.58F, -.10F, -.045F), rotation(-.16F, .12F, .06F),
                 BonePose.Joint.ZERO, BonePose.Joint.ZERO, 0, 0, 0, 0, 0, 0, 1);
         // Weapon X/Y/Z author axes stay orthogonal; pitch moves both grips together, with no item swaps.
-        BonePose ready = new BonePose(rotation(-.025F * brace, 0, 0), rotation(.05F * brace, -.12F, 0),
-                joint(0, 0, .95F * shot, -1.553F - .18F * shot - .025F * load, -.157F, -.035F),
-                joint(0, 0, .85F * shot - .45F * load, -1.431F - .17F * shot - .025F * load, .506F - .025F * load, .14F),
-                rotation(-.48F * brace, 0, .07F * brace), rotation(.16F * brace, 0, -.06F * brace),
-                0, -.055F * brace, .015F * shot, -.025F * shot, 0, 0, 1);
+        // When deployed in Curtain Salvo (brace > 0), drop into a low, planted rifle-brace kneeling stance.
+        BonePose ready = new BonePose(
+                rotation(-.04F * brace, .06F * brace, 0),
+                rotation(.14F * brace, -.12F - .10F * brace, 0),
+                joint(0, .06F * brace, .95F * shot, -1.553F - .05F * brace - .18F * shot - .025F * load, -.157F - .06F * brace, -.035F),
+                joint(0, .05F * brace, .85F * shot - .45F * load, -1.431F - .06F * brace - .17F * shot - .025F * load, .506F + .08F * brace - .025F * load, .14F),
+                rotation(-.56F * brace, -.08F * brace, .09F * brace),
+                rotation(.42F * brace, .10F * brace, -.08F * brace),
+                0, -.14F * brace, .018F * shot, -.032F * shot, 0, 0, 1);
         if (view == null || view.skill().isEmpty() || view.skill().equals("curtain_salvo"))
             return mix(carry, ready, pillagerAimWeight(actor, view));
         // A confirmed shot or R recovery can outlive the next Q/W/E clip's opening envelope.

@@ -93,8 +93,11 @@ final class SkeletonCombat {
             SkeletonServer.tip(owner,waiting ? "技能正在冷却" : "能量不足");
             return;
         }
-        Vec3 direction = owner.getLookAngle();
-        Vec3 start = owner.position().add(0,1.25,0);
+        Vec3 rawDir = owner.getLookAngle();
+        Vec3 flat = rawDir.multiply(1, 0, 1);
+        Vec3 direction = flat.lengthSqr() > 1e-6 ? flat.normalize()
+                : new Vec3(-Math.sin(Math.toRadians(owner.getYRot())), 0, Math.cos(Math.toRadians(owner.getYRot())));
+        Vec3 start = owner.position().add(0, 1.0, 0);
         if (index==0) {
             flights.add(new Flight(start,direction,28+8.4*(rank-1)+.36*profile.ad(),false));
             fx(owner,"q_out",start,direction,10);
@@ -187,8 +190,11 @@ final class SkeletonCombat {
     private void releaseBasic() {
         releaseAt=-1;
         var p=SkeletonProfile.get(owner);
-        Vec3 start=owner.getEyePosition().add(0,-.18,0);
-        Vec3 dir=owner.getLookAngle();
+        Vec3 start=owner.position().add(0,1.0,0);
+        Vec3 rawDir=owner.getLookAngle();
+        Vec3 flat=rawDir.multiply(1,0,1);
+        Vec3 dir=flat.lengthSqr()>1e-6 ? flat.normalize()
+                : new Vec3(-Math.sin(Math.toRadians(owner.getYRot())),0,Math.cos(Math.toRadians(owner.getYRot())));
         flights.add(new Flight(start,dir,p.ad(),true));
         fx(owner,"basic",start,dir,4);
     }
@@ -213,11 +219,12 @@ final class SkeletonCombat {
         var wall=clip(from,to);
         boolean blocked=wall.getType()!=HitResult.Type.MISS;
         if (blocked) to=wall.getLocation().subtract(dir.scale(.002));
-        double radius=f.basic?.12:.8;
+        double radius=Math.max(f.basic?.45:.8, .45);
         Vec3 endpoint=to;
-        var targets=world.getEntitiesOfClass(LivingEntity.class,new AABB(from,to).inflate(radius),this::target)
+        var targets=world.getEntitiesOfClass(LivingEntity.class,new AABB(from.x,from.y-2.5,from.z,to.x,to.y+2.5,to.z).inflate(radius),this::target)
                 .stream().map(t -> {
-                    var box=t.getBoundingBox().inflate(radius);
+                    var raw=t.getBoundingBox();
+                    var box=new AABB(raw.minX-radius,t.getY()-.35,raw.minZ-radius,raw.maxX+radius,t.getY()+t.getBbHeight()+.45,raw.maxZ+radius);
                     return Map.entry(t,box.contains(from) ? Optional.of(from) : box.clip(from,endpoint));
                 }).filter(e -> e.getValue().isPresent())
                 .sorted(Comparator.comparingDouble(e->from.distanceToSqr(e.getValue().orElseThrow()))).toList();

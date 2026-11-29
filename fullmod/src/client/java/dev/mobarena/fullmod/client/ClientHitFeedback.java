@@ -81,6 +81,7 @@ public final class ClientHitFeedback {
     private static final Map<String, FeedbackProfile> PROFILES = new LinkedHashMap<>();
     private static final List<Visual> VISUALS = new ArrayList<>();
     private static final List<NumberEntry> NUMBERS = new ArrayList<>();
+    private static final Map<Integer, Long> LIGHTNING_COOLDOWN = new HashMap<>();
     private static final RenderStateDataKey<List<NumberFrame>> NUMBER_FRAME = RenderStateDataKey.create();
     private static ClientLevel world;
     private static long revision = -1;
@@ -112,6 +113,20 @@ public final class ClientHitFeedback {
         SEEN.put(event.id(), Boolean.TRUE);
         trim(SEEN, 2048);
         long now = System.nanoTime();
+        // Charged Creeper: cosmetic visual-only lightning bolt strikes when 电能 increases!
+        if (event.kind().equals("resource") && event.amount() > 0) {
+            String benHero = HeroAppearance.all().getOrDefault(event.beneficiary(), event.hero());
+            if ("charged_creeper".equals(benHero)) {
+                long lastBolt = LIGHTNING_COOLDOWN.getOrDefault(event.beneficiary(), 0L);
+                if (now - lastBolt >= 320_000_000L) {
+                    Entity ben = entity(client, event.beneficiary(), event.beneficiaryUuid());
+                    if (ben != null) {
+                        LIGHTNING_COOLDOWN.put(event.beneficiary(), now);
+                        dev.mobarena.fullmod.visual.HeroVfxParticles.visualLightning(client.level, ben.position());
+                    }
+                }
+            }
+        }
         if (event.kind().equals("control") && event.amount() == 0) {
             Map<String, Response> current = CONTROLS.get(event.target());
             if (current != null) { current.remove(event.detail()); if (current.isEmpty()) CONTROLS.remove(event.target()); }
@@ -318,7 +333,7 @@ public final class ClientHitFeedback {
     }
 
     public static void clear() {
-        SEEN.clear(); CLOCKS.clear(); REACTIONS.clear(); CONTROLS.clear(); FLASHES.clear(); PROFILES.clear(); VISUALS.clear(); NUMBERS.clear(); CameraImpact.clear();
+        SEEN.clear(); CLOCKS.clear(); REACTIONS.clear(); CONTROLS.clear(); FLASHES.clear(); PROFILES.clear(); VISUALS.clear(); NUMBERS.clear(); LIGHTNING_COOLDOWN.clear(); CameraImpact.clear();
         world = Minecraft.getInstance().level; revision = ArenaCatalog.clientSnapshot().revision();
     }
 
@@ -381,7 +396,9 @@ public final class ClientHitFeedback {
                     ? String.format(Locale.ROOT, "%.0f", amount) : String.format(Locale.ROOT, "%.1f", amount))
                     + (entry.event.kind().equals("cooldown") ? "s" : "");
             var component = Component.literal(text);
-            if (entry.event.damageKind().equals("true") || critical) component.withStyle(ChatFormatting.BOLD);
+            String benHero = gain(entry.event) ? HeroAppearance.all().getOrDefault(entry.event.beneficiary(), entry.event.hero()) : "";
+            boolean creeperGunpowder = entry.event.kind().equals("resource") && "creeper".equals(benHero);
+            if (entry.event.damageKind().equals("true") || critical || creeperGunpowder) component.withStyle(ChatFormatting.BOLD);
             int width = client.font.width(component);
             float scale = critical ? .023f * 1.35f : .023f;
             Quaternionf facing = new Quaternionf(context.camera().rotation());
@@ -407,7 +424,11 @@ public final class ClientHitFeedback {
                 at = at.add(up.x, up.y, up.z);
             }
             if (!placed) continue;
-            int rgb = gain(entry.event) ? entry.event.kind().equals("heal") ? 0x75ffa3 : entry.event.kind().equals("cooldown") ? 0xffe18a : 0x75d7ff
+            int rgb = gain(entry.event) ? entry.event.kind().equals("heal") ? 0x75ffa3
+                    : entry.event.kind().equals("cooldown") ? 0xffe18a
+                    : creeperGunpowder ? 0x353940
+                    : (entry.event.kind().equals("resource") && "charged_creeper".equals(benHero)) ? 0x2B7CFF
+                    : 0x75d7ff
                     : entry.event.kind().equals("shield_absorb") ? shieldColor(entry.event.shield()) & 0xffffff
                     : switch (entry.event.damageKind()) { case "magic" -> 0xc4a9ff; case "true" -> 0xffffff; default -> 0xffd3a2; };
             int alpha = (int)(255 * Math.min(1, (1 - progress) * 4));

@@ -3,8 +3,8 @@ import math
 from vfx_scene_primitives import Mesh, layer
 
 
-_CAVE_FX = dict(attack='#76C56C', control='#AA87CB', benefit='#B6D596')
-_CHARGED_FX = dict(attack='#76C7D0', control='#A195D7', benefit='#ACD5B8')
+_CAVE_FX = dict(attack='#0E5C1E', control='#157A28', benefit='#269E3B')
+_CHARGED_FX = dict(attack='#28D8FF', control='#72FF5E', benefit='#8CF4FF')
 
 
 def _cfx_ground(palette, socket, role, pattern, ultimate=False):

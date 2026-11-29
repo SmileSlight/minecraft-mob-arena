@@ -235,7 +235,7 @@ public final class PillagerRuntime implements AutoCloseable {
         if (flat.lengthSqr() < .0001 || base.dot(flat) < Math.cos(Math.toRadians(num(area, "angle", 55) / 2))) return false;
         boolean last = salvoRounds == 1; salvoRounds--; nextSalvoShot = now + Math.max(1, integer(rule, "shotPeriodTicks", 1));
         int serial = ArenaServer.nextCueSerial();
-        Vec3 origin = new Vec3(owner.getX(), salvoSurface + owner.getEyeHeight() - .18, owner.getZ());
+        Vec3 origin = new Vec3(owner.getX(), salvoSurface + 1.05, owner.getZ());
         var missile = new Missile(Kind.SALVO, serial, salvoRank, last, origin, direction, salvoSurface,
                 num(area, "length", 18), num(rule, "speed", 2.2), num(rule, "collisionRadius", .9), 0,
                 ProjectileRules.of(rule, true), null);
@@ -251,6 +251,8 @@ public final class PillagerRuntime implements AutoCloseable {
         if (salvoUntil == 0) return;
         salvoUntil = 0; salvoRounds = 0; magazine.finishSalvo();
         ArenaStatuses.remove(owner, "pillager_curtain_salvo");
+        ArenaStatuses.refreshControl(owner);
+        syncState(now);
         region("curtain_salvo", salvoSerial, Wire.REGION_END, salvoOrigin, salvoDirection, now, 0, 0, salvoRank, 1, null);
         ArenaServer.cue(owner, "curtain_salvo", Wire.CUE_FIELD_END, salvoSerial, owner.position(), Vec3.ZERO, 0, 0);
     }
@@ -508,7 +510,9 @@ public final class PillagerRuntime implements AutoCloseable {
     }
     public static boolean immobile(LivingEntity target) {
         if (!(target instanceof ServerPlayer player)) return false;
-        var combat = ArenaServer.combat(player); return combat != null && combat.pillager() != null && combat.pillager().salvo();
+        var combat = ArenaServer.combat(player);
+        return combat != null && combat.pillager() != null && combat.pillager().salvo()
+                && ArenaServer.now() < combat.pillager().salvoUntil;
     }
     public static boolean revealed(ServerPlayer viewer, LivingEntity target) { return ArenaStatuses.hasFrom(target, OMEN, viewer); }
     public static boolean canSee(ServerPlayer viewer, LivingEntity target) { return canExplore(viewer, target.position(), target); }

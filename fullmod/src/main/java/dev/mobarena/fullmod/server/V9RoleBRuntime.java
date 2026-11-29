@@ -66,33 +66,53 @@ public final class V9RoleBRuntime {
         public boolean allEmitted() { return emitted >= count; }
     }
 
-    /** Inputs update a pending point. Only an authoritative landing advances this three-hop chain. */
+    /** Inputs update a pending point. Left/right click or R recast immediately launches hops 2 & 3. */
     public static final class JumpChain {
+        private static final int RECAST_WINDOW_TICKS = 60; // 3.0s window to click target for next leap
         private final int count, pause;
         private Vec3 next;
         private int completed;
         private boolean inFlight;
-        private long readyAt;
+        private long readyAt, expiresAt;
 
         public JumpChain(Vec3 initial, JsonObject rule, long now) {
             next = initial; count = Math.clamp(integer(rule, "count", 3), 1, 3);
-            pause = Math.clamp(integer(rule, "landingPauseTicks", 6), 1, 40);
+            pause = Math.clamp(integer(rule, "landingPauseTicks", 4), 1, 20);
             readyAt = now;
+            expiresAt = now + RECAST_WINDOW_TICKS;
         }
         public boolean retarget(Vec3 point) {
             if (completed >= count || !finite(point)) return false;
             next = point; return true;
         }
+        /** Launch immediately on click/recast once landed (hop 2 & hop 3). */
+        public Vec3 launchClick(Vec3 point, long now) {
+            if (inFlight || completed >= count || !finite(point)) return null;
+            next = null;
+            inFlight = true;
+            return point;
+        }
         public Vec3 poll(Vec3 current, long now) {
             if (inFlight || completed >= count || now < readyAt) return null;
-            Vec3 destination = next == null ? current : next;
-            next = null; inFlight = true;
-            return destination;
+            // Hop 1 launches immediately on cast; hops 2 & 3 wait for explicit player click/recast!
+            if (completed == 0) {
+                Vec3 destination = next == null ? current : next;
+                next = null; inFlight = true;
+                return destination;
+            }
+            if (next != null) {
+                Vec3 destination = next;
+                next = null; inFlight = true;
+                return destination;
+            }
+            return null;
         }
         public void landed(long now) {
             if (!inFlight || completed >= count) return;
-            inFlight = false; completed++; readyAt = now + pause;
+            inFlight = false; completed++; readyAt = now + pause; expiresAt = now + RECAST_WINDOW_TICKS;
         }
+        public boolean expired(long now) { return !inFlight && completed > 0 && now > expiresAt; }
+        public boolean waitingForClick() { return !inFlight && completed > 0 && completed < count; }
         public int stage() { return completed; }
         public boolean done() { return completed >= count; }
     }

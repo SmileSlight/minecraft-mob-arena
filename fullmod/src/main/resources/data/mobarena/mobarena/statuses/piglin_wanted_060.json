@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 100,
   "stats": {},
-  "description": "黄金悬赏持续5秒，穿甲弩对其追加伤害，总清算只能锁定悬赏目标。",
+  "description": "持续5秒，「碎甲黑矢」对其追加伤害，「堡垒大清算」仅可锁定带有此标记的目标。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

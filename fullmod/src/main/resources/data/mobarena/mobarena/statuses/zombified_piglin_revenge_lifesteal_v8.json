@@ -1,6 +1,6 @@
 {
   "name": "复仇吸血",
-  "description": "怒群踏营期间获得30%生命偷取。",
+  "description": "「血债屠营阵」存续期间获得30%吸血。",
   "kind": "buff",
   "mechanic": "lifesteal",
   "duration": 60,

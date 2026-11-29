@@ -12,21 +12,29 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 /** Collision and damage eligibility are separate: friendly bodies can stop a hostile missile. */
 record ProjectileRules(boolean blockByActors, boolean blockByWalls, boolean hitPlayers, boolean hitMobs,
-                       boolean passThroughExcluded, int penetration, double falloff) {
+                       boolean passThroughExcluded, boolean hitAllies, int penetration, double falloff) {
     static ProjectileRules of(JsonObject container, boolean defaultActorBlock) {
         var rule = obj(container, "projectile");
         return new ProjectileRules(bool(rule, "blockByActors", defaultActorBlock),
                 bool(rule, "blockByWalls", !str(container, "obstacle", "stop").equals("ignore")),
                 bool(rule, "hitPlayers", true), bool(rule, "hitMobs", true),
                 bool(rule, "passThroughExcluded", false),
+                bool(rule, "hitAllies", false),
                 Math.clamp(integer(rule, "penetration", 0), 0, 16), Math.clamp(num(rule, "falloff", 1), 0, 1));
     }
     boolean canDamage(ServerPlayer owner, LivingEntity target) {
         return (target instanceof Player ? hitPlayers : hitMobs) && ArenaFields.recipient(owner, target, "enemy");
     }
+    boolean canHit(ServerPlayer owner, LivingEntity target) {
+        if (!(target instanceof Player ? hitPlayers : hitMobs)) return false;
+        if (ArenaFields.recipient(owner, target, "enemy")) return true;
+        return hitAllies && ArenaFields.recipient(owner, target, "ally")
+                && !(ArenaSummons.decoy(target) && ArenaSummons.owner(target) == owner);
+    }
     boolean blocksBody(ServerPlayer owner, LivingEntity target) {
+        if (hitAllies && ArenaSummons.decoy(target) && ArenaSummons.owner(target) == owner) return false;
         boolean included = target instanceof Player ? hitPlayers : hitMobs;
-        return (included || !passThroughExcluded) && (blockByActors || canDamage(owner, target));
+        return (included || !passThroughExcluded) && (blockByActors || canHit(owner, target));
     }
     boolean stopsAfter(int priorHits) { return blockByActors && priorHits >= penetration; }
     List<LivingEntity> sweep(ServerPlayer owner, Vec3 from, Vec3 to, double radius) {
@@ -41,8 +49,14 @@ record ProjectileRules(boolean blockByActors, boolean blockByWalls, boolean hitP
                         && !(entity instanceof ArmorStand) && blocksBody(owner, entity)
                         && (!planar || crossLayers || ArenaCombatLayers.same(surface, entity)))
                 .stream().map(entity -> new Contact(entity, ArenaGeometry.contactFraction(owner, entity, from, to, radius, false)))
-                .filter(hit -> Double.isFinite(hit.fraction) && (!planar || !blockByWalls()
-                        || ArenaFields.sight(owner, from.lerp(to, hit.fraction), ArenaGeometry.actorCenter(owner, hit.entity))))
+                .filter(hit -> {
+                    if (!Double.isFinite(hit.fraction)) return false;
+                    if (!planar || !blockByWalls()) return true;
+                    Vec3 probe = from.lerp(to, hit.fraction);
+                    double safeY = Math.max(probe.y, surface + .85);
+                    if (safeY > probe.y) probe = new Vec3(probe.x, safeY, probe.z);
+                    return ArenaFields.sight(owner, probe, ArenaGeometry.actorCenter(owner, hit.entity));
+                })
                 .sorted(Comparator.comparingDouble(Contact::fraction).thenComparingInt(hit -> hit.entity.getId()))
                 .limit(64).map(Contact::entity).toList();
     }

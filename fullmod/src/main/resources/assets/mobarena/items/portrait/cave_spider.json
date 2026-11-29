@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/cave_spider/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/cave_spider/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/cave_spider/right"}]},"hand_animation_on_swap":false}
+{"model":{"type":"minecraft:model","model":"mobarena:item/roster/portrait/cave_spider"},"hand_animation_on_swap":false}

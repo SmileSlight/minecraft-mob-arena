@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 60,
   "stats": {},
-  "description": "3秒内下次Q、W或E三选一：禁金矢、抗火盾或珍珠闪。选中任一项即消耗易物窗口。",
+  "description": "持续3秒，下次施放基础技能时升级为「易物：禁魔金矢」「易物：炽金护盾」或「易物：珍珠迁跃」三选一，施放任一项即消耗本窗口。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

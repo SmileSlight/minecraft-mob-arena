@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/zombie/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/zombie/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/zombie/right"}]},"hand_animation_on_swap":false}
+{"model":{"type":"minecraft:model","model":"mobarena:item/roster/portrait/zombie"},"hand_animation_on_swap":false}

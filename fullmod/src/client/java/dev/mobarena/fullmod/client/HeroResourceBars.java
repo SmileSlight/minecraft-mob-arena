@@ -20,13 +20,16 @@ public final class HeroResourceBars {
                         List<Double> thresholds, List<Double> tickSeparators,
                         int targetEntity, String targetName, String targetHero, int remainingTicks, int durationTicks,
                         String statusKey, double bonusPercent, double regenPer5, double decayPer5,
-                        String summary, String details) {}
+                        String summary, String details, boolean groundRing) {}
     private record Theme(int dark, int light, int highlight, String motif) {}
     private record HudBounds(double x, double y, double width, double height) {
         boolean contains(double px, double py) { return px >= x && py >= y && px < x + width && py < y + height; }
     }
     private static final int EMPTY = 0xff142027, FRAME = 0xff9c8862;
     private static final List<String> KINDS = List.of("bar", "segments", "counter", "target");
+    private static final List<String> DEFAULT_GROUND_RINGS = List.of(
+            "ravager_momentum", "rider_inertia", "creeper_rage", "charged_creeper_rage",
+            "piglin_brute_rage", "blaze_heat", "piglin_battle_gold", "panda_tai_chi");
     private static final List<HudBounds> HUD_BOUNDS = new ArrayList<>();
 
     private HeroResourceBars() {}
@@ -51,7 +54,8 @@ public final class HeroResourceBars {
                         ClientRoster.string(row, "targetName", ""), ClientRoster.string(row, "targetHero", ""),
                         Math.max(0, integer(row, "remainingTicks", 0)), Math.max(0, integer(row, "durationTicks", 0)), ClientRoster.string(row, "statusKey", ""),
                         number(row, "bonusPercent", 0), number(row, "regenPer5", 0), number(row, "decayPer5", 0),
-                        ClientRoster.string(row, "summary", ""), ClientRoster.string(row, "details", "")));
+                        ClientRoster.string(row, "summary", ""), ClientRoster.string(row, "details", ""),
+                        row.has("groundRing") ? ClientRoster.flag(row, "groundRing") : DEFAULT_GROUND_RINGS.contains(id)));
             } catch (RuntimeException invalidRow) {
                 // One malformed optional resource must not discard the current combat attribute snapshot.
             }
@@ -74,7 +78,24 @@ public final class HeroResourceBars {
         return new Entry("resource", StatPresentation.resourceName(state), "bar", state.resource(), state.maxResource(),
                 false, nativeColor(state.resourceType()), "server snapshot resource", true, true, "", 1, List.of(), List.of(),
                 0, "", "", 0, 0, "", 0, Math.max(0, state.resourceRegenPer5()), Math.max(0, -state.resourceRegenPer5()),
-                "数值与恢复由服务端同步。", "");
+                "数值与恢复由服务端同步。", "", false);
+    }
+
+    /** Returns the hero resource entry that should render as a thin hollow arc-sweep ring under the player model, or null. */
+    public static Entry groundRingEntry(ClientStats.Snapshot state) {
+        if (state == null) return null;
+        for (Entry entry : local(state)) {
+            if (entry.groundRing() && entry.enabled() && entry.max() > 0) return entry;
+        }
+        return null;
+    }
+
+    /** Computes a foot-hugging ground ring radius from the hero's visual bounds and entity width. */
+    public static double groundRingRadius(String hero, double entityBbWidth) {
+        double width = entityBbWidth;
+        var visual = HumanoidCostumes.visualBounds(hero);
+        if (visual != null) width = Math.max(width, Math.max(visual.getXsize(), visual.getZsize()));
+        return Math.clamp(width * 0.56, 0.46, 1.25);
     }
 
     static List<Entry> extras(ClientStats.Snapshot state) {
@@ -173,8 +194,10 @@ public final class HeroResourceBars {
                 graphics.fill(left, y + 2, right, y + 3, theme.highlight());
                 graphics.fill(left, y + height - 3, right, y + height - 2, theme.highlight());
             }
+            String segMotif = magazine || salvo ? (i == count - 1 ? "finale" : "bolt")
+                    : (theme.motif().equals("regeneration") && i == 1 ? "regeneration_2" : theme.motif());
             motif(graphics, (left + right) / 2, y + height / 2, Math.max(2, Math.min(4, (right - left) / 3)),
-                    magazine || salvo ? i == count - 1 ? "finale" : "bolt" : theme.motif(), filled ? light : 0xff53645c);
+                    segMotif, filled ? light : 0xff53645c);
         }
     }
 
@@ -227,10 +250,17 @@ public final class HeroResourceBars {
                 }
             }
             case "iron", "regeneration" -> {
+                // Roman numeral I (top serif, bottom serif, single central vertical stem)
                 graphics.fill(x - size, y - size, x + size, y - size + 1, color);
                 graphics.fill(x - size, y + size - 1, x + size, y + size, color);
-                graphics.fill(x - 1, y - size + 1, x, y + 1, color);
-                graphics.fill(x, y, x + 1, y + size - 1, color);
+                graphics.fill(x - 1, y - size + 1, x + 1, y + size - 1, color);
+            }
+            case "regeneration_2" -> {
+                // Roman numeral II (top serif, bottom serif, two parallel vertical stems for Mutant Zombie Frenzy slot 2!)
+                graphics.fill(x - size, y - size, x + size, y - size + 1, color);
+                graphics.fill(x - size, y + size - 1, x + size, y + size, color);
+                graphics.fill(x - 2, y - size + 1, x - 1, y + size - 1, color);
+                graphics.fill(x + 1, y - size + 1, x + 2, y + size - 1, color);
             }
             default -> {
                 graphics.fill(x - size + 1, y - 1, x + size, y + 2, color);
@@ -328,7 +358,7 @@ public final class HeroResourceBars {
         return new Entry(entry.id(), entry.name(), entry.kind(), count, maximum, false, entry.color(), entry.source(),
                 false, true, entry.state(), Math.min(maximum, 12), entry.thresholds(), entry.tickSeparators(),
                 entry.targetEntity(), entry.targetName(), entry.targetHero(), entry.remainingTicks(), entry.durationTicks(), key,
-                entry.bonusPercent(), entry.regenPer5(), entry.decayPer5(), entry.summary(), entry.details());
+                entry.bonusPercent(), entry.regenPer5(), entry.decayPer5(), entry.summary(), entry.details(), false);
     }
     private static String signed(double value) { return (value >= 0 ? "+" : "") + SkeletonGuide.value(value); }
     private static double number(JsonObject row, String key, double fallback) {

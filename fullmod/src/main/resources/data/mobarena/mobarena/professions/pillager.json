@@ -1,7 +1,7 @@
 {
   "id": "pillager",
   "name": "掠夺者",
-  "description": "四膛灾厄弹仓弩手。前三发散射，第四发终章礼炮；烟幕掩护滑步装填，架炮后手动发射四轮礼炮。",
+  "description": "执掌四膛礼炮节奏的灾厄火器射手。前三发霰矢压血、第四发终章礼炮必定暴击斩杀；借黑火药烟幕封锁视野、滑步快装刷新弹序，最终竖起灾厄战旗架炮轰穿全场。",
   "icon": "CROSSBOW",
   "hidden": false,
   "skins": [
@@ -310,7 +310,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "crossbow",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 2,
+      "castRecovery": 2
     },
     "projectileSpeed": 3,
     "projectile": {
@@ -386,14 +402,37 @@
       "requiredLevel": 1,
       "levelStep": 4,
       "interval": 20,
-      "name": "四膛弹仓",
-      "summary": "四发固定弹仓：前三发三重散射，第四发必暴击并狂欢加速。",
-      "description": "固定4发弹仓与0.75秒射速。前三发射程8.5格、24度三重散射：同一目标首支100%攻击力，后两支各45%，全中190%。第四发射程11格，必暴击造成150%攻击力与14%目标已损生命物理伤害，终点半径2.2格溅射60%，并提高25%移速1.8秒；命中本人不祥之兆追加35/48/61/74/87点物理伤害，加速延长0.8秒。空仓换弹2秒，脱战7秒自动补满。每10%额外攻速转为4%攻击力与2个百分点狂欢移速。",
+      "name": "四膛灾厄铳",
+      "summary": "固定四发弹仓与射速：前三发扇形散射，第四发必定暴击、附带斩杀溅射与狂欢加速。",
+      "description": "拥有固定4发弹仓与0.75秒射击间隔（空仓换弹2秒，脱战7秒自动补满；每10%额外攻速转化为4%攻击力与2%狂欢移速）。前3发为射程8.5格、24°三重散射（同目标首支100%攻击力、后两支各45%，全中190%）。第4发射程增至11格，必定暴击造成150%攻击力+14%目标已损生命值的物理伤害（半径2.2格内溅射60%）并提供持续1.8秒的25%加速；若目标带有你的「不祥之兆」，追加35/48/61/74/87点物理伤害且加速延长0.8秒。",
       "trigger": "trait",
       "input": "aimed",
       "cooldown": 0,
       "cost": 0,
-      "effects": []
+      "effects": [],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "crossbow",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "powder_bolt": {
       "slot": 1,
@@ -410,11 +449,25 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "crossbow",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "爆裂礼花矢",
-      "summary": "穿透留火药轨，二段引爆；撞墙提前爆炸并拆敌方临时墙。",
-      "description": "10格长、1.3格宽的穿透矢造成48/64/80/96/112（+45%攻击力）点物理伤害。0.6秒后火药轨与终点半径2格爆炸，造成78/104/130/156/182（+65%攻击力）点物理伤害。撞实心墙或敌方临时墙时改为0.15秒提前引爆，并拆毁撞到的敌方临时墙；换弹期间可用。",
+      "name": "爆裂火药矢",
+      "summary": "射出穿透重矢铺下火药轨并二段引爆；撞墙时提前引爆并可轰塌敌方临时掩体。",
+      "description": "射出长10格、宽1.3格的穿透箭（换弹期间亦可施放），造成48/64/80/96/112（+45%攻击力）点物理伤害；0.6秒后火药轨与终点半径2格剧烈引爆，再造成78/104/130/156/182（+65%攻击力）点物理伤害。若箭矢撞击实心墙或敌方临时掩体，改为0.15秒极速引爆并直接拆毁该临时掩体。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 7,
@@ -433,7 +486,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "projectile",
-        "originHeight": 1.22,
+        "originHeight": 1.05,
         "radius": 0.65,
         "length": 10,
         "speed": 1.25,
@@ -481,11 +534,25 @@
         },
         "castWindup": 0,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 7,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "crossbow",
+          "origin": "feet",
+          "windupSource": "area"
+        }
       },
-      "name": "黑火药烟幕筒",
-      "summary": "浓灰烟幕致盲、减速并留下不祥之兆。",
-      "description": "在10格内炸出半径3格、持续3秒的烟幕，造成40/54/68/82/96（+35%法术强度）点魔法伤害。区内敌人视野大幅缩窄、移速降低35%，并获得4.5秒不祥之兆。",
+      "name": "黑硝烟幕弹",
+      "summary": "投出烟幕弹蒙蔽敌方视野、造成减速，并为范围内敌人烙下显形的不祥之兆。",
+      "description": "在10格内炸开半径3格、持续3秒的浓重烟幕，造成40/54/68/82/96（+35%法术强度）点魔法伤害。烟幕内敌人对外部视野大幅受限、减速35%，并被施加持续4.5秒的「不祥之兆」。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 13,
@@ -549,11 +616,25 @@
         },
         "castWindup": 0,
         "castRecovery": 4,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "crossbow",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "滑步装填",
-      "summary": "滑步叠硬甲并按余弹装填，满仓或仅余礼炮时强化下一发。",
-      "description": "滑步3.4格，获得一层10护甲的劫掠硬甲，持续4秒、最多2层。立即补1发；换弹期中断换弹并补2发。满仓或仅剩第四发时保留弹序，改为下一发伤害提高15%。普攻命中英雄缩短E剩余冷却1秒，每轮齐射一次。",
+      "name": "滑步快装",
+      "summary": "战术滑步叠加护甲并装填弹药；满仓或仅余末发时改为强化下一枪伤害。",
+      "description": "向指定方向滑步3.4格，获得1层持续4秒的「劫掠硬甲」（每层10点护甲，最多2层）。立即装填1发弹药（换弹期间施放则中断换弹直补2发）；若当前满仓或仅剩第4发礼炮，则保留弹序并使下一发伤害提高15%。每轮弹仓内普攻命中英雄可缩减本技能1秒剩余冷却。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 11,
@@ -589,11 +670,25 @@
         },
         "castWindup": 0,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "crossbow",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "灾厄礼炮齐射",
-      "summary": "单膝架炮，18格射界内手动四发礼炮；收炮补满常态四膛。",
-      "description": "展开战旗并原地架炮最多6秒，在18格、55度扇区内手动发射4发礼炮；再按R或受到打断时收炮，补满常态4发。前三发每发造成75/98/121/144/167（+42%攻击力）点物理伤害、65%减速与显形的不祥之兆。第四发必暴击造成150/195/240/285/330（+80%攻击力、+20%目标已损生命）点物理伤害，命中本人不祥之兆额外眩晕0.6秒。",
+      "name": "灾厄谢幕礼炮",
+      "summary": "竖旗架炮，在远距扇形射界内手动轰出四发重炮，末发必定暴击并眩晕带兆目标。",
+      "description": "竖起灾厄战旗原地架炮至多6秒，在18格、55°扇形射界内通过普攻手动轰出4发礼炮（再次施放或被硬控打断时收炮，并补满常态4发弹仓）。前3发每发造成75/98/121/144/167（+42%攻击力）点物理伤害、65%减速并施加「不祥之兆」；第4发必定暴击，造成150/195/240/285/330（+80%攻击力+20%目标已损生命值）点物理伤害，命中带有你的「不祥之兆」的目标时额外眩晕0.6秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 22,
@@ -623,8 +718,7 @@
           "blockByActors": true,
           "blockByWalls": true,
           "hitPlayers": true,
-          "hitMobs": false,
-          "passThroughExcluded": true
+          "hitMobs": true
         },
         "shotDamage": {
           "type": "damage",

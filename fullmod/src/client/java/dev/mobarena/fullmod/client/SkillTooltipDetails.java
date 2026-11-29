@@ -162,9 +162,14 @@ final class SkillTooltipDetails {
             } else {
                 String amounts = formula(base, ranks, effect, false);
                 String line = switch (type) {
-                    case "damage", "blink_strike", "chain_damage" ->
-                            who + (type.equals("blink_strike") ? " · 背袭" : type.equals("chain_damage") ? " · 连锁" : " · ")
-                                    + damageType(key, type) + " " + amounts;
+                    case "damage", "blink_strike", "chain_damage" -> {
+                        double centerBonus = num(effect, "centerDamageBonus", 0);
+                        String extra = centerBonus > 0
+                                ? "（越靠近中心越高，中心最高提升 " + value(centerBonus * 100) + "%）"
+                                : "";
+                        yield who + (type.equals("blink_strike") ? " · 背袭" : type.equals("chain_damage") ? " · 连锁" : " · ")
+                                + damageType(key, type) + " " + amounts + extra;
+                    }
                     case "heal" -> who + " · 回复 " + amounts + " 生命";
                     case "resource" -> who + " · " + (base.applyAsDouble(1) < 0 ? "消耗 " : "回复 ")
                             + formula(r -> Math.abs(base.applyAsDouble(r)), ranks, effect, false) + " " + resource(hero);
@@ -247,7 +252,17 @@ final class SkillTooltipDetails {
             case "resource_drain" -> pulseInterval(rule) + "流失 " + strength + " 点职业资源";
             case "armor_break" -> "护甲降低 " + strength + " 点";
             case "mr_break" -> "魔抗降低 " + strength + " 点";
-            case "ignite", "wither" -> pulseInterval(rule) + "造成 " + strength + " 魔法伤害";
+            case "ignite" -> {
+                double minFloor = num(rule, "strength", 20);
+                double perLvl = num(rule, "perLevel", 0);
+                double hpPct = num(rule, "targetMaxHealthRatio", 0) * 100;
+                String floorPart = "最低 " + value(minFloor) + (perLvl > 0 ? "（+" + value(perLvl) + "/级）" : "");
+                boolean customScale = num(effect, "apRatio", 0) != 0 || num(effect, "adRatio", 0) != 0 || base.applyAsDouble(ranks) > minFloor;
+                String basePart = customScale ? "max(" + floorPart + ", " + strength + ")" : floorPart;
+                String pctPart = hpPct > 0 ? " + " + value(hpPct) + "%目标最大生命值" : "";
+                yield pulseInterval(rule) + "造成 " + basePart + pctPart + " 魔法伤害";
+            }
+            case "wither" -> pulseInterval(rule) + "造成 " + strength + " 魔法伤害";
             case "poison" -> "每层" + pulseInterval(rule) + "造成 " + strength + " 魔法伤害";
             default -> percent && !aura ? strength : "";
         };

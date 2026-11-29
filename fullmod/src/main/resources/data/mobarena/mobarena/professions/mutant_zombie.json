@@ -1,6 +1,6 @@
 {
   "name": "变异巨尸",
-  "description": "耗血施法积累狂化的双足巨坦，以抛石控制远敌，再连续选择落点跳起重砸。",
+  "description": "撕裂血肉换取狂暴韧性的巨型狂战重坦。耗血掷石远距开团，蓄力重锤拆墙击飞，绝境中硬顶火力吞腐回血，最终以三连跳砸将整片敌阵震入恐惧。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
@@ -76,9 +76,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "巨躯狂化",
-      "summary": "耗血施法积累狂化，提高韧性并回复已损生命。",
-      "description": "每次施放耗血技能获得1层狂化，最多2层，持续6秒。每层提高15%韧性，并每秒回复1.2%/1.5%/1.8%/2.1%已损生命。",
+      "name": "血肉狂化",
+      "summary": "施放耗血技能时叠加狂化层数，大幅提升韧性并按已损生命持续回复。",
+      "description": "每次施放消耗生命的技能时获得1层「巨躯狂化」（持续6秒，最多2层）。每层提供15%韧性，并每秒回复1.2%/1.5%/1.8%/2.1%自身已损生命值。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -122,7 +122,7 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "input": "instant_area",
+      "input": "aimed",
       "presentation": {
         "feedback": {
           "hitstopMs": 70,
@@ -149,9 +149,9 @@
           "windupSource": "charge"
         }
       },
-      "name": "巨臂重锤",
-      "summary": "蓄力横砸并拆除掩体，长蓄力可将敌人击飞。",
-      "description": "蓄力最多2秒，将伤害由100%提高至200%。横砸周围2.4格并拆毁前方敌方临时掩体，造成64/86/108/130/152（+55%攻击力）点物理伤害和减速。蓄力超过1秒时，减速改为0.6秒击飞。",
+      "name": "裂地巨锤",
+      "summary": "蓄力向前方矩形猛砸并粉碎掩体；蓄力满一秒以上可将敌人击飞。",
+      "description": "蓄力至多2秒使伤害由100%提升至200%，向前方长4.5格、宽2.8格的矩形区域重锤猛砸并拆毁沿途敌方临时掩体，造成64/86/108/130/152（+55%攻击力）点物理伤害与减速；蓄力超过1秒时，减速升级为0.6秒击飞。",
       "cooldown": 6,
       "cost": 0,
       "interval": 20,
@@ -200,20 +200,24 @@
         }
       ],
       "area": {
-        "shape": "sphere",
+        "shape": "box",
         "anchor": "fixed",
-        "radius": 2.4,
-        "outline": "#ACBF71",
+        "length": 4.5,
+        "width": 2.8,
+        "radius": 1.4,
+        "originHeight": 0.6,
         "delay": 0,
         "duration": 1,
         "every": 1,
-        "hit": "once"
+        "hit": "once",
+        "outline": "#5D6E3A"
       },
       "charge": {
         "maxTicks": 40,
         "minMultiplier": 1,
         "maxMultiplier": 2,
-        "scaleRadius": false
+        "scaleRadius": false,
+        "allowTurn": true
       },
       "sounds": {
         "windup": "",
@@ -253,9 +257,9 @@
           "windupSource": "area"
         }
       },
-      "name": "抛石",
-      "summary": "支付生命向远处抛掷巨石，砸伤并眩晕敌人。",
-      "description": "消耗50生命，向10格内半径2.4格区域抛掷巨石。0.55秒预警后，造成75/98/121/144/167（+50%攻击力+6%最大生命）点物理伤害，并眩晕0.7秒。",
+      "name": "碎颅投石",
+      "summary": "消耗生命掀石远掷，砸伤并眩晕落点区域的敌人。",
+      "description": "消耗50点生命，向10格内半径2.4格的区域抛掷巨石，经0.55秒预警后造成75/98/121/144/167（+50%攻击力+6%自身最大生命值）点物理伤害与0.7秒眩晕。",
       "cooldown": 10,
       "cost": 0,
       "interval": 20,
@@ -285,7 +289,7 @@
         "shape": "sphere",
         "anchor": "ground",
         "radius": 2.4,
-        "outline": "#D7AD65",
+        "outline": "#665A3D",
         "delay": 11,
         "duration": 12,
         "every": 1,
@@ -320,7 +324,7 @@
           "activeTicks": 1,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 0.7,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
@@ -330,9 +334,9 @@
           "windupSource": "channel"
         }
       },
-      "name": "吞腐再生",
-      "summary": "支付生命进入高韧性引导，完成后大量回复生命。",
-      "description": "消耗40生命，引导2秒并获得高韧性。普通受击和沉默不会打断，硬控制可中断。完成时回复145/185/225/265/305（+12%已损生命）点生命。",
+      "name": "噬腐涅槃",
+      "summary": "消耗生命进入高韧性缓步引导（移速-30%），引导完成时巨量回复生命值。",
+      "description": "消耗40点生命进入2秒高韧性引导（引导期间可移动且移速降低30%，仅硬控可中断），完成引导时回复145/185/225/265/305（+12%自身已损生命值）点生命。",
       "cooldown": 13,
       "cost": 0,
       "interval": 20,
@@ -354,6 +358,7 @@
         "interruptible": true,
         "interruptOnDamage": false,
         "interruptOnSilence": false,
+        "moveWhileBuff": "mutant_zombie_regeneration_v6",
         "endBuff": "mutant_zombie_regeneration_v6"
       },
       "startBuff": {
@@ -402,9 +407,9 @@
         "windup": "",
         "release": ""
       },
-      "name": "三连撼地狂砸",
-      "summary": "连续跳起重砸三次，期间可选择下一落点；不重新选点则在原地再砸。",
-      "description": "连续进行三次跳跃重砸，每次落地后停顿0.3秒再起跳。初次施放选择8格内的落点，连跳期间再次按R可选择下一处落点。未重新选点时，在当前落点起跳重砸。每次落地震击半径2.6格，造成115/148/181/214/247（+70%攻击力）点物理伤害、35%减速和0.85秒恐惧。每次起跳获得0.5秒控制免疫；硬控制可在免疫结束后打断后续连跳。",
+      "name": "撼世三连砸",
+      "summary": "连续三段飞跃重砸，未手动重选时自动朝准星落点起跳。",
+      "description": "连续跃向目标落点三次并重砸地面，造成范围物理伤害、减速与恐惧；每次落地短暂蓄势，可再按技能键重定落点，或直接移动准星自动衔接下一跳。",
       "cooldown": 19,
       "cost": 0,
       "interval": 20,
@@ -417,7 +422,7 @@
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "outline": "#D7AD65"
+        "outline": "#665A3D"
       },
       "effects": [
         {
@@ -453,7 +458,7 @@
           "count": 3,
           "jumpTicks": 10,
           "jumpArc": 1.3,
-          "landingPauseTicks": 6
+          "landingPauseTicks": 8
         }
       }
     }
@@ -500,7 +505,8 @@
       },
       "castWindup": 5,
       "castRecovery": 3
-    }
+    },
+    "unarmed": true
   },
   "id": "mutant_zombie",
   "passiveId": "frenzy",

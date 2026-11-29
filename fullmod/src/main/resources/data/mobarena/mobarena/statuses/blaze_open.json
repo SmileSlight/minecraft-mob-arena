@@ -5,7 +5,7 @@
   "stats": {
     "armor": -13
   },
-  "description": "炉心外露，护甲降低13点；护体炉棒可提前移除。",
+  "description": "炉心外露，护甲降低13点；施放「旋金炉障」可提前解除。",
   "kind": "debuff",
   "mechanic": "none",
   "strength": 0,

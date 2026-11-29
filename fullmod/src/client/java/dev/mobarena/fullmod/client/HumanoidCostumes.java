@@ -105,7 +105,10 @@ final class HumanoidCostumes {
         SocketBind bind = SOCKETS.computeIfAbsent(style + "/" + name, unused -> socketBind(bones, name));
         var point = new Vector3f(bind.x, bind.y, tip ? bind.tipZ : bind.middleZ);
         var stack = new PoseStack();
-        for (String bone : bind.chain) parts.apply(bone).translateAndRotate(stack);
+        for (String bone : bind.chain) {
+            ModelPart part = parts.apply(bone);
+            if (part != null) part.translateAndRotate(stack);
+        }
         return stack.last().pose().transformPosition(point);
     }
 
@@ -159,6 +162,7 @@ final class HumanoidCostumes {
 
     static ModelPart bake(String style, String passId) {
         if (style.equals("skeleton")) return SkeletonArcherCostume.bake();
+        if (ShyvanaDragonMesh.handles(style)) return ShyvanaDragonMesh.bake(style, passId);
         JsonObject shape = MESHES.getAsJsonObject(style);
         if (shape == null) throw new IllegalArgumentException("Unknown costume: " + style);
 

@@ -1,6 +1,6 @@
 {
   "name": "僵尸",
-  "description": "越残越能吸血的无位移重装坦克，以撕咬拆墙、耗血掘爪和重装尸潮推进阵地。",
+  "description": "愈战愈勇、不知倒下的不死重装战坦。血量越残尸爪回血越凶、韧性越强，撕咬破甲拆毁掩体，耗血掘爪强拉留人，最终唤起无惧烈火的重装尸潮平推阵线。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
@@ -89,9 +89,32 @@
         }
       ],
       "hostileTrigger": true,
-      "name": "腐朽不屈",
-      "summary": "生命损失越多，普攻命中回血越多；濒危时提高韧性。",
-      "description": "每损失10%最大生命，普攻命中额外回复5/6/7/8点生命，每1秒可触发一次。生命低于40%时常驻30%韧性。"
+      "name": "不朽腐躯",
+      "summary": "自身损失生命越多，普攻回血越高；生命垂危时常驻高额韧性。",
+      "description": "每损失10%最大生命值，普通攻击命中额外回复5/6/7/8点生命（冷却1秒）。生命值低于40%时，常驻获得30%韧性。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "rot",
+          "origin": "hand",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "lunge": {
       "slot": 1,
@@ -107,7 +130,21 @@
         },
         "castWindup": 1,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "rot",
+          "origin": "hand",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 5,
@@ -149,9 +186,9 @@
         "radius": 2.4,
         "outline": "#ACBF71"
       },
-      "name": "破门咬",
-      "summary": "撕咬近敌、破甲，并拆毁前方敌方临时掩体。",
-      "description": "撕咬周围2.4格敌人，造成64/86/108/130/152（+55%攻击力）点物理伤害，减速25%持续1秒，并削减14点护甲3秒。同时拆毁前方4格内瞄准的敌方临时掩体。"
+      "name": "破障尸噬",
+      "summary": "凶猛撕咬近身敌人造成减速与破甲，并可一口咬碎前方的敌方临时掩体。",
+      "description": "撕咬周围2.4格内的敌人，造成64/86/108/130/152（+55%攻击力）点物理伤害、持续1秒的25%减速，并削减14点护甲（持续3秒）；同时直接拆毁前方4格内瞄准的敌方临时掩体。"
     },
     "rend": {
       "slot": 2,
@@ -167,7 +204,21 @@
         },
         "castWindup": 0,
         "castRecovery": 7,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 8,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "rot",
+          "origin": "feet",
+          "windupSource": "area"
+        }
       },
       "trigger": "cast",
       "cooldown": 8,
@@ -211,11 +262,11 @@
         "range": 8,
         "delay": 8,
         "duration": 9,
-        "outline": "#ACBF71"
+        "outline": "#B81E24"
       },
-      "name": "掘墓爪",
-      "summary": "消耗生命掘爪，抓向中心并减速；残血时更痛。",
-      "description": "消耗45点生命，在8格内选定半径1.8格区域，延迟0.4秒后造成55/75/95/115/135（+35%攻击力、+14%自身已损生命）点物理伤害，向中心抓取敌人并减速40%，持续1.4秒。"
+      "name": "掘墓鬼爪",
+      "summary": "消耗生命唤出破土尸爪，将区域内敌人抓向中心并减速，自身越残伤害越高。",
+      "description": "消耗45点生命，在8格内选定半径1.8格的区域，经0.4秒预警后造成55/75/95/115/135（+35%攻击力+14%自身已损生命值）点物理伤害，将敌人抓向中心并施加持续1.4秒的40%减速。"
     },
     "ironhide": {
       "slot": 3,
@@ -231,7 +282,21 @@
         },
         "castWindup": 1,
         "castRecovery": 3,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "rot",
+          "origin": "hand",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 11,
@@ -260,9 +325,9 @@
         }
       ],
       "input": "instant_buff",
-      "name": "腐甲狂行",
-      "summary": "获得物理橙盾与短暂加速。",
-      "description": "获得130/155/180/205/230（+7%最大生命）点物理橙盾，并提高15%移速，持续3秒。"
+      "name": "腐甲奔袭",
+      "summary": "披覆硬化腐甲获得高额物理护盾，并在短时间内提升移动速度。",
+      "description": "获得130/155/180/205/230（+7%自身最大生命值）点物理护盾与15%加速，持续3秒。"
     },
     "carrion": {
       "slot": 4,
@@ -278,7 +343,21 @@
         },
         "castWindup": 0,
         "castRecovery": 7,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 20,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "rot",
+          "origin": "hand",
+          "windupSource": "channel"
+        }
       },
       "trigger": "cast",
       "cooldown": 17,
@@ -343,9 +422,9 @@
         "interruptOnSilence": false,
         "endBuff": "zombie_carrion_windup_v8"
       },
-      "name": "尸潮过境",
-      "summary": "蓄势后释放尸潮，并召唤两名防火的重装僵尸。",
-      "description": "蓄势1秒，期间韧性提高60%，硬控制可打断蓄势。向前释放长6.5格、宽1.6格的尸潮，造成135/175/215/255/295（+75%攻击力）点物理伤害，并减速35%，持续1.4秒。召唤两名重装僵尸作战9秒，每名拥有150点生命，每秒攻击一次，造成28点伤害。重装僵尸免疫日晒点燃和火焰伤害。"
+      "name": "不灭尸潮",
+      "summary": "高韧性蓄势后向前轰出尸潮重创减速敌人，并唤出两名免疫火焰的重装僵尸助战。",
+      "description": "蓄势1秒（期间获得60%韧性，仅硬控可打断），随后沿前方6.5×1.6格直线轰出尸潮，造成135/175/215/255/295（+75%攻击力）点物理伤害与持续1.4秒的35%减速，并召唤2名拥有150点生命的重装僵尸作战9秒（每秒造成28点伤害，且完全免疫日晒与火焰伤害）。"
     },
     "rot_resilience": {
       "slot": 0,
@@ -385,9 +464,32 @@
           }
         }
       ],
-      "name": "腐躯韧性",
-      "summary": "低生命时提高韧性。",
-      "description": "生命低于40%时获得30%韧性；恢复至阈值后失去该加成。"
+      "name": "不朽腐躯 · 死战",
+      "summary": "低生命值时自动获得韧性加成。",
+      "description": "生命值低于40%时获得30%韧性，生命恢复至阈值以上后移除。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "rot",
+          "origin": "hand",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     }
   },
   "attackVisual": "rot_bite",
@@ -415,7 +517,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 4,
+        "activeTicks": 2,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "heavy",
+        "soundFamily": "rot",
+        "origin": "hand",
+        "windupSource": "basic"
+      },
+      "castWindup": 4,
+      "castRecovery": 3
     }
   },
   "id": "zombie",

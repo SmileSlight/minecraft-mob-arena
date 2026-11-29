@@ -130,8 +130,18 @@ public final class DefaultCostumes {
     private static final Map<String, ArmModel> HANDS = new HashMap<>();
     private record AnatomyRig(ModelPart root, Function<String, ModelPart> parts) {}
     private record AnatomyFrame(java.lang.ref.WeakReference<Entity> owner, String style, float age, Vec3[] points) {}
+    private record RavagerCompanion(int actor, int serial, Vec3 farEnd, Vec3 backDir, double halfDist, long startNanos, double durationSec) {}
+    private static final class WingmanFlight {
+        Vec3 pos, dir;
+        float age, yaw, pitch;
+        BonePose action = BonePose.REST;
+        long lastSeenNanos, endedNanos;
+    }
     private static final Map<String, AnatomyRig> ANATOMY_RIGS = new HashMap<>();
     private static final Map<Entity, AnatomyFrame> ANATOMY_FRAMES = new java.util.WeakHashMap<>();
+    private static final List<RavagerCompanion> RAVAGER_COMPANIONS = new java.util.ArrayList<>();
+    private static final Map<Long, WingmanFlight> PHANTOM_WINGMEN = new java.util.LinkedHashMap<>();
+    private static final Map<String, NativeRig> COMPANION_RIGS = new HashMap<>();
     private DefaultCostumes() {}
 
     public static void init() {
@@ -139,10 +149,197 @@ public final class DefaultCostumes {
             if (!(renderer instanceof AvatarRenderer<?> avatar)) return;
             handModels = context.getModelSet();
             HANDS.clear();
+            COMPANION_RIGS.clear();
             ITEM_OUTFITS.clear();
             ITEMS.clear();
             helper.register(new CostumeLayer(avatar, context.getModelSet()));
         });
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(DefaultCostumes::renderRavagerCompanions);
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(DefaultCostumes::renderPhantomWingmen);
+    }
+
+    /** Spawns a client-side companion ravager identical to the player ravager model for Ravager 4 (呼朋唤友). */
+    public static void spawnRavagerCompanion(int actor, int serial, Vec3 origin, Vec3 heading, double totalLength) {
+        Vec3 dir = heading.multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1e-6) dir = new Vec3(0, 0, 1);
+        dir = dir.normalize();
+        for (RavagerCompanion existing : RAVAGER_COMPANIONS) {
+            if (existing.actor == actor && existing.serial == serial) return;
+        }
+        Vec3 farEnd = origin.add(dir.scale(totalLength));
+        if (RAVAGER_COMPANIONS.size() >= 16) RAVAGER_COMPANIONS.removeFirst();
+        RAVAGER_COMPANIONS.add(new RavagerCompanion(actor, serial, farEnd, dir.scale(-1), totalLength * 0.47,
+                dev.mobarena.fullmod.visual.GpuSkillFx.visualTimeNanos(), 0.42));
+    }
+
+    private static void renderRavagerCompanions(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context) {
+        if (RAVAGER_COMPANIONS.isEmpty() || handModels == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) { RAVAGER_COMPANIONS.clear(); return; }
+        long now = dev.mobarena.fullmod.visual.GpuSkillFx.visualTimeNanos();
+        Vec3 cam = context.worldState().cameraRenderState.pos;
+        Spec spec = spec("ravager");
+        if (spec == null || !spec.species.startsWith(MONSTER_PREFIX)) return;
+        var poses = context.matrices();
+        var collector = context.commandQueue();
+        RAVAGER_COMPANIONS.removeIf(c -> (now - c.startNanos) / 1_000_000_000.0 >= c.durationSec);
+        for (RavagerCompanion c : RAVAGER_COMPANIONS) {
+            double t = Math.clamp((now - c.startNanos) / (c.durationSec * 1_000_000_000.0), 0.0, 1.0);
+            Vec3 pos = c.farEnd.add(c.backDir.scale(c.halfDist * t));
+            if (pos.distanceToSqr(cam) > 96 * 96) continue;
+            // Fade out right before colliding with the player ravager at the midpoint!
+            double alpha = t < 0.12 ? (t / 0.12) : t > 0.80 ? Math.max(0.0, 1.0 - (t - 0.80) / 0.20) : 1.0;
+            int aByte = (int) Math.clamp(Math.round(alpha * 255.0), 0, 255);
+            if (aByte < 8) continue;
+            int tint = (aByte << 24) | 0xFFFFFF;
+            float yawDeg = (float) Math.toDegrees(Math.atan2(-c.backDir.x, c.backDir.z));
+            float stride = (float) (t * 14.0);
+            BoneState rest = new BoneState(PartPose.ZERO, PartPose.ZERO);
+            Frame frame = new Frame((float)(t * 10.0), stride, 1.0F, 18.0F, 0.0F, BonePose.REST,
+                    rest, rest, rest, rest, rest, rest, null, false, -1, MountedRiderMotion.View.REST);
+            poses.pushPose();
+            poses.translate(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
+            poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - yawDeg));
+            poses.scale(-1.0F, -1.0F, 1.0F);
+            float anatomyScale = 16F / 15F;
+            poses.scale(spec.scale * anatomyScale, spec.scale * anatomyScale, spec.scale * anatomyScale);
+            poses.translate(0, -spec.anchor / 16F, 0);
+            int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, net.minecraft.core.BlockPos.containing(pos.add(0, 1, 0)));
+            for (var pass : HumanoidCostumes.renderPasses("ravager")) {
+                String key = spec.species + "#" + pass.id();
+                NativeRig piece = COMPANION_RIGS.computeIfAbsent(key,
+                        ignored -> new NativeRig(template(handModels, spec.species, pass.id())));
+                collector.submitModel(piece, frame, poses,
+                        (pass.translucent() || aByte < 250)
+                                ? RenderTypes.entityTranslucent(spec.texture)
+                                : RenderTypes.entityCutoutNoCull(spec.texture),
+                        pass.emissive() ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY, tint, null, 0, null);
+            }
+            poses.popPose();
+        }
+    }
+
+    /** Renders a live, animated monster-costume decoy (such as Spider molt scurrying, leaping, and casting snare). */
+    public static boolean submitMonsterDecoy(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context,
+                                             String hero, int actorId, Vec3 pos, float bodyYaw, float headPitch,
+                                             float headYaw, float age, float stride, float speed) {
+        if (handModels == null) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return false;
+        Spec spec = spec(hero);
+        if (spec == null || !spec.species.startsWith(MONSTER_PREFIX)) return false;
+        String style = spec.species.substring(MONSTER_PREFIX.length());
+        float renderYaw = PlayerActions.renderYaw(actorId, bodyYaw);
+        BonePose action = PlayerActions.rigSample(actorId);
+        float impactScale = ClientHitFeedback.flashScale(actorId);
+        int flash = ClientHitFeedback.flashColor(actorId);
+        BoneState rest = new BoneState(PartPose.ZERO, PartPose.ZERO);
+        Frame frame = new Frame(age, stride, speed, headPitch, headYaw, action,
+                rest, rest, rest, rest, rest, rest, null, false, actorId, MountedRiderMotion.View.REST);
+        Vec3 cam = context.worldState().cameraRenderState.pos;
+        var poses = context.matrices();
+        var collector = context.commandQueue();
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,
+                net.minecraft.core.BlockPos.containing(pos.add(0, 0.5, 0)));
+        poses.pushPose();
+        poses.translate(pos.x - cam.x, pos.y - cam.y + spec.lift, pos.z - cam.z);
+        poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - renderYaw));
+        poses.scale(-1.0F, -1.0F, 1.0F);
+        float visualScale = spec.scale * impactScale;
+        poses.scale(visualScale, visualScale, visualScale);
+        poses.translate(0, -spec.anchor / 16.0F, 0);
+        for (var pass : HumanoidCostumes.renderPasses(style)) {
+            String key = spec.species + "#" + pass.id();
+            NativeRig piece = COMPANION_RIGS.computeIfAbsent(key,
+                    ignored -> new NativeRig(template(handModels, spec.species, pass.id())));
+            collector.submitModel(piece, frame, poses,
+                    pass.translucent() ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
+                    pass.emissive() ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+            if ((flash >>> 24) != 0) {
+                collector.submitModel(piece, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
+                        0xF000F0, OverlayTexture.NO_OVERLAY, flash, null, 0, null);
+            }
+        }
+        poses.popPose();
+        return true;
+    }
+
+    /** Renders two 0.60x-scale untargetable Phantom wingmen flanking left-rear and right-rear during Phantom R (flyby). */
+    private static void renderPhantomWingmen(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context) {
+        if (handModels == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) { PHANTOM_WINGMEN.clear(); return; }
+        Spec spec = spec("phantom");
+        if (spec == null || !spec.species.startsWith(MONSTER_PREFIX)) return;
+        long now = dev.mobarena.fullmod.visual.GpuSkillFx.visualTimeNanos();
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double frameTick = mc.level.getGameTime() + partial;
+        java.util.Set<Long> liveKeys = new java.util.HashSet<>();
+        for (ClientRegions.Sample sample : ClientRegions.sample(frameTick)) {
+            if (!"phantom".equals(sample.hero()) || !"flyby".equals(sample.skill())) continue;
+            Entity lead = mc.level.getEntity(sample.actor());
+            if (!(lead instanceof LivingEntity living) || !living.isAlive() || !CombatVisibility.entity(mc, living)) continue;
+            long key = ((long) sample.actor() << 32) | (sample.serial() & 0xffffffffL);
+            liveKeys.add(key);
+            WingmanFlight track = PHANTOM_WINGMEN.computeIfAbsent(key, ignored -> new WingmanFlight());
+            track.pos = living.getPosition(partial).add(ClientMotion.visualOffset(living.getId()))
+                    .add(0, ClientHover.offset(living.getId()), 0);
+            float bodyYaw = PlayerActions.renderYaw(living.getId(), Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot));
+            Vec3 dir = Vec3.directionFromRotation(0, bodyYaw).multiply(1, 0, 1);
+            track.dir = dir.lengthSqr() > 1.0e-6 ? dir.normalize() : sample.direction().multiply(1, 0, 1).normalize();
+            if (track.dir.lengthSqr() < 1.0e-6) track.dir = new Vec3(0, 0, 1);
+            track.age = living.tickCount + partial;
+            track.yaw = bodyYaw;
+            track.pitch = Mth.rotLerp(partial, living.xRotO, living.getXRot());
+            track.action = PlayerActions.rigSample(living.getId());
+            track.lastSeenNanos = now;
+            track.endedNanos = 0L;
+        }
+        var it = PHANTOM_WINGMEN.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            WingmanFlight w = entry.getValue();
+            if (!liveKeys.contains(entry.getKey())) {
+                if (w.endedNanos == 0L) w.endedNanos = now;
+                if ((now - w.endedNanos) > 160_000_000L) { it.remove(); continue; }
+            }
+            if (w.pos == null || w.dir == null) continue;
+            Vec3 cam = context.worldState().cameraRenderState.pos;
+            if (w.pos.distanceToSqr(cam) > 96 * 96) continue;
+            double fadeOut = w.endedNanos == 0L ? 1.0 : Math.clamp(1.0 - (now - w.endedNanos) / 160_000_000.0, 0.0, 1.0);
+            int aByte = (int) Math.clamp(Math.round(fadeOut * 235.0), 0, 255);
+            if (aByte < 10) continue;
+            int tint = (aByte << 24) | 0xD8E2FF;
+            Vec3 fwd = w.dir;
+            Vec3 side = new Vec3(-fwd.z, 0, fwd.x).normalize();
+            float wingScale = 0.60F; // Half-wingspan = 0.60 * 1.03 = 0.62m; offset 1.88m -> outer wingtip at 2.50m (exact 1:1 radius!)
+            BoneState rest = new BoneState(PartPose.ZERO, PartPose.ZERO);
+            int actorId = (int) (entry.getKey() >> 32);
+            Frame frame = new Frame(w.age, 0.0F, 0.0F, w.pitch, 0.0F, w.action,
+                    rest, rest, rest, rest, rest, rest, null, false, actorId, MountedRiderMotion.View.REST);
+            var poses = context.matrices();
+            var collector = context.commandQueue();
+            for (int s : new int[]{-1, 1}) {
+                Vec3 wingPos = w.pos.add(side.scale(s * 1.88)).subtract(fwd.scale(1.45)).add(0, 0.20, 0);
+                int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,
+                        net.minecraft.core.BlockPos.containing(wingPos.add(0, 0.5, 0)));
+                poses.pushPose();
+                poses.translate(wingPos.x - cam.x, wingPos.y - cam.y, wingPos.z - cam.z);
+                poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - w.yaw));
+                poses.scale(-1.0F, -1.0F, 1.0F);
+                poses.scale(spec.scale * wingScale, spec.scale * wingScale, spec.scale * wingScale);
+                poses.translate(0, -spec.anchor / 16.0F, 0);
+                for (var pass : HumanoidCostumes.renderPasses("phantom")) {
+                    String rigKey = spec.species + "#" + pass.id();
+                    NativeRig piece = COMPANION_RIGS.computeIfAbsent(rigKey,
+                            ignored -> new NativeRig(template(handModels, spec.species, pass.id())));
+                    collector.submitModel(piece, frame, poses,
+                            RenderTypes.entityTranslucent(spec.texture),
+                            pass.emissive() ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY, tint, null, 0, null);
+                }
+                poses.popPose();
+            }
+        }
     }
 
     public static boolean available(String hero) { return hero != null && (spec(hero) != null || itemOutfit(hero) != null); }
@@ -391,6 +588,13 @@ public final class DefaultCostumes {
             case "chicken_jockey" -> "chicken_mount";
             default -> "";
         };
+        if ("skeleton_horse_rider".equals(hero)) {
+            // Hecarim-inspired imposing warhorse proportions with centaur-like rider unity in the saddle.
+            List<Layer> layers = List.of(new Layer(MOUNT_PREFIX + mountStyle,
+                    HumanoidCostumes.texture(mountStyle), 1.26F, 24, 0, false, false));
+            return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero), 0.94F, 24, 0.22F,
+                    "", null, false, layers);
+        }
         List<Layer> layers = mountStyle.isEmpty() ? List.of() : List.of(new Layer(MOUNT_PREFIX + mountStyle,
                 HumanoidCostumes.texture(mountStyle), 1, 24, 0, false, false));
         return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero), 1, 24, 0,
@@ -651,13 +855,68 @@ public final class DefaultCostumes {
                     }
                 }
                 if (frame.mounted) {
-                    seated("right_leg", .29F, frame.riderMotion.rider()); seated("left_leg", -.29F, frame.riderMotion.rider());
+                    boolean cavalry = template.model instanceof CostumeModel cm && cm.style.equals("skeleton_horse_rider");
+                    if (cavalry) {
+                        // Cavalry stirrup posture: thighs angled down-and-forward around the warhorse barrel.
+                        seated("right_leg", .35F, frame.riderMotion.rider(), -.78F);
+                        seated("left_leg", -.35F, frame.riderMotion.rider(), -.78F);
+                    } else {
+                        seated("right_leg", .29F, frame.riderMotion.rider());
+                        seated("left_leg", -.29F, frame.riderMotion.rider());
+                    }
                 } else {
                     copy("right_leg", frame.rightLeg); copy("left_leg", frame.leftLeg);
                 }
                 if (template.model instanceof CostumeModel costume) {
-                    if (costume.style.equals("skeleton_horse_rider")) riderShins(frame.mounted, 1.4137F);
+                    if (costume.style.equals("skeleton_horse_rider")) riderShins(frame.mounted, 0.88F);
                     else if (costume.style.equals("spider_jockey")) riderShins(frame.mounted, 1.1170107F);
+                    if (costume.style.equals("iron_golem")) {
+                        var av = PlayerActions.actionView(frame.actor);
+                        float enlarge = av != null && av.hero().equals("iron_golem") && av.skill().equals("watch") ? av.weight() : 0F;
+                        for (String armName : new String[]{"right_arm", "left_arm"}) {
+                            ModelPart arm = part.apply(armName);
+                            if (arm != null) {
+                                arm.xScale = 1F + 0.42F * enlarge;
+                                arm.yScale = 1F + 0.34F * enlarge;
+                                arm.zScale = 1F + 0.42F * enlarge;
+                            }
+                        }
+                    } else if (costume.style.equals("warden")) {
+                        var av = frame.actor >= 0 ? PlayerActions.actionView(frame.actor) : null;
+                        if (av != null && av.hero().equals("warden")) {
+                            float w = av.weight();
+                            float ph = av.phase();
+                            if (av.skill().equals("pursue") || av.skill().equals("sonic")) {
+                                float flare = av.skill().equals("pursue")
+                                        ? (av.windup() ? Math.min(1F, ph * 1.3F) : Math.max(0F, 1F - ph * 1.4F))
+                                        : (av.windup() ? Math.min(1F, ph * 1.4F) : (1F - ph));
+                                for (int i = 0; i < 4; i++) {
+                                    for (String suffix : new String[]{"", "_inner"}) {
+                                        ModelPart rRib = part.apply("rib_right_" + i + suffix);
+                                        ModelPart lRib = part.apply("rib_left_" + i + suffix);
+                                        if (rRib != null) { rRib.yRot += 0.65F * flare * w; rRib.zRot += 0.16F * flare * w; }
+                                        if (lRib != null) { lRib.yRot -= 0.65F * flare * w; lRib.zRot -= 0.16F * flare * w; }
+                                    }
+                                }
+                                ModelPart core = part.apply("insignia");
+                                if (core != null) {
+                                    float pulse = 1F + 0.32F * flare * w;
+                                    core.xScale *= pulse; core.yScale *= pulse;
+                                }
+                            }
+                            if (av.skill().equals("listen") || av.skill().equals("tap") || av.skill().equals("pursue")) {
+                                float twitch = av.skill().equals("pursue")
+                                        ? (av.windup() ? 0.22F * ph * w : -0.30F * (float) Math.sin(Math.min(1F, ph * 2.5F) * Math.PI) * w)
+                                        : (float) Math.sin(frame.age * 1.65F) * 0.32F * w;
+                                for (int i = 1; i <= 4; i++) {
+                                    ModelPart lF = part.apply("feeler_left_" + i);
+                                    ModelPart rF = part.apply("feeler_right_" + i);
+                                    if (lF != null) lF.xRot += twitch * (0.4F + 0.15F * i);
+                                    if (rF != null) rF.xRot += (av.skill().equals("pursue") ? twitch : -twitch) * (0.4F + 0.15F * i);
+                                }
+                            }
+                        }
+                    }
                     HumanoidCostumes.animate(root, frame.age, frame.action);
                     V6SkillArt.poseCostume(root, frame.actor, frame.action.weight());
                 }
@@ -677,6 +936,27 @@ public final class DefaultCostumes {
             add("front_legs", pose.rightArm(), weight * .6F); add("back_legs", pose.rightLeg(), weight * .6F);
             add("tail0", pose.leftArm(), weight * .35F); add("tail_base", pose.body(), weight * .6F);
             add("tentacle0", pose.rightArm(), weight * .45F); add("tentacle2", pose.leftArm(), weight * .45F);
+            if (template.model instanceof WardenModel) {
+                var av = frame.actor >= 0 ? PlayerActions.actionView(frame.actor) : null;
+                if (av != null && av.hero().equals("warden")) {
+                    float w = av.weight();
+                    float ph = av.phase();
+                    ModelPart lRib = part.apply("left_ribcage"), rRib = part.apply("right_ribcage");
+                    ModelPart lTend = part.apply("left_tendril"), rTend = part.apply("right_tendril");
+                    if (av.skill().equals("sonic") || av.skill().equals("pursue")) {
+                        // Flare Warden's chest ribcage wide open during chest-charge roar & sonic boom!
+                        float open = av.windup() ? Math.min(1F, ph * 1.4F) : (1F - ph);
+                        if (lRib != null) lRib.yRot -= 1.15F * open * w;
+                        if (rRib != null) rRib.yRot += 1.15F * open * w;
+                    }
+                    if (av.skill().equals("listen") || av.skill().equals("tap")) {
+                        // Rapid acoustic tendril twitching while listening or stomping
+                        float twitch = (float) Math.sin(frame.age * 1.65F) * 0.45F * w;
+                        if (lTend != null) lTend.xRot += twitch;
+                        if (rTend != null) rTend.xRot -= twitch;
+                    }
+                }
+            }
             ModelPart jaw = part.apply("jaw");
             if (jaw != null) jaw.xRot += .65F * weight;
             // Non-humanoid rigs still express the same pose: slab compression, fins, rods and chitin segments.
@@ -711,6 +991,118 @@ public final class DefaultCostumes {
             pitch("head", wave(frame.age * .16F) * .07F + Math.abs(swing) * .13F);
             ModelPart tail = part.apply("tail_base");
             if (tail != null) tail.yRot += wave(frame.age * .13F) * .11F + swing * .29F;
+            // Warhorse combat animations synced to skeleton_horse_rider skills
+            var av = frame.actor >= 0 ? PlayerActions.actionView(frame.actor) : null;
+            if (av != null && av.hero().equals("skeleton_horse_rider") && part.apply("left_front_leg") != null) {
+                float w = av.weight();
+                float ph = av.phase();
+                switch (av.skill()) {
+                    case "edge" -> { // Warhorse rears slightly and turns neck into the 360° spinning sweep
+                        float rear = (float) Math.sin(Math.min(1F, ph) * Math.PI) * w;
+                        if (support != null) support.xRot -= 0.22F * rear;
+                        pitch("left_front_leg", -0.68F * rear);
+                        pitch("right_front_leg", -0.52F * rear);
+                        pitch("neck", -0.24F * rear);
+                    }
+                    case "sidestep" -> { // Phantom Hoof Stomp: dramatic rear-up on windup, violent slam on active!
+                        if (av.windup()) {
+                            float lift = Math.min(1F, ph * 1.4F) * w;
+                            if (support != null) { support.xRot -= 0.44F * lift; support.y -= 1.8F * lift; }
+                            pitch("left_front_leg", -1.25F * lift);
+                            pitch("right_front_leg", -1.15F * lift);
+                            pitch("neck", -0.35F * lift);
+                        } else {
+                            float slam = (float) Math.sin(Math.min(1F, ph * 2.2F) * Math.PI) * w;
+                            if (support != null) support.xRot += 0.20F * slam;
+                            pitch("left_front_leg", 0.55F * slam);
+                            pitch("right_front_leg", 0.55F * slam);
+                            pitch("neck", 0.30F * slam);
+                        }
+                    }
+                    case "sentence" -> { // Spectral charge: low neck, pumping gallop
+                        float chargeDrive = av.windup() ? 0.5F * w : w;
+                        pitch("neck", 0.36F * chargeDrive);
+                        pitch("head", -0.18F * chargeDrive);
+                        if (!av.windup()) {
+                            float gallop = (float) Math.sin(ph * Math.PI * 6.0F) * 0.55F * w;
+                            pitch("left_front_leg", gallop);
+                            pitch("right_front_leg", -gallop * 0.85F);
+                            pitch("left_hind_leg", -gallop);
+                            pitch("right_hind_leg", gallop * 0.85F);
+                        }
+                    }
+                    default -> { }
+                }
+            } else if (av != null && av.hero().equals("spider_jockey") && part.apply("spider_leg_left_0") != null) {
+                // Giant spider mount combat animations synced to spider_jockey skills!
+                float w = av.weight();
+                float ph = av.phase();
+                switch (av.skill()) {
+                    case "shaft" -> { // Braced low firing stance + mandible flare on release
+                        float brace = av.windup() ? Math.min(1F, ph * 1.4F) * w : (1F - ph) * w;
+                        if (support != null) support.xRot += 0.08F * brace;
+                        pitch("head", -0.10F * brace);
+                        for (int i = 0; i < 4; i++) {
+                            ModelPart l = part.apply("spider_leg_left_" + i);
+                            ModelPart r = part.apply("spider_leg_right_" + i);
+                            if (l != null) l.zRot -= 0.18F * brace;
+                            if (r != null) r.zRot += 0.18F * brace;
+                        }
+                    }
+                    case "shove" -> { // Windup: spider pitches body forward-upward aiming spinneret -> snappy silk launch!
+                        if (av.windup()) {
+                            float aim = Math.min(1F, ph * 1.4F) * w;
+                            if (support != null) { support.xRot -= 0.28F * aim; support.y -= 0.9F * aim; }
+                            pitch("spinneret", 0.42F * aim);
+                            pitch("head", 0.22F * aim);
+                            pitch("spider_leg_left_0", -0.42F * aim);
+                            pitch("spider_leg_right_0", -0.42F * aim);
+                        } else {
+                            float heave = (float) Math.sin(Math.min(1F, ph * 2.4F) * Math.PI) * w;
+                            if (support != null) support.xRot += 0.18F * heave;
+                            pitch("spinneret", -0.30F * heave);
+                        }
+                    }
+                    case "draw" -> { // Windup: crouch coil -> airborne leap stretch!
+                        if (av.windup()) {
+                            float crouch = Math.min(1F, ph * 1.6F) * w;
+                            if (support != null) support.xRot += 0.18F * crouch;
+                            for (int i = 0; i < 4; i++) {
+                                ModelPart l = part.apply("spider_leg_left_" + i);
+                                ModelPart r = part.apply("spider_leg_right_" + i);
+                                if (l != null) l.zRot -= 0.30F * crouch;
+                                if (r != null) r.zRot += 0.30F * crouch;
+                            }
+                        } else {
+                            float leap = (float) Math.sin(Math.min(1F, ph * 1.35F) * Math.PI) * w;
+                            if (support != null) { support.xRot -= 0.34F * leap; support.y -= 1.3F * leap; }
+                            pitch("spider_leg_left_0", -0.72F * leap);
+                            pitch("spider_leg_right_0", -0.72F * leap);
+                            pitch("spider_leg_left_1", -0.42F * leap);
+                            pitch("spider_leg_right_1", -0.42F * leap);
+                            pitch("spider_leg_left_3", 0.62F * leap);
+                            pitch("spider_leg_right_3", 0.62F * leap);
+                        }
+                    }
+                    case "palisade" -> { // Windup: dramatic spider rear-up -> violent slam deploying hunting corridor!
+                        if (av.windup()) {
+                            float rear = Math.min(1F, ph * 1.4F) * w;
+                            if (support != null) { support.xRot -= 0.40F * rear; support.y -= 1.5F * rear; }
+                            pitch("head", -0.22F * rear);
+                            pitch("spider_leg_left_0", -0.95F * rear);
+                            pitch("spider_leg_right_0", -0.95F * rear);
+                            pitch("spider_leg_left_1", -0.58F * rear);
+                            pitch("spider_leg_right_1", -0.58F * rear);
+                        } else {
+                            float slam = (float) Math.sin(Math.min(1F, ph * 2.2F) * Math.PI) * w;
+                            if (support != null) support.xRot += 0.22F * slam;
+                            pitch("spider_leg_left_0", 0.45F * slam);
+                            pitch("spider_leg_right_0", 0.45F * slam);
+                        }
+                    }
+                    default -> { }
+                }
+            }
         }
 
         private void spiderLeg(String name, int side, float gait, float speed) {
@@ -749,6 +1141,10 @@ public final class DefaultCostumes {
         private void seated(String name, float yaw, MountedRiderMotion.Pose rider) {
             ModelPart leg = part.apply(name);
             if (leg != null) MountedRiderMotion.seated(leg, rider, yaw);
+        }
+        private void seated(String name, float yaw, MountedRiderMotion.Pose rider, float thighPitch) {
+            ModelPart leg = part.apply(name);
+            if (leg != null) MountedRiderMotion.seated(leg, rider, yaw, thighPitch);
         }
         private void add(String name, Joint pose, float weight) {
             ModelPart target = part.apply(name);

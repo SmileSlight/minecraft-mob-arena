@@ -1,16 +1,23 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import static dev.mobarena.fullmod.server.ArenaJson.*;
@@ -29,7 +36,52 @@ public final class V8RoleERuntime implements AutoCloseable {
     private final ArenaCatalog.Snapshot generation;
     private final JsonObject hero;
     private final String heroId;
+    private static final class AcceleratingCharge {
+        final Vec3 origin, dir;
+        final int rank, serial, durationTicks;
+        final long startTick;
+        final double totalDistance, halfWidth;
+        double prevDist;
+        Vec3 prevPos;
+        final Set<UUID> hit = new HashSet<>();
+        AcceleratingCharge(Vec3 origin, Vec3 dir, int rank, int serial, long startTick, int durationTicks, double totalDistance, double halfWidth) {
+            this.origin = origin; this.dir = dir; this.rank = rank; this.serial = serial;
+            this.startTick = startTick; this.durationTicks = durationTicks;
+            this.totalDistance = totalDistance; this.halfWidth = halfWidth;
+            this.prevPos = origin;
+        }
+    }
+
+    private static final class WallSlamWatch {
+        final LivingEntity target;
+        final int serial;
+        final long untilTick;
+        WallSlamWatch(LivingEntity target, int serial, long untilTick) {
+            this.target = target; this.serial = serial; this.untilTick = untilTick;
+        }
+    }
+
+    private static final class CompanionStampede {
+        final Vec3 farEnd, backDir;
+        final int rank, serial, durationTicks;
+        final long startTick;
+        final double halfDistance, halfWidth;
+        Vec3 prevPos;
+        final Set<UUID> playerHits = new HashSet<>();
+        final Set<UUID> companionHits = new HashSet<>();
+        final Set<UUID> comboTriggered = new HashSet<>();
+        CompanionStampede(Vec3 farEnd, Vec3 backDir, int rank, int serial, long startTick, int durationTicks, double halfDistance, double halfWidth) {
+            this.farEnd = farEnd; this.backDir = backDir; this.rank = rank; this.serial = serial;
+            this.startTick = startTick; this.durationTicks = durationTicks;
+            this.halfDistance = halfDistance; this.halfWidth = halfWidth;
+            this.prevPos = farEnd;
+        }
+    }
+
     private final Map<String, Set<UUID>> hitTargets = new HashMap<>();
+    private final List<WallSlamWatch> wallWatches = new ArrayList<>();
+    private AcceleratingCharge ravagerCharge;
+    private CompanionStampede companionStampede;
     private Vec3 previousPosition;
     private long lastTick = Long.MIN_VALUE, lastMoved = Long.MIN_VALUE, nextSprintGain, sprintUntil;
     private double momentum, sentenceMultiplier = 1;
@@ -89,29 +141,217 @@ public final class V8RoleERuntime implements AutoCloseable {
             if (lastMoved == Long.MIN_VALUE) lastMoved = now;
             if (moving) { lastMoved = now; gain(.5 * elapsed); }
             else if (lastMoved != Long.MIN_VALUE && now - lastMoved >= 40) momentum = Math.max(0, momentum - .5 * elapsed);
+            tickRavagerCharge(now);
+            tickWallWatches(now);
+            tickCompanionStampede(now);
         } else if (heroId.equals("skeleton_horse_rider")) {
             if (hardControlled()) clearMomentum();
             else if (moving && momentum < 50) gain(Math.min(50 - momentum, .4 * elapsed));
-            boolean sprinting = ArenaStatuses.stacks(owner, HORSE_HASTE) > 0;
-            if (!sprinting && now < sprintUntil) sprintUntil = 0;
-            while (nextSprintGain > 0 && nextSprintGain <= now && nextSprintGain <= sprintUntil) {
-                nextSprintGain += 20;
-                gain(20); // Hard control rejects the gain but still advances its interval.
-            }
         } else if (heroId.equals("spider")) pollSpider(now);
     }
 
     public void onCast(String id, long now) {
+        onCast(id, 1, owner.position(), owner.getLookAngle(), 0, now);
+    }
+
+    public void onCast(String id, int rank, Vec3 origin, Vec3 heading, int serial, long now) {
         if (!valid()) return;
         hitTargets.remove(id);
         if (heroId.equals("skeleton_horse_rider")) {
-            if (id.equals("scabbard")) { nextSprintGain = now + 20; sprintUntil = now + 60; }
             if (id.equals("sentence")) sentenceMultiplier = 1 + .5 * riderMomentum();
+        } else if (heroId.equals("ravager")) {
+            if (id.equals("watch")) {
+                Vec3 dir = heading.multiply(1, 0, 1);
+                if (dir.lengthSqr() < 1e-6) dir = owner.getLookAngle().multiply(1, 0, 1);
+                if (dir.lengthSqr() < 1e-6) dir = new Vec3(0, 0, 1);
+                dir = dir.normalize();
+                double totalLength = 12.0;
+                Vec3 farEnd = origin.add(dir.scale(totalLength));
+                // Companion charges from farEnd toward midpoint (5.6m out of 12m), vanishing just before meeting player.
+                companionStampede = new CompanionStampede(farEnd, dir.scale(-1), Math.max(1, rank), serial, now, 8, 5.6, 1.0);
+            }
         } else if (heroId.equals("spider") && id.equals("molt")) {
             // This is an accepted instant cast; its self concealment effect is
             // applied in the same server call. Do not grant the attack yet.
             wasConcealed = true;
         }
+    }
+
+    /** Intercepts Ravager 3 (repair: accelerating battering ram) so velocity starts slow and accelerates with wall-slam stun. */
+    public boolean startSpecial(String id, JsonObject skill, int rank, Vec3 origin, Vec3 heading, int serial, long now) {
+        if (!valid() || !heroId.equals("ravager") || !id.equals("repair")) return false;
+        Vec3 dir = heading.multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1e-6) dir = owner.getLookAngle().multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1e-6) dir = new Vec3(0, 0, 1);
+        dir = dir.normalize();
+        ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, origin, dir, 16, 0);
+        ravagerCharge = new AcceleratingCharge(origin, dir, Math.max(1, rank), serial, now, 12, 6.5, 0.9);
+        return true;
+    }
+
+    private void tickRavagerCharge(long now) {
+        AcceleratingCharge ch = ravagerCharge;
+        if (ch == null) return;
+        long elapsed = now - ch.startTick;
+        if (elapsed <= 0) return;
+        if (elapsed > ch.durationTicks || !ArenaStatuses.canDash(owner) || hardControlled()) {
+            ravagerCharge = null;
+            return;
+        }
+        double frac = Math.clamp((double) elapsed / ch.durationTicks, 0.0, 1.0);
+        // Starts slow (~0.28x) and accelerates quadratically to ~1.72x speed.
+        double targetDist = ch.totalDistance * (0.28 * frac + 0.72 * frac * frac);
+        double stepDist = Math.max(0.05, targetDist - ch.prevDist);
+        Vec3 curPos = owner.position();
+        Vec3 desired = curPos.add(ch.dir.scale(stepDist));
+        // Wall check ahead
+        var wallHit = ArenaFields.clip(owner, curPos.add(0, 0.65, 0), curPos.add(0, 0.65, 0).add(ch.dir.scale(stepDist + 0.55)));
+        if (wallHit.getType() != HitResult.Type.MISS) {
+            ravagerCharge = null;
+            return;
+        }
+        Vec3 nextPos = snapGround(desired, curPos.y);
+        if (nextPos == null) {
+            ravagerCharge = null;
+            return;
+        }
+        ServerMotion.move(owner, nextPos, 2, 0.02f, ArenaServer.inputSequence(owner), false);
+        // Scan hostile enemies along [prevPos, nextPos]
+        double ad = ArenaServer.stat(owner, "attack_damage");
+        double speedBonus = 0.35 * frac + 0.25 * (momentum / 100.0);
+        double damage = (58.0 + 18.0 * (ch.rank - 1) + 0.42 * ad) * (1.0 + speedBonus);
+        for (LivingEntity target : hostileInSegment(ch.prevPos, nextPos, ch.halfWidth)) {
+            if (!ch.hit.add(target.getUUID())) continue;
+            if (ArenaServer.damage(owner, target, damage, "physical", false, "repair")) {
+                ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, ch.serial, target.position(), ch.dir, 8, 0);
+                ravagerImpact(target, now);
+                gain(20);
+                if (target.isAlive() && ArenaStatuses.canDisplace(target)) {
+                    applyKnockbackWithWallSlam(target, ch.dir, 2.8, ch.serial, now);
+                }
+            }
+        }
+        ch.prevDist = targetDist;
+        ch.prevPos = nextPos;
+        if (elapsed >= ch.durationTicks) ravagerCharge = null;
+    }
+
+    private void applyKnockbackWithWallSlam(LivingEntity target, Vec3 dir, double distance, int serial, long now) {
+        Vec3 from = target.position();
+        var clip = ArenaFields.clip(owner, from.add(0, 0.6, 0), from.add(0, 0.6, 0).add(dir.scale(distance)));
+        if (clip.getType() != HitResult.Type.MISS) {
+            Vec3 stopAt = clip.getLocation().subtract(dir.scale(0.45));
+            Vec3 dest = new Vec3(stopAt.x, from.y, stopAt.z);
+            if (target instanceof ServerPlayer player) {
+                ServerMotion.move(player, dest, 4, 0.06f, 0, false);
+            } else {
+                target.setDeltaMovement(dir.scale(0.55).add(0, 0.14, 0));
+                target.hurtMarked = true;
+            }
+            // Knocked into a wall: 1s (20 ticks) stun!
+            ArenaStatuses.apply(owner, target, "stun", 0, 20, 1, "", 1, false, now);
+            ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, serial, dest, dir, 10, Wire.CUE_TERMINAL);
+            return;
+        }
+        if (target instanceof ServerPlayer player) {
+            ServerMotion.impulse(player, dir, 0.95, 0, false);
+        } else {
+            target.setDeltaMovement(dir.scale(0.85).add(0, 0.22, 0));
+            target.hurtMarked = true;
+        }
+        wallWatches.add(new WallSlamWatch(target, serial, now + 6));
+    }
+
+    private void tickWallWatches(long now) {
+        if (wallWatches.isEmpty()) return;
+        Iterator<WallSlamWatch> it = wallWatches.iterator();
+        while (it.hasNext()) {
+            WallSlamWatch w = it.next();
+            if (!w.target.isAlive() || w.target.isRemoved() || now > w.untilTick) {
+                it.remove();
+                continue;
+            }
+            if (w.target.horizontalCollision) {
+                ArenaStatuses.apply(owner, w.target, "stun", 0, 20, 1, "", 1, false, now);
+                ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, w.serial, w.target.position(), Vec3.ZERO, 10, Wire.CUE_TERMINAL);
+                it.remove();
+            }
+        }
+    }
+
+    private void tickCompanionStampede(long now) {
+        CompanionStampede cs = companionStampede;
+        if (cs == null) return;
+        long elapsed = now - cs.startTick;
+        if (elapsed <= 0) return;
+        if (elapsed > cs.durationTicks) {
+            // Keep tracker alive for 12 more ticks so player ravager can still trigger double-hit combo on enemies companion hit!
+            if (elapsed > cs.durationTicks + 12) companionStampede = null;
+            return;
+        }
+        double frac = Math.clamp((double) elapsed / cs.durationTicks, 0.0, 1.0);
+        Vec3 curPos = cs.farEnd.add(cs.backDir.scale(cs.halfDistance * frac));
+        double ad = ArenaServer.stat(owner, "attack_damage");
+        double damage = 75.0 + 25.0 * (cs.rank - 1) + 0.45 * ad + 0.05 * owner.getMaxHealth();
+        for (LivingEntity target : hostileInSegment(cs.prevPos, curPos, cs.halfWidth)) {
+            if (!cs.companionHits.add(target.getUUID())) continue;
+            if (ArenaServer.damage(owner, target, damage, "physical", false, "watch")) {
+                ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position(), cs.backDir, 8, 0);
+                if (target.isAlive()) {
+                    ArenaStatuses.apply(owner, target, "airborne", 0.50, 10, 1, "", 1, false, now);
+                    if (cs.playerHits.contains(target.getUUID())) {
+                        triggerDoubleRavagerCombo(cs, target, now);
+                    }
+                }
+            }
+        }
+        cs.prevPos = curPos;
+    }
+
+    private void triggerDoubleRavagerCombo(CompanionStampede cs, LivingEntity target, long now) {
+        if (!target.isAlive() || resolvingBonus || !cs.comboTriggered.add(target.getUUID())) return;
+        resolvingBonus = true;
+        try {
+            double ad = ArenaServer.stat(owner, "attack_damage");
+            double bonusDamage = 65.0 + 20.0 * (cs.rank - 1) + 0.30 * ad;
+            ArenaServer.damage(owner, target, bonusDamage, "physical", false, "watch");
+            if (target.isAlive()) {
+                ArenaStatuses.apply(owner, target, "armor_break", 20, 50, 1, "", 1, false, now);
+                ArenaStatuses.apply(owner, target, "slow", 0.40, 50, 1, "", 1, false, now);
+            }
+            ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position(), Vec3.ZERO, 12, Wire.CUE_TERMINAL);
+        } finally {
+            resolvingBonus = false;
+        }
+    }
+
+    private Vec3 snapGround(Vec3 guess, double fallbackY) {
+        if (!world.hasChunkAt(BlockPos.containing(guess))) return null;
+        var ground = ArenaFields.clip(owner, guess.add(0, 1.1, 0), guess.add(0, -1.1, 0));
+        if (ground.getType() != HitResult.Type.MISS && ground.getDirection() == net.minecraft.core.Direction.UP) {
+            return new Vec3(guess.x, ground.getLocation().y, guess.z);
+        }
+        return new Vec3(guess.x, fallbackY, guess.z);
+    }
+
+    private List<LivingEntity> hostileInSegment(Vec3 a, Vec3 b, double halfWidth) {
+        double pad = halfWidth + 0.9;
+        AABB box = new AABB(
+                Math.min(a.x, b.x) - pad, Math.min(a.y, b.y) - 1.5, Math.min(a.z, b.z) - pad,
+                Math.max(a.x, b.x) + pad, Math.max(a.y, b.y) + 2.5, Math.max(a.z, b.z) + pad);
+        Vec3 ab = b.subtract(a).multiply(1, 0, 1);
+        double lenSq = ab.lengthSqr();
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : world.getEntitiesOfClass(LivingEntity.class, box,
+                entity -> entity != owner && entity.isAlive() && !entity.isRemoved() && ArenaServer.hostilePair(owner, entity))) {
+            Vec3 ap = e.position().subtract(a).multiply(1, 0, 1);
+            double t = lenSq < 1e-6 ? 0.0 : Math.clamp(ap.dot(ab) / lenSq, 0.0, 1.0);
+            Vec3 closest = a.add(ab.scale(t));
+            double dx = e.getX() - closest.x, dz = e.getZ() - closest.z;
+            double reach = halfWidth + e.getBbWidth() * 0.5;
+            if (dx * dx + dz * dz <= reach * reach) out.add(e);
+        }
+        return out;
     }
 
     public void onTrigger(String trigger, LivingEntity target, long now) {
@@ -132,13 +372,30 @@ public final class V8RoleERuntime implements AutoCloseable {
         if (!passiveActive() || resolvingBonus || !ArenaServer.hostilePair(owner, target)) return;
         if (heroId.equals("ravager")) {
             if (id.equals("uppercut") && firstHit(id, target) && target instanceof ServerPlayer player && ArenaServer.active(player)) gain(25);
-            if (id.equals("watch") && firstHit(id, target)) { ravagerImpact(target, now); gain(30); }
+            if (id.equals("watch") && firstHit(id, target)) {
+                ravagerImpact(target, now);
+                gain(25);
+                CompanionStampede cs = companionStampede;
+                if (cs != null) {
+                    cs.playerHits.add(target.getUUID());
+                    if (cs.companionHits.contains(target.getUUID())) {
+                        triggerDoubleRavagerCombo(cs, target, now);
+                    }
+                }
+            }
         } else if (heroId.equals("skeleton_horse_rider")) {
             if (hardControlled()) { clearMomentum(); return; }
             if (id.equals("edge") && firstHit(id, target)) gain(25);
-            if ((id.equals("sidestep") || id.equals("sentence")) && firstHit(id, target)) {
+            if (id.equals("scabbard") && firstHit(id, target)) {
                 horseImpact(target, now);
-                if (id.equals("sidestep")) { gain(30); onTravelEnd(id, now); }
+                gain(25);
+            }
+            if (id.equals("sidestep") && firstHit(id, target)) {
+                horseImpact(target, now);
+                gain(30);
+            }
+            if (id.equals("sentence") && firstHit(id, target)) {
+                horseImpact(target, now);
             }
         }
     }
@@ -153,8 +410,7 @@ public final class V8RoleERuntime implements AutoCloseable {
     }
     /** Refresh from the actual terminal instant, including an early wall/target stop. */
     public void onTravelEnd(String id, long now) {
-        if (valid() && heroId.equals("skeleton_horse_rider") && id.equals("sidestep"))
-            ArenaStatuses.refresh(owner, owner, HORSE_GUARD, 30, now);
+        // sidestep is now a non-dash phantom hoof stomp; no post-dash guard refresh needed.
     }
 
     private int passiveRank(String id) {
@@ -198,6 +454,7 @@ public final class V8RoleERuntime implements AutoCloseable {
     @Override public void close() {
         if (closed) return; closed = true;
         clearMomentum(); hitTargets.clear();
+        wallWatches.clear(); ravagerCharge = null; companionStampede = null;
         if (heroId.equals("spider")) ArenaStatuses.remove(owner, SPIDER_AMBUSH);
         if (heroId.equals("ravager")) ArenaStatuses.remove(owner, RAVAGER_GUARD);
         if (heroId.equals("skeleton_horse_rider")) {

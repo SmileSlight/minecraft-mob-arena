@@ -13,6 +13,7 @@ public final class WitherCastOrigins {
     public static final String CHORUS = "wither_chorus_050";
     public static final int CHORUS_TICKS = 120, INTRO_TICKS = 6;
     public static final float SIDE_SPREAD_PIXELS = 4, SIDE_RISE_PIXELS = 5, BODY_LIFT_PIXELS = 2;
+    public static final double TORSO_HEIGHT = 0.75;
     private static final JsonObject BONES = load();
     private static final String[] HEADS = {"head_left","head","head_right"};
     private static final String[] MOUTHS = {"mouth_origin_left","mouth_origin","mouth_origin_right"};
@@ -45,16 +46,16 @@ public final class WitherCastOrigins {
     public static List<Vec3> bindOrigins(double formation,double hover) {
         return List.of(anchor(0,0,formation,hover,false),anchor(1,0,formation,hover,false),anchor(2,0,formation,hover,false));
     }
-    /** Shared feet/yaw transform; sampled offsets already include absolute feet height and hover. */
+    /** Horizontal lower-torso centerline origins so top-down skillshot indicators and skull paths align identically (dy = 0). */
     public static List<Vec3> worldOrigins(Vec3 feet,Vec3 flatDirection,double worldTicks,double formation,
                                           double hover,String preset) {
         Vec3 forward = flatDirection.multiply(1,0,1).normalize();
         if (forward.lengthSqr()<1.0e-10) forward = new Vec3(0,0,1);
         Vec3 right = new Vec3(-forward.z,0,forward.x);
-        List<Vec3> local = origins(worldTicks,formation,hover);
-        var points = new java.util.ArrayList<Vec3>(3);
-        for (Vec3 point:local) points.add(feet.add(right.scale(point.x)).add(0,point.y,0).add(forward.scale(point.z)));
-        return preset.equals("wither_heads") ? List.copyOf(points) : List.of(points.get(1));
+        Vec3 center = feet.add(0, TORSO_HEIGHT, 0);
+        if (!preset.equals("wither_heads")) return List.of(center);
+        double spread = 0.62;
+        return List.of(center.add(right.scale(-spread)), center, center.add(right.scale(spread)));
     }
     /**
      * Farthest shared endpoint on the requested ray inside every head's travel sphere.

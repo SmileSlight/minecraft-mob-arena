@@ -1,6 +1,6 @@
 {
   "name": "高压引信",
-  "description": "强化下一次十字过载核心：破甲，并拉回外端敌人追加魔法伤害。",
+  "description": "强化下一次「十字爆心」：削减护甲，并将外围敌人拉向爆心追加魔法伤害。",
   "kind": "form",
   "mechanic": "none",
   "duration": 100,

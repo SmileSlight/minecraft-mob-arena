@@ -227,7 +227,8 @@ public final class ArenaStatuses {
         if (duration <= 0) duration = integer(rule, "duration", 20);
         if (lease.isEmpty() && bool(rule, "tenacity", false) && !FIXED.contains(m) && target instanceof ServerPlayer p)
             duration = Math.max(1, (int) Math.ceil(duration * (1 - Math.clamp(ArenaServer.stat(p, "tenacity"), 0, .8))));
-        double power = amount > 0 ? amount : num(rule, "strength", 0);
+        double floor = num(rule, "strength", 0) + num(rule, "perLevel", 0) * Math.max(0, ArenaServer.level(source) - 1);
+        double power = m.equals("ignite") ? Math.max(floor, amount) : (amount > 0 ? amount : floor);
         int max = integer(rule, "maxStacks", 1);
         var states = STATES.computeIfAbsent(target, ignored -> new LinkedHashMap<>());
         if (states.size() >= 64 && !states.containsKey(key)) return false;
@@ -271,7 +272,7 @@ public final class ArenaStatuses {
             else { target.setDeltaMovement(target.getDeltaMovement().x, power, target.getDeltaMovement().z); target.hurtMarked = true; }
         }
         movement(target); visibility(target);
-        if (m.equals("invisible")) ArenaStealth.forgetEnemyTargets(target);
+        if (m.equals("invisible") || m.equals("camouflage")) ArenaStealth.forgetEnemyTargets(target);
         present(target);
         ArenaHitFeedback.control(source, target, m, duration, null);
         return true;
@@ -470,11 +471,22 @@ public final class ArenaStatuses {
                     }
                     continue;
                 }
-                if (m.equals("ignite") && (target.isInWater() || target.hasEffect(MobEffects.FIRE_RESISTANCE))) { states.remove(key); continue; }
+                if (m.equals("ignite") && (target.isInWater() || target.hasEffect(MobEffects.FIRE_RESISTANCE) || ArenaSummons.fireImmune(target))) { states.remove(key); continue; }
                 if (now >= layer.next) {
                     layer.next = now + Math.max(1, integer(r, "interval", 20));
                     if (DOT.contains(m)) {
-                        double amount = layer.power * layer.stacks;
+                        double floor = num(r, "strength", 0) + num(r, "perLevel", 0) * Math.max(0, ArenaServer.level(layer.source) - 1);
+                        double perStack = m.equals("ignite") ? Math.max(floor, layer.power) : layer.power;
+                        double hpRatio = num(r, "targetMaxHealthRatio", 0);
+                        if (hpRatio > 0) {
+                            double hpBonus = hpRatio * target.getMaxHealth();
+                            if (!(target instanceof ServerPlayer)) {
+                                double cap = num(r, "monsterPercentCap", 0);
+                                if (cap > 0) hpBonus = Math.min(hpBonus, cap);
+                            }
+                            perStack += hpBonus;
+                        }
+                        double amount = perStack * layer.stacks;
                         if (m.equals("poison")) amount = Math.min(amount, Math.max(0, target.getHealth() - 1));
                         if (amount > 0) ArenaServer.damage(layer.source, target, amount, switch (m) {
                             case "poison" -> "magic_poison_periodic";

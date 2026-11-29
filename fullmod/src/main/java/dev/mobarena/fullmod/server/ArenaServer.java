@@ -171,7 +171,13 @@ public final class ArenaServer {
                 Vec3 fallback = new Vec3(request.dx(), request.dy(), request.dz());
                 if (!request.manualFallback() || !Double.isFinite(fallback.lengthSqr())
                         || fallback.lengthSqr() < .0001 || fallback.lengthSqr() > 4) fallback = null;
-                combat(player).tapTarget(now(), entity instanceof LivingEntity target ? target : null, fallback);
+                var activeCombat = combat(player);
+                if (activeCombat != null && activeCombat.skills().hasJumpChainWaiting()) {
+                    Vec3 clickDest = entity instanceof LivingEntity target ? target.position()
+                            : (fallback != null ? player.position().add(fallback.multiply(1, 0, 1).normalize().scale(5.5)) : null);
+                    if (activeCombat.skills().jumpChainClick(clickDest, now())) { sync(player); return; }
+                }
+                activeCombat.tapTarget(now(), entity instanceof LivingEntity target ? target : null, fallback);
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(Wire.TargetCast.TYPE, (request, context) -> {
@@ -580,10 +586,30 @@ public final class ArenaServer {
         int index = input.slot() - 2;
         switch (input.action()) {
             case Wire.BASIC_START -> {
+                if (combat.skills().hasJumpChainWaiting()) {
+                    Vec3 aimGround = ArenaFields.ground(player, 8);
+                    if (aimGround == null) {
+                        Vec3 dir = Vec3.directionFromRotation(pitch, yaw).multiply(1, 0, 1);
+                        if (dir.lengthSqr() > 1e-5) aimGround = player.position().add(dir.normalize().scale(5.5));
+                    }
+                    if (combat.skills().jumpChainClick(aimGround, now())) { sync(player); break; }
+                }
                 if (!CombatSettings.leagueControls(player) && player.containerMenu == player.inventoryMenu
                         && player.getInventory().getSelectedSlot() == 0) combat.start(now());
             }
             case Wire.BASIC_TAP -> {
+                if (combat.skills().hasJumpChainWaiting()) {
+                    Vec3 aimDir = Vec3.directionFromRotation(pitch, yaw);
+                    float prevYaw = player.getYRot(), prevPitch = player.getXRot();
+                    player.setYRot(yaw); player.setXRot(pitch);
+                    Vec3 aimGround = ArenaFields.ground(player, 8);
+                    player.setYRot(prevYaw); player.setXRot(prevPitch);
+                    if (aimGround == null) {
+                        Vec3 flat = aimDir.multiply(1, 0, 1);
+                        if (flat.lengthSqr() > 1e-5) aimGround = player.position().add(flat.normalize().scale(5.5));
+                    }
+                    if (combat.skills().jumpChainClick(aimGround, now())) { sync(player); break; }
+                }
                 if (input.slot() == 1
                         && player.containerMenu == player.inventoryMenu && player.getInventory().getSelectedSlot() == 0)
                     combat.tap(now(), Vec3.directionFromRotation(pitch, yaw));
@@ -615,8 +641,18 @@ public final class ArenaServer {
                 };
                 if (input.slot() == token.slot) CombatSettings.toggle(player, token);
             }
-            case Wire.EQUIPMENT -> { if (CombatSettings.leagueControls(player) && BattleLoadout.useEquipment(player, input.slot() - 1)) combat.stop(); }
-            case Wire.SUMMONER -> { if (CombatSettings.leagueControls(player) && BattleLoadout.useSummoner(player, input.slot() - 1)) combat.stop(); }
+            case Wire.EQUIPMENT -> {
+                if (CombatSettings.leagueControls(player)) {
+                    combat.skills().interruptChannelByAction(now());
+                    if (BattleLoadout.useEquipment(player, input.slot() - 1)) combat.stop();
+                }
+            }
+            case Wire.SUMMONER -> {
+                if (CombatSettings.leagueControls(player)) {
+                    combat.skills().interruptChannelByAction(now());
+                    if (BattleLoadout.useSummoner(player, input.slot() - 1)) combat.stop();
+                }
+            }
             case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL, Wire.TEST_RESOURCE -> {
                 var token = input.action() == Wire.TEST_COOLDOWN ? TrainingTokens.COOLDOWN
                         : input.action() == Wire.TEST_LEVEL ? TrainingTokens.LEVEL : TrainingTokens.RESOURCE;
@@ -695,8 +731,10 @@ public final class ArenaServer {
         if (before.active() && before.hero().equals(id)) return;
         clear(player); ArenaStatuses.clearSource(player);
         HeroProfile.get(player).choose(id).save(player);
+        if (HeroKit.op(player)) OpTraining.enableAllDefaults(player);
         if (!before.active()) HeroKit.equip(player); else HeroKit.repair(player);
-        resume(player, !before.active());
+        resume(player, true);
+        if (HeroKit.op(player)) OpTraining.ensure(player);
         tip(player, "已选择 " + str(hero, "name", id)); sync(player);
     }
     private static void resume(ServerPlayer player, boolean full) {
@@ -969,16 +1007,19 @@ public final class ArenaServer {
     }
     public static int nextCueSerial() { return cueSequence = cueSequence == Integer.MAX_VALUE ? 1 : cueSequence + 1; }
     public static void cue(ServerPlayer source, String skill, int phase, int serial, Vec3 origin, Vec3 direction, int duration, int flags) {
+        cueAs(source, source, skill, phase, serial, origin, direction, duration, flags);
+    }
+    public static void cueAs(LivingEntity actor, ServerPlayer source, String skill, int phase, int serial, Vec3 origin, Vec3 direction, int duration, int flags) {
         var snapshot = ArenaCatalog.snapshot();
         String hero = heroId(source);
         int heroIndex = CueIds.hero(snapshot, hero), skillIndex = skill == null ? -1 : CueIds.skill(snapshot, hero, skill);
         if (heroIndex < 0 || skill != null && skillIndex < 0) return;
-        ArenaHitFeedback.cue(source, skill, phase, serial, origin, direction, flags);
+        if (actor == source) ArenaHitFeedback.cue(source, skill, phase, serial, origin, direction, flags);
         Vec3 dir = direction.lengthSqr() < .00001 ? Vec3.ZERO : direction.normalize();
-        var message = new Wire.Cue(snapshot.revision(), source.getId(), heroIndex, skillIndex, phase, serial, now(),
+        var message = new Wire.Cue(snapshot.revision(), actor.getId(), heroIndex, skillIndex, phase, serial, now(),
                 origin.x, origin.y, origin.z, (float)dir.x, (float)dir.y, (float)dir.z, Math.clamp(duration, 0, 12000), flags);
         for (var viewer : source.level().players())
-            if (viewer.distanceToSqr(source) <= 96 * 96 || viewer.distanceToSqr(origin) <= 96 * 96)
+            if (viewer.distanceToSqr(source) <= 96 * 96 || viewer.distanceToSqr(origin) <= 96 * 96 || viewer.distanceToSqr(actor) <= 96 * 96)
                 sendCue(viewer, message);
     }
     public static void sendCue(ServerPlayer viewer, Wire.Cue message) {

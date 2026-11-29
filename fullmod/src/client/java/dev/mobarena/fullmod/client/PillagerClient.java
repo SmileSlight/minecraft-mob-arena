@@ -111,6 +111,48 @@ public final class PillagerClient {
         return "weapon/pillager/idle";
     }
 
+    public record AmmoView(int remaining, int capacity, boolean reloading, float reloadProgress, boolean salvo, boolean boosted) {}
+
+    /** Server-synchronized overhead ammo display (4 chambers or 4 salvo shells) for any visible Pillager. */
+    public static AmmoView ammoView(int actor) {
+        sameWorld();
+        var tracked = TRACKED.get(actor);
+        var entity = world == null ? null : world.getEntity(actor);
+        if (tracked != null && tracked.state().active() && entity != null && entity.getUUID().equals(tracked.state().uuid())) {
+            var s = tracked.state();
+            if (s.salvo() && world.getGameTime() < tracked.received() + s.salvoTicksLeft()) {
+                return new AmmoView(Math.clamp(s.salvoRounds(), 0, s.salvoCapacity()), Math.clamp(s.salvoCapacity(), 1, 4),
+                        false, 0f, true, s.salvoRounds() == 1);
+            }
+            boolean reloading = s.remaining() == 0 && s.reloadTicks() > 0;
+            float elapsed = (float) Math.max(0.0, world.getGameTime() - tracked.received());
+            float left = Math.max(0f, s.reloadTicksLeft() - elapsed);
+            float progress = reloading ? Math.clamp(1f - left / Math.max(1f, s.reloadTicks()), 0f, 1f) : 0f;
+            return new AmmoView(Math.clamp(s.remaining(), 0, s.capacity()), Math.clamp(s.capacity(), 1, 4),
+                    reloading, progress, false, s.nextShotBoost() > 0.001f);
+        }
+        var client = Minecraft.getInstance();
+        var snapshot = client.player != null && client.player.getId() == actor ? ClientStats.current() : null;
+        if (snapshot != null && snapshot.hero().equals("pillager")) {
+            for (var entry : snapshot.heroResources()) {
+                if (entry.id().equals(SALVO) && entry.enabled() && entry.remainingTicks() > 0) {
+                    int cap = Math.clamp(entry.segmentCount(), 1, 4);
+                    return new AmmoView(Math.clamp((int) Math.round(entry.value()), 0, cap), cap, false, 0f, true, entry.value() <= 1.01);
+                }
+            }
+            for (var entry : snapshot.heroResources()) {
+                if (entry.id().equals(MAGAZINE)) {
+                    int cap = Math.clamp(entry.segmentCount(), 1, 4);
+                    int rem = Math.clamp((int) Math.round(entry.value()), 0, cap);
+                    boolean reloading = entry.state().equals("reload") && entry.durationTicks() > 0;
+                    float progress = reloading ? Math.clamp(1f - entry.remainingTicks() / (float) entry.durationTicks(), 0f, 1f) : 0f;
+                    return new AmmoView(rem, cap, reloading, progress, false, entry.ready());
+                }
+            }
+        }
+        return null;
+    }
+
     public static boolean pillager() {
         return SkeletonClient.active() && SkeletonClient.hero().equals("pillager");
     }

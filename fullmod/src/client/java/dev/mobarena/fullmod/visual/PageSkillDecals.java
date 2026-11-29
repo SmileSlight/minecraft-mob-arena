@@ -86,10 +86,10 @@ final class PageSkillDecals {
             ink.ring(.22 + .59 * rise, .055 * (.55 + .45 * remaining), ink.color(190 * remaining * remaining));
         } else {
             double afterglow = Math.pow(1 - Math.clamp((age-3)/9,0,1),2);
-            ink.footprint(area, 1, true, ink.color(warning ? 145 : 124 * afterglow));
+            ink.footprint(area, 1, true, ink.color(warning ? 220 : 230 * afterglow));
             if (!ink.full()) {
                 double fill = warning ? Math.clamp(progress, 0, 1) : 1;
-                ink.footprint(area, fill, false, ink.color(warning ? 37 + 46 * fill : 83 * afterglow));
+                ink.footprint(area, fill, false, ink.color(warning ? 68 + 86 * fill : 168 * afterglow));
             }
         }
     }
@@ -189,8 +189,19 @@ final class PageSkillDecals {
                 double reach = (len+end)*scale;
                 double angle = Math.toRadians(Math.clamp(ClientRoster.number(area,"endAngle",110),1,360)*.5);
                 uvWidth = Math.max(halfW,end); uvLength = uvCenter = (len+end)*.5;
-                rectangle(halfW,0,Math.min(reach,len),edge,color);
-                if (reach > len) sector(len,reach-len,angle,edge,color);
+                // Drowned Q (tines): never pre-extend ahead of the flying trident!
+                if ("drowned".equals(ClientRoster.string(area, "_pageHero", ""))
+                        && "tines".equals(ClientRoster.string(area, "_pageSkill", ""))) {
+                    return;
+                }
+                double bodyLen = Math.min(reach, len);
+                if (shape.equals("line_fan")) {
+                    taperedCorridor(halfW, 0, bodyLen, edge, color);
+                    if (reach > len) sector(len, reach-len, angle, edge, color);
+                } else {
+                    // LOL pointed spearhead / chevron arrowhead tip instead of a flat blunt rectangle!
+                    spearLane(halfW, 0, bodyLen, edge, color);
+                }
             }
             case "cross" -> {
                 uvWidth = uvLength = len;
@@ -213,6 +224,27 @@ final class PageSkillDecals {
 
     private void rectangle(double width,double start,double end,boolean edge,int color) {
         polygon(List.of(point(-width,start),point(width,start),point(width,end),point(-width,end)),edge,color);
+    }
+
+    private void taperedCorridor(double width, double start, double end, boolean edge, int color) {
+        if (end - start <= EPS) return;
+        polygon(List.of(point(-width * 0.84, start), point(width * 0.84, start),
+                point(width, end), point(-width, end)), edge, color);
+    }
+
+    /** LOL-style pointed chevron arrowhead corridor (replaces blunt flat-cut rectangular ends!). */
+    private void spearLane(double width, double start, double end, boolean edge, int color) {
+        double len = end - start;
+        if (len <= EPS) return;
+        double tipLen = Math.min(len * 0.30, Math.clamp(width * 1.45, 0.55, 1.55));
+        double shoulder = end - tipLen;
+        double flare = width * 1.14;
+        List<Point> poly = List.of(
+                point(-width * 0.86, start), point(width * 0.86, start),
+                point(width, shoulder), point(flare, shoulder),
+                point(0, end),
+                point(-flare, shoulder), point(-width, shoulder));
+        polygon(poly, edge, color);
     }
 
     private void rect(double x0,double x1,double z0,double z1,Ink ink,int color) {
@@ -265,7 +297,7 @@ final class PageSkillDecals {
 
     private void polygon(List<Point> points,boolean edge,int color) {
         if (edge) {
-            for (int i=0;i<points.size() && !full();i++) stroke(points.get(i), points.get((i+1)%points.size()),.052,color);
+            for (int i=0;i<points.size() && !full();i++) stroke(points.get(i), points.get((i+1)%points.size()),.082,color);
         } else patch(points,Ink.FILL,color);
     }
 
@@ -346,8 +378,10 @@ final class PageSkillDecals {
         Vec3 pos=new Vec3(p.x,y+BIAS + (ink==Ink.EDGE ? .006:0),p.z);
         if (ink==Ink.EDGE) return PageSkillMaterials.edgeVertex(out,pos,(float)p.across,color);
         double dx=p.x-origin.x,dz=p.z-origin.z;
-        float u=(float)Math.clamp(.5+(dx*side.x+dz*side.z)/(2*uvWidth),0,1);
-        float v=(float)Math.clamp(.5+(dx*forward.x+dz*forward.z-uvCenter)/(2*uvLength),0,1);
+        // Preserve 1:1 world-space aspect ratio on ground decals so elongated lanes/ellipses never stretch textures.
+        double span = ink == Ink.SHADOW ? uvWidth : Math.max(1.5, Math.max(uvWidth, uvLength));
+        float u=(float)Math.clamp(.5+(dx*side.x+dz*side.z)/(2*span),0,1);
+        float v=(float)Math.clamp(.5+(dx*forward.x+dz*forward.z-uvCenter)/(2*span),0,1);
         if (ink==Ink.SHADOW) {
             int alpha=(int)((color>>>24)*Math.clamp(1-(origin.y-y)/7,.08,1));
             return PageSkillMaterials.shadowVertex(out,pos,u,v,alpha<<24 | color&0xFFFFFF);

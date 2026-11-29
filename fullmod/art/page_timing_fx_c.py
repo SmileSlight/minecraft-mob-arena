@@ -9,10 +9,10 @@ from vfx_scene_primitives import Mesh, STAGES, layer
 
 
 PALETTES = {
-    'enderman': ('#B98BE4', '#B6A6F4', '#A7D8C5'),
-    'ghast': ('#F6A05C', '#C29BB4', '#A9D8D2'),
-    'guardian': ('#5FCFDA', '#E6A357', '#A3E1C0'),
-    'iron_golem': ('#E9BA78', '#ACC1D1', '#B7DE8F'),
+    'enderman': ('#C83BFF', '#A855FF', '#E58CFF'),
+    'ghast': ('#FF5A1F', '#E6F0FF', '#B8E8FF'),
+    'guardian': ('#FF8A2B', '#25D8E8', '#5EFFC4'),
+    'iron_golem': ('#FFB838', '#DCE8F0', '#FF4D5E'),
 }
 
 

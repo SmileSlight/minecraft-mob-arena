@@ -1,5 +1,9 @@
 # 当前开发进度与跨电脑接续
 
+## 全名册技能动作与特效打磨 · Fabric 0.9.0-alpha.7
+
+按用户多轮试玩反馈，把 33 位英雄的技能动作、特效、地形影响、部分机制与 HUD 统一打磨，新增技能制作准则 v2.0。协议 v8，33 英雄 / 195 技能记录 / 92 状态。[逐英雄改动、实机截图与验证边界](acceptance/v9/alpha7-full-roster-polish/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack) · [制作准则](design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md)
+
 ## 前两页技能四阶段改造 · Fabric 0.9.0-alpha.6
 
 前 16 位英雄使用按招式编写的起手、生效、硬直和可取消尾帧。蜜蜂 R 沿用已通过实机验收的五针版本。[本次范围、工程入口与实机记录](acceptance/v9/two-roster-pages/README.zh-CN.md)

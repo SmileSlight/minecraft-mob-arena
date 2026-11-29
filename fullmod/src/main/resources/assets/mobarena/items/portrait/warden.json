@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/warden/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/warden/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/warden/right"}]},"hand_animation_on_swap":false}
+{"model":{"type":"minecraft:model","model":"mobarena:item/roster/portrait/warden"},"hand_animation_on_swap":false}

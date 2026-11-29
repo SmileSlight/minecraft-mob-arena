@@ -25,7 +25,7 @@ import java.util.List;
 /** Source-private billboards for authorized enemy stacks, respecting the arena visibility provider. */
 final class HeroResourceLabels {
     private record Label(Vec3 position, Quaternionf facing, FormattedCharSequence text, int textWidth,
-                         int count, int maximum, int color) {}
+                         int count, int maximum, int color, boolean detailed) {}
     private record Counter(String key, String name, int count, int maximum, int color, double remaining, String description) {}
     private static final RenderStateDataKey<List<Label>> FRAME = RenderStateDataKey.create();
     private static final int MAX_LABELS = 64;
@@ -46,6 +46,8 @@ final class HeroResourceLabels {
     }
 
     private static Counter counter(int entity, String key) {
+        // Warden's blue acoustic waveform overhead mark is already sufficient; never render the 声纹 x/3 box.
+        if ("sculk_echo".equals(key)) return null;
         int count = ClientStatusCounts.privateCount(entity, key);
         if (count <= 0) return null;
         var definition = ArenaCatalog.clientSnapshot().buff(key);
@@ -65,6 +67,7 @@ final class HeroResourceLabels {
             context.worldState().setData(FRAME, List.of());
             return;
         }
+        boolean detailed = SkeletonClient.ctrl();
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
         Vec3 eye = context.camera().position();
         for (int id : ClientStatusCounts.privateEntities()) {
@@ -75,10 +78,16 @@ final class HeroResourceLabels {
             for (String key : ClientStatusCounts.privateKeys(id).stream().sorted().toList()) {
                 Counter value = counter(id, key);
                 if (value == null || labels.size() >= MAX_LABELS) continue;
-                String text = value.maximum() == 1 ? value.name() : value.name() + " " + value.count() + "/" + value.maximum();
-                Vec3 position = entity.getPosition(partial).add(0, entity.getBbHeight() + .45 + row++ * .47, 0);
-                labels.add(new Label(position, new Quaternionf(context.camera().rotation()), Component.literal(text).getVisualOrderText(),
-                        client.font.width(text), value.count(), value.maximum(), value.color()));
+                // When Ctrl is not held, 1-stack marks (e.g. pillager_omen) rely on their overhead 3D emblem alone.
+                if (!detailed && value.maximum() <= 1) continue;
+                String text = detailed
+                        ? (value.maximum() == 1 ? value.name() : value.name() + " " + value.count() + "/" + value.maximum())
+                        : "";
+                double rowStep = detailed ? .46 : .22;
+                Vec3 position = entity.getPosition(partial).add(0, entity.getBbHeight() + .82 + row++ * rowStep, 0);
+                labels.add(new Label(position, new Quaternionf(context.camera().rotation()),
+                        detailed ? Component.literal(text).getVisualOrderText() : FormattedCharSequence.EMPTY,
+                        detailed ? client.font.width(text) : 0, value.count(), value.maximum(), value.color(), detailed));
             }
             if (labels.size() >= MAX_LABELS) break;
         }
@@ -94,24 +103,48 @@ final class HeroResourceLabels {
             poses.pushPose();
             poses.translate(label.position().x - eye.x, label.position().y - eye.y, label.position().z - eye.z);
             poses.mulPose(label.facing());
+            // Camera-up keeps overhead marks cleanly above the health bar and nameplate in top-down view.
+            poses.translate(0, .38f, 0);
             poses.scale(.025f, -.025f, .025f);
-            int span = Math.max(label.textWidth() + 8, Math.min(label.maximum(), 12) * 10 + 4), left = -span / 2;
-            context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
-                quad(pose, buffer, left, -2, left + span, 15, 0xc9132024);
-                int slots = span - 4;
-                if (label.maximum() <= 12) {
-                    for (int i = 0; i < label.maximum(); i++) {
-                        int x = left + 2 + slots * i / label.maximum(), right = left + 2 + slots * (i + 1) / label.maximum() - 1;
-                        quad(pose, buffer, x, 10, right, 13, i < label.count() ? label.color() : 0xff45554e);
+            if (label.detailed()) {
+                int span = Math.max(label.textWidth() + 8, Math.min(label.maximum(), 12) * 10 + 4), left = -span / 2;
+                context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
+                    quad(pose, buffer, left, -2, left + span, 15, 0xc9132024);
+                    int slots = span - 4;
+                    if (label.maximum() <= 12) {
+                        for (int i = 0; i < label.maximum(); i++) {
+                            int x = left + 2 + slots * i / label.maximum(), right = left + 2 + slots * (i + 1) / label.maximum() - 1;
+                            quad(pose, buffer, x, 10, right, 13, i < label.count() ? label.color() : 0xff45554e);
+                        }
+                    } else {
+                        // Large configurable capacities use a bounded meter; the numeric total remains exact.
+                        quad(pose, buffer, left + 2, 10, left + span - 2, 13, 0xff45554e);
+                        quad(pose, buffer, left + 2, 10, left + 2 + slots * Math.clamp(label.count() / (float)label.maximum(), 0, 1), 13, label.color());
                     }
-                } else {
-                    // Large configurable capacities use a bounded meter; the numeric total remains exact.
-                    quad(pose, buffer, left + 2, 10, left + span - 2, 13, 0xff45554e);
-                    quad(pose, buffer, left + 2, 10, left + 2 + slots * Math.clamp(label.count() / (float)label.maximum(), 0, 1), 13, label.color());
-                }
-            });
-            context.commandQueue().order(1).submitText(poses, -label.textWidth() / 2f, 0, label.text(), false,
-                    Font.DisplayMode.NORMAL, LightTexture.FULL_BRIGHT, label.color(), 0, 0);
+                });
+                context.commandQueue().order(1).submitText(poses, -label.textWidth() / 2f, 0, label.text(), false,
+                        Font.DisplayMode.NORMAL, LightTexture.FULL_BRIGHT, label.color(), 0, 0);
+            } else {
+                // Compact stack pips only (no explanatory text or dark label box unless Ctrl is held).
+                context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
+                    if (label.maximum() <= 12) {
+                        int pipW = 5, gap = 2;
+                        int totalW = label.maximum() * pipW + (label.maximum() - 1) * gap;
+                        float startX = -totalW / 2f;
+                        for (int i = 0; i < label.maximum(); i++) {
+                            float px = startX + i * (pipW + gap);
+                            quad(pose, buffer, px - .75f, 8.25f, px + pipW + .75f, 12.75f, 0xb80d161a);
+                            quad(pose, buffer, px, 9f, px + pipW, 12f, i < label.count() ? label.color() : 0x883c4c47);
+                        }
+                    } else {
+                        int barW = 28;
+                        float left = -barW / 2f;
+                        quad(pose, buffer, left - 1f, 8.25f, left + barW + 1f, 12.75f, 0xb80d161a);
+                        quad(pose, buffer, left, 9f, left + barW, 12f, 0x883c4c47);
+                        quad(pose, buffer, left, 9f, left + barW * Math.clamp(label.count() / (float)label.maximum(), 0, 1), 12f, label.color());
+                    }
+                });
+            }
             poses.popPose();
         }
     }

@@ -9,8 +9,9 @@ public final class FriendlyConcealment {
     private FriendlyConcealment() {}
 
     public static boolean concealed(Entity entity) {
-        return entity instanceof Player && entity.isInvisible()
-                && "enderman".equals(HeroAppearance.all().get(entity.getId()));
+        if (!(entity instanceof Player) || !entity.isInvisible()) return false;
+        String hero = HeroAppearance.all().get(entity.getId());
+        return hero != null && !hero.isEmpty();
     }
 
     public static boolean friendly(Entity entity) {

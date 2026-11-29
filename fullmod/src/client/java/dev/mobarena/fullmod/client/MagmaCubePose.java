@@ -16,11 +16,13 @@ final class MagmaCubePose {
 
     static void locomotion(Function<String, ModelPart> parts, float gait, float moving) {
         if (moving <= .001F) return;
-        float lift = Math.abs((float) Math.sin(gait * 1.1F));
+        // Slower, weightier basalt hop rhythm instead of rapid jittery bouncing.
+        float raw = Math.abs((float) Math.sin(gait * .46F));
+        float lift = raw * (float) Math.sqrt(raw);
         // The body already supplies foot clearance. The stone seams follow
         // through at take-off and settle together at ground contact.
-        articulate(parts, (.075F * lift - .018F * (1 - lift)) * moving,
-                -.012F * lift * moving, 0, 0);
+        articulate(parts, (.082F * lift - .024F * (1 - lift)) * moving,
+                -.015F * lift * moving, 0, 0);
     }
 
     static void cast(Function<String, ModelPart> parts, String skill, boolean windup,

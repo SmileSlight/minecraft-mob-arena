@@ -1,6 +1,6 @@
 {
   "name": "蜘蛛",
-  "description": "擅长攀壁伏击的刺客。留下蜕壳掩护潜行，现身突袭，再用蛛丝与蛛网封锁退路。",
+  "description": "伏于飞檐暗影的诡诈猎手。贴墙攀升寻觅死角，以蜕壳假身瞒天过海，现身打出致命伏击，再用黏丝牵引与血网天罗彻底断绝猎物的逃生位移。",
   "icon": "SPIDER_EYE",
   "hidden": false,
   "skins": [
@@ -73,9 +73,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "攀壁",
-      "summary": "贴墙潜行攀升，脱离攀壁或隐匿后准备伏击。",
-      "description": "贴墙潜行可八足沿壁攀升。脱离攀爬或结束潜行后3秒内，下一次普攻额外造成42/56/70/84（+30%攻击力）点物理伤害。",
+      "name": "飞檐暗袭",
+      "summary": "贴墙潜行时可沿壁攀爬；脱离攀壁或现身后的首次普攻附带额外伏击伤害。",
+      "description": "贴近墙体潜行时可八足攀升。脱离攀爬或结束潜行后的3秒内，下一次普通攻击额外造成42/56/70/84（+30%攻击力）点物理伤害。",
       "trigger": "sneak",
       "slot": 0,
       "cooldown": 1.5,
@@ -91,6 +91,29 @@
       "condition": {
         "type": "wall_nearby",
         "key": "mobarena:roster/climb"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "web",
+          "origin": "mouth",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
       }
     },
     "pounce": {
@@ -104,13 +127,27 @@
             "durationMs": 100
           }
         },
-        "castWindup": 0,
+        "castWindup": 3,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "web",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
-      "name": "伏檐扑",
-      "summary": "单段扑向落点，伤害并残废敌人。",
-      "description": "向前扑3格，落点2格内敌人受到68/88/108/128/148（+48%攻击力）点物理伤害，并残废30%持续1.2秒，期间不能主动位移。",
+      "name": "掠影扑杀",
+      "summary": "向前猛扑撕咬落点敌人，造成伤害并施加禁止位移的残废效果；场上存在假身时将同步扑向目标。",
+      "description": "向前猛扑3格，对落点2格内的敌人造成68/88/108/128/148（+48%攻击力）点物理伤害与持续1.2秒的30%残废（期间无法施放位移技能）。若场上有「金蝉蜕影」假身，假身会同步跃向目标区域造成伤害并施加残废（重复命中造成50%追加伤害）。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 6,
@@ -165,13 +202,27 @@
             "durationMs": 100
           }
         },
-        "castWindup": 1,
+        "castWindup": 4,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "web",
+          "origin": "tail",
+          "windupSource": "cast"
+        }
       },
-      "name": "抽丝缚",
-      "summary": "单发蛛丝扯近敌人，缠绕并标记显形。",
-      "description": "射出一发粘性蛛丝，将命中的敌人扯近、缠绕0.8秒并标记3秒；标记使隐匿目标现形。",
+      "name": "缚魂蛛丝",
+      "summary": "射出黏性蛛丝，将敌人拽近并缠绕显形；命中友军则将其大幅拽至身前营救。",
+      "description": "射出一缕黏性蛛丝，命中敌人时将其拉近、施加0.8秒缠绕并标记显形3秒；命中友军时不造成伤害或负面效果，改为将其大幅拽至自身身前安全位置。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 8.5,
@@ -182,6 +233,12 @@
           "type": "pull",
           "target": "enemy",
           "amount": 0.38,
+          "pullToCaster": true
+        },
+        {
+          "type": "pull",
+          "target": "ally",
+          "amount": 1.15,
           "pullToCaster": true
         },
         {
@@ -215,7 +272,8 @@
           "hitPlayers": true,
           "hitMobs": true,
           "penetration": 0,
-          "falloff": 1
+          "falloff": 1,
+          "hitAllies": true
         }
       },
       "input": "aimed"
@@ -233,11 +291,25 @@
         },
         "castWindup": 0,
         "castRecovery": 4,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": true,
+          "feedbackTier": "utility",
+          "soundFamily": "web",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
-      "name": "金蝉空蜕",
-      "summary": "留下与自己外观相同的假身，后跃并潜行。",
-      "description": "在原地留下一具与自己外观相同的假身，拥有45点生命，最多持续5秒。本体向后跃3.4格并潜行2秒。现身后可触发攀壁的伏击普攻。",
+      "name": "金蝉蜕影",
+      "summary": "留下向前疾爬的逼真假身，本体后跃潜行，假身可协同释放扑杀与血网。",
+      "description": "在原地留下一具外观相同、拥有45点生命且向前疾爬约5.2格的假身（最多持续5秒），本体向后跃开3.4格并进入2秒潜行；现身后即可触发「飞檐暗袭」的强化普攻。假身存活期间可与本体同步释放「掠影扑杀」与「血网天罗」。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 10.5,
@@ -258,7 +330,8 @@
             "range": 12,
             "intervalTicks": 20,
             "atCaster": true,
-            "appearance": "owner_costume"
+            "appearance": "owner_costume",
+            "rushTicks": 26
           }
         },
         {
@@ -290,11 +363,25 @@
         },
         "castWindup": 0,
         "castRecovery": 7,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 11,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "web",
+          "origin": "mouth",
+          "windupSource": "area"
+        }
       },
-      "name": "天罗大蛛网",
-      "summary": "以自身为中心向外放射血红蛛网，缠绕并残废敌人。",
-      "description": "从自身向周围放射半径6格的蛛网，0.55秒后造成95/120/145/170/195（+50%攻击力）点物理伤害，并缠绕0.8秒。命中的敌人同时受到35%残废，持续1.6秒。",
+      "name": "血网天罗",
+      "summary": "先在脚下铺开白丝预警网，随后自蛛腹射出立体血网锁死大范围敌人；假身也会同步织网。",
+      "description": "立即在自身脚下铺开半径6格的白丝蛛网，经0.55秒预警后自蛛腹射出立体血红蛛网锁合外缘，造成95/120/145/170/195（+50%攻击力）点物理伤害、0.8秒缠绕并施加持续1.6秒的35%残废。若场上有假身，假身也会同时织出大网协同控场。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 19,
@@ -342,9 +429,9 @@
       "input": "instant_area"
     },
     "ambush_hit_v6": {
-      "name": "伏击",
-      "summary": "现身后的第一击附加伏击伤害。",
-      "description": "消耗伏击，追加42/56/70/84（+30%攻击力）点物理伤害。",
+      "name": "飞檐暗袭 · 破隐一击",
+      "summary": "脱离攀壁或潜行后的首次普攻追加额外物理伤害。",
+      "description": "消耗「伏击」效果，使本次普通攻击额外造成42/56/70/84（+30%攻击力）点物理伤害。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 0,
@@ -372,6 +459,29 @@
         "subject": "self",
         "key": "spider_ambush_v6",
         "value": 1
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "web",
+          "origin": "mouth",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.048,
+            "durationMs": 105
+          }
+        }
       }
     }
   },
@@ -400,7 +510,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "normal",
+        "soundFamily": "web",
+        "origin": "mouth",
+        "windupSource": "basic"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "spider",

@@ -1,6 +1,6 @@
 {
   "name": "裂隙印记",
-  "description": "末影人的Q可背袭带印记的敌人。",
+  "description": "末影人可施放「虚空背刺」或「夜庭折影」闪烁至带印记的敌人身后。",
   "mechanic": "mark",
   "kind": "mark",
   "duration": 80,

@@ -1,6 +1,6 @@
 {
   "name": "烈焰人",
-  "description": "烈焰人用三连火浪、护体炉棒和开炉大喷射积热。高热能强化技能，过热则会灼伤自己。用高压排热推开近敌，可以在下一轮喷射前降低热量。",
+  "description": "游走于过热边缘的控温炮台法师。施法不断推高炉心热量以强化全技能伤害，一旦触顶便会遭受反噬；善用蒸汽排热震退近敌，方能掌控火力倾泻的节奏。",
   "icon": "BLAZE_ROD",
   "hidden": false,
   "skins": [
@@ -75,9 +75,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "过热回炉",
-      "summary": "50—89热增伤；达到90热立即自灼并排热。",
-      "description": "热量处于50—89时，全技能伤害提高20%；达到90热立即受到60点真实自伤并强制排热60点。",
+      "name": "熔炉过载",
+      "summary": "高热区间内提高所有技能伤害；热量触顶时灼伤自身并强制排热。",
+      "description": "热量处于50至89点时进入「高温炽燃」，所有技能伤害提高20%。热量达到90点时触发过载，立即承受60点真实伤害并强制排热60点。",
       "trigger": "pulse",
       "cooldown": 0,
       "cost": 0,
@@ -155,9 +155,9 @@
           "windupSource": "cast"
         }
       },
-      "name": "三连火浪",
-      "summary": "三次储能，每次释放三轮直线火浪。",
-      "description": "最多储存3次充能，每6秒回复1次。每次沿正前方9×1.5格喷射3轮火浪，每轮造成28/36/44/52/60（+18%法术强度）魔法伤害并引燃，施放升温18点。",
+      "name": "炽焰三连",
+      "summary": "消耗充能，沿直线连续喷射三道火浪，伤害并引燃沿途敌人。",
+      "description": "每6秒获得1次充能，随技能等级最多储存1/1/2/2/3次（满级解锁3层充能）。施放时升温18点，沿当前位置指向初始目标终点的9×1.5格直线连续喷出3轮火浪，每轮造成24/32/40/48/56（+16%法术强度）点魔法伤害，并施加持续3秒的复合引燃。",
       "trigger": "cast",
       "cooldown": 6,
       "cost": 0,
@@ -173,21 +173,31 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 28,
+          "amount": 24,
           "perRank": 8,
           "adRatio": 0,
-          "apRatio": 0.18,
+          "apRatio": 0.16,
           "key": "magic"
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "ignite"
+          "key": "ignite",
+          "amount": 20,
+          "duration": 60,
+          "apRatio": 0.08
         }
       ],
       "input": "aimed",
       "charges": {
         "max": 3,
+        "maxByRank": [
+          1,
+          1,
+          2,
+          2,
+          3
+        ],
         "rechargeSeconds": 6
       },
       "area": {
@@ -200,7 +210,8 @@
         "duration": 16,
         "every": 7,
         "hit": "repeat",
-        "outline": "#F9BA48"
+        "outline": "#F9BA48",
+        "trackOriginToEnd": true
       },
       "sounds": {
         "windup": "",
@@ -238,9 +249,9 @@
           "windupSource": "cast"
         }
       },
-      "name": "高压排热",
-      "summary": "原地排热，以蒸汽推开贴脸敌人并短暂加速。",
-      "description": "原地释放冷却蒸汽，主动排热25点，小幅击退半径3格内敌人，并获得15%加速持续1.5秒。",
+      "name": "蒸汽排热",
+      "summary": "释放高压蒸汽降低自身热量，震退周围近敌并获得短暂加速。",
+      "description": "原地迸发冷却蒸汽，立即排热25点，小幅击退周围3格内的敌人，并获得15%加速，持续1.5秒。",
       "trigger": "cast",
       "cooldown": 7.5,
       "cost": 0,
@@ -310,9 +321,9 @@
           "windupSource": "cast"
         }
       },
-      "name": "护体炉棒",
-      "summary": "收拢炉棒解除外露，获得双抗与减伤。",
-      "description": "移除炉心外露，12根金棒紧旋，获得20点护甲、16点魔抗和20%伤害减免，持续3秒；升温12点。",
+      "name": "旋金炉障",
+      "summary": "收拢烈焰金棒移除炉心破绽，短暂获得双抗与伤害减免。",
+      "description": "施放升温12点，立即移除「炉心外露」。12根金棒紧旋护体，在3秒内提高20点护甲、16点魔抗并获得20%伤害减免。",
       "trigger": "cast",
       "cooldown": 11,
       "cost": 0,
@@ -372,9 +383,9 @@
           "windupSource": "channel"
         }
       },
-      "name": "开炉大喷射",
-      "summary": "敞核引导扇形喷射，对引燃敌人削魔抗。",
-      "description": "附加炉心外露，护甲降低13点。朝前方9格、75°扇形引导3秒，预警0.75秒后每0.75秒一轮，每轮造成120/150/180/210/240（+60%法术强度）魔法伤害，对引燃目标削减16点魔抗；施放升温30点。",
+      "name": "焚天熔炉",
+      "summary": "敞开炉心引导扇形烈焰风暴，持续重创并引燃敌人，且削减已引燃目标的魔抗。",
+      "description": "施放升温30点并陷入「炉心外露」（护甲降低13点）。朝前方9格、75°扇形区域引导3秒，0.75秒预警后每0.75秒喷发一轮烈焰，每轮造成108/136/164/192/220（+55%法术强度）点魔法伤害并施加2.5秒复合引燃；对已处于引燃状态的目标额外降低16点魔抗。",
       "trigger": "cast",
       "cooldown": 18,
       "cost": 0,
@@ -403,11 +414,19 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 120,
-          "perRank": 30,
+          "amount": 108,
+          "perRank": 28,
           "adRatio": 0,
-          "apRatio": 0.6,
+          "apRatio": 0.55,
           "key": "magic"
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "ignite",
+          "amount": 20,
+          "duration": 50,
+          "apRatio": 0.08
         }
       ],
       "input": "aimed",
@@ -441,9 +460,9 @@
       }
     },
     "heat_indicator_v6": {
-      "name": "高温炽燃",
-      "summary": "高热时，技能伤害提高。",
-      "description": "热量达到50点且低于90点时，技能伤害提高20%。",
+      "name": "熔炉过载 · 高温阈",
+      "summary": "处于最佳控温区间时提高技能伤害。",
+      "description": "热量达到50点且低于90点时，所有技能造成的伤害提高20%。",
       "trigger": "pulse",
       "cooldown": 0,
       "cost": 0,

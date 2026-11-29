@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.mobarena.fullmod.client.BowCycle;
+import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.SkeletonClient;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.PlayerActions;
@@ -22,6 +23,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class BowHandMixin {
     @Shadow private void renderPlayerArm(PoseStack pose, SubmitNodeCollector collector, int light, float equip,
                                          float swing, HumanoidArm arm) { throw new AssertionError(); }
+
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void mobarena$zombieBareHands(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand,
+                                          float swing, ItemStack item, float equip, PoseStack pose, SubmitNodeCollector collector,
+                                          int light, CallbackInfo ci) {
+        String hero = HeroAppearance.all().get(player.getId());
+        if (hand != InteractionHand.MAIN_HAND || (!"zombie".equals(hero) && !"warden".equals(hero))) return;
+        if (!ClientRoster.basic(SkeletonClient.model(item))) return;
+        // Zombie & Warden fight bare-handed — never render a held weapon item in first person either.
+        if (!player.isInvisible()) {
+            HumanoidArm arm = player.getMainArm();
+            pose.pushPose();
+            PlayerActions.hand(player.getId(), arm, pose);
+            renderPlayerArm(pose, collector, light, equip, swing, arm);
+            pose.popPose();
+        }
+        ci.cancel();
+    }
 
     @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", ordinal = 0, shift = At.Shift.AFTER))
@@ -45,6 +64,13 @@ abstract class BowHandMixin {
                 }
             }
             PlayerActions.hand(player.getId(), arm, pose);
+            if ("wither_skeleton".equals(HeroAppearance.all().get(player.getId()))) {
+                var av = PlayerActions.actionView(player.getId());
+                if (av != null && "wither_skeleton".equals(av.hero()) && "sentence".equals(av.skill())) {
+                    float s = 1.0F + 0.45F * Math.clamp(av.weight(), 0F, 1F);
+                    pose.scale(s, s, s);
+                }
+            }
             return;
         }
         var shot = BowCycle.pose(player.getId(), partialTick);

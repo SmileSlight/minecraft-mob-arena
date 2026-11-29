@@ -1,6 +1,6 @@
 {
   "name": "海晶聚焦",
-  "description": "3秒内棱光射线每轮伤害提高15%，并可移动不断线。",
+  "description": "持续3秒，「棱光锁定」每轮伤害提高15%，且引导期间可自由移动不断线。",
   "mechanic": "none",
   "kind": "form",
   "duration": 60,

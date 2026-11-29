@@ -1,6 +1,6 @@
 {
   "name": "骷髅",
-  "description": "以折返骨镖牵制敌人的弓手。保持距离命中可回能加速，近身时能架弓格挡并反击。",
+  "description": "精于距离拉扯的寒骨游射射手。远距命中源源不断回能提速，以穿透折返骨镖风筝追兵，被突脸时架弓反制化险为夷，再以骨牢禁锢配合疾射倾泻火力。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
@@ -98,9 +98,32 @@
         "subject": "target",
         "value": 7
       },
-      "name": "七步穿杨",
-      "summary": "普攻命中远处敌人时回能，并短暂加速。",
-      "description": "普攻命中至少7格外的敌人时，回复8点能量，移速提高15%，持续1.5秒。每2秒可触发一次。"
+      "name": "百步游弦",
+      "summary": "普攻命中远距敌人时回复能量，并获得短暂移速加成。",
+      "description": "普通攻击命中至少7格外的敌人时，回复8点能量并获得15%加速，持续1.5秒。冷却时间2秒。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "shaft": {
       "slot": 1,
@@ -116,7 +139,21 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 5.5,
@@ -189,9 +226,9 @@
           "falloff": 0.75
         }
       },
-      "name": "折返镖",
-      "summary": "掷出穿透折返骨镖；回程命中还会减速。",
-      "description": "掷出最远8格的单发骨镖，去程和回程各造成56/74/92/110/128（+42%攻击力）点物理伤害。每程可再穿透1名敌人，后续伤害保留75%。回程命中额外减速40%，持续1.2秒；碰墙折返。"
+      "name": "回旋骨镖",
+      "summary": "掷出穿透折返的骨镖，去程与回程均造成伤害，回程命中额外减速敌人。",
+      "description": "掷出射程8格的回旋骨镖（碰墙提前折返），去程与回程各造成56/74/92/110/128（+42%攻击力）点物理伤害（每程可多穿透1名敌人，后续伤害保留75%）；回程命中额外施加持续1.2秒的40%减速。"
     },
     "shove": {
       "slot": 2,
@@ -207,7 +244,21 @@
         },
         "castWindup": 0,
         "castRecovery": 4,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 9,
@@ -227,9 +278,9 @@
           "shieldKey": "skeleton_counter_v9"
         }
       ],
-      "name": "折骨反制",
-      "summary": "原地架弓抵挡一次伤害，向近处攻击者反击；命中缩短本技能冷却。",
-      "description": "架弓格挡1.25秒内下一次物理、魔法或真实伤害。若攻击者在8格内，立即反击，造成52/70/88/106/124（+35%攻击力）点物理伤害。反击命中返还本技能35%的剩余冷却。"
+      "name": "反弦格挡",
+      "summary": "架弓抵挡下一次伤害并立即回射近处攻击者，反击命中可返还本技能冷却。",
+      "description": "进入1.25秒架弓姿态，完整抵挡下一次物理、魔法或真实伤害。成功格挡后若攻击者在8格内，立即回射一箭造成52/70/88/106/124（+35%攻击力）点物理伤害，命中后返还本技能35%的剩余冷却时间。"
     },
     "draw": {
       "slot": 3,
@@ -245,7 +296,21 @@
         },
         "castWindup": 1,
         "castRecovery": 3,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
       "trigger": "cast",
       "cooldown": 11,
@@ -262,9 +327,9 @@
         }
       ],
       "input": "instant_buff",
-      "name": "连弦箭雨",
-      "summary": "短暂提高攻速，普通攻击附加物理伤害。",
-      "description": "开启3.5秒速射，攻速提高45/50/55/60/65%，普通攻击附加12/16/20/24/28点物理伤害。"
+      "name": "疾骨连珠",
+      "summary": "短时间内大幅提升攻击速度，并使普通攻击附带额外物理伤害。",
+      "description": "开启持续3.5秒的速射状态：攻击速度提高45/50/55/60/65%，且每次普通攻击附加12/16/20/24/28点物理伤害。"
     },
     "palisade": {
       "slot": 4,
@@ -280,7 +345,21 @@
         },
         "castWindup": 0,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 12,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "bone",
+          "origin": "feet",
+          "windupSource": "area"
+        }
       },
       "trigger": "cast",
       "cooldown": 18,
@@ -318,9 +397,9 @@
         "hit": "once",
         "outline": "#C5C7C4"
       },
-      "name": "骨桩阵",
-      "summary": "在落点升起环形骨桩和中央骨柱，伤害并禁锢敌人。",
-      "description": "在12格内选定落点，0.6秒后升起骨桩。距落点2至3.4格的环带和半径0.65格的中央骨柱各可命中敌人，造成130/170/210/250/290（+65%攻击力）点物理伤害并禁锢1秒。"
+      "name": "森白骨牢",
+      "summary": "在目标区域唤起环形骨墙与中央骨柱，伤害并禁锢命中的敌人。",
+      "description": "在12格内选定落点，经0.6秒预警后升起森白骨桩：距中心2至3.4格的外环与半径0.65格的中央骨柱均会刺穿敌人，造成130/170/210/250/290（+65%攻击力）点物理伤害与1秒禁锢。"
     },
     "draw_impact": {
       "slot": 0,
@@ -350,9 +429,32 @@
         "key": "skeleton_draw",
         "value": 1
       },
-      "name": "连弦骨矢",
-      "summary": "速射期间普攻附加伤害。",
-      "description": "附加12/16/20/24/28点物理伤害，随「连弦箭雨」阶数成长。"
+      "name": "疾骨连珠 · 骨矢",
+      "summary": "速射期间普通攻击附带额外物理伤害。",
+      "description": "附加12/16/20/24/28点物理伤害，数值随「疾骨连珠」阶数成长。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.048,
+            "durationMs": 105
+          }
+        }
+      }
     },
     "skeleton_counter_v9": {
       "maxRank": 5,
@@ -388,9 +490,32 @@
           "requireHit": true
         }
       ],
-      "name": "折骨反斩",
-      "summary": "成功格挡后反击攻击者，命中返还反击架势的剩余冷却。",
-      "description": "成功格挡后反击8格内攻击者，造成52/70/88/106/124（+35%攻击力）点物理伤害；伤害实际命中后返还「折骨反制」35%的剩余冷却，阶数随该技能成长。"
+      "name": "反弦格挡 · 回射",
+      "summary": "成功抵挡伤害后回射攻击者，命中返还架弓冷却。",
+      "description": "成功抵挡伤害后反击8格内的攻击者，造成52/70/88/106/124（+35%攻击力）点物理伤害；命中后返还「反弦格挡」35%剩余冷却，数值随该技能阶数成长。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.048,
+            "durationMs": 105
+          }
+        }
+      }
     }
   },
   "attackVisual": "bone_sparks",
@@ -420,7 +545,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "bone",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 2,
+      "castRecovery": 2
     }
   },
   "id": "skeleton",

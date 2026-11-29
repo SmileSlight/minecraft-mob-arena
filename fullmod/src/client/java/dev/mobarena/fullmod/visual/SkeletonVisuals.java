@@ -180,6 +180,8 @@ public final class SkeletonVisuals {
             V6SkillArt.cue(cue, hero, skill, level);
             if (cue.phase() == Wire.CUE_CANCEL || cue.phase() == Wire.CUE_CAST)
                 active.removeIf(t -> t.fx.owner() == cue.actor() && t.serial == cue.serial() && t.kind.startsWith("skill_windup:"));
+            // Wither Skeleton 4 (sentence) uses held-sword enlargement + target execution blade only; never draw an overhead sword on caster.
+            if ("wither_skeleton".equals(hero) && "sentence".equals(skill)) return;
             JsonObject runtimeDefinition = ClientRegions.definition(cue.actor(), cue.serial());
             if (NativeSkillScenes.has(hero, skill, runtimeDefinition == null ? ClientRoster.skill(hero, skill) : runtimeDefinition)) return;
             if (cue.phase() == Wire.CUE_IMPACT) {
@@ -279,6 +281,7 @@ public final class SkeletonVisuals {
         world(level);
         if (level == null) return;
         NativeSkillScenes.fx(fx);
+        dev.mobarena.fullmod.client.PlayerActions.fx(fx);
         String kind = fx.kind();
         // Optional source-style metadata is consumed by native scenes; legacy clients retain typed shields.
         if (kind.equals("bee_sting_ward") || kind.startsWith("shield_style:") || kind.startsWith("shield_style_end:")) return;
@@ -447,6 +450,11 @@ public final class SkeletonVisuals {
             if (pieces.size()<2048) pieces.add(new Piece(model, at, rotation, x, y, z, packedLight, closeToCamera(at,x,y,z)));
         }
         void piece(String selector, Vec3 at, Quaternionf rotation, float x, float y, float z) {
+            if (selector != null && selector.startsWith("skill_icon/")) {
+                // Never stretch a 2D skill icon onto an oversized or elongated quad.
+                float s = Math.clamp(Math.min(x, z), 0.15f, 1.85f);
+                x = s; y = Math.min(y, s); z = s;
+            }
             var model = catalogModels.computeIfAbsent(selector, key -> {
                 ItemStack stack = ITEM_CACHE.computeIfAbsent(key, item -> {
                     ItemStack value = new ItemStack(Items.PAPER);
@@ -743,23 +751,44 @@ public final class SkeletonVisuals {
                 double reach = anchor.equals("lock") ? ClientRoster.targetRange(skill, area)
                         : ClientRoster.number(drag, "startRange", ClientRoster.number(area, "range", 10));
                 Vec3 center;
+                Vec3 outlineDir = direction;
+                boolean vectorEllipse = anchor.equals("lock") && ClientRoster.string(area, "shape", "").equals("ellipse");
                 if (anchor.equals("lock")) {
-                    Entity target=aimedEnemy(player,reach,crossLayers);
-                    center=target == null ? null : ClientArenaGeometry.groundAnchor(target, target.position());
+                    Entity target = null;
+                    int lockedId = vectorEllipse ? SkeletonClient.vectorTargetEntity() : -1;
+                    if (lockedId >= 0) {
+                        Entity candidate = level.getEntity(lockedId);
+                        if (candidate instanceof LivingEntity living && living.isAlive() && !living.isSpectator()
+                                && CombatVisibility.entity(Minecraft.getInstance(), living)
+                                && ClientArenaGeometry.centerDistanceSquared(player, living) <= reach * reach) {
+                            target = living;
+                        }
+                    }
+                    if (target == null) target = aimedEnemy(player, reach, crossLayers);
+                    center = target == null ? null : ClientArenaGeometry.groundAnchor(target, target.position());
+                    if (vectorEllipse && target != null) {
+                        outlineDir = SkeletonClient.vectorEllipseDirection(player, target);
+                    }
                 } else if (MobaCamera.active() && net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
                     Vec3 ground = MobaCamera.cursorGround();
                     center = ground == null ? null : ClientArenaGeometry.groundCastPoint(player, ground, reach, ClientRoster.flag(area, "crossLayers"));
                 } else center=aim(player,reach,true);
                 if (center!=null) {
                     if (sight) projection.sightFrom(center.add(0,.35,0));
-                    outline(area,center,direction);
+                    outline(area, center, outlineDir);
+                    if (vectorEllipse) {
+                        // Vector-cast pivot ring + major-axis direction arrow around the locked target center
+                        circle(center, 0.52);
+                        double arrowLen = Math.min(ClientRoster.number(area, "length", 12) * 0.5, 4.5);
+                        line(center, center.add(outlineDir.scale(arrowLen)), true);
+                    }
                 }
                 projection.castRange(rangeAnchor, reach);
             } else if (anchor.equals("projectile")) {
                 if (witherPreview(player,area,look)) return;
                 // Age zero is at the origin; the server retires a zone before advancing at duration.
                 double distance=ClientRoster.number(area,"speed",.8)*Math.max(0,ClientRoster.number(area,"duration",1)-1);
-                Vec3 heading=ClientRoster.number(area,"originHeight",-1)>=0 ? look : direction;
+                Vec3 heading=ClientArenaGeometry.actor(player)==null && ClientRoster.number(area,"originHeight",-1)>=0 ? look : direction;
                 Vec3 end=travelEnd(player,area,origin,origin.add(heading.scale(distance)));
                 var projectile=ClientRoster.object(area,"projectile");
                 if(ClientRoster.string(projectile,"volleyPattern","").equals("converge") && projectile.has("volleyOrigins")) {
@@ -814,10 +843,11 @@ public final class SkeletonVisuals {
             double lift=hovering ? WitherCastOrigins.hover(hover,ticks,player.getId()) : 0;
             Vec3 facing=look.multiply(1,0,1);
             if(facing.lengthSqr()<.000001)facing=Vec3.directionFromRotation(0,player.getYRot());
+            else facing=facing.normalize();
             var starts=WitherCastOrigins.worldOrigins(player.position(),facing,ticks,formation,lift,preset);
             Vec3 reference=starts.get(starts.size()==3 ? 1 : 0);
             double pathLimit=ClientRoster.number(area,"speed",.7)*Math.max(1,ClientRoster.number(area,"duration",21)-1);
-            Vec3 desired=WitherCastOrigins.convergeEndpoint(reference,look,ClientRoster.number(area,"range",14),starts,pathLimit);
+            Vec3 desired=WitherCastOrigins.convergeEndpoint(reference,facing,ClientRoster.number(area,"range",14),starts,pathLimit);
             Vec3 end=clip(player,reference,desired).getLocation();
             projection.sightFrom(null);
             for(Vec3 start:starts) {
@@ -967,7 +997,7 @@ public final class SkeletonVisuals {
                 String id=ClientRoster.statusModel(requested)?requested:"mark";
                 if (RIFT_MARK.equals(requested)) {
                     var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-                    piece("fx/status/" + ClientRoster.assetKey(id), feet.add(0, owner.getBbHeight() + .36, 0),
+                    piece("fx/status/" + ClientRoster.assetKey(id), feet.add(0, owner.getBbHeight() + .92, 0),
                             new Quaternionf(camera.rotation()), .85f, .85f, .85f);
                     return;
                 }
@@ -980,8 +1010,8 @@ public final class SkeletonVisuals {
                 String placement = V6SkillArt.statusPlacement(requested);
                 if (!placement.isEmpty()) {
                     float height = owner.getBbHeight(), width = Math.max(.6f, owner.getBbWidth());
-                    double lift = switch (placement) { case "ground" -> .045; case "head" -> height + .15; default -> height * .45; };
-                    float scale = width * (placement.equals("head") ? 1 : 1.45f);
+                    double lift = switch (placement) { case "ground" -> .045; case "head" -> height + .85; default -> height * .45; };
+                    float scale = width * (placement.equals("ground") ? .65f : 1.0f);
                     piece("fx/v6/status/" + ClientRoster.assetKey(requested), feet.add(0, lift, 0), rotation,
                             scale, placement.equals("ground") ? .5f : scale, scale);
                 } else piece("fx/status/" + ClientRoster.assetKey(id), feet.add(0, .85, 0), rotation, .8f, .8f, .8f);
@@ -1127,6 +1157,7 @@ public final class SkeletonVisuals {
         }
         private void cast(String hero,String skill,Vec3 center,Vec3 direction,float age,float remaining,CastSource source,
                           JsonObject definition) {
+            if ("wither_skeleton".equals(hero) && "sentence".equals(skill)) return;
             if (!CombatVisibility.region(Minecraft.getInstance(), center)) return;
             Vec3 areaCenter = center;
             JsonObject area=ClientRoster.object(definition,"area");
@@ -1202,10 +1233,10 @@ public final class SkeletonVisuals {
                     x = z = (shape.equals("cross") ? length : radius) / extent;
                     rotation = facing(forward);
                 } else if ((shape.equals("line") || shape.equals("box")) && length > 0 && z1 > z0 && x1 > x0) {
-                    // Tile down a long line so hands, arrows and sonic ribs retain their silhouette.
+                    // Tile down a long line/box so hands, arrows and sonic ribs retain their aspect ratio.
                     x = (float)ClientRoster.number(area, "width", 2 * radius) / (x1 - x0);
-                    copies = shape.equals("box") ? 1 : Math.clamp((int) Math.ceil(length / Math.max(.8f, (z1-z0)*x)), 1, 8);
-                    z = length / copies / (z1 - z0);
+                    copies = Math.clamp((int) Math.ceil(length / Math.max(.8f, (z1-z0)*x)), 1, 8);
+                    z = Math.min(length / copies / (z1 - z0), Math.max(x * 1.8f, 0.5f));
                     step = forward.scale(length / copies);
                     center = center.add(forward.scale(-z0 * z));
                     rotation = facing(forward);

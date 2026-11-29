@@ -75,10 +75,11 @@ public final class GpuSkillFx {
         if (cue.phase() == Wire.CUE_CANCEL) {
             if (cue.serial() == 0) end(cue.actor());
             else {
+                // Only cancel interrupted windups; movement-cancelling post-cast recovery must NEVER
+                // wipe already-released CUE_CAST / CUE_FIELD_START VFX (e.g. Blaze E, Creeper E, etc.).
                 EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
+                        && effect.cue.phase() == Wire.CUE_WINDUP
                         && !(effect.sting != null && effect.sting.released));
-                FIELDS.remove(series(cue.actor(), cue.serial()));
-                RESIDUES.removeIf(value -> value.actor == cue.actor() && value.serial == cue.serial());
             }
             return;
         }
@@ -87,6 +88,7 @@ public final class GpuSkillFx {
             EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
                     && effect.cue.phase() == Wire.CUE_PROJECTILE);
             retireField(series(cue.actor(), cue.serial()));
+            SkillEnvironmentFx.retire(cue.actor(), cue.serial());
             return;
         }
         String hero = CueIds.hero(snapshot, cue.hero());
@@ -107,9 +109,20 @@ public final class GpuSkillFx {
                     && effect.origin.distanceToSqr(new Vec3(cue.x(), cue.y(), cue.z())) < .0001)) return;
         }
         CameraImpact.cue(cue, skill);
+        if (hero.equals("ravager") && skillId.equals("watch")
+                && (cue.phase() == Wire.CUE_CAST || cue.phase() == Wire.CUE_FIELD_START)) {
+            double len = ClientRoster.number(ClientRoster.object(skill, "area"), "length", 12.0);
+            dev.mobarena.fullmod.client.DefaultCostumes.spawnRavagerCompanion(
+                    cue.actor(), cue.serial(), new Vec3(cue.x(), cue.y(), cue.z()),
+                    new Vec3(cue.dx(), cue.dy(), cue.dz()), len);
+        }
+        SkillEnvironmentFx.onCue(cue, hero, skillId, skill, visualTimeNanos());
         NativeSkillScenes.particles(hero, skillId, cue.phase(), cue.actor(), cue.serial(),
                 new Vec3(cue.x(), cue.y(), cue.z()), new Vec3(cue.dx(), cue.dy(), cue.dz()));
         if (cue.duration() <= 0) return;
+        // Pillager salvo/magazine missiles always move via their Wire.Region; skip static CUE_PROJECTILE fallback even if packets reorder.
+        if (cue.phase() == Wire.CUE_PROJECTILE && hero.equals("pillager")
+                && (skillId.equals("curtain_salvo") || skillId.equals("magazine"))) return;
         // PlayerActions animates the actual weapon and SkeletonVisuals draws the species' projectile.
         // The only extra light for a basic attack belongs at its confirmed point of contact.
         if (cue.skill() < 0 && cue.phase() != Wire.CUE_IMPACT) return;
@@ -141,14 +154,32 @@ public final class GpuSkillFx {
         FIELDS.values().removeIf(effect -> effect.cue.actor() == actor);
         RESIDUES.removeIf(value -> value.actor == actor);
         NativeSkillScenes.end(actor);
+        SkillEnvironmentFx.endActor(actor);
     }
 
     public static void tick() {
         sameWorld();
         long now = visualTimeNanos();
         BeeStingVisuals.tick(now);
+        HeroVfxParticles.tickAmbient(world);
         EFFECTS.removeIf(effect -> !effect.field() && now >= effect.end);
         RESIDUES.removeIf(value -> now >= value.end);
+    }
+
+    /** Returns true when this actor currently has an active Q/W/E/R skill cue or field running. */
+    public static boolean hasActiveSkill(int actorId) {
+        for (Effect e : EFFECTS) {
+            if (e.cue.actor() == actorId && !e.basic && !isPassiveSkill(e.skillId)) return true;
+        }
+        for (Effect e : FIELDS.values()) {
+            if (e.cue.actor() == actorId && !e.basic && !isPassiveSkill(e.skillId)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isPassiveSkill(String skillId) {
+        return skillId == null || skillId.isEmpty() || skillId.equals("anger_hit") || skillId.equals("anger_hurt")
+                || skillId.equals("fuse") || skillId.equals("cage") || skillId.equals("nectar") || skillId.equals("poison");
     }
 
     public static void clear() {
@@ -156,6 +187,8 @@ public final class GpuSkillFx {
         FIELDS.clear();
         RESIDUES.clear();
         NativeSkillScenes.clear();
+        SkillEnvironmentFx.clear();
+        HeroVfxPrimitives.clearTrails();
         PageCombatFeedback.clear();
         CameraImpact.clear();
         CombatVisualClock.clear();
@@ -216,12 +249,18 @@ public final class GpuSkillFx {
         Geometry geometry = new Geometry(eye);
         // Keep nearby shields/marks readable before distant decorative fields consume the frame budget.
         geometry.limit = 2048;
-        if (SkillGpuRenderer.available()) NativeSkillScenes.attached(geometry, now, partial);
+        if (SkillGpuRenderer.available()) {
+            HeroVfxPrimitives.renderTrails(geometry, now);
+            NativeSkillScenes.attached(geometry, now, partial);
+        }
+        if (SkillGpuRenderer.available()) drawHeroResourceRing(geometry, now, partial);
         geometry.limit = Math.min(MAX_QUADS - 512, geometry.quads.size() + 512);
         if (SkillGpuRenderer.available()) GpuHitFeedback.draw(geometry, now, partial);
         geometry.limit = MAX_QUADS - 512;
         if (SkillGpuRenderer.available()) {
             SkeletonVisuals.basicShadows(geometry,world,partial);
+            SkillEnvironmentFx.extract(geometry, now, eye);
+            Page1HeroVisuals.drawAmbient(geometry, world, world.getGameTime() + partial, partial);
             List<ClientTerrain.Sample> terrain = new ArrayList<>(ClientTerrain.sample(world.getGameTime() + partial));
             terrain.sort((a, b) -> Double.compare(a.origin().distanceToSqr(eye), b.origin().distanceToSqr(eye)));
             for (ClientTerrain.Sample sample : terrain) {
@@ -245,8 +284,13 @@ public final class GpuSkillFx {
                     || actor instanceof LivingEntity living && !living.isAlive())) continue;
             Vec3 actorAt = actor == null ? effect.origin : actor.getPosition(partial);
             ClientRegions.Sample region = regions.get(series(effect.cue.actor(), effect.cue.serial()));
-            boolean pageWindup = effect.page && effect.cue.phase() == Wire.CUE_WINDUP;
+            boolean windup = effect.cue.phase() == Wire.CUE_WINDUP;
+            boolean pageWindup = effect.page && windup;
+            boolean turnable = allowsTurn(effect.definition);
+            boolean windupFollows = windup && (effect.definition.has("charge") || turnable
+                    || ClientRoster.string(ClientRoster.object(effect.definition, "area"), "anchor", "").equals("follow"));
             Vec3 at = effect.field() && region != null ? region.center()
+                    : windupFollows ? actorAt
                     : pageWindup ? effect.origin
                     : effect.projectile() || effect.impact() || terminal ? effect.origin : actorAt;
             if (at.distanceToSqr(eye) > MAX_DISTANCE_SQUARED || geometry.quads.size() >= geometry.limit) continue;
@@ -254,6 +298,16 @@ public final class GpuSkillFx {
             double progress = Math.clamp((double)(now - effect.start) / Math.max(1, effect.end - effect.start), 0, 1);
             float alpha = (float)Math.min(1, Math.min(progress * 9 + 0.12, (1 - progress) * 6));
             Vec3 heading = region == null ? effect.direction : region.direction();
+            if (turnable && (windup || effect.field()) && actor != null) {
+                Vec3 live = dev.mobarena.fullmod.client.SkeletonClient.liveAimDirection(actor, partial);
+                if (live != null && live.horizontalDistanceSqr() > 1e-6) {
+                    heading = new Vec3(live.x, 0, live.z).normalize();
+                    if (windup) effect.direction = heading;
+                } else if (live != null && live.lengthSqr() > 1e-6) {
+                    heading = live.normalize();
+                    if (windup) effect.direction = heading;
+                }
+            }
             double stageAge = region == null || effect.page && !effect.field() ? age * 20 : region.age();
             if (pageWindup) {
                 // A late windup packet has already used part of its authority clock. Local hit stop
@@ -271,14 +325,13 @@ public final class GpuSkillFx {
                     effect.cue.phase(), at, heading, actor, stageAge, progress, alpha, region,
                     effect.cue.serial(), effect.cue.flags(), partial)) continue;
             if (effect.field()) {
-                Vec3 direction = region == null ? effect.direction : region.direction();
+                Vec3 direction = heading;
                 alpha = region == null ? 0 : (float)Math.min(1, region.remaining() / 5.0);
                 if (effect.mobile) {
-                    // The server region places the solid projectile. A restrained wake follows its current leg.
-                    double reach = Math.clamp(effect.radius * 1.1, .36, 1.35);
-                    Vec3 tail = at.subtract(direction.scale(reach));
-                    geometry.line(tail, at, Math.clamp(effect.radius * .058, .016, .08),
-                            withAlpha(effect.color, alpha * .22f));
+                    // Record moving projectile/path position into the dynamic fading ribbon trail (~0.40s fade).
+                    double trailW = Math.clamp(effect.radius * .16, .06, .28);
+                    HeroVfxPrimitives.recordTrail(series(effect.cue.actor(), effect.cue.serial()), at,
+                            trailW, effect.color, effect.color, alpha * .75, 0.40);
                     continue;
                 }
                 boolean moved = effect.groundAt == null || effect.groundAt.distanceToSqr(at) > 0.36;
@@ -607,7 +660,8 @@ public final class GpuSkillFx {
         final JsonObject definition;
         final String hero, skillId, family, profile, shape;
         final long start, end;
-        final Vec3 origin, direction;
+        final Vec3 origin;
+        Vec3 direction;
         final int color, target;
         final BeeStingVisuals.Cast sting;
         final boolean page;
@@ -696,6 +750,33 @@ public final class GpuSkillFx {
                     vertex(c, 1, tag + 1, color), vertex(d, 0, tag + 1, color)));
         }
 
+        private static float lolBaseV(int lolMode) {
+            return lolMode < 5 ? (20f + Math.clamp(lolMode, 0, 4) * 2f)
+                    : (120f + Math.clamp(lolMode - 5, 0, 19) * 2f);
+        }
+
+        /** LOL-grade procedural shader quad (lolMode 0..11 across distinct MOBA shader grammars). */
+        void lolSurface(Vec3 a, Vec3 b, Vec3 c, Vec3 d,
+                        float u0, float v0, float u1, float v1, int color, int lolMode) {
+            float vBase = lolBaseV(lolMode);
+            if (quads.size() < limit) quads.add(new Quad(
+                    vertex(a, u0, vBase + Math.clamp(v0, 0f, 0.999f), color),
+                    vertex(b, u1, vBase + Math.clamp(v0, 0f, 0.999f), color),
+                    vertex(c, u1, vBase + Math.clamp(v1, 0f, 0.999f), color),
+                    vertex(d, u0, vBase + Math.clamp(v1, 0f, 0.999f), color)));
+        }
+
+        /** LOL-grade quad with independent per-vertex (u,v) in [0,1] for planar/radial ground projection. */
+        void lolQuad(Vec3 a, float ua, float va, Vec3 b, float ub, float vb,
+                     Vec3 c, float uc, float vc, Vec3 d, float ud, float vd, int color, int lolMode) {
+            float vBase = lolBaseV(lolMode);
+            if (quads.size() < limit) quads.add(new Quad(
+                    vertex(a, ua, vBase + Math.clamp(va, 0f, 0.999f), color),
+                    vertex(b, ub, vBase + Math.clamp(vb, 0f, 0.999f), color),
+                    vertex(c, uc, vBase + Math.clamp(vc, 0f, 0.999f), color),
+                    vertex(d, ud, vBase + Math.clamp(vd, 0f, 0.999f), color)));
+        }
+
         void decal(GroundTile tile, int color) {
             if (quads.size() < limit) quads.add(new Quad(vertex(tile.a, tile.u, tile.v, color),
                     vertex(tile.b, tile.u + 0.5f, tile.v, color), vertex(tile.c, tile.u + 0.5f, tile.v + 0.5f, color),
@@ -725,10 +806,61 @@ public final class GpuSkillFx {
             }
         }
 
+        void arcRing(Vec3 center, Vec3 normal, double radius, double width, double startAngle, double sweepAngle,
+                     int color, int segments, int material) {
+            if (radius <= 0 || Math.abs(sweepAngle) < 1e-4 || segments < 1) return;
+            Vec3 n = normal.lengthSqr() < 0.000001 ? new Vec3(0, 1, 0) : normal.normalize();
+            Vec3 a = n.cross(Math.abs(n.y) > 0.8 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
+            Vec3 b = n.cross(a).normalize();
+            for (int i = 0; i < segments; i++) {
+                double angle1 = startAngle + sweepAngle * i / segments;
+                double angle2 = startAngle + sweepAngle * (i + 1) / segments;
+                Vec3 d1 = a.scale(Math.cos(angle1)).add(b.scale(Math.sin(angle1)));
+                Vec3 d2 = a.scale(Math.cos(angle2)).add(b.scale(Math.sin(angle2)));
+                surface(center.add(d1.scale(radius - width)), center.add(d1.scale(radius + width)),
+                        center.add(d2.scale(radius + width)), center.add(d2.scale(radius - width)), color, material);
+            }
+        }
+
         void rectangle(Vec3 a, Vec3 b, Vec3 halfWidth, int color) {
             Vec3 aLeft = a.subtract(halfWidth), aRight = a.add(halfWidth), bLeft = b.subtract(halfWidth), bRight = b.add(halfWidth);
             line(aLeft, aRight, 0.04, color); line(aRight, bRight, 0.04, color);
             line(bRight, bLeft, 0.04, color); line(bLeft, aLeft, 0.04, color);
+        }
+    }
+
+    private static boolean allowsTurn(JsonObject definition) {
+        return ClientRoster.flag(ClientRoster.object(definition, "charge"), "allowTurn")
+                || ClientRoster.flag(ClientRoster.object(definition, "channel"), "allowTurn");
+    }
+
+    /**
+     * Thin hollow ground ring hugging the player model's feet that fills via arc sweep as
+     * movement/action-built hero resources (e.g. Ravager momentum, Rider inertia, Creeper powder, etc.) grow.
+     */
+    private static void drawHeroResourceRing(Geometry out, long now, float partial) {
+        var client = Minecraft.getInstance();
+        if (client.player == null || !client.player.isAlive() || client.player.isSpectator()) return;
+        if (client.options.hideGui || !dev.mobarena.fullmod.client.SkeletonClient.active()) return;
+        var snapshot = dev.mobarena.fullmod.client.ClientStats.current();
+        var entry = dev.mobarena.fullmod.client.HeroResourceBars.groundRingEntry(snapshot);
+        if (entry == null) return;
+        double ratio = Math.clamp(entry.value() / entry.max(), 0, 1);
+        double radius = dev.mobarena.fullmod.client.HeroResourceBars.groundRingRadius(
+                snapshot.hero(), client.player.getBbWidth());
+        Vec3 center = client.player.getPosition(partial).add(0, 0.032, 0);
+        Vec3 up = new Vec3(0, 1, 0);
+        int rgb = entry.color() & 0x00FFFFFF;
+        // Subtle hollow base track + thin outer hairline
+        out.arcRing(center, up, radius, 0.030, 0, Math.PI * 2, 0x5212181E, 36, 0);
+        out.arcRing(center.add(0, 0.002, 0), up, radius + 0.034, 0.007, 0, Math.PI * 2, (0x44 << 24) | rgb, 36, 0);
+        // Arc-sweep resource fill
+        if (ratio > 0.004) {
+            int segs = Math.max(4, (int)Math.ceil(36 * ratio));
+            double pulse = entry.ready() ? (0.82 + 0.14 * Math.sin(now * 6e-9)) : 0.76;
+            int alpha = (int)Math.clamp(Math.round(pulse * 255), 32, 245);
+            out.arcRing(center.add(0, 0.004, 0), up, radius, 0.032, -Math.PI / 2, Math.PI * 2 * ratio,
+                    (alpha << 24) | rgb, segs, entry.ready() ? 2 : 1);
         }
     }
 }

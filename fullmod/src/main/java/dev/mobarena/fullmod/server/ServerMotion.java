@@ -44,6 +44,24 @@ public final class ServerMotion {
         return start(player, to, 0, 0, sequence, Wire.MOTION_BLINK, false, true, true);
     }
 
+    /** Immediately clears a player out of a freshly spawned temporary wall and gives a light outward impulse. */
+    static boolean nudgeOutOfWall(ServerPlayer player, Vec3 to, Vec3 pushDir) {
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
+                || !MotionCurve.finite(to) || !positionFree(player, to)) return false;
+        Vec3 from = player.position();
+        cancel(player, false);
+        long now = player.level().getGameTime();
+        commit(player, to);
+        broadcast(player, packet(player, 0, Wire.MOTION_BLINK, now, 0, from, to, 0));
+        ServerControl.reanchor(player);
+        if (pushDir != null && pushDir.horizontalDistanceSqr() > 1.0e-6) {
+            Vec3 flat = pushDir.multiply(1, 0, 1).normalize();
+            player.setDeltaMovement(flat.scale(0.18).add(0, 0.06, 0));
+            player.hurtMarked = true;
+        }
+        return true;
+    }
+
     static Vec3 travel(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc) {
         Vec3 from = player.position();
         Vec3 heading = direction.multiply(1, 0, 1).normalize();
@@ -104,6 +122,53 @@ public final class ServerMotion {
         for (float scale = 1; scale >= .125f; scale *= .5f) if (start(player, player.position(),
                 Math.max(4, (int)(duration * Math.sqrt(scale))), arc * scale, 0, Wire.MOTION_LAUNCH)) return true;
         return false;
+    }
+
+    /** Collision-checked friendly rescue pull without applying any hostile control status. */
+    static boolean rescuePull(ServerPlayer source, net.minecraft.world.entity.LivingEntity ally, Vec3 destination, int requestedTicks) {
+        if (source == null || ally == null || source.level() != ally.level() || !ally.isAlive()
+                || !MotionCurve.finite(destination) || ArenaStatuses.has(ally, "invulnerable")
+                || ArenaStatuses.has(ally, "suppression") || ArenaStatuses.has(ally, "grab")
+                || ally.position().distanceToSqr(destination) > 32 * 32) return false;
+        int duration = Math.clamp(requestedTicks, 1, 20);
+        if (ally instanceof ServerPlayer player) {
+            Vec3 from = player.position(), offset = destination.subtract(from);
+            float arc = offset.horizontalDistanceSqr() > 1.0 ? 0.22f : 0f;
+            for (double scale = 1.0; scale >= 0.05; scale -= 0.05) {
+                if (start(player, from.add(offset.scale(scale)), duration, arc, 0, Wire.MOTION_DASH, false, false)) return true;
+            }
+            return false;
+        }
+        Vec3 from = ally.position();
+        Vec3 offset = destination.subtract(from).multiply(1, 0, 1);
+        double dist = offset.length();
+        if (dist < 0.05) return false;
+        Vec3 dir = offset.scale(1.0 / dist);
+        var wallClip = ArenaFields.clip(source, from.add(0, 0.5, 0), destination.add(0, 0.5, 0));
+        Vec3 safeDest = wallClip.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                ? wallClip.getLocation().subtract(dir.scale(0.45)) : destination;
+        double safeDist = safeDest.subtract(from).horizontalDistance();
+        Vec3 step = dir.scale(Math.min(1.6, Math.max(0.25, safeDist * 0.28))).add(0, 0.20, 0);
+        ally.setDeltaMovement(step);
+        ally.hurtMarked = true;
+        return true;
+    }
+
+    /** Immediate zero-lag server+client position and velocity sync for mounted charge skewered players. */
+    static void commitCarried(ServerPlayer player, Vec3 to, Vec3 velocity) {
+        if (player == null || !player.isAlive() || !MotionCurve.finite(to)) return;
+        Vec3 from = player.position();
+        cancel(player, false);
+        long now = player.level().getGameTime();
+        player.setPos(to);
+        player.setDeltaMovement(velocity);
+        player.hurtMarked = true;
+        player.setOnGround(!player.level().noCollision(player, player.getBoundingBox().move(0, -0.02, 0)));
+        player.fallDistance = 0;
+        player.connection.resetPosition();
+        player.connection.resetFlyingTicks();
+        player.level().getChunkSource().move(player);
+        broadcast(player, packet(player, 0, Wire.MOTION_BLINK, now, 0, from, to, 0));
     }
 
     /** One collision-checked forced pull; its control lease also drives non-player bodies. */

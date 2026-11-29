@@ -72,6 +72,33 @@ public final class MountedRiderMotion {
         if (!layered(hero)) return;
         boolean seated = !"skeleton_horse_rider".equals(hero) || !SkeletonVisuals.hasStatus(state.id, "horse_dismounted_v6");
         View view = prepare(state.id, hero, state.ageInTicks, state.walkAnimationPos, state.walkAnimationSpeed, seated);
+        if ("skeleton_horse_rider".equals(hero) && seated) {
+            float speed = Math.clamp(state.walkAnimationSpeed, 0, 1);
+            float gait = (Float.isFinite(view.stride) ? view.stride : state.walkAnimationPos) * 0.76F;
+            float bob = (float) Math.sin(gait * 2.0F) * speed;
+            float actionWeight = Math.clamp(PlayerActions.rigSample(state.id).weight(), 0, 1);
+            float postureBlend = 1.0F - actionWeight;
+            // Proper cavalry posture: cancel vanilla walking arm-swing!
+            // Left hand grips the reins forward-inward; right weapon arm holds the lance in a controlled couched stance.
+            if (postureBlend > 0.01F) {
+                float reinX = -0.74F - speed * 0.16F + bob * 0.04F;
+                float reinY = 0.28F;
+                float reinZ = 0.08F;
+                float lanceX = -0.52F - speed * 0.34F - bob * 0.03F;
+                float lanceY = -0.14F;
+                float lanceZ = -0.10F;
+                model.leftArm.xRot = lerp(model.leftArm.xRot, reinX, postureBlend);
+                model.leftArm.yRot = lerp(model.leftArm.yRot, reinY, postureBlend);
+                model.leftArm.zRot = lerp(model.leftArm.zRot, reinZ, postureBlend);
+                model.rightArm.xRot = lerp(model.rightArm.xRot, lanceX, postureBlend);
+                model.rightArm.yRot = lerp(model.rightArm.yRot, lanceY, postureBlend);
+                model.rightArm.zRot = lerp(model.rightArm.zRot, lanceZ, postureBlend);
+            }
+            // Torso leans forward into the gallop; head counter-pitches to keep gaze level ahead.
+            float lean = (0.09F + speed * 0.24F) * (1.0F - actionWeight * 0.55F);
+            model.body.xRot += lean;
+            model.head.xRot -= speed * 0.09F * (1.0F - actionWeight * 0.55F);
+        }
         for (ModelPart part : new ModelPart[]{model.head,model.body,model.rightArm,model.leftArm,model.rightLeg,model.leftLeg})
             transform(part, view.rider.matrix().mul(Pose.of(part).matrix()));
     }
@@ -107,8 +134,12 @@ public final class MountedRiderMotion {
     }
 
     static void seated(ModelPart leg, Pose rider, float yaw) {
+        seated(leg, rider, yaw, -1.4137F);
+    }
+
+    static void seated(ModelPart leg, Pose rider, float yaw, float thighPitch) {
         var bind = leg.getInitialPose();
-        Matrix4f seated = new Matrix4f().translation(bind.x(),bind.y(),bind.z()).rotateZYX(yaw*.4F,yaw,-1.4137F);
+        Matrix4f seated = new Matrix4f().translation(bind.x(),bind.y(),bind.z()).rotateZYX(yaw*.4F,yaw,thighPitch);
         transform(leg,rider.matrix().mul(seated));
     }
 

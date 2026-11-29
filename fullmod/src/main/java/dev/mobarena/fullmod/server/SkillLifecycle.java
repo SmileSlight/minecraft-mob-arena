@@ -12,10 +12,24 @@ final class SkillLifecycle {
     private final Map<String, ArrayDeque<Long>> spent = new HashMap<>();
     private final Map<String, Recast> recasts = new HashMap<>();
 
-    int charges(String id, JsonObject skill, long now) {
+    static int maxCharges(JsonObject skill, int rank) {
+        var config = obj(skill, "charges");
+        if (config.has("maxByRank") && config.get("maxByRank").isJsonArray()) {
+            var arr = config.getAsJsonArray("maxByRank");
+            if (!arr.isEmpty()) {
+                int idx = Math.clamp(rank - 1, 0, arr.size() - 1);
+                return Math.max(1, arr.get(idx).getAsInt());
+            }
+        }
+        return integer(config, "max", 1);
+    }
+    int charges(String id, JsonObject skill, int rank, long now) {
         var queue = spent.get(id);
         if (queue != null) while (!queue.isEmpty() && queue.peekFirst() <= now) queue.removeFirst();
-        return Math.max(0, integer(obj(skill, "charges"), "max", 1) - (queue == null ? 0 : queue.size()));
+        return Math.max(0, maxCharges(skill, rank) - (queue == null ? 0 : queue.size()));
+    }
+    int charges(String id, JsonObject skill, long now) {
+        return charges(id, skill, 5, now);
     }
     long ready(String id, long now) {
         var queue = spent.get(id); return queue == null || queue.isEmpty() ? now : queue.peekFirst();

@@ -77,7 +77,10 @@ final class ArenaGeometry {
             Vec3 center = target.position();
             return PlanarGeometry.segmentContact(from.x, from.z, to.x, to.z, center.x, center.z, radius(target, selection) + thickness);
         }
-        var box = target.getBoundingBox().inflate(thickness);
+        double hPad = Math.max(thickness, .45);
+        var raw = target.getBoundingBox();
+        var box = new AABB(raw.minX - hPad, target.getY() - .35, raw.minZ - hPad,
+                raw.maxX + hPad, target.getY() + target.getBbHeight() + .45, raw.maxZ + hPad);
         if (box.contains(from)) return 0;
         return box.clip(from, to).map(point -> from.distanceTo(point) / from.distanceTo(to)).orElse(Double.POSITIVE_INFINITY);
     }

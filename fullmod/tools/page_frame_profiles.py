@@ -77,7 +77,7 @@ PAGES = {
     "drowned": ("tide", {
         "basic": Frame(3, 1, 2, 4, "weapon", "normal", 1),
         "shoal": proc("feet"),
-        "tines": Frame(8, 2, 3, 5, "weapon", "control", .75, "area"),
+        "tines": Frame(5, 2, 3, 5, "weapon", "control", .75, "area"),
         "riptide": Frame(1, 6, 2, 4, "weapon", "normal", 1),
         "shore": Frame(0, 2, 2, 4, "feet", "utility", 1, interrupt="NONE"),
         "surge": Frame(15, 2, 3, 6, "weapon", "normal", 0, "channel", sound="thunder"),
@@ -94,7 +94,7 @@ PAGES = {
     "ender_dragon": ("dragon", {
         "basic": Frame(4, 2, 3, 5, "forelimb", "heavy", 1),
         "crystal": proc("core"),
-        "breath": Frame(10, 2, 3, 5, "mouth", "normal", 0, "channel"),
+        "breath": Frame(4, 2, 3, 5, "mouth", "normal", 0, "channel"),
         "landed_jaws": Frame(5, 2, 3, 5, "mouth", "control", .75),
         "sweep": Frame(1, 5, 2, 4, "wing", "normal", 1),
         "seam": Frame(5, 2, 3, 5, "wing", "control", .75),

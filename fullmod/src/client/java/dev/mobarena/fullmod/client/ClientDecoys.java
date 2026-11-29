@@ -20,13 +20,15 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Frozen complete hero visuals attached to an existing damageable summon; no client world entity is created. */
+/** Complete hero visuals attached to an existing damageable summon; animated decoys walk & mirror skills. */
 public final class ClientDecoys {
     private static final Logger LOG = LoggerFactory.getLogger("MobArena/Decoys");
     private static final int MAX_ENTRIES = 128, MAX_TOTAL_CUBES = 65536;
@@ -45,6 +47,9 @@ public final class ClientDecoys {
         CorpseCommands commands;
         CompletableFuture<Optional<PlayerSkin>> skin;
         long retryAfter;
+        Vec3 prevPos = Vec3.ZERO, currPos = Vec3.ZERO;
+        boolean posInit;
+        float walkPos, prevWalkPos, walkSpeed, prevWalkSpeed;
         Entry(DecoyPackets.Add lease) {
             this.lease = lease;
             this.visualId = -1 - (int)(lease.appearance().serial() & 0x3fffffffL);
@@ -65,8 +70,38 @@ public final class ClientDecoys {
             bind(client);
             ticks++;
             ENTRIES.values().removeIf(Entry::expired);
+            if (world != null) {
+                for (Entry entry : ENTRIES.values()) {
+                    Entity target = world.getEntity(entry.lease.entity());
+                    if (target == null || !target.isAlive()) continue;
+                    Vec3 p = target.position();
+                    if (!entry.posInit) {
+                        entry.prevPos = entry.currPos = p;
+                        entry.posInit = true;
+                    } else {
+                        entry.prevPos = entry.currPos;
+                        entry.currPos = p;
+                    }
+                    double dist = Math.hypot(entry.currPos.x - entry.prevPos.x, entry.currPos.z - entry.prevPos.z);
+                    var av = PlayerActions.actionView(target.getId());
+                    boolean leaping = av != null && av.skill().equals("pounce");
+                    float targetSpeed = !leaping && dist > 0.01 && dist < 1.5 ? (float) Math.clamp(dist * 4.2, 0.0, 1.0) : 0.0F;
+                    entry.prevWalkSpeed = entry.walkSpeed;
+                    entry.walkSpeed += (targetSpeed - entry.walkSpeed) * 0.45F;
+                    entry.prevWalkPos = entry.walkPos;
+                    entry.walkPos += (float) (dist * 3.4);
+                }
+            }
         });
         WorldRenderEvents.BEFORE_ENTITIES.register(ClientDecoys::render);
+    }
+
+    public static String decoyHero(int entityId) {
+        if (world == null || ENTRIES.isEmpty()) return null;
+        for (Entry entry : ENTRIES.values()) {
+            if (entry.lease.entity() == entityId && !entry.expired()) return entry.lease.appearance().hero();
+        }
+        return null;
     }
 
     private static void reset(Minecraft client, ClientLevel level) {
@@ -157,8 +192,22 @@ public final class ClientDecoys {
             if (entry.expired()) continue;
             Entity target = world.getEntity(entry.lease.entity());
             if (target == null || !target.getUUID().equals(entry.lease.subject()) || !target.isAlive()) continue;
-            Vec3 position = target.getPosition(partial);
+            Vec3 position = entry.posInit && entry.currPos.distanceToSqr(entry.prevPos) < 6.25
+                    ? entry.prevPos.lerp(entry.currPos, partial) : target.getPosition(partial);
             if (position.distanceToSqr(camera) > 96 * 96) continue;
+            String hero = entry.lease.appearance().hero();
+            if ("spider".equals(hero) && DefaultCostumes.isMonster(hero) && target instanceof LivingEntity living) {
+                float bodyYaw = Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot);
+                float headYaw = Mth.wrapDegrees(Mth.rotLerp(partial, living.yHeadRotO, living.yHeadRot) - bodyYaw);
+                float headPitch = Mth.rotLerp(partial, living.xRotO, living.getXRot());
+                float age = living.tickCount + partial;
+                float stride = Mth.lerp(partial, entry.prevWalkPos, entry.walkPos);
+                float speed = Mth.lerp(partial, entry.prevWalkSpeed, entry.walkSpeed);
+                if (DefaultCostumes.submitMonsterDecoy(context, hero, target.getId(), position,
+                        bodyYaw, headPitch, headYaw, age, stride, speed)) {
+                    continue;
+                }
+            }
             try {
                 if (entry.commands == null && ticks >= entry.retryAfter) {
                     entry.retryAfter = ticks + 20;

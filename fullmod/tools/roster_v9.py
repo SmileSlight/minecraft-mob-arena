@@ -11,6 +11,7 @@ import v8_cast_timings
 import v9_copy_cleanup
 import v9_bee_sting
 import v9_charged_cross
+import v9_page_rework
 import page_frame_profiles
 
 
@@ -22,7 +23,7 @@ def apply_reviewed_copy(catalog):
         if 'description' in copy:
             hero['description'] = copy['description']
         for skill_id, fields in copy.get('skills', {}).items():
-            if not fields.keys() <= {'summary', 'description'}:
+            if not fields.keys() <= {'name', 'summary', 'description'}:
                 raise ValueError(f'Unexpected copy field for {hero_id}/{skill_id}')
             hero['skills'][skill_id].update(fields)
     for status_id, fields in reviewed['buffs'].items():
@@ -48,16 +49,14 @@ def compose(source):
                     if field in skill: skill[field]=RANK_SERIES.sub(fifth_value,skill[field])
     v8_cast_timings.apply(catalog['professions'])
     catalog=v9_copy_cleanup.update(catalog)
-    apply_reviewed_copy(catalog)
     for hero_id in ('creeper', 'charged_creeper'):
         spark = catalog['professions'][hero_id]['skills']['spark']
         spark['charge'].update(autoRelease=True, cooldownOnCancel=True)
-        note = '蓄满自动引爆。蓄力时按 Esc 或普攻会熄灭引信并立即进入冷却。'
-        if note not in spark['description']:
-            spark['description'] += note
     v9_bee_sting.update(catalog)
     v9_charged_cross.apply(catalog)
+    v9_page_rework.apply(catalog)
     page_frame_profiles.apply(catalog)
+    apply_reviewed_copy(catalog)
     catalog['designVersion']=9
     return catalog
 

@@ -43,22 +43,37 @@ abstract class HiddenHeroHandMixin {
             at = @At("HEAD"), cancellable = true)
     private void mobarena$hideConcealedWeapon(PoseStack pose, SubmitNodeCollector collector, int light,
                                             EntityRenderState state, float yaw, float pitch, CallbackInfo ci) {
-        if (state instanceof AvatarRenderState avatar && (HeroAppearance.concealed(avatar)
-                || HeroAppearance.disguised(avatar)
-                && DefaultCostumes.isMonster(HeroAppearance.all().get(avatar.id)))) ci.cancel();
+        if (state instanceof AvatarRenderState avatar) {
+            String hero = HeroAppearance.all().get(avatar.id);
+            if (HeroAppearance.concealed(avatar)
+                    || HeroAppearance.disguised(avatar)
+                    && (DefaultCostumes.isMonster(hero) || "zombie".equals(hero) || "warden".equals(hero))
+                    || HeroAppearance.inventoryState(avatar) && !avatar.isSpectator
+                    && ("zombie".equals(hero) || "warden".equals(hero))) ci.cancel();
+        }
     }
 
     @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
-    private void mobarena$pillagerCarry(ArmedEntityRenderState state, ItemStackRenderState original, ItemStack item,
+    private void mobarena$heroWeaponPose(ArmedEntityRenderState state, ItemStackRenderState original, ItemStack item,
                                        HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light,
                                        CallbackInfo ci) {
-        if (!(state instanceof AvatarRenderState avatar) || HeroAppearance.inventoryState(avatar) || arm != avatar.mainArm
-                || !"pillager".equals(HeroAppearance.all().get(avatar.id))) return;
-        String model = SkeletonClient.model(item);
-        if (model.startsWith("kit/pillager/") || model.startsWith("skill_icon/pillager/")
-                || model.startsWith("weapon/pillager/") || model.equals("pillager_crossbow"))
-            PlayerActions.pillagerCarry(avatar.id, pose);
+        if (!(state instanceof AvatarRenderState avatar) || HeroAppearance.inventoryState(avatar) || arm != avatar.mainArm) return;
+        String hero = HeroAppearance.all().get(avatar.id);
+        if ("pillager".equals(hero)) {
+            String model = SkeletonClient.model(item);
+            if (model.startsWith("kit/pillager/") || model.startsWith("skill_icon/pillager/")
+                    || model.startsWith("weapon/pillager/") || model.equals("pillager_crossbow"))
+                PlayerActions.pillagerCarry(avatar.id, pose);
+        } else if ("wither_skeleton".equals(hero) && ClientRoster.basic(SkeletonClient.model(item))) {
+            var av = PlayerActions.actionView(avatar.id);
+            if (av != null && "wither_skeleton".equals(av.hero()) && "sentence".equals(av.skill())) {
+                float boost = Math.clamp(av.weight(), 0F, 1F);
+                float scale = 1.0F + 0.78F * boost;
+                pose.translate(0, -0.05F * (scale - 1.0F), 0.05F * (scale - 1.0F));
+                pose.scale(scale, scale, scale);
+            }
+        }
     }
 
     @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)

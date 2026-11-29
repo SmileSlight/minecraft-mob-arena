@@ -1,9 +1,9 @@
 {
   "name": "引燃",
-  "description": "进入水中、获得抗火或净化负面状态可熄灭引燃，免去后续伤害。",
+  "description": "复合灼烧：每秒造成「最低20（+2/级，或技能灼烧基数取高）+ 2.5%目标最大生命值」的魔法伤害（对非玩家生物百分比部分每秒至多90点）。进入水中、获得抗火或净化负面状态可立即熄灭引燃。",
   "kind": "debuff",
   "mechanic": "ignite",
-  "strength": 14,
+  "strength": 20,
   "maxStacks": 1,
   "duration": 40,
   "stats": {},
@@ -12,5 +12,8 @@
   "icon": "BLAZE_POWDER",
   "priority": 58,
   "tenacity": false,
-  "interval": 20
+  "interval": 20,
+  "perLevel": 2,
+  "targetMaxHealthRatio": 0.025,
+  "monsterPercentCap": 90
 }

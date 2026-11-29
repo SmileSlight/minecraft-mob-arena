@@ -99,12 +99,16 @@ public final class SkillBadges {
         }
         if (rank == 0) {
             g.fill(x, y, x + 16, y + 16, 0xa10a1019);
-            // A closed padlock in the lower corner remains visible in grayscale.
-            g.fill(x + 9, y + 8, x + 15, y + 14, 0xff191f2a);
-            g.fill(x + 10, y + 7, x + 14, y + 11, flashLock ? 0xffffefbb : 0xffc4c9cd);
-            g.fill(x + 11, y + 8, x + 13, y + 10, 0xff242e39);
-            g.fill(x + 9, y + 10, x + 15, y + 14, flashLock ? 0xffffbd56 : 0xffb1b9bf);
-            g.fill(x + 11, y + 11, x + 13, y + 13, flashLock ? 0xff54311d : 0xff39414a);
+            // Centered closed padlock scaled to 50% so the skill icon stays readable.
+            g.pose().pushMatrix();
+            g.pose().translate(x + 8f, y + 8f);
+            g.pose().scale(.5f, .5f);
+            g.fill(-3, -1, 3, 4, 0xff191f2a);
+            g.fill(-2, -3, 2, 1, flashLock ? 0xffffefbb : 0xffc4c9cd);
+            g.fill(-1, -2, 1, 0, 0xff242e39);
+            g.fill(-3, 0, 3, 4, flashLock ? 0xffffbd56 : 0xffb1b9bf);
+            g.fill(-1, 1, 1, 3, flashLock ? 0xff54311d : 0xff39414a);
+            g.pose().popMatrix();
         }
         var charge = chargeState(slot);
         if (charge != null) {
@@ -135,32 +139,56 @@ public final class SkillBadges {
     }
 
     static void drawCost(GuiGraphics graphics, int slot, int x, int y, int width, boolean compact) {
-        var skill = ClientRoster.skill(SkeletonClient.hero(), ClientRoster.skillId(SkeletonClient.hero(), slot, true));
-        double resource = ClientRoster.number(skill, "cost", 0);
-        var actual = ClientStats.current();
-        if (actual != null && actual.trainingFreeResource()) resource = 0;
-        double health = ClientRoster.number(skill, "healthCost", 0);
-        if (resource <= 0 && health <= 0) return;
-        float scale = compact ? .57f : .85f;
-        if (resource > 0)
-            costLabel(graphics, SkeletonGuide.value(resource), x + width - 1, y + 1, width - 9, scale, 0xffb5eaff);
-        if (health > 0)
-            costLabel(graphics, SkeletonGuide.value(health), x + width - 1,
-                    y + 1 + (resource > 0 ? Math.max(5, (int)Math.ceil(9 * scale * NUMBER_SCALE)) : 0),
-                    width - 9, scale, 0xffffaaad);
+        drawCostForHero(graphics, SkeletonClient.hero(), slot, x, y, width, compact, true);
     }
 
-    private static void costLabel(GuiGraphics graphics, String amount, int right, int y,
-                                  int width, float maximumScale, int color) {
+    static void drawCostForHero(GuiGraphics graphics, String hero, int slot, int x, int y,
+                                int width, boolean compact, boolean activeVariant) {
+        if (hero == null || hero.isEmpty() || slot < 2 || slot > 5) return;
+        var skill = ClientRoster.skill(hero, ClientRoster.skillId(hero, slot, activeVariant));
+        double resource = ClientRoster.number(skill, "cost", 0);
+        double health = ClientRoster.number(skill, "healthCost", 0);
+        if (resource <= 0 && health <= 0) return;
+        float maxScale = compact ? .52f : .68f;
+        float availWidth = compact ? 8.5f : Math.max(8f, width - 9f);
+        int resHeight = 0;
+        if (resource > 0) {
+            resHeight = costLabel(graphics, SkeletonGuide.value(resource), x + width - 1, y + 1,
+                    availWidth, maxScale, resourceCostColor(hero));
+        }
+        if (health > 0) {
+            costLabel(graphics, SkeletonGuide.value(health), x + width - 1,
+                    y + 1 + (resHeight > 0 ? resHeight + 1 : 0),
+                    availWidth, maxScale, 0xffff5c5c);
+        }
+    }
+
+    static int resourceCostColor(String hero) {
+        if ("piglin".equals(hero)) return 0xffffb82e;
+        var definition = ClientRoster.hero(hero);
+        String type = ClientRoster.string(ClientRoster.object(definition, "resource"), "type", "none");
+        return switch (type) {
+            case "mana" -> 0xff78d4ff;
+            case "energy" -> 0xffffe066;
+            case "rage" -> "charged_creeper".equals(hero) ? 0xff5ce1ff
+                    : "creeper".equals(hero) ? 0xffffbe76 : 0xffff9248;
+            case "heat" -> 0xffff9c44;
+            default -> 0xff78d4ff;
+        };
+    }
+
+    private static int costLabel(GuiGraphics graphics, String amount, int right, int y,
+                                 float availWidth, float maximumScale, int color) {
         var font = Minecraft.getInstance().font;
-        float scale = NUMBER_SCALE * Math.min(maximumScale, (width - 2f) / Math.max(1, font.width(amount)));
+        float scale = Math.min(maximumScale, availWidth / Math.max(1, font.width(amount)));
         int labelWidth = (int)Math.ceil(font.width(amount) * scale);
-        int height = (int)Math.ceil(8 * scale);
-        graphics.fill(right - labelWidth - 1, y, right + 1, y + height, 0xde111f2f);
+        int height = Math.max(4, (int)Math.ceil(8 * scale));
+        graphics.fill(right - labelWidth - 1, y, right + 1, y + height, 0xe60c1520);
         graphics.pose().pushMatrix();
-        graphics.pose().translate(right - labelWidth, y);
+        graphics.pose().translate(right - labelWidth, y + .3f);
         graphics.pose().scale(scale, scale);
         graphics.drawString(font, amount, 0, 0, color, false);
         graphics.pose().popMatrix();
+        return height;
     }
 }

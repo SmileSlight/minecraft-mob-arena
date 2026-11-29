@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/roster/portrait/ender_dragon/body"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/ender_dragon/left"},{"type":"minecraft:model","model":"mobarena:item/roster/portrait/ender_dragon/right"}]},"hand_animation_on_swap":false}
+{"model":{"type":"minecraft:model","model":"mobarena:item/roster/portrait/ender_dragon"},"hand_animation_on_swap":false}

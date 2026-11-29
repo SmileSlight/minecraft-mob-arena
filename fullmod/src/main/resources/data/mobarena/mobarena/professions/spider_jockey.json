@@ -1,6 +1,6 @@
 {
   "name": "蜘蛛骑士",
-  "description": "巨蛛与骑手一同狩猎。巨蛛攀壁、设网困敌，骑手用折返骨箭和普攻追击受困的猎物。",
+  "description": "巨蛛与骸骨骑手默契协同的围猎射手。巨蛛喷吐网阱、腾跃留网封锁走位，骑手张弓射出双程禁锢骨箭，对深陷蛛网的猎物倾泻狂风骤雨般的追击箭矢。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
@@ -73,9 +73,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "人蛛协猎",
-      "summary": "普攻追击受困敌人回能，并可骑蛛附壁攀高。",
-      "description": "普攻命中被禁锢、缠绕或减速的敌人时，额外造成24/34/44/54（+18%攻击力）点物理伤害并回复8点能量，每1.5秒一次。贴墙潜行可短暂攀高，每4秒一次。",
+      "name": "人蛛合狩",
+      "summary": "普攻受困敌人时造成额外伤害并回复能量；贴墙潜行时可驾蛛攀高。",
+      "description": "普通攻击命中处于禁锢、缠绕或减速状态的敌人时，额外造成24/34/44/54（+18%攻击力）点物理伤害并回复8点能量（冷却1.5秒）。贴墙潜行可驾驭巨蛛攀升1秒（冷却4秒）。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 1.5,
@@ -119,6 +119,29 @@
             "value": 1
           }
         ]
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "web",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.048,
+            "durationMs": 105
+          }
+        }
       }
     },
     "shaft": {
@@ -132,13 +155,27 @@
             "durationMs": 110
           }
         },
-        "castWindup": 1,
+        "castWindup": 4,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "web",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "缚网折箭",
-      "summary": "单发骨箭穿透折返，去回均可禁锢。",
-      "description": "缚网骨箭飞行8格后折返，去回各造成54/72/90/108/126（+38%攻击力）点物理伤害并禁锢0.75秒。每程可再穿一名敌人，后续命中保留75%伤害。",
+      "name": "缚网回旋箭",
+      "summary": "射出穿透折返的缚网骨箭，去程与回程命中均会禁锢敌人。",
+      "description": "射出飞行8格后折返的缚网骨箭，去程与回程各造成54/72/90/108/126（+38%攻击力）点物理伤害与0.75秒禁锢（每程可多穿透1名敌人，后续命中保留75%伤害）。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 6.5,
@@ -216,13 +253,27 @@
             "durationMs": 110
           }
         },
-        "castWindup": 1,
+        "castWindup": 4,
         "castRecovery": 4,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "web",
+          "origin": "tail",
+          "windupSource": "cast"
+        }
       },
-      "name": "猎蛛网阱",
-      "summary": "喷出滞留蛛网，踩中会缠绕、显形并受伤。",
-      "description": "坐骑向前喷吐半径1.8格、持续5秒的蛛网陷阱。敌人踩中立刻受到45/62/79/96/113（+30%攻击力）点物理伤害、缠绕1秒并显形，为协猎普攻创造机会。",
+      "name": "捕猎网阱",
+      "summary": "巨蛛向前喷设隐蔽网阱，踩中的敌人将受伤、被缠绕并暴露视野。",
+      "description": "巨蛛向前喷出半径1.8格、持续5秒的蛛网陷阱。敌人踩中时立即承受45/62/79/96/113（+30%攻击力）点物理伤害、1秒缠绕并被标记显形。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 10,
@@ -259,8 +310,8 @@
         "shape": "sphere",
         "anchor": "ground",
         "radius": 1.8,
-        "delay": 0,
-        "duration": 100,
+        "delay": 6,
+        "duration": 106,
         "every": 1,
         "hit": "once",
         "consumeOnHit": true
@@ -278,13 +329,27 @@
             "durationMs": 110
           }
         },
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 4,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 2,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "web",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
-      "name": "蛛跃换位",
-      "summary": "骑蛛向前跃起，起跳处留下减速网。",
-      "description": "骑蛛向前跃出5格，在起跳处留下半径1.8格的黏网，持续1.8秒。踏入蛛网的敌人受到30%减速。",
+      "name": "织网腾跃",
+      "summary": "驾驭巨蛛向前腾跃拉开身位，并在起跳处留下一片减速黏网。",
+      "description": "驾驭巨蛛向前跃出5格，在起跳原地留下半径1.8格、持续1.8秒的黏网，使踏入的敌人减速30%。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 10.5,
@@ -328,13 +393,27 @@
             "durationMs": 110
           }
         },
-        "castWindup": 1,
+        "castWindup": 5,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "web",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "绝路天罗围猎",
-      "summary": "从自身向前铺展叠网长带，巨蛛与骑手持续围猎。",
-      "description": "从自身沿选定方向铺展12格、宽1.8格的多层蛛网长带，方向在释放时固定。网带持续3秒，每秒造成40/52/64/76/88（+25%攻击力）点物理伤害并减速45%。",
+      "name": "天罗狩猎带",
+      "summary": "向前铺开绵延十余格的叠网长廊，持续割裂并大幅减速踏入网带的敌人。",
+      "description": "沿选定方向铺开长12格、宽1.8格的多层蛛网长廊（持续3秒），每秒对带内敌人造成40/52/64/76/88（+25%攻击力）点物理伤害与45%减速。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 17,
@@ -366,8 +445,8 @@
         "length": 12,
         "width": 1.8,
         "height": 2.4,
-        "delay": 0,
-        "duration": 60,
+        "delay": 4,
+        "duration": 64,
         "every": 20,
         "hit": "repeat",
         "outline": "#9B79B7",
@@ -379,9 +458,9 @@
       "maxRank": 1,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "猎蛛攀壁",
-      "summary": "贴墙潜行时短暂攀高。",
-      "description": "骑乘巨蛛贴近墙面开始潜行，可攀升1秒，每4秒一次。",
+      "name": "人蛛合狩 · 攀壁",
+      "summary": "贴近墙体潜行时驾蛛短暂攀升。",
+      "description": "骑乘巨蛛贴墙潜行时可向上攀升1秒，每4秒可触发一次。",
       "trigger": "sneak",
       "slot": 0,
       "cooldown": 4,
@@ -397,6 +476,29 @@
       "condition": {
         "type": "wall_nearby",
         "key": "mobarena:roster/climb"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "web",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
       }
     }
   },
@@ -427,7 +529,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "web",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 2,
+      "castRecovery": 2
     }
   },
   "id": "spider_jockey",

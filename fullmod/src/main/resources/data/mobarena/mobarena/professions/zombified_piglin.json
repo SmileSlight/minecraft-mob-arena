@@ -1,6 +1,6 @@
 {
   "name": "僵尸猪灵",
-  "description": "以金剑标记仇敌的复仇战士。追击自己标记的仇敌时加速，亲手将其击杀可缩短所有技能的剩余冷却。",
+  "description": "睚眦必报的下界血债狂战士。谁敢伤他便会被烙上金剑血仇——向仇敌发起冲锋时移速与攻速暴涨，金链索命将其拽至刀下，亲手刃仇更能瞬间减半全技能冷却。",
   "icon": "GOLDEN_SWORD",
   "hidden": false,
   "skins": [
@@ -75,9 +75,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 20,
-      "name": "血仇",
-      "summary": "受击时标记攻击者。追击仇敌时加速，击杀仇敌可缩短冷却。",
-      "description": "受击时对攻击者施加5秒「金剑寻仇」，每4秒可触发一次。追击自己标记的仇敌时，移速提高25%，攻速提高30%。亲手击杀仍有自己标记的仇敌，返还全部技能50%的剩余冷却。",
+      "name": "血债金契",
+      "summary": "受击时将攻击者标记为血仇；朝仇敌追击时双速暴涨，亲手击杀仇敌减半全技能冷却。",
+      "description": "受到攻击时对伤害来源施加持续5秒的「金剑寻仇」（冷却4秒）。朝自己标记的仇敌追击时获得25%加速与30%攻速加成；亲手击杀仍带有该标记的仇敌时，立即返还自身全部技能50%的剩余冷却时间。",
       "trigger": "hurt",
       "input": "aimed",
       "cooldown": 4,
@@ -91,7 +91,30 @@
           "duration": 100
         }
       ],
-      "hostileTrigger": true
+      "hostileTrigger": true,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "sword": {
       "slot": 1,
@@ -108,11 +131,25 @@
         },
         "castWindup": 1,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "讨债金斩",
-      "summary": "向前方挥斩金剑，命中自己标记的仇敌时追加伤害并破甲。",
-      "description": "横扫前方3.6格、80度的扇形区域，造成65/86/107/128/149（+52%攻击力）点物理伤害。命中自己标记的仇敌时，额外造成55/72/89/106/123点物理伤害，并削减其16点护甲，持续2.5秒。",
+      "name": "讨债重斩",
+      "summary": "挥舞金剑横扫前方扇形，命中自己标记的仇敌时追加高额伤害并削减护甲。",
+      "description": "横扫前方3.6格、80°扇形区域，造成65/86/107/128/149（+52%攻击力）点物理伤害；命中带有自己「金剑寻仇」的目标时，额外造成55/72/89/106/123点物理伤害并削减16点护甲，持续2.5秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 5,
@@ -185,11 +222,25 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "红眼怒吼",
-      "summary": "怒吼嘲讽并标记周围敌人，短暂降低自身受到的伤害。",
-      "description": "对周围4.5格内的敌人怒吼，嘲讽0.8秒并施加4秒「金剑寻仇」。自身受到的伤害降低25%，持续2秒。",
+      "name": "赤目怒嚎",
+      "summary": "发出怒吼嘲讽周围敌人、集体烙下血仇印记，并短暂降低自身受到的伤害。",
+      "description": "震吼周围4.5格内的敌人，施加0.8秒嘲讽与持续4秒的「金剑寻仇」，同时自身获得25%伤害减免，持续2秒。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 10,
@@ -243,11 +294,25 @@
         },
         "castWindup": 1,
         "castRecovery": 5,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
       "name": "索命金链",
-      "summary": "用金链将自己标记的仇敌拉至身前，并施加残废。",
-      "description": "锁定10格内自己标记的仇敌，用金链将其拉至身前1.2格，并施加35%残废，持续1.2秒。",
+      "summary": "甩出金链将远处的血仇目标强行拽至身前，并施加禁止位移的残废。",
+      "description": "锁定10格内带有自己「金剑寻仇」的目标，甩出金链将其强拉至身前1.2格处，并施加持续1.2秒的35%残废。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 8.5,
@@ -290,13 +355,27 @@
             "durationMs": 100
           }
         },
-        "castWindup": 1,
+        "castWindup": 5,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "怒群踏营",
-      "summary": "自身周围复仇血阵连续三斩，持续标仇并获得吸血与攻速。",
-      "description": "开启半径4格的血阵，持续3秒，每秒斩击一次。每次造成40/54/68/82/96（+24%攻击力）点物理伤害，对自己已标记的仇敌额外造成32/42/52/62/72点魔法伤害。每次斩击对命中的敌人施加5秒「金剑寻仇」。血阵持续期间获得30%生命偷取和30%攻速。",
+      "name": "血债屠营阵",
+      "summary": "展开复仇血阵连续环斩并刷新血仇印记，持续期间获得高额生命偷取与攻速。",
+      "description": "开启半径4格、持续3秒的复仇血阵，每秒环斩一次造成40/54/68/82/96（+24%攻击力）点物理伤害（对已带有自己「金剑寻仇」的目标追加32/42/52/62/72点魔法伤害），每次斩击均会刷新5秒「金剑寻仇」。血阵存续期间自身获得30%吸血与30%攻速加成。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 19,
@@ -367,9 +446,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 20,
-      "name": "雪恨",
-      "summary": "亲手击杀自己标记的仇敌可缩短所有技能的冷却。",
-      "description": "亲手击杀仍带有自己「金剑寻仇」标记的敌人时，返还全部技能50%的剩余冷却。",
+      "name": "血债金契 · 刃仇",
+      "summary": "亲手击杀带有自身血仇标记的敌人时，返还全部技能一半冷却。",
+      "description": "亲手击杀仍带有自己「金剑寻仇」标记的敌人时，立即返还全部技能50%的剩余冷却时间。",
       "trigger": "kill",
       "input": "aimed",
       "cooldown": 0,
@@ -389,6 +468,29 @@
         "subject": "target",
         "value": 1,
         "key": "zombified_piglin_grudge"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
       }
     },
     "feud_pursuit": {
@@ -397,9 +499,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 2,
-      "name": "追仇",
-      "summary": "朝自己标记的仇敌追击时提高移动和攻击速度。",
-      "description": "向12格内自己标记的仇敌移动，且与追击方向的夹角不超过60度时，移速提高25%，攻速提高30%。停止追击后，加成消失。",
+      "name": "血债金契 · 追猎",
+      "summary": "朝自身标记的仇敌追击时大幅提高移速与攻速。",
+      "description": "朝12格内带有自己「金剑寻仇」的目标移动（方向夹角不超过60°）时，获得25%加速与30%攻速加成；停止追击后加成结束。",
       "trigger": "pulse",
       "input": "aimed",
       "cooldown": 0,
@@ -426,6 +528,29 @@
         "value": 12,
         "angle": 60,
         "key": "zombified_piglin_grudge"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "gold",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
       }
     }
   },
@@ -454,7 +579,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "normal",
+        "soundFamily": "gold",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "zombified_piglin",

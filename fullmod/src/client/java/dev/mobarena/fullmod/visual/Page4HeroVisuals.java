@@ -1,0 +1,1384 @@
+package dev.mobarena.fullmod.visual;
+
+import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.client.ClientRegions;
+import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.ClientStatusCounts;
+import dev.mobarena.fullmod.client.PlayerActions;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static dev.mobarena.fullmod.visual.HeroVfxPrimitives.*;
+
+/** v2.0 procedural 3D physical & shader VFX for Roster Pages 4 & 5 (Slime through Zombified Piglin). */
+final class Page4HeroVisuals {
+    private static final Map<Long, Set<Integer>> PURSUE_TARGETS = new LinkedHashMap<>();
+    private static ClientLevel pursueWorld;
+    private record SnareLaunch(Vec3 abdomenPos, double lastElapsed) {}
+    private static final Map<Long, SnareLaunch> SNARE_LAUNCH = new LinkedHashMap<>();
+    private static ClientLevel snareWorld;
+    private Page4HeroVisuals() {}
+
+    static boolean handles(String hero) {
+        return switch (hero) {
+            case "slime", "spider", "spider_jockey", "stray", "warden",
+                 "wither", "wither_skeleton", "zombie", "zombified_piglin" -> true;
+            default -> false;
+        };
+    }
+
+    static void draw(GpuSkillFx.Geometry g, String hero, String skill, JsonObject area, int phase,
+                     boolean warning, Vec3 at, Vec3 heading, Entity actor, double age, double progress,
+                     float alpha, ClientRegions.Sample region, int flags, int targetId, int serial, float partial) {
+        if (!handles(hero) || alpha < 0.01 || g.quads.size() >= g.limit) return;
+        Vec3 fwd = SkillShapeGeometry.footprintHeading(area, flatDir(heading));
+        Vec3 side = rightOf(fwd);
+        String anchor = ClientRoster.string(area, "anchor", "fixed");
+        double originH = (phase == Wire.CUE_IMPACT || anchor.equals("ground") || anchor.equals("lock"))
+                ? 0 : ClientRoster.number(area, "originHeight", 0);
+        double floorY = region != null ? at.y - originH
+                : (actor != null && !anchor.equals("ground") && !anchor.equals("lock") && phase != Wire.CUE_IMPACT
+                        ? Math.min(at.y, actor.getPosition(partial).y) : at.y - originH);
+        Vec3 floor = new Vec3(at.x, floorY + 0.06, at.z);
+        double a = Math.clamp(alpha, 0, 1);
+
+        if (phase == Wire.CUE_IMPACT) {
+            drawImpact(g, hero, skill, floor, actor, age, a, targetId, serial, partial);
+            return;
+        }
+        switch (hero) {
+            case "slime" -> drawSlime(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, serial, partial);
+            case "spider" -> drawSpider(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, targetId, serial, partial);
+            case "spider_jockey" -> drawSpiderJockey(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, serial, partial);
+            case "stray" -> drawStray(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, serial, partial);
+            case "warden" -> drawWarden(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, targetId, serial, partial);
+            case "wither" -> drawWither(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, serial, partial);
+            case "wither_skeleton" -> drawWitherSkeleton(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, flags, targetId, serial, partial);
+            case "zombie" -> drawZombie(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
+            case "zombified_piglin" -> drawZombifiedPiglin(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, flags, targetId, partial);
+        }
+    }
+
+    private static void drawSlime(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
+                                  Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress,
+                                  double a, int serial, float partial) {
+        int emerald = 0x48E844, bright = 0xB8FF9E, deep = 0x1A6E1E;
+        int tealGel = 0x1CE88A, paleCyan = 0xC8FFE2, deepTeal = 0x0E5C42;
+        switch (skill) {
+            case "bank_shot" -> { // Skill 1 cast pop: persistent aura is rendered for full buff duration by drawSlimeBankShotAura
+                double pop = Math.max(0.0, 1.0 - age / 6.0);
+                if (pop > 0.02) {
+                    Vec3 pos = actor != null ? actor.getPosition(partial) : floor;
+                    double expand = easeOut(1.0 - pop);
+                    shockRing(g, pos.add(0, 0.12, 0), 0.72 + 0.85 * expand, 0.14 * pop, bright, emerald, a * pop * 0.90, 22);
+                    g.ring(pos.add(0, 0.56, 0), UP, 0.82 + 0.52 * expand, 0.08 * pop, tint(bright, a * pop * 0.78), 18);
+                }
+            }
+            case "body_slam" -> { // Skill 2: Compress & leap (trail only in flight) -> gelatinous crater splash ONLY on landing!
+                double r = ClientRoster.number(area, "radius", 2.4);
+                boolean inFlight = warning || (phase == Wire.CUE_CAST && age < 8.5);
+                if (inFlight) {
+                    // Clean target-zone landing shadow/ripple ONLY (no premature splash!)
+                    double p = warning ? unit(progress) : unit(age / 9.0);
+                    shockRing(g, floor.add(0, 0.08, 0), r, 0.12, emerald, deep, a * 0.72, 24);
+                    shockRing(g, floor.add(0, 0.10, 0), r * Math.max(0.18, 1.0 - p), 0.10, bright, emerald, a * 0.78, 20);
+                    if (actor != null) {
+                        long trailKey = ((long) actor.getId() << 32) ^ (serial & 0xffffffffL) ^ 0x511AE2L;
+                        recordTrail(trailKey, actor.getPosition(partial).add(0, 0.45, 0), 0.28, bright, emerald, a * 0.78, 0.35);
+                    }
+                } else {
+                    // Explosive gelatinous splash crown + 8 bouncing 3D gel droplets on landing
+                    double t = unit(age / 7.5);
+                    double expand = easeOut(Math.min(1.0, 0.30 + age / 3.8));
+                    shockRing(g, floor.add(0, 0.12, 0), r * expand, 0.34 * (1.0 - 0.35 * t), bright, emerald, a * 0.94, 28);
+                    // Angled splash wave fins around the crater rim
+                    for (int i = 0; i < 8; i++) {
+                        double ang = i * Math.PI * 0.25 + 0.2;
+                        Vec3 dir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                        double arcH = 1.55 * Math.sin(t * Math.PI);
+                        Vec3 p = floor.add(dir.scale(r * 0.88 * t)).add(0, 0.18 + arcH, 0);
+                        slimeBall3D(g, p, 0.19 * (1.0 - 0.35 * t), 0.75 + 0.55 * Math.cos(t * Math.PI), ang, deep, emerald, bright, a * 0.92);
+                    }
+                }
+            }
+            case "springboard" -> { // Skill 3: Spit a 3D slime ball flying in parabola -> morphs into 3D domed springboard on landing!
+                double r = ClientRoster.number(area, "radius", 1.1);
+                if (warning) {
+                    // Parabolic spat slime ball from caster to target ground
+                    double p = unit(progress);
+                    Vec3 start = actor != null ? actor.getPosition(partial).add(0, 0.72, 0) : floor.subtract(fwd.scale(4.5)).add(0, 0.72, 0);
+                    Vec3 end = floor.add(0, 0.22, 0);
+                    Vec3 ballPos = start.lerp(end, p).add(0, 2.15 * Math.sin(p * Math.PI), 0);
+                    double squash = 0.82 + 0.34 * Math.sin(p * Math.PI);
+                    slimeBall3D(g, ballPos, 0.34, squash, age * 0.55, deep, emerald, bright, a * 0.96);
+                    long trailKey = (actor != null ? ((long) actor.getId() << 32) : 0L) ^ (serial & 0xffffffffL) ^ 0x511AE3L;
+                    recordTrail(trailKey, ballPos, 0.20, bright, emerald, a * 0.75, 0.32);
+                    // Minimal landing spot indicator on ground (NO springboard before ball lands!)
+                    g.ring(floor.add(0, 0.06, 0), UP, r * (0.45 + 0.55 * p), 0.06, tint(emerald, a * 0.65), 18);
+                } else {
+                    // Distinct 3D domed elastic bounce-pad cushion with rising launch chevrons
+                    slimeSpringboard3D(g, floor, r, age, deep, emerald, bright, a * 0.95);
+                }
+            }
+            case "quiver" -> { // Skill 4: Massive 5-split super-gel slam (teal-emerald palette + 5 radial split streams!)
+                double r = ClientRoster.number(area, "radius", 3.2);
+                boolean inFlight = warning || (phase == Wire.CUE_CAST && age < 9.5);
+                if (inFlight) {
+                    double p = warning ? unit(progress) : unit(age / 10.0);
+                    shockRing(g, floor.add(0, 0.08, 0), r, 0.16, tealGel, deepTeal, a * 0.76, 30);
+                    // 5 outer fragment preview ticks around the main slam circle
+                    for (int i = 0; i < 5; i++) {
+                        double ang = i * Math.PI * 2.0 / 5.0;
+                        Vec3 tip = floor.add(Math.cos(ang) * r * (0.55 + 0.45 * p), 0.12, Math.sin(ang) * r * (0.55 + 0.45 * p));
+                        g.ring(tip, UP, 0.36, 0.05, tint(paleCyan, a * 0.72), 12);
+                    }
+                    if (actor != null) {
+                        long trailKey = ((long) actor.getId() << 32) ^ (serial & 0xffffffffL) ^ 0x511AE4L;
+                        recordTrail(trailKey, actor.getPosition(partial).add(0, 0.65, 0), 0.38, paleCyan, tealGel, a * 0.82, 0.40);
+                    }
+                } else {
+                    // Massive 5-lobed split detonation ring + 5 thick radial gel split-jets
+                    double t = unit(age / 8.0);
+                    double expand = easeOut(Math.min(1.0, 0.25 + age / 4.0));
+                    shockRing(g, floor.add(0, 0.14, 0), r * expand, 0.38 * (1.0 - 0.3 * t), paleCyan, tealGel, a * 0.95, 32);
+                    shockRing(g, floor.add(0, 0.20, 0), r * 0.55 * expand, 0.22, bright, emerald, a * 0.82, 24);
+                    for (int i = 0; i < 5; i++) {
+                        double ang = i * Math.PI * 2.0 / 5.0;
+                        Vec3 dir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                        Vec3 mid = floor.add(dir.scale(r * 0.45 * expand)).add(0, 0.65 * Math.sin(t * Math.PI) + 0.15, 0);
+                        Vec3 outer = floor.add(dir.scale(r * 1.05 * expand)).add(0, 0.25, 0);
+                        g.line(floor.add(0, 0.20, 0), mid, 0.18 * (1.0 - 0.4 * t), tint(tealGel, a * 0.88));
+                        g.line(mid, outer, 0.12 * (1.0 - 0.4 * t), tint(paleCyan, a * 0.85));
+                    }
+                }
+            }
+            case "quiver_fragment" -> { // Skill 4 split chunks flying outward and slamming
+                double r = ClientRoster.number(area, "radius", 1.7);
+                if (phase == Wire.CUE_PROJECTILE || ClientRoster.string(area, "anchor", "").equals("projectile")) {
+                    // Tumbling 3D split slime chunk in flight with dynamic trail
+                    slimeBall3D(g, floor.add(0, 0.35, 0), 0.42, 0.85 + 0.30 * Math.sin(age * 0.9), age * 0.6, deepTeal, tealGel, paleCyan, a * 0.96);
+                    long trailKey = (actor != null ? ((long) actor.getId() << 32) : 0L) ^ (serial & 0xffffffffL) ^ 0x511AE5L;
+                    recordTrail(trailKey, floor.add(0, 0.35, 0), 0.22, paleCyan, tealGel, a * 0.78, 0.34);
+                } else {
+                    // Fragment landing splat
+                    double t = unit(age / 6.0);
+                    shockRing(g, floor.add(0, 0.12, 0), r * easeOut(Math.min(1.0, 0.35 + age / 3.0)), 0.24, paleCyan, tealGel, a * 0.92, 22);
+                    for (int i = 0; i < 3; i++) {
+                        double ang = i * Math.PI * 2.0 / 3.0 + serial * 0.7;
+                        Vec3 p = floor.add(Math.cos(ang) * r * 0.65 * t, 0.18 + 0.95 * Math.sin(t * Math.PI), Math.sin(ang) * r * 0.65 * t);
+                        slimeBall3D(g, p, 0.15, 0.85, ang, deepTeal, tealGel, paleCyan, a * 0.88);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Continuous empowered elastic emerald gel aura + outer gel shell & orbiting slime droplets for bank_shot duration. */
+    static void drawSlimeBankShotAura(GpuSkillFx.Geometry g, Entity actor, double age, double alpha, float partial) {
+        if (actor == null || alpha < 0.01 || g.quads.size() >= g.limit) return;
+        int emerald = 0x48E844, bright = 0xB8FF9E, deep = 0x1A6E1E;
+        double a = Math.clamp(Math.min(1.0, alpha * 2.5) * Math.min(1.0, age / 1.5), 0.0, 1.0);
+        if (a < 0.02) return;
+        Vec3 feet = actor.getPosition(partial);
+        Vec3 center = feet.add(0, 0.58, 0);
+        double pulse = 1.0 + 0.08 * Math.sin(age * 0.45);
+        double spin = age * 0.055;
+        Vec3 f = new Vec3(Math.cos(spin), 0, Math.sin(spin));
+        Vec3 r = new Vec3(-Math.sin(spin), 0, Math.cos(spin));
+        // 1) Pulsing translucent elastic emerald gel-coated outer shell hugging Slime
+        double hw = 0.68 * pulse;
+        double hh = 0.56 / Math.sqrt(Math.max(0.5, pulse));
+        Vec3 df = f.scale(hw), dr = r.scale(hw), du = UP.scale(hh);
+        Vec3 p000 = center.subtract(df).subtract(dr).subtract(du);
+        Vec3 p001 = center.subtract(df).subtract(dr).add(du);
+        Vec3 p010 = center.subtract(df).add(dr).subtract(du);
+        Vec3 p011 = center.subtract(df).add(dr).add(du);
+        Vec3 p100 = center.add(df).subtract(dr).subtract(du);
+        Vec3 p101 = center.add(df).subtract(dr).add(du);
+        Vec3 p110 = center.add(df).add(dr).subtract(du);
+        Vec3 p111 = center.add(df).add(dr).add(du);
+        int shellTop = tint(bright, a * 0.24);
+        int shellSide = tint(emerald, a * 0.20);
+        g.surface(p001, p101, p111, p011, shellTop, 1);
+        g.surface(p100, p110, p111, p101, shellSide, 1);
+        g.surface(p010, p000, p001, p011, shellSide, 1);
+        g.surface(p010, p011, p111, p110, shellSide, 1);
+        g.surface(p100, p101, p001, p000, shellSide, 1);
+        int edgeCol = tint(bright, a * 0.62);
+        g.line(p001, p101, 0.022, edgeCol);
+        g.line(p101, p111, 0.022, edgeCol);
+        g.line(p111, p011, 0.022, edgeCol);
+        g.line(p011, p001, 0.022, edgeCol);
+        // 2) Elastic force-palm gel ripples around mid-body
+        double ringPulse = 1.0 + 0.12 * Math.sin(age * 0.52);
+        g.ring(center, UP, 0.88 * ringPulse, 0.065, tint(bright, a * 0.72), 20);
+        Vec3 tiltAxis = new Vec3(Math.cos(spin * 2.0) * 0.45, 0.85, Math.sin(spin * 2.0) * 0.45).normalize();
+        g.ring(center.add(0, 0.10, 0), tiltAxis, 0.78 * ringPulse, 0.048, tint(emerald, a * 0.68), 18);
+        // 3) 4 glossy orbiting 3D slime gel droplets
+        for (int i = 0; i < 4; i++) {
+            double ang = age * 0.28 + i * Math.PI * 0.5;
+            Vec3 orb = center.add(Math.cos(ang) * 0.96, Math.sin(age * 0.42 + i * 1.4) * 0.22, Math.sin(ang) * 0.96);
+            slimeBall3D(g, orb, 0.13, 1.0 + 0.18 * Math.sin(age * 0.58 + i), ang, deep, emerald, bright, a * 0.88);
+        }
+    }
+
+    private static void drawSpider(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
+                                   Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress,
+                                   double a, int flags, int targetId, int serial, float partial) {
+        int crimson = 0xD8263C, dark = 0x1E0810, silk = 0xF5F6FA, pearl = 0xD4DCE6, chitin = 0x26222A, ruby = 0xFF566E;
+        switch (skill) {
+            case "pounce" -> { // Skill 1: Crouch windup -> airborne leap streak -> fang-slash burst ONLY on landing!
+                double r = ClientRoster.number(area, "radius", 2.0);
+                if (phase == Wire.CUE_WINDUP) {
+                    // Subtle crouch-tension silk glints under the spider's feet — NO premature landing zone!
+                    Vec3 feet = (actor != null ? actor.getPosition(partial) : floor).add(0, 0.08, 0);
+                    double p = unit(progress);
+                    g.ring(feet, UP, 0.75 * (1.0 - 0.35 * p), 0.045, tint(crimson, a * 0.65), 14);
+                    return;
+                }
+                boolean inFlight = warning || (phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0 && age < 5.5);
+                if (inFlight) {
+                    // Subtle shrinking landing shadow ring at destination (NO fangs, NO burst before landing!)
+                    double p = warning ? unit(progress) : unit(age / 6.0);
+                    g.ring(floor.add(0, 0.07, 0), UP, r, 0.06, tint(crimson, a * 0.50), 22);
+                    g.ring(floor.add(0, 0.08, 0), UP, r * Math.max(0.20, 1.0 - p), 0.055, tint(silk, a * 0.58), 18);
+                    // Dynamic motion streak attached to the leaping spider body
+                    if (actor != null) {
+                        long trailKey = ((long) actor.getId() << 32) ^ (serial & 0xffffffffL) ^ 0x591D01L;
+                        recordTrail(trailKey, actor.getPosition(partial).add(0, 0.42, 0), 0.20, crimson, dark, a * 0.78, 0.32);
+                    }
+                } else {
+                    // Actual landing delivery: twin predator fang-slashes + clawed radial landing impact!
+                    double t = unit(age / 6.5);
+                    double expand = easeOut(Math.min(1.0, 0.28 + age / 3.2));
+                    Vec3 mid = floor.add(0, 0.72, 0);
+                    slashRibbon(g, mid, fwd, side, r * 0.96 * expand, 0.44 * (1.0 - 0.3 * t), -1.15, 1.15, 0.34, crimson, silk, a * 0.95, 16);
+                    slashRibbon(g, mid, fwd, side, r * 0.96 * expand, 0.44 * (1.0 - 0.3 * t), -1.15, 1.15, -0.34, crimson, silk, a * 0.95, 16);
+                    shockRing(g, floor.add(0, 0.10, 0), r * expand, 0.18 * (1.0 - 0.4 * t), crimson, dark, a * 0.88, 24);
+                }
+            }
+            case "spool" -> { // Skill 2: Abdomen curls forward -> thin glistening silk strand stays attached & pulls target!
+                // Spinneret anchor point on the spider's curled abdomen
+                Vec3 spinneret = actor != null
+                        ? actor.getPosition(partial).add(0, 0.52, 0).add(fwd.scale(phase == Wire.CUE_WINDUP ? 0.10 : 0.22))
+                        : floor.subtract(fwd.scale(2.5)).add(0, 0.52, 0);
+                if (phase == Wire.CUE_WINDUP) {
+                    // Pearlescent silk bead gathering at the curled spinneret + 3 fine tension filaments
+                    double p = unit(progress);
+                    crystal(g, spinneret, 0.08 + 0.07 * p, 0.12 + 0.08 * p, silk, a * 0.92, 1);
+                    for (int i = -1; i <= 1; i++) {
+                        Vec3 tip = spinneret.add(fwd.scale(0.32 + 0.28 * p)).add(side.scale(i * 0.16 * (1.0 - 0.4 * p))).add(0, 0.06 * i, 0);
+                        g.line(spinneret, tip, 0.018, tint(pearl, a * 0.78));
+                    }
+                    return;
+                }
+                // Check if we have a live tethered entity to visualize the taut pull strand!
+                var level = Minecraft.getInstance().level;
+                Entity targetEnt = (level != null && targetId >= 0) ? level.getEntity(targetId) : null;
+                if (targetEnt != null && targetEnt.isAlive()) {
+                    boolean allyPull = actor != null && actor.isAlliedTo(targetEnt);
+                    int sheenCol = allyPull ? 0x9EFFCA : pearl;
+                    Vec3 tChest = targetEnt.getPosition(partial).add(0, Math.min(1.0, targetEnt.getBbHeight() * 0.55), 0);
+                    // Taut vibrating silk tether strand connecting spider spinneret to the pulled target
+                    silkStrand3D(g, spinneret, tChest, 0.10, 0.028, 0.045, age, silk, sheenCol, a * 0.96, 12);
+                    // Secondary tension fiber braided around main strand
+                    silkStrand3D(g, spinneret.add(0, 0.04, 0), tChest.add(0, -0.04, 0), 0.14, 0.015, 0.06, age + 2.1, sheenCol, silk, a * 0.68, 10);
+                    // Tightening silk wrap coils around the tethered target's torso
+                    g.ring(tChest, UP, 0.42, 0.032, tint(silk, a * 0.88), 16);
+                    g.ring(tChest.add(0, 0.14, 0), fwd.add(UP).normalize(), 0.44, 0.024, tint(sheenCol, a * 0.76), 14);
+                } else {
+                    // Flying silk anchor droplet with continuous catenary silk strand attached back to the spider!
+                    Vec3 head = floor.add(0, phase == Wire.CUE_PROJECTILE ? 0.12 : 0.85, 0);
+                    double dist = spinneret.distanceTo(head);
+                    double sag = Math.min(0.42, dist * 0.055);
+                    silkStrand3D(g, spinneret, head, sag, 0.026, 0.03, age, silk, pearl, a * 0.95, Math.clamp((int) (dist * 2.2), 6, 16));
+                    // Tiny pearlescent silk droplet / anchor knot at the leading tip (NO fire spear!)
+                    crystal(g, head, 0.11, 0.15, silk, a * 0.96, 1);
+                    g.ring(head, fwd, 0.18, 0.022, tint(pearl, a * 0.74), 12);
+                    long trailKey = (actor != null ? ((long) actor.getId() << 32) : 0L) ^ (serial & 0xffffffffL) ^ 0x591D02L;
+                    recordTrail(trailKey, head, 0.042, silk, pearl, a * 0.62, 0.28);
+                }
+            }
+            case "molt" -> { // Skill 3: Shed chitin husk shards + vanishing silk-smoke veil (distinct from rings/webs!)
+                double t = unit(age / 7.0);
+                // 8 matte dark-chitin exoskeleton flakes tumbling outward from the shed decoy spot
+                for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+                    double ang = i * Math.PI * 0.25 + 0.35;
+                    double rad = 0.28 + 1.25 * easeOut(t);
+                    double lift = 0.22 + 0.95 * Math.sin(t * Math.PI) * (0.7 + 0.3 * (i % 2));
+                    Vec3 p = floor.add(Math.cos(ang) * rad, lift, Math.sin(ang) * rad);
+                    crystal(g, p, 0.11 * (1.0 - 0.35 * t), 0.16 * (1.0 - 0.35 * t), (i & 1) == 0 ? chitin : pearl, a * (1.0 - 0.55 * t), 0);
+                }
+                // Delicate silk-mist dissolve ring hugging the decoy's feet
+                g.ring(floor.add(0, 0.12 + 0.28 * t, 0), UP, 0.55 + 0.95 * easeOut(t), 0.07 * (1.0 - 0.5 * t), tint(pearl, a * 0.72), 18);
+                g.ring(floor.add(0, 0.36 + 0.52 * t, 0), UP, 0.42 + 0.55 * easeOut(t), 0.05 * (1.0 - 0.5 * t), tint(crimson, a * 0.48), 16);
+            }
+            case "snare" -> { // Skill 4: Stage 1 flat white ground web -> Stage 2 delayed 3D red web shooting from live body/abdomen aligning 1:1 to white outer vertices!
+                if (phase == Wire.CUE_CAST) return;
+                double r = ClientRoster.number(area, "radius", 6.0);
+                double elapsed = warning ? age : 11.0 + age;
+                int n = 12;
+                double baseAng = 0.18;
+                Vec3[] outerV = new Vec3[n];
+                for (int i = 0; i < n; i++) {
+                    double ang = baseAng + i * Math.PI * 2.0 / n;
+                    outerV[i] = floor.add(Math.cos(ang) * r, 0.08, Math.sin(ang) * r);
+                }
+                // Stage 1 (immediately on cast): erupt and lay down the white ground spiderweb flat at (C0, R)
+                double whiteErupt = Math.clamp(elapsed / 2.2, 0.08, 1.0);
+                Vec3 whiteCenter = floor.add(0, 0.06, 0);
+                for (int i = 0; i < n && g.quads.size() + 2 < g.limit; i++) {
+                    Vec3 tip = whiteCenter.lerp(outerV[i], whiteErupt);
+                    g.line(whiteCenter, tip, 0.032, tint(silk, a * 0.86));
+                    if (whiteErupt > 0.90) {
+                        Vec3 stake = floor.add(Math.cos(baseAng + i * Math.PI * 2.0 / n) * (r * 1.05), 0.02, Math.sin(baseAng + i * Math.PI * 2.0 / n) * (r * 1.05));
+                        g.line(outerV[i], stake, 0.022, tint(pearl, a * 0.65));
+                    }
+                }
+                double[] whiteFracs = {0.20, 0.38, 0.56, 0.78, 1.00};
+                double whiteSpiralFrac = Math.clamp((whiteErupt - 0.15) / 0.85, 0.0, 1.0);
+                for (int rIdx = 0; rIdx < whiteFracs.length; rIdx++) {
+                    double f = whiteFracs[rIdx];
+                    if (whiteSpiralFrac < (double) rIdx / whiteFracs.length) break;
+                    double ringAlpha = a * 0.82 * Math.clamp(whiteSpiralFrac * whiteFracs.length - rIdx, 0.2, 1.0);
+                    double width = 0.018 + 0.010 * f;
+                    for (int i = 0; i < n && g.quads.size() + 2 < g.limit; i++) {
+                        int next = (i + 1) % n;
+                        Vec3 p0 = whiteCenter.lerp(outerV[i], f * whiteErupt);
+                        Vec3 p1 = whiteCenter.lerp(outerV[next], f * whiteErupt);
+                        Vec3 mid = p0.lerp(p1, 0.5);
+                        Vec3 sag = whiteCenter.lerp(mid, 0.86);
+                        g.line(p0, sag, width, tint(rIdx == whiteFracs.length - 1 ? pearl : silk, ringAlpha));
+                        g.line(sag, p1, width, tint(rIdx == whiteFracs.length - 1 ? pearl : silk, ringAlpha));
+                    }
+                }
+
+                // Stage 2 (after ~7 tick delay): shoot 3D red spiderweb from Spider/decoy's live body/abdomen onto exact outer vertices!
+                if (elapsed >= 7.0) {
+                    ClientLevel level = Minecraft.getInstance().level;
+                    if (snareWorld != level) { SNARE_LAUNCH.clear(); snareWorld = level; }
+                    long key = (((long) (actor != null ? actor.getId() : 0)) << 32) | (serial & 0xffffffffL);
+                    Vec3 liveAbdomen = null;
+                    if (actor != null && actor.isAlive()) {
+                        Vec3 look = flatDir(actor.getViewVector(partial));
+                        liveAbdomen = actor.getPosition(partial).add(0, 0.62, 0).subtract(look.scale(0.30));
+                    }
+                    SnareLaunch existing = SNARE_LAUNCH.get(key);
+                    if (existing == null || elapsed < existing.lastElapsed - 2.0) {
+                        if (SNARE_LAUNCH.size() >= 64) SNARE_LAUNCH.remove(SNARE_LAUNCH.keySet().iterator().next());
+                        Vec3 initPos = liveAbdomen != null ? liveAbdomen : floor.add(0, 0.65, 0);
+                        existing = new SnareLaunch(initPos, elapsed);
+                        SNARE_LAUNCH.put(key, existing);
+                    } else if (elapsed <= 11.2 && liveAbdomen != null) {
+                        existing = new SnareLaunch(liveAbdomen, elapsed);
+                        SNARE_LAUNCH.put(key, existing);
+                    } else {
+                        existing = new SnareLaunch(existing.abdomenPos, elapsed);
+                        SNARE_LAUNCH.put(key, existing);
+                    }
+                    Vec3 launchP1 = (elapsed <= 11.2 && liveAbdomen != null) ? liveAbdomen : existing.abdomenPos;
+                    double shootFrac = easeOut(Math.clamp((elapsed - 7.0) / 4.0, 0.0, 1.0));
+                    double settleFrac = elapsed <= 11.0 ? 0.0 : smoothStep(Math.clamp((elapsed - 11.0) / 9.0, 0.0, 1.0));
+                    Vec3 settledHub = floor.add(0, 0.56 - 0.36 * settleFrac, 0);
+                    Vec3 hub = launchP1.lerp(settledHub, settleFrac);
+                    double archLift = 0.72 * (1.0 - 0.66 * settleFrac);
+
+                    // Compute 3D outer vertices U[i] that land 1:1 on outerV[i] when shootFrac == 1.0
+                    Vec3[] redTips = new Vec3[n];
+                    double arcFlight = 0.62 * Math.sin(shootFrac * Math.PI);
+                    for (int i = 0; i < n; i++) {
+                        redTips[i] = hub.lerp(outerV[i], shootFrac).add(0, arcFlight, 0);
+                    }
+
+                    // 12 curved 3D red radial ribs from live body hub to outer perimeter vertices
+                    int ribSegs = 6;
+                    for (int i = 0; i < n && g.quads.size() + ribSegs * 2 < g.limit; i++) {
+                        Vec3 prev = hub;
+                        for (int s = 1; s <= ribSegs; s++) {
+                            double t = (double) s / ribSegs;
+                            Vec3 cur = hub.lerp(redTips[i], t).add(0, archLift * Math.sin(t * Math.PI), 0);
+                            g.line(prev, cur, 0.038, tint(crimson, a * 0.94));
+                            g.line(prev, cur, 0.016, tint(ruby, a * 0.78));
+                            prev = cur;
+                        }
+                    }
+
+                    // 5 concentric 3D red silk rings stretching between the 3D ribs, outermost locking 1:1 onto outerV[i]!
+                    double[] redFracs = {0.22, 0.42, 0.62, 0.82, 1.00};
+                    double redRingProgress = Math.clamp((shootFrac - 0.10) / 0.90, 0.0, 1.0);
+                    for (int rIdx = 0; rIdx < redFracs.length; rIdx++) {
+                        double f = redFracs[rIdx];
+                        if (redRingProgress < (double) rIdx / redFracs.length) break;
+                        double ringAlpha = a * 0.92 * Math.clamp(redRingProgress * redFracs.length - rIdx, 0.25, 1.0);
+                        double width = 0.022 + 0.014 * f;
+                        Vec3[] ringPts = new Vec3[n];
+                        for (int i = 0; i < n; i++) {
+                            ringPts[i] = hub.lerp(redTips[i], f).add(0, archLift * Math.sin(f * Math.PI), 0);
+                        }
+                        Vec3 ringHubRef = hub.lerp(floor.add(0, 0.12, 0), f);
+                        for (int i = 0; i < n && g.quads.size() + 2 < g.limit; i++) {
+                            int next = (i + 1) % n;
+                            Vec3 p0 = ringPts[i];
+                            Vec3 p1 = ringPts[next];
+                            Vec3 mid = p0.lerp(p1, 0.5);
+                            Vec3 sag = ringHubRef.lerp(mid, 0.88);
+                            int col = (rIdx == redFracs.length - 1) ? tint(ruby, ringAlpha) : tint(crimson, ringAlpha);
+                            g.line(p0, sag, width, col);
+                            g.line(sag, p1, width, col);
+                        }
+                    }
+
+                    // Crimson anchor crystals at the exact 1:1 outer perimeter vertices + snap shockwave on arrival
+                    if (elapsed >= 10.8) {
+                        for (int i = 0; i < n && g.quads.size() + 6 < g.limit; i++) {
+                            crystal(g, outerV[i], 0.105, 0.145, crimson, a * 0.94, 1);
+                        }
+                    }
+                    if (elapsed >= 11.0 && elapsed < 15.8) {
+                        double snap = 1.0 - unit((elapsed - 11.0) / 4.8);
+                        shockRing(g, floor.add(0, 0.14, 0), r * (0.45 + 0.55 * easeOut((elapsed - 11.0) / 4.0)),
+                                0.20 * snap, crimson, dark, a * snap * 0.88, 32);
+                    }
+                }
+            }
+        }
+    }
+
+    private static double smoothStep(double t) {
+        double c = Math.clamp(t, 0.0, 1.0);
+        return c * c * (3.0 - 2.0 * c);
+    }
+
+    private static void drawSpiderJockey(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
+                                         Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress,
+                                         double a, int serial, float partial) {
+        int ivory = 0xEAE4D0, boneShadow = 0x8F8672, silk = 0xF4F3F0, pearl = 0xD2D8E0, crimson = 0xCC2E46;
+        switch (skill) {
+            case "shaft" -> { // Skill 1: Rider draws bow -> spinning 3D matte bone-web boomerang arrow + silk trail!
+                if (phase == Wire.CUE_WINDUP) {
+                    // Nocked bone-web arrow gleaming in front of the rider's drawn bow
+                    Vec3 bowPos = (actor != null ? actor.getPosition(partial) : floor).add(0, 1.42, 0).add(fwd.scale(0.55));
+                    double p = unit(progress);
+                    g.line(bowPos.subtract(fwd.scale(0.55)), bowPos.add(fwd.scale(0.45)), 0.036, tint(ivory, a * 0.95));
+                    crystal(g, bowPos.add(fwd.scale(0.48)), 0.07 + 0.05 * p, 0.14, silk, a * 0.92, 1);
+                    g.ring(bowPos.add(fwd.scale(0.20)), fwd, 0.24 * (1.15 - 0.5 * p), 0.028, tint(crimson, a * 0.72), 14);
+                    return;
+                }
+                Vec3 pos = floor.add(0, phase == Wire.CUE_PROJECTILE ? 0.18 : 1.15, 0);
+                // Sculpted matte bone arrow shaft + barbed arrowhead + crimson silk fletching
+                Vec3 tail = pos.subtract(fwd.scale(1.15));
+                Vec3 head = pos.add(fwd.scale(0.55));
+                g.line(tail, head, 0.048, tint(ivory, a * 0.96));
+                g.line(tail, head, 0.022, tint(0xFFFFFF, a * 0.88));
+                // Barbed bone arrowhead wings + crimson silk wrap
+                g.line(head, pos.add(fwd.scale(0.18)).add(side.scale(0.24)), 0.036, tint(ivory, a * 0.95));
+                g.line(head, pos.add(fwd.scale(0.18)).add(side.scale(-0.24)), 0.036, tint(ivory, a * 0.95));
+                g.line(tail, tail.add(fwd.scale(0.32)).add(side.scale(0.18)), 0.028, tint(crimson, a * 0.90));
+                g.line(tail, tail.add(fwd.scale(0.32)).add(side.scale(-0.18)), 0.028, tint(crimson, a * 0.90));
+                // Spinning silk snare halo around the boomerang shaft + dynamic silk trail
+                g.ring(pos, fwd, 0.44, 0.032, tint(silk, a * 0.78), 16);
+                long trailKey = (actor != null ? ((long) actor.getId() << 32) : 0L) ^ (serial & 0xffffffffL) ^ 0x597001L;
+                recordTrail(trailKey, pos, 0.085, silk, crimson, a * 0.72, 0.34);
+            }
+            case "shove" -> { // Skill 2: Spider spits silk glob in parabola -> octagonal crimson-pinned web trap on landing!
+                double r = ClientRoster.number(area, "radius", 1.8);
+                if (phase == Wire.CUE_WINDUP) {
+                    // Gleaming silk glob gathering at the spider mount's spinneret
+                    Vec3 spinPos = (actor != null ? actor.getPosition(partial) : floor).add(0, 0.58, 0).add(fwd.scale(0.2));
+                    double p = unit(progress);
+                    crystal(g, spinPos, 0.12 + 0.08 * p, 0.16 + 0.08 * p, silk, a * 0.92, 1);
+                    g.ring(spinPos, UP, 0.30 * (1.0 - 0.35 * p), 0.025, tint(crimson, a * 0.68), 12);
+                    return;
+                }
+                if (warning) {
+                    // Parabolic flying silk-web glob from spider mount to target ground — NO trap before arrival!
+                    double p = unit(progress);
+                    Vec3 start = actor != null ? actor.getPosition(partial).add(0, 0.62, 0) : floor.subtract(fwd.scale(4.5)).add(0, 0.62, 0);
+                    Vec3 end = floor.add(0, 0.14, 0);
+                    Vec3 globPos = start.lerp(end, p).add(0, 1.45 * Math.sin(p * Math.PI), 0);
+                    crystal(g, globPos, 0.22, 0.26, silk, a * 0.95, 1);
+                    crystal(g, globPos, 0.13, 0.16, crimson, a * 0.85, 1);
+                    long trailKey = (actor != null ? ((long) actor.getId() << 32) : 0L) ^ (serial & 0xffffffffL) ^ 0x597002L;
+                    recordTrail(trailKey, globPos, 0.055, silk, pearl, a * 0.70, 0.30);
+                    // Minimal landing preview ring (shrinks as glob approaches)
+                    g.ring(floor.add(0, 0.06, 0), UP, r * (0.40 + 0.60 * p), 0.048, tint(silk, a * 0.55), 18);
+                } else {
+                    // Landed octagonal web trap matching shove.png (8 spokes, 3 catenary rings, 8 crimson anchor pins!)
+                    double open = Math.min(1.0, 0.45 + age / 3.0);
+                    orbWeaverWeb3D(g, floor, r, 8, 3, open, age, silk, crimson, true, a * 0.94);
+                }
+            }
+            case "draw" -> { // Skill 3: Spider leaps forward (silk trail) leaving a sticky white-silver web patch at takeoff!
+                double r = ClientRoster.number(area, "radius", 1.8);
+                if (phase == Wire.CUE_WINDUP) {
+                    Vec3 feet = (actor != null ? actor.getPosition(partial) : floor).add(0, 0.08, 0);
+                    g.ring(feet, UP, 0.85 * (1.0 - 0.3 * unit(progress)), 0.045, tint(silk, a * 0.72), 14);
+                    return;
+                }
+                if (actor != null && age < 10.0) {
+                    long trailKey = ((long) actor.getId() << 32) ^ (serial & 0xffffffffL) ^ 0x597003L;
+                    recordTrail(trailKey, actor.getPosition(partial).add(0, 0.48, 0), 0.14, silk, pearl, a * 0.74, 0.36);
+                }
+                // Organic sticky white-silver slow web patch left behind at takeoff (distinct from shove's crimson trap)
+                double open = Math.min(1.0, 0.35 + age / 3.5);
+                orbWeaverWeb3D(g, floor, r, 6, 3, open, age, silk, pearl, false, a * 0.88);
+            }
+            case "palisade" -> { // Skill 4: Realistic 12-block bone rib-stake & criss-crossing catenary silk hunting corridor!
+                double len = ClientRoster.number(area, "length", 12.0);
+                double halfW = ClientRoster.number(area, "width", 1.8) * 0.5;
+                if (phase == Wire.CUE_WINDUP) {
+                    // Spider rears & rider draws bow: converging bone-silk tension guidelines ahead
+                    double p = unit(progress);
+                    Vec3 start = (actor != null ? actor.getPosition(partial) : floor).add(0, 0.55, 0);
+                    for (int s : new int[]{-1, 1}) {
+                        Vec3 wing = start.add(side.scale(s * halfW * 0.85)).add(fwd.scale(0.6 + 1.4 * p));
+                        g.line(start, wing, 0.030, tint(silk, a * 0.78));
+                        g.line(wing, start.add(fwd.scale(1.6 + 2.0 * p)), 0.025, tint(crimson, a * 0.70));
+                    }
+                    return;
+                }
+                // Smooth forward rollout from caster to 12m tip during warning/initial active ticks!
+                double rollout = warning ? Math.clamp(0.10 + 0.90 * easeOut(progress), 0.10, 1.0)
+                        : Math.min(1.0, 0.55 + age / 3.5);
+                double activeLen = len * rollout;
+                // 1) Pointed LOL chevron spearhead tip at the far end (no flat rectangles!)
+                double tipLen = Math.min(1.5, activeLen * 0.22);
+                Vec3 farTip = floor.add(fwd.scale(activeLen)).add(0, 0.14, 0);
+                Vec3 shoulderL = floor.add(fwd.scale(Math.max(0.2, activeLen - tipLen))).add(side.scale(-halfW)).add(0, 0.14, 0);
+                Vec3 shoulderR = floor.add(fwd.scale(Math.max(0.2, activeLen - tipLen))).add(side.scale(halfW)).add(0, 0.14, 0);
+                g.line(shoulderL, farTip, 0.052, tint(silk, a * 0.92));
+                g.line(shoulderR, farTip, 0.052, tint(silk, a * 0.92));
+                g.line(floor.add(side.scale(-halfW)).add(0, 0.12, 0), shoulderL, 0.036, tint(crimson, a * 0.72));
+                g.line(floor.add(side.scale(halfW)).add(0, 0.12, 0), shoulderR, 0.036, tint(crimson, a * 0.72));
+
+                // 2) Rows of 3D sculpted matte ivory bone rib-stakes (material=0) lining both flanks + criss-crossing silk!
+                int pairs = 7;
+                Vec3 prevL = null, prevR = null;
+                for (int i = 0; i < pairs && g.quads.size() + 24 < g.limit; i++) {
+                    double frac = (i + 0.45) / (pairs + 0.35);
+                    double z = len * frac;
+                    if (z > activeLen) break;
+                    double stakePop = Math.clamp((activeLen - z) / 1.4, 0.15, 1.0);
+                    double stakeH = (0.95 + 0.28 * Math.sin(i * 1.15)) * easeOut(stakePop);
+                    Vec3 baseL = floor.add(fwd.scale(z)).add(side.scale(-halfW));
+                    Vec3 baseR = floor.add(fwd.scale(z)).add(side.scale(halfW));
+                    // Curved inward bone rib-stakes (matching palisade.png!)
+                    matteBoneStake(g, baseL, side.scale(0.85).add(fwd.scale(0.15)), stakeH, 0.095, ivory, boneShadow, a * 0.96);
+                    matteBoneStake(g, baseR, side.scale(-0.85).add(fwd.scale(0.15)), stakeH, 0.095, ivory, boneShadow, a * 0.96);
+                    // Crimson anchor dew-knots at the base of each bone stake
+                    crystal(g, baseL.add(0, 0.10, 0), 0.075, 0.10, crimson, a * 0.88, 1);
+                    crystal(g, baseR.add(0, 0.10, 0), 0.075, 0.10, crimson, a * 0.88, 1);
+
+                    // Criss-crossing catenary silk tripwires spanning across the corridor between opposite stakes!
+                    Vec3 midL = baseL.add(0, stakeH * 0.42, 0);
+                    Vec3 midR = baseR.add(0, stakeH * 0.42, 0);
+                    Vec3 highL = baseL.add(0, stakeH * 0.82, 0);
+                    Vec3 highR = baseR.add(0, stakeH * 0.82, 0);
+                    silkStrand3D(g, midL, midR, 0.12, 0.024, 0.015, age + i, silk, pearl, a * 0.88, 6);
+                    // X-crossed diagonal snare silk between consecutive bone pairs + side rail webbing
+                    if (prevL != null) {
+                        silkStrand3D(g, prevL, midR, 0.14, 0.020, 0.0, age, silk, pearl, a * 0.78, 5);
+                        silkStrand3D(g, prevR, midL, 0.14, 0.020, 0.0, age, silk, pearl, a * 0.78, 5);
+                        // Side hammock web strands connecting adjacent bone stakes
+                        g.line(prevL.add(0, 0.34, 0), highL, 0.020, tint(silk, a * 0.76));
+                        g.line(prevR.add(0, 0.34, 0), highR, 0.020, tint(silk, a * 0.76));
+                        g.line(prevL.add(0, -0.18, 0), baseL.add(0, 0.18, 0), 0.018, tint(pearl, a * 0.65));
+                        g.line(prevR.add(0, -0.18, 0), baseR.add(0, 0.18, 0), 0.018, tint(pearl, a * 0.65));
+                    }
+                    prevL = midL;
+                    prevR = midR;
+                }
+                // Terminal converging bone fangs at the spearhead tip
+                if (rollout > 0.82 && g.quads.size() + 12 < g.limit) {
+                    matteBoneStake(g, farTip.subtract(fwd.scale(0.25)), fwd, 0.82, 0.085, ivory, boneShadow, a * 0.94);
+                }
+            }
+        }
+    }
+
+    private static void drawStray(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
+                                  Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
+                                  double age, double progress, double a, int serial, float partial) {
+        int ice = 0x5CE0FF, deep = 0x165282, frost = 0xE6FDFF;
+        switch (skill) {
+            case "fletch" -> { // Sculpted 3D frost-bone piercing arrow + dynamic fading icy ribbon trail behind the flying arrow!
+                if (phase == Wire.CUE_WINDUP) {
+                    // Subtle bowstring frost-nock glint during windup — never spawn the arrow/trail early!
+                    Vec3 bow = actor != null ? actor.getPosition(partial).add(0, 1.05, 0).add(fwd.scale(0.55)) : floor.add(0, 1.05, 0);
+                    crystal(g, bow, 0.08 + 0.06 * progress, 0.14 + 0.08 * progress, frost, a * 0.85, 2);
+                    return;
+                }
+                if (phase == Wire.CUE_CAST && region == null) {
+                    // Brief muzzle frost puff at bow release; the live projectile region owns the arrow + trail!
+                    Vec3 bow = actor != null ? actor.getPosition(partial).add(0, 1.05, 0).add(fwd.scale(0.65)) : floor.add(0, 1.05, 0);
+                    double t = unit(age / 4.0);
+                    g.ring(bow, fwd, 0.18 + 0.36 * easeOut(t), 0.04, tint(frost, a * (1.0 - t) * 0.85), 14);
+                    return;
+                }
+                // Live moving arrow (CUE_FIELD_START / CUE_PROJECTILE): render 3D arrow + record world-space fading trail!
+                Vec3 pos = region != null ? region.center() : floor.add(0, 1.0, 0);
+                frostPiercingArrow3D(g, pos, fwd, a);
+                long key = ((long) (actor != null ? actor.getId() : 0) << 32) | (serial & 0xffffffffL) ^ 0x57A1L;
+                recordTrail(key, pos.subtract(fwd.scale(0.55)), 0.15, frost, ice, a * 0.90, 0.36);
+            }
+            case "iceblind" -> { // Crystalline ice barrier spell-shield halo + frost spires
+                hexDome(g, floor, 1.35, 2.2, 6, age * .22, ice, frost, a * .72);
+                for (int i = -1; i <= 1; i++) {
+                    iceSpire(g, floor.add(fwd.scale(1.6)).add(side.scale(i * .85)), .28, 1.55, i * .5, a * .92);
+                }
+            }
+            case "snowshoe" -> { // Arctic blizzard cone with whirling 3D ice shards & pale wind ribbons
+                double len = ClientRoster.number(area, "length", 5.5);
+                double ang = Math.toRadians(ClientRoster.number(area, "angle", 70) * .5);
+                double ext = warning ? .25 + .75 * progress : easeOut(Math.min(1, .35 + age / 4.0));
+                shockArc(g, floor.add(0, .14, 0), fwd, side, len * ext, ang, .26, frost, ice, a * .94, 22);
+                slashRibbon(g, floor.add(0, 1.0, 0), fwd, side, len * .85 * ext, .55, -ang, ang, .12, ice, frost, a * .86, 18);
+                if (!warning) {
+                    for (int i = -1; i <= 1; i++) {
+                        Vec3 dir = sweep(fwd, side, i * ang * .62);
+                        iceSpire(g, floor.add(dir.scale(len * .62)), .24, 1.25, age * .2 + i, a * .90);
+                    }
+                }
+            }
+            case "thaw" -> { // Lissandra-style glacial ice tomb ring with 8 erupting 3D ice crystal spires!
+                double r = ClientRoster.number(area, "radius", 3.8);
+                if (warning) {
+                    shockRing(g, floor.add(0, .10, 0), r, .22, ice, deep, a * .92, 34);
+                    shockRing(g, floor.add(0, .12, 0), r * progress, .18, frost, ice, a * .94, 28);
+                } else {
+                    shockRing(g, floor.add(0, .14, 0), r, .30, frost, ice, a * .95, 34);
+                    for (int i = 0; i < 8; i++) {
+                        double ang = i * Math.PI / 4;
+                        Vec3 p = floor.add(Math.cos(ang) * (r * .88), 0, Math.sin(ang) * (r * .88));
+                        iceSpire(g, p, .32, 1.85 + (i % 2) * .45, ang, a * .94);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void drawWarden(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
+                                   Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a,
+                                   int targetId, int serial, float partial) {
+        int sculk = 0x16E8DC, core = 0xCCFFFF, abyss = 0x052830;
+        switch (skill) {
+            case "vibration" -> { // Subtle deep-dark acoustic sonar pulse (80-90% transparent so it never disturbs play)
+                double r = ClientRoster.number(area, "radius", 6.0);
+                double wave = (age * .10) % 1.0;
+                shockRing(g, floor.add(0, .10, 0), r * wave, .14, sculk, abyss, a * (1.0 - wave) * .16, 32);
+            }
+            case "tap" -> { // Skill 1: Stomp windup tremor telegraph -> sculk spike eruption & silence sonar slam on impact!
+                double r = ClientRoster.number(area, "radius", 3.2);
+                if (warning) {
+                    // Synced to Warden raising fists/foot: subtle rising tremor ring, NO premature spikes!
+                    shockRing(g, floor.add(0, .10, 0), r * (.35 + .65 * progress), .14, sculk, abyss, a * .68, 26);
+                    Vec3 chest = actor != null ? actor.getPosition(partial).add(0, 1.45, 0) : floor.add(0, 1.45, 0);
+                    g.ring(chest, fwd, 0.35 + 0.35 * (1.0 - progress), 0.045, tint(core, a * 0.72), 14);
+                } else {
+                    double ext = easeOut(Math.min(1, .35 + age / 4.0));
+                    shockRing(g, floor.add(0, .14, 0), r * ext, .30, core, sculk, a * .95, 30);
+                    for (int i = 0; i < 6; i++) {
+                        double ang = i * Math.PI / 3;
+                        Vec3 p = floor.add(Math.cos(ang) * (r * .72), 0, Math.sin(ang) * (r * .72));
+                        crystal(g, p.add(0, .55, 0), .24, .75, abyss, a * .95, 0);
+                        crystal(g, p.add(0, .65, 0), .14, .45, sculk, a * .88, 2);
+                    }
+                }
+            }
+            case "listen" -> { // Skill 2: Listening crouch sonar ping at caster during windup -> bioluminescent sculk well!
+                double r = ClientRoster.number(area, "radius", 3.0);
+                if (warning) {
+                    Vec3 caster = actor != null ? actor.getPosition(partial).add(0, 0.14, 0) : floor.add(0, 0.14, 0);
+                    shockRing(g, caster, 0.65 + 1.45 * progress, 0.12, sculk, abyss, a * (1.0 - 0.4 * progress) * 0.80, 22);
+                } else {
+                    shockRing(g, floor.add(0, .12, 0), r, .22, sculk, abyss, a * .92, 30);
+                    double pulse = (age * .14) % 1.0;
+                    shockRing(g, floor.add(0, .16, 0), r * pulse, .16, core, sculk, a * (1.0 - pulse) * .90, 26);
+                }
+            }
+            case "pursue" -> { // Skill 3: Outstretched-hand tether lock during windup -> 3D abyssal-cyan linked soul chains yanking ALL qualifying targets!
+                Vec3 actorPos = actor != null ? actor.getPosition(partial) : floor;
+                Vec3 chest = actorPos.add(0, 1.45, 0);
+                Vec3 rHand = actor != null
+                        ? actorPos.add(PlayerActions.weaponOffset(actor.getId(), true, false, partial))
+                        : chest.add(side.scale(0.45)).add(fwd.scale(0.35));
+                Vec3 lHand = actor != null
+                        ? actorPos.add(PlayerActions.weaponOffset(actor.getId(), false, false, partial))
+                        : chest.add(side.scale(-0.45)).add(fwd.scale(0.35));
+                double range = ClientRoster.number(area, "range", 8.0);
+                List<LivingEntity> targets = collectPursueTargets(actor, targetId, serial, range);
+                if (warning) {
+                    double chargeR = 1.15 * (1.0 - 0.65 * progress) + 0.25;
+                    g.ring(chest, fwd, chargeR, 0.055, tint(core, a * 0.86), 18);
+                    g.ring(rHand, fwd, 0.28 + 0.16 * (1.0 - progress), 0.04, tint(sculk, a * 0.84), 12);
+                    g.ring(lHand, fwd, 0.28 + 0.16 * (1.0 - progress), 0.04, tint(sculk, a * 0.84), 12);
+                    double extend = easeOut(unit(progress));
+                    for (int i = 0; i < targets.size(); i++) {
+                        LivingEntity tgt = targets.get(i);
+                        Vec3 dst = tgt.getPosition(partial).add(0, Math.max(0.65, tgt.getBbHeight() * 0.55), 0);
+                        Vec3 hand = i % 2 == 0 ? rHand : lHand;
+                        Vec3 tip = hand.lerp(dst, extend);
+                        if (hand.distanceToSqr(tip) > 0.16) {
+                            chainLinkLine(g, hand, tip, Math.clamp((int) Math.ceil(hand.distanceTo(tip) * 1.6), 3, 10),
+                                    0.085, abyss, sculk, a * 0.78);
+                        }
+                        shockRing(g, tgt.getPosition(partial).add(0, 0.10, 0),
+                                0.55 + 0.45 * (1.0 - progress), 0.10, sculk, abyss, a * 0.72, 16);
+                    }
+                } else {
+                    for (int i = 0; i < targets.size(); i++) {
+                        LivingEntity tgt = targets.get(i);
+                        Vec3 dst = tgt.getPosition(partial).add(0, Math.max(0.65, tgt.getBbHeight() * 0.55), 0);
+                        if (targets.size() == 1) {
+                            int linksR = Math.clamp((int) Math.ceil(rHand.distanceTo(dst) * 2.2), 5, 16);
+                            int linksL = Math.clamp((int) Math.ceil(lHand.distanceTo(dst) * 2.2), 5, 16);
+                            if (rHand.distanceToSqr(dst) > 0.20) chainLinkLine(g, rHand, dst, linksR, 0.125, abyss, sculk, a * 0.96);
+                            if (lHand.distanceToSqr(dst) > 0.20) chainLinkLine(g, lHand, dst, linksL, 0.125, abyss, sculk, a * 0.96);
+                        } else {
+                            Vec3 hand = dst.distanceToSqr(rHand) <= dst.distanceToSqr(lHand) ? rHand : lHand;
+                            int links = Math.clamp((int) Math.ceil(hand.distanceTo(dst) * 2.2), 5, 16);
+                            if (hand.distanceToSqr(dst) > 0.20) chainLinkLine(g, hand, dst, links, 0.13, abyss, sculk, a * 0.96);
+                        }
+                        g.ring(dst, actorPos.subtract(dst).normalize(), 0.42, 0.045, tint(core, a * 0.88), 14);
+                        shockRing(g, tgt.getPosition(partial).add(0, 0.12, 0), 0.75, 0.14, sculk, abyss, a * 0.80, 16);
+                    }
+                    double yankBurst = easeOut(unit(age / 5.0));
+                    shockRing(g, actorPos.add(0, .14, 0), 0.75 + 1.15 * yankBurst, .20, core, sculk, a * (1.0 - 0.35 * yankBurst), 24);
+                }
+            }
+            case "sonic" -> { // Skill 4: Iconic Warden charging chest heart -> piercing concentric sonic-boom blast rings!
+                double len = ClientRoster.number(area, "length", 12.0);
+                double ang = Math.toRadians(ClientRoster.number(area, "angle", 55) * .5);
+                Vec3 chest = floor.add(0, 1.45, 0).add(fwd.scale(.55));
+                if (warning) {
+                    double chargeR = 1.6 * (1.0 - .7 * progress) + .25;
+                    shockRing(g, chest, chargeR, .14, core, sculk, a * .95, 22);
+                    g.line(chest, chest.add(fwd.scale(len * (.2 + .8 * progress))), .08, tint(sculk, a * .65));
+                    shockArc(g, floor.add(0, .10, 0), fwd, side, len, ang, .18, sculk, abyss, a * .78, 18);
+                } else {
+                    sonicBoomRings(g, chest, fwd, side, len, progress, a);
+                }
+            }
+        }
+    }
+
+    private static void drawWither(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
+                                   Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
+                                   double age, double progress, double a, int serial, float partial) {
+        int necro = 0x9C62F2, ash = 0x241E2A, soul = 0xE2C8FF, blueSoul = 0x78E4FF;
+        switch (skill) {
+            case "skull", "chorus_skull" -> { // Skill 1: Sculpted 3D charred Wither Skull / charged Blue Soul-Skull + smooth fading trail along centerline!
+                boolean blue = skill.equals("chorus_skull");
+                if (phase == Wire.CUE_WINDUP) {
+                    Vec3 mouth = actor != null ? actor.getPosition(partial).add(0, 0.75, 0).add(fwd.scale(0.30)) : floor.add(0, 0.75, 0);
+                    g.ring(mouth, fwd, 0.42 * (1.0 - 0.6 * progress) + 0.12, 0.045, tint(blue ? blueSoul : soul, a * 0.85), 14);
+                    return;
+                }
+                if (phase == Wire.CUE_CAST && region == null) return; // Live projectile owns the skull & trail
+                Vec3 pos = region != null ? region.center() : floor.add(0, 0.75, 0);
+                witherSkull3D(g, pos, fwd, blue, age, a);
+                long key = ((long) (actor != null ? actor.getId() : 0) << 32) | (serial & 0xffffffffL) ^ 0x4174L;
+                recordSmoothTrail(key, pos.subtract(fwd.scale(0.24)), blue ? 0.22 : 0.16,
+                        blue ? blueSoul : soul, blue ? 0x1D4E78 : necro, a * 0.85, 0.36);
+            }
+            case "brand" -> { // Skill 2: 3D curved charred-bone ribcage clamp + overhead necrotic X-gag silence seal!
+                if (warning) {
+                    Vec3 mouth = actor != null ? actor.getPosition(partial).add(0, 1.85, 0) : floor.add(0, 1.85, 0);
+                    g.ring(mouth, fwd, 0.55 * (1.0 - 0.55 * progress) + 0.15, 0.04, tint(soul, a * 0.82), 16);
+                } else {
+                    witherRibClamp(g, floor, fwd, side, age, a);
+                }
+            }
+            case "ward" -> { // Skill 3: Interlocking horizontal charred-bone ribcage armor bands + 3 Nether-Star sparks!
+                Vec3 center = (actor != null ? actor.getPosition(partial) : floor).add(0, 1.35, 0);
+                witherRibShield(g, center, age, a);
+            }
+            case "storm" -> { // Skill 4: Brief takeoff ground sigil dissipates cleanly -> unified body-following choir vortex -> detonation nova!
+                double r = ClientRoster.number(area, "radius", 4.0);
+                Vec3 bodyFloor = actor != null ? actor.getPosition(partial).add(0, 0.06, 0) : floor;
+                if (warning) {
+                    // Phase 1 (0..10 ticks = 0.5s): Takeoff ground sigil expands & completely dissipates BEFORE body choir settles!
+                    if (age < 10.0) {
+                        double t = unit(age / 10.0);
+                        double gAlpha = a * (1.0 - t) * (1.0 - t);
+                        if (gAlpha > 0.02) {
+                            shockRing(g, bodyFloor.add(0, 0.06, 0), r * (0.35 + 0.65 * easeOut(t)), 0.24 * (1.0 - 0.5 * t), soul, necro, gAlpha, 30);
+                        }
+                    }
+                    // Phase 2 (age >= 7 ticks): Unified body-following choir vortex (everything moves with Wither!)
+                    if (age >= 7.0) {
+                        double fadeIn = easeOut(unit((age - 7.0) / 5.0));
+                        witherChoirVortex(g, bodyFloor, r, age, progress, a * fadeIn);
+                    }
+                } else {
+                    // Phase 3: Terminal Choir Detonation Nova!
+                    double t = unit(age / 7.0);
+                    double ext = easeOut(t);
+                    shockRing(g, bodyFloor.add(0, 0.18, 0), r * (0.25 + 0.85 * ext), 0.38 * (1.0 - 0.4 * t), soul, necro, a * (1.0 - 0.4 * t), 36);
+                    shockRing(g, bodyFloor.add(0, 0.85, 0), r * (0.20 + 0.72 * ext), 0.22 * (1.0 - 0.5 * t), blueSoul, necro, a * (1.0 - 0.5 * t), 28);
+                    // 8 charred-bone rib shards blasting radially outward
+                    for (int i = 0; i < 8; i++) {
+                        double ang = i * Math.PI * 0.25;
+                        Vec3 rad = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                        Vec3 tang = new Vec3(-rad.z, 0, rad.x);
+                        Vec3 sp = bodyFloor.add(rad.scale(r * (0.25 + 0.75 * ext))).add(0, 0.65 + 0.55 * Math.sin(t * Math.PI), 0);
+                        fistBox(g, sp, rad, tang, UP, 0.10, 0.28, 0.12, 0x16121C, 0x2E283A, 0x4E445E, a * (1.0 - 0.6 * t));
+                    }
+                }
+            }
+        }
+    }
+
+    private static void drawWitherSkeleton(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
+                                           Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
+                                           double age, double progress, double a, int flags, int targetId, int serial, float partial) {
+        int ember = 0xFF5A2A, ash = 0x221E24, bright = 0xFFD0A8;
+        switch (skill) {
+            case "edge" -> { // Skill 1: Telegraph ring during 7-tick coil windup -> blazing 360° sword wave ONLY on actual swing!
+                double r = ClientRoster.number(area, "radius", 3.5);
+                double innerR = ClientRoster.number(area, "innerRadius", 1.5);
+                if (warning) {
+                    // Subtle outer/inner ring telegraph — ZERO sword wave before the swing!
+                    shockRing(g, floor.add(0, .10, 0), r, .14, ember, ash, a * .62, 32);
+                    shockRing(g, floor.add(0, .10, 0), innerR, .10, ember, ash, a * .48, 24);
+                    shockRing(g, floor.add(0, .12, 0), innerR + (r - innerR) * progress, .12, bright, ember, a * .72, 28);
+                } else {
+                    Vec3 mid = floor.add(0, 1.12, 0);
+                    double sweepEnd = -Math.PI + Math.PI * 2.0 * easeOut(unit(age / 3.5));
+                    slashRibbon(g, mid, fwd, side, r * .95, .64, -Math.PI, sweepEnd, .10, ember, bright, a * .95, 28);
+                    shockRing(g, floor.add(0, .12, 0), r, .24, bright, ember, a * .92, 32);
+                    shockRing(g, floor.add(0, .12, 0), innerR, .14, ember, ash, a * .70, 24);
+                }
+            }
+            case "sidestep", "parry_counter" -> { // Skill 2: Defensive parry crescent / counter cleave
+                Vec3 mid = floor.add(0, 1.15, 0);
+                double reach = skill.equals("parry_counter") ? 3.4 : 1.45;
+                slashRibbon(g, mid, fwd, side, reach, .52, -1.2, 1.2, .18, ember, bright, a * .95, 18);
+                shockArc(g, floor.add(0, .12, 0), fwd, side, reach, 1.1, .22, bright, ember, a * .90, 18);
+            }
+            case "scabbard" -> { // Skill 3: Dynamic dash wake attached to caster during travel -> fiery landing cleave burst!
+                if (warning) {
+                    // During 7-tick dash travel: record sleek ember thrust trail following the dashing skeleton!
+                    Vec3 pos = actor != null ? actor.getPosition(partial).add(0, 1.05, 0) : floor.add(0, 1.05, 0);
+                    long key = ((long) (actor != null ? actor.getId() : 0) << 32) | (serial & 0xffffffffL) ^ 0x5CABBL;
+                    recordTrail(key, pos, 0.28, bright, ember, a * 0.90, 0.34);
+                    g.line(pos.subtract(fwd.scale(0.3)), pos.add(fwd.scale(1.45)), 0.06, tint(bright, a * 0.92));
+                    g.line(pos.subtract(fwd.scale(0.2)), pos.add(fwd.scale(1.55)), 0.13, tint(ember, a * 0.65));
+                } else {
+                    // Landing sweep burst
+                    double r = ClientRoster.number(area, "radius", 2.6);
+                    Vec3 mid = floor.add(0, 1.08, 0);
+                    slashRibbon(g, mid, fwd, side, r * .92, .56, -1.5, 1.5, .14, ember, bright, a * .94, 20);
+                    shockRing(g, floor.add(0, .12, 0), r * easeOut(unit(.35 + age / 4.0)), .26, bright, ember, a * .92, 26);
+                }
+            }
+            case "sentence" -> { // Skill 4: Enlarged obsidian-ember held sword on caster -> giant Executioner Greatsword descends at locked enemy target!
+                if (phase == Wire.CUE_WINDUP || (phase == Wire.CUE_CAST && region == null)) {
+                    // Caster-side ONLY: NEVER draw an overhead execution sword above Wither Skeleton's head!
+                    if (actor != null) {
+                        double auraAlpha = phase == Wire.CUE_WINDUP ? a * Math.min(1.0, 0.35 + 0.85 * progress) : a * (1.0 - 0.45 * progress);
+                        witherSkeletonHeldBladeAura(g, actor, age, auraAlpha, partial);
+                        if (!warning || progress >= 0.40) {
+                            double p = warning ? unit((progress - 0.40) / 0.60) : 1.0;
+                            Vec3 feet = actor.getPosition(partial).add(0, 0.08, 0).add(fwd.scale(0.55));
+                            shockRing(g, feet, 0.45 + 1.15 * easeOut(p), 0.16 * (1.0 - 0.4 * p), bright, ember, a * 0.88, 20);
+                            Entity tgt = Minecraft.getInstance().level != null && targetId >= 0
+                                    ? Minecraft.getInstance().level.getEntity(targetId) : null;
+                            if (tgt != null && tgt.isAlive()) {
+                                Vec3 tgtFeet = tgt.getPosition(partial).add(0, 0.08, 0);
+                                Vec3 head = feet.lerp(tgtFeet, easeOut(p));
+                                g.line(feet, head, 0.10, tint(ember, a * 0.82));
+                                g.line(feet.add(0, 0.02, 0), head.add(0, 0.02, 0), 0.04, tint(0x6EEAE2, a * 0.85));
+                            }
+                        }
+                    }
+                    return;
+                }
+                if (region == null && (flags & Wire.CUE_TERMINAL) == 0) return;
+                // Locked target region (or terminal residue at locked target's final impact spot): giant Executioner Greatsword!
+                if (warning) {
+                    targetBullseye(g, floor, age, ember, bright, a * .95);
+                    if (progress >= 0.38) {
+                        double appear = unit((progress - 0.38) / 0.62);
+                        executionBlade(g, floor, fwd, side, appear * 0.24, age, a * easeOut(Math.min(1.0, appear * 2.2)));
+                    }
+                } else {
+                    double drop = (flags & Wire.CUE_TERMINAL) != 0 ? 1.0 : Math.min(1.0, 0.24 + age / 3.0);
+                    executionBlade(g, floor, fwd, side, drop, age, a);
+                    if ((flags & Wire.CUE_TERMINAL) == 0 || progress < 0.45) {
+                        shockRing(g, floor.add(0, .14, 0), 2.5 * easeOut(Math.min(1, .35 + age / 4.0)), .34, bright, ember, a * .96, 28);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void witherSkeletonHeldBladeAura(GpuSkillFx.Geometry g, Entity actor, double age, double a, float partial) {
+        if (a < 0.02 || g.quads.size() >= g.limit) return;
+        boolean right = !(actor instanceof net.minecraft.world.entity.LivingEntity living)
+                || living.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        Vec3 pos = actor.getPosition(partial);
+        Vec3 hilt = pos.add(PlayerActions.weaponOffset(actor.getId(), right, false, partial));
+        Vec3 rawTip = pos.add(PlayerActions.weaponOffset(actor.getId(), right, true, partial));
+        Vec3 bladeDir = rawTip.subtract(hilt);
+        if (bladeDir.lengthSqr() < 1e-5) return;
+        Vec3 fwd = bladeDir.normalize();
+        Vec3 side = fwd.cross(UP);
+        if (side.lengthSqr() < 1e-5) side = new Vec3(1, 0, 0);
+        else side = side.normalize();
+        Vec3 up = side.cross(fwd).normalize();
+        Vec3 tip = hilt.add(bladeDir.scale(1.78));
+        // Dark-obsidian sheath flanking the enlarged blade (material=0 matte obsidian) + blazing soul-ember aura!
+        int obsDark = tint(0x130F18, a * 0.92), obsLit = tint(0x2B2434, a * 0.90);
+        Vec3 mid = hilt.lerp(tip, 0.55);
+        double wH = 0.095, wM = 0.125;
+        g.surface(hilt.subtract(side.scale(wH)), hilt.add(side.scale(wH)),
+                mid.add(side.scale(wM)), mid.subtract(side.scale(wM)), obsDark, 0);
+        g.surface(mid.subtract(side.scale(wM)), mid.add(side.scale(wM)),
+                tip, tip, obsLit, 0);
+        g.surface(hilt.subtract(up.scale(wH)), hilt.add(up.scale(wH)),
+                mid.add(up.scale(wM)), mid.subtract(up.scale(wM)), obsLit, 0);
+        g.surface(mid.subtract(up.scale(wM)), mid.add(up.scale(wM)),
+                tip, tip, obsDark, 0);
+        // Blazing soul-ember core + cyan soul-fire edge wisps wrapping hilt -> tip
+        g.line(hilt, tip, 0.055, tint(0xFF5A2A, a * 0.92));
+        g.line(hilt.lerp(tip, 0.12), tip, 0.025, tint(0xFFD0A8, a * 0.95));
+        for (int i = 0; i < 3 && g.quads.size() < g.limit; i++) {
+            double ang0 = age * 0.45 + i * Math.PI * 2.0 / 3.0;
+            Vec3 prev = null;
+            for (int s = 0; s <= 5; s++) {
+                double f = s / 5.0;
+                double ang = ang0 + f * 3.8;
+                double rad = 0.14 * Math.sin(f * Math.PI) + 0.04;
+                Vec3 pt = hilt.lerp(tip, f).add(side.scale(Math.cos(ang) * rad)).add(up.scale(Math.sin(ang) * rad));
+                if (prev != null) {
+                    g.line(prev, pt, 0.026, tint(i == 0 ? 0x6EEAE2 : 0xFF5A2A, a * (0.55 + 0.4 * f)));
+                }
+                prev = pt;
+            }
+        }
+    }
+
+    private static void drawZombie(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
+                                   Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a, float partial) {
+        int rot = 0x5E8A38, dark = 0x26341E, bone = 0xC8CCA8;
+        int blood = 0xB81822, bloodBright = 0xE63038, bloodDark = 0x42060A;
+        switch (skill) {
+            case "lunge" -> { // Skill 1 (破障尸噬): twin outward-tearing claw gouges + splintered wooden door planks bursting left & right!
+                double r = ClientRoster.number(area, "radius", 2.4);
+                Vec3 mid = floor.add(0, 1.05, 0);
+                double t = unit(age / 7.0);
+                // Opposing outward-ripping claw slashes (left rips left, right rips right)
+                slashRibbon(g, mid.add(fwd.scale(0.55)), fwd, side, r * 0.78, 0.42, -1.15, -0.05, 0.22, rot, bone, a * 0.92, 12);
+                slashRibbon(g, mid.add(fwd.scale(0.55)), fwd, side, r * 0.78, 0.42, 0.05, 1.15, -0.22, rot, bone, a * 0.92, 12);
+                // 6 splintered dark-oak wood plank shards ripping outward to match the door-breaking icon
+                for (int i = 0; i < 6; i++) {
+                    int s = (i & 1) == 0 ? 1 : -1;
+                    int tier = i / 2;
+                    double spread = (0.45 + 1.45 * easeOut(t)) * (0.75 + 0.25 * tier);
+                    double h = 0.75 + 0.35 * tier + 0.65 * Math.sin(t * Math.PI) - 0.55 * t * t;
+                    Vec3 plankPos = floor.add(fwd.scale(0.65 + 0.55 * t)).add(side.scale(s * spread)).add(0, Math.max(0.15, h), 0);
+                    stoneSlab(g, plankPos, fwd, side, 0.14, 0.48, s * (0.35 + t * 0.8), 0x3D2614, 0x6B4423, a * (1.0 - 0.55 * t));
+                }
+                shockRing(g, floor.add(0, 0.10, 0), r * easeOut(Math.min(1.0, 0.35 + age / 3.5)), 0.18, bone, rot, a * 0.84, 22);
+            }
+            case "rend" -> { // Skill 2 (掘墓鬼爪): Blood-sacrifice ritual! Cuts self -> blood drips to feet -> slams ground -> bloody hands erupt!
+                double r = ClientRoster.number(area, "radius", 1.8);
+                if (warning) {
+                    double p = unit(progress);
+                    // 1. Caster life-payment VFX (self-cut, blood dripping to feet, ground slam)
+                    if (actor != null) {
+                        Vec3 casterFeet = actor.getPosition(partial).add(0, 0.06, 0);
+                        Vec3 wristPos = casterFeet.add(0, 1.12, 0).add(fwd.scale(0.32));
+                        // Self-cut crimson flash across forearm (0..0.46)
+                        if (p < 0.52) {
+                            double cutT = unit(p / 0.46);
+                            double cutAlpha = a * Math.sin(cutT * Math.PI);
+                            g.line(wristPos.subtract(side.scale(0.28)).add(0, 0.16, 0),
+                                    wristPos.add(side.scale(0.28)).add(0, -0.14, 0), 0.055, tint(bloodBright, cutAlpha));
+                            g.line(wristPos.subtract(side.scale(0.24)).add(0, 0.14, 0),
+                                    wristPos.add(side.scale(0.24)).add(0, -0.12, 0), 0.024, tint(0xFFFFFF, cutAlpha * 0.75));
+                        }
+                        // Blood droplets dripping from cut forearm down to the zombie's feet (0.18..0.85)
+                        if (p > 0.15 && p < 0.88) {
+                            for (int d = 0; d < 5; d++) {
+                                double dropT = ((p - 0.15) * 2.2 + d * 0.21) % 1.0;
+                                double dropY = 1.10 * (1.0 - dropT * dropT) + 0.06;
+                                double offX = Math.sin(d * 2.3) * 0.16;
+                                double offZ = Math.cos(d * 2.3) * 0.16;
+                                Vec3 dp = casterFeet.add(fwd.scale(0.28)).add(offX, dropY, offZ);
+                                g.line(dp.add(0, 0.14, 0), dp, 0.042, tint(bloodBright, a * 0.95));
+                            }
+                            // Expanding dark blood puddle pooling at the zombie's feet
+                            double poolR = 0.22 + 0.52 * easeOut(unit((p - 0.20) / 0.55));
+                            shockRing(g, casterFeet, poolR, 0.12, blood, bloodDark, a * 0.88, 16);
+                        }
+                        // Ground slam crimson ripple + subterranean blood vein rushing to target zone (0.70..1.0)
+                        if (p > 0.70) {
+                            double slamT = unit((p - 0.70) / 0.30);
+                            shockRing(g, casterFeet, 0.35 + 1.05 * easeOut(slamT), 0.16, bloodBright, blood, a * (1.0 - 0.3 * slamT), 18);
+                            Vec3 veinHead = casterFeet.lerp(floor, easeOut(slamT));
+                            g.line(casterFeet.add(0, 0.05, 0), veinHead.add(0, 0.05, 0), 0.09, tint(blood, a * 0.86));
+                            g.line(casterFeet.add(0, 0.06, 0), veinHead.add(0, 0.06, 0), 0.035, tint(bloodBright, a * 0.92));
+                        }
+                    }
+                    // 2. Target-zone blood-red warning perimeter + dark crimson cracks (ZERO green!)
+                    shockRing(g, floor.add(0, 0.09, 0), r, 0.16, blood, bloodDark, a * 0.88, 24);
+                    shockRing(g, floor.add(0, 0.11, 0), r * Math.max(0.18, 1.0 - p), 0.12, bloodBright, blood, a * 0.90, 20);
+                } else {
+                    // 6 sculpted 3D blood-drenched undead hands bursting from the blood-cracked earth & curling inward!
+                    double curl = easeOut(Math.min(1.0, age / 5.0));
+                    for (int i = 0; i < 6; i++) {
+                        double ang = i * Math.PI / 3.0;
+                        Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                        bloodGraveHand(g, floor.add(radial.scale(r * 0.85)), radial.scale(-1), 1.48 * (0.42 + 0.58 * curl), curl, a);
+                    }
+                    // Crimson blood droplets splashing upward from the eruption
+                    double bt = unit(age / 7.5);
+                    for (int i = 0; i < 8; i++) {
+                        double ang = i * Math.PI * 0.25 + 0.4;
+                        double bh = 1.45 * Math.sin(bt * Math.PI);
+                        Vec3 bp = floor.add(Math.cos(ang) * r * 0.72 * bt, 0.15 + bh, Math.sin(ang) * r * 0.72 * bt);
+                        g.line(bp.add(0, 0.16, 0), bp, 0.048, tint(bloodBright, a * (1.0 - bt * 0.6)));
+                    }
+                    shockRing(g, floor.add(0, 0.12, 0), r, 0.22, bloodBright, blood, a * 0.92, 24);
+                }
+            }
+            case "ironhide" -> { // Skill 3: Rugged hardened iron-wood armor plates & chains orbiting body
+                for (int i = 0; i < 4; i++) {
+                    double ang = age * 0.22 + i * Math.PI * 0.5;
+                    Vec3 p = floor.add(Math.cos(ang) * 0.96, 0.88, Math.sin(ang) * 0.96);
+                    stoneSlab(g, p, new Vec3(Math.cos(ang), 0, Math.sin(ang)), new Vec3(-Math.sin(ang), 0, Math.cos(ang)),
+                            0.48, 0.76, 0, dark, rot, a * 0.92);
+                }
+                g.ring(floor.add(0, 0.10, 0), UP, 1.05, 0.08, tint(bone, a * 0.72), 20);
+            }
+            case "carrion" -> { // Skill 4: Grave-soil undead horde march lane (pointed LOL chevron) + rising undead hands!
+                double len = ClientRoster.number(area, "length", 6.5);
+                double halfW = ClientRoster.number(area, "radius", 0.8);
+                double ext = warning ? 0.22 + 0.78 * progress : easeOut(Math.min(1.0, 0.3 + age / 5.0));
+                energyLane(g, floor, fwd, side, len * ext, halfW, 0.16, dark, rot, bone, a * 0.90);
+                if (!warning) {
+                    for (int i = 1; i <= 3; i++) {
+                        Vec3 p = floor.add(fwd.scale(len * ext * (i / 3.4)));
+                        graveHand(g, p.add(side.scale((i & 1) == 0 ? halfW * 0.75 : -halfW * 0.75)), fwd, 1.35, 0.65, a * 0.94);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void drawZombifiedPiglin(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
+                                            Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
+                                            double age, double progress, double a, int flags, int targetId, float partial) {
+        int blood = 0xE83238, gold = 0xF5B82E, bright = 0xFFE6A8, dark = 0x260A0E;
+        switch (skill) {
+            case "sword" -> { // Skill 1 (讨债重斩): Heavy blood-gold cleaver cone slash (caster-only; NO per-hit fan!)
+                double len = ClientRoster.number(area, "length", 3.6);
+                double ang = Math.toRadians(ClientRoster.number(area, "angle", 80) * 0.5);
+                Vec3 mid = floor.add(0, 1.1, 0);
+                slashRibbon(g, mid, fwd, side, len * 0.94, 0.58, -ang, ang, 0.14, gold, bright, a, 18);
+                slashRibbon(g, mid.add(0, 0.14, 0), fwd, side, len * 0.84, 0.36, -ang, ang, -0.10, blood, gold, a * 0.86, 16);
+                shockArc(g, floor.add(0, 0.12, 0), fwd, side, len, ang, 0.20, bright, blood, a * 0.88, 18);
+            }
+            case "rally" -> { // Skill 2 (赤目怒嚎): Roaring crimson-gold blood-feud taunt shockwave
+                double r = ClientRoster.number(area, "radius", 4.5);
+                double ext = easeOut(Math.min(1.0, 0.3 + age / 4.5));
+                shockRing(g, floor.add(0, 0.14, 0), r * ext, 0.30, bright, blood, a * 0.94, 34);
+                pillar(g, floor, 0.68, 2.5, dark, blood, gold, a * 0.78);
+            }
+            case "drag" -> { // Skill 3 (索命金链): Real 3D interlocking metal chain attached hand -> live pulled target!
+                Vec3 hand = null;
+                if (actor != null) {
+                    hand = PlayerActions.castOrigin(actor.getId(), "zombified_piglin", "drag", "hand", actor.getPosition(partial), partial);
+                    if (hand == null) hand = actor.getPosition(partial).add(0, 1.12, 0);
+                } else {
+                    hand = floor.add(0, 1.12, 0);
+                }
+                Entity targetEntity = null;
+                var level = Minecraft.getInstance().level;
+                if (level != null && targetId >= 0) targetEntity = level.getEntity(targetId);
+
+                Vec3 chainEnd = null;
+                if (targetEntity != null && targetEntity.isAlive()) {
+                    // Live target torso: chain progressively shortens and terminates cleanly at the target as it reels in!
+                    chainEnd = targetEntity.getPosition(partial).add(0, Math.max(0.75, targetEntity.getBbHeight() * 0.55), 0);
+                } else if (actor != null && floor.distanceToSqr(actor.getPosition(partial)) > 1.2 * 1.2) {
+                    // Fallback to world-space cast target if entity reference is missing, retracting smoothly toward hand
+                    double reel = easeOut(unit(age / 12.0));
+                    chainEnd = floor.add(0, 0.95, 0).lerp(hand.add(fwd.scale(1.1)), reel);
+                }
+                if (chainEnd != null && hand.distanceToSqr(chainEnd) > 0.25 * 0.25) {
+                    // Slight sag on throw, pulling taut during reel-in
+                    double sag = 0.32 * (1.0 - easeOut(unit(age / 5.0))) + 0.04;
+                    metalChain3D(g, hand, chainEnd, 0.36, sag, 0x3A2A16, 0xB88A2C, 0xFFE29A, a * 0.98);
+                }
+            }
+            case "warrant" -> { // Skill 4 (血债屠营阵): Windup 0->R grudge runes & rising embers -> live-follow spin ribbons -> decelerating recovery cleave!
+                double r = ClientRoster.number(area, "radius", 4.0);
+                Vec3 liveFloor = actor != null ? actor.getPosition(partial).add(0, 0.06, 0) : floor;
+                if (warning) {
+                    // Windup: crimson-gold grudge runes ignite outward (0 -> R) and spiral embers rise into the coiled blade!
+                    double grow = easeOut(unit(progress));
+                    double growR = Math.max(0.25, r * grow);
+                    shockRing(g, liveFloor.add(0, 0.06, 0), growR, 0.16, gold, blood, a * 0.85, 28);
+                    for (int i = 0; i < 6; i++) {
+                        double ang = i * Math.PI / 3.0 + progress * 0.35;
+                        Vec3 ray = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                        g.line(liveFloor.add(0, 0.05, 0), liveFloor.add(ray.scale(growR)).add(0, 0.05, 0), 0.045, tint(gold, a * 0.78));
+                    }
+                    Vec3 bladeTarget = actor != null
+                            ? actor.getPosition(partial).add(PlayerActions.weaponOffset(actor.getId(), true, true, partial))
+                            : liveFloor.add(0, 1.1, 0);
+                    for (int i = 0; i < 8; i++) {
+                        double spiralT = (progress * 1.4 + i * 0.125) % 1.0;
+                        double ang = i * Math.PI * 0.25 + spiralT * Math.PI * 2.2;
+                        double rad = (1.0 - spiralT * 0.72) * Math.max(0.75, growR * 0.78);
+                        Vec3 groundPt = liveFloor.add(Math.cos(ang) * rad, 0.06, Math.sin(ang) * rad);
+                        Vec3 emberPos = groundPt.lerp(bladeTarget, ease(spiralT));
+                        Vec3 prevPos = groundPt.lerp(bladeTarget, Math.max(0.0, ease(spiralT) - 0.12));
+                        g.line(prevPos, emberPos, 0.036, tint((i & 1) == 0 ? bright : blood, a * (0.45 + 0.55 * spiralT)));
+                    }
+                    return;
+                }
+                if (phase == Wire.CUE_CAST && region == null) return; // Active spin VFX is driven by live follow region / terminal residue
+                if ((flags & Wire.CUE_TERMINAL) != 0) {
+                    // Recovery tail: decelerating final outward blood-gold cleave shockwave as ground sigil fades smoothly
+                    double recT = unit(progress);
+                    double expand = easeOut(recT);
+                    double decelYaw = -age * 0.62 * (1.0 - 0.55 * expand);
+                    Vec3 recFwd = new Vec3(Math.cos(decelYaw), 0, Math.sin(decelYaw));
+                    Vec3 recSide = rightOf(recFwd);
+                    slashRibbon(g, liveFloor.add(0, 1.06, 0), recFwd, recSide, r * (0.94 + 0.18 * expand), 0.36 * (1.0 - 0.5 * recT),
+                            -1.45, 0.35, 0.05, gold, bright, a * 0.85, 16);
+                    shockRing(g, liveFloor.add(0, 0.10, 0), r * (0.72 + 0.42 * expand), 0.26 * (1.0 - 0.45 * recT), bright, blood, a * 0.88, 32);
+                    return;
+                }
+                // Active 360° whirlwind spin: live body spin + twin crimson-gold helical blade ribbons connected to ground rim!
+                double spin = -age * 0.62;
+                Vec3 spinFwd = new Vec3(Math.cos(spin), 0, Math.sin(spin));
+                Vec3 spinSide = rightOf(spinFwd);
+                double fadeEnv = region != null && region.remaining() <= 8 ? Math.clamp(region.remaining() / 8.0, 0.15, 1.0) : 1.0;
+                double va = a * fadeEnv;
+                slashRibbon(g, liveFloor.add(0, 1.08, 0), spinFwd, spinSide, r * 0.92, 0.44, -1.35, 0.25, 0.06, gold, bright, va * 0.88, 18);
+                slashRibbon(g, liveFloor.add(0, 1.18, 0), spinFwd.scale(-1), spinSide.scale(-1), r * 0.82, 0.32, -1.15, 0.15, -0.06, blood, gold, va * 0.70, 16);
+                // Helical ribbons connecting spinning blades cleanly down to the moving ground arena rim
+                for (int arm = 0; arm < 2; arm++) {
+                    double baseAng = spin + arm * Math.PI;
+                    Vec3 prevPt = null;
+                    for (int s = 0; s <= 6; s++) {
+                        double frac = s / 6.0;
+                        double h = 1.12 * (1.0 - frac) + 0.10 * frac;
+                        double rad = r * (0.62 + 0.36 * frac);
+                        double theta = baseAng - frac * 1.05;
+                        Vec3 pt = liveFloor.add(Math.cos(theta) * rad, h, Math.sin(theta) * rad);
+                        if (prevPt != null) {
+                            g.line(prevPt, pt, 0.055 * (1.0 - 0.35 * frac), tint(arm == 0 ? gold : blood, va * 0.78));
+                            g.line(prevPt, pt, 0.022, tint(bright, va * 0.72));
+                        }
+                        prevPt = pt;
+                    }
+                }
+                shockRing(g, liveFloor.add(0, 0.08, 0), r, 0.20, gold, blood, va * 0.82, 32);
+            }
+        }
+    }
+
+    private static List<LivingEntity> collectPursueTargets(Entity actor, int targetId, int serial, double range) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || actor == null) return List.of();
+        if (pursueWorld != level) {
+            PURSUE_TARGETS.clear();
+            pursueWorld = level;
+        }
+        long key = ((long) actor.getId() << 32) | (serial & 0xffffffffL);
+        Set<Integer> synced = PURSUE_TARGETS.get(key);
+        Set<Integer> found = new LinkedHashSet<>();
+        List<LivingEntity> result = new ArrayList<>();
+        if (targetId >= 0 && level.getEntity(targetId) instanceof LivingEntity primary
+                && primary != actor && primary.isAlive() && !primary.isSpectator() && !(primary instanceof ArmorStand)
+                && !actor.isAlliedTo(primary)) {
+            found.add(primary.getId());
+            result.add(primary);
+        }
+        if (synced != null) {
+            for (int id : synced) {
+                if (found.contains(id)) continue;
+                if (level.getEntity(id) instanceof LivingEntity e && e != actor && e.isAlive()
+                        && !e.isSpectator() && !(e instanceof ArmorStand) && !actor.isAlliedTo(e)) {
+                    found.add(id);
+                    result.add(e);
+                }
+            }
+        }
+        double scanR = Math.max(8.5, range + 1.0);
+        for (Entity raw : level.getEntities(actor, actor.getBoundingBox().inflate(scanR))) {
+            if (!(raw instanceof LivingEntity e) || e == actor || !e.isAlive() || e.isSpectator()
+                    || e instanceof ArmorStand || actor.isAlliedTo(e) || found.contains(e.getId())) continue;
+            if (e.position().subtract(actor.position()).horizontalDistanceSqr() > scanR * scanR) continue;
+            if (ClientStatusCounts.privateCount(e.getId(), "sculk_echo") >= 2) {
+                found.add(e.getId());
+                result.add(e);
+            }
+        }
+        result.sort(Comparator.comparingDouble(e -> e.distanceToSqr(actor)));
+        return result;
+    }
+
+    private static void recordPursueImpact(Entity actor, int serial, Vec3 floor) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || actor == null) return;
+        if (pursueWorld != level) {
+            PURSUE_TARGETS.clear();
+            pursueWorld = level;
+        }
+        LivingEntity best = null;
+        double bestDist = 2.0 * 2.0;
+        for (Entity raw : level.getEntities(actor, new net.minecraft.world.phys.AABB(floor, floor).inflate(2.0))) {
+            if (!(raw instanceof LivingEntity e) || e == actor || !e.isAlive() || e.isSpectator()
+                    || e instanceof ArmorStand || actor.isAlliedTo(e)) continue;
+            double d = e.position().subtract(floor).horizontalDistanceSqr();
+            if (d < bestDist) {
+                bestDist = d;
+                best = e;
+            }
+        }
+        if (best == null) return;
+        long key = ((long) actor.getId() << 32) | (serial & 0xffffffffL);
+        if (!PURSUE_TARGETS.containsKey(key) && PURSUE_TARGETS.size() >= 64) {
+            PURSUE_TARGETS.remove(PURSUE_TARGETS.keySet().iterator().next());
+        }
+        PURSUE_TARGETS.computeIfAbsent(key, ignored -> new LinkedHashSet<>()).add(best.getId());
+    }
+
+    private static void drawImpact(GpuSkillFx.Geometry g, String hero, String skill, Vec3 floor, Entity actor, double age, double a, int targetId, int serial, float partial) {
+        // Small, crisp on-body hit feedback (no oversized ground rings or duplicate skill shapes!)
+        if (hero.equals("spider")) {
+            double t = unit(age / 6.0);
+            Vec3 chest = floor.add(0, 0.90, 0);
+            double fade = a * (1.0 - t * 0.65);
+            if (skill.equals("spool")) {
+                var level = Minecraft.getInstance().level;
+                int resolvedTarget = targetId >= 0 ? targetId : (actor != null ? ClientStatusCounts.cueTarget(actor.getId(), serial, -1) : -1);
+                Entity targetEnt = (level != null && resolvedTarget >= 0) ? level.getEntity(resolvedTarget) : null;
+                boolean allyPull = actor != null && targetEnt != null && actor.isAlliedTo(targetEnt);
+                int sheenCol = allyPull ? 0x9EFFCA : 0xD4DCE6;
+                if (targetEnt != null && targetEnt.isAlive()) {
+                    chest = targetEnt.getPosition(partial).add(0, Math.min(1.0, targetEnt.getBbHeight() * 0.55), 0);
+                }
+                // Visualize the attached silk tether/pull strand from spider's spinneret to the hit target!
+                if (actor != null) {
+                    Vec3 spin = actor.getPosition(partial).add(0, 0.52, 0);
+                    silkStrand3D(g, spin, chest, 0.08 * (1.0 - t * 0.5), 0.028, 0.04, age, 0xF5F6FA, sheenCol, fade, 10);
+                }
+                g.ring(chest, UP, 0.36 + 0.14 * (1.0 - t), 0.032, tint(0xF5F6FA, fade), 14);
+                g.ring(chest.add(0, 0.14, 0), new Vec3(0.4, 0.9, 0.1).normalize(), 0.38, 0.024, tint(sheenCol, fade * 0.8), 14);
+                return;
+            }
+            double len = 0.28 + 0.24 * easeOut(t);
+            g.line(chest.add(-len, len * 0.5, 0), chest.add(len, -len * 0.5, 0), 0.042, tint(0xD8263C, fade));
+            g.ring(chest, UP, 0.22 + 0.26 * easeOut(t), 0.032, tint(0xF5F6FA, fade * 0.82), 14);
+            return;
+        }
+        if (hero.equals("spider_jockey")) {
+            double t = unit(age / 5.5);
+            Vec3 chest = floor.add(0, 0.92, 0);
+            double fade = a * (1.0 - t * 0.70);
+            g.ring(chest, UP, 0.24 + 0.26 * easeOut(t), 0.034, tint(0xF4F3F0, fade * 0.88), 14);
+            g.ring(chest.add(0, 0.12, 0), UP, 0.18 + 0.20 * easeOut(t), 0.026, tint(0xCC2E46, fade * 0.78), 12);
+            return;
+        }
+        if (hero.equals("zombified_piglin")) {
+            double t = unit(age / 5.0);
+            Vec3 chest = floor.add(0, 0.95, 0);
+            double len = 0.32 + 0.26 * easeOut(t);
+            double fade = a * (1.0 - t * 0.75);
+            g.line(chest.add(-len, len * 0.65, 0), chest.add(len, -len * 0.65, 0), 0.048 * (1.0 - 0.4 * t), tint(0xFFE6A8, fade));
+            g.line(chest.add(0, len * 0.65, -len), chest.add(0, -len * 0.65, len), 0.042 * (1.0 - 0.4 * t), tint(0xE83238, fade));
+            g.ring(chest, UP, 0.22 + 0.24 * easeOut(t), 0.035, tint(0xF5B82E, fade * 0.85), 14);
+            return;
+        }
+        if (hero.equals("zombie")) {
+            double t = unit(age / 5.0);
+            Vec3 chest = floor.add(0, 0.95, 0);
+            boolean bloodSkill = skill.equals("rend");
+            int cCore = bloodSkill ? 0xE63038 : 0xC8CCA8;
+            int cOuter = bloodSkill ? 0x8A1018 : 0x5E8A38;
+            double len = 0.28 + 0.24 * easeOut(t);
+            double fade = a * (1.0 - t * 0.75);
+            g.line(chest.add(-len, len * 0.5, 0), chest.add(len, -len * 0.5, 0), 0.044, tint(cCore, fade));
+            g.ring(chest, UP, 0.20 + 0.22 * easeOut(t), 0.032, tint(cOuter, fade * 0.85), 14);
+            return;
+        }
+        if (hero.equals("slime")) {
+            double t = unit(age / 5.0);
+            Vec3 chest = floor.add(0, 0.85, 0);
+            double fade = a * (1.0 - t * 0.75);
+            g.ring(chest, UP, 0.22 + 0.28 * easeOut(t), 0.04, tint(0xB8FF9E, fade), 14);
+            return;
+        }
+        if (hero.equals("warden")) {
+            if (skill.equals("pursue")) recordPursueImpact(actor, serial, floor);
+            // Crisp on-body acoustic shockwave burst (NO triangle/cone range on target model!)
+            double t = unit(age / 5.5);
+            Vec3 chest = floor.add(0, 0.95, 0);
+            double fade = a * (1.0 - t * 0.72);
+            g.ring(chest, UP, 0.26 + 0.34 * easeOut(t), 0.042, tint(0x16E8DC, fade), 16);
+            g.ring(chest.add(0, 0.14, 0), UP, 0.18 + 0.24 * easeOut(t), 0.026, tint(0xCCFFFF, fade * 0.85), 14);
+            return;
+        }
+        if (hero.equals("stray")) {
+            double t = unit(age / 5.0);
+            Vec3 chest = floor.add(0, 0.95, 0);
+            double len = 0.26 + 0.22 * easeOut(t);
+            double fade = a * (1.0 - t * 0.75);
+            g.line(chest.add(-len, len * 0.5, 0), chest.add(len, -len * 0.5, 0), 0.036, tint(0xE6FDFF, fade));
+            g.ring(chest, UP, 0.20 + 0.24 * easeOut(t), 0.032, tint(0x5CE0FF, fade * 0.85), 14);
+            return;
+        }
+        if (hero.equals("wither")) {
+            double t = unit(age / 5.5);
+            Vec3 chest = floor.add(0, 0.95, 0);
+            double fade = a * (1.0 - t * 0.72);
+            int c1 = skill.equals("chorus_skull") ? 0x78E4FF : 0x9C62F2;
+            g.ring(chest, UP, 0.24 + 0.32 * easeOut(t), 0.038, tint(c1, fade), 14);
+            g.line(chest.add(-0.24, 0.24, 0), chest.add(0.24, -0.24, 0), 0.034, tint(0xE2C8FF, fade * 0.85));
+            return;
+        }
+        if (hero.equals("wither_skeleton")) {
+            double t = unit(age / 5.0);
+            Vec3 chest = floor.add(0, 0.95, 0);
+            double len = 0.30 + 0.26 * easeOut(t);
+            double fade = a * (1.0 - t * 0.75);
+            g.line(chest.add(-len, len * 0.6, 0), chest.add(len, -len * 0.6, 0), 0.044, tint(0xFFD0A8, fade));
+            g.ring(chest, UP, 0.22 + 0.26 * easeOut(t), 0.034, tint(0xFF5A2A, fade * 0.86), 14);
+            return;
+        }
+        int[] cols = switch (hero) {
+            case "spider" -> new int[]{0xD8263C, 0xF2E8EC};
+            case "spider_jockey" -> new int[]{0xCC2E46, 0xEAE4D0};
+            case "stray" -> new int[]{0x5CE0FF, 0xE6FDFF};
+            case "warden" -> new int[]{0x16E8DC, 0xCCFFFF};
+            case "wither" -> new int[]{0x9C62F2, 0xE2C8FF};
+            case "wither_skeleton" -> new int[]{0xFF5A2A, 0xFFD0A8};
+            default -> new int[]{0xE83238, 0xF5B82E};
+        };
+        double rise = easeOut(Math.min(1, age / 4.2));
+        shockRing(g, floor.add(0, .14, 0), .45 + 1.55 * rise, .24 * (1 - .45 * rise), cols[1], cols[0], a * .92, 22);
+        pillar(g, floor, .26, 1.45 * (1 - .35 * rise), cols[0], cols[1], 0xFFFFFF, a * .72);
+    }
+}

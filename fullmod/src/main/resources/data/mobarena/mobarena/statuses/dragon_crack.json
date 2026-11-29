@@ -1,6 +1,6 @@
 {
   "name": "裂晶",
-  "description": "裂晶咬命中时削减18点魔抗，持续3秒。",
+  "description": "「裂晶噬咬」命中带有此标记的目标时，削减其18点魔抗，持续3秒。",
   "kind": "mark",
   "mechanic": "mark",
   "duration": 60,

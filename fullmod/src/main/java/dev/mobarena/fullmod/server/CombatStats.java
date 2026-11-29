@@ -50,7 +50,7 @@ public final class CombatStats {
             if (id == null) continue;
             var skill = ArenaJson.obj(ArenaJson.obj(definition, "skills"), id);
             if (!skill.has("charges")) continue;
-            int maximum = Math.clamp(ArenaJson.integer(ArenaJson.obj(skill, "charges"), "max", 1), 1, 8);
+            int maximum = Math.clamp(skills.maxChargeCount(id), 1, 8);
             var state = new JsonObject();
             state.addProperty("charges", Math.clamp(skills.chargeCount(index, now), 0, maximum));
             state.addProperty("maxCharges", maximum);

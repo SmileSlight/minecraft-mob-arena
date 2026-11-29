@@ -108,6 +108,13 @@ public final class CameraOcclusion {
                         ClipContext.Fluid.NONE, client.player));
                 if (hit.getType() == HitResult.Type.MISS) break;
                 BlockPos cell = hit.getBlockPos();
+                if (ClientTerrain.isSkillObstacle(cell)) {
+                    double exit = exitDistance(from, direction, cell);
+                    if (!Double.isFinite(exit) || exit < 0) break;
+                    from = from.add(direction.scale(exit + .002));
+                    if (from.subtract(start).dot(direction) >= distance) break;
+                    continue;
+                }
                 boolean roof = cutaway && overhead.computeIfAbsent(cell,
                         key -> overhead(client, key, roofFloor));
                 if (!roof) {

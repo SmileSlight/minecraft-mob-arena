@@ -1,6 +1,6 @@
 {
   "name": "骷髅马骑兵",
-  "description": "骑乘骨马的雷蹄枪骑兵。策马挥矛积攒势能，以迎面盾冲抵住敌人的攻势，再沿直线发起冲锋。",
+  "description": "驾驭雷霆骨驹纵横驰骋的亡灵枪骑兵。策马游走、旋矛横扫与幽冥掷矛层层叠高冲锋势能，骨马震蹄震慑敌阵，蓄满雷霆绝命冲更可携敌狂奔并挥出宽幅真伤弧斩。",
   "icon": "STONE_SWORD",
   "hidden": false,
   "skins": [
@@ -73,15 +73,38 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "雷蹄惯性",
-      "summary": "奔跑与技能积攒势能，提高攻击力；硬控会清空势能。",
-      "description": "纯移动每秒积攒8点势能，最多只到50；技能可使势能达到100。按势能比例获得0至35%攻击力。满势首次普攻或冲撞附加14点破甲；受到硬控时势能立即清零。",
+      "name": "雷蹄驰势",
+      "summary": "驰骋与施法不断积攒势能以提升攻击力，满势首击附带破甲，硬控会打断势能。",
+      "description": "纯移动每秒积攒8点势能（上限50点，技能可突破至100点），按当前势能获得0至35%额外攻击力。满100点势能时首次普攻或冲撞削减目标14点护甲；受到硬控时势能立即清零。",
       "trigger": "trait",
       "slot": 0,
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
-      "effects": []
+      "effects": [],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
+        }
+      }
     },
     "edge": {
       "maxRank": 5,
@@ -94,13 +117,27 @@
             "durationMs": 140
           }
         },
-        "castWindup": 1,
+        "castWindup": 4,
         "castRecovery": 6,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 3,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "策马旋矛",
-      "summary": "保持移动横扫骨矛，外圈命中破甲并积势。",
-      "description": "挥矛横扫距自身1.5至3.6格的环带，造成68/90/112/134/156（+60%攻击力）点物理伤害。每命中一名敌人，削减其16点护甲3秒，并积攒25点势能。",
+      "name": "燎原旋矛",
+      "summary": "策马挥矛横扫周围环带，每命中一名敌人均会削减其护甲并积攒势能。",
+      "description": "保持移动挥矛横扫距自身1.5至3.6格的环带，造成68/90/112/134/156（+60%攻击力）点物理伤害；每命中一名敌人，削减其16点护甲（持续3秒）并积攒25点势能。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 5,
@@ -143,65 +180,71 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 80,
           "cameraShake": {
-            "durationMs": 140
+            "durationMs": 160
           }
         },
-        "castWindup": 0,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 5,
+        "castRecovery": 5,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.4,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "bone",
+          "origin": "body",
+          "windupSource": "cast"
+        }
       },
-      "name": "铁骑盾冲",
-      "summary": "单段举盾冲锋，正面减伤并撞退首个敌人。",
-      "description": "举盾向前冲锋5.5格，撞退首名敌人并造成55/74/93/112/131（+38%攻击力）点物理伤害。冲锋期间及结束后的1.5秒内，来自正面的普攻与技能伤害降低45%。撞到敌人或承受正面伤害时获得30点势能。",
+      "name": "亡骑震蹄",
+      "summary": "骨马人立践踏大地，震伤并恐惧周围敌人，同时激发骑兵移速与势能。",
+      "description": "骨马短蓄人立后重踏大地，对周围3.8格内敌人造成66/86/106/126/146（+45%攻击力）点物理伤害并施加1秒恐惧；每命中一名敌人获得30点势能，施放时自身获得25%移速加成（持续2秒）。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 10,
-      "cost": 10,
+      "cooldown": 11,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 55,
-          "perRank": 19,
-          "adRatio": 0.38,
+          "amount": 66,
+          "perRank": 20,
+          "adRatio": 0.45,
           "apRatio": 0
         },
         {
-          "type": "knockback",
+          "type": "buff",
           "target": "enemy",
-          "amount": 0.65,
+          "key": "fear",
+          "amount": 0,
+          "duration": 20,
           "requireHit": true
         }
       ],
-      "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "radius": 0.75,
-        "delay": 0,
-        "duration": 9,
-        "every": 1,
-        "hit": "once",
-        "length": 5.5,
-        "width": 1.5,
-        "maxTargets": 1,
-        "consumeOnHit": true
-      },
       "startBuff": {
-        "key": "skeleton_horse_rider_front_guard_v8",
-        "amount": 0.45,
-        "duration": 38
+        "key": "haste",
+        "amount": 0.25,
+        "duration": 40
       },
-      "travel": {
-        "impact": "line",
-        "ticks": 8,
-        "arc": 0.08
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3.8,
+        "delay": 5,
+        "duration": 6,
+        "every": 1,
+        "hit": "once"
       },
-      "movementRangeScale": 1.0,
-      "input": "aimed"
+      "input": "instant_area"
     },
     "scabbard": {
       "maxRank": 5,
@@ -209,40 +252,68 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 65,
           "cameraShake": {
-            "durationMs": 140
+            "durationMs": 120
           }
         },
-        "castWindup": 1,
-        "castRecovery": 3,
-        "castAim": "accept"
+        "castWindup": 3,
+        "castRecovery": 5,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "cast"
+        }
       },
-      "name": "雷蹄疾驰",
-      "summary": "短暂爆发加速并免疫减速，持续积攒势能。",
-      "description": "3秒内获得35%移速并免疫减速，每秒额外积攒20点势能，可突破纯移动的50点上限。",
+      "name": "幽冥掷矛",
+      "summary": "策马掷出幽冥骨矛贯穿前方敌人，造成伤害与减速并积攒势能。",
+      "description": "朝目标方向掷出幽冥骨矛（射程11.5格），对命中的敌人造成72/94/116/138/160（+55%攻击力）点物理伤害并施加35%减速（持续1.5秒）；每命中一名敌人立即积攒25点势能。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 9,
+      "cooldown": 7,
       "cost": 10,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.35,
-          "duration": 60
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 72,
+          "perRank": 22,
+          "adRatio": 0.55,
+          "apRatio": 0
         },
         {
           "type": "buff",
-          "target": "self",
-          "key": "skeleton_horse_rider_slow_immunity_v8",
-          "amount": 0,
-          "duration": 60
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.35,
+          "duration": 30,
+          "requireHit": true
         }
       ],
-      "input": "instant_buff"
+      "area": {
+        "shape": "sphere",
+        "anchor": "projectile",
+        "radius": 0.65,
+        "delay": 0,
+        "duration": 8,
+        "every": 1,
+        "hit": "once",
+        "originHeight": 1.45,
+        "speed": 1.45
+      },
+      "input": "aimed"
     },
     "sentence": {
       "maxRank": 5,
@@ -257,11 +328,25 @@
         },
         "castWindup": 0,
         "castRecovery": 7,
-        "castAim": "accept"
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 3,
+          "cancelableTicks": 7,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "heavy",
+          "soundFamily": "bone",
+          "origin": "weapon",
+          "windupSource": "charge"
+        }
       },
-      "name": "雷暴绝命骑冲",
-      "summary": "从自身向前冲锋，长按延长冲锋距离，终点挥出弧扇裁决。",
-      "description": "向前冲锋并击退沿途的敌人。轻按冲出3格，蓄力最多2秒可延长至15格。在冲锋终点向前挥出4格、110度的扇形斩击，遇墙时在墙前挥击。每名敌人只受一次110/142/174/206/238（+38%攻击力）点真实伤害，施放时的势能可使这次伤害提高至多50%。",
+      "name": "雷霆绝命冲",
+      "summary": "蓄力延长骨马冲锋距离，携带沿途敌人前行并在终点挥出宽幅真实伤害弧斩，势能越高伤害越高。",
+      "description": "轻按冲出3格，蓄力至多2秒可将冲锋延长至15格，将沿途撞到的敌人一路携行至终点（或遇墙处），并挥出宽幅3.9格、140°扇形重斩。路径与终斩对每名敌人共造成一次110/142/174/206/238（+38%攻击力）点真实伤害，施放时的势能可使该伤害额外提高至多50%。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 20,
@@ -296,8 +381,8 @@
         "width": 1.8,
         "height": 2.4,
         "range": 15,
-        "endLength": 4,
-        "endAngle": 110,
+        "endLength": 3.9,
+        "endAngle": 140,
         "chargeGeometry": {
           "minLength": 3,
           "maxLength": 15,
@@ -311,10 +396,10 @@
         "impact": "line",
         "ticks": 4,
         "arc": 0.12,
-        "finishRadius": 4,
+        "finishRadius": 3.9,
         "finishShape": "cone",
-        "finishLength": 4,
-        "finishAngle": 110
+        "finishLength": 3.9,
+        "finishAngle": 140
       },
       "movementRangeScale": 1.0,
       "input": "aimed",
@@ -323,7 +408,8 @@
         "minMultiplier": 1,
         "maxMultiplier": 2,
         "scaleRadius": false,
-        "scaleDamage": false
+        "scaleDamage": false,
+        "allowTurn": true
       }
     }
   },
@@ -352,7 +438,23 @@
           "radiusScale": 0.5,
           "decalDurationMs": 200
         }
-      }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "normal",
+        "soundFamily": "bone",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
     }
   },
   "id": "skeleton_horse_rider",
