@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="525" viewBox="0 0 950 525" font-family="Noto Sans CJK SC, sans-serif">
+<rect width="950" height="525" fill="white"/>
+<text x="32" y="36" font-size="25" fill="#20344a" text-anchor="start" font-weight="700">02  骨骼父子层级</text>
+<text x="32" y="62" font-size="13" fill="#52677e" text-anchor="start" font-weight="400">胸部驱动上肢，骨盆驱动下肢；特效挂点附加在对应骨骼上。</text>
+<path d="M475 118 V130.0 H475 V142" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M475 178 V190.0 H475 V202" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M475 238 V250.0 H475 V262" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M475 298 V310.0 H475 V322" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M475 298 V310.0 H295 V322" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M475 298 V310.0 H655 V322" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M295 358 V370.0 H295 V382" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M295 418 V430.0 H295 V442" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M655 358 V370.0 H655 V382" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M655 418 V430.0 H655 V442" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M475 178 V190.0 H110 V202" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M110 238 V250.0 H110 V262" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M110 298 V310.0 H110 V322" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M475 178 V190.0 H840 V202" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M840 238 V250.0 H840 V262" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M840 298 V310.0 H840 V322" fill="none" stroke="#52677e" stroke-width="1.4" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="401" y="82" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#52677e" stroke-width="1" opacity="1"/>
+<text x="475" y="106" font-size="15" fill="#52677e" text-anchor="middle" font-weight="700">Root</text>
+<rect x="401" y="142" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#52677e" stroke-width="1" opacity="1"/>
+<text x="475" y="166" font-size="15" fill="#52677e" text-anchor="middle" font-weight="700">Pelvis</text>
+<rect x="401" y="202" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#52677e" stroke-width="1" opacity="1"/>
+<text x="475" y="226" font-size="15" fill="#52677e" text-anchor="middle" font-weight="700">Spine</text>
+<rect x="401" y="262" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#52677e" stroke-width="1" opacity="1"/>
+<text x="475" y="286" font-size="15" fill="#52677e" text-anchor="middle" font-weight="700">Chest</text>
+<rect x="401" y="322" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#52677e" stroke-width="1" opacity="1"/>
+<text x="475" y="346" font-size="15" fill="#52677e" text-anchor="middle" font-weight="700">Head</text>
+<rect x="221" y="322" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#2563eb" stroke-width="1" opacity="1"/>
+<text x="295" y="346" font-size="15" fill="#2563eb" text-anchor="middle" font-weight="700">Upper Arm L</text>
+<rect x="221" y="382" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#2563eb" stroke-width="1" opacity="1"/>
+<text x="295" y="406" font-size="15" fill="#2563eb" text-anchor="middle" font-weight="700">Forearm L</text>
+<rect x="221" y="442" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#2563eb" stroke-width="1" opacity="1"/>
+<text x="295" y="466" font-size="15" fill="#2563eb" text-anchor="middle" font-weight="700">Hand L</text>
+<rect x="581" y="322" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#2563eb" stroke-width="1" opacity="1"/>
+<text x="655" y="346" font-size="15" fill="#2563eb" text-anchor="middle" font-weight="700">Upper Arm R</text>
+<rect x="581" y="382" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#2563eb" stroke-width="1" opacity="1"/>
+<text x="655" y="406" font-size="15" fill="#2563eb" text-anchor="middle" font-weight="700">Forearm R</text>
+<rect x="581" y="442" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#2563eb" stroke-width="1" opacity="1"/>
+<text x="655" y="466" font-size="15" fill="#2563eb" text-anchor="middle" font-weight="700">Hand R</text>
+<rect x="36" y="202" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#16836a" stroke-width="1" opacity="1"/>
+<text x="110" y="226" font-size="15" fill="#16836a" text-anchor="middle" font-weight="700">Thigh L</text>
+<rect x="36" y="262" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#16836a" stroke-width="1" opacity="1"/>
+<text x="110" y="286" font-size="15" fill="#16836a" text-anchor="middle" font-weight="700">Shin L</text>
+<rect x="36" y="322" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#16836a" stroke-width="1" opacity="1"/>
+<text x="110" y="346" font-size="15" fill="#16836a" text-anchor="middle" font-weight="700">Foot L</text>
+<rect x="766" y="202" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#16836a" stroke-width="1" opacity="1"/>
+<text x="840" y="226" font-size="15" fill="#16836a" text-anchor="middle" font-weight="700">Thigh R</text>
+<rect x="766" y="262" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#16836a" stroke-width="1" opacity="1"/>
+<text x="840" y="286" font-size="15" fill="#16836a" text-anchor="middle" font-weight="700">Shin R</text>
+<rect x="766" y="322" width="148" height="36" rx="7" fill="#f4f7fb" stroke="#16836a" stroke-width="1" opacity="1"/>
+<text x="840" y="346" font-size="15" fill="#16836a" text-anchor="middle" font-weight="700">Foot R</text>
+</svg>

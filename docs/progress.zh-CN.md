@@ -1,5 +1,9 @@
 # 当前开发进度与跨电脑接续
 
+## 0.10.0 底层重构定案：全引擎分层 60Hz × 多关节骨骼动画（已拍板，待开工 P0）
+
+已确定下一阶段大重构方案并归档三份原始参考资料包：采用**全引擎分层 60Hz（`16.67ms`，世界壳 `tick % 3 == 0` 降频 20Hz）+ 毫秒驱动 + 纯自研统一多关节骨骼与 L1–L5 分层动画（兼容 Blockbench JSON）**，引擎底座与玩法规则解耦以复用支持未来荣耀战魂/OW/FPS/黎明杀机等多玩法模式。P0 阶段先以 **凋零骷髅、流浪者、蜘蛛** 跑通垂直切片。[最终架构方案与参考资料包](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)
+
 ## 全名册技能动作与特效打磨 · Fabric 0.9.0-alpha.7
 
 按用户多轮试玩反馈，把 33 位英雄的技能动作、特效、地形影响、部分机制与 HUD 统一打磨，新增技能制作准则 v2.0。协议 v8，33 英雄 / 195 技能记录 / 92 状态。[逐英雄改动、实机截图与验证边界](acceptance/v9/alpha7-full-roster-polish/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack) · [制作准则](design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md)

@@ -1,6 +1,6 @@
 # MobArena 跨 Agent 交接
 
-更新于 2026-11-30。本项目把 Minecraft 生物做成可操作的 MOBA 英雄。当前开发的是 **Minecraft Java 1.21.11 的双端 Fabric 模组**。最近一次交付（alpha.7）按用户多轮试玩反馈把**全部 33 位英雄**的技能动作、特效与地形影响打磨了一遍，并新增技能制作准则 v2.0。**接下来继续以用户试玩反馈驱动逐招修正。** [alpha.7 改动与验证边界](acceptance/v9/alpha7-full-roster-polish/README.zh-CN.md)
+更新于 2026-11-30。本项目把 Minecraft 生物做成可操作的 MOBA 英雄。当前开发的是 **Minecraft Java 1.21.11 的双端 Fabric 模组**。最新试玩产物为 `0.9.0-alpha.7`（已合入 `main`），下一阶段 **`0.10.0-alpha.1` 底层重构方案**（全引擎分层 60Hz + 纯自研多关节骨骼与 L1–L5 分层动画 + 33 英雄分批重塑，P0 标杆为凋零骷髅/流浪者/蜘蛛）已拍板归档。[0.10.0 最终方案与参考包](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [alpha.7 改动与验证边界](acceptance/v9/alpha7-full-roster-polish/README.zh-CN.md)
 
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
