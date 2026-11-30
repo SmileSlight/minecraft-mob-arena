@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.mobarena.fullmod.FeedbackPackets;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.FeedbackProfile;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.visual.CameraImpact;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
@@ -130,6 +131,7 @@ public final class ClientHitFeedback {
         if (event.kind().equals("control") && event.amount() == 0) {
             Map<String, Response> current = CONTROLS.get(event.target());
             if (current != null) { current.remove(event.detail()); if (current.isEmpty()) CONTROLS.remove(event.target()); }
+            dev.mobarena.fullmod.client.rig.ActorAnimatorStore.onControl(event.target(), event.detail(), 0.0);
             return;
         }
         if (event.kind().equals("control") && !CONTROL_IDS.contains(event.detail())) return;
@@ -151,7 +153,8 @@ public final class ClientHitFeedback {
             String targetHero = HeroAppearance.all().getOrDefault(target.getId(), "");
             if (targetHero.isEmpty()) targetHero = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).getPath();
             FeedbackProfile hurt = hurtProfile(targetHero);
-            long duration = event.kind().equals("control") ? (long)(Math.clamp(event.amount(), 1, 1200) * 50_000_000L)
+            long duration = event.kind().equals("control")
+                    ? (long)(Math.clamp(event.amount(), 1, 1200 * EngineClock.scale(client.level)) * EngineClock.nanosPerTick(client.level))
                     : event.kind().equals("landing") || event.kind().equals("wall_slam") ? 250_000_000L : 300_000_000L;
             Response old = REACTIONS.get(event.target());
             Response response = new Response(event, hurt, now, now + duration, clockOffset(event.target(), event.targetUuid(), now));
@@ -159,10 +162,15 @@ public final class ClientHitFeedback {
                 // Different confirmed mechanics retain independent leases, so one cleanse/end cannot erase another.
                 CONTROLS.computeIfAbsent(event.target(), unused -> new HashMap<>()).put(event.detail(), response);
                 trim(CONTROLS, 256);
+                dev.mobarena.fullmod.client.rig.ActorAnimatorStore.onControl(event.target(), event.detail(), duration / 1_000_000.0);
             } else if (old == null || old.progress(now) >= 1 || event.kind().equals("landing") || event.kind().equals("wall_slam")
                     || !old.event.kind().equals("landing") && !old.event.kind().equals("wall_slam"))
                 REACTIONS.put(event.target(), response);
             trim(REACTIONS, 256);
+            if (event.kind().equals("hit") || event.kind().equals("shield_break")) {
+                dev.mobarena.fullmod.client.rig.ActorAnimatorStore.onHitRecoil(
+                        event.target(), event.dx(), event.dz(), (float) strength(event));
+            }
             if (event.kind().equals("hit")) {
                 int flashMs = profile.hitFlash().durationMs();
                 FLASHES.put(event.target(), new Flash(event.targetUuid(), now, now + flashMs * 1_000_000L,

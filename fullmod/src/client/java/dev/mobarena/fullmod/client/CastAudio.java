@@ -108,7 +108,7 @@ final class CastAudio {
     private static void tail(int actor, int serial, LivingEntity anchor, Vec3 at, Voice voice, float gain, float pitch) {
         long key = (long)actor << 32 | Integer.toUnsignedLong(serial);
         if (TAILS.size() >= 128 && !TAILS.containsKey(key)) TAILS.remove(TAILS.keySet().iterator().next());
-        TAILS.put(key, new Tail(actor, anchor, at, voice.resonance, anchor.level().getGameTime() + 3, gain, .80F * pitch));
+        TAILS.put(key, new Tail(actor, anchor, at, voice.resonance, anchor.level().getGameTime() + dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(3, anchor.level()), gain, .80F * pitch));
     }
 
     static void tick() {

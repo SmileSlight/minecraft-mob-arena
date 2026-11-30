@@ -1,0 +1,50 @@
+{
+  "id": "wither_skeleton/sidestep",
+  "durationMs": 1200,
+  "layer": 3,
+  "mask": "UPPER_BODY",
+  "loop": true,
+  "notifies": [],
+  "bones": {
+    "spine": [
+      { "timeMs": 0,    "rot": [8, -14, 2],  "easing": "LINEAR" },
+      { "timeMs": 600,  "rot": [10, -16, 3], "easing": "EASE_IN_OUT" },
+      { "timeMs": 1200, "rot": [8, -14, 2],  "easing": "EASE_IN_OUT" }
+    ],
+    "chest": [
+      { "timeMs": 0,    "rot": [6, -16, 3],  "easing": "LINEAR" },
+      { "timeMs": 600,  "rot": [8, -18, 4],  "easing": "EASE_IN_OUT" },
+      { "timeMs": 1200, "rot": [6, -16, 3],  "easing": "EASE_IN_OUT" }
+    ],
+    "head": [
+      { "timeMs": 0,    "rot": [4, 24, -2],  "easing": "LINEAR" },
+      { "timeMs": 600,  "rot": [6, 26, -3],  "easing": "EASE_IN_OUT" },
+      { "timeMs": 1200, "rot": [4, 24, -2],  "easing": "EASE_IN_OUT" }
+    ],
+    "upper_arm_r": [
+      { "timeMs": 0,    "pos": [1.4, 0.2, -1.6], "rot": [-74, -44, -28], "easing": "LINEAR" },
+      { "timeMs": 600,  "pos": [1.5, 0.4, -1.7], "rot": [-77, -46, -30], "easing": "EASE_IN_OUT" },
+      { "timeMs": 1200, "pos": [1.4, 0.2, -1.6], "rot": [-74, -44, -28], "easing": "EASE_IN_OUT" }
+    ],
+    "forearm_r": [
+      { "timeMs": 0,    "rot": [-62, 18, -16], "easing": "LINEAR" },
+      { "timeMs": 600,  "rot": [-66, 20, -18], "easing": "EASE_IN_OUT" },
+      { "timeMs": 1200, "rot": [-62, 18, -16], "easing": "EASE_IN_OUT" }
+    ],
+    "hand_r": [
+      { "timeMs": 0,    "rot": [-14, 18, -22], "easing": "LINEAR" },
+      { "timeMs": 600,  "rot": [-16, 20, -24], "easing": "EASE_IN_OUT" },
+      { "timeMs": 1200, "rot": [-14, 18, -22], "easing": "EASE_IN_OUT" }
+    ],
+    "upper_arm_l": [
+      { "timeMs": 0,    "pos": [-1.8, 0.4, -2.0], "rot": [-68, 46, 24], "easing": "LINEAR" },
+      { "timeMs": 600,  "pos": [-1.9, 0.6, -2.1], "rot": [-71, 48, 26], "easing": "EASE_IN_OUT" },
+      { "timeMs": 1200, "pos": [-1.8, 0.4, -2.0], "rot": [-68, 46, 24], "easing": "EASE_IN_OUT" }
+    ],
+    "forearm_l": [
+      { "timeMs": 0,    "rot": [-68, -14, 14], "easing": "LINEAR" },
+      { "timeMs": 600,  "rot": [-72, -16, 16], "easing": "EASE_IN_OUT" },
+      { "timeMs": 1200, "rot": [-68, -14, 14], "easing": "EASE_IN_OUT" }
+    ]
+  }
+}

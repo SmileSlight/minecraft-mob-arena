@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -174,7 +175,7 @@ final class HeroResourceLabels {
             lines.add(SkeletonGuide.colored(counter.maximum() == 1 ? "本人施加的标记。"
                     : "本人施加 " + counter.count() + " 层；其他施加者的层数不计入此标记。", 0xb3c7c3));
             if (!counter.description().isEmpty()) lines.add(SkeletonGuide.colored(counter.description(), 0xe6e5d9));
-            lines.add(SkeletonGuide.colored("本人标记最晚到期剩余 " + SkeletonGuide.value(counter.remaining() / 20.0) + " 秒", 0xb3c7c3));
+            lines.add(SkeletonGuide.colored("本人标记最晚到期剩余 " + SkeletonGuide.value(EngineClock.ticksToSeconds(counter.remaining(), client.level)) + " 秒", 0xb3c7c3));
         }
         if (lines.isEmpty()) return;
         var tooltip = HeroResourceBars.components(lines, client.font, graphics.guiWidth());

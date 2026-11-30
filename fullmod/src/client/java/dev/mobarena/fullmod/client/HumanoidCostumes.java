@@ -165,6 +165,10 @@ final class HumanoidCostumes {
         if (ShyvanaDragonMesh.handles(style)) return ShyvanaDragonMesh.bake(style, passId);
         JsonObject shape = MESHES.getAsJsonObject(style);
         if (shape == null) throw new IllegalArgumentException("Unknown costume: " + style);
+        if (passId.isEmpty() && !monster(style)
+                && dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.enabled(style)) {
+            return dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.bake(shape, style);
+        }
 
         JsonObject selected = null;
         if (!passId.isEmpty()) {

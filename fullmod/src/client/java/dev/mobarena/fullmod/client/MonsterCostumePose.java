@@ -103,6 +103,42 @@ final class MonsterCostumePose {
         var body = p.apply("body");
         var head = p.apply("head");
         if (body == null) return;
+        // Articulated non-humanoid LayeredAnimator (L1-L5) drive for Spider in P0!
+        if ("spider".equals(style) && actor >= 0) {
+            var level = Minecraft.getInstance().level;
+            boolean airborne = false, crouching = false, dead = false, aiming = false;
+            float fwdRatio = 1.0F, strafeRatio = 0.0F;
+            if (level != null && level.getEntity(actor) instanceof LivingEntity living) {
+                airborne = !living.onGround() && !living.isInWater() && !living.isPassenger();
+                crouching = living.isCrouching();
+                dead = !living.isAlive() || living.deathTime > 0;
+                double vx = living.getX() - living.xo;
+                double vz = living.getZ() - living.zo;
+                double hLen = Math.hypot(vx, vz);
+                if (hLen > 1.0e-4) {
+                    double rad = Math.toRadians(living.yBodyRot);
+                    double fx = -Math.sin(rad), fz = Math.cos(rad);
+                    double rx = -fz, rz = fx;
+                    fwdRatio = (float) Math.clamp((vx * fx + vz * fz) / hLen, -1.0, 1.0);
+                    strafeRatio = (float) Math.clamp((vx * rx + vz * rz) / hLen, -1.0, 1.0);
+                }
+                if (Minecraft.getInstance().player != null && actor == Minecraft.getInstance().player.getId()) {
+                    aiming = SkeletonClient.lockedBasicTarget() >= 0;
+                }
+            }
+            var anim = dev.mobarena.fullmod.client.rig.ActorAnimatorStore.getOrCreate(
+                    actor, dev.mobarena.fullmod.client.rig.RigSkeleton.Archetype.ARACHNID);
+            anim.setHero("spider");
+            double msPerTick = dev.mobarena.fullmod.engine.EngineClock.msPerTick(level);
+            var loco = new dev.mobarena.fullmod.client.rig.LayeredAnimator.LocomotionInput(
+                    age * msPerTick, stride, Math.clamp(speed, 0, 1),
+                    fwdRatio, strafeRatio,
+                    radians(headPitch), radians(headYaw), airborne, crouching, dead, aiming);
+            var pose = anim.evaluate(dev.mobarena.fullmod.client.rig.ActorAnimatorStore.nowMs(actor), loco);
+            dev.mobarena.fullmod.client.rig.RigSkeleton.applyPose(p, pose);
+            wallPose(body, style, actor, age, renderPartial);
+            return;
+        }
         boolean dragon = style.equals("ender_dragon") || style.equals("ender_dragon_grounded");
         speed = Math.clamp(speed, 0, 1);
         float weight = action.weight();

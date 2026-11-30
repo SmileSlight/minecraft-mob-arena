@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -135,7 +136,7 @@ public final class HeroResourceBars {
             double progress = entry.durationTicks() > 0 ? 1 - entry.remainingTicks() / (double)entry.durationTicks() : 0;
             int fill = (int)Math.round((width - 2) * Math.clamp(progress, 0, 1));
             if (fill > 0) graphics.fillGradient(x + 1, y + 1, x + 1 + fill, y + height - 1, 0xffd5c397, 0xff766246);
-            CombatHud.centerFit(graphics, font, "换弹 " + SkeletonGuide.value(entry.remainingTicks() / 20.0) + "秒",
+            CombatHud.centerFit(graphics, font, "换弹 " + SkeletonGuide.value(EngineClock.ticksToSeconds(entry.remainingTicks(), Minecraft.getInstance().level)) + "秒",
                     x + width / 2, y + Math.max(0, (height - 9) / 2), width - 4);
             return;
         }
@@ -288,7 +289,7 @@ public final class HeroResourceBars {
             if (!entry.thresholds().isEmpty()) lines.add(SkeletonGuide.colored("分档刻度 " + String.join(" / ", entry.thresholds().stream().map(SkeletonGuide::value).toList()), 0xe6e5d9));
             if (!entry.tickSeparators().isEmpty()) lines.add(SkeletonGuide.colored("参考刻度 " + String.join(" / ", entry.tickSeparators().stream().map(SkeletonGuide::value).toList()) + "（不是强化阈值）", 0xc7cbbd));
             double remaining = remainingTicks(entry);
-            if (remaining > 0) lines.add(SkeletonGuide.colored("剩余 " + SkeletonGuide.value(remaining / 20.0) + " 秒", 0xe6e5d9));
+            if (remaining > 0) lines.add(SkeletonGuide.colored("剩余 " + SkeletonGuide.value(EngineClock.ticksToSeconds(remaining, Minecraft.getInstance().level)) + " 秒", 0xe6e5d9));
             if (!entry.summary().isEmpty()) lines.add(SkeletonGuide.colored(entry.summary(), 0xe6e5d9));
             if (!entry.details().isEmpty()) for (String line : entry.details().split("\\n")) lines.add(SkeletonGuide.colored(line, 0xbacac3));
         }

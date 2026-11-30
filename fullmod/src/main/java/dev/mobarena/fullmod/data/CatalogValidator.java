@@ -839,6 +839,8 @@ public final class CatalogValidator {
                 "cast timing and aim policies require a manually cast skill");
         exactInteger(presentation, "castWindup", 0, 0, 40, castPath);
         exactInteger(presentation, "castRecovery", 6, 0, 40, castPath);
+        if (presentation.has("logicRecoveryMs")) exactInteger(presentation, "logicRecoveryMs", 0, 0, 5000, castPath);
+        if (presentation.has("animRecoveryMs")) exactInteger(presentation, "animRecoveryMs", 0, 0, 10000, castPath);
         text(presentation, "castAim", 16, castPath);
         choice(str(presentation, "castAim", "accept"), Set.of("accept", "release"), castPath + ".castAim");
     }
@@ -856,6 +858,12 @@ public final class CatalogValidator {
         exactInteger(profile, "cancelableTicks", 0, 0, 100, path);
         exactInteger(profile, "bufferTicks", 0, 0, 3, path);
         exactInteger(profile, "interruptCooldownTicks", 0, 0, 40, path);
+        if (profile.has("windupMs")) exactInteger(profile, "windupMs", 0, 0, 20000, path);
+        if (profile.has("activeMs")) exactInteger(profile, "activeMs", 50, 1, 20000, path);
+        if (profile.has("logicRecoveryMs")) exactInteger(profile, "logicRecoveryMs", 0, 0, 5000, path);
+        if (profile.has("animRecoveryMs")) exactInteger(profile, "animRecoveryMs", 0, 0, 10000, path);
+        if (profile.has("cancelableMs")) exactInteger(profile, "cancelableMs", 0, 0, 5000, path);
+        if (profile.has("bufferMs")) exactInteger(profile, "bufferMs", 0, 0, 500, path);
         scalar(profile, "windupMoveSpeedMult", 1, 0, 1, path);
         boolField(profile, "earlyDash", path);
         choice(str(profile,"interruptibleBy",""), Set.of("STANDARD","HARD_CC_ONLY","NONE"), path+".interruptibleBy");

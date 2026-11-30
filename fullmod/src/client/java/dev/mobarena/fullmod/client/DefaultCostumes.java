@@ -223,6 +223,12 @@ public final class DefaultCostumes {
     public static boolean submitMonsterDecoy(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context,
                                              String hero, int actorId, Vec3 pos, float bodyYaw, float headPitch,
                                              float headYaw, float age, float stride, float speed) {
+        return submitMonsterDecoy(context, hero, actorId, pos, bodyYaw, headPitch, headYaw, age, stride, speed, false);
+    }
+
+    public static boolean submitMonsterDecoy(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context,
+                                             String hero, int actorId, Vec3 pos, float bodyYaw, float headPitch,
+                                             float headYaw, float age, float stride, float speed, boolean phantomHusk) {
         if (handModels == null) return false;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return false;
@@ -252,9 +258,17 @@ public final class DefaultCostumes {
             String key = spec.species + "#" + pass.id();
             NativeRig piece = COMPANION_RIGS.computeIfAbsent(key,
                     ignored -> new NativeRig(template(handModels, spec.species, pass.id())));
-            collector.submitModel(piece, frame, poses,
-                    pass.translucent() ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
-                    pass.emissive() ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+            if (phantomHusk) {
+                // Owner/ally/spectator ONLY: luminous translucent white-ice shed exoskeleton shell matching reference art!
+                collector.submitModel(piece, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
+                        0xF000F0, OverlayTexture.NO_OVERLAY, 0xB8EAF6FF, null, 0, null);
+                collector.submitModel(piece, frame, poses, RenderTypes.entityTranslucent(spec.texture),
+                        0xF000F0, OverlayTexture.NO_OVERLAY, 0x58FFFFFF, null, 0, null);
+            } else {
+                collector.submitModel(piece, frame, poses,
+                        pass.translucent() ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
+                        pass.emissive() ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+            }
             if ((flash >>> 24) != 0) {
                 collector.submitModel(piece, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
                         0xF000F0, OverlayTexture.NO_OVERLAY, flash, null, 0, null);
@@ -736,6 +750,14 @@ public final class DefaultCostumes {
                     collector.submitModel(piece, frame, stack,
                             pass.translucent() || friendlyGhost ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
                             pass.emissive() ? 0xF000F0 : light, overlay, bodyTint, null, avatar.outlineColor, null);
+                    // Full-bright emissive glow pass for bright molten/frost/ruby accents (wither_skeleton, stray, spider)!
+                    if (!friendlyGhost && !pass.emissive() && pass.id().isEmpty()
+                            && ("wither_skeleton".equals(style) || "stray".equals(style) || "spider".equals(style))) {
+                        Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
+                                "textures/entity/costume/" + style + "_emissive.png");
+                        collector.submitModel(piece, frame, stack, RenderTypes.eyes(emissiveTex),
+                                0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+                    }
                     if ((flash >>> 24) != 0) collector.submitModel(piece, frame, stack,
                             RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
                             flash, null, 0, null);
@@ -746,6 +768,15 @@ public final class DefaultCostumes {
             NativeRig rig = rigs.computeIfAbsent(spec.species, id -> new NativeRig(template(models, id)));
             collector.submitModel(rig, frame, stack, spec.translucent || friendlyGhost ? RenderTypes.entityTranslucent(spec.texture)
                     : RenderTypes.entityCutoutNoCull(spec.texture), light, overlay, bodyTint, null, avatar.outlineColor, null);
+            if (!friendlyGhost && spec.species.startsWith(ARMOR_PREFIX)) {
+                String armorStyle = spec.species.substring(ARMOR_PREFIX.length());
+                if ("wither_skeleton".equals(armorStyle) || "stray".equals(armorStyle)) {
+                    Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
+                            "textures/entity/costume/" + armorStyle + "_emissive.png");
+                    collector.submitModel(rig, frame, stack, RenderTypes.eyes(emissiveTex),
+                            0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+                }
+            }
             if ((flash >>> 24) != 0) collector.submitModel(rig, frame, stack,
                     RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
                     flash, null, 0, null);
@@ -809,10 +840,24 @@ public final class DefaultCostumes {
         }
 
         @Override public void setupAnim(Frame frame) {
+            if (template.model instanceof MultiJointCostumeModel mj) {
+                dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.animate(
+                        root, part, mj.style, frame.actor, frame.age, frame.stride, frame.speed,
+                        frame.headPitch, frame.headYaw, frame.actor < 0);
+                if (frame.actor >= 0) {
+                    updateRigSockets(frame.actor, mj.style, part, false);
+                }
+                return;
+            }
             if (template.model instanceof MonsterCostumeModel monster) {
                 resetPose();
                 MonsterCostumePose.animate(part, monster.style, frame.actor, frame.age, frame.stride,
                         frame.speed, frame.headPitch, frame.headYaw, frame.action);
+                // Only update world-space sockets from the primary geometry pass (avoids emissive-eyes-only pass clobbering abdomen/spinnerets).
+                if (frame.actor >= 0 && (!"spider".equals(monster.style)
+                        || part.apply(dev.mobarena.fullmod.client.rig.RigSkeleton.ABDOMEN) != null)) {
+                    updateRigSockets(frame.actor, monster.style, part, true);
+                }
                 return;
             }
             if (template.model instanceof CostumeMountModel) {
@@ -1168,6 +1213,9 @@ public final class DefaultCostumes {
         }
         if (species.startsWith(ARMOR_PREFIX)) {
             String style = species.substring(ARMOR_PREFIX.length());
+            if (dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.enabled(style)) {
+                return new Template(new MultiJointCostumeModel(HumanoidCostumes.bake(style), style), EntityRenderState::new);
+            }
             return new Template(new CostumeModel(HumanoidCostumes.bake(style), style), HumanoidRenderState::new);
         }
         if (species.startsWith(MOUNT_PREFIX))
@@ -1215,6 +1263,48 @@ public final class DefaultCostumes {
     private static final class CostumeModel extends HumanoidModel<HumanoidRenderState> {
         final String style;
         CostumeModel(ModelPart root, String style) { super(root); this.style = style; }
+    }
+
+    /** Multi-joint 17-bone articulated humanoid rig driven by LayeredAnimator (L1-L5). */
+    private static final class MultiJointCostumeModel extends Model<EntityRenderState> {
+        final String style;
+        MultiJointCostumeModel(ModelPart root, String style) {
+            super(root, RenderTypes::entityCutoutNoCull);
+            this.style = style;
+        }
+    }
+
+    private static void updateRigSockets(int actorId, String style, Function<String, ModelPart> parts, boolean monster) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getEntity(actorId) instanceof LivingEntity living)) return;
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        Spec active = activeForm(spec(style), actorId);
+        float specScale = active != null ? active.scale : 1.0F;
+        float specAnchor = active != null ? active.anchor : 24.0F;
+        float specLift = active != null ? active.lift : 0.0F;
+        float impactScale = ClientHitFeedback.flashScale(actorId);
+        float renderYaw = PlayerActions.renderYaw(actorId, Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot));
+        Vec3 origin = dev.mobarena.fullmod.client.rig.RigSocketRegistry.renderOrigin(living, partial);
+        BonePose rootPose = PlayerActions.rootSample(actorId);
+        long nowNanos = System.nanoTime();
+        if (monster) {
+            dev.mobarena.fullmod.client.rig.RigSocketRegistry.updateMonster(
+                    actorId, style, parts, origin, living.getScale(), renderYaw,
+                    rootPose, specScale * impactScale, specAnchor, specLift, nowNanos);
+        } else {
+            float tipLen = dev.mobarena.fullmod.client.rig.RigSocketRegistry.DEFAULT_WEAPON_TIP_LENGTH;
+            if ("wither_skeleton".equals(style)) {
+                var av = PlayerActions.actionView(actorId);
+                if (av != null && "wither_skeleton".equals(av.hero()) && "sentence".equals(av.skill())) {
+                    tipLen *= (1.0F + 0.78F * Math.clamp(av.weight(), 0.0F, 1.0F));
+                }
+            } else if ("stray".equals(style)) {
+                tipLen = 0.85F;
+            }
+            dev.mobarena.fullmod.client.rig.RigSocketRegistry.updateHumanoid(
+                    actorId, parts, origin, living.getScale(), renderYaw,
+                    rootPose, specScale * impactScale, specAnchor, specLift, tipLen, nowNanos);
+        }
     }
 
     private static final class CostumeMountModel extends Model<EntityRenderState> {
@@ -1278,7 +1368,8 @@ public final class DefaultCostumes {
     private static ModelPart handPart(ModelPart root, HumanoidArm arm) {
         var lookup = root.createPartLookup();
         String side = arm == HumanoidArm.RIGHT ? "right" : "left";
-        for (String name : new String[] {side + "_arm", side + "_front_leg", side + "_wing_base", side + "_wing",
+        String multiArm = arm == HumanoidArm.RIGHT ? "upper_arm_r" : "upper_arm_l";
+        for (String name : new String[] {multiArm, side + "_arm", side + "_front_leg", side + "_wing_base", side + "_wing",
                 "front_legs", arm == HumanoidArm.RIGHT ? "tentacle0" : "tentacle2"}) {
             ModelPart found = lookup.apply(name);
             if (found != null) return found;

@@ -10,6 +10,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.FrameProfile;
 import dev.mobarena.fullmod.data.SkillPresentation;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.visual.GpuSkillFx;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.io.InputStreamReader;
@@ -84,6 +85,7 @@ public final class PlayerActions {
         var snapshot = ArenaCatalog.clientSnapshot();
         if (mc.level == null || !CueIds.valid(cue, snapshot)) return;
         checkWorld();
+        dev.mobarena.fullmod.client.rig.ActorAnimatorStore.onCue(cue);
         if (cue.phase() == Wire.CUE_CANCEL) {
             Clip previous = CLIPS.get(cue.actor());
             if (previous != null && (cue.serial() == 0 || previous.serial == cue.serial())) {
@@ -147,14 +149,15 @@ public final class PlayerActions {
             }
             return;
         }
+        double legacyCueDuration = EngineClock.engineTicksToLegacy(cue.duration(), mc.level);
         if (cannon && cue.phase() == Wire.CUE_CAST) {
             if (BRACES.size() >= MAX_ACTORS && !BRACES.containsKey(cue.actor())) BRACES.remove(BRACES.keySet().iterator().next());
-            BRACES.put(cue.actor(), new Brace(now(cue.actor()), now(cue.actor()) + Math.clamp(cue.duration(), 1, 1200), false, cue.serial(), owner, 1));
+            BRACES.put(cue.actor(), new Brace(now(cue.actor()), now(cue.actor()) + Math.clamp(legacyCueDuration, 1.0, 1200.0), false, cue.serial(), owner, 1));
         }
         JsonObject binding = basic ? basicBinding(hero, (cue.flags() & 256) != 0) : binding(hero, skill);
         String profile = ClientRoster.string(binding, "profile", basic ? "punch" : "cast");
         if (!knownProfile(profile)) profile = "cast";
-        int acceptedDuration = Math.clamp(cue.duration(), 1, 1200);
+        int acceptedDuration = Math.clamp((int) Math.round(legacyCueDuration), 1, 1200);
         JsonObject definition = basic ? ClientRoster.object(ClientRoster.hero(hero), "weapon") : ClientRoster.skill(hero,skill);
         FrameProfile frames = FrameProfile.of(definition);
         // Passive contacts and terminal travel bursts are located at the impact, not a second actor swing.
@@ -190,7 +193,7 @@ public final class PlayerActions {
         double start = now(cue.actor());
         if (frames != null && mc.level != null) {
             // The render clock can pause locally for hit feedback. Only the network transit age is subtracted.
-            start -= Math.clamp(mc.level.getGameTime() - cue.serverTick(), 0L, (long) duration);
+            start -= Math.clamp(EngineClock.engineTicksToLegacy(mc.level.getGameTime() - cue.serverTick(), mc.level), 0.0, (double) duration);
         }
         if (cue.phase() == Wire.CUE_CAST && mc.player != null && cue.actor() == mc.player.getId()
                 && prediction != null && prediction.hero.equals(hero) && prediction.skill.equals(skill)
@@ -230,7 +233,7 @@ public final class PlayerActions {
         CLIPS.entrySet().removeIf(entry -> !valid(entry.getKey(), entry.getValue())
                 || clipExpired(entry.getKey(), entry.getValue()));
         EXITS.entrySet().removeIf(entry -> !valid(entry.getKey(), entry.getValue().clip)
-                || now(entry.getKey()) - entry.getValue().began >= 1.5);
+                || now(entry.getKey()) - entry.getValue().began >= 2.4);
         BASICS.entrySet().removeIf(entry -> CLIPS.get(entry.getKey()) != entry.getValue().clip);
         SHOTS.entrySet().removeIf(entry -> owner(entry.getKey()) != entry.getValue().owner
                 || now(entry.getKey()) >= entry.getValue().start + entry.getValue().duration);
@@ -242,13 +245,20 @@ public final class PlayerActions {
         if (fx == null) return;
         checkWorld();
         String kind = fx.kind();
-        if (kind.equals("clear")) { WITHER_PARRY_UNTIL.remove(fx.owner()); WITHER_PARRY_START.remove(fx.owner()); return; }
+        if (kind.equals("clear")) {
+            WITHER_PARRY_UNTIL.remove(fx.owner());
+            WITHER_PARRY_START.remove(fx.owner());
+            dev.mobarena.fullmod.client.rig.ActorAnimatorStore.setWitherParry(fx.owner(), false);
+            return;
+        }
         if (kind.equals("shield_style:physical_block:wither_skeleton")) {
             double t = now(fx.owner());
             WITHER_PARRY_START.putIfAbsent(fx.owner(), t);
-            WITHER_PARRY_UNTIL.put(fx.owner(), t + Math.clamp(fx.duration(), 1, 1200));
+            WITHER_PARRY_UNTIL.put(fx.owner(), t + Math.clamp(EngineClock.engineTicksToLegacy(fx.duration(), Minecraft.getInstance().level), 1.0, 1200.0));
+            dev.mobarena.fullmod.client.rig.ActorAnimatorStore.setWitherParry(fx.owner(), true);
         } else if (kind.equals("shield_style_end:physical_block:wither_skeleton")
                 || kind.equals("shield_end:physical_block")) {
+            dev.mobarena.fullmod.client.rig.ActorAnimatorStore.setWitherParry(fx.owner(), false);
             if (WITHER_PARRY_UNTIL.remove(fx.owner()) != null) {
                 Double start = WITHER_PARRY_START.remove(fx.owner());
                 if (!CLIPS.containsKey(fx.owner()) && owner(fx.owner()) != null) {
@@ -285,7 +295,7 @@ public final class PlayerActions {
                 0, -0.04F * enter, 0.06F * recoil, 0.05F * recoil, 0, 0, w);
     }
 
-    public static void clear() { CLIPS.clear(); EXITS.clear(); BASICS.clear(); SHOTS.clear(); BRACES.clear(); CHARGE_TURNS.clear(); WITHER_PARRY_UNTIL.clear(); WITHER_PARRY_START.clear(); BeeStingAudio.clear(); CastAudio.clear(); MountedRiderMotion.clear(); MonsterCostumePose.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
+    public static void clear() { CLIPS.clear(); EXITS.clear(); BASICS.clear(); SHOTS.clear(); BRACES.clear(); CHARGE_TURNS.clear(); WITHER_PARRY_UNTIL.clear(); WITHER_PARRY_START.clear(); BeeStingAudio.clear(); CastAudio.clear(); MountedRiderMotion.clear(); MonsterCostumePose.clear(); dev.mobarena.fullmod.client.rig.ActorAnimatorStore.clear(); dev.mobarena.fullmod.client.rig.RigSocketRegistry.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
     public static void clear(int actor) {
         CLIPS.remove(actor);
         EXITS.remove(actor);
@@ -299,6 +309,8 @@ public final class PlayerActions {
         BRACES.remove(actor);
         MountedRiderMotion.clear(actor);
         MonsterCostumePose.clear(actor);
+        dev.mobarena.fullmod.client.rig.ActorAnimatorStore.clear(actor);
+        dev.mobarena.fullmod.client.rig.RigSocketRegistry.clear(actor);
         var player = Minecraft.getInstance().player;
         if (player != null && player.getId() == actor) prediction = null;
     }
@@ -458,7 +470,7 @@ public final class PlayerActions {
 
     private static float exitWeight(int actor, PoseExit exit) {
         if (exit == null || !valid(actor, exit.clip)) return 0;
-        return 1 - smooth((float)Math.clamp((now(actor) - exit.began) / 1.5, 0, 1));
+        return 1 - smooth((float)Math.clamp((now(actor) - exit.began) / 2.4, 0, 1));
     }
 
     private static float envelope(float phase, boolean windup) {

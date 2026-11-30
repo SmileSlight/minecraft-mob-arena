@@ -12,6 +12,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.SummonTypes;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -81,7 +82,7 @@ public final class ArenaSummons implements AutoCloseable {
             // "range" is acquisition/leash distance, not permission to deal damage through that whole circle.
             this.attackRange = Math.min(range, 2.5);
             this.motion = new SummonMotion(entity, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
-            this.interval = Math.clamp(integer(options, "intervalTicks", 20), 5, 200);
+            this.interval = EngineClock.legacyTicksToEngine(Math.clamp(integer(options, "intervalTicks", 20), 5, 200));
             this.slow = num(options, "hitSlow", 0);
             this.deathRadius = num(options, "deathSlowRadius", 0);
             this.hitResourceDrain = Math.clamp(num(options, "hitResourceDrain", 0), 0, 1_000_000);
@@ -89,9 +90,9 @@ public final class ArenaSummons implements AutoCloseable {
             Vec3 look = owner.getLookAngle().multiply(1, 0, 1);
             if (look.lengthSqr() < 1e-6) look = Vec3.directionFromRotation(0, owner.getYRot());
             this.rushDirection = look.normalize();
-            this.rushEnd = now + integer(options, "rushTicks", 0);
-            this.rushSpeed = this.hero.equals("spider") ? 0.20 : 0.25;
-            this.until = now + Math.clamp(duration, 1, 1200); this.nextAttack = now + interval;
+            this.rushEnd = now + EngineClock.legacyTicksToEngine(integer(options, "rushTicks", 0));
+            this.rushSpeed = EngineClock.perLegacyTickToEngine(this.hero.equals("spider") ? 0.20 : 0.25);
+            this.until = now + EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 1200)); this.nextAttack = now + interval;
             this.appearance = behavior.equals("decoy") && str(options, "appearance", "").equals("owner_costume")
                     ? costumeSnapshot(owner, entity, (int)(until - now), now) : null;
         }
@@ -191,7 +192,7 @@ public final class ArenaSummons implements AutoCloseable {
         if (unit.appearance == null || !unit.valid(now) || viewer.level() != unit.entity.level() || viewer.hasDisconnected()
                 || !ServerPlayNetworking.canSend(viewer, DecoyPackets.Add.TYPE)
                 || !ServerPlayNetworking.canSend(viewer, DecoyPackets.Remove.TYPE)) return;
-        ServerPlayNetworking.send(viewer, unit.appearance.withRemainingTicks((int)Math.clamp(unit.until - now, 1, 1200)));
+        ServerPlayNetworking.send(viewer, unit.appearance.withRemainingTicks((int)Math.clamp(unit.until - now, 1, 1200 * EngineClock.scale())));
         unit.appearanceAudience.add(viewer.getUUID());
     }
     int count(String type, double radius, long now) {
@@ -252,10 +253,10 @@ public final class ArenaSummons implements AutoCloseable {
             float arc = (float) (0.30 + 0.06 * Math.min(5.0, dist));
             int serial = unit.pounceWindupSerial > 0 ? unit.pounceWindupSerial : ArenaServer.nextCueSerial();
             unit.pounceWindupSerial = 0;
-            unit.leap = new DecoyLeap(from, to, dir, now, Math.max(2, ticks), arc, serial, rank, castHits);
+            unit.leap = new DecoyLeap(from, to, dir, now, Math.max(2, EngineClock.legacyTicksToEngine(ticks)), arc, serial, rank, castHits);
             float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
             mob.setYRot(yaw); mob.setYHeadRot(yaw); mob.yBodyRot = yaw;
-            ArenaServer.cueAs(mob, owner, "pounce", Wire.CUE_CAST, serial, to, dir, 12, rank & 7);
+            ArenaServer.cueAs(mob, owner, "pounce", Wire.CUE_CAST, serial, to, dir, EngineClock.legacyTicksToEngine(12), rank & 7);
         }
     }
 
@@ -371,14 +372,15 @@ public final class ArenaSummons implements AutoCloseable {
                     unit.motion.rush(unit.rushDirection, rushing ? unit.rushSpeed : 0, ArenaStatuses.canMove(mob));
                     if (rushing && mob.horizontalCollision) unit.rushEnd = now;
                 }
-                if (now % 10 == 0) for (Mob enemy : owner.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(unit.range),
+                if (now % EngineClock.legacyTicksToEngine(10) == 0) for (Mob enemy : owner.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(unit.range),
                         candidate -> candidate != mob && hostile(unit, candidate))) {
                     if (enemy.getTarget() == owner || enemy.getTarget() == null) enemy.setTarget(mob);
                 }
                 continue;
             }
             Vec3 anchor = unit.behavior.equals("guard") ? unit.origin : owner.position();
-            if (now % 5 == Math.floorMod(mob.getId(), 5) || !target(unit, unit.target, anchor)) {
+            int retargetPeriod = EngineClock.legacyTicksToEngine(5);
+            if (now % retargetPeriod == Math.floorMod(mob.getId(), retargetPeriod) || !target(unit, unit.target, anchor)) {
                 unit.target = owner.level().getEntitiesOfClass(LivingEntity.class,
                         ArenaGeometry.searchBox(owner, mob.position(), mob.position(), unit.range), candidate -> target(unit, candidate, anchor))
                         .stream().min(Comparator.<LivingEntity, Boolean>comparing(candidate -> !(candidate instanceof ServerPlayer))
@@ -389,7 +391,7 @@ public final class ArenaSummons implements AutoCloseable {
             }
             Vec3 goal = goal(unit, anchor);
             unit.motion.tick(goal, unit.target == null ? 1.5 : Math.max(.5, unit.attackRange - .3),
-                    .18 * Math.clamp(ArenaStatuses.multiplier(mob, "move_speed"), 0, 3), ArenaStatuses.canMove(mob), now);
+                    EngineClock.perLegacyTickToEngine(.18) * Math.clamp(ArenaStatuses.multiplier(mob, "move_speed"), 0, 3), ArenaStatuses.canMove(mob), now);
             if (!unit.valid(now)) continue; // Native collision/fall callbacks may close the owner's scope.
             if (target(unit, unit.target, anchor) && ArenaStatuses.canAttack(mob) && now >= unit.nextAttack
                     && distance(unit, mob.position(), unit.target.position()) <= unit.attackRange * unit.attackRange) {

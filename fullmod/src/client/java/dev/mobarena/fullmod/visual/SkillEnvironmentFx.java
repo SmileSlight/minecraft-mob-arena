@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -297,11 +298,12 @@ final class SkillEnvironmentFx {
             default -> shape = Shape.SPHERE;
         }
 
+        long cueMs = Math.round(EngineClock.ticksToMs(cue.duration(), mc.level));
         long activeDurationMs = followWarrant && cue.phase() == Wire.CUE_WINDUP
-                ? Math.max(150L, cue.duration() * 50L + 100L)
-                : Math.clamp(cue.duration() * 50L, 700L, 6500L);
+                ? Math.max(150L, cueMs + 100L)
+                : Math.clamp(cueMs, 700L, 6500L);
         long windupUntil = followWarrant && cue.phase() == Wire.CUE_WINDUP
-                ? now + Math.max(50L, cue.duration() * 50L) : 0L;
+                ? now + Math.max(50L, cueMs) : 0L;
         long activeUntil = now + activeDurationMs * 1_000_000L;
         for (Patch existing : PATCHES) {
             if (existing.actor == cue.actor() && existing.serial == cue.serial() && existing.style == style
@@ -471,10 +473,7 @@ final class SkillEnvironmentFx {
                 case "shove", "draw", "palisade" -> Style.CRIMSON_WEB_TRAP;
                 default -> null;
             };
-            case "stray" -> switch (skill) {
-                case "iceblind", "snowshoe", "thaw" -> Style.FROST_CRYSTAL_TOMB;
-                default -> null;
-            };
+            case "stray" -> null; // Stray W/E/R use dedicated rimless snowflake & glacier pillar scenes in Page4HeroVisuals/NativeSkillScenes!
             case "warden" -> switch (skill) {
                 case "tap", "listen" -> Style.SCULK_SONAR_WELL;
                 default -> null;

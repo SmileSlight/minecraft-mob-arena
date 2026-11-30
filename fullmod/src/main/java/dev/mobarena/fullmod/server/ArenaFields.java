@@ -4,6 +4,8 @@ import com.google.gson.*;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.TargetCastRules;
+import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.engine.EnginePhysics;
 import dev.mobarena.fullmod.SceneStatusPackets;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -336,7 +338,7 @@ public final class ArenaFields {
                 var row = value.getAsJsonObject(); String dimension = str(row, "dimension", "");
                 for (var level : server.getAllLevels()) if (level.dimension().identifier().toString().equals(dimension)) {
                     BlockPos pos = new BlockPos(integer(row, "x", 0), integer(row, "y", 0), integer(row, "z", 0));
-                    String placedId = str(row, "placed", "air"); if (!COVER.contains(placedId)) continue;
+                    String placedId = str(row, "placed", "air"); if (!COVER.contains(placedId) && !placedId.equals("barrier")) continue;
                     var placed = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(placedId)).defaultBlockState();
                     // Load only journalled cells on recovery, never chunks while ordinary skills scan.
                     if (level.getBlockState(pos).is(placed.getBlock())) level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
@@ -371,7 +373,17 @@ public final class ArenaFields {
         if (journal == null) init(owner.level().getServer());
         material = material.replace("minecraft:", "").toLowerCase(Locale.ROOT);
         if (!COVER.contains(material)) return null;
-        int width = Math.clamp(integer(options, "wallWidth", 3), 1, 9);
+        int baseWidth = integer(options, "wallWidth", 3);
+        int widthPerRank = integer(options, "wallWidthPerRank", 0);
+        int rankBonus = 0;
+        if (widthPerRank > 0 && skill != null && !skill.isEmpty()) {
+            var heroDef = ArenaServer.definition(owner);
+            var skillDef = obj(obj(heroDef, "skills"), skill);
+            int slot = integer(skillDef, "slot", 0);
+            int rank = slot > 0 ? Math.max(1, ArenaServer.rank(owner, slot)) : 1;
+            rankBonus = Math.max(0, rank - 1) * widthPerRank;
+        }
+        int width = Math.clamp(baseWidth + rankBonus, 1, 11);
         int height = Math.clamp(integer(options, "wallHeight", 2), 1, 4);
         boolean square = str(options, "wallShape", "line").equals("square");
         var level = owner.level();
@@ -379,7 +391,10 @@ public final class ArenaFields {
         BlockPos base = bool(options, "atCenter", false) ? BlockPos.containing(center) : owner.blockPosition().relative(front, 3);
         Vec3 releaseDirection = owner.getLookAngle();
         var planned = new ArrayList<Cell>(); long wall = ++wallSequence;
-        BlockState placed = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(material)).defaultBlockState();
+        // Stray W (packed_ice) uses invisible BARRIER collision blocks so only the custom 3D stepped glacier crystal wall renders!
+        BlockState placed = material.equals("packed_ice")
+                ? net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState()
+                : BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(material)).defaultBlockState();
         var columns = new LinkedHashSet<BlockPos>();
         int first = -(width / 2);
         if (square) {
@@ -403,7 +418,7 @@ public final class ArenaFields {
             if (!valid) continue;
             for (int y = 0; y < height; y++) {
                 BlockPos pos = low.above(y).immutable();
-                planned.add(new Cell(level, pos, level.getBlockState(pos), placed, owner.getUUID(), wall, now + Math.max(1, duration)));
+                planned.add(new Cell(level, pos, level.getBlockState(pos), placed, owner.getUUID(), wall, now + Math.max(1, EngineClock.legacyTicksToEngine(duration))));
             }
         }
         long owned = CELLS.values().stream().filter(c -> c.owner.equals(owner.getUUID())).count();
@@ -472,12 +487,14 @@ public final class ArenaFields {
             if (entity instanceof ServerPlayer player) {
                 if (!ServerMotion.nudgeOutOfWall(player, bestDest, bestDir)) {
                     player.setPos(bestDest.x, bestDest.y, bestDest.z);
-                    player.setDeltaMovement(bestDir.scale(0.18).add(0, 0.06, 0));
+                    player.setDeltaMovement(bestDir.scale(EngineClock.perLegacyTickToEngine(0.18))
+                            .add(0, EnginePhysics.scaleJumpPower(player.level(), 0.06F), 0));
                     player.hurtMarked = true;
                 }
             } else {
                 entity.setPos(bestDest.x, bestDest.y, bestDest.z);
-                entity.setDeltaMovement(bestDir.scale(0.18).add(0, 0.06, 0));
+                entity.setDeltaMovement(bestDir.scale(EngineClock.perLegacyTickToEngine(0.18))
+                        .add(0, EnginePhysics.scaleJumpPower(entity.level(), 0.06F), 0));
                 entity.hurtMarked = true;
             }
         }
@@ -518,7 +535,7 @@ public final class ArenaFields {
             double angle = Math.PI * 2 * i / samples;
             positions.add(BlockPos.containing(center.add(radius * Math.cos(angle), .1, radius * Math.sin(angle))));
         }
-        long wall = ++wallSequence, until = now + Math.max(1, duration);
+        long wall = ++wallSequence, until = now + Math.max(1, EngineClock.legacyTicksToEngine(duration));
         var planned = new ArrayList<Cell>();
         for (var low : positions) {
             var high = low.above();
@@ -609,7 +626,7 @@ public final class ArenaFields {
             boolean added = scene.viewers.add(viewer);
             if (changed || added) ServerPlayNetworking.send(viewer, cue);
         }
-        scene.nextAudience = now + TERRAIN_AUDIENCE_INTERVAL;
+        scene.nextAudience = now + EngineClock.legacyTicksToEngine(TERRAIN_AUDIENCE_INTERVAL);
     }
 
     private static void endTerrain(TerrainScene scene, long now) {
@@ -621,7 +638,7 @@ public final class ArenaFields {
     /** Contact is measured against actual surviving wall cells, never its enclosed interior. */
     private static void wallContacts(TerrainScene scene, long now) {
         if (scene.contactBuffs.isEmpty() || now < scene.nextContact) return;
-        scene.nextContact = now + 4;
+        scene.nextContact = now + EngineClock.legacyTicksToEngine(4);
         ServerPlayer caster = scene.caster;
         if (scene.generation != ArenaCatalog.snapshot() || caster.isRemoved() || !caster.isAlive()
                 || caster.hasDisconnected() || caster.level() != scene.world
@@ -703,6 +720,8 @@ public final class ArenaFields {
     public static Vec3 breakWallAt(ServerPlayer owner, BlockPos pos) {
         var first = CELLS.get(key(owner.level(), pos));
         if (first == null || first.owner.equals(owner.getUUID()) || !owner.level().getBlockState(first.pos).is(first.placed.getBlock())) return null;
+        // Stray W glacier wall (BARRIER collision cells) is unbreakable.
+        if (first.placed.is(net.minecraft.world.level.block.Blocks.BARRIER)) return null;
         var other = owner.level().getServer().getPlayerList().getPlayer(first.owner); if (other != null && owner.isAlliedTo(other)) return null;
         restore(c -> c.wall == first.wall); return Vec3.atCenterOf(first.pos);
     }

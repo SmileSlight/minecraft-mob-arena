@@ -14,7 +14,7 @@ final class CastFrames {
             if (unit < 1 - snap) return .30F * unit / (1 - snap);
             return .30F + .10F * (unit - 1 + snap) / snap;
         }
-        float active = Math.clamp((float)frames.activeTicks() / Math.max(1, duration), .01F, .95F);
+        float active = Math.clamp((float)(frames.activeMs() / 50.0 / Math.max(1, duration)), .01F, .95F);
         return unit < active ? .45F + .12F * unit / active : .57F + .43F * (unit - active) / (1 - active);
     }
 

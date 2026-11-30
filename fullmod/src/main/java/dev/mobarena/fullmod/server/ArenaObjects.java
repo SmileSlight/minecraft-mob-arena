@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillValues;
+import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.engine.EnginePhysics;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -108,12 +110,12 @@ public final class ArenaObjects implements AutoCloseable {
         double speed = !object.kind.missile() ? 0 : object.redirected && object.kind != Kind.BANK
                 ? num(object.options, "returnSpeed", 1.1) : num(object.options, "speed", object.kind == Kind.BANK ? .9 : .65);
         int delay = object.redirected || !object.kind.missile() ? 0
-                : (int)Math.max(0, integer(object.options, "windup", object.kind == Kind.BANK ? 1 : 6) + 1 - age);
-        int lifetime = integer(object.options, "duration", object.kind.missile() ? 100 : object.kind == Kind.PAD ? 100 : 140);
+                : (int)Math.max(0, EngineClock.legacyTicksToEngine(integer(object.options, "windup", object.kind == Kind.BANK ? 1 : 6) + 1) - age);
+        int lifetime = EngineClock.legacyTicksToEngine(integer(object.options, "duration", object.kind.missile() ? 100 : object.kind == Kind.PAD ? 100 : 140));
         Vec3 at = object.position, dir = object.direction;
         return new Wire.ObjectCue(object.controller.getId(), object.id, object.kind.ordinal(), mode, now,
                 at.x, at.y, at.z, (float)dir.x, (float)dir.y, (float)dir.z, (float)speed,
-                (float)Math.clamp(object.remaining, 0, 256), (int)Math.clamp(lifetime - age, 0, 12000), delay, (int)age);
+                (float)Math.clamp(object.remaining, 0, 256), (int)Math.clamp(lifetime - age, 0, 12000 * EngineClock.scale()), delay, (int)age);
     }
     private static void show(ObjectState object, int mode) {
         Wire.ObjectCue cue = message(object, mode);
@@ -135,15 +137,15 @@ public final class ArenaObjects implements AutoCloseable {
             var object = ACTIVE.get(id); if (object == null) { owned.remove(id); continue; }
             if (!valid(object)) { remove(object); continue; }
             long age = now - object.born;
-            if (age >= integer(object.options, "duration", object.kind.missile() ? 100 : object.kind == Kind.PAD ? 100 : 140)) { remove(object); continue; }
+            if (age >= EngineClock.legacyTicksToEngine(integer(object.options, "duration", object.kind.missile() ? 100 : object.kind == Kind.PAD ? 100 : 140))) { remove(object); continue; }
             if (object.kind.missile()) fly(object, age, now);
-            else if (now % 2 == 0 && (object.kind == Kind.PAD || age >= 12)) contact(object, now);
+            else if (now % EngineClock.legacyTicksToEngine(2) == 0 && (object.kind == Kind.PAD || age >= EngineClock.legacyTicksToEngine(12))) contact(object, now);
         }
     }
     private void fly(ObjectState object, long age, long now) {
-        if (!object.redirected && age <= integer(object.options, "windup", object.kind == Kind.BANK ? 1 : 6)) return;
+        if (!object.redirected && age <= EngineClock.legacyTicksToEngine(integer(object.options, "windup", object.kind == Kind.BANK ? 1 : 6))) return;
         var controller = object.controller;
-        double speed = object.redirected && object.kind != Kind.BANK ? num(object.options, "returnSpeed", 1.1) : num(object.options, "speed", object.kind == Kind.BANK ? .9 : .65);
+        double speed = EngineClock.perLegacyTickToEngine(object.redirected && object.kind != Kind.BANK ? num(object.options, "returnSpeed", 1.1) : num(object.options, "speed", object.kind == Kind.BANK ? .9 : .65));
         double distance = Math.min(speed, object.remaining); if (distance <= .001) { remove(object); return; }
         Vec3 from = object.position, to = from.add(object.direction.scale(distance));
         if (!controller.level().hasChunkAt(net.minecraft.core.BlockPos.containing(to))) { remove(object); return; }
@@ -175,7 +177,7 @@ public final class ArenaObjects implements AutoCloseable {
                 object.position = to.add(normal.scale(.06)); object.remaining = num(object.options, "bounceRange", 8); object.redirected = true; show(object, Wire.REGION_REDIRECT); return;
             }
             if (object.kind == Kind.FEINT)
-                ArenaServer.fx(controller, "object_burst:feint", object.position, Vec3.ZERO, 8);
+                ArenaServer.fx(controller, "object_burst:feint", object.position, Vec3.ZERO, EngineClock.legacyTicksToEngine(8));
             else if (object.kind != Kind.BANK) burst(object, object.redirected ? num(object.options, "returnMultiplier", 1.55) : num(object.options, "directMultiplier", 1), now);
             remove(object); return;
         }
@@ -208,7 +210,7 @@ public final class ArenaObjects implements AutoCloseable {
             awardHit(object, victim, now);
             statusImpacts(object, victim, now);
         }
-        ArenaServer.fx(object.controller, "object_burst:feint", object.position, Vec3.ZERO, 8);
+        ArenaServer.fx(object.controller, "object_burst:feint", object.position, Vec3.ZERO, EngineClock.legacyTicksToEngine(8));
     }
     private void burst(ObjectState object, double multiplier, long now) {
         var controller = object.controller; double radius = num(object.options, "radius", object.kind == Kind.SALVO ? 2 : 2.6);
@@ -226,8 +228,8 @@ public final class ArenaObjects implements AutoCloseable {
             awardHit(object, victim, now);
             statusImpacts(object, victim, now);
         }
-        ArenaServer.fx(controller, "object_burst:" + object.kind.name().toLowerCase(Locale.ROOT), object.position, Vec3.ZERO, 8);
-        ArenaServer.cue(object.caster, object.skill, Wire.CUE_IMPACT, object.id, object.position, object.direction, 16, 0);
+        ArenaServer.fx(controller, "object_burst:" + object.kind.name().toLowerCase(Locale.ROOT), object.position, Vec3.ZERO, EngineClock.legacyTicksToEngine(8));
+        ArenaServer.cue(object.caster, object.skill, Wire.CUE_IMPACT, object.id, object.position, object.direction, EngineClock.legacyTicksToEngine(16), 0);
     }
     private static void awardHit(ObjectState object, LivingEntity victim, long now) {
         var options = object.options;
@@ -291,7 +293,8 @@ public final class ArenaObjects implements AutoCloseable {
                 target -> target.isAlive() && !target.isSpectator() && !(target instanceof ArmorStand)
                         && ArenaFields.sight(object.caster, object.position.add(0, .22, 0), target.position().add(0, .3, 0)));
         if (object.kind == Kind.PAD) {
-            for (var target : contacts) if (!target.isShiftKeyDown() && now - object.bounced.getOrDefault(target.getUUID(), -40L) >= 30) {
+            int padCooldown = EngineClock.legacyTicksToEngine(30);
+            for (var target : contacts) if (!target.isShiftKeyDown() && now - object.bounced.getOrDefault(target.getUUID(), -padCooldown - 10L) >= padCooldown) {
                 if (padBounce(object, target)) object.bounced.put(target.getUUID(), now);
             }
         } else {
@@ -315,7 +318,7 @@ public final class ArenaObjects implements AutoCloseable {
             // Older catalogs retain their vertical pad behavior.
             double power = num(object.options, "bouncePower", .85);
             if (target instanceof ServerPlayer player) return ServerMotion.launch(player, power, 24);
-            target.setDeltaMovement(target.getDeltaMovement().multiply(1, 0, 1).add(0, power, 0));
+            target.setDeltaMovement(target.getDeltaMovement().multiply(1, 0, 1).add(0, EnginePhysics.scaleJumpPower(target.level(), (float) power), 0));
             target.hurtMarked = true;
             return true;
         }
@@ -329,10 +332,10 @@ public final class ArenaObjects implements AutoCloseable {
             return ServerMotion.padBounce(player, direction, distance, ticks, arc) != null;
         Vec3 destination = padDestination(target, direction, distance, arc);
         if (destination == null) return false;
-        Vec3 horizontal = destination.subtract(target.position()).multiply(1, 0, 1).scale(1.0 / ticks);
+        Vec3 horizontal = destination.subtract(target.position()).multiply(1, 0, 1).scale(1.0 / EngineClock.legacyTicksToEngine(ticks));
         // Native mobs keep native gravity/drag/AI and native block resolution. This is an impulse,
         // not a second entity-position scheduler; players use the exact server-owned curve above.
-        double gravity = target.getGravity();
+        double gravity = EnginePhysics.scaleGravity(target.level(), target.getGravity());
         if (!Double.isFinite(gravity)) return false;
         double upward = Math.sqrt(2 * Math.max(0, gravity) * arc);
         target.setDeltaMovement(horizontal.add(0, upward, 0));
@@ -418,7 +421,7 @@ public final class ArenaObjects implements AutoCloseable {
         }
         if (picked == null) return false;
         picked.health = Math.max(0, picked.health - damage);
-        ArenaServer.fx(source, "object_hit:" + picked.kind.name().toLowerCase(Locale.ROOT), picked.position, Vec3.ZERO, 4);
+        ArenaServer.fx(source, "object_hit:" + picked.kind.name().toLowerCase(Locale.ROOT), picked.position, Vec3.ZERO, EngineClock.legacyTicksToEngine(4));
         if (picked.health <= 0) { ACTIVE.remove(picked.id); show(picked, Wire.REGION_END); }
         return true;
     }

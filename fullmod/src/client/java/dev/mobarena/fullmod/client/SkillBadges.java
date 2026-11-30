@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
@@ -52,7 +53,7 @@ public final class SkillBadges {
             var skill = ClientRoster.skill(SkeletonClient.hero(), ClientRoster.skillId(SkeletonClient.hero(), slot, true));
             var stats = ClientStats.current();
             double haste = stats == null ? 0 : stats.stat("ability_haste");
-            int configured = (int)Math.min(Integer.MAX_VALUE, Math.ceil(ClientRoster.number(skill, "cooldown", 0) * 20 / Math.max(.1, 1 + haste / 100)));
+            int configured = (int)Math.min(Integer.MAX_VALUE, Math.ceil(ClientRoster.number(skill, "cooldown", 0) * EngineClock.tickRate(Minecraft.getInstance().level) / Math.max(.1, 1 + haste / 100)));
             previous = new Clock(raw, Math.max(1, Math.max(raw, configured)));
         }
         CLOCKS.put(key, new Clock(raw, previous.total()));
@@ -88,7 +89,7 @@ public final class SkillBadges {
         if (rank > 0 && cooldown > 0) {
             float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             RadialCooldown.draw(g, x, y, 16, (cooldown - partial) / totalTicks(s, slot), 0xb10a1019);
-            String seconds = Long.toString(Math.min(99_999L, (cooldown + 19L) / 20L));
+            String seconds = Long.toString(Math.min(99_999L, Math.max(1L, (long) Math.ceil(EngineClock.ticksToSeconds(cooldown, Minecraft.getInstance().level)))));
             g.pose().pushMatrix();
             g.pose().translate(x + 8, y + 8);
             g.pose().scale(COOLDOWN_NUMBER_SCALE, COOLDOWN_NUMBER_SCALE);

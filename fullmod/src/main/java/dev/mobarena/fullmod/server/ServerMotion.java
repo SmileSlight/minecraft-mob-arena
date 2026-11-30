@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.engine.EnginePhysics;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import java.util.HashMap;
 import java.util.List;
@@ -56,7 +58,8 @@ public final class ServerMotion {
         ServerControl.reanchor(player);
         if (pushDir != null && pushDir.horizontalDistanceSqr() > 1.0e-6) {
             Vec3 flat = pushDir.multiply(1, 0, 1).normalize();
-            player.setDeltaMovement(flat.scale(0.18).add(0, 0.06, 0));
+            player.setDeltaMovement(flat.scale(EngineClock.perLegacyTickToEngine(0.18))
+                    .add(0, EnginePhysics.scaleJumpPower(player.level(), 0.06F), 0));
             player.hurtMarked = true;
         }
         return true;
@@ -148,7 +151,8 @@ public final class ServerMotion {
         Vec3 safeDest = wallClip.getType() != net.minecraft.world.phys.HitResult.Type.MISS
                 ? wallClip.getLocation().subtract(dir.scale(0.45)) : destination;
         double safeDist = safeDest.subtract(from).horizontalDistance();
-        Vec3 step = dir.scale(Math.min(1.6, Math.max(0.25, safeDist * 0.28))).add(0, 0.20, 0);
+        Vec3 step = dir.scale(Math.min(1.45, Math.max(0.38, safeDist * 0.24)))
+                .add(0, EnginePhysics.scaleJumpPower(ally.level(), 0.22F), 0);
         ally.setDeltaMovement(step);
         ally.hurtMarked = true;
         return true;
@@ -194,7 +198,7 @@ public final class ServerMotion {
         var existing = PLANS.get(player.getUUID());
         if (existing != null && !existing.steering) return false;
         STEER_RENEWALS.put(player.getUUID(), now);
-        if (existing != null && now - existing.start < MotionCurve.DASH_TICKS) return true;
+        if (existing != null && now - existing.start < EngineClock.legacyTicksToEngine(MotionCurve.DASH_TICKS)) return true;
         Vec3 from = player.position(), dir = direction.multiply(1, 0, 1).normalize();
         if (dir.lengthSqr() < .0001) return false;
         double distance = Math.clamp(speed, 0, .5) * MotionCurve.DASH_TICKS;
@@ -235,7 +239,7 @@ public final class ServerMotion {
         if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
                 || !MotionCurve.finite(to) || !Float.isFinite(arc) || player.position().distanceToSqr(to) > 32 * 32) return false;
         Vec3 from = player.position();
-        duration = mode == Wire.MOTION_BLINK ? 0 : Math.clamp(duration, 1, 40);
+        duration = mode == Wire.MOTION_BLINK ? 0 : EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 40));
         arc = Math.clamp(arc, 0, 16);
         if (endpointOnly ? !positionFree(player, to) : !pathFree(player, from, to, arc)) return false;
         cancel(player, false);
@@ -309,7 +313,7 @@ public final class ServerMotion {
             var player = plan.actor;
             if (player.hasDisconnected() || !player.isAlive() || player.isSpectator() || player.isPassenger()
                     || player.level() != plan.level || server.getPlayerList().getPlayer(player.getUUID()) != player
-                    || plan.steering && STEER_RENEWALS.getOrDefault(player.getUUID(), -1L) < player.level().getGameTime() - 1) {
+                    || plan.steering && STEER_RENEWALS.getOrDefault(player.getUUID(), -1L) < player.level().getGameTime() - EngineClock.scale()) {
                 cancel(player); continue;
             }
             long elapsed = Math.max(0, player.level().getGameTime() - plan.start);

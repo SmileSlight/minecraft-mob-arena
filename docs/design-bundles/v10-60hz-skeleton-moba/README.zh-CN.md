@@ -1,6 +1,7 @@
 # MobArena 0.10.0 底层重构最终方案：全引擎分层 60Hz × 多关节骨骼动画 × 33 英雄技能重塑
 
-> **文档状态**：已由用户拍板定案（2026-11-30），作为 **`0.10.0-alpha.1`** 起的核心架构基准。  
+> **文档状态**：已由用户拍板定案，且 **P0 阶段（`0.10.0-alpha.7`：60Hz 底座 + 多关节骨骼分层动画器 + 凋零骷髅/流浪者/蜘蛛三位标杆英雄）已全部实装并通过用户实机验收**。  
+> **当前推进**：进入 **P1 阶段（剩余 30 位英雄分 5 批 × 6 位复刻）**，严格按「先统一出参考图审阅定稿 → 后逐批实装验收」推进，详见 **[剩余 30 英雄复刻参考总册（Batch 1 已完成）](p1-hero-references.zh-CN.md)**。  
 > **适用范围**：当前 MobArena（33 英雄 / 195 技能 / 92 状态，Fabric 1.21.11，纯游戏服形态），同时作为未来扩展**荣耀战魂复刻、OW 复刻、FPS 复刻、黎明杀机复刻**等多玩法模式的通用 60Hz 引擎与骨骼动画底座。
 
 ---
@@ -25,6 +26,7 @@
 | **1** | [MOBA_skill_design_with_screenshots.zip](references/MOBA_skill_design_with_screenshots.zip) · [展开阅读](references/moba_skill_design/README.md) | 剖析传统 MOBA（LOL / Dota2）技能的完整生命周期（前摇、释放点、后摇、飞行、命中、消散）、**施法者时间线与技能实体时间线并行分离**、动画后摇与逻辑后摇拆分、碰撞判定形状、五阶段特效插入方式（动画事件 vs 逻辑事件）、骨骼挂点 Socket、视觉强度曲线（*Clarity in League*）及拉克丝 Q/R、小法 W 实机截图对照（含 17 张 PNG/SVG 示意图 + 7 张 LOL 实机截图） | 直接指导 `0.10.0` 的双时间线 `SkillRuntime`、双后摇取消机制、`AnimationNotify` + 逻辑事件双驱动与五阶段视觉强度规范 |
 | **2** | [MC_MOBA_skeleton_animation_design.zip](references/MC_MOBA_skeleton_animation_design.zip) · [展开阅读](references/mc_moba_animation/README.md) | 阐述在保留 MC 方块像素风格前提下改造多关节骨骼（17–24 根层级骨骼 `Root → Pelvis → Spine → Chest → Arms / Legs`）、非线性缓动与骨盆→腰→胸→臂的延迟发力传递、**L1–L5 分层动画系统**（`BoneMask` + `Animation Blending` + `Additive`）、6 类基础动作模板、9 类虚拟特效挂点与 `WeaponBase / WeaponTip` 动态刀光网格（含 12 张 PNG/SVG 架构与姿态图） | 直接指导 `RigSkeleton` 树形拓扑、5 大家族 33 英雄骨架升级、L1–L5 `LayeredAnimator`、8 类标准动作模板与动态刀光网格 |
 | **3** | [mc_for_honor_combat_design.zip](../../context/tps-dual-scheme/mc_for_honor_combat_design.zip) · [方案 01：全引擎 60Hz](../../context/tps-dual-scheme/mc_for_honor_combat_design/01_full_engine_60hz_architecture.md) · [方案 02：独立 64Hz 对比](../../context/tps-dual-scheme/mc_for_honor_combat_design/02_combat_subsystem_64hz_architecture.md) | 对比「全引擎分层 60Hz（`16.67ms`，非核心世界 `tick % 3 == 0` 降频回 20Hz）」与「世界 20TPS + 独立 64/128Hz 战斗子系统」两套高频架构，涵盖 60Hz 单帧流水线、3x 物理量纲重映射 / 接管式运动控制器、毫秒帧表 JSON、输入缓冲、延迟补偿与 ZGC 调优（含 6 张 PNG/PUML 架构与时序图） | 本项目选定**方案 01 路线 A（Fabric 1.21.11 双端同源分层 60Hz）**，并采纳方案 02 中的**全毫秒（`ms`）数据驱动规范** |
+| **4** | [动作衔接与移动姿态设计.md](motion-supplement/动作衔接与移动姿态设计.md) · [姿态与分镜图集（14 张）](motion-supplement/images/) | 补全四态待机（放松/战斗警戒/瞄准/收招停稳）、60Hz 真实地面行程驱动步相、起步急停与八向锁向走位（自由跑/横移/后撤）、五项动作出口（提交/移动/普攻/技能/自然结束）、`150ms` 离散预输入与同拍仲裁、从当前合成姿态起混的姿态桥接（Pose Bridging），以及 21 种武器与非人类器官的姿态图鉴 | 直接指导 `0.10.0-alpha.5` 起的 L1 四态待机与八向步态、L1↔L3/L4 实时姿态快照无缝混合、普攻↔技能↔移动五出口衔接及 33 英雄持械/器官姿态落地 |
 
 ---
 
@@ -96,6 +98,14 @@ flowchart TD
 - **动态刀光与五阶段视觉强度**：
   - `WeaponBase + WeaponTip` 历史帧采样生成贴合武器真实轨迹的动态 Ribbon 刀光；
   - 遵循前摇渐强 → 释放突变 → 飞行稳定 → 命中峰值（微顿帧 20~60ms + 方向震屏 + 受击 Additive 抖动 + 三层音效）→ 快速消散的视觉曲线。
+
+### 模块 5：四态待机、八向锁向步态与“移动↔普攻↔技能”五出口无缝衔接体系
+- **四态待机机**：区分**放松待机**（`2s` 无战斗渐入，低垂/斜挎武器）、**战斗警戒待机**（普攻/施法/受击后 `2.5s` 保持屈膝错步与胸前架械）、**L2 瞄准叠加**（`≤35°` 头胸跟瞄不乱踏步）与**收招停稳**（有后续合法动作时直接从当前未回正的肩线与武器末姿衔接，杜绝闪回待机帧）。
+- **60Hz 真实地面行程步相与八向走位**：补偿 60Hz 下原版 `walkAnimation` 3x 速度衰减，按真实地面位移推进步相；通过局部速度投影 `(forwardVel, strafeVel)` 区分**自由前跑**、**锁向侧移开步**与**锁向后撤碎步走A**（后退时胸口与弓口/剑尖保持指敌），并附带起步前倾、急停惯性与披风/围巾/护胯滞后跟随。
+- **五项动作出口与实时姿态快照桥接（Pose Bridging）**：
+  - 每个动作明确 `commitMs`（提交）、`moveExitMs`（解脚移动）、`attackExitMs`（接普攻，严守攻速周期）、`skillExitMs`（接技能）与 `naturalEndMs`（自然收尾）；
+  - 离散动作预输入缓冲采用 `150~200ms` 窗口，同拍按「死亡/强控 → 原动作到期提交 → 消费排队换招」仲裁；
+  - `LayeredAnimator` 在 L1↔L3/L4 及连招切换瞬间捕获实时合成骨骼快照 `fromPose` 作为淡入起点（L3 `60ms` / L4 `80ms`），彻底消除普攻接技能或技能接普攻时的手脚跳变。
 
 ---
 

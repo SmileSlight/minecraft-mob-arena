@@ -2,7 +2,9 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.9.0-alpha.6。** 英雄名册前两页的施法、预警、命中和收招已按技能类别重新编排。[逐招试玩与工程交接](docs/acceptance/v9/two-roster-pages/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.6.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.6.mrpack)
+**当前试玩包为 Fabric 0.10.0-alpha.7（已合入 `main`）。** 已完成**全引擎分层 60Hz（`16.67ms`）底座、纯自研多关节骨骼与 L1–L5 分层动画控制器、动态武器刀光、通用持续锁敌普攻、友方假身零碰撞体积**，以及 **P0 三位标杆英雄（凋零骷髅、流浪者、蜘蛛）** 的模型自发光、对标 LOL 步态与 QWER 特效全链路实机验收；同时已产出**剩余 30 位英雄复刻参考总册（第 1 批 6 位英雄共 24 张 `T1~T4` 统一版式超清参考图）**。[0.10.0 架构与 P0 验收](docs/design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [剩余 30 英雄参考总册（Batch 1）](docs/design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) · [最新进度](docs/progress.zh-CN.md) · [跨端交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.10.0-alpha.7.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.10.0-alpha.7.mrpack)
+
+上一里程碑为 Fabric 0.9.0-alpha.6 / alpha.7。 英雄名册前两页及全名册的施法、预警、命中和收招已按技能类别重新编排。[逐招试玩与工程交接](docs/acceptance/v9/two-roster-pages/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack)
 
 Fabric 0.9.0-alpha.5 已发布。 蜜蜂 R 甩尾刺出毒针，脚下蜂巢光纹向队友扩散。普通和闪电苦力怕 Q 满蓄自动引爆，取消蓄力消耗冷却。闪电苦力怕 R 改为斜向 X 形雷阵。[试玩与接续](docs/acceptance/v9/bee-sting-and-creepers/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.5.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.5.mrpack)
 

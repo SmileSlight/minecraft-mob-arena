@@ -6,6 +6,7 @@ import com.google.gson.JsonArray;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -59,7 +60,7 @@ public final class ClientRegions {
         var snapshot = ArenaCatalog.clientSnapshot();
         String hero = CueIds.hero(snapshot, message.hero()), skill = CueIds.skill(snapshot, hero, message.skill());
         if (client.level == null || message.revision() != snapshot.revision() || hero.isEmpty() || skill.isEmpty()
-                || message.duration() < 0 || message.duration() > 12000 || message.age() < 0
+                || message.duration() < 0 || message.duration() > 12000 * EngineClock.scale(client.level) || message.age() < 0
                 || !finite(point(message)) || !finite(direction(message)) || !Float.isFinite(message.speed())) return;
         if (!Float.isFinite(message.castScale()) || message.castScale() < .1f || message.castScale() > 8
                 || !Float.isFinite(message.lengthOverride()) || message.lengthOverride() < -1 || message.lengthOverride() > 128) return;
@@ -95,7 +96,7 @@ public final class ClientRegions {
     }
     private static void remember(Key key, Release release, double now) {
         if (!RECENT.containsKey(key) && RECENT.size() >= 256) RECENT.remove(RECENT.keySet().iterator().next());
-        RECENT.put(key, new Recent(release, now + 60));
+        RECENT.put(key, new Recent(release, now + EngineClock.legacyTicksToEngine(60, Minecraft.getInstance().level)));
     }
     public static Release release(int actor, int serial) {
         var key = new Key(actor, serial); var area = AREAS.get(key);
@@ -128,14 +129,16 @@ public final class ClientRegions {
             if (frameTick >= state.until) continue;
             JsonObject area = ClientRoster.object(state.definition, "area");
             double age = Math.max(0, frameTick - state.born);
+            double legacyAge = EngineClock.engineTicksToLegacy(age, level);
             Wire.Region checkpoint = state.checkpoint;
             // START retains the original launch point even when replayed to a late viewer.
             double since = Math.max(0, age - (checkpoint.mode() == Wire.REGION_START ? 0 : checkpoint.age()));
+            double legacySince = EngineClock.engineTicksToLegacy(since, level);
             Vec3 center = state.origin, direction = state.heading;
             String anchor = ClientRoster.string(area, "anchor", "fixed");
             if ((checkpoint.flags() & Wire.REGION_RETURNING) != 0) {
                 Vec3 from = point(checkpoint), delta = state.origin.subtract(from);
-                center = from.add(delta.normalize().scale(Math.min(delta.length(), since * Math.max(.01, checkpoint.speed()))));
+                center = from.add(delta.normalize().scale(Math.min(delta.length(), legacySince * Math.max(.01, checkpoint.speed()))));
                 direction = delta.normalize();
             } else if (ClientRoster.flag(area, "trackOriginToEnd")) {
                 Vec3 lockedEnd = state.origin.add(state.heading.multiply(1, 0, 1).normalize().scale(ClientRoster.number(area, "length", 9)));
@@ -162,7 +165,7 @@ public final class ClientRegions {
                     }
                 }
             } else if (allowsTurn(state.definition) && anchor.equals("fixed")
-                    && (age < ClientRoster.number(area, "delay", 0) || state.definition.has("channel"))) {
+                    && (legacyAge < ClientRoster.number(area, "delay", 0) || state.definition.has("channel"))) {
                 Entity actor = level.getEntity(entry.getKey().actor);
                 if (actor != null) {
                     float partial = (float)Math.clamp(frameTick - level.getGameTime(), 0, 1);
@@ -173,7 +176,7 @@ public final class ClientRegions {
                     }
                 }
             } else if (area.has("advance")) {
-                center = SkillShapeGeometry.advanceCenter(area, state.origin, state.heading, age);
+                center = SkillShapeGeometry.advanceCenter(area, state.origin, state.heading, legacyAge);
             } else if (anchor.equals("lock")) {
                 Entity target = level.getEntity(checkpoint.target());
                 if (target != null) center = target.getPosition((float)Math.clamp(frameTick - level.getGameTime(), 0, 1));
@@ -181,7 +184,7 @@ public final class ClientRegions {
                 Vec3 heading = direction(checkpoint);
                 if ((checkpoint.flags() & Wire.REGION_REFLECTED) != 0 && state.reflectionNormal != null)
                     heading = reflect(state.heading, state.reflectionNormal).normalize();
-                double travel = since * ClientRoster.number(area, "speed", .8);
+                double travel = legacySince * ClientRoster.number(area, "speed", .8);
                 if (ClientRoster.flag(state.definition, "_regionProjectile"))
                     travel = Math.min(travel, ClientRoster.number(area, "length", travel));
                 center = point(checkpoint).add(heading.scale(travel));
@@ -194,20 +197,21 @@ public final class ClientRegions {
                 if (state.hero.equals("slime") && state.skill.equals("quiver_fragment")
                         && (checkpoint.flags() & Wire.REGION_PROJECTILE) != 0 && !visualFlight.isEmpty()) {
                     double ticks = Math.max(1, checkpoint.duration() + checkpoint.age());
+                    double legacyTicks = Math.max(1, EngineClock.engineTicksToLegacy(ticks, level));
                     double t = Math.clamp(age / ticks, 0, 1);
                     double arc = Math.clamp(ClientRoster.number(visualFlight, "arc", 0), 0, 4);
                     center = center.add(0, 4 * arc * t * (1 - t), 0);
                     direction = heading.scale(Math.max(.001, checkpoint.speed()))
-                            .add(0, 4 * arc * (1 - 2 * t) / ticks, 0).normalize();
+                            .add(0, 4 * arc * (1 - 2 * t) / legacyTicks, 0).normalize();
                 }
             } else if (anchor.equals("path")) {
                 var path = area.has("path") && area.get("path").isJsonArray() ? area.getAsJsonArray("path") : new JsonArray();
                 if (path.size() >= 2) {
                     JsonObject a = path.get(0).getAsJsonObject(), b = path.get(path.size() - 1).getAsJsonObject();
-                    for (int i = 1; i < path.size(); i++) if (age <= ClientRoster.number(path.get(i).getAsJsonObject(), "tick", 0)) {
+                    for (int i = 1; i < path.size(); i++) if (legacyAge <= ClientRoster.number(path.get(i).getAsJsonObject(), "tick", 0)) {
                         a = path.get(i - 1).getAsJsonObject(); b = path.get(i).getAsJsonObject(); break;
                     }
-                    double t = Math.clamp((age - ClientRoster.number(a, "tick", 0))
+                    double t = Math.clamp((legacyAge - ClientRoster.number(a, "tick", 0))
                             / Math.max(1, ClientRoster.number(b, "tick", 0) - ClientRoster.number(a, "tick", 0)), 0, 1);
                     Vec3 from = offset(state.origin, state.heading, a), to = offset(state.origin, state.heading, b);
                     center = from.lerp(to, t);
@@ -221,7 +225,8 @@ public final class ClientRegions {
                 }
             }
             if (finite(center)) result.add(new Sample(entry.getKey().actor, entry.getKey().serial, state.hero, state.skill,
-                    checkpoint.target(), center, direction, age, (int)Math.clamp(Math.ceil(state.until - frameTick), 0, Integer.MAX_VALUE), state.definition));
+                    checkpoint.target(), center, direction, legacyAge,
+                    (int)Math.clamp(Math.ceil(EngineClock.engineTicksToLegacy(state.until - frameTick, level)), 0, Integer.MAX_VALUE), state.definition));
         }
         return result;
     }
@@ -252,7 +257,7 @@ public final class ClientRegions {
             if (definition.has("powderTrail")) {
                 // This lease begins only after the server has clipped the actual missile segment.
                 // Its lifetime includes the actual wall/endpoint fuse and twelve ticks of afterglow.
-                int lease = Math.clamp(message.duration() + message.age(), 1, 12000);
+                int lease = Math.clamp((int)Math.round(EngineClock.engineTicksToLegacy(message.duration() + message.age(), Minecraft.getInstance().level)), 1, 12000);
                 area.addProperty("duration", lease);
                 area.addProperty("delay", Math.max(0, lease - 12));
                 area.addProperty("width", ClientRoster.number(area, "radius", .65) * 2);
@@ -263,7 +268,7 @@ public final class ClientRegions {
             boolean basic = skill.equals("magazine") && hero.equals("pillager");
             area.addProperty("anchor", "projectile"); area.addProperty("shape", "sphere");
             area.addProperty("delay", 0);
-            area.addProperty("duration", Math.clamp(message.duration() + message.age(), 1, 12000));
+            area.addProperty("duration", Math.clamp((int)Math.round(EngineClock.engineTicksToLegacy(message.duration() + message.age(), Minecraft.getInstance().level)), 1, 12000));
             area.addProperty("speed", Math.max(.01, message.speed()));
             if (message.lengthOverride() >= 0) area.addProperty("length", message.lengthOverride());
             if (!salvo.isEmpty()) area.addProperty("radius", ClientRoster.number(salvo, "collisionRadius", .9));

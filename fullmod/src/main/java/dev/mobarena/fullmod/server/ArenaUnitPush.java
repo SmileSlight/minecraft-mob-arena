@@ -20,12 +20,28 @@ public final class ArenaUnitPush {
     public static boolean overrides(Entity first, Entity second) {
         return first instanceof LivingEntity a && second instanceof LivingEntity b
                 && !first.level().isClientSide() && (ArenaStatuses.has(a, "unit_phase") || ArenaStatuses.has(b, "unit_phase")
+                || alliedDecoyPair(a, b)
                 || eligible(a, b) && (ArenaRadii.configured(a) != null || ArenaRadii.configured(b) != null));
+    }
+
+    /** Allied decoys (e.g. Spider molt) have zero collision/push volume with their owner and all allied units. */
+    private static boolean alliedDecoyPair(LivingEntity first, LivingEntity second) {
+        return isDecoyAlliedWith(first, second) || isDecoyAlliedWith(second, first);
+    }
+
+    private static boolean isDecoyAlliedWith(LivingEntity candidateDecoy, LivingEntity other) {
+        if (!ArenaSummons.decoy(candidateDecoy)) return false;
+        ServerPlayer decoyOwner = ArenaSummons.owner(candidateDecoy);
+        if (decoyOwner == null) return false;
+        if (other == decoyOwner || decoyOwner.isAlliedTo(other) || ArenaSummons.allied(decoyOwner, other)) return true;
+        ServerPlayer otherOwner = ArenaSummons.owner(other);
+        return otherOwner != null && (otherOwner == decoyOwner || decoyOwner.isAlliedTo(otherOwner));
     }
 
     private static boolean eligible(LivingEntity first, LivingEntity second) {
         return !(first instanceof ArmorStand) && !(second instanceof ArmorStand)
                 && !ArenaStatuses.has(first, "unit_phase") && !ArenaStatuses.has(second, "unit_phase")
+                && !alliedDecoyPair(first, second)
                 && !first.noPhysics && !second.noPhysics && !first.isPassengerOfSameVehicle(second)
                 && EntitySelector.pushableBy(first).test(second) && EntitySelector.pushableBy(second).test(first);
     }

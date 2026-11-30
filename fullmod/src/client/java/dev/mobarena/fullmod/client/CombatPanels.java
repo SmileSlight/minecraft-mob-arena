@@ -382,7 +382,7 @@ public final class CombatPanels {
         else {
             lines.add(SkeletonGuide.text(slot.name(), TEXT));
             if (slot.cooldownTicks() > 0)
-                lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(slot.cooldownTicks() / 20.0) + " 秒", TEXT));
+                lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(dev.mobarena.fullmod.engine.EngineClock.ticksToSeconds(slot.cooldownTicks(), Minecraft.getInstance().level)) + " 秒", TEXT));
         }
     }
 
@@ -400,7 +400,7 @@ public final class CombatPanels {
             int slot = passive ? 6 : skillSlot;
             SkeletonGuide.tooltip(SkeletonClient.model(kitItem(slot)), lines);
             int cooldown = SkillBadges.remainingTicks(SkeletonClient.state(), slot);
-            if (cooldown > 0) lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(cooldown / 20.0) + " 秒", TEXT));
+            if (cooldown > 0) lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(dev.mobarena.fullmod.engine.EngineClock.ticksToSeconds(cooldown, mc.level)) + " 秒", TEXT));
         } else if (inside(x, y, 184, 24, CostumePortrait.SIZE, CostumePortrait.SIZE)) {
             String experience = wire.xpNeeded() > 0 ? wire.xp() + " / " + wire.xpNeeded() : "满级";
             lines.add(SkeletonGuide.colored("经验 " + experience, 0xbb92ff));

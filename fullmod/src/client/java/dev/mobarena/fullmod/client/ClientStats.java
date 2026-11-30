@@ -103,7 +103,7 @@ public final class ClientStats {
         int serial = value.get("serial").getAsInt();
         long start = value.get("startedTick").getAsLong(), end = value.get("endTick").getAsLong(), now = value.get("serverTick").getAsLong();
         var client = net.minecraft.client.Minecraft.getInstance();
-        if (serial <= 0 || end <= start || end - start > 72000 || now < start || client.level == null
+        if (serial <= 0 || end <= start || end - start > 72000L * dev.mobarena.fullmod.engine.EngineClock.scale(client.level) || now < start || client.level == null
                 || ClientRoster.skill(text(row, "hero", ""), skill).isEmpty()) return null;
         if (kind.equals("channel") && now >= end) return null;
         return new CastProgress(kind, skill, serial, start, end, now, client.level.getGameTime());
@@ -118,7 +118,7 @@ public final class ClientStats {
         CastProgress progress = value.castProgress();
         if (progress == null) return null;
         long elapsed = client.level.getGameTime() - progress.receivedGameTime();
-        if (elapsed < 0 || elapsed > 40 || progress.kind().equals("channel") && progress.serverTick() + elapsed >= progress.endTick()) return null;
+        if (elapsed < 0 || elapsed > dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(40, client.level) || progress.kind().equals("channel") && progress.serverTick() + elapsed >= progress.endTick()) return null;
         return progress;
     }
 

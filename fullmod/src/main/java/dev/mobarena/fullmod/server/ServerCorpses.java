@@ -7,6 +7,7 @@ import com.mojang.datafixers.util.Pair;
 import dev.mobarena.fullmod.CorpsePackets;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.HeroHover;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -113,7 +114,7 @@ public final class ServerCorpses {
             PENDING.entrySet().removeIf(entry -> entry.getValue().tick < now);
             for (var lease : List.copyOf(LEASES.values()))
                 if (expired(lease, server, now)) remove(lease.snapshot.subject(), server);
-            if (server.getTickCount() % 20 == 0) tick(server, now);
+            if (server.getTickCount() % EngineClock.targetTps() == 0) tick(server, now);
         });
         ArenaCatalog.onChange(snapshot -> reset(running));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> reset(server));
@@ -146,7 +147,7 @@ public final class ServerCorpses {
                 BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()), level.dimension().identifier(),
                 player ? ((ServerPlayer) dead).getGameProfile().name() : "", player, hero, dragonHover, dismounted,
                 dead.getX(), dead.getY(), dead.getZ(), ground(level, dead), dead.getYRot(), dead.getXRot(), dead.yBodyRot, dead.yHeadRot,
-                now, Math.max(0, dead.tickCount), HOLD_TICKS, SINK_TICKS, 0,
+                now, Math.max(0, dead.tickCount), EngineClock.legacyTicksToEngine(HOLD_TICKS), EngineClock.legacyTicksToEngine(SINK_TICKS), 0,
                 new ClientboundSetEntityDataPacket(dead.getId(), List.copyOf(values)),
                 new ClientboundSetEquipmentPacket(dead.getId(), slots), player ? profile((ServerPlayer) dead) : null);
         if (!CorpsePackets.fits(snapshot, level.registryAccess())) {
@@ -310,7 +311,7 @@ public final class ServerCorpses {
     private static void warn(String operation, RuntimeException failure) {
         long now = running == null ? 0 : clock(running);
         if (now < nextWarningTick) return;
-        nextWarningTick = now + 200;
+        nextWarningTick = now + EngineClock.legacyTicksToEngine(200);
         if (failure == null) LOG.warn("Corpse presentation {} skipped; native death is unchanged", operation);
         else LOG.warn("Corpse presentation {} skipped; native death is unchanged", operation, failure);
     }

@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,7 +20,7 @@ public final class ClientObjects {
 
     public static void receive(Wire.ObjectCue cue) {
         var level = Minecraft.getInstance().level;
-        if (level == null || cue.kind() < 0 || cue.kind() >= KINDS.length || cue.duration() < 0 || cue.duration() > 12000
+        if (level == null || cue.kind() < 0 || cue.kind() >= KINDS.length || cue.duration() < 0 || cue.duration() > 12000 * EngineClock.scale(level)
                 || cue.delay() < 0 || cue.age() < 0 || !finite(new Vec3(cue.x(), cue.y(), cue.z()))
                 || !finite(new Vec3(cue.dx(), cue.dy(), cue.dz())) || !Float.isFinite(cue.speed())
                 || cue.speed() < 0 || cue.speed() > 10 || !Float.isFinite(cue.distance()) || cue.distance() < 0 || cue.distance() > 256) return;
@@ -37,17 +38,19 @@ public final class ClientObjects {
         OBJECTS.values().removeIf(segment -> level.getGameTime() >= segment.received + segment.cue.duration());
     }
     public static List<Sample> sample(double frameTick) {
-        if (Minecraft.getInstance().level == null || !Double.isFinite(frameTick)) return List.of();
+        var level = Minecraft.getInstance().level;
+        if (level == null || !Double.isFinite(frameTick)) return List.of();
         List<Sample> samples = new ArrayList<>(OBJECTS.size());
         for (Segment segment : OBJECTS.values()) {
             Wire.ObjectCue cue = segment.cue;
             if (frameTick >= segment.received + cue.duration()) continue;
             Vec3 direction = new Vec3(cue.dx(), cue.dy(), cue.dz()).normalize();
-            double distance = Math.min(cue.distance(), Math.max(0, frameTick - segment.received - cue.delay()) * cue.speed());
+            double distance = Math.min(cue.distance(), EngineClock.engineTicksToLegacy(Math.max(0, frameTick - segment.received - cue.delay()), level) * cue.speed());
             Vec3 center = new Vec3(cue.x(), cue.y(), cue.z()).add(direction.scale(distance));
-            samples.add(new Sample(cue.actor(), cue.serial(), KINDS[cue.kind()], center, direction, Math.max(0, frameTick - segment.born),
-                    (int)Math.max(0, Math.ceil(segment.received + cue.duration() - frameTick)),
-                    Math.max(0, cue.delay() - (frameTick - segment.received))));
+            samples.add(new Sample(cue.actor(), cue.serial(), KINDS[cue.kind()], center, direction,
+                    EngineClock.engineTicksToLegacy(Math.max(0, frameTick - segment.born), level),
+                    (int)Math.max(0, Math.ceil(EngineClock.engineTicksToLegacy(segment.received + cue.duration() - frameTick, level))),
+                    EngineClock.engineTicksToLegacy(Math.max(0, cue.delay() - (frameTick - segment.received)), level)));
         }
         return samples;
     }

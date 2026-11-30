@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.WitherCastOrigins;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientObjects;
 import dev.mobarena.fullmod.client.ClientControl;
@@ -96,10 +97,11 @@ public final class SkeletonVisuals {
             Vec3 center = tracking
                     ? entity.getBoundingBox().getCenter().add(entity.getPosition(partial).subtract(entity.position())) : null;
             long now = level.getGameTime();
-            for (long i = 0, elapsed = Math.min(64, now - tick); i < elapsed; i++)
-                position = position.add(step(center, speed));
+            double stepSpeed = EngineClock.perLegacyTickToEngine(speed, level);
+            for (long i = 0, elapsed = Math.min(64L * EngineClock.scale(level), now - tick); i < elapsed; i++)
+                position = position.add(step(center, stepSpeed));
             tick = now;
-            return position.add(step(center, partial * speed));
+            return position.add(step(center, partial * stepSpeed));
         }
 
         private Vec3 step(Vec3 center, double distance) {
@@ -193,7 +195,7 @@ public final class SkeletonVisuals {
             } else if (cue.phase() == Wire.CUE_CAST) {
                 if ((cue.flags() & Wire.CUE_TERMINAL) != 0) {
                     effect(new Wire.Fx("skill_finish:" + hero + "|" + skill, cue.actor(), cue.x(), cue.y(), cue.z(),
-                            cue.dx(), cue.dy(), cue.dz(), Math.min(14, cue.duration())), cue.serial());
+                            cue.dx(), cue.dy(), cue.dz(), Math.min(EngineClock.legacyTicksToEngine(14, level), cue.duration())), cue.serial());
                     return;
                 }
                 var runtime = ClientRegions.release(cue.actor(), cue.serial());
@@ -257,7 +259,7 @@ public final class SkeletonVisuals {
             JsonObject style = PageCombatFeedback.basicStyle(basic.hero());
             if (style.isEmpty() || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
             JsonObject weapon = ClientRoster.object(ClientRoster.hero(basic.hero()), "weapon");
-            double age = tick-effect.start+partial;
+            double age = EngineClock.engineTicksToLegacy(tick - effect.start + partial, level);
             Vec3 at = basicPosition(effect,level,partial,age,ClientRoster.number(weapon,"projectileSpeed",3));
             PageSkillDecals.draw(geometry,style,weapon,"projectile",at,effect.direction,
                     level.getEntity(effect.fx.owner()),-1,age,0,null,partial);
@@ -365,7 +367,7 @@ public final class SkeletonVisuals {
         for (Timed t : active) {
             Entity subject = attached(t.kind) ? level.getEntity(t.fx.owner()) : null;
             Vec3 visibleAt=subject==null?t.origin:subject.position();
-            if (visibleAt.distanceToSqr(frame.eye) < 100 * 100) frame.effect(t, (float)(tick - t.start) + partial);
+            if (visibleAt.distanceToSqr(frame.eye) < 100 * 100) frame.effect(t, (float) EngineClock.engineTicksToLegacy((tick - t.start) + partial, level));
         }
         context.worldState().setData(FRAME, frame.pieces);
         context.worldState().setData(GUIDE, frame.guides);
@@ -694,7 +696,13 @@ public final class SkeletonVisuals {
             String anchor=ClientRoster.string(area,"anchor","fixed");
             boolean cursorLanding = MobaCamera.active() && anchor.equals("ground") && ClientRoster.flag(travel, "targetGround");
             if (travelImpact.equals("landing") && !cursorLanding) {
-                mobility(base, ClientRoster.number(travel, "distance", 5) * SkillValues.movementScale(skill));
+                double maxDist = ClientRoster.number(travel, "distance", 5) * SkillValues.movementScale(skill);
+                Vec3 dest = ClientArenaGeometry.previewTravel(player, direction, maxDist, ClientRoster.number(travel, "arc", 0.3));
+                Vec3 endAnchor = ClientArenaGeometry.groundAnchor(player, dest).add(0, .045, 0);
+                double hitR = ClientRoster.number(area, "radius", 1.8);
+                double laneHalfW = Math.clamp(hitR * 0.42, 0.45, 1.15);
+                lane(rangeAnchor, endAnchor, laneHalfW, direction);
+                if (hitR > 0.2) circle(endAnchor, hitR);
                 return;
             }
             if (skill.has("drag") && SkeletonClient.previewOrigin() != null) {
@@ -716,7 +724,10 @@ public final class SkeletonVisuals {
                                 + ClientRoster.number(effect, "perRank", 0) * Math.max(0, rank - 1))
                                 * SkillValues.movementScale(skill);
                         double distance = type.equals("blink") ? amount : MotionCurve.dashDistance(amount);
-                        mobility(base, distance);
+                        Vec3 moveDir = type.equals("recoil") ? direction.scale(-1) : direction;
+                        Vec3 dest = ClientArenaGeometry.previewTravel(player, moveDir, distance, 0.25);
+                        Vec3 endAnchor = ClientArenaGeometry.groundAnchor(player, dest).add(0, .045, 0);
+                        lane(rangeAnchor, endAnchor, 0.52, moveDir);
                         return;
                     }
                     if (type.equals("terrain")) {
@@ -938,6 +949,7 @@ public final class SkeletonVisuals {
         }
         void effect(Timed t, float age) {
             effectOwner = t.fx.owner();
+            float duration = (float) EngineClock.engineTicksToLegacy(t.fx.duration(), level);
             Vec3 pos = t.origin;
             Entity owner = level.getEntity(t.fx.owner());
             if (attached(t.kind)) {
@@ -950,7 +962,7 @@ public final class SkeletonVisuals {
                 if(skill==null) return;
                 float blend=(float)Math.clamp((level.getGameTime()-t.updated+partial)/2,0,1);
                 cast(skill.hero(),skill.skill(),t.previous.lerp(pos,blend),t.direction,age,
-                        t.fx.duration() - (level.getGameTime() - t.updated + partial), CastSource.LEGACY_ZONE);
+                        (float) EngineClock.engineTicksToLegacy(t.fx.duration() - (level.getGameTime() - t.updated + partial), level), CastSource.LEGACY_ZONE);
                 return;
             }
             if(t.kind.startsWith("object:")) {
@@ -1025,12 +1037,12 @@ public final class SkeletonVisuals {
                 JsonObject area=ClientRoster.object(definition,"area");
                 if(area.isEmpty() || age < 8)
                     cast(skill.hero(),skill.skill(),runtime == null ? pos : runtime.center(),
-                            runtime == null ? t.direction : runtime.direction(), age,t.fx.duration()-age,CastSource.CUE,definition);
+                            runtime == null ? t.direction : runtime.direction(), age, duration - age, CastSource.CUE, definition);
                 return;
             }
             if (t.kind.startsWith("skill_impact:")) {
                 String hero = t.kind.substring("skill_impact:".length());
-                float progress = Math.clamp(age / Math.min(8, t.fx.duration()), 0, 1);
+                float progress = Math.clamp(age / Math.max(0.5f, Math.min(8f, duration)), 0, 1);
                 if (progress >= 1) return;
                 for (int i = 0; i < 4; i++) {
                     double angle = i * Math.PI / 2 + (t.serial & 7) * .26;
@@ -1049,14 +1061,14 @@ public final class SkeletonVisuals {
                 String selector = ClientRoster.string(style, "terminal", "");
                 if (selector.isEmpty()) return;
                 float radius = (float)ClientRoster.number(rule, "finishRadius", 0);
-                float rise = Math.clamp(Math.min((age + 1) / 3, (t.fx.duration() - age) / 5), .08f, 1);
+                float rise = Math.clamp(Math.min((age + 1) / 3, (duration - age) / 5), .08f, 1);
                 piece(selector, pos.add(0, .035, 0), facing(horizontal(t.direction)), radius * 1.88f, rise, radius * 1.88f);
                 return;
             }
             if (t.kind.startsWith("skill_windup:")) {
-                if (owner == null || !owner.isAlive() || owner.isInvisible() || t.fx.duration() < 3) return;
+                if (owner == null || !owner.isAlive() || owner.isInvisible() || duration < 3) return;
                 String hero = t.kind.substring("skill_windup:".length());
-                float charge = Math.clamp(age / t.fx.duration(), 0, 1);
+                float charge = Math.clamp(age / Math.max(1f, duration), 0, 1);
                 for (int i = 0; i < 3; i++) {
                     double angle = age * .15 + i * Math.PI * 2 / 3;
                     double radius = .62 - charge * .30;
@@ -1072,7 +1084,7 @@ public final class SkeletonVisuals {
                 String selector = ClientRoster.string(visual, "selector", "");
                 if (selector.isEmpty()) return;
                 boolean onGround = ClientRoster.flag(visual, "grounded");
-                float progress = Math.clamp(age / Math.max(1, t.fx.duration()), 0, 1);
+                float progress = Math.clamp(age / Math.max(1f, duration), 0, 1);
                 float fade = Math.min(1, (1 - progress) * 3);
                 float scale = (.6f + progress * 1.15f) * fade;
                 Quaternionf rotation = facing(horizontal(t.direction));
@@ -1094,7 +1106,7 @@ public final class SkeletonVisuals {
             }
             if(t.kind.startsWith("hit:") || t.kind.startsWith("crit:")) {
                 String hero=t.kind.substring(t.kind.indexOf(':')+1);
-                float size=.24f+.15f*age/Math.max(1,t.fx.duration());
+                float size=.24f+.15f*age/Math.max(1f,duration);
                 if(t.kind.startsWith("crit:")) size*=1.6f;
                 piece(ClientRoster.weaponSelector(hero,true,-1),pos,Axis.YP.rotation(age*.2f),size,size,size);
                 return;
@@ -1120,14 +1132,14 @@ public final class SkeletonVisuals {
                 }
                 case "r_warn" -> zone(Mesh.TELEGRAPH,pos.add(0,.025,0));
                 case "r" -> {
-                    palisade(pos, 3.4f, 2f, .65f, age, t.fx.duration()-age);
+                    palisade(pos, 3.4f, 2f, .65f, age, duration - age);
                 }
                 case "stride" -> {
                     var ring = .67f+.1f*(float)Math.sin(age*.36);
                     ring(Mesh.STRIDE,feet.add(0,.14,0),ring+.08f);
                 }
                 case "hit" -> {
-                    float scale=.32f+.38f*age/t.fx.duration();
+                    float scale=.32f+.38f*age/Math.max(1f,duration);
                     piece(Mesh.KICK,pos,Axis.YP.rotation(age*.3f),scale,scale,scale);
                 }
             }

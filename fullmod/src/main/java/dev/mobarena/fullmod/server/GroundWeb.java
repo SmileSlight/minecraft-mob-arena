@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.SceneStatusPackets;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -48,7 +49,7 @@ final class GroundWeb {
         this.direction = direction.multiply(1, 0, 1).normalize();
         this.radius = num(area, "radius", 5);
         center = origin;
-        Vec3 end = SkillShapeGeometry.advanceCenter(area, origin, direction, until - born);
+        Vec3 end = SkillShapeGeometry.advanceCenter(area, origin, direction, EngineClock.engineTicksToLegacy(until - born));
         var queue = new ArrayDeque<BlockPos>();
         var visited = new HashSet<Long>();
         queue.add(BlockPos.containing(origin.x, 0, origin.z));
@@ -108,7 +109,7 @@ final class GroundWeb {
             } else entry.setValue(fresh);
         }
         if (removed) snapshot = encode();
-        if (removed || (now - born) % 10 == 0) audience(now, removed);
+        if (removed || (now - born) % EngineClock.legacyTicksToEngine(10) == 0) audience(now, removed);
     }
 
     boolean contains(LivingEntity target) {

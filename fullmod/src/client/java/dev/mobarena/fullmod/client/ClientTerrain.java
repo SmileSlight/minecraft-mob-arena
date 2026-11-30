@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.SceneStatusPackets;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,7 +53,7 @@ public final class ClientTerrain {
             double radius = web ? data.get("radius").getAsDouble() : 0;
             if (web && (!Double.isFinite(radius) || radius <= 0 || radius > 64)) throw new IllegalArgumentException("Invalid web radius");
             long born = data.get("born").getAsLong(), until = data.get("until").getAsLong();
-            if (born > cue.tick() || until <= cue.tick() || until - born > 12000) throw new IllegalArgumentException("Invalid terrain lease");
+            if (born > cue.tick() || until <= cue.tick() || until - born > 12000L * EngineClock.scale(world)) throw new IllegalArgumentException("Invalid terrain lease");
             Vec3 origin = vector(data.get("origin")), direction = vector(data.get("direction")).normalize();
             List<Vec3> positions = new ArrayList<>(cells.size());
             for (var cell : cells) {
@@ -135,7 +136,7 @@ public final class ClientTerrain {
 
     private static Sample sample(Wall wall, double frameTick) {
         Sample source = wall.sample;
-        double age = Math.max(0, frameTick - wall.born);
+        double age = EngineClock.engineTicksToLegacy(Math.max(0, frameTick - wall.born), world);
         Vec3 center = source.web() ? SkillShapeGeometry.advanceCenter(wall.webArea, source.origin, source.direction, age) : source.origin;
         List<Vec3> live = source.cells.stream().filter(point -> {
             if (source.web()) {
@@ -146,10 +147,13 @@ public final class ClientTerrain {
                         && CombatVisibility.region(Minecraft.getInstance(), point);
             }
             BlockPos pos = BlockPos.containing(point);
-            return world.hasChunkAt(pos) && BuiltInRegistries.BLOCK.getKey(world.getBlockState(pos).getBlock()).getPath().equals(source.material);
+            if (!world.hasChunkAt(pos)) return false;
+            String blockPath = BuiltInRegistries.BLOCK.getKey(world.getBlockState(pos).getBlock()).getPath();
+            return blockPath.equals(source.material)
+                    || (source.material.equals("packed_ice") && blockPath.equals("barrier"));
         }).toList();
         return new Sample(source.actor, source.serial, source.hero, source.skill, source.material, center,
-                source.direction, live, age, wall.until - frameTick, source.radius);
+                source.direction, live, age, EngineClock.engineTicksToLegacy(wall.until - frameTick, world), source.radius);
     }
 
     private static Vec3 vector(JsonElement value) {

@@ -25,7 +25,9 @@ abstract class ClientUnitPushMixin {
         var player = Minecraft.getInstance().player;
         if (player == null || (self != player && other != player)) return;
         Entity counterpart = self == player ? other : self;
-        if (ClientBodyPhases.has(player.getId(), "unit_phase") || ClientBodyPhases.has(counterpart.getId(), "unit_phase")) {
+        if (ClientBodyPhases.has(player.getId(), "unit_phase")
+                || ClientBodyPhases.has(counterpart.getId(), "unit_phase")
+                || dev.mobarena.fullmod.client.ClientDecoys.isAlliedDecoy(player, counterpart.getId())) {
             callback.cancel(); return;
         }
         if (!mobarena$enrolled(player) && !mobarena$enrolled(counterpart)) return;

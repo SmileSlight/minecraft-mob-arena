@@ -17,6 +17,7 @@ import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.PlayerActions;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.particles.ParticleOptions;
@@ -538,6 +539,11 @@ public final class NativeSkillScenes {
 
     static void terrain(GpuSkillFx.Geometry out, ClientTerrain.Sample sample, Entity actor, float partial) {
         if (!CombatVisibility.region(Minecraft.getInstance(), sample.origin())) return;
+        // Stray W (iceblind): stepped jagged translucent glacier-ice pillar wall encasing packed_ice cells!
+        if (sample.material().equals("packed_ice")) {
+            drawStrayGlacierWall(out, sample);
+            return;
+        }
         // Elder Guardian W: glowing blue cracks overlaid on stone_brick_wall / cracked_stone_bricks!
         if (sample.material().equals("stone_brick_wall") || sample.material().equals("cracked_stone_bricks")) {
             boolean wallProfile = sample.material().equals("stone_brick_wall");
@@ -552,7 +558,7 @@ public final class NativeSkillScenes {
         if (sample.web()) {
             CaveWebSurface.drawCreepingWeb(out, sample);
             var level = Minecraft.getInstance().level;
-            if (level != null && level.getGameTime() % 6 == 0 && !sample.cells().isEmpty()) {
+            if (level != null && level.getGameTime() % EngineClock.legacyTicksToEngine(6, level) == 0 && !sample.cells().isEmpty()) {
                 // Strictly bound particles INSIDE the actual web footprint (never emit around an outer-edge cell!)
                 JsonObject webArea = new JsonObject();
                 webArea.addProperty("radius", Math.max(0.8, sample.radius() * 0.84));
@@ -575,12 +581,89 @@ public final class NativeSkillScenes {
         renderLayers(out, selected, area, sample.origin(), sample.direction(), actor, sample.age(), progress,
                 (float)Math.min(1, sample.remaining() / 5), false, -1, false, -1, partial, sample);
         var level = Minecraft.getInstance().level;
-        if (level != null && level.getGameTime() % 4 == 0) {
+        int terrainInterval = EngineClock.legacyTicksToEngine(4, level);
+        if (level != null && level.getGameTime() % terrainInterval == 0) {
             List<Vec3> live = sample.cells();
             if (!live.isEmpty()) {
-                Vec3 cell = live.get((int)(level.getGameTime() / 4 % live.size()));
+                Vec3 cell = live.get((int)(level.getGameTime() / terrainInterval % live.size()));
                 emit(scene, "field", sample.actor() + ":" + sample.serial() + ":terrain", sample.actor(), cell.add(0,
                         sample.material().equals("cave_web") ? .06 : .36, 0), sample.direction());
+            }
+        }
+    }
+
+    /**
+     * Renders Stray W (iceblind) as a stepped row of jagged translucent rectangular glacier-ice columns
+     * encasing the packed_ice barrier cells, with glowing cyan base frost and shattering ice shards on expire!
+     */
+    private static void drawStrayGlacierWall(GpuSkillFx.Geometry g, ClientTerrain.Sample sample) {
+        List<Vec3> cells = sample.cells();
+        if (cells.isEmpty() || g.quads.size() >= g.limit) return;
+        double rise = Math.clamp(sample.age() / 4.0, 0.20, 1.0);
+        double fade = Math.clamp(sample.remaining() / 6.0, 0.0, 1.0);
+        double alpha = Math.min(1.0, fade);
+        if (alpha < 0.02) return;
+
+        Vec3 fwd = HeroVfxPrimitives.flatDir(sample.direction());
+        Vec3 side = HeroVfxPrimitives.rightOf(fwd);
+
+        // Group cells by horizontal (x, z) column to find floor Y and max Y per column
+        java.util.Map<Long, double[]> cols = new java.util.LinkedHashMap<>();
+        for (Vec3 c : cells) {
+            int bx = (int) Math.floor(c.x);
+            int bz = (int) Math.floor(c.z);
+            long key = (((long) bx) << 32) ^ (bz & 0xffffffffL);
+            double minY = c.y - 0.5;
+            double maxY = c.y + 0.5;
+            double[] cur = cols.get(key);
+            if (cur == null) {
+                cols.put(key, new double[]{bx + 0.5, bz + 0.5, minY, maxY});
+            } else {
+                cur[2] = Math.min(cur[2], minY);
+                cur[3] = Math.max(cur[3], maxY);
+            }
+        }
+
+        int colIdx = 0;
+        int totalCols = Math.max(1, cols.size());
+        for (double[] col : cols.values()) {
+            if (g.quads.size() + 30 >= g.limit) break;
+            Vec3 colBase = new Vec3(col[0], col[2], col[1]);
+            double blockH = Math.max(2.0, col[3] - col[2]);
+            // 3 stepped sub-pillars per block column matching the jagged glacier ridge in the reference sheet!
+            for (int sub = -1; sub <= 1; sub++) {
+                double normPos = (colIdx + (sub + 1) / 3.0) / totalCols;
+                double stepProfile = 0.62 + 0.56 * Math.sin(normPos * Math.PI * 0.92 + 0.15)
+                        + ((colIdx * 3 + sub + 2) % 3 == 0 ? 0.22 : -0.10);
+                double h = Math.max(1.35, blockH * stepProfile) * HeroVfxPrimitives.easeOut(rise);
+                double zJitter = (sub == 0 ? 0.10 : -0.08);
+                Vec3 subBase = colBase.add(side.scale(sub * 0.34)).add(fwd.scale(zJitter));
+                HeroVfxPrimitives.glacierWallPillar3D(g, subBase, fwd, side, 0.20, 0.44, h, alpha * 0.96);
+            }
+            // Glowing cyan frost base trim along front & back of wall
+            Vec3 frontFoot = colBase.add(fwd.scale(0.62)).add(0, 0.06, 0);
+            Vec3 backFoot = colBase.subtract(fwd.scale(0.62)).add(0, 0.06, 0);
+            g.line(frontFoot.subtract(side.scale(0.52)), frontFoot.add(side.scale(0.52)), 0.065,
+                    HeroVfxPrimitives.tint(0x70E8FF, alpha * 0.88));
+            g.line(backFoot.subtract(side.scale(0.52)), backFoot.add(side.scale(0.52)), 0.065,
+                    HeroVfxPrimitives.tint(0x70E8FF, alpha * 0.88));
+            colIdx++;
+        }
+
+        // Shattering 3D ice cubes & frost mist during the final 10 legacy ticks of wall dissipation (Panel 3!)
+        if (sample.remaining() < 12.0) {
+            double st = 1.0 - Math.clamp(sample.remaining() / 12.0, 0.0, 1.0);
+            int idx = 0;
+            for (double[] col : cols.values()) {
+                for (int k = 0; k < 2 && g.quads.size() + 8 < g.limit; k++) {
+                    double ang = idx * 1.7 + k * 2.4;
+                    Vec3 shardPos = new Vec3(col[0] + Math.cos(ang) * (0.4 + 0.9 * st),
+                            col[2] + 1.8 - 1.3 * st * st + 0.35 * k,
+                            col[1] + Math.sin(ang) * (0.4 + 0.9 * st));
+                    HeroVfxPrimitives.crystal(g, shardPos, 0.16 * (1.0 - 0.3 * st), 0.18 * (1.0 - 0.3 * st),
+                            0x9CF0FF, (1.0 - st) * 0.92, 1);
+                }
+                idx++;
             }
         }
     }
@@ -589,7 +672,9 @@ public final class NativeSkillScenes {
         ensureLoaded();
         var client = Minecraft.getInstance();
         if (client.level == null) return;
-        ATTACHED.values().removeIf(value -> now - value.updated >= Math.clamp(value.fx.duration(), 1, 12000) * 50_000_000L);
+        long tickNanos = EngineClock.nanosPerTick(client.level);
+        int maxAttachedTicks = 12000 * EngineClock.scale(client.level);
+        ATTACHED.values().removeIf(value -> now - value.updated >= Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos);
         List<Attached> visible = new ArrayList<>(ATTACHED.values());
         visible.sort((a, b) -> Double.compare(point(a, partial).distanceToSqr(out.eye), point(b, partial).distanceToSqr(out.eye)));
         int rendered = 0;
@@ -630,7 +715,7 @@ public final class NativeSkillScenes {
             }, 0);
             if (at.distanceToSqr(out.eye) > 64 * 64) continue;
             Vec3 direction = actor == null || visual ? new Vec3(value.fx.dx(), value.fx.dy(), value.fx.dz()) : actor.getViewVector(partial);
-            long duration = Math.clamp(value.fx.duration(), 1, 12000) * 50_000_000L;
+            long duration = Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos;
             double age = (now - value.start) / 50_000_000.0;
             double progress = (double)(now - value.updated) / duration;
             float alpha = (float)Math.min(1, (1 - progress) * (visual ? 3 : 5));
@@ -677,7 +762,8 @@ public final class NativeSkillScenes {
                 rendered++;
                 continue;
             }
-            if (!visual && scene.has("visual") && client.level.getGameTime() % 6 == Math.floorMod(value.fx.owner(), 6)) {
+            int activeInterval = EngineClock.legacyTicksToEngine(6, client.level);
+            if (!visual && scene.has("visual") && client.level.getGameTime() % activeInterval == Math.floorMod(value.fx.owner(), activeInterval)) {
                 emit(scene, stage, value.fx.owner() + ":" + kind + ":active", value.fx.owner(), at, direction);
             }
             JsonObject attachmentRule = new JsonObject();
@@ -692,7 +778,8 @@ public final class NativeSkillScenes {
                 attachmentRule.addProperty("_isDebuff", isDebuff);
                 attachmentRule.addProperty("_footRestraint", footRestraint);
                 attachmentRule.addProperty("_actorWidth", actor.getBbWidth());
-                if (isDebuff && (client.level.getGameTime() + actor.getId()) % (privateStacks ? 8 : 10) == 0) {
+                int debuffInterval = EngineClock.legacyTicksToEngine(privateStacks ? 8 : 10, client.level);
+                if (isDebuff && (client.level.getGameTime() + actor.getId()) % debuffInterval == 0) {
                     HeroVfxParticles.statusBodyParticle(client.level, actor, statusKey, mechanic,
                             ClientRoster.string(rule, "color", "#B2DADE"));
                 }

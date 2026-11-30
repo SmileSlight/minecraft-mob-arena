@@ -1,5 +1,7 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.engine.EnginePhysics;
 import java.util.ArrayDeque;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -55,9 +57,9 @@ final class SummonMotion {
                 } else if (horizontal > .001) {
                     steering = toward.multiply(1, 0, 1).scale(step / horizontal);
                     if (mob.onGround() && toward.y > .35 && horizontal < 1.8)
-                        mob.setDeltaMovement(mob.getDeltaMovement().x, Math.max(.42, mob.getDeltaMovement().y), mob.getDeltaMovement().z);
+                        mob.setDeltaMovement(mob.getDeltaMovement().x, Math.max(EnginePhysics.scaleJumpPower(mob.level(), .42F), mob.getDeltaMovement().y), mob.getDeltaMovement().z);
                     else if (mob.isInWater() && toward.y > .15)
-                        mob.setDeltaMovement(mob.getDeltaMovement().x, Math.max(.12, mob.getDeltaMovement().y), mob.getDeltaMovement().z);
+                        mob.setDeltaMovement(mob.getDeltaMovement().x, Math.max(EngineClock.perLegacyTickToEngine(.12), mob.getDeltaMovement().y), mob.getDeltaMovement().z);
                 }
             } else clearPath();
         } else clearPath();
@@ -112,7 +114,7 @@ final class SummonMotion {
             motion.path = motion.pathAreaLoaded()
                     ? motion.navigation.createPath(BlockPos.containing(goal), 0, PATH_DISTANCE) : null;
             motion.pathGoal = goal;
-            motion.nextPath = now + 10 + Math.floorMod(motion.mob.getId(), 3);
+            motion.nextPath = now + EngineClock.legacyTicksToEngine(10) + Math.floorMod(motion.mob.getId(), 3 * EngineClock.scale());
         }
     }
 
@@ -149,10 +151,13 @@ final class SummonMotion {
             mob.move(MoverType.SELF, step);
         } finally { mob.noPhysics = oldNoPhysics; }
         Vec3 actual = mob.position().subtract(before);
-        double vx = Math.abs(actual.x - step.x) > .0001 ? 0 : external.x * .8;
-        double vz = Math.abs(actual.z - step.z) > .0001 ? 0 : external.z * .8;
+        double drag = EnginePhysics.scaleDrag(mob.level(), .8F);
+        double vDrag = EnginePhysics.scaleDrag(mob.level(), .98F);
+        double gravity = mob.isNoGravity() ? 0 : EnginePhysics.scaleGravity(mob.level(), mob.getGravity());
+        double vx = Math.abs(actual.x - step.x) > .0001 ? 0 : external.x * drag;
+        double vz = Math.abs(actual.z - step.z) > .0001 ? 0 : external.z * drag;
         double vy = Math.abs(actual.y - step.y) > .0001 || !flying && mob.onGround() && dy <= 0 ? 0
-                : flying ? external.y * .8 : (dy - (mob.isNoGravity() ? 0 : mob.getGravity())) * .98;
+                : flying ? external.y * drag : (dy - gravity) * vDrag;
         mob.setDeltaMovement(vx, vy, vz);
         if (actual.lengthSqr() > .000001) mob.hurtMarked = true;
         if (steering.horizontalDistanceSqr() > .000001) {

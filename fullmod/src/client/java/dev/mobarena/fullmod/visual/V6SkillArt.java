@@ -76,7 +76,7 @@ public final class V6SkillArt {
         if (!preparing && cue.phase() != Wire.CUE_CAST) return;
         var style = profile(hero, skill);
         if (style.isEmpty() || cue.duration() <= 0) return;
-        int duration = Math.min(12000, cue.duration());
+        int duration = Math.min(12000 * dev.mobarena.fullmod.engine.EngineClock.scale(level), cue.duration());
         FORMS.put(cue.actor(), new Form(cue.serial(), hero, ClientRoster.string(style, "form", ""),
                 (float)ClientRoster.number(style, "weight", .6), level.getGameTime(), duration, preparing));
     }

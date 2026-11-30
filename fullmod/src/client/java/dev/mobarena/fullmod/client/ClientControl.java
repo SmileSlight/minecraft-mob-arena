@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.SkillPresentation;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.movement.NativeAttackItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Input;
@@ -18,7 +19,8 @@ public final class ClientControl {
                 || control.serial() <= serial && !(serial > Integer.MAX_VALUE - 1024 && control.serial() < 1024)) return;
         serial = control.serial();
         flags = control.flags() & (Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION);
-        until = System.nanoTime() + Math.clamp(control.duration(), 0, 1200) * 50_000_000L;
+        var level = Minecraft.getInstance().level;
+        until = System.nanoTime() + Math.clamp(control.duration(), 0, 1200 * EngineClock.scale(level)) * EngineClock.nanosPerTick(level);
         if ((flags & Wire.CONTROL_ATTACK) != 0 && player.isUsingItem() && NativeAttackItems.offensive(player.getUseItem())) player.stopUsingItem();
         if ((flags & Wire.CONTROL_MOVE) != 0) {
             player.setDeltaMovement(0, player.getDeltaMovement().y, 0);

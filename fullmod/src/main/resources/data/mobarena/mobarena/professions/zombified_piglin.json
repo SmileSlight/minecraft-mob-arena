@@ -12,7 +12,7 @@
     "ability_power": 28,
     "armor": 36,
     "magic_resist": 32,
-    "attack_speed": 1.25,
+    "attack_speed": 0.625,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.68,

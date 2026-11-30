@@ -1284,6 +1284,90 @@ final class HeroVfxPrimitives {
         }
     }
 
+    /**
+     * Towering jagged multi-shard glacier crystal cluster (Stray R Winter Tomb perimeter spires).
+     * Central sharp 6-faceted glacier obelisk flanked by 3 angled secondary crystal splinters.
+     */
+    static void glacierClusterSpire3D(GpuSkillFx.Geometry g, Vec3 base, double radius, double height, double yaw, double alpha) {
+        if (alpha < 0.01 || g.quads.size() >= g.limit) return;
+        int deepBlue = tint(0x1C68B4, alpha * 0.86);
+        int midCyan = tint(0x52C8FF, alpha * 0.84);
+        int paleIce = tint(0xB8F4FF, alpha * 0.90);
+        int whiteEdge = tint(0xF0FEFF, alpha * 0.96);
+
+        // Helper for one angled 5-sided shard
+        double[][] shards = {
+                {0.0, 0.0, 1.0, 1.0},                          // Main central obelisk
+                {0.42, 0.26, 0.54, 0.62},                      // Flanking shard 1
+                {2.45, 0.30, 0.48, 0.54},                      // Flanking shard 2
+                {4.40, 0.24, 0.52, 0.46}                       // Flanking shard 3
+        };
+        for (double[] sh : shards) {
+            if (g.quads.size() + 12 >= g.limit) break;
+            double angOff = yaw + sh[0];
+            double lean = sh[1];
+            double r = radius * sh[2];
+            double h = height * sh[3];
+            Vec3 leanDir = new Vec3(Math.cos(angOff), 0, Math.sin(angOff));
+            Vec3 sBase = base.add(leanDir.scale(sh[0] == 0.0 ? 0.0 : radius * 0.42));
+            Vec3 sMid = sBase.add(leanDir.scale(h * lean * 0.52)).add(0, h * 0.56, 0);
+            Vec3 sTip = sBase.add(leanDir.scale(h * lean)).add(0, h, 0);
+            for (int i = 0; i < 5 && g.quads.size() + 2 < g.limit; i++) {
+                double a0 = angOff + i * Math.PI * 2.0 / 5.0;
+                double a1 = angOff + (i + 1) * Math.PI * 2.0 / 5.0;
+                Vec3 d0 = new Vec3(Math.cos(a0), 0, Math.sin(a0));
+                Vec3 d1 = new Vec3(Math.cos(a1), 0, Math.sin(a1));
+                Vec3 b0 = sBase.add(d0.scale(r * 0.88)), b1 = sBase.add(d1.scale(r * 0.88));
+                Vec3 m0 = sMid.add(d0.scale(r * 0.72)), m1 = sMid.add(d1.scale(r * 0.72));
+                int colLow = (i % 2 == 0) ? midCyan : deepBlue;
+                int colTop = (i % 2 == 0) ? paleIce : midCyan;
+                g.surface(b0, b1, m1, m0, colLow, 1);
+                g.surface(m0, m1, sTip, sTip, colTop, 1);
+                if (i % 2 == 0) {
+                    g.line(b0, m0, 0.022, whiteEdge);
+                    g.line(m0, sTip, 0.026, whiteEdge);
+                }
+            }
+        }
+    }
+
+    /**
+     * Stepped rectangular translucent glacier-ice barrier column (Stray W Glacial Barrier).
+     */
+    static void glacierWallPillar3D(GpuSkillFx.Geometry g, Vec3 base, Vec3 fwd, Vec3 side,
+                                    double halfW, double halfD, double height, double alpha) {
+        if (alpha < 0.01 || g.quads.size() + 8 >= g.limit) return;
+        Vec3 w = side.scale(halfW);
+        Vec3 d = fwd.scale(halfD);
+        Vec3 top = base.add(0, height, 0);
+        Vec3 crest = top.add(0, 0.22, 0);
+        Vec3 b00 = base.subtract(w).subtract(d), b10 = base.add(w).subtract(d);
+        Vec3 b11 = base.add(w).add(d),           b01 = base.subtract(w).add(d);
+        Vec3 t00 = top.subtract(w.scale(0.92)).subtract(d.scale(0.92));
+        Vec3 t10 = top.add(w.scale(0.92)).subtract(d.scale(0.92));
+        Vec3 t11 = top.add(w.scale(0.92)).add(d.scale(0.92));
+        Vec3 t01 = top.subtract(w.scale(0.92)).add(d.scale(0.92));
+
+        int frontCol = tint(0x4CC4FF, alpha * 0.56);
+        int sideCol = tint(0x2378C8, alpha * 0.62);
+        int topCol = tint(0xDDFBFF, alpha * 0.78);
+        int edgeCol = tint(0xEEFFFF, alpha * 0.88);
+
+        g.surface(b01, b11, t11, t01, frontCol, 1);
+        g.surface(b10, b00, t00, t10, frontCol, 1);
+        g.surface(b11, b10, t10, t11, sideCol, 1);
+        g.surface(b00, b01, t01, t00, sideCol, 1);
+        // Beveled snow-ice crown cap
+        g.surface(t00, t10, crest, crest, topCol, 1);
+        g.surface(t10, t11, crest, crest, topCol, 1);
+        g.surface(t11, t01, crest, crest, topCol, 1);
+        g.surface(t01, t00, crest, crest, topCol, 1);
+        // Crisp vertical ice facet ridges
+        g.line(b01, t01, 0.025, edgeCol);
+        g.line(b11, t11, 0.025, edgeCol);
+        g.line(t01, t11, 0.024, edgeCol);
+    }
+
     /** 3D linked metal chain tether with scrolling energy sheen (Zombified Piglin E, Warden E). */
     static void chainLinkLine(GpuSkillFx.Geometry g, Vec3 start, Vec3 end, int links, double radius,
                               int metalRgb, int glowRgb, double alpha) {

@@ -1,72 +1,72 @@
 {
   "parent": "mobarena:item/weapon/stray/charged_shape",
   "display": {
-    "firstperson_righthand": {
-      "rotation": [
-        17.56,
-        -19.48,
-        -10.09
-      ],
-      "translation": [
-        0.661,
-        2.113,
-        0.356
-      ],
-      "scale": [
-        0.78,
-        0.78,
-        0.78
-      ]
-    },
     "thirdperson_righthand": {
       "rotation": [
-        10.306,
-        -8.565,
-        -3.988
+        0,
+        -90,
+        -4
       ],
       "translation": [
-        -0.258,
-        3.086,
-        2.031
+        0,
+        1,
+        0
       ],
       "scale": [
-        0.73,
-        0.73,
-        0.73
-      ]
-    },
-    "firstperson_lefthand": {
-      "rotation": [
-        17.56,
-        19.48,
-        10.09
-      ],
-      "translation": [
-        -0.661,
-        2.113,
-        0.356
-      ],
-      "scale": [
-        0.78,
-        0.78,
-        0.78
+        0.8,
+        0.8,
+        0.8
       ]
     },
     "thirdperson_lefthand": {
       "rotation": [
-        10.306,
-        8.565,
-        3.988
+        0,
+        90,
+        4
       ],
       "translation": [
-        0.258,
-        3.086,
-        2.031
+        0,
+        1,
+        0
       ],
       "scale": [
-        0.73,
-        0.73,
-        0.73
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -83,
+        -11
+      ],
+      "translation": [
+        -0.9,
+        0.95,
+        0.2
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        83,
+        11
+      ],
+      "translation": [
+        -0.9,
+        0.95,
+        0.2
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
       ]
     },
     "gui": {
@@ -85,7 +85,7 @@
       "rotation": [
         0,
         0,
-        0
+        85
       ],
       "translation": [
         0,
@@ -93,9 +93,9 @@
         0
       ],
       "scale": [
-        0.45,
-        0.45,
-        0.45
+        0.53,
+        0.53,
+        0.53
       ]
     },
     "fixed": {

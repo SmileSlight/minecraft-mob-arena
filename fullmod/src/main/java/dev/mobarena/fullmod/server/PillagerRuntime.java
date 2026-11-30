@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.PillagerPackets;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.SkillValues;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.*;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -98,8 +99,10 @@ public final class PillagerRuntime implements AutoCloseable {
     PillagerRuntime(ArenaCombat combat, long now) {
         this.combat = combat; this.owner = combat.owner; this.world = owner.level(); this.config = obj(combat.hero, "pillager");
         var m = obj(config, "magazine");
-        magazine = new PillagerMagazine(new PillagerMagazine.Rules(integer(m, "capacity", 4), integer(m, "shotPeriodTicks", 15),
-                integer(m, "reloadTicks", 40), integer(m, "idleRefillTicks", 140), num(m, "scatterRange", 8.5),
+        magazine = new PillagerMagazine(new PillagerMagazine.Rules(integer(m, "capacity", 4),
+                EngineClock.legacyTicksToEngine(integer(m, "shotPeriodTicks", 15)),
+                EngineClock.legacyTicksToEngine(integer(m, "reloadTicks", 40)),
+                EngineClock.legacyTicksToEngine(integer(m, "idleRefillTicks", 140)), num(m, "scatterRange", 8.5),
                 num(m, "finaleRange", 11), num(m, "slideBoost", .15), num(m, "slideBoostPerRank", .01)), now);
         ACTIVE.add(this);
     }
@@ -150,7 +153,7 @@ public final class PillagerRuntime implements AutoCloseable {
         var shot = magazine.release(now); if (shot == null || salvo()) return;
         double damage = Math.max(0, combat.stat("attack_damage")) * shot.damageMultiplier();
         double range = ArenaGeometry.basicTravel(owner, shot.range());
-        double speed = num(obj(combat.hero, "weapon"), "projectileSpeed", 3);
+        double speed = EngineClock.perLegacyTickToEngine(num(obj(combat.hero, "weapon"), "projectileSpeed", 3));
         double surface = ArenaCombatLayers.surface(owner);
         if (shot.finale()) {
             var finale = obj(config, "finale");
@@ -186,19 +189,22 @@ public final class PillagerRuntime implements AutoCloseable {
         switch (id) {
             case "powder_bolt" -> {
                 var area = obj(skill, "area"); Vec3 start = owner.position().add(0, num(area, "originHeight", 1.22), 0);
-                double range = num(area, "length", 10), speed = num(area, "speed", 1.25);
+                double range = num(area, "length", 10), speed = EngineClock.perLegacyTickToEngine(num(area, "speed", 1.25));
                 var missile = new Missile(Kind.POWDER, serial, rank, false, start, direction, ArenaCombatLayers.surface(owner),
                         range, speed, num(area, "radius", .65), magnitude(id, arr(skill, "effects").get(0).getAsJsonObject(), rank, null),
                         ProjectileRules.of(area, false), null);
                 missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
-                ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, start, direction, 10, rank);
+                ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, start, direction, EngineClock.legacyTicksToEngine(10), rank);
             }
             case "smokescreen" -> {
-                var area = obj(skill, "area"); var cloud = new Smoke(serial, rank, origin, direction, ArenaCombatLayers.floor(owner, origin),
-                        num(area, "radius", 3), now, integer(area, "delay", 7), integer(area, "duration", 67));
+                var area = obj(skill, "area");
+                int delay = EngineClock.legacyTicksToEngine(integer(area, "delay", 7));
+                int duration = EngineClock.legacyTicksToEngine(integer(area, "duration", 67));
+                var cloud = new Smoke(serial, rank, origin, direction, ArenaCombatLayers.floor(owner, origin),
+                        num(area, "radius", 3), now, delay, duration);
                 smoke.add(cloud);
                 region(id, serial, Wire.REGION_START, origin, direction, now, (int)(cloud.until - now), 0, rank, 1, null);
-                ArenaServer.cue(owner, id, Wire.CUE_WINDUP, serial, origin, direction, integer(area, "delay", 7), rank);
+                ArenaServer.cue(owner, id, Wire.CUE_WINDUP, serial, origin, direction, delay, rank);
             }
             case "quick_slide" -> {
                 magazine.slide(rank, now);
@@ -206,17 +212,18 @@ public final class PillagerRuntime implements AutoCloseable {
                 ArenaStatuses.apply(owner, owner, str(slide, "armorStatus", ARMOR), 0, integer(slide, "armorTicks", 80), 1, "", 1, false, now);
                 ServerMotion.travel(owner, direction, num(slide, "distance", 3.4) * SkillValues.movementScale(skill),
                         integer(slide, "durationTicks", 6), (float)num(slide, "arc", .08));
-                ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, owner.position(), direction, 8, rank);
+                ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, owner.position(), direction, EngineClock.legacyTicksToEngine(8), rank);
             }
             case "curtain_salvo" -> {
                 var salvo = obj(skill, "salvo");
                 combat.stop(); ServerMotion.interruptControl(owner);
                 salvoRank = rank; salvoRounds = Math.clamp(integer(salvo, "rounds", 4), 1, 4);
                 salvoChecked = new HashSet<>(); salvoBlocked = new HashSet<>();
-                salvoBorn = now; salvoUntil = now + integer(salvo, "durationTicks", 120); nextSalvoShot = now;
+                int salvoLegacyTicks = integer(salvo, "durationTicks", 120);
+                salvoBorn = now; salvoUntil = now + EngineClock.legacyTicksToEngine(salvoLegacyTicks); nextSalvoShot = now;
                 salvoDirection = direction; salvoOrigin = owner.position(); salvoSurface = ArenaCombatLayers.surface(owner); salvoSerial = serial;
                 ArenaStatuses.apply(owner, owner, str(salvo, "aimingStatus", "pillager_curtain_salvo"), 0,
-                        (int)(salvoUntil - now), 1, "", 1, false, now);
+                        salvoLegacyTicks, 1, "", 1, false, now);
                 region(id, serial, Wire.REGION_START, salvoOrigin, direction, now, (int)(salvoUntil - now), 0, rank, 1, null);
                 ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, salvoOrigin, direction, (int)(salvoUntil - now), rank);
             }
@@ -233,16 +240,16 @@ public final class PillagerRuntime implements AutoCloseable {
         Vec3 flat = direction.multiply(1, 0, 1).normalize(), base = salvoDirection.multiply(1, 0, 1).normalize();
         var skill = obj(obj(combat.hero, "skills"), "curtain_salvo"); var area = obj(skill, "area"); var rule = obj(skill, "salvo");
         if (flat.lengthSqr() < .0001 || base.dot(flat) < Math.cos(Math.toRadians(num(area, "angle", 55) / 2))) return false;
-        boolean last = salvoRounds == 1; salvoRounds--; nextSalvoShot = now + Math.max(1, integer(rule, "shotPeriodTicks", 1));
+        boolean last = salvoRounds == 1; salvoRounds--; nextSalvoShot = now + Math.max(1, EngineClock.legacyTicksToEngine(integer(rule, "shotPeriodTicks", 1)));
         int serial = ArenaServer.nextCueSerial();
         Vec3 origin = new Vec3(owner.getX(), salvoSurface + 1.05, owner.getZ());
         var missile = new Missile(Kind.SALVO, serial, salvoRank, last, origin, direction, salvoSurface,
-                num(area, "length", 18), num(rule, "speed", 2.2), num(rule, "collisionRadius", .9), 0,
+                num(area, "length", 18), EngineClock.perLegacyTickToEngine(num(rule, "speed", 2.2)), num(rule, "collisionRadius", .9), 0,
                 ProjectileRules.of(rule, true), null);
         missile.checkedSpells = salvoChecked; missile.blockedSpells = salvoBlocked;
         missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
         CombatSounds.basic(owner, "release");
-        ArenaServer.cue(owner, "curtain_salvo", Wire.CUE_PROJECTILE, serial, origin, direction, 10,
+        ArenaServer.cue(owner, "curtain_salvo", Wire.CUE_PROJECTILE, serial, origin, direction, EngineClock.legacyTicksToEngine(10),
                 salvoRank | (last ? Wire.CUE_EMPOWERED | Wire.CUE_CRITICAL : 0));
         if (salvoRounds == 0) finishSalvo(now);
         return true;
@@ -277,7 +284,7 @@ public final class PillagerRuntime implements AutoCloseable {
             }
         }
         for (var blast : List.copyOf(powderBlasts)) {
-            if (now >= blast.at + 12) {
+            if (now >= blast.at + EngineClock.legacyTicksToEngine(12)) {
                 powderBlasts.remove(blast); explodedTrails.remove(blast.serial);
                 region("powder_bolt", blast.serial, Wire.REGION_END, blast.from, blast.direction, now, 0, 0, blast.rank, 1, null);
             } else if (now >= blast.at && explodedTrails.add(blast.serial)) powderBlast(blast, now);
@@ -291,9 +298,9 @@ public final class PillagerRuntime implements AutoCloseable {
                 var skill = obj(obj(combat.hero, "skills"), "smokescreen");
                 for (var target : area(cloud.center, cloud.radius, cloud.surface))
                     if (spellAllowed(target, cloud.checkedSpells, cloud.blockedSpells)) ArenaServer.damage(owner, target, magnitude("smokescreen", obj(skill, "smokeImpact"), cloud.rank, target), "magic", false, "smokescreen");
-                ArenaServer.cue(owner, "smokescreen", Wire.CUE_CAST, cloud.serial, cloud.center, cloud.direction, 12, cloud.rank);
+                ArenaServer.cue(owner, "smokescreen", Wire.CUE_CAST, cloud.serial, cloud.center, cloud.direction, EngineClock.legacyTicksToEngine(12), cloud.rank);
             }
-            if ((now - cloud.opens) % 3 != 0) continue;
+            if ((now - cloud.opens) % EngineClock.legacyTicksToEngine(3) != 0) continue;
             for (var target : area(cloud.center, cloud.radius, cloud.surface)) {
                 if (!spellAllowed(target, cloud.checkedSpells, cloud.blockedSpells)) continue;
                 ArenaStatuses.apply(owner, target, SMOKE, 0, 5, 1, "", 1, false, now);
@@ -348,17 +355,17 @@ public final class PillagerRuntime implements AutoCloseable {
         switch (missile.kind) {
             case POWDER -> {
                 var trail = obj(obj(obj(combat.hero, "skills"), "powder_bolt"), "powderTrail");
-                int serial = ArenaServer.nextCueSerial(), delay = integer(trail, wall ? "wallDelayTicks" : "delayTicks", wall ? 3 : 12);
+                int serial = ArenaServer.nextCueSerial(), delay = EngineClock.legacyTicksToEngine(integer(trail, wall ? "wallDelayTicks" : "delayTicks", wall ? 3 : 12));
                 powderBlasts.add(new PowderBlast(serial, missile.serial, missile.rank, missile.origin, at, missile.direction, missile.surface,
                         now, now + delay, missile.checkedSpells, missile.blockedSpells));
-                region("powder_bolt", serial, Wire.REGION_START, missile.origin, missile.direction, now, delay + 12, 0,
+                region("powder_bolt", serial, Wire.REGION_START, missile.origin, missile.direction, now, delay + EngineClock.legacyTicksToEngine(12), 0,
                         missile.rank | Wire.REGION_DRAGGED, 1, null, (float)missile.origin.distanceTo(at));
             }
             case FINALE -> {
                 var finale = obj(config, "finale");
                 for (var target : area(at, num(finale, "blastRadius", 2.2), missile.surface))
                     if (!missile.hit.contains(target.getUUID())) finaleHit(missile, target, num(finale, "splashRatio", .6), now);
-                ArenaServer.fx(owner, "visual:pillager_finale_blast", at, missile.direction, 12);
+                ArenaServer.fx(owner, "visual:pillager_finale_blast", at, missile.direction, EngineClock.legacyTicksToEngine(12));
             }
             case SALVO -> salvoBlast(missile, at, now);
             default -> {}
@@ -376,7 +383,7 @@ public final class PillagerRuntime implements AutoCloseable {
             double ratio = num(scatter, "firstHitRatio", 1) + Math.max(0, row.getValue() - 1) * num(scatter, "additionalHitRatio", .45);
             if (ArenaServer.damage(owner, row.getKey(), volley.damage * ratio, "physical_projectile", true)) {
                 awardHeroHit(volley, row.getKey(), now);
-                ArenaServer.fx(owner, "visual:pillager_scatter_hit", row.getKey().getBoundingBox().getCenter(), Vec3.ZERO, 5);
+                ArenaServer.fx(owner, "visual:pillager_scatter_hit", row.getKey().getBoundingBox().getCenter(), Vec3.ZERO, EngineClock.legacyTicksToEngine(5));
             }
         }
     }
@@ -408,7 +415,7 @@ public final class PillagerRuntime implements AutoCloseable {
         }
         for (var target : targets) if (spellAllowed(target, blast.checkedSpells, blast.blockedSpells))
             ArenaServer.damage(owner, target, magnitude("powder_bolt", obj(trail, "damage"), blast.rank, target), "physical", false, "powder_bolt");
-        ArenaServer.cue(owner, "powder_bolt", Wire.CUE_CAST, blast.serial, blast.to, blast.direction, 12,
+        ArenaServer.cue(owner, "powder_bolt", Wire.CUE_CAST, blast.serial, blast.to, blast.direction, EngineClock.legacyTicksToEngine(12),
                 blast.rank | Wire.CUE_TERMINAL | Wire.CUE_EMPOWERED);
     }
     private void salvoBlast(Missile missile, Vec3 at, long now) {
@@ -428,7 +435,7 @@ public final class PillagerRuntime implements AutoCloseable {
                 }
             }
         }
-        ArenaServer.cue(owner, "curtain_salvo", Wire.CUE_CAST, missile.serial, at, missile.direction, 14,
+        ArenaServer.cue(owner, "curtain_salvo", Wire.CUE_CAST, missile.serial, at, missile.direction, EngineClock.legacyTicksToEngine(14),
                 missile.rank | Wire.CUE_TERMINAL | (missile.finalRound ? Wire.CUE_EMPOWERED | Wire.CUE_CRITICAL : 0));
     }
     private List<LivingEntity> area(Vec3 center, double radius, double surface) {
@@ -468,7 +475,7 @@ public final class PillagerRuntime implements AutoCloseable {
         sendState(viewer, now, true);
         for (var missile : missiles) missileRegion(missile, Wire.REGION_START, now, viewer);
         for (var blast : powderBlasts) {
-            int duration = (int)Math.max(0, blast.at + 12 - now);
+            int duration = (int)Math.max(0, blast.at + EngineClock.legacyTicksToEngine(12) - now);
             region("powder_bolt", blast.serial, Wire.REGION_START, blast.from, blast.direction, now, duration,
                     (int)Math.max(0, now - blast.born), blast.rank | Wire.REGION_DRAGGED, 1, viewer, (float)blast.from.distanceTo(blast.to));
         }
@@ -484,8 +491,8 @@ public final class PillagerRuntime implements AutoCloseable {
         var viewers = new HashSet<>(PlayerLookup.tracking(owner));
         viewers.removeIf(viewer -> !canObserve(viewer)); viewers.add(owner);
         for (var prior : List.copyOf(stateAudience)) if (!viewers.contains(prior)) untrack(prior, now);
-        for (var viewer : viewers) if (changed || now - lastStateTick >= 20 || !stateAudience.contains(viewer)) sendState(viewer, now, true);
-        if (changed || now - lastStateTick >= 20) { lastState = state; lastStateTick = now; }
+        for (var viewer : viewers) if (changed || now - lastStateTick >= EngineClock.targetTps() || !stateAudience.contains(viewer)) sendState(viewer, now, true);
+        if (changed || now - lastStateTick >= EngineClock.targetTps()) { lastState = state; lastStateTick = now; }
     }
     void sendState(ServerPlayer viewer, long now, boolean active) {
         if (viewer.hasDisconnected() || !ServerPlayNetworking.canSend(viewer, PillagerPackets.State.TYPE)) return;
@@ -506,7 +513,7 @@ public final class PillagerRuntime implements AutoCloseable {
         int flags = missile.rank | Wire.REGION_PROJECTILE | (missile.finalRound ? Wire.REGION_EMPOWERED : 0);
         region(id, missile.serial, mode, mode == Wire.REGION_END ? missile.position : missile.origin, missile.direction, now,
                 mode == Wire.REGION_END ? 0 : (int)Math.ceil(missile.left / missile.speed) + 1,
-                (int)Math.max(0, now - missile.born), flags, 1, viewer, (float)missile.reach, (float)missile.speed);
+                (int)Math.max(0, now - missile.born), flags, 1, viewer, (float)missile.reach, (float)(missile.speed * EngineClock.scale()));
     }
     public static boolean immobile(LivingEntity target) {
         if (!(target instanceof ServerPlayer player)) return false;
@@ -534,7 +541,7 @@ public final class PillagerRuntime implements AutoCloseable {
         }
         long revision = ArenaCatalog.snapshot().revision(); var prior = SMOKE_SENT.get(viewer.getUUID());
         if (prior != null && prior.viewer == viewer && prior.world == viewer.level() && prior.revision == revision
-                && prior.signature.equals(signature) && now - prior.tick < 20) return;
+                && prior.signature.equals(signature) && now - prior.tick < EngineClock.targetTps()) return;
         ServerPlayNetworking.send(viewer, new PillagerPackets.Smoke(revision, now, viewer.getId(), viewer.getUUID(), masks));
         SMOKE_SENT.put(viewer.getUUID(), new SmokeSent(viewer, viewer.level(), revision, List.copyOf(signature), now));
     }

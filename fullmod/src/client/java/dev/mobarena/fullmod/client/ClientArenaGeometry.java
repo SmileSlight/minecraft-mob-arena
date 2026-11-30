@@ -196,7 +196,8 @@ public final class ClientArenaGeometry {
             var footprint = projection.actor;
             if (footprint.entity() == player.getId() || !crossLayers && !sameLayer(local, footprint)) continue;
             if (!(world.getEntity(footprint.entity()) instanceof LivingEntity entity) || entity instanceof ArmorStand
-                    || entity.isAlliedTo(player) || !CombatVisibility.entity(client, entity)
+                    || entity.isAlliedTo(player) || ClientDecoys.isAlliedDecoy(player, entity.getId())
+                    || !CombatVisibility.entity(client, entity)
                     || centerDistanceSquared(player, entity) > length * length
                     || entity instanceof Player other && (other.isCreative() || !player.canHarmPlayer(other))) continue;
             candidates.add(new SkillShapeGeometry.Candidate(entity.getId(),
@@ -224,6 +225,7 @@ public final class ClientArenaGeometry {
             var candidate = projection.actor;
             if (candidate.entity() == local.entity() || !crossLayers && !sameLayer(local, candidate)) continue;
             if (!(world.getEntity(candidate.entity()) instanceof LivingEntity entity) || entity instanceof ArmorStand
+                    || ClientDecoys.isAlliedDecoy(client.player, entity.getId())
                     || centerDistanceSquared(client.player, entity) > reach * reach || !CombatVisibility.entity(client, entity)) continue;
             double time = PlanarGeometry.segmentContact(from.x, from.z, to.x, to.z,
                     entity.getX(), entity.getZ(), candidate.selectionRadius());
@@ -247,7 +249,7 @@ public final class ClientArenaGeometry {
             var candidate = projection.actor;
             if (candidate.entity() == local.entity() || !sameLayer(local, candidate)) continue;
             if (!(world.getEntity(candidate.entity()) instanceof LivingEntity entity) || !entity.isPickable()
-                    || entity instanceof ArmorStand) continue;
+                    || entity instanceof ArmorStand || ClientDecoys.isAlliedDecoy(client.player, entity.getId())) continue;
             // Resolve the visible body as well as the foot circle. At an oblique camera angle
             // a click on a humanoid's chest intersects the ground well behind its feet.
             Vec3 position = entity.getPosition(partial);

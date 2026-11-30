@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
@@ -41,7 +42,7 @@ final class SkillLifecycle {
         if (!freeCooldown && skill.has("charges")) {
             var queue = spent.computeIfAbsent(id, ignored -> new ArrayDeque<>());
             long after = queue.isEmpty() ? now : Math.max(now, queue.peekLast());
-            queue.addLast(after + Math.max(1, (long)Math.ceil(num(obj(skill, "charges"), "rechargeSeconds", 1) * 20)));
+            queue.addLast(after + Math.max(1, (long)Math.ceil(num(obj(skill, "charges"), "rechargeSeconds", 1) * EngineClock.targetTps())));
         }
         Recast lease = recasts.get(id);
         if (recast(id, now)) {
@@ -50,7 +51,7 @@ final class SkillLifecycle {
         } else {
             var config = obj(skill, "recast");
             int count = integer(config, "count", 1);
-            if (count > 1) recasts.put(id, new Recast(count - 1, now + integer(config, "windowTicks", 1)));
+            if (count > 1) recasts.put(id, new Recast(count - 1, now + Math.max(1, EngineClock.legacyTicksToEngine(integer(config, "windowTicks", 1)))));
         }
     }
     void save(JsonObject out) {

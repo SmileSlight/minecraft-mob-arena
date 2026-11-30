@@ -3,6 +3,8 @@ package dev.mobarena.fullmod.server;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.engine.EnginePhysics;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -109,7 +111,7 @@ public final class V8RoleERuntime implements AutoCloseable {
     public double ravagerMomentumRate() {
         if (!heroId.equals("ravager") || !passiveActive()) return 0;
         if (momentumMoving) return momentum < 100 ? 10 : 0;
-        return momentum > 0 && lastMoved != Long.MIN_VALUE && lastTick - lastMoved >= 40 ? -10 : 0;
+        return momentum > 0 && lastMoved != Long.MIN_VALUE && lastTick - lastMoved >= EngineClock.legacyTicksToEngine(40) ? -10 : 0;
     }
     public double riderAttackMultiplier() { return ridingForAttack() ? 1 + .35 * momentum / 100 : 1; }
     public double riderMoveSpeedMultiplier() { return 1; } // W uses the real haste status, once.
@@ -129,24 +131,26 @@ public final class V8RoleERuntime implements AutoCloseable {
     public void tick(long now) {
         if (!valid()) return;
         if (lastTick == now) return;
-        long elapsed = lastTick == Long.MIN_VALUE ? 1 : Math.clamp(now - lastTick, 0L, 5L);
+        long elapsed = lastTick == Long.MIN_VALUE ? 1 : Math.clamp(now - lastTick, 0L, 5L * EngineClock.scale());
         lastTick = now;
         Vec3 position = owner.position();
         double step = position.subtract(previousPosition).horizontalDistanceSqr();
         previousPosition = position;
-        boolean moving = step >= .002 * .002 && step <= 4 && ArenaStatuses.canMove(owner);
+        double minStep = .002 / EngineClock.scale();
+        boolean moving = step >= minStep * minStep && step <= 4 && ArenaStatuses.canMove(owner);
         momentumMoving = moving;
         if (!passiveActive()) { clearMomentum(); wasClimbing = wasConcealed = false; return; }
         if (heroId.equals("ravager")) {
             if (lastMoved == Long.MIN_VALUE) lastMoved = now;
-            if (moving) { lastMoved = now; gain(.5 * elapsed); }
-            else if (lastMoved != Long.MIN_VALUE && now - lastMoved >= 40) momentum = Math.max(0, momentum - .5 * elapsed);
+            if (moving) { lastMoved = now; gain(EngineClock.perLegacyTickToEngine(.5) * elapsed); }
+            else if (lastMoved != Long.MIN_VALUE && now - lastMoved >= EngineClock.legacyTicksToEngine(40))
+                momentum = Math.max(0, momentum - EngineClock.perLegacyTickToEngine(.5) * elapsed);
             tickRavagerCharge(now);
             tickWallWatches(now);
             tickCompanionStampede(now);
         } else if (heroId.equals("skeleton_horse_rider")) {
             if (hardControlled()) clearMomentum();
-            else if (moving && momentum < 50) gain(Math.min(50 - momentum, .4 * elapsed));
+            else if (moving && momentum < 50) gain(Math.min(50 - momentum, EngineClock.perLegacyTickToEngine(.4) * elapsed));
         } else if (heroId.equals("spider")) pollSpider(now);
     }
 
@@ -168,7 +172,7 @@ public final class V8RoleERuntime implements AutoCloseable {
                 double totalLength = 12.0;
                 Vec3 farEnd = origin.add(dir.scale(totalLength));
                 // Companion charges from farEnd toward midpoint (5.6m out of 12m), vanishing just before meeting player.
-                companionStampede = new CompanionStampede(farEnd, dir.scale(-1), Math.max(1, rank), serial, now, 8, 5.6, 1.0);
+                companionStampede = new CompanionStampede(farEnd, dir.scale(-1), Math.max(1, rank), serial, now, EngineClock.legacyTicksToEngine(8), 5.6, 1.0);
             }
         } else if (heroId.equals("spider") && id.equals("molt")) {
             // This is an accepted instant cast; its self concealment effect is
@@ -184,8 +188,8 @@ public final class V8RoleERuntime implements AutoCloseable {
         if (dir.lengthSqr() < 1e-6) dir = owner.getLookAngle().multiply(1, 0, 1);
         if (dir.lengthSqr() < 1e-6) dir = new Vec3(0, 0, 1);
         dir = dir.normalize();
-        ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, origin, dir, 16, 0);
-        ravagerCharge = new AcceleratingCharge(origin, dir, Math.max(1, rank), serial, now, 12, 6.5, 0.9);
+        ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, origin, dir, EngineClock.legacyTicksToEngine(16), 0);
+        ravagerCharge = new AcceleratingCharge(origin, dir, Math.max(1, rank), serial, now, EngineClock.legacyTicksToEngine(12), 6.5, 0.9);
         return true;
     }
 
@@ -215,7 +219,7 @@ public final class V8RoleERuntime implements AutoCloseable {
             ravagerCharge = null;
             return;
         }
-        ServerMotion.move(owner, nextPos, 2, 0.02f, ArenaServer.inputSequence(owner), false);
+        ServerMotion.move(owner, nextPos, 1, 0.02f, ArenaServer.inputSequence(owner), false);
         // Scan hostile enemies along [prevPos, nextPos]
         double ad = ArenaServer.stat(owner, "attack_damage");
         double speedBonus = 0.35 * frac + 0.25 * (momentum / 100.0);
@@ -223,7 +227,7 @@ public final class V8RoleERuntime implements AutoCloseable {
         for (LivingEntity target : hostileInSegment(ch.prevPos, nextPos, ch.halfWidth)) {
             if (!ch.hit.add(target.getUUID())) continue;
             if (ArenaServer.damage(owner, target, damage, "physical", false, "repair")) {
-                ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, ch.serial, target.position(), ch.dir, 8, 0);
+                ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, ch.serial, target.position(), ch.dir, EngineClock.legacyTicksToEngine(8), 0);
                 ravagerImpact(target, now);
                 gain(20);
                 if (target.isAlive() && ArenaStatuses.canDisplace(target)) {
@@ -245,21 +249,23 @@ public final class V8RoleERuntime implements AutoCloseable {
             if (target instanceof ServerPlayer player) {
                 ServerMotion.move(player, dest, 4, 0.06f, 0, false);
             } else {
-                target.setDeltaMovement(dir.scale(0.55).add(0, 0.14, 0));
+                target.setDeltaMovement(dir.scale(EngineClock.perLegacyTickToEngine(0.55))
+                        .add(0, EnginePhysics.scaleJumpPower(target.level(), 0.14F), 0));
                 target.hurtMarked = true;
             }
             // Knocked into a wall: 1s (20 ticks) stun!
             ArenaStatuses.apply(owner, target, "stun", 0, 20, 1, "", 1, false, now);
-            ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, serial, dest, dir, 10, Wire.CUE_TERMINAL);
+            ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, serial, dest, dir, EngineClock.legacyTicksToEngine(10), Wire.CUE_TERMINAL);
             return;
         }
         if (target instanceof ServerPlayer player) {
             ServerMotion.impulse(player, dir, 0.95, 0, false);
         } else {
-            target.setDeltaMovement(dir.scale(0.85).add(0, 0.22, 0));
+            target.setDeltaMovement(dir.scale(EngineClock.perLegacyTickToEngine(0.85))
+                    .add(0, EnginePhysics.scaleJumpPower(target.level(), 0.22F), 0));
             target.hurtMarked = true;
         }
-        wallWatches.add(new WallSlamWatch(target, serial, now + 6));
+        wallWatches.add(new WallSlamWatch(target, serial, now + EngineClock.legacyTicksToEngine(6)));
     }
 
     private void tickWallWatches(long now) {
@@ -273,7 +279,7 @@ public final class V8RoleERuntime implements AutoCloseable {
             }
             if (w.target.horizontalCollision) {
                 ArenaStatuses.apply(owner, w.target, "stun", 0, 20, 1, "", 1, false, now);
-                ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, w.serial, w.target.position(), Vec3.ZERO, 10, Wire.CUE_TERMINAL);
+                ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, w.serial, w.target.position(), Vec3.ZERO, EngineClock.legacyTicksToEngine(10), Wire.CUE_TERMINAL);
                 it.remove();
             }
         }
@@ -286,7 +292,7 @@ public final class V8RoleERuntime implements AutoCloseable {
         if (elapsed <= 0) return;
         if (elapsed > cs.durationTicks) {
             // Keep tracker alive for 12 more ticks so player ravager can still trigger double-hit combo on enemies companion hit!
-            if (elapsed > cs.durationTicks + 12) companionStampede = null;
+            if (elapsed > cs.durationTicks + EngineClock.legacyTicksToEngine(12)) companionStampede = null;
             return;
         }
         double frac = Math.clamp((double) elapsed / cs.durationTicks, 0.0, 1.0);
@@ -296,7 +302,7 @@ public final class V8RoleERuntime implements AutoCloseable {
         for (LivingEntity target : hostileInSegment(cs.prevPos, curPos, cs.halfWidth)) {
             if (!cs.companionHits.add(target.getUUID())) continue;
             if (ArenaServer.damage(owner, target, damage, "physical", false, "watch")) {
-                ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position(), cs.backDir, 8, 0);
+                ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position(), cs.backDir, EngineClock.legacyTicksToEngine(8), 0);
                 if (target.isAlive()) {
                     ArenaStatuses.apply(owner, target, "airborne", 0.50, 10, 1, "", 1, false, now);
                     if (cs.playerHits.contains(target.getUUID())) {
@@ -319,7 +325,7 @@ public final class V8RoleERuntime implements AutoCloseable {
                 ArenaStatuses.apply(owner, target, "armor_break", 20, 50, 1, "", 1, false, now);
                 ArenaStatuses.apply(owner, target, "slow", 0.40, 50, 1, "", 1, false, now);
             }
-            ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position(), Vec3.ZERO, 12, Wire.CUE_TERMINAL);
+            ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position(), Vec3.ZERO, EngineClock.legacyTicksToEngine(12), Wire.CUE_TERMINAL);
         } finally {
             resolvingBonus = false;
         }
@@ -428,7 +434,7 @@ public final class V8RoleERuntime implements AutoCloseable {
                 Vec3 direction = target.position().subtract(owner.position()).multiply(1, 0, 1).normalize();
                 if (direction.lengthSqr() > .001 && ArenaStatuses.canDisplace(target)) {
                     if (target instanceof ServerPlayer player) ServerMotion.impulse(player, direction, .25, 0, false);
-                    else { target.setDeltaMovement(direction.scale(.25).add(0,.12,0)); target.hurtMarked = true; }
+                    else { target.setDeltaMovement(direction.scale(EngineClock.perLegacyTickToEngine(.25)).add(0, EnginePhysics.scaleJumpPower(target.level(), .12F), 0)); target.hurtMarked = true; }
                 }
             }
         } finally { resolvingBonus = false; }

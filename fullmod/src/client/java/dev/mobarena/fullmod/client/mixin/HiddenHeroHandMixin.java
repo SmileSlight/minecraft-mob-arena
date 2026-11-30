@@ -77,6 +77,55 @@ abstract class HiddenHeroHandMixin {
     }
 
     @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void mobarena$multiJointWeapon(ArmedEntityRenderState state, ItemStackRenderState original, ItemStack stack,
+                                           HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light,
+                                           CallbackInfo ci) {
+        if (!(state instanceof AvatarRenderState avatar) || HeroAppearance.inventoryState(avatar)
+                || !HeroAppearance.disguised(avatar) || original.isEmpty()) return;
+        String hero = HeroAppearance.all().get(avatar.id);
+        if (!dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.enabled(hero)) return;
+        boolean strayBow = "stray".equals(hero) && arm == avatar.mainArm && ClientRoster.basic(SkeletonClient.model(stack));
+        // Real-world & LOL Ashe archery: Stray holds her frost bow in LEFT hand while RIGHT hand draws the bowstring!
+        HumanoidArm targetArm = strayBow ? HumanoidArm.LEFT : arm;
+        ItemStackRenderState toSubmit = original;
+        if (strayBow) {
+            var client = Minecraft.getInstance();
+            if (client.level != null) {
+                var shot = BowCycle.pose(avatar.id, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+                boolean charged = PlayerActions.empowered(avatar.id) || BowCycle.charged(avatar.id)
+                        || SkeletonClient.charged(avatar.id);
+                Identifier id = Identifier.fromNamespaceAndPath("mobarena",
+                        ClientRoster.weaponSelector("stray", charged, shot.frame()));
+                ItemStack bow = mobarena$bows.computeIfAbsent(id, identifier -> {
+                    var item = new ItemStack(Items.PAPER);
+                    item.set(DataComponents.ITEM_MODEL, identifier);
+                    return item;
+                });
+                var dynamicBow = new ItemStackRenderState();
+                client.getItemModelResolver().updateForTopItem(dynamicBow, bow, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                        client.level, null, avatar.id);
+                if (!dynamicBow.isEmpty()) toSubmit = dynamicBow;
+            }
+        }
+        pose.pushPose();
+        dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.applyHeldWeaponChain(
+                avatar.id, hero, targetArm, pose, avatar.ageInTicks, avatar.walkAnimationPos,
+                avatar.walkAnimationSpeed, avatar.xRot, avatar.yRot);
+        if (arm == avatar.mainArm && "wither_skeleton".equals(hero) && ClientRoster.basic(SkeletonClient.model(stack))) {
+            var av = PlayerActions.actionView(avatar.id);
+            if (av != null && "wither_skeleton".equals(av.hero()) && "sentence".equals(av.skill())) {
+                float boost = Math.clamp(av.weight(), 0F, 1F);
+                float scale = 1.0F + 0.78F * boost;
+                pose.translate(0, -0.05F * (scale - 1.0F), 0.05F * (scale - 1.0F));
+                pose.scale(scale, scale, scale);
+            }
+        }
+        toSubmit.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, avatar.outlineColor);
+        pose.popPose();
+        ci.cancel();
+    }
+
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
     private void mobarena$holdLongbow(ArmedEntityRenderState state, ItemStackRenderState original, ItemStack stack,
                                      HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light,
                                      CallbackInfo ci) {

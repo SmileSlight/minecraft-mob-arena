@@ -11,6 +11,7 @@ import dev.mobarena.fullmod.CombatFeedback;
 import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.TargetCastRules;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.platform.FabricPlatform;
 import dev.mobarena.fullmod.platform.ArenaEvents;
 import dev.mobarena.fullmod.platform.NativeCombatActor;
@@ -166,7 +167,8 @@ public final class ArenaServer {
             var player = context.player();
             queue(player, new Wire.Input(Wire.BASIC_TAP, 1, request.sequence()), () -> {
                 if (!claim(player, request.sequence()) || !ready(player) || player.containerMenu != player.inventoryMenu
-                        || player.getInventory().getSelectedSlot() != 0 || request.entity() < 0) return;
+                        || request.entity() < 0) return;
+                HeroKit.selectWeapon(player, 0);
                 var entity = player.level().getEntity(request.entity());
                 Vec3 fallback = new Vec3(request.dx(), request.dy(), request.dz());
                 if (!request.manualFallback() || !Double.isFinite(fallback.lengthSqr())
@@ -261,15 +263,18 @@ public final class ArenaServer {
             }, scope);
             ticker.register(TickPhase.NETWORK_FLUSH, "fabric-hud", tick -> {
                 ArenaHitFeedback.tick(now());
-                if (now() % 4 == 0) {
+                if (now() % EngineClock.legacyTicksToEngine(4) == 0) {
                     for (var player : server.getPlayerList().getPlayers()) sync(player);
                     ArenaGeometrySync.flush(server);
                 }
             }, scope);
         });
-        ServerLifecycleEvents.SERVER_STARTED.register(ArenaFields::init);
+        ServerLifecycleEvents.SERVER_STARTED.register(s -> {
+            s.tickRateManager().setTickRate(EngineClock.targetTickRate());
+            ArenaFields.init(s);
+        });
         ServerTickEvents.END_SERVER_TICK.register(s -> {
-            if (s.getTickCount() % 20 == 0) pruneInputOwners(s);
+            if (s.getTickCount() % EngineClock.targetTps() == 0) pruneInputOwners(s);
             for (var player : s.getPlayerList().getPlayers()) {
                 if (!active(player) || !player.isAlive()) continue;
                 var combat = combat(player);
@@ -280,7 +285,7 @@ public final class ArenaServer {
                 if (combat == null) continue;
                 player.setSprinting(false);
                 player.getFoodData().setFoodLevel(20);
-                if (now() % 10 == 0) HeroKit.repair(player);
+                if (now() % EngineClock.legacyTicksToEngine(10) == 0) HeroKit.repair(player);
             }
             FabricPlatform.get().tick();
         });
@@ -350,7 +355,7 @@ public final class ArenaServer {
                         combat.skills().trigger("kill", dead, now(), skill);
                     }
                     CombatSounds.basic(player, "kill");
-                    fx(player, "kill:" + heroId(player), dead.position(), Vec3.ZERO, 16);
+                    fx(player, "kill:" + heroId(player), dead.position(), Vec3.ZERO, EngineClock.legacyTicksToEngine(16));
                 }
             } finally {
                 if (dead instanceof ServerPlayer player) clear(player);
@@ -778,6 +783,7 @@ public final class ArenaServer {
         float fraction = player.getHealth() / player.getMaxHealth();
         player.getAttribute(Attributes.MAX_HEALTH).removeModifier(HeroKit.id("health"));
         modifier(player, Attributes.MOVEMENT_SPEED, "speed", 0);
+        modifier(player, Attributes.STEP_HEIGHT, "step_height", 0);
         modifier(player, Attributes.ARMOR, "native_armor", 0);
         modifier(player, Attributes.MAX_ABSORPTION, "shields", 0);
         player.setHealth(Math.max(1, player.getMaxHealth() * fraction));
@@ -797,6 +803,7 @@ public final class ArenaServer {
                 - health.getBaseValue(), AttributeModifier.Operation.ADD_VALUE));
         player.setHealth(full ? player.getMaxHealth() : Math.max(1, player.getMaxHealth() * fraction));
         modifier(player, Attributes.MOVEMENT_SPEED, "speed", combat.base("move_speed") - player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
+        modifier(player, Attributes.STEP_HEIGHT, "step_height", 1.0 - player.getAttributeBaseValue(Attributes.STEP_HEIGHT));
         neutralizeNativeArmor(player);
         modifier(player, Attributes.MAX_ABSORPTION, "shields", 1_000_000);
     }
@@ -891,9 +898,9 @@ public final class ArenaServer {
             int serial = nextCueSerial();
             StatusCountSync.confirmed(source, serial, target, impactCounts);
             cue(source, skill, Wire.CUE_IMPACT, serial, target.getBoundingBox().getCenter(),
-                    source.getLookAngle(), 6, critical ? Wire.CUE_CRITICAL : 0);
+                    source.getLookAngle(), EngineClock.legacyTicksToEngine(6), critical ? Wire.CUE_CRITICAL : 0);
         }
-        if (!basic) fx(source, "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), 8);
+        if (!basic) fx(source, "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), EngineClock.legacyTicksToEngine(8));
         if (!periodic) ArenaStatuses.wake(target);
         FabricPlatform.get().events().publish(new ArenaEvents.DamageApplied(source.getUUID(), target.getUUID(), heroId(source), dealt, kind, critical));
         if (basic) {

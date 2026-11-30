@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.ClientStatusCounts;
 import dev.mobarena.fullmod.client.PlayerActions;
+import dev.mobarena.fullmod.client.rig.RigSocketRegistry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -32,6 +33,13 @@ final class Page4HeroVisuals {
     private static final Map<Long, SnareLaunch> SNARE_LAUNCH = new LinkedHashMap<>();
     private static ClientLevel snareWorld;
     private Page4HeroVisuals() {}
+
+    /** Resolves a live world-space skeletal socket position with a clean fallback when off-screen or null. */
+    private static Vec3 rigSocket(Entity actor, String socketName, float partial, Vec3 fallback) {
+        if (actor == null) return fallback;
+        Vec3 pos = RigSocketRegistry.position(actor.getId(), socketName, partial);
+        return pos != null ? pos : fallback;
+    }
 
     static boolean handles(String hero) {
         return switch (hero) {
@@ -244,8 +252,9 @@ final class Page4HeroVisuals {
             case "pounce" -> { // Skill 1: Crouch windup -> airborne leap streak -> fang-slash burst ONLY on landing!
                 double r = ClientRoster.number(area, "radius", 2.0);
                 if (phase == Wire.CUE_WINDUP) {
-                    // Subtle crouch-tension silk glints under the spider's feet — NO premature landing zone!
-                    Vec3 feet = (actor != null ? actor.getPosition(partial) : floor).add(0, 0.08, 0);
+                    // Subtle crouch-tension silk glints anchored to live GroundSocket — NO premature landing zone!
+                    Vec3 feet = rigSocket(actor, RigSocketRegistry.GROUND, partial,
+                            actor != null ? actor.getPosition(partial) : floor).add(0, 0.08, 0);
                     double p = unit(progress);
                     g.ring(feet, UP, 0.75 * (1.0 - 0.35 * p), 0.045, tint(crimson, a * 0.65), 14);
                     return;
@@ -256,10 +265,12 @@ final class Page4HeroVisuals {
                     double p = warning ? unit(progress) : unit(age / 6.0);
                     g.ring(floor.add(0, 0.07, 0), UP, r, 0.06, tint(crimson, a * 0.50), 22);
                     g.ring(floor.add(0, 0.08, 0), UP, r * Math.max(0.20, 1.0 - p), 0.055, tint(silk, a * 0.58), 18);
-                    // Dynamic motion streak attached to the leaping spider body
+                    // Dynamic motion streak attached to the leaping spider's CenterSocket
                     if (actor != null) {
                         long trailKey = ((long) actor.getId() << 32) ^ (serial & 0xffffffffL) ^ 0x591D01L;
-                        recordTrail(trailKey, actor.getPosition(partial).add(0, 0.42, 0), 0.20, crimson, dark, a * 0.78, 0.32);
+                        Vec3 bodyPos = rigSocket(actor, RigSocketRegistry.CENTER, partial,
+                                actor.getPosition(partial).add(0, 0.42, 0));
+                        recordTrail(trailKey, bodyPos, 0.20, crimson, dark, a * 0.78, 0.32);
                     }
                 } else {
                     // Actual landing delivery: twin predator fang-slashes + clawed radial landing impact!
@@ -269,13 +280,20 @@ final class Page4HeroVisuals {
                     slashRibbon(g, mid, fwd, side, r * 0.96 * expand, 0.44 * (1.0 - 0.3 * t), -1.15, 1.15, 0.34, crimson, silk, a * 0.95, 16);
                     slashRibbon(g, mid, fwd, side, r * 0.96 * expand, 0.44 * (1.0 - 0.3 * t), -1.15, 1.15, -0.34, crimson, silk, a * 0.95, 16);
                     shockRing(g, floor.add(0, 0.10, 0), r * expand, 0.18 * (1.0 - 0.4 * t), crimson, dark, a * 0.88, 24);
+                    // Textured crimson predator claw-slash burst decal & impact billboard
+                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.SPIDER_POUNCE_CLAW,
+                            floor.add(0, 0.08, 0), r * 0.95 * expand, age * 0.12,
+                            TexturedVfxRenderer.tint(0xFFFFFF, a * (1.0 - 0.45 * t) * 0.94), true);
+                    TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.SPIDER_POUNCE_CLAW,
+                            mid, r * 0.72 * expand, (float) (t * 0.35),
+                            TexturedVfxRenderer.tint(0xFFFFFF, a * (1.0 - 0.55 * t) * 0.88), true);
                 }
             }
-            case "spool" -> { // Skill 2: Abdomen curls forward -> thin glistening silk strand stays attached & pulls target!
-                // Spinneret anchor point on the spider's curled abdomen
-                Vec3 spinneret = actor != null
+            case "spool" -> { // Skill 2: Abdomen curls forward -> thin glistening silk strand anchored strictly to SpinneretSocket!
+                Vec3 fallbackSpin = actor != null
                         ? actor.getPosition(partial).add(0, 0.52, 0).add(fwd.scale(phase == Wire.CUE_WINDUP ? 0.10 : 0.22))
                         : floor.subtract(fwd.scale(2.5)).add(0, 0.52, 0);
+                Vec3 spinneret = rigSocket(actor, RigSocketRegistry.SPINNERET, partial, fallbackSpin);
                 if (phase == Wire.CUE_WINDUP) {
                     // Pearlescent silk bead gathering at the curled spinneret + 3 fine tension filaments
                     double p = unit(progress);
@@ -300,6 +318,12 @@ final class Page4HeroVisuals {
                     // Tightening silk wrap coils around the tethered target's torso
                     g.ring(tChest, UP, 0.42, 0.032, tint(silk, a * 0.88), 16);
                     g.ring(tChest.add(0, 0.14, 0), fwd.add(UP).normalize(), 0.44, 0.024, tint(sheenCol, a * 0.76), 14);
+                    if (!allyPull && age < 6.0) {
+                        double snapA = a * Math.max(0.0, 1.0 - age / 6.0);
+                        TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.SPIDER_POUNCE_CLAW,
+                                tChest, 0.85, (float) (age * 0.25),
+                                TexturedVfxRenderer.tint(0xFFFFFF, snapA * 0.85), true);
+                    }
                 } else {
                     // Flying silk anchor droplet with continuous catenary silk strand attached back to the spider!
                     Vec3 head = floor.add(0, phase == Wire.CUE_PROJECTILE ? 0.12 : 0.85, 0);
@@ -313,19 +337,48 @@ final class Page4HeroVisuals {
                     recordTrail(trailKey, head, 0.042, silk, pearl, a * 0.62, 0.28);
                 }
             }
-            case "molt" -> { // Skill 3: Shed chitin husk shards + vanishing silk-smoke veil (distinct from rings/webs!)
-                double t = unit(age / 7.0);
-                // 8 matte dark-chitin exoskeleton flakes tumbling outward from the shed decoy spot
+            case "molt" -> { // Skill 3: Owner/ally/spectator sees "移形换影" crimson swap streaks + pale exoskeleton ring; all see subtle chitin wisps!
+                double t = unit(age / 7.5);
+                var localPlayer = Minecraft.getInstance().player;
+                boolean viewerSeesSwap = actor != null && localPlayer != null
+                        && (actor == localPlayer || localPlayer.isSpectator() || actor.isAlliedTo(localPlayer));
+                if (viewerSeesSwap && actor != null) {
+                    Vec3 liveSpider = rigSocket(actor, RigSocketRegistry.CENTER, partial,
+                            actor.getPosition(partial).add(0, 0.48, 0));
+                    Vec3 liveDecoy = dev.mobarena.fullmod.client.ClientDecoys.latestDecoyPosition(actor.getUUID(), partial);
+                    Vec3 shedOrigin = liveDecoy != null
+                            ? liveDecoy.add(0, 0.48, 0)
+                            : liveSpider.add(fwd.scale(2.8));
+                    // 5 curved crimson-ruby "移形换影" speed streaks arcing between pale phantom husk and real Spider!
+                    for (int s = -2; s <= 2 && g.quads.size() + 12 < g.limit; s++) {
+                        Vec3 prev = shedOrigin.add(side.scale(s * 0.16)).add(0, Math.abs(s) * 0.05, 0);
+                        int segs = 7;
+                        for (int k = 1; k <= segs; k++) {
+                            double u = k / (double) segs;
+                            double arc = (0.34 + 0.08 * Math.abs(s)) * Math.sin(u * Math.PI);
+                            Vec3 cur = shedOrigin.lerp(liveSpider, u)
+                                    .add(side.scale(s * 0.18 * Math.sin(u * Math.PI)))
+                                    .add(0, arc, 0);
+                            double w = (s == 0 ? 0.062 : 0.038) * (1.0 - 0.35 * t);
+                            int col = (s == 0) ? tint(ruby, a * (1.0 - 0.30 * t) * 0.98)
+                                    : tint(crimson, a * (1.0 - 0.35 * t) * 0.90);
+                            g.line(prev, cur, w, col);
+                            prev = cur;
+                        }
+                    }
+                    // Shimmering pale exoskeleton phantom aura around the decoy husk
+                    g.ring(shedOrigin.add(0, -0.32, 0), UP, 0.72 + 0.25 * easeOut(t), 0.052 * (1.0 - 0.4 * t),
+                            tint(0xEEFAFF, a * 0.92), 18);
+                }
+                // 8 pale-chitin & silk flakes tumbling outward from the shed decoy spot
                 for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
                     double ang = i * Math.PI * 0.25 + 0.35;
                     double rad = 0.28 + 1.25 * easeOut(t);
                     double lift = 0.22 + 0.95 * Math.sin(t * Math.PI) * (0.7 + 0.3 * (i % 2));
                     Vec3 p = floor.add(Math.cos(ang) * rad, lift, Math.sin(ang) * rad);
-                    crystal(g, p, 0.11 * (1.0 - 0.35 * t), 0.16 * (1.0 - 0.35 * t), (i & 1) == 0 ? chitin : pearl, a * (1.0 - 0.55 * t), 0);
+                    crystal(g, p, 0.11 * (1.0 - 0.35 * t), 0.16 * (1.0 - 0.35 * t), (i & 1) == 0 ? silk : pearl, a * (1.0 - 0.55 * t), 1);
                 }
-                // Delicate silk-mist dissolve ring hugging the decoy's feet
                 g.ring(floor.add(0, 0.12 + 0.28 * t, 0), UP, 0.55 + 0.95 * easeOut(t), 0.07 * (1.0 - 0.5 * t), tint(pearl, a * 0.72), 18);
-                g.ring(floor.add(0, 0.36 + 0.52 * t, 0), UP, 0.42 + 0.55 * easeOut(t), 0.05 * (1.0 - 0.5 * t), tint(crimson, a * 0.48), 16);
             }
             case "snare" -> { // Skill 4: Stage 1 flat white ground web -> Stage 2 delayed 3D red web shooting from live body/abdomen aligning 1:1 to white outer vertices!
                 if (phase == Wire.CUE_CAST) return;
@@ -341,6 +394,9 @@ final class Page4HeroVisuals {
                 // Stage 1 (immediately on cast): erupt and lay down the white ground spiderweb flat at (C0, R)
                 double whiteErupt = Math.clamp(elapsed / 2.2, 0.08, 1.0);
                 Vec3 whiteCenter = floor.add(0, 0.06, 0);
+                TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.SPIDER_WHITE_WEB_DECAL,
+                        floor.add(0, 0.04, 0), r * 1.04 * whiteErupt, baseAng,
+                        TexturedVfxRenderer.tint(0xFFFFFF, a * 0.88), false);
                 for (int i = 0; i < n && g.quads.size() + 2 < g.limit; i++) {
                     Vec3 tip = whiteCenter.lerp(outerV[i], whiteErupt);
                     g.line(whiteCenter, tip, 0.032, tint(silk, a * 0.86));
@@ -375,7 +431,8 @@ final class Page4HeroVisuals {
                     Vec3 liveAbdomen = null;
                     if (actor != null && actor.isAlive()) {
                         Vec3 look = flatDir(actor.getViewVector(partial));
-                        liveAbdomen = actor.getPosition(partial).add(0, 0.62, 0).subtract(look.scale(0.30));
+                        Vec3 fallbackSpin = actor.getPosition(partial).add(0, 0.62, 0).subtract(look.scale(0.30));
+                        liveAbdomen = rigSocket(actor, RigSocketRegistry.SPINNERET, partial, fallbackSpin);
                     }
                     SnareLaunch existing = SNARE_LAUNCH.get(key);
                     if (existing == null || elapsed < existing.lastElapsed - 2.0) {
@@ -406,6 +463,20 @@ final class Page4HeroVisuals {
 
                     // 12 curved 3D red radial ribs from live body hub to outer perimeter vertices
                     int ribSegs = 6;
+                    // Textured crimson silk canopy panels spanning exact 3D vertices from hub -> redTips[i..i+1]
+                    for (int i = 0; i < n; i++) {
+                        int next = (i + 1) % n;
+                        Vec3 midA = hub.lerp(redTips[i], 0.5).add(0, archLift, 0);
+                        Vec3 midB = hub.lerp(redTips[next], 0.5).add(0, archLift, 0);
+                        TexturedVfxRenderer.addQuad(TexturedVfxRenderer.SPIDER_RED_WEB_CANOPY,
+                                hub, midA, redTips[i], redTips[next],
+                                0.5F, 0.5F, 1.0F, 0.0F,
+                                TexturedVfxRenderer.tint(0xFFFFFF, a * 0.62 * shootFrac), true, true);
+                        TexturedVfxRenderer.addQuad(TexturedVfxRenderer.SPIDER_RED_WEB_CANOPY,
+                                midA, redTips[i], redTips[next], midB,
+                                0.0F, 0.5F, 1.0F, 1.0F,
+                                TexturedVfxRenderer.tint(0xFFFFFF, a * 0.54 * shootFrac), true, true);
+                    }
                     for (int i = 0; i < n && g.quads.size() + ribSegs * 2 < g.limit; i++) {
                         Vec3 prev = hub;
                         for (int s = 1; s <= ribSegs; s++) {
@@ -615,59 +686,231 @@ final class Page4HeroVisuals {
                                   double age, double progress, double a, int serial, float partial) {
         int ice = 0x5CE0FF, deep = 0x165282, frost = 0xE6FDFF;
         switch (skill) {
-            case "fletch" -> { // Sculpted 3D frost-bone piercing arrow + dynamic fading icy ribbon trail behind the flying arrow!
+            case "fletch" -> { // Sculpted 3D frost-bone piercing arrow + dynamic fading icy ribbon trail anchored to live hand sockets!
                 if (phase == Wire.CUE_WINDUP) {
-                    // Subtle bowstring frost-nock glint during windup — never spawn the arrow/trail early!
-                    Vec3 bow = actor != null ? actor.getPosition(partial).add(0, 1.05, 0).add(fwd.scale(0.55)) : floor.add(0, 1.05, 0);
-                    crystal(g, bow, 0.08 + 0.06 * progress, 0.14 + 0.08 * progress, frost, a * 0.85, 2);
+                    // Bowstring frost-nock glint anchored strictly to RightHandSocket -> LeftHandSocket during draw!
+                    Vec3 fallbackBow = actor != null ? actor.getPosition(partial).add(0, 1.05, 0).add(fwd.scale(0.55)) : floor.add(0, 1.05, 0);
+                    Vec3 nock = rigSocket(actor, RigSocketRegistry.RIGHT_HAND, partial, fallbackBow);
+                    Vec3 bowGrip = rigSocket(actor, RigSocketRegistry.LEFT_HAND, partial, fallbackBow.add(fwd.scale(0.25)));
+                    crystal(g, nock, 0.08 + 0.06 * progress, 0.14 + 0.08 * progress, frost, a * 0.88, 2);
+                    g.line(nock, bowGrip, 0.022 + 0.014 * progress, tint(ice, a * 0.80));
                     return;
                 }
                 if (phase == Wire.CUE_CAST && region == null) {
-                    // Brief muzzle frost puff at bow release; the live projectile region owns the arrow + trail!
-                    Vec3 bow = actor != null ? actor.getPosition(partial).add(0, 1.05, 0).add(fwd.scale(0.65)) : floor.add(0, 1.05, 0);
+                    // Crisp muzzle frost launch puff anchored strictly to LeftHandSocket (bow front)!
+                    Vec3 fallbackBow = actor != null ? actor.getPosition(partial).add(0, 1.05, 0).add(fwd.scale(0.65)) : floor.add(0, 1.05, 0);
+                    Vec3 bow = rigSocket(actor, RigSocketRegistry.LEFT_HAND, partial, fallbackBow);
                     double t = unit(age / 4.0);
-                    g.ring(bow, fwd, 0.18 + 0.36 * easeOut(t), 0.04, tint(frost, a * (1.0 - t) * 0.85), 14);
+                    g.ring(bow, fwd, 0.18 + 0.36 * easeOut(t), 0.04, tint(frost, a * (1.0 - t) * 0.88), 14);
                     return;
                 }
-                // Live moving arrow (CUE_FIELD_START / CUE_PROJECTILE): render 3D arrow + record world-space fading trail!
+                // Live moving arrow: sculpted 3D crystal spearhead + straight core beam + TWO intertwining double-helix frost ribbons!
                 Vec3 pos = region != null ? region.center() : floor.add(0, 1.0, 0);
                 frostPiercingArrow3D(g, pos, fwd, a);
+                Vec3 headTip = pos.add(fwd.scale(0.55));
+                Vec3 beamTail = pos.subtract(fwd.scale(2.85));
+                // Luminous straight central frost beam
+                g.line(beamTail, headTip, 0.068, tint(ice, a * 0.88));
+                g.line(beamTail.lerp(headTip, 0.25), headTip, 0.032, tint(0xFFFFFF, a * 0.96));
+                // Two 180°-opposed double-helix frost ribbons spiraling around the arrow's tail wake (exact reference sheet!)
+                int helixSteps = 16;
+                for (int strand = 0; strand < 2; strand++) {
+                    double phaseOffset = strand * Math.PI;
+                    Vec3 prevPt = null;
+                    for (int s = 0; s <= helixSteps && g.quads.size() + 2 < g.limit; s++) {
+                        double u = s / (double) helixSteps; // 0 = near arrowhead, 1 = far tail
+                        double envelope = Math.sin(Math.pow(1.0 - u, 0.72) * Math.PI * 0.88) * 0.46 + 0.05;
+                        double theta = u * Math.PI * 3.4 - age * 0.85 + phaseOffset;
+                        Vec3 centerAxis = pos.add(fwd.scale(0.32 - u * 3.4));
+                        Vec3 pt = centerAxis
+                                .add(side.scale(Math.cos(theta) * envelope))
+                                .add(UP.scale(Math.sin(theta) * envelope));
+                        if (prevPt != null) {
+                            double fade = (1.0 - u * 0.72);
+                            g.line(prevPt, pt, 0.058 * fade, tint(strand == 0 ? frost : ice, a * fade * 0.96));
+                            g.line(prevPt, pt, 0.026 * fade, tint(0xFFFFFF, a * fade * 0.94));
+                        }
+                        prevPt = pt;
+                    }
+                }
+                TexturedVfxRenderer.addDirectionalRibbon(TexturedVfxRenderer.STRAY_FROST_RIBBON,
+                        beamTail, headTip, side, 0.38,
+                        TexturedVfxRenderer.tint(0xFFFFFF, a * 0.84), true);
                 long key = ((long) (actor != null ? actor.getId() : 0) << 32) | (serial & 0xffffffffL) ^ 0x57A1L;
-                recordTrail(key, pos.subtract(fwd.scale(0.55)), 0.15, frost, ice, a * 0.90, 0.36);
+                recordTrail(key, pos.subtract(fwd.scale(0.55)), 0.14, frost, ice, a * 0.88, 0.36);
             }
-            case "iceblind" -> { // Crystalline ice barrier spell-shield halo + frost spires
-                hexDome(g, floor, 1.35, 2.2, 6, age * .22, ice, frost, a * .72);
-                for (int i = -1; i <= 1; i++) {
-                    iceSpire(g, floor.add(fwd.scale(1.6)).add(side.scale(i * .85)), .28, 1.55, i * .5, a * .92);
-                }
-            }
-            case "snowshoe" -> { // Arctic blizzard cone with whirling 3D ice shards & pale wind ribbons
-                double len = ClientRoster.number(area, "length", 5.5);
-                double ang = Math.toRadians(ClientRoster.number(area, "angle", 70) * .5);
-                double ext = warning ? .25 + .75 * progress : easeOut(Math.min(1, .35 + age / 4.0));
-                shockArc(g, floor.add(0, .14, 0), fwd, side, len * ext, ang, .26, frost, ice, a * .94, 22);
-                slashRibbon(g, floor.add(0, 1.0, 0), fwd, side, len * .85 * ext, .55, -ang, ang, .12, ice, frost, a * .86, 18);
-                if (!warning) {
-                    for (int i = -1; i <= 1; i++) {
-                        Vec3 dir = sweep(fwd, side, i * ang * .62);
-                        iceSpire(g, floor.add(dir.scale(len * .62)), .24, 1.25, age * .2 + i, a * .90);
+            case "iceblind" -> { // Stomp branching cyan frost ground fractures racing into the stepped 3D glacier wall!
+                Vec3 stompOrigin = rigSocket(actor, RigSocketRegistry.GROUND, partial, floor).add(0, 0.06, 0);
+                double spread = easeOut(Math.min(1.0, 0.25 + age / 3.2));
+                shockRing(g, stompOrigin, 0.95 * spread, 0.12, frost, ice, a * 0.85, 20);
+                // 7 jagged branching cyan frost-fracture cracks radiating forward toward the 3m glacier wall
+                for (int i = -3; i <= 3 && g.quads.size() + 6 < g.limit; i++) {
+                    double fanAng = i * 0.26;
+                    Vec3 ray = sweep(fwd, side, fanAng);
+                    Vec3 rSide = rightOf(ray);
+                    double crackLen = (i == 0 ? 3.1 : 2.5 - Math.abs(i) * 0.22) * spread;
+                    Vec3 p0 = stompOrigin;
+                    for (int seg = 1; seg <= 3; seg++) {
+                        double u = seg / 3.0;
+                        double zig = ((seg + i) % 2 == 0 ? 1 : -1) * 0.14 * (1.0 - u * 0.3);
+                        Vec3 p1 = stompOrigin.add(ray.scale(crackLen * u)).add(rSide.scale(zig));
+                        g.line(p0, p1, 0.042 * (1.1 - 0.3 * u), tint(ice, a * 0.92));
+                        g.line(p0, p1, 0.018, tint(frost, a * 0.95));
+                        p0 = p1;
                     }
                 }
+                // Sleek frost spell-shield ring hugging Stray's waist (the 3D stepped glacier wall itself renders via NativeSkillScenes.terrain!)
+                if (actor != null) {
+                    Vec3 waist = actor.getPosition(partial).add(0, 0.95, 0);
+                    g.ring(waist, UP, 0.68, 0.038, tint(frost, a * 0.78), 18);
+                }
             }
-            case "thaw" -> { // Lissandra-style glacial ice tomb ring with 8 erupting 3D ice crystal spires!
-                double r = ClientRoster.number(area, "radius", 3.8);
+            case "snowshoe" -> { // World-anchored Polar Blizzard Cone: tail-to-head dissolving radial ice spikes + blue snowflakes!
+                double len = ClientRoster.number(area, "length", 4.5);
+                double ang = Math.toRadians(ClientRoster.number(area, "angle", 85) * .5);
                 if (warning) {
-                    shockRing(g, floor.add(0, .10, 0), r, .22, ice, deep, a * .92, 34);
-                    shockRing(g, floor.add(0, .12, 0), r * progress, .18, frost, ice, a * .94, 28);
+                    // Swirling cyan wind arcs coiling around Stray's bow during windup
+                    Vec3 bow = actor != null
+                            ? rigSocket(actor, RigSocketRegistry.RIGHT_HAND, partial, actor.getPosition(partial).add(0, 1.15, 0).add(fwd.scale(0.55)))
+                            : floor.add(0, 1.15, 0);
+                    for (int i = 0; i < 3; i++) {
+                        double spin = age * 0.55 + i * (Math.PI * 2.0 / 3.0);
+                        Vec3 tilt = new Vec3(Math.cos(spin) * 0.35, 0.85, Math.sin(spin) * 0.35).normalize();
+                        g.ring(bow, tilt, 0.52 + 0.22 * (1.0 - progress), 0.036, tint(i == 0 ? frost : ice, a * 0.85), 16);
+                    }
                 } else {
-                    shockRing(g, floor.add(0, .14, 0), r, .30, frost, ice, a * .95, 34);
-                    for (int i = 0; i < 8; i++) {
-                        double ang = i * Math.PI / 4;
-                        Vec3 p = floor.add(Math.cos(ang) * (r * .88), 0, Math.sin(ang) * (r * .88));
-                        iceSpire(g, p, .32, 1.85 + (i % 2) * .45, ang, a * .94);
+                    // Strictly anchored at cast-origin in world space (never drags with Stray's backward recoil)!
+                    Vec3 castMuzzle = floor.add(0, 1.06, 0).add(fwd.scale(0.32));
+                    double headExt = easeOut(Math.min(1.0, 0.32 + age / 2.6));
+                    // Dissolve progressively from tail (base) toward tip (head) like a lingering frost wake!
+                    double tailClip = Math.clamp((progress - 0.14) / 0.86, 0.0, 0.94);
+                    int jets = 7;
+                    for (int j = 0; j < jets; j++) {
+                        double frac = (j / (double) (jets - 1)) * 2.0 - 1.0;
+                        Vec3 dir = sweep(fwd, side, frac * ang * 0.92);
+                        Vec3 jSide = rightOf(dir);
+                        double yOff = -0.22 + (j % 2 == 0 ? 0.14 : -0.08);
+                        Vec3 segStart = castMuzzle.add(dir.scale(len * tailClip)).add(0, yOff * tailClip, 0);
+                        Vec3 segEnd = castMuzzle.add(dir.scale(len * headExt)).add(0, yOff * headExt, 0);
+                        if (headExt > tailClip + 0.04) {
+                            TexturedVfxRenderer.addDirectionalRibbon(TexturedVfxRenderer.STRAY_FROST_RIBBON,
+                                    segStart, segEnd, jSide, 0.42 * (1.0 - tailClip * 0.45),
+                                    TexturedVfxRenderer.tint(0xD8F4FF, a * 0.88), true);
+                            g.line(segStart, segEnd, 0.044 * (1.0 - tailClip * 0.4), tint(j % 2 == 0 ? frost : ice, a * 0.86));
+                        }
+                    }
+                    // 12 crisp procedural blue 6-point crystalline snowflakes drifting through the cone (no square border!)
+                    int blueCore = 0xB8F0FF, blueRim = 0x3CA8FF;
+                    for (int k = 0; k < 12 && g.quads.size() + 24 < g.limit; k++) {
+                        double frac = ((k % 6) / 5.0) * 2.0 - 1.0;
+                        double distF = Math.max(tailClip + 0.04, 0.22 + 0.76 * (((k * 0.23) + progress * 0.55) % 1.0));
+                        if (distF > headExt) continue;
+                        Vec3 dir = sweep(fwd, side, frac * ang * 0.90);
+                        Vec3 flakePos = castMuzzle.add(dir.scale(len * distF)).add(0, ((k % 3) - 1) * 0.34 + 0.12 * Math.sin(age * 0.3 + k), 0);
+                        double spin = age * 0.28 + k * 0.9;
+                        Vec3 u = side.scale(Math.cos(spin)).add(UP.scale(Math.sin(spin)));
+                        Vec3 v = UP.scale(Math.cos(spin)).subtract(side.scale(Math.sin(spin)));
+                        drawRimlessSnowflake3D(g, flakePos, u, v, 0.20 + (k % 3) * 0.055, blueCore, blueRim, a * 0.92 * (1.0 - tailClip * 0.6));
+                    }
+                    // Subtle frosted crystalline ground arc fading from base to tip
+                    if (tailClip < 0.72) {
+                        shockArc(g, floor.add(0, .07, 0), fwd, side, len * headExt, ang, .20, frost, 0x3CA8FF, a * .75 * (1.0 - tailClip), 22);
                     }
                 }
             }
+            case "thaw" -> { // Rimless 6-point snowflake warning (NO outer magic circle!) -> pure massive dense glacier ice pillar eruption (NO ground circle)!
+                double r = ClientRoster.number(area, "radius", 3.8);
+                int blueSnow = 0x52C8FF;
+                if (warning) {
+                    if (actor != null) {
+                        Vec3 handFallback = actor.getPosition(partial).add(0, 2.25, 0);
+                        Vec3 handStar = rigSocket(actor, RigSocketRegistry.RIGHT_HAND, partial, handFallback).add(0, 0.45, 0);
+                        double spin = age * 0.10;
+                        Vec3 u = side.scale(Math.cos(spin)).add(UP.scale(Math.sin(spin)));
+                        Vec3 v = UP.scale(Math.cos(spin)).subtract(side.scale(Math.sin(spin)));
+                        // Pure rimless 6-point snowflake rising overhead (Row R Panel 1: NO outer ring!)
+                        drawRimlessSnowflake3D(g, handStar, u, v, 0.56 + 0.20 * progress, frost, blueSnow, a * 0.96);
+                        g.line(handStar.subtract(0, 0.9, 0), handStar.add(0, 0.75, 0), 0.032, tint(blueSnow, a * 0.65));
+                    }
+                    // Pure rimless 6-point crystalline snowflake on the ground (Row R Panel 2: NO outer magic circle!)
+                    double rot = age * 0.025;
+                    Vec3 gU = fwd.scale(Math.cos(rot)).add(side.scale(Math.sin(rot)));
+                    Vec3 gV = side.scale(Math.cos(rot)).subtract(fwd.scale(Math.sin(rot)));
+                    double flakeR = r * (0.58 + 0.44 * easeOut(progress));
+                    drawRimlessSnowflake3D(g, floor.add(0, 0.08, 0), gU, gV, flakeR, frost, blueSnow, a * (0.65 + 0.32 * progress));
+                    // Vertical cyan frost light-beams + levitating 3D ice cubes rising around the snowflake tips
+                    for (int i = 0; i < 6 && g.quads.size() + 8 < g.limit; i++) {
+                        double ang = rot + i * (Math.PI / 3.0);
+                        Vec3 p = floor.add(Math.cos(ang) * (flakeR * 0.85), 0.06, Math.sin(ang) * (flakeR * 0.85));
+                        double beamH = (1.8 + (i % 2) * 0.65) * progress;
+                        g.line(p, p.add(0, beamH, 0), 0.036, tint(ice, a * 0.78));
+                        crystal(g, p.add(0, beamH * 0.72, 0), 0.15, 0.17, frost, a * 0.90, 1);
+                    }
+                } else {
+                    // Row R Panel 3: ZERO ground magic circle! Purely erupt massive, thick, dense jagged glacier ice pillars!
+                    double spireRise = easeOut(Math.min(1.0, 0.30 + age / 2.6));
+                    // Outer dense ring of 10 massive glacier spire clusters
+                    for (int i = 0; i < 10 && g.quads.size() + 36 < g.limit; i++) {
+                        double ang = i * (Math.PI * 2.0 / 10.0) + 0.14;
+                        double dist = r * (0.82 + (i % 2) * 0.12);
+                        Vec3 p = floor.add(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
+                        double thick = 0.62 + (i % 3) * 0.08;
+                        double height = (3.45 + (i % 3) * 0.58) * spireRise;
+                        glacierClusterSpire3D(g, p, thick, height, ang, a * .98);
+                    }
+                    // Inner staggered ring of 6 thick glacier spire clusters for rich layered density
+                    for (int i = 0; i < 6 && g.quads.size() + 36 < g.limit; i++) {
+                        double ang = i * (Math.PI / 3.0) + 0.42;
+                        double dist = r * 0.52;
+                        Vec3 p = floor.add(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
+                        double thick = 0.50 + (i % 2) * 0.10;
+                        double height = (2.35 + (i % 2) * 0.68) * spireRise;
+                        glacierClusterSpire3D(g, p, thick, height, ang + 0.5, a * .95);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Draws a crisp, pure rimless 6-point crystalline snowflake in the plane spanned by {@code (axisU, axisV)}
+     * with ZERO outer magic circle ring and ZERO rectangular texture boundary!
+     */
+    private static void drawRimlessSnowflake3D(GpuSkillFx.Geometry g, Vec3 center, Vec3 axisU, Vec3 axisV,
+                                               double radius, int coreRgb, int rimRgb, double alpha) {
+        if (radius <= 0.01 || alpha <= 0.02 || g.quads.size() + 30 >= g.limit) return;
+        double coreW = Math.max(0.022, radius * 0.042);
+        double rimW = coreW * 1.95;
+        int cRim = tint(rimRgb, alpha * 0.86);
+        int cCore = tint(coreRgb, alpha * 0.96);
+        for (int arm = 0; arm < 6; arm++) {
+            double ang = arm * (Math.PI / 3.0);
+            Vec3 dir = axisU.scale(Math.cos(ang)).add(axisV.scale(Math.sin(ang)));
+            Vec3 perp = axisU.scale(-Math.sin(ang)).add(axisV.scale(Math.cos(ang)));
+            Vec3 tip = center.add(dir.scale(radius));
+            g.line(center, tip, rimW, cRim);
+            g.line(center, tip, coreW, cCore);
+            // Two pairs of angled herringbone frost needles along each arm
+            for (int tier = 0; tier < 2; tier++) {
+                double baseFrac = tier == 0 ? 0.46 : 0.72;
+                double branchLen = radius * (tier == 0 ? 0.34 : 0.22);
+                Vec3 joint = center.add(dir.scale(radius * baseFrac));
+                for (int s : new int[]{-1, 1}) {
+                    Vec3 bDir = dir.scale(0.58).add(perp.scale(s * 0.81));
+                    Vec3 bTip = joint.add(bDir.scale(branchLen));
+                    g.line(joint, bTip, rimW * 0.78, cRim);
+                    g.line(joint, bTip, coreW * 0.75, cCore);
+                }
+            }
+        }
+        // Small crisp inner crystalline hex core (NOT an outer ring!)
+        Vec3 prev = center.add(axisU.scale(radius * 0.22));
+        for (int i = 1; i <= 6; i++) {
+            double ang = i * (Math.PI / 3.0);
+            Vec3 cur = center.add(axisU.scale(Math.cos(ang) * radius * 0.22))
+                    .add(axisV.scale(Math.sin(ang) * radius * 0.22));
+            g.line(prev, cur, coreW * 1.25, cCore);
+            prev = cur;
         }
     }
 
@@ -848,42 +1091,83 @@ final class Page4HeroVisuals {
                                            double age, double progress, double a, int flags, int targetId, int serial, float partial) {
         int ember = 0xFF5A2A, ash = 0x221E24, bright = 0xFFD0A8;
         switch (skill) {
-            case "edge" -> { // Skill 1: Telegraph ring during 7-tick coil windup -> blazing 360° sword wave ONLY on actual swing!
+            case "edge" -> { // Skill 1: Telegraph ring during windup -> DynamicWeaponTrail owns blade ribbon, ground shockRing marks AoE!
                 double r = ClientRoster.number(area, "radius", 3.5);
                 double innerR = ClientRoster.number(area, "innerRadius", 1.5);
                 if (warning) {
-                    // Subtle outer/inner ring telegraph — ZERO sword wave before the swing!
+                    // Subtle outer/inner ring telegraph + emerging charred obsidian magma rune sigil
                     shockRing(g, floor.add(0, .10, 0), r, .14, ember, ash, a * .62, 32);
                     shockRing(g, floor.add(0, .10, 0), innerR, .10, ember, ash, a * .48, 24);
                     shockRing(g, floor.add(0, .12, 0), innerR + (r - innerR) * progress, .12, bright, ember, a * .72, 28);
+                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.WITHER_GROUND_SIGIL,
+                            floor.add(0, 0.04, 0), r * (0.62 + 0.38 * easeOut(progress)), age * 0.05,
+                            TexturedVfxRenderer.tint(0xFFFFFF, a * (0.35 + 0.45 * progress)), false);
                 } else {
-                    Vec3 mid = floor.add(0, 1.12, 0);
-                    double sweepEnd = -Math.PI + Math.PI * 2.0 * easeOut(unit(age / 3.5));
-                    slashRibbon(g, mid, fwd, side, r * .95, .64, -Math.PI, sweepEnd, .10, ember, bright, a * .95, 28);
-                    shockRing(g, floor.add(0, .12, 0), r, .24, bright, ember, a * .92, 32);
-                    shockRing(g, floor.add(0, .12, 0), innerR, .14, ember, ash, a * .70, 24);
+                    // DynamicWeaponTrail draws the live 360° blade-locked molten ribbon; textured charred sigil + burst ground it!
+                    Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, floor);
+                    shockRing(g, ground.add(0, .12, 0), r, .24, bright, ember, a * .92, 32);
+                    shockRing(g, ground.add(0, .12, 0), innerR, .14, ember, ash, a * .70, 24);
+                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.WITHER_GROUND_SIGIL,
+                            ground.add(0, 0.05, 0), r * 1.04, age * 0.06,
+                            TexturedVfxRenderer.tint(0xFFFFFF, a * 0.94), false);
+                    if (age < 5.0) {
+                        double bt = 1.0 - unit(age / 5.0);
+                        TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.WITHER_IMPACT_BURST,
+                                ground.add(0, 1.0, 0), 1.85 * (0.65 + 0.55 * (1.0 - bt)), (float) (age * 0.2),
+                                TexturedVfxRenderer.tint(0xFFFFFF, a * bt * 0.85), true);
+                    }
                 }
             }
-            case "sidestep", "parry_counter" -> { // Skill 2: Defensive parry crescent / counter cleave
-                Vec3 mid = floor.add(0, 1.15, 0);
-                double reach = skill.equals("parry_counter") ? 3.4 : 1.45;
-                slashRibbon(g, mid, fwd, side, reach, .52, -1.2, 1.2, .18, ember, bright, a * .95, 18);
-                shockArc(g, floor.add(0, .12, 0), fwd, side, reach, 1.1, .22, bright, ember, a * .90, 18);
+            case "sidestep" -> { // Skill 2: Defensive parry stance glint anchored to WeaponBase..WeaponTip (NO fake slash arc!)
+                if (actor != null) {
+                    Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, floor.add(0, 1.15, 0));
+                    Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, base.add(fwd.scale(1.1)));
+                    g.line(base, tip, 0.045, tint(bright, a * 0.85));
+                    g.line(base, tip, 0.095, tint(ember, a * 0.45));
+                }
+                Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, floor);
+                shockArc(g, ground.add(0, .10, 0), fwd, side, 1.45, 0.95, .14, bright, ember, a * .72, 16);
             }
-            case "scabbard" -> { // Skill 3: Dynamic dash wake attached to caster during travel -> fiery landing cleave burst!
+            case "parry_counter" -> { // Skill 2 counter: DynamicWeaponTrail owns riposte slash ribbon; ground arc marks 3.8-block cone!
+                Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, floor);
+                shockArc(g, ground.add(0, .12, 0), fwd, side, 3.4, 1.1, .24, bright, ember, a * .92, 20);
+            }
+            case "scabbard" -> { // Skill 3: Forward greatsword lance thrust wrapped in 3D black-flame & molten-amber spear cone!
+                Vec3 bodyPos = actor != null ? actor.getPosition(partial) : floor;
                 if (warning) {
-                    // During 7-tick dash travel: record sleek ember thrust trail following the dashing skeleton!
-                    Vec3 pos = actor != null ? actor.getPosition(partial).add(0, 1.05, 0) : floor.add(0, 1.05, 0);
-                    long key = ((long) (actor != null ? actor.getId() : 0) << 32) | (serial & 0xffffffffL) ^ 0x5CABBL;
-                    recordTrail(key, pos, 0.28, bright, ember, a * 0.90, 0.34);
-                    g.line(pos.subtract(fwd.scale(0.3)), pos.add(fwd.scale(1.45)), 0.06, tint(bright, a * 0.92));
-                    g.line(pos.subtract(fwd.scale(0.2)), pos.add(fwd.scale(1.55)), 0.13, tint(ember, a * 0.65));
+                    Vec3 fallbackBase = bodyPos.add(0, 1.08, 0).add(fwd.scale(0.35));
+                    Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, fallbackBase);
+                    Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, fallbackBase.add(fwd.scale(1.65)));
+                    Vec3 spearTip = tip.add(fwd.scale(0.45));
+                    Vec3 coneRear = base.subtract(fwd.scale(0.65));
+                    // Blazing molten core + forward-pointing 4-faceted black-flame & ember lance cone (Row E Panel 2!)
+                    g.line(coneRear, spearTip, 0.065, tint(bright, a * 0.96));
+                    g.line(coneRear, spearTip, 0.14, tint(ember, a * 0.78));
+                    for (int i = 0; i < 4 && g.quads.size() + 2 < g.limit; i++) {
+                        double a0 = age * 0.65 + i * Math.PI * 0.5;
+                        double a1 = a0 + Math.PI * 0.5;
+                        Vec3 d0 = side.scale(Math.cos(a0) * 0.34).add(UP.scale(Math.sin(a0) * 0.34));
+                        Vec3 d1 = side.scale(Math.cos(a1) * 0.34).add(UP.scale(Math.sin(a1) * 0.34));
+                        int coneCol = (i % 2 == 0) ? tint(0x16121A, a * 0.82) : tint(ember, a * 0.72);
+                        g.surface(coneRear.add(d0), coneRear.add(d1), spearTip, spearTip, coneCol, 0);
+                    }
+                    TexturedVfxRenderer.addDirectionalRibbon(TexturedVfxRenderer.WITHER_BLADE_TRAIL,
+                            bodyPos.add(0, 1.0, 0).subtract(fwd.scale(1.8)), spearTip, side, 0.52,
+                            TexturedVfxRenderer.tint(0xFFFFFF, a * 0.92), true);
+                    TexturedVfxRenderer.addDirectionalRibbon(TexturedVfxRenderer.WITHER_BLADE_TRAIL,
+                            bodyPos.add(0, 1.0, 0).subtract(fwd.scale(1.8)), spearTip, UP, 0.44,
+                            TexturedVfxRenderer.tint(0xFFFFFF, a * 0.86), true);
                 } else {
-                    // Landing sweep burst
+                    // Piercing arrival impact burst + scorched shock ring (Row E Panel 3!)
                     double r = ClientRoster.number(area, "radius", 2.6);
-                    Vec3 mid = floor.add(0, 1.08, 0);
-                    slashRibbon(g, mid, fwd, side, r * .92, .56, -1.5, 1.5, .14, ember, bright, a * .94, 20);
-                    shockRing(g, floor.add(0, .12, 0), r * easeOut(unit(.35 + age / 4.0)), .26, bright, ember, a * .92, 26);
+                    Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, floor);
+                    shockRing(g, ground.add(0, .12, 0), r * easeOut(unit(.35 + age / 4.0)), .26, bright, ember, a * .92, 26);
+                    if (age < 5.5) {
+                        double bt = 1.0 - unit(age / 5.5);
+                        TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.WITHER_IMPACT_BURST,
+                                ground.add(fwd.scale(0.85)).add(0, 1.05, 0), 1.65 * (0.7 + 0.4 * (1.0 - bt)), (float) (age * 0.25),
+                                TexturedVfxRenderer.tint(0xFFFFFF, a * bt * 0.92), true);
+                    }
                 }
             }
             case "sentence" -> { // Skill 4: Enlarged obsidian-ember held sword on caster -> giant Executioner Greatsword descends at locked enemy target!
@@ -894,7 +1178,9 @@ final class Page4HeroVisuals {
                         witherSkeletonHeldBladeAura(g, actor, age, auraAlpha, partial);
                         if (!warning || progress >= 0.40) {
                             double p = warning ? unit((progress - 0.40) / 0.60) : 1.0;
-                            Vec3 feet = actor.getPosition(partial).add(0, 0.08, 0).add(fwd.scale(0.55));
+                            Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, actor.getPosition(partial));
+                            Vec3 tipImpact = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, ground.add(fwd.scale(0.55)));
+                            Vec3 feet = new Vec3(tipImpact.x, ground.y + 0.08, tipImpact.z);
                             shockRing(g, feet, 0.45 + 1.15 * easeOut(p), 0.16 * (1.0 - 0.4 * p), bright, ember, a * 0.88, 20);
                             Entity tgt = Minecraft.getInstance().level != null && targetId >= 0
                                     ? Minecraft.getInstance().level.getEntity(targetId) : null;
@@ -912,6 +1198,9 @@ final class Page4HeroVisuals {
                 // Locked target region (or terminal residue at locked target's final impact spot): giant Executioner Greatsword!
                 if (warning) {
                     targetBullseye(g, floor, age, ember, bright, a * .95);
+                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.WITHER_GROUND_SIGIL,
+                            floor.add(0, 0.05, 0), 2.55 * (0.55 + 0.45 * easeOut(progress)), age * 0.08,
+                            TexturedVfxRenderer.tint(0xFFFFFF, a * (0.50 + 0.45 * progress)), false);
                     if (progress >= 0.38) {
                         double appear = unit((progress - 0.38) / 0.62);
                         executionBlade(g, floor, fwd, side, appear * 0.24, age, a * easeOut(Math.min(1.0, appear * 2.2)));
@@ -919,8 +1208,14 @@ final class Page4HeroVisuals {
                 } else {
                     double drop = (flags & Wire.CUE_TERMINAL) != 0 ? 1.0 : Math.min(1.0, 0.24 + age / 3.0);
                     executionBlade(g, floor, fwd, side, drop, age, a);
+                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.WITHER_GROUND_SIGIL,
+                            floor.add(0, 0.06, 0), 2.85, age * 0.03,
+                            TexturedVfxRenderer.tint(0xFFFFFF, a * 0.96), false);
                     if ((flags & Wire.CUE_TERMINAL) == 0 || progress < 0.45) {
                         shockRing(g, floor.add(0, .14, 0), 2.5 * easeOut(Math.min(1, .35 + age / 4.0)), .34, bright, ember, a * .96, 28);
+                        TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.WITHER_IMPACT_BURST,
+                                floor.add(0, 1.25, 0), 2.35, (float) (age * 0.15),
+                                TexturedVfxRenderer.tint(0xFFFFFF, a * 0.90), true);
                     }
                 }
             }
@@ -932,8 +1227,10 @@ final class Page4HeroVisuals {
         boolean right = !(actor instanceof net.minecraft.world.entity.LivingEntity living)
                 || living.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
         Vec3 pos = actor.getPosition(partial);
-        Vec3 hilt = pos.add(PlayerActions.weaponOffset(actor.getId(), right, false, partial));
-        Vec3 rawTip = pos.add(PlayerActions.weaponOffset(actor.getId(), right, true, partial));
+        Vec3 hilt = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial,
+                pos.add(PlayerActions.weaponOffset(actor.getId(), right, false, partial)));
+        Vec3 rawTip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial,
+                pos.add(PlayerActions.weaponOffset(actor.getId(), right, true, partial)));
         Vec3 bladeDir = rawTip.subtract(hilt);
         if (bladeDir.lengthSqr() < 1e-5) return;
         Vec3 fwd = bladeDir.normalize();
@@ -941,7 +1238,9 @@ final class Page4HeroVisuals {
         if (side.lengthSqr() < 1e-5) side = new Vec3(1, 0, 0);
         else side = side.normalize();
         Vec3 up = side.cross(fwd).normalize();
-        Vec3 tip = hilt.add(bladeDir.scale(1.78));
+        // RigSocketRegistry already scales WeaponTip during sentence; ensure minimum enlarged reach cleanly
+        double len = Math.max(2.25, bladeDir.length());
+        Vec3 tip = hilt.add(fwd.scale(len));
         // Dark-obsidian sheath flanking the enlarged blade (material=0 matte obsidian) + blazing soul-ember aura!
         int obsDark = tint(0x130F18, a * 0.92), obsLit = tint(0x2B2434, a * 0.90);
         Vec3 mid = hilt.lerp(tip, 0.55);
@@ -1280,9 +1579,9 @@ final class Page4HeroVisuals {
                 if (targetEnt != null && targetEnt.isAlive()) {
                     chest = targetEnt.getPosition(partial).add(0, Math.min(1.0, targetEnt.getBbHeight() * 0.55), 0);
                 }
-                // Visualize the attached silk tether/pull strand from spider's spinneret to the hit target!
+                // Visualize the attached silk tether/pull strand anchored strictly to live SpinneretSocket!
                 if (actor != null) {
-                    Vec3 spin = actor.getPosition(partial).add(0, 0.52, 0);
+                    Vec3 spin = rigSocket(actor, RigSocketRegistry.SPINNERET, partial, actor.getPosition(partial).add(0, 0.52, 0));
                     silkStrand3D(g, spin, chest, 0.08 * (1.0 - t * 0.5), 0.028, 0.04, age, 0xF5F6FA, sheenCol, fade, 10);
                 }
                 g.ring(chest, UP, 0.36 + 0.14 * (1.0 - t), 0.032, tint(0xF5F6FA, fade), 14);

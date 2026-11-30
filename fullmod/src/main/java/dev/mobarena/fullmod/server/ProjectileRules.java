@@ -29,10 +29,10 @@ record ProjectileRules(boolean blockByActors, boolean blockByWalls, boolean hitP
         if (!(target instanceof Player ? hitPlayers : hitMobs)) return false;
         if (ArenaFields.recipient(owner, target, "enemy")) return true;
         return hitAllies && ArenaFields.recipient(owner, target, "ally")
-                && !(ArenaSummons.decoy(target) && ArenaSummons.owner(target) == owner);
+                && !(ArenaSummons.decoy(target) && ArenaSummons.allied(owner, target));
     }
     boolean blocksBody(ServerPlayer owner, LivingEntity target) {
-        if (hitAllies && ArenaSummons.decoy(target) && ArenaSummons.owner(target) == owner) return false;
+        if (ArenaSummons.decoy(target) && ArenaSummons.allied(owner, target)) return false;
         boolean included = target instanceof Player ? hitPlayers : hitMobs;
         return (included || !passThroughExcluded) && (blockByActors || canHit(owner, target));
     }

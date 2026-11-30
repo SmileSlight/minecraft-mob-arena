@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.FeedbackPackets;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import java.util.ArrayList;
@@ -169,7 +170,7 @@ final class ArenaShields {
         String hero = ArenaServer.heroId(source), group = (key.isEmpty() ? "skill/" + hero + "/" + skill : "key/" + key) + "/" + type.key;
         if (passive || !stackPolicy.equals("add")) layers.removeIf(shield -> shield.group.equals(group));
         if (layers.size() >= 32) return false;
-        int lifetime = mode.equals("timed") || duration > 0 ? Math.max(1, duration) : 0;
+        int lifetime = mode.equals("timed") || duration > 0 ? Math.max(1, EngineClock.legacyTicksToEngine(duration)) : 0;
         layers.add(new Layer(source, "shield_" + ++sequence, key, group, hero, skill, name, type, amount, lifetime,
                 Math.max(0, decay), !type.capacity() || mode.equals("charges") ? Math.max(1, charges) : -1, now, projectileOnly));
         present(target, now);
@@ -311,7 +312,7 @@ final class ArenaShields {
             long previous = before.getOrDefault(type, 0L), until = latest(layers, type, now);
             if (previous == until) continue;
             // Refreshing an aura's shield preserves its loop and only resynchronizes near expiry.
-            if (until > previous && previous > now + 8 && until != Long.MAX_VALUE) continue;
+            if (until > previous && previous > now + EngineClock.legacyTicksToEngine(8) && until != Long.MAX_VALUE) continue;
             if (until > now) before.put(type, until);
             else before.remove(type);
             broadcast(target, visual(target, type, until, now));
@@ -325,7 +326,7 @@ final class ArenaShields {
         }
         for (var entry : currentStyles.entrySet()) {
             long previous = previousStyles.getOrDefault(entry.getKey(), 0L), until = entry.getValue();
-            if (previous == until || until > previous && previous > now + 8 && until != Long.MAX_VALUE) continue;
+            if (previous == until || until > previous && previous > now + EngineClock.legacyTicksToEngine(8) && until != Long.MAX_VALUE) continue;
             previousStyles.put(entry.getKey(), until);
             broadcast(target, styleVisual(target, entry.getKey(), until, now));
         }
@@ -337,7 +338,7 @@ final class ArenaShields {
         for (Layer layer : layers) if (layer.live(now) && !layer.hero.isEmpty()) {
             String sourceStyle = layer.hero.equals("bee") && layer.skill.equals("sting") ? "bee_sting" : layer.hero;
             Style style = new Style(layer.type, sourceStyle);
-            if (styles.size() < 32 || styles.containsKey(style)) styles.merge(style, Math.min(layer.until, now + 12000), Math::max);
+            if (styles.size() < 32 || styles.containsKey(style)) styles.merge(style, Math.min(layer.until, now + 12000L * EngineClock.scale()), Math::max);
         }
         return styles;
     }
@@ -345,7 +346,7 @@ final class ArenaShields {
         long until = 0;
         for (Layer layer : layers) if (layer.type == type && layer.live(now)) until = Math.max(until, layer.until);
         // Presentation leases are finite even for permanent shields; near-expiry replay renews the real live layer.
-        return Math.min(until, now + 12000);
+        return Math.min(until, now + 12000L * EngineClock.scale());
     }
     private static Wire.Fx visual(LivingEntity target, Type type, long until, long now) {
         boolean alive = until > now;
@@ -372,13 +373,14 @@ final class ArenaShields {
     static void tick(long now) {
         for (LivingEntity target : List.copyOf(SHIELDS.keySet())) {
             if (!target.isAlive() || target.isRemoved()) { clear(target); continue; }
-            if (now % 20 == 0) for (Layer layer : SHIELDS.get(target))
+            if (now % EngineClock.targetTps() == 0) for (Layer layer : SHIELDS.get(target))
                 layer.amount = Math.max(0, layer.amount - layer.decay);
             boolean removed = prune(target, now);
             var visible = VISIBLE.get(target);
             var style = STYLES.get(target);
-            if (removed || visible != null && visible.values().stream().anyMatch(until -> until <= now + 8)
-                    || style != null && style.values().stream().anyMatch(until -> until <= now + 8)) present(target, now);
+            int resync = EngineClock.legacyTicksToEngine(8);
+            if (removed || visible != null && visible.values().stream().anyMatch(until -> until <= now + resync)
+                    || style != null && style.values().stream().anyMatch(until -> until <= now + resync)) present(target, now);
         }
     }
     static void clearSource(ServerPlayer source) {

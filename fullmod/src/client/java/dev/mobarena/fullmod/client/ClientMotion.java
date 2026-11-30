@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import dev.mobarena.fullmod.data.SkillValues;
 import java.util.HashMap;
@@ -17,18 +18,19 @@ import net.minecraft.world.phys.Vec3;
 
 /** Immediate, short-lived local displacement prediction with server-owned destinations. */
 public final class ClientMotion {
-    private static final long TICK_NANOS = 50_000_000L, PREDICTION_TIMEOUT = 1_000_000_000L, CORRECTION_NANOS = 120_000_000L;
+    private static final long PREDICTION_TIMEOUT = 1_000_000_000L, CORRECTION_NANOS = 120_000_000L;
     private static final class Plan {
         final int actor, sequence, mode, duration;
         final Vec3 from, to;
         final float arc;
-        final long start, until;
+        final long start, until, tickNanos;
         final boolean predicted;
-        Plan(int actor, int sequence, int mode, int duration, Vec3 from, Vec3 to, float arc, long start, long until, boolean predicted) {
+        Plan(int actor, int sequence, int mode, int duration, Vec3 from, Vec3 to, float arc, long start, long until, long tickNanos, boolean predicted) {
             this.actor = actor; this.sequence = sequence; this.mode = mode; this.duration = duration;
-            this.from = from; this.to = to; this.arc = arc; this.start = start; this.until = until; this.predicted = predicted;
+            this.from = from; this.to = to; this.arc = arc; this.start = start; this.until = until;
+            this.tickNanos = Math.max(1L, tickNanos); this.predicted = predicted;
         }
-        Vec3 sample(long now) { return MotionCurve.sample(from, to, duration == 0 ? 1 : (now - start) / (double)(duration * TICK_NANOS), arc); }
+        Vec3 sample(long now) { return MotionCurve.sample(from, to, duration == 0 ? 1 : (now - start) / (double)(duration * tickNanos), arc); }
     }
     private static Plan local;
     private static final Map<Integer, Plan> REMOTE = new HashMap<>();
@@ -71,7 +73,7 @@ public final class ClientMotion {
             Vec3 from = player.position(), direction = player.getLookAngle().multiply(1, 0, 1).normalize();
             if (direction.lengthSqr() < .0001) return;
             if (type.equals("recoil")) direction = direction.scale(-1);
-            Vec3 to = null; int duration = MotionCurve.DASH_TICKS; float arc = MotionCurve.DASH_ARC;
+            Vec3 to = null; int duration = EngineClock.legacyTicksToEngine(MotionCurve.DASH_TICKS, client.level); float arc = MotionCurve.DASH_ARC;
             if (type.equals("blink")) {
                 duration = 0; arc = 0;
                 if (dev.mobarena.fullmod.data.DataJson.bool(skill, "blinkOverWall", false)) {
@@ -95,8 +97,9 @@ public final class ClientMotion {
             }
             if (to == null) return;
             long now = System.nanoTime();
+            long tickNanos = EngineClock.nanosPerTick(client.level);
             local = new Plan(player.getId(), sequence, type.equals("blink") ? Wire.MOTION_BLINK : Wire.MOTION_DASH,
-                    duration, from, to, arc, now - (duration == 0 ? 0 : 8_000_000L), now + PREDICTION_TIMEOUT, true);
+                    duration, from, to, arc, now - (duration == 0 ? 0 : 8_000_000L), now + PREDICTION_TIMEOUT, tickNanos, true);
             PlayerActions.predictMobility(hero, skillId, sequence);
             player.setDeltaMovement(Vec3.ZERO);
             advance(player);
@@ -146,15 +149,17 @@ public final class ClientMotion {
         var client = Minecraft.getInstance(); var player = client.player;
         if (client.level == null || player == null) return;
         Vec3 from = new Vec3(motion.x(), motion.y(), motion.z()), to = new Vec3(motion.tx(), motion.ty(), motion.tz());
+        long tickNanos = EngineClock.nanosPerTick(client.level);
+        int maxDuration = 40 * EngineClock.scale(client.level);
         if (!MotionCurve.finite(from) || !MotionCurve.finite(to) || !Float.isFinite(motion.arc())
-                || motion.duration() < 0 || motion.duration() > 40 || motion.arc() < 0 || motion.arc() > 16) return;
+                || motion.duration() < 0 || motion.duration() > maxDuration || motion.arc() < 0 || motion.arc() > 16) return;
         long now = System.nanoTime();
         boolean start = motion.mode() == Wire.MOTION_DASH || motion.mode() == Wire.MOTION_LAUNCH;
         if (motion.actor() != player.getId()) {
             if (start) {
-                long age = Math.clamp(client.level.getGameTime() - motion.serverTick(), 0, motion.duration()) * TICK_NANOS;
+                long age = Math.clamp(client.level.getGameTime() - motion.serverTick(), 0, motion.duration()) * tickNanos;
                 REMOTE.put(motion.actor(), new Plan(motion.actor(), motion.sequence(), motion.mode(), motion.duration(), from, to,
-                        motion.arc(), now - age, now + motion.duration() * TICK_NANOS + 250_000_000L, false));
+                        motion.arc(), now - age, now + motion.duration() * tickNanos + 250_000_000L, tickNanos, false));
             } else REMOTE.remove(motion.actor());
             return;
         }
@@ -170,7 +175,7 @@ public final class ClientMotion {
             if (local != null && !matching) PlayerActions.rejectMobility(local.sequence);
             long began = matching && local.predicted ? local.start : now;
             local = new Plan(player.getId(), motion.sequence(), motion.mode(), Math.max(1, motion.duration()), from, to,
-                    motion.arc(), began, now + motion.duration() * TICK_NANOS + PREDICTION_TIMEOUT, false);
+                    motion.arc(), began, now + motion.duration() * tickNanos + PREDICTION_TIMEOUT, tickNanos, false);
             Vec3 confirmed = local.sample(now);
             if (positionFree(player, confirmed)) { player.setPos(confirmed); smooth(before.subtract(confirmed)); }
             else { PlayerActions.rejectMobility(motion.sequence()); local = null; player.setDeltaMovement(Vec3.ZERO); }

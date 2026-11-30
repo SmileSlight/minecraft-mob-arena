@@ -42,7 +42,7 @@ public final class V9RoleCRuntime implements AutoCloseable {
         if (onOwnWeb && remaining > 0) {
             // Match the real W expiry so clients receive a continuous status; leaving the web ends it immediately.
             if (ArenaStatuses.remainingTicks(owner, WEB_STRIDE) != remaining)
-                ArenaStatuses.apply(owner, owner, WEB_STRIDE, .50, remaining, 1, "v9_web_stride", 1, false, now);
+                ArenaStatuses.applyEngineTicks(owner, owner, WEB_STRIDE, .50, remaining, 1, "v9_web_stride", 1, false, now);
         } else ArenaStatuses.remove(owner, WEB_STRIDE);
     }
 

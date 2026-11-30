@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.server;
 import dev.mobarena.fullmod.FeedbackPackets;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -94,12 +95,12 @@ public final class ArenaHitFeedback {
         long now = ArenaServer.now();
         var key = new CueKey(source.getUUID(), serial, kind);
         if (CUES.containsKey(key)) return;
-        trim(CUES, MAX_CASTS); CUES.put(key, now + 12000);
+        trim(CUES, MAX_CASTS); CUES.put(key, now + EngineClock.legacyTicksToEngine(12000));
         if (phase == Wire.CUE_BASIC && (flags & Wire.CUE_EMPOWERED) != 0) {
-            trim(EMPOWERED, MAX_CASTS); EMPOWERED.put(new AttackKey(source.getUUID(), serial), now + 1200);
+            trim(EMPOWERED, MAX_CASTS); EMPOWERED.put(new AttackKey(source.getUUID(), serial), now + EngineClock.legacyTicksToEngine(1200));
         }
         trim(CASTS, MAX_CASTS);
-        CASTS.put(new CastKey(source.getUUID(), id), new Cast(serial, now + 1200, ArenaServer.heroId(source), source.level()));
+        CASTS.put(new CastKey(source.getUUID(), id), new Cast(serial, now + EngineClock.legacyTicksToEngine(1200), ArenaServer.heroId(source), source.level()));
         emit(source, source, null, kind, (flags & Wire.CUE_EMPOWERED) != 0 ? "medium" : "light",
                 "none", "", "", id, 0, phase == Wire.CUE_BASIC, false, serial);
     }
@@ -147,9 +148,9 @@ public final class ArenaHitFeedback {
         emit(source, target, null, "control", Set.of("stun", "suppression", "airborne", "grab", "fear", "sleep").contains(mechanic) ? "heavy" : "medium",
                 "none", "", mechanic, safe(skill), duration, false, false, serial(source, skill));
         if (CONTROLS_LIVE.size() < 2048)
-            CONTROLS_LIVE.put(new ControlKey(target.getUUID(), mechanic), new ControlWatch(source, target, source.level(), mechanic, safe(skill), ArenaServer.now() + duration + 2));
+            CONTROLS_LIVE.put(new ControlKey(target.getUUID(), mechanic), new ControlWatch(source, target, source.level(), mechanic, safe(skill), ArenaServer.now() + duration + EngineClock.legacyTicksToEngine(2)));
         if (mechanic.equals("airborne") && LANDINGS.size() < 1024)
-            LANDINGS.put(target.getUUID(), new Landing(source, target, safe(skill), ArenaServer.now() + Math.clamp(duration + 60, 20, 400)));
+            LANDINGS.put(target.getUUID(), new Landing(source, target, safe(skill), ArenaServer.now() + Math.clamp(duration + EngineClock.legacyTicksToEngine(60), EngineClock.legacyTicksToEngine(20), EngineClock.legacyTicksToEngine(400))));
     }
 
     public static void landing(ServerPlayer source, LivingEntity target, String skill) {
@@ -259,7 +260,7 @@ public final class ArenaHitFeedback {
                 CONTROLS_LIVE.remove(entry.getKey());
             } else if (watch.until <= now) {
                 // A renewed lease is still authoritative; await its actual removal rather than invent an end.
-                CONTROLS_LIVE.put(entry.getKey(), new ControlWatch(watch.source, watch.target, watch.world, watch.mechanic, watch.skill, now + 20));
+                CONTROLS_LIVE.put(entry.getKey(), new ControlWatch(watch.source, watch.target, watch.world, watch.mechanic, watch.skill, now + EngineClock.targetTps()));
             }
         }
         for (var entry : List.copyOf(LANDINGS.entrySet())) {
@@ -282,7 +283,7 @@ public final class ArenaHitFeedback {
             ServerPlayNetworking.send(viewer, event);
         }
         QUEUE.clear(); VIEWER_QUEUED.clear();
-        if (now % 20 == 0) {
+        if (now % EngineClock.targetTps() == 0) {
             CASTS.values().removeIf(cast -> cast.until <= now);
             CUES.values().removeIf(until -> until <= now);
             EMPOWERED.values().removeIf(until -> until <= now);

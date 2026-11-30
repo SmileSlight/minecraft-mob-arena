@@ -104,6 +104,37 @@ public final class ClientDecoys {
         return null;
     }
 
+    /** Returns true if {@code entityId} is an active decoy owned by {@code viewer} or an ally of {@code viewer}. */
+    public static boolean isAlliedDecoy(net.minecraft.world.entity.player.Player viewer, int entityId) {
+        if (viewer == null || world == null || ENTRIES.isEmpty()) return false;
+        for (Entry entry : ENTRIES.values()) {
+            if (entry.lease.entity() == entityId && !entry.expired()) {
+                UUID ownerId = entry.lease.appearance().profile().id();
+                if (viewer.getUUID().equals(ownerId)) return true;
+                var ownerPlayer = world.getPlayerByUUID(ownerId);
+                return ownerPlayer != null && viewer.isAlliedTo(ownerPlayer);
+            }
+        }
+        return false;
+    }
+
+    /** Returns the live interpolated world position of the newest active decoy owned by {@code ownerUuid}, or null. */
+    public static Vec3 latestDecoyPosition(UUID ownerUuid, float partial) {
+        if (world == null || ownerUuid == null || ENTRIES.isEmpty()) return null;
+        Entry newest = null;
+        for (Entry entry : ENTRIES.values()) {
+            if (!entry.expired() && ownerUuid.equals(entry.lease.appearance().profile().id())) {
+                if (newest == null || entry.received >= newest.received) newest = entry;
+            }
+        }
+        if (newest == null) return null;
+        Entity target = world.getEntity(newest.lease.entity());
+        if (target == null || !target.isAlive()) return null;
+        return newest.posInit && newest.currPos.distanceToSqr(newest.prevPos) < 6.25
+                ? newest.prevPos.lerp(newest.currPos, partial)
+                : target.getPosition(partial);
+    }
+
     private static void reset(Minecraft client, ClientLevel level) {
         ENTRIES.clear(); world = level; connection = client.getConnection(); catalog = ArenaCatalog.clientSnapshot();
     }
@@ -122,7 +153,19 @@ public final class ClientDecoys {
     private static void remove(Minecraft client, DecoyPackets.Remove lease) {
         bind(client);
         Entry prior = ENTRIES.get(lease.subject());
-        if (prior != null && prior.lease.appearance().serial() <= lease.serial()) ENTRIES.remove(lease.subject());
+        if (prior != null && prior.lease.appearance().serial() <= lease.serial()) {
+            if (world != null && "spider".equals(prior.lease.appearance().hero())) {
+                Vec3 p = prior.posInit ? prior.currPos : new Vec3(prior.lease.appearance().x(), prior.lease.appearance().y(), prior.lease.appearance().z());
+                for (int i = 0; i < 18; i++) {
+                    double ang = i * (Math.PI * 2.0 / 18.0);
+                    double spd = 0.06 + (i % 3) * 0.035;
+                    world.addParticle(net.minecraft.core.particles.ParticleTypes.CLOUD,
+                            p.x + Math.cos(ang) * 0.35, p.y + 0.35 + (i % 4) * 0.16, p.z + Math.sin(ang) * 0.35,
+                            Math.cos(ang) * spd, 0.045, Math.sin(ang) * spd);
+                }
+            }
+            ENTRIES.remove(lease.subject());
+        }
     }
 
     /** Hide immediately after the authorized lease arrives, including while the player skin is loading. */
@@ -203,8 +246,13 @@ public final class ClientDecoys {
                 float age = living.tickCount + partial;
                 float stride = Mth.lerp(partial, entry.prevWalkPos, entry.walkPos);
                 float speed = Mth.lerp(partial, entry.prevWalkSpeed, entry.walkSpeed);
+                UUID ownerId = entry.lease.appearance().profile().id();
+                var ownerPlayer = world.getPlayerByUUID(ownerId);
+                boolean phantomHusk = client.player.getUUID().equals(ownerId)
+                        || client.player.isSpectator()
+                        || (ownerPlayer != null && client.player.isAlliedTo(ownerPlayer));
                 if (DefaultCostumes.submitMonsterDecoy(context, hero, target.getId(), position,
-                        bodyYaw, headPitch, headYaw, age, stride, speed)) {
+                        bodyYaw, headPitch, headYaw, age, stride, speed, phantomHusk)) {
                     continue;
                 }
             }

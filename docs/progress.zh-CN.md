@@ -1,6 +1,35 @@
 # 当前开发进度与跨电脑接续
 
-## 0.10.0 底层重构定案：全引擎分层 60Hz × 多关节骨骼动画（已拍板，待开工 P0）
+## 0.10.0-alpha.7：60Hz 多关节骨骼底座 + P0 三标杆验收通过 + 剩余 30 英雄参考总册（Batch 1 已出图）
+
+更新于 2026-12-01，已同步推送至 `codex/v7-arena-geometry` 并合入 `main`。协议 v8，33 英雄 / 195 技能记录 / 92 状态，Minecraft Java 1.21.11（Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11）。
+
+- **已交付试玩产物**：[双端 JAR](../fullmod/dist/mobarena-0.10.0-alpha.7.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.10.0-alpha.7.mrpack)
+- **架构与参考总册入口**：[0.10.0 总体架构方案](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [动作衔接与移动姿态补充](design-bundles/v10-60hz-skeleton-moba/motion-supplement/动作衔接与移动姿态设计.md) · [剩余 30 英雄复刻参考总册（含 Batch 1 全部 24 张统一版式超清大图）](design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md)
+
+### 1. 已完成实装并通过用户实机验收的内容（`0.10.0-alpha.1` ~ `alpha.7`）
+1. **全引擎分层 60Hz 时钟与运动学底座**：
+   - 双端 `16.666ms / tick` 主循环步进（非战斗世界维护按 `tick % 3 == 0` 降频维持 20Hz），实机 60Hz 平均服务端帧时约 `3.2ms`；
+   - `EngineClock`、`EnginePhysics` 与 `LivingEntityPhysics60HzMixin` 完成 60Hz 地面干脆急停阻尼及 `WalkAnimationState` 3x 真实地面行程补偿（彻底根治 60Hz 下单 tick 位移缩水导致的“直腿僵硬滑步”）。
+2. **纯自研多关节骨骼、L1–L5 分层动画与无缝衔接底座**：
+   - 落地 `RigSkeleton`、`MultiJointHumanoidRig`（17 骨人形树）、`LayeredAnimator`（L1~L5 + `BoneMask` + 实时合成骨骼快照 `fromPose` 姿态桥接）、`AnimationClip` / `AnimationClipLibrary` / `AnimationNotify`、`RigSocketRegistry` 与 `DynamicWeaponTrail` 动态武器刀光网格；
+   - 完整实现四态待机（放松/警戒/瞄准叠加/收招停稳）、60Hz 八向锁向步态、五项动作出口与 `180ms` 离散预输入缓冲；全名册 23 位近战英雄普通攻击射速减慢重调（告别高频鬼畜挥刀）。
+3. **通用持续锁敌普攻与友方假身无碰撞规则**：
+   - 近战与远程统一支持点击敌方后**边走位边持续自动攻击**：客户端（俯视角点击与第三人称准星索敌）与服务端统一对齐平面体积边缘半径；修复了重型武器（`feedbackTier: "heavy"`）命中顿帧 `CONTROL_MOVE` 误触发客户端 `BASIC_CANCEL` 自断锁的问题（改为严格按 `ClientControl.allowsAttack()` 判定，仅施放自身技能或受敌方控制时断锁）；
+   - **蜘蛛友方假身零碰撞体积**：豁免友方假身与本体、友方玩家及友方召唤物的双向物理推挤，同时友方假身不阻挡友方弹道（含蜘蛛 2 技能蛛丝）与鼠标点击索敌（对敌方单位仍保留正常碰撞与阻挡）。
+4. **P0 三位标杆英雄（凋零骷髅、流浪者、蜘蛛）1:1 对照参考图复刻完毕**：
+   - **凋零骷髅**（对标 LOL 剑魔）：全亮橙金熔岩自发光层、双手共握护手重剑警戒与沉髋阔步、E 技能指向性冲刺箭头（距离 `+30%`）及持剑朝前突刺、慢速重劈连续自动追砍实机验证通过（[步态与姿势验证](design-bundles/v10-60hz-skeleton-moba/p0-references/vfx-v10-a5-gait-verify.jpg) · [连续多刀验证](design-bundles/v10-60hz-skeleton-moba/p0-references/vfx-v10-a7-melee-lock-verify.jpg)）；
+   - **流浪者**（对标现实射箭与 LOL 寒冰）：左手斜挎持寒骨弓与动态拉弦模型、Q 双螺旋环绕尾焰寒矢、W 满级 `200%` 长度 `6s` 不可破坏冰墙、E 留地从尾到头消散冰刺与蓝雪花、R 无外圈六角雪花预警与无底圈粗壮冰柱群；
+   - **蜘蛛**：Q 指向性扑杀箭头指示器、8 足 60Hz 交错步态 + L3 移动吐丝/撕咬不锁腿、E 己方专属半透明白壳假身与猩红移形换影残影、假身与友方零碰撞重合实机验证通过（[假身零碰撞验证](design-bundles/v10-60hz-skeleton-moba/p0-references/vfx-v10-a6-decoy-verify.jpg)）。
+
+### 2. 当前推进阶段与下一步工作流（P1 剩余 30 位英雄分 5 批推进）
+- **当前所处环节**：严格执行「**先统一出齐参考图放入同一份 MD → 用户逐个审阅微调定稿 → 最终确认后再逐批代码实装与逐批实机测试**」。
+- **已完成参考图（Batch 1 · 6 位人形英雄，共 24 张 `1536×1076` 统一版式大图）**：
+  - 固化了 `T1~T4` 强约束统一网格模板脚本 [generate_unified_refs.py](design-bundles/v10-60hz-skeleton-moba/p1-references/generate_unified_refs.py)（含顶部标准规格蓝图眉头、强制完整 6 帧 60Hz 连续步态长条、无杂乱侧栏 `3×3` / `2×3` 分镜矩阵）；
+  - 已生成并按首轮审阅意见重绘修正 **01 骷髅、02 僵尸、03 溺尸、04 僵尸猪灵（E 索命金链改为捆缚目标伸出合并的双手）、05 末影人（补齐完整 6 帧 60Hz 虚空潜行步态）、06 掠夺者（E 改为低姿贴地滑铲装填、Q 改为沿途尾气仅终点爆炸）**，详见 [p1-hero-references.zh-CN.md](design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md)。
+- **待继续事项**：待用户最终确认 Batch 1 参考图后，沿用同一套 `T1~T4` 模板依次补齐 **Batch 2 ~ Batch 5**（其余 24 位英雄）至同一份总册 MD，全部确认后逐批进入代码实装与实机验收。
+
+## 0.10.0 底层重构定案归档（历史立项记录）
 
 已确定下一阶段大重构方案并归档三份原始参考资料包：采用**全引擎分层 60Hz（`16.67ms`，世界壳 `tick % 3 == 0` 降频 20Hz）+ 毫秒驱动 + 纯自研统一多关节骨骼与 L1–L5 分层动画（兼容 Blockbench JSON）**，引擎底座与玩法规则解耦以复用支持未来荣耀战魂/OW/FPS/黎明杀机等多玩法模式。P0 阶段先以 **凋零骷髅、流浪者、蜘蛛** 跑通垂直切片。[最终架构方案与参考资料包](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)
 

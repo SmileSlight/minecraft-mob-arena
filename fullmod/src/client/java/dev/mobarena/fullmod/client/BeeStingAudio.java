@@ -37,7 +37,7 @@ public final class BeeStingAudio {
             play(mc, IMPACT, at, .26F, .77F * tuning);
             if (pending.size() >= 256 && !pending.containsKey(owner.getId()))
                 pending.remove(pending.keySet().iterator().next());
-            pending.put(owner.getId(), new Chord(owner, at, mc.level.getGameTime() + 3, tuning));
+            pending.put(owner.getId(), new Chord(owner, at, mc.level.getGameTime() + dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(3, mc.level), tuning));
         }
     }
 

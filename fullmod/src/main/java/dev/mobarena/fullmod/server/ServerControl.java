@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.movement.NativeAttackItems;
 import java.util.HashMap;
 import java.util.Map;
@@ -43,13 +44,13 @@ public final class ServerControl {
         boolean changed = lease.flags != flags;
         if (newlyAnchored) lease.anchor = player.position();
         lease.flags = flags;
-        lease.until = now + Math.clamp(duration, 1, 1200);
+        lease.until = now + Math.clamp(duration, 1, 1200 * EngineClock.scale());
         LEASES.put(player.getUUID(), lease);
         if (newlyDisarmed && player.isUsingItem() && NativeAttackItems.offensive(player.getUseItem())) player.stopUsingItem();
         // Remaining time changes each tick. Refresh a bounded lease rather than broadcasting every countdown step.
-        if (previous == null || changed || now - lease.sent >= 20) {
+        if (previous == null || changed || now - lease.sent >= EngineClock.targetTps()) {
             lease.sent = now;
-            send(player, flags, (int)(lease.until - now) + 2, now);
+            send(player, flags, (int)(lease.until - now) + EngineClock.legacyTicksToEngine(2), now);
             if (newlyAnchored && !ServerMotion.active(player)) ServerMotion.correct(player);
         }
     }

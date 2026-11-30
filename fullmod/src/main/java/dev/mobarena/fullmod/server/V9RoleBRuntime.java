@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,8 +43,8 @@ public final class V9RoleBRuntime {
         /** Fixed at the main landing: peers may draw these trajectories, but only the server commits their impacts. */
         public List<Fragment> flightPlans() {
             List<Fragment> plans = new ArrayList<>(5);
-            int first = Math.clamp(integer(rule, "firstDelayTicks", 5), 1, 40);
-            int interval = Math.clamp(integer(rule, "intervalTicks", 2), 1, 20);
+            int first = EngineClock.legacyTicksToEngine(Math.clamp(integer(rule, "firstDelayTicks", 5), 1, 40));
+            int interval = EngineClock.legacyTicksToEngine(Math.clamp(integer(rule, "intervalTicks", 2), 1, 20));
             double spread = Math.clamp(num(rule, "spreadRadius", 2.4), .1, 8);
             for (int i = 0; i < count; i++) {
                 double heading = angle + i * Math.PI * 2 / count;
@@ -62,7 +63,7 @@ public final class V9RoleBRuntime {
             hitStages.put(target, next);
             return Integer.bitCount(prior) == 1 && Integer.bitCount(next) == 2;
         }
-        public boolean expired(long now) { return now > landed + 80; }
+        public boolean expired(long now) { return now > landed + EngineClock.legacyTicksToEngine(80); }
         public boolean allEmitted() { return emitted >= count; }
     }
 
@@ -77,9 +78,9 @@ public final class V9RoleBRuntime {
 
         public JumpChain(Vec3 initial, JsonObject rule, long now) {
             next = initial; count = Math.clamp(integer(rule, "count", 3), 1, 3);
-            pause = Math.clamp(integer(rule, "landingPauseTicks", 4), 1, 20);
+            pause = EngineClock.legacyTicksToEngine(Math.clamp(integer(rule, "landingPauseTicks", 4), 1, 20));
             readyAt = now;
-            expiresAt = now + RECAST_WINDOW_TICKS;
+            expiresAt = now + EngineClock.legacyTicksToEngine(RECAST_WINDOW_TICKS);
         }
         public boolean retarget(Vec3 point) {
             if (completed >= count || !finite(point)) return false;
@@ -109,7 +110,7 @@ public final class V9RoleBRuntime {
         }
         public void landed(long now) {
             if (!inFlight || completed >= count) return;
-            inFlight = false; completed++; readyAt = now + pause; expiresAt = now + RECAST_WINDOW_TICKS;
+            inFlight = false; completed++; readyAt = now + pause; expiresAt = now + EngineClock.legacyTicksToEngine(RECAST_WINDOW_TICKS);
         }
         public boolean expired(long now) { return !inFlight && completed > 0 && now > expiresAt; }
         public boolean waitingForClick() { return !inFlight && completed > 0 && completed < count; }

@@ -1,72 +1,72 @@
 {
   "ambientocclusion": false,
   "display": {
-    "firstperson_righthand": {
-      "rotation": [
-        4,
-        -24,
-        -18
-      ],
-      "translation": [
-        1,
-        2,
-        -1
-      ],
-      "scale": [
-        0.78,
-        0.78,
-        0.78
-      ]
-    },
     "thirdperson_righthand": {
       "rotation": [
-        0.0,
-        -12.0,
-        -10.0
+        0,
+        -90,
+        -4
       ],
       "translation": [
-        0.0,
-        3.0,
-        1.0
+        0,
+        1,
+        0
       ],
       "scale": [
-        0.73,
-        0.73,
-        0.73
-      ]
-    },
-    "firstperson_lefthand": {
-      "rotation": [
-        4,
-        24,
-        18
-      ],
-      "translation": [
-        -1,
-        2,
-        -1
-      ],
-      "scale": [
-        0.78,
-        0.78,
-        0.78
+        0.8,
+        0.8,
+        0.8
       ]
     },
     "thirdperson_lefthand": {
       "rotation": [
-        0.0,
-        12.0,
-        10.0
+        0,
+        90,
+        4
       ],
       "translation": [
-        0.0,
-        3.0,
-        1.0
+        0,
+        1,
+        0
       ],
       "scale": [
-        0.73,
-        0.73,
-        0.73
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -83,
+        -11
+      ],
+      "translation": [
+        -0.9,
+        0.95,
+        0.2
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        83,
+        11
+      ],
+      "translation": [
+        -0.9,
+        0.95,
+        0.2
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
       ]
     },
     "gui": {
@@ -85,7 +85,7 @@
       "rotation": [
         0,
         0,
-        0
+        85
       ],
       "translation": [
         0,
@@ -93,9 +93,9 @@
         0
       ],
       "scale": [
-        0.45,
-        0.45,
-        0.45
+        0.53,
+        0.53,
+        0.53
       ]
     },
     "fixed": {
@@ -178,7 +178,9 @@
             16
           ]
         }
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -255,7 +257,9 @@
         ],
         "axis": "z",
         "angle": 22.5
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -323,7 +327,9 @@
             16
           ]
         }
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -400,7 +406,9 @@
         ],
         "axis": "z",
         "angle": -22.5
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -468,7 +476,9 @@
             16
           ]
         }
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -545,7 +555,9 @@
         ],
         "axis": "z",
         "angle": 22.5
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -622,7 +634,9 @@
         ],
         "axis": "z",
         "angle": 45
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -690,7 +704,9 @@
             16
           ]
         }
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -767,7 +783,9 @@
         ],
         "axis": "z",
         "angle": -22.5
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -835,7 +853,9 @@
             16
           ]
         }
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -912,7 +932,9 @@
         ],
         "axis": "z",
         "angle": 22.5
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -980,7 +1002,9 @@
             16
           ]
         }
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -1057,7 +1081,9 @@
         ],
         "axis": "z",
         "angle": -22.5
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -1134,7 +1160,9 @@
         ],
         "axis": "z",
         "angle": -45
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -1202,7 +1230,9 @@
             16
           ]
         }
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     }
   ]
 }

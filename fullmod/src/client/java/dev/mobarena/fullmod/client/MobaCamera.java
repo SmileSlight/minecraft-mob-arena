@@ -142,19 +142,23 @@ public final class MobaCamera {
                 client.player.setXRot(0);
                 return;
             }
-            // 2. Any movable state (including movable non-turning charge/channel!) faces movement direction while moving!
+            // 2. Active basic swing or skill cast faces target/aim direction cleanly (true MOBA orb-walking / kiting!),
+            // while MobaCamera.movement() preserves screen-space WASD movement direction!
+            Vec3 facing = SkeletonClient.actionFacing();
+            if (facing != null && facing.horizontalDistanceSqr() > 1e-5) {
+                pointAim(client, client.player.getEyePosition().add(facing));
+                restingYaw = client.player.getYRot();
+                client.player.yBodyRot = restingYaw;
+                client.player.yHeadRot = restingYaw;
+                return;
+            }
+            // 3. Otherwise face screen-space WASD movement direction while walking!
             if (walking && !ClientControl.locksMove() && !ClientMotion.driving()) {
                 faceWalking(client.player);
                 return;
             }
-            Vec3 facing = SkeletonClient.actionFacing();
-            if (facing != null) {
-                pointAim(client, client.player.getEyePosition().add(facing));
-                restingYaw = client.player.getYRot();
-            } else {
-                client.player.setYRot(restingYaw);
-                client.player.setXRot(0);
-            }
+            client.player.setYRot(restingYaw);
+            client.player.setXRot(0);
         } else walking = false;
     }
 
@@ -202,6 +206,13 @@ public final class MobaCamera {
                 client.player.yBodyRot = aimYaw;
                 client.player.yHeadRot = aimYaw;
             }
+            return;
+        }
+        Vec3 action = SkeletonClient.actionFacing();
+        if (action != null && action.horizontalDistanceSqr() > 1e-6) {
+            float actYaw = (float)Math.toDegrees(Math.atan2(-action.x, action.z));
+            client.player.yBodyRot = actYaw;
+            client.player.yHeadRot = actYaw;
             return;
         }
         if (walking) {
@@ -303,7 +314,9 @@ public final class MobaCamera {
         double closest = origin.distanceToSqr(hit);
         LivingEntity selected = null;
         for (LivingEntity candidate : client.level.getEntitiesOfClass(LivingEntity.class, new AABB(origin, hit).inflate(.1),
-                entity -> entity != client.player && entity.isPickable() && CombatVisibility.entity(client, entity))) {
+                entity -> entity != client.player && entity.isPickable()
+                        && !ClientDecoys.isAlliedDecoy(client.player, entity.getId())
+                        && CombatVisibility.entity(client, entity))) {
             var entry = candidate.getBoundingBox().clip(origin, hit);
             if (entry.isEmpty()) continue;
             double distance = origin.distanceToSqr(entry.get());

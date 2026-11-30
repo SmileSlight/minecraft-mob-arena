@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.client;
 
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -36,7 +37,7 @@ final class CastProgressBar {
                 charging ? 0xd65a91b4 : 0xd65baf9b);
         String name = ClientRoster.string(ClientRoster.skill(SkeletonClient.hero(), value.skill()), "name", value.skill());
         String time = charging && current >= value.endTick() ? "已蓄满"
-                : SkeletonGuide.value(Math.max(0, value.endTick() - current) / 20.0) + "秒";
+                : SkeletonGuide.value(EngineClock.ticksToSeconds(Math.max(0, value.endTick() - current), client.level)) + "秒";
         String label = (charging ? "蓄力 · " : "引导 · ") + name + "  " + time;
         float textScale = Math.min(.85f, (width - 8f) / Math.max(1, client.font.width(label)));
         graphics.pose().pushMatrix();

@@ -3,6 +3,8 @@ package dev.mobarena.fullmod.server;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.HeroRoster;
 import dev.mobarena.fullmod.Progression;
+import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.engine.EnginePhysics;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -100,29 +102,30 @@ final class SkeletonCombat {
         Vec3 start = owner.position().add(0, 1.0, 0);
         if (index==0) {
             flights.add(new Flight(start,direction,28+8.4*(rank-1)+.36*profile.ad(),false));
-            fx(owner,"q_out",start,direction,10);
+            fx(owner,"q_out",start,direction,EngineClock.legacyTicksToEngine(10));
         } else if (index==1) {
             if (SkeletonServer.rooted(owner,now)) { SkeletonServer.tip(owner,"禁锢期间无法腾跃"); return; }
             double yaw = Math.toRadians(owner.getYRot());
             double power = .85 + .1*(rank-1);
-            Vec3 velocity = new Vec3(Math.sin(yaw)*power,.25,-Math.cos(yaw)*power);
+            Vec3 velocity = new Vec3(EngineClock.perLegacyTickToEngine(Math.sin(yaw)*power),
+                    EnginePhysics.scaleJumpPower(world, .25F), EngineClock.perLegacyTickToEngine(-Math.cos(yaw)*power));
             owner.removeEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
             SkeletonServer.clearSlow(owner);
             owner.setDeltaMovement(velocity);
             owner.hurtMarked=true;
-            shield(false,28,now+30);
-            fx(owner,"w",owner.position(),velocity,30);
+            shield(false,28,now+EngineClock.legacyTicksToEngine(30));
+            fx(owner,"w",owner.position(),velocity,EngineClock.legacyTicksToEngine(30));
         } else if (index==2) {
-            hasteEnd=now+60;
+            hasteEnd=now+EngineClock.legacyTicksToEngine(60);
             shield(true,28+11.2f*(rank-1),hasteEnd);
-            fx(owner,"e",owner.position(),direction,60);
+            fx(owner,"e",owner.position(),direction,EngineClock.legacyTicksToEngine(60));
         } else {
             Vec3 center=ground();
             if (center==null) { SkeletonServer.tip(owner,"请瞄准 12 格以内的地面"); return; }
-            fields.add(new Field(center,now+12,56+16.8*(rank-1)+.55*profile.ad(),new HashSet<>()));
-            fx(owner,"r_warn",center,Vec3.ZERO,12);
+            fields.add(new Field(center,now+EngineClock.legacyTicksToEngine(12),56+16.8*(rank-1)+.55*profile.ad(),new HashSet<>()));
+            fx(owner,"r_warn",center,Vec3.ZERO,EngineClock.legacyTicksToEngine(12));
         }
-        if (!freeCooldown) cooldown[index]=now+COOLDOWN[index];
+        if (!freeCooldown) cooldown[index]=now+EngineClock.legacyTicksToEngine(COOLDOWN[index]);
         energy-=COST[index];
         cancelDraw();
         persist();
@@ -162,7 +165,7 @@ final class SkeletonCombat {
         }
         flights.removeIf(f -> step(f,now));
         fields.removeIf(f -> field(f,now));
-        if (now%20==0) {
+        if (now%EngineClock.targetTps()==0) {
             energy=Math.min(80,energy+7);
             owner.heal(1.68f);
             persist();
@@ -174,7 +177,7 @@ final class SkeletonCombat {
     }
     private void drawBasic(long now) {
         // Carry the fraction across consecutive shots to preserve the configured attacks per second.
-        double cycle=20/(SkeletonProfile.get(owner).speed()*(hasteEnd>now?1.35:1));
+        double cycle=EngineClock.targetTps()/(SkeletonProfile.get(owner).speed()*(hasteEnd>now?1.35:1));
         double ticks=cycle + (now==nextAttack ? attackTickRemainder : 0);
         int period=Math.max(2,(int)Math.floor(ticks));
         attackTickRemainder=ticks-period;
@@ -196,7 +199,7 @@ final class SkeletonCombat {
         Vec3 dir=flat.lengthSqr()>1e-6 ? flat.normalize()
                 : new Vec3(-Math.sin(Math.toRadians(owner.getYRot())),0,Math.cos(Math.toRadians(owner.getYRot())));
         flights.add(new Flight(start,dir,p.ad(),true));
-        fx(owner,"basic",start,dir,4);
+        fx(owner,"basic",start,dir,EngineClock.legacyTicksToEngine(4));
     }
     private boolean target(LivingEntity t) {
         return t!=owner && t.isAlive() && !t.isSpectator() && !(t instanceof ArmorStand)
@@ -209,11 +212,11 @@ final class SkeletonCombat {
         t.invulnerableTime=0;
         boolean success=t.hurtServer(world,owner.damageSources().playerAttack(owner),(float)(base*factor));
         t.invulnerableTime=previous;
-        if (success) fx(owner,"hit",t.getBoundingBox().getCenter(),Vec3.ZERO,5);
+        if (success) fx(owner,"hit",t.getBoundingBox().getCenter(),Vec3.ZERO,EngineClock.legacyTicksToEngine(5));
         return success;
     }
     private boolean step(Flight f, long now) {
-        double speed=f.basic?3:Q_SPEED;
+        double speed=EngineClock.perLegacyTickToEngine(f.basic?3:Q_SPEED);
         Vec3 dir=f.returning?f.launch.subtract(f.position).normalize():f.dir;
         Vec3 from=f.position, to=from.add(dir.scale(Math.min(speed,f.remaining)));
         var wall=clip(from,to);
@@ -237,9 +240,9 @@ final class SkeletonCombat {
                 int level = SkeletonProfile.get(owner).level();
                 if (f.basic && now>=passiveReady && owner.distanceToSqr(t)>=49 && HeroRoster.SKELETON.passiveRank(level)>0) {
                     energy=(float)Math.min(80,energy+HeroRoster.SKELETON.passiveValue("energy",level));
-                    strideEnd=now+30; passiveReady=now+40;
+                    strideEnd=now+EngineClock.legacyTicksToEngine(30); passiveReady=now+EngineClock.legacyTicksToEngine(40);
                     SkeletonServer.mod(owner,Attributes.MOVEMENT_SPEED,"stride",.105*HeroRoster.SKELETON.passiveValue("move_percent",level)/100.0);
-                    fx(owner,"stride",owner.position(),dir,30);
+                    fx(owner,"stride",owner.position(),dir,EngineClock.legacyTicksToEngine(30));
                 } else if (!f.basic && t.isAlive() && SkeletonServer.marked(t,now)) {
                     SkeletonServer.rootAndBreak(t,now);
                 }
@@ -258,15 +261,15 @@ final class SkeletonCombat {
             return true;
         }
         f.returning=true; f.hits.clear(); f.remaining=to.distanceTo(f.launch);
-        fx(owner,"q_back",to,f.launch.subtract(to).normalize(),(int)Math.ceil(f.remaining/Q_SPEED));
+        fx(owner,"q_back",to,f.launch.subtract(to).normalize(),(int)Math.ceil(f.remaining/EngineClock.perLegacyTickToEngine(Q_SPEED)));
         return false;
     }
     private boolean field(Field f, long now) {
         long age=now-f.start;
         if (age<0) return false;
-        if (age>=60) return true;
-        if (age==0) fx(owner,"r",f.center,Vec3.ZERO,60);
-        if ((age&1)!=0) return false;
+        if (age>=EngineClock.legacyTicksToEngine(60)) return true;
+        if (age==0) fx(owner,"r",f.center,Vec3.ZERO,EngineClock.legacyTicksToEngine(60));
+        if (age%EngineClock.legacyTicksToEngine(2)!=0) return false;
         var c=f.center;
         var box=new AABB(c.x-3.4,c.y-.2,c.z-3.4,c.x+3.4,c.y+2.4,c.z+3.4);
         for (var t:world.getEntitiesOfClass(LivingEntity.class,box,this::target)) {

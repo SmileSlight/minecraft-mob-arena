@@ -11,6 +11,7 @@ import dev.mobarena.fullmod.client.ClientStatusCounts;
 import dev.mobarena.fullmod.client.PlayerActions;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
@@ -57,12 +58,14 @@ public final class GpuSkillFx {
         if (registered) return;
         registered = true;
         SkillRenderPipelines.init();
+        TexturedVfxRenderer.init();
         WorldRenderEvents.END_EXTRACTION.register(GpuSkillFx::extract);
         WorldRenderEvents.END_MAIN.register(GpuSkillFx::render);
         InvalidateRenderStateCallback.EVENT.register(() -> {
             // A resource/chunk renderer reload does not end server-owned ongoing fields.
             SkillGpuRenderer.clear();
             NativeSkillScenes.reload();
+            dev.mobarena.fullmod.client.rig.AnimationClipLibrary.reload();
             for (Effect effect : EFFECTS) { effect.ground = null; effect.trail.clear(); }
             for (Effect effect : FIELDS.values()) effect.ground = null;
         });
@@ -155,6 +158,7 @@ public final class GpuSkillFx {
         RESIDUES.removeIf(value -> value.actor == actor);
         NativeSkillScenes.end(actor);
         SkillEnvironmentFx.endActor(actor);
+        DynamicWeaponTrail.clear(actor);
     }
 
     public static void tick() {
@@ -189,6 +193,8 @@ public final class GpuSkillFx {
         NativeSkillScenes.clear();
         SkillEnvironmentFx.clear();
         HeroVfxPrimitives.clearTrails();
+        DynamicWeaponTrail.clear();
+        TexturedVfxRenderer.clear();
         PageCombatFeedback.clear();
         CameraImpact.clear();
         CombatVisualClock.clear();
@@ -210,8 +216,12 @@ public final class GpuSkillFx {
 
     private static void extract(WorldExtractionContext context) {
         sameWorld();
+        TexturedVfxRenderer.beginFrame(context);
         long now = visualTimeNanos();
-        if (world == null) return;
+        if (world == null) {
+            TexturedVfxRenderer.finishFrame(context);
+            return;
+        }
         EFFECTS.removeIf(effect -> !effect.field() && now >= effect.end);
         Vec3 eye = context.camera().position();
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
@@ -239,7 +249,8 @@ public final class GpuSkillFx {
                 Vec3 at = sample.center(), direction = sample.direction();
                 Wire.Cue field = new Wire.Cue(catalog.revision(), sample.actor(), CueIds.hero(catalog, sample.hero()),
                         CueIds.skill(catalog, sample.hero(), sample.skill()), Wire.CUE_FIELD_START, sample.serial(), world.getGameTime(),
-                        at.x, at.y, at.z, (float)direction.x, (float)direction.y, (float)direction.z, Math.min(12000, sample.remaining()), 0);
+                        at.x, at.y, at.z, (float)direction.x, (float)direction.y, (float)direction.z,
+                        EngineClock.legacyTicksToEngine(Math.min(12000, sample.remaining()), world), 0);
                 effect = new Effect(field, sample.hero(), sample.definition(), effect == null ? now : effect.start);
                 if (!FIELDS.containsKey(key) && FIELDS.size() >= MAX_CUES) FIELDS.remove(FIELDS.keySet().iterator().next());
                 FIELDS.put(key, effect);
@@ -251,16 +262,20 @@ public final class GpuSkillFx {
         geometry.limit = 2048;
         if (SkillGpuRenderer.available()) {
             HeroVfxPrimitives.renderTrails(geometry, now);
+            DynamicWeaponTrail.render(geometry, now, partial);
             NativeSkillScenes.attached(geometry, now, partial);
         }
-        if (SkillGpuRenderer.available()) drawHeroResourceRing(geometry, now, partial);
+        if (SkillGpuRenderer.available()) {
+            drawHeroResourceRing(geometry, now, partial);
+            drawLockedTargetReticle(geometry, now, partial);
+        }
         geometry.limit = Math.min(MAX_QUADS - 512, geometry.quads.size() + 512);
         if (SkillGpuRenderer.available()) GpuHitFeedback.draw(geometry, now, partial);
         geometry.limit = MAX_QUADS - 512;
         if (SkillGpuRenderer.available()) {
             SkeletonVisuals.basicShadows(geometry,world,partial);
             SkillEnvironmentFx.extract(geometry, now, eye);
-            Page1HeroVisuals.drawAmbient(geometry, world, world.getGameTime() + partial, partial);
+            Page1HeroVisuals.drawAmbient(geometry, world, EngineClock.engineTicksToLegacy(world.getGameTime() + partial, world), partial);
             List<ClientTerrain.Sample> terrain = new ArrayList<>(ClientTerrain.sample(world.getGameTime() + partial));
             terrain.sort((a, b) -> Double.compare(a.origin().distanceToSqr(eye), b.origin().distanceToSqr(eye)));
             for (ClientTerrain.Sample sample : terrain) {
@@ -312,9 +327,9 @@ public final class GpuSkillFx {
             if (pageWindup) {
                 // A late windup packet has already used part of its authority clock. Local hit stop
                 // can pause bones, but it must not move the warning or its fill behind the hit tick.
-                double elapsed = Math.clamp(world.getGameTime()+partial-effect.cue.serverTick(),0,effect.cue.duration());
-                stageAge = elapsed;
-                progress = elapsed / Math.max(1,effect.cue.duration());
+                double elapsed = Math.clamp(world.getGameTime() + partial - effect.cue.serverTick(), 0, effect.cue.duration());
+                stageAge = EngineClock.engineTicksToLegacy(elapsed, world);
+                progress = elapsed / Math.max(1, effect.cue.duration());
             }
             if (effect.field() && region != null) {
                 effect.lastAt = at; effect.lastDirection = heading; effect.lastAge = stageAge;
@@ -335,7 +350,7 @@ public final class GpuSkillFx {
                     continue;
                 }
                 boolean moved = effect.groundAt == null || effect.groundAt.distanceToSqr(at) > 0.36;
-                boolean refreshGround = effect.ground == null || moved && world.getGameTime() - effect.groundTick >= 4;
+                boolean refreshGround = effect.ground == null || moved && world.getGameTime() - effect.groundTick >= EngineClock.legacyTicksToEngine(4, world);
                 if (effect.groundPaint && refreshGround && groundQueries + 25 <= MAX_GROUND_QUERIES) {
                     Entity contextActor = actor == null ? Minecraft.getInstance().player : actor;
                     effect.ground = contextActor == null ? List.of() : ground(effect, at, contextActor);
@@ -377,6 +392,7 @@ public final class GpuSkillFx {
         // Only immutable geometry and scalars cross the extraction/drawing boundary.
         float warp = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
         context.worldState().setData(FRAME, new Frame(List.copyOf(geometry.quads), (float)(now / 1_000_000_000.0 % 4096), warp));
+        TexturedVfxRenderer.finishFrame(context);
     }
 
     private static long series(int actor, int serial) { return ((long)actor << 32) | (serial & 0xffffffffL); }
@@ -426,6 +442,26 @@ public final class GpuSkillFx {
     private static void render(WorldRenderContext context) {
         Frame frame = context.worldState().getData(FRAME);
         SkillGpuRenderer.render(frame, context);
+    }
+
+    /** Crisp MOBA auto-attack target-lock reticle under the currently locked enemy's feet. */
+    private static void drawLockedTargetReticle(Geometry g, long nowNanos, float partial) {
+        if (world == null || g.quads.size() + 24 >= g.limit) return;
+        int lockedId = dev.mobarena.fullmod.client.SkeletonClient.lockedBasicTarget();
+        if (lockedId < 0) return;
+        Entity tgt = world.getEntity(lockedId);
+        if (!(tgt instanceof LivingEntity living) || !living.isAlive()) return;
+        Vec3 pos = living.getPosition(partial).add(0, 0.055, 0);
+        double r = Math.max(0.55, living.getBbWidth() * 0.68);
+        double t = (nowNanos / 1_000_000_000.0);
+        double pulse = 1.0 + 0.06 * Math.sin(t * 7.0);
+        g.ring(pos, new Vec3(0, 1, 0), r * pulse, 0.055, HeroVfxPrimitives.tint(0xFF4242, 0.86), 24);
+        for (int i = 0; i < 4; i++) {
+            double ang = t * 1.6 + i * (Math.PI * 0.5);
+            Vec3 inner = pos.add(Math.cos(ang) * (r * pulse - 0.16), 0.01, Math.sin(ang) * (r * pulse - 0.16));
+            Vec3 outer = pos.add(Math.cos(ang) * (r * pulse + 0.14), 0.01, Math.sin(ang) * (r * pulse + 0.14));
+            g.line(inner, outer, 0.045, HeroVfxPrimitives.tint(0xFFD6A0, 0.92));
+        }
     }
 
     private static List<GroundTile> ground(Effect effect, Vec3 center, Entity actor) {
@@ -499,6 +535,8 @@ public final class GpuSkillFx {
             return;
         }
         if (effect.profile.equals("ribbon") || effect.profile.equals("thrust") || effect.profile.equals("wing")) {
+            // DynamicWeaponTrail renders the live blade-locked WeaponBase..WeaponTip ribbon for multi-joint melee heroes!
+            if ("wither_skeleton".equals(effect.hero)) return;
             double swipe = Math.sin(progress * Math.PI);
             double angle = -1.5 + progress * 3.0;
             double reach = Math.min(3.3, effect.length);
@@ -692,8 +730,9 @@ public final class GpuSkillFx {
             this.page = !basic && !NativeSkillScenes.groundStyle(NativeSkillScenes.profile(hero,skillId)).isEmpty();
             this.sting = BeeStingVisuals.matches(hero,skillId) && (cue.phase()==Wire.CUE_CAST || cue.phase()==Wire.CUE_WINDUP)
                     ? new BeeStingVisuals.Cast(cue,skill) : null;
-            this.end = start + Math.clamp((long)(basic ? cue.duration()
-                    : NativeSkillScenes.visualTicks(hero, skillId, cue.phase(), cue.duration())), 1, 12000) * 50_000_000L;
+            long cueNanos = Math.clamp((long) cue.duration(), 1L, 12000L * EngineClock.scale(world)) * EngineClock.nanosPerTick(world);
+            int authoredVisual = basic ? -1 : NativeSkillScenes.visualTicks(hero, skillId, cue.phase(), -1);
+            this.end = start + (authoredVisual > 0 ? Math.clamp((long) authoredVisual, 1L, 12000L) * 50_000_000L : cueNanos);
             JsonObject authored = V6SkillArt.profile(hero, skillId);
             this.authoredModel = !authored.isEmpty();
             String motion = ClientRoster.string(ClientRoster.castProfile(hero, skillId), "motion", "burst");
@@ -748,6 +787,14 @@ public final class GpuSkillFx {
             float tag = 8 + Math.clamp(material, 0, 4) * 2;
             if (quads.size() < limit) quads.add(new Quad(vertex(a, 0, tag, color), vertex(b, 1, tag, color),
                     vertex(c, 1, tag + 1, color), vertex(d, 0, tag + 1, color)));
+        }
+
+        void surfaceGradient(Vec3 a, Vec3 b, Vec3 c, Vec3 d,
+                             int colorA, int colorB, int colorC, int colorD, int material) {
+            float tag = 8 + Math.clamp(material, 0, 4) * 2;
+            if (quads.size() < limit) quads.add(new Quad(
+                    vertex(a, 0, tag, colorA), vertex(b, 1, tag, colorB),
+                    vertex(c, 1, tag + 1, colorC), vertex(d, 0, tag + 1, colorD)));
         }
 
         private static float lolBaseV(int lolMode) {

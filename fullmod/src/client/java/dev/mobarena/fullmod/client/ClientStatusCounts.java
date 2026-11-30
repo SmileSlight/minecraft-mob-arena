@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.SceneStatusPackets;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -46,7 +47,7 @@ public final class ClientStatusCounts {
         if (counts == null) return;
         Key key = new Key(packet.actor(), packet.serial());
         if (!HITS.containsKey(key) && HITS.size() >= MAX_HITS) HITS.remove(HITS.keySet().iterator().next());
-        HITS.put(key, new Hit(packet.target(), counts, world.getGameTime() + 80));
+        HITS.put(key, new Hit(packet.target(), counts, world.getGameTime() + EngineClock.legacyTicksToEngine(80, world)));
     }
 
     public static void receive(SceneStatusPackets.PrivateMarks packet) {
@@ -149,8 +150,8 @@ public final class ClientStatusCounts {
         PRIVATE.entrySet().removeIf(entry -> {
             var target = world.getEntity(entry.getKey());
             if (target instanceof LivingEntity entity && (!entity.isAlive() || entity.isRemoved())) return true;
-            if (target == null && now - entry.getValue().received > 200) return true;
-            return now - entry.getValue().received > 80
+            if (target == null && now - entry.getValue().received > EngineClock.legacyTicksToEngine(200, world)) return true;
+            return now - entry.getValue().received > EngineClock.legacyTicksToEngine(80, world)
                     && entry.getValue().counts.values().stream().noneMatch(value -> value.until > now);
         });
     }
@@ -207,7 +208,7 @@ public final class ClientStatusCounts {
                 if (!ArenaCatalog.clientSnapshot().buffs().containsKey(key) || !until.has(key)) continue;
                 double raw = entry.getValue().getAsDouble(), remaining = until.get(key).getAsDouble() - serverTick;
                 if (!Double.isFinite(raw) || !Double.isFinite(remaining) || raw <= 0 || raw > 256 || raw != Math.rint(raw)) continue;
-                result.put(key, new Tier((int)raw, now + Math.clamp(remaining, 0, 12000)));
+                result.put(key, new Tier((int)raw, now + Math.clamp(remaining, 0, 12000.0 * EngineClock.scale(world))));
             }
             if (contact) {
                 JsonObject recent = ClientRoster.object(object, "recentCounts"), expiry = ClientRoster.object(object, "recentUntil");
@@ -217,7 +218,7 @@ public final class ClientStatusCounts {
                     if (result.containsKey(key) || !ArenaCatalog.clientSnapshot().buffs().containsKey(key) || !expiry.has(key)) continue;
                     double raw = entry.getValue().getAsDouble(), remaining = expiry.get(key).getAsDouble() - serverTick;
                     if (!Double.isFinite(raw) || !Double.isFinite(remaining) || raw <= 0 || raw > 256 || raw != Math.rint(raw) || remaining <= 0) continue;
-                    result.put(key, new Tier((int)raw, now + Math.min(4, remaining)));
+                    result.put(key, new Tier((int)raw, now + Math.min(EngineClock.legacyTicksToEngine(4, world), remaining)));
                 }
             }
             return Map.copyOf(result);
@@ -244,7 +245,7 @@ public final class ClientStatusCounts {
                 if (!Double.isFinite(raw) || !Double.isFinite(limit) || !Double.isFinite(remaining)
                         || raw <= 0 || raw > 4096 || limit < 1 || limit == 1 && !key.equals("pillager_omen") || limit > 4096
                         || raw != Math.rint(raw) || limit != Math.rint(limit) || remaining <= 0) continue;
-                result.put(key, new PrivateTier((int)raw, (int)limit, now + Math.min(remaining, 12000)));
+                result.put(key, new PrivateTier((int)raw, (int)limit, now + Math.min(remaining, 12000.0 * EngineClock.scale(world))));
             }
             return Map.copyOf(result);
         } catch (RuntimeException invalid) { return null; }

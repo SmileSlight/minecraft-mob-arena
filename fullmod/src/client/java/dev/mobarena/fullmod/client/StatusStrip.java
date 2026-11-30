@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.engine.EngineClock;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -88,9 +89,10 @@ public final class StatusStrip {
 
     private static String clock(int ticks) {
         if (ticks < 0) return "∞";
-        long tenths = (ticks + 1L) / 2;
+        double sec = EngineClock.ticksToSeconds(ticks, Minecraft.getInstance().level);
+        long tenths = (long) Math.ceil(sec * 10.0 - 1e-6);
         if (tenths < 100) return (tenths / 10) + "." + (tenths % 10) + "s";
-        long seconds = (ticks + 19L) / 20;
+        long seconds = (long) Math.ceil(sec - 1e-6);
         return seconds < 60 ? seconds + "s" : (seconds / 60) + "m";
     }
 

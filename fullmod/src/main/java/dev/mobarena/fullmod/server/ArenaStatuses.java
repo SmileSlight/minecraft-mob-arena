@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.engine.EnginePhysics;
 import dev.mobarena.fullmod.platform.NativeCombatActor;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
@@ -215,7 +217,15 @@ public final class ArenaStatuses {
         return apply(source, target, key, amount, duration, stacks, lease, scale, passive, now, null);
     }
 
+    static boolean applyEngineTicks(ServerPlayer source, LivingEntity target, String key, double amount, int engineDuration, int stacks, String lease, double scale, boolean passive, long now) {
+        return applyInternal(source, target, key, amount, engineDuration, true, stacks, lease, scale, passive, now, null);
+    }
+
     static boolean apply(ServerPlayer source, LivingEntity target, String key, double amount, int duration, int stacks, String lease, double scale, boolean passive, long now, Vec3 grabCenter) {
+        return applyInternal(source, target, key, amount, duration, false, stacks, lease, scale, passive, now, grabCenter);
+    }
+
+    private static boolean applyInternal(ServerPlayer source, LivingEntity target, String key, double amount, int duration, boolean durationInEngineTicks, int stacks, String lease, double scale, boolean passive, long now, Vec3 grabCenter) {
         clock = Math.max(clock, now); var rule = rule(key);
         if (rule == null || source == null || !source.isAlive() || !target.isAlive() || source.level() != target.level() || !Double.isFinite(amount) || !Double.isFinite(scale)) return false;
         String m = mechanic(key);
@@ -224,7 +234,8 @@ public final class ArenaStatuses {
                 || CONTROL.contains(m) && has(target, "cc_immune")
                 || !m.equals("suppression") && has(target, "magic_immune"))) return false;
         if (STATES.size() >= 1024 && !STATES.containsKey(target)) return false;
-        if (duration <= 0) duration = integer(rule, "duration", 20);
+        if (duration <= 0) duration = EngineClock.legacyTicksToEngine(integer(rule, "duration", 20));
+        else if (!durationInEngineTicks) duration = EngineClock.legacyTicksToEngine(duration);
         if (lease.isEmpty() && bool(rule, "tenacity", false) && !FIXED.contains(m) && target instanceof ServerPlayer p)
             duration = Math.max(1, (int) Math.ceil(duration * (1 - Math.clamp(ArenaServer.stat(p, "tenacity"), 0, .8))));
         double floor = num(rule, "strength", 0) + num(rule, "perLevel", 0) * Math.max(0, ArenaServer.level(source) - 1);
@@ -234,7 +245,8 @@ public final class ArenaStatuses {
         if (states.size() >= 64 && !states.containsKey(key)) return false;
         var layers = states.computeIfAbsent(key, ignored -> new ArrayList<>());
         layers.removeIf(l -> l.until <= now || !l.valid());
-        long nextPulse = layers.stream().filter(l -> lease.isEmpty() ? l.lease.isEmpty() : l.lease.equals(lease)).mapToLong(l -> l.next).min().orElse(now + Math.max(1, integer(rule, "interval", 20)));
+        int interval = Math.max(1, EngineClock.legacyTicksToEngine(integer(rule, "interval", 20)));
+        long nextPulse = layers.stream().filter(l -> lease.isEmpty() ? l.lease.isEmpty() : l.lease.equals(lease)).mapToLong(l -> l.next).min().orElse(now + interval);
         int count = Math.clamp(stacks, 1, max);
         if (!lease.isEmpty()) layers.removeIf(l -> l.lease.equals(lease));
         else if (bool(rule, "independentStacks", false)) {
@@ -247,7 +259,7 @@ public final class ArenaStatuses {
                 layer.stacks -= removed;
                 if (layer.stacks == 0) layers.remove(layer);
             }
-            nextPulse = now + Math.max(1, integer(rule, "interval", 20));
+            nextPulse = now + interval;
         }
         else if (max > 1) {
             count = Math.min(max, count + layers.stream().filter(l -> l.lease.isEmpty()).mapToInt(l -> l.stacks).max().orElse(0));
@@ -259,7 +271,7 @@ public final class ArenaStatuses {
         }
         if (layers.size() >= 16) return false;
         NativeCombatActor.get(target);
-        var added = new Layer(source, power, count, lease, scale, passive, now + duration, now, Math.max(1, integer(rule, "interval", 20)));
+        var added = new Layer(source, power, count, lease, scale, passive, now + duration, now, interval);
         added.anchor = m.equals("grab") ? grabCenter : target.position();
         added.next = nextPulse;
         layers.add(added);
@@ -267,9 +279,15 @@ public final class ArenaStatuses {
         if (!alreadyControlled && target instanceof ServerPlayer player
                 && Set.of("root", "tether", "stun", "suppression", "sleep", "charm", "fear", "taunt", "grab").contains(m))
             ServerMotion.interruptControl(player);
+        if (target instanceof ServerPlayer player && source != player
+                && Set.of("root", "tether", "grounded", "stun", "silence", "disarm", "suppression", "airborne",
+                        "grab", "charm", "fear", "taunt", "sleep", "blind").contains(m)) {
+            ArenaCombat combat = ArenaServer.combat(player);
+            if (combat != null) combat.stop();
+        }
         if (m.equals("airborne")) {
-            if (target instanceof ServerPlayer player) ServerMotion.launch(player, power, duration);
-            else { target.setDeltaMovement(target.getDeltaMovement().x, power, target.getDeltaMovement().z); target.hurtMarked = true; }
+            if (target instanceof ServerPlayer player) ServerMotion.launch(player, power, (int) Math.round(EngineClock.engineTicksToLegacy(duration)));
+            else { target.setDeltaMovement(target.getDeltaMovement().x, EnginePhysics.scaleJumpPower(target.level(), (float) power), target.getDeltaMovement().z); target.hurtMarked = true; }
         }
         movement(target); visibility(target);
         if (m.equals("invisible") || m.equals("camouflage")) ArenaStealth.forgetEnemyTargets(target);
@@ -321,7 +339,8 @@ public final class ArenaStatuses {
         var states = STATES.get(target);
         var layers = states == null ? null : states.get(key);
         if (layers == null) return;
-        for (var layer : layers) if (layer.source == source && activeLayer(target, key, layer)) layer.until = now + Math.max(1, duration);
+        int engineDuration = Math.max(1, EngineClock.legacyTicksToEngine(duration));
+        for (var layer : layers) if (layer.source == source && activeLayer(target, key, layer)) layer.until = now + engineDuration;
     }
     public static boolean toggle(ServerPlayer source, LivingEntity target, String key, double amount, int duration, int stacks, boolean passive, long now) {
         return remove(target, key) || apply(source, target, key, amount, duration, stacks, "", 1, passive, now);
@@ -337,14 +356,15 @@ public final class ArenaStatuses {
     }
     public static void releaseLease(LivingEntity target, String lease, int linger, long now) {
         var states = STATES.get(target); if (states == null) return;
+        int engineLinger = EngineClock.legacyTicksToEngine(linger);
         for (var layers : states.values()) {
-            if (linger <= 0) layers.removeIf(l -> l.lease.equals(lease));
-            else for (var layer : layers) if (layer.lease.equals(lease)) layer.until = Math.min(layer.until, now + linger);
+            if (engineLinger <= 0) layers.removeIf(l -> l.lease.equals(lease));
+            else for (var layer : layers) if (layer.lease.equals(lease)) layer.until = Math.min(layer.until, now + engineLinger);
         }
         movement(target); visibility(target); present(target);
     }
     public static void tag(LivingEntity target, String tag, long now) { TAGS.computeIfAbsent(target, ignored -> new HashMap<>()).put(tag, now); }
-    public static boolean recent(LivingEntity target, String tag, double window, long now) { return now - TAGS.getOrDefault(target, Map.of()).getOrDefault(tag, Long.MIN_VALUE / 2) <= window * 20; }
+    public static boolean recent(LivingEntity target, String tag, double window, long now) { return now - TAGS.getOrDefault(target, Map.of()).getOrDefault(tag, Long.MIN_VALUE / 2) <= window * EngineClock.targetTps(); }
     public static void wake(LivingEntity target) { removeMechanic(target, Set.of("sleep")); }
     public static void breakConceal(LivingEntity target) { removeMechanic(target, CONCEAL); }
     private static void removeMechanic(LivingEntity target, Set<String> mechanics) {
@@ -366,13 +386,13 @@ public final class ArenaStatuses {
             if (combat != null) frameSpeed = combat.skills().frameMoveSpeed(ArenaServer.now());
             boolean frozen = charging || sting || frameSpeed == 0;
             if (frozen) mask |= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP;
-            long until = frozen ? clock + 24 : clock;
+            long until = frozen ? clock + EngineClock.legacyTicksToEngine(24) : clock;
             var states = STATES.getOrDefault(target, Map.of());
             for (String key : states.keySet()) {
                 Layer layer = best(target, key);
                 if (layer != null) until = Math.max(until, layer.until);
             }
-            ServerControl.update(player, mask, mask == 0 ? 0 : (int)Math.clamp(until - clock, 1, 1200));
+            ServerControl.update(player, mask, mask == 0 ? 0 : (int)Math.clamp(until - clock, 1, 1200 * EngineClock.scale()));
         }
         var speed = target.getAttribute(Attributes.MOVEMENT_SPEED); if (speed == null) return;
         var additive = Identifier.fromNamespaceAndPath("mobarena", "status_speed");
@@ -435,7 +455,7 @@ public final class ArenaStatuses {
         for (var row : states.entrySet()) {
             if (best(target, row.getKey()) == null) continue;
             long until = row.getValue().stream().filter(l -> l.until > clock && l.valid()).mapToLong(l -> l.until).max().orElse(0);
-            if (until > clock && (!before.containsKey(row.getKey()) || Math.abs(until - before.get(row.getKey())) >= 8)) {
+            if (until > clock && (!before.containsKey(row.getKey()) || Math.abs(until - before.get(row.getKey())) >= EngineClock.legacyTicksToEngine(8))) {
                 statusCue(target, "status:" + row.getKey(), (int) Math.clamp(until - clock, 1, Integer.MAX_VALUE)); before.put(row.getKey(), until);
             }
         }
@@ -453,7 +473,7 @@ public final class ArenaStatuses {
             for (String key : List.copyOf(states.keySet())) {
                 var r = rule(key); var layers = states.get(key);
                 if (r == null) { states.remove(key); continue; }
-                int step = integer(r, "decayStacksEvery", 0);
+                int step = EngineClock.legacyTicksToEngine(integer(r, "decayStacksEvery", 0));
                 if (step > 0) for (Layer candidate : layers) if (candidate.until <= now && candidate.stacks > 1) {
                     int lost = (int)Math.min(candidate.stacks - 1, 1 + (now - candidate.until) / step);
                     candidate.stacks -= lost;
@@ -465,7 +485,7 @@ public final class ArenaStatuses {
                 String m = mechanic(key);
                 if (m.equals("missing_health_regen")) {
                     for (Layer recovery : List.copyOf(layers)) if (now >= recovery.next && activeLayer(target, key, recovery)) {
-                        recovery.next = now + Math.max(1, integer(r, "interval", 20));
+                        recovery.next = now + Math.max(1, EngineClock.legacyTicksToEngine(integer(r, "interval", 20)));
                         double missing = Math.max(0, target.getMaxHealth() - target.getHealth());
                         if (missing > 0) ArenaServer.heal(recovery.source, target, missing * recovery.power * recovery.stacks);
                     }
@@ -473,7 +493,7 @@ public final class ArenaStatuses {
                 }
                 if (m.equals("ignite") && (target.isInWater() || target.hasEffect(MobEffects.FIRE_RESISTANCE) || ArenaSummons.fireImmune(target))) { states.remove(key); continue; }
                 if (now >= layer.next) {
-                    layer.next = now + Math.max(1, integer(r, "interval", 20));
+                    layer.next = now + Math.max(1, EngineClock.legacyTicksToEngine(integer(r, "interval", 20)));
                     if (DOT.contains(m)) {
                         double floor = num(r, "strength", 0) + num(r, "perLevel", 0) * Math.max(0, ArenaServer.level(layer.source) - 1);
                         double perStack = m.equals("ignite") ? Math.max(floor, layer.power) : layer.power;
@@ -499,7 +519,7 @@ public final class ArenaStatuses {
                         ArenaHitFeedback.benefit(layer.source, p, p, "resource", ArenaServer.resource(p) - before, "drain");
                     }
                 }
-                if (Set.of("charm", "fear", "taunt", "grab").contains(m) && !fixed && !has(target, "airborne")) {
+                if (Set.of("charm", "fear", "taunt", "grab").contains(m) && (m.equals("grab") || !fixed) && !has(target, "airborne")) {
                     Vec3 destination = m.equals("grab") && layer.anchor != null ? layer.anchor : layer.source.position();
                     var direction = destination.subtract(target.position()).multiply(1, 0, 1).normalize();
                     if (m.equals("fear")) direction = direction.scale(-1);
@@ -509,15 +529,20 @@ public final class ArenaStatuses {
                     } else if (m.equals("grab") && layer.anchor != null) {
                         Vec3 remaining = destination.subtract(target.position()).multiply(1, 0, 1);
                         Vec3 stepMove = remaining.scale(1.0 / Math.max(1, layer.until - now));
-                        if (stepMove.lengthSqr() > 2.25) stepMove = stepMove.normalize().scale(1.5);
+                        double maxStep = EngineClock.perLegacyTickToEngine(1.5);
+                        if (stepMove.lengthSqr() > maxStep * maxStep) stepMove = stepMove.normalize().scale(maxStep);
                         Vec3 next = target.position().add(stepMove);
                         if (target.level().hasChunkAt(net.minecraft.core.BlockPos.containing(next))
                                 && target.level().getWorldBorder().isWithinBounds(net.minecraft.core.BlockPos.containing(next)))
                             target.move(net.minecraft.world.entity.MoverType.SELF, stepMove);
                         target.setDeltaMovement(0, target.getDeltaMovement().y, 0); target.hurtMarked = true;
-                    } else { target.setDeltaMovement(direction.scale(.09).add(0, target.getDeltaMovement().y, 0)); target.hurtMarked = true; }
+                    } else { target.setDeltaMovement(direction.scale(EngineClock.perLegacyTickToEngine(.09)).add(0, target.getDeltaMovement().y, 0)); target.hurtMarked = true; }
                 }
                 if (Set.of("root", "tether", "stun", "suppression", "sleep").contains(m) && layer.anchor != null) {
+                    if (has(target, "grab")) {
+                        layer.anchor = target.position();
+                        continue;
+                    }
                     if (target instanceof ServerPlayer player) {
                         // Input and packet clamps own the horizontal lock. Falling stays native; no repeated teleport packets.
                         if (!ServerMotion.active(player)) player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
@@ -536,7 +561,7 @@ public final class ArenaStatuses {
             movement(target); visibility(target); present(target);
         }
         TAGS.entrySet().removeIf(e -> !e.getKey().isAlive() || e.getKey().isRemoved());
-        for (var tags : TAGS.values()) tags.entrySet().removeIf(e -> now - e.getValue() > 2400);
+        for (var tags : TAGS.values()) tags.entrySet().removeIf(e -> now - e.getValue() > EngineClock.legacyTicksToEngine(2400));
         StatusCountSync.tick(now);
         ArenaShields.tick(now);
     }
