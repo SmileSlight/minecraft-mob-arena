@@ -42,7 +42,7 @@ final class Page2HeroVisuals {
             return;
         }
         switch (hero) {
-            case "enderman" -> drawEnderman(g, skill, area, warning, floor, fwd, side, age, progress, a);
+            case "enderman" -> drawEnderman(g, skill, area, warning, floor, fwd, side, actor, region, age, progress, a, partial);
             case "ghast" -> drawGhast(g, skill, area, phase, warning, floor, fwd, side, age, progress, a);
             case "guardian" -> drawGuardian(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
             case "iron_golem" -> drawIronGolem(g, skill, area, warning, floor, fwd, side, age, progress, a);
@@ -54,56 +54,101 @@ final class Page2HeroVisuals {
     }
 
     private static void drawEnderman(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
-                                     Vec3 floor, Vec3 fwd, Vec3 side, double age, double progress, double a) {
-        int neon = 0xD038FF, pink = 0xF7B8FF, deep = 0x160724;
+                                     Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
+                                     double age, double progress, double a, float partial) {
+        int neon = 0xD038FF, pink = 0xF7B8FF, deep = 0x160724, voidInk = 0x0B0314, obsidian = 0x241438;
         switch (skill) {
-            case "ambush", "frenzy_step", "rift_return" -> { // Razor neon-magenta X-slash blades + void blink streak
-                boolean fast = !skill.equals("ambush");
-                double scale = fast ? 1.05 : 1.35;
-                Vec3 mid = floor.add(0, 1.15, 0).add(fwd.scale(.65));
-                slashRibbon(g, mid, fwd, side, 1.85 * scale, .45, -1.25, 1.25, .62, neon, pink, a, 16);
-                slashRibbon(g, mid, fwd, side, 1.85 * scale, .45, -1.25, 1.25, -.62, neon, pink, a, 16);
-                spear(g, floor.add(0, 1.0, 0).add(fwd.scale(-2.4)), floor.add(0, 1.0, 0).add(fwd.scale(1.2)),
-                        1.2, deep, 0x7E22CE, neon, pink, a * .9);
-                shockRing(g, floor.add(0, .08, 0), 1.65 * scale, .20, pink, neon, a * .85, 22);
-            }
-            case "borrow" -> { // Glowing void brick gripped in violet lightning
-                Vec3 hand = floor.add(0, 1.35, 0).add(fwd.scale(.65));
-                crystal(g, hand, .42, .42, deep, a * .95, 0);
-                crystal(g, hand, .50, .50, neon, a * .55, 2);
-                for (int i = 0; i < 3; i++) {
-                    bolt(g, floor.add(0, .2, 0), hand, 4, .28, .048, neon, pink, a * .9, age + i * 2);
+            case "rift_return" -> { // Passive kill reset: violet-magenta dimensional crystal shatter burst!
+                double t = Math.clamp(age / 6.0, 0.0, 1.0);
+                for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+                    double ang = i * Math.PI * 0.25 + 0.15;
+                    Vec3 shard = floor.add(Math.cos(ang) * (0.35 + 1.15 * easeOut(t)),
+                            0.65 + 0.75 * Math.sin(t * Math.PI), Math.sin(ang) * (0.35 + 1.15 * easeOut(t)));
+                    crystal(g, shard, 0.14, 0.26, i % 2 == 0 ? pink : neon, a * (1.0 - 0.5 * t), 2);
                 }
             }
-            case "hurl" -> { // Tumbling void obsidian comet with blazing violet tail
-                Vec3 center = floor.add(0, .95, 0);
-                crystal(g, center, .44, .44, deep, a, 0);
-                crystal(g, center, .56, .56, neon, a * .68, 2);
-                spear(g, center.add(fwd.scale(-2.4)), center.add(fwd.scale(.5)), 1.4, deep, 0x7E22CE, neon, pink, a);
-                shockRing(g, floor.add(0, .10, 0), 1.35, .20, pink, neon, a * .88, 20);
+            case "ambush", "frenzy_step" -> { // Q (背后瞬影 & 狂澜瞬影): Vertical dark-violet spatial rift tear + X-crossed purple-black dimensional claw slash!
+                boolean fast = skill.equals("frenzy_step");
+                double scale = fast ? 1.08 : 1.32;
+                Vec3 mid = floor.add(0, 1.18, 0).add(fwd.scale(.62));
+                // Vertical dark-violet spatial rift seam behind target!
+                Vec3 riftBase = floor.add(0, 0.15, 0);
+                Vec3 riftTop = floor.add(0, 2.55, 0);
+                g.line(riftBase, riftTop, 0.22 * (1.0 - 0.35 * Math.min(1.0, age / 5.0)), tint(voidInk, a * 0.96));
+                g.line(riftBase.add(0, 0.15, 0), riftTop.subtract(0, 0.15, 0), 0.075, tint(pink, a * 0.95));
+                // X-crossed purple-black & neon-magenta dimensional claw slashes!
+                slashRibbon(g, mid, fwd, side, 1.85 * scale, .48, -1.28, 1.28, .62, neon, pink, a, 18);
+                slashRibbon(g, mid, fwd, side, 1.85 * scale, .48, -1.28, 1.28, -.62, voidInk, neon, a * 0.95, 18);
             }
-            case "afterimage", "return_image" -> { // Swirling ender-mist portal + anchor rune ring
-                shockRing(g, floor.add(0, .10, 0), 2.1, .26, pink, neon, a, 24);
-                pillar(g, floor, .62, 3.0, deep, neon, pink, a * .82);
+            case "borrow" -> { // W1 (虚空攫岩): Rip violet-veined obsidian shadow block from purple-cracked earth!
+                Vec3 hand = floor.add(0, 1.38, 0).add(fwd.scale(.52));
+                stoneSlab(g, hand, fwd, side, 0.46, 0.46, 0.22, voidInk, obsidian, a * 0.96);
+                crystal(g, hand, .34, .34, neon, a * .62, 2);
                 for (int i = 0; i < 4; i++) {
-                    double ang = age * .35 + i * Math.PI / 2;
-                    bolt(g, floor.add(Math.cos(ang) * 1.2, .1, Math.sin(ang) * 1.2),
-                            floor.add(Math.cos(ang) * .4, 2.4, Math.sin(ang) * .4), 4, .22, .052, neon, pink, a * .9, age + i);
+                    double ang = i * Math.PI * 0.5 + 0.3;
+                    Vec3 crack = floor.add(Math.cos(ang) * 0.95, 0.06, Math.sin(ang) * 0.95);
+                    g.line(floor.add(0, 0.06, 0), crack, 0.065, tint(neon, a * 0.88));
+                    bolt(g, crack, hand, 4, .22, .042, neon, pink, a * .88, age + i * 2);
                 }
             }
-            case "court" -> { // Dramatic 7-block wide dark-violet Night Court arena + 4 hollow Void Portal Monolith gates!
+            case "hurl" -> { // W2 (裂影飞岩): Tumbling 3D violet-veined obsidian cube projectile + void comet tail!
+                Vec3 center = region != null ? region.center() : floor.add(0, .98, 0);
+                double tumble = age * 0.65;
+                Vec3 cubeFwd = new Vec3(Math.cos(tumble), 0.25 * Math.sin(tumble), Math.sin(tumble)).normalize();
+                stoneSlab(g, center, cubeFwd, rightOf(fwd), 0.56, 0.56, 0.35, voidInk, obsidian, a * 0.98);
+                crystal(g, center, .42, .42, neon, a * .65, 2);
+                spear(g, center.subtract(fwd.scale(2.1)), center.add(fwd.scale(.45)), 1.25, voidInk, 0x7E22CE, neon, pink, a * 0.92);
+            }
+            case "afterimage", "return_image" -> { // E1 (紫雾留影) & E2 (折影归位): Jagged spatial rift tear & snap-return lightning bolt!
+                Vec3 riftLow = floor.add(0, 0.12, 0);
+                Vec3 riftHigh = floor.add(0, 2.65, 0);
+                g.line(riftLow, riftHigh, 0.26, tint(voidInk, a * 0.95));
+                bolt(g, riftLow, riftHigh, 5, 0.22, 0.065, neon, pink, a * 0.95, age * 1.4);
+                if (skill.equals("return_image") && actor != null) {
+                    Vec3 selfPos = actor.getPosition(partial).add(0, 1.25, 0);
+                    if (selfPos.distanceToSqr(floor.add(0, 1.25, 0)) > 0.65) {
+                        bolt(g, floor.add(0, 1.25, 0), selfPos, 6, 0.36, 0.085, neon, pink, a * 0.96, age * 1.8);
+                    }
+                }
+            }
+            case "court" -> {
+                // R (永夜王庭): 7.0m deep dark-violet End starfield rift domain (STRICTLY ZERO harsh white/pink outer circle line!)
+                // + 6 perimeter jagged obsidian monolith obelisks + drifting violet End starlight motes!
                 double r = ClientRoster.number(area, "radius", 7.0);
                 double scale = warning ? .35 + .65 * progress : 1.0;
-                shockRing(g, floor.add(0, .10, 0), r * scale, .34, pink, neon, a * .95, 40);
-                shockRing(g, floor.add(0, .12, 0), r * .48 * scale, .18, neon, 0x7E22CE, a * .82, 28);
+                double curR = r * scale;
+                // Organic dark-void radial rifts fading naturally toward the perimeter (NO outer ring!)
+                for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+                    double baseAng = i * (Math.PI * 0.25) + 0.18;
+                    Vec3 prev = floor.add(0, 0.05, 0);
+                    for (int s = 1; s <= 4; s++) {
+                        double frac = s / 4.0;
+                        double zig = Math.sin(i * 2.1 + s * 1.7 + age * 0.04) * 0.14 * frac;
+                        Vec3 next = floor.add(Math.cos(baseAng + zig) * curR * 0.92 * frac, 0.05,
+                                Math.sin(baseAng + zig) * curR * 0.92 * frac);
+                        g.line(prev, next, (0.28 - 0.18 * frac), tint(voidInk, a * (0.90 - 0.45 * frac)));
+                        g.line(prev.add(0, 0.015, 0), next.add(0, 0.015, 0), (0.07 - 0.04 * frac),
+                                tint(0x7E22CE, a * (0.78 - 0.45 * frac)));
+                        prev = next;
+                    }
+                }
                 if (!warning) {
-                    for (int i = 0; i < 4; i++) {
-                        double ang = i * Math.PI / 2 + age * .025;
+                    // 6 perimeter jagged obsidian monolith obelisks!
+                    for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+                        double ang = i * (Math.PI / 3.0) + 0.26;
                         Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
                         Vec3 tangent = new Vec3(-radial.z, 0, radial.x);
-                        Vec3 p = floor.add(radial.scale(r * .94));
-                        voidGate(g, p, tangent, 1.55, 3.1, deep, 0x6B21A8, pink, a * .9);
-                        bolt(g, floor.add(0, .2, 0), p.add(0, .35, 0), 5, .35, .052, neon, pink, a * .75, age * .4 + i);
+                        Vec3 p = floor.add(radial.scale(r * .92));
+                        double hMono = (i % 2 == 0) ? 2.85 : 2.15;
+                        voidGate(g, p, tangent, 1.18, hMono, voidInk, 0x581C87, neon, a * .92);
+                    }
+                    // 12 drifting End starfield motes floating inside the Night Court!
+                    for (int s = 0; s < 12 && g.quads.size() < g.limit; s++) {
+                        double sang = s * 0.5236 + age * (s % 2 == 0 ? 0.018 : -0.014);
+                        double srad = r * (0.18 + 0.68 * ((s * 37 % 11) / 11.0));
+                        double sy = 0.35 + 1.85 * (((s * 0.19) + age * 0.015) % 1.0);
+                        Vec3 star = floor.add(Math.cos(sang) * srad, sy, Math.sin(sang) * srad);
+                        crystal(g, star, 0.075, 0.11, s % 3 == 0 ? 0xFFFFFF : pink, a * 0.86, 2);
                     }
                 }
             }

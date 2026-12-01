@@ -253,6 +253,66 @@ final class GroundSkillGuide {
         ring(destination, radius, 0, 24, available ? CYAN : 0xfebc85, available ? 223 : 161, 0, .049, 1);
     }
 
+    /** U-turn return arc + reverse chevron inside the tip of returning boomerang skillshots (e.g. Skeleton Q {@code shaft}). */
+    void boomerangReturnTip(Vec3 end, double halfWidth, Vec3 direction) {
+        Vec3 side = side(direction);
+        double turnR = Math.clamp(halfWidth * 0.62, 0.28, 0.62);
+        Vec3 turnCenter = end.subtract(direction.scale(turnR + 0.36));
+        double heading = Math.atan2(direction.x, direction.z);
+        Vec3 prev = null;
+        for (int i = 0; i <= 10; i++) {
+            double ang = heading - Math.PI * 0.5 + Math.PI * i / 10.0;
+            Vec3 pt = surface(at(turnCenter, turnR, ang));
+            if (prev != null) stroke(prev, pt, 0.044, argb(RETICLE, 215));
+            prev = pt;
+        }
+        // Return leg + reverse chevron pointing back toward caster!
+        Vec3 retStart = turnCenter.subtract(side.scale(turnR));
+        Vec3 retEnd = retStart.subtract(direction.scale(1.15));
+        stroke(surface(retStart), surface(retEnd), 0.044, argb(RETICLE, 215));
+        Vec3 chevBase = retEnd.add(direction.scale(0.38));
+        stroke(surface(chevBase.add(side.scale(0.24))), surface(retEnd), 0.044, argb(RETICLE, 232));
+        stroke(surface(chevBase.subtract(side.scale(0.24))), surface(retEnd), 0.044, argb(RETICLE, 232));
+    }
+
+    /** Flat-capped rectangular wave lane with internal forward surge chevrons (e.g. Zombie R {@code carrion} 6.5m x 1.6m). */
+    void rectWaveLane(Vec3 start, Vec3 end, double halfWidth, Vec3 direction) {
+        double distance = end.subtract(start).horizontalDistance();
+        if (distance < 0.05) return;
+        Vec3 side = side(direction);
+        Vec3 offset = side.scale(halfWidth);
+        strip(start, end, side, halfWidth);
+        line(start.add(offset), end.add(offset), false);
+        line(start.subtract(offset), end.subtract(offset), false);
+        line(start.add(offset), start.subtract(offset), false);
+        line(end.add(offset), end.subtract(offset), false);
+        for (int i = 1; i <= 3; i++) {
+            double frac = i * 0.25;
+            Vec3 mid = start.lerp(end, frac);
+            Vec3 back = mid.subtract(direction.scale(Math.min(0.45, distance * 0.08)));
+            Vec3 inner = side.scale(halfWidth * 0.72);
+            stroke(surface(back.add(inner)), surface(mid), 0.036, argb(RETICLE, 185));
+            stroke(surface(back.subtract(inner)), surface(mid), 0.036, argb(RETICLE, 185));
+        }
+    }
+
+    /** Jhin-style long-range artillery sector reticle with range-calibration arcs and central aiming spine (Pillager R {@code curtain_salvo}). */
+    void artillerySector(Vec3 center, Vec3 direction, double radius, double halfAngle) {
+        cone(center, direction, radius, halfAngle);
+        double heading = Math.atan2(direction.x, direction.z);
+        for (double frac : new double[]{0.50, 0.75}) {
+            double r = radius * frac;
+            Vec3 prev = null;
+            for (int i = 0; i <= 16; i++) {
+                double ang = heading - halfAngle + 2.0 * halfAngle * i / 16.0;
+                Vec3 pt = surface(at(center, r, ang));
+                if (prev != null && (i % 2 == 1)) stroke(prev, pt, 0.032, argb(RETICLE, 155));
+                prev = pt;
+            }
+        }
+        line(center.add(direction.scale(1.2)), center.add(direction.scale(radius)), true);
+    }
+
     private void outline(Vec3 a, Vec3 b) { stroke(a, b, EDGE_WIDTH, argb(CYAN, 224)); }
 
     private void stroke(Vec3 a, Vec3 b, double width, int color) {

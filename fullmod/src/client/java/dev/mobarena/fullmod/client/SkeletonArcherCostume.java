@@ -26,6 +26,10 @@ public final class SkeletonArcherCostume {
 
     private SkeletonArcherCostume() {}
 
+    public static JsonObject mesh() {
+        return MESH;
+    }
+
     public static float forearmPitch(float shoulderPitch) {
         return Math.clamp(-(float)Math.PI / 2 - shoulderPitch, -1.43F, 0);
     }

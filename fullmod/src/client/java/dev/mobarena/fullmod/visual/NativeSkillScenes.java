@@ -403,6 +403,9 @@ public final class NativeSkillScenes {
                 || hero.equals("silverfish") && (skill.equals("gnaw") || skill.equals("sidetrack") || skill.equals("masonry") || skill.equals("fault"))
                 || hero.equals("phantom") && (skill.equals("climb") || skill.equals("dive") || skill.equals("flyby"))
                 || hero.equals("piglin") && (skill.equals("bolt") || skill.equals("bargain_bolt") || skill.equals("bargain_ward"))
+                || hero.equals("skeleton") && (skill.equals("shaft") || skill.equals("shove") || skill.equals("draw") || skill.equals("palisade"))
+                || hero.equals("drowned") && (skill.equals("tines") || skill.equals("riptide") || skill.equals("drowned_tide_v6"))
+                || hero.equals("enderman") && (skill.equals("ambush") || skill.equals("frenzy_step") || skill.equals("borrow") || skill.equals("hurl") || skill.equals("afterimage") || skill.equals("return_image") || skill.equals("court"))
                 || hero.equals("zombified_piglin") && (skill.equals("drag") || skill.equals("warrant"))
                 || hero.equals("zombie") && skill.equals("rend")
                 || hero.equals("slime") && (skill.equals("body_slam") || skill.equals("springboard") || skill.equals("quiver"))
@@ -468,7 +471,8 @@ public final class NativeSkillScenes {
                 || (hero.equals("guardian") && (skill.equals("prism") || skill.equals("thread")))
                 || (hero.equals("elder_guardian") && skill.equals("ray"))
                 || (hero.equals("cave_spider") && skill.equals("sac"))
-                || (hero.equals("drowned") && (skill.equals("riptide") || skill.equals("tines")))
+                || (hero.equals("drowned") && (skill.equals("tines") || skill.equals("riptide") || skill.equals("shore") || skill.equals("surge") || skill.equals("drowned_tide_v6")))
+                || (hero.equals("enderman") && (skill.equals("ambush") || skill.equals("frenzy_step") || skill.equals("rift_return") || skill.equals("borrow") || skill.equals("hurl") || skill.equals("afterimage") || skill.equals("return_image") || skill.equals("court")))
                 || (hero.equals("charged_creeper") && skill.equals("anger_hit"))
                 || (hero.equals("magma_cube") && skill.equals("caldera"))
                 || (hero.equals("iron_golem") && (skill.equals("uppercut") || skill.equals("watch") || skill.equals("repair")))
@@ -479,7 +483,7 @@ public final class NativeSkillScenes {
                 || (hero.equals("pillager") && (skill.equals("magazine") || skill.equals("powder_bolt") || skill.equals("smokescreen") || skill.equals("quick_slide") || skill.equals("curtain_salvo")))
                 || (hero.equals("ravager") && (skill.equals("uppercut") || skill.equals("poppy") || skill.equals("repair") || skill.equals("watch")))
                 || (hero.equals("silverfish") && (skill.equals("masonry") || skill.equals("fault")))
-                || (hero.equals("skeleton") && skill.equals("palisade"))
+                || (hero.equals("skeleton") && (skill.equals("notch") || skill.equals("draw_impact") || skill.equals("shaft") || skill.equals("shove") || skill.equals("skeleton_counter_v9") || skill.equals("draw") || skill.equals("palisade")))
                 || (hero.equals("skeleton_horse_rider") && (skill.equals("edge") || skill.equals("scabbard") || skill.equals("sidestep") || skill.equals("sentence")))
                 || (hero.equals("slime") && (skill.equals("bank_shot") || skill.equals("body_slam") || skill.equals("quiver") || skill.equals("quiver_fragment") || skill.equals("springboard")))
                 || (hero.equals("spider") && (skill.equals("pounce") || skill.equals("spool") || skill.equals("molt") || skill.equals("snare")))
@@ -488,8 +492,8 @@ public final class NativeSkillScenes {
                 || (hero.equals("warden") && (skill.equals("vibration") || skill.equals("tap") || skill.equals("listen") || skill.equals("pursue") || skill.equals("sonic")))
                 || (hero.equals("wither") && (skill.equals("skull") || skill.equals("chorus_skull") || skill.equals("brand") || skill.equals("ward") || skill.equals("storm")))
                 || (hero.equals("wither_skeleton") && (skill.equals("edge") || skill.equals("sidestep") || skill.equals("parry_counter") || skill.equals("scabbard") || skill.equals("sentence")))
-                || (hero.equals("zombie") && (skill.equals("lunge") || skill.equals("rend") || skill.equals("ironhide") || skill.equals("carrion")))
-                || (hero.equals("zombified_piglin") && (skill.equals("sword") || skill.equals("rally") || skill.equals("drag") || skill.equals("warrant")));
+                || (hero.equals("zombie") && (skill.equals("frenzy") || skill.equals("lunge") || skill.equals("rend") || skill.equals("ironhide") || skill.equals("carrion")))
+                || (hero.equals("zombified_piglin") && (skill.equals("feud_return") || skill.equals("sword") || skill.equals("rally") || skill.equals("drag") || skill.equals("warrant")));
         if (!suppressLegacy) {
             renderLayers(out, layers, area, geometryAt, heading, actor, stageAge, progress, alpha, false,
                     target, phase == Wire.CUE_IMPACT, serial, partial);
@@ -762,6 +766,10 @@ public final class NativeSkillScenes {
                 rendered++;
                 continue;
             }
+            if (actor != null && drawBatch1Attachment(out, kind, statusKey, actor, age, alpha, partial)) {
+                rendered++;
+                continue;
+            }
             int activeInterval = EngineClock.legacyTicksToEngine(6, client.level);
             if (!visual && scene.has("visual") && client.level.getGameTime() % activeInterval == Math.floorMod(value.fx.owner(), activeInterval)) {
                 emit(scene, stage, value.fx.owner() + ":" + kind + ":active", value.fx.owner(), at, direction);
@@ -773,6 +781,10 @@ public final class NativeSkillScenes {
                 JsonObject rule = ArenaCatalog.clientSnapshot().buff(statusKey);
                 String buffKind = ClientRoster.string(rule, "kind", "");
                 String mechanic = ClientRoster.string(rule, "mechanic", "");
+                // Zombified Piglin E (drag) binds the target's wrists in front of their chest — NEVER draw foot restraint rings!
+                if ("grounded".equals(mechanic) && Page4HeroVisuals.isWristShackled(actor.getId())) {
+                    continue;
+                }
                 boolean isDebuff = privateStacks || buffKind.equals("debuff") || buffKind.equals("mark");
                 boolean footRestraint = List.of("root", "grounded", "tether", "grab").contains(mechanic);
                 attachmentRule.addProperty("_isDebuff", isDebuff);
@@ -792,6 +804,181 @@ public final class NativeSkillScenes {
                     actor == null ? -1 : actor.getId(), false, -1, partial);
             rendered++;
         }
+        Page4HeroVisuals.renderWristShackles(out, partial);
+    }
+
+    /**
+     * 1:1 Batch-1 reference-sheet shields, overhead combat marks, passive benefit states,
+     * and Enderman's dual-view phantom anchor spatial tether thread.
+     */
+    private static boolean drawBatch1Attachment(GpuSkillFx.Geometry g, String kind, String statusKey,
+                                                Entity actor, double age, float alpha, float partial) {
+        if (alpha < 0.02F || g.quads.size() + 24 >= g.limit) return false;
+        String ownerHero = HeroAppearance.all().getOrDefault(actor.getId(), "");
+        Vec3 base = actor.getPosition(partial);
+        Vec3 fwd = actor.getViewVector(partial).multiply(1, 0, 1);
+        if (fwd.lengthSqr() < 1e-6) fwd = new Vec3(0, 0, 1);
+        else fwd = fwd.normalize();
+        Vec3 side = HeroVfxPrimitives.rightOf(fwd);
+        double h = actor.getBbHeight();
+        double headY = h + (actor instanceof net.minecraft.world.entity.player.Player || actor.hasCustomName() ? 0.62 : 0.42);
+
+        // 1. Hero Shields
+        if (kind.startsWith("shield:") || kind.startsWith("shield_style:")) {
+            if ("skeleton".equals(ownerHero)) {
+                // 01 Skeleton W (shove): Translucent hexagonal 6-ribbed bone soul-shield floating in front of cross-braced bow!
+                Vec3 center = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial);
+                if (center == null) center = base.add(0, 1.15, 0).add(fwd.scale(0.56));
+                else center = center.add(fwd.scale(0.24));
+                Vec3 up = new Vec3(0, 1, 0);
+                double shieldR = 0.62;
+                Vec3 prevPt = null;
+                for (int i = 0; i <= 6; i++) {
+                    double ang = i * Math.PI / 3.0 + Math.PI / 6.0;
+                    Vec3 pt = center.add(side.scale(Math.cos(ang) * shieldR)).add(up.scale(Math.sin(ang) * shieldR * 0.88));
+                    if (prevPt != null) {
+                        // Translucent pale soul-emerald barrier pane + carved ivory rib-strut from center!
+                        g.surface(center, center, pt, prevPt, HeroVfxPrimitives.tint(0x72F0D2, alpha * 0.34), 2);
+                        g.line(prevPt, pt, 0.048, HeroVfxPrimitives.tint(0xEBE8D4, alpha * 0.94));
+                        g.line(center, pt, 0.036, HeroVfxPrimitives.tint(0xEBE8D4, alpha * 0.88));
+                    }
+                    prevPt = pt;
+                }
+                HeroVfxPrimitives.crystal(g, center, 0.12, 0.14, 0x9EFFEA, alpha * 0.92, 2);
+                return true;
+            }
+            if ("zombie".equals(ownerHero)) {
+                // 02 Zombie E (ironhide): Translucent mossy-iron & bone rib-armor shell hugging torso + toxic rot-mist wake!
+                Vec3 chest = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.CHEST, partial);
+                if (chest == null) chest = base.add(0, 1.05, 0);
+                for (int i = 0; i < 4; i++) {
+                    double ang = i * Math.PI * 0.5 + 0.785;
+                    Vec3 dir = sweepVec(fwd, side, ang);
+                    Vec3 plateAt = chest.add(dir.scale(0.36)).add(0, (i % 2 == 0 ? 0.06 : -0.06), 0);
+                    HeroVfxPrimitives.stoneSlab(g, plateAt, dir, HeroVfxPrimitives.rightOf(dir),
+                            0.30, 0.52, 0.08, 0x283422, 0x6E9E44, alpha * 0.78);
+                }
+                HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 0.78, 0.11, 0x8CFF4A, 0x26341E, alpha * 0.68, 18);
+                return true;
+            }
+            if ("drowned".equals(ownerHero)) {
+                // 03 Drowned E (shore): Abyssal dark-cyan CC-immune black-water dome shield + rising emerald healing droplets!
+                HeroVfxPrimitives.hexDome(g, base, 1.08, 1.72, 6, age * 0.18, 0x0A2A3A, 0x1CE8FF, alpha * 0.88);
+                HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 1.12, 0.15, 0x1CE8FF, 0x061824, alpha * 0.85, 22);
+                for (int i = 0; i < 4; i++) {
+                    double t = (age * 0.08 + i * 0.25) % 1.0;
+                    double ang = i * Math.PI * 0.5 + age * 0.14;
+                    Vec3 drop = base.add(Math.cos(ang) * 0.68, 0.22 + 1.35 * t, Math.sin(ang) * 0.68);
+                    HeroVfxPrimitives.crystal(g, drop, 0.08, 0.14, 0x38F298, alpha * (1.0 - 0.5 * t), 2);
+                }
+                return true;
+            }
+        }
+
+        // 2. Hero Statuses & Overhead Marks
+        return switch (statusKey) {
+            case "skeleton_stride_040" -> { // 01 Skeleton Passive (notch): Pale soul-emerald wind rings at feet!
+                HeroVfxPrimitives.shockRing(g, base.add(0, 0.07, 0), 0.62, 0.09, 0x9EFFEA, 0x72F0D2, alpha * 0.78, 16);
+                yield true;
+            }
+            case "skeleton_draw" -> { // 01 Skeleton E (draw): Blazing soul-emerald flame wisps on bow & quiver!
+                Vec3 bow = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial);
+                Vec3 quiver = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.BACK, partial);
+                if (bow != null) HeroVfxPrimitives.crystal(g, bow, 0.14, 0.24, 0x72F0D2, alpha * 0.85, 2);
+                if (quiver != null) HeroVfxPrimitives.crystal(g, quiver.add(0, 0.22, 0), 0.12, 0.22, 0x9EFFEA, alpha * 0.80, 2);
+                yield true;
+            }
+            case "zombie_resilience_v6" -> { // 02 Zombie Passive (<40% HP): Glowing green iron-rune shoulder plates!
+                Vec3 chest = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.CHEST, partial);
+                if (chest == null) chest = base.add(0, 1.18, 0);
+                for (int s : new int[]{-1, 1}) {
+                    Vec3 sh = chest.add(side.scale(s * 0.40)).add(0, 0.18, 0);
+                    HeroVfxPrimitives.stoneSlab(g, sh, side.scale(s), fwd, 0.24, 0.22, 0.18, 0x26341E, 0x8CFF4A, alpha * 0.92);
+                }
+                yield true;
+            }
+            case "zombified_piglin_grudge" -> { // 04 Zombified Piglin Passive (feud): Crimson-gold coin & crossed-swords emblem overhead!
+                Vec3 mark = base.add(0, headY, 0);
+                double bob = Math.sin(age * 0.22) * 0.05;
+                Vec3 c = mark.add(0, bob, 0);
+                // Golden coin disc + crossed crimson-gold blades!
+                g.ring(c, fwd, 0.22, 0.055, HeroVfxPrimitives.tint(0xFFD85E, alpha * 0.96), 16);
+                HeroVfxPrimitives.crystal(g, c, 0.12, 0.12, 0xE83238, alpha * 0.92, 2);
+                for (int s : new int[]{-1, 1}) {
+                    Vec3 b0 = c.add(side.scale(-s * 0.28)).add(0, -0.24, 0);
+                    Vec3 b1 = c.add(side.scale(s * 0.28)).add(0, 0.24, 0);
+                    g.line(b0, b1, 0.046, HeroVfxPrimitives.tint(0xFFE6A8, alpha * 0.96));
+                    g.line(b0, b0.lerp(b1, 0.35), 0.068, HeroVfxPrimitives.tint(0xE83238, alpha * 0.92));
+                }
+                yield true;
+            }
+            case "zombified_piglin_red_eye_guard_v8" -> { // 04 Zombified Piglin W (rally): Overhead red-eye war emblem & dark-gold plates!
+                Vec3 eyeMark = base.add(0, headY, 0);
+                g.line(eyeMark.subtract(side.scale(0.32)), eyeMark.add(side.scale(0.32)), 0.11, HeroVfxPrimitives.tint(0xE8222E, alpha * 0.94));
+                HeroVfxPrimitives.crystal(g, eyeMark, 0.11, 0.18, 0xFFF0A8, alpha * 0.96, 2);
+                HeroVfxPrimitives.shockRing(g, base.add(0, 0.95, 0), 0.68, 0.09, 0xF5B82E, 0x3A1014, alpha * 0.80, 16);
+                yield true;
+            }
+            case "enderman_offended_060" -> { // 05 Enderman Passive (gaze): Sharp violet-magenta vertical slit-eye rift mark overhead!
+                Vec3 mark = base.add(0, headY, 0);
+                // Horizontal magenta eye sclera + razor vertical dark-violet pupil slit!
+                g.line(mark.subtract(side.scale(0.30)), mark.add(side.scale(0.30)), 0.12, HeroVfxPrimitives.tint(0xD038FF, alpha * 0.94));
+                g.line(mark.subtract(side.scale(0.20)), mark.add(side.scale(0.20)), 0.06, HeroVfxPrimitives.tint(0xF7B8FF, alpha * 0.96));
+                g.line(mark.add(0, -0.22, 0), mark.add(0, 0.22, 0), 0.052, HeroVfxPrimitives.tint(0x180628, alpha * 0.98));
+                yield true;
+            }
+            case "enderman_anchor_060" -> { // 05 Enderman E (afterimage): Owner/ally/spectator-ONLY violet spatial tether thread!
+                if (dev.mobarena.fullmod.client.ClientDecoys.canViewerSeePhantomAnchor(actor.getUUID())) {
+                    Vec3 anchorPos = dev.mobarena.fullmod.client.ClientDecoys.latestDecoyPosition(actor.getUUID(), partial);
+                    if (anchorPos != null) {
+                        Vec3 from = anchorPos.add(0, 1.25, 0);
+                        Vec3 to = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                                actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.CHEST, partial);
+                        if (to == null) to = base.add(0, 1.25, 0);
+                        g.line(from, to, 0.028, HeroVfxPrimitives.tint(0xD038FF, alpha * 0.72));
+                        g.line(from, to, 0.012, HeroVfxPrimitives.tint(0xF7B8FF, alpha * 0.90));
+                        HeroVfxPrimitives.shockRing(g, anchorPos.add(0, 0.06, 0), 0.68, 0.08, 0xF7B8FF, 0x8E24AA, alpha * 0.78, 18);
+                    }
+                }
+                yield true;
+            }
+            case "pillager_omen" -> { // 06 Pillager W/R Omen: Crimson illager skull-banner mark overhead!
+                Vec3 mark = base.add(0, headY + 0.06, 0);
+                // Vertical banner pennant + crimson illager crossbars + glowing gold brow!
+                g.line(mark.add(0, 0.24, 0), mark.add(0, -0.22, 0), 0.22, HeroVfxPrimitives.tint(0x30262C, alpha * 0.92));
+                g.line(mark.add(0, 0.20, 0), mark.add(0, -0.18, 0), 0.16, HeroVfxPrimitives.tint(0xE63848, alpha * 0.95));
+                g.line(mark.subtract(side.scale(0.18)).add(0, 0.22, 0), mark.add(side.scale(0.18)).add(0, 0.22, 0),
+                        0.052, HeroVfxPrimitives.tint(0xFFCC58, alpha * 0.96));
+                HeroVfxPrimitives.crystal(g, mark.add(0, 0.04, 0), 0.09, 0.11, 0xFFE8A4, alpha * 0.95, 2);
+                yield true;
+            }
+            case "pillager_hard_plate" -> { // 06 Pillager E (quick_slide): Dark-iron & brass shoulder plates (1-2 stacks)!
+                int stacks = Math.max(1, dev.mobarena.fullmod.client.ClientStatusCounts.count(actor.getId(), "pillager_hard_plate"));
+                Vec3 chest = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.CHEST, partial);
+                if (chest == null) chest = base.add(0, 1.15, 0);
+                int[] sides = stacks >= 2 ? new int[]{-1, 1} : new int[]{1};
+                for (int s : sides) {
+                    Vec3 sh = chest.add(side.scale(s * 0.38)).add(0, 0.14, 0);
+                    HeroVfxPrimitives.stoneSlab(g, sh, side.scale(s), fwd, 0.22, 0.24, 0.14, 0x2C3038, 0xFFCC58, alpha * 0.88);
+                }
+                yield true;
+            }
+            case "pillager_finale_stride" -> { // 06 Pillager Passive 4th-shot haste: Crimson-gold gunpowder wind rings!
+                HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 0.72, 0.10, 0xFFCC58, 0xE63848, alpha * 0.82, 18);
+                yield true;
+            }
+            default -> false;
+        };
+    }
+
+    private static Vec3 sweepVec(Vec3 fwd, Vec3 side, double ang) {
+        return fwd.scale(Math.cos(ang)).add(side.scale(Math.sin(ang)));
     }
 
     private static Vec3 point(Attached value, float partial) {

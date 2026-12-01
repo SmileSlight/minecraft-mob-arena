@@ -1,0 +1,321 @@
+{
+  "id": "drowned/riptide",
+  "durationMs": 620,
+  "layer": 4,
+  "mask": "FULL_BODY",
+  "loop": false,
+  "notifies": [
+    {
+      "timeMs": 80,
+      "type": "TRAIL_ON",
+      "payload": "core=#E6FFFF;rim=#1CE8FF;width=1.25"
+    },
+    {
+      "timeMs": 490,
+      "type": "TRAIL_OFF",
+      "payload": ""
+    }
+  ],
+  "bones": {
+    "pelvis": [
+      {
+        "timeMs": 0,
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 80,
+        "pos": [
+          0,
+          -1.5,
+          -1.0
+        ],
+        "rot": [
+          68,
+          0,
+          0
+        ],
+        "easing": "EASE_IN"
+      },
+      {
+        "timeMs": 260,
+        "pos": [
+          0,
+          -2.2,
+          -2.0
+        ],
+        "rot": [
+          76,
+          0,
+          180
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 450,
+        "pos": [
+          0,
+          -1.2,
+          -1.0
+        ],
+        "rot": [
+          72,
+          0,
+          360
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 620,
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      }
+    ],
+    "upper_arm_r": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 90,
+        "rot": [
+          -168,
+          -10,
+          8
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 450,
+        "rot": [
+          -165,
+          -10,
+          8
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 620,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      }
+    ],
+    "forearm_r": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 90,
+        "rot": [
+          -12,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 450,
+        "rot": [
+          -12,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 620,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      }
+    ],
+    "hand_r": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 90,
+        "rot": [
+          -18,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 450,
+        "rot": [
+          -18,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 620,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      }
+    ],
+    "upper_arm_l": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 90,
+        "rot": [
+          -152,
+          18,
+          -12
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 450,
+        "rot": [
+          -150,
+          18,
+          -12
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 620,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      }
+    ],
+    "thigh_r": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 90,
+        "rot": [
+          14,
+          0,
+          6
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 450,
+        "rot": [
+          14,
+          0,
+          6
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 620,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      }
+    ],
+    "thigh_l": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 90,
+        "rot": [
+          14,
+          0,
+          -6
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 450,
+        "rot": [
+          14,
+          0,
+          -6
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 620,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      }
+    ]
+  }
+}

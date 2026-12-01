@@ -50,15 +50,26 @@ public final class LayeredAnimator {
             boolean airborne,
             boolean crouching,
             boolean dead,
-            boolean aiming
+            boolean aiming,
+            boolean specialA,
+            boolean specialB,
+            float specialProgress
     ) {
+        public LocomotionInput(double ageMs, float walkPhase, float walkSpeed,
+                               float forwardRatio, float strafeRatio,
+                               float headPitchRad, float headYawRad,
+                               boolean airborne, boolean crouching, boolean dead, boolean aiming) {
+            this(ageMs, walkPhase, walkSpeed, forwardRatio, strafeRatio, headPitchRad, headYawRad,
+                    airborne, crouching, dead, aiming, false, false, 0.0F);
+        }
+
         public LocomotionInput(double ageMs, float walkPhase, float walkSpeed,
                                float headPitchRad, float headYawRad,
                                boolean airborne, boolean crouching, boolean dead) {
-            this(ageMs, walkPhase, walkSpeed, 1.0F, 0.0F, headPitchRad, headYawRad, airborne, crouching, dead, false);
+            this(ageMs, walkPhase, walkSpeed, 1.0F, 0.0F, headPitchRad, headYawRad, airborne, crouching, dead, false, false, false, 0.0F);
         }
 
-        public static final LocomotionInput REST = new LocomotionInput(0, 0, 0, 1.0F, 0.0F, 0, 0, false, false, false, false);
+        public static final LocomotionInput REST = new LocomotionInput(0, 0, 0, 1.0F, 0.0F, 0, 0, false, false, false, false, false, false, 0.0F);
     }
 
     /** Active dynamic weapon trail presentation state driven by {@code TRAIL_ON} / {@code TRAIL_OFF} notifies. */
@@ -86,6 +97,7 @@ public final class LayeredAnimator {
         NONE,
         STUN,
         KNOCKUP,
+        BOUND_HANDS,
         DEATH
     }
 
@@ -449,57 +461,104 @@ public final class LayeredAnimator {
 
         boolean aatroxStyle = "wither_skeleton".equals(heroId);
         boolean asheStyle = "stray".equals(heroId);
+        boolean varusStyle = "skeleton".equals(heroId);
+        boolean warwickStyle = "zombie".equals(heroId);
+        boolean pantheonStyle = "drowned".equals(heroId);
+        boolean dariusStyle = "zombified_piglin".equals(heroId);
+        boolean zedStyle = "enderman".equals(heroId);
+        boolean gravesStyle = "pillager".equals(heroId);
+
+        boolean tideGlide = pantheonStyle && in.specialA() && speed > 0.08F;
+        boolean pursuitRun = dariusStyle && in.specialA() && speed > 0.08F;
+        boolean carryBlock = zedStyle && in.specialA();
+        boolean pillagerReload = gravesStyle && in.specialA();
+        boolean pillagerSalvo = gravesStyle && in.specialB();
 
         // Pelvis: authentic contact drop + pass-through rise + lateral weight shift + strafe hip-open!
-        float vertAmp = aatroxStyle ? 0.92F : (asheStyle ? 0.68F : 0.60F);
-        float runSink = speed * (aatroxStyle ? 0.95F : 0.58F) + backpedal * 0.55F;
-        float idleSink = idleWeight * (aatroxStyle ? (0.55F + 0.55F * combatReady) : (0.22F + 0.48F * combatReady));
+        float vertAmp = aatroxStyle ? 0.92F
+                : (warwickStyle || dariusStyle) ? 0.86F
+                : zedStyle ? 0.78F
+                : (asheStyle || varusStyle || gravesStyle || pantheonStyle) ? 0.68F
+                : 0.60F;
+        if (tideGlide) vertAmp *= 0.38F; // Smooth low hydro-glide inside tide pool!
+        float runSink = speed * (aatroxStyle ? 0.95F : zedStyle ? 1.35F : warwickStyle ? 1.05F
+                : tideGlide ? 1.25F : pursuitRun ? 1.12F : gravesStyle ? 0.72F : 0.62F) + backpedal * 0.55F;
+        float idleSink = idleWeight * (aatroxStyle ? (0.55F + 0.55F * combatReady)
+                : zedStyle ? (0.35F + 1.45F * combatReady)
+                : warwickStyle ? (0.52F + 0.75F * combatReady)
+                : pillagerSalvo ? 1.65F
+                : pantheonStyle ? (0.28F + 0.68F * combatReady)
+                : dariusStyle ? (0.38F + 0.62F * combatReady)
+                : (0.24F + 0.48F * combatReady));
         BoneTransform.Mutable pelvis = bone(RigSkeleton.PELVIS);
         pelvis.ty += (in.crouching() ? 1.85F : 0.0F) + idleSink + runSink + landPulse * 1.65F - stepDoubleWave * speed * vertAmp;
-        pelvis.tx += sinR * speed * (aatroxStyle ? 0.55F : 0.38F) + strafe * speed * 0.45F;
-        pelvis.ry += sinR * speed * (aatroxStyle ? 0.28F : asheStyle ? 0.20F : 0.16F) - strafe * speed * 0.32F;
-        pelvis.rz += sinR * speed * (aatroxStyle ? 0.095F : 0.055F) + strafe * speed * 0.08F;
+        pelvis.tx += sinR * speed * (aatroxStyle || dariusStyle ? 0.52F : 0.38F) + strafe * speed * 0.45F;
+        pelvis.ry += sinR * speed * (aatroxStyle || warwickStyle ? 0.28F : 0.20F) - strafe * speed * 0.32F;
+        pelvis.rz += sinR * speed * (aatroxStyle || warwickStyle ? 0.095F : 0.055F) + strafe * speed * 0.08F;
 
         // Spine & Chest: lagged counter-twist, forward athletic lean (or upright/guarded on backpedal) & start/stop inertia
-        float fwdLean = (fwd >= -0.1F ? 1.0F : 0.35F) * speed;
+        float fwdLean = (fwd >= -0.1F ? 1.0F : 0.30F) * speed;
+        float leanSpineFactor = zedStyle ? 0.26F : warwickStyle ? 0.24F : pursuitRun ? 0.25F
+                : aatroxStyle ? 0.22F : tideGlide ? 0.22F : dariusStyle ? 0.19F
+                : (asheStyle || varusStyle) ? 0.17F : gravesStyle ? 0.15F : 0.16F;
         BoneTransform.Mutable spine = bone(RigSkeleton.SPINE);
-        spine.rx += fwdLean * (aatroxStyle ? 0.22F : asheStyle ? 0.17F : 0.14F)
+        spine.rx += fwdLean * leanSpineFactor
                 + startStopLean * 0.45F
-                + idleWeight * (aatroxStyle ? 0.09F + 0.06F * combatReady : asheStyle ? 0.05F + 0.07F * combatReady : 0.02F)
+                + idleWeight * (warwickStyle ? 0.16F + 0.10F * combatReady
+                : zedStyle ? 0.12F + 0.18F * combatReady
+                : aatroxStyle ? 0.09F + 0.06F * combatReady
+                : dariusStyle ? 0.08F + 0.08F * combatReady
+                : pillagerSalvo ? 0.14F
+                : (asheStyle || varusStyle) ? 0.05F + 0.07F * combatReady : 0.04F)
                 + (in.crouching() ? 0.24F : 0.0F) + landPulse * 0.14F + breath * 0.018F * idleWeight;
-        spine.ry += -sinR * speed * (aatroxStyle ? 0.20F : 0.14F) + strafe * speed * 0.16F;
+        spine.ry += -sinR * speed * (aatroxStyle || warwickStyle ? 0.20F : 0.14F) + strafe * speed * 0.16F;
         spine.rz += -strafe * speed * 0.06F;
 
         BoneTransform.Mutable chest = bone(RigSkeleton.CHEST);
-        chest.rx += fwdLean * (aatroxStyle ? 0.14F : asheStyle ? 0.11F : 0.08F)
+        chest.rx += fwdLean * (zedStyle ? 0.16F : warwickStyle ? 0.15F : aatroxStyle ? 0.14F : 0.11F)
                 + startStopLean * 0.35F + breath * 0.026F * idleWeight * (1.0F - 0.35F * combatReady);
-        if (aatroxStyle) {
-            // Warlord chest: right shoulder angled back in relaxed/stride, squared-open in 2H combat guard
+        if (aatroxStyle || dariusStyle) {
             float idleChestYaw = -0.24F * (1.0F - combatReady) - 0.14F * combatReady;
-            chest.ry += idleChestYaw * idleWeight + (-0.20F - sinR * 0.26F + strafe * 0.16F) * speed;
-            chest.rz += -sinR * speed * 0.085F;
-        } else if (asheStyle) {
-            // Real-world / LOL Ashe archer chest: left bow-shoulder leads forward (-ry turns left shoulder forward!)
-            float archerTurn = -0.26F * (1.0F - combatReady) - 0.42F * combatReady;
-            chest.ry += archerTurn * idleWeight + (-0.28F - sinR * 0.15F + strafe * 0.18F) * speed;
+            chest.ry += idleChestYaw * idleWeight + (-0.20F - sinR * 0.24F + strafe * 0.16F) * speed;
+            chest.rz += -sinR * speed * 0.08F;
+        } else if (asheStyle || varusStyle) {
+            // LOL Ashe / Varus archer chest: left bow-shoulder leads ~30 deg forward (-ry turns left shoulder forward!)
+            float archerTurn = -0.24F * (1.0F - combatReady) - 0.50F * combatReady;
+            chest.ry += archerTurn * idleWeight + (-0.26F - sinR * 0.14F + strafe * 0.18F) * speed;
             chest.rz += -sinR * speed * 0.05F;
+        } else if (pantheonStyle) {
+            // Pantheon spearman stance: right trident shoulder coiled slightly back in guard, surging forward on stride
+            float spearTurn = -0.16F * (1.0F - combatReady) - 0.32F * combatReady;
+            chest.ry += spearTurn * idleWeight + (-0.18F - sinR * 0.18F + strafe * 0.16F) * speed;
+            chest.rz += -sinR * speed * 0.055F;
+        } else if (gravesStyle) {
+            // Graves / Jhin tactical gunfighter cant: left support shoulder slightly forward when aiming
+            float gunTurn = pillagerSalvo ? 0.0F : (-0.14F * (1.0F - combatReady) - 0.30F * combatReady);
+            chest.ry += gunTurn * idleWeight + (-0.16F - sinR * 0.12F + strafe * 0.16F) * speed;
+            chest.rz += -sinR * speed * 0.045F;
         } else {
-            chest.ry += -sinR * speed * 0.14F + strafe * speed * 0.14F;
-            chest.rz += -sinR * speed * 0.03F;
+            chest.ry += -sinR * speed * 0.16F + strafe * speed * 0.14F;
+            chest.rz += -sinR * speed * 0.04F;
         }
 
-        // Legs: full 60Hz stride swing, real multi-joint knee flexion, plant cushion, and lateral strafe step!
-        float strideScale = 1.0F - backpedal * 0.32F - Math.abs(strafe) * speed * 0.18F;
-        float thighAmp = (aatroxStyle ? 1.04F : asheStyle ? 0.96F : 0.88F) * strideScale;
-        float shinAmp = aatroxStyle ? 1.24F : (asheStyle ? 1.18F : 0.96F);
+        // Legs: full 60Hz stride swing (40~55 deg knee flexion!), plant cushion, and lateral strafe step!
+        float strideScale = (tideGlide ? 0.68F : 1.0F) - backpedal * 0.32F - Math.abs(strafe) * speed * 0.18F;
+        float thighAmp = (aatroxStyle || zedStyle ? 1.06F
+                : (warwickStyle || dariusStyle) ? 1.00F
+                : (asheStyle || varusStyle || pantheonStyle || gravesStyle) ? 0.96F : 0.88F) * strideScale;
+        float shinAmp = zedStyle ? 1.32F : (aatroxStyle || warwickStyle) ? 1.24F : 1.16F;
 
         // Idle staggered combat-ready footwork (front-left lead foot, bent knees!)
-        float idleSplit = idleWeight * (0.06F + 0.20F * combatReady);
-        float idleKnee = idleWeight * (aatroxStyle ? (0.18F + 0.16F * combatReady) : (0.14F + 0.18F * combatReady));
+        float idleSplit = idleWeight * (pillagerSalvo ? 0.34F : (0.06F + 0.22F * combatReady));
+        float idleKnee = idleWeight * (zedStyle ? (0.18F + 0.42F * combatReady)
+                : pillagerSalvo ? 0.46F
+                : (aatroxStyle || warwickStyle) ? (0.18F + 0.22F * combatReady)
+                : (0.14F + 0.20F * combatReady));
 
         BoneTransform.Mutable thighR = bone(RigSkeleton.THIGH_R);
         thighR.rx += sinR * speed * thighAmp + crouchHip - landKnee * 0.55F + idleSplit - idleKnee * 0.45F;
-        thighR.rz += idleWeight * (aatroxStyle ? 0.10F : 0.05F) + Math.max(0.0F, strafe) * rightPassLift * speed * 0.42F + strafe * speed * 0.14F;
+        thighR.rz += idleWeight * (warwickStyle || pillagerSalvo ? 0.14F : aatroxStyle || dariusStyle ? 0.10F : 0.06F)
+                + Math.max(0.0F, strafe) * rightPassLift * speed * 0.42F + strafe * speed * 0.14F;
         BoneTransform.Mutable shinR = bone(RigSkeleton.SHIN_R);
         shinR.rx += (rightPassLift * shinAmp + rightPlant * 0.28F) * speed + crouchKnee + landKnee + idleKnee;
         BoneTransform.Mutable footR = bone(RigSkeleton.FOOT_R);
@@ -507,13 +566,14 @@ public final class LayeredAnimator {
 
         BoneTransform.Mutable thighL = bone(RigSkeleton.THIGH_L);
         thighL.rx += sinL * speed * thighAmp + crouchHip - landKnee * 0.55F - idleSplit - idleKnee * 0.55F;
-        thighL.rz += -idleWeight * (aatroxStyle ? 0.10F : 0.05F) - Math.max(0.0F, -strafe) * leftPassLift * speed * 0.42F + strafe * speed * 0.14F;
+        thighL.rz += -idleWeight * (warwickStyle || pillagerSalvo ? 0.14F : aatroxStyle || dariusStyle ? 0.10F : 0.06F)
+                - Math.max(0.0F, -strafe) * leftPassLift * speed * 0.42F + strafe * speed * 0.14F;
         BoneTransform.Mutable shinL = bone(RigSkeleton.SHIN_L);
         shinL.rx += (leftPassLift * shinAmp + leftPlant * 0.28F) * speed + crouchKnee + landKnee + idleKnee;
         BoneTransform.Mutable footL = bone(RigSkeleton.FOOT_L);
         footL.rx += (-leftPassLift * 0.38F + leftPlant * 0.14F) * speed - landKnee * 0.35F - idleKnee * 0.35F;
 
-        // Hero-specific Weapon & Arm Carriage (4-State Idle + Stride)
+        // Hero-specific Weapon & Arm Carriage (4-State Idle + 60Hz Stride)
         BoneTransform.Mutable uArmR = bone(RigSkeleton.UPPER_ARM_R);
         BoneTransform.Mutable fArmR = bone(RigSkeleton.FOREARM_R);
         BoneTransform.Mutable handR = bone(RigSkeleton.HAND_R);
@@ -521,14 +581,10 @@ public final class LayeredAnimator {
         BoneTransform.Mutable fArmL = bone(RigSkeleton.FOREARM_L);
         BoneTransform.Mutable handL = bone(RigSkeleton.HAND_L);
 
-        if (aatroxStyle) {
-            // Wither Skeleton:
-            // - Relaxed Idle: greatsword angled low & trailing backward behind right hip (totalRx ≈ +1.15 rad = +66 deg back-down!)
-            // - Combat Ready Guard (Diagram 10 Mid-Left): diagonal 2H guard across right chest/shoulder (totalRx ≈ -0.62 rad = 35 deg up-forward, never blocking face!)
-            // - Walk/Stride (LOL Aatrox): greatsword swept back-and-outward trailing behind right hip (totalRx ≈ +1.36 rad = +78 deg trailing!) while left arm pumps!
-            float relaxIdle = idleWeight * (1.0F - combatReady);
-            float guardIdle = idleWeight * combatReady;
+        float relaxIdle = idleWeight * (1.0F - combatReady);
+        float guardIdle = idleWeight * combatReady;
 
+        if (aatroxStyle) {
             uArmR.rx += 0.52F * relaxIdle + (-0.44F) * guardIdle + (0.64F + sinR * 0.22F - startStopLean * 0.35F) * speed;
             uArmR.ry += 0.18F * relaxIdle + (-0.28F) * guardIdle + 0.22F * speed;
             uArmR.rz += 0.30F * relaxIdle + 0.18F * guardIdle + (0.38F + 0.06F * Math.abs(sinR)) * speed + breath * 0.03F * idleWeight;
@@ -536,32 +592,127 @@ public final class LayeredAnimator {
             handR.rx += 0.54F * relaxIdle + 0.18F * guardIdle + 0.60F * speed;
             handR.rz += 0.14F * relaxIdle + (-0.16F) * guardIdle + 0.16F * speed;
 
-            // Left arm: grips greatsword hilt across chest in 2H Combat Guard; pumps powerfully with bent elbow while striding!
             uArmL.rx += (-0.22F) * relaxIdle + (-0.66F) * guardIdle + (-0.28F - sinL * 0.84F) * speed;
             uArmL.ry += 0.08F * relaxIdle + 0.56F * guardIdle + 0.16F * speed;
             uArmL.rz += (-0.20F) * relaxIdle + 0.10F * guardIdle + (-0.22F) * speed - breath * 0.03F * idleWeight;
             fArmL.rx += (-0.42F) * relaxIdle + (-0.48F) * guardIdle - (0.68F + Math.max(0.0F, -sinL) * 0.42F) * speed - landPulse * 0.22F;
-        } else if (asheStyle) {
-            // Stray (Real-World Archery & LOL Ashe):
-            // - LEFT ARM holds the frost bow! Held forward-side with bent elbow & ~36 deg outward diagonal archer cant while walking & relaxed,
-            //   so the full curved frost bow silhouette reads clearly outside her body!
-            // - RIGHT ARM is the free drawing hand: poised near bowstring in Combat Guard, swinging dynamically with bent elbow while running!
-            float relaxIdle = idleWeight * (1.0F - combatReady);
-            float guardIdle = idleWeight * combatReady;
-
-            uArmL.rx += (-0.48F) * relaxIdle + (-0.86F) * guardIdle + (-0.58F + sinL * 0.24F) * speed;
-            uArmL.ry += 0.14F * relaxIdle + 0.20F * guardIdle + 0.16F * speed;
-            uArmL.rz += (-0.22F) * relaxIdle + (-0.12F) * guardIdle + (-0.24F) * speed - breath * 0.025F * idleWeight;
-            fArmL.rx += (-0.44F) * relaxIdle + (-0.28F) * guardIdle + (-0.48F - 0.12F * Math.abs(sinL)) * speed;
+        } else if (asheStyle || varusStyle) {
+            // Stray & Skeleton (LOL Ashe / Varus):
+            // - LEFT ARM holds the bow (40 deg diagonal cant across torso in relaxed & run; raised steady on target in Combat Guard!)
+            // - RIGHT ARM draws from back quiver / string!
+            float cantZ = varusStyle ? -0.68F : -0.56F; // ~40 deg diagonal cant for Skeleton Ranger!
+            uArmL.rx += (-0.50F) * relaxIdle + (-0.92F) * guardIdle + (-0.62F + sinL * 0.20F) * speed;
+            uArmL.ry += 0.16F * relaxIdle + 0.24F * guardIdle + 0.18F * speed;
+            uArmL.rz += (-0.24F) * relaxIdle + (-0.10F) * guardIdle + (-0.24F) * speed - breath * 0.025F * idleWeight;
+            fArmL.rx += (-0.42F) * relaxIdle + (-0.26F) * guardIdle + (-0.46F - 0.10F * Math.abs(sinL)) * speed;
             fArmL.ry += 0.12F * relaxIdle + 0.08F * guardIdle + 0.14F * speed;
-            handL.rx += (-0.18F) * relaxIdle + (-0.06F) * guardIdle + (-0.22F) * speed;
-            handL.rz += (-0.56F) * relaxIdle + (-0.32F) * guardIdle + (-0.58F) * speed;
+            handL.rx += (-0.16F) * relaxIdle + (-0.04F) * guardIdle + (-0.20F) * speed;
+            handL.rz += cantZ * relaxIdle + (-0.28F) * guardIdle + cantZ * speed;
 
-            // Right (string-drawing) arm: poised by string in Combat Guard, athletic bent-elbow counterbalance swing while running!
-            uArmR.rx += (-0.12F) * relaxIdle + (-0.72F) * guardIdle + (-0.10F - sinR * 0.84F) * speed;
-            uArmR.ry += (-0.08F) * relaxIdle + (-0.34F) * guardIdle + (-0.08F) * speed;
-            uArmR.rz += 0.14F * relaxIdle + 0.14F * guardIdle + 0.16F * speed + breath * 0.025F * idleWeight;
-            fArmR.rx += (-0.36F) * relaxIdle + (-0.84F) * guardIdle - (0.66F + Math.max(0.0F, -sinR) * 0.42F) * speed - landPulse * 0.20F;
+            uArmR.rx += (-0.14F) * relaxIdle + (-0.76F) * guardIdle + (-0.12F - sinR * 0.82F) * speed;
+            uArmR.ry += (-0.10F) * relaxIdle + (-0.36F) * guardIdle + (-0.08F) * speed;
+            uArmR.rz += 0.16F * relaxIdle + 0.16F * guardIdle + 0.18F * speed + breath * 0.025F * idleWeight;
+            fArmR.rx += (-0.38F) * relaxIdle + (-0.88F) * guardIdle - (0.68F + Math.max(0.0F, -sinR) * 0.42F) * speed - landPulse * 0.20F;
+        } else if (warwickStyle) {
+            // 02. Zombie (LOL Warwick / Mundo — ZERO stiff outstretched vanilla zombie arms!):
+            // - Relaxed: hunched shoulders, bent elbows flared outward at hips, heavy claws hanging menacingly!
+            // - Combat Guard: wide low predator crouch, claws raised & spread by ribs ready to lunge!
+            // - Stride: aggressive 18-deg lean with powerful alternating bent-elbow claw pumping!
+            uArmR.rx += (-0.16F) * relaxIdle + (-0.68F) * guardIdle + (-0.32F - sinR * 0.92F) * speed;
+            uArmR.ry += (-0.14F) * relaxIdle + (-0.24F) * guardIdle + (-0.12F) * speed;
+            uArmR.rz += 0.34F * relaxIdle + 0.42F * guardIdle + (0.30F + 0.08F * Math.abs(sinR)) * speed + breath * 0.04F * idleWeight;
+            fArmR.rx += (-0.52F) * relaxIdle + (-0.86F) * guardIdle - (0.76F + Math.max(0.0F, -sinR) * 0.48F) * speed - landPulse * 0.25F;
+            handR.rx += 0.22F * idleWeight + 0.18F * speed;
+
+            uArmL.rx += (-0.18F) * relaxIdle + (-0.64F) * guardIdle + (-0.32F - sinL * 0.92F) * speed;
+            uArmL.ry += 0.14F * relaxIdle + 0.24F * guardIdle + 0.12F * speed;
+            uArmL.rz += (-0.34F) * relaxIdle + (-0.42F) * guardIdle - (0.30F + 0.08F * Math.abs(sinL)) * speed - breath * 0.04F * idleWeight;
+            fArmL.rx += (-0.54F) * relaxIdle + (-0.82F) * guardIdle - (0.76F + Math.max(0.0F, -sinL) * 0.48F) * speed - landPulse * 0.25F;
+            handL.rx += 0.22F * idleWeight + 0.18F * speed;
+        } else if (pantheonStyle) {
+            // 03. Drowned (LOL Pantheon / Pyke):
+            // - RIGHT ARM grips long prismarine trident (three glowing tines angled forward-upward!)
+            // - LEFT ARM open & poised gathering vortex water currents!
+            uArmR.rx += (-0.34F) * relaxIdle + (-0.66F) * guardIdle + ((tideGlide ? -0.72F : -0.48F) + sinR * 0.20F) * speed;
+            uArmR.ry += (-0.10F) * relaxIdle + (-0.18F) * guardIdle + (-0.12F) * speed;
+            uArmR.rz += 0.22F * relaxIdle + 0.20F * guardIdle + 0.24F * speed + breath * 0.025F * idleWeight;
+            fArmR.rx += (-0.46F) * relaxIdle + (-0.58F) * guardIdle + (-0.52F) * speed;
+            // Angle handR so trident tines point forward-upward along the line of advance!
+            handR.rx += (-0.38F) * relaxIdle + (-0.62F) * guardIdle + (tideGlide ? -0.74F : -0.54F) * speed;
+
+            uArmL.rx += (-0.28F) * relaxIdle + (-0.58F) * guardIdle + ((tideGlide ? 0.28F : -0.24F) - sinL * (tideGlide ? 0.25F : 0.74F)) * speed;
+            uArmL.ry += 0.16F * relaxIdle + 0.28F * guardIdle + 0.14F * speed;
+            uArmL.rz += (-0.24F) * relaxIdle + (-0.32F) * guardIdle + (-0.28F) * speed - breath * 0.03F * idleWeight;
+            fArmL.rx += (-0.48F) * relaxIdle + (-0.66F) * guardIdle - (0.58F + Math.max(0.0F, -sinL) * 0.35F) * speed;
+        } else if (dariusStyle) {
+            // 04. Zombified Piglin (LOL Darius / Sylas):
+            // - RIGHT ARM drags heavy notched golden broadsword low-back in relaxed/stride, diagonal across chest in guard!
+            // - LEFT ARM wrapped in heavy chains: coiled & ready to whip out E hook!
+            uArmR.rx += 0.44F * relaxIdle + (-0.52F) * guardIdle + ((pursuitRun ? 0.72F : 0.54F) + sinR * 0.24F) * speed;
+            uArmR.ry += 0.16F * relaxIdle + (-0.32F) * guardIdle + 0.20F * speed;
+            uArmR.rz += 0.28F * relaxIdle + 0.22F * guardIdle + 0.34F * speed + breath * 0.03F * idleWeight;
+            fArmR.rx += 0.06F * relaxIdle + (-0.42F) * guardIdle + 0.10F * speed;
+            handR.rx += 0.46F * relaxIdle + 0.14F * guardIdle + 0.52F * speed;
+
+            uArmL.rx += (-0.24F) * relaxIdle + (-0.62F) * guardIdle + ((pursuitRun ? -0.58F : -0.28F) - sinL * 0.82F) * speed;
+            uArmL.ry += 0.12F * relaxIdle + 0.26F * guardIdle + 0.16F * speed;
+            uArmL.rz += (-0.26F) * relaxIdle + (-0.30F) * guardIdle + (-0.26F) * speed - breath * 0.03F * idleWeight;
+            fArmL.rx += (-0.46F) * relaxIdle + (-0.74F) * guardIdle - (0.68F + Math.max(0.0F, -sinL) * 0.40F) * speed;
+        } else if (zedStyle) {
+            // 05. Enderman (LOL Zed / Kassadin):
+            // - When carrying W1 Shadow Block: both long arms cradle the glowing obsidian block steady in front of chest!
+            // - Otherwise: mantis-like low stalk in combat guard & 22-deg forward lean stealth run with trailing bent-elbow claws!
+            if (carryBlock) {
+                uArmR.rx += -0.82F + sinR * speed * 0.08F;
+                uArmR.ry += -0.26F;
+                uArmR.rz += 0.12F;
+                fArmR.rx += -0.62F;
+                uArmL.rx += -0.82F + sinL * speed * 0.08F;
+                uArmL.ry += 0.26F;
+                uArmL.rz += -0.12F;
+                fArmL.rx += -0.62F;
+            } else {
+                uArmR.rx += (-0.18F) * relaxIdle + (-0.82F) * guardIdle + (0.58F + sinR * 0.28F) * speed;
+                uArmR.ry += (-0.10F) * relaxIdle + (-0.22F) * guardIdle + 0.16F * speed;
+                uArmR.rz += 0.24F * relaxIdle + 0.34F * guardIdle + 0.32F * speed + breath * 0.03F * idleWeight;
+                fArmR.rx += (-0.48F) * relaxIdle + (-0.72F) * guardIdle - (0.64F + Math.max(0.0F, -sinR) * 0.25F) * speed;
+
+                uArmL.rx += (-0.22F) * relaxIdle + 0.36F * guardIdle + (0.58F + sinL * 0.28F) * speed;
+                uArmL.ry += 0.10F * relaxIdle + 0.22F * guardIdle - 0.16F * speed;
+                uArmL.rz += (-0.24F) * relaxIdle + (-0.36F) * guardIdle - 0.32F * speed - breath * 0.03F * idleWeight;
+                fArmL.rx += (-0.52F) * relaxIdle + (-0.64F) * guardIdle - (0.64F + Math.max(0.0F, -sinL) * 0.25F) * speed;
+                // Subtle eerie head tilt in relaxed Enderman idle
+                bone(RigSkeleton.HEAD).rz += 0.09F * relaxIdle * (float) Math.sin(tSec * 1.1F);
+            }
+        } else if (gravesStyle) {
+            // 06. Pillager (LOL Graves / Jhin — ZERO vanilla zombie-like stiff two-arm raise!):
+            // - R Salvo Braced: crouched behind deployed tripod mortar cannon, both hands gripping breech controls!
+            // - Relaxed: 35-deg Low-Ready tactical two-handed crossbow carry across abdomen!
+            // - Combat Guard & Stride: shouldered tactical aim, right hand on trigger grip, left hand cradling foregrip!
+            // - Empty-Chamber Reload (2.0s while moving): left hand cranks/slaps revolving cylinder on L1/L3 without locking legs!
+            if (pillagerSalvo) {
+                uArmR.rx += -0.78F; uArmR.ry += -0.18F; uArmR.rz += 0.12F; fArmR.rx += -0.48F;
+                uArmL.rx += -0.78F; uArmL.ry += 0.18F;  uArmL.rz += -0.12F; fArmL.rx += -0.48F;
+            } else {
+                uArmR.rx += (-0.56F) * relaxIdle + (-1.08F) * guardIdle + (-0.78F + sinR * 0.12F) * speed;
+                uArmR.ry += (-0.18F) * relaxIdle + (-0.14F) * guardIdle + (-0.16F) * speed;
+                uArmR.rz += 0.14F * relaxIdle + 0.10F * guardIdle + 0.12F * speed;
+                fArmR.rx += (-0.42F) * relaxIdle + (-0.38F) * guardIdle + (-0.44F) * speed;
+                handR.rx += 0.24F * relaxIdle + (-0.22F) * guardIdle + 0.02F * speed;
+
+                if (pillagerReload) {
+                    float crank = (float) Math.sin(in.specialProgress() * Math.PI * 4.0F);
+                    uArmL.rx += -0.92F + crank * 0.22F;
+                    uArmL.ry += 0.52F - crank * 0.18F;
+                    uArmL.rz += -0.16F;
+                    fArmL.rx += -0.76F - Math.abs(crank) * 0.28F;
+                } else {
+                    uArmL.rx += (-0.68F) * relaxIdle + (-1.12F) * guardIdle + (-0.88F + sinR * 0.12F) * speed;
+                    uArmL.ry += 0.52F * relaxIdle + 0.48F * guardIdle + 0.50F * speed;
+                    uArmL.rz += (-0.10F) * relaxIdle + (-0.08F) * guardIdle + (-0.10F) * speed;
+                    fArmL.rx += (-0.48F) * relaxIdle + (-0.36F) * guardIdle + (-0.42F) * speed;
+                }
+            }
         } else {
             uArmR.rx += -sinR * speed * 0.72F - 0.06F * idleWeight;
             uArmR.rz += (0.05F + breath * 0.028F) * idleWeight + speed * 0.06F;
@@ -843,6 +994,18 @@ public final class LayeredAnimator {
                 bone(RigSkeleton.SHIN_R).blendWith(BoneTransform.ofRotation(0.85F, 0, 0), w);
                 bone(RigSkeleton.THIGH_L).blendWith(BoneTransform.ofRotation(0.25F, 0, -0.15F), w);
                 bone(RigSkeleton.SHIN_L).blendWith(BoneTransform.ofRotation(0.45F, 0, 0), w);
+            }
+            case BOUND_HANDS -> {
+                // Zombified Piglin E (索命金链): both arms pulled forward with wrists pressed together in front of chest!
+                bone(RigSkeleton.PELVIS).blendWith(BoneTransform.of(0, 1.1F, 0, 0.14F, 0, 0), w);
+                bone(RigSkeleton.SPINE).blendWith(BoneTransform.ofRotation(0.28F, wobble * 0.35F, 0), w);
+                bone(RigSkeleton.CHEST).blendWith(BoneTransform.ofRotation(0.18F, 0, 0), w);
+                bone(RigSkeleton.UPPER_ARM_R).blendWith(BoneTransform.ofRotation(-1.42F, -0.44F, -0.12F), w);
+                bone(RigSkeleton.FOREARM_R).blendWith(BoneTransform.ofRotation(-0.24F, -0.26F, 0), w);
+                bone(RigSkeleton.HAND_R).blendWith(BoneTransform.ofRotation(0, 0, 0.18F), w);
+                bone(RigSkeleton.UPPER_ARM_L).blendWith(BoneTransform.ofRotation(-1.42F, 0.44F, 0.12F), w);
+                bone(RigSkeleton.FOREARM_L).blendWith(BoneTransform.ofRotation(-0.24F, 0.26F, 0), w);
+                bone(RigSkeleton.HAND_L).blendWith(BoneTransform.ofRotation(0, 0, -0.18F), w);
             }
             case DEATH -> {
                 bone(RigSkeleton.PELVIS).blendWith(BoneTransform.of(0, 6.0F, 0, -1.42F, 0, 0), w);

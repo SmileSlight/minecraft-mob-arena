@@ -1617,6 +1617,9 @@ public final class PlayerActions {
     /** Whole-body render pose, shared by costume roots, authored weapon endpoints and visual culling. */
     public static BonePose rootSample(int actor) {
         String hero = HeroAppearance.all().get(actor);
+        if (dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.ownsFullRootPose(hero)) {
+            return FeedbackActionAdapters.receive(actor);
+        }
         if (!DefaultCostumes.isMonster(hero)) return sample(actor);
         BonePose motion = FeedbackActionAdapters.basicRoot(actor);
         Clip clip = CLIPS.get(actor);

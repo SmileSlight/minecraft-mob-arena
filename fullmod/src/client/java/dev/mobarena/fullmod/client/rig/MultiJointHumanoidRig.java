@@ -36,8 +36,11 @@ import java.util.function.Function;
  * blocky with zero gaps.</p>
  */
 public final class MultiJointHumanoidRig {
-    /** Opt-in registry for Family-A multi-joint humanoids (P0 starts with wither_skeleton & stray). */
-    private static final Set<String> ENABLED = new HashSet<>(Set.of("wither_skeleton", "stray"));
+    /** Opt-in registry for Family-A multi-joint humanoids (P0 + P1 Batch 1). */
+    private static final Set<String> ENABLED = new HashSet<>(Set.of(
+            "wither_skeleton", "stray",
+            "skeleton", "zombie", "drowned", "zombified_piglin", "enderman", "pillager"
+    ));
 
     // Standard bind-pose pixel offsets (Y points downward in MC ModelPart space)
     public static final float PELVIS_Y = 12.0F;
@@ -62,6 +65,81 @@ public final class MultiJointHumanoidRig {
     /** Opts an additional humanoid costume style into multi-joint baking (1-line P1 migration hook). */
     public static void register(String style) {
         if (style != null && !style.isBlank()) ENABLED.add(style);
+    }
+
+    /** Returns true if {@code hero} is one of the P1+ heroes whose root pose is fully owned by {@link LayeredAnimator}. */
+    public static boolean ownsFullRootPose(String hero) {
+        return hero != null && ENABLED.contains(hero)
+                && !"wither_skeleton".equals(hero) && !"stray".equals(hero);
+    }
+
+    /**
+     * Converts {@code skeleton_archer.json} into a normalized {@code costume_meshes.json}-compatible
+     * structure (asymmetric left bone pauldron + angled back bone-fletched quiver) and bakes it into
+     * the exact 17-bone articulated humanoid rig!
+     */
+    public static ModelPart bakeSkeletonArcher(JsonObject archer) {
+        JsonObject normalized = new JsonObject();
+        normalized.addProperty("width", archer.get("width").getAsInt());
+        normalized.addProperty("height", archer.get("height").getAsInt());
+        JsonObject srcBones = archer.getAsJsonObject("bones");
+        JsonObject dstBones = new JsonObject();
+
+        for (String core : new String[]{"head", "body", "right_leg", "left_leg"}) {
+            if (srcBones.has(core)) {
+                JsonObject b = srcBones.getAsJsonObject(core);
+                JsonObject copy = new JsonObject();
+                copy.add("parent", b.get("parent"));
+                copy.add("offset", b.getAsJsonArray("pivot"));
+                copy.add("rotation", b.getAsJsonArray("rotation"));
+                copy.add("boxes", b.getAsJsonArray("boxes").deepCopy());
+                dstBones.add(core, copy);
+            }
+        }
+        // Merge upper arm + forearm boxes into full arm space so standard ELBOW_Y=6 / WRIST_Y=4 split aligns 1:1 with Stray!
+        for (String side : new String[]{"right", "left"}) {
+            JsonObject arm = srcBones.getAsJsonObject(side + "_arm");
+            JsonObject forearm = srcBones.getAsJsonObject(side + "_forearm");
+            float fy = forearm.getAsJsonArray("pivot").get(1).getAsFloat();
+            JsonArray combined = arm.getAsJsonArray("boxes").deepCopy();
+            for (var elem : forearm.getAsJsonArray("boxes")) {
+                JsonArray row = elem.getAsJsonArray().deepCopy();
+                row.set(3, new com.google.gson.JsonPrimitive(row.get(3).getAsFloat() + fy));
+                combined.add(row);
+            }
+            JsonObject dstArm = new JsonObject();
+            dstArm.add("parent", arm.get("parent"));
+            dstArm.add("offset", arm.getAsJsonArray("pivot"));
+            dstArm.add("rotation", arm.getAsJsonArray("rotation"));
+            dstArm.add("boxes", combined);
+            dstBones.add(side + "_arm", dstArm);
+        }
+        // Reference Fig 1-1: Asymmetric left bone pauldron + diagonal sawtooth bone-fletched back quiver!
+        if (srcBones.has("left_pauldron")) {
+            JsonObject lp = srcBones.getAsJsonObject("left_pauldron");
+            JsonObject copy = new JsonObject();
+            copy.addProperty("parent", "left_arm");
+            copy.add("offset", lp.getAsJsonArray("pivot"));
+            copy.add("rotation", lp.getAsJsonArray("rotation"));
+            copy.add("boxes", lp.getAsJsonArray("boxes").deepCopy());
+            dstBones.add("left_pauldron", copy);
+        }
+        if (srcBones.has("quiver")) {
+            JsonObject qv = srcBones.getAsJsonObject("quiver");
+            JsonObject copy = new JsonObject();
+            copy.addProperty("parent", "body");
+            copy.add("offset", qv.getAsJsonArray("pivot"));
+            JsonArray rot = qv.getAsJsonArray("rotation").deepCopy();
+            // Angled ranger quiver cant across back
+            if (Math.abs(rot.get(2).getAsFloat()) < 5.0F) {
+                rot.set(2, new com.google.gson.JsonPrimitive(-18.0F));
+            }
+            copy.add("rotation", rot);
+            copy.add("boxes", qv.getAsJsonArray("boxes").deepCopy());
+            dstBones.add("quiver", copy);
+        }
+        normalized.add("bones", dstBones);
+        return bake(normalized, "skeleton");
     }
 
     /**
@@ -271,6 +349,9 @@ public final class MultiJointHumanoidRig {
         boolean crouching = false;
         boolean dead = false;
         boolean aiming = false;
+        boolean specialA = false;
+        boolean specialB = false;
+        float specialProgress = 0.0F;
         float fwdRatio = 1.0F;
         float strafeRatio = 0.0F;
         Minecraft mc = Minecraft.getInstance();
@@ -293,6 +374,24 @@ public final class MultiJointHumanoidRig {
                 if (mc.player != null && actorId == mc.player.getId()) {
                     aiming = dev.mobarena.fullmod.client.SkeletonClient.lockedBasicTarget() >= 0;
                 }
+                String resolvedHero = (style != null && !style.isEmpty()) ? style : animator.hero();
+                switch (resolvedHero) {
+                    case "drowned" -> specialA = living.isInWater()
+                            || dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(actorId, "haste");
+                    case "zombified_piglin" -> specialA = dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(actorId, "haste");
+                    case "enderman" -> specialA = dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(actorId, "enderman_cargo_060");
+                    case "pillager" -> {
+                        var ammo = dev.mobarena.fullmod.client.PillagerClient.ammoView(actorId);
+                        if (ammo != null) {
+                            specialA = ammo.reloading();
+                            specialB = ammo.salvo();
+                            specialProgress = ammo.reloadProgress();
+                        } else {
+                            specialB = dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(actorId, "pillager_curtain_salvo");
+                        }
+                    }
+                    default -> { }
+                }
             }
         }
         double msPerTick = dev.mobarena.fullmod.engine.EngineClock.msPerTick(mc.level);
@@ -307,7 +406,10 @@ public final class MultiJointHumanoidRig {
                 airborne,
                 crouching,
                 dead,
-                aiming
+                aiming,
+                specialA,
+                specialB,
+                specialProgress
         );
         return animator.evaluate(nowMs, input);
     }
@@ -559,6 +661,33 @@ public final class MultiJointHumanoidRig {
             if (sL != null) sL.xRot += scarfWave;
             ModelPart sR = lookup.apply("scarf_" + s + "_1");
             if (sR != null) sR.xRot += scarfWave;
+            // Zombified Piglin ragged legion skirt & Drowned hip kelp
+            ModelPart zSkirtR = lookup.apply("ragged_skirt_right_" + s);
+            if (zSkirtR != null) zSkirtR.xRot += scarfWave * 0.65F - flareR * 0.45F;
+            ModelPart zSkirtL = lookup.apply("ragged_skirt_left_" + s);
+            if (zSkirtL != null) zSkirtL.xRot += scarfWave * 0.65F - flareL * 0.45F;
+            ModelPart hKelpR = lookup.apply("hip_kelp_-1_" + s);
+            if (hKelpR != null) hKelpR.xRot += scarfWave * 0.72F - flareR * 0.35F;
+            ModelPart hKelpL = lookup.apply("hip_kelp_1_" + s);
+            if (hKelpL != null) hKelpL.xRot += scarfWave * 0.72F - flareL * 0.35F;
+            // Enderman void coat tails
+            ModelPart eCoatR = lookup.apply("void_coat_back_right_" + s + "_1");
+            if (eCoatR != null) eCoatR.xRot += scarfWave * 0.85F;
+            ModelPart eCoatL = lookup.apply("void_coat_back_left_" + s + "_1");
+            if (eCoatL != null) eCoatL.xRot += scarfWave * 0.85F;
         }
+        // Drowned wet back kelp strands & Pillager heavy trenchcoat flaps
+        for (int col = 0; col < 13; col += 2) {
+            for (int seg = 0; seg < 4; seg++) {
+                ModelPart bk = lookup.apply("back_kelp_" + col + "_" + seg);
+                if (bk != null) {
+                    bk.xRot += spd * (0.12F + seg * 0.06F) + (float) Math.sin(age * 0.10F - seg * 0.45F + col * 0.2F) * 0.03F;
+                }
+            }
+        }
+        ModelPart pCoatR = lookup.apply("coat_right");
+        if (pCoatR != null) pCoatR.xRot += spd * 0.16F - flareR * 0.30F;
+        ModelPart pCoatL = lookup.apply("coat_left");
+        if (pCoatL != null) pCoatL.xRot += spd * 0.16F - flareL * 0.30F;
     }
 }

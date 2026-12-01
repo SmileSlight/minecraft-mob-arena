@@ -1,0 +1,183 @@
+{
+  "id": "zombified_piglin/warrant",
+  "durationMs": 560,
+  "layer": 3,
+  "mask": "UPPER_BODY",
+  "loop": true,
+  "notifies": [
+    {
+      "timeMs": 10,
+      "type": "TRAIL_ON",
+      "payload": "core=#FFE6A8;rim=#E83238;width=1.35"
+    }
+  ],
+  "bones": {
+    "spine": [
+      {
+        "timeMs": 0,
+        "rot": [
+          10,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 280,
+        "rot": [
+          10,
+          -180,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 560,
+        "rot": [
+          10,
+          -360,
+          0
+        ],
+        "easing": "LINEAR"
+      }
+    ],
+    "chest": [
+      {
+        "timeMs": 0,
+        "rot": [
+          8,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 280,
+        "rot": [
+          8,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 560,
+        "rot": [
+          8,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      }
+    ],
+    "upper_arm_r": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -86,
+          -12,
+          74
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 280,
+        "rot": [
+          -86,
+          -12,
+          74
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 560,
+        "rot": [
+          -86,
+          -12,
+          74
+        ],
+        "easing": "LINEAR"
+      }
+    ],
+    "forearm_r": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -8,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 560,
+        "rot": [
+          -8,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      }
+    ],
+    "hand_r": [
+      {
+        "timeMs": 0,
+        "rot": [
+          68,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 560,
+        "rot": [
+          68,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      }
+    ],
+    "upper_arm_l": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -74,
+          24,
+          -62
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 560,
+        "rot": [
+          -74,
+          24,
+          -62
+        ],
+        "easing": "LINEAR"
+      }
+    ],
+    "forearm_l": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -34,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      },
+      {
+        "timeMs": 560,
+        "rot": [
+          -34,
+          0,
+          0
+        ],
+        "easing": "LINEAR"
+      }
+    ]
+  }
+}

@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.rig.RigSocketRegistry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -55,7 +56,7 @@ final class Page3HeroVisuals {
             case "pillager" -> drawPillager(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, region, trailBase, partial);
             case "ravager" -> drawRavager(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
             case "silverfish" -> drawSilverfish(g, skill, area, warning, floor, fwd, side, age, progress, a);
-            case "skeleton" -> drawSkeleton(g, skill, area, phase, warning, floor, fwd, side, age, progress, a);
+            case "skeleton" -> drawSkeleton(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, region, trailBase, partial);
             case "skeleton_horse_rider" -> drawHorseRider(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
         }
     }
@@ -394,49 +395,53 @@ final class Page3HeroVisuals {
                 }
             }
             case "powder_bolt" -> {
-                boolean draggedTrail = region != null && ClientRoster.flag(area, "_dragged");
                 if (isProjectile) {
-                    // Moving heavy black-powder bolt: glowing brass tip + short dissipating smoke/ember wake behind it
+                    // Penetrating heavy black-powder bolt: mid-air gray-black gunpowder smoke & spark exhaust wake ONLY (ZERO ground fuse!)
                     Vec3 pos = region != null ? region.center() : floor.add(0, 1.05, 0);
-                    crystal(g, pos, 0.15, 0.26, gold, a * .95, 2);
-                    Vec3 tail = pos.subtract(fwd.scale(1.15));
-                    g.line(tail, pos, 0.14, tint(ember, a * .85));
-                    g.line(pos.subtract(fwd.scale(0.55)), pos, 0.07, tint(0xFFF2C8, a * .95));
-                    recordTrail(trailBase ^ 0x50574430L, pos.subtract(fwd.scale(0.32)), 0.20, gold, ember, a * 0.86, 0.32);
-                    // Subtle dissipating smoke wisps trailing behind the bolt
-                    for (int i = 1; i <= 3 && g.quads.size() < g.limit; i++) {
-                        double t = i / 3.0;
-                        Vec3 puff = pos.subtract(fwd.scale(0.45 + i * 0.48)).add(0, 0.04 * i, 0);
-                        crystal(g, puff, 0.14 + 0.06 * t, 0.12 + 0.05 * t, smokeMid, a * (0.45 - 0.12 * t), 0);
+                    pillagerBolt3D(g, pos, fwd, true, a);
+                    crystal(g, pos, 0.16, 0.28, gold, a * .96, 2);
+                    Vec3 tail = pos.subtract(fwd.scale(1.25));
+                    g.line(tail, pos, 0.14, tint(ember, a * .88));
+                    g.line(pos.subtract(fwd.scale(0.58)), pos, 0.075, tint(0xFFF2C8, a * .96));
+                    // Fading mid-air smoke & ember wake dissolving tail-to-head
+                    recordTrail(trailBase ^ 0x50574430L, pos.subtract(fwd.scale(0.32)), 0.24, smokeMid, smokeDark, a * 0.78, 0.42);
+                    recordTrail(trailBase ^ 0x50574431L, pos.subtract(fwd.scale(0.28)), 0.10, gold, ember, a * 0.90, 0.28);
+                    for (int i = 1; i <= 4 && g.quads.size() < g.limit; i++) {
+                        double t = i / 4.0;
+                        Vec3 puff = pos.subtract(fwd.scale(0.42 + i * 0.48)).add(side.scale(Math.sin(age * 0.9 + i) * 0.08 * t)).add(0, 0.04 * i, 0);
+                        crystal(g, puff, 0.16 + 0.09 * t, 0.14 + 0.07 * t, i % 2 == 0 ? smokeDark : smokeMid, a * (0.52 - 0.11 * t), 0);
+                        if (i <= 2) {
+                            crystal(g, puff.add(0, 0.05, 0), 0.055, 0.055, gold, a * (0.85 - 0.25 * t), 2);
+                        }
                     }
-                } else if (draggedTrail) {
-                    // Coherent sizzling black-powder fuse trail laid along the ground after impact
-                    double len = Math.max(1.0, ClientRoster.number(area, "length", 10.0));
-                    Vec3 start = floor.add(0, 0.06, 0);
-                    Vec3 end = start.add(fwd.scale(len));
-                    g.line(start, end, 0.24, tint(smokeDark, a * .75));
-                    g.line(start.add(0, 0.02, 0), end.add(0, 0.02, 0), 0.10, tint(ember, a * .82));
-                    // Travelling fuse spark racing along the powder line
-                    double sparkDist = len * Math.clamp(progress, 0, 1);
-                    Vec3 sparkPos = start.add(fwd.scale(sparkDist)).add(0, 0.10, 0);
-                    crystal(g, sparkPos, 0.18, 0.22, gold, a * .95, 2);
-                    shockRing(g, end.add(0, 0.02, 0), 2.0 * (0.45 + 0.55 * Math.clamp(progress, 0, 1)), 0.11, crimson, ember, a * .72, 22);
-                } else if (terminal) {
-                    // Coherent single-group powder detonation at the destination (no floating spear!)
-                    double blastR = ClientRoster.number(area, "radius", 2.0);
-                    double wave = easeOut(Math.min(1.0, 0.18 + age / 6.0));
-                    shockRing(g, floor.add(0, 0.08, 0), blastR * wave, 0.24 * (1.0 - 0.35 * wave), gold, crimson, a * .95, 26);
-                    shockRing(g, floor.add(0, 0.14, 0), blastR * 0.62 * wave, 0.16, ember, smokeDark, a * .85, 20);
-                    for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
-                        double ang = i * Math.PI / 3.0 + age * 0.09;
-                        Vec3 p = floor.add(Math.cos(ang) * blastR * 0.45 * wave, 0.28 + 0.55 * wave, Math.sin(ang) * blastR * 0.45 * wave);
-                        crystal(g, p, 0.28 * (1.1 - 0.4 * wave), 0.24 * (1.1 - 0.4 * wave), i % 2 == 0 ? smokeDark : smokeMid, a * 0.65 * (1.0 - 0.5 * wave), 0);
+                } else if (terminal || phase == Wire.CUE_IMPACT) {
+                    // Concentrated 2.0m spherical gunpowder fireball detonation ONLY at the terminal endpoint / wall hit!
+                    JsonObject trail = ClientRoster.object(ClientRoster.skill("pillager", "powder_bolt"), "powderTrail");
+                    double blastR = ClientRoster.number(trail, "blastRadius", 2.0);
+                    double wave = easeOut(Math.min(1.0, 0.20 + age / 5.5));
+                    // Spherical blazing gunpowder fireball core + crimson-gold shockwave!
+                    Vec3 blastCenter = floor.add(0, 0.85, 0);
+                    double fireFade = Math.max(0.0, 1.0 - age / 6.5);
+                    if (fireFade > 0.04) {
+                        crystal(g, blastCenter, blastR * 0.42 * wave, blastR * 0.42 * wave, 0xFFF4C8, a * fireFade * 0.96, 2);
+                        crystal(g, blastCenter, blastR * 0.68 * wave, blastR * 0.65 * wave, ember, a * fireFade * 0.78, 2);
+                    }
+                    shockRing(g, floor.add(0, 0.10, 0), blastR * wave, 0.28 * (1.0 - 0.35 * wave), gold, crimson, a * .96, 28);
+                    shockRing(g, floor.add(0, 0.55, 0), blastR * 0.72 * wave, 0.18, ember, smokeDark, a * .86, 22);
+                    for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+                        double ang = i * Math.PI * 0.25 + age * 0.09;
+                        Vec3 p = floor.add(Math.cos(ang) * blastR * 0.55 * wave, 0.32 + 0.75 * wave, Math.sin(ang) * blastR * 0.55 * wave);
+                        crystal(g, p, 0.32 * (1.1 - 0.35 * wave), 0.28 * (1.1 - 0.35 * wave), i % 2 == 0 ? smokeDark : smokeMid,
+                                a * 0.68 * (1.0 - 0.45 * wave), 0);
                     }
                 } else if (phase == Wire.CUE_CAST) {
-                    // Brief muzzle flash + dissipating gunshot smoke at barrel (fades out within 4.5 ticks, NO lingering beam!)
+                    // Brief muzzle flash + dissipating gunshot smoke at barrel
                     double fade = Math.max(0.0, 1.0 - age / 4.5);
                     if (fade > 0.02) {
-                        Vec3 muzzle = floor.add(0, 1.05, 0).add(fwd.scale(0.65));
+                        Vec3 muzzle = actor != null
+                                ? java.util.Objects.requireNonNullElse(RigSocketRegistry.position(actor.getId(), RigSocketRegistry.WEAPON_TIP, partial),
+                                        actor.getPosition(partial).add(0, 1.05, 0).add(fwd.scale(0.65)))
+                                : floor.add(0, 1.05, 0).add(fwd.scale(0.65));
                         double flash = Math.max(0.0, 1.0 - age / 2.2);
                         if (flash > 0.02) {
                             g.line(muzzle, muzzle.add(fwd.scale(0.85 * flash)), 0.18 * flash, tint(gold, a * flash));
@@ -454,106 +459,115 @@ final class Page3HeroVisuals {
             case "smokescreen" -> {
                 double r = ClientRoster.number(area, "radius", 3.0);
                 if (warning) {
-                    // Subtle ground landing indicator + 3D iron-brass smoke canister thrown from Pillager's hand along a parabolic arc!
+                    // Ground landing warning + 3D brass smoke canister thrown directly from LeftHandSocket along parabolic arc!
                     shockRing(g, floor.add(0, 0.08, 0), r, 0.10, crimson, smokeDark, a * .72, 28);
                     shockRing(g, floor.add(0, 0.10, 0), Math.max(0.25, r * (1.0 - progress)), 0.09, ash, smokeDark, a * .68, 22);
                     Vec3 handPos = floor.add(0, 1.35, 0);
                     if (actor != null) {
-                        boolean mainLeft = actor instanceof net.minecraft.world.entity.LivingEntity living
-                                && living.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
-                        handPos = actor.getPosition(partial).add(
-                                dev.mobarena.fullmod.client.PlayerActions.weaponOffset(actor.getId(), mainLeft, false, partial));
+                        Vec3 lh = RigSocketRegistry.position(actor.getId(), RigSocketRegistry.LEFT_HAND, partial);
+                        handPos = lh != null ? lh : actor.getPosition(partial).add(side.scale(-0.34)).add(0, 1.18, 0);
                     }
                     Vec3 targetPos = floor.add(0, 0.14, 0);
-                    if (progress < 0.34) {
-                        // Canister sits in Pillager's throwing hand while arm draws back
+                    if (progress < 0.30) {
                         smokeCanister3D(g, handPos, targetPos.subtract(handPos), age, a);
                     } else {
-                        double t = Math.clamp((progress - 0.34) / 0.66, 0.0, 1.0);
-                        Vec3 launchBase = actor != null ? actor.getPosition(partial).add(0, 1.48, 0).add(fwd.scale(0.35)) : handPos;
-                        Vec3 origin = t < 0.15 ? handPos.lerp(launchBase, t / 0.15) : launchBase;
-                        double dist = origin.multiply(1, 0, 1).distanceTo(targetPos.multiply(1, 0, 1));
-                        double arcH = Math.clamp(dist * 0.24, 0.85, 2.2);
-                        Vec3 canisterPos = origin.lerp(targetPos, t).add(0, 4.0 * arcH * t * (1.0 - t), 0);
-                        Vec3 velDir = targetPos.subtract(origin).add(0, 4.0 * arcH * (1.0 - 2.0 * t), 0);
+                        double t = Math.clamp((progress - 0.30) / 0.70, 0.0, 1.0);
+                        Vec3 launchBase = actor != null ? handPos : floor.add(0, 1.48, 0);
+                        double dist = launchBase.multiply(1, 0, 1).distanceTo(targetPos.multiply(1, 0, 1));
+                        double arcH = Math.clamp(dist * 0.26, 0.90, 2.35);
+                        Vec3 canisterPos = launchBase.lerp(targetPos, t).add(0, 4.0 * arcH * t * (1.0 - t), 0);
+                        Vec3 velDir = targetPos.subtract(launchBase).add(0, 4.0 * arcH * (1.0 - 2.0 * t), 0);
                         smokeCanister3D(g, canisterPos, velDir, age, a);
                         recordTrail(trailBase ^ 0x534D4B30L, canisterPos, 0.095, 0xFFE08C, ash, a * 0.78, 0.30);
                     }
                 } else {
-                    // Realistic volumetric dark black-powder smoke cloud (detonates only when canister lands!)
+                    // Billowing 3.0m dark-crimson & charcoal black-powder smoke cloud!
                     double expand = easeOut(Math.min(1.0, 0.22 + age / 6.0));
-                    shockRing(g, floor.add(0, 0.07, 0), r, 0.11, crimson, smokeDark, a * .80, 30);
+                    shockRing(g, floor.add(0, 0.07, 0), r, 0.13, crimson, smokeDark, a * .84, 30);
                     for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
                         double ringFrac = (i < 4) ? 0.26 : 0.66;
                         double ang = (i < 4 ? i * Math.PI * 0.5 : (i - 4) * Math.PI * 0.25) + age * (i % 2 == 0 ? 0.045 : -0.035);
                         double dist = r * ringFrac * expand * (0.86 + 0.14 * Math.sin(i * 1.9 + age * 0.12));
-                        double lift = 0.36 + (i < 4 ? 0.55 : 0.24) * expand + 0.18 * Math.sin(age * 0.18 + i * 1.4);
-                        double puffR = (i < 4 ? 0.72 : 0.56) * expand;
-                        int shade = (i % 3 == 0) ? smokeDark : (i % 3 == 1 ? smokeMid : ash);
+                        double lift = 0.36 + (i < 4 ? 0.58 : 0.26) * expand + 0.18 * Math.sin(age * 0.18 + i * 1.4);
+                        double puffR = (i < 4 ? 0.74 : 0.58) * expand;
+                        int shade = (i % 4 == 0) ? 0x4A1822 : (i % 2 == 0 ? smokeDark : smokeMid);
                         Vec3 c = floor.add(Math.cos(ang) * dist, lift, Math.sin(ang) * dist);
-                        crystal(g, c, puffR, puffR * 0.72, shade, a * 0.62, 0);
-                        crystal(g, c.add(0, puffR * 0.36, 0), puffR * 0.70, puffR * 0.54, smokeDark, a * 0.44, 0);
+                        crystal(g, c, puffR, puffR * 0.72, shade, a * 0.64, 0);
+                        crystal(g, c.add(0, puffR * 0.36, 0), puffR * 0.70, puffR * 0.54, smokeDark, a * 0.46, 0);
                     }
                 }
             }
             case "quick_slide" -> {
-                // Tactical slide dust kick-up + brief brass reload flash
-                double fade = Math.max(0.0, 1.0 - age / 6.0);
+                // Tactical low ground slide: turf-skid dust wake, brass reload flash & 2 tumbling ejected brass shell casings!
+                double fade = Math.max(0.0, 1.0 - age / 6.5);
                 if (fade > 0.02) {
-                    energyLane(g, floor.subtract(fwd.scale(2.0)), fwd, side, 2.4, 0.46, 0.10, smokeDark, ash, gold, a * 0.65 * fade);
-                    shockRing(g, floor.add(0, 0.09, 0), 0.95 * easeOut(Math.min(1.0, age / 4.0)), 0.12, gold, crimson, a * 0.75 * fade, 18);
+                    energyLane(g, floor.subtract(fwd.scale(2.1)), fwd, side, 2.5, 0.48, 0.11, smokeDark, ash, gold, a * 0.68 * fade);
+                    shockRing(g, floor.add(0, 0.09, 0), 1.05 * easeOut(Math.min(1.0, age / 4.0)), 0.12, gold, crimson, a * 0.78 * fade, 18);
+                    double shellT = Math.clamp(age / 6.0, 0.0, 1.0);
+                    for (int i = 0; i < 2; i++) {
+                        double lat = (0.45 + 0.85 * shellT) * (i == 0 ? 1.0 : 0.72);
+                        double h = Math.max(0.08, 0.85 + 0.75 * shellT - 1.55 * shellT * shellT + i * 0.12);
+                        Vec3 casing = floor.add(side.scale(lat)).subtract(fwd.scale(0.35 + i * 0.28)).add(0, h, 0);
+                        Vec3 casingAxis = new Vec3(Math.cos(age * 1.4 + i), 0.5, Math.sin(age * 1.4 + i)).normalize();
+                        g.line(casing.subtract(casingAxis.scale(0.09)), casing.add(casingAxis.scale(0.09)), 0.055, tint(gold, a * fade * 0.96));
+                    }
                 }
             }
             case "curtain_salvo" -> {
                 if (isProjectile) {
-                    // Sleek 3D crimson-brass sniper shell + compact fading exhaust trail ONLY (ZERO cone lines/arcs/banner!)
                     Vec3 pos = region != null ? region.center() : floor.add(0, 1.05, 0);
                     pillagerCannonShell3D(g, pos, fwd, empowered, a);
                     int coreCol = empowered ? 0xFFF5C0 : gold;
                     int rimCol = empowered ? crimson : ember;
-                    double tailLen = empowered ? 1.55 : 1.15;
-                    g.line(pos.subtract(fwd.scale(tailLen)), pos.subtract(fwd.scale(0.32)), empowered ? 0.18 : 0.12, tint(rimCol, a * 0.85));
-                    g.line(pos.subtract(fwd.scale(tailLen * 0.55)), pos.subtract(fwd.scale(0.26)), empowered ? 0.08 : 0.055, tint(coreCol, a * 0.96));
-                    recordTrail(trailBase ^ 0x53414C56L, pos.subtract(fwd.scale(0.42)), empowered ? 0.26 : 0.18,
-                            coreCol, rimCol, a * 0.90, empowered ? 0.38 : 0.30);
-                    // Muzzle flash burst on the first 2 ticks of launch
+                    double tailLen = empowered ? 1.75 : 1.25;
+                    g.line(pos.subtract(fwd.scale(tailLen)), pos.subtract(fwd.scale(0.32)), empowered ? 0.20 : 0.13, tint(rimCol, a * 0.88));
+                    g.line(pos.subtract(fwd.scale(tailLen * 0.55)), pos.subtract(fwd.scale(0.26)), empowered ? 0.09 : 0.06, tint(coreCol, a * 0.96));
+                    recordTrail(trailBase ^ 0x53414C56L, pos.subtract(fwd.scale(0.42)), empowered ? 0.28 : 0.19,
+                            coreCol, rimCol, a * 0.90, empowered ? 0.42 : 0.32);
                     if (age < 2.2) {
                         double mf = 1.0 - age / 2.2;
-                        shockRing(g, pos.subtract(fwd.scale(0.25)), 0.55 * (1.0 - 0.3 * mf), 0.12 * mf, coreCol, rimCol, a * mf, 14);
+                        shockRing(g, pos.subtract(fwd.scale(0.25)), 0.62 * (1.0 - 0.3 * mf), 0.13 * mf, coreCol, rimCol, a * mf, 14);
                     }
                 } else if (terminal || phase == Wire.CUE_IMPACT) {
-                    // Heavy artillery shell detonation at impact point
+                    // Heavy artillery shell detonation + massive golden-crimson shockwave pillar on 4th finale shell!
                     double blastR = ClientRoster.number(area, "radius", empowered ? 3.0 : 2.2);
                     double wave = easeOut(Math.min(1.0, 0.16 + age / 6.5));
-                    shockRing(g, floor.add(0, 0.10, 0), blastR * wave, (empowered ? 0.32 : 0.22) * (1.0 - 0.3 * wave),
-                            empowered ? gold : ember, crimson, a * .95, 28);
+                    shockRing(g, floor.add(0, 0.10, 0), blastR * wave, (empowered ? 0.36 : 0.24) * (1.0 - 0.3 * wave),
+                            empowered ? gold : ember, crimson, a * .96, 30);
                     if (empowered) {
-                        shockRing(g, floor.add(0, 0.18, 0), blastR * 0.65 * wave, 0.18, 0xFFF2C2, gold, a * .90, 22);
+                        shockRing(g, floor.add(0, 0.20, 0), blastR * 0.68 * wave, 0.20, 0xFFF2C2, gold, a * .92, 24);
+                        pillar(g, floor, 0.85 * (1.0 - 0.35 * wave), 3.8 * (1.0 - 0.25 * wave), crimson, gold, 0xFFF6D2, a * 0.88);
                     }
                     for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
                         double ang = i * Math.PI / 3.0 + age * 0.08;
                         Vec3 p = floor.add(Math.cos(ang) * blastR * 0.5 * wave, 0.30 + 0.65 * wave, Math.sin(ang) * blastR * 0.5 * wave);
-                        crystal(g, p, 0.32, 0.26, i % 2 == 0 ? smokeDark : smokeMid, a * 0.62 * (1.0 - 0.45 * wave), 0);
+                        crystal(g, p, 0.34, 0.28, i % 2 == 0 ? smokeDark : smokeMid, a * 0.64 * (1.0 - 0.45 * wave), 0);
                     }
                 } else {
-                    // Stationary ground cone firing-arc indicator + planted illager war banner beside braced Pillager
+                    // Stationary Jhin-style 18m/55° artillery sector + tall planted crimson illager skull war-banner!
                     double len = ClientRoster.number(area, "length", 18.0);
                     double ang = Math.toRadians(ClientRoster.number(area, "angle", 55.0) * 0.5);
                     Vec3 leftDir = sweep(fwd, side, -ang);
                     Vec3 rightDir = sweep(fwd, side, ang);
-                    g.line(floor.add(0, 0.08, 0), floor.add(leftDir.scale(len)).add(0, 0.08, 0), 0.09, tint(crimson, a * .90));
-                    g.line(floor.add(0, 0.08, 0), floor.add(rightDir.scale(len)).add(0, 0.08, 0), 0.09, tint(crimson, a * .90));
-                    shockArc(g, floor.add(0, 0.09, 0), fwd, side, len, ang, 0.16, gold, crimson, a * .92, 28);
-                    shockArc(g, floor.add(0, 0.07, 0), fwd, side, len * 0.66, ang, 0.09, crimson, smokeDark, a * .58, 22);
-                    shockArc(g, floor.add(0, 0.07, 0), fwd, side, len * 0.33, ang, 0.08, crimson, smokeDark, a * .48, 18);
-                    // Planted illager war-banner beside the braced shooter
-                    Vec3 postBase = floor.add(side.scale(-0.78)).subtract(fwd.scale(0.35));
-                    Vec3 postTop = postBase.add(0, 2.35, 0);
-                    g.line(postBase, postTop, 0.07, tint(0x4A3A2C, a * .95));
-                    double wave = Math.sin(age * 0.35) * 0.12;
-                    Vec3 flagMid = postTop.add(0, -0.35, 0).subtract(fwd.scale(0.42)).add(side.scale(wave));
-                    g.line(postTop.add(0, -0.15, 0), flagMid, 0.34, tint(crimson, a * .92));
-                    g.line(postTop.add(0, -0.22, 0), flagMid.add(0, -0.25, 0), 0.12, tint(gold, a * .88));
+                    g.line(floor.add(0, 0.08, 0), floor.add(leftDir.scale(len)).add(0, 0.08, 0), 0.095, tint(crimson, a * .92));
+                    g.line(floor.add(0, 0.08, 0), floor.add(rightDir.scale(len)).add(0, 0.08, 0), 0.095, tint(crimson, a * .92));
+                    shockArc(g, floor.add(0, 0.09, 0), fwd, side, len, ang, 0.18, gold, crimson, a * .94, 30);
+                    shockArc(g, floor.add(0, 0.07, 0), fwd, side, len * 0.66, ang, 0.09, crimson, smokeDark, a * .60, 22);
+                    shockArc(g, floor.add(0, 0.07, 0), fwd, side, len * 0.33, ang, 0.08, crimson, smokeDark, a * .50, 18);
+                    // Tall planted ominous illager war-banner beside braced Pillager!
+                    Vec3 postBase = floor.add(side.scale(-0.82)).subtract(fwd.scale(0.32));
+                    Vec3 postTop = postBase.add(0, 2.75, 0);
+                    g.line(postBase, postTop, 0.075, tint(0x3B2D22, a * .96));
+                    g.line(postTop.subtract(side.scale(0.32)), postTop.add(side.scale(0.32)), 0.065, tint(gold, a * .95));
+                    double wave = Math.sin(age * 0.32) * 0.14;
+                    Vec3 bTopL = postTop.subtract(side.scale(0.28)).add(0, -0.06, 0);
+                    Vec3 bTopR = postTop.add(side.scale(0.28)).add(0, -0.06, 0);
+                    Vec3 bBotR = postTop.add(side.scale(0.26 + wave)).add(0, -1.35, 0).subtract(fwd.scale(0.18));
+                    Vec3 bBotL = postTop.subtract(side.scale(0.26 - wave)).add(0, -1.35, 0).subtract(fwd.scale(0.18));
+                    g.surface(bTopL, bTopR, bBotR, bBotL, tint(0x282026, a * 0.94), 0);
+                    Vec3 runeCenter = bTopL.lerp(bBotR, 0.45).add(fwd.scale(0.02));
+                    crystal(g, runeCenter, 0.16, 0.22, crimson, a * 0.95, 2);
+                    crystal(g, runeCenter.add(0, 0.04, 0), 0.09, 0.10, gold, a * 0.96, 2);
                 }
             }
         }
@@ -805,47 +819,108 @@ final class Page3HeroVisuals {
     }
 
     private static void drawSkeleton(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
-                                     Vec3 floor, Vec3 fwd, Vec3 side, double age, double progress, double a) {
-        int ivory = 0xEBE8D4, boneShadow = 0x8E8B78, soul = 0x72F0D2, gold = 0xFFE8A4;
+                                     Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a,
+                                     ClientRegions.Sample region, long trailBase, float partial) {
+        int ivory = 0xEBE8D4, boneShadow = 0x8E8B78, soul = 0x72F0D2, soulBright = 0xB8FFF0, gold = 0xFFE8A4;
         switch (skill) {
-            case "shaft" -> { // Spinning 3D carved matte bone boomerang with ivory wind trail
-                Vec3 pos = floor.add(0, phase == Wire.CUE_PROJECTILE ? .20 : 1.15, 0);
-                double spin = age * 1.15;
-                Vec3 armA = new Vec3(Math.cos(spin), 0, Math.sin(spin)).scale(.75);
-                Vec3 armB = new Vec3(Math.cos(spin + 1.9), 0, Math.sin(spin + 1.9)).scale(.75);
-                g.line(pos, pos.add(armA), .12, tint(ivory, a * .96));
-                g.line(pos, pos.add(armB), .12, tint(ivory, a * .96));
-                shockRing(g, pos, .78, .12, gold, soul, a * .85, 18);
+            case "notch", "draw_impact" -> { // Passive soul-bone return wisp + spiral wind ring!
+                Vec3 chest = actor != null
+                        ? java.util.Objects.requireNonNullElse(RigSocketRegistry.position(actor.getId(), RigSocketRegistry.CHEST, partial),
+                                actor.getPosition(partial).add(0, 1.15, 0))
+                        : floor.add(0, 1.15, 0);
+                double t = Math.clamp(age / 5.0, 0.0, 1.0);
+                Vec3 start = floor.add(0, 0.95, 0);
+                if (start.distanceToSqr(chest) > 0.35) {
+                    Vec3 wisp = start.lerp(chest, easeOut(t)).add(0, Math.sin(t * Math.PI) * 0.38, 0);
+                    crystal(g, wisp, 0.12, 0.16, soulBright, a * (1.0 - 0.3 * t), 2);
+                    recordTrail(trailBase ^ 0x4E544348L, wisp, 0.08, soulBright, soul, a * 0.85, 0.25);
+                }
+                shockRing(g, floor.add(0, 0.95, 0), 0.45 + 0.55 * easeOut(t), 0.09, soulBright, ivory, a * (1.0 - t * 0.6), 16);
             }
-            case "shove", "skeleton_counter_v9" -> { // Crisp bowstring parry arc & counter-arrow gleam
-                Vec3 mid = floor.add(0, 1.15, 0);
-                shockArc(g, mid, fwd, side, 1.35, 1.1, .18, gold, ivory, a * .95, 16);
+            case "shaft" -> { // Q (回旋骨镖): Spinning twin-bladed bone boomerang + bone-white & soul-emerald double-helix ribbon wake!
+                Vec3 pos = region != null ? region.center() : floor.add(0, phase == Wire.CUE_PROJECTILE ? .20 : 1.18, 0);
+                double spin = age * 1.35;
+                Vec3 b1 = new Vec3(Math.cos(spin), 0.05, Math.sin(spin));
+                Vec3 b2 = new Vec3(Math.cos(spin + Math.PI), -0.05, Math.sin(spin + Math.PI));
+                matteBoneStake(g, pos.subtract(b1.scale(0.18)), b1, 0.82, 0.13, ivory, boneShadow, a * .98);
+                matteBoneStake(g, pos.subtract(b2.scale(0.18)), b2, 0.82, 0.13, ivory, boneShadow, a * .98);
+                shockRing(g, pos, 0.82, 0.11, soulBright, soul, a * .90, 20);
+                // Double-helix bone-white & pale soul-emerald ribbon wake!
+                Vec3 hA = pos.add(side.scale(Math.cos(spin * 0.7) * 0.36)).add(0, Math.sin(spin * 0.7) * 0.22, 0);
+                Vec3 hB = pos.add(side.scale(-Math.cos(spin * 0.7) * 0.36)).add(0, -Math.sin(spin * 0.7) * 0.22, 0);
+                recordTrail(trailBase ^ 0x53484631L, hA, 0.11, ivory, boneShadow, a * 0.88, 0.34);
+                recordTrail(trailBase ^ 0x53484632L, hB, 0.11, soulBright, soul, a * 0.90, 0.34);
+            }
+            case "shove", "skeleton_counter_v9" -> { // W (反弦格挡 & 回射): Hexagonal soul-bone parry spark & high-luminescence counter bone-arrow!
+                Vec3 mid = actor != null
+                        ? java.util.Objects.requireNonNullElse(RigSocketRegistry.position(actor.getId(), RigSocketRegistry.LEFT_HAND, partial),
+                                actor.getPosition(partial).add(0, 1.15, 0).add(fwd.scale(0.45)))
+                        : floor.add(0, 1.15, 0);
+                shockArc(g, mid, fwd, side, 1.15, 1.15, .15, soulBright, soul, a * .95, 16);
                 if (skill.equals("skeleton_counter_v9")) {
-                    spear(g, mid, mid.add(fwd.scale(4.5)), 1.35, boneShadow, ivory, gold, 0xFFFFFF, a);
-                }
-            }
-            case "draw" -> { // Rapid-fire bone quiver aura
-                shockRing(g, floor.add(0, .10, 0), 1.35, .16, gold, ivory, a * .88, 22);
-                for (int i = 0; i < 4; i++) {
-                    double ang = age * .45 + i * Math.PI / 2;
-                    Vec3 p = floor.add(Math.cos(ang) * .95, .75 + .25 * Math.sin(age * .4 + i), Math.sin(ang) * .95);
-                    matteBoneStake(g, p, fwd, .65, .09, ivory, boneShadow, a * .92);
-                }
-            }
-            case "palisade" -> { // Ring of 10 sculpted 3D matte ivory bone rib-stakes + central bone spire!
-                double r = ClientRoster.number(area, "radius", 3.4);
-                if (warning) {
-                    shockRing(g, floor.add(0, .10, 0), r, .22, ivory, boneShadow, a * .92, 32);
-                    shockRing(g, floor.add(0, .12, 0), r * progress, .16, gold, ivory, a * .88, 24);
-                } else {
-                    int stakes = 10;
-                    for (int i = 0; i < stakes; i++) {
-                        double ang = i * Math.PI * 2 / stakes;
-                        Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                        matteBoneStake(g, floor.add(radial.scale(r * .92)), radial.scale(-1), 2.35, .24, ivory, boneShadow, a);
+                    // Instant high-luminescence soul-emerald counter bone-arrow piercing forward + spark burst!
+                    Vec3 arrowTip = mid.add(fwd.scale(5.2));
+                    spear(g, mid, arrowTip, 1.45, boneShadow, ivory, soul, soulBright, a);
+                    for (int i = 1; i <= 3; i++) {
+                        g.ring(mid.lerp(arrowTip, i * 0.24), fwd, 0.22 + i * 0.08, 0.045, tint(soulBright, a * 0.88), 14);
                     }
-                    matteBoneStake(g, floor, fwd, 2.85, .30, ivory, boneShadow, a);
-                    shockRing(g, floor.add(0, .14, 0), r, .26, gold, ivory, a * .90, 32);
+                }
+            }
+            case "draw" -> { // E (急弦连矢): Soul-emerald flame ignition on bone bow & quiver + rising wind rings!
+                Vec3 base = actor != null ? actor.getPosition(partial) : floor;
+                shockRing(g, base.add(0, .12, 0), 1.15 * easeOut(Math.min(1.0, age / 4.0)), .14, soulBright, soul, a * .90, 20);
+                shockRing(g, base.add(0, .85, 0), 0.82, .09, ivory, soul, a * .82, 18);
+                Vec3 bow = actor != null ? RigSocketRegistry.position(actor.getId(), RigSocketRegistry.LEFT_HAND, partial) : null;
+                Vec3 quiver = actor != null ? RigSocketRegistry.position(actor.getId(), RigSocketRegistry.BACK, partial) : null;
+                if (bow != null) crystal(g, bow, 0.18, 0.32, soulBright, a * 0.94, 2);
+                if (quiver != null) crystal(g, quiver.add(0, 0.25, 0), 0.16, 0.28, soul, a * 0.90, 2);
+            }
+            case "palisade" -> {
+                // R (白骨囚笼): 0.6s windup with ONLY jagged white bone ground-fissures (STRICTLY ZERO outer magic circle ring!)
+                // -> outer ring (2.0..3.4m) of 12 giant inward-curving carved rib-stakes + central 0.65m spine obelisk!
+                double r = ClientRoster.number(area, "radius", 3.4);
+                double innerR = ClientRoster.number(area, "innerRadius", 2.0);
+                if (warning) {
+                    double grow = easeOut(Math.clamp(progress, 0.08, 1.0));
+                    for (int i = 0; i < 10 && g.quads.size() < g.limit; i++) {
+                        double baseAng = i * (Math.PI * 2.0 / 10.0) + 0.15;
+                        Vec3 prev = floor.add(0, 0.05, 0);
+                        for (int s = 1; s <= 4; s++) {
+                            double frac = (s / 4.0) * grow;
+                            double zig = Math.sin(i * 2.7 + s * 1.9) * 0.16 * frac;
+                            double curAng = baseAng + zig;
+                            Vec3 next = floor.add(Math.cos(curAng) * r * frac, 0.05, Math.sin(curAng) * r * frac);
+                            g.line(prev, next, 0.085 * (1.15 - 0.5 * frac), tint(ivory, a * 0.94));
+                            g.line(prev.add(0, 0.015, 0), next.add(0, 0.015, 0), 0.036, tint(soulBright, a * 0.85));
+                            prev = next;
+                        }
+                        if (progress > 0.35) {
+                            double tipLift = (progress - 0.35) / 0.65 * 0.55;
+                            Vec3 ribPos = floor.add(Math.cos(baseAng) * ((r + innerR) * 0.5), 0.02, Math.sin(baseAng) * ((r + innerR) * 0.5));
+                            matteBoneStake(g, ribPos, new Vec3(-Math.cos(baseAng) * 0.3, 1.0, -Math.sin(baseAng) * 0.3),
+                                    tipLift, 0.12, ivory, boneShadow, a * 0.90);
+                        }
+                    }
+                } else {
+                    double rise = easeOut(Math.min(1.0, 0.25 + age / 3.5));
+                    int stakes = 12;
+                    double ringR = (r + innerR) * 0.52;
+                    for (int i = 0; i < stakes && g.quads.size() < g.limit; i++) {
+                        double ang = i * (Math.PI * 2.0 / stakes);
+                        Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                        Vec3 root = floor.add(radial.scale(ringR));
+                        Vec3 midRib = root.add(radial.scale(0.18)).add(0, 1.25 * rise, 0);
+                        Vec3 tipRib = root.subtract(radial.scale(0.55)).add(0, 2.45 * rise, 0);
+                        matteBoneStake(g, root, midRib.subtract(root), 1.30 * rise, 0.24, ivory, boneShadow, a);
+                        matteBoneStake(g, midRib, tipRib.subtract(midRib), 1.28 * rise, 0.18, ivory, boneShadow, a);
+                    }
+                    // Central 0.65m jagged vertebral spine pillar!
+                    matteBoneStake(g, floor, new Vec3(0.05, 1.0, 0.02), 2.95 * rise, 0.34, ivory, boneShadow, a);
+                    for (int v = 1; v <= 3; v++) {
+                        Vec3 vert = floor.add(0, 0.65 * v * rise, 0);
+                        g.line(vert.subtract(side.scale(0.32)), vert.add(side.scale(0.32)), 0.08, tint(ivory, a * 0.94));
+                    }
+                    crystal(g, floor.add(0, 1.6 * rise, 0), 0.22, 0.45, soul, a * 0.65, 2);
                 }
             }
         }

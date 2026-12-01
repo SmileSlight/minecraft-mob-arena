@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'dev.mobarena'
-version = '0.10.0-alpha.7'
+version = '0.10.0-alpha.8'
 
 sourceSets.main.java.srcDirs += [
     '../mob-combat-api/src/main/java',

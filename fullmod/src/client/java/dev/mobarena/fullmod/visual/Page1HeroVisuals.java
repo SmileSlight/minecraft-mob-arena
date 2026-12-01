@@ -21,13 +21,36 @@ final class Page1HeroVisuals {
         var client = net.minecraft.client.Minecraft.getInstance();
         for (var entry : dev.mobarena.fullmod.client.HeroAppearance.all().entrySet()) {
             String hero = entry.getValue();
-            if (!hero.equals("blaze") && !hero.equals("mutant_zombie")) continue;
+            if (!hero.equals("blaze") && !hero.equals("mutant_zombie")
+                    && !hero.equals("drowned") && !hero.equals("zombified_piglin")) continue;
             Entity entity = world.getEntity(entry.getKey());
             if (!(entity instanceof net.minecraft.world.entity.LivingEntity living) || !living.isAlive()
                     || living.isSpectator() || living.isInvisible()
                     || !dev.mobarena.fullmod.client.CombatVisibility.entity(client, living)) continue;
             Vec3 pos = living.getPosition(partial);
             if (pos.distanceToSqr(g.eye) > 48 * 48 || g.quads.size() >= g.limit) continue;
+            if (hero.equals("drowned")) {
+                if (living.isInWater() || SkeletonVisuals.hasStatus(living.getId(), "drowned_tide_haste_v6")
+                        || SkeletonVisuals.hasStatus(living.getId(), "haste")) {
+                    shockRing(g, pos.add(0, 0.08, 0), 0.72, 0.10, 0xE6FFFF, 0x1CE8FF, 0.68, 16);
+                    double bLift = ((ageTicks * 0.07 + (living.getId() & 3) * 0.25) % 1.0) * 1.15 + 0.15;
+                    crystal(g, pos.add(Math.cos(ageTicks * 0.2) * 0.32, bLift, Math.sin(ageTicks * 0.2) * 0.32),
+                            0.07, 0.09, 0x58FFB2, 0.78, 2);
+                }
+                continue;
+            }
+            if (hero.equals("zombified_piglin")) {
+                if (living.getDeltaMovement().horizontalDistanceSqr() > 0.004 && SkeletonVisuals.hasStatus(living.getId(), "haste")) {
+                    Vec3 v = living.getDeltaMovement().multiply(1, 0, 1);
+                    Vec3 back = v.lengthSqr() > 1.0e-5 ? v.normalize().scale(-1.0) : new Vec3(0, 0, -1);
+                    Vec3 lat = rightOf(back);
+                    for (int s : new int[]{-1, 1}) {
+                        Vec3 p0 = pos.add(lat.scale(s * 0.34)).add(0, 0.72 + (s > 0 ? 0.18 : 0.0), 0);
+                        g.line(p0, p0.add(back.scale(0.95)), 0.048, tint(s > 0 ? 0xF5B82E : 0xE83238, 0.76));
+                    }
+                }
+                continue;
+            }
             if (hero.equals("blaze")) {
                 boolean moving = living.getDeltaMovement().horizontalDistanceSqr() > 0.0025;
                 double pulse = .78 + .22 * Math.sin(ageTicks * .22);
@@ -508,80 +531,134 @@ final class Page1HeroVisuals {
 
     private static void drawDrowned(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
                                     Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a, float partial) {
-        int aqua = 0x1CE8FF, deep = 0x0B4F6C, foam = 0xE6FFFF, mint = 0x58FFB2;
+        int aqua = 0x1CE8FF, deep = 0x0B4F6C, abyss = 0x061E2C, foam = 0xE6FFFF, mint = 0x58FFB2, stormViolet = 0x9B5CFF;
         switch (skill) {
-            case "tines" -> { // Sleek hurled 3-prong trident + foaming wake strictly trailing BEHIND tip (ZERO circle, ZERO pre-extended rectangle!)
+            case "tines" -> { // Q (刺潮三叉戟): Hurled 3-prong prismarine trident + V-shaped foaming wake & cyan current ribbons strictly behind tip!
                 double len = ClientRoster.number(area, "length", 10.5);
                 double halfW = ClientRoster.number(area, "radius", .85);
                 double ext = warning ? .12 + .22 * progress : Math.clamp(.14 + .86 * easeOut(Math.min(1, age / 7.0)), 0.14, 1.0);
                 double curLen = len * ext;
-                Vec3 root = floor.add(0, .85, 0);
+                Vec3 root = floor.add(0, .88, 0);
                 Vec3 tip = root.add(fwd.scale(curLen));
-                // Tapered foaming ocean wake trailing strictly behind the trident (never ahead of it!)
                 if (curLen > 0.6) {
                     Vec3 wakeStart = floor.add(0, 0.04, 0);
                     Vec3 wakeEnd = floor.add(fwd.scale(curLen)).add(0, 0.04, 0);
                     Vec3 wakeMid = floor.add(fwd.scale(curLen * 0.78)).add(0, 0.04, 0);
-                    g.lolSurface(wakeStart.subtract(side.scale(halfW * 0.45)), wakeStart.add(side.scale(halfW * 0.45)),
-                            wakeMid.add(side.scale(halfW * 0.85)), wakeMid.subtract(side.scale(halfW * 0.85)),
+                    g.lolSurface(wakeStart.subtract(side.scale(halfW * 0.42)), wakeStart.add(side.scale(halfW * 0.42)),
+                            wakeMid.add(side.scale(halfW * 0.88)), wakeMid.subtract(side.scale(halfW * 0.88)),
                             0f, 0f, 1f, 0.78f, tint(aqua, a * 0.78), 2);
-                    g.lolSurface(wakeMid.subtract(side.scale(halfW * 0.85)), wakeMid.add(side.scale(halfW * 0.85)),
-                            wakeEnd, wakeEnd, 0f, 0.78f, 1f, 0.999f, tint(foam, a * 0.85), 2);
+                    g.lolSurface(wakeMid.subtract(side.scale(halfW * 0.88)), wakeMid.add(side.scale(halfW * 0.88)),
+                            wakeEnd, wakeEnd, 0f, 0.78f, 1f, 0.999f, tint(foam, a * 0.88), 2);
+                    // V-shaped seafoam chevrons trailing strictly behind trident tip!
+                    for (int s : new int[]{-1, 1}) {
+                        Vec3 wing = tip.subtract(fwd.scale(Math.min(curLen * 0.55, 2.2))).add(side.scale(s * halfW * 0.82)).add(0, -0.45, 0);
+                        g.line(tip, wing, 0.065, tint(foam, a * 0.90));
+                    }
                 }
-                // Crisp flying 3-prong trident (ZERO attached circle!)
                 Vec3 shaftTail = tip.subtract(fwd.scale(Math.min(curLen, 2.8)));
                 spear(g, shaftTail, tip.add(fwd.scale(.62)), 1.9, deep, 0x0F9BB5, aqua, foam, a);
                 for (int s : new int[]{-1, 1}) {
                     Vec3 shoulder = tip.subtract(fwd.scale(0.95)).add(side.scale(s * .58));
-                    g.line(tip.subtract(fwd.scale(0.95)), shoulder, .07, tint(0xFFE07A, a));
-                    spear(g, shoulder, tip.add(side.scale(s * .62)).add(fwd.scale(.18)), 1.2, deep, aqua, 0xFFE07A, foam, a);
+                    g.line(tip.subtract(fwd.scale(0.95)), shoulder, .07, tint(aqua, a));
+                    spear(g, shoulder, tip.add(side.scale(s * .62)).add(fwd.scale(.18)), 1.2, deep, aqua, mint, foam, a);
                 }
             }
-            case "drowned_tide_v6" -> { // 4s shimmering turquoise tide pool zone
-                double r = ClientRoster.number(area, "radius", 2.5);
-                shockRing(g, floor.add(0, .06, 0), r, .22, foam, aqua, a * .85, 26);
-                shockRing(g, floor.add(0, .08, 0), r * (.25 + .75 * ((age * .07) % 1.0)), .16, mint, aqua, a * .72, 22);
+            case "drowned_tide_v6" -> {
+                // Passive (潮涌潜流): Organic swirling deep-sea bioluminescent vortex & seafoam tendrils (ZERO harsh geometric circle!)
+                double r = ClientRoster.number(area, "radius", 2.8);
+                for (int arm = 0; arm < 5 && g.quads.size() < g.limit; arm++) {
+                    double baseAng = arm * (Math.PI * 2.0 / 5.0) + age * 0.085;
+                    Vec3 prev = null;
+                    for (int s = 0; s <= 6; s++) {
+                        double f = s / 6.0;
+                        double rad = r * (0.14 + 0.84 * f) * (0.90 + 0.10 * Math.sin(age * 0.16 + arm + s));
+                        double ang = baseAng - f * 1.65;
+                        Vec3 pt = floor.add(Math.cos(ang) * rad, 0.04 + 0.02 * (1.0 - f), Math.sin(ang) * rad);
+                        if (prev != null) {
+                            int col = f > 0.72 ? foam : (arm % 2 == 0 ? aqua : mint);
+                            g.line(prev, pt, (0.15 - 0.08 * f), tint(col, a * (0.82 - 0.42 * f)));
+                        }
+                        prev = pt;
+                    }
+                }
+                // Rising bioluminescent mana bubbles
+                for (int b = 0; b < 4 && g.quads.size() < g.limit; b++) {
+                    double bt = (age * 0.06 + b * 0.25) % 1.0;
+                    double bang = b * 1.57 + age * 0.05;
+                    double brad = r * (0.28 + 0.42 * ((b & 1) == 0 ? 1 : 0.6));
+                    Vec3 bubble = floor.add(Math.cos(bang) * brad, 0.08 + 0.95 * bt, Math.sin(bang) * brad);
+                    crystal(g, bubble, 0.075, 0.075, b % 2 == 0 ? aqua : foam, a * (0.85 - 0.65 * bt), 2);
+                }
             }
-            case "riptide" -> { // Surging curling 3D ocean wave crest carrying Drowned forward (matches skill icon!)
-                oceanWaveCrest(g, floor, fwd, side, age, deep, aqua, foam, a);
-                shockRing(g, floor.add(0, .08, 0), 1.7, .22, foam, aqua, a * .88, 22);
+            case "riptide" -> { // W (激流旋刺): Horizontal corkscrew water-tornado with twin spiraling cyan water ribbons & foam wake!
+                Vec3 liveCenter = actor != null ? actor.getPosition(partial).add(0, 0.92, 0) : floor.add(0, 0.92, 0);
+                Vec3 up = new Vec3(0, 1, 0);
+                for (int h = 0; h < 2 && g.quads.size() < g.limit; h++) {
+                    double phaseOff = h * Math.PI + age * 0.95;
+                    Vec3 prev = null;
+                    for (int s = 0; s <= 8; s++) {
+                        double f = s / 8.0; // 0 = ahead tip, 1 = trailing wake
+                        double zOff = 1.15 - f * 2.85;
+                        double coneR = 0.16 + 0.68 * Math.sin(f * Math.PI * 0.85);
+                        double theta = phaseOff + f * 4.6;
+                        Vec3 pt = liveCenter.add(fwd.scale(zOff))
+                                .add(side.scale(Math.cos(theta) * coneR))
+                                .add(up.scale(Math.sin(theta) * coneR * 0.78));
+                        if (prev != null) {
+                            g.line(prev, pt, 0.12 * (1.05 - 0.45 * f), tint(h == 0 ? aqua : foam, a * (0.94 - 0.35 * f)));
+                        }
+                        prev = pt;
+                    }
+                }
+                oceanWaveCrest(g, floor, fwd, side, age, deep, aqua, foam, a * 0.88);
             }
-            case "shore" -> { // Expanding seafoam + PROMINENT glowing faceted emerald sea-gem from skill icon!
+            case "shore" -> { // E (渊潮护身): 3.8m seafoam knockback wave + abyssal dark-cyan CC-immune black-water dome & emerald droplets!
                 double r = ClientRoster.number(area, "radius", 3.8);
                 double wave = easeOut(Math.min(1, age / 6.0));
                 shockRing(g, floor.add(0, .10, 0), .6 + (r - .6) * wave, .38, foam, aqua, a, 32);
-                shockRing(g, floor.add(0, .14, 0), .4 + (r * .75) * wave, .24, 0x18E878, aqua, a * .92, 26);
-                hexDome(g, floor, 1.35, 1.85, 6, age * .24, aqua, 0x52FFA6, a * .85);
-                // Prominent floating emerald gem rising above Drowned's shield core!
-                double gemY = 1.65 + 0.55 * wave + Math.sin(age * 0.35) * 0.12;
-                emeraldSeaGem(g, floor.add(0, gemY, 0), 0.48, 1.05, age, a);
-                shockRing(g, floor.add(0, gemY, 0), 0.85, .10, 0xD6FFE8, 0x18E878, a * .88, 18);
+                shockRing(g, floor.add(0, .14, 0), .4 + (r * .75) * wave, .24, abyss, aqua, a * .92, 26);
+                hexDome(g, floor, 1.28, 1.82, 6, age * .22, abyss, aqua, a * .90);
+                double gemY = 1.62 + 0.48 * wave + Math.sin(age * 0.35) * 0.10;
+                emeraldSeaGem(g, floor.add(0, gemY, 0), 0.42, 0.95, age, a);
             }
-            case "surge" -> { // Overhead channel charge -> hurled trident onto target -> sky lightning + dissolving shards!
-                Vec3 casterPos = actor != null ? actor.getPosition(partial) : floor.subtract(fwd.scale(5));
+            case "surge" -> { // R (海神雷暴): Overhead dark storm-cloud vortex above raised WeaponTip striking cyan-violet chain lightning!
+                Vec3 tipPos = actor != null
+                        ? java.util.Objects.requireNonNullElse(
+                                dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(actor.getId(),
+                                        dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_TIP, partial),
+                                actor.getPosition(partial).add(0, 2.35, 0))
+                        : floor.subtract(fwd.scale(4.5)).add(0, 2.35, 0);
+                Vec3 cloudCenter = tipPos.add(0, 1.35, 0);
+                // Swirling dark abyssal storm-cloud vortex overhead!
+                for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+                    double ang = i * Math.PI / 3.0 + age * 0.16;
+                    Vec3 puff = cloudCenter.add(Math.cos(ang) * 0.88, 0.12 * (i % 2), Math.sin(ang) * 0.88);
+                    crystal(g, puff, 0.56, 0.34, i % 2 == 0 ? 0x141C2A : abyss, a * 0.78, 0);
+                }
+                bolt(g, cloudCenter, tipPos, 4, 0.18, 0.055, aqua, foam, a * 0.95, age * 1.6);
                 if (warning) {
-                    // Crackling storm lightning converging into Drowned's overhead raised trident!
-                    Vec3 overhead = casterPos.add(0, 2.55, 0);
-                    shockRing(g, casterPos.add(0, .12, 0), 2.1, .22, foam, aqua, a * .9, 24);
-                    shockRing(g, floor.add(0, .12, 0), 2.4 * Math.max(.2, progress), .22, foam, aqua, a * .9, 24);
-                    bolt(g, overhead.add(0, 3.2, 0), overhead, 5, .28, .065, aqua, foam, a * .95, age * 1.4);
-                    thrownTrident(g, overhead.add(0, .2, 0), overhead.add(fwd.scale(1.6)), 0.0, 0.0, a);
+                    shockRing(g, floor.add(0, .12, 0), 2.2 * Math.max(.2, progress), .18, aqua, stormViolet, a * .88, 24);
                     return;
                 }
-                double flightFrac = Math.clamp(age / 4.2, 0, 1);
-                double dissolve = Math.clamp((age - 4.2) / 9.0, 0, 1);
-                Vec3 handStart = casterPos.add(0, 2.1, 0);
-                Vec3 targetBody = floor.add(0, 1.05, 0);
-                thrownTrident(g, handStart, targetBody, flightFrac, dissolve, a);
-                if (flightFrac >= 0.85) {
-                    // Sky lightning strike upon trident impact!
-                    bolt(g, floor.add(0, 7.5, 0), floor, 7, .42, .105, aqua, 0xFFFFFF, a, age * 1.5);
-                    shockRing(g, floor.add(0, .14, 0), 2.8 * easeOut(Math.min(1, (age - 3.5) / 5.0)), .34, foam, aqua, a, 28);
-                    // Regenerating spectral trident shimmer back in Drowned's hand!
-                    if (actor != null && dissolve > 0.25) {
-                        double regen = Math.min(1, (dissolve - 0.25) / 0.55);
-                        Vec3 regenPos = casterPos.add(0, 1.35, 0).add(fwd.scale(.45));
-                        crystal(g, regenPos, .18 * regen, .45 * regen, aqua, a * (1 - regen * .5), 2);
+                // Primary sky-lightning strike onto primary target + zigzag chain-bounce across up to 3 nearby enemies!
+                Vec3 strikeTarget = floor.add(0, 1.05, 0);
+                bolt(g, cloudCenter, strikeTarget, 7, .40, .105, aqua, 0xFFFFFF, a, age * 1.5);
+                bolt(g, cloudCenter.add(0.15, 0, -0.15), strikeTarget, 6, .32, .065, stormViolet, aqua, a * 0.88, age * 1.5 + 2.3);
+                shockRing(g, floor.add(0, .12, 0), 2.1 * easeOut(Math.min(1, age / 5.0)), .26, foam, aqua, a * 0.92, 24);
+                var level = net.minecraft.client.Minecraft.getInstance().level;
+                if (level != null && actor != null) {
+                    Vec3 prevChain = strikeTarget;
+                    int bounces = 0;
+                    for (Entity raw : level.getEntities(actor, new net.minecraft.world.phys.AABB(floor, floor).inflate(6.0))) {
+                        if (!(raw instanceof net.minecraft.world.entity.LivingEntity enemy) || enemy == actor
+                                || !enemy.isAlive() || enemy.isSpectator()
+                                || enemy instanceof net.minecraft.world.entity.decoration.ArmorStand
+                                || actor.isAlliedTo(enemy)) continue;
+                        Vec3 nextPt = enemy.getPosition(partial).add(0, Math.max(0.8, enemy.getBbHeight() * 0.58), 0);
+                        if (nextPt.distanceToSqr(prevChain) < 0.65 * 0.65 || nextPt.distanceToSqr(prevChain) > 6.5 * 6.5) continue;
+                        bolt(g, prevChain, nextPt, 5, 0.28, 0.072, aqua, stormViolet, a * 0.92, age * 1.7 + bounces * 3.1);
+                        prevChain = nextPt;
+                        if (++bounces >= 2) break;
                     }
                 }
             }

@@ -117,7 +117,8 @@
     "surface_2": "mobarena:item/weapon_surface/spruce_planks",
     "surface_3": "mobarena:item/weapon_surface/quartz_block_side",
     "ink": "mobarena:item/weapon/skeleton/charged_attack",
-    "particle": "mobarena:item/weapon_surface/bone_block_side"
+    "particle": "mobarena:item/weapon_surface/bone_block_side",
+    "soul_glow": "mobarena:item/weapon/skeleton/soul_glow"
   },
   "elements": [
     {
@@ -775,7 +776,9 @@
         ],
         "axis": "z",
         "angle": 22.5
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -920,7 +923,9 @@
         ],
         "axis": "z",
         "angle": -22.5
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -1056,7 +1061,9 @@
             16
           ]
         }
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -1210,7 +1217,9 @@
         ],
         "axis": "z",
         "angle": -22.5
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [

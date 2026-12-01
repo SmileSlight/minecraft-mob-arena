@@ -1,14 +1,14 @@
 # MobArena 跨 Agent 交接
 
-更新于 2026-12-01。本项目把 Minecraft 生物做成可操作的 MOBA 英雄。当前开发的是 **Minecraft Java 1.21.11 的双端 Fabric 模组**。最新已验收试玩产物为 **`0.10.0-alpha.7`**（已同时推送至 `codex/v7-arena-geometry` 并合入 `main`）：已完成全引擎分层 60Hz 底座、纯自研多关节骨骼与 L1–L5 分层动画系统、通用持续锁敌普攻、友方假身零碰撞体积及 **P0 三位标杆英雄（凋零骷髅、流浪者、蜘蛛）** 全链路实机验收；当前正处于 **P1 剩余 30 位英雄参考图审阅阶段**（Batch 1 共 6 位英雄 24 张 `T1~T4` 统一版式参考图已写入总册待审）。[0.10.0 架构与状态](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [剩余 30 英雄参考总册（Batch 1）](design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) · [最新进度说明](progress.zh-CN.md)
+更新于 2026-12-01。本项目把 Minecraft 生物做成可操作的 MOBA 英雄。当前开发的是 **Minecraft Java 1.21.11 的双端 Fabric 模组**。最新候选试玩产物为 **`0.10.0-alpha.8`**：在 `0.10.0-alpha.7`（全引擎分层 60Hz 底座 + P0 凋零骷髅/流浪者/蜘蛛三标杆实机验收通过）基础上，已按用户审阅确认的 Batch 1 参考总册 **1:1 完成第 1 批全部 6 位人形英雄（骷髅、僵尸、溺尸、僵尸猪灵、末影人、掠夺者）的模型自发光、17 骨骨骼步态、39 段动作 Clip、施法指示器与被动+QWER 五段特效实装**，双端编译、`validateCatalog` 与打包通过，待用户进服实机试玩验收后再推进 Batch 2 参考图。[0.10.0 架构与状态](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [剩余 30 英雄参考总册（Batch 1 已实装）](design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) · [最新进度说明](progress.zh-CN.md)
 
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
-| 源码仓库与开发分支 | `SmileSlight/minecraft-mob-arena`。`0.10.0-alpha.7` 与 Batch 1 参考总册已同时推送到 `codex/v7-arena-geometry` 并合入 `main`。[打开 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
-| 试玩版本 | **`0.10.0-alpha.7`**（全引擎分层 60Hz，`16.67ms/tick`），网络协议 v8，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。双端安装同版 JAR。[构建配置](../fullmod/build.gradle) |
-| 最近功能提交 | `0.10.0-alpha.7`：60Hz 引擎与步相补偿、17 骨人形与 L1–L5 分层动画器、P0 三英雄模型/自发光/步态/特效复刻、近战与远程持续锁敌普攻、蜘蛛友方假身零碰撞，以及剩余 30 英雄统一参考总册（Batch 1）。 |
-| 实际内容量 | **33 位可选英雄、195 条技能记录、92 个状态**。P0（凋零骷髅、流浪者、蜘蛛）已完成 v10 标准改造并通过实机验收；其余 30 位英雄按 5 批 × 6 位遵循「先审参考图定稿 → 再逐批实装测试」推进。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
-| 可直接交给试玩者 | [双端模组 JAR (0.10.0-alpha.7)](../fullmod/dist/mobarena-0.10.0-alpha.7.jar) · [客户端整合包 MRPACK (0.10.0-alpha.7)](../fullmod/dist/MobArena-Fabric-0.10.0-alpha.7.mrpack) · [30 英雄参考总册](design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) |
+| 源码仓库与开发分支 | `SmileSlight/minecraft-mob-arena`（`main` 与 `codex/v7-arena-geometry`）。[打开 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
+| 试玩版本 | **`0.10.0-alpha.8`**（全引擎分层 60Hz，`16.67ms/tick`），网络协议 v8，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。双端安装同版 JAR。[构建配置](../fullmod/build.gradle) |
+| 最近功能进展 | `0.10.0-alpha.8`：P1 Batch 1 六位人形英雄（`skeleton` / `zombie` / `drowned` / `zombified_piglin` / `enderman` / `pillager`）全链路骨骼、自发光、60Hz 步态、指示器与特效 1:1 实装（含掠夺者 Q 仅终点爆炸、末影人双视角幻影与友方零碰撞、僵尸猪灵 E 锁双腕）。 |
+| 实际内容量 | **33 位可选英雄、195 条技能记录、92 个状态**。P0（3 位）已验收通过，P1 Batch 1（6 位）已实装待试玩验收；剩余 Batch 2–5（24 位）严格遵循「确认一批 → 实装测试一批」推进。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
+| 可直接交给试玩者 | [双端模组 JAR (0.10.0-alpha.8)](../fullmod/dist/mobarena-0.10.0-alpha.8.jar) · [客户端整合包 MRPACK (0.10.0-alpha.8)](../fullmod/dist/MobArena-Fabric-0.10.0-alpha.8.mrpack) · [30 英雄参考总册](design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) |
 
 ## 最近交给用户验收的内容
 

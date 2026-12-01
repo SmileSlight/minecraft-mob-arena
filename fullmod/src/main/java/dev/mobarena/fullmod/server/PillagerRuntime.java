@@ -354,12 +354,14 @@ public final class PillagerRuntime implements AutoCloseable {
         finishVisual(missile, at, now);
         switch (missile.kind) {
             case POWDER -> {
-                var trail = obj(obj(obj(combat.hero, "skills"), "powder_bolt"), "powderTrail");
-                int serial = ArenaServer.nextCueSerial(), delay = EngineClock.legacyTicksToEngine(integer(trail, wall ? "wallDelayTicks" : "delayTicks", wall ? 3 : 12));
-                powderBlasts.add(new PowderBlast(serial, missile.serial, missile.rank, missile.origin, at, missile.direction, missile.surface,
-                        now, now + delay, missile.checkedSpells, missile.blockedSpells));
-                region("powder_bolt", serial, Wire.REGION_START, missile.origin, missile.direction, now, delay + EngineClock.legacyTicksToEngine(12), 0,
-                        missile.rank | Wire.REGION_DRAGGED, 1, null, (float)missile.origin.distanceTo(at));
+                var skill = obj(obj(combat.hero, "skills"), "powder_bolt");
+                var trail = obj(skill, "powderTrail");
+                double blastRadius = num(trail, "blastRadius", 2);
+                for (var target : area(at, blastRadius, missile.surface))
+                    if (spellAllowed(target, missile.checkedSpells, missile.blockedSpells))
+                        ArenaServer.damage(owner, target, magnitude("powder_bolt", obj(trail, "damage"), missile.rank, target), "physical", false, "powder_bolt");
+                ArenaServer.cue(owner, "powder_bolt", Wire.CUE_CAST, ArenaServer.nextCueSerial(), at, missile.direction,
+                        EngineClock.legacyTicksToEngine(12), missile.rank | Wire.CUE_TERMINAL | Wire.CUE_EMPOWERED);
             }
             case FINALE -> {
                 var finale = obj(config, "finale");

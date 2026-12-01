@@ -2,7 +2,7 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.10.0-alpha.7（已合入 `main`）。** 已完成**全引擎分层 60Hz（`16.67ms`）底座、纯自研多关节骨骼与 L1–L5 分层动画控制器、动态武器刀光、通用持续锁敌普攻、友方假身零碰撞体积**，以及 **P0 三位标杆英雄（凋零骷髅、流浪者、蜘蛛）** 的模型自发光、对标 LOL 步态与 QWER 特效全链路实机验收；同时已产出**剩余 30 位英雄复刻参考总册（第 1 批 6 位英雄共 24 张 `T1~T4` 统一版式超清参考图）**。[0.10.0 架构与 P0 验收](docs/design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [剩余 30 英雄参考总册（Batch 1）](docs/design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) · [最新进度](docs/progress.zh-CN.md) · [跨端交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.10.0-alpha.7.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.10.0-alpha.7.mrpack)
+**当前试玩包为 Fabric 0.10.0-alpha.8。** 在 `0.10.0-alpha.7`（全引擎分层 60Hz 底座 + P0 凋零骷髅/流浪者/蜘蛛三标杆验收通过）基础上，已完成 **P1 第 1 批全部 6 位人形英雄（骷髅、僵尸、溺尸、僵尸猪灵、末影人、掠夺者）** 的 17 骨多关节骨骼、全亮自发光贴图与升级武器模型、对标 LOL 的四态待机与 60Hz 八向步态、39 段 L3/L4 骨骼动画 Clip、精确施法指示器及被动+QWER 全五段特效 1:1 实装（含掠夺者 Q 仅终点爆炸、末影人双视角幻影与友方零碰撞、僵尸猪灵 E 左臂出链与目标双手腕铐），待进服试玩验收。[0.10.0 架构与 P0 验收](docs/design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [剩余 30 英雄参考总册（Batch 1 已实装）](docs/design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) · [最新进度](docs/progress.zh-CN.md) · [跨端交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.10.0-alpha.8.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.10.0-alpha.8.mrpack)
 
 上一里程碑为 Fabric 0.9.0-alpha.6 / alpha.7。 英雄名册前两页及全名册的施法、预警、命中和收招已按技能类别重新编排。[逐招试玩与工程交接](docs/acceptance/v9/two-roster-pages/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack)
 

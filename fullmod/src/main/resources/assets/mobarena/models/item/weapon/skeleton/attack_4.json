@@ -123,7 +123,8 @@
   },
   "textures": {
     "surface": "mobarena:item/weapon/skeleton/marrow",
-    "particle": "#surface"
+    "particle": "#surface",
+    "soul_glow": "mobarena:item/weapon/skeleton/soul_glow"
   },
   "elements": [
     {
@@ -962,7 +963,9 @@
         ],
         "axis": "x",
         "angle": 10.46
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -1116,7 +1119,9 @@
         ],
         "axis": "x",
         "angle": 39.226
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -1353,7 +1358,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -1362,7 +1367,7 @@
           ]
         },
         "up": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -1371,7 +1376,7 @@
           ]
         },
         "north": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -1380,7 +1385,7 @@
           ]
         },
         "south": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -1389,7 +1394,7 @@
           ]
         },
         "west": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -1398,7 +1403,7 @@
           ]
         },
         "east": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -1415,7 +1420,9 @@
         ],
         "axis": "x",
         "angle": -172.147
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -1800,7 +1807,9 @@
         ],
         "axis": "x",
         "angle": 169.54
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -1954,7 +1963,9 @@
         ],
         "axis": "x",
         "angle": 140.774
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [
@@ -2191,7 +2202,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -2200,7 +2211,7 @@
           ]
         },
         "up": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -2209,7 +2220,7 @@
           ]
         },
         "north": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -2218,7 +2229,7 @@
           ]
         },
         "south": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -2227,7 +2238,7 @@
           ]
         },
         "west": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -2236,7 +2247,7 @@
           ]
         },
         "east": {
-          "texture": "#surface",
+          "texture": "#soul_glow",
           "uv": [
             8,
             8,
@@ -2253,7 +2264,9 @@
         ],
         "axis": "x",
         "angle": -6.971
-      }
+      },
+      "light_emission": 15,
+      "shade": false
     },
     {
       "from": [

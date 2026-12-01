@@ -371,9 +371,9 @@ final class SkillEnvironmentFx {
             };
             case "drowned" -> switch (skill) {
                 case "riptide" -> Style.FOAM_WAKE;
-                case "shore", "drowned_tide_v6" -> Style.TIDE_POOL;
+                case "shore" -> Style.TIDE_POOL;
                 case "surge" -> Style.STORM_WATER_RING;
-                default -> null; // tines Q wake tracks the flying trident directly without pre-extending!
+                default -> null; // drowned_tide_v6 uses an organic rimless swirling bioluminescent vortex in Page1HeroVisuals!
             };
             case "elder_guardian" -> switch (skill) {
                 case "ray" -> Style.SCALDED_LANE;
@@ -391,8 +391,7 @@ final class SkillEnvironmentFx {
             };
             case "enderman" -> switch (skill) {
                 case "ambush", "hurl" -> Style.ENDER_MARK;
-                case "court" -> Style.VOID_RIFT;
-                default -> null;
+                default -> null; // court R uses a rimless End starfield rift + obsidian monoliths in Page2HeroVisuals!
             };
             case "ghast" -> switch (skill) {
                 case "tear" -> Style.EMBER_TRAIL;
@@ -455,7 +454,7 @@ final class SkillEnvironmentFx {
                 case "fault" -> Style.FAULTLINE_FRACTURE;
                 default -> null;
             };
-            case "skeleton" -> skill.equals("palisade") ? Style.BONE_PALISADE_RING : null;
+            case "skeleton" -> null; // palisade R uses rimless jagged white bone ground-fissures + curved rib-stakes in Page3HeroVisuals!
             case "skeleton_horse_rider" -> switch (skill) {
                 case "sidestep" -> Style.SPECTRAL_CAVALRY_WAKE;
                 default -> null;

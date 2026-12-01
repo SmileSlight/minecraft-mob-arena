@@ -536,7 +536,7 @@ public final class GpuSkillFx {
         }
         if (effect.profile.equals("ribbon") || effect.profile.equals("thrust") || effect.profile.equals("wing")) {
             // DynamicWeaponTrail renders the live blade-locked WeaponBase..WeaponTip ribbon for multi-joint melee heroes!
-            if ("wither_skeleton".equals(effect.hero)) return;
+            if (dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.enabled(effect.hero)) return;
             double swipe = Math.sin(progress * Math.PI);
             double angle = -1.5 + progress * 3.0;
             double reach = Math.min(3.3, effect.length);

@@ -117,6 +117,7 @@
     "surface_2": "mobarena:item/weapon_surface/brown_wool",
     "surface_3": "mobarena:item/weapon_surface/magma",
     "ink": "mobarena:item/weapon/zombified_piglin/attack_3",
-    "particle": "mobarena:item/weapon_surface/gold_block"
+    "particle": "mobarena:item/weapon_surface/gold_block",
+    "molten_rune": "mobarena:item/weapon/zombified_piglin/molten_rune"
   }
 }

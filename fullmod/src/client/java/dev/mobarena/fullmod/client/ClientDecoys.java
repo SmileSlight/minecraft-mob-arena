@@ -118,6 +118,18 @@ public final class ClientDecoys {
         return false;
     }
 
+    /**
+     * Returns true if the local viewer is the decoy's owner, an ally of the owner, or a spectator
+     * (so translucent phantom anchors and tether threads are hidden from enemy players).
+     */
+    public static boolean canViewerSeePhantomAnchor(UUID ownerUuid) {
+        Minecraft client = Minecraft.getInstance();
+        if (world == null || client.player == null || ownerUuid == null) return false;
+        if (client.player.getUUID().equals(ownerUuid) || client.player.isSpectator()) return true;
+        var ownerPlayer = world.getPlayerByUUID(ownerUuid);
+        return ownerPlayer != null && client.player.isAlliedTo(ownerPlayer);
+    }
+
     /** Returns the live interpolated world position of the newest active decoy owned by {@code ownerUuid}, or null. */
     public static Vec3 latestDecoyPosition(UUID ownerUuid, float partial) {
         if (world == null || ownerUuid == null || ENTRIES.isEmpty()) return null;
@@ -162,6 +174,17 @@ public final class ClientDecoys {
                     world.addParticle(net.minecraft.core.particles.ParticleTypes.CLOUD,
                             p.x + Math.cos(ang) * 0.35, p.y + 0.35 + (i % 4) * 0.16, p.z + Math.sin(ang) * 0.35,
                             Math.cos(ang) * spd, 0.045, Math.sin(ang) * spd);
+                }
+            } else if (world != null && "enderman".equals(prior.lease.appearance().hero())) {
+                Vec3 p = prior.posInit ? prior.currPos : new Vec3(prior.lease.appearance().x(), prior.lease.appearance().y(), prior.lease.appearance().z());
+                for (int i = 0; i < 22; i++) {
+                    double ang = i * (Math.PI * 2.0 / 22.0);
+                    double spd = 0.07 + (i % 3) * 0.04;
+                    world.addParticle(i % 2 == 0
+                                    ? net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL
+                                    : net.minecraft.core.particles.ParticleTypes.PORTAL,
+                            p.x + Math.cos(ang) * 0.32, p.y + 0.45 + (i % 5) * 0.34, p.z + Math.sin(ang) * 0.32,
+                            Math.cos(ang) * spd, 0.04, Math.sin(ang) * spd);
                 }
             }
             ENTRIES.remove(lease.subject());
@@ -247,11 +270,22 @@ public final class ClientDecoys {
                 float stride = Mth.lerp(partial, entry.prevWalkPos, entry.walkPos);
                 float speed = Mth.lerp(partial, entry.prevWalkSpeed, entry.walkSpeed);
                 UUID ownerId = entry.lease.appearance().profile().id();
-                var ownerPlayer = world.getPlayerByUUID(ownerId);
-                boolean phantomHusk = client.player.getUUID().equals(ownerId)
-                        || client.player.isSpectator()
-                        || (ownerPlayer != null && client.player.isAlliedTo(ownerPlayer));
+                boolean phantomHusk = canViewerSeePhantomAnchor(ownerId);
                 if (DefaultCostumes.submitMonsterDecoy(context, hero, target.getId(), position,
+                        bodyYaw, headPitch, headYaw, age, stride, speed, phantomHusk)) {
+                    continue;
+                }
+            }
+            if (dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.enabled(hero) && target instanceof LivingEntity living) {
+                float bodyYaw = Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot);
+                float headYaw = Mth.wrapDegrees(Mth.rotLerp(partial, living.yHeadRotO, living.yHeadRot) - bodyYaw);
+                float headPitch = Mth.rotLerp(partial, living.xRotO, living.getXRot());
+                float age = living.tickCount + partial;
+                float stride = Mth.lerp(partial, entry.prevWalkPos, entry.walkPos);
+                float speed = Mth.lerp(partial, entry.prevWalkSpeed, entry.walkSpeed);
+                UUID ownerId = entry.lease.appearance().profile().id();
+                boolean phantomHusk = canViewerSeePhantomAnchor(ownerId);
+                if (DefaultCostumes.submitHumanoidDecoy(context, hero, target.getId(), position, living.getScale(),
                         bodyYaw, headPitch, headYaw, age, stride, speed, phantomHusk)) {
                     continue;
                 }

@@ -121,6 +121,10 @@ public final class DefaultCostumes {
     private static final String MOUNT_PREFIX = "mount/";
     private static final Identifier HIT_FLASH_TEXTURE = Identifier.fromNamespaceAndPath("mobarena",
             "textures/entity/costume/hit_flash_white.png");
+    private static final java.util.Set<String> EMISSIVE_STYLES = java.util.Set.of(
+            "wither_skeleton", "stray", "spider",
+            "skeleton", "zombie", "drowned", "zombified_piglin", "enderman", "pillager"
+    );
     private static final JsonObject MANIFEST = readManifest();
     private static final Map<String, Spec> SPECS = new HashMap<>();
     private static final Map<String, ItemOutfit> ITEM_OUTFITS = new HashMap<>();
@@ -142,6 +146,9 @@ public final class DefaultCostumes {
     private static final List<RavagerCompanion> RAVAGER_COMPANIONS = new java.util.ArrayList<>();
     private static final Map<Long, WingmanFlight> PHANTOM_WINGMEN = new java.util.LinkedHashMap<>();
     private static final Map<String, NativeRig> COMPANION_RIGS = new HashMap<>();
+    private static Vec3 endermanPreviewPos;
+    private static float endermanPreviewYaw;
+    private static long endermanPreviewTick = Long.MIN_VALUE;
     private DefaultCostumes() {}
 
     public static void init() {
@@ -156,6 +163,52 @@ public final class DefaultCostumes {
         });
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(DefaultCostumes::renderRavagerCompanions);
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(DefaultCostumes::renderPhantomWingmen);
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(DefaultCostumes::renderEndermanPreviewSilhouette);
+    }
+
+    /** Updates Enderman Q (ambush / frenzy_step) ghostly landing silhouette preview behind the hovered enemy. */
+    public static void setEndermanPreviewSilhouette(Vec3 pos, float yawDeg, long gameTick) {
+        endermanPreviewPos = pos;
+        endermanPreviewYaw = yawDeg;
+        endermanPreviewTick = gameTick;
+    }
+
+    private static void renderEndermanPreviewSilhouette(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context) {
+        if (handModels == null || endermanPreviewPos == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || Math.abs(mc.level.getGameTime() - endermanPreviewTick) > 2) {
+            endermanPreviewPos = null;
+            return;
+        }
+        Spec spec = spec("enderman");
+        if (spec == null || !spec.species.startsWith(ARMOR_PREFIX)) return;
+        Vec3 cam = context.worldState().cameraRenderState.pos;
+        if (endermanPreviewPos.distanceToSqr(cam) > 64 * 64) return;
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float age = mc.player.tickCount + partial;
+        BoneState rest = new BoneState(PartPose.ZERO, PartPose.ZERO);
+        Frame frame = new Frame(age, 0.0F, 0.0F, 8.0F, 0.0F, BonePose.REST,
+                rest, rest, rest, rest, rest, rest, null, false, -1, MountedRiderMotion.View.REST);
+        var poses = context.matrices();
+        var collector = context.commandQueue();
+        poses.pushPose();
+        poses.translate(endermanPreviewPos.x - cam.x, endermanPreviewPos.y - cam.y, endermanPreviewPos.z - cam.z);
+        poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - endermanPreviewYaw));
+        float avatarScale = 15.0F / 16.0F;
+        poses.scale(-avatarScale, -avatarScale, avatarScale);
+        poses.translate(0.0F, -1.501F, 0.0F);
+        poses.translate(0.0F, 1.5F - spec.lift, 0.0F);
+        poses.scale(spec.scale, spec.scale, spec.scale);
+        poses.translate(0.0F, -spec.anchor / 16.0F, 0.0F);
+        NativeRig rig = COMPANION_RIGS.computeIfAbsent(spec.species, id -> new NativeRig(template(handModels, id)));
+        collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
+                0xF000F0, OverlayTexture.NO_OVERLAY, 0x62D868FF, null, 0, null);
+        collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(spec.texture),
+                0xF000F0, OverlayTexture.NO_OVERLAY, 0x58F2B8FF, null, 0, null);
+        Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena", "textures/entity/costume/enderman_emissive.png");
+        collector.submitModel(rig, frame, poses, RenderTypes.eyes(emissiveTex),
+                0xF000F0, OverlayTexture.NO_OVERLAY, 0xB8FFBAFF, null, 0, null);
+        poses.popPose();
     }
 
     /** Spawns a client-side companion ravager identical to the player ravager model for Ravager 4 (呼朋唤友). */
@@ -273,6 +326,69 @@ public final class DefaultCostumes {
                 collector.submitModel(piece, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
                         0xF000F0, OverlayTexture.NO_OVERLAY, flash, null, 0, null);
             }
+        }
+        poses.popPose();
+        return true;
+    }
+
+    /**
+     * Renders a live, animated 17-bone multi-joint humanoid decoy (e.g. Enderman E {@code afterimage}):
+     * enemies see a 100% solid real costume + emissive glow; owner/allies/spectators see a luminous
+     * translucent violet-crystal phantom anchor.
+     */
+    public static boolean submitHumanoidDecoy(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context,
+                                              String hero, int actorId, Vec3 pos, float entityScale, float bodyYaw,
+                                              float headPitch, float headYaw, float age, float stride, float speed,
+                                              boolean phantomHusk) {
+        if (handModels == null || !dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.enabled(hero)) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return false;
+        Spec spec = spec(hero);
+        if (spec == null || !spec.species.startsWith(ARMOR_PREFIX)) return false;
+        String armorStyle = spec.species.substring(ARMOR_PREFIX.length());
+        float renderYaw = PlayerActions.renderYaw(actorId, bodyYaw);
+        float impactScale = ClientHitFeedback.flashScale(actorId);
+        int flash = ClientHitFeedback.flashColor(actorId);
+        BoneState rest = new BoneState(PartPose.ZERO, PartPose.ZERO);
+        Frame frame = new Frame(age, stride, speed, headPitch, headYaw, BonePose.REST,
+                rest, rest, rest, rest, rest, rest, null, false, actorId, MountedRiderMotion.View.REST);
+        Vec3 cam = context.worldState().cameraRenderState.pos;
+        var poses = context.matrices();
+        var collector = context.commandQueue();
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,
+                net.minecraft.core.BlockPos.containing(pos.add(0, 0.9, 0)));
+        poses.pushPose();
+        poses.translate(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
+        poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - renderYaw));
+        float avatarScale = (15.0F / 16.0F) * entityScale;
+        poses.scale(-avatarScale, -avatarScale, avatarScale);
+        poses.translate(0.0F, -1.501F, 0.0F);
+        poses.translate(0.0F, 1.5F - spec.lift, 0.0F);
+        float visualScale = spec.scale * impactScale;
+        poses.scale(visualScale, visualScale, visualScale);
+        poses.translate(0.0F, -spec.anchor / 16.0F, 0.0F);
+        NativeRig rig = COMPANION_RIGS.computeIfAbsent(spec.species, id -> new NativeRig(template(handModels, id)));
+        if (phantomHusk) {
+            // Owner / ally / spectator ONLY: translucent violet-crystal void anchor!
+            collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
+                    0xF000F0, OverlayTexture.NO_OVERLAY, 0x7AD45EFF, null, 0, null);
+            collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(spec.texture),
+                    0xF000F0, OverlayTexture.NO_OVERLAY, 0x74F2B8FF, null, 0, null);
+        } else {
+            // Enemy view: 100% solid real costume + full-bright emissive rift eyes & chest insignia!
+            collector.submitModel(rig, frame, poses,
+                    spec.translucent ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
+                    light, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+        }
+        if (EMISSIVE_STYLES.contains(armorStyle)) {
+            Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
+                    "textures/entity/costume/" + armorStyle + "_emissive.png");
+            collector.submitModel(rig, frame, poses, RenderTypes.eyes(emissiveTex),
+                    0xF000F0, OverlayTexture.NO_OVERLAY, phantomHusk ? 0xD0FFBAFF : -1, null, 0, null);
+        }
+        if ((flash >>> 24) != 0) {
+            collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
+                    0xF000F0, OverlayTexture.NO_OVERLAY, flash, null, 0, null);
         }
         poses.popPose();
         return true;
@@ -609,6 +725,11 @@ public final class DefaultCostumes {
             return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero), 0.94F, 24, 0.22F,
                     "", null, false, layers);
         }
+        if ("enderman".equals(hero)) {
+            // Tall, lanky void assassin silhouette (~3-block slender presence)
+            return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero), 1.14F, 24, 0,
+                    "", null, false, List.of());
+        }
         List<Layer> layers = mountStyle.isEmpty() ? List.of() : List.of(new Layer(MOUNT_PREFIX + mountStyle,
                 HumanoidCostumes.texture(mountStyle), 1, 24, 0, false, false));
         return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero), 1, 24, 0,
@@ -750,9 +871,8 @@ public final class DefaultCostumes {
                     collector.submitModel(piece, frame, stack,
                             pass.translucent() || friendlyGhost ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
                             pass.emissive() ? 0xF000F0 : light, overlay, bodyTint, null, avatar.outlineColor, null);
-                    // Full-bright emissive glow pass for bright molten/frost/ruby accents (wither_skeleton, stray, spider)!
-                    if (!friendlyGhost && !pass.emissive() && pass.id().isEmpty()
-                            && ("wither_skeleton".equals(style) || "stray".equals(style) || "spider".equals(style))) {
+                    // Full-bright emissive glow pass for bright molten/frost/ruby/abyssal accents!
+                    if (!friendlyGhost && !pass.emissive() && pass.id().isEmpty() && EMISSIVE_STYLES.contains(style)) {
                         Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
                                 "textures/entity/costume/" + style + "_emissive.png");
                         collector.submitModel(piece, frame, stack, RenderTypes.eyes(emissiveTex),
@@ -770,7 +890,7 @@ public final class DefaultCostumes {
                     : RenderTypes.entityCutoutNoCull(spec.texture), light, overlay, bodyTint, null, avatar.outlineColor, null);
             if (!friendlyGhost && spec.species.startsWith(ARMOR_PREFIX)) {
                 String armorStyle = spec.species.substring(ARMOR_PREFIX.length());
-                if ("wither_skeleton".equals(armorStyle) || "stray".equals(armorStyle)) {
+                if (EMISSIVE_STYLES.contains(armorStyle)) {
                     Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
                             "textures/entity/costume/" + armorStyle + "_emissive.png");
                     collector.submitModel(rig, frame, stack, RenderTypes.eyes(emissiveTex),
@@ -1292,14 +1412,20 @@ public final class DefaultCostumes {
                     actorId, style, parts, origin, living.getScale(), renderYaw,
                     rootPose, specScale * impactScale, specAnchor, specLift, nowNanos);
         } else {
-            float tipLen = dev.mobarena.fullmod.client.rig.RigSocketRegistry.DEFAULT_WEAPON_TIP_LENGTH;
+            float tipLen = switch (style) {
+                case "stray", "skeleton" -> 0.85F;
+                case "zombie" -> 0.65F;
+                case "drowned" -> 1.78F;
+                case "zombified_piglin" -> 1.38F;
+                case "enderman" -> 0.82F;
+                case "pillager" -> 0.96F;
+                default -> dev.mobarena.fullmod.client.rig.RigSocketRegistry.DEFAULT_WEAPON_TIP_LENGTH;
+            };
             if ("wither_skeleton".equals(style)) {
                 var av = PlayerActions.actionView(actorId);
                 if (av != null && "wither_skeleton".equals(av.hero()) && "sentence".equals(av.skill())) {
                     tipLen *= (1.0F + 0.78F * Math.clamp(av.weight(), 0.0F, 1.0F));
                 }
-            } else if ("stray".equals(style)) {
-                tipLen = 0.85F;
             }
             dev.mobarena.fullmod.client.rig.RigSocketRegistry.updateHumanoid(
                     actorId, parts, origin, living.getScale(), renderYaw,

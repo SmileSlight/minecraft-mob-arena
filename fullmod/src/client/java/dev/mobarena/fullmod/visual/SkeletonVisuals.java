@@ -424,6 +424,8 @@ public final class SkeletonVisuals {
         final EnumMap<Mesh,ItemStackRenderState> models = new EnumMap<>(Mesh.class);
         final Map<String,ItemStackRenderState> catalogModels = new HashMap<>();
         GroundSkillGuide projection;
+        String previewHero = "";
+        String previewSkillId = "";
         Frame(ClientLevel level, float partial, Vec3 eye) {
             this.level = level;
             this.partial = partial;
@@ -616,11 +618,20 @@ public final class SkeletonVisuals {
                 fan.addProperty("angle",ClientRoster.number(area,"endAngle",110));
                 outline(fan,center.add(direction.scale(length)),direction);
             } else if (shape.equals("line") || shape.equals("box")) {
+                if (projection != null && "zombie".equals(previewHero) && "carrion".equals(previewSkillId)) {
+                    double halfW = ClientRoster.number(area, "width", radius * 2) * 0.5;
+                    projection.rectWaveLane(center, center.add(direction.scale(length)), halfW, direction);
+                    return;
+                }
                 rectangle(center,direction,0,length,shape.equals("box")?ClientRoster.number(area,"width",radius*2)/2:radius);
             } else if (shape.equals("cone")) {
                 double half=Math.toRadians(ClientRoster.number(area,"angle",70)/2), heading=Math.atan2(direction.x,direction.z);
                 if (projection != null) {
-                    projection.cone(center, direction, length, half);
+                    if ("pillager".equals(previewHero) && "curtain_salvo".equals(previewSkillId)) {
+                        projection.artillerySector(center, direction, length, half);
+                    } else {
+                        projection.cone(center, direction, length, half);
+                    }
                     return;
                 }
                 Vec3 previous=center.add(Math.sin(heading-half)*length,0,Math.cos(heading-half)*length);
@@ -695,6 +706,21 @@ public final class SkeletonVisuals {
             String travelImpact = ClientRoster.string(travel, "impact", "");
             String anchor=ClientRoster.string(area,"anchor","fixed");
             boolean cursorLanding = MobaCamera.active() && anchor.equals("ground") && ClientRoster.flag(travel, "targetGround");
+            // Drowned W (riptide) & water-boosted dashes: dynamically extend 4m -> 7m when standing in water or own tide pool!
+            if (!travel.isEmpty() && travel.has("waterDistance")) {
+                String waterAreaSkill = ClientRoster.string(travel, "waterAreaSkill", "");
+                boolean inTide = !waterAreaSkill.isEmpty() && isStandingInSkillRegion(player, previewHero, waterAreaSkill);
+                boolean boosted = player.isInWater() || hasStatus(player.getId(), "drowned_tide_haste_v6") || inTide;
+                double dist = (boosted
+                        ? ClientRoster.number(travel, "waterDistance", 7.0)
+                        : ClientRoster.number(travel, "distance", 4.0)) * SkillValues.movementScale(skill);
+                Vec3 dest = ClientArenaGeometry.previewTravel(player, direction, dist, ClientRoster.number(travel, "arc", 0.2));
+                Vec3 endAnchor = ClientArenaGeometry.groundAnchor(player, dest).add(0, .045, 0);
+                double hitR = ClientRoster.number(area, "radius", 1.5);
+                lane(rangeAnchor, endAnchor, Math.clamp(hitR * 0.52, 0.55, 0.95), direction);
+                if (hitR > 0.2) circle(endAnchor, hitR);
+                return;
+            }
             if (travelImpact.equals("landing") && !cursorLanding) {
                 double maxDist = ClientRoster.number(travel, "distance", 5) * SkillValues.movementScale(skill);
                 Vec3 dest = ClientArenaGeometry.previewTravel(player, direction, maxDist, ClientRoster.number(travel, "arc", 0.3));
@@ -714,6 +740,9 @@ public final class SkeletonVisuals {
             }
             if (area.size()==0) {
                 boolean targeted=false;
+                boolean pullSkill=false;
+                boolean blinkStrikeSkill=false;
+                boolean breakWallSkill=false;
                 if (skill.has("effects")) for (var element:skill.getAsJsonArray("effects")) {
                     var effect=element.getAsJsonObject();
                     String type=ClientRoster.string(effect,"type","");
@@ -725,7 +754,9 @@ public final class SkeletonVisuals {
                                 * SkillValues.movementScale(skill);
                         double distance = type.equals("blink") ? amount : MotionCurve.dashDistance(amount);
                         Vec3 moveDir = type.equals("recoil") ? direction.scale(-1) : direction;
-                        Vec3 dest = ClientArenaGeometry.previewTravel(player, moveDir, distance, 0.25);
+                        Vec3 dest = type.equals("blink") && ClientRoster.flag(skill, "blinkOverWall")
+                                ? base.add(moveDir.scale(distance))
+                                : ClientArenaGeometry.previewTravel(player, moveDir, distance, 0.25);
                         Vec3 endAnchor = ClientArenaGeometry.groundAnchor(player, dest).add(0, .045, 0);
                         lane(rangeAnchor, endAnchor, 0.52, moveDir);
                         return;
@@ -742,7 +773,58 @@ public final class SkeletonVisuals {
                         lane(player.getEyePosition(), aim(player,range,false), ClientRoster.number(opts,"collisionRadius",key.equals("bank") ? .28 : .5),direction);
                         return;
                     }
+                    if (type.equals("pull")) pullSkill = true;
+                    if (type.equals("blink_strike")) blinkStrikeSkill = true;
+                    if (type.equals("break_wall")) breakWallSkill = true;
                     targeted |= ClientRoster.string(effect,"target","self").equals("enemy");
+                }
+                if (pullSkill) {
+                    // Zombified Piglin E (drag): 10m hook straight arrow indicator toward grudge target!
+                    double reach = ClientRoster.targetRange(skill, area);
+                    var target = aimedEnemy(player, reach, crossLayers);
+                    Vec3 hookDir = target != null ? horizontal(target.position().subtract(base)) : direction;
+                    Vec3 hookEnd;
+                    if (target != null) {
+                        var actor = ClientArenaGeometry.actor(target);
+                        hookEnd = ClientArenaGeometry.groundAnchor(target, target.position()).add(0, .045, 0);
+                        circle(hookEnd, actor == null ? target.getBbWidth() * .5 + .1 : actor.hitRadius());
+                    } else {
+                        Vec3 rawEnd = clip(player, base.add(0, 1.0, 0), base.add(0, 1.0, 0).add(hookDir.scale(reach))).getLocation();
+                        hookEnd = ClientArenaGeometry.groundAnchor(player, rawEnd).add(0, .045, 0);
+                    }
+                    lane(rangeAnchor, hookEnd, 0.38, hookDir);
+                    projection.castRange(rangeAnchor, reach);
+                    return;
+                }
+                if (blinkStrikeSkill) {
+                    // Enderman Q (ambush / frenzy_step): 12m (8m in R) lock-on ring + ghostly landing silhouette behind target!
+                    double reach = ClientRoster.targetRange(skill, area);
+                    var target = aimedEnemy(player, reach, crossLayers);
+                    if (target != null) {
+                        var actor = ClientArenaGeometry.actor(target);
+                        double hitR = actor == null ? target.getBbWidth() * .5 + .1 : actor.hitRadius();
+                        Vec3 targetAnchor = ClientArenaGeometry.groundAnchor(target, target.position());
+                        circle(targetAnchor, hitR);
+                        Vec3 toTarget = horizontal(target.position().subtract(base));
+                        Vec3 behindRaw = target.position().add(toTarget.scale(hitR + 0.85));
+                        Vec3 behindAnchor = ClientArenaGeometry.groundAnchor(target, behindRaw).add(0, .045, 0);
+                        circle(behindAnchor, 0.50);
+                        line(behindAnchor, targetAnchor.add(0, .045, 0), true);
+                        if ("enderman".equals(previewHero)) {
+                            Vec3 backstabDir = horizontal(target.position().subtract(behindRaw));
+                            float yawDeg = (float) Math.toDegrees(Math.atan2(-backstabDir.x, backstabDir.z));
+                            dev.mobarena.fullmod.client.DefaultCostumes.setEndermanPreviewSilhouette(
+                                    behindAnchor.subtract(0, .045, 0), yawDeg, level.getGameTime());
+                        }
+                    }
+                    projection.castRange(rangeAnchor, reach);
+                    return;
+                }
+                if (breakWallSkill && !targeted) {
+                    // Enderman W1 (borrow): self circle + forward temporary-wall breaker arrow!
+                    circle(base.add(0, .06, 0), 0.82);
+                    line(rangeAnchor, rangeAnchor.add(direction.scale(3.5)), true);
+                    return;
                 }
                 if (targeted) {
                     double reach = ClientRoster.targetRange(skill, area);
@@ -811,30 +893,72 @@ public final class SkeletonVisuals {
                         Vec3 clipped=travelEnd(player,area,start,end);
                         lane(start,clipped,ClientRoster.number(area,"radius",2.5),horizontal(clipped.subtract(start)));
                     }
-                } else lane(origin,end,ClientRoster.number(area,"radius",2.5),horizontal(end.subtract(origin)));
+                } else {
+                    boolean powderBolt = skill.has("powderTrail");
+                    double laneRadius = powderBolt ? 0.36 : ClientRoster.number(area,"radius",2.5);
+                    lane(origin,end,laneRadius,horizontal(end.subtract(origin)));
+                    if (powderBolt) {
+                        // Pillager Q (powder_bolt): 2.0m circular blast indicator ONLY at the terminal endpoint!
+                        double blastRadius = ClientRoster.number(ClientRoster.object(skill, "powderTrail"), "blastRadius", 2.0);
+                        circle(ClientArenaGeometry.groundAnchor(player, end).add(0, .045, 0), blastRadius);
+                    }
+                }
             } else if (anchor.equals("path") && area.has("path")) {
                 Vec3 previous=origin;
                 double radius=ClientRoster.number(area,"radius",2.5);
                 boolean movingLine = ClientRoster.string(area,"shape","sphere").equals("line");
+                boolean returning = ClientRoster.string(area,"obstacle","stop").equals("return");
                 Vec3 reach = direction.scale(ClientRoster.number(area,"length",5));
                 if (movingLine) outline(area,origin,direction);
                 for (var raw:area.getAsJsonArray("path")) {
                     Vec3 point=offset(origin,direction,raw.getAsJsonObject());
                     if (previous.distanceToSqr(point)<.0001) continue;
-                    // A returning path retraces its outgoing lane. Draw that footprint once.
-                    if (point.distanceToSqr(origin)<.0001 && ClientRoster.string(area,"obstacle","stop").equals("return")) break;
+                    // A returning path retraces its outgoing lane. Draw that footprint once + U-turn return arrow!
+                    if (point.distanceToSqr(origin)<.0001 && returning) break;
                     Vec3 end=travelEnd(player,area,previous,point);
+                    Vec3 legHeading = horizontal(point.subtract(previous));
                     if (movingLine) {
                         outline(area,end,direction);
                         line(previous,end,false);
                         line(previous.add(reach),end.add(reach),false);
-                    } else lane(previous,end,radius,horizontal(point.subtract(previous)));
+                    } else {
+                        lane(previous,end,radius,legHeading);
+                        if (returning && projection != null) {
+                            projection.boomerangReturnTip(end, radius, legHeading);
+                        }
+                    }
                     if (end.distanceToSqr(point)>.000001) break;
                     previous=point;
                 }
-            } else outline(area,origin,direction);
+            } else {
+                outline(area,origin,direction);
+                // Zombie Q (lunge): 2.4m melee circle around self + 4m forward wall-breaker arrow hint!
+                if (skill.has("effects")) {
+                    for (var el : skill.getAsJsonArray("effects")) {
+                        if ("break_wall".equals(ClientRoster.string(el.getAsJsonObject(), "type", ""))) {
+                            line(rangeAnchor, rangeAnchor.add(direction.scale(4.0)), true);
+                            break;
+                        }
+                    }
+                }
+            }
             if (travelImpact.equals("field"))
                 mobility(base, ClientRoster.number(travel, "distance", 5) * SkillValues.movementScale(skill));
+        }
+
+        private boolean isStandingInSkillRegion(Player player, String hero, String regionSkill) {
+            Vec3 pos = player.position();
+            double frameTick = level.getGameTime() + partial;
+            for (var s : ClientRegions.sample(frameTick)) {
+                if (hero.equals(s.hero()) && regionSkill.equals(s.skill()) && s.actor() == player.getId()) {
+                    JsonObject a = ClientRoster.object(s.definition(), "area");
+                    double r = ClientRoster.number(a, "radius", 3.2);
+                    if (pos.subtract(s.center()).horizontalDistanceSqr() <= (r + 0.35) * (r + 0.35)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private void mobility(Vec3 origin, double distance) {
@@ -889,10 +1013,13 @@ public final class SkeletonVisuals {
                     || client.screen != null || client.getOverlay() != null || !client.isWindowActive()) return;
             if (ClientRoster.hero(SkeletonClient.hero()).size()>0) {
                 String hero = SkeletonClient.hero();
-                JsonObject skill = ClientRoster.skill(hero, ClientRoster.skillId(hero,slot,true));
+                String skillId = ClientRoster.skillId(hero, slot, true);
+                JsonObject skill = ClientRoster.skill(hero, skillId);
                 boolean projected = MobaCamera.active();
                 long tick = level.getGameTime();
-                if (skillGuide == null || skillGuide.tick != tick) {
+                if (skillGuide == null || skillGuide.tick != tick || skillGuide.skill != skill || skillGuide.projected != projected) {
+                    previewHero = hero;
+                    previewSkillId = skillId;
                     projection = new GroundSkillGuide(level, player, projected, false);
                     genericPreview(player, slot, skill);
                     skillGuide = new GuideCache(tick, skill, projected, projection.geometry());

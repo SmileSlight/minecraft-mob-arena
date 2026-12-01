@@ -161,7 +161,12 @@ final class HumanoidCostumes {
     }
 
     static ModelPart bake(String style, String passId) {
-        if (style.equals("skeleton")) return SkeletonArcherCostume.bake();
+        if (style.equals("skeleton")) {
+            if (passId.isEmpty() && dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.enabled("skeleton")) {
+                return dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.bakeSkeletonArcher(SkeletonArcherCostume.mesh());
+            }
+            return SkeletonArcherCostume.bake();
+        }
         if (ShyvanaDragonMesh.handles(style)) return ShyvanaDragonMesh.bake(style, passId);
         JsonObject shape = MESHES.getAsJsonObject(style);
         if (shape == null) throw new IllegalArgumentException("Unknown costume: " + style);

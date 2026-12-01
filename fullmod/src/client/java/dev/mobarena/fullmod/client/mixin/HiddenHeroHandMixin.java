@@ -84,28 +84,90 @@ abstract class HiddenHeroHandMixin {
                 || !HeroAppearance.disguised(avatar) || original.isEmpty()) return;
         String hero = HeroAppearance.all().get(avatar.id);
         if (!dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.enabled(hero)) return;
-        boolean strayBow = "stray".equals(hero) && arm == avatar.mainArm && ClientRoster.basic(SkeletonClient.model(stack));
-        // Real-world & LOL Ashe archery: Stray holds her frost bow in LEFT hand while RIGHT hand draws the bowstring!
-        HumanoidArm targetArm = strayBow ? HumanoidArm.LEFT : arm;
-        ItemStackRenderState toSubmit = original;
-        if (strayBow) {
-            var client = Minecraft.getInstance();
-            if (client.level != null) {
-                var shot = BowCycle.pose(avatar.id, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-                boolean charged = PlayerActions.empowered(avatar.id) || BowCycle.charged(avatar.id)
-                        || SkeletonClient.charged(avatar.id);
-                Identifier id = Identifier.fromNamespaceAndPath("mobarena",
-                        ClientRoster.weaponSelector("stray", charged, shot.frame()));
-                ItemStack bow = mobarena$bows.computeIfAbsent(id, identifier -> {
+        var client = Minecraft.getInstance();
+
+        // 05. Enderman: bare void rift claws by default; holds glowing 3D obsidian shadow_block ONLY during W1 (enderman_cargo_060)!
+        if ("enderman".equals(hero)) {
+            if (arm == avatar.mainArm && client.level != null
+                    && dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(avatar.id, "enderman_cargo_060")) {
+                Identifier blockId = Identifier.fromNamespaceAndPath("mobarena", "weapon/enderman/shadow_block");
+                ItemStack blockItem = mobarena$bows.computeIfAbsent(blockId, identifier -> {
                     var item = new ItemStack(Items.PAPER);
                     item.set(DataComponents.ITEM_MODEL, identifier);
                     return item;
                 });
-                var dynamicBow = new ItemStackRenderState();
-                client.getItemModelResolver().updateForTopItem(dynamicBow, bow, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                var renderedBlock = new ItemStackRenderState();
+                client.getItemModelResolver().updateForTopItem(renderedBlock, blockItem, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
                         client.level, null, avatar.id);
-                if (!dynamicBow.isEmpty()) toSubmit = dynamicBow;
+                if (!renderedBlock.isEmpty()) {
+                    pose.pushPose();
+                    dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.applyHeldWeaponChain(
+                            avatar.id, hero, HumanoidArm.RIGHT, pose, avatar.ageInTicks, avatar.walkAnimationPos,
+                            avatar.walkAnimationSpeed, avatar.xRot, avatar.yRot);
+                    renderedBlock.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, avatar.outlineColor);
+                    pose.popPose();
+                }
             }
+            ci.cancel();
+            return;
+        }
+
+        // 06. Pillager: dynamic 4-chamber crossbow (empty / loaded / finale / attack_0..5) OR ground-planted tripod mortar cannon during R!
+        if ("pillager".equals(hero) && arm == avatar.mainArm && client.level != null) {
+            var shot = BowCycle.pose(avatar.id, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            boolean empowered = PlayerActions.shotEmpowered(avatar.id) || PlayerActions.empowered(avatar.id);
+            String selector = dev.mobarena.fullmod.client.PillagerClient.weaponSelector(avatar.id, shot.frame(), empowered);
+            boolean cannonMode = selector.contains("/cannon");
+            Identifier id = Identifier.fromNamespaceAndPath("mobarena", selector);
+            ItemStack wep = mobarena$bows.computeIfAbsent(id, identifier -> {
+                var item = new ItemStack(Items.PAPER);
+                item.set(DataComponents.ITEM_MODEL, identifier);
+                return item;
+            });
+            var dynamicGun = new ItemStackRenderState();
+            client.getItemModelResolver().updateForTopItem(dynamicGun, wep, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                    client.level, null, avatar.id);
+            if (!dynamicGun.isEmpty()) {
+                pose.pushPose();
+                if (cannonMode) {
+                    // Plant heavy tripod 4-barrel mortar cannon steadily on the ground directly in front of Pillager!
+                    pose.translate(0.0F, 0.92F, -0.78F);
+                    pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                    pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+                    pose.scale(1.18F, 1.18F, 1.18F);
+                } else {
+                    dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.applyHeldWeaponChain(
+                            avatar.id, hero, HumanoidArm.RIGHT, pose, avatar.ageInTicks, avatar.walkAnimationPos,
+                            avatar.walkAnimationSpeed, avatar.xRot, avatar.yRot);
+                }
+                dynamicGun.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, avatar.outlineColor);
+                pose.popPose();
+                ci.cancel();
+                return;
+            }
+        }
+
+        boolean leftHandBow = ("stray".equals(hero) || "skeleton".equals(hero))
+                && arm == avatar.mainArm && ClientRoster.basic(SkeletonClient.model(stack));
+        // Real-world & LOL Ashe/Varus archery: Stray & Skeleton hold recurve bow in LEFT hand (string inward toward chest, back facing enemy)!
+        HumanoidArm targetArm = leftHandBow ? HumanoidArm.LEFT : arm;
+        ItemStackRenderState toSubmit = original;
+        if (leftHandBow && client.level != null) {
+            var shot = BowCycle.pose(avatar.id, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            boolean charged = PlayerActions.empowered(avatar.id) || BowCycle.charged(avatar.id)
+                    || SkeletonClient.charged(avatar.id)
+                    || ("skeleton".equals(hero) && dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(avatar.id, "skeleton_draw"));
+            Identifier id = Identifier.fromNamespaceAndPath("mobarena",
+                    ClientRoster.weaponSelector(hero, charged, shot.frame()));
+            ItemStack bow = mobarena$bows.computeIfAbsent(id, identifier -> {
+                var item = new ItemStack(Items.PAPER);
+                item.set(DataComponents.ITEM_MODEL, identifier);
+                return item;
+            });
+            var dynamicBow = new ItemStackRenderState();
+            client.getItemModelResolver().updateForTopItem(dynamicBow, bow, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                    client.level, null, avatar.id);
+            if (!dynamicBow.isEmpty()) toSubmit = dynamicBow;
         }
         pose.pushPose();
         dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.applyHeldWeaponChain(
