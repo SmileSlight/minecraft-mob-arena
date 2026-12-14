@@ -20,7 +20,7 @@ public final class MobaCamera {
     private static KeyMapping toggleKey;
     private static CameraType previousView;
     private static boolean mouseReleased;
-    private static boolean watching, temporaryView;
+    private static boolean watching, temporaryView, inMatch, recenterHeld;
     private static float observerYaw;
     private static Vec3 pan = Vec3.ZERO;
     private static long frameTime;
@@ -50,6 +50,46 @@ public final class MobaCamera {
         var client = Minecraft.getInstance();
         return MatchClient.playing() && client.level != null && client.player != null
                 && (client.player.isSpectator() || !SkeletonClient.active() && ClientRoster.number(MatchClient.state(), "respawn", 0) > 0);
+    }
+    /** World-space aim of the local camera, independent of the server-side player and its tracking radius. */
+    public static Vec3 mapCenter() {
+        return active() && MatchClient.playing() ? MatchObservation.center() : null;
+    }
+
+    public static boolean mapDetached() {
+        return active() && MatchClient.playing() && MatchObservation.detached();
+    }
+
+    /** Minimap coordinates use north-up axes independently of the selected camera direction. */
+    public static void mapClick(double x, double z) {
+        var mc = Minecraft.getInstance();
+        if (!active() || !MatchClient.playing() || mc.level == null || mc.player == null
+                || mc.screen != null || mc.getOverlay() != null || !mc.isWindowActive()
+                || !Double.isFinite(x) || !Double.isFinite(z)) return;
+        boolean observe = observing();
+        if (!observe && !available(mc)) return;
+        // A key released after this jump must not cast at the old cursor or the new map location.
+        if (!observe) SkeletonClient.cancelSkillDrag();
+        worldTarget = null;
+        pan = Vec3.ZERO;
+        frameTime = 0;
+        MatchObservation.mapClick(Math.clamp(x, 0, 1), Math.clamp(z, 0, 1), observe);
+    }
+
+    static boolean recenterKey(int action) {
+        if (action == GLFW.GLFW_RELEASE) {
+            boolean owned = recenterHeld;
+            recenterHeld = false;
+            return owned;
+        }
+        if (action == GLFW.GLFW_REPEAT) return recenterHeld;
+        recenterHeld = action == GLFW.GLFW_PRESS && mapDetached();
+        if (!recenterHeld) return false;
+        MatchObservation.recenter();
+        worldTarget = null;
+        pan = Vec3.ZERO;
+        frameTime = 0;
+        return true;
     }
     public static float pitch() { return CameraSettings.pitch; }
     public static float fov() { return CameraSettings.fov; }
@@ -100,6 +140,10 @@ public final class MobaCamera {
     }
 
     static void tick(Minecraft client) {
+        if (inMatch != MatchClient.playing()) {
+            inMatch = MatchClient.playing();
+            resetTracking(client);
+        }
         if (observing()) {
             if (!watching) {
                 temporaryView = !active();
@@ -136,6 +180,7 @@ public final class MobaCamera {
 
     private static void resetTracking(Minecraft client) {
         MatchObservation.clear();
+        recenterHeld = false;
         pan = Vec3.ZERO;
         frameTime = 0;
         worldTarget = null;
@@ -143,7 +188,7 @@ public final class MobaCamera {
     }
 
     static void reset(Minecraft client) {
-        watching = temporaryView = false;
+        watching = temporaryView = recenterHeld = false;
         MatchObservation.clear();
         if (!active()) return;
         CameraType restore = previousView;
@@ -284,7 +329,7 @@ public final class MobaCamera {
         double elapsed = frameTime == 0 ? 0 : Math.clamp((now - frameTime) / 1_000_000_000.0, 0, .05);
         frameTime = now;
         zoomDistance += (zoomTarget - zoomDistance) * (float)(-Math.expm1(-16 * elapsed));
-        if (watching && observing()) return MatchObservation.pivot(client, partialTick, elapsed, yaw);
+        if (MatchClient.playing()) return MatchObservation.pivot(client, partialTick, elapsed, yaw, observing());
         if (!CombatPreferences.cameraUnlocked()) pan = Vec3.ZERO;
         else if (client.screen == null && client.getOverlay() == null && client.isWindowActive() && !CombatPanels.pointerOverPanel()) {
             double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();

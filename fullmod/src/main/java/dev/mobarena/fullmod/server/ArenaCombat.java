@@ -145,7 +145,7 @@ public final class ArenaCombat {
         Vec3 direction = lockedDirection(target, melee ? 0.25 : 0.0);
         if (now < nextAttack || releaseAt >= 0 && now < releaseAt) return;
         if (direction != null) manualPress(now, direction, target);
-        else if (!canLock && fallback != null) manualPress(now, fallback.normalize(), null);
+        else if (!canLock && fallback != null && !MatchUnits.tower(target)) manualPress(now, fallback.normalize(), null);
     }
     private void manualPress(long now, Vec3 direction, LivingEntity target) {
         if (now < nextAttack) return;
@@ -390,7 +390,7 @@ public final class ArenaCombat {
         double damage = flight.damage;
         boolean planar = ArenaGeometry.usePlanar(owner);
         for (var target : collision) {
-            if (flight.hit.contains(target.getUUID()) || planar && !ArenaGeometry.edgeInRange(flight.origin, target, flight.reach)) continue;
+            if (flight.hit.contains(target.getUUID()) || planar && !ArenaGeometry.edgeInRange(owner, flight.origin, target, flight.reach)) continue;
             boolean damaging = flight.rules.canDamage(owner, target);
             if (!damaging && !flight.rules.blockByActors()) continue;
             Vec3 impact = ArenaGeometry.contact(owner, target, from, to, .12);

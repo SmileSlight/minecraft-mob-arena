@@ -15,4 +15,4 @@
 
 检出分支 `codex/v7-arena-geometry`，两端均使用 Java 21 和 Minecraft 1.21.11。名册生成入口为 `fullmod/tools/roster_v9.py`，技能视觉生成入口为 `fullmod/art/build_native_skill_scenes.py`。蜜蜂 R 沿用五阶成长，五阶伤害为 185 + 45% 法术强度，五阶白盾为 265 + 38% 法术强度。
 
-[技能规格与帧表](../../../design-bundles/bee-sting/skill-spec-08-bee-r-sting.zh-CN.md) · [用户提供的参考图](../../../design-bundles/bee-sting/art-concepts-v8-updates/08-bee-r-ingame-vfx-reference.jpg) · [双端 JAR](../../../../fullmod/dist/mobarena-0.9.0-alpha.5.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.9.0-alpha.5.mrpack) · [升级前世界快照](../../../../fullmod/checkpoint/manifest.json)
+[技能规格与帧表](../../../design-bundles/bee-sting/skill-spec-08-bee-r-sting.zh-CN.md) · [用户提供的参考图](../../../design-bundles/bee-sting/art-concepts-v8-updates/08-bee-r-ingame-vfx-reference.jpg) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.5.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.5.mrpack) · [升级前世界快照](../../../../fullmod/checkpoint/manifest.json)

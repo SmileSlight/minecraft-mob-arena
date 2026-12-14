@@ -65,7 +65,7 @@ public final class CombatSettings {
             var item = HeroKit.item(model.getPath(), title);
             item.set(DataComponents.LORE, switch (token) {
                 case LEAGUE -> LEAGUE_LORE;
-                case CAMERA_UNLOCK -> lore("仅类英雄联盟控制下可用，默认关闭。", "开启后鼠标靠近屏幕边缘平移镜头，始终限制在已加载区域。");
+                case CAMERA_UNLOCK -> lore("开启后将鼠标靠近屏幕边缘平移镜头。", "对局中左键点击小地图查看战场，按空格返回。");
                 case CAMERA_SIDE -> matchCamera ? lore("正北 → 左侧 → 右侧。本局独立设置。", "正北时蓝方在左下，红方在右上。")
                         : lore("左侧与右侧使用固定的俯视方向。", "人物转身与施法时，镜头保留选择的侧向。");
                 case DETAILS -> lore("查看英雄属性、金币、装备与召唤师技能。", "对局中按 P 打开商店，H 回城，Z 和 X 放置守卫。");

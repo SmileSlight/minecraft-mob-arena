@@ -1,8 +1,13 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.mobarena.fullmod.client.mixin.CombatPipelineAccess;
 import dev.mobarena.fullmod.match.SightMask;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -13,10 +18,14 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** The minimap, targeting and ground veil read the same server-issued map. */
@@ -28,17 +37,37 @@ public final class MatchFog {
     private static List<Ward> wards = List.of();
     private static Set<Integer> wardIds = Set.of();
     private static Set<Integer> exposed = Set.of();
+    private static Set<Integer> heroes = Set.of();
     private static final int WIDTH = SightMask.WIDTH;
+    private static final int[] DENSITY = {0, 28, 113, 193, 245};
+    private static RenderType ground;
 
     private MatchFog() {}
 
     static void init() {
+        // Opaque, depth-writing, unlit floor. Vanilla environment fog would tint a large
+        // fallback quad sky-blue at low render distances even when its centre is nearby.
+        var pipeline = CombatPipelineAccess.mobarena$register(RenderPipeline.builder()
+                .withLocation(Identifier.fromNamespaceAndPath("mobarena", "pipeline/map_floor"))
+                .withVertexShader("core/position_color").withFragmentShader("core/position_color")
+                .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+                .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+                .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
+                .withDepthWrite(true).withoutBlend().withCull(false).build());
+        ground = RenderType.create("mobarena_map_floor", RenderSetup.builder(pipeline).createRenderSetup());
         CombatVisibility.install(new CombatVisibility.Provider() {
             @Override public boolean entityVisible(Minecraft mc, LivingEntity entity) {
                 if (field == null || mc.player == entity) return true;
                 if (!inside(entity.position())) return false;
-                return mc.player != null && mc.player.isAlliedTo(entity) || wardIds.contains(entity.getId())
-                        || exposed.contains(entity.getId()) || visible(entity.getX(), entity.getZ());
+                if (mc.player != null && mc.player.isAlliedTo(entity)) return true;
+                if (wardBody(entity)) return wardIds.contains(entity.getId());
+                // A revealed brush tile can also contain an unseen enemy. The team mask
+                // alone must never re-authorise their old body during packet turnover.
+                if (entity instanceof Player && !heroes.contains(entity.getId())) return false;
+                if (exposed.contains(entity.getId())) return true;
+                // Vanilla spectators can see invisible bodies, but a waiting player still
+                // needs an explicit reveal from their own team to see camouflage.
+                return !entity.isInvisible() && visible(entity.getX(), entity.getZ());
             }
             @Override public boolean regionVisible(Minecraft mc, Vec3 point) {
                 return field == null || inside(point) && visible(point.x, point.z);
@@ -54,16 +83,30 @@ public final class MatchFog {
         WorldRenderEvents.BEFORE_ENTITIES.register(MatchFog::render);
     }
 
+    public static boolean active() { return field != null; }
+    public static RenderType groundPipeline() { return ground; }
+
     static void clear() {
         field = null;
         wards = List.of();
         wardIds = Set.of();
         exposed = Set.of();
+        heroes = Set.of();
     }
 
     static void update(JsonObject root) {
         var fog = root.getAsJsonObject("fog");
-        if (fog == null) { clear(); return; }
+        if (fog == null || !fog.has("mask")) {
+            // During a playing snapshot, missing sight is darkness. Only leaving the
+            // match should restore the default, unrestricted overworld renderer.
+            clear();
+            int x = (int)ClientRoster.number(root, "centerX", 0) - WIDTH / 2;
+            int y = (int)ClientRoster.number(root, "groundY", 0);
+            int z = (int)ClientRoster.number(root, "centerZ", 0) - WIDTH / 2;
+            var dark = new BitSet();
+            field = new Field(x, y, z, "", dark, mesh(dark));
+            return;
+        }
         String encoded = fog.get("mask").getAsString();
         int x = fog.get("x").getAsInt(), y = fog.get("y").getAsInt(), z = fog.get("z").getAsInt();
         if (field == null || x != field.x || y != field.y || z != field.z || !encoded.equals(field.encoded)) {
@@ -84,6 +127,13 @@ public final class MatchFog {
         var revealed = new HashSet<Integer>();
         for (var item : fog.getAsJsonArray("revealed")) revealed.add(item.getAsInt());
         exposed = Set.copyOf(revealed);
+        var persons = new HashSet<Integer>();
+        var points = ClientRoster.object(root, "units").getAsJsonArray("points");
+        if (points != null) for (var item : points) {
+            var point = item.getAsJsonObject();
+            if ("hero".equals(ClientRoster.string(point, "k", ""))) persons.add(point.get("id").getAsInt());
+        }
+        heroes = Set.copyOf(persons);
     }
 
     public static boolean visible(double x, double z) {
@@ -143,8 +193,19 @@ public final class MatchFog {
                     if (index < 0 || !bits.get(index)) cover++;
                 }
             }
-            row[x] = cover * 45;
+            row[x] = DENSITY[cover];
         }
+    }
+
+    /** Bound the far corners of the lens on the ground, even at max zoom or on an ultrawide display. */
+    private static int reach(double height) {
+        var window = Minecraft.getInstance().getWindow();
+        double aspect = window.getWidth() / (double)Math.max(1, window.getHeight());
+        double pitch = Math.toRadians(MobaCamera.pitch()), tangent = Math.tan(Math.toRadians(MobaCamera.fov() * .5));
+        double down = Math.sin(pitch) - Math.cos(pitch) * tangent;
+        if (down < .08) return WIDTH + 64;
+        double forward = Math.cos(pitch) + Math.sin(pitch) * tangent;
+        return (int)Math.ceil((height + 2) * Math.hypot(forward, aspect * tangent) / down) + 3;
     }
 
     private static void render(WorldRenderContext context) {
@@ -152,11 +213,29 @@ public final class MatchFog {
         if (current == null) return;
         Vec3 eye = context.worldState().cameraRenderState.pos;
         var poses = context.matrices();
-        int limit = MobaCamera.active() ? 68 : WIDTH;
+        boolean overhead = MobaCamera.active() && eye.y > current.y + .2;
+        int limit = overhead ? reach(eye.y - current.y) : WIDTH;
         int cx = (int) Math.floor(eye.x) - current.x, cz = (int) Math.floor(eye.z) - current.z;
+        if (overhead) {
+            // Always back the entire lens, including the rim, empty chunks and the gap
+            // between hasChunkAt becoming true and terrain section upload completing.
+            poses.pushPose();
+            poses.translate(0, current.y - eye.y - 2.06, 0);
+            context.commandQueue().order(-2).submitCustomGeometry(poses, ground, (pose, out) -> {
+                int r = WIDTH + 64;
+                out.addVertex(pose, -r, 0, -r).setColor(0xff020407);
+                out.addVertex(pose, -r, 0,  r).setColor(0xff020407);
+                out.addVertex(pose,  r, 0,  r).setColor(0xff020407);
+                out.addVertex(pose,  r, 0, -r).setColor(0xff020407);
+            });
+            poses.popPose();
+        }
         poses.pushPose();
+        // Scale camera-relative XYZ uniformly. Each fog vertex stays on its exact
+        // screen ray but the veil now covers tall grass and ridge tops as well.
+        if (overhead) poses.scale(.22f, .22f, .22f);
         poses.translate(current.x - eye.x, current.y - eye.y + .026, current.z - eye.z);
-        context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
+        context.commandQueue().order(-1).submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
             for (var strip : current.strips) {
                 if (Math.abs(strip.z - cz) > limit || strip.left > cx + limit || strip.right < cx - limit) continue;
                 fogVertex(pose, buffer, strip.left, strip.z, strip.nw);
@@ -168,7 +247,7 @@ public final class MatchFog {
         poses.popPose();
         double phase = (System.nanoTime() / 1_000_000L % 6000) * Math.PI / 3000;
         for (var ward : wards) {
-            if (Math.abs(ward.x - eye.x) > 72 || Math.abs(ward.z - eye.z) > 72) continue;
+            if (Math.abs(ward.x - eye.x) > limit || Math.abs(ward.z - eye.z) > limit) continue;
             poses.pushPose();
             poses.translate(ward.x - eye.x, current.y - eye.y + .04, ward.z - eye.z);
             context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(),
@@ -178,7 +257,7 @@ public final class MatchFog {
     }
 
     private static void fogVertex(PoseStack.Pose pose, VertexConsumer out, int x, int z, int alpha) {
-        out.addVertex(pose, x, 0, z).setColor(alpha << 24 | 0x071529);
+        out.addVertex(pose, x, 0, z).setColor(alpha << 24 | 0x020407);
     }
 
     /** Split brass crown with a suspended lens and a faceted, team-coloured plinth. */

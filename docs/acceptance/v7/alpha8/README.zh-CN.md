@@ -15,6 +15,6 @@
 | 新模型 | 蜜蜂蜂后护卫、2.5倍矿脉蠹虫、飞行黑龙的选定GPU照片；第一张蠹虫摄影遇到新区域尚未完成呈现，后续有效近照另存。落地龙、翼极值和全角度对照未进行技能试玩。 |
 | 跨电脑快照 | 两服更新前正常保存/退出0；主74文件与人工副本69文件分开打包，不混合。隔离恢复验证level.dat直接位于目标世界，已有世界优先。快照不含随后自动测试的变化。 |
 
-本轮产物为[双端JAR](../../../../fullmod/dist/mobarena-0.7.0-alpha.8.jar)和[MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.7.0-alpha.8.mrpack)。[证据包](evidence.zip)含选定原生PNG、精简事件及服务器定向片段；[构建/功能范围](../../../../fullmod/dist/verification-0.7.0-alpha.8.json)不作全量游戏验收或Git发布判断。
+本轮产物为[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.8.jar)和[MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.8.mrpack)。[证据包](evidence.zip)含选定原生PNG、精简事件及服务器定向片段；[构建/功能范围](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.7.0-alpha.8.json)不作全量游戏验收或Git发布判断。
 
 保留既有世界优先、静音与保护人工账号的边界；技能、召唤物专项等历史未验项继续见[v7 TODO](../../../todo/hero-redesign-v7.zh-CN.md)。

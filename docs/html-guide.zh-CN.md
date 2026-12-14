@@ -51,6 +51,6 @@ node fullmod/tools/build_hero_guide.mjs --check
 - 本机 HTTP 浏览器实际展开 33 个英雄和 194 条技能记录，确认新角色介绍、技能名称及展开后的自动联动名称；搜索“寒霜冰镜”与状态中的新技能引用正确。
 - 骷髅骨镖第 2 阶显示 65.52；烈焰人热量变化第 2 阶显示 -60，不残留多阶序列。数值/Buff/Debuff 色标保留。
 - 默认 1280px 与临时 390px 窄屏没有水平溢出；无画布、已加载失败图标或检查期间的控制台错误。视口覆盖已恢复，临时本机 HTTP 服务已停止。
-- 0.5.0 JAR/MRPACK 定向重打包及 5000 个资源逐字节校验通过，内嵌 JAR 与外层一致，全部 22 个当前/历史 SHA-256 项通过。[产物报告](../fullmod/dist/verification-0.5.0.json)只证明静态闭合。
+- 0.5.0 JAR/MRPACK 定向重打包及 5000 个资源逐字节校验通过，内嵌 JAR 与外层一致，全部 22 个当前/历史 SHA-256 项通过。[产物报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.5.0.json)只证明静态闭合。
 
 上述网页检查阶段未运行项目单测、Minecraft 客户端/服务端、EULA 或部署，也未提交/推送；本轮后续仓库发布状态见[当前进度](progress.zh-CN.md)和[交接](handoff-fabric-0.5.0.zh-CN.md)。长详述在真实客户端的纵向显示、实际技能效果与多人性能仍需独立验收。

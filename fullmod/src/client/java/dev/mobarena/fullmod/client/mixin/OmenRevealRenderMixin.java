@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.client.PillagerClient;
+import dev.mobarena.fullmod.visual.MatchDistantUnits;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -16,6 +17,7 @@ abstract class OmenRevealRenderMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V",
             at = @At("TAIL"))
     private void mobarena$revealOwnedOmen(LivingEntity entity, LivingEntityRenderState state, float partial, CallbackInfo ci) {
+        MatchDistantUnits.tag(state, entity.getId());
         if (PillagerClient.revealed(Minecraft.getInstance(), entity)) {
             state.isInvisible = false;
             state.isInvisibleToPlayer = false;

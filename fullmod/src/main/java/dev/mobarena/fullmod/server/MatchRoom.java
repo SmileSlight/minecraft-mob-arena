@@ -31,6 +31,9 @@ final class MatchRoom implements AutoCloseable {
     private final Map<UUID, String> rewards = new LinkedHashMap<>();
     private final Map<UUID, Vec3> deaths = new LinkedHashMap<>();
     private final Map<UUID, UUID> observing = new LinkedHashMap<>();
+    private final MatchBallot[] ballots = new MatchBallot[2];
+    private boolean soloExit;
+    private String reason = "";
     private final int id;
     private final String name;
     private final ServerLevel level;
@@ -66,6 +69,7 @@ final class MatchRoom implements AutoCloseable {
     ServerLevel level() { return level; }
     MatchMap map() { return map; }
     boolean active() { return phase.equals("playing"); }
+    boolean soloExit() { return active() && soloExit; }
     boolean preparing() { return !closed && phase.equals("lobby"); }
     boolean closed() { return closed; }
     boolean mapFailed() { return !terrain.error().isEmpty(); }
@@ -146,17 +150,22 @@ final class MatchRoom implements AutoCloseable {
         if (disconnect && active()) {
             seat.recallOrigin = null;
             seat.offlineSince = elapsed;
+            if (ballots[seat.side].disconnect(seat.id)) {
+                reason = (seat.side == 0 ? "蓝方" : "红方") + "至少四名玩家掉线，本局平局";
+                finish(-1);
+            }
             return;
         }
         draft.seats.remove(seat.id);
         deaths.remove(seat.id);
         observing.remove(seat.id);
-        if (!bots.isEmpty()) MatchBot.forget(player, bots.keySet());
+        if (!bots.isEmpty() && !disconnect) cleanup("bot list", () -> MatchBot.forget(player, bots.keySet()));
         if (MatchParticipant.saved(player)) {
             vision.leave(seat.id);
             economy.remove(player);
             restore(player);
-            if (active()) checkSides();
+            if (active() && soloExit) close();
+            else if (active()) checkSides();
         } else if (phase.equals("ban") || phase.equals("pick")) {
             cancelDraft("有玩家离开，请重新准备");
         } else if (phase.equals("result") && draft.humans(-1) == 0) close();
@@ -180,6 +189,7 @@ final class MatchRoom implements AutoCloseable {
             return false;
         }
         seat.offlineSince = -1;
+        ballots[seat.side].reconnect(seat.id);
         MatchParticipant.locator(player, true);
         level.getScoreboard().addPlayerToTeam(player.getScoreboardName(), teams[seat.side]);
         if (seat.reviveAt > elapsed) MatchParticipant.down(player);
@@ -194,6 +204,7 @@ final class MatchRoom implements AutoCloseable {
         if (seat == null) return "你已离开房间";
         dirty = true;
         if (active()) {
+            if (action.equals("surrender")) return surrender(seat, value);
             if (action.equals("buy") || action.equals("sell")) {
                 economy.action(player, action, value);
                 return "";
@@ -255,6 +266,28 @@ final class MatchRoom implements AutoCloseable {
             return message;
         }
         return "";
+    }
+
+    private String surrender(MatchDraft.Seat seat, String value) {
+        if (soloExit || seat.bot || seat.offlineSince >= 0) return "单人局可直接退出";
+        if (!value.equals("yes") && !value.equals("no")) return "投票选项无效";
+        var result = ballots[seat.side].cast(seat.id, value.equals("yes"), elapsed);
+        switch (result) {
+            case PASSED -> {
+                reason = (seat.side == 0 ? "蓝方" : "红方") + "通过投降表决";
+                finish(1 - seat.side);
+            }
+            case REJECTED -> { return "本次投票不可用，请查看表决状态"; }
+            case OPENED -> announce(seat.side, "本队发起投降表决，请在 30 秒内投票");
+            case FAILED, EXPIRED -> announce(seat.side, "本队投降未通过，60 秒后可重新发起");
+            case RECORDED -> { }
+        }
+        return "";
+    }
+
+    private void announce(int team, String text) {
+        for (var member : humans()) if (side(member) == team)
+            member.sendSystemMessage(Component.literal(text).withColor(0xF2D28D));
     }
 
     private void transition(String next, int seconds) {
@@ -327,6 +360,12 @@ final class MatchRoom implements AutoCloseable {
             teams[side].setNameTagVisibility(Team.Visibility.HIDE_FOR_OTHER_TEAMS);
         }
         bothSides = draft.count(0) > 0 && draft.count(1) > 0;
+        soloExit = players.size() == 1;
+        for (int team : new int[]{0, 1}) {
+            var roster = new java.util.HashSet<UUID>();
+            for (var human : players) if (side(human) == team) roster.add(human.getUUID());
+            ballots[team] = new MatchBallot(roster);
+        }
         transition("playing", 0);
         for (var seat : draft.seats.values()) if (seat.bot)
             bots.put(seat.id, new MatchBot(this, seat, draft.difficulty()));
@@ -374,9 +413,16 @@ final class MatchRoom implements AutoCloseable {
 
     private void tickMatch() {
         elapsed++;
+        for (int team = 0; team < ballots.length; team++)
+            if (ballots[team].tick(elapsed) == MatchBallot.Result.EXPIRED)
+                announce(team, "投降表决超时，60 秒后可重新发起");
         for (var seat : List.copyOf(draft.seats.values())) {
             if (seat.offlineSince >= 0 && elapsed - seat.offlineSince >= RECONNECT) {
                 draft.seats.remove(seat.id);
+                deaths.remove(seat.id);
+                observing.remove(seat.id);
+                observing.values().removeIf(seat.id::equals);
+                economy.expire(seat.id);
                 vision.leave(seat.id);
                 checkSides();
             }
@@ -562,7 +608,8 @@ final class MatchRoom implements AutoCloseable {
         if (released) return;
         released = true;
         for (var bot : bots.values()) cleanup("bot", bot::despawn);
-        if (!bots.isEmpty()) for (var p : humans()) MatchBot.forget(p, bots.keySet());
+        if (!bots.isEmpty()) for (var p : humans())
+            cleanup("bot list", () -> MatchBot.forget(p, bots.keySet()));
         bots.clear();
         cleanup("units", units::close);
         cleanup("vision", vision::close);
@@ -578,7 +625,7 @@ final class MatchRoom implements AutoCloseable {
         closed = true;
         phase = "closed";
         release();
-        for (var p : players()) MatchRooms.browse(p, "");
+        for (var p : players()) cleanup("room browser", () -> MatchRooms.browse(p, ""));
         draft.seats.clear();
     }
 
@@ -609,7 +656,10 @@ final class MatchRoom implements AutoCloseable {
         json.addProperty("side", seat.side);
         json.addProperty("seconds", (remaining + SECOND - 1) / SECOND);
         json.addProperty("winner", winner);
-        if (phase.equals("result")) json.addProperty("reward", rewards.getOrDefault(seat.id, ""));
+        if (phase.equals("result")) {
+            json.addProperty("reward", rewards.getOrDefault(seat.id, ""));
+            json.addProperty("reason", reason);
+        }
         json.addProperty("mapError", terrain.error());
         json.addProperty("time", elapsed / SECOND);
         json.addProperty("blueKills", kills[0]);
@@ -629,6 +679,8 @@ final class MatchRoom implements AutoCloseable {
             json.addProperty("centerZ", map.centerZ());
             json.addProperty("groundY", map.groundY());
             json.addProperty("viewAngle", seat.viewAngle);
+            json.addProperty("soloExit", soloExit);
+            if (!soloExit) ballots[seat.side].write(json, seat.id, elapsed);
             economy.write(player, json);
             units.write(player, json);
             vision.write(player, json);

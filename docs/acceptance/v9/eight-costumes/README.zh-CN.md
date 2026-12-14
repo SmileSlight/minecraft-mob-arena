@@ -32,4 +32,4 @@ python -B fullmod/tools/check_reference_costumes.py
 
 使用 NumPy、Pillow 和中文字体运行 `python -B fullmod/art/compare_costume_views.py` 可从生成的游戏资源重绘对照图。试玩双端采用 Minecraft Java 1.21.11、Java 21 和协议 v8。
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.9.0-alpha.4.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.9.0-alpha.4.mrpack) · [升级前世界快照](../../../../fullmod/checkpoint/manifest.json)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.4.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.4.mrpack) · [升级前世界快照](../../../../fullmod/checkpoint/manifest.json)

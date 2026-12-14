@@ -25,4 +25,4 @@
 
 开发分支为 `codex/v7-arena-geometry`，两端使用 Minecraft 1.21.11 和 Java 21。时序作者为 `fullmod/tools/page_frame_profiles.py`，四组场景作者为 `fullmod/art/page_timing_fx_a.py` 到 `page_timing_fx_d.py`。名册生成后再生成技能场景。普攻和技能读取同一套四阶段配置，服务端负责结算及打断，客户端通过真实施法、区域、命中和收益事件绘制动作与特效。
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.9.0-alpha.6.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.9.0-alpha.6.mrpack) · [验证记录](../../../../fullmod/dist/verification-0.9.0-alpha.6.json) · [世界与玩家进度](../../../../fullmod/checkpoint/manifest.json)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.6.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.6.mrpack) · [验证记录](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.9.0-alpha.6.json) · [世界与玩家进度](../../../../fullmod/checkpoint/manifest.json)

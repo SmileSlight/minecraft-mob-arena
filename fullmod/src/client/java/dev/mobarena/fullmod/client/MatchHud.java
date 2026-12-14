@@ -38,21 +38,43 @@ final class MatchHud {
     private static int lastRoom = -1;
     private static String time, blue, red, objectives, gold;
     private static int charges, recharge, controls, respawn, recall, side, wardRange;
-    private static boolean atShop;
+    private static boolean atShop, soloExit;
+    private static int voteCooldown;
+    private static Vote vote;
 
     private record Buff(String name, String description, int seconds, String icon) {}
-    private record Layout(int left, int top, int size, int buttonHeight) {
+    private record Vote(int yes, int no, int needed, int voters, int seconds, String mine) {
+        static Vote read(JsonObject state) {
+            var ballot = ClientRoster.object(state, "vote");
+            if (value(ballot, "seconds") <= 0) return null;
+            return new Vote(value(ballot, "yes"), value(ballot, "no"), value(ballot, "needed"),
+                    value(ballot, "voters"), value(ballot, "seconds"), ClientRoster.string(ballot, "mine", ""));
+        }
+    }
+    private record Layout(int left, int top, int size, int buttonHeight, boolean compact) {
+        static final int DECISION_HEIGHT = 20;
+
         static Layout of(int width, int height) {
             int size = Math.clamp(Math.min(width / 5, height / 3), 72, 128);
-            return new Layout(width - size - 7, 7, size, size < 90 ? 22 : 27);
+            // On a short widescreen the equipment panel can reach the map controls from below.
+            boolean compact = width >= 480 && height < Math.min(330, width * .55);
+            return new Layout(width - size - 7, 7, size, size < 90 ? 22 : 27, compact);
         }
         int row() { return top + size + 3; }
+        int decisionX() { return compact ? left - size - 6 : left; }
+        int decisionY() { return compact ? row() : row() + buttonHeight + 2; }
+        boolean decision(double x, double y) {
+            return x >= decisionX() && x < decisionX() + size && y >= decisionY() && y < decisionY() + DECISION_HEIGHT;
+        }
+        boolean map(double x, double y) {
+            return x >= left && x < left + size && y >= top && y < top + size;
+        }
         int button(double x, double y) {
             if (x < left || x >= left + size || y < row() || y >= row() + buttonHeight) return -1;
             return (int)((x - left) * 4 / size);
         }
         boolean contains(double x, double y) {
-            return x >= left - 2 && x < left + size + 2 && y >= top - 2 && y < row() + buttonHeight;
+            return decision(x, y) || x >= left - 2 && x < left + size + 2 && y >= top - 2 && y < row() + buttonHeight;
         }
     }
 
@@ -82,6 +104,9 @@ final class MatchHud {
         time = clock(value(state, "time"));
         gold = value(state, "gold") + " 金";
         atShop = ClientRoster.flag(state, "atShop");
+        soloExit = ClientRoster.flag(state, "soloExit");
+        voteCooldown = value(state, "voteCooldown");
+        vote = Vote.read(state);
         charges = value(state, "wardCharges");
         wardRange = (int)ClientRoster.number(state, "wardRange", 9);
         recharge = value(state, "wardSeconds");
@@ -91,8 +116,13 @@ final class MatchHud {
         recallSample = System.nanoTime();
         if (respawn > 0 || placing >= 0 && count(placing) == 0) placing = -1;
         JsonObject units = ClientRoster.object(state, "units");
-        objectives = units.has("wave") ? "兵线 " + value(units, "wave") + "   下波 " + clock(value(units, "nextWave"))
-                + "   小龙 " + objective(units, "dragon") + "   大龙 " + objective(units, "baron") : "";
+        String mode = !ClientRoster.flag(state, "bots") ? "玩家对战" : switch (ClientRoster.string(state, "difficulty", "normal")) {
+            case "easy" -> "人机 · 简单";
+            case "hard" -> "人机 · 困难";
+            default -> "人机 · 普通";
+        };
+        objectives = mode + (units.has("wave") ? "   兵线 " + value(units, "wave") + "   下波 " + clock(value(units, "nextWave"))
+                + "   小龙 " + objective(units, "dragon") + "   大龙 " + objective(units, "baron") : "");
         BUFFS.clear();
         var buffs = state.getAsJsonArray("buffs");
         if (buffs != null) {
@@ -117,6 +147,7 @@ final class MatchHud {
         placing = -1;
         feedbackEnd = 0;
         recallRequest = 0;
+        vote = null;
         BUFFS.clear();
         PRESSED.clear();
         MAP.clear();
@@ -129,7 +160,7 @@ final class MatchHud {
 
     private static String objective(JsonObject row, String key) {
         int seconds = value(row, key);
-        return seconds > 0 ? clock(seconds) : "在场";
+        return seconds > 0 ? clock(seconds) : MAP.visible(key) ? "在场" : "未见";
     }
 
     private static String clock(int seconds) {
@@ -202,6 +233,9 @@ final class MatchHud {
         int code = -100 - button;
         if (action == GLFW.GLFW_RELEASE) return PRESSED.remove(code);
         if (action != GLFW.GLFW_PRESS || !interactive() || respawn == 0 && !MobaCamera.active()) return false;
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT) return false;
+        // A GUI opened on the preceding press may have received its release.
+        PRESSED.remove(code);
         var window = Minecraft.getInstance().getWindow();
         Layout layout = Layout.of(window.getGuiScaledWidth(), window.getGuiScaledHeight());
         if (placing >= 0 && button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -209,10 +243,13 @@ final class MatchHud {
         } else if (contains(x, y)) {
             int slot = layout.button(x, y);
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                if (slot == SHOP) openShop();
-                else if (MobaCamera.observing() && x >= layout.left() && x < layout.left() + layout.size()
-                        && y >= layout.top() && y < layout.top() + layout.size()) {
-                    MatchObservation.mapClick(Math.clamp((x - layout.left()) / (layout.size() - 1), 0, 1),
+                if (layout.decision(x, y)) {
+                    placing = -1;
+                    MatchDecision.open();
+                } else if (slot == SHOP) openShop();
+                else if (layout.map(x, y)) {
+                    placing = -1;
+                    MobaCamera.mapClick(Math.clamp((x - layout.left()) / (layout.size() - 1), 0, 1),
                             Math.clamp((y - layout.top()) / (layout.size() - 1), 0, 1));
                 } else if (slot == RECALL) recall();
                 else if (respawn == 0 && (slot == EYE || slot == CONTROL)) {
@@ -285,7 +322,8 @@ final class MatchHud {
 
     static void draw(GuiGraphics g) {
         var mc = Minecraft.getInstance();
-        if (!playing() || mc.options.hideGui || mc.player == null || mc.screen instanceof MatchShopScreen) return;
+        if (!playing() || mc.options.hideGui || mc.player == null || mc.screen instanceof MatchShopScreen
+                || mc.screen instanceof MatchDecision) return;
         Font font = mc.font;
         Layout layout = Layout.of(g.guiWidth(), g.guiHeight());
         int mx = -1, my = -1;
@@ -328,6 +366,9 @@ final class MatchHud {
                 (placing == EYE ? "侦察守卫" : "探隐守卫") + " · 左键放置，右键取消", AQUA);
 
         String description = MAP.draw(g, layout.left(), layout.top(), layout.size(), mx, my);
+        boolean decision = layout.decision(mx, my);
+        drawDecision(g, font, layout, decision);
+        if (decision) description = decisionHint();
         int hovered = layout.button(mx, my);
         for (int slot = 0; slot < 4; slot++) drawAction(g, font, layout, slot, hovered == slot);
         if (hovered >= 0) description = respawn > 0 && hovered != SHOP ? "复活后可用" : switch (hovered) {
@@ -344,6 +385,39 @@ final class MatchHud {
             var tooltip = HeroResourceBars.components(List.of(Component.literal(description)), font, g.guiWidth());
             g.nextStratum();
             g.renderTooltip(font, tooltip, mx, my, DefaultTooltipPositioner.INSTANCE, null);
+        }
+    }
+
+    private static String decisionHint() {
+        if (vote != null) return "本队投降表决 · " + vote.yes + " 票赞成，" + vote.no + " 票反对，"
+                + vote.voters + " 人中需 " + vote.needed + " 票赞成。点击" + (vote.mine.isEmpty() ? "参与投票。" : "查看进度。");
+        if (soloExit) return "退出对局 · 点击查看退出选项。";
+        return voteCooldown > 0 ? "还需 " + clock(voteCooldown) + " 可再次发起投降。" : "发起投降 · 点击打开队内投票界面。";
+    }
+
+    private static void drawDecision(GuiGraphics g, Font font, Layout layout, boolean hover) {
+        int x = layout.decisionX(), y = layout.decisionY(), width = layout.size();
+        int bottom = y + Layout.DECISION_HEIGHT;
+        boolean invited = vote != null && vote.mine.isEmpty();
+        int trim = invited || hover ? GOLD : vote != null ? AQUA : 0xff536971;
+        g.fillGradient(x, y, x + width, bottom, invited ? 0xff674a26 : hover ? 0xff38515d : 0xed1c303d, 0xef08141e);
+        g.renderOutline(x, y, width, Layout.DECISION_HEIGHT, trim);
+        if (vote == null) {
+            String text = soloExit ? "退出对局" : voteCooldown > 0 ? "发起投降  " + clock(voteCooldown) : "发起投降";
+            CombatHud.centerFit(g, font, text, x + width / 2, y + 5, width - 8);
+            return;
+        }
+        String prompt = switch (vote.mine) {
+            case "yes" -> "已赞成";
+            case "no" -> "已反对";
+            default -> "参与投票";
+        };
+        CombatHud.centerFit(g, font, prompt + "  " + vote.yes + "/" + vote.needed + "  " + vote.seconds + "s",
+                x + width / 2, y + 3, width - 6);
+        int total = Math.clamp(vote.voters, 1, 5);
+        for (int i = 0; i < total; i++) {
+            int color = i < vote.yes ? AQUA : i < vote.yes + vote.no ? RED : 0xff47606c;
+            g.fill(x + 4 + (width - 7) * i / total, bottom - 6, x + 3 + (width - 7) * (i + 1) / total, bottom - 3, color);
         }
     }
 

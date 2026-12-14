@@ -47,6 +47,7 @@ final class MatchUnits implements AutoCloseable {
     private static final int WAVE_PERIOD = 30 * SECOND;
     private static final int GROWTH_PERIOD = 90 * SECOND;
     private static final double GUARD_RADIUS = 7.5;
+    private static final double SIEGE_MARGIN = .5;
     private static final double CAMP_LEASH = 15.5;
     private static final int INHIBITOR_REBUILD = 300 * SECOND;
     // Bounds a deliberately stalled lane without removing or resetting units already in combat.
@@ -63,7 +64,7 @@ final class MatchUnits implements AutoCloseable {
         BACK("射手兵", EntityType.SKELETON, .61, 135, 12, 6.2, 30, 14, 30),
         CANNON("破阵炮兵", EntityType.PILLAGER, .88, 450, 24, 6.75, 28, 60, 90),
         SUPER("攻城卫士", EntityType.HUSK, 1.13, 950, 52, 1.8, 24, 90, 100),
-        TOWER("防御塔", EntityType.HUSK, 1.69, 3350, 108, 13, 24, 140, 100),
+        TOWER("防御塔", EntityType.HUSK, 1.69, 3350, 108, 10.5, 24, 140, 100),
         INHIBITOR("兵营水晶", EntityType.HUSK, 1.37, 2650, 0, 0, 0, 50, 100),
         NEXUS("基地核心", EntityType.HUSK, 1.7, 4400, 0, 0, 0, 0, 0),
         BLUE("潮汐守卫", EntityType.IRON_GOLEM, 1.13, 950, 39, 1.8, 35, 105, 215),
@@ -263,6 +264,27 @@ final class MatchUnits implements AutoCloseable {
 
     static boolean building(LivingEntity entity) {
         return entity != null && entity.getTags().contains(BUILDING);
+    }
+
+    static boolean tower(LivingEntity target) {
+        if (!building(target)) return false;
+        var anchor = ANCHORS.get(target.getUUID());
+        return anchor != null && anchor.mob == target && anchor.type == Type.TOWER;
+    }
+
+    // All attackable towers share one fixed living anchor. Its decorative mesh extends past this body.
+    private static double towerReachFromCenter() {
+        return Type.TOWER.range + Type.TOWER.entity.getWidth() * (float)Type.TOWER.scale * .5;
+    }
+
+    /** Center-to-center limit against this target. Includes each gameplay radius exactly once. */
+    static double towerReach(LivingEntity target) {
+        return towerReachFromCenter() + ArenaRadii.hit(target);
+    }
+
+    /** Only caps basic attacks against towers. The caller still adds both units' contact radii. */
+    static double siegeRange(LivingEntity target, double range) {
+        return tower(target) ? Math.min(range, Type.TOWER.range - SIEGE_MARGIN) : range;
     }
 
     static double damageScale(LivingEntity target) {
@@ -684,6 +706,7 @@ final class MatchUnits implements AutoCloseable {
 
     /** Shared by target acquisition, server contact and this particular viewer's attack ring. */
     private static double reach(Unit u, LivingEntity target) {
+        if (u.type == Type.TOWER) return towerReach(target);
         return u.type.range <= 0 ? 0 : u.type.range + ArenaRadii.hit(u.mob) + ArenaRadii.hit(target);
     }
 
@@ -721,7 +744,7 @@ final class MatchUnits implements AutoCloseable {
             u.chaseOrigin = null;
             u.rejoinUntil = 0;
         }
-        double acquisition = tower ? u.type.range + ArenaRadii.hit(u.mob) + CombatRadii.MAX_RADIUS : 10.5;
+        double acquisition = tower ? towerReachFromCenter() + CombatRadii.MAX_RADIUS : 10.5;
         if (now >= u.nextScan || u.target != null && !u.target.isAlive()) {
             u.nextScan = now + 5 + Math.floorMod(u.mob.getId(), 3);
             boolean keep = u.target != null && inSight(u, u.target, tower ? reach(u, u.target) : GUARD_RADIUS)
@@ -1005,6 +1028,8 @@ final class MatchUnits implements AutoCloseable {
             String kind = u.camp != null ? u.camp.site.kind() : u.type.minion() ? "minion" : u.type.name().toLowerCase(java.util.Locale.ROOT);
             JsonObject point = point(u.mob, u.side, kind);
             point.addProperty("range", reach(u, viewer));
+            if (u.type == Type.TOWER) point.addProperty("siegeLimit", towerReach(viewer) - SIEGE_MARGIN);
+            if (u.type.minion() || u.camp != null) point.addProperty("m", u.type.name());
             point.addProperty("aggro", u.target == viewer);
             points.add(point);
         }
@@ -1013,7 +1038,10 @@ final class MatchUnits implements AutoCloseable {
             int side = room.side(hero);
             if (side < 0 || side != viewerSide && !room.vision().sees(viewerSide, hero)) continue;
             JsonObject point = point(hero, side, "hero");
-            point.addProperty("hero", ArenaServer.heroId(hero));
+            String heroId = ArenaServer.heroId(hero);
+            point.addProperty("hero", heroId);
+            point.addProperty("skin", MatchBot.isBot(hero) || !ArenaServer.active(hero)
+                    ? "default" : HubEconomy.skin(hero, heroId));
             point.addProperty("uuid", hero.getUUID().toString());
             points.add(point);
         }
@@ -1031,7 +1059,9 @@ final class MatchUnits implements AutoCloseable {
         point.addProperty("k", kind);
         point.addProperty("side", side);
         point.addProperty("x", Math.round(entity.getX() * 10) / 10.0);
+        point.addProperty("y", Math.round(entity.getY() * 100) / 100.0);
         point.addProperty("z", Math.round(entity.getZ() * 10) / 10.0);
+        point.addProperty("yaw", Math.round(entity.getYRot()));
         point.addProperty("hp", Math.round(100 * entity.getHealth() / Math.max(1, entity.getMaxHealth())) / 100.0);
         return point;
     }

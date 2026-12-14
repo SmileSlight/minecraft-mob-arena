@@ -1,8 +1,10 @@
 # MobArena 开发交接
 
-## 当前交付 · 2026-12-15 · 0.11.0-alpha.2
+## 当前交付 · 2026-12-15 · 0.11.0-alpha.3
 
 主线为 `main` 的 `fullmod/`，Minecraft Java 1.21.11 双端 Fabric，Java 21。先读[跨端交接](docs/agent-handoff.zh-CN.md)、[对局实现与验收](docs/acceptance/v11/README.zh-CN.md)和[英雄数值](docs/acceptance/v11/balance.zh-CN.md)。当前 33 英雄、195 技能、92 状态，分层战斗 60 Hz，对局时钟 20 Hz。大厅用 `/hub menu`，对局使用 `/moba`，训练用 `/hub training`。练习档案、王城、临时训练与单场比赛分层保存，`/hub outside` 恢复原练习档案。实测使用隔离客户端，禁止用玩家角色跑自动化。直接构建已提交资源，旧生成器可能覆盖新版动作或技能，修改时核对当前脚本与内置目录。保留已有世界与人工玩家，验证时静音。下文 v9 及更早交接仅供查阅。
+
+当前版本在对局 HUD 提供单人退出、多人投降和小地图跳转。修改投票或撤退逻辑时运行 `test`，保留 `MatchBallotTest` 和 `MatchBotRecoveryTest`。远景只使用队伍可见数据。发行包目录仅保留同版 JAR 与 MRPACK，发布用 `package_playtest.py` 的 `--skip-checksums` 参数。
 
 ## 历史交付 · 全名册技能打磨
 
@@ -56,7 +58,7 @@ Fabric 0.9.0-alpha.2 沿用协议 v8。请从 [本版接续与实机画面](docs
 
 ## v7 上一交付基线（alpha.7）
 
-当前 v7 接续分支为 **`codex/v7-arena-geometry`**，本机开发版本为 **`0.7.0-alpha.7 / 协议 v6`**，34英雄、210技能记录、92状态。alpha.6检查点为 `c3b1e01`，包含俯视WASD/56°与42°、蠹虫2.5倍视觉、13人形/两坐骑及各波改模、凋灵骷髅巨刃、受控召唤索敌移动。alpha.7在原生世界就绪后补发授权外观，保留旧协议/客户端清理。**双端编译、目录、重映射及发行检查通过：6224资源、493类、47Mixin、1029派生美术；提交/推送以实际Git ref为准**。[双端JAR](fullmod/dist/mobarena-0.7.0-alpha.7.jar)、[客户端MRPACK](fullmod/dist/MobArena-Fabric-0.7.0-alpha.7.mrpack)与[静态报告](fullmod/dist/verification-0.7.0-alpha.7.json)同版交付。用户仍授权仓库发布及保进度重启，**最新要求已暂停技能试玩，后续可能重制；禁止继续自动施法、召唤战斗/全技能回归，不把未验项改成通过**。模型/镜头非施法检查与技能验收分列。
+当前 v7 接续分支为 **`codex/v7-arena-geometry`**，本机开发版本为 **`0.7.0-alpha.7 / 协议 v6`**，34英雄、210技能记录、92状态。alpha.6检查点为 `c3b1e01`，包含俯视WASD/56°与42°、蠹虫2.5倍视觉、13人形/两坐骑及各波改模、凋灵骷髅巨刃、受控召唤索敌移动。alpha.7在原生世界就绪后补发授权外观，保留旧协议/客户端清理。**双端编译、目录、重映射及发行检查通过：6224资源、493类、47Mixin、1029派生美术；提交/推送以实际Git ref为准**。[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.7.jar)、[客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.7.mrpack)与[静态报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.7.0-alpha.7.json)同版交付。用户仍授权仓库发布及保进度重启，**最新要求已暂停技能试玩，后续可能重制；禁止继续自动施法、召唤战斗/全技能回归，不把未验项改成通过**。模型/镜头非施法检查与技能验收分列。
 
 先读[当前进度](docs/progress.zh-CN.md)、[工程映射](docs/todo/fabric-v7-mapping.zh-CN.md)、[分账 TODO](docs/todo/hero-redesign-v7.zh-CN.md)及[v6遗留验收](docs/todo/hero-redesign-v6.zh-CN.md)。alpha.3 已有屋顶 GPU 与选定三端隐私场景的真实记录，alpha.4 的 34 英雄摄影仅 26 项完成流程、8 项因暂停界面中断，且修模前照片不能验收 alpha.5。alpha.5 已在独立服务端完成首次升阶、正常退出0、同UUID重连首包序号1和角色进度保留的定向实证；完整 GPU 对照、逐技能逐阶、功能隐私与其余生命周期回归仍进行中，不能从编译、源码 fixture 或软件预览推断全量通过。**多人性能项按用户验收决定通过，未实测；不再继续该项测试，也不作为本轮阻塞。** 历史同机限帧数据保留原范围，不扩写为跨 GPU 或压力测试结论。主动最高五阶，同槽变招继承基础槽，存档兼容四阶。
 

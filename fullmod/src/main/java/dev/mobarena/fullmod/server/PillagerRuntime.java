@@ -329,7 +329,7 @@ public final class PillagerRuntime implements AutoCloseable {
                 continue;
             }
             if ((missile.kind == Kind.SCATTER || missile.kind == Kind.FINALE) && ArenaGeometry.usePlanar(owner)
-                    && !ArenaGeometry.edgeInRange(missile.origin, target, missile.reach)) continue;
+                    && !ArenaGeometry.edgeInRange(owner, missile.origin, target, missile.reach)) continue;
             Vec3 contact = ArenaGeometry.contact(owner, target, from, to, missile.radius);
             boolean intercepted;
             if (missile.kind == Kind.SCATTER) {

@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Ground indicators for the local player's active target and immediately relevant towers. */
 final class MatchThreats {
-    private record Unit(int id, int side, float radius, boolean tower, boolean aggro) {}
+    private record Unit(int id, int side, float radius, boolean tower, boolean aggro, double siegeLimit) {}
     private static final Map<Integer, Unit> UNITS = new HashMap<>();
     private static final List<Unit> TOWERS = new ArrayList<>();
     private static final int SEGMENTS = 112;
@@ -88,13 +88,21 @@ final class MatchThreats {
             String kind = ClientRoster.string(point, "k", "");
             if (kind.equals("hero") || kind.equals("nexus") || kind.equals("inhibitor")) continue;
             Unit unit = new Unit(id, (int)ClientRoster.number(point, "side", -1), (float)radius,
-                    kind.equals("tower"), ClientRoster.flag(point, "aggro"));
+                    kind.equals("tower"), ClientRoster.flag(point, "aggro"),
+                    ClientRoster.number(point, "siegeLimit", Double.POSITIVE_INFINITY));
             UNITS.put(id, unit);
             if (unit.tower) TOWERS.add(unit);
         }
         if (!UNITS.containsKey(inspected)) inspected = -1;
         if (!UNITS.containsKey(attacked)) attacked = -1;
         return true;
+    }
+
+    /** The server supplies a center-to-center cap. Never extend it with cursor or repeat assistance. */
+    static double basicReach(Minecraft client, LivingEntity target, double assistedReach) {
+        if (!ready(client)) return assistedReach;
+        var unit = UNITS.get(target.getId());
+        return unit != null && unit.tower ? Math.min(assistedReach, unit.siegeLimit) : assistedReach;
     }
 
     private static LivingEntity visible(Minecraft client, Unit unit) {

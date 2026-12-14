@@ -69,9 +69,9 @@ Windows 使用 `gradlew.bat` / `py`，新电脑安装 Java 21 后按 wrapper 构
 
 | 文件 | 状态 |
 | --- | --- |
-| [mobarena-0.4.0.jar](../fullmod/dist/mobarena-0.4.0.jar) | 3,083,092 字节；SHA-256 `b0e797ed9ce34996d8b3dc826f2d462ce3119a7543df7220a441eaaccac1c124`。 |
-| [MobArena-Fabric-0.4.0.mrpack](../fullmod/dist/MobArena-Fabric-0.4.0.mrpack) | 2,000,169 字节；SHA-256 `976ccfe50841608b455c53f5f51bbc1ffb1c5dc7119a23fb04aa76933aed3e6c`。 |
-| [SHA256SUMS](../fullmod/dist/SHA256SUMS) | 保留旧版本产物，增加当前两件；八件完整清单校验通过。 |
+| [mobarena-0.4.0.jar](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.4.0.jar) | 3,083,092 字节；SHA-256 `b0e797ed9ce34996d8b3dc826f2d462ce3119a7543df7220a441eaaccac1c124`。 |
+| [MobArena-Fabric-0.4.0.mrpack](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.4.0.mrpack) | 2,000,169 字节；SHA-256 `976ccfe50841608b455c53f5f51bbc1ffb1c5dc7119a23fb04aa76933aed3e6c`。 |
+| [SHA256SUMS](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/SHA256SUMS) | 保留旧版本产物，增加当前两件；八件完整清单校验通过。 |
 
 ## 验证快照
 

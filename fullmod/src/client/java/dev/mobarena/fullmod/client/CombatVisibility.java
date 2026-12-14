@@ -37,7 +37,14 @@ public final class CombatVisibility {
 
     public static boolean region(Minecraft client, Vec3 point) {
         return client.level != null && client.level.hasChunkAt(BlockPos.containing(point))
-                && client.level.getWorldBorder().isWithinBounds(BlockPos.containing(point)) && provider.regionVisible(client, point)
+                && overviewVisible(client, point);
+    }
+
+    /** Read-only map projection. Never grant aiming, damage or interaction against unloaded chunks. */
+    public static boolean overviewVisible(Minecraft client, Vec3 point) {
+        return client.level != null && client.player != null
+                && client.level.getWorldBorder().isWithinBounds(BlockPos.containing(point))
+                && provider.regionVisible(client, point)
                 && PillagerClient.visible(client, point, null);
     }
 }

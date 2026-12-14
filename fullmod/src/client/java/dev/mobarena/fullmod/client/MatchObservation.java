@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
-/** Read-only view during a match respawn. Only the server may choose a tracking anchor. */
+/** North-up map navigation and team observation. A fixed lens never changes the player's position. */
 final class MatchObservation {
     private record Ally(String uuid, String name, int entity, double x, double z) {
         boolean alive() { return entity >= 0; }
@@ -18,10 +18,12 @@ final class MatchObservation {
     private static JsonObject snapshot;
     private static Vec3 focus;
     private static Vec3 center;
+    private static boolean waitForPointer;
     private static String followed = "";
     private static String message = "";
     private static long messageUntil;
-    private static int room = -1;
+    private static int room = -1, round = -1;
+    private static double originX, originZ, ground;
 
     private MatchObservation() {}
 
@@ -29,22 +31,27 @@ final class MatchObservation {
         allies.clear();
         snapshot = null;
         focus = center = null;
+        waitForPointer = false;
         followed = message = "";
         messageUntil = 0;
-        room = -1;
+        room = round = -1;
     }
 
     private static void update() {
         JsonObject next = MatchClient.state();
         if (next == snapshot) return;
         int id = (int) ClientRoster.number(next, "room", -1);
-        if (room != id) clear();
+        int sequence = (int) ClientRoster.number(next, "round", -1);
+        if (room != id || round != sequence) clear();
         room = id;
+        round = sequence;
         snapshot = next;
-        String watching = ClientRoster.string(next, "spectating", "");
-        if (!watching.equals(followed)) focus = null;
-        followed = watching;
+        originX = ClientRoster.number(next, "centerX", 0) + .5;
+        originZ = ClientRoster.number(next, "centerZ", 0) + .5;
+        ground = ClientRoster.number(next, "groundY", 0) + 1.5;
+        followed = ClientRoster.string(next, "spectating", "");
         allies.clear();
+        if (!next.has("spectating") && ClientRoster.number(next, "respawn", 0) <= 0) return;
         var players = next.getAsJsonArray("players");
         var points = ClientRoster.object(next, "units").getAsJsonArray("points");
         if (players == null || points == null) return;
@@ -97,8 +104,7 @@ final class MatchObservation {
         if (action != GLFW.GLFW_PRESS) return true;
         update();
         if (key == GLFW.GLFW_KEY_SPACE) {
-            focus = null;
-            messageUntil = 0;
+            recenter();
             MatchClient.send("spectate", "");
         } else {
             int index = key - GLFW.GLFW_KEY_1;
@@ -109,35 +115,43 @@ final class MatchObservation {
     }
 
     private static void follow(Ally ally) {
-        focus = null;
-        messageUntil = 0;
+        recenter();
         if (!ally.uuid().equals(followed)) MatchClient.send("spectate", ally.uuid());
     }
 
-    /** Minimap coordinates only steer the local lens. No position is sent to the server. */
-    static void mapClick(double unitX, double unitY) {
-        if (!MobaCamera.observing() || !Double.isFinite(unitX) || !Double.isFinite(unitY)) return;
-        update();
-        double x = ClientRoster.number(snapshot, "centerX", 0) + .5 + (2 * unitX - 1) * MatchMap.HALF;
-        double z = ClientRoster.number(snapshot, "centerZ", 0) + .5 + (2 * unitY - 1) * MatchMap.HALF;
-        Ally nearest = null;
-        double best = 8;
-        for (Ally ally : allies) {
-            if (!ally.alive()) continue;
-            double distance = Math.hypot(x - ally.x(), z - ally.z());
-            if (distance <= best) { best = distance; nearest = ally; }
-        }
-        if (nearest != null) { follow(nearest); return; }
-        Vec3 target = new Vec3(x, ground(), z);
-        if (!MatchFog.visible(x, z)) hint("该位置没有己方视野");
-        else if (CombatVisibility.region(Minecraft.getInstance(), target)) {
-            focus = target;
-            messageUntil = 0;
-        } else hint("该位置尚未加载，可先切换到附近队友");
+    static void recenter() {
+        focus = center = null;
+        // A space press at the screen edge should not immediately pan away a second time.
+        waitForPointer = true;
+        messageUntil = 0;
     }
 
-    private static double ground() {
-        return ClientRoster.number(snapshot, "groundY", 0) + 1.5;
+    /** Only a dead player's explicit ally selection asks the server to track an allied seat. */
+    static void mapClick(double unitX, double unitZ, boolean observing) {
+        update();
+        if (!snapshot.has("centerX") || !snapshot.has("centerZ") || !snapshot.has("groundY")) return;
+        double x = originX + (2 * unitX - 1) * MatchMap.HALF;
+        double z = originZ + (2 * unitZ - 1) * MatchMap.HALF;
+        if (observing) {
+            Ally nearest = null;
+            double best = 8;
+            for (Ally ally : allies) {
+                if (!ally.alive()) continue;
+                double distance = Math.hypot(x - ally.x(), z - ally.z());
+                if (distance <= best) { best = distance; nearest = ally; }
+            }
+            if (nearest != null) { follow(nearest); return; }
+        }
+        waitForPointer = false;
+        fixAt(x, z);
+        messageUntil = 0;
+    }
+
+    /** Terrain and fog are rendered by the match layers. Visibility still gates targeting separately. */
+    private static void fixAt(double x, double z) {
+        double limit = MatchMap.HALF - .5;
+        center = focus = new Vec3(Math.clamp(x, originX - limit, originX + limit), ground,
+                Math.clamp(z, originZ - limit, originZ + limit));
     }
 
     private static Vec3 anchor(Minecraft mc, float partial) {
@@ -146,22 +160,22 @@ final class MatchObservation {
             var entity = mc.level.getEntity(ally.entity());
             if (entity instanceof LivingEntity living && ally.uuid().equals(living.getUUID().toString())
                     && CombatVisibility.entity(mc, living)) return living.getPosition(partial).add(0, 1.5, 0);
-            Vec3 position = new Vec3(ally.x(), ground(), ally.z());
-            if (CombatVisibility.region(mc, position)) return position;
+            return new Vec3(ally.x(), ground, ally.z());
         }
         var player = mc.player;
         if (followed.isEmpty() && snapshot.has("deathX") && snapshot.has("deathZ"))
-            return new Vec3(snapshot.get("deathX").getAsDouble(), ground(), snapshot.get("deathZ").getAsDouble());
+            return new Vec3(snapshot.get("deathX").getAsDouble(), ground, snapshot.get("deathZ").getAsDouble());
         return player.getEyePosition(partial);
     }
 
-    static Vec3 center() { return center; }
+    static Vec3 center() { update(); return center; }
+    static boolean detached() { update(); return focus != null; }
 
-    static Vec3 pivot(Minecraft mc, float partial, double elapsed, float yaw) {
+    static Vec3 pivot(Minecraft mc, float partial, double elapsed, float yaw, boolean observing) {
         update();
-        if (focus != null && !CombatVisibility.region(mc, focus)) focus = null;
-        center = focus == null ? anchor(mc, partial) : focus;
-        if (mc.screen != null || mc.getOverlay() != null || !mc.isWindowActive()) return center;
+        center = focus != null ? focus : observing ? anchor(mc, partial) : mc.player.getEyePosition(partial);
+        if (elapsed <= 0 || mc.screen != null || mc.getOverlay() != null || !mc.isWindowActive()) return center;
+        if (!observing && ((focus == null && !CombatPreferences.cameraUnlocked()) || CombatPanels.pointerOverPanel())) return center;
         var window = mc.getWindow();
         double x = mc.mouseHandler.xpos(), y = mc.mouseHandler.ypos();
         int width = window.getScreenWidth(), height = window.getScreenHeight();
@@ -170,10 +184,14 @@ final class MatchObservation {
         double margin = CameraSettings.edgeMargin;
         double horizontal = x < margin ? -1 : x > width - margin ? 1 : 0;
         double vertical = y < margin ? -1 : y > height - margin ? 1 : 0;
-        if (horizontal == 0 && vertical == 0) return center;
+        if (horizontal == 0 && vertical == 0) {
+            waitForPointer = false;
+            return center;
+        }
+        if (waitForPointer) return center;
         Vec3 velocity = new Vec3(-horizontal, 0, -vertical).yRot((float) Math.toRadians(-yaw));
         Vec3 requested = center.add(velocity.normalize().scale(CameraSettings.panSpeed * elapsed));
-        if (CombatVisibility.region(mc, requested)) center = focus = requested;
+        fixAt(requested.x, requested.z);
         return center;
     }
 }

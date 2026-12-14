@@ -37,11 +37,17 @@ final class ArenaGeometry {
 
     static boolean basicInRange(ServerPlayer owner, LivingEntity target, double range) {
         if (!usePlanar(owner)) return true;
-        double limit = range + radius(owner, false) + radius(target, false);
+        double limit = MatchUnits.siegeRange(target, range) + radius(owner, false) + radius(target, false);
         return centerInRange(owner, target, limit, false);
     }
 
-    static boolean edgeInRange(Vec3 from, LivingEntity target, double reach) {
+    static boolean edgeInRange(ServerPlayer owner, Vec3 from, LivingEntity target, double reach) {
+        // A free-aimed projectile carries basicTravel (including the shooter's radius).
+        // Enforce the same siege limit at the launch point, even without a clicked target.
+        if (MatchUnits.tower(target)) {
+            double body = ArenaRadii.hit(owner);
+            reach = MatchUnits.siegeRange(target, reach - body) + body;
+        }
         double limit = reach + ArenaRadii.hit(target);
         return target.position().subtract(from).horizontalDistanceSqr() <= limit * limit + EPSILON;
     }

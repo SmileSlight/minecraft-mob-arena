@@ -46,14 +46,14 @@ node fullmod/tools/build_hero_guide.mjs --check
 | v6 资料归档 | 两份原稿与 129 张 JPEG 按原样保存，相对图片引用完整，全部为 1280×720。 |
 | 游戏与部署 | 未运行单测、Minecraft 客户端/服务端、EULA 设置或部署。 |
 
-HTML 数据摘要为 `4db8b28dec5944b1612d35144e57a3b04203959bff9297195cac09ce15df3a4d`。非文案投影因六份漂浮配置与精确条件修复更新为 `bef6b4b50c60933f78b91f28bd63fe39b6af58807d2dcd9aff2b08a9b43e4d59`。HTML 未加入 v6 技能或参考图片，仍展示当前游戏目录。[静态报告](../fullmod/dist/verification-0.5.1.json)
+HTML 数据摘要为 `4db8b28dec5944b1612d35144e57a3b04203959bff9297195cac09ce15df3a4d`。非文案投影因六份漂浮配置与精确条件修复更新为 `bef6b4b50c60933f78b91f28bd63fe39b6af58807d2dcd9aff2b08a9b43e4d59`。HTML 未加入 v6 技能或参考图片，仍展示当前游戏目录。[静态报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.5.1.json)
 
 ## 产物与换机
 
 | 产物 | 字节数 | SHA-256 |
 | --- | --- | --- |
-| [mobarena-0.5.1.jar](../fullmod/dist/mobarena-0.5.1.jar) | 3,738,039 | `23ba64c1160def8c1efa173240421a39fa53f4329429824beaf6d64290ba01f0` |
-| [MobArena-Fabric-0.5.1.mrpack](../fullmod/dist/MobArena-Fabric-0.5.1.mrpack) | 2,506,483 | `dc7071932a4b25aa744683fc1e5b1766621a939de1eb5321d8111de7546f0dde` |
+| [mobarena-0.5.1.jar](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.5.1.jar) | 3,738,039 | `23ba64c1160def8c1efa173240421a39fa53f4329429824beaf6d64290ba01f0` |
+| [MobArena-Fabric-0.5.1.mrpack](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.5.1.mrpack) | 2,506,483 | `dc7071932a4b25aa744683fc1e5b1766621a939de1eb5321d8111de7546f0dde` |
 
 双端安装同版 JAR，客户端整合包可由支持 Modrinth 格式的启动器导入。`hover_state` 是可选 v4 扩展，旧 0.5.0 客户端可连接，但需更新本次双端版本才能显示漂浮。源码、资料与产物以 `main` 和[当前进度](progress.zh-CN.md#仓库交付状态)中的 Git 核对结果接续；静态报告不判断推送或合入状态。[安装与玩家操作](../fullmod/README.md)
 

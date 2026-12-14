@@ -20,4 +20,4 @@
 
 双端编译和打包通过。共享几何验证通过 74 项，凋零施法原点验证通过 106 项。逐次实机结果覆盖本次反馈中的蜜蜂 Q。
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.9.0-alpha.3.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.9.0-alpha.3.mrpack) · [世界快照](../../../../fullmod/checkpoint/manifest.json)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.3.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.3.mrpack) · [世界快照](../../../../fullmod/checkpoint/manifest.json)

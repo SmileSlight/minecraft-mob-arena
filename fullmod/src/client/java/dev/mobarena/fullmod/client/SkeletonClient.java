@@ -218,7 +218,7 @@ public final class SkeletonClient implements ClientModInitializer {
                         var tgtFoot = ClientArenaGeometry.actor(living);
                         double rSelf = selfFoot != null ? selfFoot.hitRadius() : 0.65;
                         double rTgt = tgtFoot != null ? tgtFoot.hitRadius() : Math.max(0.5, living.getBbWidth() * 0.5);
-                        double maxR = attackRange() + rSelf + rTgt + 0.90;
+                        double maxR = MatchThreats.basicReach(client, living, attackRange() + rSelf + rTgt + 0.90);
                         if (ClientArenaGeometry.centerDistanceSquared(client.player, living) > maxR * maxR) {
                             validLock = false;
                         }
@@ -561,6 +561,7 @@ public final class SkeletonClient implements ClientModInitializer {
                 && mc.getOverlay() == null) {
             boolean observing = MobaCamera.observing();
             if (observing && MatchObservation.key(event.key(), action)) return true;
+            if (!observing && event.key() == GLFW.GLFW_KEY_SPACE && MobaCamera.recenterKey(action)) return true;
             if (MatchHud.key(event, action)) return true;
             if (observing) {
                 for (var key : mc.options.keyHotbarSlots) if (key.matches(event)) return true;
@@ -744,7 +745,7 @@ public final class SkeletonClient implements ClientModInitializer {
                             && CombatVisibility.entity(client, e))) {
                 var candFoot = ClientArenaGeometry.actor(cand);
                 double rTgt = candFoot != null ? candFoot.hitRadius() : Math.max(0.5, cand.getBbWidth() * 0.5);
-                double maxR = attackRange() + rSelf + rTgt + 0.85;
+                double maxR = MatchThreats.basicReach(client, cand, attackRange() + rSelf + rTgt + 0.85);
                 if (ClientArenaGeometry.centerDistanceSquared(client.player, cand) > maxR * maxR) continue;
                 double dSq = cand.position().multiply(1, 0, 1).distanceToSqr(cursor.ground().multiply(1, 0, 1));
                 if (dSq < bestSq) {
@@ -761,7 +762,7 @@ public final class SkeletonClient implements ClientModInitializer {
                 || ClientDecoys.isAlliedDecoy(client.player, living.getId())) return false;
         var tgtFoot = ClientArenaGeometry.actor(living);
         double rTgt = tgtFoot != null ? tgtFoot.hitRadius() : Math.max(0.5, living.getBbWidth() * 0.5);
-        double maxR = attackRange() + rSelf + rTgt + 0.85;
+        double maxR = MatchThreats.basicReach(client, living, attackRange() + rSelf + rTgt + 0.85);
         boolean inRange = ClientArenaGeometry.centerDistanceSquared(client.player, living) <= maxR * maxR;
         if (!inRange && !manualFallback) return false;
         if (!ClientControl.allowsAttack()) return true;
@@ -809,7 +810,7 @@ public final class SkeletonClient implements ClientModInitializer {
         if (!(picked instanceof net.minecraft.world.entity.LivingEntity living)) return false;
         var tgtFoot = ClientArenaGeometry.actor(living);
         double rTgt = tgtFoot != null ? tgtFoot.hitRadius() : Math.max(0.5, living.getBbWidth() * 0.5);
-        double maxR = attackRange() + rSelf + rTgt + 0.85;
+        double maxR = MatchThreats.basicReach(client, living, attackRange() + rSelf + rTgt + 0.85);
         boolean inRange = ClientArenaGeometry.centerDistanceSquared(client.player, living) <= maxR * maxR;
         if (!inRange && !manualFallback) return false;
         if (!ClientControl.allowsAttack()) return true;

@@ -135,14 +135,14 @@ python3 tools/check_release.py dist/mobarena-0.5.0.jar dist/MobArena-Fabric-0.5.
 | 单测与游戏 | 未执行，未接受 EULA。 |
 | 源码与产物发布 | 交付记录为 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4)，发布标签 `fabric-v0.5.0`；最终 merge SHA、状态与资产以 PR/release 为准，本表不证明 GitHub 最终状态。 |
 
-结构化静态报告为 [verification-0.5.0.json](../fullmod/dist/verification-0.5.0.json)，可用上面的 `check_release.py` 重跑。该报告仅评估静态产物，`publication` 标记为 `not_evaluated_by_static_audit`，无 Git 发布断言，不能替代 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4) 的提交/merge SHA 或 release 资产核对；此报告不证明 Mixin 真正注入、Shader 真正运行或代码已合入。
+结构化静态报告为 [verification-0.5.0.json](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.5.0.json)，可用上面的 `check_release.py` 重跑。该报告仅评估静态产物，`publication` 标记为 `not_evaluated_by_static_audit`，无 Git 发布断言，不能替代 [PR #4](https://github.com/SmileSlight/minecraft-mob-arena/pull/4) 的提交/merge SHA 或 release 资产核对；此报告不证明 Mixin 真正注入、Shader 真正运行或代码已合入。
 
 | 候选文件 | 字节数 | SHA-256 |
 | --- | --- | --- |
-| [mobarena-0.5.0.jar](../fullmod/dist/mobarena-0.5.0.jar) | 3722017 | `8b84e1cc1cae330f68dfba600ad281fcfce0fbe60d4be701c865e38901f3f6e7` |
-| [MobArena-Fabric-0.5.0.mrpack](../fullmod/dist/MobArena-Fabric-0.5.0.mrpack) | 2491298 | `9c32a665ff1cc0bc6b9749b90709cfa2b76aeafab1f9df50ae758a62363a3e34` |
+| [mobarena-0.5.0.jar](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.5.0.jar) | 3722017 | `8b84e1cc1cae330f68dfba600ad281fcfce0fbe60d4be701c865e38901f3f6e7` |
+| [MobArena-Fabric-0.5.0.mrpack](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.5.0.mrpack) | 2491298 | `9c32a665ff1cc0bc6b9749b90709cfa2b76aeafab1f9df50ae758a62363a3e34` |
 
-完整校验清单见 [SHA256SUMS](../fullmod/dist/SHA256SUMS)。原 0.4.x 与更早文件保留，不把旧产物当作新版本。
+完整校验清单见 [SHA256SUMS](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/SHA256SUMS)。原 0.4.x 与更早文件保留，不把旧产物当作新版本。
 
 ### 未完成与后续验收
 

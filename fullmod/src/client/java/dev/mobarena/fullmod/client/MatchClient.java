@@ -21,6 +21,9 @@ public final class MatchClient {
         MatchFog.init();
         MatchThreats.init();
         MatchHud.init();
+        MatchDecision.install();
+        dev.mobarena.fullmod.visual.MatchDistantTerrain.init();
+        dev.mobarena.fullmod.visual.MatchDistantUnits.init();
         HubItemActions.init();
         dev.mobarena.fullmod.visual.MatchStructureArt.init();
         ClientPlayNetworking.registerGlobalReceiver(MatchPackets.View.TYPE, (view, context) ->
@@ -100,7 +103,8 @@ public final class MatchClient {
         closing = false;
         if (phase.equals("closed")) {
             clear();
-            if (mc.screen instanceof MatchScreen || mc.screen instanceof MatchShopScreen) mc.setScreen(null);
+            if (mc.screen instanceof MatchScreen || mc.screen instanceof MatchShopScreen
+                    || mc.screen instanceof MatchDecision) mc.setScreen(null);
             return;
         }
         if (!phase.equals("lobby") || !phase().equals("lobby") || next.has("open")) minimized = false;

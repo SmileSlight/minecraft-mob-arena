@@ -24,6 +24,6 @@
 - ZIP 为 **12,046,551 字节，88 个文件**，SHA-256：`860bc087a8bfc96a97bde45b7f2cfb30a8d6f5a36f715f6d92d070a39057c8d5`。入仓前核对 ZIP CRC，以及内层 `MANIFEST.json` 对其余 87 项的大小/SHA；原 PNG 字节未编辑。
 - 内层 `MANIFEST.json` 提供图片与成员校验。包内含报告、选定重连事件/输入追踪片段、日志、场景恢复记录和当次实际 runner 源码。**大型原始 probe/fixture 事件流与部分逐请求证据未打包，不能称为完整原始流**；报告中部分外部引用仅在原机 `target/` 存在。
 - `tools/` 和三个批次的 `sources-at-process-start/` 是实际执行时源码快照，不能用当前已继续修改的作者或 runner 重新打包来代替。主 runner SHA 为 `48ba8f13f926b3b1b94170a2048f16d82b745150d960f97dd8251f14dc3a5bd1`。换电脑复跑应审查这些源文件并重新生成本机依赖，不能从 ZIP 中的旧绝对路径直接启动。
-- 服务端通过 Loom **named 开发 classpath** 运行。报告中的[alpha.5 发行 JAR](../../../../fullmod/dist/mobarena-0.7.0-alpha.5.jar) SHA 只标识打包产物，不是不可变的 JVM 已加载类证明；启动输入摘要与报告明确保留各自边界。[同版静态检查](../../../../fullmod/dist/verification-0.7.0-alpha.5.json)也不能替代上述实机证据。
+- 服务端通过 Loom **named 开发 classpath** 运行。报告中的[alpha.5 发行 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.5.jar) SHA 只标识打包产物，不是不可变的 JVM 已加载类证明；启动输入摘要与报告明确保留各自边界。[同版静态检查](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.7.0-alpha.5.json)也不能替代上述实机证据。
 
 本包未包含世界文件、账号/token、主用户实体、位置或进度。测试 UUID、loopback 地址、旧机 PID、Java 参数及历史 Windows 路径按来源保留；其中 `F:` / `C:` 路径**不是新电脑有效路径**。源码中出现 `ArenaTester` 是角色定义或禁止触碰主用户的保护分支，报告中出现该名称是未读取/未接触声明；不表示采集了该角色。日志中的认证 401 为离线开发环境失败栈，未包含账号凭据。

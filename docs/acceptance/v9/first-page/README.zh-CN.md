@@ -21,7 +21,7 @@ Minecraft Java 1.21.11，Java 21，Fabric。双端使用同版模组，保留原
 
 ## 构建与模型验证
 
-双端 Java 编译、目录验证和重映射通过。55 项共享几何断言和 106 项凋零口部矩阵断言通过。Minecraft 的模型烘焙路径读取了全部 37 套外观，两态末影龙各含 2146 个可绘制分面体，图集分别为 2048×2488 和 2048×2116。[本版验证文件](../../../../fullmod/dist/verification-0.9.0-alpha.2.json)
+双端 Java 编译、目录验证和重映射通过。55 项共享几何断言和 106 项凋零口部矩阵断言通过。Minecraft 的模型烘焙路径读取了全部 37 套外观，两态末影龙各含 2146 个可绘制分面体，图集分别为 2048×2488 和 2048×2116。[本版验证文件](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.9.0-alpha.2.json)
 
 相对用户最后贴出的造型，最终外层胸甲宽度增加约 24%，颈根增加 18%，前肢上段加厚 21%，大腿加厚 18%。后颅在这套躯干上再加宽 14%、增高 13%，下颌根部加厚 10%，吻基至鼻尖逐渐收窄。[头部截面读数](dragon-head-thickness.json) 模型飞行时翼展 7.26 格，头尾长度 6.88 格。对照图采用相同的相机和模型比例。[尺寸实测](dragon-reference-metrics.json)
 

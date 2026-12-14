@@ -13,13 +13,17 @@ import net.minecraft.world.phys.Vec3;
 
 /** One bot's decisions, in 20 Hz room time. Only the movement and combat controllers execute them. */
 final class MatchBotTactics {
-    record Plan(Vec3 goal, LivingEntity target, boolean retreating, boolean recall) {}
+    record Plan(Vec3 goal, LivingEntity target, boolean retreating, boolean recall, boolean basicOnly) {
+        Plan(Vec3 goal, LivingEntity target, boolean retreating, boolean recall) {
+            this(goal, target, retreating, recall, false);
+        }
+    }
     private static final int SECOND = 20;
-    private static final double TOWER_REACH = 13.5;
     private final MatchRoom room;
     private final ServerPlayer player;
     private final MatchMap map;
     private final MatchUnits units;
+    private final MatchBotRecovery recovery;
     private final boolean easy, hard, support, jungle, carry, frontline, assassin;
     private final int lane;
     private final Road[] roads = new Road[3];
@@ -30,18 +34,18 @@ final class MatchBotTactics {
     private final List<Mob> towers = new ArrayList<>(), structures = new ArrayList<>(), ownTowers = new ArrayList<>();
     private ServerPlayer partner;
     private MatchMap.Camp camp;
-    private int side = -1, now, woundedUntil, retreatUntil, nextShop, nextGank, gankUntil, lastTarget = -1;
+    private int side = -1, now, woundedUntil, nextShop, nextGank, gankUntil, lastTarget = -1;
     private int pitWaitUntil;
     private Vec3 here, home;
-    private double range, damage, hp;
+    private double range, damage, hp, towerReach;
     private float previousHealth;
-    private boolean healing;
 
     MatchBotTactics(MatchRoom room, ServerPlayer player, String hero, String lane, String difficulty) {
         this.room = room;
         this.player = player;
         map = room.map();
         units = room.units();
+        recovery = new MatchBotRecovery(difficulty);
         this.lane = switch (lane) {
             case "top" -> 0;
             case "bot", "support" -> 2;
@@ -57,6 +61,18 @@ final class MatchBotTactics {
         assassin = role.equals("刺客");
     }
 
+    void resetLife() {
+        recovery.reset();
+        previousHealth = 0;
+        woundedUntil = gankUntil = pitWaitUntil = 0;
+        lastTarget = -1;
+        camp = null;
+    }
+
+    void recallInterrupted(int now) {
+        recovery.interrupted(now);
+    }
+
     Plan decide(int now, boolean wantsShop) {
         this.now = now;
         here = player.position();
@@ -67,48 +83,47 @@ final class MatchBotTactics {
         hp = fraction(player);
         range = Math.clamp(ArenaServer.stat(player, "attack_range"), 1.5, 32);
         damage = Math.max(1, ArenaServer.stat(player, "attack_damage"));
-        if (player.getHealth() < previousHealth - .5f) woundedUntil = now + 3 * SECOND;
+        towerReach = MatchUnits.towerReach(player);
+        if (player.getHealth() < previousHealth - .5f) woundedUntil = now + 2 * SECOND;
         previousHealth = player.getHealth();
-        double fromHome = distance(here, home);
-        if (fromHome < 7) {
+        double fromHome = here.distanceTo(home); // Match the fountain's 3D healing volume.
+        if (fromHome <= 7) {
             nextShop = now + (easy ? 95 : hard ? 45 : 65) * SECOND;
-            healing = false;
-            retreatUntil = woundedUntil = 0;
+            woundedUntil = 0;
             lastTarget = -1;
-            if (hp < .94) return hold();
         }
         observe();
         int attackers = nearby(enemies, here, 15);
         int backup = nearby(allies, here, 15);
-        boolean underTower = towers.stream().anyMatch(t -> distance(here, t.position()) <= TOWER_REACH + .6
+        boolean underTower = towers.stream().anyMatch(t -> distance(here, t.position()) <= towerReach + .6
                 && (units.targeting(t, player) || !escorted(t)));
-        boolean outnumbered = attackers > backup + 1 && !protectedAt(here)
-                && hp < (hard ? .86 : easy ? .35 : .61);
+        boolean outnumbered = attackers > backup + 1 && (now < woundedUntil || nearby(enemies, here, 9) >= 2);
         boolean safe = now >= woundedUntil && attackers == 0 && !underTower
-                && creeps.stream().noneMatch(m -> distance(here, m.position()) < 10)
+                && creeps.stream().noneMatch(m -> units.targeting(m, player) || distance(here, m.position()) < 7)
                 && neutrals.stream().noneMatch(m -> units.targeting(m, player));
-        if (underTower || outnumbered) retreatUntil = now + (hard ? 42 : 30);
-        double threshold = easy ? .16 : hard ? .32 : .24;
-        if (jungle && attackers == 0 && neutrals.stream().anyMatch(u -> units.targeting(u, player)
-                && u.getHealth() <= damage * 3)) threshold *= .55;
-        if (hp < threshold) healing = true;
-        if (hp > .72 && !wantsShop) healing = false;
-        if (healing) {
-            if (safe && fromHome > 42) return new Plan(here, null, true, true);
-            return withdraw(true);
+        LivingEntity finish = recovery.considerFinish(hp) ? finishingBlow(attackers) : null;
+        var pressure = new MatchBotRecovery.Threat(underTower, outnumbered, protectedAt(here), safe, finish != null);
+        switch (recovery.decide(now, hp, fromHome, pressure)) {
+            case REFILL -> { return hold(); }
+            case FINISH -> { return new Plan(here, finish, false, false, true); }
+            case DEFEND -> { return new Plan(here, defensiveTarget(), false, false, true); }
+            case SETTLE -> { return new Plan(here, null, false, false, true); }
+            case STEP_BACK -> { return withdraw(false); }
+            case GO_HOME -> { return withdraw(true); }
+            case RECALL -> { return new Plan(here, null, true, true); }
+            case ADVANCE -> {}
         }
-        if (now < retreatUntil) return withdraw(false);
 
         // A siege on our core takes precedence over farming and optional purchases.
         Vec3 core = map.nexus(side);
         LivingEntity intruder = closest(enemies, core, 28);
         if (intruder == null) intruder = closest(creeps, core, 25);
         if (intruder != null && (!easy || jungle || distance(here, core) < 55)) {
-            if (safe && distance(here, core) > 68) return new Plan(here, null, false, true);
+            if (safe && recovery.canRecall(now) && distance(here, core) > 68) return new Plan(here, null, false, true);
             if (canFight(intruder)) return fight(intruder, null);
             return move(intruder.position());
         }
-        if (wantsShop && now >= nextShop && safe && fromHome > 40
+        if (wantsShop && now >= nextShop && recovery.canRecall(now) && safe && fromHome > 40
                 && structures.stream().noneMatch(s -> distance(here, s.position()) <= 18 && escorted(s)))
             return new Plan(here, null, false, true);
 
@@ -186,31 +201,59 @@ final class MatchBotTactics {
 
     private boolean escorted(Mob tower) {
         for (Mob ally : friends) {
-            if (distance(ally.position(), tower.position()) < TOWER_REACH
+            if (distance(ally.position(), tower.position()) <= MatchUnits.towerReach(ally)
                     && (units.targeting(tower, ally) || ally.getHealth() > 100)) return true;
         }
         return false;
     }
 
     private boolean protectedAt(Vec3 point) {
-        return closest(ownTowers, point, TOWER_REACH) != null;
+        return closest(ownTowers, point, towerReach) != null;
     }
 
-    private Plan withdraw(boolean reset) {
+    private boolean inReach(LivingEntity target) {
+        return target != null && distance(here, target.position()) <= reach(target) && canFight(target);
+    }
+
+    private LivingEntity finishingBlow(int attackers) {
+        if (attackers == 1) {
+            var enemy = closest(enemies, here, 15);
+            if (enemy != null && enemy.getHealth() + enemy.getAbsorptionAmount() <= damage * .7
+                    && inReach(enemy) && safeToApproach(enemy, false)) return enemy;
+        }
+        if (!jungle || attackers != 0) return null;
+        Mob last = null;
+        for (var unit : neutrals) {
+            if (!units.targeting(unit, player)) continue;
+            if (last != null || unit.getHealth() > damage * .85 || !inReach(unit)) return null;
+            last = unit;
+        }
+        return last;
+    }
+
+    private LivingEntity defensiveTarget() {
+        // Hold the new position, never dive right back into the same tower after a covering shot.
+        var enemy = closest(enemies, here, range + 3);
+        if (inReach(enemy) && safeToApproach(enemy, false)) return enemy;
+        var creep = closest(creeps, here, range + 3);
+        return inReach(creep) && safeToApproach(creep, false) ? creep : null;
+    }
+
+    private Plan withdraw(boolean goingHome) {
         // On the long side lanes a direct path to the fountain can run through the enemy jungle.
         Road road = roads[lane];
         double along = road.progress(here);
         Vec3 goal = !jungle && along > 19 && distance(here, road.at(along)) < 16
-                ? road.at(along - 18) : home;
-        for (var tower : towers) if (distance(here, tower.position()) < 15) {
+                ? road.at(along - (goingHome ? 18 : 10)) : home;
+        for (var tower : towers) if (distance(here, tower.position()) < towerReach + 1.5) {
             Vec3 away = flat(here.subtract(tower.position()));
             if (away.lengthSqr() > .1 && goal.subtract(here).dot(away) < 1)
                 goal = here.add(away.scale(8));
         }
         LivingEntity cover = null;
-        if (!reset && hard && range > 6) {
+        if (!goingHome && hard && hp > .2 && range > 6) {
             var pursuer = closest(enemies, here, range - .5);
-            if (canFight(pursuer) && closest(towers, here, 15) == null) cover = pursuer;
+            if (canFight(pursuer) && closest(towers, here, towerReach + 1.5) == null) cover = pursuer;
         }
         return new Plan(walkable(goal), cover, true, false);
     }
@@ -306,20 +349,24 @@ final class MatchBotTactics {
 
     private boolean safeToApproach(LivingEntity target, boolean siege) {
         if (distance(target.position(), map.fountain(1 - side)) <= 10) return false;
-        Vec3 approach = toward(target.position(), here, range * .85);
+        Vec3 approach = toward(target.position(), here, Math.min(distance(target.position(), here), reach(target) * .85));
         for (var t : towers) {
             if (siege && escorted(t)) continue;
-            if (distance(approach, t.position()) <= TOWER_REACH + 1
-                    || target instanceof ServerPlayer && distance(here, t.position()) < TOWER_REACH + .5) return false;
+            if (distance(approach, t.position()) <= towerReach + 1
+                    || target instanceof ServerPlayer && distance(here, t.position()) < towerReach + .5) return false;
         }
         return true;
     }
 
+    private double reach(LivingEntity target) {
+        double basic = MatchUnits.siegeRange(target, range);
+        return ArenaGeometry.usePlanar(player)
+                ? basic + ArenaGeometry.radius(player, false) + ArenaGeometry.radius(target, false) : basic;
+    }
+
     private Plan fight(LivingEntity target, MatchMap.Camp site) {
         double gap = distance(here, target.position());
-        double reach = ArenaGeometry.usePlanar(player)
-                ? range + ArenaGeometry.radius(player, false) + ArenaGeometry.radius(target, false) : range;
-        double wanted = reach * (range <= 6 ? .72 : hard ? .88 : easy ? .64 : .8);
+        double wanted = reach(target) * (range <= 6 ? .72 : hard ? .88 : easy ? .64 : .8);
         if (site != null) wanted = Math.min(wanted, 6.5);
         Vec3 goal = here;
         if (gap > wanted + .5) goal = toward(target.position(), here, wanted);
@@ -472,8 +519,8 @@ final class MatchBotTactics {
 
     private Vec3 safeGoal(Vec3 goal) {
         for (var t : towers) {
-            if (distance(goal, t.position()) < TOWER_REACH + 1.7 && !escorted(t))
-                goal = toward(t.position(), here, TOWER_REACH + 1.8);
+            if (distance(goal, t.position()) < towerReach + 1.7 && !escorted(t))
+                goal = toward(t.position(), here, towerReach + 1.8);
         }
         Vec3 fountain = map.fountain(1 - side);
         if (distance(goal, fountain) < 10) goal = toward(fountain, here, 10.5);
@@ -499,7 +546,7 @@ final class MatchBotTactics {
         double x = a.x - b.x, z = a.z - b.z;
         return Math.sqrt(x * x + z * z);
     }
-    private static double fraction(LivingEntity entity) { return entity.getHealth() / Math.max(1, entity.getMaxHealth()); }
+    private static double fraction(LivingEntity entity) { return (double)entity.getHealth() / Math.max(1, entity.getMaxHealth()); }
     private static int nearby(List<? extends LivingEntity> entities, Vec3 at, double radius) {
         int count = 0;
         for (var entity : entities) if (distance(entity.position(), at) <= radius) count++;

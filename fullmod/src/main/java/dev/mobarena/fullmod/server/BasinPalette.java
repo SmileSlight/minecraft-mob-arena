@@ -12,15 +12,15 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 
 /** Column painter for the Shard Basin. The river has a glass surface so movement stays planar. */
-final class BasinPalette {
-    static final int MIN = -2;
-    static final int MAX = 8;
+public final class BasinPalette {
+    public static final int MIN = -2;
+    public static final int MAX = 8;
     private record Plaza(Vec3 center, int side, int radius) {}
     private final MatchMap map;
     private final List<Plaza> plazas = new ArrayList<>();
     private final BlockState[] column = new BlockState[MAX - MIN + 1];
 
-    BasinPalette(MatchMap map) {
+    public BasinPalette(MatchMap map) {
         this.map = map;
         for (int side = 0; side < 2; side++) {
             plazas.add(new Plaza(map.nexus(side), side, 6));
@@ -30,6 +30,12 @@ final class BasinPalette {
                 for (int tier = 0; tier < 3; tier++) plazas.add(new Plaza(map.tower(side, lane, tier), side, 3));
             }
         }
+    }
+
+    /** A stable snapshot for a distant camera. The server painter keeps using its scratch column. */
+    public BlockState[] snapshot(int worldX, int worldZ) {
+        prepare(worldX, worldZ);
+        return column.clone();
     }
 
     BlockState at(int height) { return column[height - MIN]; }

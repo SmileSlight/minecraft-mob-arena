@@ -2,7 +2,8 @@ package dev.mobarena.fullmod.visual;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.client.MatchClient;
-import dev.mobarena.fullmod.client.MatchFog;
+import dev.mobarena.fullmod.client.CombatVisibility;
+import dev.mobarena.fullmod.client.MobaCamera;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.match.MatchMap;
 import java.util.ArrayList;
@@ -15,7 +16,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
@@ -24,11 +24,11 @@ import net.minecraft.world.phys.Vec3;
 
 /** Client-side masonry and lens animation. The server owns selection, vision and destruction. */
 public final class MatchStructureArt {
-    private static final Identifier ATLAS = Identifier.fromNamespaceAndPath("mobarena", "textures/entity/arena/structure.png");
+    static final Identifier ATLAS = Identifier.fromNamespaceAndPath("mobarena", "textures/entity/arena/structure.png");
     private static final RenderStateDataKey<List<Draw>> FRAME = RenderStateDataKey.create();
     private record Key(String kind, boolean red, boolean near) {}
     private record Site(int id, int side, String kind, Vec3 pos, AABB bounds, double health, boolean aggro) {}
-    private record Draw(Vec3 pos, MatchStructureMesh fixed, MatchStructureMesh animated) {}
+    private record Draw(Site site, MatchStructureMesh fixed, MatchStructureMesh animated, boolean remoteBar) {}
     private static final Map<Key, MatchStructureMesh> MODELS = new HashMap<>();
     private static JsonObject previous;
     private static MatchMap map;
@@ -87,7 +87,8 @@ public final class MatchStructureArt {
 
     private static void extract(WorldExtractionContext context) {
         update(MatchClient.state());
-        var player = Minecraft.getInstance().player;
+        var client = Minecraft.getInstance();
+        var player = client.player;
         if (sites.isEmpty() || player == null) {
             context.worldState().setData(FRAME, List.of());
             return;
@@ -100,8 +101,9 @@ public final class MatchStructureArt {
         for (Site site : sites) {
             Vec3 at = site.pos;
             double distance = at.distanceToSqr(eye);
-            if (distance > 108 * 108 || !context.frustum().isVisible(site.bounds)
-                    || !world.hasChunkAt(BlockPos.containing(at)) || !MatchFog.visible(at.x, at.z)) continue;
+            if (distance > 108 * 108 || !context.frustum().isVisible(site.bounds)) continue;
+            if (!(MobaCamera.active() ? CombatVisibility.overviewVisible(client, at)
+                    : CombatVisibility.region(client, at))) continue;
             Entity body = site.id < 0 ? null : world.getEntity(site.id);
             if (body != null && (!body.isAlive() || !anchor(body))) continue;
             boolean near = distance < 39 * 39, red = site.side == 1;
@@ -115,7 +117,9 @@ public final class MatchStructureArt {
                     MatchTowerArt.animate(fx, red, time, site.health, site.aggro, angle);
                 } else MatchCrystalArt.animate(fx, site.kind, red, time, site.health);
             }
-            draws.add(new Draw(at, mesh, fx));
+            boolean remoteBar = MobaCamera.active() && site.id >= 0 && (body == null
+                    || body.position().distanceToSqr(eye) > 64 * 64 || !player.hasLineOfSight(body));
+            draws.add(new Draw(site, mesh, fx, remoteBar));
         }
         context.worldState().setData(FRAME, List.copyOf(draws));
     }
@@ -126,8 +130,9 @@ public final class MatchStructureArt {
         Vec3 eye = context.worldState().cameraRenderState.pos;
         var matrices = context.matrices();
         for (Draw draw : draws) {
+            Vec3 pos = draw.site.pos;
             matrices.pushPose();
-            matrices.translate(draw.pos.x - eye.x, draw.pos.y - eye.y, draw.pos.z - eye.z);
+            matrices.translate(pos.x - eye.x, pos.y - eye.y, pos.z - eye.z);
             context.commandQueue().submitCustomGeometry(matrices, RenderTypes.entityCutoutNoCull(ATLAS, false), (pose, out) -> {
                 draw.fixed.emit(pose, out, false);
                 if (draw.animated != null) draw.animated.emit(pose, out, false);
@@ -135,6 +140,14 @@ public final class MatchStructureArt {
             if (draw.animated != null && draw.animated.hasGlow()) {
                 context.commandQueue().submitCustomGeometry(matrices, RenderTypes.entityTranslucent(ATLAS, false),
                         (pose, out) -> draw.animated.emit(pose, out, true));
+            }
+            if (draw.remoteBar) {
+                double height = switch (draw.site.kind) {
+                    case "tower" -> 4.3;
+                    case "nexus" -> 3.75;
+                    default -> 2.96;
+                };
+                MatchDistantUnits.bar(context, height, draw.site.side, (float) draw.site.health, "", 1.4F);
             }
             matrices.popPose();
         }

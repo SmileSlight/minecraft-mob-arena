@@ -77,7 +77,7 @@ final class MatchBotCombat {
         ordered = chargeTarget = null;
     }
 
-    void tick(int now, LivingEntity target, boolean retreating) {
+    void tick(int now, LivingEntity target, boolean retreating, boolean basicOnly) {
         var combat = ArenaServer.combat(player);
         if (combat == null || !hero.equals(combat.heroId) || !player.isAlive() || player.isSpectator()
                 || MatchParticipant.waiting(player) || !ArenaServer.active(player)) {
@@ -96,13 +96,13 @@ final class MatchBotCombat {
             combat.stop();
             ordered = null;
         }
-        boolean ward = MatchVision.isWard(target);
+        boolean noSpells = basicOnly || MatchVision.isWard(target);
         if (charging >= 0) {
-            chargeTick(combat, now, t, retreating || ward);
+            chargeTick(combat, now, t, retreating || noSpells);
             return;
         }
         if (combat.pillager() != null && combat.pillager().salvo()) {
-            if (retreating || ward) combat.pillager().finishSalvo(t);
+            if (retreating || noSpells) combat.pillager().finishSalvo(t);
             else if (now >= thinkAt && visible(target)) {
                 thinkAt = now + interval;
                 combat.pillager().fire(t, face(predict(target, 3)));
@@ -110,7 +110,7 @@ final class MatchBotCombat {
             return;
         }
         if (skills.hasJumpChainWaiting()) {
-            if (!ward && !retreating && visible(target)) skills.jumpChainClick(predict(target, 6), t);
+            if (!noSpells && !retreating && visible(target)) skills.jumpChainClick(predict(target, 6), t);
             return;
         }
         if (now < thinkAt || combat.windingBasic() || ServerMotion.active(player)
@@ -120,7 +120,7 @@ final class MatchBotCombat {
             if (ordered != null) combat.stop();
             ordered = target = null;
         }
-        if (!ward && now >= spellAt) {
+        if (!noSpells && now >= spellAt) {
             var choice = choose(combat, target, retreating, t);
             if (choice != null && cast(combat, choice, now, t)) {
                 ordered = null;
@@ -172,7 +172,7 @@ final class MatchBotCombat {
                 continue;
             }
             boolean flee = switch (key) {
-                case "phantom/climb", "enderman/afterimage", "piglin/bargain_pearl", "pillager/quick_slide",
+                case "creeper/leap", "phantom/climb", "enderman/afterimage", "piglin/bargain_pearl", "pillager/quick_slide",
                         "bee/wingbeat", "spider_jockey/draw", "ender_dragon/sweep", "drowned/riptide",
                         "charged_creeper/leap", "magma_cube/spring" -> retreating && enemy != null;
                 default -> false;
@@ -182,9 +182,9 @@ final class MatchBotCombat {
                         "elder_guardian/warding_tide", "drowned/shore", "blaze/stoke", "ghast/updraft",
                         "stray/iceblind", "creeper/defuse", "charged_creeper/defuse", "piglin_brute/stride",
                         "wither_skeleton/sidestep", "spider/molt" -> danger && (duel || hp < .72);
-                case "mutant_zombie/ironhide" -> hp < .6;
+                case "mutant_zombie/ironhide" -> danger && hp < .6;
                 case "killer_rabbit/sneeze" -> retreating && distance <= range;
-                case "cave_spider/burrow", "creeper/leap" -> retreating;
+                case "cave_spider/burrow" -> retreating && danger;
                 default -> false;
             };
             int priority;

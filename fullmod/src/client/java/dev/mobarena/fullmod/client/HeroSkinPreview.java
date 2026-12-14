@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.client.rig.LayeredAnimator;
 import dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig;
 import dev.mobarena.fullmod.client.rig.RigSkeleton;
 import net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -28,9 +29,11 @@ import java.util.Set;
 import java.util.function.Function;
 
 /** Isolated costume previews. No live entity, equipment, actor sockets or server state are changed. */
-final class HeroSkinPreview {
+public final class HeroSkinPreview {
     private static final LinkedHashMap<String, Figure> FIGURES = new LinkedHashMap<>(8, .75F, true);
+    private static final LinkedHashMap<Integer, Figure> REMOTE = new LinkedHashMap<>(12, .75F, true);
     private static final Set<String> UNAVAILABLE = new HashSet<>();
+    private static final Set<String> REMOTE_UNAVAILABLE = new HashSet<>();
     private static boolean registered;
 
     private HeroSkinPreview() {}
@@ -43,7 +46,62 @@ final class HeroSkinPreview {
 
     static void invalidate() {
         FIGURES.clear();
+        REMOTE.clear();
         UNAVAILABLE.clear();
+        REMOTE_UNAVAILABLE.clear();
+    }
+
+    /** Remote actors get isolated rigs. Never add avatars to ClientLevel or update live bone sockets. */
+    public static boolean submitDistant(WorldRenderContext context, int id, String hero, String skin, float yaw,
+                                        double ageMs, float stride, float speed) {
+        if (hero.isEmpty() || REMOTE_UNAVAILABLE.contains(hero) || RigSkeleton.archetypeFor(hero) == null
+                || !HumanoidCostumes.has(hero)) return false;
+        Figure figure = REMOTE.get(id);
+        try {
+            if (figure == null || !hero.equals(figure.hero)) {
+                figure = new Figure(hero, false);
+                REMOTE.put(id, figure);
+                if (REMOTE.size() > 10) REMOTE.remove(REMOTE.keySet().iterator().next());
+            }
+            figure.pose(ageMs, stride, speed);
+        } catch (RuntimeException badModel) {
+            REMOTE.remove(id);
+            REMOTE_UNAVAILABLE.add(hero);
+            LoggerFactory.getLogger("MobArena/Match").warn("Falling back to a roster marker for {}", hero, badModel);
+            return false;
+        }
+        var stack = context.matrices();
+        stack.pushPose();
+        stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - yaw));
+        float scale = figure.monster ? 1 : 15F / 16;
+        stack.scale(-scale, -scale, scale);
+        stack.translate(0, -1.501, 0);
+        for (Part part : figure.parts) {
+            var material = HeroSkins.material(part.mount ? figure.mount : hero, skin);
+            stack.pushPose();
+            part.transform(stack);
+            var type = part.translucent ? RenderTypes.entityTranslucent(material.base(), false)
+                    : RenderTypes.entityCutoutNoCull(material.base(), false);
+            context.commandQueue().submitModelPart(part.root, stack, type, 0xf000f0, OverlayTexture.NO_OVERLAY, null);
+            if (material.glow() != null) {
+                var glow = RenderTypes.entityTranslucentEmissive(material.glow(), false);
+                context.commandQueue().submitModelPart(part.root, stack, glow, 0xf000f0, OverlayTexture.NO_OVERLAY,
+                        null, HeroSkins.glowTint(skin, id), null);
+            }
+            stack.popPose();
+        }
+        stack.popPose();
+        return true;
+    }
+
+    public static double height(String hero) {
+        var box = HumanoidCostumes.visualBounds(hero);
+        if (box != null) return Math.clamp(box.maxY, .8, 4);
+        return switch (hero) {
+            case "skeleton_horse_rider" -> 2.7;
+            case "spider_jockey", "enderman" -> 2.4;
+            default -> 2.05;
+        };
     }
 
     static boolean draw(GuiGraphics gui, String hero, String skin, int x, int y, int width, int height) {
@@ -110,6 +168,10 @@ final class HeroSkinPreview {
         final long started = System.nanoTime();
 
         Figure(String hero) {
+            this(hero, true);
+        }
+
+        Figure(String hero, boolean measure) {
             this.hero = hero;
             monster = HumanoidCostumes.monster(hero);
             mount = switch (hero) {
@@ -123,6 +185,7 @@ final class HeroSkinPreview {
                     .rotateY(monster || mount != null ? -.66F : -.39F);
             if (mount != null) bake(mount, true, hero.equals("skeleton_horse_rider") ? 1.26F : 1, 0);
             bake(hero, false, MultiJointHumanoidRig.costumeScale(hero), MultiJointHumanoidRig.costumeLift(hero));
+            if (!measure) return;
             // Measure actual posed vertices once, including tapered meshes, rider and mount.
             // Holding these bounds fixed avoids rescaling the card on every wing beat or breath.
             PoseStack frame = new PoseStack();
@@ -151,8 +214,12 @@ final class HeroSkinPreview {
         }
 
         void pose(double ageMs) {
+            pose(ageMs, 0, 0);
+        }
+
+        void pose(double ageMs, float stride, float speed) {
             var idle = animator.evaluate(ageMs, new LayeredAnimator.LocomotionInput(
-                    ageMs, 0, 0, 0, .09F, false, false, false));
+                    ageMs, stride, speed, 0, .09F, false, false, false));
             for (Part part : parts) {
                 part.root.getAllParts().forEach(ModelPart::resetPose);
                 if (part.mount) {
@@ -166,7 +233,7 @@ final class HeroSkinPreview {
                 } else {
                     if (monster && !"spider".equals(hero)) {
                         MonsterCostumePose.animate(part.lookup, hero, -1, (float) (ageMs / 50.0),
-                                0, 0, 0, 0, BonePose.REST);
+                                stride, speed, 0, 0, BonePose.REST);
                     }
                     RigSkeleton.applyPose(part.lookup, idle);
                 }

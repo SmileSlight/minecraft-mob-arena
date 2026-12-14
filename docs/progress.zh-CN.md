@@ -1,12 +1,20 @@
 # 当前开发进度与跨电脑接续
 
+## 0.11.0-alpha.3 · 2026-12-15 · 查看战场与退出对局
+
+从 `bdcec53` 接续。存活或阵亡均可点击小地图，远景随己方视野显示，缺少视野时遮黑。标出 16 个野怪营地。单人可随时退局，多人按队投降，同队四名真人离线判平。对局顶部显示人机难度，降低防御塔射程，重新调整电脑的后撤、反击和回城。
+
+Java 21 双端编译、目录校验、13 项单元测试与重映射通过。隔离双端验证困难、普通人机房退出，检查视野、角色位置和单位清理。多人表决与掉线规则通过单元测试，尚未完成真人联机验收。移除 109 个旧发行文件，历史版本通过旧提交访问。
+
+[操作与实测](acceptance/v11/README.zh-CN.md) · [数值](acceptance/v11/balance.zh-CN.md) · [交接](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.11.0-alpha.3.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.3.mrpack)
+
 ## 0.11.0-alpha.2 · 2026-12-15 · 水晶王城与人机对战
 
 从 `46e175a` 接续。新增王城五座入口、社交组队、16 个训练靶、六段跑酷、局外金币及英雄与皮肤商店。人机模式补齐双方空位，真人先选路和选人，提供三档难度。两方共用北向镜头，阵亡保留队伍视野和装备交易。兵野塔重新平衡，小兵出手前可通过拉开距离或消失在视野外打断，新增单位射程和两套阵营建筑。
 
 双端编译、目录校验、两项单元测试与重映射通过。独立静音双端实测三档人机、蓝红朝向、阵亡交易和复活，记录小兵出手时序。胜负结算通过隔离测试入口触发。真人组队、跑酷全程和完整推基地仍待试玩。
 
-[本版玩法与实测](acceptance/v11/README.zh-CN.md) · [兵线和数值](acceptance/v11/balance.zh-CN.md) · [跨端接续](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.11.0-alpha.2.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.2.mrpack)
+[本版玩法与实测](acceptance/v11/README.zh-CN.md) · [兵线和数值](acceptance/v11/balance.zh-CN.md) · [跨端接续](agent-handoff.zh-CN.md) · [JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.11.0-alpha.2.jar) · [MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.11.0-alpha.2.mrpack)
 
 ## 0.11.0-alpha.1 · 2026-12-15 · 裂晶峡谷与全名册重构
 
@@ -14,13 +22,13 @@
 
 双端编译、目录校验和重映射完成。在临时练习世界以一个独立静音客户端进入房间，核对地图复用、禁选、入场、建筑、出兵、关房和返回位置。仍待十人实战、全英雄画面与平衡验收。原练习世界和人工角色未动。
 
-[本版玩法与实测](acceptance/v11/README.zh-CN.md) · [英雄数值](acceptance/v11/balance.zh-CN.md) · [续开发入口](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.11.0-alpha.1.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.1.mrpack)
+[本版玩法与实测](acceptance/v11/README.zh-CN.md) · [英雄数值](acceptance/v11/balance.zh-CN.md) · [续开发入口](agent-handoff.zh-CN.md) · [JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.11.0-alpha.1.jar) · [MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.11.0-alpha.1.mrpack)
 
 ## 0.10.0-alpha.8：P1 Batch 1（6 位人形英雄）1:1 代码与资产实装完成（待实机验收）
 
 更新于 2026-12-01。协议 v8，33 英雄 / 195 技能记录 / 92 状态，Minecraft Java 1.21.11（Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11）。双端编译、`validateCatalog` 与 `remapJar` 已通过（跳过哈希审计与多人性能测试）。
 
-- **本轮候选试玩产物**：[双端 JAR](../fullmod/dist/mobarena-0.10.0-alpha.8.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.10.0-alpha.8.mrpack)
+- **本轮候选试玩产物**：[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.10.0-alpha.8.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.10.0-alpha.8.mrpack)
 - **Batch 1 实装范围（对照 `T1~T4` 定稿参考图 1:1 落地）**：
   1. **6 套 UV 对齐全亮自发光贴图与升级武器/抱砖模型**（[build_v10_batch1_assets.py](../fullmod/tools/build_v10_batch1_assets.py)）：补齐 `skeleton` / `zombie`（异色双瞳+腐化胸脉）/ `drowned`（深海青纹+三齿全亮三叉戟）/ `zombified_piglin`（琥珀独眼+金链+阔剑熔金裂纹）/ `enderman`（紫品红裂隙眼+胸口裂纹印记+双手裂纹黑曜石影砖 `shadow_block`）/ `pillager`（灾厄旗帜红颅符文+四膛指示灯与第 4 发红弹头）自发光层。
   2. **17 骨多关节骨骼、对标 LOL 四态待机与 60Hz 八向步态**：`MultiJointHumanoidRig`（含 `bakeSkeletonArcher` 上下臂合并对齐肘腕关节）与 `LayeredAnimator` 完整接入 6 位英雄专属姿态——骷髅左手持反曲弓（对标韦鲁斯/艾希）、僵尸废除直臂僵尸手改为猎手屈肘蓄势（对标沃里克）、溺尸三叉戟朝前上方与潮汐滑行步态（对标潘森）、僵尸猪灵单手拖重剑与左臂盘金链（对标德莱厄斯）、末影人 `1.14x` 修长俯身潜行与 W1 双手托举影砖（对标劫）、掠夺者 `35°` Low-Ready 托弩、移动 L3 摇柄换弹与 R 蹲姿架设地面四联礼炮架（对标男枪/烬）。
@@ -37,7 +45,7 @@
 
 更新于 2026-12-01，已同步推送至 `codex/v7-arena-geometry` 并合入 `main`。协议 v8，33 英雄 / 195 技能记录 / 92 状态，Minecraft Java 1.21.11（Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11）。
 
-- **已交付试玩产物**：[双端 JAR](../fullmod/dist/mobarena-0.10.0-alpha.7.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.10.0-alpha.7.mrpack)
+- **已交付试玩产物**：[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.10.0-alpha.7.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.10.0-alpha.7.mrpack)
 - **架构与参考总册入口**：[0.10.0 总体架构方案](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [动作衔接与移动姿态补充](design-bundles/v10-60hz-skeleton-moba/motion-supplement/动作衔接与移动姿态设计.md) · [剩余 30 英雄复刻参考总册（含 Batch 1 全部 24 张统一版式超清大图）](design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md)
 
 ### 1. 已完成实装并通过用户实机验收的内容（`0.10.0-alpha.1` ~ `alpha.7`）
@@ -68,7 +76,7 @@
 
 ## 全名册技能动作与特效打磨 · Fabric 0.9.0-alpha.7
 
-按用户多轮试玩反馈，把 33 位英雄的技能动作、特效、地形影响、部分机制与 HUD 统一打磨，新增技能制作准则 v2.0。协议 v8，33 英雄 / 195 技能记录 / 92 状态。[逐英雄改动、实机截图与验证边界](acceptance/v9/alpha7-full-roster-polish/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack) · [制作准则](design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md)
+按用户多轮试玩反馈，把 33 位英雄的技能动作、特效、地形影响、部分机制与 HUD 统一打磨，新增技能制作准则 v2.0。协议 v8，33 英雄 / 195 技能记录 / 92 状态。[逐英雄改动、实机截图与验证边界](acceptance/v9/alpha7-full-roster-polish/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack) · [制作准则](design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md)
 
 ## 前两页技能四阶段改造 · Fabric 0.9.0-alpha.6
 
@@ -88,7 +96,7 @@
 
 ## 首页技能特效复验 · Fabric 0.9.0-alpha.2
 
-名册第一页依次为蜜蜂、烈焰人、洞穴蜘蛛、闪电苦力怕、苦力怕、溺尸、远古守卫者、末影龙。末影龙按用户新参考图整形，颈肩、胸腹、翼膜、四肢和尾部随飞行或着地呈现不同姿态。当前源数据入口为 `fullmod/tools/roster_v9.py`。新电脑请检出 `codex/v7-arena-geometry`。[本批修改、截图与验收边界](acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.2.mrpack) · [升级前保存的世界](../fullmod/checkpoint/manifest.json)。
+名册第一页依次为蜜蜂、烈焰人、洞穴蜘蛛、闪电苦力怕、苦力怕、溺尸、远古守卫者、末影龙。末影龙按用户新参考图整形，颈肩、胸腹、翼膜、四肢和尾部随飞行或着地呈现不同姿态。当前源数据入口为 `fullmod/tools/roster_v9.py`。新电脑请检出 `codex/v7-arena-geometry`。[本批修改、截图与验收边界](acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.2.mrpack) · [升级前保存的世界](../fullmod/checkpoint/manifest.json)。
 
 ## 试玩反馈 v9 · Fabric 0.9.0-alpha.1
 
@@ -96,7 +104,7 @@
 
 双端编译、目录校验、重映射通过；纯 Java 几何 38 项和凋零口部矩阵/共同终点 106 项通过。独立服 38 项实际逻辑检查通过，首次客户端检出的 72 处越界旋转已修正并复启，两端原生场景加载正常，骨镖/中央骨柱/龙身有选定 GPU 照片。源码实现与这些选定验证不等于全英雄逐技能 GPU/手感验收。两个升级前保存的世界快照已归档，保留当前人工进度；多人性能免测，不执行哈希审计。
 
-[双端 JAR](../fullmod/dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.9.0-alpha.1.mrpack) · [本版验证记录](../fullmod/dist/verification-0.9.0-alpha.1.json) · [世界快照](../fullmod/checkpoint/manifest.json)。源码及产物交付当前开发分支，实际提交/远端以 Git ref 为准。
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.1.mrpack) · [本版验证记录](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.9.0-alpha.1.json) · [世界快照](../fullmod/checkpoint/manifest.json)。源码及产物交付当前开发分支，实际提交/远端以 Git ref 为准。
 
 ## Design v8 · Fabric 0.8.0-alpha.1（上一版）
 
@@ -112,7 +120,7 @@
 
 跨电脑先检出上述分支。当前规则入口是 `fullmod/tools/roster_v8.py`；美术顺序见[作者说明](../fullmod/art/README.md)，不要运行旧v6/Paper名册或旧派生作者覆盖v8。保持Java21、Minecraft1.21.11、FabricLoader0.18.4和FabricAPI0.141.6+1.21.11。Windows/macOS启动方式见[模组说明](../fullmod/README.md#开发与验证)。旧HTML图鉴仍是历史快照，不作为v8数值源。
 
-源码、原资料、产物及快照同批交付，实际提交/远端状态以Git ref为准，未声明合入main。[双端JAR](../fullmod/dist/mobarena-0.8.0-alpha.1.jar) · [客户端MRPACK](../fullmod/dist/MobArena-Fabric-0.8.0-alpha.1.mrpack) · [构建及定向报告](../fullmod/dist/verification-0.8.0-alpha.1.json) · [世界/角色快照](../fullmod/checkpoint/manifest.json)
+源码、原资料、产物及快照同批交付，实际提交/远端状态以Git ref为准，未声明合入main。[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.8.0-alpha.1.jar) · [客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.8.0-alpha.1.mrpack) · [构建及定向报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.8.0-alpha.1.json) · [世界/角色快照](../fullmod/checkpoint/manifest.json)
 
 ## Fabric 0.7.0-alpha.8：尸体、普攻与三种非人形外观
 
@@ -122,7 +130,7 @@
 
 原服及人工25568副本更新前均保存并正常退出0，独立74/69文件快照由alpha.7写入，恢复已有世界优先；补新单世界快照恢复的重复目录修正，并以隔离目录验证直达level.dat与既有进度保护。自动角色退出0后恢复人工VictimB试玩窗口，全程静音；不回滚人工角色。源码/产物/快照发布在v7分支，具体ref以Git为准。
 
-按用户最新要求停止哈希/严格摘要检查，本轮产物与快照不生成摘要；此前报告保留历史含义。技能试玩和召唤专项仍暂停，多人性能不再实测。[定向记录与照片](acceptance/v7/alpha8/README.zh-CN.md) · [双端JAR](../fullmod/dist/mobarena-0.7.0-alpha.8.jar) · [客户端MRPACK](../fullmod/dist/MobArena-Fabric-0.7.0-alpha.8.mrpack)
+按用户最新要求停止哈希/严格摘要检查，本轮产物与快照不生成摘要；此前报告保留历史含义。技能试玩和召唤专项仍暂停，多人性能不再实测。[定向记录与照片](acceptance/v7/alpha8/README.zh-CN.md) · [双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.8.jar) · [客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.8.mrpack)
 
 ## 2026-11-28 验收范围调整
 
@@ -140,7 +148,7 @@ alpha.6本地检查点为 `c3b1e01`。非施法实测已验证左右8方向的�
 
 主世界74文件及人工试玩副本69文件的独立快照进入[checkpoint索引](../fullmod/checkpoint/manifest.json)，均由alpha.6正常保存，不自动合并覆盖。人工账号VictimB目前不得被测试runner操纵，原服角色进度另行保留。当前副本客户端加入可选开发窗口标识，以区分自动测试与用户窗口；该临时fixture不属于发行模组。
 
-[双端JAR](../fullmod/dist/mobarena-0.7.0-alpha.7.jar) · [客户端MRPACK](../fullmod/dist/MobArena-Fabric-0.7.0-alpha.7.mrpack) · [发行静态校验](../fullmod/dist/verification-0.7.0-alpha.7.json)
+[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.7.jar) · [客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.7.mrpack) · [发行静态校验](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.7.0-alpha.7.json)
 
 ## Fabric 0.7.0-alpha.6
 
@@ -154,7 +162,7 @@ alpha.6本地检查点为 `c3b1e01`。非施法实测已验证左右8方向的�
 
 生成中曾遇旧模型保护护栏，正确顺序为定向武器作者先写18个明确模型，再运行派生作者；护栏保留。其后一次测试误写派生JSON已停止并恢复对应武器，最终重新执行canonical生成、完整严格检查和全部Gradle任务，发行审计逐资源核对JAR与源文件一致。首次构建不作为交付依据，使用最终重构建产物。
 
-[双端JAR](../fullmod/dist/mobarena-0.7.0-alpha.6.jar) · [客户端MRPACK](../fullmod/dist/MobArena-Fabric-0.7.0-alpha.6.mrpack) · [发行静态校验](../fullmod/dist/verification-0.7.0-alpha.6.json) · [美术作者顺序](../fullmod/art/README.md) · [工程/实机分账TODO](todo/hero-redesign-v7.zh-CN.md)
+[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.6.jar) · [客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.6.mrpack) · [发行静态校验](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.7.0-alpha.6.json) · [美术作者顺序](../fullmod/art/README.md) · [工程/实机分账TODO](todo/hero-redesign-v7.zh-CN.md)
 
 ## Fabric 0.7.0-alpha.5
 
@@ -168,7 +176,7 @@ alpha.6本地检查点为 `c3b1e01`。非施法实测已验证左右8方向的�
 
 此前alpha.3实机已补得屋顶石块与树冠GPU遮罩、三端烟幕/私有标记等选定场景证据；alpha.4固定三视图程序26/34通过，另外8项因实际暂停界面未完成摄影，不能判为模型通过或失败。程序取景成功也不等于1:1美术验收。全英雄逐阶、形变/VFX、私有状态和生命周期仍继续；多人性能按上方用户决定验收通过、未实测。
 
-[双端JAR](../fullmod/dist/mobarena-0.7.0-alpha.5.jar) · [客户端MRPACK](../fullmod/dist/MobArena-Fabric-0.7.0-alpha.5.mrpack) · [发行静态校验](../fullmod/dist/verification-0.7.0-alpha.5.json) · [工程/实机分账TODO](todo/hero-redesign-v7.zh-CN.md)
+[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.5.jar) · [客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.5.mrpack) · [发行静态校验](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.7.0-alpha.5.json) · [工程/实机分账TODO](todo/hero-redesign-v7.zh-CN.md)
 
 ## Fabric 0.7.0-alpha.3
 
@@ -180,7 +188,7 @@ alpha.6本地检查点为 `c3b1e01`。非施法实测已验证左右8方向的�
 
 alpha.2已取得弹仓普攻、E余弹0–4、R四炮/收炮/拒绝普攻、Q撞墙、实体墙位移、相机状态代理和资源重载的选定程序证据；烟幕用例受天然怪物击退干扰，屋顶用例发现上述实际GPU错误，均保留失败记录。旧结果不验收alpha.3；当前正用重启后的三个隔离账号复测，并继续全英雄逐阶、原图、生命周期和性能验收。游戏保持静音，原世界与角色进度已保存并另备份。不同显卡需要真实其他设备，不能用本机限帧替代。
 
-[双端JAR](../fullmod/dist/mobarena-0.7.0-alpha.3.jar) · [客户端MRPACK](../fullmod/dist/MobArena-Fabric-0.7.0-alpha.3.mrpack) · [发行静态校验](../fullmod/dist/verification-0.7.0-alpha.3.json) · [工程/实机分账TODO](todo/hero-redesign-v7.zh-CN.md)
+[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.3.jar) · [客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.3.mrpack) · [发行静态校验](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.7.0-alpha.3.json) · [工程/实机分账TODO](todo/hero-redesign-v7.zh-CN.md)
 
 ## Fabric 0.7.0-alpha.2
 
@@ -192,11 +200,11 @@ v7 完整开发批次位于 `codex/v7-arena-geometry`。当前目录为 34 英�
 - 客户端屋顶与树冠采用本地地形管线遮罩，实体墙保留相机碰撞。淡化核心内的光标投射跳过已核实的屋顶方块。每帧上限 128 个遮挡方块，世界方块保持真实。
 - 当前双端编译、目录校验、作者复现与 JAR/MRPACK 发行审计通过。原生场景 3.68 MB，最大 870 面/层、1374 面/阶段，均在既定预算内。旧时装完整作者检查的 JPEG 严格复现缺口仍保留在历史记录中。
 
-已进行新版入服与单窗口原生输入检查，当前继续三客户端状态、渲染、隐私、资源重载与性能验收。`target/fabric-v7-acceptance/` 保存世界备份、实际日志和本机临时测试模组，临时模组使用开发环境公开接口。[双端 JAR](../fullmod/dist/mobarena-0.7.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.7.0-alpha.2.mrpack) · [发行校验](../fullmod/dist/verification-0.7.0-alpha.2.json)
+已进行新版入服与单窗口原生输入检查，当前继续三客户端状态、渲染、隐私、资源重载与性能验收。`target/fabric-v7-acceptance/` 保存世界备份、实际日志和本机临时测试模组，临时模组使用开发环境公开接口。[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.2.mrpack) · [发行校验](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.7.0-alpha.2.json)
 
 ## Fabric 0.7.0-alpha.1 · v7 战斗判定首批
 
-v7 开发分支为 `codex/v7-arena-geometry`，以 `main` 的 0.6.0-beta.10 为基线。候选包运行于 Minecraft Java 1.21.11、Java 21、Fabric，包含 33 职业、205 技能记录、87 状态。换机接续见 [v7 待办与已定规则](todo/hero-redesign-v7.zh-CN.md)。[双端 JAR](../fullmod/dist/mobarena-0.7.0-alpha.1.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.7.0-alpha.1.mrpack) · [SHA-256](../fullmod/dist/SHA256SUMS) · [静态校验报告](../fullmod/dist/verification-0.7.0-alpha.1.json)
+v7 开发分支为 `codex/v7-arena-geometry`，以 `main` 的 0.6.0-beta.10 为基线。候选包运行于 Minecraft Java 1.21.11、Java 21、Fabric，包含 33 职业、205 技能记录、87 状态。换机接续见 [v7 待办与已定规则](todo/hero-redesign-v7.zh-CN.md)。[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.1.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.1.mrpack) · [SHA-256](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/SHA256SUMS) · [静态校验报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.7.0-alpha.1.json)
 
 - **P0 战斗视图与规则** 已给 33 位现有职业配置受击、鼠标选定和单位互推三套半径，模型缩放独立。普攻使用边缘距离，点人技能使用中心距离，弹道和扫击使用受击圆，地面圆形区域默认使用脚底中心。同步只向观战视线和跟踪范围内的客户端发送可见单位的战斗数据。
 - **P0 楼层与通行** 暂以脚下支撑面的高度划分战斗层，允许 1.25 格的高度差，连续腾空时延用起跳层。墙、门、台阶和投射物地形规则仍走原版方块形状。外部技能可显式启用跨层判定。支持用已定义的形态状态覆盖半径，基础职业表暂未为具体形态启用覆盖。[数据包字段](datapack-fabric.zh-CN.md#v7-竞技场半径和楼层)
@@ -260,7 +268,7 @@ JAR/MRPACK 已导出。归档校验通过：**6010份源资源、385个Java21类
 
 本节为实现时的本地快照；源码、文档和产物已随PR #6合入，具体交付状态以[最新发布章节](#2026-11-27发布记录)为准，不将此历史记录作为当前未推送或已合入断言。本批交接与待实机事项见[详细交接](skill-vfx-runtime.zh-CN.md)和[v6清单](todo/hero-redesign-v6.zh-CN.md)。
 
-[双端JAR](../fullmod/dist/mobarena-0.6.0-beta.10.jar) · [客户端MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [静态归档报告](../fullmod/dist/verification-0.6.0-beta.10.json) · [软件预览](../fullmod/art/previews/native-scenes/README.md) · [逐技能覆盖](skill-vfx-coverage.zh-CN.md)
+[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.10.jar) · [客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [静态归档报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.6.0-beta.10.json) · [软件预览](../fullmod/art/previews/native-scenes/README.md) · [逐技能覆盖](skill-vfx-coverage.zh-CN.md)
 
 ## Fabric 0.6.0-beta.9
 
@@ -278,7 +286,7 @@ JAR/MRPACK 已导出。归档检查通过：6009 份源资源逐字节匹配、3
 
 本批未调整英雄配置、技能、图标、时装或 HTML。实现时源码与产物仅在本地；此后已随 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 一并合入 `main`，见[最新发布记录](#2026-11-27发布记录)。下方 beta.8 的实机记录只覆盖其对应版本，不代表本次 M 键、背包点击或提示过滤的实机验收。
 
-[双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.9.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.9.mrpack) · [静态归档报告](../fullmod/dist/verification-0.6.0-beta.9.json) · [玩家操作说明](../fullmod/README.md#背包设置与详细面板)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.9.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.9.mrpack) · [静态归档报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.6.0-beta.9.json) · [玩家操作说明](../fullmod/README.md#背包设置与详细面板)
 
 ## Fabric 0.6.0-beta.8
 
@@ -292,7 +300,7 @@ JAR/MRPACK 已导出。归档检查通过：6009 份源资源逐字节匹配、3
 
 在仓库根目录运行 `py fullmod/tools/roster_v6.py --check`、`py fullmod/art/hero_costumes.py --check`、`py fullmod/art/v6_skill_effects.py --check`、`py fullmod/art/status_icons.py --check` 和 `node fullmod/tools/build_hero_guide.mjs --check`。构建、启动和导出方式见 [Fabric 启动与构建](../fullmod/README.md)。
 
-[双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.8.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.8.mrpack) · [产物校验报告](../fullmod/dist/verification-0.6.0-beta.8.json)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.8.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.8.mrpack) · [产物校验报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.6.0-beta.8.json)
 
 ## Fabric 0.6.0-beta.7
 
@@ -300,7 +308,7 @@ JAR/MRPACK 已导出。归档检查通过：6009 份源资源逐字节匹配、3
 
 静音双端实测核对了左右侧镜头下的移动、原生按键按下与松开、禁锢结束后继续移动、按住右键只命中一次，以及技能和全部装备按键的指令编号。装备与召唤师技能使用隔离测试提供者核对，默认试玩服显示占位。
 
-双端协议升级到 v6。[双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.7.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.7.mrpack)
+双端协议升级到 v6。[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.7.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.7.mrpack)
 
 ## Fabric 0.6.0-beta.6
 
@@ -308,19 +316,19 @@ JAR/MRPACK 已导出。归档检查通过：6009 份源资源逐字节匹配、3
 
 静音实机检查了技能自动瞄准开关两种状态下的点地移动、同一服务端 tick 内攻击后改走、S 停止、按 A 松开再左键和追近约 15 格外的敌人。走进射程后，服务端校正残余移动时仍保持本次普攻。
 
-[双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.6.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.6.mrpack)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.6.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.6.mrpack)
 
 ## Fabric 0.6.0-beta.5
 
 详细面板尝试施放未加点的主动技能时，对应技能的锁图标闪烁一下，取代动作栏文字。简版沿用文字提示。
 
-[双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.5.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.5.mrpack)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.5.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.5.mrpack)
 
 ## Fabric 0.6.0-beta.4
 
 骷髅射手的持弓臂增加独立肘关节。第三人称待机时曲肘，拉弓时伸臂，握把随手掌定位。上下弓梢的连线在左右持弓、拉弓和放箭时始终与持弓前臂成直角。对 262,269 组肩部旋转和肘部姿态核对了法向点积。
 
-[双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.4.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.4.mrpack)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.4.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.4.mrpack)
 
 ## Fabric 0.6.0-beta.3
 
@@ -330,7 +338,7 @@ JAR/MRPACK 已导出。归档检查通过：6009 份源资源逐字节匹配、3
 
 静音实机对照验证了模型各视角。详细面板点击加点后，服务端确认 Q 从三阶升到四阶。空资源施法时槽位红黑交替后恢复，技能保持就绪。俯视模式使用相同的左右键快速交替脚本进行对照，旧版未造成伤害，新版在连续点击期间及无效点击后都能正常命中。
 
-[双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.3.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.3.mrpack)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.3.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.3.mrpack)
 
 ## Fabric 0.6.0-beta.2
 
@@ -342,7 +350,7 @@ JAR/MRPACK 已导出。归档检查通过：6009 份源资源逐字节匹配、3
 - 34 张已有概念图板导出 177 张 128×128 图标。A 键、直线通道、扇形、范围技能及位移使用客户端瞄准图形。较短的主动位移延长 30%，服务端仍检查真实碰撞。向前闪现越过薄障碍中线时可落到墙后。
 - 34 套人形时装按原始三视图重烘焙了 576×144 纹理，线性尺寸为上一版的三倍。重新校准骷髅、僵尸、末影人、凋零、末影龙与两骑士的代表轮廓。圆形头像使用同一套头部模型和纹理。三个独立坐骑层的材质仍待精修。
 
-客户端和服务端都使用 `0.6.0-beta.2` 与协议 v5。默认目录、图鉴和试玩包从本分支生成。[双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.2.mrpack)
+客户端和服务端都使用 `0.6.0-beta.2` 与协议 v5。默认目录、图鉴和试玩包从本分支生成。[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.2.mrpack)
 
 隔离客户端验证了 33 个职业选取、详细 HUD 悬停和 Ctrl、技能耗费与五阶显示。存档 Codec 核对了原四阶入档、升五、保存、再加载。测试中杀人兔跃咬移动 3.9 格并造成落点伤害，末影人越过薄墙中线可安全降落，厚障碍和未过中线时保持在墙前。
 
@@ -354,11 +362,11 @@ JAR/MRPACK 已导出。归档检查通过：6009 份源资源逐字节匹配、3
 
 两位骑士的坐骑由玩家外观绘制，生命、护盾、控制和命中都由玩家的战斗实体结算。骷髅马骑兵的弃鞍空马是短时技能诱饵。旧骑兵的 W/E 阶数和按槽保存的冷却迁到对应技能，保留角色和技能 ID。
 
-本批沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v4。后续开发从本批分支接续。源数据使用 `py fullmod/tools/roster_v6.py` 导出，图标用 `py fullmod/art/v6_skill_icons.py` 生成。用 `py fullmod/art/roster_v5_art.py` 更新游戏模型引用，再用 `node fullmod/tools/build_hero_guide.mjs` 生成两个同源图鉴入口。[双端 JAR](../fullmod/dist/mobarena-0.6.0-beta.1.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.6.0-beta.1.mrpack)
+本批沿用 Minecraft Java 1.21.11、Java 21 和 Fabric 协议 v4。后续开发从本批分支接续。源数据使用 `py fullmod/tools/roster_v6.py` 导出，图标用 `py fullmod/art/v6_skill_icons.py` 生成。用 `py fullmod/art/roster_v5_art.py` 更新游戏模型引用，再用 `node fullmod/tools/build_hero_guide.mjs` 生成两个同源图鉴入口。[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.1.jar) · [MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.1.mrpack)
 
 定向验证覆盖骷髅马骑兵新旧存档序列化、训练快照、W/E 阶数和旧槽位冷却的一次性迁移。另核对苦力怕施放前 85 怒气门槛、延迟爆炸只读取当次消耗的引信、杀人兔击杀只回填一枚充能。34 套时装使用 Minecraft 1.21.11 的原生模型类烘焙并应用六骨骼姿态。双端试玩用于继续验证第一/第三人称、实际命中和多人同步。
 
-隔离静音双端逐个选取 33 个职业，核对六格模型同步、末影龙切换栖落和 Q/W 变招、骷髅马弃鞍及归骑、杀人兔跃咬位移。修复七个衍生职业未绑定的模型纹理槽后，本机正式客户端完成资源重载并重连，日志无模型烘焙或缺失纹理错误。构建目录为 33 职业、198 技能记录、76 状态。归档审计核对了 5,069 份源资源与 MRPACK 内嵌 JAR。[静态归档报告](../fullmod/dist/verification-0.6.0-beta.1.json)
+隔离静音双端逐个选取 33 个职业，核对六格模型同步、末影龙切换栖落和 Q/W 变招、骷髅马弃鞍及归骑、杀人兔跃咬位移。修复七个衍生职业未绑定的模型纹理槽后，本机正式客户端完成资源重载并重连，日志无模型烘焙或缺失纹理错误。构建目录为 33 职业、198 技能记录、76 状态。归档审计核对了 5,069 份源资源与 MRPACK 内嵌 JAR。[静态归档报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.6.0-beta.1.json)
 
 下方保留 0.5.1 及此前版本的历史交付记录。
 
@@ -378,7 +386,7 @@ JAR/MRPACK 已导出。归档检查通过：6009 份源资源逐字节匹配、3
 
 隔离工作区的定向 `compileJava compileClientJava validateCatalog remapJar -x test` 通过，58 秒、8 个执行任务：33 / 194 / 72，17 个函数、5 个方块标签、8 类对象引用闭合；目录同步预算含最大 revision 为 289648/524288 字符、352570/768000 UTF-8 字节。作者、美术、文案和 HTML 检查通过；655 个文字字段零变化，人工稿与持久覆盖文件字节不变，无模型/PNG 变化。非文案投影因六份呈现配置和精确条件修复更新为 `bef6b4b50c60933f78b91f28bd63fe39b6af58807d2dcd9aff2b08a9b43e4d59`。
 
-0.5.1 JAR/MRPACK 已导出到 `fullmod/dist/`。静态归档检查通过，5000 份源资源逐字节匹配、343 个 Java 21 类、36 个注册 Mixin 类闭合，CRC/内嵌 JAR 一致；当前与历史 24 件产物 SHA-256 全部通过。JAR 为 3,738,039 字节，SHA-256 `23ba64c1160def8c1efa173240421a39fa53f4329429824beaf6d64290ba01f0`；MRPACK 为 2,506,483 字节，SHA-256 `dc7071932a4b25aa744683fc1e5b1766621a939de1eb5321d8111de7546f0dde`。[完整验证记录](handoff-fabric-0.5.1.zh-CN.md#构建与验证) · [结构化报告](../fullmod/dist/verification-0.5.1.json)
+0.5.1 JAR/MRPACK 已导出到 `fullmod/dist/`。静态归档检查通过，5000 份源资源逐字节匹配、343 个 Java 21 类、36 个注册 Mixin 类闭合，CRC/内嵌 JAR 一致；当前与历史 24 件产物 SHA-256 全部通过。JAR 为 3,738,039 字节，SHA-256 `23ba64c1160def8c1efa173240421a39fa53f4329429824beaf6d64290ba01f0`；MRPACK 为 2,506,483 字节，SHA-256 `dc7071932a4b25aa744683fc1e5b1766621a939de1eb5321d8111de7546f0dde`。[完整验证记录](handoff-fabric-0.5.1.zh-CN.md#构建与验证) · [结构化报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.5.1.json)
 
 本次未跑单测、启动 Minecraft、接受 EULA 或部署；Mixin 注入、低空浮动观感、形态切换和双端/多人实战尚未实机验收。双方需更新本次构建才显示漂浮，旧 v4 客户端可连接但不显示此可选扩展。
 
@@ -406,7 +414,7 @@ HTML 随模组版本更新为 0.5.1，仍是当前 33 / 194 / 72 的只读技能
 
 修复了新增职业 ID 继承、空放冷却返还、致死命中回收、重复作者节点、引导路径/持续时间不匹配、引导反复召唤/切相/加热、实际蓄力/拖线模型与判定不一致、玩家独立原生伤害路径及 i-frame 前预扣盾等边界。默认规则与[数值手册](roster-fabric-0.5.0.zh-CN.md)同源；首轮规则阶段验证过作者配方幂等。本次文案通过独立覆盖与只读同源检查维护，不为回填而重跑规则配方。技能 GUI PNG 继续复用同族旧图，七个新职业已有三维武器/肖像/施法几何与原生组合外观，未声称新画集完成。
 
-文案回填后的最终定向构建、目录诊断和发行映射通过（12s，Java 编译任务为 `UP-TO-DATE`）：33 / 194 / 72，17 个函数、5 个方块标签、8 类对象；网络预算 289118/524288 字符、352040/768000 UTF-8 字节。作者/美术检查通过，565 JSON、1178 可达模型、462 武器帧、33 肖像及 33 原生纹理路径。JAR/MRPACK 已重新导出，5000 源资源逐字节匹配、337 个 Java 21 类、36 个注册 Mixin 类闭合，CRC/内嵌 JAR/22 个当前及历史产物 SHA-256 全部通过。[交接验证表](handoff-fabric-0.5.0.zh-CN.md#构建与验证) · [结构化报告](../fullmod/dist/verification-0.5.0.json)。仅静态检查，不代表游戏或发布验收。
+文案回填后的最终定向构建、目录诊断和发行映射通过（12s，Java 编译任务为 `UP-TO-DATE`）：33 / 194 / 72，17 个函数、5 个方块标签、8 类对象；网络预算 289118/524288 字符、352040/768000 UTF-8 字节。作者/美术检查通过，565 JSON、1178 可达模型、462 武器帧、33 肖像及 33 原生纹理路径。JAR/MRPACK 已重新导出，5000 源资源逐字节匹配、337 个 Java 21 类、36 个注册 Mixin 类闭合，CRC/内嵌 JAR/22 个当前及历史产物 SHA-256 全部通过。[交接验证表](handoff-fabric-0.5.0.zh-CN.md#构建与验证) · [结构化报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.5.0.json)。仅静态检查，不代表游戏或发布验收。
 
 后续按用户授权将 [HTML](../fullmod/hero-guide.html) 更新为只读全英雄技能图鉴；旧 `editor.html` 路径同内容。移除内嵌模型、WebGL、动画、演练、旧 Paper 编辑/导出，改用当前 Fabric 33 / 194 / 72 配置与本地 2D 图标。提供搜索/筛选、等级/阶数切换、变招与自动节点、完整状态参数与规则。新 Node 构建器同源生成双入口，网页不写游戏配置；首次网页改版未改变游戏包，本次文案回填则已同步重打包。语法、同源、浏览器交互与窄屏检查通过，[网页使用与检查记录](html-guide.zh-CN.md)列出实际覆盖和文件协议限制。
 

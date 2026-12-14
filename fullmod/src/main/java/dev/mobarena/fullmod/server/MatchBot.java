@@ -32,7 +32,7 @@ public final class MatchBot extends FakePlayer {
     private GameType mode = GameType.ADVENTURE;
     private MatchBotTactics.Plan plan;
     private int thinkAt;
-    private boolean spawned;
+    private boolean spawned, wasRecalling;
     private double lastY, descent;
 
     MatchBot(MatchRoom room, MatchDraft.Seat seat, String difficulty) {
@@ -136,24 +136,42 @@ public final class MatchBot extends FakePlayer {
         if (now % 10 == 0) HeroKit.repair(this);
         try {
             if (recalling) {
+                wasRecalling = true;
                 plan = null;
                 return;
             }
+            if (wasRecalling) {
+                wasRecalling = false;
+                if (distanceToSqr(room.map().fountain(seat.side)) > 49) tactics.recallInterrupted(now);
+                path.reset();
+            }
             if (plan == null || now >= thinkAt || plan.target() != null && !plan.target().isAlive()) {
-                plan = tactics.decide(now, loadout.wantsShop());
+                var next = tactics.decide(now, loadout.wantsShop());
+                if (plan != null && (next.retreating() != plan.retreating() || next.basicOnly() != plan.basicOnly()))
+                    path.reset();
+                plan = next;
                 thinkAt = now + reaction;
             }
-            if (plan.recall() && !combat.holding() && ArenaStatuses.canCast(this) && canWalk()) {
+            if (plan.recall()) {
+                // End a previous order without starting a new attack, spell or ward on the recall tick.
+                if (combat.holding()) {
+                    combat.tick(now, null, true, true);
+                    return;
+                }
+                if (!ArenaStatuses.canCast(this) || !canWalk()) return;
                 combat.stop();
                 room.act(this, "recall", "");
+                wasRecalling = seat.recallOrigin != null;
+                if (!wasRecalling) tactics.recallInterrupted(now);
                 plan = null;
                 path.reset();
                 return;
             }
             var intent = plan;
-            if (!MatchVision.isWard(intent.target())) loadout.tick(now, intent.target(), intent.retreating());
+            if (!intent.basicOnly() && !MatchVision.isWard(intent.target()))
+                loadout.tick(now, intent.target(), intent.retreating());
             if (plan != intent || isSpectator() || !isAlive() || isRemoved()) return;
-            combat.tick(now, intent.target(), intent.retreating());
+            combat.tick(now, intent.target(), intent.retreating(), intent.basicOnly());
             if (isRemoved() || !isAlive() || isSpectator() || ServerMotion.active(this)) return;
             double dy = gravity();
             Vec3 walking = Vec3.ZERO;
@@ -204,6 +222,7 @@ public final class MatchBot extends FakePlayer {
     void onDown() {
         combat.stop();
         path.reset();
+        wasRecalling = false;
         plan = null;
         descent = 0;
     }
@@ -211,6 +230,8 @@ public final class MatchBot extends FakePlayer {
     void onRevive() {
         ServerCorpses.removeBot(this);
         path.reset();
+        tactics.resetLife();
+        wasRecalling = false;
         plan = null;
         lastY = getY();
         descent = 0;

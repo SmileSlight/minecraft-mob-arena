@@ -52,7 +52,7 @@ public final class MatchScreen extends Screen {
     private int blueKills, redKills, duration;
     private boolean op, confirmingLeave, bots, partyLeader, hasUnlockList;
     private int partySize;
-    private String difficulty, reward;
+    private String difficulty, reward, reason;
     private long noticeUntil;
     private String phase = "", self = "", turn = "", message = "", lastNotice = "", selected = "";
     private String laneFilter = "", profession = "";
@@ -107,6 +107,7 @@ public final class MatchScreen extends Screen {
         self = str(snapshot, "self");
         turn = str(snapshot, "turn");
         reward = str(snapshot, "reward");
+        reason = str(snapshot, "reason");
         partySize = Math.max(1, integer(snapshot, "partySize"));
         partyLeader = partySize == 1 || flag(snapshot, "partyLeader") || self.equals(str(snapshot, "partyLeader"));
         unlocked.clear();
@@ -721,7 +722,12 @@ public final class MatchScreen extends Screen {
         int ink = draw ? IVORY : side == winner ? GOLD : RED;
         MatchArt.icon(g, draw ? "ready" : winner == 0 ? "blue" : "red", CENTER - 28, 70, 56);
         centeredTitle(g, outcome, CENTER, 137, ink, 2.3f);
-        if (!draw) centered(g, (winner == 0 ? "蓝方" : "红方") + "获胜", CENTER, 173, winner == 0 ? BLUE : RED);
+        if (!draw) centered(g, (winner == 0 ? "蓝方" : "红方") + "获胜", CENTER, reason.isBlank() ? 173 : 166, winner == 0 ? BLUE : RED);
+        if (!reason.isBlank()) {
+            centered(g, fit(reason, CONTENT_WIDTH - 12), CENTER, draw ? 176 : 182, IVORY);
+            if (over(CONTENT_X, 176, CONTENT_WIDTH, 16) && font.width(reason) > CONTENT_WIDTH - 12)
+                tooltip = SkeletonGuide.wrapText(reason, 240, font::width).stream().map(line -> SkeletonGuide.text(line, IVORY)).toList();
+        }
         String elapsed = duration / 60 + " 分 " + duration % 60 + " 秒";
         centered(g, "团队击杀   ·   " + elapsed, CENTER, 202, MUTED);
         centeredTitle(g, Integer.toString(blueKills), CENTER - 64, 223, BLUE, 2f);
@@ -797,7 +803,7 @@ public final class MatchScreen extends Screen {
         if (enabled) actions.add(new Region(x, y, w, h, action));
     }
 
-    private static void plate(GuiGraphics g, int x, int y, int w, int h, int start, int end, int edge) {
+    static void plate(GuiGraphics g, int x, int y, int w, int h, int start, int end, int edge) {
         g.fillGradient(x + 1, y + 2, x + w - 1, y + h - 2, start, end);
         g.fill(x + 3, y, x + w - 3, y + 1, edge);
         g.fill(x + 3, y + 1, x + w - 3, y + 2, start);
@@ -813,7 +819,7 @@ public final class MatchScreen extends Screen {
         }
     }
 
-    private static void diamond(GuiGraphics g, int x, int y, int r, int ink) {
+    static void diamond(GuiGraphics g, int x, int y, int r, int ink) {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().rotate((float)(Math.PI * .25));

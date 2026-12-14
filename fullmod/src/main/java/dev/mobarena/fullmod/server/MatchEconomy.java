@@ -74,6 +74,10 @@ final class MatchEconomy {
         if (accounts.remove(player.getUUID()) != null) refresh(player);
     }
 
+    void expire(UUID player) {
+        accounts.remove(player);
+    }
+
     void close() {
         accounts.clear();
         for (var player : room.players()) refresh(player);

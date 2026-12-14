@@ -20,4 +20,4 @@
 
 [证据包](evidence.zip)含5张选定原生PNG、单次施法时钟、三种可见性快照、26项实体机制断言、临时夹具源码及节选服务器日志。另带清楚标记的**软件预览**，不能冒充游戏截图。自动账号英雄/模式/位置、临时队伍、夜视及镜头状态已恢复；一次学习只影响自动账号的骷髅加点，不涉及人工账号。
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.8.0-alpha.1.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.8.0-alpha.1.mrpack) · [构建及定向范围报告](../../../../fullmod/dist/verification-0.8.0-alpha.1.json) · [世界快照](../../../../fullmod/checkpoint/manifest.json)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.8.0-alpha.1.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.8.0-alpha.1.mrpack) · [构建及定向范围报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.8.0-alpha.1.json) · [世界快照](../../../../fullmod/checkpoint/manifest.json)

@@ -18,9 +18,9 @@ python3 play.py client
 
 | 产物 | 用途 |
 | --- | --- |
-| [双端模组 JAR](../fullmod/dist/mobarena-skeleton-0.2.0.jar) | 客户端和专用服安装同一个文件，配合 Fabric Loader 0.18.4 与 Fabric API 0.141.6+1.21.11。 |
-| [启动器导入包](../fullmod/dist/MobArena-Fabric-0.2.0.mrpack) | 导入支持 Modrinth 整合包的启动器，自动选择游戏、加载器与 API；内置的英雄模组与上面 JAR 字节相同。 |
-| [SHA-256 清单](../fullmod/dist/SHA256SUMS) | macOS 可在 `fullmod/dist` 下执行 `shasum -a 256 -c SHA256SUMS`。Windows 可用 `Get-FileHash` 核对。 |
+| [双端模组 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-skeleton-0.2.0.jar) | 客户端和专用服安装同一个文件，配合 Fabric Loader 0.18.4 与 Fabric API 0.141.6+1.21.11。 |
+| [启动器导入包](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.2.0.mrpack) | 导入支持 Modrinth 整合包的启动器，自动选择游戏、加载器与 API；内置的英雄模组与上面 JAR 字节相同。 |
+| [SHA-256 清单](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/SHA256SUMS) | macOS 可在 `fullmod/dist` 下执行 `shasum -a 256 -c SHA256SUMS`。Windows 可用 `Get-FileHash` 核对。 |
 
 重建时在 `fullmod/` 执行 `./gradlew build`（Windows 执行 `gradlew.bat build`）。通过后运行 `python3 package_playtest.py build/libs/mobarena-skeleton-0.2.0.jar` 一次生成两份产物和校验清单。模组版本号由 Gradle 填入发布元数据。
 

@@ -1,18 +1,20 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.11.0-alpha.2。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.11.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.11.0-alpha.2.mrpack)
+**当前开发包为 0.11.0-alpha.3。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.11.0-alpha.3.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.11.0-alpha.3.mrpack)
+
+对局中左键点击小地图查看战场，空格回到自己。小地图下方可退出单人人机局或发起多人投降。本版还缩短了防御塔射程，调整了三档电脑的撤退与反击。发行目录只保留当前双包，旧包可从[上一版归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist)取回。
 
 ## 历史版本与早期练习服说明
 
-**0.9.0-alpha.5**。Windows、macOS 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。[蜜蜂与苦力怕技能交接](../docs/acceptance/v9/bee-sting-and-creepers/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.5.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.5.mrpack)
+**0.9.0-alpha.5**。Windows、macOS 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。[蜜蜂与苦力怕技能交接](../docs/acceptance/v9/bee-sting-and-creepers/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.5.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.5.mrpack)
 
 0.9.0-alpha.4 的八套新时装继续随包提供。[时装与肖像](../docs/acceptance/v9/eight-costumes/README.zh-CN.md)
 
 0.9.0-alpha.3 的俯视地面选点修复随本版提供。[实测](../docs/acceptance/v9/ground-aim/README.zh-CN.md)
 
-**上一开发包为 0.9.0-alpha.2**。Windows 和 macOS 的两端均使用 Minecraft Java 1.21.11、Java 21 和 Fabric。使用已有练习世界时沿用原进度。[首页八位英雄与本版验收详情](../docs/acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.2.mrpack)
+**上一开发包为 0.9.0-alpha.2**。Windows 和 macOS 的两端均使用 Minecraft Java 1.21.11、Java 21 和 Fabric。使用已有练习世界时沿用原进度。[首页八位英雄与本版验收详情](../docs/acceptance/v9/first-page/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.2.mrpack)
 
-**上一版 v9 开发包为 0.9.0-alpha.1**，包含 33 英雄、195 技能记录和 91 状态。开发分支为 `codex/v7-arena-geometry`；具体提交和推送状态以实际 Git ref 为准。双端使用同一 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 **v8**；须同时更新客户端和服务器。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.1.mrpack) · [v9 交接](../docs/acceptance/v9/README.zh-CN.md)
+**上一版 v9 开发包为 0.9.0-alpha.1**，包含 33 英雄、195 技能记录和 91 状态。开发分支为 `codex/v7-arena-geometry`；具体提交和推送状态以实际 Git ref 为准。双端使用同一 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 **v8**；须同时更新客户端和服务器。[当前进度与验收范围](../docs/progress.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.1.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.1.mrpack) · [v9 交接](../docs/acceptance/v9/README.zh-CN.md)
 
 本轮操作/HUD、动作、模型及新技能规则已实现并构建，游戏内定向验证与未验范围另列；不把源码或软件预览当作全英雄手感验收。原版世界与角色进度保留；所有测试静音。下面 v8 和更早段落是历史记录。离线图鉴已按 v9 刷新为 33/195/91。
 
@@ -28,9 +30,9 @@ alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44�
 
 ### 之前的开发快照
 
-**v7 开发版 0.7.0-alpha.1** 已接入首批平面战斗判定。新电脑可从 [v7 开发分支](https://github.com/SmileSlight/minecraft-mob-arena/tree/codex/v7-arena-geometry) 接续。客户端和服务端使用同一份 JAR。实机验收与后续批次见 [进度](../docs/progress.zh-CN.md#fabric-070-alpha1--v7-战斗判定首批)。[双端 JAR](dist/mobarena-0.7.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.7.0-alpha.1.mrpack)
+**v7 开发版 0.7.0-alpha.1** 已接入首批平面战斗判定。新电脑可从 [v7 开发分支](https://github.com/SmileSlight/minecraft-mob-arena/tree/codex/v7-arena-geometry) 接续。客户端和服务端使用同一份 JAR。实机验收与后续批次见 [进度](../docs/progress.zh-CN.md#fabric-070-alpha1--v7-战斗判定首批)。[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.7.0-alpha.1.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.7.0-alpha.1.mrpack)
 
-**当前已合入 `main` 的 v6 试玩包为 0.6.0-beta.10。** 客户端和服务端使用同一份 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 v6，目录含 33 职业、205 技能记录、87 状态。逐技能原生场景、专属资源 UI、施加者私有叠层标记和临时地形精确租约已接线；详细 HUD 继续隐藏 MobArena 动作栏白字、用 **M** 开关背包和点击训练/退出道具。完整源码与产物通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 交付；[PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 另归档 v7 资料，**没有实现v7英雄、怪物形态或新手感**。[发布与合并记录](../docs/progress.zh-CN.md#2026-11-27发布记录) · [双端 JAR](dist/mobarena-0.6.0-beta.10.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [VFX/资源作者交接](../docs/skill-vfx-runtime.zh-CN.md)
+**当前已合入 `main` 的 v6 试玩包为 0.6.0-beta.10。** 客户端和服务端使用同一份 JAR，Minecraft Java 1.21.11、Java 21、Fabric 协议 v6，目录含 33 职业、205 技能记录、87 状态。逐技能原生场景、专属资源 UI、施加者私有叠层标记和临时地形精确租约已接线；详细 HUD 继续隐藏 MobArena 动作栏白字、用 **M** 开关背包和点击训练/退出道具。完整源码与产物通过 [PR #6](https://github.com/SmileSlight/minecraft-mob-arena/pull/6) 交付；[PR #7](https://github.com/SmileSlight/minecraft-mob-arena/pull/7) 另归档 v7 资料，**没有实现v7英雄、怪物形态或新手感**。[发布与合并记录](../docs/progress.zh-CN.md#2026-11-27发布记录) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.10.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [VFX/资源作者交接](../docs/skill-vfx-runtime.zh-CN.md)
 
 历史 **0.5.1 / 协议 v4** 的名册和发布记录保留原版含义，不能代替 beta.10。数值为金色、Buff 名称为绿色、Debuff 名称为红色；已学习技能显示当前阶数，未学习时保留各阶斜线数值。按住 Ctrl 展开具体效果与规则。
 
@@ -38,7 +40,7 @@ alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44�
 
 当前规则作者入口为 `tools/roster_v9.py`；美术生成顺序以 v9 交接文档为准。下述 v6 是历史作者：`art/hero_costumes.py`；旧体素技能模型由 `art/v6_skill_effects.py` 保留作为回退。逐技能原生网格由 `art/build_native_skill_scenes.py` 与三个 `vfx_scenes_*` 模块生成，`--check` 只读核对。新增 PNG/模型不能仅靠服务端数据包分发；本批不刷新 HTML。
 
-[SHA-256 清单](dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
+[SHA-256 清单](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/SHA256SUMS) · [当前进展](../docs/progress.zh-CN.md) · [动作/时装作者指南](../docs/native-player-actions.zh-CN.md) · [数据包作者指南](../docs/datapack-fabric.zh-CN.md)
 
 源码接续入口为[主干 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main)，已发布产物通过仓库 `dist/` 提供；具体提交与合并 SHA 见[发布记录](../docs/progress.zh-CN.md#2026-11-27发布记录)。新电脑继续 v7 时先读 [分批 TODO](../docs/todo/hero-redesign-v7.zh-CN.md)与[原稿/原图分包](../docs/design-bundles/v7/README.md)，不从 `master` 接续。静态报告的 `publication: not_evaluated_by_static_audit` 不判断 Git 发布状态；源码已合入也不等于实机验收。装备、召唤师技能和金币只预留提供者接口，默认不可用。
 
@@ -168,4 +170,4 @@ python3 package_playtest.py build/libs/mobarena-0.8.0-alpha.1.jar --skip-checksu
 
 练习世界继续存放在 `run/server/skeleton-practice/`，名称仅为兼容旧目录。新电脑可在 server 命令添加 `--restore-checkpoint` 恢复[世界及角色快照](checkpoint/manifest.json)，已有世界优先。主快照为 2026-11-28 更新 v8 前正常保存的 74 文件，由 alpha.8 写入。manifest 另保留 25568 副本中手动试玩角色 VictimB 的独立 81 文件快照，须单独恢复并使用同一角色身份，不自动覆盖原服；均不包含保存之后的实时变化。本轮按用户要求不生成摘要，恢复仍检查文件大小、数量和路径。旧快照保留。
 
-历史 [0.2.0 使用与实机证据](../docs/handoff-fabric-0.2.0.zh-CN.md)、[JAR](dist/mobarena-skeleton-0.2.0.jar)和[整合包](dist/MobArena-Fabric-0.2.0.mrpack)以及 [0.3.0 全英雄接入](../docs/handoff-fabric-0.3.0.zh-CN.md)、[0.3.1 图标/界面记录](../docs/handoff-fabric-0.3.1.zh-CN.md)保留，不能代替当前版本验收。新版本逐项实际通过和未验条件见[v7分账清单](../docs/todo/hero-redesign-v7.zh-CN.md)；多人性能已按用户决定通过，未实测，本轮不继续测试。
+历史 [0.2.0 使用与实机证据](../docs/handoff-fabric-0.2.0.zh-CN.md)、[JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-skeleton-0.2.0.jar)和[整合包](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.2.0.mrpack)以及 [0.3.0 全英雄接入](../docs/handoff-fabric-0.3.0.zh-CN.md)、[0.3.1 图标/界面记录](../docs/handoff-fabric-0.3.1.zh-CN.md)保留，不能代替当前版本验收。新版本逐项实际通过和未验条件见[v7分账清单](../docs/todo/hero-redesign-v7.zh-CN.md)；多人性能已按用户决定通过，未实测，本轮不继续测试。

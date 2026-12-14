@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** North-up overview. The terrain is static, while all unit positions come from the viewer's snapshot. */
 final class MatchMiniMap {
@@ -22,14 +23,38 @@ final class MatchMiniMap {
     private final List<Marker> heroes = new ArrayList<>();
     private DynamicTexture texture;
     private MatchMap map;
+    private Vec3 fallen;
     private boolean dirty;
 
     private record Marker(String kind, String name, double x, double z, int color, double health, String uuid) {}
+
+    /** Fixed landmarks, even under fog. Dots are outlines, hashes are the emblem, stars are highlights. */
+    private record Emblem(String name, int color, String... rows) {}
+    private static final Map<String, Emblem> CAMPS = Map.of(
+            "blue", new Emblem("潮汐守卫 · 蓝增益", 0xff509aff,
+                    "  ...  ", " .#*#. ", ".##*##.", ".#*###.", " .###. ", "  .#.  ", "   .   "),
+            "red", new Emblem("赤岩兽 · 红增益", 0xffff633a,
+                    "   .   ", "  .#.  ", " .##.. ", ".###*#.", ".##*##.", " .###. ", "  ...  "),
+            "wolves", new Emblem("苍狼群", 0xffb5cde4,
+                    " .   . ", ".#. .#.", ".#####.", ".#.#.#.", " .###. ", "  .*.  ", "   .   "),
+            "gromp", new Emblem("沼泽巨蛙", 0xff9ec958,
+                    "       ", " .. .. ", ".*#.#*.", ".#####.", ".#...#.", " .###. ", "  ...  "),
+            "krugs", new Emblem("岩甲兽群", 0xffdfab78,
+                    "       ", "  ...  ", " .#*#. ", ".####..", ".###.#.", ".###.#.", " ..... "),
+            "raptors", new Emblem("翎爪兽群", 0xffff8d87,
+                    "  ..   ", " .##.. ", ".##*##.", ".###.. ", ".###.  ", ".##.   ", " ..    "),
+            "scuttle", new Emblem("河道巡蟹", 0xff57e7cb,
+                    "       ", ".     .", "#. . .#", ".#*#*#.", " .###. ", ".#. .#.", "       "),
+            "dragon", new Emblem("小龙 · 风翼龙", 0xffffcd50,
+                    "   .*.   ", " . .#. . ", ".###*###.", " .#####. ", "  .###.  ", "   .#.   ", "    .    "),
+            "baron", new Emblem("大龙 · 渊脊龙", 0xffd898ff,
+                    " .  .  . ", ".#..*..#.", ".#######.", " .#*#*#. ", " .#####. ", "  .###.  ", "   ...   "));
 
     void clear() {
         if (texture != null) Minecraft.getInstance().getTextureManager().release(TEXTURE);
         texture = null;
         map = null;
+        fallen = null;
         points.clear();
         heroes.clear();
     }
@@ -49,6 +74,9 @@ final class MatchMiniMap {
         dirty = true;
         points.clear();
         heroes.clear();
+        fallen = state.has("deathX") && state.has("deathZ")
+                ? new Vec3(ClientRoster.number(state, "deathX", cx), map.groundY(), ClientRoster.number(state, "deathZ", cz))
+                : null;
         String self = ClientRoster.string(state, "self", "");
         var data = ClientRoster.object(state, "units").getAsJsonArray("points");
         if (data == null) return;
@@ -69,16 +97,16 @@ final class MatchMiniMap {
                 case "inhibitor" -> "兵营水晶";
                 case "tower" -> "防御塔";
                 case "minion" -> "小兵";
-                case "dragon" -> "小龙";
-                case "baron" -> "大龙";
-                case "scuttle" -> "河蟹";
-                case "red" -> "红印野怪";
-                case "blue" -> "蓝印野怪";
-                default -> "野怪";
+                default -> CAMPS.containsKey(kind) ? CAMPS.get(kind).name() : "野怪";
             };
             (player ? heroes : points).add(new Marker(kind, name, x, z, color,
-                    ClientRoster.number(point, "hp", 1), ClientRoster.string(point, "uuid", "")));
+                    ClientRoster.number(point, "hp", Double.NaN), ClientRoster.string(point, "uuid", "")));
         }
+    }
+
+    boolean visible(String kind) {
+        for (var point : points) if (kind.equals(point.kind())) return true;
+        return false;
     }
 
     private int terrainColor(Vec3 pos) {
@@ -114,6 +142,23 @@ final class MatchMiniMap {
                 }
             }
         }
+        // Bake icons once per map update instead of submitting a draw call per pixel each frame.
+        for (var site : map.camps()) {
+            Emblem art = CAMPS.get(site.kind());
+            if (art == null) continue;
+            int px = screen(0, SIZE, site.pos().x, map.centerX());
+            int py = screen(0, SIZE, site.pos().z, map.centerZ());
+            for (int iy = 0; iy < art.rows().length; iy++) {
+                String row = art.rows()[iy];
+                int dy = py + iy - art.rows().length / 2;
+                for (int ix = 0; ix < row.length(); ix++) {
+                    int dx = px + ix - row.length() / 2;
+                    char pixel = row.charAt(ix);
+                    if (pixel == ' ' || dx < 0 || dx >= SIZE || dy < 0 || dy >= SIZE) continue;
+                    pixels.setPixel(dx, dy, pixel == '.' ? 0xff0b1822 : pixel == '*' ? 0xfffff4ce : art.color());
+                }
+            }
+        }
         texture.upload();
         dirty = false;
     }
@@ -125,23 +170,38 @@ final class MatchMiniMap {
         g.renderOutline(x - 1, y - 1, size + 2, size + 2, 0xffaa9469);
         g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 0, size, size, SIZE, SIZE, SIZE, SIZE);
         String hover = null;
+        boolean overMap = mx >= x && mx < x + size && my >= y && my < y + size;
+        if (overMap) {
+            int nearest = 1 + Math.max(9, size * size / 550);
+            for (var site : map.camps()) {
+                Emblem art = CAMPS.get(site.kind());
+                if (art == null) continue;
+                int dx = screen(x, size, site.pos().x, map.centerX()) - mx;
+                int dy = screen(y, size, site.pos().z, map.centerZ()) - my;
+                if (dx * dx + dy * dy >= nearest) continue;
+                nearest = dx * dx + dy * dy;
+                String region = site.side() < 0 ? "河道" : site.side() == 0 ? "蓝方野区" : "红方野区";
+                hover = region + " · " + art.name() + "  |  营地位置";
+            }
+        }
         for (var marker : points) {
             int px = screen(x, size, marker.x(), map.centerX()), py = screen(y, size, marker.z(), map.centerZ());
+            // Only viewer-authorized, current snapshot points carry live position and health.
+            var camp = CAMPS.get(marker.kind());
+            if (camp != null) {
+                g.fill(px - 1, py - 1, px + 2, py + 2, 0xff07121b);
+                g.fill(px, py, px + 1, py + 1, 0xffffffff);
+                if (overMap && Math.abs(mx - px) <= 2 && Math.abs(my - py) <= 2) hover = label(marker);
+                continue;
+            }
             int radius = switch (marker.kind()) {
                 case "nexus" -> 3;
-                case "inhibitor", "dragon", "baron" -> 2;
+                case "inhibitor" -> 2;
                 case "minion" -> 0;
                 default -> 1;
             };
-            int color = switch (marker.kind()) {
-                case "red" -> 0xfff59357;
-                case "blue" -> 0xff86b7fa;
-                case "baron" -> 0xffde98ff;
-                case "dragon" -> 0xffffc168;
-                default -> marker.color();
-            };
             if (radius > 0) g.fill(px - radius - 1, py - radius - 1, px + radius + 2, py + radius + 2, 0xff11191d);
-            g.fill(px - radius, py - radius, px + radius + 1, py + radius + 1, color);
+            g.fill(px - radius, py - radius, px + radius + 1, py + radius + 1, marker.color());
             if (Math.abs(mx - px) <= 3 && Math.abs(my - py) <= 3) hover = label(marker);
         }
         for (var ward : MatchFog.wards()) {
@@ -163,26 +223,35 @@ final class MatchMiniMap {
             }
         }
         var me = Minecraft.getInstance().player;
-        if (MobaCamera.observing()) {
-            // The server-side spectator body is only a chunk anchor. Mark the lens, not that body.
-            var center = MatchObservation.center();
-            if (center != null && map.inside(center)) {
-                double halfHeight = MobaCamera.distance() * Math.tan(Math.toRadians(MobaCamera.fov() * .5));
-                // Both side cameras look along X. The map stays north-up.
-                double halfX = halfHeight / Math.sin(Math.toRadians(MobaCamera.pitch()));
-                double halfZ = halfHeight * g.guiWidth() / Math.max(1, g.guiHeight());
-                int left = screen(x, size, center.x - halfX, map.centerX());
-                int top = screen(y, size, center.z - halfZ, map.centerZ());
-                int right = screen(x, size, center.x + halfX, map.centerX());
-                int bottom = screen(y, size, center.z + halfZ, map.centerZ());
-                g.renderOutline(left, top, right - left + 1, bottom - top + 1, 0xfffce9ad);
+        // During respawn the server player's position is a chunk anchor, not a hero.
+        if (MobaCamera.observing() && fallen != null && map.inside(fallen)) {
+            int px = screen(x, size, fallen.x, map.centerX()), py = screen(y, size, fallen.z, map.centerZ());
+            for (int i = -2; i <= 2; i++) {
+                g.fill(px + i, py + i, px + i + 1, py + i + 1, 0xfffbeee3);
+                g.fill(px - i, py + i, px - i + 1, py + i + 1, 0xfffbeee3);
             }
-        } else if (me != null && map.inside(me.position())) {
+            if (Math.abs(mx - px) <= 2 && Math.abs(my - py) <= 2) hover = "自己的阵亡位置";
+        } else if (!MobaCamera.observing() && me != null && map.inside(me.position())) {
             int px = screen(x, size, me.getX(), map.centerX()), py = screen(y, size, me.getZ(), map.centerZ());
             hero(g, px, py, SELF);
             g.fill(px - 1, py - 1, px + 2, py + 2, 0xffffffff);
         }
-        return hover;
+        var center = MobaCamera.mapCenter();
+        if (center != null && map.inside(center)) {
+            double halfHeight = MobaCamera.distance() * Math.tan(Math.toRadians(MobaCamera.fov() * .5));
+            // Screen horizontal follows X when facing north, Z when watching from either side.
+            double depth = halfHeight / Math.sin(Math.toRadians(MobaCamera.pitch()));
+            double breadth = halfHeight * g.guiWidth() / Math.max(1, g.guiHeight());
+            double yaw = Math.toRadians(MobaCamera.yaw());
+            double halfX = breadth * Math.abs(Math.cos(yaw)) + depth * Math.abs(Math.sin(yaw));
+            double halfZ = breadth * Math.abs(Math.sin(yaw)) + depth * Math.abs(Math.cos(yaw));
+            int left = screen(x, size, center.x - halfX, map.centerX());
+            int top = screen(y, size, center.z - halfZ, map.centerZ());
+            int right = screen(x, size, center.x + halfX, map.centerX());
+            int bottom = screen(y, size, center.z + halfZ, map.centerZ());
+            g.renderOutline(left, top, right - left + 1, bottom - top + 1, 0xdafce9ad);
+        }
+        return overMap ? hover : null;
     }
 
     private static int screen(int origin, int size, double value, int center) {
@@ -190,7 +259,8 @@ final class MatchMiniMap {
     }
 
     private static String label(Marker point) {
-        return point.name() + " " + Math.round(100 * Math.clamp(point.health(), 0, 1)) + "%";
+        return Double.isFinite(point.health())
+                ? point.name() + " " + Math.round(100 * Math.clamp(point.health(), 0, 1)) + "%" : point.name();
     }
 
     private static void hero(GuiGraphics g, int x, int y, int color) {

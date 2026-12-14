@@ -4,7 +4,7 @@
 
 | 项 | 内容 |
 | --- | --- |
-| 产物 | [双端 JAR](../../../../fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack) |
+| 产物 | [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack) |
 | 制作准则 | [技能效果、时序、动作、特效与打击感准则 v2.0](../../../design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md)。后续改招请先读这份。 |
 | 构建 | `compileJava compileClientJava processResources validateCatalog remapJar` 通过，`Catalog validation OK: 33 heroes, 195 skills, 92 statuses`；打包用 `--skip-checksums`。 |
 | 实机截图 | [`in-game/`](in-game/)，每轮一张俯视拼图，由独立服 ActorA 施放、ObserverC 观察拍摄。 |

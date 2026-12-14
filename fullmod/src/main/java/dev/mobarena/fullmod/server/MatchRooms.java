@@ -106,6 +106,10 @@ final class MatchRooms {
                                     return 1;
                                 })))
                         .then(Commands.literal("leave").executes(c -> command(c.getSource().getPlayerOrException(), "leave", "")))
+                        .then(Commands.literal("surrender")
+                                .executes(c -> command(c.getSource().getPlayerOrException(), "surrender", "yes"))
+                                .then(Commands.literal("yes").executes(c -> command(c.getSource().getPlayerOrException(), "surrender", "yes")))
+                                .then(Commands.literal("no").executes(c -> command(c.getSource().getPlayerOrException(), "surrender", "no"))))
                         .then(Commands.literal("close").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                                 .then(Commands.argument("id", IntegerArgumentType.integer(1)).executes(c -> {
                                     var room = ROOMS.get(IntegerArgumentType.getInteger(c, "id"));
@@ -246,6 +250,10 @@ final class MatchRooms {
         var current = room(p);
         if (current != null) {
             if (action.equals("leave")) {
+                if (current.active() && !current.soloExit()) {
+                    p.sendSystemMessage(Component.literal("多人对局请从小地图旁的投降按钮发起表决，或输入 /moba surrender"));
+                    return;
+                }
                 current.leave(p, false);
                 browse(p, "");
             } else {
@@ -359,11 +367,20 @@ final class MatchRooms {
 
     static void stop() {
         stopping = true;
-        for (var room : ROOMS.values()) room.close();
-        HubServer.stop();
-        ROOMS.clear();
-        BROWSING.clear();
-        RATE.clear();
+        try {
+            for (var room : List.copyOf(ROOMS.values())) {
+                try {
+                    room.close();
+                } catch (RuntimeException failure) {
+                    LoggerFactory.getLogger("MobArena/Match").error("Failed to release match {}", room.id(), failure);
+                }
+            }
+            HubServer.stop();
+        } finally {
+            ROOMS.clear();
+            BROWSING.clear();
+            RATE.clear();
+        }
     }
 
     static void cancelRecall(ServerPlayer p) {
@@ -389,8 +406,11 @@ final class MatchRooms {
         if (!HubServer.allowDamage(target, source)) return false;
         if (ROOMS.isEmpty()) return true;
         var room = arena(target);
-        if (target instanceof ServerPlayer p && MatchParticipant.waiting(p)) return false;
+        // A ballot or a disconnect can end combat before next tick restores the participants.
+        if (target instanceof ServerPlayer p && MatchParticipant.saved(p)
+                && (room == null || MatchParticipant.waiting(p))) return false;
         if (source.getEntity() instanceof LivingEntity attacker) {
+            if (room == null && attacker instanceof ServerPlayer p && MatchParticipant.saved(p)) return false;
             if (arena(attacker) != room) return false;
             if (attacker != target && room != null && attacker.isAlliedTo(target)) return false;
         }
