@@ -147,9 +147,9 @@ abstract class HiddenHeroHandMixin {
             }
         }
 
-        boolean leftHandBow = ("stray".equals(hero) || "skeleton".equals(hero))
+        boolean leftHandBow = dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.leftHandBow(hero)
                 && arm == avatar.mainArm && ClientRoster.basic(SkeletonClient.model(stack));
-        // Real-world & LOL Ashe/Varus archery: Stray & Skeleton hold recurve bow in LEFT hand (string inward toward chest, back facing enemy)!
+        // All three archer rigs draw the string with the right hand.
         HumanoidArm targetArm = leftHandBow ? HumanoidArm.LEFT : arm;
         ItemStackRenderState toSubmit = original;
         if (leftHandBow && client.level != null) {

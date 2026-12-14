@@ -28,11 +28,11 @@
     "move_speed": 0.1
   },
   "growth": {
-    "health": 29.75,
-    "attack_damage": 4.48,
+    "health": 33,
+    "attack_damage": 4.0,
     "attack_speed": 0.025,
-    "armor": 0.85,
-    "magic_resist": 0.65
+    "armor": 1.15,
+    "magic_resist": 0.9
   },
   "resource": {
     "type": "energy",
@@ -175,7 +175,7 @@
       },
       "name": "缚网回旋箭",
       "summary": "射出穿透折返的缚网骨箭，去程与回程命中均会禁锢敌人。",
-      "description": "射出飞行8格后折返的缚网骨箭，去程与回程各造成54/72/90/108/126（+38%攻击力）点物理伤害与0.75秒禁锢（每程可多穿透1名敌人，后续命中保留75%伤害）。",
+      "description": "射出飞行8格后折返的缚网骨箭，去程与回程各造成46/61/76/91/106（+38%攻击力）点物理伤害与0.75秒禁锢（每程可多穿透1名敌人，后续命中保留75%伤害）。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 6.5,
@@ -186,8 +186,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 54,
-          "perRank": 18,
+          "amount": 46,
+          "perRank": 15,
           "adRatio": 0.38,
           "apRatio": 0
         },
@@ -273,7 +273,7 @@
       },
       "name": "捕猎网阱",
       "summary": "巨蛛向前喷设隐蔽网阱，踩中的敌人将受伤、被缠绕并暴露视野。",
-      "description": "巨蛛向前喷出半径1.8格、持续5秒的蛛网陷阱。敌人踩中时立即承受45/62/79/96/113（+30%攻击力）点物理伤害、1秒缠绕并被标记显形。",
+      "description": "巨蛛向前喷出半径1.8格、持续5秒的蛛网陷阱。敌人踩中时立即承受54/72/90/108/126（+30%攻击力）点物理伤害、1秒缠绕并被标记显形。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 10,
@@ -284,8 +284,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 45,
-          "perRank": 17,
+          "amount": 54,
+          "perRank": 18,
           "adRatio": 0.3,
           "apRatio": 0
         },

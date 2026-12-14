@@ -1,0 +1,126 @@
+{
+  "id": "iron_golem/ready",
+  "durationMs": 1640,
+  "layer": 1,
+  "mask": "FULL_BODY",
+  "loop": true,
+  "notifies": [],
+  "bones": {
+    "poppy": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -5,
+          0,
+          -5
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 672,
+        "rot": [
+          -1.0,
+          0.0,
+          -1.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          -5,
+          0,
+          -5
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "head": [
+      {
+        "timeMs": 0,
+        "rot": [
+          5,
+          3,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 746,
+        "rot": [
+          1.0,
+          0.6,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          5,
+          3,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "forearm_l": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -7,
+          0,
+          4
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 820,
+        "rot": [
+          -1.4,
+          0.0,
+          0.8
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          -7,
+          0,
+          4
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "forearm_r": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -9,
+          0,
+          -3
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 894,
+        "rot": [
+          -1.8,
+          0.0,
+          -0.6
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          -9,
+          0,
+          -3
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ]
+  }
+}

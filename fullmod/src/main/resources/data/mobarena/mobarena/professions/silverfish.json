@@ -7,7 +7,7 @@
     "silverfish"
   ],
   "stats": {
-    "health": 660,
+    "health": 775,
     "attack_damage": 61,
     "ability_power": 42,
     "armor": 28,
@@ -28,11 +28,11 @@
     "move_speed": 0.101471
   },
   "growth": {
-    "health": 33.32,
-    "attack_damage": 3.5,
-    "ability_power": 5.6,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 42,
+    "attack_damage": 3.2,
+    "ability_power": 3.4,
+    "armor": 1.55,
+    "magic_resist": 1.4
   },
   "resource": {
     "type": "energy",
@@ -172,7 +172,7 @@
       },
       "name": "蚀灵碎颚",
       "summary": "蓄力啃咬周围敌人并使其持续流失资源；贴墙或立于石面时追加魔法伤害。",
-      "description": "蓄力至多1.75秒（倍率1至1.7倍），啃咬周围2.4格内的敌人，造成54/72/90/108/126（+42%攻击力）点物理伤害并施加2.5秒资源流失；若自身贴墙或立于石质地表，额外追加28/36/44/52/60点魔法伤害。",
+      "description": "蓄力至多1.75秒（倍率1至1.7倍），啃咬周围2.4格内的敌人，造成47/63/79/95/111（+42%攻击力）点物理伤害并施加2.5秒资源流失；若自身贴墙或立于石质地表，额外追加38/49/60/71/82点魔法伤害。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 5.5,
@@ -183,8 +183,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 54,
-          "perRank": 18,
+          "amount": 47,
+          "perRank": 16,
           "adRatio": 0.42,
           "apRatio": 0
         },
@@ -192,8 +192,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 28,
-          "perRank": 8,
+          "amount": 38,
+          "perRank": 11,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {

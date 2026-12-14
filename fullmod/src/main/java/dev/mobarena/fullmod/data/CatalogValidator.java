@@ -323,6 +323,7 @@ public final class CatalogValidator {
                                 travelPath, "an approach phase requires a dragged line-travel skill");
                     }
                     boolField(travel, "targetGround", travelPath);
+                    boolField(travel, "stopOnEnemy", travelPath);
                     if (bool(travel, "targetGround", false))
                         require(str(travel, "impact", "").equals("landing") && str(obj(skill, "area"), "anchor", "").equals("ground"),
                                 travelPath, "targeted landing requires a ground sphere");

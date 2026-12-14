@@ -1,0 +1,126 @@
+{
+  "id": "ravager/ready",
+  "durationMs": 1640,
+  "layer": 1,
+  "mask": "FULL_BODY",
+  "loop": true,
+  "notifies": [],
+  "bones": {
+    "jaw": [
+      {
+        "timeMs": 0,
+        "rot": [
+          7,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 672,
+        "rot": [
+          1.4,
+          0.0,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          7,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "tail_0": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -15,
+          -9,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 746,
+        "rot": [
+          -3.0,
+          -1.8,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          -15,
+          -9,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "neck": [
+      {
+        "timeMs": 0,
+        "rot": [
+          5,
+          -3,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 820,
+        "rot": [
+          1.0,
+          -0.6,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          5,
+          -3,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "nose_ring": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -6,
+          0,
+          -3
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 894,
+        "rot": [
+          -1.2,
+          0.0,
+          -0.6
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          -6,
+          0,
+          -3
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ]
+  }
+}

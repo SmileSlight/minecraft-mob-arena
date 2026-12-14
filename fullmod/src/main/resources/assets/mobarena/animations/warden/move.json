@@ -1,0 +1,126 @@
+{
+  "id": "warden/move",
+  "durationMs": 740,
+  "layer": 1,
+  "mask": "FULL_BODY",
+  "loop": true,
+  "notifies": [],
+  "bones": {
+    "insignia": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0.0,
+          0.0,
+          10.4
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 303,
+        "rot": [
+          -0.0,
+          -0.0,
+          -10.56
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 740,
+        "rot": [
+          0.0,
+          0.0,
+          10.4
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "head": [
+      {
+        "timeMs": 0,
+        "rot": [
+          5.2,
+          -2.6,
+          -3.9
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 337,
+        "rot": [
+          -5.28,
+          2.64,
+          3.96
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 740,
+        "rot": [
+          5.2,
+          -2.6,
+          -3.9
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "horn_base_left": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -2.6,
+          0.0,
+          -1.95
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 370,
+        "rot": [
+          2.64,
+          -0.0,
+          1.98
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 740,
+        "rot": [
+          -2.6,
+          0.0,
+          -1.95
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "horn_base_right": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -1.95,
+          0.0,
+          1.95
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 403,
+        "rot": [
+          1.98,
+          -0.0,
+          -1.98
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 740,
+        "rot": [
+          -1.95,
+          0.0,
+          1.95
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ]
+  }
+}

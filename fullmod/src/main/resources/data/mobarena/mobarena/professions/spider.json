@@ -28,11 +28,11 @@
     "move_speed": 0.102941
   },
   "growth": {
-    "health": 33.32,
-    "attack_damage": 4.2,
-    "ability_power": 4.9,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 38,
+    "attack_damage": 4.3,
+    "ability_power": 0.0,
+    "armor": 1.35,
+    "magic_resist": 1.2
   },
   "resource": {
     "type": "energy",
@@ -153,7 +153,7 @@
       },
       "name": "掠影扑杀",
       "summary": "向前猛扑撕咬落点敌人，造成伤害并施加禁止位移的残废效果；场上存在假身时将同步扑向目标。",
-      "description": "向前猛扑3格，对落点2格内的敌人造成68/88/108/128/148（+48%攻击力）点物理伤害与持续1.2秒的30%残废（期间无法施放位移技能）。若场上有「金蝉蜕影」假身，假身会同步跃向目标区域造成伤害并施加残废（重复命中造成50%追加伤害）。",
+      "description": "向前猛扑3格，对落点2格内的敌人造成76/99/122/145/168（+48%攻击力）点物理伤害与持续1.2秒的30%残废（期间无法施放位移技能）。若场上有「金蝉蜕影」假身，假身会同步跃向目标区域造成伤害并施加残废（重复命中造成50%追加伤害）。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 6,
@@ -164,8 +164,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 68,
-          "perRank": 20,
+          "amount": 76,
+          "perRank": 23,
           "adRatio": 0.48,
           "apRatio": 0
         },

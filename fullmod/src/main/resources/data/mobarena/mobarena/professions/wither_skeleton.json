@@ -28,11 +28,11 @@
     "move_speed": 0.101471
   },
   "growth": {
-    "health": 38.08,
-    "attack_damage": 4.9,
-    "ability_power": 4.2,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 46,
+    "attack_damage": 4.5,
+    "ability_power": 0.0,
+    "armor": 1.65,
+    "magic_resist": 1.35
   },
   "resource": {
     "type": "energy",
@@ -163,7 +163,7 @@
       },
       "name": "残月炭斩",
       "summary": "消耗少许生命挥出环形剑气削减护甲，自身已损生命越多伤害越高。",
-      "description": "消耗35点生命，挥出内半径1.5格、外半径3.5格的环带剑气，造成72/92/112/132/152（+55%攻击力+12%自身已损生命值）点物理伤害，并削减目标16点护甲，持续3秒。",
+      "description": "消耗35点生命，挥出内半径1.5格、外半径3.5格的环带剑气，造成76/98/120/142/164（+55%攻击力+12%自身已损生命值）点物理伤害，并削减目标16点护甲，持续3秒。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 5,
@@ -173,8 +173,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 72,
-          "perRank": 20,
+          "amount": 76,
+          "perRank": 22,
           "adRatio": 0.55,
           "apRatio": 0,
           "scaling": {
@@ -305,7 +305,7 @@
       },
       "name": "烬锋突刺",
       "summary": "向前突刺横扫敌人，并在短时间内提升自身造成的所有伤害。",
-      "description": "向前突进4.2格并挥剑横扫，造成50/66/82/98/114（+35%攻击力）点物理伤害，随后获得持续2秒的15%增伤。",
+      "description": "向前突进4.2格并挥剑横扫，造成55/72/89/106/123（+35%攻击力）点物理伤害，随后获得持续2秒的15%增伤。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 8.5,
@@ -315,8 +315,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 16,
+          "amount": 55,
+          "perRank": 17,
           "adRatio": 0.35,
           "apRatio": 0
         },

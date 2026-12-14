@@ -31,6 +31,7 @@ public final class CombatSettings {
     }
 
     public static boolean enabled(ServerPlayer player, ControlTokens token) {
+        if (matchSetting(player, token)) return true;
         var type = FLAGS.get(token);
         return type != null && player.getAttachedOrElse(type, false);
     }
@@ -60,7 +61,7 @@ public final class CombatSettings {
                 case LEAGUE -> LEAGUE_LORE;
                 case CAMERA_UNLOCK -> lore("仅类英雄联盟控制下可用，默认关闭。", "开启后鼠标靠近屏幕边缘平移镜头，始终限制在已加载区域。");
                 case CAMERA_SIDE -> lore("左侧与右侧使用固定的俯视方向。", "人物转身与施法时，镜头保留选择的侧向。");
-                case DETAILS -> lore("默认关闭。开启额外的属性、金币、装备与召唤师技能面板。", "金币、装备和召唤师技能当前为平台接口，不凭图标授予能力。");
+                case DETAILS -> lore("查看英雄属性、金币、装备与召唤师技能。", "对局中按 P 打开商店，H 回城，Z 和 X 放置守卫。");
             });
             player.getInventory().setItem(token.slot, item);
             if (!first && !current.isEmpty() && !token.matches(current)) HeroKit.relocate(player, current);
@@ -71,7 +72,12 @@ public final class CombatSettings {
         return new ItemLore(List.of(Component.literal("点击切换 · 个人偏好"), Component.literal(first), Component.literal(second)));
     }
 
+    private static boolean matchSetting(ServerPlayer player, ControlTokens token) {
+        return (token == ControlTokens.LEAGUE || token == ControlTokens.DETAILS) && MatchParticipant.saved(player);
+    }
+
     static void toggle(ServerPlayer player, ControlTokens token) {
+        if (matchSetting(player, token)) return;
         if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
                 || token == ControlTokens.CAMERA_UNLOCK && !leagueControls(player)
                 || !token.matches(player.getInventory().getItem(token.slot))) return;

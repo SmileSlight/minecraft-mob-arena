@@ -127,7 +127,7 @@ public final class ArenaHitFeedback {
         if (source == null && !SCOPES.isEmpty()) source = SCOPES.peek().actor;
         if (blocked) emit(source, target, null, "block", "heavy", "none", type, "", currentSkill(source), absorbed, false, false, serial(source, currentSkill(source)));
         else if (absorbed > 0) emit(source, target, null, "shield_absorb", "light", "none", type, "", currentSkill(source), absorbed, false, false, serial(source, currentSkill(source)));
-        if (broken) emit(source, target, null, "shield_break", "heavy", "none", type, "", currentSkill(source), 0, false, false, serial(source, currentSkill(source)));
+        if (broken && !blocked) emit(source, target, null, "shield_break", "heavy", "none", type, "", currentSkill(source), 0, false, false, serial(source, currentSkill(source)));
     }
 
     public static void heal(ServerPlayer source, LivingEntity target, double healthBefore) {

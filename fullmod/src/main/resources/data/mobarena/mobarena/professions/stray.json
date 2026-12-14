@@ -28,11 +28,11 @@
     "move_speed": 0.098529
   },
   "growth": {
-    "health": 29.75,
-    "attack_damage": 4.2,
-    "ability_power": 5.6,
-    "armor": 0.85,
-    "magic_resist": 0.8,
+    "health": 31,
+    "attack_damage": 4.0,
+    "ability_power": 2.8,
+    "armor": 1.0,
+    "magic_resist": 0.9,
     "attack_speed": 0.027
   },
   "resource": {
@@ -178,7 +178,7 @@
       },
       "name": "穿云寒矢",
       "summary": "射出可穿透多名敌人的寒箭；命中疾跑中的敌人追加伤害与残废。",
-      "description": "射出直径0.9格的凛冽寒箭，至多贯穿3名敌人，造成64/82/100/118/136（+48%攻击力）点物理伤害，同时施加30%减速与20%攻速减缓（持续1.5秒）。若目标正在疾跑，额外追加38/48/58/68/78点魔法伤害与持续1.3秒的25%残废。",
+      "description": "射出直径0.9格的凛冽寒箭，至多贯穿3名敌人，造成60/77/94/111/128（+48%攻击力）点物理伤害，同时施加30%减速与20%攻速减缓（持续1.5秒）。若目标正在疾跑，额外追加44/56/68/80/92点魔法伤害与持续1.3秒的25%残废。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 6.5,
@@ -188,8 +188,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 64,
-          "perRank": 18,
+          "amount": 60,
+          "perRank": 17,
           "adRatio": 0.48,
           "apRatio": 0
         },
@@ -197,8 +197,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 38,
-          "perRank": 10,
+          "amount": 44,
+          "perRank": 12,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {

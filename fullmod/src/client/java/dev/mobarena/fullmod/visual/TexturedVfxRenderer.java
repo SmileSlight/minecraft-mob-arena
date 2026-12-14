@@ -37,6 +37,9 @@ public final class TexturedVfxRenderer {
     public static final Identifier SPIDER_WHITE_WEB_DECAL = tex("spider_white_web_decal");
     public static final Identifier SPIDER_RED_WEB_CANOPY = tex("spider_red_web_canopy");
     public static final Identifier SPIDER_POUNCE_CLAW = tex("spider_pounce_claw");
+    public static final Identifier ZOMBIE_SKULL_SIGIL = tex("zombie_skull_sigil");
+    public static final Identifier DROWNED_STORM_CLOUD = tex("drowned_storm_cloud");
+    public static final Identifier DROWNED_WHIRLPOOL = tex("drowned_whirlpool");
 
     private static final int MAX_QUADS = 1024;
     private static final RenderStateDataKey<Frame> FRAME = RenderStateDataKey.create();

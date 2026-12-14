@@ -28,11 +28,11 @@
     "move_speed": 0.102941
   },
   "growth": {
-    "health": 32.13,
-    "attack_damage": 4.2,
-    "ability_power": 5.6,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 36,
+    "attack_damage": 4.4,
+    "ability_power": 0.0,
+    "armor": 1.25,
+    "magic_resist": 1.15
   },
   "resource": {
     "type": "energy",
@@ -215,7 +215,7 @@
       },
       "name": "破梦俯冲",
       "summary": "高速俯冲轰击落点敌人；惊醒沉睡目标时造成高额破梦伤害。",
-      "description": "向11格内半径2.2格的区域高速俯冲，造成70/92/114/136/158（+52%攻击力）点物理伤害；若目标处于睡眠状态，将其惊醒并额外造成65/85/105/125/145（+35%攻击力）点物理伤害。",
+      "description": "向11格内半径2.2格的区域高速俯冲，造成66/86/106/126/146（+52%攻击力）点物理伤害；若目标处于睡眠状态，将其惊醒并额外造成79/104/129/154/179（+35%攻击力）点物理伤害。",
       "cooldown": 8,
       "cost": 12,
       "interval": 20,
@@ -224,8 +224,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 65,
-          "perRank": 20,
+          "amount": 79,
+          "perRank": 25,
           "adRatio": 0.35,
           "apRatio": 0,
           "condition": {
@@ -239,8 +239,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 70,
-          "perRank": 22,
+          "amount": 66,
+          "perRank": 20,
           "adRatio": 0.52,
           "apRatio": 0
         }

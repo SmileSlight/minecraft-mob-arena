@@ -162,6 +162,10 @@ public final class SkeletonVisuals {
         V6SkillArt.clear();
         active.clear(); range = null; skillGuide = null; lastRangeQueryTick = Long.MIN_VALUE; timeline = Minecraft.getInstance().level;
     }
+    public static void clearActor(int actor) {
+        V6SkillArt.clear(actor);
+        active.removeIf(t -> t.fx.owner() == actor);
+    }
     public static void cue(Wire.Cue cue) {
         var snapshot = ArenaCatalog.clientSnapshot();
         String hero = CueIds.hero(snapshot, cue.hero());
@@ -308,8 +312,7 @@ public final class SkeletonVisuals {
             return;
         }
         if (kind.equals("clear")) {
-            V6SkillArt.clear(fx.owner());
-            active.removeIf(t -> t.fx.owner() == fx.owner());
+            clearActor(fx.owner());
             return;
         }
         boolean positioned = kind.startsWith("zone:") || kind.startsWith("object:")
@@ -712,8 +715,8 @@ public final class SkeletonVisuals {
                 boolean inTide = !waterAreaSkill.isEmpty() && isStandingInSkillRegion(player, previewHero, waterAreaSkill);
                 boolean boosted = player.isInWater() || hasStatus(player.getId(), "drowned_tide_haste_v6") || inTide;
                 double dist = (boosted
-                        ? ClientRoster.number(travel, "waterDistance", 7.0)
-                        : ClientRoster.number(travel, "distance", 4.0)) * SkillValues.movementScale(skill);
+                        ? ClientRoster.number(travel, "waterDistance", 10.5)
+                        : ClientRoster.number(travel, "distance", 6.0)) * SkillValues.movementScale(skill);
                 Vec3 dest = ClientArenaGeometry.previewTravel(player, direction, dist, ClientRoster.number(travel, "arc", 0.2));
                 Vec3 endAnchor = ClientArenaGeometry.groundAnchor(player, dest).add(0, .045, 0);
                 double hitR = ClientRoster.number(area, "radius", 1.5);

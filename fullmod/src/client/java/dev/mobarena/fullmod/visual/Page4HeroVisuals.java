@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.ClientStatusCounts;
+import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.PlayerActions;
 import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
 import dev.mobarena.fullmod.client.rig.RigSocketRegistry;
@@ -110,6 +111,7 @@ final class Page4HeroVisuals {
                 it.remove();
                 continue;
             }
+            if (!CombatVisibility.entity(Minecraft.getInstance(), living)) continue;
             Vec3 wrists = boundWristsAnchor(living, partial);
             if (wrists == null) continue;
             double fade = Math.min(1.0, leftNanos / 220_000_000.0);
@@ -400,9 +402,9 @@ final class Page4HeroVisuals {
                     return;
                 }
                 // Check if we have a live tethered entity to visualize the taut pull strand!
-                var level = Minecraft.getInstance().level;
-                Entity targetEnt = (level != null && targetId >= 0) ? level.getEntity(targetId) : null;
-                if (targetEnt != null && targetEnt.isAlive()) {
+                Entity targetEnt = visibleTarget(targetId);
+                if (targetId >= 0 && targetEnt == null) return;
+                if (targetEnt != null) {
                     boolean allyPull = actor != null && actor.isAlliedTo(targetEnt);
                     int sheenCol = allyPull ? 0x9EFFCA : pearl;
                     Vec3 tChest = targetEnt.getPosition(partial).add(0, Math.min(1.0, targetEnt.getBbHeight() * 0.55), 0);
@@ -1277,9 +1279,8 @@ final class Page4HeroVisuals {
                             Vec3 tipImpact = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, ground.add(fwd.scale(0.55)));
                             Vec3 feet = new Vec3(tipImpact.x, ground.y + 0.08, tipImpact.z);
                             shockRing(g, feet, 0.45 + 1.15 * easeOut(p), 0.16 * (1.0 - 0.4 * p), bright, ember, a * 0.88, 20);
-                            Entity tgt = Minecraft.getInstance().level != null && targetId >= 0
-                                    ? Minecraft.getInstance().level.getEntity(targetId) : null;
-                            if (tgt != null && tgt.isAlive()) {
+                            Entity tgt = visibleTarget(targetId);
+                            if (tgt != null) {
                                 Vec3 tgtFeet = tgt.getPosition(partial).add(0, 0.08, 0);
                                 Vec3 head = feet.lerp(tgtFeet, easeOut(p));
                                 g.line(feet, head, 0.10, tint(ember, a * 0.82));
@@ -1385,111 +1386,269 @@ final class Page4HeroVisuals {
                 }
                 shockRing(g, chest, 0.36 * easeOut(t), 0.07, toxic, rot, a * (1.0 - 0.5 * t), 14);
             }
-            case "lunge" -> { // Q (破障尸噬): Ferocious X-crossed toxic-green & blood-red twin claw slashes + jaw bite wave + shattered debris!
+            case "lunge" -> { // Q (破障尸噬 — Ref Fig 2-3 Q-2/Q-3): Ferocious X-crossed toxic-green & blood-red twin claw slashes + exploding grey/mossy stone rubble!
                 double r = ClientRoster.number(area, "radius", 2.4);
                 Vec3 mid = floor.add(0, 1.05, 0);
-                double t = unit(age / 7.0);
+                double t = unit(age / 8.5);
                 // X-crossed diagonal claw slashes (toxic rot-green & dried blood-red)!
-                slashRibbon(g, mid.add(fwd.scale(0.58)), fwd, side, r * 0.84, 0.46, -1.22, 1.05, 0.48, toxic, bloodBright, a * 0.95, 16);
-                slashRibbon(g, mid.add(fwd.scale(0.58)), fwd, side, r * 0.84, 0.46, -1.05, 1.22, -0.48, blood, toxic, a * 0.95, 16);
+                slashRibbon(g, mid.add(fwd.scale(0.62)), fwd, side, r * 0.92, 0.52, -1.25, 1.12, 0.48, toxic, bloodBright, a * 0.98, 18);
+                slashRibbon(g, mid.add(fwd.scale(0.62)), fwd, side, r * 0.92, 0.52, -1.12, 1.25, -0.48, blood, toxic, a * 0.98, 18);
                 // Snapping undead jaw bite wave in front!
-                shockArc(g, mid.add(fwd.scale(0.35)), fwd, side, r * 0.88, 0.95, 0.20, bone, bloodBright, a * 0.90, 18);
-                for (int i = 0; i < 6; i++) {
+                shockArc(g, mid.add(fwd.scale(0.42)), fwd, side, r * 0.94, 1.05, 0.24, toxic, bloodBright, a * 0.92, 20);
+                // 12 exploding grey cobblestone & mossy-green fractured rock chunks blasting forward & outward (Ref Fig 2-3 Q-2)!
+                for (int i = 0; i < 12 && g.quads.size() + 8 < g.limit; i++) {
                     int s = (i & 1) == 0 ? 1 : -1;
-                    int tier = i / 2;
-                    double spread = (0.45 + 1.45 * easeOut(t)) * (0.75 + 0.25 * tier);
-                    double h = 0.75 + 0.35 * tier + 0.65 * Math.sin(t * Math.PI) - 0.55 * t * t;
-                    Vec3 plankPos = floor.add(fwd.scale(0.65 + 0.55 * t)).add(side.scale(s * spread)).add(0, Math.max(0.15, h), 0);
-                    stoneSlab(g, plankPos, fwd, side, 0.14, 0.48, s * (0.35 + t * 0.8), 0x3D2614, 0x6B4423, a * (1.0 - 0.55 * t));
+                    double seed = i * 1.73 + 0.4;
+                    double fwdDist = 0.65 + (0.65 + (i % 4) * 0.42) * easeOut(t);
+                    double sideDist = s * (0.22 + (0.35 + (i % 3) * 0.46) * easeOut(t));
+                    double arcY = 0.38 + (0.55 + (i % 3) * 0.36) * Math.sin(t * Math.PI * 0.92) - 0.52 * t * t;
+                    Vec3 rockPos = floor.add(fwd.scale(fwdDist)).add(side.scale(sideDist)).add(0, Math.max(0.12, arcY), 0);
+                    double tumble = seed + t * 2.6 * s;
+                    Vec3 rf = sweep(fwd, side, tumble);
+                    Vec3 rr = rightOf(rf);
+                    double sz = 0.11 + (i % 3) * 0.045;
+                    boolean mossy = (i % 3) == 0;
+                    fistBox(g, rockPos, rf, rr, UP, sz, sz * 1.15, sz * 0.95,
+                            mossy ? 0x2F4624 : 0x484E52,
+                            mossy ? 0x5B8638 : 0x7A8288,
+                            mossy ? 0x8CFF4A : 0xAEB6BC,
+                            a * (1.0 - 0.42 * t));
+                    if ((i & 1) == 0) {
+                        crystal(g, rockPos.add(0, sz * 0.9, 0), 0.075, 0.11, toxic, a * (0.92 - 0.55 * t), 2);
+                    }
                 }
+                // Ground stone-shatter crater ring + toxic-green plague splatter!
+                shockRing(g, floor.add(fwd.scale(0.85)).add(0, 0.08, 0), r * 0.88 * easeOut(Math.min(1.0, 0.35 + age / 4.0)),
+                        0.24, toxic, 0x6A7276, a * 0.90, 24);
                 shockRing(g, floor.add(0, 0.10, 0), r * easeOut(Math.min(1.0, 0.35 + age / 3.5)), 0.18, toxic, blood, a * 0.86, 22);
             }
-            case "rend" -> { // W (掘墓鬼爪): Right palm burns crimson -> 0.4s blood-cracked earth -> ONE GIANT 5-FINGER UNDEAD CLAW erupting vertically at center!
+            case "rend" -> { // W (掘墓鬼爪): 0.75s readable blood-palm raise & cracked crimson earth -> ONE GIANT 5-FINGER UNDEAD CLAW!
                 double r = ClientRoster.number(area, "radius", 1.8);
                 if (warning) {
                     double p = unit(progress);
                     if (actor != null) {
                         Vec3 casterFeet = actor.getPosition(partial).add(0, 0.06, 0);
                         Vec3 palmPos = rigSocket(actor, RigSocketRegistry.RIGHT_HAND, partial,
-                                casterFeet.add(0, 1.12, 0).add(fwd.scale(0.32)));
-                        crystal(g, palmPos, 0.16, 0.22, bloodBright, a * 0.92, 2);
-                        if (p > 0.55) {
-                            double slamT = unit((p - 0.55) / 0.45);
-                            shockRing(g, casterFeet, 0.35 + 1.05 * easeOut(slamT), 0.16, bloodBright, blood, a * (1.0 - 0.3 * slamT), 18);
+                                casterFeet.add(0, 1.35, 0).add(fwd.scale(0.32)));
+                        crystal(g, palmPos, 0.20, 0.28, bloodBright, a * 0.96, 2);
+                        // Dripping blood droplets from raised right claw (Ref Fig 2-3 W-1)
+                        for (int d = 0; d < 3; d++) {
+                            double dropT = (p * 2.4 + d * 0.33) % 1.0;
+                            Vec3 drop = palmPos.add((d - 1) * 0.06, -dropT * 0.75, 0);
+                            crystal(g, drop, 0.055, 0.095, bloodBright, a * (1.0 - dropT * 0.7), 2);
+                        }
+                        if (p > 0.62) {
+                            double slamT = unit((p - 0.62) / 0.38);
+                            shockRing(g, casterFeet, 0.35 + 1.15 * easeOut(slamT), 0.18, bloodBright, blood, a * (1.0 - 0.25 * slamT), 20);
                             Vec3 veinHead = casterFeet.lerp(floor, easeOut(slamT));
-                            g.line(casterFeet.add(0, 0.05, 0), veinHead.add(0, 0.05, 0), 0.09, tint(blood, a * 0.88));
-                            g.line(casterFeet.add(0, 0.06, 0), veinHead.add(0, 0.06, 0), 0.035, tint(bloodBright, a * 0.94));
+                            g.line(casterFeet.add(0, 0.05, 0), veinHead.add(0, 0.05, 0), 0.10, tint(blood, a * 0.90));
+                            g.line(casterFeet.add(0, 0.06, 0), veinHead.add(0, 0.06, 0), 0.042, tint(bloodBright, a * 0.96));
                         }
                     }
-                    // Crimson blood-cracked fissures radiating across the 1.8m zone!
-                    shockRing(g, floor.add(0, 0.08, 0), r, 0.15, blood, bloodDark, a * 0.88, 24);
-                    for (int i = 0; i < 6; i++) {
-                        double ang = i * Math.PI / 3.0 + 0.25;
+                    // Crimson blood-cracked fissures + broken dark-stone crust across the 1.8m zone!
+                    shockRing(g, floor.add(0, 0.08, 0), r, 0.18, bloodBright, bloodDark, a * 0.92, 26);
+                    shockRing(g, floor.add(0, 0.06, 0), r * (0.30 + 0.65 * p), 0.12, bloodBright, blood, a * 0.80, 22);
+                    for (int i = 0; i < 8; i++) {
+                        double ang = i * Math.PI * 0.25 + 0.20;
+                        Vec3 crackMid = floor.add(Math.cos(ang + 0.12) * r * 0.45 * p, 0.06, Math.sin(ang + 0.12) * r * 0.45 * p);
                         Vec3 crackEnd = floor.add(Math.cos(ang) * r * (0.35 + 0.65 * p), 0.06, Math.sin(ang) * r * (0.35 + 0.65 * p));
-                        g.line(floor.add(0, 0.06, 0), crackEnd, 0.075, tint(bloodBright, a * 0.90));
+                        g.line(floor.add(0, 0.06, 0), crackMid, 0.085, tint(bloodBright, a * 0.94));
+                        g.line(crackMid, crackEnd, 0.062, tint(blood, a * 0.90));
                     }
                 } else {
-                    // ONE MASSIVE rotting bone-flesh undead claw erupting vertically right from the center & clenching 5 fingers inward!
-                    double rise = easeOut(Math.min(1.0, 0.28 + age / 3.2));
-                    double clench = easeOut(Math.clamp((age - 1.2) / 4.2, 0.0, 1.0));
-                    Vec3 wrist = floor.add(0, 0.82 * rise, 0);
-                    Vec3 palm = floor.add(0, 1.35 * rise, 0);
-                    // Thick rotting undead forearm + metacarpal palm column at center
-                    matteBoneStake(g, floor, new Vec3(0.04, 1.0, -0.02), 1.38 * rise, 0.42, rot, dark, a);
-                    stoneSlab(g, palm, fwd, side, 0.62, 0.52 * rise, 0.08, dark, bone, a * 0.96);
-                    // 5 giant articulated bony fingers arranged around the palm, spreading wide then snapping tightly inward!
+                    // ONE MASSIVE rotting stone-and-flesh undead claw erupting vertically right from the center & clenching 5 fingers inward!
+                    double rise = easeOut(Math.min(1.0, 0.28 + age / 3.5));
+                    double clench = easeOut(Math.clamp((age - 1.5) / 4.8, 0.0, 1.0));
+                    Vec3 wrist = floor.add(0, 0.85 * rise, 0);
+                    Vec3 palm = floor.add(0, 1.42 * rise, 0);
+                    matteBoneStake(g, floor, new Vec3(0.04, 1.0, -0.02), 1.45 * rise, 0.44, rot, dark, a);
+                    fistBox(g, palm, fwd, side, UP, 0.34, 0.38, 0.28 * rise, dark, rot, bone, a * 0.98);
                     for (int f = 0; f < 5 && g.quads.size() < g.limit; f++) {
                         double ang = f * (Math.PI * 2.0 / 5.0) + 0.32;
                         Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                        double openSpread = 1.05 * (1.0 - 0.68 * clench) + 0.18;
-                        Vec3 knuckle = palm.add(radial.scale(0.36)).add(0, -0.06, 0);
-                        Vec3 midJoint = knuckle.add(radial.scale(openSpread * 0.68)).add(0, (0.78 - 0.18 * clench) * rise, 0);
-                        Vec3 clawTip = midJoint.subtract(radial.scale(0.15 + 0.65 * clench)).add(0, (0.55 - 0.42 * clench) * rise, 0);
-                        matteBoneStake(g, knuckle, midJoint.subtract(knuckle), midJoint.distanceTo(knuckle), 0.18, bone, rot, a);
-                        matteBoneStake(g, midJoint, clawTip.subtract(midJoint), clawTip.distanceTo(midJoint), 0.13, bloodBright, bloodDark, a);
+                        double openSpread = 1.12 * (1.0 - 0.68 * clench) + 0.18;
+                        Vec3 knuckle = palm.add(radial.scale(0.38)).add(0, -0.06, 0);
+                        Vec3 midJoint = knuckle.add(radial.scale(openSpread * 0.68)).add(0, (0.82 - 0.18 * clench) * rise, 0);
+                        Vec3 clawTip = midJoint.subtract(radial.scale(0.15 + 0.68 * clench)).add(0, (0.58 - 0.44 * clench) * rise, 0);
+                        matteBoneStake(g, knuckle, midJoint.subtract(knuckle), midJoint.distanceTo(knuckle), 0.19, bone, rot, a);
+                        matteBoneStake(g, midJoint, clawTip.subtract(midJoint), clawTip.distanceTo(midJoint), 0.14, bloodBright, bloodDark, a);
                     }
-                    // Inward-pulling crimson soil streaks + blood droplets!
-                    for (int i = 0; i < 6; i++) {
-                        double ang = i * Math.PI / 3.0;
-                        Vec3 outer = floor.add(Math.cos(ang) * r * (1.0 - 0.55 * clench), 0.14, Math.sin(ang) * r * (1.0 - 0.55 * clench));
-                        g.line(outer, wrist, 0.065, tint(bloodBright, a * (0.85 - 0.35 * clench)));
+                    // Erupting graveyard soil & rock chunks around the wrist!
+                    for (int i = 0; i < 8 && g.quads.size() + 6 < g.limit; i++) {
+                        double ang = i * Math.PI * 0.25 + 0.15;
+                        double dist = 0.55 + 0.85 * (1.0 - 0.45 * clench);
+                        Vec3 clod = floor.add(Math.cos(ang) * dist, 0.18 + 0.28 * Math.sin(rise * Math.PI * 0.7), Math.sin(ang) * dist);
+                        Vec3 rf = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                        fistBox(g, clod, rf, rightOf(rf), UP, 0.14, 0.16, 0.12, 0x2B2420, 0x4A3E38, 0x6A5C54, a * 0.92);
+                        g.line(clod, wrist, 0.058, tint(bloodBright, a * (0.85 - 0.35 * clench)));
                     }
-                    shockRing(g, floor.add(0, 0.10, 0), r * (1.0 - 0.25 * clench), 0.20, bloodBright, blood, a * 0.92, 24);
+                    shockRing(g, floor.add(0, 0.10, 0), r * (1.0 - 0.25 * clench), 0.22, bloodBright, blood, a * 0.92, 24);
                 }
             }
-            case "ironhide" -> { // E (腐铁硬皮): Tight mossy-iron & bone armor shell hugging torso + toxic rot-mist burst!
-                Vec3 center = actor != null ? actor.getPosition(partial).add(0, 0.98, 0) : floor.add(0, 0.98, 0);
+            case "ironhide" -> { // E (腐甲奔袭 — Ref Fig 2-4 E-1): 0.35s chest-pounding windup converging 4 outer iron-moss plates!
+                Vec3 liveBase = actor != null ? actor.getPosition(partial) : floor;
+                Vec3 center = actor != null
+                        ? rigSocket(actor, RigSocketRegistry.CHEST, partial, liveBase.add(0, 1.06, 0))
+                        : floor.add(0, 1.06, 0);
+                double converge = warning ? (0.98 - 0.28 * easeOut(unit(progress))) : 0.68;
                 for (int i = 0; i < 4; i++) {
                     double ang = i * Math.PI * 0.5 + 0.785;
-                    Vec3 dir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                    stoneSlab(g, center.add(dir.scale(0.42)), dir, rightOf(dir), 0.34, 0.58, 0.08, dark, rot, a * 0.92);
+                    Vec3 dir = sweep(fwd, side, ang);
+                    Vec3 tangent = rightOf(dir);
+                    Vec3 platePos = center.add(dir.scale(converge)).add(0, (i % 2 == 0 ? 0.10 : -0.08), 0);
+                    fistBox(g, platePos, dir, tangent, UP, 0.06, 0.25, 0.32, 0x262C24, 0x4A5644, 0x728A62, a * 0.95);
+                    crystal(g, platePos.add(dir.scale(0.08)), 0.09, 0.14, toxic, a * 0.88, 2);
                 }
-                shockRing(g, floor.add(0, 0.10, 0), 1.18 * easeOut(Math.min(1.0, age / 4.0)), 0.16, toxic, dark, a * 0.86, 20);
+                shockRing(g, liveBase.add(0, 0.10, 0), (warning ? 0.65 + 0.55 * progress : 1.25 * easeOut(Math.min(1.0, age / 4.0))),
+                        0.18, toxic, dark, a * 0.90, 22);
             }
-            case "carrion" -> { // R (腐潮奔涌): 1.0s dark-green miasma roar -> 6.5m x 1.6m wave of tombstones & grasping undead hands!
+            case "carrion" -> { // R (不灭尸潮 — Ref Fig 2-4 R-1/R-2):
+                // Windup: Blazing toxic-green ghost-fire on Zombie's body + glowing green skull ground sigils!
+                // Release: Realistic 3D Gothic cross tombstones, 10+ articulated zombie hands, & violent terrain shatter chunks!
                 double len = ClientRoster.number(area, "length", 6.5);
                 double halfW = ClientRoster.number(area, "radius", 0.8);
+                Vec3 liveBase = actor != null ? actor.getPosition(partial) : floor;
                 if (warning) {
-                    Vec3 mouth = actor != null
-                            ? rigSocket(actor, RigSocketRegistry.MOUTH, partial, floor.add(0, 1.35, 0))
-                            : floor.add(0, 1.35, 0);
-                    shockRing(g, mouth, 0.45 + 0.55 * progress, 0.12, toxic, dark, a * 0.88, 18);
-                    energyLane(g, floor, fwd, side, len * (0.20 + 0.80 * progress), halfW, 0.12, dark, rot, toxic, a * 0.72);
-                } else {
-                    double ext = easeOut(Math.min(1.0, 0.28 + age / 5.5));
-                    energyLane(g, floor, fwd, side, len * ext, halfW, 0.18, dark, rot, toxic, a * 0.92);
-                    for (int i = 1; i <= 4 && g.quads.size() < g.limit; i++) {
-                        double d = len * ext * (i / 4.2);
-                        int s = (i & 1) == 0 ? 1 : -1;
-                        Vec3 basePt = floor.add(fwd.scale(d));
-                        // Weathered gray-mossy stone tombstone + grasping undead hand beside it!
-                        Vec3 tombPos = basePt.add(side.scale(s * halfW * 0.48)).add(0, 0.42, 0);
-                        stoneSlab(g, tombPos, fwd, side, 0.42, 0.86, s * 0.14, 0x3E463E, 0x7A8476, a * 0.95);
-                        graveHand(g, basePt.add(side.scale(-s * halfW * 0.62)), fwd, 1.35, 0.68, a * 0.94);
+                    double p = unit(progress);
+                    // 1) Blazing toxic-green ghost-flames swirling up Zombie's body, shoulders, head & claws (Ref Fig 2-4 R-1)!
+                    Vec3 chestPos = actor != null
+                            ? rigSocket(actor, RigSocketRegistry.CHEST, partial, liveBase.add(0, 0.92, 0))
+                            : liveBase.add(0, 0.92, 0);
+                    Vec3 headPos = actor != null
+                            ? rigSocket(actor, RigSocketRegistry.HEAD, partial, liveBase.add(0, 1.42, 0))
+                            : liveBase.add(0, 1.42, 0);
+                    for (int f = 0; f < 10 && g.quads.size() + 6 < g.limit; f++) {
+                        double cyc = (age * 0.16 + f * 0.13) % 1.0;
+                        double ang = f * (Math.PI * 2.0 / 10.0) + age * 0.22;
+                        double rad = 0.34 + 0.18 * (f % 2);
+                        Vec3 flameBase = chestPos.add(Math.cos(ang) * rad, -0.18 + cyc * 0.78, Math.sin(ang) * rad);
+                        Vec3 flameTip = flameBase.add(Math.sin(age * 0.4 + f) * 0.08, 0.38 + 0.28 * (1.0 - cyc), Math.cos(age * 0.4 + f) * 0.08);
+                        g.line(flameBase, flameTip, 0.12 * (1.0 - 0.55 * cyc), tint(0x286E22, a * 0.88));
+                        g.line(flameBase, flameTip, 0.055 * (1.0 - 0.45 * cyc), tint(toxic, a * 0.98));
+                        crystal(g, flameBase.lerp(flameTip, 0.45), 0.10 * (1.0 - 0.4 * cyc), 0.20, toxic, a * 0.92, 2);
                     }
+                    crystal(g, headPos.add(0, 0.26, 0), 0.22, 0.36, toxic, a * (0.75 + 0.25 * p), 2);
+                    shockRing(g, liveBase.add(0, 0.08, 0), 1.05 + 0.25 * Math.sin(age * 0.6), 0.18, toxic, dark, a * 0.92, 22);
+
+                    // 2) Glowing necrotic-green skull ground sigils under Zombie & sequentially down the 6.5m lane (Ref Fig 2-4 R-1)!
+                    double yaw = Math.atan2(fwd.x, fwd.z);
+                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.ZOMBIE_SKULL_SIGIL,
+                            liveBase.add(0, 0.055, 0), 1.15, yaw,
+                            TexturedVfxRenderer.tint(0x9EFF58, a * 0.95), true);
+                    double laneExt = len * (0.28 + 0.72 * p);
+                    energyLane(g, floor, fwd, side, laneExt, halfW, 0.15, dark, rot, toxic, a * 0.86);
+                    for (int k = 1; k <= 3; k++) {
+                        double skullAppear = unit((p - (k - 1) * 0.24) / 0.32);
+                        if (skullAppear > 0.02) {
+                            Vec3 skullPt = floor.add(fwd.scale(len * (k * 0.24))).add(0, 0.06, 0);
+                            TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.ZOMBIE_SKULL_SIGIL,
+                                    skullPt, 0.68 * (0.75 + 0.25 * skullAppear), yaw,
+                                    TexturedVfxRenderer.tint(0x9EFF58, a * skullAppear * 0.96), true);
+                        }
+                    }
+                } else {
+                    // Release Climax (Ref Fig 2-4 R-2): Erupting Gothic tombstones + 10 rotten zombie hands + exploding terrain clods!
+                    double ext = easeOut(Math.min(1.0, 0.35 + age / 4.5));
+                    double rise = easeOut(Math.min(1.0, 0.25 + age / 3.2));
+                    double burstT = unit(age / 14.0);
+                    energyLane(g, floor, fwd, side, len * ext, halfW * 1.08, 0.20, dark, rot, toxic, a * 0.94);
+
+                    // 5 weathered 3D Gothic cross tombstones erupting at staggered angles along the graveyard lane!
+                    for (int i = 1; i <= 5 && g.quads.size() + 24 < g.limit; i++) {
+                        double d = len * ext * (i / 5.4);
+                        int s = (i & 1) == 0 ? 1 : -1;
+                        double lat = s * halfW * (i == 3 ? 0.15 : 0.52);
+                        Vec3 tombBase = floor.add(fwd.scale(d)).add(side.scale(lat));
+                        Vec3 tombFwd = sweep(fwd, side, s * 0.22 + (i - 3) * 0.08);
+                        gothicTombstone3D(g, tombBase, tombFwd, (0.88 + (i % 2) * 0.20) * rise, a * 0.98);
+                    }
+
+                    // 10 articulated rotten green-grey zombie forearms & 5-fingered hands clawing upward out of torn soil!
+                    for (int hIdx = 0; hIdx < 10 && g.quads.size() + 14 < g.limit; hIdx++) {
+                        double d = 0.55 + (len * ext - 0.75) * (hIdx / 9.0);
+                        double lat = Math.sin(hIdx * 2.35 + 0.6) * (halfW * 0.78);
+                        Vec3 handBase = floor.add(fwd.scale(d)).add(side.scale(lat));
+                        Vec3 reachDir = sweep(fwd, side, Math.cos(hIdx * 1.9) * 0.85);
+                        double clawWave = 0.45 + 0.45 * Math.sin(age * 0.42 + hIdx * 1.3);
+                        rottenZombieHand3D(g, handBase, reachDir, (0.72 + (hIdx % 3) * 0.16) * rise, clawWave, a * 0.96);
+                        // Necrotic green ghost-fire wisp rising around each erupted grave hand
+                        if ((hIdx & 1) == 0) {
+                            double wispY = 0.25 + ((age * 0.12 + hIdx * 0.2) % 1.0) * 0.95;
+                            crystal(g, handBase.add(0, wispY, 0), 0.085, 0.16, toxic, a * 0.82, 2);
+                        }
+                    }
+
+                    // 16 explosive terrain-shatter dirt & stone blocks blasting upward along the fissure wave!
+                    for (int c = 0; c < 16 && g.quads.size() + 8 < g.limit; c++) {
+                        double seed = c * 2.17 + 0.3;
+                        double d = 0.4 + (len * ext) * ((c + 0.5) / 16.0);
+                        int s = (c & 1) == 0 ? 1 : -1;
+                        double lat = s * (0.18 + (c % 4) * 0.26 + 0.55 * burstT);
+                        double arcH = 0.22 + (0.65 + (c % 3) * 0.42) * Math.sin(Math.min(1.0, burstT * 1.25) * Math.PI) * (1.0 - 0.25 * burstT);
+                        Vec3 clodPos = floor.add(fwd.scale(d)).add(side.scale(lat)).add(0, Math.max(0.08, arcH), 0);
+                        Vec3 cf = sweep(fwd, side, seed + burstT * 3.1 * s);
+                        double sz = 0.10 + (c % 3) * 0.045;
+                        boolean stoneChunk = (c % 3) != 0;
+                        fistBox(g, clodPos, cf, rightOf(cf), UP, sz, sz * 1.15, sz * 0.90,
+                                stoneChunk ? 0x343A38 : 0x2A2018,
+                                stoneChunk ? 0x5E6862 : 0x4C3A2B,
+                                stoneChunk ? 0x869288 : 0x688E3E,
+                                a * (1.0 - 0.35 * burstT));
+                    }
+                    shockRing(g, floor.add(fwd.scale(len * ext * 0.85)).add(0, 0.10, 0),
+                            halfW * 1.45, 0.24, toxic, rot, a * 0.88, 22);
                 }
             }
         }
+    }
+
+    /** Multi-part 3D weathered Gothic graveyard tombstone (pedestal + stone stele + stepped arch cap + engraved cross). */
+    private static void gothicTombstone3D(GpuSkillFx.Geometry g, Vec3 base, Vec3 fwd, double scale, double alpha) {
+        if (alpha < 0.02 || scale < 0.08) return;
+        Vec3 f = flatDir(fwd);
+        Vec3 r = rightOf(f);
+        // Heavy mossy stone plinth base
+        fistBox(g, base.add(0, 0.11 * scale, 0), f, r, UP, 0.14 * scale, 0.30 * scale, 0.11 * scale,
+                0x262C28, 0x424C44, 0x5E6E5E, alpha);
+        // Main weathered slate tombstone stele
+        Vec3 bodyCenter = base.add(0, 0.56 * scale, 0);
+        fistBox(g, bodyCenter, f, r, UP, 0.095 * scale, 0.24 * scale, 0.36 * scale,
+                0x323A36, 0x56625B, 0x7E8C82, alpha);
+        // Stepped Gothic crown cap
+        fistBox(g, base.add(0, 0.98 * scale, 0), f, r, UP, 0.085 * scale, 0.16 * scale, 0.08 * scale,
+                0x38423C, 0x627066, 0x8FA092, alpha);
+        // Engraved dark-green glowing cross on front & back faces
+        for (int face : new int[]{-1, 1}) {
+            Vec3 front = bodyCenter.add(f.scale(face * 0.102 * scale));
+            g.line(front.add(0, -0.20 * scale, 0), front.add(0, 0.22 * scale, 0), 0.036 * scale, tint(0x1E2620, alpha * 0.96));
+            g.line(front.subtract(r.scale(0.13 * scale)).add(0, 0.07 * scale, 0),
+                    front.add(r.scale(0.13 * scale)).add(0, 0.07 * scale, 0), 0.036 * scale, tint(0x1E2620, alpha * 0.96));
+            g.line(front.add(0, -0.18 * scale, 0), front.add(0, 0.20 * scale, 0), 0.015 * scale, tint(0x8CFF4A, alpha * 0.75));
+        }
+    }
+
+    /** Articulated rotten green-grey undead forearm & 5-fingered hand clawing upward out of torn soil (Ref Fig 2-4 R-2). */
+    private static void rottenZombieHand3D(GpuSkillFx.Geometry g, Vec3 base, Vec3 reachDir, double height, double curl, double alpha) {
+        if (alpha < 0.02 || height < 0.08) return;
+        Vec3 f = flatDir(reachDir);
+        Vec3 r = rightOf(f);
+        Vec3 forearm = base.add(0, height * 0.34, 0);
+        Vec3 palm = base.add(f.scale(0.08 * curl)).add(0, height * 0.72, 0);
+        fistBox(g, forearm, f, r, UP, 0.085, 0.095, height * 0.35, 0x24341E, 0x466836, 0x6A9252, alpha);
+        fistBox(g, palm, f, r, UP, 0.075, 0.135, 0.12, 0x2C3E24, 0x547A40, 0x7CA662, alpha);
+        int fingerCol = tint(0x7BA464, alpha * 0.98);
+        int nailCol = tint(0xC8CCA8, alpha * 0.95);
+        for (int i = 0; i < 4 && g.quads.size() + 2 < g.limit; i++) {
+            double off = (i - 1.5) * 0.068;
+            Vec3 kn = palm.add(r.scale(off)).add(0, 0.10, 0);
+            Vec3 mid = kn.add(f.scale(0.06 + 0.08 * curl)).add(0, 0.14 * (1.0 - 0.25 * curl), 0);
+            Vec3 tip = mid.add(f.scale(0.09 + 0.09 * curl)).add(0, 0.07 - 0.11 * curl, 0);
+            g.line(kn, mid, 0.036, fingerCol);
+            g.line(mid, tip, 0.026, nailCol);
+        }
+        Vec3 thBase = palm.add(r.scale(-0.14)).add(0, 0.02, 0);
+        Vec3 thTip = thBase.add(f.scale(0.11 + 0.08 * curl)).add(r.scale(0.06)).add(0, 0.08, 0);
+        g.line(thBase, thTip, 0.034, fingerCol);
     }
 
     private static void drawZombifiedPiglin(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
@@ -1540,18 +1699,16 @@ final class Page4HeroVisuals {
                 } else {
                     hand = floor.add(rightOf(fwd).scale(-0.34)).add(0, 1.12, 0);
                 }
-                Entity targetEntity = null;
-                var level = Minecraft.getInstance().level;
-                if (level != null && targetId >= 0) targetEntity = level.getEntity(targetId);
+                Entity targetEntity = visibleTarget(targetId);
 
                 Vec3 chainEnd = null;
-                if (targetEntity != null && targetEntity.isAlive()) {
+                if (targetEntity != null) {
                     // Lock target's outstretched wrists together on L5 & attach molten-gold chain directly to bound wrists!
                     if (age < 4.5) {
                         markWristShackled(targetEntity.getId(), 1550.0);
                     }
                     chainEnd = boundWristsAnchor(targetEntity, partial);
-                } else if (actor != null && floor.distanceToSqr(actor.getPosition(partial)) > 1.2 * 1.2) {
+                } else if (targetId < 0 && actor != null && floor.distanceToSqr(actor.getPosition(partial)) > 1.2 * 1.2) {
                     double reel = easeOut(unit(age / 12.0));
                     chainEnd = floor.add(0, 0.98, 0).lerp(hand.add(fwd.scale(1.1)), reel);
                 }
@@ -1637,6 +1794,7 @@ final class Page4HeroVisuals {
                         if (!(raw instanceof LivingEntity enemy) || enemy == actor || !enemy.isAlive()
                                 || enemy.isSpectator() || enemy instanceof ArmorStand || actor.isAlliedTo(enemy)) continue;
                         if (enemy.position().subtract(actor.position()).horizontalDistanceSqr() > (r + 0.5) * (r + 0.5)) continue;
+                        if (!CombatVisibility.entity(Minecraft.getInstance(), enemy)) continue;
                         if (!SkeletonVisuals.hasStatus(enemy.getId(), "zombified_piglin_grudge")
                                 && ClientStatusCounts.privateCount(enemy.getId(), "zombified_piglin_grudge") <= 0) continue;
                         Vec3 enemyChest = enemy.getPosition(partial).add(0, Math.max(0.75, enemy.getBbHeight() * 0.58), 0);
@@ -1654,6 +1812,13 @@ final class Page4HeroVisuals {
         }
     }
 
+    private static LivingEntity visibleTarget(int targetId) {
+        var client = Minecraft.getInstance();
+        if (targetId < 0 || client.level == null) return null;
+        return client.level.getEntity(targetId) instanceof LivingEntity living
+                && CombatVisibility.entity(client, living) ? living : null;
+    }
+
     private static List<LivingEntity> collectPursueTargets(Entity actor, int targetId, int serial, double range) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || actor == null) return List.of();
@@ -1665,8 +1830,8 @@ final class Page4HeroVisuals {
         Set<Integer> synced = PURSUE_TARGETS.get(key);
         Set<Integer> found = new LinkedHashSet<>();
         List<LivingEntity> result = new ArrayList<>();
-        if (targetId >= 0 && level.getEntity(targetId) instanceof LivingEntity primary
-                && primary != actor && primary.isAlive() && !primary.isSpectator() && !(primary instanceof ArmorStand)
+        LivingEntity primary = visibleTarget(targetId);
+        if (primary != null && primary != actor && !(primary instanceof ArmorStand)
                 && !actor.isAlliedTo(primary)) {
             found.add(primary.getId());
             result.add(primary);
@@ -1674,8 +1839,8 @@ final class Page4HeroVisuals {
         if (synced != null) {
             for (int id : synced) {
                 if (found.contains(id)) continue;
-                if (level.getEntity(id) instanceof LivingEntity e && e != actor && e.isAlive()
-                        && !e.isSpectator() && !(e instanceof ArmorStand) && !actor.isAlliedTo(e)) {
+                LivingEntity e = visibleTarget(id);
+                if (e != null && e != actor && !(e instanceof ArmorStand) && !actor.isAlliedTo(e)) {
                     found.add(id);
                     result.add(e);
                 }
@@ -1686,7 +1851,8 @@ final class Page4HeroVisuals {
             if (!(raw instanceof LivingEntity e) || e == actor || !e.isAlive() || e.isSpectator()
                     || e instanceof ArmorStand || actor.isAlliedTo(e) || found.contains(e.getId())) continue;
             if (e.position().subtract(actor.position()).horizontalDistanceSqr() > scanR * scanR) continue;
-            if (ClientStatusCounts.privateCount(e.getId(), "sculk_echo") >= 2) {
+            if (ClientStatusCounts.privateCount(e.getId(), "sculk_echo") >= 2
+                    && CombatVisibility.entity(Minecraft.getInstance(), e)) {
                 found.add(e.getId());
                 result.add(e);
             }
@@ -1708,7 +1874,7 @@ final class Page4HeroVisuals {
             if (!(raw instanceof LivingEntity e) || e == actor || !e.isAlive() || e.isSpectator()
                     || e instanceof ArmorStand || actor.isAlliedTo(e)) continue;
             double d = e.position().subtract(floor).horizontalDistanceSqr();
-            if (d < bestDist) {
+            if (d < bestDist && CombatVisibility.entity(Minecraft.getInstance(), e)) {
                 bestDist = d;
                 best = e;
             }
@@ -1728,9 +1894,9 @@ final class Page4HeroVisuals {
             Vec3 chest = floor.add(0, 0.90, 0);
             double fade = a * (1.0 - t * 0.65);
             if (skill.equals("spool")) {
-                var level = Minecraft.getInstance().level;
                 int resolvedTarget = targetId >= 0 ? targetId : (actor != null ? ClientStatusCounts.cueTarget(actor.getId(), serial, -1) : -1);
-                Entity targetEnt = (level != null && resolvedTarget >= 0) ? level.getEntity(resolvedTarget) : null;
+                Entity targetEnt = visibleTarget(resolvedTarget);
+                if (resolvedTarget >= 0 && targetEnt == null) return;
                 boolean allyPull = actor != null && targetEnt != null && actor.isAlliedTo(targetEnt);
                 int sheenCol = allyPull ? 0x9EFFCA : 0xD4DCE6;
                 if (targetEnt != null && targetEnt.isAlive()) {

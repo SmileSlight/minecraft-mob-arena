@@ -265,6 +265,7 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> SkeletonGuide.tooltip(model(stack), lines));
         CombatHud.init();
+        MatchClient.init();
         ClientDecoys.init();
         ClientHitFeedback.init();
         SkeletonVisuals.init();
@@ -442,7 +443,7 @@ public final class SkeletonClient implements ClientModInitializer {
         if (groundCast && ground == null && ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) ground = automatic;
         boolean turnableBegin = action == Wire.CAST_BEGIN && slot >= 2 && slot <= 5 && isTurnableChargeHeld();
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
-        if (player != null && (cast || attack || turnableBegin)) {
+        if (player != null && (cast || attack || turnableBegin || action == Wire.SUMMONER)) {
             if (selectedCast != null) MobaCamera.pointAim(client, selectedCast.point());
             else if (automatic != null) MobaCamera.pointAim(client, automatic);
             else if (groundCast) {
@@ -465,7 +466,7 @@ public final class SkeletonClient implements ClientModInitializer {
             ClientPlayNetworking.send(new Wire.GroundCast(sequence, slot, action, ground.x, ground.y, ground.z));
         } else ClientPlayNetworking.send(new Wire.Input(action, slot, sequence));
         if (action == Wire.CAST || action == Wire.CAST_RELEASE) ClientMotion.predict(sequence, slot);
-        if (player != null && (cast || attack || turnableBegin)) {
+        if (player != null && (cast || attack || turnableBegin || action == Wire.SUMMONER)) {
             MobaCamera.restoreFacing(client);
             if (MobaCamera.active() && !CombatPreferences.leagueControls()) player.connection.send(new ServerboundMovePlayerPacket.Rot(
                     player.getYRot(), player.getXRot(), player.onGround(), player.horizontalCollision));
@@ -537,6 +538,9 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     public static boolean key(long window, int action, KeyEvent event) {
+        var mc = Minecraft.getInstance();
+        if (MatchClient.playing() && mc.getWindow().handle() == window && mc.screen == null
+                && mc.getOverlay() == null && MatchHud.key(event.key(), action)) return true;
         if (event.key() == GLFW.GLFW_KEY_ESCAPE && action == GLFW.GLFW_PRESS
                 && window == Minecraft.getInstance().getWindow().handle()) {
             var prog = ClientStats.currentProgress();
@@ -618,6 +622,7 @@ public final class SkeletonClient implements ClientModInitializer {
             if (MobaCamera.active()) {
                 pointerMoved();
                 double x = guiX(client), y = guiY(client);
+                if (MatchClient.playing() && MatchHud.mouse(x, y, event.button(), action)) return true;
                 if (action == GLFW.GLFW_PRESS && CombatPanels.onClick(x, y, event.button())) { consumed.add(code); return true; }
                 if (action == GLFW.GLFW_RELEASE && CombatPanels.onRelease(x, y, event.button())) { consumed.remove(code); return true; }
                 if (action == GLFW.GLFW_RELEASE && consumed.remove(code)) return true;
@@ -1039,10 +1044,24 @@ public final class SkeletonClient implements ClientModInitializer {
         clearActorActions(actor);
         ClientHover.clear(actor);
     }
+    static void lostSight(int actor) {
+        charged.remove(actor);
+        ClientMotion.untrack(actor);
+        ClientHover.clear(actor);
+        if (HeroAppearance.all().containsKey(actor)) HeroAppearance.set(actor, "");
+        SkeletonVisuals.clearActor(actor);
+        clearActorActions(actor, true);
+    }
     private static void clearActorActions(int actor) {
+        clearActorActions(actor, false);
+    }
+    private static void clearActorActions(int actor, boolean lostSight) {
         var player = Minecraft.getInstance().player;
         if (player != null && player.getId() == actor) { actionDirection = null; actionUntil = 0; actionSerial = 0; }
-        BowCycle.clear(actor); PillagerClient.clear(actor); ClientHitFeedback.clear(actor); PlayerActions.clear(actor); GpuSkillFx.end(actor); ClientRegions.clear(actor); ClientObjects.clear(actor); ClientTerrain.clear(actor); ClientStatusCounts.clear(actor);
+        // A wall, web or smoke cloud can remain in sight when the caster leaves it.
+        if (!lostSight) { PillagerClient.clear(actor); ClientTerrain.clear(actor); }
+        BowCycle.clear(actor); ClientHitFeedback.clear(actor); PlayerActions.clear(actor);
+        GpuSkillFx.end(actor); ClientRegions.clear(actor); ClientObjects.clear(actor); ClientStatusCounts.clear(actor);
     }
     private static void clearVisuals() {
         actionDirection = null; actionUntil = 0; actionSerial = 0;

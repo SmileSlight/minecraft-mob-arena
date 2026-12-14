@@ -28,11 +28,11 @@
     "move_speed": 0.098529
   },
   "growth": {
-    "health": 38.08,
-    "attack_damage": 4.2,
-    "ability_power": 6.3,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 43,
+    "attack_damage": 3.0,
+    "ability_power": 4.6,
+    "armor": 1.55,
+    "magic_resist": 1.35
   },
   "resource": {
     "type": "mana",
@@ -236,7 +236,7 @@
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 1,
-          "activeTicks": 6,
+          "activeTicks": 9,
           "cancelableTicks": 4,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 1,
@@ -250,8 +250,8 @@
         }
       },
       "name": "激流破浪",
-      "summary": "向前突进并减速擦碰的敌人；从水中或潮汐区起跳时跃得更远并获得加速。",
-      "description": "向前突进4格，使沿途擦碰的敌人减速20%，持续0.8秒。若从水中或己方潮汐区起跳，突进距离延长至7格，并在落地后获得20%加速，持续1.2秒。",
+      "summary": "携旋转激流向前突进，遇敌或障碍停下并减速敌人；从水中或潮汐区起跳时跃得更远并获得加速。",
+      "description": "携旋转水流向前突进6格（遇到敌人或障碍物时停下），使触碰的敌人减速20%，持续0.8秒。若从水中或己方潮汐区起跳，突进距离延长至10.5格，并在落地后获得20%加速，持续1.2秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 8,
@@ -287,19 +287,20 @@
       ],
       "movementRangeScale": 1,
       "travel": {
-        "distance": 4,
-        "waterDistance": 7,
+        "distance": 6,
+        "waterDistance": 10.5,
         "waterAreaSkill": "drowned_tide_v6",
-        "ticks": 6,
-        "arc": 0.2,
-        "impact": "field"
+        "ticks": 9,
+        "arc": 0.12,
+        "impact": "field",
+        "stopOnEnemy": true
       },
       "area": {
         "shape": "sphere",
         "anchor": "follow",
         "radius": 1.5,
         "delay": 0,
-        "duration": 7,
+        "duration": 10,
         "every": 1,
         "hit": "once",
         "outline": "#70D4CE"
@@ -342,7 +343,7 @@
       },
       "name": "返潮圣盾",
       "summary": "震退周围敌人并铺开潮汐区，为自身与友军净化软控、回复生命并赋予友军免控黑盾。",
-      "description": "震退周围3.8格内的敌人并留下半径扩大一倍（5格）、持续4秒的大范围潮汐区。同时净化自身与范围内友军的软控制，回复45/60/75/90/105（+22%法术强度）点生命，并为友军施加130点免控黑盾，持续3秒。",
+      "description": "震退周围3.8格内的敌人并留下半径扩大一倍（5格）、持续4秒的大范围潮汐区。同时净化自身与范围内友军的软控制，回复56/73/90/107/124（+22%法术强度）点生命，并为友军施加130点免控黑盾，持续3秒。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 11,
@@ -368,15 +369,15 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 45,
-          "perRank": 15,
+          "amount": 56,
+          "perRank": 17,
           "apRatio": 0.22
         },
         {
           "type": "heal",
           "target": "ally",
-          "amount": 45,
-          "perRank": 15,
+          "amount": 56,
+          "perRank": 17,
           "apRatio": 0.22
         },
         {
@@ -439,7 +440,7 @@
       },
       "name": "召雷三叉戟",
       "summary": "高举三叉戟持续引导天雷，在多名敌人之间弹射伤害并造成减速。",
-      "description": "引导3秒，每0.75秒唤下一道连锁闪电，在至多3名敌人之间弹射，每轮造成78/100/122/144/166（+45%法术强度）点魔法伤害与35%减速，持续1.5秒。",
+      "description": "引导3秒，每0.75秒唤下一道连锁闪电，在至多3名敌人之间弹射，每轮造成58/76/94/112/130（+32%法术强度）点魔法伤害与35%减速，持续1.5秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 19,
@@ -450,9 +451,9 @@
           "type": "chain_damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 78,
-          "perRank": 22,
-          "apRatio": 0.45,
+          "amount": 58,
+          "perRank": 18,
+          "apRatio": 0.32,
           "chainBuffs": [
             {
               "key": "slow",

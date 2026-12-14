@@ -30,16 +30,29 @@ abstract class NativeDamageMixin {
         if (ArenaSummons.nativeDamageSource(source)) return false;
         LivingEntity target = (LivingEntity)(Object)this;
         try (var call = ArenaServer.beginNativeDamage(target, source)) {
+            var velBefore = target.getDeltaMovement();
+            boolean hurtMarkedBefore = target.hurtMarked;
             boolean windowAllows = call.bypassWindow() || target.invulnerableTime <= 10 || amount > lastHurt;
-            if (!call.bypassWindow()) return call.finish(original.call(level, source, amount), windowAllows);
-            int previous = target.invulnerableTime;
-            float previousLastHurt = lastHurt;
-            target.invulnerableTime = 0;
-            try { return call.finish(original.call(level, source, amount), true); }
-            finally {
-                target.invulnerableTime = previous;
-                lastHurt = previousLastHurt;
+            boolean accepted;
+            if (!call.bypassWindow()) {
+                accepted = call.finish(original.call(level, source, amount), windowAllows);
+            } else {
+                int previous = target.invulnerableTime;
+                float previousLastHurt = lastHurt;
+                target.invulnerableTime = 0;
+                try { accepted = call.finish(original.call(level, source, amount), true); }
+                finally {
+                    target.invulnerableTime = previous;
+                    lastHurt = previousLastHurt;
+                }
             }
+            if (call.fullyBlocked()) {
+                target.hurtTime = 0;
+                target.hurtDuration = 0;
+                target.setDeltaMovement(velBefore);
+                target.hurtMarked = hurtMarkedBefore;
+            }
+            return accepted;
         }
     }
 

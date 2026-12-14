@@ -21,6 +21,7 @@ public final class HeroKit {
     static final String[] NAMES = {"白骨战弓","白骨回锋","断弦脱身","急弦","白骨猎场","猎手步伐","技能点","训练徽记","管理员调试退出"};
     static Identifier id(String path) { return Identifier.fromNamespaceAndPath("mobarena",path); }
     public static boolean op(ServerPlayer p) { return p.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER); }
+    public static int reservedSlots(ServerPlayer p) { return OpTraining.allowed(p) ? 9 : 7; }
     static ItemStack item(String model, String name) {
         var s = new ItemStack(Items.PAPER);
         s.set(DataComponents.ITEM_MODEL,id(model));
@@ -35,7 +36,7 @@ public final class HeroKit {
                 && (List.of(IDS).contains(id.getPath()) || id.getPath().startsWith("kit/"));
     }
     static void giveSelector(ServerPlayer p) {
-        if (!op(p)) return;
+        if (!OpTraining.allowed(p)) return;
         var inventory = p.getInventory();
         if (inventory.contains(s -> id("select").equals(s.get(DataComponents.ITEM_MODEL)))) return;
         inventory.placeItemBackInInventory(item("select","英雄名册"));
@@ -57,7 +58,7 @@ public final class HeroKit {
         Inventory inv = p.getInventory();
         String hero = HeroProfile.get(p).hero();
         var definition = ArenaCatalog.snapshot().hero(hero);
-        int count = op(p) ? 9 : 7;
+        int count = reservedSlots(p);
         for (int i=0; i<9; i++) {
             var s = inv.getItem(i);
             if (i == 0 && dev.mobarena.fullmod.data.BasicAttackRules.unarmed(definition)) {
@@ -95,7 +96,7 @@ public final class HeroKit {
     static void relocate(ServerPlayer p, ItemStack item) {
         // Only use non-reserved slots while equipped. Never overwrite picked-up items.
         var inv = p.getInventory();
-        for (int i=op(p) ? TrainingTokens.RESOURCE.index + 1 : 9; i<AutoAimToken.SLOT && !item.isEmpty(); i++) {
+        for (int i=OpTraining.allowed(p) ? TrainingTokens.RESOURCE.index + 1 : 9; i<AutoAimToken.SLOT && !item.isEmpty(); i++) {
             if (CombatSettings.ownsSlot(p, i)) continue;
             var current=inv.getItem(i);
             if (current.isEmpty() || ItemStack.isSameItemSameComponents(item,current) && current.getCount()<current.getMaxStackSize())

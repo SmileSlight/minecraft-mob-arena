@@ -1,0 +1,126 @@
+{
+  "id": "warden/ready",
+  "durationMs": 1640,
+  "layer": 1,
+  "mask": "FULL_BODY",
+  "loop": true,
+  "notifies": [],
+  "bones": {
+    "insignia": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          16
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 672,
+        "rot": [
+          0.0,
+          0.0,
+          3.2
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          0,
+          0,
+          16
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "head": [
+      {
+        "timeMs": 0,
+        "rot": [
+          8,
+          -4,
+          -6
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 746,
+        "rot": [
+          1.6,
+          -0.8,
+          -1.2
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          8,
+          -4,
+          -6
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "horn_base_left": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -4,
+          0,
+          -3
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 820,
+        "rot": [
+          -0.8,
+          0.0,
+          -0.6
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          -4,
+          0,
+          -3
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "horn_base_right": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -3,
+          0,
+          3
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 894,
+        "rot": [
+          -0.6,
+          0.0,
+          0.6
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1640,
+        "rot": [
+          -3,
+          0,
+          3
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ]
+  }
+}

@@ -185,6 +185,15 @@
         "easing": "SNAP_OUT"
       },
       {
+        "timeMs": 510,
+        "rot": [
+          -46,
+          28,
+          22
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
         "timeMs": 680,
         "rot": [
           0,

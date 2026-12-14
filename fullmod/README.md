@@ -1,6 +1,8 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.9.0-alpha.6。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。[前两页技能验收](../docs/acceptance/v9/two-roster-pages/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.6.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.6.mrpack)
+**当前开发包为 0.11.0-alpha.1。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。通过 `/moba` 进入裂晶峡谷大厅。练习场的 `/mobarena` 命令继续单独使用。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.11.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.11.0-alpha.1.mrpack)
+
+## 历史版本与早期练习服说明
 
 **0.9.0-alpha.5**。Windows、macOS 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。[蜜蜂与苦力怕技能交接](../docs/acceptance/v9/bee-sting-and-creepers/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.9.0-alpha.5.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.9.0-alpha.5.mrpack)
 

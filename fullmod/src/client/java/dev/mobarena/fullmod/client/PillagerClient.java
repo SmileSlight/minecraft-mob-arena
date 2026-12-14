@@ -192,9 +192,9 @@ public final class PillagerClient {
         return true;
     }
 
-    /** Native invisibility is overridden only for this connection's unexpired source-private omen. */
+    /** Both reveals are connection-private and are revoked as soon as their server projection expires. */
     public static boolean revealed(Minecraft client, LivingEntity target) {
-        return SkeletonClient.active() && ClientStatusCounts.privateOmenAuthorized(target)
+        return SkeletonClient.active() && (MatchFog.revealed(target) || ClientStatusCounts.privateOmenAuthorized(target))
                 && visible(client, target.position(), target);
     }
 

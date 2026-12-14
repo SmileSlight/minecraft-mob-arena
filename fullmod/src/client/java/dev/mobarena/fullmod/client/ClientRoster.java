@@ -38,10 +38,32 @@ public final class ClientRoster {
         var snapshot = ArenaCatalog.clientSnapshot();
         return snapshot.professions().getOrDefault(id, new JsonObject());
     }
+    private static final List<String> BATCH_HERO_ORDER = List.of(
+            // P0 Benchmark (3)
+            "wither_skeleton", "stray", "spider",
+            // P1 Batch 1: Core Humanoids (6)
+            "skeleton", "zombie", "drowned", "zombified_piglin", "enderman", "pillager",
+            // P1 Batch 2: Heavy / Brute Humanoids (6)
+            "piglin", "piglin_brute", "iron_golem", "mutant_zombie", "warden", "ravager",
+            // P1 Batch 3: Mounted, Arachnids & Beasts (6)
+            "skeleton_horse_rider", "spider_jockey", "cave_spider", "silverfish", "panda", "killer_rabbit",
+            // P1 Batch 4: Aerial & Boss Flyers (6)
+            "ender_dragon", "wither", "phantom", "blaze", "ghast", "bee",
+            // P1 Batch 5: Cubes, Explosives & Aquatic Sentinels (6)
+            "slime", "magma_cube", "creeper", "charged_creeper", "guardian", "elder_guardian"
+    );
+
     public static List<String> visibleHeroes() {
-        List<String> ids = new ArrayList<>();
-        for (Map.Entry<String, JsonObject> entry : ArenaCatalog.clientSnapshot().professions().entrySet()) {
-            if (!flag(entry.getValue(), "hidden")) ids.add(entry.getKey());
+        var professions = ArenaCatalog.clientSnapshot().professions();
+        List<String> ids = new ArrayList<>(professions.size());
+        for (String id : BATCH_HERO_ORDER) {
+            JsonObject def = professions.get(id);
+            if (def != null && !flag(def, "hidden")) ids.add(id);
+        }
+        for (Map.Entry<String, JsonObject> entry : professions.entrySet()) {
+            if (!flag(entry.getValue(), "hidden") && !ids.contains(entry.getKey())) {
+                ids.add(entry.getKey());
+            }
         }
         return ids;
     }

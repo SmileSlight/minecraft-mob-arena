@@ -81,15 +81,10 @@ final class HumanoidCostumes {
                 double x=offset.get(0).getAsDouble(),y=offset.get(1).getAsDouble(),z=offset.get(2).getAsDouble();
                 double path = (parent.isJsonNull() ? 0 : paths.getOrDefault(parent.getAsString(),0.0)) + Math.sqrt(x*x+y*y+z*z);
                 paths.put(entry.getKey(),path);
-                for (var value : bone.getAsJsonArray("boxes")) {
-                    var box=value.getAsJsonArray();
-                    double bx=box.get(2).getAsDouble(),by=box.get(3).getAsDouble(),bz=box.get(4).getAsDouble();
-                    double ex=Math.max(Math.abs(bx),Math.abs(bx+box.get(5).getAsDouble()));
-                    double ey=Math.max(Math.abs(by),Math.abs(by+box.get(6).getAsDouble()));
-                    double ez=Math.max(Math.abs(bz),Math.abs(bz+box.get(7).getAsDouble()));
-                    // Current retained ornament swell is <=1.29 and has no scaled descendants; rotations preserve each chain length.
-                    radius=Math.max(radius,path+1.35*Math.sqrt(ex*ex+ey*ey+ez*ez));
-                }
+                if (bone.getAsJsonArray("boxes").isEmpty()) continue;
+                double extent = dev.mobarena.fullmod.client.rig.RigSocketRegistry.boneBounds(bone).radius();
+                // Current ornament swell is <=1.29. Rotations preserve each chain length.
+                radius = Math.max(radius, path + 1.35 * extent);
             }
             return radius/16;
         });
@@ -113,17 +108,7 @@ final class HumanoidCostumes {
     }
 
     private static SocketBind socketBind(JsonObject bones, String selected) {
-        var boxes = bones.getAsJsonObject(selected).getAsJsonArray("boxes");
-        float minX = Float.POSITIVE_INFINITY, minY = minX, minZ = minX;
-        float maxX = Float.NEGATIVE_INFINITY, maxY = maxX, maxZ = maxX;
-        for (var value : boxes) {
-            var row = value.getAsJsonArray();
-            float x = row.get(2).getAsFloat(), y = row.get(3).getAsFloat(), z = row.get(4).getAsFloat();
-            minX = Math.min(minX, x); minY = Math.min(minY, y); minZ = Math.min(minZ, z);
-            maxX = Math.max(maxX, x + row.get(5).getAsFloat());
-            maxY = Math.max(maxY, y + row.get(6).getAsFloat());
-            maxZ = Math.max(maxZ, z + row.get(7).getAsFloat());
-        }
+        var bounds = dev.mobarena.fullmod.client.rig.RigSocketRegistry.boneBounds(bones.getAsJsonObject(selected));
         // The bee carries its sting to the rear (+Z), opposite to a forward-facing mouth or blade.
         boolean rear = selected.equals("stinger") || selected.startsWith("tail_") || selected.startsWith("spinneret");
         var chain = new ArrayDeque<String>();
@@ -133,8 +118,9 @@ final class HumanoidCostumes {
             var parent = bones.getAsJsonObject(node).get("parent");
             node = parent.isJsonNull() ? null : parent.getAsString();
         }
-        return new SocketBind((minX + maxX) / 32, (minY + maxY) / 32, (minZ + maxZ) / 32,
-                (rear ? maxZ : minZ) / 16, List.copyOf(chain));
+        return new SocketBind((bounds.minX() + bounds.maxX()) / 32, (bounds.minY() + bounds.maxY()) / 32,
+                (bounds.minZ() + bounds.maxZ()) / 32, (rear ? bounds.maxZ() : bounds.minZ()) / 16,
+                List.copyOf(chain));
     }
 
     static Identifier texture(String style) {
@@ -298,7 +284,31 @@ final class HumanoidCostumes {
         var stream = HumanoidCostumes.class.getResourceAsStream("/assets/mobarena/costume_meshes.json");
         if (stream == null) throw new IllegalStateException("Missing costume meshes");
         try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-            return new Gson().fromJson(reader, JsonObject.class);
+            Gson gson = new Gson();
+            JsonObject meshes = gson.fromJson(reader, JsonObject.class);
+            for (var entry : meshes.entrySet()) {
+                String style = entry.getKey();
+                JsonObject shape = entry.getValue().getAsJsonObject();
+                var extension = HumanoidCostumes.class.getResourceAsStream(
+                        "/assets/mobarena/costume_extensions/" + style + ".json");
+                if (extension != null) {
+                    try (var extra = new InputStreamReader(extension, StandardCharsets.UTF_8)) {
+                        JsonObject patch = gson.fromJson(extra, JsonObject.class);
+                        if (patch.has("width")) {
+                            shape = patch;
+                            entry.setValue(shape);
+                        } else {
+                            var bones = shape.getAsJsonObject("bones");
+                            patch.getAsJsonObject("bones").entrySet().forEach(bone -> bones.add(bone.getKey(), bone.getValue()));
+                            if (patch.has("renderPasses")) shape.add("renderPasses", patch.get("renderPasses"));
+                        }
+                    }
+                }
+                if (shape.has("rig") && "monster".equals(shape.get("rig").getAsString())) {
+                    dev.mobarena.fullmod.client.rig.RigSocketRegistry.bindMonsterSockets(style, shape.getAsJsonObject("bones"));
+                }
+            }
+            return meshes;
         } catch (IOException exception) {
             throw new IllegalStateException("Cannot load costume meshes", exception);
         }

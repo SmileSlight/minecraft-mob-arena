@@ -371,9 +371,8 @@ final class SkillEnvironmentFx {
             };
             case "drowned" -> switch (skill) {
                 case "riptide" -> Style.FOAM_WAKE;
-                case "shore" -> Style.TIDE_POOL;
                 case "surge" -> Style.STORM_WATER_RING;
-                default -> null; // drowned_tide_v6 uses an organic rimless swirling bioluminescent vortex in Page1HeroVisuals!
+                default -> null; // Q (tines) & E (shore) share synchronized drowned_tide_v6 whirlpool decals in Page1HeroVisuals!
             };
             case "elder_guardian" -> switch (skill) {
                 case "ray" -> Style.SCALDED_LANE;
@@ -792,9 +791,9 @@ final class SkillEnvironmentFx {
             }
             if (p.followActor && now <= p.activeUntilNanos) {
                 var actor = mc.level.getEntity(p.actor);
-                if (actor != null && actor.isAlive()) {
-                    updateFollowPatch(mc.level, p, actor.getPosition(partial));
-                }
+                if (!(actor instanceof net.minecraft.world.entity.LivingEntity living)
+                        || !CombatVisibility.entity(mc, living)) continue;
+                updateFollowPatch(mc.level, p, actor.getPosition(partial));
             }
             if (p.origin.distanceToSqr(cameraPos) > 64 * 64) continue;
             if (!CombatVisibility.region(mc, p.origin)) continue;

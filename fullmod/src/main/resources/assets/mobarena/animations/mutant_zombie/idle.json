@@ -1,0 +1,126 @@
+{
+  "id": "mutant_zombie/idle",
+  "durationMs": 2630,
+  "layer": 1,
+  "mask": "FULL_BODY",
+  "loop": true,
+  "notifies": [],
+  "bones": {
+    "spine": [
+      {
+        "timeMs": 0,
+        "rot": [
+          3,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1078,
+        "rot": [
+          0.6,
+          0.0,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 2630,
+        "rot": [
+          3,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "head": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -1,
+          4,
+          4
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1197,
+        "rot": [
+          -0.2,
+          0.8,
+          0.8
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 2630,
+        "rot": [
+          -1,
+          4,
+          4
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "upper_arm_r": [
+      {
+        "timeMs": 0,
+        "rot": [
+          2,
+          0,
+          3
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1315,
+        "rot": [
+          0.4,
+          0.0,
+          0.6
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 2630,
+        "rot": [
+          2,
+          0,
+          3
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "upper_arm_l": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -2,
+          0,
+          -3
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 1433,
+        "rot": [
+          -0.4,
+          0.0,
+          -0.6
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 2630,
+        "rot": [
+          -2,
+          0,
+          -3
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ]
+  }
+}

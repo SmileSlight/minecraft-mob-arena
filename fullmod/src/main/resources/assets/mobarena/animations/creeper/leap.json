@@ -1,0 +1,25 @@
+{
+  "id": "creeper/leap",
+  "durationMs": 580,
+  "layer": 4,
+  "mask": "FULL_BODY",
+  "loop": false,
+  "bones": {
+    "brow_plate_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[-15,12,-8]},{"timeMs":95,"easing":"SNAP_OUT","rot":[23,-9,6],"pos":[0,0.14,-0.37]},{"timeMs":273,"easing":"EASE_IN_OUT","rot":[-5,-4,0]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "brow_tip_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":63,"easing":"EASE_IN_OUT","rot":[13,-7,0]},{"timeMs":112,"easing":"SNAP_OUT","rot":[-16,9,0],"scale":[1.03,1.1,1.261]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "brow_plate_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[-15,-12,8]},{"timeMs":95,"easing":"SNAP_OUT","rot":[23,9,-6],"pos":[0,0.14,-0.37]},{"timeMs":273,"easing":"EASE_IN_OUT","rot":[-5,4,0]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "brow_tip_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":63,"easing":"EASE_IN_OUT","rot":[13,7,0]},{"timeMs":112,"easing":"SNAP_OUT","rot":[-16,-9,0],"scale":[1.03,1.1,1.261]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "leg_front_right_knee": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[-18,4,-6]},{"timeMs":95,"easing":"SNAP_OUT","rot":[6.84,-4,5]},{"timeMs":273,"easing":"EASE_IN_OUT","rot":[-8.1,0,-1.5]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "leg_front_right_pad": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[14.04,-4,6]},{"timeMs":111,"easing":"SNAP_OUT","rot":[-7.56,0,-3]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "leg_rear_right_knee": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":70,"easing":"EASE_IN_OUT","rot":[18,4,-6]},{"timeMs":113,"easing":"SNAP_OUT","rot":[-6.84,-4,5]},{"timeMs":291,"easing":"EASE_IN_OUT","rot":[8.1,0,-1.5]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "leg_rear_right_pad": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":70,"easing":"EASE_IN_OUT","rot":[-14.04,-4,6]},{"timeMs":129,"easing":"SNAP_OUT","rot":[7.56,0,-3]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "leg_front_left_knee": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[-18,-4,6]},{"timeMs":95,"easing":"SNAP_OUT","rot":[6.84,4,-5]},{"timeMs":273,"easing":"EASE_IN_OUT","rot":[-8.1,0,1.5]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "leg_front_left_pad": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[14.04,4,-6]},{"timeMs":111,"easing":"SNAP_OUT","rot":[-7.56,0,3]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "leg_rear_left_knee": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":70,"easing":"EASE_IN_OUT","rot":[18,-4,6]},{"timeMs":113,"easing":"SNAP_OUT","rot":[-6.84,4,-5]},{"timeMs":291,"easing":"EASE_IN_OUT","rot":[8.1,0,1.5]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "leg_rear_left_pad": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":70,"easing":"EASE_IN_OUT","rot":[-14.04,4,-6]},{"timeMs":129,"easing":"SNAP_OUT","rot":[7.56,0,3]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "head": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[-2.9,0,0],"pos":[0,0.1624,0.1428]},{"timeMs":95,"easing":"SNAP_OUT","rot":[3.48,0,0],"pos":[0,-0.1856,-0.68]},{"timeMs":273,"easing":"EASE_IN_OUT","rot":[-2,0,0],"pos":[0,0.17,0.0612]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "powder_tank": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[-6.38,0,0],"pos":[0,-0.3,0.2146]},{"timeMs":125,"easing":"SNAP_OUT","rot":[6.96,0,2],"pos":[0,0.28,-0.25]},{"timeMs":273,"easing":"EASE_IN_OUT","rot":[-3,0,-1]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "brush": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[-8.7,11,0]},{"timeMs":136,"easing":"SNAP_OUT","rot":[4.64,-22,0]},{"timeMs":329,"easing":"EASE_IN_OUT","rot":[2,8,0]},{"timeMs":580,"easing":"EASE_OUT"}],
+    "fuse": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":52,"easing":"EASE_IN_OUT","rot":[7,0,8]},{"timeMs":117,"easing":"SNAP_OUT","rot":[-6.96,0,-12]},{"timeMs":318,"easing":"EASE_IN_OUT","rot":[3,0,5]},{"timeMs":580,"easing":"EASE_OUT"}]
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "id": "ravager/move",
+  "durationMs": 740,
+  "layer": 1,
+  "mask": "FULL_BODY",
+  "loop": true,
+  "notifies": [],
+  "bones": {
+    "jaw": [
+      {
+        "timeMs": 0,
+        "rot": [
+          4.55,
+          0.0,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 303,
+        "rot": [
+          -4.62,
+          -0.0,
+          -0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 740,
+        "rot": [
+          4.55,
+          0.0,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "tail_0": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -9.75,
+          -5.85,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 337,
+        "rot": [
+          9.9,
+          5.94,
+          -0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 740,
+        "rot": [
+          -9.75,
+          -5.85,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "neck": [
+      {
+        "timeMs": 0,
+        "rot": [
+          3.25,
+          -1.95,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 370,
+        "rot": [
+          -3.3,
+          1.98,
+          -0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 740,
+        "rot": [
+          3.25,
+          -1.95,
+          0.0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "nose_ring": [
+      {
+        "timeMs": 0,
+        "rot": [
+          -3.9,
+          0.0,
+          -1.95
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 403,
+        "rot": [
+          3.96,
+          -0.0,
+          1.98
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 740,
+        "rot": [
+          -3.9,
+          0.0,
+          -1.95
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ]
+  }
+}

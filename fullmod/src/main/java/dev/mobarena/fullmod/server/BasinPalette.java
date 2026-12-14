@@ -1,0 +1,280 @@
+package dev.mobarena.fullmod.server;
+
+import dev.mobarena.fullmod.match.MatchMap;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
+
+/** Column painter for the Shard Basin. The river has a glass surface so movement stays planar. */
+final class BasinPalette {
+    static final int MIN = -2;
+    static final int MAX = 8;
+    private record Plaza(Vec3 center, int side, int radius) {}
+    private final MatchMap map;
+    private final List<Plaza> plazas = new ArrayList<>();
+    private final BlockState[] column = new BlockState[MAX - MIN + 1];
+
+    BasinPalette(MatchMap map) {
+        this.map = map;
+        for (int side = 0; side < 2; side++) {
+            plazas.add(new Plaza(map.nexus(side), side, 6));
+            for (int index = 0; index < 2; index++) plazas.add(new Plaza(map.baseTower(side, index), side, 3));
+            for (int lane = 0; lane < 3; lane++) {
+                plazas.add(new Plaza(map.inhibitor(side, lane), side, 4));
+                for (int tier = 0; tier < 3; tier++) plazas.add(new Plaza(map.tower(side, lane, tier), side, 3));
+            }
+        }
+    }
+
+    BlockState at(int height) { return column[height - MIN]; }
+    private void place(int height, Block block) { column[height - MIN] = block.defaultBlockState(); }
+
+    void prepare(int worldX, int worldZ) {
+        Arrays.fill(column, null);
+        int x = worldX - map.centerX(), z = worldZ - map.centerZ();
+        int variation = speckle(x, z);
+        int edge = Math.max(Math.abs(x), Math.abs(z));
+        Vec3 point = map.at(x, z);
+        if (edge >= MatchMap.HALF - 1) {
+            rim(x, z, edge, variation);
+            return;
+        }
+        int side = z > x ? 0 : 1;
+        int sign = side == 0 ? 1 : -1;
+        if (merchant(x * sign + 101, z * sign - 101, side)) return;
+        if (map.wall(point)) {
+            ridge(x, z, variation);
+            return;
+        }
+        if (map.brush(point)) {
+            brush(variation);
+            return;
+        }
+        if (fountain(x * sign + 97, z * sign - 97, side)) return;
+        // Building bodies belong to MatchUnits, so a destroyed structure leaves a walkable plinth.
+        for (Plaza plaza : plazas) {
+            double dx = point.x - plaza.center.x, dz = point.z - plaza.center.z;
+            double radius = plaza.radius + .5;
+            if (dx * dx + dz * dz <= radius * radius) {
+                plinth((int) dx, (int) dz, plaza);
+                return;
+            }
+        }
+        double lane = map.distanceToLane(point.x, point.z);
+        double river = Math.abs((x - z) * .70710678 + 1.8 * Math.sin((x + z) * .087));
+        if (lane <= 5.25) {
+            road(x, z, lane, river, side, variation);
+            return;
+        }
+        if (camp(point, variation)) return;
+        if (river < 7.5 + (variation & 3) * .27) {
+            channel(x, z, river, variation);
+        } else if (x * sign < -57 && z * sign > 57 && (z - x) * sign >= 133) {
+            courtyard(x, z, side, variation);
+        } else {
+            undergrowth(x, z, variation);
+        }
+    }
+
+    private static Block inlay(int side) { return side == 0 ? Blocks.PRISMARINE_BRICKS : Blocks.RED_NETHER_BRICKS; }
+    private static Block glass(int side) { return side == 0 ? Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.RED_STAINED_GLASS; }
+    private static Block light(int side) { return side == 0 ? Blocks.SEA_LANTERN : Blocks.OCHRE_FROGLIGHT; }
+
+    private void rim(int x, int z, int edge, int variation) {
+        int along = Math.min(Math.abs(x), Math.abs(z));
+        boolean post = along % 14 <= 1;
+        place(-1, Blocks.DEEPSLATE_TILES);
+        place(0, Blocks.DEEPSLATE_BRICKS);
+        place(1, (variation & 3) == 0 ? Blocks.MOSSY_STONE_BRICKS : Blocks.TUFF_BRICKS);
+        place(2, post ? Blocks.CHISELED_TUFF_BRICKS : Blocks.POLISHED_TUFF);
+        if (post) {
+            place(3, Blocks.WAXED_OXIDIZED_CUT_COPPER);
+            place(4, Blocks.VERDANT_FROGLIGHT);
+            place(5, Blocks.DARK_PRISMARINE);
+        } else if (edge == MatchMap.HALF) {
+            place(3, Blocks.MOSS_BLOCK);
+            if ((variation & 7) < 5) leaves(4, variation);
+        }
+    }
+
+    private void leaves(int height, int variation) {
+        Block foliage = (variation & 7) == 0 ? Blocks.FLOWERING_AZALEA_LEAVES : Blocks.AZALEA_LEAVES;
+        column[height - MIN] = foliage.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true);
+    }
+
+    private void ridge(int x, int z, int variation) {
+        int dx = Math.abs(x) - 49, dz = Math.abs(z) - 49;
+        boolean pit = dx * dx + dz * dz < 185 && x * z > 0;
+        int cliff = speckle(Math.floorDiv(x, 4), Math.floorDiv(z, 4));
+        int height = 2 + (cliff & 1) + ((variation & 15) < 3 ? 1 : 0);
+        place(-1, Blocks.TUFF);
+        for (int i = 0; i < height; i++) {
+            Block rock = ((variation >> (i * 2)) & 3) == 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.TUFF;
+            if (i == 0 && (variation & 3) == 0) rock = Blocks.MOSSY_COBBLESTONE;
+            if (pit && ((variation >> (i + 1)) & 7) == 1) {
+                rock = x < 0 ? Blocks.AMETHYST_BLOCK : Blocks.WAXED_EXPOSED_CUT_COPPER;
+            }
+            place(i, rock);
+        }
+        if (pit) {
+            place(height, (variation & 15) == 0 ? Blocks.PEARLESCENT_FROGLIGHT : Blocks.POLISHED_BLACKSTONE_BRICKS);
+        } else {
+            place(height, Blocks.MOSS_BLOCK);
+            if ((cliff & 6) != 0) leaves(height + 1, variation);
+        }
+    }
+
+    private void brush(int variation) {
+        place(-1, Blocks.MOSS_BLOCK);
+        if ((variation & 7) == 0) {
+            place(0, Blocks.FERN);
+            return;
+        }
+        BlockState plant = ((variation & 3) == 0 ? Blocks.LARGE_FERN : Blocks.TALL_GRASS).defaultBlockState();
+        column[-MIN] = plant.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
+        column[1 - MIN] = plant.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER);
+    }
+
+    // A striped awning and a pair of lanterns mark the shop without a container or extra NPC.
+    private boolean merchant(int x, int z, int side) {
+        if (Math.abs(x) > 3 || z < 0 || z > 3) return false;
+        place(-1, Blocks.DARK_OAK_PLANKS);
+        if (Math.abs(x) == 2 && (z == 1 || z == 3)) {
+            for (int y = 0; y < 3; y++) place(y, Blocks.STRIPPED_SPRUCE_LOG);
+        } else if (z == 3 && Math.abs(x) < 2) {
+            place(0, Blocks.SPRUCE_PLANKS);
+            place(1, x == 0 ? Blocks.GOLD_BLOCK : Blocks.BOOKSHELF);
+            place(2, Blocks.DARK_OAK_PLANKS);
+        }
+        if (z == 0 && Math.abs(x) == 2) place(2, Blocks.OCHRE_FROGLIGHT);
+        int roof = z >= 2 ? 4 : 3;
+        if (z == 2) place(3, Blocks.DARK_OAK_PLANKS);
+        if (z == 3) place(3, Blocks.SPRUCE_PLANKS);
+        Block fabric = side == 0 ? Blocks.CYAN_WOOL : Blocks.RED_WOOL;
+        place(roof, (x & 1) == 0 ? fabric : Blocks.SMOOTH_SANDSTONE);
+        return true;
+    }
+
+    private boolean fountain(int x, int z, int side) {
+        int distance = x * x + z * z;
+        if (distance > 75) return false;
+        boolean ray = x == 0 || z == 0 || Math.abs(x) == Math.abs(z);
+        if (distance <= 17) {
+            place(-2, ray ? light(side) : inlay(side));
+            place(-1, glass(side));
+        } else if (distance <= 25 || distance >= 59) {
+            place(-1, ray ? Blocks.GOLD_BLOCK : Blocks.DARK_PRISMARINE);
+        } else {
+            place(-1, ray ? inlay(side) : Blocks.QUARTZ_BRICKS);
+        }
+        return true;
+    }
+
+    private void plinth(int dx, int dz, Plaza plaza) {
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        boolean cardinal = dx == 0 || dz == 0;
+        if (distance >= plaza.radius - .5) {
+            place(-1, cardinal ? light(plaza.side) : Blocks.POLISHED_BLACKSTONE_BRICKS);
+        } else if (Math.abs(dx) + Math.abs(dz) == plaza.radius - 1) {
+            place(-1, Blocks.WAXED_CUT_COPPER);
+        } else {
+            place(-1, cardinal || distance < 2 ? inlay(plaza.side) : Blocks.POLISHED_ANDESITE);
+        }
+    }
+
+    private void road(int x, int z, double lane, double river, int side, int variation) {
+        if (river < 9.5) {
+            if (lane >= 4.2) {
+                place(-1, Math.floorMod(x - z, 9) == 0 ? Blocks.SEA_LANTERN : Blocks.DARK_OAK_PLANKS);
+            } else {
+                place(-1, Math.floorMod(x - z, 7) == 0 ? Blocks.WAXED_CUT_COPPER : Blocks.SPRUCE_PLANKS);
+            }
+        } else if (lane > 4.15) {
+            int stripe = Math.floorMod(x - z, 16);
+            place(-1, stripe == 0 ? light(side) : stripe < 5 ? inlay(side) : Blocks.TUFF_BRICKS);
+        } else {
+            Block paving = switch (variation & 15) {
+                case 0, 1 -> Blocks.CRACKED_STONE_BRICKS;
+                case 2, 3 -> Blocks.MOSSY_STONE_BRICKS;
+                case 4 -> Blocks.ANDESITE;
+                default -> Blocks.STONE_BRICKS;
+            };
+            if (lane < .6 && Math.floorMod(x - z, 8) < 2) paving = Blocks.CHISELED_STONE_BRICKS;
+            place(-1, paving);
+        }
+    }
+
+    private boolean camp(Vec3 point, int variation) {
+        for (MatchMap.Camp camp : map.camps()) {
+            boolean boss = camp.kind().equals("baron") || camp.kind().equals("dragon");
+            if (camp.kind().equals("scuttle")) continue;
+            double radius = boss ? 9.5 : 5.5;
+            double dx = point.x - camp.pos().x, dz = point.z - camp.pos().z;
+            double d2 = dx * dx + dz * dz;
+            if (d2 > radius * radius) continue;
+            Block accent = switch (camp.kind()) {
+                case "baron" -> Blocks.AMETHYST_BLOCK;
+                case "dragon" -> Blocks.WAXED_CUT_COPPER;
+                case "blue" -> Blocks.LAPIS_BLOCK;
+                case "red" -> Blocks.RED_NETHER_BRICKS;
+                default -> Blocks.MOSSY_COBBLESTONE;
+            };
+            if (d2 >= (radius - 1) * (radius - 1)) {
+                place(-1, dx == 0 || dz == 0 ? Blocks.OCHRE_FROGLIGHT : accent);
+            } else if (d2 <= 2 || boss && Math.abs(dx) + Math.abs(dz) == 6) {
+                place(-1, accent);
+            } else if (boss) {
+                place(-1, (variation & 3) == 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.DEEPSLATE_BRICKS);
+            } else {
+                place(-1, (variation & 3) == 0 ? Blocks.ROOTED_DIRT : Blocks.COARSE_DIRT);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void channel(int x, int z, double river, int variation) {
+        if (river >= 6) {
+            place(-1, (variation & 3) == 0 ? Blocks.MOSSY_COBBLESTONE : Blocks.PRISMARINE);
+            return;
+        }
+        boolean ripple = Math.floorMod(x + z + (int) Math.round(2 * Math.sin(river)), 12) < 2;
+        Block bed = ripple ? Blocks.PRISMARINE_BRICKS : Blocks.DARK_PRISMARINE;
+        place(-2, (variation & 127) == 0 ? Blocks.SEA_LANTERN : bed);
+        place(-1, river < 3.5 ? Blocks.CYAN_STAINED_GLASS : Blocks.LIGHT_BLUE_STAINED_GLASS);
+    }
+
+    private void courtyard(int x, int z, int side, int variation) {
+        if (Math.abs(z - x) < 136) {
+            place(-1, (variation & 7) == 0 ? light(side) : inlay(side));
+        } else if (Math.floorMod(x + z, 8) == 0 || Math.floorMod(x - z, 8) == 0) {
+            place(-1, Blocks.POLISHED_TUFF);
+        } else {
+            place(-1, (variation & 3) == 0 ? Blocks.POLISHED_ANDESITE : Blocks.TUFF_BRICKS);
+        }
+    }
+
+    private void undergrowth(int x, int z, int variation) {
+        int patch = speckle(Math.floorDiv(x, 5), Math.floorDiv(z, 5));
+        boolean meadow = (patch & 3) != 0;
+        place(-1, meadow ? Blocks.GRASS_BLOCK : Blocks.MOSS_BLOCK);
+        switch (variation & 63) {
+            case 0, 1, 2 -> place(0, meadow ? Blocks.SHORT_GRASS : Blocks.FERN);
+            case 3 -> place(0, (patch & 4) == 0 ? Blocks.BLUE_ORCHID : Blocks.OXEYE_DAISY);
+            default -> { }
+        }
+    }
+
+    /** Stable colour noise, shared by every room and independent of the world's random stream. */
+    private static int speckle(int x, int z) {
+        int n = x * 31604203 ^ z * 67867967;
+        n = (n ^ n >>> 16) * 0x45d9f3b;
+        return n ^ n >>> 16;
+    }
+}

@@ -28,11 +28,11 @@
     "move_speed": 0.098529
   },
   "growth": {
-    "health": 45.22,
+    "health": 54,
     "attack_damage": 2.8,
-    "ability_power": 4.2,
-    "armor": 1.8,
-    "magic_resist": 1.3
+    "ability_power": 3.8,
+    "armor": 1.95,
+    "magic_resist": 1.5
   },
   "resource": {
     "type": "none",
@@ -212,7 +212,7 @@
       },
       "name": "泰山压顶",
       "summary": "高跃重砸目标区域，伤害并击飞周围敌人，落地留下一团可拾取的凝胶。",
-      "description": "跃向8格内的选定落点，对周围2.4格内的敌人造成85/112/139/166/193（+50%法术强度）点魔法伤害并击飞0.65秒，同时在落点留下一团凝胶。",
+      "description": "跃向8格内的选定落点，对周围2.4格内的敌人造成77/101/125/149/173（+50%法术强度）点魔法伤害并击飞0.65秒，同时在落点留下一团凝胶。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 8.5,
@@ -223,8 +223,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 85,
-          "perRank": 27,
+          "amount": 77,
+          "perRank": 24,
           "adRatio": 0,
           "apRatio": 0.5
         },

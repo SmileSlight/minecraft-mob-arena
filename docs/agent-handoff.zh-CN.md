@@ -1,16 +1,23 @@
 # MobArena 跨 Agent 交接
 
-更新于 2026-12-01。本项目把 Minecraft 生物做成可操作的 MOBA 英雄。当前开发的是 **Minecraft Java 1.21.11 的双端 Fabric 模组**。最新候选试玩产物为 **`0.10.0-alpha.8`**：在 `0.10.0-alpha.7`（全引擎分层 60Hz 底座 + P0 凋零骷髅/流浪者/蜘蛛三标杆实机验收通过）基础上，已按用户审阅确认的 Batch 1 参考总册 **1:1 完成第 1 批全部 6 位人形英雄（骷髅、僵尸、溺尸、僵尸猪灵、末影人、掠夺者）的模型自发光、17 骨骨骼步态、39 段动作 Clip、施法指示器与被动+QWER 五段特效实装**，双端编译、`validateCatalog` 与打包通过，待用户进服实机试玩验收后再推进 Batch 2 参考图。[0.10.0 架构与状态](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [剩余 30 英雄参考总册（Batch 1 已实装）](design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) · [最新进度说明](progress.zh-CN.md)
+更新于 2026-12-15。当前工作区为 `main` 的双端 Fabric 模组。先读[裂晶峡谷对局说明与验证范围](acceptance/v11/README.zh-CN.md)、[英雄数值与分路](acceptance/v11/balance.zh-CN.md)。早期 60 Hz 和骨骼方案保留在[设计文档](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
 
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
-| 源码仓库与开发分支 | `SmileSlight/minecraft-mob-arena`（`main` 与 `codex/v7-arena-geometry`）。[打开 main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
-| 试玩版本 | **`0.10.0-alpha.8`**（全引擎分层 60Hz，`16.67ms/tick`），网络协议 v8，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。双端安装同版 JAR。[构建配置](../fullmod/build.gradle) |
-| 最近功能进展 | `0.10.0-alpha.8`：P1 Batch 1 六位人形英雄（`skeleton` / `zombie` / `drowned` / `zombified_piglin` / `enderman` / `pillager`）全链路骨骼、自发光、60Hz 步态、指示器与特效 1:1 实装（含掠夺者 Q 仅终点爆炸、末影人双视角幻影与友方零碰撞、僵尸猪灵 E 锁双腕）。 |
-| 实际内容量 | **33 位可选英雄、195 条技能记录、92 个状态**。P0（3 位）已验收通过，P1 Batch 1（6 位）已实装待试玩验收；剩余 Batch 2–5（24 位）严格遵循「确认一批 → 实装测试一批」推进。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
-| 可直接交给试玩者 | [双端模组 JAR (0.10.0-alpha.8)](../fullmod/dist/mobarena-0.10.0-alpha.8.jar) · [客户端整合包 MRPACK (0.10.0-alpha.8)](../fullmod/dist/MobArena-Fabric-0.10.0-alpha.8.mrpack) · [30 英雄参考总册](design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) |
+| 源码仓库与开发分支 | [SmileSlight/minecraft-mob-arena · main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
+| 试玩版本 | `0.11.0-alpha.1`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
+| 最近功能进展 | 合入本地第一批的动作与战斗调整，完成第 2–5 批共 24 位英雄的 214 个新动作，新增分路、禁选、兵线、野区、防御建筑、装备商店、真假眼和战争迷雾。 |
+| 实际内容量 | 33 英雄、195 条技能记录、92 个状态。独立双端跑通单人进房到关房，完整十人赛及逐英雄画面、操作和平衡仍待验收。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
+| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.11.0-alpha.1.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.1.mrpack) |
 
-## 最近交给用户验收的内容
+## 5v5 接续入口
+
+输入 `/moba` 或点击对战罗盘。OP 可建房、换边、在人数不足时开始禁选。普通玩家分边后选分路、准备、禁用和锁定。新地图在主世界高空分批生成并保留以复用。比赛角色使用临时存档，练习英雄和背包在退出时归还。单人预览空位不补机器人。按 P 购物、H 回城、Z 插侦察守卫、X 插探隐守卫。
+
+- 游戏逻辑从 `server/MatchRooms`、`MatchRoom` 和 `MatchParticipant` 开始。UI 从 `client/MatchClient` 进入。分路与物品由 `match/HeroRoles` 和 `MatchItems` 维护。
+- `fullmod/tools/build_v10_batch{2,3,4,5}_*.py` 维护四批模型和动作。资源已入库，正常构建无需重跑。批次数、实现和实测范围见[本版说明](acceptance/v11/README.zh-CN.md)。
+
+## 历史验收 · 0.9.0-alpha.6 的前两页技能
 
 按标准窗口每页 8 位计算。窗口更矮时选角界面会重新分页，复现问题时直接记英雄名、技能槽和形态。
 
@@ -32,8 +39,8 @@
 | 攻击与施法 | 普攻距离和攻速是英雄属性。俯视下主动点中射程内的单位后可以松开鼠标，随后按攻速继续攻击同一单位。走位、施法、目标失效或离开射程会中止。技能短按松开即放，按住看私有范围并手动瞄准。地面技悬停敌人时，预览与释放取脚下的同一有效落点。可选技能自动瞄准按敌方玩家优先于怪物选目标。 |
 | 判定与视觉模型 | 在同一战斗层按水平面判定。受击、鼠标选中、单位互推各有独立半径。普攻按两圆边缘，点人技能默认按圆心距离，弹道与受击圆相交，地面区域用技能自己的形状规则。地形碰撞、楼层与视线另算。时装可以任意塑形。实体感网格只负责显示，能挡人或挡弹道的技能墙由服务端规则另行创建。[判定细则和楼梯边界](todo/v7-geometry-audit.zh-CN.md) |
 | 成长与 HUD | 主动技能五阶，Ctrl + 对应键加点，未学习有锁，被动随角色养成。详细面板悬停看简述、Ctrl 看详细数据。技能图标用高清 2D，级数用图标下五格显示，右上角显示消耗。生命绿色，法力蓝、能量黄，怒气和温度有各自渐变。Buff 用图标、剩余时间和中文效果说明。头顶血条黑底短刻度，自己绿、友方蓝、敌方红，只有自己看精确血量。 |
-| 特效与动作 | 每招按角色骨骼从合理部位发出，保留有材质的立体网格、光效和粒子三层。空放也要有可读的起手、主效和散去。用地面投影交代真实命中区，护盾按英雄机制做外形。1 tick = 50 ms，前摇、生效、硬直、可取消尾帧独立配置。蓄力、引导和延迟区域各自已有时钟，避免重复等待或重复扣费。声音调用有独立起手、命中与余音阶段。[制作准则及结构图](design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md) |
-| 练习与战场 | OP 背包有冷却、资源和训练等级开关，方便重复复现。怪物死亡保留经验与英雄成长奖励，取消物品掉落。怪物尸体短留后沉降，玩家尸体保留到复活，二者无碰撞。战斗召唤物主动寻找敌方玩家，其次怪物。诱饵和假身按各自技能设计触发。[操作与 HUD](../fullmod/README.md) · [v9 试玩反馈清单](todo/playtest-feedback-v9.zh-CN.md) |
+| 特效与动作 | 每招按角色骨骼从合理部位发出，保留有材质的立体网格、光效和粒子三层。空放也要有可读的起手、主效和散去。用地面投影交代真实命中区，护盾按英雄机制做外形。旧文档中的 1 tick = 50 ms，当前引擎每步约 16.67 ms，旧时间量经 EngineClock 换算，前摇、生效、硬直、可取消尾帧独立配置。蓄力、引导和延迟区域各自已有时钟，避免重复等待或重复扣费。声音调用有独立起手、命中与余音阶段。[制作准则及结构图](design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md) |
+| 练习与战场 | OP 在练习场可切换冷却、资源和训练等级。加入正式比赛后禁用训练道具，离场恢复。怪物死亡保留经验与英雄成长奖励，取消物品掉落。怪物尸体短留后沉降，玩家尸体保留到复活，二者无碰撞。战斗召唤物主动寻找敌方玩家，其次怪物。诱饵和假身按各自技能设计触发。[操作与 HUD](../fullmod/README.md) · [v9 试玩反馈清单](todo/playtest-feedback-v9.zh-CN.md) |
 | 文案与表现 | 简述讲招式做什么，Ctrl 版补数值、控制、解除条件。用中文解释实际生效的机制，内部标签留在代码里。技能改动要同步简介、详细说明、状态词条和图标。时装参考用户给的三视图。改外形要同时看俯视剪影、正侧比例和动作中的骨点。[195 条文案对照](acceptance/v9/first-page/skill-copy.zh-CN.md) · [八套三视图改模](acceptance/v9/eight-costumes/README.zh-CN.md) |
 
 下面几个英雄有专用规则，修改通用逻辑时可用它们复核。
@@ -47,7 +54,7 @@
 
 | 工作 | 主要入口 |
 | --- | --- |
-| 名册、数值、技能文案 | [roster_v9.py](../fullmod/tools/roster_v9.py) 组合 v9 作者、文案覆盖、专用技能及时序。产出 [catalog/default.json](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) 与各英雄资源。v8 原资料的 Markdown 和 JSON 互补，保留 5 阶，按原四档步长映射第 5 阶。[原资料包](design-bundles/v8/README.md) |
+| 名册、数值、技能文案 | 以 [professions](../fullmod/src/main/resources/data/mobarena/mobarena/professions) 和 [内置目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) 为准，使用 [v11_match_balance.py](../fullmod/tools/v11_match_balance.py) 同步成长、五阶数值和描述。旧批次作者仅用于追溯历史。 |
 | 施法、普攻、资源和规则 | [ArenaSkills.java](../fullmod/src/main/java/dev/mobarena/fullmod/server/ArenaSkills.java)、[ArenaCombat.java](../fullmod/src/main/java/dev/mobarena/fullmod/server/ArenaCombat.java)、[CastRecovery.java](../fullmod/src/main/java/dev/mobarena/fullmod/server/CastRecovery.java)。服务器负责命中、资源、冷却、取消与生命周期。共享战斗契约和引擎在根目录 `mob-combat-api` 与 `mob-combat-engine`，由 Fabric 构建引入。 |
 | 俯视操作、HUD、动作 | [SkeletonClient.java](../fullmod/src/client/java/dev/mobarena/fullmod/client/SkeletonClient.java) 是全英雄客户端入口。[MobaCamera.java](../fullmod/src/client/java/dev/mobarena/fullmod/client/MobaCamera.java) 控镜头，[CombatHud.java](../fullmod/src/client/java/dev/mobarena/fullmod/client/CombatHud.java) 绘制 HUD，[CastFrames.java](../fullmod/src/client/java/dev/mobarena/fullmod/client/CastFrames.java) 解析动作节奏。 |
 | 技能时序、场景与时装 | [page_frame_profiles.py](../fullmod/tools/page_frame_profiles.py) 编前两页逐招时序。`fullmod/art/page_timing_fx_a.py` 至 `page_timing_fx_d.py` 编场景层。[build_native_skill_scenes.py](../fullmod/art/build_native_skill_scenes.py) 生成资源，[NativeSkillScenes.java](../fullmod/src/client/java/dev/mobarena/fullmod/visual/NativeSkillScenes.java) 绘制。[时装作者与原画位置](acceptance/v9/eight-costumes/README.zh-CN.md) |
@@ -57,12 +64,12 @@
 新检出可以直接用已提交的生产资源编译。以下是 Windows PowerShell 流程。在 macOS 上用 `./gradlew` 和 `python3` 替代 `.\gradlew.bat` 和 `py`。开发启动器依赖 JDK 21，首次运行会下载 Gradle 和 Minecraft/Fabric 依赖。
 
 ```powershell
-git clone --branch codex/v7-arena-geometry https://github.com/SmileSlight/minecraft-mob-arena.git
-cd minecraft-mob-arena/fullmod
+git clone --branch main https://github.com/SmileSlight/minecraft-mob-arena.git
+Set-Location minecraft-mob-arena/fullmod
 .\gradlew.bat compileJava compileClientJava validateCatalog remapJar
 ```
 
-仅在修改了对应作者后重新生成。名册先运行 `py tools/roster_v9.py --write`，场景随后运行 `py art/build_native_skill_scenes.py --skip-fingerprints`，再构建。发行打包使用 `py package_playtest.py build/libs/mobarena-0.9.0-alpha.6.jar --skip-checksums`，文件名随版本调整。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。[Fabric 使用说明](../fullmod/README.md)
+需要调整平衡时在 `fullmod` 运行 `py -B tools/v11_match_balance.py --write`，复核各职业与内置目录的差异后重新构建。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.11.0-alpha.1.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
 
 双端用两个终端，工作目录均为 `fullmod`。先将测试实例 `run/client/options.txt` 的 `soundCategory_master` 设为 `0.0`。用户已同意该测试服 EULA。新电脑首次恢复主练习场用第一条命令，看到服务端 `Done` 后运行第二条。以后沿用现有世界可直接运行 `py play.py server`。
 
@@ -71,6 +78,6 @@ py play.py server --accept-eula --restore-checkpoint
 py play.py client
 ```
 
-- **开发练习场**为 `127.0.0.1:25566`，默认本地 OP 为 `ArenaTester`。`/mobarena kit` 给选角道具，`/mobarena select bee` 直选蜜蜂，`/mobarena leave` 退选。当前选角和退选是 OP 调试入口。普通玩家按解锁名单选角是早期玩法意向，正式流程仍待定义。[启动脚本](../fullmod/play.py) · [服务端命令](../fullmod/src/main/java/dev/mobarena/fullmod/server/ArenaServer.java)
+- **开发练习场**为 `127.0.0.1:25566`，默认本地 OP 为 `ArenaTester`。`/mobarena kit` 给练习选角道具，`/mobarena select bee` 直选蜜蜂，`/mobarena leave` 退选。正式房间通过 `/moba` 加入，按比赛规则共同禁选。`/moba leave` 只退出房间。
 - **用户自己在玩的世界**为独立的 `25568`，角色 `VictimB`。该世界用清单中的 `manualPlaytestCopy` 单独恢复。上述命令只恢复主练习场。仓库快照于 2026-11-28 18:35（UTC+8）用 alpha.4 保存，主服 74 个文件、人工副本 86 个。已有世界优先，快照之后的进度以本机世界为准。自动测试用独立副本和账号，保留人工角色的位置、养成与背包。生成或编译会改动正在使用的 Loom 类路径，先让相关客户端正常退出、服务端保存并正常停服。[双存档清单](../fullmod/checkpoint/manifest.json)
-- **验收与发布**沿用用户要求的静音设置，跳过哈希审计，多人性能项经用户同意免测。此次授权是前两页技能定向验收。后续交付到同一 GitHub 开发分支，同时带源码、同版本 JAR/MRPACK、进展与实测边界。2026-11-29 交接时主工作树另有本地验收图注、覆盖记录、夹具归档及日志，属于单独变更。跨电脑复现用已提交基线。[进展与历次交付](progress.zh-CN.md)
+- **验收与发布**保持客户端静音，跳过哈希审计和多人性能压测，保留人工世界。提交源码、当前 JAR/MRPACK、进度和实测边界到同一 GitHub 仓库。[进展与历次交付](progress.zh-CN.md)

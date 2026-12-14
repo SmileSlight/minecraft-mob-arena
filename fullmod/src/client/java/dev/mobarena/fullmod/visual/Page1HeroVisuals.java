@@ -11,14 +11,48 @@ import net.minecraft.world.phys.Vec3;
 import static dev.mobarena.fullmod.visual.HeroVfxPrimitives.*;
 
 /** Bee-R-caliber world-scale procedural 3D VFX for Roster Page 1 (Bee Q/W/E through Ender Dragon). */
-final class Page1HeroVisuals {
+public final class Page1HeroVisuals {
+    private record VictimFx(int victimId, int casterId, String hero, String skill, long startNanos, long endNanos) {}
+    private static final java.util.Map<String, VictimFx> VICTIM_FX = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Integer, Long> DROWNED_SHORE_DOME_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
+
     private Page1HeroVisuals() {}
 
-    /** Ambient hero body VFX: Blaze furnace embers & Mutant Zombie Frenzy 0/1/2 exclusive body-mounted auras! */
+    static void clear() {
+        VICTIM_FX.clear();
+        DROWNED_SHORE_DOME_UNTIL.clear();
+    }
+
+    /** Records confirmed on-victim skill hit/control VFX matching the Batch-1 reference sheets (Ref Fig 1-3, 2-3, 3-3, 3-4). */
+    public static void onConfirmedFeedback(dev.mobarena.fullmod.FeedbackPackets.Event event, long nowNanos) {
+        if (event == null || event.basic() || event.target() < 0 || event.skill() == null || event.skill().isEmpty()) return;
+        if (!event.kind().equals("hit") && !event.kind().equals("control")) return;
+        String hero = event.hero();
+        String skill = event.skill();
+        long durationMs = switch (hero + ":" + skill) {
+            case "drowned:tines" -> 900L;      // Q: 0.8s water-chain tether & splash rings on enemy
+            case "drowned:riptide" -> 900L;    // W: 0.8s crashing wave splash & tidal slow ring on enemy
+            case "drowned:shore" -> 750L;      // E: foaming radial knockback splash on pushed enemy
+            case "drowned:surge" -> 1500L;     // R: 1.5s crackling electric arcs + ionized puddle + storm mark on enemy
+            case "zombie:lunge" -> 2800L;      // Q: 3.0s corrosive green splatter + broken-armor mark on enemy
+            case "skeleton:shaft" -> 1200L;    // Q: bone-shackle wraps & bone splinters on enemy
+            case "skeleton:palisade" -> 1100L; // R: Pale-jade bone root chains on enemy
+            default -> 0L;
+        };
+        if (durationMs <= 0L) return;
+        if (VICTIM_FX.size() > 128) VICTIM_FX.clear();
+        VICTIM_FX.put(event.target() + ":" + hero + ":" + skill,
+                new VictimFx(event.target(), event.actor(), hero, skill, nowNanos, nowNanos + durationMs * 1_000_000L));
+    }
+
+    /** Ambient hero body VFX + confirmed on-victim status/hit VFX! */
     static void drawAmbient(GpuSkillFx.Geometry g, net.minecraft.client.multiplayer.ClientLevel world,
                             double ageTicks, float partial) {
         if (world == null || g.quads.size() >= g.limit) return;
         var client = net.minecraft.client.Minecraft.getInstance();
+        long nowNanos = System.nanoTime();
+        drawConfirmedVictimFx(g, world, client, nowNanos, ageTicks, partial);
+        DROWNED_SHORE_DOME_UNTIL.entrySet().removeIf(e -> nowNanos >= e.getValue());
         for (var entry : dev.mobarena.fullmod.client.HeroAppearance.all().entrySet()) {
             String hero = entry.getValue();
             if (!hero.equals("blaze") && !hero.equals("mutant_zombie")
@@ -30,12 +64,28 @@ final class Page1HeroVisuals {
             Vec3 pos = living.getPosition(partial);
             if (pos.distanceToSqr(g.eye) > 48 * 48 || g.quads.size() >= g.limit) continue;
             if (hero.equals("drowned")) {
+                Long shoreUntil = DROWNED_SHORE_DOME_UNTIL.get(living.getId());
+                if (shoreUntil != null && nowNanos < shoreUntil) {
+                    double remSec = (shoreUntil - nowNanos) / 1_000_000_000.0;
+                    double domeAlpha = Math.clamp(remSec * 2.5, 0.0, 1.0);
+                    hexDome(g, pos, 1.24, 1.86, 8, ageTicks * 0.16, 0x072232, 0x1CE8FF, domeAlpha * 0.88);
+                    shockRing(g, pos.add(0, 0.08, 0), 1.28, 0.16, 0x1CE8FF, 0x061824, domeAlpha * 0.85, 24);
+                    for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+                        double t = (ageTicks * 0.065 + i * 0.167) % 1.0;
+                        double ang = i * (Math.PI / 3.0) + ageTicks * 0.12;
+                        Vec3 drop = pos.add(Math.cos(ang) * 0.76, 0.22 + 1.45 * t, Math.sin(ang) * 0.76);
+                        crystal(g, drop, 0.085, 0.15, 0x38F298, domeAlpha * (1.0 - 0.45 * t), 2);
+                    }
+                }
                 if (living.isInWater() || SkeletonVisuals.hasStatus(living.getId(), "drowned_tide_haste_v6")
                         || SkeletonVisuals.hasStatus(living.getId(), "haste")) {
-                    shockRing(g, pos.add(0, 0.08, 0), 0.72, 0.10, 0xE6FFFF, 0x1CE8FF, 0.68, 16);
-                    double bLift = ((ageTicks * 0.07 + (living.getId() & 3) * 0.25) % 1.0) * 1.15 + 0.15;
-                    crystal(g, pos.add(Math.cos(ageTicks * 0.2) * 0.32, bLift, Math.sin(ageTicks * 0.2) * 0.32),
-                            0.07, 0.09, 0x58FFB2, 0.78, 2);
+                    shockRing(g, pos.add(0, 0.08, 0), 0.82, 0.13, 0xE6FFFF, 0x1CE8FF, 0.78, 18);
+                    for (int b = 0; b < 3 && g.quads.size() < g.limit; b++) {
+                        double bLift = ((ageTicks * 0.07 + b * 0.33 + (living.getId() & 3) * 0.25) % 1.0) * 1.25 + 0.15;
+                        double bang = ageTicks * 0.22 + b * 2.09;
+                        crystal(g, pos.add(Math.cos(bang) * 0.42, bLift, Math.sin(bang) * 0.42),
+                                0.075, 0.10, b == 0 ? 0x58FFB2 : 0x1CE8FF, 0.84, 2);
+                    }
                 }
                 continue;
             }
@@ -564,99 +614,176 @@ final class Page1HeroVisuals {
                 }
             }
             case "drowned_tide_v6" -> {
-                // Passive (潮涌潜流): Organic swirling deep-sea bioluminescent vortex & seafoam tendrils (ZERO harsh geometric circle!)
-                double r = ClientRoster.number(area, "radius", 2.8);
-                for (int arm = 0; arm < 5 && g.quads.size() < g.limit; arm++) {
-                    double baseAng = arm * (Math.PI * 2.0 / 5.0) + age * 0.085;
-                    Vec3 prev = null;
-                    for (int s = 0; s <= 6; s++) {
-                        double f = s / 6.0;
-                        double rad = r * (0.14 + 0.84 * f) * (0.90 + 0.10 * Math.sin(age * 0.16 + arm + s));
-                        double ang = baseAng - f * 1.65;
-                        Vec3 pt = floor.add(Math.cos(ang) * rad, 0.04 + 0.02 * (1.0 - f), Math.sin(ang) * rad);
-                        if (prev != null) {
-                            int col = f > 0.72 ? foam : (arm % 2 == 0 ? aqua : mint);
-                            g.line(prev, pt, (0.15 - 0.08 * f), tint(col, a * (0.82 - 0.42 * f)));
-                        }
-                        prev = pt;
-                    }
-                }
-                // Rising bioluminescent mana bubbles
-                for (int b = 0; b < 4 && g.quads.size() < g.limit; b++) {
-                    double bt = (age * 0.06 + b * 0.25) % 1.0;
-                    double bang = b * 1.57 + age * 0.05;
-                    double brad = r * (0.28 + 0.42 * ((b & 1) == 0 ? 1 : 0.6));
-                    Vec3 bubble = floor.add(Math.cos(bang) * brad, 0.08 + 0.95 * bt, Math.sin(bang) * brad);
+                // Q/E Tide Pool (Ref Fig 3-3 P-1/Q-3 & Fig 3-4 E-2): Rich deep-ocean bioluminescent whirlpool water decal
+                // + counter-swirling cyan currents & seafoam bubbles, 100% synchronized across its 4.0s lifetime (ZERO pinwheel lines!)
+                double r = ClientRoster.number(area, "radius", 2.5);
+                Vec3 decalCenter = floor.add(0, -0.02, 0);
+                TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_WHIRLPOOL,
+                        decalCenter, r * 1.06, age * 0.048,
+                        TexturedVfxRenderer.tint(0xFFFFFF, a * 0.94), false);
+                TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_WHIRLPOOL,
+                        decalCenter.add(0, 0.012, 0), r * 0.76, age * 0.088 + 1.35,
+                        TexturedVfxRenderer.tint(0x48F5FF, a * 0.50), true);
+                // Rising bioluminescent mana bubbles synchronized with pool alpha `a`
+                for (int b = 0; b < 5 && g.quads.size() < g.limit; b++) {
+                    double bt = (age * 0.06 + b * 0.20) % 1.0;
+                    double bang = b * 1.256 + age * 0.05;
+                    double brad = r * (0.24 + 0.48 * ((b & 1) == 0 ? 1 : 0.65));
+                    Vec3 bubble = floor.add(Math.cos(bang) * brad, 0.06 + 0.92 * bt, Math.sin(bang) * brad);
                     crystal(g, bubble, 0.075, 0.075, b % 2 == 0 ? aqua : foam, a * (0.85 - 0.65 * bt), 2);
                 }
             }
-            case "riptide" -> { // W (激流旋刺): Horizontal corkscrew water-tornado with twin spiraling cyan water ribbons & foam wake!
-                Vec3 liveCenter = actor != null ? actor.getPosition(partial).add(0, 0.92, 0) : floor.add(0, 0.92, 0);
-                Vec3 up = new Vec3(0, 1, 0);
-                for (int h = 0; h < 2 && g.quads.size() < g.limit; h++) {
-                    double phaseOff = h * Math.PI + age * 0.95;
+            case "riptide" -> { // W (激流破浪 — Ref Fig 3-3 W-2/W-3): Large surging annular water rings & spiraling hydro-streams flowing forward along trident!
+                Vec3 livePos = actor != null ? actor.getPosition(partial) : floor;
+                Vec3 liveCenter = livePos.add(0, 0.88, 0);
+                Vec3 tipSocket = actor != null
+                        ? dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                                actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_TIP, partial)
+                        : null;
+                Vec3 spearAxis = fwd;
+                if (tipSocket != null) {
+                    Vec3 toTip = tipSocket.subtract(liveCenter);
+                    if (toTip.lengthSqr() > 0.08) spearAxis = toTip.normalize();
+                }
+                Vec3 ringSide = spearAxis.cross(UP);
+                if (ringSide.lengthSqr() < 1e-4) ringSide = side;
+                else ringSide = ringSide.normalize();
+                Vec3 ringUp = ringSide.cross(spearAxis).normalize();
+
+                // 4 thick, forward-surging annular water-wave rings ("大股旋转环形向前的水流") wrapping Drowned & streaming toward trident tip!
+                for (int k = 0; k < 4 && g.quads.size() + 28 < g.limit; k++) {
+                    double flow = ((age * 0.28) + k * 0.25) % 1.0; // 0 = rear wake -> 1 = trident tip!
+                    double zAlong = -1.25 + flow * 2.95;
+                    double funnelR = 1.28 * (1.0 - 0.52 * flow) * (0.88 + 0.12 * Math.sin(age * 0.9 + k));
+                    double bandW = 0.28 * (1.10 - 0.35 * flow);
+                    double ringAlpha = a * Math.sin(Math.clamp(flow * 1.12, 0.05, 0.98) * Math.PI) * 0.95;
+                    Vec3 ringCenter = liveCenter.add(spearAxis.scale(zAlong));
+                    int segs = 16;
+                    double spin = age * 1.35 + k * 1.1;
+                    for (int s = 0; s < segs && g.quads.size() + 2 < g.limit; s++) {
+                        double a0 = spin + s * (Math.PI * 2.0 / segs);
+                        double a1 = spin + (s + 1) * (Math.PI * 2.0 / segs);
+                        Vec3 r0 = ringSide.scale(Math.cos(a0)).add(ringUp.scale(Math.sin(a0) * 0.86));
+                        Vec3 r1 = ringSide.scale(Math.cos(a1)).add(ringUp.scale(Math.sin(a1) * 0.86));
+                        Vec3 in0 = ringCenter.add(r0.scale(Math.max(0.12, funnelR - bandW))).subtract(spearAxis.scale(bandW * 0.65));
+                        Vec3 out0 = ringCenter.add(r0.scale(funnelR + bandW * 0.25)).add(spearAxis.scale(bandW * 0.45));
+                        Vec3 out1 = ringCenter.add(r1.scale(funnelR + bandW * 0.25)).add(spearAxis.scale(bandW * 0.45));
+                        Vec3 in1 = ringCenter.add(r1.scale(Math.max(0.12, funnelR - bandW))).subtract(spearAxis.scale(bandW * 0.65));
+                        g.surface(in0, out0, out1, in1, tint((s & 1) == 0 ? deep : aqua, ringAlpha * 0.78), 2);
+                        g.line(out0, out1, 0.068, tint((s % 3 == 0) ? foam : aqua, ringAlpha * 0.96));
+                    }
+                }
+                // 3 thick spiraling forward water-ribbon currents converging directly onto the trident tines!
+                for (int h = 0; h < 3 && g.quads.size() + 16 < g.limit; h++) {
+                    double phaseOff = h * (Math.PI * 2.0 / 3.0) - age * 1.45;
                     Vec3 prev = null;
-                    for (int s = 0; s <= 8; s++) {
-                        double f = s / 8.0; // 0 = ahead tip, 1 = trailing wake
-                        double zOff = 1.15 - f * 2.85;
-                        double coneR = 0.16 + 0.68 * Math.sin(f * Math.PI * 0.85);
-                        double theta = phaseOff + f * 4.6;
-                        Vec3 pt = liveCenter.add(fwd.scale(zOff))
-                                .add(side.scale(Math.cos(theta) * coneR))
-                                .add(up.scale(Math.sin(theta) * coneR * 0.78));
+                    for (int s = 0; s <= 10; s++) {
+                        double f = s / 10.0; // 0 = rear -> 1 = forward trident tip
+                        double zOff = -1.45 + f * 3.25;
+                        double coneR = (1.18 - 0.88 * f) * (0.85 + 0.15 * Math.sin(f * Math.PI));
+                        double theta = phaseOff + f * 4.8;
+                        Vec3 pt = liveCenter.add(spearAxis.scale(zOff))
+                                .add(ringSide.scale(Math.cos(theta) * coneR))
+                                .add(ringUp.scale(Math.sin(theta) * coneR * 0.85));
                         if (prev != null) {
-                            g.line(prev, pt, 0.12 * (1.05 - 0.45 * f), tint(h == 0 ? aqua : foam, a * (0.94 - 0.35 * f)));
+                            g.line(prev, pt, 0.18 * (1.10 - 0.50 * f), tint(h == 0 ? foam : (h == 1 ? aqua : 0x0F9BB5), a * 0.94));
+                            g.line(prev, pt, 0.075 * (1.10 - 0.50 * f), tint(foam, a * 0.96));
                         }
                         prev = pt;
                     }
                 }
-                oceanWaveCrest(g, floor, fwd, side, age, deep, aqua, foam, a * 0.88);
+                // Flying seafoam water droplets orbiting the corkscrew surge
+                for (int d = 0; d < 8 && g.quads.size() < g.limit; d++) {
+                    double ang = d * 0.785 + age * 1.1;
+                    double rad = 0.85 + (d % 3) * 0.24;
+                    Vec3 drop = liveCenter.add(spearAxis.scale(-0.6 + (d % 4) * 0.55))
+                            .add(ringSide.scale(Math.cos(ang) * rad)).add(ringUp.scale(Math.sin(ang) * rad * 0.8));
+                    crystal(g, drop, 0.075, 0.095, (d & 1) == 0 ? foam : aqua, a * 0.92, 2);
+                }
+                oceanWaveCrest(g, new Vec3(livePos.x, floor.y, livePos.z), fwd, side, age, deep, aqua, foam, a * 0.92);
             }
-            case "shore" -> { // E (渊潮护身): 3.8m seafoam knockback wave + abyssal dark-cyan CC-immune black-water dome & emerald droplets!
+            case "shore" -> { // E (返潮圣盾 — Ref Fig 3-4 E-2/E-3): Synchronized 3.8m seafoam knockback wave + 3.0s caster/ally black-water dome!
+                if (actor != null && age < 2.5) {
+                    DROWNED_SHORE_DOME_UNTIL.put(actor.getId(), System.nanoTime() + 3_000_000_000L);
+                }
                 double r = ClientRoster.number(area, "radius", 3.8);
                 double wave = easeOut(Math.min(1, age / 6.0));
-                shockRing(g, floor.add(0, .10, 0), .6 + (r - .6) * wave, .38, foam, aqua, a, 32);
-                shockRing(g, floor.add(0, .14, 0), .4 + (r * .75) * wave, .24, abyss, aqua, a * .92, 26);
-                hexDome(g, floor, 1.28, 1.82, 6, age * .22, abyss, aqua, a * .90);
-                double gemY = 1.62 + 0.48 * wave + Math.sin(age * 0.35) * 0.10;
-                emeraldSeaGem(g, floor.add(0, gemY, 0), 0.42, 0.95, age, a);
+                shockRing(g, floor.add(0, .10, 0), .6 + (r - .6) * wave, .42, foam, aqua, a, 32);
+                shockRing(g, floor.add(0, .14, 0), .4 + (r * .78) * wave, .26, abyss, aqua, a * .92, 26);
+                // Crashing radial water spray fins around the 3.8m knockback perimeter (Ref Fig 3-4 E-2)
+                for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
+                    double ang = i * (Math.PI / 6.0) + 0.15;
+                    Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    Vec3 crestBase = floor.add(radial.scale((0.8 + (r - 0.8) * wave) * 0.92)).add(0, 0.08, 0);
+                    Vec3 crestTip = crestBase.add(radial.scale(0.35)).add(0, 0.75 * (1.0 - 0.45 * wave), 0);
+                    g.line(crestBase, crestTip, 0.14 * (1.0 - 0.35 * wave), tint(aqua, a * 0.88));
+                    g.line(crestBase, crestTip, 0.06, tint(foam, a * 0.96));
+                }
             }
-            case "surge" -> { // R (海神雷暴): Overhead dark storm-cloud vortex above raised WeaponTip striking cyan-violet chain lightning!
+            case "surge" -> { // R (召雷三叉戟 — Ref Fig 3-4 R-1/R-2): Realistic multi-layered volumetric storm-cloud vortex (ZERO flat black squares!)
+                Vec3 liveBase = actor != null ? actor.getPosition(partial) : floor;
                 Vec3 tipPos = actor != null
                         ? java.util.Objects.requireNonNullElse(
                                 dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(actor.getId(),
                                         dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_TIP, partial),
-                                actor.getPosition(partial).add(0, 2.35, 0))
-                        : floor.subtract(fwd.scale(4.5)).add(0, 2.35, 0);
-                Vec3 cloudCenter = tipPos.add(0, 1.35, 0);
-                // Swirling dark abyssal storm-cloud vortex overhead!
-                for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
-                    double ang = i * Math.PI / 3.0 + age * 0.16;
-                    Vec3 puff = cloudCenter.add(Math.cos(ang) * 0.88, 0.12 * (i % 2), Math.sin(ang) * 0.88);
-                    crystal(g, puff, 0.56, 0.34, i % 2 == 0 ? 0x141C2A : abyss, a * 0.78, 0);
+                                liveBase.add(0, 2.35, 0))
+                        : floor.add(0, 2.35, 0);
+                Vec3 cloudCenter = tipPos.add(0, 1.48, 0);
+
+                // 3 counter-rotating volumetric storm-cloud vortex layers + 4 billowing 3D cloud rim puffs (DROWNED_STORM_CLOUD PNG)!
+                TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_STORM_CLOUD,
+                        cloudCenter.add(0, 0.16, 0), 2.85, age * 0.055,
+                        TexturedVfxRenderer.tint(0xD8E8FF, a * 0.96), false);
+                TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_STORM_CLOUD,
+                        cloudCenter, 2.25, -age * 0.085 + 1.1,
+                        TexturedVfxRenderer.tint(0xFFFFFF, a * 0.94), false);
+                TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_STORM_CLOUD,
+                        cloudCenter.add(0, -0.10, 0), 1.65, age * 0.14,
+                        TexturedVfxRenderer.tint(0x68D8FF, a * 0.72), true);
+                for (int c = 0; c < 4; c++) {
+                    double ang = c * (Math.PI * 0.5) + age * 0.06;
+                    Vec3 billow = cloudCenter.add(Math.cos(ang) * 1.18, 0.08 * ((c & 1) == 0 ? 1 : -1), Math.sin(ang) * 1.18);
+                    TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.DROWNED_STORM_CLOUD,
+                            billow, 0.95, (float) (age * 0.04 + c * 1.2),
+                            TexturedVfxRenderer.tint(0xBACCE8, a * 0.76), false);
                 }
-                bolt(g, cloudCenter, tipPos, 4, 0.18, 0.055, aqua, foam, a * 0.95, age * 1.6);
+                // Internal cloud-to-cloud branching electric veins + vertical lightning conduit into raised trident!
+                for (int v = 0; v < 3; v++) {
+                    double vang = v * 2.09 + age * 0.35;
+                    Vec3 rimPt = cloudCenter.add(Math.cos(vang) * 1.65, -0.06, Math.sin(vang) * 1.65);
+                    bolt(g, cloudCenter, rimPt, 4, 0.22, 0.045, stormViolet, aqua, a * 0.86, age * 1.9 + v * 2.7);
+                }
+                bolt(g, cloudCenter, tipPos, 5, 0.18, 0.075, aqua, 0xFFFFFF, a * 0.98, age * 1.8);
+                // Prismarine storm-rune circle & rising rain/mist shafts around Drowned (Ref Fig 3-4 R-1)!
+                shockRing(g, liveBase.add(0, 0.08, 0), 2.15, 0.16, aqua, deep, a * 0.88, 28);
+                shockRing(g, liveBase.add(0, 0.09, 0), 1.55, 0.09, foam, stormViolet, a * 0.78, 22);
+                for (int rIdx = 0; rIdx < 6 && g.quads.size() < g.limit; rIdx++) {
+                    double rang = rIdx * (Math.PI / 3.0) + age * 0.05;
+                    Vec3 p0 = liveBase.add(Math.cos(rang) * 1.85, 0.10, Math.sin(rang) * 1.85);
+                    g.line(p0, p0.add(0, 1.35, 0), 0.028, tint(aqua, a * 0.52));
+                }
                 if (warning) {
-                    shockRing(g, floor.add(0, .12, 0), 2.2 * Math.max(.2, progress), .18, aqua, stormViolet, a * .88, 24);
                     return;
                 }
-                // Primary sky-lightning strike onto primary target + zigzag chain-bounce across up to 3 nearby enemies!
+                // Primary sky-lightning strike + zigzag chain-bounce across nearby enemies (Ref Fig 3-4 R-2)!
                 Vec3 strikeTarget = floor.add(0, 1.05, 0);
-                bolt(g, cloudCenter, strikeTarget, 7, .40, .105, aqua, 0xFFFFFF, a, age * 1.5);
-                bolt(g, cloudCenter.add(0.15, 0, -0.15), strikeTarget, 6, .32, .065, stormViolet, aqua, a * 0.88, age * 1.5 + 2.3);
+                bolt(g, cloudCenter, strikeTarget, 7, .40, .115, aqua, 0xFFFFFF, a, age * 1.5);
+                bolt(g, cloudCenter.add(0.15, 0, -0.15), strikeTarget, 6, .32, .070, stormViolet, aqua, a * 0.90, age * 1.5 + 2.3);
                 shockRing(g, floor.add(0, .12, 0), 2.1 * easeOut(Math.min(1, age / 5.0)), .26, foam, aqua, a * 0.92, 24);
                 var level = net.minecraft.client.Minecraft.getInstance().level;
                 if (level != null && actor != null) {
                     Vec3 prevChain = strikeTarget;
                     int bounces = 0;
-                    for (Entity raw : level.getEntities(actor, new net.minecraft.world.phys.AABB(floor, floor).inflate(6.0))) {
+                    for (Entity raw : level.getEntities(actor, new net.minecraft.world.phys.AABB(floor, floor).inflate(6.5))) {
                         if (!(raw instanceof net.minecraft.world.entity.LivingEntity enemy) || enemy == actor
                                 || !enemy.isAlive() || enemy.isSpectator()
                                 || enemy instanceof net.minecraft.world.entity.decoration.ArmorStand
-                                || actor.isAlliedTo(enemy)) continue;
+                                || actor.isAlliedTo(enemy)
+                                || !dev.mobarena.fullmod.client.CombatVisibility.entity(net.minecraft.client.Minecraft.getInstance(), enemy)) continue;
                         Vec3 nextPt = enemy.getPosition(partial).add(0, Math.max(0.8, enemy.getBbHeight() * 0.58), 0);
-                        if (nextPt.distanceToSqr(prevChain) < 0.65 * 0.65 || nextPt.distanceToSqr(prevChain) > 6.5 * 6.5) continue;
-                        bolt(g, prevChain, nextPt, 5, 0.28, 0.072, aqua, stormViolet, a * 0.92, age * 1.7 + bounces * 3.1);
+                        if (nextPt.distanceToSqr(prevChain) < 0.55 * 0.55 || nextPt.distanceToSqr(prevChain) > 7.0 * 7.0) continue;
+                        bolt(g, prevChain, nextPt, 5, 0.28, 0.082, aqua, stormViolet, a * 0.95, age * 1.7 + bounces * 3.1);
+                        bolt(g, prevChain, nextPt, 4, 0.20, 0.042, 0xFFFFFF, aqua, a * 0.92, age * 2.1 + bounces * 1.9);
                         prevChain = nextPt;
                         if (++bounces >= 2) break;
                     }
@@ -822,6 +949,110 @@ final class Page1HeroVisuals {
             double ang = i * Math.PI / 2 + .4;
             Vec3 tip = floor.add(Math.cos(ang) * (.55 + .85 * wave), .55 + .55 * wave, Math.sin(ang) * (.55 + .85 * wave));
             g.line(floor.add(0, .45, 0), tip, .036, tint(pal[0], a));
+        }
+    }
+
+    /** Renders active on-victim body & ground VFX for Drowned Q/W/E/R, Zombie Q, and Skeleton Q/R (Ref Fig 1-3, 2-3, 3-3, 3-4). */
+    private static void drawConfirmedVictimFx(GpuSkillFx.Geometry g, net.minecraft.client.multiplayer.ClientLevel world,
+                                              net.minecraft.client.Minecraft client, long nowNanos,
+                                              double ageTicks, float partial) {
+        VICTIM_FX.entrySet().removeIf(e -> nowNanos >= e.getValue().endNanos());
+        for (VictimFx fx : VICTIM_FX.values()) {
+            if (g.quads.size() + 24 >= g.limit) break;
+            Entity rawVictim = world.getEntity(fx.victimId());
+            if (!(rawVictim instanceof net.minecraft.world.entity.LivingEntity victim) || !victim.isAlive()
+                    || victim.isSpectator() || !dev.mobarena.fullmod.client.CombatVisibility.feedback(client, victim)) continue;
+            Vec3 vPos = victim.getPosition(partial);
+            if (vPos.distanceToSqr(g.eye) > 56 * 56) continue;
+            double p = Math.clamp((double) (nowNanos - fx.startNanos()) / Math.max(1L, fx.endNanos() - fx.startNanos()), 0.0, 1.0);
+            double a = Math.min(1.0, (1.0 - p) * 2.4);
+            double h = victim.getBbHeight();
+            Vec3 chest = vPos.add(0, h * 0.56, 0);
+            Vec3 feet = vPos.add(0, 0.06, 0);
+
+            switch (fx.hero() + ":" + fx.skill()) {
+                case "drowned:tines" -> { // Ref Fig 3-3 Q-3: Twin glowing cyan water-chains from Drowned + swirling water wraps & splash on enemy!
+                    Entity caster = fx.casterId() >= 0 ? world.getEntity(fx.casterId()) : null;
+                    if (caster instanceof net.minecraft.world.entity.LivingEntity owner && caster.distanceToSqr(victim) < 16 * 16
+                            && dev.mobarena.fullmod.client.CombatVisibility.entity(client, owner)) {
+                        Vec3 hand = java.util.Objects.requireNonNullElse(
+                                dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                                        caster.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial),
+                                caster.getPosition(partial).add(0, 1.05, 0));
+                        Vec3 cDir = chest.subtract(hand);
+                        Vec3 cSide = cDir.horizontalDistanceSqr() > 1e-4 ? rightOf(cDir) : new Vec3(1, 0, 0);
+                        metalChain3D(g, hand.add(cSide.scale(0.14)), chest.add(cSide.scale(0.16)), 0.34, 0.08, 0x0B5878, 0x1CE8FF, 0xE6FFFF, a * 0.96);
+                        metalChain3D(g, hand.subtract(cSide.scale(0.14)), chest.subtract(cSide.scale(0.16)), 0.34, 0.08, 0x0B5878, 0x1CE8FF, 0xE6FFFF, a * 0.96);
+                    }
+                    shockRing(g, chest, 0.62, 0.11, 0xE6FFFF, 0x1CE8FF, a * 0.94, 18);
+                    shockRing(g, vPos.add(0, h * 0.32, 0), 0.56, 0.09, 0x1CE8FF, 0x0B4F6C, a * 0.88, 16);
+                    for (int d = 0; d < 6 && g.quads.size() < g.limit; d++) {
+                        double ang = d * 1.047 + ageTicks * 0.35;
+                        Vec3 drop = chest.add(Math.cos(ang) * (0.45 + 0.35 * p), 0.35 * Math.sin(p * Math.PI) + (d % 2) * 0.22 - 0.12, Math.sin(ang) * (0.45 + 0.35 * p));
+                        crystal(g, drop, 0.075, 0.10, (d & 1) == 0 ? 0xE6FFFF : 0x1CE8FF, a * 0.92, 2);
+                    }
+                }
+                case "drowned:riptide" -> { // Ref Fig 3-3 W-3: Crashing seafoam splash burst on enemy + swirling tidal slow ring around feet!
+                    shockRing(g, feet, 0.82, 0.16, 0xE6FFFF, 0x1CE8FF, a * 0.94, 20);
+                    shockRing(g, chest, 0.52 + 0.35 * easeOut(p), 0.12 * (1.0 - 0.4 * p), 0x1CE8FF, 0x0B4F6C, a * 0.88, 16);
+                    for (int d = 0; d < 6 && g.quads.size() < g.limit; d++) {
+                        double ang = d * 1.047 + ageTicks * 0.28;
+                        Vec3 drop = feet.add(Math.cos(ang) * 0.68, 0.25 + ((ageTicks * 0.09 + d * 0.17) % 1.0) * 0.85, Math.sin(ang) * 0.68);
+                        crystal(g, drop, 0.07, 0.095, (d & 1) == 0 ? 0xE6FFFF : 0x1CE8FF, a * 0.90, 2);
+                    }
+                }
+                case "drowned:shore" -> { // Ref Fig 3-4 E-2: Foaming ocean knockback splash on pushed enemy!
+                    double burst = easeOut(p);
+                    shockRing(g, feet, 0.45 + 0.75 * burst, 0.18 * (1.0 - 0.4 * p), 0xE6FFFF, 0x1CE8FF, a * 0.94, 18);
+                    for (int d = 0; d < 5 && g.quads.size() < g.limit; d++) {
+                        double ang = d * 1.256 + 0.3;
+                        Vec3 spray = chest.add(Math.cos(ang) * (0.35 + 0.55 * burst), 0.25 * (1.0 - p), Math.sin(ang) * (0.35 + 0.55 * burst));
+                        crystal(g, spray, 0.08, 0.11, 0xE6FFFF, a * 0.90, 2);
+                    }
+                }
+                case "drowned:surge" -> { // Ref Fig 3-4 R-2/R-3: Crackling cyan-violet body arcs + ionized electric water puddle + overhead storm mark!
+                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_WHIRLPOOL,
+                            vPos.add(0, 0.035, 0), 1.08, ageTicks * 0.09,
+                            TexturedVfxRenderer.tint(0x48E8FF, a * 0.72), true);
+                    shockRing(g, feet, 0.92, 0.14, 0x1CE8FF, 0x9B5CFF, a * 0.92, 20);
+                    // Jumping cyan & storm-violet lightning arcs across the enemy's body and floor!
+                    for (int b = 0; b < 3 && g.quads.size() + 8 < g.limit; b++) {
+                        double a0 = b * 2.09 + ageTicks * 0.45;
+                        Vec3 p0 = feet.add(Math.cos(a0) * 0.58, 0.08, Math.sin(a0) * 0.58);
+                        Vec3 p1 = chest.add(Math.cos(a0 + 1.4) * 0.42, 0.32 * ((b & 1) == 0 ? 1 : -1), Math.sin(a0 + 1.4) * 0.42);
+                        bolt(g, p0, p1, 4, 0.16, 0.048, b == 0 ? 0x9B5CFF : 0x1CE8FF, 0xFFFFFF, a * 0.96, ageTicks * 1.9 + b * 2.3);
+                    }
+                    // Overhead swirling cyan storm-slow vortex mark (Ref Fig 3-4 R-3)
+                    Vec3 headMark = vPos.add(0, h + 0.55, 0);
+                    g.ring(headMark, UP, 0.24, 0.048, tint(0x1CE8FF, a * 0.95), 14);
+                    g.ring(headMark.add(0, 0.02, 0), UP, 0.13, 0.036, tint(0xE6FFFF, a * 0.95), 12);
+                }
+                case "zombie:lunge" -> { // Ref Fig 2-3 Q-3: Toxic-green corrosive acid puddle + overhead crimson broken-shield armor-break icon!
+                    shockRing(g, feet, 0.78, 0.15, 0x8CFF4A, 0x3E6822, a * 0.88, 18);
+                    for (int s = 0; s < 4 && g.quads.size() < g.limit; s++) {
+                        double ang = s * 1.57 + ageTicks * 0.18;
+                        double lift = ((ageTicks * 0.08 + s * 0.25) % 1.0) * 0.95;
+                        crystal(g, feet.add(Math.cos(ang) * 0.48, 0.10 + lift, Math.sin(ang) * 0.48),
+                                0.068, 0.10, 0x8CFF4A, a * (0.90 - 0.55 * (lift / 0.95)), 2);
+                    }
+                    Vec3 shieldAt = vPos.add(0, h + 0.58, 0);
+                    Vec3 camSide = rightOf(g.eye.subtract(shieldAt));
+                    g.line(shieldAt.subtract(camSide.scale(0.20)).add(0, 0.20, 0), shieldAt.add(camSide.scale(0.20)).add(0, 0.20, 0), 0.042, tint(0xFF3838, a * 0.96));
+                    g.line(shieldAt.subtract(camSide.scale(0.20)).add(0, 0.20, 0), shieldAt.add(0, -0.22, 0), 0.042, tint(0xFF3838, a * 0.96));
+                    g.line(shieldAt.add(camSide.scale(0.20)).add(0, 0.20, 0), shieldAt.add(0, -0.22, 0), 0.042, tint(0xFF3838, a * 0.96));
+                    // Jagged crack splitting the shield icon!
+                    g.line(shieldAt.add(camSide.scale(0.08)).add(0, 0.22, 0), shieldAt.subtract(camSide.scale(0.08)).add(0, -0.20, 0), 0.032, tint(0xFFF0B8, a * 0.98));
+                }
+                case "skeleton:shaft", "skeleton:palisade" -> { // Ref Fig 1-3 Q-3 & Fig 1-4 R-3: Pale-jade bone-chain shackles & bone splinters!
+                    shockRing(g, chest, 0.58, 0.095, 0xF2EFE0, 0x72F0D2, a * 0.92, 16);
+                    shockRing(g, feet.add(0, 0.18, 0), 0.62, 0.10, 0x9EFFEA, 0x4ED8B4, a * 0.90, 16);
+                    for (int b = 0; b < 4 && g.quads.size() < g.limit; b++) {
+                        double ang = b * 1.57 + ageTicks * 0.25;
+                        Vec3 bonePt = chest.add(Math.cos(ang) * 0.54, ((b & 1) == 0 ? 0.18 : -0.18), Math.sin(ang) * 0.54);
+                        crystal(g, bonePt, 0.065, 0.11, 0xF2EFE0, a * 0.92, 0);
+                    }
+                }
+            }
         }
     }
 }

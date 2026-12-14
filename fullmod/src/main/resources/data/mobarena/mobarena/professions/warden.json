@@ -7,7 +7,7 @@
     "warden"
   ],
   "stats": {
-    "health": 1580,
+    "health": 1350,
     "attack_damage": 75.6,
     "ability_power": 56,
     "armor": 44,
@@ -28,11 +28,11 @@
     "move_speed": 0.095588
   },
   "growth": {
-    "health": 46.41,
-    "attack_damage": 4.48,
-    "ability_power": 7.7,
-    "armor": 1.45,
-    "magic_resist": 1.3
+    "health": 52,
+    "attack_damage": 3.4,
+    "ability_power": 3.5,
+    "armor": 2.0,
+    "magic_resist": 1.65
   },
   "resource": {
     "type": "energy",
@@ -171,7 +171,7 @@
       },
       "name": "撼地盲叩",
       "summary": "猛击地面震荡周围敌人，叠加一层声纹并造成短暂沉默。",
-      "description": "重叩地面震荡周围3.2格内的敌人，造成75/96/117/138/159（+48%攻击力）点物理伤害，叠加1层「声纹」并施加0.75秒沉默。",
+      "description": "重叩地面震荡周围3.2格内的敌人，造成70/90/110/130/150（+48%攻击力）点物理伤害，叠加1层「声纹」并施加0.75秒沉默。",
       "trigger": "cast",
       "cooldown": 5,
       "cost": 8,
@@ -180,8 +180,8 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 75,
-          "perRank": 21,
+          "amount": 70,
+          "perRank": 20,
           "adRatio": 0.48,
           "apRatio": 0,
           "key": "physical"
@@ -412,7 +412,7 @@
       },
       "name": "贯岩灭世音爆",
       "summary": "朝满层声纹猎物蓄力聚音，轰出无视地形墙体的锥形真实伤害音爆并造成长时间恐惧。",
-      "description": "锁定带有3层「声纹」的目标方向高韧性蓄音1.5秒（仅硬控可打断），随后朝前方12格、55°锥形区域轰出贯穿岩壁的毁灭音爆，消耗命中敌人的「声纹」，造成185/235/285/335/385（+55%法术强度）点真实伤害与1.6秒恐惧。",
+      "description": "锁定带有3层「声纹」的目标方向高韧性蓄音1.5秒（仅硬控可打断），随后朝前方12格、55°锥形区域轰出贯穿岩壁的毁灭音爆，消耗命中敌人的「声纹」，造成165/210/255/300/345（+40%法术强度）点真实伤害与1.6秒恐惧。",
       "trigger": "cast",
       "cooldown": 18,
       "cost": 20,
@@ -421,10 +421,10 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 185,
-          "perRank": 50,
+          "amount": 165,
+          "perRank": 45,
           "adRatio": 0,
-          "apRatio": 0.55,
+          "apRatio": 0.4,
           "key": "true"
         },
         {

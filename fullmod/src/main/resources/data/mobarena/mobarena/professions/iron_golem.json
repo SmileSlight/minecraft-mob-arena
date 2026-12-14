@@ -7,7 +7,7 @@
     "iron_golem"
   ],
   "stats": {
-    "health": 1520,
+    "health": 1330,
     "attack_damage": 74,
     "ability_power": 35,
     "armor": 44,
@@ -28,11 +28,11 @@
     "move_speed": 0.095588
   },
   "growth": {
-    "health": 45.22,
-    "attack_damage": 4.9,
-    "ability_power": 4.9,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 54,
+    "attack_damage": 3.2,
+    "ability_power": 0.0,
+    "armor": 2.1,
+    "magic_resist": 1.6
   },
   "resource": {
     "type": "none",
@@ -140,7 +140,7 @@
       },
       "name": "破空重拳",
       "summary": "短暂蓄势后震裂前方直线大地，对沿途敌人造成伤害并将其击飞。",
-      "description": "向正前方5.5格、宽2格的直线猛击地面，经0.3秒预警后引发震裂冲击，造成72/94/116/138/160（+50%攻击力）点物理伤害，并将沿途敌人击飞0.8秒。",
+      "description": "向正前方5.5格、宽2格的直线猛击地面，经0.3秒预警后引发震裂冲击，造成65/84/103/122/141（+50%攻击力）点物理伤害，并将沿途敌人击飞0.8秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 7,
@@ -151,8 +151,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 72,
-          "perRank": 22,
+          "amount": 65,
+          "perRank": 19,
           "adRatio": 0.5,
           "apRatio": 0
         },
@@ -215,7 +215,7 @@
       },
       "name": "虞美人之誓",
       "summary": "捧起虞美人为周围友军施加护盾，并在短时间内亲自拦截来袭弹道。",
-      "description": "为周围5格内的友军提供75/100/125/150/175（+6%自身最大生命值）点白盾，持续3秒；自身同时在2.5秒内拦截至多2次飞行弹道。",
+      "description": "为周围5格内的友军提供85/111/137/163/189（+6%自身最大生命值）点白盾，持续3秒；自身同时在2.5秒内拦截至多2次飞行弹道。",
       "trigger": "cast",
       "input": "instant_buff",
       "cooldown": 12,
@@ -225,8 +225,8 @@
         {
           "type": "shield",
           "target": "ally",
-          "amount": 75,
-          "perRank": 25,
+          "amount": 85,
+          "perRank": 26,
           "scaling": {
             "ownerMaxHealth": 0.06
           },
@@ -374,7 +374,7 @@
       },
       "name": "铁腕镇压",
       "summary": "双臂死钳近处一名敌人施加不可净化的压制，并按自身已损生命持续造成重创。",
-      "description": "锁定4格内一名敌人，双臂死钳1.5秒施加不可净化的压制，期间每0.4秒造成26/34/42/50/58（+15%攻击力+14%自身已损生命值）点物理伤害。",
+      "description": "锁定4格内一名敌人，双臂死钳1.5秒施加不可净化的压制，期间每0.4秒造成26/34/42/50/58（+15%攻击力+3.5%自身已损生命值）点物理伤害。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 20,
@@ -398,7 +398,7 @@
           "adRatio": 0.15,
           "apRatio": 0,
           "scaling": {
-            "ownerMissingHealth": 0.14
+            "ownerMissingHealth": 0.035
           }
         }
       ],

@@ -96,6 +96,7 @@ public final class ArenaCombat {
                 + num(obj(hero, "growth"), e.getKey(), 0) * growth));
         obj(hero, "growth").entrySet().forEach(e -> values.putIfAbsent(e.getKey(), e.getValue().getAsDouble() * growth));
         stats = FabricPlatform.get().stats(values);
+        MatchEconomy.applyStats(owner, stats);
     }
     public double base(String key) { return stats.value(new StatKey(key)); }
     public double stat(String key) {
@@ -383,7 +384,7 @@ public final class ArenaCombat {
                 return null;
             }
         }
-        var collision = flight.rules.sweep(owner, from, to, .12, flight.surface, false);
+        var collision = flight.rules.sweep(owner, from, to, .12, flight.surface, false, true);
         Vec3 cursor = from;
         double damage = flight.damage;
         boolean planar = ArenaGeometry.usePlanar(owner);
@@ -447,6 +448,7 @@ public final class ArenaCombat {
                 }).sorted(Comparator.comparingDouble(t -> from.distanceToSqr(t.getBoundingBox().getCenter()))).toList();
     }
     public static boolean target(ServerPlayer source, LivingEntity target) {
+        if (MatchVision.isWard(target)) return MatchVision.hittableWard(source, target);
         return target != source && !source.isAlliedTo(target) && !ArenaSummons.allied(source, target)
                 && target.isAlive() && !target.isSpectator() && !(target instanceof ArmorStand)
                 && (!(target instanceof Player player) || !player.getAbilities().invulnerable && source.canHarmPlayer(player));

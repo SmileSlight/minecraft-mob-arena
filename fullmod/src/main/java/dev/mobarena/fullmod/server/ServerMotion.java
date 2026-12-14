@@ -338,7 +338,10 @@ public final class ServerMotion {
     }
     private static void broadcast(ServerPlayer player, Wire.Motion motion) {
         if (ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)) ServerPlayNetworking.send(player, motion);
-        for (var watcher : PlayerLookup.tracking(player)) if (watcher != player && ServerPlayNetworking.canSend(watcher, Wire.Motion.TYPE))
+        Vec3 destination = new Vec3(motion.tx(), motion.ty(), motion.tz());
+        for (var watcher : PlayerLookup.tracking(player)) if (watcher != player
+                && MatchVision.allowEffect(watcher, player.getId(), destination)
+                && ServerPlayNetworking.canSend(watcher, Wire.Motion.TYPE))
             ServerPlayNetworking.send(watcher, motion);
     }
 

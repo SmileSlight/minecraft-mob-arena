@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.visual.GpuSkillFx;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.util.ArrayDeque;
@@ -59,7 +60,7 @@ public final class MountedRiderMotion {
     private MountedRiderMotion() {}
 
     /** Immutable extraction result reused by normal, flash and mount submissions. */
-    static View prepare(int actor, String hero, float frame, float stride, float speed, boolean seated) {
+    public static View prepare(int actor, String hero, float frame, float stride, float speed, boolean seated) {
         if (!seated || !layered(hero)) { if (actor >= 0 && layered(hero)) clear(actor); return View.REST; }
         stride = stride(actor, hero, frame, stride);
         Pose mount = support(actor, hero, stride, speed);
@@ -126,8 +127,8 @@ public final class MountedRiderMotion {
             GAITS.put(actor,new Gait(living,hero,frame,rawStride,tick)); return rawStride;
         }
         if (frame == gait.frame) return gait.stride;
-        float elapsed = frame-gait.frame;
-        if (elapsed > .00001F) gait.stride += (rawStride-gait.rawStride)
+        double elapsed = (frame - gait.frame) * EngineClock.msPerTick(world) / EngineClock.LEGACY_MS_PER_TICK;
+        if (elapsed > .00001) gait.stride += (rawStride-gait.rawStride)
                 * (float)Math.clamp((tick-gait.tick)/elapsed,0,1);
         gait.frame=frame; gait.rawStride=rawStride; gait.tick=Math.max(tick,gait.tick);
         return gait.stride;

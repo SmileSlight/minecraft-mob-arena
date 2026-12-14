@@ -22,9 +22,19 @@ abstract class AutoAimSlotMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
     private void mobarena$aimControl(Slot slot, int slotId, int button, ClickType type, CallbackInfo ci) {
         var client = Minecraft.getInstance();
-        if (client.player == null || !SkeletonClient.active() || slot == null) return;
+        if (client.player == null || slot == null) return;
         Slot actual = slot instanceof CreativeInventorySlotAccess wrapped ? wrapped.mobarena$target() : slot;
         if (actual.container != client.player.getInventory()) return;
+        if (SkeletonClient.model(actual.getItem()).equals("match_ticket")
+                && (client.screen instanceof InventoryScreen
+                || client.screen instanceof CreativeModeInventoryScreen creative && creative.isInventoryOpen())
+                && type == ClickType.PICKUP && (button == 0 || button == 1)
+                && client.player.inventoryMenu.getCarried().isEmpty()
+                && ControlItemActions.activate(actual.getItem())) {
+            ci.cancel();
+            return;
+        }
+        if (!SkeletonClient.active()) return;
         var token = ControlTokens.of(actual.getItem());
         boolean auto = actual.getContainerSlot() == AutoAimToken.SLOT && AutoAimToken.matches(actual.getItem());
         String model = SkeletonClient.model(actual.getItem());

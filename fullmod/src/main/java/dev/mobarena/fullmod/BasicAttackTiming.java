@@ -32,12 +32,12 @@ public record BasicAttackTiming(int periodTicks, int windupTicks, int recoveryTi
         if (profile == null) return of(periodTicks, ranged);
         int period = Math.clamp(periodTicks, 1, 1200);
         boolean heavy = empowered || profile.feedbackTier().equals("heavy");
-        int windup = Math.min(period, heavy ? Math.clamp(profile.windupTicks(), 4, 5)
-                : Math.clamp(profile.windupTicks(), 2, 3));
-        // Attack speed still owns the entire attack interval. Only the visible recoil settles early on slow attacks.
-        int contactAndRecoil = profile.activeTicks() + profile.recoveryTicks();
-        if (empowered) contactAndRecoil = Math.max(5, contactAndRecoil);
-        int visible = Math.min(period - windup, contactAndRecoil + profile.cancelableTicks());
+        int baseWindup = heavy ? Math.clamp(profile.windupTicks(), 4, 5) : Math.clamp(profile.windupTicks(), 2, 3);
+        int scaledWindup = Math.round(period * (ranged ? 0.26F : 0.32F));
+        int maxWindup = ranged ? 8 : (heavy ? 11 : 10);
+        int windup = Math.min(Math.max(1, period * 2 / 3), Math.clamp(Math.max(baseWindup, scaledWindup), baseWindup, maxWindup));
+        // Stretch visible follow-through & recovery across 100% of the remaining attack interval (zero motionless idle gap).
+        int visible = Math.max(2, period - windup);
         return new BasicAttackTiming(period, windup, period - windup, visible);
     }
 
@@ -48,12 +48,13 @@ public record BasicAttackTiming(int periodTicks, int windupTicks, int recoveryTi
         int cap = 1200 * Math.max(1, EngineClock.scale());
         int period = Math.clamp(enginePeriodTicks, 1, cap);
         boolean heavy = empowered || profile.feedbackTier().equals("heavy");
-        int minWindup = EngineClock.msToTicks(heavy ? 200 : 100);
-        int maxWindup = EngineClock.msToTicks(heavy ? 520 : 420);
-        int windup = Math.min(Math.max(1, period * 2 / 3), Math.clamp(profile.windupEngineTicks(), minWindup, maxWindup));
-        int contactAndRecoil = profile.activeEngineTicks() + profile.animRecoveryEngineTicks();
-        if (empowered) contactAndRecoil = Math.max(EngineClock.msToTicks(250), contactAndRecoil);
-        int visible = Math.min(period - windup, contactAndRecoil);
-        return new BasicAttackTiming(period, windup, period - windup, Math.max(2 * EngineClock.scale(), visible));
+        int minWindup = EngineClock.msToTicks(heavy ? 200 : (ranged ? 110 : 150));
+        int maxWindup = EngineClock.msToTicks(ranged ? 400 : (heavy ? 560 : 500));
+        int proportionalWindup = Math.round(period * (ranged ? 0.26F : 0.32F));
+        int desiredWindup = Math.max(profile.windupEngineTicks(), proportionalWindup);
+        int windup = Math.min(Math.max(1, period * 2 / 3), Math.clamp(desiredWindup, minWindup, maxWindup));
+        // Stretch visible follow-through & recovery across the full remaining period so slow attacks never freeze idle.
+        int visible = Math.max(2 * EngineClock.scale(), period - windup);
+        return new BasicAttackTiming(period, windup, period - windup, visible);
     }
 }

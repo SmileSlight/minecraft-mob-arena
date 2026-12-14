@@ -123,7 +123,9 @@ public final class DefaultCostumes {
             "textures/entity/costume/hit_flash_white.png");
     private static final java.util.Set<String> EMISSIVE_STYLES = java.util.Set.of(
             "wither_skeleton", "stray", "spider",
-            "skeleton", "zombie", "drowned", "zombified_piglin", "enderman", "pillager"
+            "skeleton", "zombie", "drowned", "zombified_piglin", "enderman", "pillager",
+            "piglin", "piglin_brute", "iron_golem", "mutant_zombie", "warden", "ravager",
+            "skeleton_horse_rider", "skeleton_horse_mount", "spider_jockey", "spider_mount"
     );
     private static final JsonObject MANIFEST = readManifest();
     private static final Map<String, Spec> SPECS = new HashMap<>();
@@ -722,12 +724,15 @@ public final class DefaultCostumes {
             // Hecarim-inspired imposing warhorse proportions with centaur-like rider unity in the saddle.
             List<Layer> layers = List.of(new Layer(MOUNT_PREFIX + mountStyle,
                     HumanoidCostumes.texture(mountStyle), 1.26F, 24, 0, false, false));
-            return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero), 0.94F, 24, 0.22F,
+            return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero),
+                    dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.costumeScale(hero), 24,
+                    dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.costumeLift(hero),
                     "", null, false, layers);
         }
         if ("enderman".equals(hero)) {
             // Tall, lanky void assassin silhouette (~3-block slender presence)
-            return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero), 1.14F, 24, 0,
+            return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero),
+                    dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.costumeScale(hero), 24, 0,
                     "", null, false, List.of());
         }
         List<Layer> layers = mountStyle.isEmpty() ? List.of() : List.of(new Layer(MOUNT_PREFIX + mountStyle,
@@ -872,7 +877,8 @@ public final class DefaultCostumes {
                             pass.translucent() || friendlyGhost ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
                             pass.emissive() ? 0xF000F0 : light, overlay, bodyTint, null, avatar.outlineColor, null);
                     // Full-bright emissive glow pass for bright molten/frost/ruby/abyssal accents!
-                    if (!friendlyGhost && !pass.emissive() && pass.id().isEmpty() && EMISSIVE_STYLES.contains(style)) {
+                    if (!friendlyGhost && !pass.emissive() && (pass.id().isEmpty() || pass.id().equals("opaque"))
+                            && EMISSIVE_STYLES.contains(style)) {
                         Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
                                 "textures/entity/costume/" + style + "_emissive.png");
                         collector.submitModel(piece, frame, stack, RenderTypes.eyes(emissiveTex),
@@ -916,6 +922,15 @@ public final class DefaultCostumes {
                 collector.submitModel(piece, frame.mounted(layer.mounted), stack,
                         layer.translucent ? RenderTypes.entityTranslucent(layer.texture) : RenderTypes.entityCutoutNoCull(layer.texture),
                         light, overlay, -1, null, avatar.outlineColor, null);
+                if (!friendlyGhost && layer.species.startsWith(MOUNT_PREFIX)) {
+                    String mount = layer.species.substring(MOUNT_PREFIX.length());
+                    if (EMISSIVE_STYLES.contains(mount)) {
+                        Identifier emission = Identifier.fromNamespaceAndPath("mobarena",
+                                "textures/entity/costume/" + mount + "_emissive.png");
+                        collector.submitModel(piece, frame.mounted(layer.mounted), stack, RenderTypes.eyes(emission),
+                                0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+                    }
+                }
                 if ((flash >>> 24) != 0) collector.submitModel(piece, frame.mounted(layer.mounted), stack,
                         RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
                         flash, null, 0, null);
@@ -963,7 +978,7 @@ public final class DefaultCostumes {
             if (template.model instanceof MultiJointCostumeModel mj) {
                 dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.animate(
                         root, part, mj.style, frame.actor, frame.age, frame.stride, frame.speed,
-                        frame.headPitch, frame.headYaw, frame.actor < 0);
+                        frame.headPitch, frame.headYaw, frame.actor < 0, frame.mounted);
                 if (frame.actor >= 0) {
                     updateRigSockets(frame.actor, mj.style, part, false);
                 }
@@ -1153,11 +1168,26 @@ public final class DefaultCostumes {
                 spiderLeg("spider_leg_right_" + index, -1, gait + (float) Math.PI, speed);
             }
             pitch("neck", Math.abs(swing) * .16F);
-            pitch("head", wave(frame.age * .16F) * .07F + Math.abs(swing) * .13F);
+            float gaitAge = (float) dev.mobarena.fullmod.engine.EngineClock.engineTicksToLegacy(frame.age, Minecraft.getInstance().level);
+            pitch("head", wave(gaitAge * .16F) * .07F + Math.abs(swing) * .13F);
             ModelPart tail = part.apply("tail_base");
-            if (tail != null) tail.yRot += wave(frame.age * .13F) * .11F + swing * .29F;
+            if (tail != null) tail.yRot += wave(gaitAge * .13F) * .11F + swing * .29F;
             // Warhorse combat animations synced to skeleton_horse_rider skills
             var av = frame.actor >= 0 ? PlayerActions.actionView(frame.actor) : null;
+            String rider = frame.actor < 0 ? null : HeroAppearance.all().get(frame.actor);
+            if ("skeleton_horse_rider".equals(rider) || "spider_jockey".equals(rider)) {
+                // A single cue and timeline animate both halves of the mounted actor. The mount
+                // only consumes its own namespace; leg gait and the rider's stance stay separate.
+                var pose = dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.evaluatePose(
+                        frame.actor, rider, frame.age, frame.stride, frame.speed, frame.headPitch, frame.headYaw);
+                for (var track : pose.entrySet()) {
+                    if (track.getKey().startsWith("mount_")) {
+                        track.getValue().applyTo(part.apply(track.getKey().substring(6)));
+                    }
+                }
+                var animator = dev.mobarena.fullmod.client.rig.ActorAnimatorStore.get(frame.actor);
+                if (av == null || animator != null && animator.handlesAction(av.serial())) return;
+            }
             if (av != null && av.hero().equals("skeleton_horse_rider") && part.apply("left_front_leg") != null) {
                 float w = av.weight();
                 float ph = av.phase();
@@ -1419,6 +1449,11 @@ public final class DefaultCostumes {
                 case "zombified_piglin" -> 1.38F;
                 case "enderman" -> 0.82F;
                 case "pillager" -> 0.96F;
+                case "piglin" -> 0.99F;
+                case "piglin_brute" -> 1.44F;
+                case "skeleton_horse_rider" -> 1.87F;
+                case "spider_jockey" -> 0.88F;
+                case "warden", "mutant_zombie", "iron_golem" -> 0.52F;
                 default -> dev.mobarena.fullmod.client.rig.RigSocketRegistry.DEFAULT_WEAPON_TIP_LENGTH;
             };
             if ("wither_skeleton".equals(style)) {

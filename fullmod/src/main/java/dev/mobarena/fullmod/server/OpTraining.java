@@ -38,17 +38,28 @@ public final class OpTraining {
         });
     }
 
+    /** Room administration stays available to OPs. Only the training kit is disabled in a match. */
+    public static boolean allowed(ServerPlayer p) {
+        return !MatchParticipant.saved(p) && HeroKit.op(p);
+    }
+
     static boolean freeCooldown(ServerPlayer p) {
-        return HeroKit.op(p) && p.getAttachedOrElse(free, false);
+        return allowed(p) && ArenaServer.active(p) && p.getAttachedOrElse(free, false);
     }
 
     public static boolean freeResource(ServerPlayer p) {
-        return HeroKit.op(p) && ArenaServer.active(p) && p.getAttachedOrElse(freeResource, false);
+        return allowed(p) && ArenaServer.active(p) && p.getAttachedOrElse(freeResource, false);
+    }
+
+    static void restorePreferences(ServerPlayer player, boolean cooldown, boolean resource) {
+        if (!allowed(player)) return;
+        player.setAttached(free, cooldown);
+        player.setAttached(freeResource, resource);
     }
 
     /** Auto-enable all three OP sandbox toggles (No-CD, Max-Level, Free-Resource) upon hero selection. */
     static void enableAllDefaults(ServerPlayer p) {
-        if (!HeroKit.op(p)) return;
+        if (!allowed(p)) return;
         p.setAttached(free, true);
         p.setAttached(freeResource, true);
         var profile = HeroProfile.get(p);
@@ -58,7 +69,7 @@ public final class OpTraining {
     }
 
     public static void use(ServerPlayer p, TrainingTokens token) {
-        if (!p.isAlive() || p.isSpectator() || !HeroKit.op(p) || !ArenaServer.active(p)
+        if (!allowed(p) || !p.isAlive() || p.isSpectator() || !ArenaServer.active(p)
                 || p.containerMenu != p.inventoryMenu || !p.containerMenu.getCarried().isEmpty()) return;
         if (TrainingTokens.of(p.getInventory().getItem(token.index)) != token) return;
         if (token == TrainingTokens.COOLDOWN) {
@@ -80,7 +91,7 @@ public final class OpTraining {
     }
 
     static void ensure(ServerPlayer p) {
-        if (!HeroKit.op(p)) { restore(p); return; }
+        if (!allowed(p)) { restore(p); return; }
         var inv = p.getInventory();
         boolean first = !p.hasAttached(escrow);
         int previouslyEscrowed = first ? 0 : p.getAttached(escrow).size();

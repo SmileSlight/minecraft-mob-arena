@@ -4,6 +4,7 @@ import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientDecoys;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
+import dev.mobarena.fullmod.client.ClientHover;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.PillagerClient;
@@ -113,6 +114,15 @@ public final class ActorAnimatorStore {
         }
     }
 
+    public static void clearSkeletonShove(int actorId) {
+        if (SKELETON_SHOVE_UNTIL_MS.remove(actorId) != null) {
+            LayeredAnimator anim = ANIMATORS.get(actorId);
+            if (anim != null) {
+                anim.stopClip("skeleton/shove", nowMs(actorId), 55.0);
+            }
+        }
+    }
+
     /**
      * Binds {@code targetActorId}'s outstretched wrists together in front of their chest on L5
      * (used by Zombified Piglin's E {@code drag} molten gold chain pull + 1.2s grounded shackle).
@@ -177,31 +187,55 @@ public final class ActorAnimatorStore {
         }
         if (cue.phase() != Wire.CUE_BASIC && cue.phase() != Wire.CUE_WINDUP
                 && cue.phase() != Wire.CUE_CAST && cue.phase() != Wire.CUE_PROJECTILE
-                && cue.phase() != Wire.CUE_FIELD_END) {
+                && cue.phase() != Wire.CUE_FIELD_END && cue.phase() != Wire.CUE_FIELD_START) {
             return;
         }
 
         String hero = CueIds.hero(snapshot, cue.hero());
         if (hero == null || hero.isEmpty()) return;
-        // Only auto-drive multi-joint opted-in humanoids and articulated spider rigs;
-        // non-opted heroes keep their legacy animations untouched until opted in!
-        boolean multiHumanoid = MultiJointHumanoidRig.enabled(hero);
-        boolean articulatedArachnid = "spider".equals(hero);
-        if (!multiHumanoid && !articulatedArachnid) return;
+        RigSkeleton.Archetype archetype = RigSkeleton.archetypeFor(hero);
+        if (archetype == null) return;
 
         String skill = cue.skill() < 0 ? "" : CueIds.skill(snapshot, hero, cue.skill());
         if (skill == null) return;
+        if (cue.phase() == Wire.CUE_FIELD_START) {
+            // A released charge may immediately telegraph a delayed impact with a second WINDUP.
+            // FIELD_START precedes that cue even for a viewer rejoining mid-telegraph.
+            if (ClientRoster.skill(hero, skill).has("charge")) {
+                LayeredAnimator actor = getOrCreate(actorId, archetype);
+                actor.setHero(hero);
+                actor.markDeployed(cue.serial());
+            }
+            return;
+        }
         if (cue.phase() == Wire.CUE_FIELD_END) {
+            LayeredAnimator actor = ANIMATORS.get(actorId);
+            if (actor != null && ClientRoster.skill(hero, skill).has("channel")) {
+                actor.endChannel(cue.serial(), nowMs(actorId));
+            }
             if ("zombified_piglin".equals(hero) && "warrant".equals(skill)) {
                 WARRANT_UNTIL_MS.remove(actorId);
                 LayeredAnimator anim = ANIMATORS.get(actorId);
                 if (anim != null) {
                     anim.stopClip("zombified_piglin/warrant", nowMs(actorId), LayeredAnimator.DEFAULT_L3_FADE_OUT_MS);
                 }
+            } else if ("drowned".equals(hero) && "riptide".equals(skill)) {
+                LayeredAnimator anim = ANIMATORS.get(actorId);
+                if (anim != null) {
+                    anim.stopClip("drowned/riptide", nowMs(actorId), 95.0);
+                }
             }
             return;
         }
-        if ((cue.flags() & Wire.CUE_TERMINAL) != 0) return;
+        if ((cue.flags() & Wire.CUE_TERMINAL) != 0) {
+            if ("drowned".equals(hero) && "riptide".equals(skill)) {
+                LayeredAnimator anim = ANIMATORS.get(actorId);
+                if (anim != null) {
+                    anim.stopClip("drowned/riptide", nowMs(actorId), 95.0);
+                }
+            }
+            return;
+        }
 
         boolean basic = cue.skill() < 0;
         boolean parryCounter = "wither_skeleton".equals(hero) && "parry_counter".equals(skill);
@@ -213,17 +247,15 @@ public final class ActorAnimatorStore {
         FrameProfile frames = FrameProfile.of(definition);
         if (frames != null && "trigger".equals(frames.windupSource()) && !parryCounter && !skeletonCounter) return;
 
-        RigSkeleton.Archetype archetype = articulatedArachnid
-                ? RigSkeleton.Archetype.ARACHNID
-                : RigSkeleton.Archetype.HUMANOID;
         LayeredAnimator anim = getOrCreate(actorId, archetype);
+        anim.setHero("ender_dragon".equals(hero) && !ClientHover.active(actorId) ? "ender_dragon_grounded" : hero);
         double nowMs = nowMs(actorId);
 
         // Basic attack release cues (CUE_CAST / CUE_PROJECTILE) confirm the already-running CUE_BASIC swing;
-        // resync gently to the windup->strike boundary instead of restarting the swing from t=0!
+        // resync gently to the clip-local windup->strike boundary instead of restarting or snapping!
         if (basic && (cue.phase() == Wire.CUE_CAST || cue.phase() == Wire.CUE_PROJECTILE)) {
-            if (anim.isPlayingSerial(cue.serial()) && frames != null && frames.windupMs() > 0) {
-                anim.resyncSerial(cue.serial(), nowMs, frames.windupMs());
+            if (anim.isPlayingSerial(cue.serial())) {
+                anim.resyncBasicStrike(cue.serial(), nowMs);
             }
             return;
         }
@@ -257,20 +289,36 @@ public final class ActorAnimatorStore {
             anim.stopClip("skeleton/shove", nowMs, 35.0);
         }
 
-        // If CUE_CAST arrives for a skill whose CUE_WINDUP already started playing this serial,
-        // keep the seamless windup->release->recovery timeline flowing instead of restarting from t=0!
-        if (!basic && cue.phase() == Wire.CUE_CAST && anim.isPlayingSerial(cue.serial())) {
-            if (frames != null && frames.windupMs() > 0) {
-                anim.resyncSerial(cue.serial(), nowMs, frames.windupMs());
-            }
-            return;
-        }
-
-        // Compute exact millisecond start synchronized with serverTick & EngineClock.msPerTick(level)!
         double transitMs = Math.clamp(
                 (mc.level.getGameTime() - cue.serverTick()) * EngineClock.msPerTick(mc.level),
                 0.0, 180.0);
         double startMs = nowMs - transitMs;
+        double cueDurationMs = Math.max(1.0, cue.duration() * EngineClock.msPerTick(mc.level));
+        boolean chargedSkill = !basic && definition.has("charge");
+        String chargingId = chargedSkill ? hero + "/" + skill + "_charge" : "";
+        if (chargedSkill && cue.phase() == Wire.CUE_WINDUP && !anim.alreadyDeployed(cue.serial())) {
+            AnimationClip charging = AnimationClipLibrary.all().get(chargingId);
+            if (charging != null) {
+                int[] colors = heroTrailColors(hero);
+                double fullMs = ClientRoster.number(ClientRoster.object(definition, "charge"), "maxTicks", 40)
+                        * EngineClock.LEGACY_MS_PER_TICK;
+                double began = startMs - Math.max(0, fullMs - cueDurationMs);
+                anim.playClip(charging, null, began, fullMs, Double.POSITIVE_INFINITY,
+                        cue.serial(), colors[0], colors[1]);
+            }
+            return;
+        }
+        boolean releasingCharge = chargedSkill && anim.isPlayingClip(chargingId);
+        if (releasingCharge) anim.stopClip(chargingId, nowMs, 80.0);
+
+        // If CUE_CAST arrives for a skill whose CUE_WINDUP already started playing this serial,
+        // keep the seamless windup->release->recovery timeline flowing instead of restarting from t=0!
+        if (!basic && !releasingCharge && cue.phase() == Wire.CUE_CAST && anim.isPlayingSerial(cue.serial())) {
+            if (frames != null && frames.windupMs() > 0 && !definition.has("channel")) {
+                anim.resyncSerial(cue.serial(), nowMs, frames.windupMs());
+            }
+            return;
+        }
 
         // Zombified Piglin R (warrant): sustained 3.0s 360-deg upper-body whirlwind cleave while L1 legs run freely!
         if ("zombified_piglin".equals(hero) && "warrant".equals(skill) && cue.phase() == Wire.CUE_CAST) {
@@ -296,7 +344,7 @@ public final class ActorAnimatorStore {
             return;
         }
 
-        double cueDurationMs = Math.max(120.0, cue.duration() * EngineClock.msPerTick(mc.level));
+        cueDurationMs = Math.max(120.0, cueDurationMs);
         double targetDurationMs;
         double logicFreeAtMs;
         if (frames != null) {
@@ -307,8 +355,9 @@ public final class ActorAnimatorStore {
             }
             double totalVisualMs = windupMs + frames.activeMs() + frames.animRecoveryMs();
             if (basic) {
-                // Keep basic swings weighty and readable (clear windup -> strike -> follow-through)
-                targetDurationMs = Math.min(Math.max(totalVisualMs, 520.0), Math.max(480.0, cueDurationMs * 1.15));
+                // Stretch basic attack windup + strike + follow-through across 100% of the actual attack period
+                // (cueDurationMs) so slow-attacking heroes never stand idle waiting between swings!
+                targetDurationMs = Math.clamp(cueDurationMs, 300.0, 2600.0);
             } else {
                 targetDurationMs = totalVisualMs > 80.0 ? Math.max(totalVisualMs, 580.0) : Math.max(cueDurationMs, 580.0);
             }
@@ -321,6 +370,26 @@ public final class ActorAnimatorStore {
         // Resolve dedicated hero/skill clip (falling back cleanly to reusable templates)
         ClipChoice choice = resolveClip(actorId, hero, skill, cue.flags(), nowMs);
         if (choice == null || choice.clip == null) return;
+        if (basic && choice.clip.layer() == LayeredAnimator.L3_UPPER_SKILL) {
+            // A stride may blend the legs back to locomotion without truncating the upper-body swing.
+            logicFreeAtMs = Double.POSITIVE_INFINITY;
+        } else if (chargedSkill) {
+            targetDurationMs = choice.clip.durationMs();
+            logicFreeAtMs = startMs + Math.max(0.0, targetDurationMs - LayeredAnimator.DEFAULT_L4_FADE_OUT_MS);
+        } else if (!basic && definition.has("channel")) {
+            var channel = ClientRoster.object(definition, "channel");
+            double durationMs = ClientRoster.number(channel, "durationTicks", 0) * EngineClock.LEGACY_MS_PER_TICK;
+            targetDurationMs = Math.max(durationMs, choice.clip.durationMs());
+            logicFreeAtMs = startMs + durationMs;
+        } else if ("bee".equals(hero) && "sting".equals(skill)) {
+            targetDurationMs = 900.0;
+            logicFreeAtMs = startMs + 550.0;
+        } else if ((("iron_golem".equals(hero) || "ravager".equals(hero)) && "watch".equals(skill))
+                || ("blaze".equals(hero) && "salvo".equals(skill))
+                || ("wither".equals(hero) && "storm".equals(skill))) {
+            targetDurationMs = Math.max(targetDurationMs, choice.clip.durationMs());
+            logicFreeAtMs = startMs + targetDurationMs - LayeredAnimator.DEFAULT_L4_FADE_OUT_MS;
+        }
 
         anim.playClip(choice.clip, choice.maskOverride, startMs, targetDurationMs,
                 logicFreeAtMs, cue.serial(), choice.coreRgb, choice.rimRgb);
@@ -331,13 +400,10 @@ public final class ActorAnimatorStore {
         LayeredAnimator anim = ANIMATORS.get(targetActorId);
         if (anim == null) {
             String targetHero = HeroAppearance.all().getOrDefault(targetActorId, ClientDecoys.decoyHero(targetActorId));
-            if (MultiJointHumanoidRig.enabled(targetHero)) {
-                anim = getOrCreate(targetActorId, RigSkeleton.Archetype.HUMANOID);
-            } else if ("spider".equals(targetHero)) {
-                anim = getOrCreate(targetActorId, RigSkeleton.Archetype.ARACHNID);
-            } else {
-                return;
-            }
+            RigSkeleton.Archetype type = RigSkeleton.archetypeFor(targetHero);
+            if (type == null) return;
+            anim = getOrCreate(targetActorId, type);
+            anim.setHero(targetHero);
         }
         Minecraft mc = Minecraft.getInstance();
         float localDx = (float) worldDx;
@@ -477,8 +543,11 @@ public final class ActorAnimatorStore {
                 String tpl = idx == 2 ? "templates/overhead_slam" : "templates/sweep";
                 return new ClipChoice(AnimationClipLibrary.get(tpl), BoneMask.FULL_BODY, colors[0], colors[1]);
             }
-            if ("zombie".equals(hero) || "drowned".equals(hero)
-                    || "zombified_piglin".equals(hero) || "enderman".equals(hero)) {
+            if ("ender_dragon".equals(hero) && !ClientHover.active(actorId)) {
+                AnimationClip grounded = AnimationClipLibrary.get("ender_dragon/landed_attack");
+                if (grounded != null) return new ClipChoice(grounded, null, colors[0], colors[1]);
+            }
+            if (AnimationClipLibrary.all().containsKey(hero + "/attack_1")) {
                 ComboState combo = COMBOS.computeIfAbsent(actorId, ignored -> new ComboState());
                 if (nowMs - combo.lastSwingMs > COMBO_RESET_MS) {
                     combo.step = 0;
@@ -532,6 +601,7 @@ public final class ActorAnimatorStore {
             }
             return new ClipChoice(AnimationClipLibrary.get("templates/quadruped_pounce"), BoneMask.FULL_BODY, colors[0], colors[1]);
         }
+        if (!MultiJointHumanoidRig.enabled(hero)) return null;
         return new ClipChoice(AnimationClipLibrary.get("templates/one_hand_cast"), null, colors[0], colors[1]);
     }
 
@@ -546,6 +616,12 @@ public final class ActorAnimatorStore {
             case "zombified_piglin" -> new int[]{0xFFE6A8, 0xE83238};  // Molten gold & Nether blood-crimson
             case "enderman" -> new int[]{0xF7B8FF, 0xD038FF};          // Bright violet & deep void magenta
             case "pillager" -> new int[]{0xFFE6A4, 0xE63848};          // Gunpowder brass-gold & ominous crimson
+            case "piglin", "piglin_brute" -> new int[]{0xFFECB1, 0xC66522};
+            case "warden" -> new int[]{0xB6FFF3, 0x09888C};
+            case "mutant_zombie" -> new int[]{0xFFF5C0, 0x82973A};
+            case "skeleton_horse_rider" -> new int[]{0xD8FCFF, 0x438BCC};
+            case "spider_jockey" -> new int[]{0xFFF2FF, 0xA64CEB};
+            case "iron_golem" -> new int[]{0xFFF4D7, 0x908275};
             default -> new int[]{0xFFFFFF, 0xA8C8FF};
         };
     }

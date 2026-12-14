@@ -56,7 +56,7 @@ final class Page3HeroVisuals {
             case "pillager" -> drawPillager(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, region, trailBase, partial);
             case "ravager" -> drawRavager(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
             case "silverfish" -> drawSilverfish(g, skill, area, warning, floor, fwd, side, age, progress, a);
-            case "skeleton" -> drawSkeleton(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, region, trailBase, partial);
+            case "skeleton" -> drawSkeleton(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, region, trailBase, serial, partial);
             case "skeleton_horse_rider" -> drawHorseRider(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
         }
     }
@@ -820,7 +820,7 @@ final class Page3HeroVisuals {
 
     private static void drawSkeleton(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
                                      Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a,
-                                     ClientRegions.Sample region, long trailBase, float partial) {
+                                     ClientRegions.Sample region, long trailBase, int serial, float partial) {
         int ivory = 0xEBE8D4, boneShadow = 0x8E8B78, soul = 0x72F0D2, soulBright = 0xB8FFF0, gold = 0xFFE8A4;
         switch (skill) {
             case "notch", "draw_impact" -> { // Passive soul-bone return wisp + spiral wind ring!
@@ -856,14 +856,28 @@ final class Page3HeroVisuals {
                         ? java.util.Objects.requireNonNullElse(RigSocketRegistry.position(actor.getId(), RigSocketRegistry.LEFT_HAND, partial),
                                 actor.getPosition(partial).add(0, 1.15, 0).add(fwd.scale(0.45)))
                         : floor.add(0, 1.15, 0);
-                shockArc(g, mid, fwd, side, 1.15, 1.15, .15, soulBright, soul, a * .95, 16);
+                shockArc(g, mid, fwd, side, 1.25, 1.35, .18, soulBright, soul, a * .96, 18);
                 if (skill.equals("skeleton_counter_v9")) {
-                    // Instant high-luminescence soul-emerald counter bone-arrow piercing forward + spark burst!
-                    Vec3 arrowTip = mid.add(fwd.scale(5.2));
-                    spear(g, mid, arrowTip, 1.45, boneShadow, ivory, soul, soulBright, a);
-                    for (int i = 1; i <= 3; i++) {
-                        g.ring(mid.lerp(arrowTip, i * 0.24), fwd, 0.22 + i * 0.08, 0.045, tint(soulBright, a * 0.88), 14);
+                    // Instant high-luminescence soul-emerald counter bone-arrow piercing all the way to the attacker (Ref Fig 1-3 W-3)!
+                    Vec3 arrowTip = mid.add(fwd.scale(8.5));
+                    if (actor != null && net.minecraft.client.Minecraft.getInstance().level != null) {
+                        int tgtId = dev.mobarena.fullmod.client.ClientStatusCounts.cueTarget(actor.getId(), serial,
+                                region == null ? -1 : region.target());
+                        Entity tgt = tgtId >= 0 ? net.minecraft.client.Minecraft.getInstance().level.getEntity(tgtId) : null;
+                        if (tgt instanceof net.minecraft.world.entity.LivingEntity living
+                                && dev.mobarena.fullmod.client.CombatVisibility.entity(net.minecraft.client.Minecraft.getInstance(), living)) {
+                            arrowTip = tgt.getPosition(partial).add(0, Math.min(1.35, tgt.getBbHeight() * 0.62), 0);
+                        }
                     }
+                    Vec3 shotDir = arrowTip.subtract(mid);
+                    Vec3 unitShot = shotDir.lengthSqr() > 1e-4 ? shotDir.normalize() : fwd;
+                    spear(g, mid, arrowTip, 1.85, boneShadow, ivory, soul, soulBright, a);
+                    g.line(mid, arrowTip, 0.11, tint(soulBright, a * 0.92));
+                    g.line(mid, arrowTip, 0.045, tint(0xFFFFFF, a * 0.98));
+                    for (int i = 1; i <= 4; i++) {
+                        g.ring(mid.lerp(arrowTip, i * 0.22), unitShot, 0.28 + i * 0.09, 0.055, tint(soulBright, a * 0.92), 16);
+                    }
+                    crystal(g, arrowTip, 0.34, 0.42, soulBright, a * 0.95, 2);
                 }
             }
             case "draw" -> { // E (急弦连矢): Soul-emerald flame ignition on bone bow & quiver + rising wind rings!
@@ -876,51 +890,59 @@ final class Page3HeroVisuals {
                 if (quiver != null) crystal(g, quiver.add(0, 0.25, 0), 0.16, 0.28, soul, a * 0.90, 2);
             }
             case "palisade" -> {
-                // R (白骨囚笼): 0.6s windup with ONLY jagged white bone ground-fissures (STRICTLY ZERO outer magic circle ring!)
-                // -> outer ring (2.0..3.4m) of 12 giant inward-curving carved rib-stakes + central 0.65m spine obelisk!
-                double r = ClientRoster.number(area, "radius", 3.4);
-                double innerR = ClientRoster.number(area, "innerRadius", 2.0);
+                // R (森白骨牢): 0.6s windup with jagged white bone ground-fissures across the full 4.2m prison
+                // -> solid 4.2m circular bone prison (outer ring + inner ring of curved rib-stakes + central spine obelisk)!
+                double r = ClientRoster.number(area, "radius", 4.2);
                 if (warning) {
                     double grow = easeOut(Math.clamp(progress, 0.08, 1.0));
-                    for (int i = 0; i < 10 && g.quads.size() < g.limit; i++) {
-                        double baseAng = i * (Math.PI * 2.0 / 10.0) + 0.15;
+                    for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
+                        double baseAng = i * (Math.PI * 2.0 / 12.0) + 0.15;
                         Vec3 prev = floor.add(0, 0.05, 0);
                         for (int s = 1; s <= 4; s++) {
                             double frac = (s / 4.0) * grow;
                             double zig = Math.sin(i * 2.7 + s * 1.9) * 0.16 * frac;
                             double curAng = baseAng + zig;
                             Vec3 next = floor.add(Math.cos(curAng) * r * frac, 0.05, Math.sin(curAng) * r * frac);
-                            g.line(prev, next, 0.085 * (1.15 - 0.5 * frac), tint(ivory, a * 0.94));
-                            g.line(prev.add(0, 0.015, 0), next.add(0, 0.015, 0), 0.036, tint(soulBright, a * 0.85));
+                            g.line(prev, next, 0.092 * (1.15 - 0.45 * frac), tint(ivory, a * 0.95));
+                            g.line(prev.add(0, 0.015, 0), next.add(0, 0.015, 0), 0.040, tint(soulBright, a * 0.88));
                             prev = next;
                         }
                         if (progress > 0.35) {
-                            double tipLift = (progress - 0.35) / 0.65 * 0.55;
-                            Vec3 ribPos = floor.add(Math.cos(baseAng) * ((r + innerR) * 0.5), 0.02, Math.sin(baseAng) * ((r + innerR) * 0.5));
+                            double tipLift = (progress - 0.35) / 0.65 * 0.62;
+                            Vec3 ribPos = floor.add(Math.cos(baseAng) * (r * 0.82), 0.02, Math.sin(baseAng) * (r * 0.82));
                             matteBoneStake(g, ribPos, new Vec3(-Math.cos(baseAng) * 0.3, 1.0, -Math.sin(baseAng) * 0.3),
-                                    tipLift, 0.12, ivory, boneShadow, a * 0.90);
+                                    tipLift, 0.14, ivory, boneShadow, a * 0.92);
                         }
                     }
                 } else {
                     double rise = easeOut(Math.min(1.0, 0.25 + age / 3.5));
                     int stakes = 12;
-                    double ringR = (r + innerR) * 0.52;
+                    double outerRingR = r * 0.86;
                     for (int i = 0; i < stakes && g.quads.size() < g.limit; i++) {
                         double ang = i * (Math.PI * 2.0 / stakes);
                         Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                        Vec3 root = floor.add(radial.scale(ringR));
-                        Vec3 midRib = root.add(radial.scale(0.18)).add(0, 1.25 * rise, 0);
-                        Vec3 tipRib = root.subtract(radial.scale(0.55)).add(0, 2.45 * rise, 0);
-                        matteBoneStake(g, root, midRib.subtract(root), 1.30 * rise, 0.24, ivory, boneShadow, a);
-                        matteBoneStake(g, midRib, tipRib.subtract(midRib), 1.28 * rise, 0.18, ivory, boneShadow, a);
+                        Vec3 root = floor.add(radial.scale(outerRingR));
+                        Vec3 midRib = root.add(radial.scale(0.18)).add(0, 1.35 * rise, 0);
+                        Vec3 tipRib = root.subtract(radial.scale(0.68)).add(0, 2.65 * rise, 0);
+                        matteBoneStake(g, root, midRib.subtract(root), 1.40 * rise, 0.26, ivory, boneShadow, a);
+                        matteBoneStake(g, midRib, tipRib.subtract(midRib), 1.38 * rise, 0.19, ivory, boneShadow, a);
                     }
-                    // Central 0.65m jagged vertebral spine pillar!
-                    matteBoneStake(g, floor, new Vec3(0.05, 1.0, 0.02), 2.95 * rise, 0.34, ivory, boneShadow, a);
+                    // Inner ring of 6 mid-radius bone spikes so the entire 4.2m circle visually reads as a lethal solid bone prison!
+                    for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+                        double ang = i * (Math.PI / 3.0) + 0.26;
+                        Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                        Vec3 innerRoot = floor.add(radial.scale(r * 0.44));
+                        matteBoneStake(g, innerRoot, new Vec3(-radial.x * 0.22, 1.0, -radial.z * 0.22),
+                                1.65 * rise, 0.20, ivory, boneShadow, a * 0.96);
+                    }
+                    shockRing(g, floor.add(0, 0.08, 0), r * 0.96 * rise, 0.22, soulBright, soul, a * 0.85, 28);
+                    // Central towering vertebral spine pillar!
+                    matteBoneStake(g, floor, new Vec3(0.05, 1.0, 0.02), 3.15 * rise, 0.36, ivory, boneShadow, a);
                     for (int v = 1; v <= 3; v++) {
-                        Vec3 vert = floor.add(0, 0.65 * v * rise, 0);
-                        g.line(vert.subtract(side.scale(0.32)), vert.add(side.scale(0.32)), 0.08, tint(ivory, a * 0.94));
+                        Vec3 vert = floor.add(0, 0.72 * v * rise, 0);
+                        g.line(vert.subtract(side.scale(0.36)), vert.add(side.scale(0.36)), 0.085, tint(ivory, a * 0.95));
                     }
-                    crystal(g, floor.add(0, 1.6 * rise, 0), 0.22, 0.45, soul, a * 0.65, 2);
+                    crystal(g, floor.add(0, 1.75 * rise, 0), 0.26, 0.52, soul, a * 0.72, 2);
                 }
             }
         }

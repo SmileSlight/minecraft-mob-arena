@@ -7,7 +7,7 @@
     "wither"
   ],
   "stats": {
-    "health": 1240,
+    "health": 970,
     "attack_damage": 53.2,
     "ability_power": 77,
     "armor": 34,
@@ -28,11 +28,11 @@
     "move_speed": 0.098529
   },
   "growth": {
-    "health": 35.7,
-    "attack_damage": 2.52,
-    "ability_power": 10.5,
-    "armor": 1.15,
-    "magic_resist": 1.35,
+    "health": 40,
+    "attack_damage": 2.7,
+    "ability_power": 5.0,
+    "armor": 1.45,
+    "magic_resist": 1.4,
     "attack_speed": 0.02
   },
   "resource": {
@@ -146,8 +146,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 72,
-          "perRank": 22,
+          "amount": 66,
+          "perRank": 20,
           "adRatio": 0,
           "apRatio": 0.45
         },
@@ -192,7 +192,7 @@
       },
       "name": "凋亡黑颅",
       "summary": "发射窄长穿透黑颅伤害敌人并施加凋零；大招合唱期间升级为三首会聚齐射。",
-      "description": "发射射程14格、直径0.56格的穿透黑颅，造成72/94/116/138/160（+45%法术强度）点魔法伤害并施加3秒「凋零」（可额外穿透2名敌人，每次穿透保留70%伤害）。「三首葬魂曲」期间替换为「三首齐射」。"
+      "description": "发射射程14格、直径0.56格的穿透黑颅，造成66/86/106/126/146（+45%法术强度）点魔法伤害并施加3秒「凋零」（可额外穿透2名敌人，每次穿透保留70%伤害）。「三首葬魂曲」期间替换为「三首齐射」。"
     },
     "chorus_skull": {
       "slot": 1,
@@ -233,9 +233,9 @@
           "type": "chain_damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 72,
-          "perRank": 22,
-          "apRatio": 0.45,
+          "amount": 48,
+          "perRank": 15,
+          "apRatio": 0.28,
           "chainBuffs": [
             {
               "key": "wither",
@@ -270,7 +270,7 @@
       },
       "name": "三首齐射",
       "summary": "三颗头颅同时发射魂颅，在指定落点交汇并在敌群间连锁弹射。",
-      "description": "三颗头颅同时射出直径0.56格的魂颅，在14格内的选定落点会聚；每颗魂颅命中后可在至多3名敌人间连锁，造成72/94/116/138/160（+45%法术强度）点魔法伤害并施加3秒「凋零」。"
+      "description": "三颗头颅同时射出直径0.56格的魂颅，在14格内的选定落点会聚；每颗魂颅命中后可在至多3名敌人间连锁，造成48/63/78/93/108（+28%法术强度）点魔法伤害并施加3秒「凋零」。"
     },
     "brand": {
       "slot": 2,

@@ -24,6 +24,19 @@ public final class RigSkeleton {
         SOFT_BODY
     }
 
+    /** Resolve both display forms of a hero to the same actor timeline. */
+    public static Archetype archetypeFor(String style) {
+        if (style == null) return null;
+        if (MultiJointHumanoidRig.enabled(style)) return Archetype.HUMANOID;
+        return switch (style) {
+            case "spider", "cave_spider" -> Archetype.ARACHNID;
+            case "ravager", "killer_rabbit", "panda", "silverfish" -> Archetype.QUADRUPED;
+            case "ender_dragon", "ender_dragon_grounded", "wither", "bee", "blaze", "phantom", "ghast" -> Archetype.WINGED;
+            case "slime", "magma_cube", "creeper", "charged_creeper", "guardian", "elder_guardian" -> Archetype.SOFT_BODY;
+            default -> null;
+        };
+    }
+
     // Standard 17-bone articulated humanoid bone names
     public static final String ROOT = "root";
     public static final String PELVIS = "pelvis";

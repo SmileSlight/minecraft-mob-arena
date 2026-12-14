@@ -2,7 +2,11 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.10.0-alpha.8。** 在 `0.10.0-alpha.7`（全引擎分层 60Hz 底座 + P0 凋零骷髅/流浪者/蜘蛛三标杆验收通过）基础上，已完成 **P1 第 1 批全部 6 位人形英雄（骷髅、僵尸、溺尸、僵尸猪灵、末影人、掠夺者）** 的 17 骨多关节骨骼、全亮自发光贴图与升级武器模型、对标 LOL 的四态待机与 60Hz 八向步态、39 段 L3/L4 骨骼动画 Clip、精确施法指示器及被动+QWER 全五段特效 1:1 实装（含掠夺者 Q 仅终点爆炸、末影人双视角幻影与友方零碰撞、僵尸猪灵 E 左臂出链与目标双手腕铐），待进服试玩验收。[0.10.0 架构与 P0 验收](docs/design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md) · [剩余 30 英雄参考总册（Batch 1 已实装）](docs/design-bundles/v10-60hz-skeleton-moba/p1-hero-references.zh-CN.md) · [最新进度](docs/progress.zh-CN.md) · [跨端交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.10.0-alpha.8.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.10.0-alpha.8.mrpack)
+**当前试玩包为 Fabric 0.11.0-alpha.1。** 33 位英雄接入分路推荐与分层动作。新增原创三路地图「裂晶峡谷」、5v5 房间与禁选、兵线和野区、装备经济、真假眼及战争迷雾。进入游戏输入 `/moba`，OP 可单人开房预览。
+
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [英雄分路与数值](docs/acceptance/v11/balance.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.11.0-alpha.1.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.11.0-alpha.1.mrpack)
+
+上一版 `0.10.0-alpha.8` 的首批人形英雄与 60 Hz 方案见[技术说明](docs/design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
 
 上一里程碑为 Fabric 0.9.0-alpha.6 / alpha.7。 英雄名册前两页及全名册的施法、预警、命中和收招已按技能类别重新编排。[逐招试玩与工程交接](docs/acceptance/v9/two-roster-pages/README.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.9.0-alpha.7.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.9.0-alpha.7.mrpack)
 

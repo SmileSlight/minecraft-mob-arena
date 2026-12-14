@@ -8,6 +8,11 @@ import java.util.List;
 import java.util.function.Function;
 import java.lang.ref.WeakReference;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
+import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
+import dev.mobarena.fullmod.client.rig.BoneTransform;
+import dev.mobarena.fullmod.client.rig.LayeredAnimator;
+import dev.mobarena.fullmod.client.rig.RigSkeleton;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.data.WitherCastOrigins;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -96,15 +101,18 @@ final class MonsterCostumePose {
         headPitch = PlayerActions.renderPitch(actor,headPitch);
         headYaw = PlayerActions.renderHeadYaw(actor,headYaw);
         if (actor >= 0) {
+            // Action hitstop and every procedural frequency below use legacy (50 ms) ticks.
+            age *= (float) (EngineClock.msPerTick(Minecraft.getInstance().level) / EngineClock.LEGACY_MS_PER_TICK);
             float effective = (float)ClientHitFeedback.animationTicks(actor, age);
             stride = gaitTime(actor, age, effective, stride);
             age = effective;
         }
         var body = p.apply("body");
-        var head = p.apply("head");
         if (body == null) return;
-        // Articulated non-humanoid LayeredAnimator (L1-L5) drive for Spider in P0!
-        if ("spider".equals(style) && actor >= 0) {
+        RigSkeleton.Archetype type = RigSkeleton.archetypeFor(style);
+        Map<String, BoneTransform> pose = Map.of();
+        LayeredAnimator anim = null;
+        if (actor >= 0 && type != null && type != RigSkeleton.Archetype.HUMANOID) {
             var level = Minecraft.getInstance().level;
             boolean airborne = false, crouching = false, dead = false, aiming = false;
             float fwdRatio = 1.0F, strafeRatio = 0.0F;
@@ -126,22 +134,33 @@ final class MonsterCostumePose {
                     aiming = SkeletonClient.lockedBasicTarget() >= 0;
                 }
             }
-            var anim = dev.mobarena.fullmod.client.rig.ActorAnimatorStore.getOrCreate(
-                    actor, dev.mobarena.fullmod.client.rig.RigSkeleton.Archetype.ARACHNID);
-            anim.setHero("spider");
-            double msPerTick = dev.mobarena.fullmod.engine.EngineClock.msPerTick(level);
-            var loco = new dev.mobarena.fullmod.client.rig.LayeredAnimator.LocomotionInput(
-                    age * msPerTick, stride, Math.clamp(speed, 0, 1),
+            anim = ActorAnimatorStore.getOrCreate(actor, type);
+            anim.setHero(style);
+            var loco = new LayeredAnimator.LocomotionInput(
+                    age * EngineClock.LEGACY_MS_PER_TICK, stride, Math.clamp(speed, 0, 1),
                     fwdRatio, strafeRatio,
                     radians(headPitch), radians(headYaw), airborne, crouching, dead, aiming);
-            var pose = anim.evaluate(dev.mobarena.fullmod.client.rig.ActorAnimatorStore.nowMs(actor), loco);
-            dev.mobarena.fullmod.client.rig.RigSkeleton.applyPose(p, pose);
-            wallPose(body, style, actor, age, renderPartial);
-            return;
+            pose = anim.evaluate(ActorAnimatorStore.nowMs(actor), loco);
         }
+        if (!"spider".equals(style) || anim == null) {
+            var clip = PlayerActions.actionView(actor);
+            boolean authored = clip != null && anim != null && anim.handlesAction(clip.serial());
+            animateBase(p, style, actor, age, stride, speed, headPitch, headYaw, action,
+                    riderFrame, renderPartial, body, clip, authored);
+        }
+        // Apply clips after the base so body compression, wing folds and material passes agree.
+        RigSkeleton.applyPose(p, pose);
+        if (ARTHROPODS.contains(style)) wallPose(body, style, actor, age, renderPartial);
+    }
+
+    private static void animateBase(Function<String, ModelPart> p, String style, int actor, float age,
+                                    float stride, float speed, float headPitch, float headYaw,
+                                    BonePose action, float riderFrame, float renderPartial, ModelPart body,
+                                    PlayerActions.ActionView clip, boolean authored) {
+        var head = p.apply("head");
         boolean dragon = style.equals("ender_dragon") || style.equals("ender_dragon_grounded");
         speed = Math.clamp(speed, 0, 1);
-        float weight = action.weight();
+        float weight = authored ? 0F : action.weight();
         float receiveScale = actor >= 0 ? FeedbackActionAdapters.receiveScaleY(actor) : 1;
         if (head != null && !style.equals("wither")) {
             head.xRot += radians(headPitch) * .45F + action.head().pitch() * weight * .4F;
@@ -205,7 +224,7 @@ final class MonsterCostumePose {
         if (style.equals("charged_creeper")) chargedArcs(p, actor, orbitTime(actor, age, riderFrame));
         if (style.equals("blaze")) {
             float fireTime = orbitTime(actor, age, riderFrame);
-            orbitRods(p, fireTime, Math.max(weight, Math.min(1F, speed * 2.2F)));
+            orbitRods(p, fireTime, Math.max(action.weight(), Math.min(1F, speed * 2.2F)));
             riseBlazeSmoke(p, fireTime);
         }
         if (style.equals("wither")) {
@@ -278,9 +297,7 @@ final class MonsterCostumePose {
                 }
             }
         }
-        if (ARTHROPODS.contains(style)) wallPose(body, style, actor, age, renderPartial);
         if (style.equals("chicken_jockey")) MountedRiderMotion.chicken(p, actor, riderFrame, stride, speed);
-        var clip = PlayerActions.actionView(actor);
         if (style.equals("bee")) {
             var needle = p.apply("stinger");
             if (needle != null) {
@@ -292,7 +309,7 @@ final class MonsterCostumePose {
         if (clip == null || !clip.hero().equals(style.replace("_grounded", ""))) return;
         var basic = PlayerActions.basicView(actor);
         if (basic != null && basic.serial() == clip.serial() && clip.skill().isEmpty()) {
-            basicAttack(p, style, basic);
+            if (!authored) basicAttack(p, style, basic);
             if (clip.frames() != null && style.equals("bee") && clip.frames().origin().equals("tail")) {
                 float turn = basic.released() ? 1 - smooth(basic.recoveryProgress()) : smooth(basic.windupProgress());
                 body.yRot += (float)Math.PI * turn;
@@ -303,7 +320,17 @@ final class MonsterCostumePose {
         float pulse = (float)Math.sin(phase * Math.PI) * clip.weight();
         float charge = clip.windup() ? clip.weight() : pulse;
         String skill = clip.skill();
-        if (clip.frames() != null) {
+        // Continuous movement and shape changes need the real simulation phase, including early release.
+        // Other authored skills own all joint rotations without the old generic cast pose underneath.
+        boolean procedural = switch (style) {
+            case "slime", "magma_cube", "creeper", "charged_creeper" -> true;
+            case "panda" -> skill.equals("roll") || skill.equals("nap");
+            case "killer_rabbit" -> skill.equals("sneeze");
+            case "bee" -> skill.equals("sting");
+            default -> false;
+        };
+        if (authored && !procedural) return;
+        if (!authored && clip.frames() != null) {
             float drive = CastFrames.stroke(phase) * clip.exitWeight();
             body.xRot += .075F * drive;
             switch (clip.frames().origin()) {
@@ -585,7 +612,7 @@ final class MonsterCostumePose {
                             wing(p, "wingtip_left", "wingtip_right", .24F * pulse);
                         }
                     }
-                } else {
+                } else if (!authored) {
                     wing(p, "wing_left", "wing_right", .38F * pulse);
                     wing(p, "wing_rear_left", "wing_rear_right", .33F * pulse);
                 }

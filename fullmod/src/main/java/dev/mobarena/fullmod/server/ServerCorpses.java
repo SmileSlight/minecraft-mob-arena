@@ -99,7 +99,8 @@ public final class ServerCorpses {
             forgetViewer(player.getUUID());
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            if (server.getPlayerList().getPlayer(handler.player.getUUID()) == handler.player && handler.player.isAlive())
+            if (server.getPlayerList().getPlayer(handler.player.getUUID()) == handler.player && handler.player.isAlive()
+                    && !MatchParticipant.waiting(handler.player))
                 remove(handler.player.getUUID(), server);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -122,7 +123,13 @@ public final class ServerCorpses {
     }
 
     private static boolean eligible(LivingEntity entity) {
-        return !ArenaSummons.decoy(entity) && (entity instanceof ServerPlayer || entity instanceof Mob);
+        return !MatchUnits.building(entity) && !MatchVision.isWard(entity)
+                && !ArenaSummons.decoy(entity) && (entity instanceof ServerPlayer || entity instanceof Mob);
+    }
+
+    static void matchDeath(ServerPlayer player) {
+        try { capture(player); }
+        catch (RuntimeException failure) { warn("match death capture", failure); }
     }
 
     private static void capture(LivingEntity dead) {
@@ -252,7 +259,8 @@ public final class ServerCorpses {
         if (value.revision() != ArenaCatalog.snapshot().revision()) return true;
         if (!value.player()) return now - value.deathTick() >= value.holdTicks() + value.sinkTicks();
         var owner = server.getPlayerList().getPlayer(value.subject());
-        return owner != null && (owner.isAlive() || !owner.level().dimension().identifier().equals(value.dimension()));
+        return owner != null && (owner.isAlive() && !MatchParticipant.waiting(owner)
+                || !owner.level().dimension().identifier().equals(value.dimension()));
     }
 
     private static void sendAdd(ServerPlayer viewer, Lease lease, long now) {

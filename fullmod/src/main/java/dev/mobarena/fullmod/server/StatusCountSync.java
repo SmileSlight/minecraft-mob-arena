@@ -78,12 +78,14 @@ public final class StatusCountSync {
         ServerLevel level = source.level();
         var cue = new SceneStatusPackets.Target(source.getId(), serial, target.getId(), ArenaServer.now(), snapshot.toString());
         for (ServerPlayer viewer : level.players()) if ((viewer.distanceToSqr(source) < 96 * 96
-                || viewer.distanceToSqr(target) < 96 * 96) && ServerPlayNetworking.canSend(viewer, SceneStatusPackets.Target.TYPE))
+                || viewer.distanceToSqr(target) < 96 * 96) && MatchVision.allowTracking(viewer, source)
+                && MatchVision.allowTracking(viewer, target) && ServerPlayNetworking.canSend(viewer, SceneStatusPackets.Target.TYPE))
             ServerPlayNetworking.send(viewer, cue);
     }
 
     static void replayTarget(ServerPlayer source, int serial, LivingEntity target, ServerPlayer viewer) {
-        if (target == null || !ServerPlayNetworking.canSend(viewer, SceneStatusPackets.Target.TYPE)) return;
+        if (target == null || !MatchVision.allowTracking(viewer, source) || !MatchVision.allowTracking(viewer, target)
+                || !ServerPlayNetworking.canSend(viewer, SceneStatusPackets.Target.TYPE)) return;
         ServerPlayNetworking.send(viewer, new SceneStatusPackets.Target(source.getId(), serial, target.getId(),
                 ArenaServer.now(), snapshot(target).toString()));
     }
@@ -156,7 +158,7 @@ public final class StatusCountSync {
 
     private static void broadcast(LivingEntity target, SceneStatusPackets.Counts cue) {
         if (!(target.level() instanceof ServerLevel level)) return;
-        for (ServerPlayer viewer : level.players()) if (viewer.distanceToSqr(target) < 96 * 96
+        for (ServerPlayer viewer : level.players()) if (viewer.distanceToSqr(target) < 96 * 96 && MatchVision.allowTracking(viewer, target)
                 && ServerPlayNetworking.canSend(viewer, SceneStatusPackets.Counts.TYPE)) ServerPlayNetworking.send(viewer, cue);
     }
 

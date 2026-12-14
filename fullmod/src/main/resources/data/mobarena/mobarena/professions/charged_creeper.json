@@ -28,11 +28,11 @@
     "move_speed": 0.1
   },
   "growth": {
-    "health": 33.32,
-    "attack_damage": 2.66,
-    "ability_power": 9.1,
-    "armor": 1.1,
-    "magic_resist": 0.9
+    "health": 55,
+    "attack_damage": 2.9,
+    "ability_power": 4.0,
+    "armor": 2.0,
+    "magic_resist": 1.45
   },
   "resource": {
     "type": "rage",
@@ -145,7 +145,7 @@
       },
       "name": "超载电爆",
       "summary": "蓄力引发周围电爆并减速敌人，命中感电目标时会向附近敌人弹射电弧。",
-      "description": "蓄力至多2秒，使伤害由1倍提升至2倍，对周围2.2格内的敌人造成68/88/108/128/148（+36%法术强度）点魔法伤害与35%减速；若命中带有「感电」的目标，还会向附近至多2名敌人弹射42/56/70/84/98（+20%法术强度）点魔法伤害。蓄满自动引爆；蓄力期间按 Esc 或普攻会熄灭引信并直接进入冷却。",
+      "description": "蓄力至多2秒，使伤害由1倍提升至2倍，对周围2.2格内的敌人造成62/80/98/116/134（+36%法术强度）点魔法伤害与35%减速；若命中带有「感电」的目标，还会向附近至多2名敌人弹射46/61/76/91/106（+20%法术强度）点魔法伤害。蓄满自动引爆；蓄力期间按 Esc 或普攻会熄灭引信并直接进入冷却。",
       "trigger": "cast",
       "cooldown": 8,
       "cost": 0,
@@ -154,8 +154,8 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 68,
-          "perRank": 20,
+          "amount": 62,
+          "perRank": 18,
           "adRatio": 0,
           "apRatio": 0.36,
           "key": "magic"
@@ -170,8 +170,8 @@
         {
           "type": "chain_damage",
           "target": "enemy",
-          "amount": 42,
-          "perRank": 14,
+          "amount": 46,
+          "perRank": 15,
           "apRatio": 0.2,
           "requireHit": true,
           "chainSecondaryOnly": true,

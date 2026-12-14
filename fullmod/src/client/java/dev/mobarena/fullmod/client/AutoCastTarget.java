@@ -84,7 +84,20 @@ final class AutoCastTarget {
                     && (info == null || (info.getGameMode() != GameType.CREATIVE && info.getGameMode() != GameType.SPECTATOR));
         }
         return target instanceof Enemy || target.getType().getCategory() == MobCategory.MONSTER
+                || visibleNeutral(target.getId())
                 || riftStrike && SkeletonVisuals.hasRiftMark(target);
+    }
+
+    // Some camps use normally passive mobs. Only the current team's visible camp units qualify.
+    private static boolean visibleNeutral(int entityId) {
+        if (!MatchClient.playing()) return false;
+        var points = object(MatchClient.state(), "units").getAsJsonArray("points");
+        if (points == null) return false;
+        for (var entry : points) {
+            var point = entry.getAsJsonObject();
+            if (number(point, "side", 0) == -1 && number(point, "id", -1) == entityId) return true;
+        }
+        return false;
     }
 
     private static Shot profile(LocalPlayer owner, int slot) {

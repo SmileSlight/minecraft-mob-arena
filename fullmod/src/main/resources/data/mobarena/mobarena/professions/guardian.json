@@ -28,11 +28,11 @@
     "move_speed": 0.098529
   },
   "growth": {
-    "health": 34.51,
-    "attack_damage": 3.5,
-    "ability_power": 6.3,
-    "armor": 0.85,
-    "magic_resist": 0.8,
+    "health": 36,
+    "attack_damage": 2.8,
+    "ability_power": 5.4,
+    "armor": 1.2,
+    "magic_resist": 1.1,
     "attack_speed": 0.019
   },
   "resource": {
@@ -332,7 +332,7 @@
       },
       "name": "逆鳞震爆",
       "summary": "炸开周身橙棘击退近身敌人，造成魔法伤害并施加虚弱。",
-      "description": "爆出护身橙棘，强力击退周围3.2格内的敌人，造成55/70/85/100/115（+35%法术强度）点魔法伤害并施加持续1.5秒的25%虚弱。",
+      "description": "爆出护身橙棘，强力击退周围3.2格内的敌人，造成47/61/75/89/103（+35%法术强度）点魔法伤害并施加持续1.5秒的25%虚弱。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 10,
@@ -343,8 +343,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 55,
-          "perRank": 15,
+          "amount": 47,
+          "perRank": 14,
           "adRatio": 0,
           "apRatio": 0.35
         },
@@ -410,7 +410,7 @@
       },
       "name": "棱镜折光",
       "summary": "发射可沿墙多次反射的宽幅光束，折射时优先导向可见敌人，同时获得法术吸血。",
-      "description": "射出宽1.4格、总光程14格的棱镜光束，最多可沿墙折射3次，每次折射优先朝向可见敌人（按住技能键可预览折射路径）。每名敌人至多受击一次，承受105/135/165/195/225（+60%法术强度）点魔法伤害并降低18点魔抗，持续3秒；施放时自身获得25%法术吸血，持续3秒。",
+      "description": "射出宽1.4格、总光程14格的棱镜光束，最多可沿墙折射3次，每次折射优先朝向可见敌人（按住技能键可预览折射路径）。每名敌人至多受击一次，承受120/153/186/219/252（+60%法术强度）点魔法伤害并降低18点魔抗，持续3秒；施放时自身获得25%法术吸血，持续3秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 18,
@@ -428,8 +428,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 105,
-          "perRank": 30,
+          "amount": 120,
+          "perRank": 33,
           "adRatio": 0,
           "apRatio": 0.6
         },

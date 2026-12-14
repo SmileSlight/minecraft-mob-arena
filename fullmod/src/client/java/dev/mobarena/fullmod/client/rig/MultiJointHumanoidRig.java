@@ -4,6 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.mobarena.fullmod.client.ClientHitFeedback;
+import dev.mobarena.fullmod.client.MountedRiderMotion;
+import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -36,10 +40,12 @@ import java.util.function.Function;
  * blocky with zero gaps.</p>
  */
 public final class MultiJointHumanoidRig {
-    /** Opt-in registry for Family-A multi-joint humanoids (P0 + P1 Batch 1). */
+    /** Upright heroes and the humanoid half of each joint rider/mount rig. */
     private static final Set<String> ENABLED = new HashSet<>(Set.of(
             "wither_skeleton", "stray",
-            "skeleton", "zombie", "drowned", "zombified_piglin", "enderman", "pillager"
+            "skeleton", "zombie", "drowned", "zombified_piglin", "enderman", "pillager",
+            "piglin", "piglin_brute", "iron_golem", "mutant_zombie", "warden",
+            "skeleton_horse_rider", "spider_jockey"
     ));
 
     // Standard bind-pose pixel offsets (Y points downward in MC ModelPart space)
@@ -60,6 +66,18 @@ public final class MultiJointHumanoidRig {
     /** Returns true if {@code style} uses the articulated 17-bone multi-joint humanoid rig. */
     public static boolean enabled(String style) {
         return style != null && ENABLED.contains(style);
+    }
+
+    public static boolean leftHandBow(String hero) {
+        return "stray".equals(hero) || "skeleton".equals(hero) || "spider_jockey".equals(hero);
+    }
+
+    public static float costumeScale(String hero) {
+        return "skeleton_horse_rider".equals(hero) ? .94F : "enderman".equals(hero) ? 1.14F : 1F;
+    }
+
+    public static float costumeLift(String hero) {
+        return "skeleton_horse_rider".equals(hero) ? .22F : 0F;
     }
 
     /** Opts an additional humanoid costume style into multi-joint baking (1-line P1 migration hook). */
@@ -265,6 +283,23 @@ public final class MultiJointHumanoidRig {
             JsonObject bone = entry.getValue().getAsJsonObject();
             var parentElem = bone.get("parent");
             String parentKey = (parentElem == null || parentElem.isJsonNull()) ? RigSkeleton.CHEST : parentElem.getAsString();
+            // Rebase accessory pivots into the joint that actually carries them.
+            // The older authoring format attached even toes and fingertips to the shoulder/hip.
+            float rebaseY = 0;
+            boolean left = parentKey.startsWith("left_");
+            if (name.equals("trade_purse") || name.equals("pelvis_left") || name.equals("pelvis_right")) {
+                parentKey = RigSkeleton.PELVIS;
+                rebaseY = PELVIS_Y;
+            } else if (name.startsWith("mutant_finger_") || name.startsWith("mutant_thumb_")) {
+                parentKey = left ? RigSkeleton.HAND_L : RigSkeleton.HAND_R;
+                rebaseY = ELBOW_Y + WRIST_Y;
+            } else if (name.equals("left_boot") || name.equals("right_boot")) {
+                parentKey = left ? RigSkeleton.FOOT_L : RigSkeleton.FOOT_R;
+                rebaseY = KNEE_Y + ANKLE_Y;
+            } else if (name.startsWith("knee_trim_") || name.equals("left_shin") || name.equals("right_shin")) {
+                parentKey = left ? RigSkeleton.SHIN_L : RigSkeleton.SHIN_R;
+                rebaseY = KNEE_Y;
+            }
             PartDefinition parent = parts.get(parentKey);
             if (parent == null) parent = chest;
 
@@ -285,7 +320,7 @@ public final class MultiJointHumanoidRig {
             JsonArray offset = bone.getAsJsonArray("offset");
             JsonArray rot = bone.getAsJsonArray("rotation");
             PartPose pose = PartPose.offsetAndRotation(
-                    offset.get(0).getAsFloat(), offset.get(1).getAsFloat(), offset.get(2).getAsFloat(),
+                    offset.get(0).getAsFloat(), offset.get(1).getAsFloat() - rebaseY, offset.get(2).getAsFloat(),
                     (float) Math.toRadians(rot.get(0).getAsFloat()),
                     (float) Math.toRadians(rot.get(1).getAsFloat()),
                     (float) Math.toRadians(rot.get(2).getAsFloat()));
@@ -311,10 +346,16 @@ public final class MultiJointHumanoidRig {
     public static Map<String, BoneTransform> animate(ModelPart root, Function<String, ModelPart> lookup,
                                                      String style, int actorId, float ageTicks,
                                                      float walkPos, float walkSpeed,
-                                                     float headPitchDeg, float headYawDeg, boolean preview) {
+                                                     float headPitchDeg, float headYawDeg, boolean preview, boolean seated) {
         root.getAllParts().forEach(ModelPart::resetPose);
         if (preview || actorId < 0) {
-            return Map.of();
+            if (!seated) return Map.of();
+            LayeredAnimator rider = new LayeredAnimator(RigSkeleton.Archetype.HUMANOID);
+            rider.setHero(style);
+            rider.setSaddleMotion(BoneTransform.IDENTITY);
+            var rest = rider.evaluate(0, LayeredAnimator.LocomotionInput.REST);
+            RigSkeleton.applyPose(lookup, rest);
+            return rest;
         }
         Map<String, BoneTransform> pose = evaluatePose(actorId, style, ageTicks, walkPos, walkSpeed, headPitchDeg, headYawDeg);
         RigSkeleton.applyPose(lookup, pose);
@@ -323,9 +364,10 @@ public final class MultiJointHumanoidRig {
         ModelPart chest = lookup.apply(RigSkeleton.CHEST);
         if (chest != null) {
             float flex = Math.clamp(Math.abs(chest.xRot) + Math.abs(chest.yRot) * 0.4F + walkSpeed * 0.45F, 0.0F, 0.85F);
-            animateOrnament(chest, "ornament_left", 1, ageTicks, flex);
-            animateOrnament(chest, "ornament_right", -1, ageTicks, flex);
-            animateSecondaryCloth(lookup, walkPos, walkSpeed, ageTicks);
+            float age = (float) (ageTicks * EngineClock.msPerTick(Minecraft.getInstance().level) / EngineClock.LEGACY_MS_PER_TICK);
+            animateOrnament(chest, "ornament_left", 1, age, flex);
+            animateOrnament(chest, "ornament_right", -1, age, flex);
+            animateSecondaryCloth(lookup, style, walkPos, walkSpeed, age);
         }
         return pose;
     }
@@ -344,6 +386,16 @@ public final class MultiJointHumanoidRig {
                                                           float headPitchDeg, float headYawDeg) {
         LayeredAnimator animator = ActorAnimatorStore.getOrCreate(actorId, RigSkeleton.Archetype.HUMANOID);
         if (style != null && !style.isEmpty()) animator.setHero(style);
+        String rider = animator.hero();
+        if ("skeleton_horse_rider".equals(rider) || "spider_jockey".equals(rider)) {
+            boolean seated = !"skeleton_horse_rider".equals(rider) || !SkeletonVisuals.hasStatus(actorId, "horse_dismounted_v6");
+            var motion = MountedRiderMotion.prepare(actorId, rider, ageTicks, walkPos, walkSpeed, seated);
+            var support = motion.rider();
+            float ratio = "skeleton_horse_rider".equals(rider) ? 1.26F / costumeScale(rider) : 1F;
+            animator.setSaddleMotion(seated ? BoneTransform.of(support.x() * ratio, support.y() * ratio,
+                    support.z() * ratio, support.pitch(), support.yaw(), support.roll()) : null);
+            if (Float.isFinite(motion.stride())) walkPos = motion.stride();
+        }
         double nowMs = ActorAnimatorStore.nowMs(actorId);
         boolean airborne = false;
         boolean crouching = false;
@@ -428,6 +480,12 @@ public final class MultiJointHumanoidRig {
         Map<String, BoneTransform> evaluated = evaluatePose(actorId, hero, ageTicks, walkPos, walkSpeed, headPitchDeg, headYawDeg);
         boolean left = arm == HumanoidArm.LEFT;
         float sideSign = left ? 1.0F : -1.0F;
+
+        // Match the exact feet pivot used by the costume and its socket graph.
+        float scale = costumeScale(hero) * ClientHitFeedback.flashScale(actorId);
+        pose.translate(0F, 1.5F - costumeLift(hero), 0F);
+        pose.scale(scale, scale, scale);
+        pose.translate(0F, -1.5F, 0F);
 
         applyJointToPoseStack(pose, 0.0F, 0.0F, 0.0F, evaluated.get(RigSkeleton.ROOT));
         applyJointToPoseStack(pose, 0.0F, PELVIS_Y, 0.0F, evaluated.get(RigSkeleton.PELVIS));
@@ -621,10 +679,67 @@ public final class MultiJointHumanoidRig {
         part.xRot -= flex * 0.25F;
     }
 
-    /** Lagged secondary motion for capes, mantles, scarves, and hip tassets so cloth & armor plates flow naturally! */
-    private static void animateSecondaryCloth(Function<String, ModelPart> lookup, float walkPos, float walkSpeed, float age) {
+    private static final String[] PLUMES = {
+            "rider_plume_2_fall", "rider_plume_3_fall", "rider_plume_4_fall", "rider_plume_5_fall",
+            "rider_plume_6_fall", "rider_plume_7_fall", "rider_plume_8_fall", "rider_plume_9_fall", "rider_plume_10_fall"};
+    private static final String[] SCUTES = {
+            "scale_right_0", "scale_left_0", "scale_right_1", "scale_left_1", "scale_right_2", "scale_left_2",
+            "scale_right_3", "scale_left_3", "scale_right_4", "scale_left_4", "scale_right_5", "scale_left_5",
+            "scale_right_6", "scale_left_6"};
+
+    private static void trail(Function<String, ModelPart> lookup, String name, float pitch) {
+        ModelPart piece = lookup.apply(name);
+        if (piece != null) piece.xRot += pitch;
+    }
+
+    /** Secondary movement is local to each material and never moves a gameplay socket. */
+    private static void animateSecondaryCloth(Function<String, ModelPart> lookup, String style, float walkPos, float walkSpeed, float age) {
         float spd = Math.clamp(walkSpeed, 0.0F, 1.0F);
         float phase = walkPos * 0.6662F;
+        float sway = (float) Math.sin(age * .13F) * .025F + (float) Math.sin(phase * 2 - .45F) * spd * .055F;
+        switch (style) {
+            case "piglin" -> {
+                trail(lookup, "quiver_bolt_0", sway);
+                trail(lookup, "quiver_bolt_1", sway * .68F);
+                trail(lookup, "quiver_bolt_2", sway * .45F);
+                return;
+            }
+            case "piglin_brute" -> {
+                // Move the sheets as units so embroidered hems cannot tear off.
+                trail(lookup, "cape_right_sheet", spd * .22F + sway);
+                trail(lookup, "cape_left_sheet", spd * .22F + sway * .85F);
+                return;
+            }
+            case "iron_golem" -> {
+                trail(lookup, "vine_0_tip", sway * 1.6F);
+                trail(lookup, "vine_1_tip", -sway * 1.3F);
+                trail(lookup, "vine_2_tip", sway);
+                return;
+            }
+            case "warden" -> {
+                trail(lookup, "feeler_left_4", sway);
+                trail(lookup, "feeler_right_4", -sway);
+                return;
+            }
+            case "mutant_zombie" -> {
+                for (int i = 0; i < SCUTES.length; i++) {
+                    trail(lookup, SCUTES[i], sway * .35F + (float) Math.sin(phase - i * .29F) * spd * .06F);
+                }
+                return;
+            }
+            case "skeleton_horse_rider" -> {
+                for (int i = 0; i < PLUMES.length; i++) {
+                    trail(lookup, PLUMES[i], spd * .19F + sway + (float) Math.sin(phase * 2 - i * .33F) * spd * .05F);
+                }
+                return;
+            }
+            case "spider_jockey" -> {
+                trail(lookup, "rider_quiver_left", sway * .75F);
+                trail(lookup, "rider_quiver_right", -sway * .75F);
+                return;
+            }
+            default -> { }
+        }
         // Hip tassets flare outward/upward when the corresponding thigh swings forward so legs never clip armor skirts!
         ModelPart thighR = lookup.apply(RigSkeleton.THIGH_R);
         ModelPart thighL = lookup.apply(RigSkeleton.THIGH_L);

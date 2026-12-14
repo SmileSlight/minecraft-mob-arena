@@ -18,10 +18,10 @@
     "health_regen": 1.4
   },
   "growth": {
-    "health": 32.13,
-    "attack_damage": 4.2,
-    "ability_power": 4.2,
-    "armor": 1,
+    "health": 33,
+    "attack_damage": 4.3,
+    "ability_power": 0.0,
+    "armor": 1.1,
     "magic_resist": 0.9,
     "attack_speed": 0.023
   },
@@ -139,7 +139,7 @@
       },
       "name": "碎甲黑矢",
       "summary": "射出黑石弩箭造成伤害并破甲，命中黄金悬赏目标时追加额外伤害。",
-      "description": "射出一支黑石重矢，造成64/84/104/124/144（+50%攻击力）点物理伤害并削减12点护甲；命中带有「黄金悬赏」的目标时，额外追加30/40/50/60/70点物理伤害。",
+      "description": "射出一支黑石重矢，造成60/79/98/117/136（+50%攻击力）点物理伤害并削减12点护甲；命中带有「黄金悬赏」的目标时，额外追加39/51/63/75/87点物理伤害。",
       "cooldown": 5.5,
       "cost": 0,
       "interval": 20,
@@ -148,8 +148,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 64,
-          "perRank": 20,
+          "amount": 60,
+          "perRank": 19,
           "adRatio": 0.5,
           "apRatio": 0
         },
@@ -157,8 +157,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 30,
-          "perRank": 10,
+          "amount": 39,
+          "perRank": 12,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {

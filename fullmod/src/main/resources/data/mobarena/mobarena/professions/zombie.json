@@ -28,11 +28,11 @@
     "move_speed": 0.098529
   },
   "growth": {
-    "health": 46.65,
-    "attack_damage": 3.08,
+    "health": 50,
+    "attack_damage": 3.6,
     "attack_speed": 0.0115,
-    "armor": 2.1,
-    "magic_resist": 0.775,
+    "armor": 2.0,
+    "magic_resist": 1.25,
     "health_regen": 0.028
   },
   "resource": {
@@ -159,8 +159,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 64,
-          "perRank": 22,
+          "amount": 70,
+          "perRank": 23,
           "adRatio": 0.55,
           "apRatio": 0
         },
@@ -188,7 +188,7 @@
       },
       "name": "破障尸噬",
       "summary": "凶猛撕咬近身敌人造成减速与破甲，并可一口咬碎前方的敌方临时掩体。",
-      "description": "撕咬周围2.4格内的敌人，造成64/86/108/130/152（+55%攻击力）点物理伤害、持续1秒的25%减速，并削减14点护甲（持续3秒）；同时直接拆毁前方4格内瞄准的敌方临时掩体。"
+      "description": "撕咬周围2.4格内的敌人，造成70/93/116/139/162（+55%攻击力）点物理伤害、持续1秒的25%减速，并削减14点护甲（持续3秒）；同时直接拆毁前方4格内瞄准的敌方临时掩体。"
     },
     "rend": {
       "slot": 2,
@@ -206,7 +206,7 @@
         "castRecovery": 7,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 8,
+          "windupTicks": 15,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -260,13 +260,13 @@
         "anchor": "ground",
         "radius": 1.8,
         "range": 8,
-        "delay": 8,
-        "duration": 9,
+        "delay": 15,
+        "duration": 16,
         "outline": "#B81E24"
       },
       "name": "掘墓鬼爪",
       "summary": "消耗生命唤出破土尸爪，将区域内敌人抓向中心并减速，自身越残伤害越高。",
-      "description": "消耗45点生命，在8格内选定半径1.8格的区域，经0.4秒预警后造成55/75/95/115/135（+35%攻击力+14%自身已损生命值）点物理伤害，将敌人抓向中心并施加持续1.4秒的40%减速。"
+      "description": "消耗45点生命，在8格内选定半径1.8格的区域，经0.75秒预警后造成55/75/95/115/135（+35%攻击力+14%自身已损生命值）点物理伤害，将敌人抓向中心并施加持续1.4秒的40%减速。"
     },
     "ironhide": {
       "slot": 3,
@@ -280,17 +280,17 @@
             "durationMs": 140
           }
         },
-        "castWindup": 1,
-        "castRecovery": 3,
+        "castWindup": 7,
+        "castRecovery": 4,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 7,
           "activeTicks": 1,
-          "cancelableTicks": 3,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "rot",
@@ -306,12 +306,12 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 130,
+          "amount": 111,
           "duration": 60,
           "shieldType": "physical",
           "shieldMode": "timed",
           "stackPolicy": "replace",
-          "perRank": 25,
+          "perRank": 24,
           "scaling": {
             "ownerMaxHealth": 0.07
           }
@@ -327,7 +327,7 @@
       "input": "instant_buff",
       "name": "腐甲奔袭",
       "summary": "披覆硬化腐甲获得高额物理护盾，并在短时间内提升移动速度。",
-      "description": "获得130/155/180/205/230（+7%自身最大生命值）点物理护盾与15%加速，持续3秒。"
+      "description": "获得111/135/159/183/207（+7%自身最大生命值）点物理护盾与15%加速，持续3秒。"
     },
     "carrion": {
       "slot": 4,

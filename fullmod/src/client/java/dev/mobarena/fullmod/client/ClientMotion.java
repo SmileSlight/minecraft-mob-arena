@@ -271,6 +271,7 @@ public final class ClientMotion {
         var client = Minecraft.getInstance();
         return client.player == null ? Vec3.ZERO : visualOffset(client.player.getId());
     }
+    static void untrack(int actor) { REMOTE.remove(actor); }
     public static void clear() {
         if (local != null) PlayerActions.rejectMobility(local.sequence);
         local = null; REMOTE.clear(); correction = Vec3.ZERO; correctionStart = 0; completedSequence = 0;

@@ -3,7 +3,9 @@ package dev.mobarena.fullmod.server;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.data.FrameProfile;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -56,6 +58,17 @@ public final class CombatSounds {
         JsonObject options = cue != null && cue.isJsonObject() ? cue.getAsJsonObject() : obj(hero, "sounds");
         float volume = (float) Math.clamp(num(options, "volume", phase.equals("windup") ? .25 : .65), 0, 4);
         float pitch = (float) Math.clamp(num(options, "pitch", phase.equals("kill") ? 1.2 : 1), .1, 4);
-        owner.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
+        var room = MatchRooms.room(owner);
+        if (room == null || !room.active()) {
+            owner.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
+            return;
+        }
+        // Ordinary level broadcasts include the exact origin even for a caster hidden in brush.
+        double range = sound.getRange(volume);
+        var event = new ClientboundSoundPacket(Holder.direct(sound), SoundSource.PLAYERS, at.x, at.y, at.z,
+                volume, pitch, owner.level().getRandom().nextLong());
+        for (var viewer : owner.level().players())
+            if (viewer.distanceToSqr(at) < range * range && MatchVision.allowEffect(viewer, owner.getId(), at))
+                viewer.connection.send(event);
     }
 }

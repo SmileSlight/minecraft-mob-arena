@@ -38,7 +38,7 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         }
         public Entry(Progression build, float energy, List<Long> cooldowns) { this(build, energy, cooldowns, Map.of()); }
     }
-    private static final Codec<HeroProfile> CODEC = RecordCodecBuilder.create(i -> i.group(
+    static final Codec<HeroProfile> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("hero").forGetter(HeroProfile::hero),
             Codec.unboundedMap(Codec.STRING, Entry.CODEC).fieldOf("heroes").forGetter(HeroProfile::entries),
             ItemStack.OPTIONAL_CODEC.listOf(0, 9).fieldOf("escrow").forGetter(HeroProfile::escrow),

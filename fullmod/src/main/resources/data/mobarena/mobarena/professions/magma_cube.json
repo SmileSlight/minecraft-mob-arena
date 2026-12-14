@@ -28,11 +28,11 @@
     "move_speed": 0.097059
   },
   "growth": {
-    "health": 45.22,
-    "attack_damage": 4.2,
-    "ability_power": 5.6,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 53,
+    "attack_damage": 3.5,
+    "ability_power": 3.6,
+    "armor": 1.9,
+    "magic_resist": 1.45
   },
   "resource": {
     "type": "energy",
@@ -172,7 +172,7 @@
       },
       "name": "玄武重砸",
       "summary": "瞬发向前砸出熔岩震波，命中每个敌人都将引发同范围二次余震。",
-      "description": "无需蓄力立即向前重砸，在椭圆区域内造成物理伤害、击退并眩晕灼烧目标；每命中一名敌人，都会以该敌人为中心再次爆发一道相同范围的熔岩冲击波。",
+      "description": "向前重砸，每道震波造成52/67/82/97/112（+45%攻击力）点物理伤害并击退敌人。灼烧中的敌人还会眩晕0.65秒。命中后，敌人脚下会在0.5至1秒后再爆发一道同范围震波。",
       "cooldown": 6,
       "cost": 8,
       "interval": 20,
@@ -194,8 +194,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 64,
-          "perRank": 18,
+          "amount": 52,
+          "perRank": 15,
           "adRatio": 0.45,
           "apRatio": 0
         },
@@ -328,7 +328,7 @@
       },
       "name": "赤流喷涌",
       "summary": "消耗部分生命向前喷射炽热熔流，减速并引燃路径上的敌人。",
-      "description": "消耗45点生命与10点能量，向前喷出7×1.8格的直线熔流，造成48/63/78/93/108（+32%法术强度）点魔法伤害，并施加持续2.5秒的45%减速与复合引燃。",
+      "description": "消耗45点生命与10点能量，向前喷出7×1.8格的直线熔流，造成55/72/89/106/123（+32%法术强度）点魔法伤害，并施加持续2.5秒的45%减速与复合引燃。",
       "cooldown": 8,
       "cost": 10,
       "interval": 20,
@@ -337,8 +337,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 48,
-          "perRank": 15,
+          "amount": 55,
+          "perRank": 17,
           "adRatio": 0,
           "apRatio": 0.32
         },

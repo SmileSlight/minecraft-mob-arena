@@ -31,11 +31,11 @@
         "move_speed": 0.098529
       },
       "growth": {
-        "health": 29.75,
-        "attack_damage": 4.48,
+        "health": 32,
+        "attack_damage": 4.5,
         "attack_speed": 0.025,
-        "armor": 0.85,
-        "magic_resist": 0.65
+        "armor": 1.1,
+        "magic_resist": 0.9
       },
       "resource": {
         "type": "energy",
@@ -167,8 +167,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 56,
-              "perRank": 18,
+              "amount": 50,
+              "perRank": 16,
               "adRatio": 0.42,
               "apRatio": 0
             },
@@ -231,7 +231,7 @@
           },
           "name": "回旋骨镖",
           "summary": "掷出穿透折返的骨镖，去程与回程均造成伤害，回程命中额外减速敌人。",
-          "description": "掷出射程8格的回旋骨镖（碰墙提前折返），去程与回程各造成56/74/92/110/128（+42%攻击力）点物理伤害（每程可多穿透1名敌人，后续伤害保留75%）；回程命中额外施加持续1.2秒的40%减速。"
+          "description": "掷出射程8格的回旋骨镖（碰墙提前折返），去程与回程各造成50/66/82/98/114（+42%攻击力）点物理伤害（每程可多穿透1名敌人，后续伤害保留75%）；回程命中额外施加持续1.2秒的40%减速。"
         },
         "shove": {
           "slot": 2,
@@ -282,8 +282,8 @@
             }
           ],
           "name": "反弦格挡",
-          "summary": "架弓抵挡下一次伤害并立即回射近处攻击者，反击命中可返还本技能冷却。",
-          "description": "进入1.25秒架弓姿态，完整抵挡下一次物理、魔法或真实伤害。成功格挡后若攻击者在8格内，立即回射一箭造成52/70/88/106/124（+35%攻击力）点物理伤害，命中后返还本技能35%的剩余冷却时间。"
+          "summary": "架弓抵挡下一次伤害并立即回射攻击者，反击命中可返还本技能冷却。",
+          "description": "进入1.25秒架弓姿态，完整抵挡下一次物理、魔法或真实伤害。成功格挡后若攻击者在12格内，立即回射一箭造成52/70/88/106/124（+35%攻击力）点物理伤害，命中后返还本技能35%的剩余冷却时间。"
         },
         "draw": {
           "slot": 3,
@@ -373,8 +373,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 130,
-              "perRank": 40,
+              "amount": 115,
+              "perRank": 34,
               "adRatio": 0.65,
               "apRatio": 0
             },
@@ -388,11 +388,9 @@
           ],
           "input": "aimed",
           "area": {
-            "shape": "ring",
+            "shape": "sphere",
             "anchor": "ground",
-            "radius": 3.4,
-            "innerRadius": 2,
-            "centerRadius": 0.65,
+            "radius": 4.2,
             "range": 12,
             "delay": 12,
             "duration": 13,
@@ -401,8 +399,8 @@
             "outline": "#C5C7C4"
           },
           "name": "森白骨牢",
-          "summary": "在目标区域唤起环形骨墙与中央骨柱，伤害并禁锢命中的敌人。",
-          "description": "在12格内选定落点，经0.6秒预警后升起森白骨桩：距中心2至3.4格的外环与半径0.65格的中央骨柱均会刺穿敌人，造成130/170/210/250/290（+65%攻击力）点物理伤害与1秒禁锢。"
+          "summary": "在目标区域唤起森白骨牢与中央骨柱，伤害并禁锢命中的敌人。",
+          "description": "在12格内选定半径4.2格的区域，经0.6秒预警后升起森白骨桩与中央脊骨石碑，刺穿区域内所有敌人，造成115/149/183/217/251（+65%攻击力）点物理伤害与1秒禁锢。"
         },
         "draw_impact": {
           "slot": 0,
@@ -474,7 +472,7 @@
           "condition": {
             "type": "distance_at_most",
             "subject": "target",
-            "value": 8
+            "value": 12
           },
           "effects": [
             {
@@ -495,7 +493,7 @@
           ],
           "name": "反弦格挡 · 回射",
           "summary": "成功抵挡伤害后回射攻击者，命中返还架弓冷却。",
-          "description": "成功抵挡伤害后反击8格内的攻击者，造成52/70/88/106/124（+35%攻击力）点物理伤害；命中后返还「反弦格挡」35%剩余冷却，数值随该技能阶数成长。",
+          "description": "成功抵挡伤害后反击12格内的攻击者，造成52/70/88/106/124（+35%攻击力）点物理伤害；命中后返还「反弦格挡」35%剩余冷却，数值随该技能阶数成长。",
           "presentation": {
             "frameProfile": {
               "windupTicks": 0,
@@ -659,11 +657,11 @@
         "move_speed": 0.098529
       },
       "growth": {
-        "health": 46.65,
-        "attack_damage": 3.08,
+        "health": 50,
+        "attack_damage": 3.6,
         "attack_speed": 0.0115,
-        "armor": 2.1,
-        "magic_resist": 0.775,
+        "armor": 2.0,
+        "magic_resist": 1.25,
         "health_regen": 0.028
       },
       "resource": {
@@ -790,8 +788,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 64,
-              "perRank": 22,
+              "amount": 70,
+              "perRank": 23,
               "adRatio": 0.55,
               "apRatio": 0
             },
@@ -819,7 +817,7 @@
           },
           "name": "破障尸噬",
           "summary": "凶猛撕咬近身敌人造成减速与破甲，并可一口咬碎前方的敌方临时掩体。",
-          "description": "撕咬周围2.4格内的敌人，造成64/86/108/130/152（+55%攻击力）点物理伤害、持续1秒的25%减速，并削减14点护甲（持续3秒）；同时直接拆毁前方4格内瞄准的敌方临时掩体。"
+          "description": "撕咬周围2.4格内的敌人，造成70/93/116/139/162（+55%攻击力）点物理伤害、持续1秒的25%减速，并削减14点护甲（持续3秒）；同时直接拆毁前方4格内瞄准的敌方临时掩体。"
         },
         "rend": {
           "slot": 2,
@@ -837,7 +835,7 @@
             "castRecovery": 7,
             "castAim": "accept",
             "frameProfile": {
-              "windupTicks": 8,
+              "windupTicks": 15,
               "activeTicks": 2,
               "cancelableTicks": 5,
               "bufferTicks": 3,
@@ -891,13 +889,13 @@
             "anchor": "ground",
             "radius": 1.8,
             "range": 8,
-            "delay": 8,
-            "duration": 9,
+            "delay": 15,
+            "duration": 16,
             "outline": "#B81E24"
           },
           "name": "掘墓鬼爪",
           "summary": "消耗生命唤出破土尸爪，将区域内敌人抓向中心并减速，自身越残伤害越高。",
-          "description": "消耗45点生命，在8格内选定半径1.8格的区域，经0.4秒预警后造成55/75/95/115/135（+35%攻击力+14%自身已损生命值）点物理伤害，将敌人抓向中心并施加持续1.4秒的40%减速。"
+          "description": "消耗45点生命，在8格内选定半径1.8格的区域，经0.75秒预警后造成55/75/95/115/135（+35%攻击力+14%自身已损生命值）点物理伤害，将敌人抓向中心并施加持续1.4秒的40%减速。"
         },
         "ironhide": {
           "slot": 3,
@@ -911,17 +909,17 @@
                 "durationMs": 140
               }
             },
-            "castWindup": 1,
-            "castRecovery": 3,
+            "castWindup": 7,
+            "castRecovery": 4,
             "castAim": "accept",
             "frameProfile": {
-              "windupTicks": 0,
+              "windupTicks": 7,
               "activeTicks": 1,
-              "cancelableTicks": 3,
+              "cancelableTicks": 4,
               "bufferTicks": 3,
-              "windupMoveSpeedMult": 1.0,
-              "interruptibleBy": "NONE",
-              "interruptCooldownTicks": 0,
+              "windupMoveSpeedMult": 0.75,
+              "interruptibleBy": "STANDARD",
+              "interruptCooldownTicks": 40,
               "earlyDash": false,
               "feedbackTier": "utility",
               "soundFamily": "rot",
@@ -937,12 +935,12 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 130,
+              "amount": 111,
               "duration": 60,
               "shieldType": "physical",
               "shieldMode": "timed",
               "stackPolicy": "replace",
-              "perRank": 25,
+              "perRank": 24,
               "scaling": {
                 "ownerMaxHealth": 0.07
               }
@@ -958,7 +956,7 @@
           "input": "instant_buff",
           "name": "腐甲奔袭",
           "summary": "披覆硬化腐甲获得高额物理护盾，并在短时间内提升移动速度。",
-          "description": "获得130/155/180/205/230（+7%自身最大生命值）点物理护盾与15%加速，持续3秒。"
+          "description": "获得111/135/159/183/207（+7%自身最大生命值）点物理护盾与15%加速，持续3秒。"
         },
         "carrion": {
           "slot": 4,
@@ -1259,11 +1257,11 @@
         "move_speed": 0.1
       },
       "growth": {
-        "health": 33.32,
-        "attack_damage": 2.66,
-        "ability_power": 9.1,
-        "armor": 1.1,
-        "magic_resist": 0.9
+        "health": 51,
+        "attack_damage": 3.0,
+        "ability_power": 5.0,
+        "armor": 1.85,
+        "magic_resist": 1.4
       },
       "resource": {
         "type": "rage",
@@ -1385,8 +1383,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 68,
-              "perRank": 20,
+              "amount": 73,
+              "perRank": 22,
               "adRatio": 0,
               "apRatio": 0.4
             },
@@ -1419,7 +1417,7 @@
           },
           "name": "蓄势火药",
           "summary": "蓄力提升爆炸威力与半径，引爆周围火药伤害并减速敌人。",
-          "description": "蓄力至多2秒，将伤害与爆炸范围由1倍扩大至1.8倍（基础半径2.1格），经0.4秒预警后造成68/88/108/128/148（+40%法术强度）点魔法伤害与40%减速，持续1秒。蓄满自动引爆；蓄力期间按 Esc 或普攻会熄灭引信并直接进入冷却。",
+          "description": "蓄力至多2秒，将伤害与爆炸范围由1倍扩大至1.8倍（基础半径2.1格），经0.4秒预警后造成73/95/117/139/161（+40%法术强度）点魔法伤害与40%减速，持续1秒。蓄满自动引爆；蓄力期间按 Esc 或普攻会熄灭引信并直接进入冷却。",
           "sounds": {
             "windup": "",
             "release": ""
@@ -1530,12 +1528,12 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 110,
+              "amount": 105,
               "duration": 60,
               "shieldType": "universal",
               "shieldMode": "timed",
               "stackPolicy": "replace",
-              "perRank": 25,
+              "perRank": 24,
               "apRatio": 0.28
             },
             {
@@ -1553,7 +1551,7 @@
           "input": "instant_buff",
           "name": "增压气壳",
           "summary": "撑起气壳获得护盾；高火药时施放可激活高压引信。",
-          "description": "获得110/135/160/185/210（+28%法术强度）点白盾，持续3秒。若施放前火药不低于85点，额外激活持续5秒的「高压引信」。",
+          "description": "获得105/129/153/177/201（+28%法术强度）点白盾，持续3秒。若施放前火药不低于85点，额外激活持续5秒的「高压引信」。",
           "sounds": {
             "windup": "",
             "release": ""
@@ -1865,7 +1863,7 @@
         "amethyst_dragon"
       ],
       "stats": {
-        "health": 1320,
+        "health": 1120,
         "attack_damage": 57.4,
         "ability_power": 84,
         "armor": 36,
@@ -1886,11 +1884,11 @@
         "move_speed": 0.1
       },
       "growth": {
-        "health": 36.89,
-        "attack_damage": 3.36,
-        "ability_power": 11.2,
-        "armor": 1,
-        "magic_resist": 1.2,
+        "health": 45,
+        "attack_damage": 3.2,
+        "ability_power": 5.4,
+        "armor": 1.55,
+        "magic_resist": 1.4,
         "mana": 2
       },
       "resource": {
@@ -2005,7 +2003,7 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 38,
+              "amount": 34,
               "perRank": 10,
               "adRatio": 0,
               "apRatio": 0.18
@@ -2047,7 +2045,7 @@
           },
           "name": "终界龙息",
           "summary": "盘旋形态：向前方扇形持续喷吐龙息，造成多段伤害、减速并留下裂晶。",
-          "description": "向前方11格、50°扇形持续喷吐龙息2秒，0.2秒预警后每0.5秒造成38/48/58/68/78（+18%法术强度）点魔法伤害与20%减速，并施加持续3秒的「裂晶」。",
+          "description": "向前方11格、50°扇形持续喷吐龙息2秒，0.2秒预警后每0.5秒造成34/44/54/64/74（+18%法术强度）点魔法伤害与20%减速，并施加持续3秒的「裂晶」。",
           "sounds": {
             "windup": "",
             "release": ""
@@ -2093,8 +2091,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 108,
-              "perRank": 24,
+              "amount": 115,
+              "perRank": 26,
               "adRatio": 0.65,
               "apRatio": 0
             },
@@ -2126,7 +2124,7 @@
           },
           "name": "裂晶噬咬",
           "summary": "栖落形态：凶猛撕咬前方扇形敌人，命中带有裂晶的目标时削减其魔抗。",
-          "description": "重咬前方长4格的扇形区域，造成108/132/156/180/204（+65%攻击力）点物理伤害；若目标带有「裂晶」，额外削减其18点魔抗，持续3秒。",
+          "description": "重咬前方长4格的扇形区域，造成115/141/167/193/219（+65%攻击力）点物理伤害；若目标带有「裂晶」，额外削减其18点魔抗，持续3秒。",
           "sounds": {
             "windup": "",
             "release": ""
@@ -2358,10 +2356,10 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 82,
-              "perRank": 26,
+              "amount": 60,
+              "perRank": 19,
               "adRatio": 0,
-              "apRatio": 0.45
+              "apRatio": 0.32
             },
             {
               "type": "buff",
@@ -2397,7 +2395,7 @@
           },
           "name": "终末裂界",
           "summary": "短暂免控并在地面撕开长条虚空裂隙，持续灼烧敌人并施加易伤。",
-          "description": "施放时获得0.45秒免疫控制，在13格内撕开一道长13格、宽1.4格的终界裂隙。经0.5秒预警后裂隙存续2秒，每0.5秒造成82/108/134/160/186（+45%法术强度）点魔法伤害并施加15%易伤。",
+          "description": "施放时获得0.45秒免疫控制，在13格内撕开一道长13格、宽1.4格的终界裂隙。经0.5秒预警后裂隙存续2秒，每0.5秒造成60/79/98/117/136（+32%法术强度）点魔法伤害并施加15%易伤。",
           "sounds": {
             "windup": "",
             "release": ""
@@ -2593,7 +2591,7 @@
         "wither"
       ],
       "stats": {
-        "health": 1240,
+        "health": 970,
         "attack_damage": 53.2,
         "ability_power": 77,
         "armor": 34,
@@ -2614,11 +2612,11 @@
         "move_speed": 0.098529
       },
       "growth": {
-        "health": 35.7,
-        "attack_damage": 2.52,
-        "ability_power": 10.5,
-        "armor": 1.15,
-        "magic_resist": 1.35,
+        "health": 40,
+        "attack_damage": 2.7,
+        "ability_power": 5.0,
+        "armor": 1.45,
+        "magic_resist": 1.4,
         "attack_speed": 0.02
       },
       "resource": {
@@ -2732,8 +2730,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 72,
-              "perRank": 22,
+              "amount": 66,
+              "perRank": 20,
               "adRatio": 0,
               "apRatio": 0.45
             },
@@ -2778,7 +2776,7 @@
           },
           "name": "凋亡黑颅",
           "summary": "发射窄长穿透黑颅伤害敌人并施加凋零；大招合唱期间升级为三首会聚齐射。",
-          "description": "发射射程14格、直径0.56格的穿透黑颅，造成72/94/116/138/160（+45%法术强度）点魔法伤害并施加3秒「凋零」（可额外穿透2名敌人，每次穿透保留70%伤害）。「三首葬魂曲」期间替换为「三首齐射」。"
+          "description": "发射射程14格、直径0.56格的穿透黑颅，造成66/86/106/126/146（+45%法术强度）点魔法伤害并施加3秒「凋零」（可额外穿透2名敌人，每次穿透保留70%伤害）。「三首葬魂曲」期间替换为「三首齐射」。"
         },
         "chorus_skull": {
           "slot": 1,
@@ -2819,9 +2817,9 @@
               "type": "chain_damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 72,
-              "perRank": 22,
-              "apRatio": 0.45,
+              "amount": 48,
+              "perRank": 15,
+              "apRatio": 0.28,
               "chainBuffs": [
                 {
                   "key": "wither",
@@ -2856,7 +2854,7 @@
           },
           "name": "三首齐射",
           "summary": "三颗头颅同时发射魂颅，在指定落点交汇并在敌群间连锁弹射。",
-          "description": "三颗头颅同时射出直径0.56格的魂颅，在14格内的选定落点会聚；每颗魂颅命中后可在至多3名敌人间连锁，造成72/94/116/138/160（+45%法术强度）点魔法伤害并施加3秒「凋零」。"
+          "description": "三颗头颅同时射出直径0.56格的魂颅，在14格内的选定落点会聚；每颗魂颅命中后可在至多3名敌人间连锁，造成48/63/78/93/108（+28%法术强度）点魔法伤害并施加3秒「凋零」。"
         },
         "brand": {
           "slot": 2,
@@ -3221,7 +3219,7 @@
         "elder_guardian"
       ],
       "stats": {
-        "health": 1280,
+        "health": 1090,
         "attack_damage": 47.6,
         "ability_power": 56,
         "armor": 40,
@@ -3242,10 +3240,10 @@
         "move_speed": 0.097059
       },
       "growth": {
-        "health": 40.46,
-        "attack_damage": 1.82,
-        "ability_power": 7.7,
-        "armor": 1.6,
+        "health": 47,
+        "attack_damage": 2.1,
+        "ability_power": 4.2,
+        "armor": 1.75,
         "magic_resist": 1.45,
         "mana": 2,
         "attack_speed": 0.017
@@ -3380,10 +3378,10 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 65,
-              "perRank": 20,
+              "amount": 39,
+              "perRank": 12,
               "adRatio": 0,
-              "apRatio": 0.42
+              "apRatio": 0.25
             },
             {
               "type": "buff",
@@ -3422,7 +3420,7 @@
           },
           "name": "深渊死光",
           "summary": "向前方发射穿透死光，持续造成多轮伤害、缴械并降低沿途敌人攻速。",
-          "description": "向前方12格、宽2格的直线引导穿透死光2秒，0.5秒预警后每0.5秒结算一轮，对沿途所有敌人造成65/85/105/125/145（+42%法术强度）点魔法伤害、0.9秒缴械，并使其攻速降低30%。",
+          "description": "向前方12格、宽2格的直线引导穿透死光2秒，0.5秒预警后每0.5秒结算一轮，对沿途所有敌人造成39/51/63/75/87（+25%法术强度）点魔法伤害、0.9秒缴械，并使其攻速降低30%。",
           "sounds": {
             "windup": "",
             "release": ""
@@ -3648,8 +3646,8 @@
             {
               "type": "heal",
               "target": "ally",
-              "amount": 48,
-              "perRank": 14,
+              "amount": 54,
+              "perRank": 16,
               "apRatio": 0.22
             }
           ],
@@ -3667,7 +3665,7 @@
           },
           "name": "沧溟漩眼",
           "summary": "召唤深海巨漩，分轮将敌人拉向中心造成伤害与恐惧，同时持续治疗阵内友军。",
-          "description": "在13格内展开半径4格、持续2.55秒的深海漩涡，每秒结算一轮：将阵内敌人拉向中心，造成34/46/58/70/82（+18%法术强度）点魔法伤害与1.4秒恐惧；每轮同时为阵内友军回复48/62/76/90/104（+22%法术强度）点生命。",
+          "description": "在13格内展开半径4格、持续2.55秒的深海漩涡，每秒结算一轮：将阵内敌人拉向中心，造成34/46/58/70/82（+18%法术强度）点魔法伤害与1.4秒恐惧；每轮同时为阵内友军回复54/70/86/102/118（+22%法术强度）点生命。",
           "sounds": {
             "windup": "",
             "release": ""
@@ -3797,7 +3795,7 @@
         "warden"
       ],
       "stats": {
-        "health": 1580,
+        "health": 1350,
         "attack_damage": 75.6,
         "ability_power": 56,
         "armor": 44,
@@ -3818,11 +3816,11 @@
         "move_speed": 0.095588
       },
       "growth": {
-        "health": 46.41,
-        "attack_damage": 4.48,
-        "ability_power": 7.7,
-        "armor": 1.45,
-        "magic_resist": 1.3
+        "health": 52,
+        "attack_damage": 3.4,
+        "ability_power": 3.5,
+        "armor": 2.0,
+        "magic_resist": 1.65
       },
       "resource": {
         "type": "energy",
@@ -3961,7 +3959,7 @@
           },
           "name": "撼地盲叩",
           "summary": "猛击地面震荡周围敌人，叠加一层声纹并造成短暂沉默。",
-          "description": "重叩地面震荡周围3.2格内的敌人，造成75/96/117/138/159（+48%攻击力）点物理伤害，叠加1层「声纹」并施加0.75秒沉默。",
+          "description": "重叩地面震荡周围3.2格内的敌人，造成70/90/110/130/150（+48%攻击力）点物理伤害，叠加1层「声纹」并施加0.75秒沉默。",
           "trigger": "cast",
           "cooldown": 5,
           "cost": 8,
@@ -3970,8 +3968,8 @@
             {
               "type": "damage",
               "target": "enemy",
-              "amount": 75,
-              "perRank": 21,
+              "amount": 70,
+              "perRank": 20,
               "adRatio": 0.48,
               "apRatio": 0,
               "key": "physical"
@@ -4202,7 +4200,7 @@
           },
           "name": "贯岩灭世音爆",
           "summary": "朝满层声纹猎物蓄力聚音，轰出无视地形墙体的锥形真实伤害音爆并造成长时间恐惧。",
-          "description": "锁定带有3层「声纹」的目标方向高韧性蓄音1.5秒（仅硬控可打断），随后朝前方12格、55°锥形区域轰出贯穿岩壁的毁灭音爆，消耗命中敌人的「声纹」，造成185/235/285/335/385（+55%法术强度）点真实伤害与1.6秒恐惧。",
+          "description": "锁定带有3层「声纹」的目标方向高韧性蓄音1.5秒（仅硬控可打断），随后朝前方12格、55°锥形区域轰出贯穿岩壁的毁灭音爆，消耗命中敌人的「声纹」，造成165/210/255/300/345（+40%法术强度）点真实伤害与1.6秒恐惧。",
           "trigger": "cast",
           "cooldown": 18,
           "cost": 20,
@@ -4211,10 +4209,10 @@
             {
               "type": "damage",
               "target": "enemy",
-              "amount": 185,
-              "perRank": 50,
+              "amount": 165,
+              "perRank": 45,
               "adRatio": 0,
-              "apRatio": 0.55,
+              "apRatio": 0.4,
               "key": "true"
             },
             {
@@ -4397,11 +4395,11 @@
         "move_speed": 0.098529
       },
       "growth": {
-        "health": 29.75,
-        "attack_damage": 4.2,
-        "ability_power": 5.6,
-        "armor": 0.85,
-        "magic_resist": 0.8,
+        "health": 31,
+        "attack_damage": 4.0,
+        "ability_power": 2.8,
+        "armor": 1.0,
+        "magic_resist": 0.9,
         "attack_speed": 0.027
       },
       "resource": {
@@ -4547,7 +4545,7 @@
           },
           "name": "穿云寒矢",
           "summary": "射出可穿透多名敌人的寒箭；命中疾跑中的敌人追加伤害与残废。",
-          "description": "射出直径0.9格的凛冽寒箭，至多贯穿3名敌人，造成64/82/100/118/136（+48%攻击力）点物理伤害，同时施加30%减速与20%攻速减缓（持续1.5秒）。若目标正在疾跑，额外追加38/48/58/68/78点魔法伤害与持续1.3秒的25%残废。",
+          "description": "射出直径0.9格的凛冽寒箭，至多贯穿3名敌人，造成60/77/94/111/128（+48%攻击力）点物理伤害，同时施加30%减速与20%攻速减缓（持续1.5秒）。若目标正在疾跑，额外追加44/56/68/80/92点魔法伤害与持续1.3秒的25%残废。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 6.5,
@@ -4557,8 +4555,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 64,
-              "perRank": 18,
+              "amount": 60,
+              "perRank": 17,
               "adRatio": 0.48,
               "apRatio": 0
             },
@@ -4566,8 +4564,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 38,
-              "perRank": 10,
+              "amount": 44,
+              "perRank": 12,
               "adRatio": 0,
               "apRatio": 0,
               "condition": {
@@ -5056,11 +5054,11 @@
         "move_speed": 0.101471
       },
       "growth": {
-        "health": 38.08,
-        "attack_damage": 4.9,
-        "ability_power": 4.2,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 46,
+        "attack_damage": 4.5,
+        "ability_power": 0.0,
+        "armor": 1.65,
+        "magic_resist": 1.35
       },
       "resource": {
         "type": "energy",
@@ -5191,7 +5189,7 @@
           },
           "name": "残月炭斩",
           "summary": "消耗少许生命挥出环形剑气削减护甲，自身已损生命越多伤害越高。",
-          "description": "消耗35点生命，挥出内半径1.5格、外半径3.5格的环带剑气，造成72/92/112/132/152（+55%攻击力+12%自身已损生命值）点物理伤害，并削减目标16点护甲，持续3秒。",
+          "description": "消耗35点生命，挥出内半径1.5格、外半径3.5格的环带剑气，造成76/98/120/142/164（+55%攻击力+12%自身已损生命值）点物理伤害，并削减目标16点护甲，持续3秒。",
           "trigger": "cast",
           "input": "instant_area",
           "cooldown": 5,
@@ -5201,8 +5199,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 72,
-              "perRank": 20,
+              "amount": 76,
+              "perRank": 22,
               "adRatio": 0.55,
               "apRatio": 0,
               "scaling": {
@@ -5333,7 +5331,7 @@
           },
           "name": "烬锋突刺",
           "summary": "向前突刺横扫敌人，并在短时间内提升自身造成的所有伤害。",
-          "description": "向前突进4.2格并挥剑横扫，造成50/66/82/98/114（+35%攻击力）点物理伤害，随后获得持续2秒的15%增伤。",
+          "description": "向前突进4.2格并挥剑横扫，造成55/72/89/106/123（+35%攻击力）点物理伤害，随后获得持续2秒的15%增伤。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 8.5,
@@ -5343,8 +5341,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 50,
-              "perRank": 16,
+              "amount": 55,
+              "perRank": 17,
               "adRatio": 0.35,
               "apRatio": 0
             },
@@ -5679,11 +5677,11 @@
         "move_speed": 0.098529
       },
       "growth": {
-        "health": 38.08,
-        "attack_damage": 4.2,
-        "ability_power": 6.3,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 43,
+        "attack_damage": 3.0,
+        "ability_power": 4.6,
+        "armor": 1.55,
+        "magic_resist": 1.35
       },
       "resource": {
         "type": "mana",
@@ -5887,7 +5885,7 @@
             "castAim": "accept",
             "frameProfile": {
               "windupTicks": 1,
-              "activeTicks": 6,
+              "activeTicks": 9,
               "cancelableTicks": 4,
               "bufferTicks": 3,
               "windupMoveSpeedMult": 1,
@@ -5901,8 +5899,8 @@
             }
           },
           "name": "激流破浪",
-          "summary": "向前突进并减速擦碰的敌人；从水中或潮汐区起跳时跃得更远并获得加速。",
-          "description": "向前突进4格，使沿途擦碰的敌人减速20%，持续0.8秒。若从水中或己方潮汐区起跳，突进距离延长至7格，并在落地后获得20%加速，持续1.2秒。",
+          "summary": "携旋转激流向前突进，遇敌或障碍停下并减速敌人；从水中或潮汐区起跳时跃得更远并获得加速。",
+          "description": "携旋转水流向前突进6格（遇到敌人或障碍物时停下），使触碰的敌人减速20%，持续0.8秒。若从水中或己方潮汐区起跳，突进距离延长至10.5格，并在落地后获得20%加速，持续1.2秒。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 8,
@@ -5938,19 +5936,20 @@
           ],
           "movementRangeScale": 1,
           "travel": {
-            "distance": 4,
-            "waterDistance": 7,
+            "distance": 6,
+            "waterDistance": 10.5,
             "waterAreaSkill": "drowned_tide_v6",
-            "ticks": 6,
-            "arc": 0.2,
-            "impact": "field"
+            "ticks": 9,
+            "arc": 0.12,
+            "impact": "field",
+            "stopOnEnemy": true
           },
           "area": {
             "shape": "sphere",
             "anchor": "follow",
             "radius": 1.5,
             "delay": 0,
-            "duration": 7,
+            "duration": 10,
             "every": 1,
             "hit": "once",
             "outline": "#70D4CE"
@@ -5993,7 +5992,7 @@
           },
           "name": "返潮圣盾",
           "summary": "震退周围敌人并铺开潮汐区，为自身与友军净化软控、回复生命并赋予友军免控黑盾。",
-          "description": "震退周围3.8格内的敌人并留下半径扩大一倍（5格）、持续4秒的大范围潮汐区。同时净化自身与范围内友军的软控制，回复45/60/75/90/105（+22%法术强度）点生命，并为友军施加130点免控黑盾，持续3秒。",
+          "description": "震退周围3.8格内的敌人并留下半径扩大一倍（5格）、持续4秒的大范围潮汐区。同时净化自身与范围内友军的软控制，回复56/73/90/107/124（+22%法术强度）点生命，并为友军施加130点免控黑盾，持续3秒。",
           "trigger": "cast",
           "input": "instant_area",
           "cooldown": 11,
@@ -6019,15 +6018,15 @@
             {
               "type": "heal",
               "target": "self",
-              "amount": 45,
-              "perRank": 15,
+              "amount": 56,
+              "perRank": 17,
               "apRatio": 0.22
             },
             {
               "type": "heal",
               "target": "ally",
-              "amount": 45,
-              "perRank": 15,
+              "amount": 56,
+              "perRank": 17,
               "apRatio": 0.22
             },
             {
@@ -6090,7 +6089,7 @@
           },
           "name": "召雷三叉戟",
           "summary": "高举三叉戟持续引导天雷，在多名敌人之间弹射伤害并造成减速。",
-          "description": "引导3秒，每0.75秒唤下一道连锁闪电，在至多3名敌人之间弹射，每轮造成78/100/122/144/166（+45%法术强度）点魔法伤害与35%减速，持续1.5秒。",
+          "description": "引导3秒，每0.75秒唤下一道连锁闪电，在至多3名敌人之间弹射，每轮造成58/76/94/112/130（+32%法术强度）点魔法伤害与35%减速，持续1.5秒。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 19,
@@ -6101,9 +6100,9 @@
               "type": "chain_damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 78,
-              "perRank": 22,
-              "apRatio": 0.45,
+              "amount": 58,
+              "perRank": 18,
+              "apRatio": 0.32,
               "chainBuffs": [
                 {
                   "key": "slow",
@@ -6305,11 +6304,11 @@
         "move_speed": 0.101471
       },
       "growth": {
-        "health": 39.27,
-        "attack_damage": 4.2,
-        "ability_power": 4.2,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 47,
+        "attack_damage": 4.1,
+        "ability_power": 0.0,
+        "armor": 1.7,
+        "magic_resist": 1.3
       },
       "resource": {
         "type": "energy",
@@ -6426,7 +6425,7 @@
           },
           "name": "讨债重斩",
           "summary": "挥舞金剑横扫前方扇形，命中自己标记的仇敌时追加高额伤害并削减护甲。",
-          "description": "横扫前方3.6格、80°扇形区域，造成65/86/107/128/149（+52%攻击力）点物理伤害；命中带有自己「金剑寻仇」的目标时，额外造成55/72/89/106/123点物理伤害并削减16点护甲，持续2.5秒。",
+          "description": "横扫前方3.6格、80°扇形区域，造成60/80/100/120/140（+52%攻击力）点物理伤害；命中带有自己「金剑寻仇」的目标时，额外造成65/85/105/125/145点物理伤害并削减16点护甲，持续2.5秒。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 5,
@@ -6436,8 +6435,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 55,
-              "perRank": 17,
+              "amount": 65,
+              "perRank": 20,
               "adRatio": 0,
               "apRatio": 0,
               "condition": {
@@ -6464,8 +6463,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 65,
-              "perRank": 21,
+              "amount": 60,
+              "perRank": 20,
               "adRatio": 0.52,
               "apRatio": 0
             }
@@ -6967,11 +6966,11 @@
         "move_speed": 0.102941
       },
       "growth": {
-        "health": 33.32,
-        "attack_damage": 4.2,
-        "ability_power": 4.9,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 38,
+        "attack_damage": 4.3,
+        "ability_power": 0.0,
+        "armor": 1.35,
+        "magic_resist": 1.2
       },
       "resource": {
         "type": "energy",
@@ -7092,7 +7091,7 @@
           },
           "name": "掠影扑杀",
           "summary": "向前猛扑撕咬落点敌人，造成伤害并施加禁止位移的残废效果；场上存在假身时将同步扑向目标。",
-          "description": "向前猛扑3格，对落点2格内的敌人造成68/88/108/128/148（+48%攻击力）点物理伤害与持续1.2秒的30%残废（期间无法施放位移技能）。若场上有「金蝉蜕影」假身，假身会同步跃向目标区域造成伤害并施加残废（重复命中造成50%追加伤害）。",
+          "description": "向前猛扑3格，对落点2格内的敌人造成76/99/122/145/168（+48%攻击力）点物理伤害与持续1.2秒的30%残废（期间无法施放位移技能）。若场上有「金蝉蜕影」假身，假身会同步跃向目标区域造成伤害并施加残废（重复命中造成50%追加伤害）。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 6,
@@ -7103,8 +7102,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 68,
-              "perRank": 20,
+              "amount": 76,
+              "perRank": 23,
               "adRatio": 0.48,
               "apRatio": 0
             },
@@ -7572,7 +7571,7 @@
         "cave_spider"
       ],
       "stats": {
-        "health": 650,
+        "health": 715,
         "attack_damage": 59,
         "ability_power": 49,
         "armor": 24,
@@ -7593,11 +7592,11 @@
         "move_speed": 0.102941
       },
       "growth": {
-        "health": 30.94,
-        "attack_damage": 3.5,
-        "ability_power": 6.3,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 39,
+        "attack_damage": 3.8,
+        "ability_power": 4.6,
+        "armor": 1.45,
+        "magic_resist": 1.2
       },
       "resource": {
         "type": "energy",
@@ -7736,7 +7735,7 @@
           },
           "name": "淬毒噬咬",
           "summary": "向前方扇形撕咬敌人，根据目标已有的毒伤层数追加伤害，并再叠一层毒伤。",
-          "description": "向前方3.4格、75°扇形撕咬敌人，造成48/62/76/90/104（+35%攻击力）点物理伤害；目标每有1层毒伤，额外追加16/21/26/31/36（+6%法术强度）点魔法伤害（至多按4层计算）。随后再施加1层毒伤；若叠满4层，同样触发2秒破坏与3秒50%重伤。",
+          "description": "向前方3.4格、75°扇形撕咬敌人，造成57/74/91/108/125（+35%攻击力）点物理伤害；目标每有1层毒伤，额外追加16/21/26/31/36（+6%法术强度）点魔法伤害（至多按4层计算）。随后再施加1层毒伤；若叠满4层，同样触发2秒破坏与3秒50%重伤。",
           "trigger": "cast",
           "cooldown": 5,
           "cost": 8,
@@ -7745,8 +7744,8 @@
             {
               "type": "damage",
               "target": "enemy",
-              "amount": 48,
-              "perRank": 14,
+              "amount": 57,
+              "perRank": 17,
               "adRatio": 0.35,
               "apRatio": 0,
               "key": "physical"
@@ -8052,7 +8051,7 @@
           },
           "name": "蔓生毒脉",
           "summary": "向前释放推进的巨型毒网，持续伤害并刷新毒伤，对满毒敌人追加伤害与致盲。",
-          "description": "沿选定方向放出半径5格的毒网，在4秒内向前推进10格。毒网每0.8秒对范围内敌人造成42/56/70/84/98（+22%法术强度）点魔法伤害并刷新毒伤持续时间；对已叠满4层毒伤的目标额外造成45/60/75/90/105（+20%法术强度）点魔法伤害与0.6秒致盲。开启「织网掠影」站在该毒网上时同样获得50%加速。",
+          "description": "沿选定方向放出半径5格的毒网，在4秒内向前推进10格。毒网每0.8秒对范围内敌人造成42/56/70/84/98（+22%法术强度）点魔法伤害并刷新毒伤持续时间；对已叠满4层毒伤的目标额外造成30/41/52/63/74（+14%法术强度）点魔法伤害与0.6秒致盲。开启「织网掠影」站在该毒网上时同样获得50%加速。",
           "trigger": "cast",
           "cooldown": 18,
           "cost": 20,
@@ -8070,10 +8069,10 @@
             {
               "type": "damage",
               "target": "enemy",
-              "amount": 45,
-              "perRank": 15,
+              "amount": 30,
+              "perRank": 11,
               "adRatio": 0,
-              "apRatio": 0.2,
+              "apRatio": 0.14,
               "condition": {
                 "type": "buff",
                 "subject": "target",
@@ -8239,7 +8238,7 @@
         "silverfish"
       ],
       "stats": {
-        "health": 660,
+        "health": 775,
         "attack_damage": 61,
         "ability_power": 42,
         "armor": 28,
@@ -8260,11 +8259,11 @@
         "move_speed": 0.101471
       },
       "growth": {
-        "health": 33.32,
-        "attack_damage": 3.5,
-        "ability_power": 5.6,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 42,
+        "attack_damage": 3.2,
+        "ability_power": 3.4,
+        "armor": 1.55,
+        "magic_resist": 1.4
       },
       "resource": {
         "type": "energy",
@@ -8404,7 +8403,7 @@
           },
           "name": "蚀灵碎颚",
           "summary": "蓄力啃咬周围敌人并使其持续流失资源；贴墙或立于石面时追加魔法伤害。",
-          "description": "蓄力至多1.75秒（倍率1至1.7倍），啃咬周围2.4格内的敌人，造成54/72/90/108/126（+42%攻击力）点物理伤害并施加2.5秒资源流失；若自身贴墙或立于石质地表，额外追加28/36/44/52/60点魔法伤害。",
+          "description": "蓄力至多1.75秒（倍率1至1.7倍），啃咬周围2.4格内的敌人，造成47/63/79/95/111（+42%攻击力）点物理伤害并施加2.5秒资源流失；若自身贴墙或立于石质地表，额外追加38/49/60/71/82点魔法伤害。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 5.5,
@@ -8415,8 +8414,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 54,
-              "perRank": 18,
+              "amount": 47,
+              "perRank": 16,
               "adRatio": 0.42,
               "apRatio": 0
             },
@@ -8424,8 +8423,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 28,
-              "perRank": 8,
+              "amount": 38,
+              "perRank": 11,
               "adRatio": 0,
               "apRatio": 0,
               "condition": {
@@ -8787,7 +8786,7 @@
         "bee"
       ],
       "stats": {
-        "health": 640,
+        "health": 680,
         "attack_damage": 58,
         "ability_power": 56,
         "armor": 22,
@@ -8808,11 +8807,11 @@
         "move_speed": 0.101471
       },
       "growth": {
-        "health": 30.94,
-        "attack_damage": 3.5,
-        "ability_power": 7,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 35,
+        "attack_damage": 2.4,
+        "ability_power": 5.2,
+        "armor": 1.25,
+        "magic_resist": 1.1
       },
       "resource": {
         "type": "mana",
@@ -8936,7 +8935,7 @@
           },
           "name": "金粉甘霖",
           "summary": "向前方扇形播撒花粉，伤害并减速敌人，同时治疗范围内的友军。",
-          "description": "向前方7.5格、65°扇形区域播撒金粉，对敌人造成42/56/70/84/98（+32%法术强度）点魔法伤害与30%减速，持续1.2秒。同时为区域内的友军回复48/62/76/90/104（+28%法术强度）点生命。",
+          "description": "向前方7.5格、65°扇形区域播撒金粉，对敌人造成42/56/70/84/98（+32%法术强度）点魔法伤害与30%减速，持续1.2秒。同时为区域内的友军回复55/71/87/103/119（+28%法术强度）点生命。",
           "trigger": "cast",
           "cooldown": 6.5,
           "cost": 9,
@@ -8961,8 +8960,8 @@
             {
               "type": "heal",
               "target": "ally",
-              "amount": 48,
-              "perRank": 14,
+              "amount": 55,
+              "perRank": 16,
               "apRatio": 0.28
             }
           ],
@@ -9018,7 +9017,7 @@
           },
           "name": "振翅护佑",
           "summary": "向前轻盈突进并缓降，落地时为附近伤势最重的友军施加护盾。",
-          "description": "向前突进3.2格并缓降。落地时，为3格内生命百分比最低的一名友军提供50/66/82/98/114（+18%法术强度）点白盾，持续2秒。",
+          "description": "向前突进3.2格并缓降。落地时，为3格内生命百分比最低的一名友军提供62/82/102/122/142（+18%法术强度）点白盾，持续2秒。",
           "trigger": "cast",
           "cooldown": 8.5,
           "cost": 10,
@@ -9034,8 +9033,8 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 50,
-              "perRank": 16,
+              "amount": 62,
+              "perRank": 20,
               "apRatio": 0.18,
               "duration": 40,
               "shieldType": "universal",
@@ -9101,7 +9100,7 @@
           },
           "name": "芳林盛放",
           "summary": "绽放一片花圃，持续治疗阵内友军并减速踏入的敌人。",
-          "description": "在10格内绽放半径3.8格的花圃，持续4秒。花圃每0.5秒为阵内友军回复16/22/28/34/40（+10%法术强度）点生命，并使阵内敌人减速25%。",
+          "description": "在10格内绽放半径3.8格的花圃，持续4秒。花圃每0.5秒为阵内友军回复14/19/24/29/34（+10%法术强度）点生命，并使阵内敌人减速25%。",
           "trigger": "cast",
           "cooldown": 12,
           "cost": 15,
@@ -9110,8 +9109,8 @@
             {
               "type": "heal",
               "target": "ally",
-              "amount": 16,
-              "perRank": 6,
+              "amount": 14,
+              "perRank": 5,
               "apRatio": 0.1
             },
             {
@@ -9441,11 +9440,11 @@
         "move_speed": 0.097059
       },
       "growth": {
-        "health": 45.22,
-        "attack_damage": 4.2,
-        "ability_power": 5.6,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 53,
+        "attack_damage": 3.5,
+        "ability_power": 3.6,
+        "armor": 1.9,
+        "magic_resist": 1.45
       },
       "resource": {
         "type": "energy",
@@ -9585,7 +9584,7 @@
           },
           "name": "玄武重砸",
           "summary": "瞬发向前砸出熔岩震波，命中每个敌人都将引发同范围二次余震。",
-          "description": "无需蓄力立即向前重砸，在椭圆区域内造成物理伤害、击退并眩晕灼烧目标；每命中一名敌人，都会以该敌人为中心再次爆发一道相同范围的熔岩冲击波。",
+          "description": "向前重砸，每道震波造成52/67/82/97/112（+45%攻击力）点物理伤害并击退敌人。灼烧中的敌人还会眩晕0.65秒。命中后，敌人脚下会在0.5至1秒后再爆发一道同范围震波。",
           "cooldown": 6,
           "cost": 8,
           "interval": 20,
@@ -9607,8 +9606,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 64,
-              "perRank": 18,
+              "amount": 52,
+              "perRank": 15,
               "adRatio": 0.45,
               "apRatio": 0
             },
@@ -9741,7 +9740,7 @@
           },
           "name": "赤流喷涌",
           "summary": "消耗部分生命向前喷射炽热熔流，减速并引燃路径上的敌人。",
-          "description": "消耗45点生命与10点能量，向前喷出7×1.8格的直线熔流，造成48/63/78/93/108（+32%法术强度）点魔法伤害，并施加持续2.5秒的45%减速与复合引燃。",
+          "description": "消耗45点生命与10点能量，向前喷出7×1.8格的直线熔流，造成55/72/89/106/123（+32%法术强度）点魔法伤害，并施加持续2.5秒的45%减速与复合引燃。",
           "cooldown": 8,
           "cost": 10,
           "interval": 20,
@@ -9750,8 +9749,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 48,
-              "perRank": 15,
+              "amount": 55,
+              "perRank": 17,
               "adRatio": 0,
               "apRatio": 0.32
             },
@@ -10009,11 +10008,11 @@
         "move_speed": 0.098529
       },
       "growth": {
-        "health": 32.13,
-        "attack_damage": 3.5,
-        "ability_power": 7,
-        "armor": 0.85,
-        "magic_resist": 0.8,
+        "health": 33,
+        "attack_damage": 2.5,
+        "ability_power": 6.0,
+        "armor": 1.0,
+        "magic_resist": 1.05,
         "attack_speed": 0.018
       },
       "resource": {
@@ -10138,7 +10137,7 @@
           },
           "name": "炽焰三连",
           "summary": "消耗充能，沿直线连续喷射三道火浪，伤害并引燃沿途敌人。",
-          "description": "每6秒获得1次充能，随技能等级最多储存1/1/2/2/3次（满级解锁3层充能）。施放时升温18点，沿当前位置指向初始目标终点的9×1.5格直线连续喷出3轮火浪，每轮造成24/32/40/48/56（+16%法术强度）点魔法伤害，并施加持续3秒的复合引燃。",
+          "description": "每6秒获得1次充能，随技能等级最多储存1/1/2/2/3次（满级解锁3层充能）。施放时升温18点，沿当前位置指向初始目标终点的9×1.5格直线连续喷出3轮火浪，每轮造成26/35/44/53/62（+16%法术强度）点魔法伤害，并施加持续3秒的复合引燃。",
           "trigger": "cast",
           "cooldown": 6,
           "cost": 0,
@@ -10154,8 +10153,8 @@
             {
               "type": "damage",
               "target": "enemy",
-              "amount": 24,
-              "perRank": 8,
+              "amount": 26,
+              "perRank": 9,
               "adRatio": 0,
               "apRatio": 0.16,
               "key": "magic"
@@ -10366,7 +10365,7 @@
           },
           "name": "焚天熔炉",
           "summary": "敞开炉心引导扇形烈焰风暴，持续重创并引燃敌人，且削减已引燃目标的魔抗。",
-          "description": "施放升温30点并陷入「炉心外露」（护甲降低13点）。朝前方9格、75°扇形区域引导3秒，0.75秒预警后每0.75秒喷发一轮烈焰，每轮造成108/136/164/192/220（+55%法术强度）点魔法伤害并施加2.5秒复合引燃；对已处于引燃状态的目标额外降低16点魔抗。",
+          "description": "施放升温30点并陷入「炉心外露」（护甲降低13点）。朝前方9格、75°扇形区域引导3秒，0.75秒预警后每0.75秒喷发一轮烈焰，每轮造成80/103/126/149/172（+40%法术强度）点魔法伤害并施加2.5秒复合引燃；对已处于引燃状态的目标额外降低16点魔抗。",
           "trigger": "cast",
           "cooldown": 18,
           "cost": 0,
@@ -10395,10 +10394,10 @@
             {
               "type": "damage",
               "target": "enemy",
-              "amount": 108,
-              "perRank": 28,
+              "amount": 80,
+              "perRank": 23,
               "adRatio": 0,
-              "apRatio": 0.55,
+              "apRatio": 0.4,
               "key": "magic"
             },
             {
@@ -10650,11 +10649,11 @@
         "move_speed": 0.098529
       },
       "growth": {
-        "health": 34.51,
-        "attack_damage": 3.5,
-        "ability_power": 6.3,
-        "armor": 0.85,
-        "magic_resist": 0.8,
+        "health": 36,
+        "attack_damage": 2.8,
+        "ability_power": 5.4,
+        "armor": 1.2,
+        "magic_resist": 1.1,
         "attack_speed": 0.019
       },
       "resource": {
@@ -10954,7 +10953,7 @@
           },
           "name": "逆鳞震爆",
           "summary": "炸开周身橙棘击退近身敌人，造成魔法伤害并施加虚弱。",
-          "description": "爆出护身橙棘，强力击退周围3.2格内的敌人，造成55/70/85/100/115（+35%法术强度）点魔法伤害并施加持续1.5秒的25%虚弱。",
+          "description": "爆出护身橙棘，强力击退周围3.2格内的敌人，造成47/61/75/89/103（+35%法术强度）点魔法伤害并施加持续1.5秒的25%虚弱。",
           "trigger": "cast",
           "input": "instant_area",
           "cooldown": 10,
@@ -10965,8 +10964,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 55,
-              "perRank": 15,
+              "amount": 47,
+              "perRank": 14,
               "adRatio": 0,
               "apRatio": 0.35
             },
@@ -11032,7 +11031,7 @@
           },
           "name": "棱镜折光",
           "summary": "发射可沿墙多次反射的宽幅光束，折射时优先导向可见敌人，同时获得法术吸血。",
-          "description": "射出宽1.4格、总光程14格的棱镜光束，最多可沿墙折射3次，每次折射优先朝向可见敌人（按住技能键可预览折射路径）。每名敌人至多受击一次，承受105/135/165/195/225（+60%法术强度）点魔法伤害并降低18点魔抗，持续3秒；施放时自身获得25%法术吸血，持续3秒。",
+          "description": "射出宽1.4格、总光程14格的棱镜光束，最多可沿墙折射3次，每次折射优先朝向可见敌人（按住技能键可预览折射路径）。每名敌人至多受击一次，承受120/153/186/219/252（+60%法术强度）点魔法伤害并降低18点魔抗，持续3秒；施放时自身获得25%法术吸血，持续3秒。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 18,
@@ -11050,8 +11049,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 105,
-              "perRank": 30,
+              "amount": 120,
+              "perRank": 33,
               "adRatio": 0,
               "apRatio": 0.6
             },
@@ -11233,11 +11232,11 @@
         "move_speed": 0.101471
       },
       "growth": {
-        "health": 41.65,
-        "attack_damage": 4.9,
-        "ability_power": 3.5,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 48,
+        "attack_damage": 4.5,
+        "ability_power": 0.0,
+        "armor": 1.7,
+        "magic_resist": 1.3
       },
       "resource": {
         "type": "rage",
@@ -11358,7 +11357,7 @@
           },
           "name": "裂盾金斧",
           "summary": "挥斧先碎盾再劈砍破甲，对持盾目标造成更高伤害；高怒时额外封锁目标被动。",
-          "description": "猛劈前方扇形敌人，先击碎90/115/140/165/190点护盾，再造成72/94/116/138/160（+55%攻击力）点物理伤害并削减18点护甲；若目标受击前持有护盾，本次伤害提高30%。施放前怒气达到85点时，额外施加2秒破坏（停用目标被动）。",
+          "description": "猛劈前方扇形敌人，先击碎105/135/165/195/225点护盾，再造成69/90/111/132/153（+55%攻击力）点物理伤害并削减18点护甲；若目标受击前持有护盾，本次伤害提高30%。施放前怒气达到85点时，额外施加2秒破坏（停用目标被动）。",
           "cooldown": 5.5,
           "cost": 10,
           "interval": 20,
@@ -11366,15 +11365,15 @@
             {
               "type": "break_shield",
               "target": "enemy",
-              "amount": 90,
-              "perRank": 25
+              "amount": 105,
+              "perRank": 30
             },
             {
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 72,
-              "perRank": 22,
+              "amount": 69,
+              "perRank": 21,
               "adRatio": 0.55,
               "apRatio": 0
             },
@@ -11855,11 +11854,11 @@
         "move_speed": 0.102941
       },
       "growth": {
-        "health": 32.13,
-        "attack_damage": 4.2,
-        "ability_power": 5.6,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 36,
+        "attack_damage": 4.4,
+        "ability_power": 0.0,
+        "armor": 1.25,
+        "magic_resist": 1.15
       },
       "resource": {
         "type": "energy",
@@ -12042,7 +12041,7 @@
           },
           "name": "破梦俯冲",
           "summary": "高速俯冲轰击落点敌人；惊醒沉睡目标时造成高额破梦伤害。",
-          "description": "向11格内半径2.2格的区域高速俯冲，造成70/92/114/136/158（+52%攻击力）点物理伤害；若目标处于睡眠状态，将其惊醒并额外造成65/85/105/125/145（+35%攻击力）点物理伤害。",
+          "description": "向11格内半径2.2格的区域高速俯冲，造成66/86/106/126/146（+52%攻击力）点物理伤害；若目标处于睡眠状态，将其惊醒并额外造成79/104/129/154/179（+35%攻击力）点物理伤害。",
           "cooldown": 8,
           "cost": 12,
           "interval": 20,
@@ -12051,8 +12050,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 65,
-              "perRank": 20,
+              "amount": 79,
+              "perRank": 25,
               "adRatio": 0.35,
               "apRatio": 0,
               "condition": {
@@ -12066,8 +12065,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 70,
-              "perRank": 22,
+              "amount": 66,
+              "perRank": 20,
               "adRatio": 0.52,
               "apRatio": 0
             }
@@ -12371,7 +12370,7 @@
         "iron_golem"
       ],
       "stats": {
-        "health": 1520,
+        "health": 1330,
         "attack_damage": 74,
         "ability_power": 35,
         "armor": 44,
@@ -12392,11 +12391,11 @@
         "move_speed": 0.095588
       },
       "growth": {
-        "health": 45.22,
-        "attack_damage": 4.9,
-        "ability_power": 4.9,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 54,
+        "attack_damage": 3.2,
+        "ability_power": 0.0,
+        "armor": 2.1,
+        "magic_resist": 1.6
       },
       "resource": {
         "type": "none",
@@ -12504,7 +12503,7 @@
           },
           "name": "破空重拳",
           "summary": "短暂蓄势后震裂前方直线大地，对沿途敌人造成伤害并将其击飞。",
-          "description": "向正前方5.5格、宽2格的直线猛击地面，经0.3秒预警后引发震裂冲击，造成72/94/116/138/160（+50%攻击力）点物理伤害，并将沿途敌人击飞0.8秒。",
+          "description": "向正前方5.5格、宽2格的直线猛击地面，经0.3秒预警后引发震裂冲击，造成65/84/103/122/141（+50%攻击力）点物理伤害，并将沿途敌人击飞0.8秒。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 7,
@@ -12515,8 +12514,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 72,
-              "perRank": 22,
+              "amount": 65,
+              "perRank": 19,
               "adRatio": 0.5,
               "apRatio": 0
             },
@@ -12579,7 +12578,7 @@
           },
           "name": "虞美人之誓",
           "summary": "捧起虞美人为周围友军施加护盾，并在短时间内亲自拦截来袭弹道。",
-          "description": "为周围5格内的友军提供75/100/125/150/175（+6%自身最大生命值）点白盾，持续3秒；自身同时在2.5秒内拦截至多2次飞行弹道。",
+          "description": "为周围5格内的友军提供85/111/137/163/189（+6%自身最大生命值）点白盾，持续3秒；自身同时在2.5秒内拦截至多2次飞行弹道。",
           "trigger": "cast",
           "input": "instant_buff",
           "cooldown": 12,
@@ -12589,8 +12588,8 @@
             {
               "type": "shield",
               "target": "ally",
-              "amount": 75,
-              "perRank": 25,
+              "amount": 85,
+              "perRank": 26,
               "scaling": {
                 "ownerMaxHealth": 0.06
               },
@@ -12738,7 +12737,7 @@
           },
           "name": "铁腕镇压",
           "summary": "双臂死钳近处一名敌人施加不可净化的压制，并按自身已损生命持续造成重创。",
-          "description": "锁定4格内一名敌人，双臂死钳1.5秒施加不可净化的压制，期间每0.4秒造成26/34/42/50/58（+15%攻击力+14%自身已损生命值）点物理伤害。",
+          "description": "锁定4格内一名敌人，双臂死钳1.5秒施加不可净化的压制，期间每0.4秒造成26/34/42/50/58（+15%攻击力+3.5%自身已损生命值）点物理伤害。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 20,
@@ -12762,7 +12761,7 @@
               "adRatio": 0.15,
               "apRatio": 0,
               "scaling": {
-                "ownerMissingHealth": 0.14
+                "ownerMissingHealth": 0.035
               }
             }
           ],
@@ -12928,11 +12927,11 @@
         "move_speed": 0.098529
       },
       "growth": {
-        "health": 41.65,
-        "attack_damage": 4.2,
-        "ability_power": 5.6,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 48,
+        "attack_damage": 3.9,
+        "ability_power": 2.2,
+        "armor": 1.8,
+        "magic_resist": 1.3
       },
       "resource": {
         "type": "none",
@@ -13055,7 +13054,7 @@
           },
           "name": "破竹翻滚",
           "summary": "原地蓄力后化球前滚；蓄力越久速度越快、距离越远，长蓄力可将敌人击飞。",
-          "description": "原地蓄力至多2秒（可转向），滚动距离随蓄力由3.5格增至8格、宽度由3格收窄至1.2格、伤害由100%提升至180%。命中敌人造成50/66/82/98/114（+42%攻击力）点物理伤害与减速；蓄力超过1秒时，减速升级为0.55秒击飞。",
+          "description": "原地蓄力至多2秒（可转向），滚动距离随蓄力由3.5格增至8格、宽度由3格收窄至1.2格、伤害由100%提升至180%。命中敌人造成56/73/90/107/124（+42%攻击力）点物理伤害与减速；蓄力超过1秒时，减速升级为0.55秒击飞。",
           "cooldown": 6.5,
           "cost": 0,
           "interval": 20,
@@ -13064,8 +13063,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 50,
-              "perRank": 16,
+              "amount": 56,
+              "perRank": 17,
               "adRatio": 0.42,
               "apRatio": 0
             },
@@ -13173,7 +13172,7 @@
           },
           "name": "醉卧乾坤",
           "summary": "仰卧引导提升护甲，持续刷新护盾并嘲讽近敌，起身时震伤四周并施加虚弱。",
-          "description": "进入2秒高韧性仰卧引导并提高18点护甲，每0.5秒获得50/65/80/95/110点白盾并嘲讽周围2.6格内的敌人。引导结束时震荡周围3.2格，造成65/85/105/125/145（+45%自身已损生命值）点魔法伤害与20%虚弱。",
+          "description": "进入2秒高韧性仰卧引导并提高18点护甲，每0.5秒获得46/60/74/88/102点白盾并嘲讽周围2.6格内的敌人。引导结束时震荡周围3.2格，造成65/85/105/125/145（+17%自身已损生命值）点魔法伤害与20%虚弱。",
           "cooldown": 10,
           "cost": 0,
           "interval": 20,
@@ -13181,8 +13180,8 @@
             {
               "type": "shield",
               "target": "self",
-              "amount": 50,
-              "perRank": 15,
+              "amount": 46,
+              "perRank": 14,
               "duration": 10,
               "shieldType": "universal",
               "shieldMode": "timed",
@@ -13210,7 +13209,7 @@
               "adRatio": 0,
               "apRatio": 0,
               "scaling": {
-                "ownerMissingHealth": 0.45
+                "ownerMissingHealth": 0.17
               },
               "condition": {
                 "type": "cast_time_at_least",
@@ -13627,10 +13626,10 @@
         "health_regen": 1.4
       },
       "growth": {
-        "health": 30.94,
-        "attack_damage": 4.62,
-        "armor": 0.9,
-        "magic_resist": 0.8
+        "health": 37,
+        "attack_damage": 4.4,
+        "armor": 1.3,
+        "magic_resist": 1.15
       },
       "resource": {
         "type": "energy",
@@ -13753,7 +13752,7 @@
           },
           "name": "虚空背刺",
           "summary": "瞬间闪烁至带有裂隙印记的敌人身后发动刺杀，造成伤害与减速。",
-          "description": "闪烁至12格内带有「裂隙印记」的敌人身后，造成46/60/74/88/102（+50%攻击力）点物理伤害与30%减速，持续1秒。",
+          "description": "闪烁至12格内带有「裂隙印记」的敌人身后，造成58/76/94/112/130（+50%攻击力）点物理伤害与30%减速，持续1秒。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 6.5,
@@ -13764,8 +13763,8 @@
               "type": "blink_strike",
               "target": "enemy",
               "key": "physical",
-              "amount": 46,
-              "perRank": 14,
+              "amount": 58,
+              "perRank": 18,
               "adRatio": 0.5,
               "tag": "enderman_backhit_090"
             },
@@ -14220,7 +14219,7 @@
           },
           "name": "夜庭折影",
           "summary": "夜庭期间解锁的高频瞬步背刺，冷却更短、消耗更低。",
-          "description": "夜庭存续期间，闪烁至8格内带有「裂隙印记」的敌人身后，造成28/38/48/58/68（+32%攻击力）点物理伤害。",
+          "description": "夜庭存续期间，闪烁至8格内带有「裂隙印记」的敌人身后，造成25/34/43/52/61（+32%攻击力）点物理伤害。",
           "trigger": "variant",
           "input": "aimed",
           "cooldown": 1.4,
@@ -14231,8 +14230,8 @@
               "type": "blink_strike",
               "target": "enemy",
               "key": "physical",
-              "amount": 28,
-              "perRank": 10,
+              "amount": 25,
+              "perRank": 9,
               "adRatio": 0.32
             }
           ],
@@ -14434,10 +14433,10 @@
         "health_regen": 1.4
       },
       "growth": {
-        "health": 32.13,
-        "attack_damage": 4.2,
-        "ability_power": 4.2,
-        "armor": 1,
+        "health": 33,
+        "attack_damage": 4.3,
+        "ability_power": 0.0,
+        "armor": 1.1,
         "magic_resist": 0.9,
         "attack_speed": 0.023
       },
@@ -14555,7 +14554,7 @@
           },
           "name": "碎甲黑矢",
           "summary": "射出黑石弩箭造成伤害并破甲，命中黄金悬赏目标时追加额外伤害。",
-          "description": "射出一支黑石重矢，造成64/84/104/124/144（+50%攻击力）点物理伤害并削减12点护甲；命中带有「黄金悬赏」的目标时，额外追加30/40/50/60/70点物理伤害。",
+          "description": "射出一支黑石重矢，造成60/79/98/117/136（+50%攻击力）点物理伤害并削减12点护甲；命中带有「黄金悬赏」的目标时，额外追加39/51/63/75/87点物理伤害。",
           "cooldown": 5.5,
           "cost": 0,
           "interval": 20,
@@ -14564,8 +14563,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 64,
-              "perRank": 20,
+              "amount": 60,
+              "perRank": 19,
               "adRatio": 0.5,
               "apRatio": 0
             },
@@ -14573,8 +14572,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 30,
-              "perRank": 10,
+              "amount": 39,
+              "perRank": 12,
               "adRatio": 0,
               "apRatio": 0,
               "condition": {
@@ -15493,7 +15492,7 @@
         "ghast"
       ],
       "stats": {
-        "health": 880,
+        "health": 740,
         "attack_damage": 44.8,
         "ability_power": 84,
         "armor": 24,
@@ -15514,11 +15513,11 @@
         "move_speed": 0.097059
       },
       "growth": {
-        "health": 28.56,
-        "attack_damage": 2.24,
-        "ability_power": 5.6,
-        "armor": 0.7,
-        "magic_resist": 0.95,
+        "health": 31,
+        "attack_damage": 2.5,
+        "ability_power": 6.2,
+        "armor": 0.95,
+        "magic_resist": 1.05,
         "attack_speed": 0.017
       },
       "resource": {
@@ -15649,7 +15648,7 @@
           },
           "name": "冥火泣弹",
           "summary": "发射高速不可反弹的冥火炮弹，命中爆炸并点燃敌人。",
-          "description": "向目标方向发射一枚无法被反弹的高速下界冥火弹（极限距离10格），命中敌人或到达极限距离时轰然引爆，造成62/80/98/116/134（+60%法术强度）点范围魔法伤害并施加2秒复合引燃；远距离命中返还法力。",
+          "description": "向目标方向发射一枚无法被反弹的高速下界冥火弹（极限距离10格），命中敌人或到达极限距离时轰然引爆，造成72/94/116/138/160（+60%法术强度）点范围魔法伤害并施加2秒复合引燃；远距离命中返还法力。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 6.5,
@@ -15660,8 +15659,8 @@
               "type": "object",
               "target": "self",
               "key": "tear",
-              "amount": 62,
-              "perRank": 18,
+              "amount": 72,
+              "perRank": 22,
               "apRatio": 0.6,
               "object": {
                 "range": 10,
@@ -15861,7 +15860,7 @@
           },
           "name": "三声长恸",
           "summary": "支付生命震退并恐惧近身敌人，随后引导轰出三轮超远距魂火。",
-          "description": "消耗60点生命发出一声悲鸣，立即震开周围4格内的敌人并施加0.8秒恐惧。随后引导3秒，朝瞄准方向连续轰出3轮射程24格的魂火，每轮在半径2.2格内造成56/72/88/104/120（+42%法术强度）点魔法伤害并施加2秒复合引燃。",
+          "description": "消耗60点生命发出一声悲鸣，立即震开周围4格内的敌人并施加0.8秒恐惧。随后引导3秒，朝瞄准方向连续轰出3轮射程24格的魂火，每轮在半径2.2格内造成54/71/88/105/122（+42%法术强度）点魔法伤害并施加2秒复合引燃。",
           "trigger": "cast",
           "input": "instant_area",
           "cooldown": 21,
@@ -15872,8 +15871,8 @@
               "type": "object",
               "target": "self",
               "key": "salvo",
-              "amount": 56,
-              "perRank": 16,
+              "amount": 54,
+              "perRank": 17,
               "apRatio": 0.42,
               "object": {
                 "range": 24,
@@ -16070,11 +16069,11 @@
         "move_speed": 0.098529
       },
       "growth": {
-        "health": 45.22,
+        "health": 54,
         "attack_damage": 2.8,
-        "ability_power": 4.2,
-        "armor": 1.8,
-        "magic_resist": 1.3
+        "ability_power": 3.8,
+        "armor": 1.95,
+        "magic_resist": 1.5
       },
       "resource": {
         "type": "none",
@@ -16254,7 +16253,7 @@
           },
           "name": "泰山压顶",
           "summary": "高跃重砸目标区域，伤害并击飞周围敌人，落地留下一团可拾取的凝胶。",
-          "description": "跃向8格内的选定落点，对周围2.4格内的敌人造成85/112/139/166/193（+50%法术强度）点魔法伤害并击飞0.65秒，同时在落点留下一团凝胶。",
+          "description": "跃向8格内的选定落点，对周围2.4格内的敌人造成77/101/125/149/173（+50%法术强度）点魔法伤害并击飞0.65秒，同时在落点留下一团凝胶。",
           "trigger": "cast",
           "slot": 2,
           "cooldown": 8.5,
@@ -16265,8 +16264,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "magic",
-              "amount": 85,
-              "perRank": 27,
+              "amount": 77,
+              "perRank": 24,
               "adRatio": 0,
               "apRatio": 0.5
             },
@@ -16650,7 +16649,7 @@
         "ravager"
       ],
       "stats": {
-        "health": 1540,
+        "health": 1320,
         "attack_damage": 74,
         "ability_power": 35,
         "armor": 44,
@@ -16671,11 +16670,11 @@
         "move_speed": 0.097059
       },
       "growth": {
-        "health": 45.22,
-        "attack_damage": 4.9,
-        "ability_power": 4.9,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 53,
+        "attack_damage": 3.4,
+        "ability_power": 0.0,
+        "armor": 2.0,
+        "magic_resist": 1.6
       },
       "resource": {
         "type": "none",
@@ -16780,7 +16779,7 @@
           },
           "name": "崩山角挑",
           "summary": "猛甩双角挑飞前方扇形敌人，每命中一名敌方英雄均会积攒冲势。",
-          "description": "猛挑前方3.6格、80°扇形内的敌人，造成70/92/114/136/158（+50%攻击力）点物理伤害并击飞0.75秒；每命中一名敌方英雄，立即获得25点冲势。",
+          "description": "猛挑前方3.6格、80°扇形内的敌人，造成65/84/103/122/141（+50%攻击力）点物理伤害并击飞0.75秒；每命中一名敌方英雄，立即获得25点冲势。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 6.5,
@@ -16791,8 +16790,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 70,
-              "perRank": 22,
+              "amount": 65,
+              "perRank": 19,
               "adRatio": 0.5,
               "apRatio": 0
             },
@@ -16985,7 +16984,7 @@
           },
           "name": "呼朋唤友",
           "summary": "朝狭长路径发起免控冲锋，同时在远端召唤同形劫掠兽对向奔袭至中点消散，被双兽夹击的敌人承受额外重创与破甲减速。",
-          "description": "朝前方12格、宽2.0格的狭长路径发起免控冲锋，同时在路径远端召唤一头同形劫掠兽向中点对向狂奔（将于中点汇合前消散），自身继续冲锋至终点。每头劫掠兽对沿途敌人造成75/100/125/150/175（+45%攻击力+5%自身最大生命值）点物理伤害并击飞0.5秒（自身每命中一人获得25点冲势）；同时被双兽命中的敌人额外承受65/85/105/125/145（+30%攻击力）点物理伤害、削减20点护甲并减速40%（持续2.5秒）。",
+          "description": "朝前方12格、宽2.0格的狭长路径发起免控冲锋，同时在路径远端召唤一头同形劫掠兽向中点对向狂奔（将于中点汇合前消散），自身继续冲锋至终点。每头劫掠兽对沿途敌人造成68/89/110/131/152（+45%攻击力+5%自身最大生命值）点物理伤害并击飞0.5秒（自身每命中一人获得25点冲势）；同时被双兽命中的敌人额外承受65/85/105/125/145（+30%攻击力）点物理伤害、削减20点护甲并减速40%（持续2.5秒）。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 22,
@@ -16996,8 +16995,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 75,
-              "perRank": 25,
+              "amount": 68,
+              "perRank": 21,
               "adRatio": 0.45,
               "apRatio": 0,
               "scaling": {
@@ -17176,11 +17175,11 @@
         "move_speed": 0.1
       },
       "growth": {
-        "health": 29.75,
-        "attack_damage": 4.48,
+        "health": 33,
+        "attack_damage": 4.0,
         "attack_speed": 0.025,
-        "armor": 0.85,
-        "magic_resist": 0.65
+        "armor": 1.15,
+        "magic_resist": 0.9
       },
       "resource": {
         "type": "energy",
@@ -17323,7 +17322,7 @@
           },
           "name": "缚网回旋箭",
           "summary": "射出穿透折返的缚网骨箭，去程与回程命中均会禁锢敌人。",
-          "description": "射出飞行8格后折返的缚网骨箭，去程与回程各造成54/72/90/108/126（+38%攻击力）点物理伤害与0.75秒禁锢（每程可多穿透1名敌人，后续命中保留75%伤害）。",
+          "description": "射出飞行8格后折返的缚网骨箭，去程与回程各造成46/61/76/91/106（+38%攻击力）点物理伤害与0.75秒禁锢（每程可多穿透1名敌人，后续命中保留75%伤害）。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 6.5,
@@ -17334,8 +17333,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 54,
-              "perRank": 18,
+              "amount": 46,
+              "perRank": 15,
               "adRatio": 0.38,
               "apRatio": 0
             },
@@ -17421,7 +17420,7 @@
           },
           "name": "捕猎网阱",
           "summary": "巨蛛向前喷设隐蔽网阱，踩中的敌人将受伤、被缠绕并暴露视野。",
-          "description": "巨蛛向前喷出半径1.8格、持续5秒的蛛网陷阱。敌人踩中时立即承受45/62/79/96/113（+30%攻击力）点物理伤害、1秒缠绕并被标记显形。",
+          "description": "巨蛛向前喷出半径1.8格、持续5秒的蛛网陷阱。敌人踩中时立即承受54/72/90/108/126（+30%攻击力）点物理伤害、1秒缠绕并被标记显形。",
           "trigger": "cast",
           "slot": 2,
           "cooldown": 10,
@@ -17432,8 +17431,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 45,
-              "perRank": 17,
+              "amount": 54,
+              "perRank": 18,
               "adRatio": 0.3,
               "apRatio": 0
             },
@@ -17791,11 +17790,11 @@
         "move_speed": 0.104412
       },
       "growth": {
-        "health": 38.08,
-        "attack_damage": 4.9,
-        "ability_power": 4.2,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 47,
+        "attack_damage": 4.2,
+        "ability_power": 0.0,
+        "armor": 1.65,
+        "magic_resist": 1.3
       },
       "resource": {
         "type": "energy",
@@ -17900,7 +17899,7 @@
           },
           "name": "燎原旋矛",
           "summary": "策马挥矛横扫周围环带，每命中一名敌人均会削减其护甲并积攒势能。",
-          "description": "保持移动挥矛横扫距自身1.5至3.6格的环带，造成68/90/112/134/156（+60%攻击力）点物理伤害；每命中一名敌人，削减其16点护甲（持续3秒）并积攒25点势能。",
+          "description": "保持移动挥矛横扫距自身1.5至3.6格的环带，造成73/96/119/142/165（+60%攻击力）点物理伤害；每命中一名敌人，削减其16点护甲（持续3秒）并积攒25点势能。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 5,
@@ -17911,8 +17910,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 68,
-              "perRank": 22,
+              "amount": 73,
+              "perRank": 23,
               "adRatio": 0.6,
               "apRatio": 0
             },
@@ -18040,7 +18039,7 @@
           },
           "name": "幽冥掷矛",
           "summary": "策马掷出幽冥骨矛贯穿前方敌人，造成伤害与减速并积攒势能。",
-          "description": "朝目标方向掷出幽冥骨矛（射程11.5格），对命中的敌人造成72/94/116/138/160（+55%攻击力）点物理伤害并施加35%减速（持续1.5秒）；每命中一名敌人立即积攒25点势能。",
+          "description": "朝目标方向掷出幽冥骨矛（射程11.5格），对命中的敌人造成65/86/107/128/149（+55%攻击力）点物理伤害并施加35%减速（持续1.5秒）；每命中一名敌人立即积攒25点势能。",
           "trigger": "cast",
           "slot": 2,
           "cooldown": 7,
@@ -18051,8 +18050,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 72,
-              "perRank": 22,
+              "amount": 65,
+              "perRank": 21,
               "adRatio": 0.55,
               "apRatio": 0
             },
@@ -18316,11 +18315,11 @@
         "move_speed": 0.1
       },
       "growth": {
-        "health": 33.32,
-        "attack_damage": 2.66,
-        "ability_power": 9.1,
-        "armor": 1.1,
-        "magic_resist": 0.9
+        "health": 55,
+        "attack_damage": 2.9,
+        "ability_power": 4.0,
+        "armor": 2.0,
+        "magic_resist": 1.45
       },
       "resource": {
         "type": "rage",
@@ -18433,7 +18432,7 @@
           },
           "name": "超载电爆",
           "summary": "蓄力引发周围电爆并减速敌人，命中感电目标时会向附近敌人弹射电弧。",
-          "description": "蓄力至多2秒，使伤害由1倍提升至2倍，对周围2.2格内的敌人造成68/88/108/128/148（+36%法术强度）点魔法伤害与35%减速；若命中带有「感电」的目标，还会向附近至多2名敌人弹射42/56/70/84/98（+20%法术强度）点魔法伤害。蓄满自动引爆；蓄力期间按 Esc 或普攻会熄灭引信并直接进入冷却。",
+          "description": "蓄力至多2秒，使伤害由1倍提升至2倍，对周围2.2格内的敌人造成62/80/98/116/134（+36%法术强度）点魔法伤害与35%减速；若命中带有「感电」的目标，还会向附近至多2名敌人弹射46/61/76/91/106（+20%法术强度）点魔法伤害。蓄满自动引爆；蓄力期间按 Esc 或普攻会熄灭引信并直接进入冷却。",
           "trigger": "cast",
           "cooldown": 8,
           "cost": 0,
@@ -18442,8 +18441,8 @@
             {
               "type": "damage",
               "target": "enemy",
-              "amount": 68,
-              "perRank": 20,
+              "amount": 62,
+              "perRank": 18,
               "adRatio": 0,
               "apRatio": 0.36,
               "key": "magic"
@@ -18458,8 +18457,8 @@
             {
               "type": "chain_damage",
               "target": "enemy",
-              "amount": 42,
-              "perRank": 14,
+              "amount": 46,
+              "perRank": 15,
               "apRatio": 0.2,
               "requireHit": true,
               "chainSecondaryOnly": true,
@@ -19022,7 +19021,7 @@
         "killer_rabbit"
       ],
       "stats": {
-        "health": 640,
+        "health": 700,
         "attack_damage": 68,
         "ability_power": 35,
         "armor": 24,
@@ -19043,11 +19042,11 @@
         "move_speed": 0.104412
       },
       "growth": {
-        "health": 41.65,
-        "attack_damage": 4.2,
-        "ability_power": 5.6,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 38,
+        "attack_damage": 4.3,
+        "ability_power": 0.0,
+        "armor": 1.35,
+        "magic_resist": 1.15
       },
       "resource": {
         "type": "none",
@@ -19176,7 +19175,7 @@
           },
           "name": "裂爪飞扑",
           "summary": "拥有两层充能的前扑撕咬，伤害并减速落点敌人，同时撕开流血裂口。",
-          "description": "每6秒获得1次充能，最多储存2次。向前飞扑3格，对落点半径2.3格内的敌人造成46/58/70/82/94（+40%攻击力）点物理伤害与25%减速（持续1秒），并施加持续4秒的「裂口」。",
+          "description": "每6秒获得1次充能，最多储存2次。向前飞扑3格，对落点半径2.3格内的敌人造成51/65/79/93/107（+40%攻击力）点物理伤害与25%减速（持续1秒），并施加持续4秒的「裂口」。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 6,
@@ -19187,8 +19186,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 46,
-              "perRank": 12,
+              "amount": 51,
+              "perRank": 14,
               "adRatio": 0.4,
               "apRatio": 0
             },
@@ -19432,7 +19431,7 @@
           },
           "name": "赤瞳绝杀",
           "summary": "挥出扇形真实伤害斩击；对生命值过低的敌人将无视一切护盾直接处决。",
-          "description": "对前方3.2格、65°扇形内的敌人发动绝杀：生命值低于18%的目标将无视一切护盾直接斩杀，其余目标承受110/142/174/206/238（+42%攻击力）点真实伤害。",
+          "description": "对前方3.2格、65°扇形内的敌人发动绝杀：生命值低于18%的目标将无视一切护盾直接斩杀，其余目标承受100/129/158/187/216（+42%攻击力）点真实伤害。",
           "trigger": "cast",
           "input": "instant_area",
           "cooldown": 18,
@@ -19446,8 +19445,8 @@
               "threshold": 0.18,
               "exclusiveThreshold": true,
               "ignoreShield": true,
-              "amount": 110,
-              "perRank": 32,
+              "amount": 100,
+              "perRank": 29,
               "adRatio": 0.42
             }
           ],
@@ -19586,7 +19585,7 @@
         "mutant_zombie"
       ],
       "stats": {
-        "health": 1620,
+        "health": 1380,
         "attack_damage": 64.4,
         "ability_power": 0,
         "armor": 42,
@@ -19607,11 +19606,11 @@
         "move_speed": 0.095588
       },
       "growth": {
-        "health": 46.65,
-        "attack_damage": 3.08,
+        "health": 55,
+        "attack_damage": 3.2,
         "attack_speed": 0.0115,
-        "armor": 2.1,
-        "magic_resist": 0.775,
+        "armor": 2.05,
+        "magic_resist": 1.45,
         "health_regen": 0.028
       },
       "resource": {
@@ -19838,7 +19837,7 @@
           },
           "name": "碎颅投石",
           "summary": "消耗生命掀石远掷，砸伤并眩晕落点区域的敌人。",
-          "description": "消耗50点生命，向10格内半径2.4格的区域抛掷巨石，经0.55秒预警后造成75/98/121/144/167（+50%攻击力+6%自身最大生命值）点物理伤害与0.7秒眩晕。",
+          "description": "消耗50点生命，向10格内半径2.4格的区域抛掷巨石，经0.55秒预警后造成65/84/103/122/141（+50%攻击力+6%自身最大生命值）点物理伤害与0.7秒眩晕。",
           "cooldown": 10,
           "cost": 0,
           "interval": 20,
@@ -19847,8 +19846,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 75,
-              "perRank": 23,
+              "amount": 65,
+              "perRank": 19,
               "adRatio": 0.5,
               "apRatio": 0,
               "scaling": {
@@ -19903,7 +19902,7 @@
               "activeTicks": 1,
               "cancelableTicks": 4,
               "bufferTicks": 3,
-              "windupMoveSpeedMult": 0,
+              "windupMoveSpeedMult": 0.7,
               "interruptibleBy": "HARD_CC_ONLY",
               "interruptCooldownTicks": 0,
               "earlyDash": false,
@@ -19914,8 +19913,8 @@
             }
           },
           "name": "噬腐涅槃",
-          "summary": "消耗生命进入高韧性引导，引导完成时巨量回复生命值。",
-          "description": "消耗40点生命进入2秒高韧性引导（普通伤害与沉默无法打断，仅硬控可中断），完成引导时回复145/185/225/265/305（+12%自身已损生命值）点生命。",
+          "summary": "消耗生命进入高韧性缓步引导（移速-30%），引导完成时巨量回复生命值。",
+          "description": "消耗40点生命进入2秒高韧性引导（引导期间可移动且移速降低30%，仅硬控可中断），完成引导时回复145/185/225/265/305（+12%自身已损生命值）点生命。",
           "cooldown": 13,
           "cost": 0,
           "interval": 20,
@@ -19937,6 +19936,7 @@
             "interruptible": true,
             "interruptOnDamage": false,
             "interruptOnSilence": false,
+            "moveWhileBuff": "mutant_zombie_regeneration_v6",
             "endBuff": "mutant_zombie_regeneration_v6"
           },
           "startBuff": {
@@ -19987,7 +19987,7 @@
           },
           "name": "撼世三连砸",
           "summary": "连续三段飞跃重砸，未手动重选时自动朝准星落点起跳。",
-          "description": "连续跃向目标落点三次并重砸地面，造成范围物理伤害、减速与恐惧；每次落地短暂蓄势，可再按技能键重定落点，或直接移动准星自动衔接下一跳。",
+          "description": "连续跳砸三次，每次落地造成93/120/147/174/201（+70%攻击力）点物理伤害，使敌人减速35%，持续1.2秒，并施加0.85秒恐惧。每跳后可按技能键重选落点，也可以移动准星衔接下一跳。",
           "cooldown": 19,
           "cost": 0,
           "interval": 20,
@@ -20007,8 +20007,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 115,
-              "perRank": 33,
+              "amount": 93,
+              "perRank": 27,
               "apRatio": 0,
               "adRatio": 0.7
             },
@@ -20174,11 +20174,11 @@
         "crit_multiplier": 1.5
       },
       "growth": {
-        "health": 29.75,
-        "attack_damage": 4.2,
-        "ability_power": 4.2,
-        "armor": 0.85,
-        "magic_resist": 0.8
+        "health": 34,
+        "attack_damage": 4.1,
+        "ability_power": 2.0,
+        "armor": 1.2,
+        "magic_resist": 0.95
       },
       "resource": {
         "type": "none",
@@ -20620,7 +20620,7 @@
           },
           "name": "爆裂火药矢",
           "summary": "射出拖曳硝烟的重矢穿透沿途敌人，抵达终点或撞墙时立即轰爆并拆毁敌方临时掩体。",
-          "description": "射出长10格、宽1.3格的穿透火药重矢（换弹期间亦可施放），对沿途敌人造成48/64/80/96/112（+45%攻击力）点物理伤害；箭矢飞抵终点或提前撞击实心墙、敌方临时掩体时立即引爆终点半径2格，对爆炸范围内敌人造成78/104/130/156/182（+65%攻击力）点物理伤害，并直接拆毁命中的敌方临时掩体。",
+          "description": "射出长10格、宽1.3格的穿透火药重矢（换弹期间亦可施放），对沿途敌人造成45/59/73/87/101（+45%攻击力）点物理伤害；箭矢飞抵终点或提前撞击实心墙、敌方临时掩体时立即引爆终点半径2格，对爆炸范围内敌人造成78/104/130/156/182（+65%攻击力）点物理伤害，并直接拆毁命中的敌方临时掩体。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 7,
@@ -20630,8 +20630,8 @@
               "type": "damage",
               "target": "enemy",
               "key": "physical",
-              "amount": 48,
-              "perRank": 16,
+              "amount": 45,
+              "perRank": 14,
               "adRatio": 0.45,
               "apRatio": 0
             }

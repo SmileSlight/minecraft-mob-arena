@@ -24,7 +24,7 @@ abstract class KitSlotsMixin {
     private void mobarena$lockKit(int slotId,int button,ClickType type,Player player,CallbackInfo ci) {
         if (!(player instanceof ServerPlayer p) || !ArenaServer.active(p)) return;
         AbstractContainerMenu menu=(AbstractContainerMenu)(Object)this;
-        int count=HeroKit.op(p)?9:7;
+        int count=HeroKit.reservedSlots(p);
         boolean lock=type==ClickType.SWAP && button>=0 && button<count;
         if (slotId>=0 && slotId<menu.slots.size()) {
             var slot=menu.getSlot(slotId);

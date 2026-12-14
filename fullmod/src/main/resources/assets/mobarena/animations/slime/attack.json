@@ -1,0 +1,22 @@
+{
+  "id": "slime/attack",
+  "durationMs": 610,
+  "layer": 3,
+  "mask": "FULL_BODY",
+  "loop": false,
+  "bones": {
+    "gel_arm_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":118,"easing":"EASE_IN","rot":[-16,14,-7],"pos":[0.7,-0.6,1.1]},{"timeMs":194,"easing":"SNAP_OUT","rot":[12,-16,13],"pos":[0.68,-0.83,-2.432],"scale":[1.07,0.89,1.27]},{"timeMs":333,"easing":"EASE_OUT","rot":[4,-6,6],"pos":[-0.34,0.48,-1.792]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "gel_palm_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":135,"easing":"EASE_IN_OUT","rot":[23,-14,5],"scale":[1.16,0.84,0.78]},{"timeMs":213,"easing":"SNAP_OUT","rot":[-15,13,-9],"pos":[0,0.14,-2.176],"scale":[1.28,1.1,1.46]},{"timeMs":345,"easing":"OVERSHOOT","rot":[6,6,-7],"scale":[0.89,1.18,0.94]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "seed_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":143,"easing":"EASE_IN_OUT","pos":[0,0.25,0.35]},{"timeMs":242,"easing":"SNAP_OUT","pos":[0,-0.26,-0.56],"scale":[1.55,1.18,1.25]},{"timeMs":378,"easing":"EASE_IN_OUT","pos":[0,0.17,0.16],"scale":[0.74,0.81,0.83]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "digit_right_0": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":127,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":219,"easing":"SNAP_OUT","rot":[-22,18,0],"scale":[1,1,1.4]},{"timeMs":370,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "digit_right_1": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":127,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":227,"easing":"SNAP_OUT","rot":[-22,0,0],"scale":[1,1,1.4]},{"timeMs":370,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "digit_right_2": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":127,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":235,"easing":"SNAP_OUT","rot":[-22,-18,0],"scale":[1,1,1.4]},{"timeMs":370,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "gel_arm_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":142,"easing":"EASE_IN","rot":[-16,-14,7],"pos":[-0.7,-0.6,1.1]},{"timeMs":218,"easing":"SNAP_OUT","rot":[3.36,16,-13],"pos":[-0.68,-0.83,-0.681],"scale":[1.07,0.89,1.0756]},{"timeMs":357,"easing":"EASE_OUT","rot":[4,6,-6],"pos":[0.34,0.48,-0.5018]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "gel_palm_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":159,"easing":"EASE_IN_OUT","rot":[23,14,-5],"scale":[1.16,0.84,0.78]},{"timeMs":237,"easing":"SNAP_OUT","rot":[-15,-13,9],"pos":[0,0.14,-0.6093],"scale":[1.28,1.1,1.1864]},{"timeMs":369,"easing":"OVERSHOOT","rot":[6,-6,7],"scale":[0.89,1.18,0.94]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "seed_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":167,"easing":"EASE_IN_OUT","pos":[0,0.25,0.35]},{"timeMs":266,"easing":"SNAP_OUT","pos":[0,-0.26,-0.56],"scale":[1.55,1.18,1.25]},{"timeMs":402,"easing":"EASE_IN_OUT","pos":[0,0.17,0.16],"scale":[0.74,0.81,0.83]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "digit_left_0": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":151,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":243,"easing":"SNAP_OUT","rot":[-22,18,0],"scale":[1,1,1.4]},{"timeMs":394,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "digit_left_1": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":151,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":251,"easing":"SNAP_OUT","rot":[-22,0,0],"scale":[1,1,1.4]},{"timeMs":394,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "digit_left_2": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":151,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":259,"easing":"SNAP_OUT","rot":[-22,-18,0],"scale":[1,1,1.4]},{"timeMs":394,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":610,"easing":"EASE_OUT"}],
+    "shell": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":116,"easing":"EASE_IN_OUT","rot":[0,-7,-3],"scale":[1.08,0.94,0.96]},{"timeMs":210,"easing":"SNAP_OUT","rot":[3,10,3],"pos":[0,0,-0.71],"scale":[0.98,1.03,1.08]},{"timeMs":350,"easing":"EASE_IN_OUT","rot":[-2,3,1],"scale":[1.03,0.98,1]},{"timeMs":610,"easing":"EASE_OUT"}]
+  }
+}

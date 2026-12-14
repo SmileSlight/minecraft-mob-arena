@@ -28,11 +28,11 @@
     "move_speed": 0.098529
   },
   "growth": {
-    "health": 41.65,
-    "attack_damage": 4.2,
-    "ability_power": 5.6,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 48,
+    "attack_damage": 3.9,
+    "ability_power": 2.2,
+    "armor": 1.8,
+    "magic_resist": 1.3
   },
   "resource": {
     "type": "none",
@@ -155,7 +155,7 @@
       },
       "name": "破竹翻滚",
       "summary": "原地蓄力后化球前滚；蓄力越久速度越快、距离越远，长蓄力可将敌人击飞。",
-      "description": "原地蓄力至多2秒（可转向），滚动距离随蓄力由3.5格增至8格、宽度由3格收窄至1.2格、伤害由100%提升至180%。命中敌人造成50/66/82/98/114（+42%攻击力）点物理伤害与减速；蓄力超过1秒时，减速升级为0.55秒击飞。",
+      "description": "原地蓄力至多2秒（可转向），滚动距离随蓄力由3.5格增至8格、宽度由3格收窄至1.2格、伤害由100%提升至180%。命中敌人造成56/73/90/107/124（+42%攻击力）点物理伤害与减速；蓄力超过1秒时，减速升级为0.55秒击飞。",
       "cooldown": 6.5,
       "cost": 0,
       "interval": 20,
@@ -164,8 +164,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 16,
+          "amount": 56,
+          "perRank": 17,
           "adRatio": 0.42,
           "apRatio": 0
         },
@@ -273,7 +273,7 @@
       },
       "name": "醉卧乾坤",
       "summary": "仰卧引导提升护甲，持续刷新护盾并嘲讽近敌，起身时震伤四周并施加虚弱。",
-      "description": "进入2秒高韧性仰卧引导并提高18点护甲，每0.5秒获得50/65/80/95/110点白盾并嘲讽周围2.6格内的敌人。引导结束时震荡周围3.2格，造成65/85/105/125/145（+45%自身已损生命值）点魔法伤害与20%虚弱。",
+      "description": "进入2秒高韧性仰卧引导并提高18点护甲，每0.5秒获得46/60/74/88/102点白盾并嘲讽周围2.6格内的敌人。引导结束时震荡周围3.2格，造成65/85/105/125/145（+17%自身已损生命值）点魔法伤害与20%虚弱。",
       "cooldown": 10,
       "cost": 0,
       "interval": 20,
@@ -281,8 +281,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 50,
-          "perRank": 15,
+          "amount": 46,
+          "perRank": 14,
           "duration": 10,
           "shieldType": "universal",
           "shieldMode": "timed",
@@ -310,7 +310,7 @@
           "adRatio": 0,
           "apRatio": 0,
           "scaling": {
-            "ownerMissingHealth": 0.45
+            "ownerMissingHealth": 0.17
           },
           "condition": {
             "type": "cast_time_at_least",

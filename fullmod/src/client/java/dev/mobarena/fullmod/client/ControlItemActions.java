@@ -13,6 +13,10 @@ public final class ControlItemActions {
     public static boolean activate(ItemStack stack) {
         var client = Minecraft.getInstance();
         if (client.player == null || !ClientPlayNetworking.canSend(Wire.Input.TYPE)) return false;
+        if (SkeletonClient.model(stack).equals("match_ticket")) {
+            MatchClient.send("open", "");
+            return true;
+        }
         switch (ClientRoster.role(SkeletonClient.model(stack))) {
             case "select" -> client.setScreen(new SkeletonScreen(false));
             case "upgrade" -> client.setScreen(new SkeletonScreen(true));

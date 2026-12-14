@@ -3,6 +3,8 @@ package dev.mobarena.fullmod.visual;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.CombatVisibility;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
@@ -92,7 +94,7 @@ final class HeroVfxPrimitives {
     private static void recordTrail(long key, Vec3 headPos, double width, int coreRgb, int outerRgb,
                                     double alpha, double lifetimeSec, boolean smooth) {
         if (headPos == null || !Double.isFinite(headPos.x)) return;
-        long now = System.nanoTime();
+        long now = GpuSkillFx.visualTimeNanos();
         TrailRibbon ribbon = TRAILS.get(key);
         if (ribbon == null) {
             if (TRAILS.size() >= 128) TRAILS.remove(TRAILS.keySet().iterator().next());
@@ -107,6 +109,10 @@ final class HeroVfxPrimitives {
         ribbon.lastTouched = now;
         ribbon.smooth = smooth;
         TrailSample last = ribbon.samples.peekLast();
+        if (last != null && (last.pos.distanceToSqr(headPos) > 25 || now - last.timeNanos > 180_000_000L)) {
+            ribbon.samples.clear();
+            last = null;
+        }
         if (last == null || last.pos.distanceToSqr(headPos) >= 0.0225) {
             ribbon.samples.addLast(new TrailSample(headPos, now));
             while (ribbon.samples.size() > 28) ribbon.samples.removeFirst();
@@ -128,7 +134,13 @@ final class HeroVfxPrimitives {
             }
             TrailSample prev = null;
             for (TrailSample cur : ribbon.samples) {
-                if (prev != null && g.quads.size() < g.limit) {
+                if (g.quads.size() >= g.limit) break;
+                // A projectile can enter and leave the team's sight during a single shot.
+                if (cur.pos.distanceToSqr(g.eye) > 64 * 64 || !CombatVisibility.region(Minecraft.getInstance(), cur.pos)) {
+                    prev = null;
+                    continue;
+                }
+                if (prev != null) {
                     double f0 = Math.clamp(1.0 - (double)(nowNanos - prev.timeNanos) / lifeNanos, 0, 1);
                     double f1 = Math.clamp(1.0 - (double)(nowNanos - cur.timeNanos) / lifeNanos, 0, 1);
                     double a0 = f0 * f0 * ribbon.alpha;

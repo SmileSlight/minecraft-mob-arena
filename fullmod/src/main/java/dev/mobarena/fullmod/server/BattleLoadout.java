@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Extension boundary for equipment, summoner spells and economy; no placeholder grants a combat effect. */
+/** Active game mode owns the equipment, summoner spells and economy for each player. */
 public final class BattleLoadout {
     public record Slot(String id, String name, boolean enabled, int cooldownTicks, int totalCooldownTicks) {
         public Slot {
@@ -29,6 +29,9 @@ public final class BattleLoadout {
         Snapshot snapshot(ServerPlayer player);
         boolean useEquipment(ServerPlayer player, int slot);
         boolean useSummoner(ServerPlayer player, int slot);
+        default boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch) {
+            return useSummoner(player, slot);
+        }
     }
     private static final Snapshot EMPTY = new Snapshot(List.of(), List.of(), 0, false, false, false);
     private static final Provider DISABLED = new Provider() {
@@ -56,6 +59,9 @@ public final class BattleLoadout {
         return item.cooldownTicks() == 0 && provider.useEquipment(player, slot);
     }
     public static boolean useSummoner(ServerPlayer player, int slot) {
+        return useSummoner(player, slot, player.getYRot(), player.getXRot());
+    }
+    public static boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch) {
         if (!ready(player) || slot < 0 || slot >= 2) return false;
         var state = snapshot(player);
         var spell = state.summoners().get(slot);
@@ -63,7 +69,7 @@ public final class BattleLoadout {
             ArenaServer.tip(player, "召唤师技能尚未配置");
             return false;
         }
-        return spell.cooldownTicks() == 0 && provider.useSummoner(player, slot);
+        return spell.cooldownTicks() == 0 && provider.useSummoner(player, slot, yaw, pitch);
     }
     public static void write(JsonObject target, ServerPlayer player) {
         var state = snapshot(player);

@@ -1,0 +1,30 @@
+{
+  "id": "charged_creeper/spark",
+  "durationMs": 600,
+  "layer": 4,
+  "mask": "FULL_BODY",
+  "loop": false,
+  "bones": {
+    "brow_plate_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[-15,12,-8]},{"timeMs":108,"easing":"SNAP_OUT","rot":[23,-9,6],"pos":[0,0.14,-0.37]},{"timeMs":286,"easing":"EASE_IN_OUT","rot":[-5,-4,0]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "brow_tip_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":57,"easing":"EASE_IN_OUT","rot":[13,-7,0]},{"timeMs":125,"easing":"SNAP_OUT","rot":[-16,9,0],"scale":[1.03,1.1,1.5355]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "brow_plate_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[-15,-12,8]},{"timeMs":108,"easing":"SNAP_OUT","rot":[23,9,-6],"pos":[0,0.14,-0.37]},{"timeMs":286,"easing":"EASE_IN_OUT","rot":[-5,4,0]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "brow_tip_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":57,"easing":"EASE_IN_OUT","rot":[13,7,0]},{"timeMs":125,"easing":"SNAP_OUT","rot":[-16,-9,0],"scale":[1.03,1.1,1.5355]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "right_front_leg_knee": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[-22,4,-6]},{"timeMs":108,"easing":"SNAP_OUT","rot":[8.36,-4,5]},{"timeMs":286,"easing":"EASE_IN_OUT","rot":[-9.9,0,-1.5]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "right_front_leg_pad": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[17.16,-4,6]},{"timeMs":124,"easing":"SNAP_OUT","rot":[-9.24,0,-3]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "right_hind_leg_knee": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":64,"easing":"EASE_IN_OUT","rot":[22,4,-6]},{"timeMs":126,"easing":"SNAP_OUT","rot":[-8.36,-4,5]},{"timeMs":304,"easing":"EASE_IN_OUT","rot":[9.9,0,-1.5]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "right_hind_leg_pad": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":64,"easing":"EASE_IN_OUT","rot":[-17.16,-4,6]},{"timeMs":142,"easing":"SNAP_OUT","rot":[9.24,0,-3]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "left_front_leg_knee": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[-22,-4,6]},{"timeMs":108,"easing":"SNAP_OUT","rot":[8.36,4,-5]},{"timeMs":286,"easing":"EASE_IN_OUT","rot":[-9.9,0,1.5]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "left_front_leg_pad": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[17.16,4,-6]},{"timeMs":124,"easing":"SNAP_OUT","rot":[-9.24,0,3]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "left_hind_leg_knee": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":64,"easing":"EASE_IN_OUT","rot":[22,-4,6]},{"timeMs":126,"easing":"SNAP_OUT","rot":[-8.36,4,-5]},{"timeMs":304,"easing":"EASE_IN_OUT","rot":[9.9,0,1.5]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "left_hind_leg_pad": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":64,"easing":"EASE_IN_OUT","rot":[-17.16,4,-6]},{"timeMs":142,"easing":"SNAP_OUT","rot":[9.24,0,3]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "head": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[-5.95,0,0],"pos":[0,0.3332,0.0483]},{"timeMs":108,"easing":"SNAP_OUT","rot":[7.14,0,0],"pos":[0,-0.3808,-0.23]},{"timeMs":286,"easing":"EASE_IN_OUT","rot":[-2,0,0],"pos":[0,0.17,0.0207]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "capacitor_cup": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[-13.09,0,0],"pos":[0,-0.3,0.4403]},{"timeMs":138,"easing":"SNAP_OUT","rot":[14.28,0,2],"pos":[0,0.28,-0.25]},{"timeMs":286,"easing":"EASE_IN_OUT","rot":[-3,0,-1]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "brush": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[-17.85,11,0]},{"timeMs":149,"easing":"SNAP_OUT","rot":[9.52,-22,0]},{"timeMs":342,"easing":"EASE_IN_OUT","rot":[2,8,0]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "capacitor_crystal": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[0,-19,0],"scale":[1.09,1.209,1.09]},{"timeMs":120,"easing":"SNAP_OUT","rot":[0,31,0],"scale":[0.85,0.8,0.85]},{"timeMs":286,"easing":"EASE_IN_OUT","rot":[0,12,0],"scale":[1.06,1.06,1.06]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "storm_arc_upper": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[0,0,0],"scale":[0.94,1,0.94]},{"timeMs":108,"easing":"SNAP_OUT","rot":[0,14,0],"scale":[1.18,1,1.18]},{"timeMs":312,"easing":"EASE_IN_OUT","rot":[0,8,0],"scale":[1.04,1,1.04]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "storm_arc_middle": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[0,-6,0],"scale":[0.94,1,0.94]},{"timeMs":135,"easing":"SNAP_OUT","rot":[0,28,0],"scale":[1.18,1,1.18]},{"timeMs":312,"easing":"EASE_IN_OUT","rot":[0,8,0],"scale":[1.04,1,1.04]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "storm_arc_lower": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","rot":[0,-12,0],"scale":[0.94,1,0.94]},{"timeMs":162,"easing":"SNAP_OUT","rot":[0,42,0],"scale":[1.18,1,1.18]},{"timeMs":312,"easing":"EASE_IN_OUT","rot":[0,8,0],"scale":[1.04,1,1.04]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "sternum_clasp": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":26,"easing":"EASE_IN_OUT","scale":[1.15,1.15,1.08]},{"timeMs":46,"easing":"EASE_IN_OUT","scale":[1.4037,1.4037,1.33]},{"timeMs":120,"easing":"SNAP_OUT","scale":[0.81,0.81,0.95]},{"timeMs":286,"easing":"EASE_IN_OUT","scale":[1.12,1.12,1.05]},{"timeMs":600,"easing":"EASE_OUT"}],
+    "body": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":46,"easing":"EASE_IN_OUT","pos":[0,0.2856,0],"scale":[1.0535,0.988,1.0476]},{"timeMs":124,"easing":"SNAP_OUT","pos":[0,-0.6307,-0.26],"scale":[0.979,1.015,0.979]},{"timeMs":328,"easing":"EASE_IN_OUT","scale":[1.014,0.994,1.014]},{"timeMs":600,"easing":"EASE_OUT"}]
+  }
+}

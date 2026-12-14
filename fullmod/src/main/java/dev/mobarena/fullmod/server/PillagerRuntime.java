@@ -138,8 +138,11 @@ public final class PillagerRuntime implements AutoCloseable {
     }
     void recordCombat(long now) { magazine.recordCombat(now); }
     double bonusAttackSpeed() {
-        double base = Math.max(.01, combat.base("attack_speed"));
-        return Math.max(0, (base + ArenaStatuses.bonus(owner, "attack_speed")) * ArenaStatuses.multiplier(owner, "attack_speed") / base - 1);
+        // Compare equipment and temporary haste with this level's unmodified attack speed.
+        double base = Math.max(.01, combat.statBlock().base(new dev.mobarena.combat.api.stat.StatKey("attack_speed")));
+        double effective = (combat.base("attack_speed") + ArenaStatuses.bonus(owner, "attack_speed"))
+                * ArenaStatuses.multiplier(owner, "attack_speed");
+        return Math.max(0, effective / base - 1);
     }
     double attackMultiplier() {
         return combat.skills().resourceSkillEnabled("magazine")
@@ -317,7 +320,8 @@ public final class PillagerRuntime implements AutoCloseable {
         if (!world.hasChunkAt(net.minecraft.core.BlockPos.containing(to))) { end(missile, from, now, false); return false; }
         var wall = ArenaFields.clip(owner, from, to); boolean blocked = missile.rules.blockByWalls() && wall.getType() != HitResult.Type.MISS;
         if (blocked) to = ArenaGeometry.beforeWall(from, wall.getLocation());
-        for (var target : missile.rules.sweep(owner, from, to, missile.radius, missile.surface, false)) {
+        boolean basic = missile.kind == Kind.SCATTER || missile.kind == Kind.FINALE;
+        for (var target : missile.rules.sweep(owner, from, to, missile.radius, missile.surface, false, basic)) {
             if (!valid()) return false;
             if (missile.hit.contains(target.getUUID())) continue;
             if (!missile.rules.canDamage(owner, target)) {
@@ -523,7 +527,9 @@ public final class PillagerRuntime implements AutoCloseable {
         return combat != null && combat.pillager() != null && combat.pillager().salvo()
                 && ArenaServer.now() < combat.pillager().salvoUntil;
     }
-    public static boolean revealed(ServerPlayer viewer, LivingEntity target) { return ArenaStatuses.hasFrom(target, OMEN, viewer); }
+    public static boolean revealed(ServerPlayer viewer, LivingEntity target) {
+        return MatchVision.revealed(viewer, target) || ArenaStatuses.hasFrom(target, OMEN, viewer);
+    }
     public static boolean canSee(ServerPlayer viewer, LivingEntity target) { return canExplore(viewer, target.position(), target); }
     public static boolean canExplore(ServerPlayer viewer, Vec3 point) { return canExplore(viewer, point, null); }
     private static boolean constrains(PillagerRuntime runtime, Smoke cloud, ServerPlayer viewer, long now) {

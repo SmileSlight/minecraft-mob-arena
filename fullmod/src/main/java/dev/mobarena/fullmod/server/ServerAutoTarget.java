@@ -25,7 +25,7 @@ public final class ServerAutoTarget {
         return ArenaFields.recipient(owner, target, "enemy") && (!target.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, target))
                 && (target instanceof ServerPlayer || target instanceof Enemy || target.getType().getCategory() == MobCategory.MONSTER
                 || target instanceof Mob mob && mob.getTarget() == owner || ArenaStatuses.has(target, "enderman_offended_060")
-                || ArenaSummons.owner(target) != null);
+                || MatchUnits.objective(target) || ArenaSummons.owner(target) != null);
     }
 
     public static boolean visible(ServerPlayer owner, LivingEntity target) {

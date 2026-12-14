@@ -1,0 +1,344 @@
+package dev.mobarena.fullmod.client;
+
+import com.google.gson.JsonObject;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Match-only controls. All requests, even mouse placements in the fog, are validated by the server. */
+final class MatchHud {
+    private static final int GOLD = 0xfff2cf89, TEXT = 0xffe8f4ef, AQUA = 0xff93e4cf;
+    private static final int BLUE = 0xff7bceff, RED = 0xffff8d86, MUTED = 0xff94a9ad;
+    private static final int EYE = 0, CONTROL = 1, SHOP = 2, RECALL = 3;
+    private static final String[] BINDINGS = {"Z", "X", "P", "H"};
+    private static final MatchMiniMap MAP = new MatchMiniMap();
+    private static final Set<Integer> PRESSED = new HashSet<>();
+    private static final List<Buff> BUFFS = new ArrayList<>();
+    private static int placing = -1;
+    private static String feedback = "";
+    private static long feedbackEnd;
+    private static int lastRoom = -1;
+    private static String time, blue, red, objectives, gold;
+    private static int charges, recharge, controls, respawn, recall, side, wardRange;
+    private static boolean atShop;
+
+    private record Buff(String name, String description, int seconds, String icon) {}
+    private record Layout(int left, int top, int size, int buttonHeight) {
+        static Layout of(int width, int height) {
+            int size = Math.clamp(Math.min(width / 5, height / 3), 72, 128);
+            return new Layout(width - size - 7, 7, size, size < 90 ? 22 : 27);
+        }
+        int row() { return top + size + 3; }
+        int button(double x, double y) {
+            if (x < left || x >= left + size || y < row() || y >= row() + buttonHeight) return -1;
+            return (int)((x - left) * 4 / size);
+        }
+        boolean contains(double x, double y) {
+            return x >= left - 2 && x < left + size + 2 && y >= top - 2 && y < row() + buttonHeight;
+        }
+    }
+
+    private MatchHud() {}
+
+    static boolean playing() { return lastRoom >= 0; }
+
+    static void update(JsonObject state) {
+        if (!"playing".equals(ClientRoster.string(state, "phase", ""))) {
+            if (playing()) clear();
+            return;
+        }
+        int room = value(state, "room");
+        if (lastRoom != room) {
+            clear();
+            lastRoom = room;
+        }
+        MAP.update(state);
+        side = value(state, "side");
+        blue = Integer.toString(value(state, "blueKills"));
+        red = Integer.toString(value(state, "redKills"));
+        time = clock(value(state, "time"));
+        gold = value(state, "gold") + " 金";
+        atShop = ClientRoster.flag(state, "atShop");
+        charges = value(state, "wardCharges");
+        wardRange = (int)ClientRoster.number(state, "wardRange", 9);
+        recharge = value(state, "wardSeconds");
+        controls = value(state, "controlWards");
+        respawn = value(state, "respawn");
+        recall = (int)ClientRoster.number(state, "recall", -1);
+        if (respawn > 0 || placing >= 0 && count(placing) == 0) placing = -1;
+        JsonObject units = ClientRoster.object(state, "units");
+        objectives = units.has("wave") ? "兵线 " + value(units, "wave") + "   下波 " + clock(value(units, "nextWave"))
+                + "   小龙 " + objective(units, "dragon") + "   大龙 " + objective(units, "baron") : "";
+        BUFFS.clear();
+        var buffs = state.getAsJsonArray("buffs");
+        if (buffs != null) {
+            for (var raw : buffs) {
+                if (!raw.isJsonObject()) continue;
+                var buff = raw.getAsJsonObject();
+                String icon = switch (ClientRoster.string(buff, "id", "")) {
+                    case "blue" -> "minecraft:heart_of_the_sea";
+                    case "red" -> "minecraft:magma_cream";
+                    case "dragon" -> "minecraft:dragon_breath";
+                    default -> "minecraft:dragon_egg";
+                };
+                BUFFS.add(new Buff(ClientRoster.string(buff, "name", ""),
+                        ClientRoster.string(buff, "description", ""), value(buff, "seconds"), icon));
+            }
+        }
+        if (Minecraft.getInstance().screen instanceof MatchShopScreen shop) shop.update(state);
+    }
+
+    static void clear() {
+        lastRoom = -1;
+        placing = -1;
+        feedbackEnd = 0;
+        BUFFS.clear();
+        PRESSED.clear();
+        MAP.clear();
+        if (Minecraft.getInstance().screen instanceof MatchShopScreen shop) shop.onClose();
+    }
+
+    private static int value(JsonObject row, String name) {
+        return (int)ClientRoster.number(row, name, 0);
+    }
+
+    private static String objective(JsonObject row, String key) {
+        int seconds = value(row, key);
+        return seconds > 0 ? clock(seconds) : "在场";
+    }
+
+    private static String clock(int seconds) {
+        int minutes = Math.max(0, seconds) / 60, remainder = Math.max(0, seconds) % 60;
+        return (minutes < 10 ? "0" : "") + minutes + ":" + (remainder < 10 ? "0" : "") + remainder;
+    }
+
+    private static int count(int ward) { return ward == CONTROL ? controls : charges; }
+
+    static void openShop() {
+        if (!playing()) return;
+        placing = -1;
+        SkeletonClient.interrupt();
+        Minecraft.getInstance().setScreen(new MatchShopScreen());
+    }
+
+    private static boolean interactive() {
+        Minecraft mc = Minecraft.getInstance();
+        return playing() && mc.player != null && mc.level != null && mc.isWindowActive()
+                && mc.screen == null && mc.getOverlay() == null;
+    }
+
+    static boolean key(int key, int action) {
+        if (action == GLFW.GLFW_RELEASE) return PRESSED.remove(key);
+        if (action == GLFW.GLFW_REPEAT) return PRESSED.contains(key);
+        if (action != GLFW.GLFW_PRESS || !interactive()) return false;
+        if (key == GLFW.GLFW_KEY_ESCAPE && placing >= 0) placing = -1;
+        else if (key == GLFW.GLFW_KEY_P) openShop();
+        else if (key == GLFW.GLFW_KEY_H) recall();
+        else if (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_X) {
+            if (MobaCamera.active() && (overOverlay() || CombatPanels.pointerOverPanel())) {
+                hint("将鼠标移到地面，再按守卫键");
+            } else place(key == GLFW.GLFW_KEY_Z ? EYE : CONTROL);
+        } else return false;
+        PRESSED.add(key);
+        return true;
+    }
+
+    /** Clicking the eye first arms a placement. Its map button is never interpreted as a world point. */
+    static boolean mouse(double x, double y, int button, int action) {
+        int code = -100 - button;
+        if (action == GLFW.GLFW_RELEASE) return PRESSED.remove(code);
+        if (action != GLFW.GLFW_PRESS || !interactive() || !MobaCamera.active()) return false;
+        var window = Minecraft.getInstance().getWindow();
+        Layout layout = Layout.of(window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        if (placing >= 0 && button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            placing = -1;
+        } else if (contains(x, y)) {
+            int slot = layout.button(x, y);
+            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                if (slot == SHOP) openShop();
+                else if (slot == RECALL) recall();
+                else if (slot == EYE || slot == CONTROL) {
+                    if (count(slot) <= 0) unavailable(slot);
+                    else placing = placing == slot ? -1 : slot;
+                }
+            }
+        } else if (placing >= 0 && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !CombatPanels.pointerOverPanel()) {
+            place(placing);
+        } else return false;
+        PRESSED.add(code);
+        return true;
+    }
+
+    private static void recall() {
+        placing = -1;
+        if (respawn > 0) return;
+        SkeletonClient.interrupt();
+        MatchClient.send("recall", "");
+    }
+
+    private static void unavailable(int ward) {
+        placing = -1;
+        hint(ward == CONTROL ? "按 P 在泉水购买探隐守卫" : "侦察守卫还需 " + recharge + " 秒充能");
+    }
+
+    private static void place(int ward) {
+        if (count(ward) <= 0) { unavailable(ward); return; }
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.player.isAlive() || respawn > 0) return;
+        // A ward can illuminate an unexplored brush. A clear ray is enough to propose its ground point.
+        Vec3 ground = MobaCamera.active() ? MobaCamera.cursorTarget().ground()
+                : mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS ? mc.hitResult.getLocation() : null;
+        if (ground == null || !Double.isFinite(ground.x) || !Double.isFinite(ground.z)) {
+            hint("请指向地面");
+            return;
+        }
+        double dx = ground.x - mc.player.getX(), dz = ground.z - mc.player.getZ();
+        if (dx * dx + dz * dz > wardRange * wardRange) { hint("请在 " + wardRange + " 格内放置守卫"); return; }
+        MatchClient.send(ward == CONTROL ? "control" : "ward", ground.x + "," + ground.z);
+        placing = -1;
+    }
+
+    private static void hint(String message) {
+        feedback = message;
+        feedbackEnd = System.nanoTime() + 1_600_000_000L;
+    }
+
+    private static boolean overOverlay() {
+        Minecraft mc = Minecraft.getInstance();
+        var window = mc.getWindow();
+        return contains(mc.mouseHandler.xpos() * window.getGuiScaledWidth() / Math.max(1, window.getScreenWidth()),
+                mc.mouseHandler.ypos() * window.getGuiScaledHeight() / Math.max(1, window.getScreenHeight()));
+    }
+
+    static boolean contains(double x, double y) {
+        if (!playing()) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui || mc.screen != null || !MobaCamera.active()) return false;
+        var window = mc.getWindow();
+        int width = window.getGuiScaledWidth();
+        if (Layout.of(width, window.getGuiScaledHeight()).contains(x, y)) return true;
+        return x >= 6 && y >= 42 && x < 6 + Math.min(buffColumns(width), BUFFS.size()) * 24
+                && y < 42 + ((BUFFS.size() + buffColumns(width) - 1) / buffColumns(width)) * 31;
+    }
+
+    static void draw(GuiGraphics g) {
+        var mc = Minecraft.getInstance();
+        if (!playing() || mc.options.hideGui || mc.player == null || mc.screen instanceof MatchShopScreen) return;
+        Font font = mc.font;
+        Layout layout = Layout.of(g.guiWidth(), g.guiHeight());
+        int mx = -1, my = -1;
+        if (CombatPanels.cursorAvailable()) {
+            mx = (int)(mc.mouseHandler.xpos() * g.guiWidth() / Math.max(1, mc.getWindow().getScreenWidth()));
+            my = (int)(mc.mouseHandler.ypos() * g.guiHeight() / Math.max(1, mc.getWindow().getScreenHeight()));
+        }
+        int center = Math.min(g.guiWidth() / 2, layout.left() - 8 - Math.min(115, font.width(objectives) / 2));
+        center = Math.max(62, center);
+        g.fill(center - 58, 4, center + 58, 22, 0xf00c1820);
+        g.fill(center - 57, 21, center - 24, 22, BLUE);
+        g.fill(center + 24, 21, center + 57, 22, RED);
+        label(g, font, blue, center - 41, 9, BLUE);
+        label(g, font, red, center + 41, 9, RED);
+        label(g, font, time, center, 9, TEXT);
+        // The notch identifies the local side independently of the map orientation.
+        int own = center + (side == 1 ? 41 : -41);
+        g.fill(own - 3, 4, own + 3, 6, GOLD);
+        if (!objectives.isBlank()) {
+            int span = Math.min(layout.left() - 10, Math.min(2 * center - 4, font.width(objectives) + 12));
+            g.fill(center - span / 2, 24, center + span / 2, 38, 0xc70c1820);
+            CombatHud.centerFit(g, font, objectives, center, 27, span - 6);
+        }
+        if (respawn > 0) notification(g, font, center, "复活  " + respawn + " 秒", GOLD);
+        else if (recall >= 0) notification(g, font, center, "回城中  " + ((recall + 19) / 20) + " 秒", AQUA);
+        else if (System.nanoTime() < feedbackEnd) notification(g, font, center, feedback, GOLD);
+        else if (placing >= 0) notification(g, font, center,
+                (placing == EYE ? "侦察守卫" : "探隐守卫") + " · 左键放置，右键取消", AQUA);
+
+        String description = MAP.draw(g, layout.left(), layout.top(), layout.size(), mx, my);
+        int hovered = layout.button(mx, my);
+        for (int slot = 0; slot < 4; slot++) drawAction(g, font, layout, slot, hovered == slot);
+        if (hovered >= 0) description = switch (hovered) {
+            case EYE -> "侦察守卫 · Z  在鼠标处插下隐形守卫，范围 " + wardRange + " 格。剩余 " + charges + " 枚"
+                    + (recharge > 0 ? "，下次充能 " + recharge + " 秒。" : "。");
+            case CONTROL -> "探隐守卫 · X  侦测并压制附近的侦察守卫。可在泉水购买，剩余 " + controls + " 枚。";
+            case SHOP -> "泉水商店 · P  " + gold + (atShop ? "，可购买或出售装备。" : "，回到己方泉水即可交易。");
+            default -> "回城 · H  引导后回到己方泉水。";
+        };
+        String buffDescription = drawBuffs(g, font, mx, my);
+        if (buffDescription != null) description = buffDescription;
+        if (description != null && mx >= 0) {
+            var tooltip = HeroResourceBars.components(List.of(Component.literal(description)), font, g.guiWidth());
+            g.nextStratum();
+            g.renderTooltip(font, tooltip, mx, my, DefaultTooltipPositioner.INSTANCE, null);
+        }
+    }
+
+    private static void drawAction(GuiGraphics g, Font font, Layout layout, int slot, boolean hover) {
+        int x = layout.left() + slot * layout.size() / 4;
+        int end = layout.left() + (slot + 1) * layout.size() / 4;
+        int y = layout.row(), center = (x + end) / 2;
+        int color = switch (slot) {
+            case EYE -> charges > 0 ? AQUA : MUTED;
+            case CONTROL -> controls > 0 ? 0xffff9dbe : MUTED;
+            case SHOP -> atShop ? GOLD : TEXT;
+            default -> BLUE;
+        };
+        g.fill(x, y, end - 1, y + layout.buttonHeight(), hover || placing == slot ? 0xff375661 : 0xe70a1821);
+        g.fill(x, y, end - 1, y + 1, placing == slot ? GOLD : color);
+        if (slot == EYE || slot == CONTROL) {
+            int cx = center - 3, cy = y + 7;
+            g.fill(cx - 5, cy - 1, cx + 5, cy + 1, color);
+            g.fill(cx - 3, cy - 2, cx + 3, cy + 2, color);
+            g.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xff07121e);
+            if (slot == CONTROL) g.fill(cx - 1, cy - 4, cx + 1, cy - 2, color);
+            g.drawString(font, Integer.toString(count(slot)), center + 2, y + 3, color, false);
+        } else {
+            CombatHud.centerFit(g, font, slot == SHOP ? "商店" : "回城", center, y + 3, end - x - 2);
+        }
+        String key = slot == EYE && charges == 0 && recharge > 0 ? "Z " + recharge : BINDINGS[slot];
+        CombatHud.centerFit(g, font, key, center, y + layout.buttonHeight() - 10, end - x - 3);
+    }
+
+    private static int buffColumns(int screenWidth) { return screenWidth < 430 ? 2 : 4; }
+
+    private static String drawBuffs(GuiGraphics g, Font font, int mx, int my) {
+        String description = null;
+        int y = 6;
+        if (!CombatPanels.visible()) {
+            g.fill(6, y, font.width(gold) + 16, y + 14, 0xd00c1820);
+            g.drawString(font, gold, 11, y + 3, GOLD, false);
+        }
+        int columns = buffColumns(g.guiWidth());
+        for (int i = 0; i < BUFFS.size(); i++) {
+            var effect = BUFFS.get(i);
+            int x = 6 + i % columns * 24;
+            y = 42 + i / columns * 31;
+            g.fill(x, y, x + 22, y + 29, 0xd00c1820);
+            g.fill(x, y, x + 22, y + 1, AQUA);
+            MatchItemArt.icon(g, effect.icon(), x + 3, y + 2, 16);
+            CombatHud.centerFit(g, font, effect.seconds() + "s", x + 11, y + 19, 20);
+            if (mx >= x && mx < x + 22 && my >= y && my < y + 29)
+                description = effect.name() + " · " + effect.description();
+        }
+        return description;
+    }
+
+    private static void notification(GuiGraphics g, Font font, int center, String text, int color) {
+        int radius = font.width(text) / 2 + 6;
+        g.fill(center - radius, 42, center + radius, 58, 0xe8122026);
+        label(g, font, text, center, 46, color);
+    }
+
+    private static void label(GuiGraphics g, Font font, String text, int x, int y, int color) {
+        g.drawString(font, text, x - font.width(text) / 2, y, color, true);
+    }
+}

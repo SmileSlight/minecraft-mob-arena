@@ -1,0 +1,198 @@
+{
+  "id": "ravager/attack_2",
+  "durationMs": 1000,
+  "layer": 4,
+  "mask": "FULL_BODY",
+  "loop": false,
+  "notifies": [],
+  "bones": {
+    "neck": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 187,
+        "rot": [
+          15,
+          19,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 317,
+        "rot": [
+          -17,
+          -12.35,
+          2
+        ],
+        "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 402,
+        "rot": [
+          -11,
+          -13.299999999999999,
+          2
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 1000,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "head": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 205,
+        "rot": [
+          13,
+          7.6000000000000005,
+          4.75
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 340,
+        "rot": [
+          -18,
+          -9.5,
+          -5.7
+        ],
+        "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 425,
+        "rot": [
+          -12.6,
+          -11.4,
+          -2.85
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 1000,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "jaw": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 205,
+        "rot": [
+          1,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 340,
+        "rot": [
+          23,
+          0,
+          0
+        ],
+        "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 425,
+        "rot": [
+          8,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 1000,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "nose_ring": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 205,
+        "rot": [
+          -18,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 340,
+        "rot": [
+          26,
+          0,
+          0
+        ],
+        "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 472,
+        "rot": [
+          -14,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 1000,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      }
+    ]
+  }
+}

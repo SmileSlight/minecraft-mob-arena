@@ -20,7 +20,8 @@ public final class ArenaStealth {
     }
 
     public static boolean hiddenFrom(LivingEntity viewer, LivingEntity subject) {
-        return subject != null && hidden(subject) && !friendly(viewer, subject);
+        return subject != null && hidden(subject) && !friendly(viewer, subject)
+                && !(viewer instanceof ServerPlayer player && MatchVision.revealed(player, subject));
     }
 
     public static void forgetEnemyTargets(LivingEntity subject) {

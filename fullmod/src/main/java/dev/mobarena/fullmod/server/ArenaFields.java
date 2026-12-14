@@ -102,11 +102,12 @@ public final class ArenaFields {
                 && (!(target instanceof Player p) || !p.getAbilities().invulnerable && owner.canHarmPlayer(p));
     }
     private static boolean aimCandidate(ServerPlayer owner, LivingEntity target) {
-        return target != owner && target.isAlive() && !target.isRemoved() && !target.isSpectator() && !(target instanceof ArmorStand);
+        return target != owner && target.isAlive() && !target.isRemoved() && !target.isSpectator()
+                && !(target instanceof ArmorStand) && !MatchVision.isWard(target);
     }
     public static boolean recipient(ServerPlayer owner, LivingEntity target, String selection) {
         if (selection.equals("self")) return true;
-        if (target == null || !target.isAlive() || target.level() != owner.level()) return false;
+        if (target == null || !target.isAlive() || target.level() != owner.level() || MatchVision.isWard(target)) return false;
         if (selection.equals("target")) return target == owner || candidate(owner, target);
         boolean ally = target == owner || owner.isAlliedTo(target) || ArenaSummons.allied(owner, target);
         return selection.equals("ally") ? target != owner && ally : !ally && candidate(owner, target);
@@ -606,6 +607,7 @@ public final class ArenaFields {
 
     private static boolean terrainViewer(TerrainScene scene, ServerPlayer viewer) {
         return !viewer.isRemoved() && viewer.level() == scene.world && viewer.distanceToSqr(scene.origin) < 96 * 96
+                && CombatVision.region(viewer, scene.origin)
                 && ServerPlayNetworking.canSend(viewer, SceneStatusPackets.Terrain.TYPE);
     }
 

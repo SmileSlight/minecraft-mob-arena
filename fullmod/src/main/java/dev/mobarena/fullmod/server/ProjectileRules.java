@@ -23,6 +23,7 @@ record ProjectileRules(boolean blockByActors, boolean blockByWalls, boolean hitP
                 Math.clamp(integer(rule, "penetration", 0), 0, 16), Math.clamp(num(rule, "falloff", 1), 0, 1));
     }
     boolean canDamage(ServerPlayer owner, LivingEntity target) {
+        if (MatchVision.isWard(target)) return hitMobs && MatchVision.hittableWard(owner, target);
         return (target instanceof Player ? hitPlayers : hitMobs) && ArenaFields.recipient(owner, target, "enemy");
     }
     boolean canHit(ServerPlayer owner, LivingEntity target) {
@@ -32,6 +33,7 @@ record ProjectileRules(boolean blockByActors, boolean blockByWalls, boolean hitP
                 && !(ArenaSummons.decoy(target) && ArenaSummons.allied(owner, target));
     }
     boolean blocksBody(ServerPlayer owner, LivingEntity target) {
+        if (MatchVision.isWard(target)) return false;
         if (ArenaSummons.decoy(target) && ArenaSummons.allied(owner, target)) return false;
         boolean included = target instanceof Player ? hitPlayers : hitMobs;
         return (included || !passThroughExcluded) && (blockByActors || canHit(owner, target));
@@ -43,10 +45,14 @@ record ProjectileRules(boolean blockByActors, boolean blockByWalls, boolean hitP
     private record Contact(LivingEntity entity, double fraction) {}
 
     List<LivingEntity> sweep(ServerPlayer owner, Vec3 from, Vec3 to, double radius, double surface, boolean crossLayers) {
+        return sweep(owner, from, to, radius, surface, crossLayers, false);
+    }
+    List<LivingEntity> sweep(ServerPlayer owner, Vec3 from, Vec3 to, double radius, double surface, boolean crossLayers, boolean basic) {
         boolean planar = ArenaGeometry.usePlanar(owner);
         return owner.level().getEntitiesOfClass(LivingEntity.class, ArenaGeometry.searchBox(owner, from, to, radius),
                 entity -> entity != owner && entity.isAlive() && !entity.isRemoved() && !entity.isSpectator()
-                        && !(entity instanceof ArmorStand) && blocksBody(owner, entity)
+                        && !(entity instanceof ArmorStand)
+                        && (MatchVision.isWard(entity) ? basic && canDamage(owner, entity) : blocksBody(owner, entity))
                         && (!planar || crossLayers || ArenaCombatLayers.same(surface, entity)))
                 .stream().map(entity -> new Contact(entity, ArenaGeometry.contactFraction(owner, entity, from, to, radius, false)))
                 .filter(hit -> {

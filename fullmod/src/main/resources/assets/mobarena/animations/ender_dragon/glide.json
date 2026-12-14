@@ -1,0 +1,108 @@
+{
+  "id": "ender_dragon/glide",
+  "durationMs": 580,
+  "layer": 4,
+  "mask": "FULL_BODY",
+  "loop": false,
+  "notifies": [],
+  "bones": {
+    "wing_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 68, "rot": [-3.0, -4, -32], "easing": "EASE_IN_OUT"},
+      {"timeMs": 121, "rot": [-3.0, 28, 25], "easing": "SNAP_OUT"},
+      {"timeMs": 271, "rot": [-3.0, 12, -12], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wing_elbow_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 81, "rot": [-1.0, -2.48, -19.84], "easing": "EASE_IN_OUT"},
+      {"timeMs": 145, "rot": [-1.0, 17.36, 15.5], "easing": "SNAP_OUT"},
+      {"timeMs": 295, "rot": [-1.0, 7.44, -7.44], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wing_wrist_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 95, "rot": [1.0, -1.64, -13.12], "easing": "EASE_IN_OUT"},
+      {"timeMs": 169, "rot": [1.0, 11.48, 10.25], "easing": "SNAP_OUT"},
+      {"timeMs": 319, "rot": [1.0, 4.92, -4.92], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wingtip_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 108, "rot": [3.0, -1.28, -10.24], "easing": "EASE_IN_OUT"},
+      {"timeMs": 193, "rot": [3.0, 8.96, 8.0], "easing": "SNAP_OUT"},
+      {"timeMs": 343, "rot": [3.0, 3.84, -3.84], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wing_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 68, "rot": [-3.0, 4, 32], "easing": "EASE_IN_OUT"},
+      {"timeMs": 121, "rot": [-3.0, -28, -25], "easing": "SNAP_OUT"},
+      {"timeMs": 271, "rot": [-3.0, -12, 12], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wing_elbow_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 81, "rot": [-1.0, 2.48, 19.84], "easing": "EASE_IN_OUT"},
+      {"timeMs": 145, "rot": [-1.0, -17.36, -15.5], "easing": "SNAP_OUT"},
+      {"timeMs": 295, "rot": [-1.0, -7.44, 7.44], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wing_wrist_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 95, "rot": [1.0, 1.64, 13.12], "easing": "EASE_IN_OUT"},
+      {"timeMs": 169, "rot": [1.0, -11.48, -10.25], "easing": "SNAP_OUT"},
+      {"timeMs": 319, "rot": [1.0, -4.92, 4.92], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wingtip_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 108, "rot": [3.0, 1.28, 10.24], "easing": "EASE_IN_OUT"},
+      {"timeMs": 193, "rot": [3.0, -8.96, -8.0], "easing": "SNAP_OUT"},
+      {"timeMs": 343, "rot": [3.0, -3.84, 3.84], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "body": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 68, "rot": [4, 0, 0], "easing": "EASE_IN_OUT", "pos": [0, 0, 0]},
+      {"timeMs": 121, "rot": [-9, 0, 0], "easing": "SNAP_OUT", "pos": [0, -2.9, -0.39]},
+      {"timeMs": 271, "rot": [-2, 0, 0], "easing": "EASE_OUT", "pos": [0, -2, 0]},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "neck_upper": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 76, "rot": [4, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 136, "rot": [-8, 0, 0], "easing": "SNAP_OUT"},
+      {"timeMs": 286, "rot": [6, 0, 0], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "left_front_leg": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 68, "rot": [6, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 121, "rot": [-24, 0, 7], "easing": "SNAP_OUT"},
+      {"timeMs": 271, "rot": [-11, 0, 0], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "left_hind_leg": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 86, "rot": [-7, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 153, "rot": [16, 0, 0], "easing": "SNAP_OUT"},
+      {"timeMs": 303, "rot": [12, 0, 0], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "right_front_leg": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 68, "rot": [6, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 121, "rot": [-24, 0, -7], "easing": "SNAP_OUT"},
+      {"timeMs": 271, "rot": [-11, 0, 0], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "right_hind_leg": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 86, "rot": [-7, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 153, "rot": [16, 0, 0], "easing": "SNAP_OUT"},
+      {"timeMs": 303, "rot": [12, 0, 0], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ]
+  }
+}

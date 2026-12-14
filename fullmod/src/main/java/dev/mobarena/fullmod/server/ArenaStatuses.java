@@ -226,6 +226,7 @@ public final class ArenaStatuses {
     }
 
     private static boolean applyInternal(ServerPlayer source, LivingEntity target, String key, double amount, int duration, boolean durationInEngineTicks, int stacks, String lease, double scale, boolean passive, long now, Vec3 grabCenter) {
+        if (MatchUnits.building(target) || MatchVision.isWard(target)) return false;
         clock = Math.max(clock, now); var rule = rule(key);
         if (rule == null || source == null || !source.isAlive() || !target.isAlive() || source.level() != target.level() || !Double.isFinite(amount) || !Double.isFinite(scale)) return false;
         String m = mechanic(key);
@@ -444,7 +445,9 @@ public final class ArenaStatuses {
         if (bool(rule(kind.substring(kind.indexOf(':') + 1)), "privateMark", false)) return;
         if (!(target.level() instanceof ServerLevel level)) return;
         var cue = statusMessage(target, kind, duration);
-        for (var viewer : level.players()) if (viewer.distanceToSqr(target) < 96 * 96 && ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) ServerPlayNetworking.send(viewer, cue);
+        for (var viewer : level.players())
+            if (viewer.distanceToSqr(target) < 96 * 96 && MatchVision.allowTracking(viewer, target)
+                    && ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) ServerPlayNetworking.send(viewer, cue);
     }
     private static void present(LivingEntity target) {
         var before = PRESENTED.computeIfAbsent(target, ignored -> new HashMap<>());

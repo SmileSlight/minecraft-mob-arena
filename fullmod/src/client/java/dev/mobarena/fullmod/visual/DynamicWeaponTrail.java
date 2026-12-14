@@ -3,11 +3,13 @@ package dev.mobarena.fullmod.visual;
 import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
 import dev.mobarena.fullmod.client.rig.LayeredAnimator;
 import dev.mobarena.fullmod.client.rig.RigSocketRegistry;
+import dev.mobarena.fullmod.client.CombatVisibility;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,10 +93,17 @@ public final class DynamicWeaponTrail {
 
     public static void render(GpuSkillFx.Geometry geometry, long nowNanos, float partial) {
         if (geometry == null || geometry.quads.size() >= geometry.limit) return;
+        var client = Minecraft.getInstance();
+        if (client.level == null) return;
 
         // 1. Sample every actor whose LayeredAnimator currently has TRAIL_ON active!
         for (var entry : ActorAnimatorStore.all().entrySet()) {
             int actorId = entry.getKey();
+            if (!(client.level.getEntity(actorId) instanceof LivingEntity actor)
+                    || actor.position().distanceToSqr(geometry.eye) > 56 * 56 || !CombatVisibility.entity(client, actor)) {
+                TRAILS.remove(actorId);
+                continue;
+            }
             LayeredAnimator anim = entry.getValue();
             LayeredAnimator.WeaponTrailState state = anim.weaponTrail();
             if (!state.active) {
@@ -118,9 +127,14 @@ public final class DynamicWeaponTrail {
         if (TRAILS.isEmpty()) return;
 
         // 2. Expire aged samples & render smooth Catmull-Rom dual-layer ribbons
-        Iterator<TrailBuffer> it = TRAILS.values().iterator();
+        var it = TRAILS.entrySet().iterator();
         while (it.hasNext()) {
-            TrailBuffer buf = it.next();
+            var trail = it.next();
+            TrailBuffer buf = trail.getValue();
+            if (!(client.level.getEntity(trail.getKey()) instanceof LivingEntity actor) || !CombatVisibility.entity(client, actor)) {
+                it.remove();
+                continue;
+            }
             while (!buf.samples.isEmpty() && (nowNanos - buf.samples.peekFirst().timeNanos) > LIFETIME_NANOS) {
                 buf.samples.removeFirst();
             }

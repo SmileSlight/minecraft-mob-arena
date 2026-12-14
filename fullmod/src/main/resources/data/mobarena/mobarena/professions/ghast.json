@@ -7,7 +7,7 @@
     "ghast"
   ],
   "stats": {
-    "health": 880,
+    "health": 740,
     "attack_damage": 44.8,
     "ability_power": 84,
     "armor": 24,
@@ -28,11 +28,11 @@
     "move_speed": 0.097059
   },
   "growth": {
-    "health": 28.56,
-    "attack_damage": 2.24,
-    "ability_power": 5.6,
-    "armor": 0.7,
-    "magic_resist": 0.95,
+    "health": 31,
+    "attack_damage": 2.5,
+    "ability_power": 6.2,
+    "armor": 0.95,
+    "magic_resist": 1.05,
     "attack_speed": 0.017
   },
   "resource": {
@@ -163,7 +163,7 @@
       },
       "name": "冥火泣弹",
       "summary": "发射高速不可反弹的冥火炮弹，命中爆炸并点燃敌人。",
-      "description": "向目标方向发射一枚无法被反弹的高速下界冥火弹（极限距离10格），命中敌人或到达极限距离时轰然引爆，造成62/80/98/116/134（+60%法术强度）点范围魔法伤害并施加2秒复合引燃；远距离命中返还法力。",
+      "description": "向目标方向发射一枚无法被反弹的高速下界冥火弹（极限距离10格），命中敌人或到达极限距离时轰然引爆，造成72/94/116/138/160（+60%法术强度）点范围魔法伤害并施加2秒复合引燃；远距离命中返还法力。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 6.5,
@@ -174,8 +174,8 @@
           "type": "object",
           "target": "self",
           "key": "tear",
-          "amount": 62,
-          "perRank": 18,
+          "amount": 72,
+          "perRank": 22,
           "apRatio": 0.6,
           "object": {
             "range": 10,
@@ -375,7 +375,7 @@
       },
       "name": "三声长恸",
       "summary": "支付生命震退并恐惧近身敌人，随后引导轰出三轮超远距魂火。",
-      "description": "消耗60点生命发出一声悲鸣，立即震开周围4格内的敌人并施加0.8秒恐惧。随后引导3秒，朝瞄准方向连续轰出3轮射程24格的魂火，每轮在半径2.2格内造成56/72/88/104/120（+42%法术强度）点魔法伤害并施加2秒复合引燃。",
+      "description": "消耗60点生命发出一声悲鸣，立即震开周围4格内的敌人并施加0.8秒恐惧。随后引导3秒，朝瞄准方向连续轰出3轮射程24格的魂火，每轮在半径2.2格内造成54/71/88/105/122（+42%法术强度）点魔法伤害并施加2秒复合引燃。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 21,
@@ -386,8 +386,8 @@
           "type": "object",
           "target": "self",
           "key": "salvo",
-          "amount": 56,
-          "perRank": 16,
+          "amount": 54,
+          "perRank": 17,
           "apRatio": 0.42,
           "object": {
             "range": 24,

@@ -180,8 +180,10 @@ public final class ClientHitFeedback {
         }
         if (VISUALS.size() >= 128) VISUALS.removeFirst();
         int life = gain(event) ? 650 : Math.max(220, profile.groundAnchor().decalDurationMs());
-        if (!event.kind().equals("cast") && !event.kind().equals("basic"))
+        if (!event.kind().equals("cast") && !event.kind().equals("basic")) {
             VISUALS.add(new Visual(event, profile, now, now + life * 1_000_000L, clockOffset(event.target(), event.targetUuid(), now)));
+            dev.mobarena.fullmod.visual.Page1HeroVisuals.onConfirmedFeedback(event, now);
+        }
         addNumber(event, client, now);
         sound(event, profile, client);
         CameraImpact.confirmed(event, profile);

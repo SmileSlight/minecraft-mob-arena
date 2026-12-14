@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -25,8 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Rich layered vanilla + RGB-tinted particle emitter and purely visual client-side lightning accents
- * for all 16 Roster Pages 1-2 heroes, plus ambient idle/moving body particles (e.g. Blaze embers).
+ * Hero-specific vanilla and tinted particles, paced independently of render FPS and engine tick rate.
  */
 public final class HeroVfxParticles {
     private static final ParticleOptions DRAGON_BREATH = PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 0.85f);
@@ -39,8 +39,24 @@ public final class HeroVfxParticles {
     private static final ParticleOptions VENOM_BRIGHT = ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF44FF66);
     private static int nextCosmeticBoltId = -910000;
     private static long lastAmbientTick = Long.MIN_VALUE;
+    private static long emissionTick = Long.MIN_VALUE;
+    private static int frameRemaining, burstRemaining;
 
     private HeroVfxParticles() {}
+
+    static void reset() {
+        lastAmbientTick = emissionTick = Long.MIN_VALUE;
+        frameRemaining = burstRemaining = 0;
+    }
+
+    private static void accent(ClientLevel level, ParticleOptions particle, double x, double y, double z,
+                               double dx, double dy, double dz) {
+        if (frameRemaining <= 0 || burstRemaining <= 0) return;
+        if (!CombatVisibility.region(Minecraft.getInstance(), new Vec3(x, y, z))) return;
+        frameRemaining--;
+        burstRemaining--;
+        level.addParticle(particle, x, y, z, dx, dy, dz);
+    }
 
     private static DustParticleOptions dust(int rgb, float scale) {
         return new DustParticleOptions(rgb & 0xFFFFFF, scale);
@@ -83,7 +99,8 @@ public final class HeroVfxParticles {
     public static void visualLightning(ClientLevel level, Vec3 at) {
         if (level == null || at == null) return;
         var client = Minecraft.getInstance();
-        if (client.player == null || at.distanceToSqr(client.player.position()) > 64 * 64) return;
+        if (client.player == null || at.distanceToSqr(client.player.position()) > 64 * 64
+                || !CombatVisibility.region(client, at)) return;
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.EVENT);
         if (bolt == null) return;
         bolt.setId(--nextCosmeticBoltId);
@@ -96,11 +113,11 @@ public final class HeroVfxParticles {
     /** Ambient idle & moving body particles (Blaze furnace flames/sparks/smoke, subtle Bee nectar). */
     static void tickAmbient(ClientLevel level) {
         if (level == null) return;
-        long tick = level.getGameTime();
+        long tick = level.getGameTime() / EngineClock.scale(level);
         if (tick == lastAmbientTick) return;
         lastAmbientTick = tick;
         var client = Minecraft.getInstance();
-        if (client.player == null) return;
+        if (client.player == null || client.options.particles().get() == net.minecraft.server.level.ParticleStatus.MINIMAL) return;
         var rng = ThreadLocalRandom.current();
         for (var entry : HeroAppearance.all().entrySet()) {
             String hero = entry.getValue();
@@ -166,6 +183,16 @@ public final class HeroVfxParticles {
         if (level == null || client.player == null || at == null) return;
         if (at.distanceToSqr(client.player.position()) > 52 * 52 || !CombatVisibility.region(client, at)) return;
         if (client.options.particles().get() == net.minecraft.server.level.ParticleStatus.MINIMAL) return;
+        boolean reduced = client.options.particles().get() == net.minecraft.server.level.ParticleStatus.DECREASED;
+        long tick = level.getGameTime() / EngineClock.scale(level);
+        if (tick != emissionTick) {
+            emissionTick = tick;
+            frameRemaining = reduced ? 48 : 96;
+        }
+        // Reserve part of the allowance for a fresh release or impact during overlapping fields.
+        if (frameRemaining <= 0 || sustained && frameRemaining <= (reduced ? 14 : 28)) return;
+        burstRemaining = sustained ? 6 : phase == Wire.CUE_WINDUP ? 5 : 18;
+        if (reduced || at.distanceToSqr(client.player.position()) > 24 * 24) burstRemaining /= 2;
 
         Vec3 flat = new Vec3(heading.x, 0, heading.z);
         Vec3 fwd = SkillShapeGeometry.footprintHeading(area, flat.lengthSqr() > 1e-5 ? flat.normalize() : new Vec3(0, 0, 1));
@@ -228,6 +255,14 @@ public final class HeroVfxParticles {
         return at.add(Math.cos(a) * r, 0, Math.sin(a) * r);
     }
 
+    /** The heading already includes the diagonal rotation on the charged variant. */
+    private static Vec3 sampleCross(Vec3 at, Vec3 fwd, Vec3 side, JsonObject area, ThreadLocalRandom rng) {
+        double along = (rng.nextDouble() * 2 - 1) * ClientRoster.number(area, "length", 5);
+        double across = (rng.nextDouble() * 2 - 1) * ClientRoster.number(area, "radius", .9);
+        return rng.nextBoolean() ? at.add(fwd.scale(along)).add(side.scale(across))
+                : at.add(side.scale(along)).add(fwd.scale(across));
+    }
+
     private static void emitBee(ClientLevel lvl, String skill, JsonObject area, int phase,
                                 Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         int n = 6 * mult;
@@ -239,15 +274,15 @@ public final class HeroVfxParticles {
                 default -> sampleDisk(at, 2.4, rng);
             };
             double y = p.y + 0.2 + rng.nextDouble() * 0.9;
-            if (i % 3 == 0) lvl.addParticle(ParticleTypes.FALLING_NECTAR, p.x, y + 0.4, p.z, 0, 0.02, 0);
-            else if (i % 3 == 1) lvl.addParticle(skill.equals("wingbeat") || skill.equals("sting") ? ParticleTypes.FALLING_HONEY : ParticleTypes.WAX_ON,
+            if (i % 3 == 0) accent(lvl, ParticleTypes.FALLING_NECTAR, p.x, y + 0.4, p.z, 0, 0.02, 0);
+            else if (i % 3 == 1) accent(lvl, skill.equals("wingbeat") || skill.equals("sting") ? ParticleTypes.FALLING_HONEY : ParticleTypes.WAX_ON,
                     p.x, y, p.z, 0, 0.03, 0);
-            else lvl.addParticle(dust(i % 2 == 0 ? 0xFFD447 : 0x4DFF73, 1.15f), p.x, y, p.z, 0, 0.02, 0);
+            else accent(lvl, dust(i % 2 == 0 ? 0xFFD447 : 0x4DFF73, 1.15f), p.x, y, p.z, 0, 0.02, 0);
         }
         if (skill.equals("flower") || skill.equals("dust")) {
             for (int i = 0; i < 3 * mult; i++) {
                 Vec3 p = sampleDisk(at, 3.2, rng);
-                lvl.addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, p.x, p.y + 0.5 + rng.nextDouble(), p.z, 0, 0.03, 0);
+                accent(lvl, ParticleTypes.SPORE_BLOSSOM_AIR, p.x, p.y + 0.5 + rng.nextDouble(), p.z, 0, 0.03, 0);
             }
         }
     }
@@ -261,11 +296,11 @@ public final class HeroVfxParticles {
                 double ang = rng.nextDouble() * Math.PI * 2;
                 double dist = 0.4 + rng.nextDouble() * r;
                 double vx = Math.cos(ang) * 0.14, vz = Math.sin(ang) * 0.14;
-                lvl.addParticle(i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.CLOUD,
+                accent(lvl, i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.CLOUD,
                         at.x + Math.cos(ang) * dist * 0.45, at.y + 0.35 + rng.nextDouble() * 0.7,
                         at.z + Math.sin(ang) * dist * 0.45, vx, 0.04 + rng.nextDouble() * 0.05, vz);
                 if (i % 2 == 0) {
-                    lvl.addParticle(dust(0xE8F8FF, 1.45f),
+                    accent(lvl, dust(0xE8F8FF, 1.45f),
                             at.x + Math.cos(ang) * dist, at.y + 0.3 + rng.nextDouble() * 0.8,
                             at.z + Math.sin(ang) * dist, vx * 0.4, 0.04, vz * 0.4);
                 }
@@ -280,13 +315,13 @@ public final class HeroVfxParticles {
                 default -> sampleDisk(at, 1.8, rng);
             };
             double y = p.y + 0.25 + rng.nextDouble() * 1.1;
-            lvl.addParticle(i % 4 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
+            accent(lvl, i % 4 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
                     p.x, y, p.z, fwd.x * 0.09, 0.04 + rng.nextDouble() * 0.04, fwd.z * 0.09);
             if (i % 2 == 0) {
-                lvl.addParticle(dust(i % 4 == 0 ? 0xFFD84A : 0xFF5514, 1.35f), p.x, y, p.z, 0, 0.03, 0);
+                accent(lvl, dust(i % 4 == 0 ? 0xFFD84A : 0xFF5514, 1.35f), p.x, y, p.z, 0, 0.03, 0);
             }
             if (i % 5 == 0) {
-                lvl.addParticle(ParticleTypes.LARGE_SMOKE, p.x, y + 0.3, p.z, 0, 0.05, 0);
+                accent(lvl, ParticleTypes.LARGE_SMOKE, p.x, y + 0.3, p.z, 0, 0.05, 0);
             }
         }
     }
@@ -304,9 +339,9 @@ public final class HeroVfxParticles {
             };
             double y = p.y + 0.15 + rng.nextDouble() * 0.75;
             // Vanilla green @ potion swirl particles + deep dark-green RGB dust + bright green rim accent!
-            if (i % 3 == 0) lvl.addParticle(VENOM_SWIRL, p.x, y, p.z, 0, 0.03, 0);
-            else if (i % 3 == 1) lvl.addParticle(dust(0x0D4F1B, 1.45f), p.x, y, p.z, 0, 0.02, 0);
-            else lvl.addParticle(i % 6 == 2 ? ParticleTypes.ITEM_SLIME : (i % 2 == 0 ? VENOM_BRIGHT : dust(0x45FF64, 1.05f)),
+            if (i % 3 == 0) accent(lvl, VENOM_SWIRL, p.x, y, p.z, 0, 0.03, 0);
+            else if (i % 3 == 1) accent(lvl, dust(0x0D4F1B, 1.45f), p.x, y, p.z, 0, 0.02, 0);
+            else accent(lvl, i % 6 == 2 ? ParticleTypes.ITEM_SLIME : (i % 2 == 0 ? VENOM_BRIGHT : dust(0x45FF64, 1.05f)),
                     p.x, y, p.z, 0, 0.04, 0);
         }
     }
@@ -314,7 +349,7 @@ public final class HeroVfxParticles {
     private static void emitChargedCreeper(ClientLevel lvl, String skill, JsonObject area, int phase,
                                            Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng, boolean sustained) {
         // Purely cosmetic client-only vanilla LightningBolt on Q/R bursts (NEVER idle anger_hit; resource gain triggers bolts via ClientHitFeedback!).
-        if (!sustained && phase != Wire.CUE_WINDUP && (skill.equals("spark") || skill.equals("overload"))) {
+        if (!sustained && phase == Wire.CUE_FIELD_START && (skill.equals("spark") || skill.equals("overload"))) {
             if (skill.equals("overload")) {
                 visualLightning(lvl, at);
                 double len = ClientRoster.number(area, "length", 5.0) * 0.75;
@@ -329,10 +364,11 @@ public final class HeroVfxParticles {
         }
         int n = 7 * mult;
         for (int i = 0; i < n; i++) {
-            Vec3 p = skill.equals("leap") ? sampleLine(at, fwd, side, 4.5, 0.8, rng)
+            Vec3 p = skill.equals("overload") ? sampleCross(at, fwd, side, area, rng)
+                    : skill.equals("leap") ? sampleLine(at, fwd, side, 4.5, 0.8, rng)
                     : sampleDisk(at, ClientRoster.number(area, "radius", 2.5), rng);
             double y = p.y + 0.25 + rng.nextDouble() * 1.3;
-            lvl.addParticle(i % 2 == 0 ? ParticleTypes.ELECTRIC_SPARK : dust(i % 4 == 1 ? 0x1D68FF : 0xB8E6FF, 1.3f),
+            accent(lvl, i % 2 == 0 ? ParticleTypes.ELECTRIC_SPARK : dust(i % 4 == 1 ? 0x1D68FF : 0xB8E6FF, 1.3f),
                     p.x, y, p.z, (rng.nextDouble() - 0.5) * 0.14, 0.06, (rng.nextDouble() - 0.5) * 0.14);
         }
     }
@@ -342,18 +378,19 @@ public final class HeroVfxParticles {
         // Vanilla gravel debris + flame sparks + gunpowder RGB dust!
         int n = 8 * mult;
         for (int i = 0; i < n; i++) {
-            Vec3 p = sampleDisk(at, ClientRoster.number(area, "radius", 2.5), rng);
+            Vec3 p = skill.equals("overload") ? sampleCross(at, fwd, side, area, rng)
+                    : sampleDisk(at, ClientRoster.number(area, "radius", 2.5), rng);
             double y = p.y + 0.2 + rng.nextDouble() * 0.9;
-            if (i % 3 == 0) lvl.addParticle(GRAVEL, p.x, y, p.z, (rng.nextDouble() - 0.5) * 0.2, 0.16, (rng.nextDouble() - 0.5) * 0.2);
-            else if (i % 3 == 1) lvl.addParticle(ParticleTypes.FLAME, p.x, y, p.z, (rng.nextDouble() - 0.5) * 0.12, 0.08, (rng.nextDouble() - 0.5) * 0.12);
-            else lvl.addParticle(dust(i % 2 == 0 ? 0x7CFF3B : 0xFF9B26, 1.35f), p.x, y, p.z, 0, 0.04, 0);
+            if (i % 3 == 0) accent(lvl, GRAVEL, p.x, y, p.z, (rng.nextDouble() - 0.5) * 0.2, 0.16, (rng.nextDouble() - 0.5) * 0.2);
+            else if (i % 3 == 1) accent(lvl, ParticleTypes.FLAME, p.x, y, p.z, (rng.nextDouble() - 0.5) * 0.12, 0.08, (rng.nextDouble() - 0.5) * 0.12);
+            else accent(lvl, dust(i % 2 == 0 ? 0x7CFF3B : 0xFF9B26, 1.35f), p.x, y, p.z, 0, 0.04, 0);
         }
     }
 
     private static void emitDrowned(ClientLevel lvl, String skill, JsonObject area, int phase,
                                     Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         // Drowned R (surge): trigger dramatic cosmetic sky lightning when thrown trident impacts!
-        if (skill.equals("surge") && phase != Wire.CUE_WINDUP && mult > 1) {
+        if (skill.equals("surge") && phase == Wire.CUE_IMPACT && mult > 1) {
             visualLightning(lvl, at);
         }
         int n = 8 * mult;
@@ -361,7 +398,7 @@ public final class HeroVfxParticles {
             Vec3 p = skill.equals("tines") ? sampleLine(at, fwd, side, 10.5, 0.9, rng)
                     : sampleDisk(at, ClientRoster.number(area, "radius", 3.5), rng);
             double y = p.y + 0.15 + rng.nextDouble() * 0.9;
-            lvl.addParticle(skill.equals("surge") && i % 2 == 0 ? ParticleTypes.ELECTRIC_SPARK
+            accent(lvl, skill.equals("surge") && i % 2 == 0 ? ParticleTypes.ELECTRIC_SPARK
                     : (skill.equals("shore") && i % 3 == 0 ? dust(0x18E878, 1.35f)
                     : (i % 3 == 0 ? ParticleTypes.SPLASH : (i % 3 == 1 ? ParticleTypes.BUBBLE_POP : dust(0x1CE8FF, 1.25f)))),
                     p.x, y, p.z, 0, 0.06, 0);
@@ -375,7 +412,7 @@ public final class HeroVfxParticles {
             Vec3 p = skill.equals("ray") ? sampleLine(at, fwd, side, 12.0, 1.0, rng)
                     : sampleDisk(at, ClientRoster.number(area, "radius", 4.0), rng);
             double y = p.y + 0.2 + rng.nextDouble() * 1.1;
-            lvl.addParticle(i % 3 == 0 ? ParticleTypes.BUBBLE_POP
+            accent(lvl, i % 3 == 0 ? ParticleTypes.BUBBLE_POP
                     : (i % 3 == 1 ? ParticleTypes.ENCHANTED_HIT : dust(skill.equals("ray") ? 0xFF6B2B : 0x2DE2D0, 1.25f)),
                     p.x, y, p.z, 0, 0.04, 0);
         }
@@ -392,9 +429,9 @@ public final class HeroVfxParticles {
                 default -> sampleDisk(at, 4.0, rng);
             };
             double y = p.y + 0.25 + rng.nextDouble() * 1.4;
-            if (i % 3 == 0) lvl.addParticle(DRAGON_BREATH, p.x, y, p.z, fwd.x * 0.06, 0.03, fwd.z * 0.06);
-            else if (i % 3 == 1) lvl.addParticle(ParticleTypes.PORTAL, p.x, y + 0.3, p.z, (rng.nextDouble() - 0.5) * 0.2, 0.1, (rng.nextDouble() - 0.5) * 0.2);
-            else lvl.addParticle(dust(i % 2 == 0 ? 0xC838FF : 0xFF9EFF, 1.45f), p.x, y, p.z, 0, 0.03, 0);
+            if (i % 3 == 0) accent(lvl, DRAGON_BREATH, p.x, y, p.z, fwd.x * 0.06, 0.03, fwd.z * 0.06);
+            else if (i % 3 == 1) accent(lvl, ParticleTypes.PORTAL, p.x, y + 0.3, p.z, (rng.nextDouble() - 0.5) * 0.2, 0.1, (rng.nextDouble() - 0.5) * 0.2);
+            else accent(lvl, dust(i % 2 == 0 ? 0xC838FF : 0xFF9EFF, 1.45f), p.x, y, p.z, 0, 0.03, 0);
         }
     }
 
@@ -402,7 +439,7 @@ public final class HeroVfxParticles {
                                      Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         for (int i = 0; i < 7 * mult; i++) {
             Vec3 p = sampleDisk(at, skill.equals("court") ? 6.5 : 2.2, rng);
-            lvl.addParticle(i % 2 == 0 ? ParticleTypes.REVERSE_PORTAL : dust(0xC838FF, 1.3f),
+            accent(lvl, i % 2 == 0 ? ParticleTypes.REVERSE_PORTAL : dust(0xC838FF, 1.3f),
                     p.x, p.y + 0.2 + rng.nextDouble() * 1.6, p.z, (rng.nextDouble() - 0.5) * 0.1, 0.04, (rng.nextDouble() - 0.5) * 0.1);
         }
     }
@@ -412,13 +449,13 @@ public final class HeroVfxParticles {
         for (int i = 0; i < 8 * mult; i++) {
             Vec3 p = sampleDisk(at, skill.equals("feint") ? 3.0 : 2.8, rng);
             if (skill.equals("feint")) {
-                lvl.addParticle(i % 2 == 0 ? ParticleTypes.SOUL_FIRE_FLAME : dust(0x78E6FF, 1.4f),
+                accent(lvl, i % 2 == 0 ? ParticleTypes.SOUL_FIRE_FLAME : dust(0x78E6FF, 1.4f),
                         p.x, p.y + 0.25 + rng.nextDouble() * 1.2, p.z, (rng.nextDouble() - 0.5) * 0.08, 0.06, (rng.nextDouble() - 0.5) * 0.08);
             } else if (skill.equals("updraft")) {
-                lvl.addParticle(i % 2 == 0 ? ParticleTypes.CLOUD : dust(0xBCE8FF, 1.35f),
+                accent(lvl, i % 2 == 0 ? ParticleTypes.CLOUD : dust(0xBCE8FF, 1.35f),
                         p.x, p.y + 0.4 + rng.nextDouble() * 1.5, p.z, 0, 0.05, 0);
             } else {
-                lvl.addParticle(i % 3 == 0 ? ParticleTypes.FLAME : (i % 3 == 1 ? ParticleTypes.LARGE_SMOKE : dust(0xFF5A1F, 1.35f)),
+                accent(lvl, i % 3 == 0 ? ParticleTypes.FLAME : (i % 3 == 1 ? ParticleTypes.LARGE_SMOKE : dust(0xFF5A1F, 1.35f)),
                         p.x, p.y + 0.4 + rng.nextDouble() * 1.2, p.z, 0, 0.04, 0);
             }
         }
@@ -428,7 +465,7 @@ public final class HeroVfxParticles {
                                      Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         for (int i = 0; i < 6 * mult; i++) {
             Vec3 p = skill.equals("prism") ? sampleLine(at, fwd, side, 14.0, 0.35, rng) : sampleDisk(at, 3.0, rng);
-            lvl.addParticle(skill.equals("prism") && i % 2 == 0 ? ParticleTypes.ENCHANTED_HIT
+            accent(lvl, skill.equals("prism") && i % 2 == 0 ? ParticleTypes.ENCHANTED_HIT
                     : (i % 2 == 0 ? ParticleTypes.BUBBLE_POP : dust(i % 4 == 1 ? 0x6EF2FF : 0xE6FFFF, 1.15f)),
                     p.x, p.y + 0.35 + rng.nextDouble() * 0.9, p.z, 0, 0.04, 0);
         }
@@ -440,7 +477,7 @@ public final class HeroVfxParticles {
         for (int i = 0; i < 7 * mult; i++) {
             Vec3 p = skill.equals("uppercut") ? sampleLine(at, fwd, side, 5.5, 1.0, rng) : sampleDisk(at, 3.5, rng);
             int tint = skill.equals("poppy") && i % 3 == 2 ? 0xFF334B : (i % 2 == 0 ? 0xCBD6E0 : 0x8C9AA6);
-            lvl.addParticle(i % 3 == 0 ? STONE : (i % 3 == 1 ? ParticleTypes.CRIT : dust(tint, 1.3f)),
+            accent(lvl, i % 3 == 0 ? STONE : (i % 3 == 1 ? ParticleTypes.CRIT : dust(tint, 1.3f)),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.9, p.z, (rng.nextDouble() - 0.5) * 0.15, 0.12, (rng.nextDouble() - 0.5) * 0.15);
         }
     }
@@ -454,11 +491,11 @@ public final class HeroVfxParticles {
             double vy = 0.08 + rng.nextDouble() * 0.14;
             double vz = (rng.nextDouble() - 0.5) * 0.22 + fwd.z * 0.10;
             if (i % 3 == 0) {
-                lvl.addParticle(BLOOD_BLOCK, p.x, p.y + 0.35 + rng.nextDouble() * 0.65, p.z, vx, vy, vz);
+                accent(lvl, BLOOD_BLOCK, p.x, p.y + 0.35 + rng.nextDouble() * 0.65, p.z, vx, vy, vz);
             } else if (i % 3 == 1) {
-                lvl.addParticle(dust(0xB30B1A, 1.45f), p.x, p.y + 0.25 + rng.nextDouble() * 0.75, p.z, vx * 0.5, vy * 0.5, vz * 0.5);
+                accent(lvl, dust(0xB30B1A, 1.45f), p.x, p.y + 0.25 + rng.nextDouble() * 0.75, p.z, vx * 0.5, vy * 0.5, vz * 0.5);
             } else {
-                lvl.addParticle(dust(0xE81C30, 1.15f), p.x, p.y + 0.3 + rng.nextDouble() * 0.8, p.z, vx * 0.6, vy * 0.6, vz * 0.6);
+                accent(lvl, dust(0xE81C30, 1.15f), p.x, p.y + 0.3 + rng.nextDouble() * 0.8, p.z, vx * 0.6, vy * 0.6, vz * 0.6);
             }
         }
     }
@@ -467,7 +504,7 @@ public final class HeroVfxParticles {
                                       Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         for (int i = 0; i < 8 * mult; i++) {
             Vec3 p = skill.equals("vent") ? sampleLine(at, fwd, side, 7.0, 0.9, rng) : sampleDisk(at, 3.8, rng);
-            lvl.addParticle(i % 3 == 0 ? ParticleTypes.LAVA : (i % 3 == 1 ? ParticleTypes.FLAME : dust(0xFF5E14, 1.4f)),
+            accent(lvl, i % 3 == 0 ? ParticleTypes.LAVA : (i % 3 == 1 ? ParticleTypes.FLAME : dust(0xFF5E14, 1.4f)),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.9, p.z, 0, 0.06, 0);
         }
     }
@@ -477,7 +514,7 @@ public final class HeroVfxParticles {
         // Dark, gritty decayed olive-ochre & earthen stone chunks (distinctly darker than Cave Spider!)
         for (int i = 0; i < 8 * mult; i++) {
             Vec3 p = skill.equals("lunge") ? sampleLine(at, fwd, side, 4.5, 1.4, rng) : sampleDisk(at, 2.6, rng);
-            lvl.addParticle(i % 3 == 0 ? COBBLE : (i % 3 == 1 ? DIRT : dust(i % 2 == 0 ? 0x4A5732 : 0x6B5A3C, 1.45f)),
+            accent(lvl, i % 3 == 0 ? COBBLE : (i % 3 == 1 ? DIRT : dust(i % 2 == 0 ? 0x4A5732 : 0x6B5A3C, 1.45f)),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.9, p.z, (rng.nextDouble() - 0.5) * 0.16, 0.14, (rng.nextDouble() - 0.5) * 0.16);
         }
     }
@@ -488,11 +525,11 @@ public final class HeroVfxParticles {
         for (int i = 0; i < 8 * mult; i++) {
             Vec3 p = skill.equals("sneeze") ? sampleCone(at, fwd, side, 4.0, 85, rng) : sampleDisk(at, 3.4, rng);
             if (skill.equals("grove")) {
-                lvl.addParticle(i % 2 == 0 ? ParticleTypes.HAPPY_VILLAGER : dust(0x4EE856, 1.3f),
+                accent(lvl, i % 2 == 0 ? ParticleTypes.HAPPY_VILLAGER : dust(0x4EE856, 1.3f),
                         p.x, p.y + 0.25 + rng.nextDouble() * 1.2, p.z, 0, 0.05, 0);
             } else {
                 int yinYang = (i % 5 == 4) ? 0xE6C667 : (i % 2 == 0 ? 0x101318 : 0xFAFBFD);
-                lvl.addParticle(skill.equals("sneeze") && i % 4 == 0 ? ParticleTypes.CLOUD : dust(yinYang, 1.4f),
+                accent(lvl, skill.equals("sneeze") && i % 4 == 0 ? ParticleTypes.CLOUD : dust(yinYang, 1.4f),
                         p.x, p.y + 0.25 + rng.nextDouble() * 1.1, p.z, fwd.x * 0.08, 0.04, fwd.z * 0.08);
             }
         }
@@ -507,7 +544,7 @@ public final class HeroVfxParticles {
             // Sparkling lavender-gold sleep dust drifting gently down from phantom's wing-shake
             for (int i = 0; i < 8 * mult; i++) {
                 Vec3 p = sampleDisk(at, r, rng);
-                lvl.addParticle(i % 3 == 0 ? ParticleTypes.END_ROD : dust(i % 2 == 0 ? 0xB8C6FF : 0xFFF2AE, 1.05f),
+                accent(lvl, i % 3 == 0 ? ParticleTypes.END_ROD : dust(i % 2 == 0 ? 0xB8C6FF : 0xFFF2AE, 1.05f),
                         p.x, p.y + 0.9 + rng.nextDouble() * 1.1, p.z,
                         (rng.nextDouble() - 0.5) * 0.03, -0.045, (rng.nextDouble() - 0.5) * 0.03);
             }
@@ -516,14 +553,14 @@ public final class HeroVfxParticles {
         if (skill.equals("climb") || skill.equals("dive") || skill.equals("flyby")) {
             for (int i = 0; i < 4 * mult; i++) {
                 Vec3 p = sampleDisk(at, Math.min(r, 1.1), rng);
-                lvl.addParticle(i % 2 == 0 ? ParticleTypes.END_ROD : dust(0x7A94FF, 0.95f),
+                accent(lvl, i % 2 == 0 ? ParticleTypes.END_ROD : dust(0x7A94FF, 0.95f),
                         p.x, p.y + 0.45 + rng.nextDouble() * 0.65, p.z, -fwd.x * 0.05, 0.02, -fwd.z * 0.05);
             }
             return;
         }
         for (int i = 0; i < 6 * mult; i++) {
             Vec3 p = sampleDisk(at, r, rng);
-            lvl.addParticle(i % 3 == 0 ? ParticleTypes.END_ROD : dust(i % 2 == 0 ? 0x7A94FF : 0xFFF2AE, 1.1f),
+            accent(lvl, i % 3 == 0 ? ParticleTypes.END_ROD : dust(i % 2 == 0 ? 0x7A94FF : 0xFFF2AE, 1.1f),
                     p.x, p.y + 0.25 + rng.nextDouble() * 0.9, p.z, 0, 0.03, 0);
         }
     }
@@ -537,7 +574,7 @@ public final class HeroVfxParticles {
                 case "axe" -> {
                     for (int i = 0; i < 6 * mult; i++) {
                         Vec3 p = sampleCone(at, fwd, side, 3.6, 75, rng);
-                        lvl.addParticle(i % 3 == 0 ? ParticleTypes.CRIT : dust(i % 2 == 0 ? 0xFFE890 : 0x9EE8FF, 1.1f),
+                        accent(lvl, i % 3 == 0 ? ParticleTypes.CRIT : dust(i % 2 == 0 ? 0xFFE890 : 0x9EE8FF, 1.1f),
                                 p.x, p.y + 0.7 + rng.nextDouble() * 0.6, p.z, fwd.x * 0.09, 0.04, fwd.z * 0.09);
                     }
                 }
@@ -545,28 +582,28 @@ public final class HeroVfxParticles {
                     for (int i = 0; i < 7 * mult; i++) {
                         Vec3 d = switch (i % 4) { case 0 -> fwd; case 1 -> fwd.scale(-1); case 2 -> side; default -> side.scale(-1); };
                         Vec3 p = at.add(d.scale(0.5 + rng.nextDouble() * 3.2));
-                        lvl.addParticle(i % 2 == 0 ? GRAVEL : ParticleTypes.LAVA,
+                        accent(lvl, i % 2 == 0 ? GRAVEL : ParticleTypes.LAVA,
                                 p.x, p.y + 0.15 + rng.nextDouble() * 0.35, p.z, 0, 0.09, 0);
                     }
                 }
                 case "stride" -> {
                     for (int i = 0; i < 5 * mult; i++) {
                         Vec3 p = sampleDisk(at, 0.85, rng);
-                        lvl.addParticle(i % 2 == 0 ? ParticleTypes.CRIT : dust(0xFF5618, 1.0f),
+                        accent(lvl, i % 2 == 0 ? ParticleTypes.CRIT : dust(0xFF5618, 1.0f),
                                 p.x, p.y + 0.4 + rng.nextDouble() * 0.8, p.z, -fwd.x * 0.10, 0.03, -fwd.z * 0.10);
                     }
                 }
                 case "fervor" -> {
                     for (int i = 0; i < 8 * mult; i++) {
                         Vec3 p = sampleDisk(at, r, rng);
-                        lvl.addParticle(i % 3 == 0 ? ParticleTypes.FLAME : dust(i % 2 == 0 ? 0xFF5618 : 0xFFE890, 1.3f),
+                        accent(lvl, i % 3 == 0 ? ParticleTypes.FLAME : dust(i % 2 == 0 ? 0xFF5618 : 0xFFE890, 1.3f),
                                 p.x, p.y + 0.25 + rng.nextDouble() * 1.2, p.z, 0, 0.07, 0);
                     }
                 }
                 default -> {
                     for (int i = 0; i < 4 * mult; i++) {
                         Vec3 p = sampleDisk(at, r, rng);
-                        lvl.addParticle(dust(0xF5A824, 1.0f), p.x, p.y + 0.5, p.z, 0, 0.03, 0);
+                        accent(lvl, dust(0xF5A824, 1.0f), p.x, p.y + 0.5, p.z, 0, 0.03, 0);
                     }
                 }
             }
@@ -575,14 +612,14 @@ public final class HeroVfxParticles {
         if (skill.equals("bolt") || skill.equals("bargain_bolt")) {
             for (int i = 0; i < 3 * mult; i++) {
                 Vec3 p = sampleDisk(at, 0.30, rng);
-                lvl.addParticle(dust(skill.equals("bargain_bolt") ? 0xD83838 : 0xF5B82E, 0.90f),
+                accent(lvl, dust(skill.equals("bargain_bolt") ? 0xD83838 : 0xF5B82E, 0.90f),
                         p.x, p.y, p.z, -fwd.x * 0.04, 0.008, -fwd.z * 0.04);
             }
             return;
         }
         for (int i = 0; i < 6 * mult; i++) {
             Vec3 p = sampleDisk(at, r, rng);
-            lvl.addParticle(i % 3 == 0 ? ParticleTypes.WAX_ON : dust(i % 2 == 0 ? 0xF5B82E : 0xFFF39C, 1.15f),
+            accent(lvl, i % 3 == 0 ? ParticleTypes.WAX_ON : dust(i % 2 == 0 ? 0xF5B82E : 0xFFF39C, 1.15f),
                     p.x, p.y + 0.25 + rng.nextDouble() * 0.9, p.z, 0, 0.04, 0);
         }
     }
@@ -594,7 +631,7 @@ public final class HeroVfxParticles {
             for (int i = 0; i < 2 * mult; i++) {
                 Vec3 p = at.subtract(fwd.scale(0.15 + rng.nextDouble() * 0.35)).add(side.scale((rng.nextDouble() - 0.5) * 0.18));
                 ParticleOptions opt = i % 2 == 0 ? ParticleTypes.SMOKE : dust(0xFFCC58, 0.85f);
-                lvl.addParticle(opt, p.x, p.y, p.z, -fwd.x * 0.04, 0.01, -fwd.z * 0.04);
+                accent(lvl, opt, p.x, p.y, p.z, -fwd.x * 0.04, 0.01, -fwd.z * 0.04);
             }
             return;
         }
@@ -605,7 +642,7 @@ public final class HeroVfxParticles {
                 Vec3 p = sampleDisk(at, r, rng);
                 ParticleOptions opt = i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE
                         : (i % 3 == 1 ? ParticleTypes.LARGE_SMOKE : dust(0x2E2C36, 1.55f));
-                lvl.addParticle(opt, p.x, p.y + 0.25 + rng.nextDouble() * 1.35, p.z,
+                accent(lvl, opt, p.x, p.y + 0.25 + rng.nextDouble() * 1.35, p.z,
                         (rng.nextDouble() - 0.5) * 0.03, 0.025 + rng.nextDouble() * 0.025, (rng.nextDouble() - 0.5) * 0.03);
             }
             return;
@@ -613,7 +650,7 @@ public final class HeroVfxParticles {
         if (skill.equals("quick_slide")) {
             for (int i = 0; i < 5 * mult; i++) {
                 Vec3 p = sampleDisk(at, 0.85, rng);
-                lvl.addParticle(i % 2 == 0 ? GRAVEL : dust(0xB8A890, 0.85f),
+                accent(lvl, i % 2 == 0 ? GRAVEL : dust(0xB8A890, 0.85f),
                         p.x, p.y + 0.12 + rng.nextDouble() * 0.25, p.z, -fwd.x * 0.08, 0.04, -fwd.z * 0.08);
             }
             return;
@@ -622,7 +659,7 @@ public final class HeroVfxParticles {
             for (int i = 0; i < 5 * mult; i++) {
                 Vec3 p = sampleDisk(at, Math.min(r, 1.4), rng);
                 ParticleOptions opt = i % 2 == 0 ? ParticleTypes.SMOKE : dust(i % 4 == 1 ? 0xFF8C32 : 0xE63848, 0.95f);
-                lvl.addParticle(opt, p.x, p.y + 0.22 + rng.nextDouble() * 0.65, p.z,
+                accent(lvl, opt, p.x, p.y + 0.22 + rng.nextDouble() * 0.65, p.z,
                         (rng.nextDouble() - 0.5) * 0.05, 0.04, (rng.nextDouble() - 0.5) * 0.05);
             }
             return;
@@ -633,11 +670,11 @@ public final class HeroVfxParticles {
                 if (proj) {
                     Vec3 p = at.subtract(fwd.scale(0.35 + rng.nextDouble() * 0.45)).add(side.scale((rng.nextDouble() - 0.5) * 0.22));
                     ParticleOptions opt = i % 2 == 0 ? ParticleTypes.SMOKE : dust(0xFFAA3C, 0.90f);
-                    lvl.addParticle(opt, p.x, p.y, p.z, -fwd.x * 0.05, 0.01, -fwd.z * 0.05);
+                    accent(lvl, opt, p.x, p.y, p.z, -fwd.x * 0.05, 0.01, -fwd.z * 0.05);
                 } else {
                     Vec3 p = at.add(fwd.scale(0.6 + rng.nextDouble() * 1.2)).add(side.scale((rng.nextDouble() - 0.5) * 0.6));
                     ParticleOptions opt = i % 2 == 0 ? ParticleTypes.SMOKE : dust(0xFFCC58, 0.95f);
-                    lvl.addParticle(opt, p.x, p.y + 0.9 + rng.nextDouble() * 0.4, p.z,
+                    accent(lvl, opt, p.x, p.y + 0.9 + rng.nextDouble() * 0.4, p.z,
                             fwd.x * 0.08, 0.02, fwd.z * 0.08);
                 }
             }
@@ -650,7 +687,7 @@ public final class HeroVfxParticles {
             Vec3 p = skill.equals("watch") ? sampleLine(at, fwd, side, 6.8, 0.8, rng)
                     : skill.equals("uppercut") ? sampleCone(at, fwd, side, 3.8, 70, rng)
                     : sampleDisk(at, 3.6, rng);
-            lvl.addParticle(i % 3 == 0 ? COBBLE : (i % 3 == 1 ? GRAVEL : dust(0xC8D2D8, 1.35f)),
+            accent(lvl, i % 3 == 0 ? COBBLE : (i % 3 == 1 ? GRAVEL : dust(0xC8D2D8, 1.35f)),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.8, p.z, (rng.nextDouble() - 0.5) * 0.14, 0.12, (rng.nextDouble() - 0.5) * 0.14);
         }
     }
@@ -666,7 +703,7 @@ public final class HeroVfxParticles {
                     Vec3 toCenter = at.subtract(p).scale(0.08);
                     ParticleOptions opt = i % 3 == 0 ? ParticleTypes.ENCHANT
                             : (i % 3 == 1 ? dust(0x3CC8FF, 1.05f) : dust(0x7B68EE, 0.95f));
-                    lvl.addParticle(opt, p.x, p.y + 0.25 + rng.nextDouble() * 0.55, p.z, toCenter.x, 0.04, toCenter.z);
+                    accent(lvl, opt, p.x, p.y + 0.25 + rng.nextDouble() * 0.55, p.z, toCenter.x, 0.04, toCenter.z);
                 }
             }
             case "sidetrack" -> {
@@ -676,7 +713,7 @@ public final class HeroVfxParticles {
                     Vec3 hole = at.add(fwd.scale(1.15)).add(side.scale(s));
                     Vec3 p = sampleDisk(hole, 0.55, rng);
                     ParticleOptions opt = i % 3 == 0 ? COBBLE : (i % 3 == 1 ? GRAVEL : ParticleTypes.CRIT);
-                    lvl.addParticle(opt, p.x, p.y + 0.14 + rng.nextDouble() * 0.35, p.z,
+                    accent(lvl, opt, p.x, p.y + 0.14 + rng.nextDouble() * 0.35, p.z,
                             fwd.x * 0.07 + (rng.nextDouble() - 0.5) * 0.08, 0.10, fwd.z * 0.07 + (rng.nextDouble() - 0.5) * 0.08);
                 }
             }
@@ -686,7 +723,7 @@ public final class HeroVfxParticles {
                 for (int i = 0; i < 8 * mult; i++) {
                     Vec3 p = sampleDisk(at, r, rng);
                     ParticleOptions opt = i % 3 == 0 ? STONE : (i % 3 == 1 ? COBBLE : dust(0xA8A092, 1.30f));
-                    lvl.addParticle(opt, p.x, p.y + 0.15 + rng.nextDouble() * 0.45, p.z,
+                    accent(lvl, opt, p.x, p.y + 0.15 + rng.nextDouble() * 0.45, p.z,
                             (at.x - p.x) * 0.06, 0.16 + rng.nextDouble() * 0.08, (at.z - p.z) * 0.06);
                 }
             }
@@ -700,7 +737,7 @@ public final class HeroVfxParticles {
                     Vec3 p = at.add(fwd.scale(u * len * 0.5)).add(side.scale((rng.nextDouble() * 2.0 - 1.0) * halfW * env));
                     ParticleOptions opt = i % 3 == 0 ? STONE
                             : (i % 3 == 1 ? ParticleTypes.SOUL_FIRE_FLAME : dust(i % 2 == 0 ? 0x3CC8FF : 0x7B68EE, 1.20f));
-                    lvl.addParticle(opt, p.x, p.y + 0.14 + rng.nextDouble() * 0.60, p.z, 0, 0.09, 0);
+                    accent(lvl, opt, p.x, p.y + 0.14 + rng.nextDouble() * 0.60, p.z, 0, 0.09, 0);
                 }
             }
         }
@@ -713,7 +750,7 @@ public final class HeroVfxParticles {
         for (int i = 0; i < 6 * mult; i++) {
             Vec3 p = skill.equals("sidestep") || skill.equals("sentence")
                     ? sampleLine(at, fwd, side, 5.0, 0.75, rng) : sampleDisk(at, r, rng);
-            lvl.addParticle(i % 3 == 0 ? (horse ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CRIT)
+            accent(lvl, i % 3 == 0 ? (horse ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CRIT)
                             : dust(horse ? 0x4CEEC8 : 0xEBE8D4, 1.15f),
                     p.x, p.y + 0.25 + rng.nextDouble() * 0.9, p.z, 0, 0.04, 0);
         }
@@ -724,7 +761,7 @@ public final class HeroVfxParticles {
         double r = Math.min(3.0, ClientRoster.number(area, "radius", 2.2)) * 0.82;
         for (int i = 0; i < 7 * mult; i++) {
             Vec3 p = sampleDisk(at, r, rng);
-            lvl.addParticle(i % 2 == 0 ? ParticleTypes.ITEM_SLIME : dust(0x52E848, 1.25f),
+            accent(lvl, i % 2 == 0 ? ParticleTypes.ITEM_SLIME : dust(0x52E848, 1.25f),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.8, p.z, (rng.nextDouble() - 0.5) * 0.10, 0.10, (rng.nextDouble() - 0.5) * 0.10);
         }
     }
@@ -740,7 +777,7 @@ public final class HeroVfxParticles {
                     : sampleDisk(at, r, rng);
             int rgb = skill.equals("spool") ? (i % 2 == 0 ? 0xF5F6FA : 0xD4DCE6)
                     : (i % 2 == 0 ? (crimson ? 0xD8263C : 0xEAE4D0) : 0xF2E8EC);
-            lvl.addParticle(dust(rgb, skill.equals("spool") ? 0.78f : 1.05f),
+            accent(lvl, dust(rgb, skill.equals("spool") ? 0.78f : 1.05f),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.65, p.z, 0, 0.02, 0);
         }
     }
@@ -750,7 +787,7 @@ public final class HeroVfxParticles {
         double r = Math.min(3.4, ClientRoster.number(area, "radius", 2.6)) * 0.82;
         for (int i = 0; i < 7 * mult; i++) {
             Vec3 p = skill.equals("snowshoe") ? sampleCone(at, fwd, side, 5.0, 68, rng) : sampleDisk(at, r, rng);
-            lvl.addParticle(i % 2 == 0 ? ParticleTypes.SNOWFLAKE : dust(i % 3 == 0 ? 0xE6FDFF : 0x5CE0FF, 1.2f),
+            accent(lvl, i % 2 == 0 ? ParticleTypes.SNOWFLAKE : dust(i % 3 == 0 ? 0xE6FDFF : 0x5CE0FF, 1.2f),
                     p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, fwd.x * 0.08, 0.03, fwd.z * 0.08);
         }
     }
@@ -760,7 +797,7 @@ public final class HeroVfxParticles {
         double r = Math.min(4.2, ClientRoster.number(area, "radius", 3.0)) * 0.82;
         for (int i = 0; i < 7 * mult; i++) {
             Vec3 p = skill.equals("sonic") ? sampleLine(at, fwd, side, 11.5, 0.85, rng) : sampleDisk(at, r, rng);
-            lvl.addParticle(i % 3 == 0 ? ParticleTypes.SCULK_SOUL : (i % 3 == 1 ? ParticleTypes.SCULK_CHARGE_POP : dust(0x16E8DC, 1.25f)),
+            accent(lvl, i % 3 == 0 ? ParticleTypes.SCULK_SOUL : (i % 3 == 1 ? ParticleTypes.SCULK_CHARGE_POP : dust(0x16E8DC, 1.25f)),
                     p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, 0, 0.04, 0);
         }
     }
@@ -772,7 +809,7 @@ public final class HeroVfxParticles {
             boolean blue = skill.equals("chorus_skull");
             for (int i = 0; i < 3 * mult; i++) {
                 Vec3 p = at.add((rng.nextDouble() - 0.5) * 0.24, (rng.nextDouble() - 0.5) * 0.16, (rng.nextDouble() - 0.5) * 0.24);
-                lvl.addParticle(i == 0 ? ParticleTypes.SMOKE : dust(blue ? 0x78E4FF : 0x9C62F2, 0.95f),
+                accent(lvl, i == 0 ? ParticleTypes.SMOKE : dust(blue ? 0x78E4FF : 0x9C62F2, 0.95f),
                         p.x, p.y, p.z, -fwd.x * 0.04, 0.01, -fwd.z * 0.04);
             }
             return;
@@ -780,7 +817,7 @@ public final class HeroVfxParticles {
         double r = Math.min(3.6, ClientRoster.number(area, "radius", 2.6)) * 0.82;
         for (int i = 0; i < 6 * mult; i++) {
             Vec3 p = sampleDisk(at, r, rng);
-            lvl.addParticle(i % 3 == 0 ? ParticleTypes.SMOKE : dust(i % 2 == 0 ? (skel ? 0xFF5A2A : 0x9C62F2) : 0x26202C, 1.25f),
+            accent(lvl, i % 3 == 0 ? ParticleTypes.SMOKE : dust(i % 2 == 0 ? (skel ? 0xFF5A2A : 0x9C62F2) : 0x26202C, 1.25f),
                     p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, 0, 0.04, 0);
         }
     }
@@ -791,14 +828,14 @@ public final class HeroVfxParticles {
             double r = Math.min(2.0, ClientRoster.number(area, "radius", 1.8)) * 0.82;
             for (int i = 0; i < 7 * mult; i++) {
                 Vec3 p = sampleDisk(at, r, rng);
-                lvl.addParticle(i % 3 == 0 ? dust(0x6E0A10, 1.35f) : dust(0xD4222A, 1.15f),
+                accent(lvl, i % 3 == 0 ? dust(0x6E0A10, 1.35f) : dust(0xD4222A, 1.15f),
                         p.x, p.y + 0.18 + rng.nextDouble() * 0.9, p.z, 0, 0.06, 0);
             }
             return;
         }
         for (int i = 0; i < 6 * mult; i++) {
             Vec3 p = skill.equals("carrion") ? sampleLine(at, fwd, side, 6.0, 0.75, rng) : sampleDisk(at, 2.0, rng);
-            lvl.addParticle(i % 2 == 0 ? DIRT : dust(0x5E8A38, 1.25f),
+            accent(lvl, i % 2 == 0 ? DIRT : dust(0x5E8A38, 1.25f),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.8, p.z, 0, 0.08, 0);
         }
     }
@@ -808,7 +845,7 @@ public final class HeroVfxParticles {
         double r = Math.min(3.8, ClientRoster.number(area, "radius", 3.5)) * 0.82;
         for (int i = 0; i < 7 * mult; i++) {
             Vec3 p = skill.equals("sword") ? sampleCone(at, fwd, side, 3.8, 80, rng) : sampleDisk(at, r, rng);
-            lvl.addParticle(i % 3 == 0 ? ParticleTypes.CRIT : dust(i % 2 == 0 ? 0xE83238 : 0xF5B82E, 1.2f),
+            accent(lvl, i % 3 == 0 ? ParticleTypes.CRIT : dust(i % 2 == 0 ? 0xE83238 : 0xF5B82E, 1.2f),
                     p.x, p.y + 0.25 + rng.nextDouble() * 0.9, p.z, 0, 0.04, 0);
         }
     }

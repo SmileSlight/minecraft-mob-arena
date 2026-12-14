@@ -1450,7 +1450,17 @@ public final class ArenaSkills implements AutoCloseable {
         }
         for (var zone : List.copyOf(zones)) {
             if (!valid() || !zones.contains(zone)) break;
-            if (zone.travelEnd != null && (now>=zone.travelUntil || !ServerMotion.active(owner))) endTravel(zone,now);
+            if (zone.travelEnd != null && (now>=zone.travelUntil || !ServerMotion.active(owner))) {
+                boolean stoppedEarly = !ServerMotion.active(owner) && now < zone.travelUntil
+                        && bool(obj(zone.skill, "travel"), "stopOnEnemy", false);
+                endTravel(zone,now);
+                if (stoppedEarly) {
+                    ArenaServer.cue(owner, zone.id, Wire.CUE_CAST, zone.serial, owner.position(), zone.direction,
+                            EngineClock.legacyTicksToEngine(8), cueFlags(zone.rank, zone.effects) | Wire.CUE_TERMINAL);
+                    stop(zone, 0, now);
+                    continue;
+                }
+            }
             if (zone.skill.has("channel")) {
                 var config = obj(zone.skill, "channel");
                 if (bool(config, "interruptible", true) && (!ArenaStatuses.canChannel(owner, bool(config, "interruptOnSilence", true))
@@ -1920,6 +1930,7 @@ public final class ArenaSkills implements AutoCloseable {
                             return selection.equals("self") ? target == owner : ArenaFields.recipient(owner, target, selection);
                         }));
         boolean selfEligible = matches(obj(z.skill, "condition"), null, now);
+        boolean hitEnemy = false;
         for (var target : targets) {
             if (!valid()) return;
             if (bool(z.area, "lockedTargetOnly", false) && target != z.lock) continue;
@@ -1952,6 +1963,9 @@ public final class ArenaSkills implements AutoCloseable {
                             owner.position().subtract(target.position()), EngineClock.legacyTicksToEngine(10), cueFlags(z.rank, z.effects));
                 }
                 apply(z.id, z.skill, target, z.rank, !z.selfHit, true, z.center, z, now);
+                if (target != owner && ArenaFields.recipient(owner, target, "enemy")) {
+                    hitEnemy = true;
+                }
                 if (bool(z.area,"consumeOnHit",false) && target != owner) {
                     if (z.skill.has("travel") && ServerMotion.active(owner)) ServerMotion.cancel(owner);
                     stop(z,0,now); return;
@@ -1967,6 +1981,13 @@ public final class ArenaSkills implements AutoCloseable {
             selfEligible = true;
         }
         if (!z.selfHit && selfEligible) { apply(z.id, z.skill, null, z.rank, true, false, z.center, z, now); z.selfHit = !aura; }
+        if (hitEnemy && z.skill.has("travel") && bool(obj(z.skill, "travel"), "stopOnEnemy", false)) {
+            if (ServerMotion.active(owner)) ServerMotion.cancel(owner);
+            ArenaServer.cue(owner, z.id, Wire.CUE_CAST, z.serial, owner.position(), z.direction,
+                    EngineClock.legacyTicksToEngine(8), cueFlags(z.rank, z.effects) | Wire.CUE_TERMINAL);
+            stop(z, 0, now);
+            return;
+        }
         String linkedPassive = str(z.skill, "linkedPassive", "");
         if (!linkedPassive.isEmpty() && !z.linkedResolved && selfEligible && !ArenaStatuses.has(owner, "break_passive")) {
             z.linkedResolved = true;

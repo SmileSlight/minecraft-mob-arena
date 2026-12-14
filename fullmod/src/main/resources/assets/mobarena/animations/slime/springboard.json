@@ -1,0 +1,23 @@
+{
+  "id": "slime/springboard",
+  "durationMs": 850,
+  "layer": 4,
+  "mask": "FULL_BODY",
+  "loop": false,
+  "bones": {
+    "gel_arm_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":211,"easing":"EASE_IN","rot":[-16,14,-7],"pos":[0.7,-0.6,1.1]},{"timeMs":295,"easing":"SNAP_OUT","rot":[12,-16,13],"pos":[0.91,0.96,-1.672],"scale":[1.07,0.89,1.27]},{"timeMs":471,"easing":"EASE_OUT","rot":[4,-6,6],"pos":[-0.34,0.48,-1.232]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "gel_palm_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":228,"easing":"EASE_IN_OUT","rot":[23,-14,5],"scale":[1.16,0.84,0.78]},{"timeMs":314,"easing":"SNAP_OUT","rot":[-15,13,-9],"pos":[0,0.14,-1.496],"scale":[1.28,1.1,1.46]},{"timeMs":483,"easing":"OVERSHOOT","rot":[6,6,-7],"scale":[0.89,1.18,0.94]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "seed_right": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":236,"easing":"EASE_IN_OUT","pos":[0,0.25,0.35]},{"timeMs":343,"easing":"SNAP_OUT","pos":[0,-0.26,-0.56],"scale":[1.55,1.18,1.25]},{"timeMs":516,"easing":"EASE_IN_OUT","pos":[0,0.17,0.16],"scale":[0.74,0.81,0.83]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "digit_right_0": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":220,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":320,"easing":"SNAP_OUT","rot":[-22,18,0],"scale":[1,1,1.4]},{"timeMs":508,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "digit_right_1": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":220,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":328,"easing":"SNAP_OUT","rot":[-22,0,0],"scale":[1,1,1.4]},{"timeMs":508,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "digit_right_2": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":220,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":336,"easing":"SNAP_OUT","rot":[-22,-18,0],"scale":[1,1,1.4]},{"timeMs":508,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "gel_arm_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":235,"easing":"EASE_IN","rot":[-16,-14,7],"pos":[-0.7,-0.6,1.1]},{"timeMs":319,"easing":"SNAP_OUT","rot":[12,16,-13],"pos":[-0.91,0.96,-1.672],"scale":[1.07,0.89,1.27]},{"timeMs":495,"easing":"EASE_OUT","rot":[4,6,-6],"pos":[0.34,0.48,-1.232]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "gel_palm_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":252,"easing":"EASE_IN_OUT","rot":[23,14,-5],"scale":[1.16,0.84,0.78]},{"timeMs":338,"easing":"SNAP_OUT","rot":[-15,-13,9],"pos":[0,0.14,-1.496],"scale":[1.28,1.1,1.46]},{"timeMs":507,"easing":"OVERSHOOT","rot":[6,-6,7],"scale":[0.89,1.18,0.94]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "seed_left": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":260,"easing":"EASE_IN_OUT","pos":[0,0.25,0.35]},{"timeMs":367,"easing":"SNAP_OUT","pos":[0,-0.26,-0.56],"scale":[1.55,1.18,1.25]},{"timeMs":540,"easing":"EASE_IN_OUT","pos":[0,0.17,0.16],"scale":[0.74,0.81,0.83]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "digit_left_0": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":244,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":344,"easing":"SNAP_OUT","rot":[-22,18,0],"scale":[1,1,1.4]},{"timeMs":532,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "digit_left_1": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":244,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":352,"easing":"SNAP_OUT","rot":[-22,0,0],"scale":[1,1,1.4]},{"timeMs":532,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "digit_left_2": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":244,"easing":"EASE_IN_OUT","rot":[31,0,0]},{"timeMs":360,"easing":"SNAP_OUT","rot":[-22,-18,0],"scale":[1,1,1.4]},{"timeMs":532,"easing":"EASE_OUT","rot":[14,0,0]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "mouth": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":216,"easing":"EASE_IN_OUT","scale":[0.76,1.52,1.18]},{"timeMs":300,"easing":"SNAP_OUT","pos":[0,-0.15,-0.72],"scale":[1.44,0.42,1]},{"timeMs":444,"easing":"EASE_IN_OUT","scale":[0.9,1.24,1]},{"timeMs":850,"easing":"EASE_OUT"}],
+    "bubbles": [{"timeMs":0,"easing":"EASE_IN_OUT"},{"timeMs":218,"easing":"EASE_IN_OUT","pos":[0,-0.54,0.68]},{"timeMs":332,"easing":"SNAP_OUT","pos":[0,0.43,-0.93]},{"timeMs":850,"easing":"EASE_OUT"}]
+  }
+}

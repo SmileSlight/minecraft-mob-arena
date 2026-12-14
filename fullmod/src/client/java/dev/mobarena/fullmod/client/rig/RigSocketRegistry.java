@@ -1,8 +1,11 @@
 package dev.mobarena.fullmod.client.rig;
 
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.mobarena.fullmod.client.BonePose;
 import dev.mobarena.fullmod.client.ClientHover;
+import dev.mobarena.fullmod.client.ClientHitFeedback;
+import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.ClientMotion;
 import dev.mobarena.fullmod.client.PlayerActions;
 import net.minecraft.client.Minecraft;
@@ -16,8 +19,10 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -49,7 +54,9 @@ public final class RigSocketRegistry {
     /** World-space position + orthonormal forward/up basis for a named skeletal socket. */
     public record SocketTransform(Vec3 position, Vec3 forward, Vec3 up, long updatedNanos) {}
 
-    private static final Map<Integer, Map<String, SocketTransform>> ACTORS = new HashMap<>();
+    private record ActorSockets(String style, Map<String, SocketTransform> sockets) {}
+    private static final Map<Integer, ActorSockets> ACTORS = new HashMap<>();
+    private static final Map<String, Joint> MONSTERS = new HashMap<>();
     private static ClientLevel world;
 
     private RigSocketRegistry() {}
@@ -64,7 +71,7 @@ public final class RigSocketRegistry {
                                       float liftBlocks, float weaponTipLength, long nowNanos) {
         if (actorId < 0 || parts == null || entityOrigin == null) return;
         checkWorld();
-        Map<String, SocketTransform> map = actorMap(actorId);
+        Map<String, SocketTransform> map = actorMap(actorId, "");
 
         Matrix4f base = buildEntityModelMatrix(entityScale, renderYawDeg, rootPose,
                 modelScale, anchorPixels, liftBlocks, false);
@@ -98,72 +105,210 @@ public final class RigSocketRegistry {
                         RigSkeleton.UPPER_ARM_R, RigSkeleton.FOREARM_R, RigSkeleton.HAND_R},
                 0.0F, 0.5F / 16.0F, -1.5F / 16.0F, nowNanos);
 
-        // WeaponBase at right hand grip; WeaponTip ~1.45 blocks out along the sword blade axis!
+        boolean bow = MultiJointHumanoidRig.leftHandBow(HeroAppearance.all().get(actorId));
+        String[] weaponChain = {RigSkeleton.ROOT, RigSkeleton.PELVIS, RigSkeleton.SPINE, RigSkeleton.CHEST,
+                bow ? RigSkeleton.UPPER_ARM_L : RigSkeleton.UPPER_ARM_R,
+                bow ? RigSkeleton.FOREARM_L : RigSkeleton.FOREARM_R,
+                bow ? RigSkeleton.HAND_L : RigSkeleton.HAND_R};
         float tipLen = weaponTipLength > 0.1F ? weaponTipLength : DEFAULT_WEAPON_TIP_LENGTH;
-        recordChainSocket(map, WEAPON_BASE, base, entityOrigin, parts,
-                new String[]{RigSkeleton.ROOT, RigSkeleton.PELVIS, RigSkeleton.SPINE, RigSkeleton.CHEST,
-                        RigSkeleton.UPPER_ARM_R, RigSkeleton.FOREARM_R, RigSkeleton.HAND_R},
+        recordChainSocket(map, WEAPON_BASE, base, entityOrigin, parts, weaponChain,
                 0.0F, 0.5F / 16.0F, -2.0F / 16.0F, nowNanos);
-        recordChainSocket(map, WEAPON_TIP, base, entityOrigin, parts,
-                new String[]{RigSkeleton.ROOT, RigSkeleton.PELVIS, RigSkeleton.SPINE, RigSkeleton.CHEST,
-                        RigSkeleton.UPPER_ARM_R, RigSkeleton.FOREARM_R, RigSkeleton.HAND_R},
+        recordChainSocket(map, WEAPON_TIP, base, entityOrigin, parts, weaponChain,
                 0.0F, 0.22F * tipLen, -(0.125F + tipLen * 0.975F), nowNanos);
     }
 
     /**
-     * Walks a non-humanoid (monster) articulated {@link ModelPart} tree (e.g. Spider) and records
-     * world-space transforms for {@code HeadSocket}, {@code MouthSocket}, {@code SpinneretSocket},
-     * {@code ChestSocket}, {@code CenterSocket}, {@code BackSocket}, {@code GroundSocket}, and fangs.
+     * Compile only the branches carrying effects. The meshes are already merged with their
+     * extensions when this is called, so a socket follows added elbows, knees and other joints.
+     * No JSON work or costume/model loading takes place during animation.
      */
+    public static void bindMonsterSockets(String style, JsonObject bones) {
+        Joint root = new Joint("body");
+        if ("ender_dragon".equals(style) || "ender_dragon_grounded".equals(style)) {
+            // The triangle mesh shares these joint names, but has different local extents from
+            // the box mesh. Its mouth is an authored empty ModelPart in the baked head.
+            root.at(bones, CENTER, "ribcage", 0, -1.8F, 3.5F);
+            root.at(bones, CHEST, "ribcage", 0, -2, -8);
+            root.at(bones, BACK, "ribcage", 0, -10, 6);
+            root.at(bones, HEAD, "head", 0, 0, 0);
+            root.at(bones, MOUTH, "breath_socket", 0, 0, 0);
+            root.at(bones, LEFT_HAND, "left_front_ankle", 0, 0, -2.5F);
+            root.at(bones, RIGHT_HAND, "right_front_ankle", 0, 0, -2.5F);
+            root.at(bones, WEAPON_BASE, "right_front_ankle", 0, 0, 0);
+            root.at(bones, WEAPON_TIP, "right_front_ankle", 0, 0, -6.9F);
+        } else {
+            String torso = first(bones, "segment_3", "core", "body");
+            String head = first(bones, "head", "eye", "face", "layer_2", torso);
+            root.pin(bones, CENTER, torso, Pin.MIDDLE);
+            root.pin(bones, CHEST, first(bones, "star_core", "sternum_clasp", "segment_1", "layer_2", torso), Pin.FRONT);
+            root.pin(bones, BACK, first(bones, "abdomen", "shell", "layer_2", torso), Pin.BACK);
+            root.pin(bones, HEAD, head, Pin.MIDDLE);
+            if (bones.has("mouth_origin")) {
+                // Empty markers on the three skulls are pruned from every material pass.
+                root.offset(bones, MOUTH, "mouth_origin");
+                root.offset(bones, LEFT_HAND, "mouth_origin_left");
+                root.offset(bones, RIGHT_HAND, "mouth_origin_right");
+            } else {
+                String mouth = first(bones, "iris", "mouth", "muzzle", "jaw", "face_fire", head);
+                root.pin(bones, MOUTH, mouth, mouth.equals("head") ? Pin.CHIN : Pin.FRONT);
+                root.pin(bones, LEFT_HAND, limb(bones, "left", head), Pin.MIDDLE);
+                root.pin(bones, RIGHT_HAND, limb(bones, "right", head), Pin.MIDDLE);
+            }
+            if (bones.has("spinnerets")) root.at(bones, SPINNERET, "spinnerets", 0, .7F, 0);
+            if (bones.has("stinger")) root.pin(bones, SPINNERET, "stinger", Pin.REAR);
+            if (bones.has("tail_center")) root.pin(bones, SPINNERET, "tail_center", Pin.REAR);
+
+            String right = limb(bones, "right", head);
+            String grip = first(bones, "stinger_base", "horn_right", "wingtip_right", "gel_arm_right", "cuff_right",
+                    "head_right", "sternum_clasp", "eye", "mouth", right);
+            String tip = first(bones, "stinger", "horn_ivory_right_5", "fang_tip_right", "steel_claw_right_1",
+                    "falx_right", "iris", "face_embers", "mouth", right);
+            if ("slime".equals(style)) tip = right;
+            root.pin(bones, WEAPON_BASE, grip, Pin.MIDDLE);
+            if (bones.has("mouth_origin_right")) root.offset(bones, WEAPON_TIP, "mouth_origin_right");
+            else root.pin(bones, WEAPON_TIP, tip, switch (tip) {
+                case "stinger" -> Pin.REAR;
+                case "fang_tip_right", "steel_claw_right_1", "horn_ivory_right_5" -> Pin.END;
+                default -> Pin.FRONT;
+            });
+        }
+        MONSTERS.put(style, root);
+    }
+
+    private static String limb(JsonObject bones, String side, String fallback) {
+        boolean left = side.equals("left");
+        return first(bones, "front_" + side + "_paw", "front_paw_" + side, "leg_front_" + side + "_pad",
+                side + "_front_leg_pad", side + "_front_leg", "leg_front_" + side, "front_" + side + "_leg",
+                "gel_palm_" + side, "basalt_fist_" + side, "jaw_" + side, "falx_" + side, "pollen_" + side,
+                "fin_" + side, "sail_" + side, left ? "tentacle_2_tip" : "tentacle_0_tip",
+                left ? "rod_0_3" : "rod_0_2", "wingtip_" + side, "wing_" + side, fallback);
+    }
+
+    private static String first(JsonObject bones, String... names) {
+        for (String name : names) if (bones.has(name)) return name;
+        throw new IllegalArgumentException("Missing monster skeleton root");
+    }
+
+    private enum Pin { MIDDLE, FRONT, REAR, BACK, CHIN, END }
+    private record Marker(String socket, float x, float y, float z, boolean rear) {}
+
+    /** Bone-local pixel bounds for live sockets, off-screen anatomy and rotation-safe culling. */
+    public record BoneBounds(float minX, float minY, float minZ, float maxX, float maxY, float maxZ,
+                             double radius) {}
+
+    public static BoneBounds boneBounds(JsonObject mesh) {
+        var boxes = mesh.getAsJsonArray("boxes");
+        if (boxes.isEmpty()) return new BoneBounds(0, 0, 0, 0, 0, 0, 0);
+        var corners = mesh.getAsJsonObject("corners");
+        Vector3f lo = new Vector3f(Float.POSITIVE_INFINITY), hi = new Vector3f(Float.NEGATIVE_INFINITY);
+        Vector3f vertex = new Vector3f();
+        double radiusSquared = 0;
+        for (int index = 0; index < boxes.size(); index++) {
+            // Shaped cubes reuse atlas boxes. The actual vertices can be anywhere in joint
+            // space (especially the guardian's fins and the two gel rigs' fists).
+            var points = corners == null ? null : corners.getAsJsonArray(Integer.toString(index));
+            if (points != null && points.size() == 8) {
+                for (var point : points) {
+                    var p = point.getAsJsonArray();
+                    vertex.set(p.get(0).getAsFloat(), p.get(1).getAsFloat(), p.get(2).getAsFloat());
+                    lo.min(vertex);
+                    hi.max(vertex);
+                    radiusSquared = Math.max(radiusSquared, vertex.lengthSquared());
+                }
+                continue;
+            }
+            var row = boxes.get(index).getAsJsonArray();
+            float x = row.get(2).getAsFloat(), y = row.get(3).getAsFloat(), z = row.get(4).getAsFloat();
+            lo.min(vertex.set(x, y, z));
+            vertex.add(row.get(5).getAsFloat(), row.get(6).getAsFloat(), row.get(7).getAsFloat());
+            hi.max(vertex);
+            vertex.set(Math.max(Math.abs(x), Math.abs(vertex.x)), Math.max(Math.abs(y), Math.abs(vertex.y)),
+                    Math.max(Math.abs(z), Math.abs(vertex.z)));
+            radiusSquared = Math.max(radiusSquared, vertex.lengthSquared());
+        }
+        return new BoneBounds(lo.x, lo.y, lo.z, hi.x, hi.y, hi.z, Math.sqrt(radiusSquared));
+    }
+
+    private static final class Joint {
+        final String name;
+        final List<Joint> children = new ArrayList<>();
+        final List<Marker> markers = new ArrayList<>();
+
+        Joint(String name) { this.name = name; }
+
+        Joint branch(JsonObject bones, String bone) {
+            if (bone.equals(name)) return this;
+            Joint parent = branch(bones, bones.getAsJsonObject(bone).get("parent").getAsString());
+            for (Joint child : parent.children) if (child.name.equals(bone)) return child;
+            Joint child = new Joint(bone);
+            parent.children.add(child);
+            return child;
+        }
+
+        void at(JsonObject bones, String socket, String bone, float x, float y, float z) {
+            branch(bones, bone).markers.add(new Marker(socket, x / 16, y / 16, z / 16, SPINNERET.equals(socket)
+                    || "stinger".equals(bone)));
+        }
+
+        void offset(JsonObject bones, String socket, String bone) {
+            JsonObject joint = bones.getAsJsonObject(bone);
+            var p = joint.getAsJsonArray("offset");
+            at(bones, socket, joint.get("parent").getAsString(), p.get(0).getAsFloat(),
+                    p.get(1).getAsFloat(), p.get(2).getAsFloat());
+        }
+
+        void pin(JsonObject bones, String socket, String bone, Pin pin) {
+            var bounds = boneBounds(bones.getAsJsonObject(bone));
+            float x0 = bounds.minX, y0 = bounds.minY, z0 = bounds.minZ;
+            float x1 = bounds.maxX, y1 = bounds.maxY, z1 = bounds.maxZ;
+            float y = switch (pin) {
+                case CHIN -> y0 + (y1 - y0) * .70F;
+                case BACK -> y0;
+                case END -> y1;
+                default -> (y0 + y1) * .5F;
+            };
+            float z = switch (pin) {
+                case FRONT, CHIN -> z0;
+                case REAR -> z1;
+                case BACK -> z0 + (z1 - z0) * .65F;
+                default -> (z0 + z1) * .5F;
+            };
+            at(bones, socket, bone, (x0 + x1) * .5F, y, z);
+        }
+
+        void sample(PoseStack pose, Function<String, ModelPart> parts, Vec3 origin,
+                    Map<String, SocketTransform> sockets, long now) {
+            ModelPart part = parts.apply(name);
+            // Omitted in this material pass. Never replace another pass's posed socket with
+            // coordinates relative to an incomplete chain (e.g. glowing eyes over spider silk).
+            if (part == null) return;
+            pose.pushPose();
+            part.translateAndRotate(pose);
+            for (int i = 0; i < markers.size(); ++i) {
+                Marker m = markers.get(i);
+                writeSocket(sockets, m.socket, pose.last().pose(), origin, m.x, m.y, m.z, m.rear, now);
+            }
+            for (int i = 0; i < children.size(); ++i)
+                children.get(i).sample(pose, parts, origin, sockets, now);
+            pose.popPose();
+        }
+    }
+
+    /** Sample the current material pass once, sharing ancestor transforms across sockets. */
     public static void updateMonster(int actorId, String style, Function<String, ModelPart> parts,
                                      Vec3 entityOrigin, float entityScale, float renderYawDeg,
                                      BonePose rootPose, float modelScale, float anchorPixels,
                                      float liftBlocks, long nowNanos) {
-        if (actorId < 0 || parts == null || entityOrigin == null) return;
+        if (actorId < 0 || style == null || parts == null || entityOrigin == null) return;
         checkWorld();
-        Map<String, SocketTransform> map = actorMap(actorId);
-
-        Matrix4f base = buildEntityModelMatrix(entityScale, renderYawDeg, rootPose,
-                modelScale, anchorPixels, liftBlocks, true);
-
-        Vec3 forwardYaw = yawForward(renderYawDeg);
-        map.put(GROUND, new SocketTransform(entityOrigin, forwardYaw, new Vec3(0, 1, 0), nowNanos));
-
-        recordChainSocket(map, CENTER, base, entityOrigin, parts, new String[]{RigSkeleton.BODY}, 0, 0, 0, nowNanos);
-        recordChainSocket(map, CHEST, base, entityOrigin, parts, new String[]{RigSkeleton.BODY}, 0, -1.0F / 16.0F, -1.5F / 16.0F, nowNanos);
-        recordChainSocket(map, HEAD, base, entityOrigin, parts, new String[]{RigSkeleton.BODY, RigSkeleton.HEAD}, 0, 0, -1.0F / 16.0F, nowNanos);
-        recordChainSocket(map, MOUTH, base, entityOrigin, parts, new String[]{RigSkeleton.BODY, RigSkeleton.HEAD}, 0, 1.4F / 16.0F, -4.2F / 16.0F, nowNanos);
-
-        if (parts.apply(RigSkeleton.ABDOMEN) != null) {
-            recordChainSocket(map, BACK, base, entityOrigin, parts,
-                    new String[]{RigSkeleton.BODY, RigSkeleton.ABDOMEN},
-                    0, -4.5F / 16.0F, 0, nowNanos);
-            if (parts.apply(RigSkeleton.SPINNERETS) != null) {
-                recordChainSocket(map, SPINNERET, base, entityOrigin, parts,
-                        new String[]{RigSkeleton.BODY, RigSkeleton.ABDOMEN, RigSkeleton.SPINNERETS},
-                        0, 0, 2.2F / 16.0F, nowNanos);
-            } else {
-                recordChainSocket(map, SPINNERET, base, entityOrigin, parts,
-                        new String[]{RigSkeleton.BODY, RigSkeleton.ABDOMEN},
-                        0, 1.5F / 16.0F, 6.2F / 16.0F, nowNanos);
-            }
-        } else {
-            recordChainSocket(map, BACK, base, entityOrigin, parts, new String[]{RigSkeleton.BODY}, 0, -2.0F / 16.0F, 3.0F / 16.0F, nowNanos);
-        }
-
-        // Fang/claw weapon endpoints for spiders & creatures
-        if (parts.apply(RigSkeleton.JAW_R) != null) {
-            recordChainSocket(map, RIGHT_HAND, base, entityOrigin, parts,
-                    new String[]{RigSkeleton.BODY, RigSkeleton.HEAD, RigSkeleton.JAW_R}, 0, 0.5F / 16.0F, -1.2F / 16.0F, nowNanos);
-            recordChainSocket(map, WEAPON_BASE, base, entityOrigin, parts,
-                    new String[]{RigSkeleton.BODY, RigSkeleton.HEAD, RigSkeleton.JAW_R}, 0, 0.3F / 16.0F, -0.8F / 16.0F, nowNanos);
-            recordChainSocket(map, WEAPON_TIP, base, entityOrigin, parts,
-                    new String[]{RigSkeleton.BODY, RigSkeleton.HEAD, RigSkeleton.JAW_R}, 0, 2.2F / 16.0F, -2.4F / 16.0F, nowNanos);
-        }
-        if (parts.apply(RigSkeleton.JAW_L) != null) {
-            recordChainSocket(map, LEFT_HAND, base, entityOrigin, parts,
-                    new String[]{RigSkeleton.BODY, RigSkeleton.HEAD, RigSkeleton.JAW_L}, 0, 0.5F / 16.0F, -1.2F / 16.0F, nowNanos);
-        }
+        Map<String, SocketTransform> map = actorMap(actorId, style);
+        map.put(GROUND, new SocketTransform(entityOrigin, yawForward(renderYawDeg), new Vec3(0, 1, 0), nowNanos));
+        Joint root = MONSTERS.get(style);
+        if (root == null) return;
+        PoseStack stack = new PoseStack();
+        stack.last().pose().set(buildEntityModelMatrix(entityScale, renderYawDeg, rootPose,
+                modelScale, anchorPixels, liftBlocks, true));
+        root.sample(stack, parts, entityOrigin, map, nowNanos);
     }
 
     /**
@@ -174,9 +319,9 @@ public final class RigSocketRegistry {
         if (actorId < 0 || socketName == null) return null;
         checkWorld();
         long now = System.nanoTime();
-        Map<String, SocketTransform> map = ACTORS.get(actorId);
-        if (map != null) {
-            SocketTransform cached = map.get(socketName);
+        ActorSockets actor = ACTORS.get(actorId);
+        if (actor != null) {
+            SocketTransform cached = actor.sockets.get(socketName);
             if (cached != null && (now - cached.updatedNanos) <= FRESH_NANOS) {
                 return cached;
             }
@@ -193,8 +338,8 @@ public final class RigSocketRegistry {
     /** Returns an unmodifiable snapshot of all sockets currently cached for {@code actorId}. */
     public static Map<String, SocketTransform> allOf(int actorId) {
         checkWorld();
-        Map<String, SocketTransform> map = ACTORS.get(actorId);
-        return map != null ? Collections.unmodifiableMap(map) : Map.of();
+        ActorSockets actor = ACTORS.get(actorId);
+        return actor != null ? Collections.unmodifiableMap(actor.sockets) : Map.of();
     }
 
     /** Computes the entity render origin (interpolated world position + prediction motion + hover). */
@@ -236,14 +381,14 @@ public final class RigSocketRegistry {
         }
     }
 
-    private static Map<String, SocketTransform> actorMap(int actorId) {
-        Map<String, SocketTransform> map = ACTORS.get(actorId);
-        if (map == null) {
-            if (ACTORS.size() >= MAX_ACTORS) ACTORS.remove(ACTORS.keySet().iterator().next());
-            map = new HashMap<>(16);
-            ACTORS.put(actorId, map);
+    private static Map<String, SocketTransform> actorMap(int actorId, String style) {
+        ActorSockets actor = ACTORS.get(actorId);
+        if (actor == null || !actor.style.equals(style)) {
+            if (actor == null && ACTORS.size() >= MAX_ACTORS) ACTORS.remove(ACTORS.keySet().iterator().next());
+            actor = new ActorSockets(style, new HashMap<>(16));
+            ACTORS.put(actorId, actor);
         }
-        return map;
+        return actor.sockets;
     }
 
     /**
@@ -289,10 +434,15 @@ public final class RigSocketRegistry {
             ModelPart part = parts.apply(boneName);
             if (part != null) part.translateAndRotate(stack);
         }
-        Matrix4f mat = stack.last().pose();
+        writeSocket(map, socketName, stack.last().pose(), entityOrigin, localX, localY, localZ, false, nowNanos);
+    }
+
+    private static void writeSocket(Map<String, SocketTransform> map, String socketName, Matrix4f mat,
+                                    Vec3 entityOrigin, float localX, float localY, float localZ,
+                                    boolean rear, long nowNanos) {
         Vector3f pos = mat.transformPosition(new Vector3f(localX, localY, localZ));
         // In ModelPart space: forward is -Z, up is -Y (flipped back to world +Y by scale(-1, -1, 1))
-        Vector3f fwd = mat.transformDirection(new Vector3f(0.0F, 0.0F, -1.0F));
+        Vector3f fwd = mat.transformDirection(new Vector3f(0.0F, 0.0F, rear ? 1.0F : -1.0F));
         Vector3f up = mat.transformDirection(new Vector3f(0.0F, -1.0F, 0.0F));
         if (fwd.lengthSquared() > 1.0e-6F) fwd.normalize();
         else fwd.set(0, 0, 1);
@@ -358,9 +508,11 @@ public final class RigSocketRegistry {
         Map<String, BoneTransform> pose = MultiJointHumanoidRig.evaluatePose(
                 actorId, age, walkPos, walkSpeed, headPitch, headYaw);
 
+        String hero = HeroAppearance.all().get(actorId);
         Matrix4f m = buildEntityModelMatrix(living.getScale(), yaw, PlayerActions.rootSample(actorId),
-                1.0F, 24.0F, 0.0F, false);
-        boolean left = LEFT_HAND.equals(socketName);
+                MultiJointHumanoidRig.costumeScale(hero) * ClientHitFeedback.flashScale(actorId),
+                24.0F, MultiJointHumanoidRig.costumeLift(hero), false);
+        boolean left = LEFT_HAND.equals(socketName) || (!RIGHT_HAND.equals(socketName) && MultiJointHumanoidRig.leftHandBow(hero));
         float side = left ? 1.0F : -1.0F;
         applyMatrixJoint(m, 0, 0, 0, pose.get(RigSkeleton.ROOT));
         applyMatrixJoint(m, 0, MultiJointHumanoidRig.PELVIS_Y, 0, pose.get(RigSkeleton.PELVIS));

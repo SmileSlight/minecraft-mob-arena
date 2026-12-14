@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.match.MatchItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -75,6 +76,7 @@ public final class CombatPanels {
     public static void pointerMoved(double guiX, double guiY) { pointerX = guiX; pointerY = guiY; }
 
     public static boolean pointerOverPanel() {
+        if (MatchHud.contains(pointerX, pointerY)) return true;
         if (!visible()) return HeroResourceBars.hudContains(pointerX, pointerY);
         var bounds = layout();
         return inside(bounds.x(pointerX), bounds.y(pointerY), 0, 0, WIDTH, bounds.height())
@@ -139,6 +141,26 @@ public final class CombatPanels {
             var bounds = layout();
             double x = bounds.x(guiX), y = bounds.y(guiY);
             var state = SkeletonClient.state();
+            if (MatchHud.playing()) {
+                if (inside(x, y, EQUIPMENT_X, 95, 93, 19)) {
+                    MatchHud.openShop();
+                    return true;
+                }
+                int itemIndex = equipmentAt(x, y);
+                int spellIndex = summonerAt(x, y);
+                var inventory = ClientStats.current();
+                if (inventory != null && (itemIndex >= 0 || spellIndex >= 0)) {
+                    boolean spell = spellIndex >= 0;
+                    int index = spell ? spellIndex : itemIndex;
+                    var slot = slotAt(spell ? inventory.summoners() : inventory.equipment(), index);
+                    if (equipped(slot) && slot.cooldownTicks() == 0) {
+                        var definition = MatchItems.find(slot.id());
+                        if (definition != null && definition.cooldownSeconds() > 0)
+                            SkeletonClient.send(spell ? Wire.SUMMONER : Wire.EQUIPMENT, index + 1);
+                    }
+                    return true;
+                }
+            }
             int upgrade = upgradeAt(state, x, y);
             if (upgrade != 0) {
                 SkeletonClient.send(Wire.UPGRADE, upgrade);
@@ -358,15 +380,22 @@ public final class CombatPanels {
                     key.isEmpty() ? 0xff596b66 : 0xffa89c7c);
             return;
         }
+        var definition = MatchItems.find(slot.id());
         var selector = Identifier.tryParse(slot.id());
-        if (selector != null && Minecraft.getInstance().getResourceManager().getResource(
+        if (definition != null) {
+            MatchItemArt.icon(graphics, definition, x, y, size);
+        } else if (selector != null && Minecraft.getInstance().getResourceManager().getResource(
                 Identifier.fromNamespaceAndPath(selector.getNamespace(), "items/" + selector.getPath() + ".json")).isPresent()) {
             ItemStack stack = new ItemStack(Items.PAPER);
             stack.set(DataComponents.ITEM_MODEL, selector);
             icon(graphics, stack, x, y, size, false);
         }
-        if (slot.cooldownTicks() > 0 && slot.totalCooldownTicks() > 0)
+        if (slot.cooldownTicks() > 0 && slot.totalCooldownTicks() > 0) {
             RadialCooldown.draw(graphics, x, y, size, slot.cooldownTicks() / (double)slot.totalCooldownTicks(), 0xb10a1019);
+            int seconds = (int)Math.ceil(dev.mobarena.fullmod.engine.EngineClock.ticksToSeconds(
+                    slot.cooldownTicks(), Minecraft.getInstance().level));
+            textCenter(graphics, font, Integer.toString(seconds), x + size / 2, y + 3, 0xfffff4ce);
+        }
         if (!key.isEmpty()) {
             int left = x + size - font.width(key) - 4;
             graphics.fill(left, y + size - 10, x + size, y + size, 0xd9111e22);
@@ -381,6 +410,8 @@ public final class CombatPanels {
         else if (!equipped(slot)) lines.add(SkeletonGuide.text("空栏位", 0x9caaa9));
         else {
             lines.add(SkeletonGuide.text(slot.name(), TEXT));
+            var item = MatchItems.find(slot.id());
+            if (item != null) MatchItemArt.details(lines, item);
             if (slot.cooldownTicks() > 0)
                 lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(dev.mobarena.fullmod.engine.EngineClock.ticksToSeconds(slot.cooldownTicks(), Minecraft.getInstance().level)) + " 秒", TEXT));
         }
@@ -416,7 +447,8 @@ public final class CombatPanels {
                     "装备系统尚未接入");
         } else if (inside(x, y, EQUIPMENT_X, 95, 93, 19)) {
             lines.add(SkeletonGuide.text("金币", 0xedcd8c));
-            lines.add(SkeletonGuide.text(state != null && state.goldAvailable() ? "余额由战斗平台提供。" : "货币模块尚未接入，-- 不是实际余额。", 0x9caaa9));
+            lines.add(SkeletonGuide.text(MatchHud.playing() ? "点击或按 P 浏览装备，在己方泉水购买和出售。"
+                    : state != null && state.goldAvailable() ? "余额由战斗平台提供。" : "货币模块尚未接入，-- 不是实际余额。", 0x9caaa9));
         } else if (resourceHover) {
             lines.addAll(HeroResourceBars.tooltip(state, y >= 110));
         } else if (inside(x, y, SKILLS_X, 81, 198, 15)) {
@@ -425,7 +457,8 @@ public final class CombatPanels {
             if (state != null) lines.add(SkeletonGuide.colored("等级 " + state.level() + "/" + state.maxLevel() + "  经验 " + state.xp() + "/" + state.xpNeeded(), TEXT));
         }
         if (lines.isEmpty()) return;
-        var tooltip = resourceHover ? HeroResourceBars.components(lines, mc.font, graphics.guiWidth())
+        var tooltip = resourceHover || equipment >= 0 || summoner >= 0
+                ? HeroResourceBars.components(lines, mc.font, graphics.guiWidth())
                 : lines.stream().map(Component::getVisualOrderText).map(ClientTooltipComponent::create).toList();
         // In-world HUD graphics do not pass through a Screen's deferred tooltip render.
         graphics.nextStratum();

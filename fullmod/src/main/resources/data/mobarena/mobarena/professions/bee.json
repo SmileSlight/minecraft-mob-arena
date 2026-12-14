@@ -7,7 +7,7 @@
     "bee"
   ],
   "stats": {
-    "health": 640,
+    "health": 680,
     "attack_damage": 58,
     "ability_power": 56,
     "armor": 22,
@@ -28,11 +28,11 @@
     "move_speed": 0.101471
   },
   "growth": {
-    "health": 30.94,
-    "attack_damage": 3.5,
-    "ability_power": 7,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 35,
+    "attack_damage": 2.4,
+    "ability_power": 5.2,
+    "armor": 1.25,
+    "magic_resist": 1.1
   },
   "resource": {
     "type": "mana",
@@ -156,7 +156,7 @@
       },
       "name": "金粉甘霖",
       "summary": "向前方扇形播撒花粉，伤害并减速敌人，同时治疗范围内的友军。",
-      "description": "向前方7.5格、65°扇形区域播撒金粉，对敌人造成42/56/70/84/98（+32%法术强度）点魔法伤害与30%减速，持续1.2秒。同时为区域内的友军回复48/62/76/90/104（+28%法术强度）点生命。",
+      "description": "向前方7.5格、65°扇形区域播撒金粉，对敌人造成42/56/70/84/98（+32%法术强度）点魔法伤害与30%减速，持续1.2秒。同时为区域内的友军回复55/71/87/103/119（+28%法术强度）点生命。",
       "trigger": "cast",
       "cooldown": 6.5,
       "cost": 9,
@@ -181,8 +181,8 @@
         {
           "type": "heal",
           "target": "ally",
-          "amount": 48,
-          "perRank": 14,
+          "amount": 55,
+          "perRank": 16,
           "apRatio": 0.28
         }
       ],
@@ -238,7 +238,7 @@
       },
       "name": "振翅护佑",
       "summary": "向前轻盈突进并缓降，落地时为附近伤势最重的友军施加护盾。",
-      "description": "向前突进3.2格并缓降。落地时，为3格内生命百分比最低的一名友军提供50/66/82/98/114（+18%法术强度）点白盾，持续2秒。",
+      "description": "向前突进3.2格并缓降。落地时，为3格内生命百分比最低的一名友军提供62/82/102/122/142（+18%法术强度）点白盾，持续2秒。",
       "trigger": "cast",
       "cooldown": 8.5,
       "cost": 10,
@@ -254,8 +254,8 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 50,
-          "perRank": 16,
+          "amount": 62,
+          "perRank": 20,
           "apRatio": 0.18,
           "duration": 40,
           "shieldType": "universal",
@@ -321,7 +321,7 @@
       },
       "name": "芳林盛放",
       "summary": "绽放一片花圃，持续治疗阵内友军并减速踏入的敌人。",
-      "description": "在10格内绽放半径3.8格的花圃，持续4秒。花圃每0.5秒为阵内友军回复16/22/28/34/40（+10%法术强度）点生命，并使阵内敌人减速25%。",
+      "description": "在10格内绽放半径3.8格的花圃，持续4秒。花圃每0.5秒为阵内友军回复14/19/24/29/34（+10%法术强度）点生命，并使阵内敌人减速25%。",
       "trigger": "cast",
       "cooldown": 12,
       "cost": 15,
@@ -330,8 +330,8 @@
         {
           "type": "heal",
           "target": "ally",
-          "amount": 16,
-          "perRank": 6,
+          "amount": 14,
+          "perRank": 5,
           "apRatio": 0.1
         },
         {

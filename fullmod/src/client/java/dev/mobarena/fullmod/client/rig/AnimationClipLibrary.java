@@ -40,6 +40,15 @@ public final class AnimationClipLibrary {
     );
 
     private static final Map<String, AnimationClip> CLIPS = new LinkedHashMap<>();
+    record Locomotion(AnimationClip idle, AnimationClip ready, AnimationClip move) {}
+    private static final Map<String, Locomotion> LOCOMOTION = new LinkedHashMap<>();
+
+    /** Optional additive tracks, including absent ones, are resolved once per pack generation. */
+    static Locomotion locomotion(String style) {
+        ensureLoaded();
+        return LOCOMOTION.computeIfAbsent(style, key -> new Locomotion(
+                CLIPS.get(key + "/idle"), CLIPS.get(key + "/ready"), CLIPS.get(key + "/move")));
+    }
     private static ResourceManager loadedFrom;
     private static boolean loaded;
 
@@ -84,6 +93,7 @@ public final class AnimationClipLibrary {
         loaded = false;
         loadedFrom = null;
         CLIPS.clear();
+        LOCOMOTION.clear();
     }
 
     private static void ensureLoaded() {
@@ -91,6 +101,7 @@ public final class AnimationClipLibrary {
         ResourceManager rm = mc != null ? mc.getResourceManager() : null;
         if (loaded && rm == loadedFrom) return;
         CLIPS.clear();
+        LOCOMOTION.clear();
         loadedFrom = rm;
         loaded = true;
 

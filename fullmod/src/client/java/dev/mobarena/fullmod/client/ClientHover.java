@@ -97,7 +97,7 @@ public final class ClientHover {
     }
 
     /** Logical form, independent of the current visual lift and pose suppression. */
-    static boolean active(int actor) {
+    public static boolean active(int actor) {
         var corpse = CorpseCaptureScope.actor(actor);
         if (corpse != null) return corpse.dragonHover();
         checkContext();

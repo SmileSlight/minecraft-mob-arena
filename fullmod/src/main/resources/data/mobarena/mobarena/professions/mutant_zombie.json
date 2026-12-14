@@ -7,7 +7,7 @@
     "mutant_zombie"
   ],
   "stats": {
-    "health": 1620,
+    "health": 1380,
     "attack_damage": 64.4,
     "ability_power": 0,
     "armor": 42,
@@ -28,11 +28,11 @@
     "move_speed": 0.095588
   },
   "growth": {
-    "health": 46.65,
-    "attack_damage": 3.08,
+    "health": 55,
+    "attack_damage": 3.2,
     "attack_speed": 0.0115,
-    "armor": 2.1,
-    "magic_resist": 0.775,
+    "armor": 2.05,
+    "magic_resist": 1.45,
     "health_regen": 0.028
   },
   "resource": {
@@ -259,7 +259,7 @@
       },
       "name": "碎颅投石",
       "summary": "消耗生命掀石远掷，砸伤并眩晕落点区域的敌人。",
-      "description": "消耗50点生命，向10格内半径2.4格的区域抛掷巨石，经0.55秒预警后造成75/98/121/144/167（+50%攻击力+6%自身最大生命值）点物理伤害与0.7秒眩晕。",
+      "description": "消耗50点生命，向10格内半径2.4格的区域抛掷巨石，经0.55秒预警后造成65/84/103/122/141（+50%攻击力+6%自身最大生命值）点物理伤害与0.7秒眩晕。",
       "cooldown": 10,
       "cost": 0,
       "interval": 20,
@@ -268,8 +268,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 75,
-          "perRank": 23,
+          "amount": 65,
+          "perRank": 19,
           "adRatio": 0.5,
           "apRatio": 0,
           "scaling": {
@@ -409,7 +409,7 @@
       },
       "name": "撼世三连砸",
       "summary": "连续三段飞跃重砸，未手动重选时自动朝准星落点起跳。",
-      "description": "连续跃向目标落点三次并重砸地面，造成范围物理伤害、减速与恐惧；每次落地短暂蓄势，可再按技能键重定落点，或直接移动准星自动衔接下一跳。",
+      "description": "连续跳砸三次，每次落地造成93/120/147/174/201（+70%攻击力）点物理伤害，使敌人减速35%，持续1.2秒，并施加0.85秒恐惧。每跳后可按技能键重选落点，也可以移动准星衔接下一跳。",
       "cooldown": 19,
       "cost": 0,
       "interval": 20,
@@ -429,8 +429,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 115,
-          "perRank": 33,
+          "amount": 93,
+          "perRank": 27,
           "apRatio": 0,
           "adRatio": 0.7
         },

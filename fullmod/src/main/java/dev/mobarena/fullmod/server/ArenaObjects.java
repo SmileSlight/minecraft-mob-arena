@@ -120,7 +120,9 @@ public final class ArenaObjects implements AutoCloseable {
     private static void show(ObjectState object, int mode) {
         Wire.ObjectCue cue = message(object, mode);
         for (ServerPlayer viewer : object.world.players()) if ((viewer.distanceToSqr(object.position) <= 96 * 96
-                || viewer.distanceToSqr(object.controller) <= 96 * 96) && ServerPlayNetworking.canSend(viewer, Wire.ObjectCue.TYPE))
+                || viewer.distanceToSqr(object.controller) <= 96 * 96)
+                && MatchVision.allowEffect(viewer, object.controller.getId(), object.position)
+                && ServerPlayNetworking.canSend(viewer, Wire.ObjectCue.TYPE))
             ServerPlayNetworking.send(viewer, cue);
     }
     private void remove(ObjectState object) {
@@ -429,7 +431,8 @@ public final class ArenaObjects implements AutoCloseable {
         if (!ServerPlayNetworking.canSend(viewer, Wire.ObjectCue.TYPE)) return;
         for (int id : owned) {
             ObjectState object = ACTIVE.get(id);
-            if (object != null && valid(object)) ServerPlayNetworking.send(viewer, message(object, Wire.REGION_START));
+            if (object != null && valid(object) && MatchVision.allowEffect(viewer, object.controller.getId(), object.position))
+                ServerPlayNetworking.send(viewer, message(object, Wire.REGION_START));
         }
     }
     @Override public void close() { for (int id : List.copyOf(owned)) { var object = ACTIVE.get(id); if (object != null) remove(object); } owned.clear(); }

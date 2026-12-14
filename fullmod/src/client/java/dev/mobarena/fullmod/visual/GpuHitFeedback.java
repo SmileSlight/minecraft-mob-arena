@@ -71,6 +71,9 @@ final class GpuHitFeedback {
         Vec3 incoming = new Vec3(event.dx(), 0, event.dz());
         if (incoming.lengthSqr() < .0001) incoming = new Vec3(0, 0, 1);
         Vec3 forward = incoming.normalize(), side = new Vec3(-forward.z, 0, forward.x);
+        if (event.basic() && event.kind().equals("hit") && p < .76 && g.eye.distanceToSqr(at) < 36 * 36) {
+            basicContact(g, event, at, forward, side, p / .76, strength);
+        }
         for (int i = 0; i < count && g.quads.size() < g.limit; i++) {
             double angle = event.id() * .73 + i * 2.39996;
             Vec3 ray = forward.scale(.35 + Math.cos(angle) * .42).add(side.scale(Math.sin(angle)))
@@ -92,6 +95,52 @@ final class GpuHitFeedback {
                     // A narrow cut and small fragments keep a sword impact distinct from a large area ring.
                     g.line(tip.subtract(side.scale(.045)), tip.add(side.scale(.045)), .012, color);
                 }
+            }
+        }
+    }
+
+    /** Only a confirmed hit receives a material response. No screen-centred flash on an ordinary swing. */
+    private static void basicContact(GpuSkillFx.Geometry g, FeedbackPackets.Event event, Vec3 at,
+                                     Vec3 forward, Vec3 side, double time, double strength) {
+        double reach = (.11 + .16 * strength) * HeroVfxPrimitives.easeOut(time);
+        double opacity = (1 - time * time) * .84;
+        int color = HeroVfxPrimitives.tint(GpuSkillFx.palette(event.hero()), opacity);
+        Vec3 center = at.subtract(forward.scale(.17 - reach * .55));
+        double slope = (event.serial() & 1) == 0 ? 1 : -1;
+        switch (event.hero()) {
+            case "skeleton", "stray", "pillager", "piglin", "spider_jockey", "bee" -> {
+                // A brief pin and two split vanes retain the incoming projectile's actual heading.
+                Vec3 head = center.add(forward.scale(reach));
+                Vec3 tail = center.subtract(forward.scale(.13 * (1 - time)));
+                g.line(tail, head, .014, color);
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    Vec3 fin = head.subtract(forward.scale(reach * .7)).add(side.scale(reach * sign * .55));
+                    g.surface(head, tail, fin.add(0, .052, 0), fin, color, 1);
+                }
+            }
+            case "spider", "cave_spider", "zombie", "killer_rabbit", "enderman", "phantom" -> {
+                // Claw marks alternate their tilt on successive swipes.
+                Vec3 slopeAxis = side.scale(.86).add(0, slope * .5, 0);
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 origin = center.add(0, i * .067, 0);
+                    Vec3 cut = slopeAxis.scale(reach * (i == 0 ? 1.12 : .85));
+                    g.line(origin.subtract(cut), origin.add(cut), .008 + .011 * (1 - time), color);
+                }
+            }
+            case "slime", "magma_cube", "drowned", "guardian", "elder_guardian", "ghast", "blaze",
+                 "wither", "ender_dragon", "creeper", "charged_creeper" -> {
+                for (int i = 0; i < 3; i++) {
+                    Vec3 ray = side.scale(i - 1).add(forward.scale(.55)).add(0, i == 1 ? 1 : .42, 0);
+                    Vec3 drop = center.add(ray.scale(reach)).add(0, .11 * Math.sin(time * Math.PI) - .11 * time * time, 0);
+                    g.line(drop.subtract(ray.scale(.045)), drop, .013 + .011 * (1 - time), color);
+                }
+            }
+            default -> {
+                Vec3 edge = side.scale(.75).add(0, slope * .66, 0);
+                Vec3 tip = center.add(edge.scale(reach));
+                Vec3 heel = center.subtract(edge.scale(reach));
+                g.surface(heel, center.add(0, .045, 0), tip, center.add(0, -.045, 0), color, 2);
+                g.line(heel, tip, .014, HeroVfxPrimitives.tint(0xFFF3D5, opacity * .86));
             }
         }
     }
@@ -147,13 +196,22 @@ final class GpuHitFeedback {
             return;
         }
         if (event.kind().equals("block")) {
-            // Spell/projectile block is a crisp angular deflection, never an absorption ripple.
-            Vec3 up = new Vec3(0, .27 * (1 - p) + .07, 0), horizontal = side.scale(.22 + p * .1);
-            g.line(surface.add(up), surface.add(horizontal), .026, color);
-            g.line(surface.add(horizontal), surface.subtract(up), .026, color);
-            g.line(surface.subtract(up), surface.subtract(horizontal), .026, color);
-            g.line(surface.subtract(horizontal), surface.add(up), .026, color);
-            g.line(surface, surface.add(side.scale(.16 + p * .35)).subtract(incoming.scale(p * .27)), .014, color);
+            // Bold MOBA parry burst: hexagonal jade-gold deflection ring + bright radial spark rays (Ref Fig 1-3 W-2)!
+            int sparkCore = alpha(0xfffff2b8, opacity);
+            int sparkRim = alpha(0xff8effda, opacity * 0.92f);
+            double rad = 0.36 + p * 0.58;
+            Vec3 up = new Vec3(0, rad * 0.95, 0), horizontal = side.scale(rad * 0.88);
+            g.line(surface.add(up), surface.add(horizontal), .048 * (1 - 0.4 * p), sparkRim);
+            g.line(surface.add(horizontal), surface.subtract(up), .048 * (1 - 0.4 * p), sparkRim);
+            g.line(surface.subtract(up), surface.subtract(horizontal), .048 * (1 - 0.4 * p), sparkRim);
+            g.line(surface.subtract(horizontal), surface.add(up), .048 * (1 - 0.4 * p), sparkRim);
+            for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+                double ang = i * (Math.PI * 0.25) + 0.22;
+                Vec3 ray = side.scale(Math.cos(ang)).add(0, Math.sin(ang), 0).subtract(incoming.scale(0.32)).normalize();
+                Vec3 from = surface.add(ray.scale(0.08 + p * 0.28));
+                Vec3 to = surface.add(ray.scale(0.34 + p * 0.82));
+                g.line(from, to, .034 * (1 - p) + .010, (i & 1) == 0 ? sparkCore : sparkRim);
+            }
             return;
         }
         // Absorption uses one shield-colored local chevron. No body flash, blood, or red hurt pose.

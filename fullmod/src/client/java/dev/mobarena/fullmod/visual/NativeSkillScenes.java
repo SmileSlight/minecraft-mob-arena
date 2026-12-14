@@ -113,6 +113,9 @@ public final class NativeSkillScenes {
             BeeStingVisuals.endWard(fx.owner());
         if (kind.equals("clear")) { end(fx.owner()); return; }
         if (kind.startsWith("status_end:") || kind.startsWith("shield_end:") || kind.startsWith("shield_style_end:")) {
+            if (kind.equals("shield_style_end:damage_block:skeleton") || kind.equals("shield_end:damage_block")) {
+                dev.mobarena.fullmod.client.rig.ActorAnimatorStore.clearSkeletonShove(fx.owner());
+            }
             String start = kind.replace("_end:", ":");
             ATTACHED.values().removeIf(value -> value.fx.owner() == fx.owner() && value.fx.kind().equals(start));
             if (kind.startsWith("shield_end:")) {
@@ -132,7 +135,14 @@ public final class NativeSkillScenes {
         ATTACHED.put(key, new Attached(fx, previous == null || kind.startsWith("visual:") ? now : previous.start, now));
     }
 
-    public static void clear() { ATTACHED.clear(); PARTICLE_LEASES.clear(); particlesThisTick = 0; BeeStingVisuals.clear(); PageSkillParticle.clear(); }
+    public static void clear() {
+        ATTACHED.clear();
+        PARTICLE_LEASES.clear();
+        particlesThisTick = 0;
+        HeroVfxParticles.reset();
+        BeeStingVisuals.clear();
+        PageSkillParticle.clear();
+    }
     static void reload() { loaded = false; MESHES.clear(); MESH_ORDER.clear(); PARTICLE_LEASES.clear(); PageSkillParticle.clear(); }
     public static void end(int actor) {
         BeeStingVisuals.endWard(actor);
@@ -175,6 +185,9 @@ public final class NativeSkillScenes {
         if (hero.equals("zombified_piglin") && skill.equals("warrant")) return 12;
         if (hero.equals("wither_skeleton") && skill.equals("sentence")) return 12;
         if (hero.equals("spider") && skill.equals("snare")) return 18;
+        if (hero.equals("zombie") && skill.equals("carrion")) return 32;
+        if (hero.equals("zombie") && skill.equals("rend")) return 16;
+        if (hero.equals("skeleton") && skill.equals("palisade")) return 18;
         return (int)Math.clamp(ClientRoster.number(ClientRoster.object(profile(hero, skill), "visual"), "fieldTailTicks", 0), 0, 40);
     }
 
@@ -212,7 +225,7 @@ public final class NativeSkillScenes {
                     ageTicks - ClientRoster.number(area,"delay",0) + tailAge,0,null,partial);
         int meshTail = residueTicks(hero,skill);
         boolean pageCustom = Page1HeroVisuals.handles(hero, skill) || Page2HeroVisuals.handles(hero)
-                || Page4HeroVisuals.handles(hero);
+                || Page4HeroVisuals.handles(hero) || hero.equals("skeleton") && skill.equals("palisade");
         double customTail = pageCustom ? Math.max(10.0, meshTail) : meshTail;
         if (pageCustom && tailAge < customTail) {
             double activeAge = Math.max(0, ageTicks - ClientRoster.number(area, "delay", 0)) + tailAge;
@@ -225,12 +238,18 @@ public final class NativeSkillScenes {
                         activeAge, Math.clamp(activeAge / customTail, 0, 1), resAlpha, null, 0, partial);
             else if ((hero.equals("zombified_piglin") && skill.equals("warrant"))
                     || (hero.equals("wither_skeleton") && skill.equals("sentence"))
-                    || (hero.equals("spider") && skill.equals("snare")))
+                    || (hero.equals("spider") && skill.equals("snare"))
+                    || (hero.equals("zombie") && (skill.equals("carrion") || skill.equals("rend"))))
                 Page4HeroVisuals.draw(out, hero, skill, area, Wire.CUE_FIELD_START, false, at, heading, actor,
                         activeAge, Math.clamp(tailAge / customTail, 0, 1), resAlpha, null, flags | Wire.CUE_TERMINAL, -1, serial, partial);
+            else if (hero.equals("skeleton") && skill.equals("palisade"))
+                Page3HeroVisuals.draw(out, hero, skill, area, Wire.CUE_FIELD_START, false, at, heading, actor,
+                        activeAge, Math.clamp(tailAge / customTail, 0, 1), resAlpha, null, flags | Wire.CUE_TERMINAL, serial, partial);
         }
         if (meshTail <= 0 || tailAge >= meshTail) return;
         if (!groundStyle(scene).isEmpty()) alpha = (float)Math.pow(1-Math.clamp(tailAge/meshTail,0,1),2);
+        HeroMotionFx.submit(out, hero, skill, "residue", area, at, heading, actor, tailAge,
+                tailAge / meshTail, alpha, partial, serial, flags);
         JsonArray fields = layers(scene, "field");
         if (fields.isEmpty()) return;
         JsonObject frame = area.deepCopy();
@@ -250,18 +269,21 @@ public final class NativeSkillScenes {
         var level = Minecraft.getInstance().level;
         Entity actor = level == null ? null : level.getEntity(actorId);
         boolean emitterPhase = phase == Wire.CUE_CAST || phase == Wire.CUE_WINDUP;
-        if (emitterPhase && actor instanceof LivingEntity living && !CombatVisibility.entity(Minecraft.getInstance(),living)) return;
+        if (emitterPhase && (!(actor instanceof LivingEntity living) || !CombatVisibility.entity(Minecraft.getInstance(),living))) return;
         JsonObject scene = profile(hero, skill);
         // Real cells own the particles on walls and on the creeping cave web.
         if (phase == Wire.CUE_FIELD_START && ClientRoster.flag(ClientRoster.object(scene, "visual"), "layered")
                 && usesTerrain(layers(scene, stage))) return;
         String key = actorId + ":" + serial + ":" + phase + ":" + Math.round(at.x * 4) + ":" + Math.round(at.y * 4) + ":" + Math.round(at.z * 4);
         JsonObject style = groundStyle(scene);
-        if (phase == Wire.CUE_FIELD_START && !style.isEmpty()) {
-            JsonObject runtime = ClientRegions.definition(actorId, serial);
-            JsonObject area = ClientRoster.object(runtime == null ? ClientRoster.skill(hero,skill) : runtime,"area");
-            if (ClientRoster.number(area,"delay",0) > 0) stage = "warning";
-            else if (List.of("projectile","path").contains(ClientRoster.string(area,"anchor",""))) stage = "projectile";
+        JsonObject runtime = ClientRegions.definition(actorId, serial);
+        JsonObject particleArea = ClientRoster.object(runtime == null ? ClientRoster.skill(hero,skill) : runtime,"area");
+        boolean delayed = ClientRoster.number(particleArea,"delay",0) > 0;
+        if (phase == Wire.CUE_FIELD_START) {
+            if ("follow".equals(ClientRoster.string(particleArea, "anchor", ""))
+                    && (!(actor instanceof LivingEntity living) || !CombatVisibility.entity(Minecraft.getInstance(),living))) return;
+            if (delayed) stage = "warning";
+            else if (List.of("projectile","path").contains(ClientRoster.string(particleArea,"anchor",""))) stage = "projectile";
         }
         if (emitterPhase && !style.isEmpty()) {
             Vec3 socket = castSocket(actor,hero,skill,style,Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
@@ -270,9 +292,10 @@ public final class NativeSkillScenes {
             at = dragonMouth(actor, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
             if (at == null) return;
         }
-        JsonObject runtimeForParticles = ClientRegions.definition(actorId, serial);
-        JsonObject particleArea = ClientRoster.object(runtimeForParticles == null ? ClientRoster.skill(hero, skill) : runtimeForParticles, "area");
-        if (phase != Wire.CUE_FIELD_END) {
+        // During a windup keep the authored socket sparks. Full-footprint debris belongs to the
+        // release, never the preview. Delayed regions emit it as they actually cross their timer.
+        if (phase != Wire.CUE_FIELD_END && phase != Wire.CUE_WINDUP && !stage.equals("warning")
+                && !(delayed && phase == Wire.CUE_CAST)) {
             HeroVfxParticles.emitSkill(hero, skill, particleArea, phase, at, heading, false);
         }
         emit(scene, stage, key, actorId, at, heading);
@@ -291,14 +314,21 @@ public final class NativeSkillScenes {
         return false;
     }
 
+    private static boolean beginEmission(String key, long tick) {
+        if (PARTICLE_LEASES.getOrDefault(key, Long.MIN_VALUE) == tick) return false;
+        PARTICLE_LEASES.put(key, tick);
+        while (PARTICLE_LEASES.size() > 512) PARTICLE_LEASES.remove(PARTICLE_LEASES.keySet().iterator().next());
+        return true;
+    }
+
     private static void emit(JsonObject scene, String stage, String key, int actorId, Vec3 at, Vec3 heading) {
         var client = Minecraft.getInstance();
         var level = client.level;
         if (level == null || client.player == null || !finite(at) || at.distanceToSqr(client.player.position()) > 48 * 48
                 || !CombatVisibility.region(client, at)) return;
-        long tick = level.getGameTime();
+        long tick = level.getGameTime() / EngineClock.scale(level);
         if (particleTick != tick) { particleTick = tick; particlesThisTick = 0; }
-        if (particlesThisTick >= 64 || PARTICLE_LEASES.getOrDefault(key, Long.MIN_VALUE) == tick) return;
+        if (particlesThisTick >= 64) return;
         JsonObject accents = ClientRoster.object(ClientRoster.object(scene, "visual"), "particles");
         JsonObject accent = ClientRoster.object(accents, stage);
         int count = (int)Math.clamp(ClientRoster.number(accent, "count", 0), 0, 12);
@@ -320,9 +350,7 @@ public final class NativeSkillScenes {
             case "dragon_breath" -> DRAGON_BREATH;
             default -> null;
         };
-        if (type == null || count == 0) return;
-        PARTICLE_LEASES.put(key, tick);
-        while (PARTICLE_LEASES.size() > 512) PARTICLE_LEASES.remove(PARTICLE_LEASES.keySet().iterator().next());
+        if (type == null || count == 0 || !beginEmission(key, tick)) return;
         Vec3 forward = finite(heading) && heading.lengthSqr() > 1e-8 ? heading.normalize() : Vec3.ZERO;
         JsonObject style = groundStyle(scene);
         if (!style.isEmpty()) {
@@ -433,13 +461,10 @@ public final class NativeSkillScenes {
         }
         if (phase == Wire.CUE_FIELD_START && region != null && !stage.equals("warning")
                 && Minecraft.getInstance().level != null) {
-            long gt = Minecraft.getInstance().level.getGameTime();
-            if (gt % 3 == Math.floorMod(serial, 3)) {
-                String pKey = region.actor() + ":" + serial + ":hfx:" + gt;
-                if (PARTICLE_LEASES.getOrDefault(pKey, Long.MIN_VALUE) != gt) {
-                    PARTICLE_LEASES.put(pKey, gt);
-                    HeroVfxParticles.emitSkill(hero, skill, area, phase, at, heading, true);
-                }
+            var level = Minecraft.getInstance().level;
+            long gt = level.getGameTime() / EngineClock.scale(level);
+            if (gt % 3 == Math.floorMod(serial, 3) && beginEmission(region.actor() + ":" + serial + ":hfx", gt)) {
+                HeroVfxParticles.emitSkill(hero, skill, area, phase, at, heading, true);
             }
             if (ClientRoster.flag(ClientRoster.object(scene, "visual"), "layered")
                     && gt % 5 == Math.floorMod(serial, 5) && !usesTerrain(layers)) {
@@ -449,6 +474,10 @@ public final class NativeSkillScenes {
         boolean pageCustom = Page1HeroVisuals.handles(hero, skill) || Page2HeroVisuals.handles(hero)
                 || Page3HeroVisuals.handles(hero) || Page4HeroVisuals.handles(hero);
         boolean skipDupCast = phase == Wire.CUE_CAST && region != null && (flags & Wire.CUE_TERMINAL) == 0;
+        if (!skipDupCast || HeroMotionFx.hasRigAccent(hero)) {
+            HeroMotionFx.submit(out, hero, skill, stage, area, geometryAt, heading, actor, stageAge,
+                    progress, alpha, partial, serial, flags);
+        }
         if (pageCustom && !skipDupCast) {
             boolean warning = phase == Wire.CUE_WINDUP || stage.equals("warning");
             if (Page1HeroVisuals.handles(hero, skill))
@@ -520,6 +549,8 @@ public final class NativeSkillScenes {
         float alpha = (float)Math.min(1, sample.remaining() / 5.0);
         double progress = Math.clamp(sample.age() / Math.max(1, sample.age() + sample.remaining()), 0, .9999);
         JsonObject style = groundStyle(scene);
+        HeroMotionFx.submit(out, hero, skill, stage, area, sample.center(), sample.direction(), actor,
+                sample.age(), progress, alpha, partial, sample.serial(), 0);
         if (!style.isEmpty() && stage.equals("projectile"))
             PageSkillDecals.draw(out,style,area,stage,sample.center(),sample.direction(),actor,-1,sample.age(),progress,null,partial);
         if (Page2HeroVisuals.handles(hero)) {
@@ -527,7 +558,7 @@ public final class NativeSkillScenes {
                     sample.direction(), actor, sample.age(), progress, alpha, null, 0, partial);
         } else if (Page3HeroVisuals.handles(hero)) {
             Page3HeroVisuals.draw(out, hero, skill, area, Wire.CUE_PROJECTILE, false, sample.center(),
-                    sample.direction(), actor, sample.age(), progress, alpha, null, 0, partial);
+                    sample.direction(), actor, sample.age(), progress, alpha, null, 0, sample.serial(), partial);
         } else if (Page4HeroVisuals.handles(hero)) {
             Page4HeroVisuals.draw(out, hero, skill, area, Wire.CUE_PROJECTILE, false, sample.center(),
                     sample.direction(), actor, sample.age(), progress, alpha, null, 0, -1, sample.serial(), partial);
@@ -562,7 +593,9 @@ public final class NativeSkillScenes {
         if (sample.web()) {
             CaveWebSurface.drawCreepingWeb(out, sample);
             var level = Minecraft.getInstance().level;
-            if (level != null && level.getGameTime() % EngineClock.legacyTicksToEngine(6, level) == 0 && !sample.cells().isEmpty()) {
+            long frame = level == null ? -1 : level.getGameTime() / EngineClock.scale(level);
+            if (frame >= 0 && frame % 6 == 0 && !sample.cells().isEmpty()
+                    && beginEmission(sample.actor() + ":" + sample.serial() + ":web", frame)) {
                 // Strictly bound particles INSIDE the actual web footprint (never emit around an outer-edge cell!)
                 JsonObject webArea = new JsonObject();
                 webArea.addProperty("radius", Math.max(0.8, sample.radius() * 0.84));
@@ -691,6 +724,7 @@ public final class NativeSkillScenes {
                     || actor instanceof LivingEntity living && !living.isAlive())) continue;
             if (!visual && actor instanceof LivingEntity living && !CombatVisibility.feedback(client, living)) continue;
             if (visual && !CombatVisibility.region(client, point(value, partial))) continue;
+            if (visual && actor instanceof LivingEntity living && !CombatVisibility.entity(client, living)) actor = null;
             JsonObject scene;
             String stage = "field";
             if (kind.startsWith("status:")) scene = ClientRoster.object(ClientRoster.object(ART, "statuses"), kind.substring(7));
@@ -791,7 +825,8 @@ public final class NativeSkillScenes {
                 attachmentRule.addProperty("_footRestraint", footRestraint);
                 attachmentRule.addProperty("_actorWidth", actor.getBbWidth());
                 int debuffInterval = EngineClock.legacyTicksToEngine(privateStacks ? 8 : 10, client.level);
-                if (isDebuff && (client.level.getGameTime() + actor.getId()) % debuffInterval == 0) {
+                if (isDebuff && (client.level.getGameTime() + actor.getId()) % debuffInterval == 0
+                        && beginEmission(actor.getId() + ":" + kind + ":body", client.level.getGameTime())) {
                     HeroVfxParticles.statusBodyParticle(client.level, actor, statusKey, mechanic,
                             ClientRoster.string(rule, "color", "#B2DADE"));
                 }
@@ -825,53 +860,85 @@ public final class NativeSkillScenes {
 
         // 1. Hero Shields
         if (kind.startsWith("shield:") || kind.startsWith("shield_style:")) {
-            if ("skeleton".equals(ownerHero)) {
-                // 01 Skeleton W (shove): Translucent hexagonal 6-ribbed bone soul-shield floating in front of cross-braced bow!
-                Vec3 center = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+            if ("skeleton".equals(ownerHero) || kind.endsWith(":skeleton")) {
+                // 01 Skeleton W (shove — Ref Fig 1-3 W-1): Tall, unmistakable translucent jade-emerald hexagonal barrier
+                // tilted ~18° upward for crisp top-down MOBA visibility + 3D carved vertebral spine & 5 pairs of white bone ribs!
+                Vec3 hand = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
                         actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial);
-                if (center == null) center = base.add(0, 1.15, 0).add(fwd.scale(0.56));
-                else center = center.add(fwd.scale(0.24));
-                Vec3 up = new Vec3(0, 1, 0);
-                double shieldR = 0.62;
+                Vec3 center = hand != null ? hand.add(fwd.scale(0.38)).add(0, 0.06, 0)
+                        : base.add(0, 1.12, 0).add(fwd.scale(0.68));
+                Vec3 tiltUp = new Vec3(-fwd.x * 0.30, 0.954, -fwd.z * 0.30).normalize();
+                double pulse = 0.92 + 0.08 * Math.sin(age * 0.45);
+                double radW = 0.68 * pulse;
+                double radH = 0.86 * pulse;
                 Vec3 prevPt = null;
                 for (int i = 0; i <= 6; i++) {
                     double ang = i * Math.PI / 3.0 + Math.PI / 6.0;
-                    Vec3 pt = center.add(side.scale(Math.cos(ang) * shieldR)).add(up.scale(Math.sin(ang) * shieldR * 0.88));
+                    Vec3 pt = center.add(side.scale(Math.cos(ang) * radW)).add(tiltUp.scale(Math.sin(ang) * radH));
                     if (prevPt != null) {
-                        // Translucent pale soul-emerald barrier pane + carved ivory rib-strut from center!
-                        g.surface(center, center, pt, prevPt, HeroVfxPrimitives.tint(0x72F0D2, alpha * 0.34), 2);
-                        g.line(prevPt, pt, 0.048, HeroVfxPrimitives.tint(0xEBE8D4, alpha * 0.94));
-                        g.line(center, pt, 0.036, HeroVfxPrimitives.tint(0xEBE8D4, alpha * 0.88));
+                        g.surface(center, center, pt, prevPt, HeroVfxPrimitives.tint(0x72F0D2, alpha * 0.46), 2);
+                        g.line(prevPt, pt, 0.068, HeroVfxPrimitives.tint(0x9EFFEA, alpha * 0.98));
+                        g.line(prevPt, pt, 0.028, HeroVfxPrimitives.tint(0xFFFFFF, alpha * 0.96));
                     }
                     prevPt = pt;
                 }
-                HeroVfxPrimitives.crystal(g, center, 0.12, 0.14, 0x9EFFEA, alpha * 0.92, 2);
+                // Central vertical vertebral column + 5 pairs of curved white bone ribs (Ref Fig 1-3 W-1)!
+                Vec3 spineBot = center.subtract(tiltUp.scale(radH * 0.68)).add(fwd.scale(0.03));
+                Vec3 spineTop = center.add(tiltUp.scale(radH * 0.68)).add(fwd.scale(0.03));
+                HeroVfxPrimitives.matteBoneStake(g, spineBot, spineTop.subtract(spineBot),
+                        spineTop.distanceTo(spineBot), 0.13, 0xF2EFE0, 0xA8A48E, alpha * 0.98);
+                for (int r = -2; r <= 2; r++) {
+                    double ry = r * 0.24 * pulse;
+                    double span = (0.48 - Math.abs(r) * 0.055) * pulse;
+                    Vec3 ribMid = center.add(tiltUp.scale(ry)).add(fwd.scale(0.06));
+                    Vec3 ribL = center.add(tiltUp.scale(ry - 0.03)).subtract(side.scale(span)).subtract(fwd.scale(0.04));
+                    Vec3 ribR = center.add(tiltUp.scale(ry - 0.03)).add(side.scale(span)).subtract(fwd.scale(0.04));
+                    g.line(ribL, ribMid, 0.062, HeroVfxPrimitives.tint(0xF2EFE0, alpha * 0.98));
+                    g.line(ribMid, ribR, 0.062, HeroVfxPrimitives.tint(0xF2EFE0, alpha * 0.98));
+                }
+                HeroVfxPrimitives.shockArc(g, base.add(0, 0.07, 0), fwd, side,
+                        1.02, 1.35, 0.14, 0x9EFFEA, 0x4ED8B4, alpha * 0.88, 16);
                 return true;
             }
-            if ("zombie".equals(ownerHero)) {
-                // 02 Zombie E (ironhide): Translucent mossy-iron & bone rib-armor shell hugging torso + toxic rot-mist wake!
+            if ("zombie".equals(ownerHero) || kind.endsWith(":zombie")) {
+                // 02 Zombie E (ironhide — Ref Fig 2-4 E-2/E-3): Translucent green necromantic barrier shell +
+                // 4 weathered rusted-iron & mossy-stone shield plates hovering cleanly OUTSIDE shoulders/arms (zero body clipping)!
                 Vec3 chest = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
                         actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.CHEST, partial);
-                if (chest == null) chest = base.add(0, 1.05, 0);
+                if (chest == null) chest = base.add(0, 1.06, 0);
+                HeroVfxPrimitives.hexDome(g, base.add(0, 0.08, 0), 0.74, 1.56, 6, age * 0.16,
+                        0x264820, 0x8CFF4A, alpha * 0.72);
                 for (int i = 0; i < 4; i++) {
-                    double ang = i * Math.PI * 0.5 + 0.785;
+                    double ang = i * Math.PI * 0.5 + 0.785 + Math.sin(age * 0.12) * 0.06;
                     Vec3 dir = sweepVec(fwd, side, ang);
-                    Vec3 plateAt = chest.add(dir.scale(0.36)).add(0, (i % 2 == 0 ? 0.06 : -0.06), 0);
-                    HeroVfxPrimitives.stoneSlab(g, plateAt, dir, HeroVfxPrimitives.rightOf(dir),
-                            0.30, 0.52, 0.08, 0x283422, 0x6E9E44, alpha * 0.78);
+                    Vec3 tangent = HeroVfxPrimitives.rightOf(dir);
+                    // 0.68m radius clears Zombie's 0.50m shoulders & pumping arms cleanly!
+                    Vec3 plateAt = chest.add(dir.scale(0.68)).add(0, (i % 2 == 0 ? 0.08 : -0.06), 0);
+                    HeroVfxPrimitives.fistBox(g, plateAt, dir, tangent, new Vec3(0, 1, 0),
+                            0.055, 0.24, 0.30, 0x262C24, 0x4A5644, 0x6E8262, alpha * 0.94);
+                    // Glowing toxic-green necromantic rune rim around each outer shield slab
+                    Vec3 topL = plateAt.subtract(tangent.scale(0.24)).add(0, 0.30, 0).add(dir.scale(0.06));
+                    Vec3 topR = plateAt.add(tangent.scale(0.24)).add(0, 0.30, 0).add(dir.scale(0.06));
+                    Vec3 botR = plateAt.add(tangent.scale(0.24)).subtract(0, 0.30, 0).add(dir.scale(0.06));
+                    Vec3 botL = plateAt.subtract(tangent.scale(0.24)).subtract(0, 0.30, 0).add(dir.scale(0.06));
+                    int rimCol = HeroVfxPrimitives.tint(0x8CFF4A, alpha * 0.92);
+                    g.line(topL, topR, 0.026, rimCol);
+                    g.line(topR, botR, 0.026, rimCol);
+                    g.line(botR, botL, 0.026, rimCol);
+                    g.line(botL, topL, 0.026, rimCol);
                 }
-                HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 0.78, 0.11, 0x8CFF4A, 0x26341E, alpha * 0.68, 18);
+                HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 0.88, 0.13, 0x8CFF4A, 0x26341E, alpha * 0.76, 20);
                 return true;
             }
-            if ("drowned".equals(ownerHero)) {
-                // 03 Drowned E (shore): Abyssal dark-cyan CC-immune black-water dome shield + rising emerald healing droplets!
-                HeroVfxPrimitives.hexDome(g, base, 1.08, 1.72, 6, age * 0.18, 0x0A2A3A, 0x1CE8FF, alpha * 0.88);
-                HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 1.12, 0.15, 0x1CE8FF, 0x061824, alpha * 0.85, 22);
-                for (int i = 0; i < 4; i++) {
-                    double t = (age * 0.08 + i * 0.25) % 1.0;
-                    double ang = i * Math.PI * 0.5 + age * 0.14;
-                    Vec3 drop = base.add(Math.cos(ang) * 0.68, 0.22 + 1.35 * t, Math.sin(ang) * 0.68);
-                    HeroVfxPrimitives.crystal(g, drop, 0.08, 0.14, 0x38F298, alpha * (1.0 - 0.5 * t), 2);
+            if ("drowned".equals(ownerHero) || kind.endsWith(":drowned")) {
+                // 03 Drowned E (shore — Ref Fig 3-4 E-3): Abyssal dark-cyan CC-immune black-water dome shield + rising emerald healing droplets!
+                HeroVfxPrimitives.hexDome(g, base, 1.18, 1.82, 8, age * 0.18, 0x072232, 0x1CE8FF, alpha * 0.90);
+                HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 1.22, 0.16, 0x1CE8FF, 0x061824, alpha * 0.88, 24);
+                for (int i = 0; i < 6; i++) {
+                    double t = (age * 0.08 + i * 0.167) % 1.0;
+                    double ang = i * (Math.PI / 3.0) + age * 0.14;
+                    Vec3 drop = base.add(Math.cos(ang) * 0.72, 0.22 + 1.42 * t, Math.sin(ang) * 0.72);
+                    HeroVfxPrimitives.crystal(g, drop, 0.085, 0.15, 0x38F298, alpha * (1.0 - 0.45 * t), 2);
                 }
                 return true;
             }
@@ -991,7 +1058,8 @@ public final class NativeSkillScenes {
     private static Vec3 targetPoint(int target, Vec3 fallback, float partial) {
         var level = Minecraft.getInstance().level;
         Entity entity = level == null ? null : level.getEntity(target);
-        return entity == null ? fallback : entity.getBoundingBox().getCenter()
+        return !(entity instanceof LivingEntity living) || !CombatVisibility.feedback(Minecraft.getInstance(), living)
+                ? fallback : entity.getBoundingBox().getCenter()
                 .add(entity.getPosition(partial).subtract(entity.position()));
     }
 

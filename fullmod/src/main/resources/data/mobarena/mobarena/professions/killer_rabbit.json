@@ -7,7 +7,7 @@
     "killer_rabbit"
   ],
   "stats": {
-    "health": 640,
+    "health": 700,
     "attack_damage": 68,
     "ability_power": 35,
     "armor": 24,
@@ -28,11 +28,11 @@
     "move_speed": 0.104412
   },
   "growth": {
-    "health": 41.65,
-    "attack_damage": 4.2,
-    "ability_power": 5.6,
-    "armor": 0.85,
-    "magic_resist": 0.8
+    "health": 38,
+    "attack_damage": 4.3,
+    "ability_power": 0.0,
+    "armor": 1.35,
+    "magic_resist": 1.15
   },
   "resource": {
     "type": "none",
@@ -161,7 +161,7 @@
       },
       "name": "裂爪飞扑",
       "summary": "拥有两层充能的前扑撕咬，伤害并减速落点敌人，同时撕开流血裂口。",
-      "description": "每6秒获得1次充能，最多储存2次。向前飞扑3格，对落点半径2.3格内的敌人造成46/58/70/82/94（+40%攻击力）点物理伤害与25%减速（持续1秒），并施加持续4秒的「裂口」。",
+      "description": "每6秒获得1次充能，最多储存2次。向前飞扑3格，对落点半径2.3格内的敌人造成51/65/79/93/107（+40%攻击力）点物理伤害与25%减速（持续1秒），并施加持续4秒的「裂口」。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 6,
@@ -172,8 +172,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 46,
-          "perRank": 12,
+          "amount": 51,
+          "perRank": 14,
           "adRatio": 0.4,
           "apRatio": 0
         },
@@ -417,7 +417,7 @@
       },
       "name": "赤瞳绝杀",
       "summary": "挥出扇形真实伤害斩击；对生命值过低的敌人将无视一切护盾直接处决。",
-      "description": "对前方3.2格、65°扇形内的敌人发动绝杀：生命值低于18%的目标将无视一切护盾直接斩杀，其余目标承受110/142/174/206/238（+42%攻击力）点真实伤害。",
+      "description": "对前方3.2格、65°扇形内的敌人发动绝杀：生命值低于18%的目标将无视一切护盾直接斩杀，其余目标承受100/129/158/187/216（+42%攻击力）点真实伤害。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 18,
@@ -431,8 +431,8 @@
           "threshold": 0.18,
           "exclusiveThreshold": true,
           "ignoreShield": true,
-          "amount": 110,
-          "perRank": 32,
+          "amount": 100,
+          "perRank": 29,
           "adRatio": 0.42
         }
       ],

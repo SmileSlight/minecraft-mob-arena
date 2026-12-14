@@ -1,0 +1,73 @@
+{
+  "id": "wither/ward",
+  "durationMs": 580,
+  "layer": 4,
+  "mask": "FULL_BODY",
+  "loop": false,
+  "notifies": [],
+  "bones": {
+    "star_core": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 58, "rot": [0, 12, 0], "easing": "EASE_IN_OUT", "scale": [0.91, 0.91, 0.91]},
+      {"timeMs": 104, "rot": [0, -12, 0], "easing": "SNAP_OUT", "scale": [1.27, 1.27, 1.27]},
+      {"timeMs": 254, "rot": [0, 0, 0], "easing": "EASE_OUT", "scale": [1.15, 1.15, 1.15]},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "mantle_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 58, "rot": [2, 0, -7], "easing": "EASE_IN_OUT"},
+      {"timeMs": 104, "rot": [-4, 18, 9], "easing": "SNAP_OUT"},
+      {"timeMs": 254, "rot": [-3, 9, 4], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "shoulder_spur_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 73, "rot": [7, 0, -4], "easing": "EASE_IN_OUT"},
+      {"timeMs": 130, "rot": [-8, 0, -17], "easing": "SNAP_OUT"},
+      {"timeMs": 280, "rot": [0, 0, 0], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "chain_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 83, "rot": [-7, 0, 5], "easing": "EASE_IN_OUT"},
+      {"timeMs": 148, "rot": [15, 0, -27], "easing": "SNAP_OUT"},
+      {"timeMs": 298, "rot": [11, 0, -14], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "pendant_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 95, "rot": [9, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 170, "rot": [-17, 0, -12], "easing": "SNAP_OUT"},
+      {"timeMs": 320, "rot": [4, 0, 4], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "mantle_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 58, "rot": [2, 0, 7], "easing": "EASE_IN_OUT"},
+      {"timeMs": 104, "rot": [-4, -18, -9], "easing": "SNAP_OUT"},
+      {"timeMs": 254, "rot": [-3, -9, -4], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "shoulder_spur_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 73, "rot": [7, 0, 4], "easing": "EASE_IN_OUT"},
+      {"timeMs": 130, "rot": [-8, 0, 17], "easing": "SNAP_OUT"},
+      {"timeMs": 280, "rot": [0, 0, 0], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "chain_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 83, "rot": [-7, 0, -5], "easing": "EASE_IN_OUT"},
+      {"timeMs": 148, "rot": [15, 0, 27], "easing": "SNAP_OUT"},
+      {"timeMs": 298, "rot": [11, 0, 14], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "pendant_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 95, "rot": [9, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 170, "rot": [-17, 0, 12], "easing": "SNAP_OUT"},
+      {"timeMs": 320, "rot": [4, 0, -4], "easing": "EASE_OUT"},
+      {"timeMs": 580, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ]
+  }
+}
