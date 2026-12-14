@@ -121,8 +121,13 @@ public final class GpuSkillFx {
                     new Vec3(cue.dx(), cue.dy(), cue.dz()), len);
         }
         SkillEnvironmentFx.onCue(cue, hero, skillId, skill, visualTimeNanos());
-        NativeSkillScenes.particles(hero, skillId, cue.phase(), cue.actor(), cue.serial(),
-                new Vec3(cue.x(), cue.y(), cue.z()), new Vec3(cue.dx(), cue.dy(), cue.dz()));
+        if (cue.phase() != Wire.CUE_WINDUP && !skillId.isEmpty()) SkinEffects.detached(cue.actor());
+        try {
+            NativeSkillScenes.particles(hero, skillId, cue.phase(), cue.actor(), cue.serial(),
+                    new Vec3(cue.x(), cue.y(), cue.z()), new Vec3(cue.dx(), cue.dy(), cue.dz()));
+        } finally {
+            SkinEffects.clear();
+        }
         if (cue.duration() <= 0) return;
         // Pillager salvo/magazine missiles always move via their Wire.Region; skip static CUE_PROJECTILE fallback even if packets reorder.
         if (cue.phase() == Wire.CUE_PROJECTILE && hero.equals("pillager")
@@ -219,11 +224,16 @@ public final class GpuSkillFx {
     private static void extract(WorldExtractionContext context) {
         sameWorld();
         TexturedVfxRenderer.beginFrame(context);
-        long now = visualTimeNanos();
-        if (world == null) {
+        try {
+            if (world != null) extractVisible(context);
+        } finally {
+            SkinEffects.clear();
             TexturedVfxRenderer.finishFrame(context);
-            return;
         }
+    }
+
+    private static void extractVisible(WorldExtractionContext context) {
+        long now = visualTimeNanos();
         EFFECTS.removeIf(effect -> !effect.field() && now >= effect.end);
         Vec3 eye = context.camera().position();
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
@@ -287,8 +297,10 @@ public final class GpuSkillFx {
             terrain.sort((a, b) -> Double.compare(a.origin().distanceToSqr(eye), b.origin().distanceToSqr(eye)));
             for (ClientTerrain.Sample sample : terrain) {
                 if (geometry.quads.size() >= geometry.limit) break;
-                if (sample.origin().distanceToSqr(eye) <= MAX_DISTANCE_SQUARED)
-                    NativeSkillScenes.terrain(geometry, sample, visibleActor(sample.actor()), partial);
+                if (sample.origin().distanceToSqr(eye) > MAX_DISTANCE_SQUARED) continue;
+                Entity actor = visibleActor(sample.actor());
+                SkinEffects.source(actor);
+                NativeSkillScenes.terrain(geometry, sample, actor, partial);
             }
         }
         geometry.limit = MAX_QUADS - 512;
@@ -297,8 +309,10 @@ public final class GpuSkillFx {
         for (Effect effect : visible) {
             Entity actor = visibleActor(effect.cue.actor());
             if (effect.sting!=null) {
-                if ((actor != null || effect.sting.released) && effect.sting.near(eye) && geometry.quads.size()<geometry.limit)
+                if ((actor != null || effect.sting.released) && effect.sting.near(eye) && geometry.quads.size()<geometry.limit) {
+                    SkinEffects.source(effect.sting.released ? actor : null);
                     effect.sting.draw(geometry,actor,Math.max(0,now-effect.start)/50_000_000.0,partial);
+                }
                 continue;
             }
             boolean terminal = (effect.cue.flags() & Wire.CUE_TERMINAL) != 0;
@@ -344,8 +358,9 @@ public final class GpuSkillFx {
                 stageAge = EngineClock.engineTicksToLegacy(elapsed, world);
                 progress = elapsed / Math.max(1, effect.cue.duration());
             }
+            double delay = effect.field() && region != null ? ClientRoster.number(region.area(), "delay", 0) : 0;
+            SkinEffects.source(windup || stageAge < delay ? null : actor);
             if (effect.field() && region != null) {
-                double delay = ClientRoster.number(region.area(), "delay", 0);
                 if (delay > 0 && effect.lastAge < delay && stageAge >= delay && stageAge < delay + 2) {
                     HeroVfxParticles.emitSkill(effect.hero, effect.skillId, region.area(), Wire.CUE_FIELD_START, at, heading, false);
                 }
@@ -389,7 +404,9 @@ public final class GpuSkillFx {
             for (ClientObjects.Sample sample : objects) {
                 if (geometry.quads.size() >= MAX_QUADS) break;
                 if (sample.center().distanceToSqr(eye) > MAX_DISTANCE_SQUARED) continue;
-                NativeSkillScenes.object(geometry, sample, visibleActor(sample.actor()), partial);
+                Entity actor = visibleActor(sample.actor());
+                SkinEffects.source(sample.windupRemaining() > 0 ? null : actor);
+                NativeSkillScenes.object(geometry, sample, actor, partial);
             }
             // Live objects/fields keep priority. A short terminal hold/fade retains only the last
             // visible material footprint; it cannot keep a projectile or collision wall alive.
@@ -400,8 +417,10 @@ public final class GpuSkillFx {
                 if (regions.containsKey(series(residue.actor, residue.serial))) continue;
                 if (residue.at.distanceToSqr(eye) > MAX_DISTANCE_SQUARED) continue;
                 double progress = Math.clamp((double)(now - residue.start) / Math.max(1, residue.end - residue.start), 0, 1);
+                Entity actor = visibleActor(residue.actor);
+                SkinEffects.source(actor);
                 NativeSkillScenes.residue(geometry, residue.hero, residue.skill, residue.area, residue.at,
-                        residue.direction, visibleActor(residue.actor), residue.age, (now-residue.start)/50_000_000.0,
+                        residue.direction, actor, residue.age, (now-residue.start)/50_000_000.0,
                         NativeSkillScenes.residueAlpha(residue.hero, residue.skill, progress),
                         residue.serial, residue.flags, partial);
             }
@@ -411,11 +430,11 @@ public final class GpuSkillFx {
         // Only immutable geometry and scalars cross the extraction/drawing boundary.
         float warp = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
         context.worldState().setData(FRAME, new Frame(List.copyOf(geometry.quads), (float)(now / 1_000_000_000.0 % 4096), warp));
-        TexturedVfxRenderer.finishFrame(context);
     }
 
     /** Detached fields and shots can remain in sight after a caster hides. Never resolve a socket through fog. */
-    private static Entity visibleActor(int id) {
+    static Entity visibleActor(int id) {
+        if (world == null) return null;
         Entity actor = world.getEntity(id);
         if (actor == null || actor.isSpectator()) return null;
         return actor instanceof LivingEntity living && !CombatVisibility.entity(Minecraft.getInstance(), living)
@@ -819,7 +838,8 @@ public final class GpuSkillFx {
         Geometry(Vec3 eye) { this.eye = eye; }
 
         Vertex vertex(Vec3 p, float u, float v, int color) {
-            return new Vertex((float)(p.x - eye.x), (float)(p.y - eye.y), (float)(p.z - eye.z), u, v, color);
+            return new Vertex((float)(p.x - eye.x), (float)(p.y - eye.y), (float)(p.z - eye.z), u, v,
+                    SkinEffects.vertex(color, v));
         }
 
         void ribbon(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {

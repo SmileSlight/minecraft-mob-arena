@@ -52,6 +52,7 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
     static void register() {
         SkeletonProfile.register();
         data = AttachmentRegistry.create(HeroKit.id("hero_profile"), b -> b.persistent(CODEC).copyOnDeath());
+        HubTraining.register();
     }
     public static HeroProfile get(ServerPlayer player) {
         var stored = player.getAttached(data);

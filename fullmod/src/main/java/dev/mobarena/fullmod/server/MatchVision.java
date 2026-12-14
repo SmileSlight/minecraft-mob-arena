@@ -104,6 +104,18 @@ public final class MatchVision {
         dirty = true;
     }
 
+    /** Retract the old life’s sight before the death snapshot or an enemy movement update is sent. */
+    void lifeChanged(ServerPlayer player) {
+        lastAttack.remove(player.getUUID());
+        dirty = true;
+        tick();
+    }
+
+    /** The native spectator selector bypasses entity tracking and can teleport by global player ID. */
+    public static boolean viewingMatch(ServerPlayer viewer) {
+        return !ROOMS.isEmpty() && MatchParticipant.waiting(viewer) && active(viewer) != null;
+    }
+
     static void install() {
         CombatVision.install(new CombatVision.Provider() {
             @Override public boolean canSee(ServerPlayer viewer, LivingEntity target) {
@@ -207,14 +219,14 @@ public final class MatchVision {
         Ward ward = WARDS.get(target.getUUID());
         if (ward != null) return ward.match == this && visibleWard(side, ward);
         if (target instanceof ServerPlayer player) {
-            if (room.side(player) < 0) return false;
+            if (room.side(player) < 0 || player.isSpectator() || MatchParticipant.waiting(player)) return false;
             if (room.side(player) == side) return true;
-            if (MatchParticipant.waiting(player)) return false;
-            if (ArenaStealth.hidden(target)) return piercesCamouflage(side, target);
+            if (player.isInvisible()) return piercesCamouflage(side, target);
         } else {
             if (room.units().side(target) == side) return true;
             ServerPlayer summoner = ArenaSummons.owner(target);
             if (summoner != null && room.side(summoner) == side) return true;
+            if (target.isInvisible()) return false;
         }
         return fields[side].unitVisible(target.position(), lastAttack.containsKey(target.getUUID()));
     }
@@ -358,16 +370,21 @@ public final class MatchVision {
         dirty = false;
         // A stationary enemy may enter or leave team sight when only a distant ally moves.
         for (ServerPlayer player : players)
-            if (player.level() == room.level() && !player.hasDisconnected())
+            if (!MatchBot.isBot(player) && player.level() == room.level() && !player.hasDisconnected())
                 room.level().getChunkSource().move(player);
+    }
+
+    int wardCharges(ServerPlayer player) {
+        var trinket = trinkets.computeIfAbsent(player.getUUID(), id -> new Trinket());
+        trinket.refresh(player, room.age());
+        return trinket.charges;
     }
 
     void write(ServerPlayer viewer, JsonObject root) {
         int side = room.side(viewer);
         if (side < 0 || !room.active()) return;
-        var trinket = trinkets.computeIfAbsent(viewer.getUUID(), id -> new Trinket());
-        trinket.refresh(viewer, room.age());
-        root.addProperty("wardCharges", trinket.charges);
+        root.addProperty("wardCharges", wardCharges(viewer));
+        var trinket = trinkets.get(viewer.getUUID());
         root.addProperty("wardSeconds", trinket.charges == 2 ? 0 : (trinket.next - room.age() + SECOND - 1) / SECOND);
         root.addProperty("controlWards", MatchEconomy.wards(viewer));
         root.addProperty("wardRange", WARD_RANGE);
@@ -415,7 +432,7 @@ public final class MatchVision {
         trinkets.clear();
         refreshObservers();
         for (var player : room.players()) {
-            if (!player.hasDisconnected() && player.level() == room.level())
+            if (!MatchBot.isBot(player) && !player.hasDisconnected() && player.level() == room.level())
                 room.level().getChunkSource().move(player);
         }
     }

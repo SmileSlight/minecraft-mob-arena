@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.match.MatchMap;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -23,15 +25,19 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.CrossbowAttackMob;
+import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SwingAnimationType;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 
 /** One room's wave clock, siege order, neutral camps and combat. Room time is in 20 Hz logical ticks. */
@@ -39,6 +45,9 @@ final class MatchUnits implements AutoCloseable {
     private static final int SECOND = 20;
     private static final int FIRST_WAVE = 65 * SECOND;
     private static final int WAVE_PERIOD = 30 * SECOND;
+    private static final int GROWTH_PERIOD = 90 * SECOND;
+    private static final double GUARD_RADIUS = 7.5;
+    private static final double CAMP_LEASH = 15.5;
     private static final int INHIBITOR_REBUILD = 300 * SECOND;
     // Bounds a deliberately stalled lane without removing or resetting units already in combat.
     private static final int MAX_PER_LANE = 36;
@@ -49,25 +58,26 @@ final class MatchUnits implements AutoCloseable {
     private static boolean registered;
 
     private enum Type {
-        FRONT("近卫兵", EntityType.HUSK, .68, 360, 16, 1.65, 22, 21, 60),
-        BACK("射手兵", EntityType.HUSK, .61, 230, 24, 6.4, 26, 14, 30),
-        CANNON("破阵炮兵", EntityType.HUSK, .88, 720, 39, 7, 24, 60, 90),
-        SUPER("攻城卫士", EntityType.HUSK, 1.13, 1350, 69, 2.1, 22, 90, 100),
-        TOWER("防御塔", EntityType.HUSK, 1.69, 3350, 164, 13.5, 19, 140, 100),
+        // Health, damage, edge-to-edge range, period in room ticks, last-hit gold and XP.
+        FRONT("近卫兵", EntityType.HUSK, .68, 210, 7, 1.45, 24, 21, 60),
+        BACK("射手兵", EntityType.SKELETON, .61, 135, 12, 6.2, 30, 14, 30),
+        CANNON("破阵炮兵", EntityType.PILLAGER, .88, 450, 24, 6.75, 28, 60, 90),
+        SUPER("攻城卫士", EntityType.HUSK, 1.13, 950, 52, 1.8, 24, 90, 100),
+        TOWER("防御塔", EntityType.HUSK, 1.69, 3350, 108, 13, 24, 140, 100),
         INHIBITOR("兵营水晶", EntityType.HUSK, 1.37, 2650, 0, 0, 0, 50, 100),
         NEXUS("基地核心", EntityType.HUSK, 1.7, 4400, 0, 0, 0, 0, 0),
-        BLUE("潮汐守卫", EntityType.IRON_GOLEM, 1.13, 1580, 56, 2.6, 31, 105, 215),
-        RED("赤岩兽", EntityType.RAVAGER, .96, 1580, 60, 2.6, 31, 105, 215),
-        WOLVES("苍狼", EntityType.WOLF, 1.28, 830, 34, 1.8, 23, 60, 125),
-        RAPTORS("翎爪兽", EntityType.SPIDER, 1.08, 740, 36, 2, 26, 50, 110),
-        KRUGS("岩甲兽", EntityType.IRON_GOLEM, .8, 1250, 52, 2.1, 35, 85, 175),
-        GROMP("沼泽巨蛙", EntityType.FROG, 2.8, 1350, 60, 3.5, 32, 95, 210),
-        SMALL_WOLF("幼狼", EntityType.WOLF, .82, 285, 13, 1.5, 26, 18, 40),
-        SMALL_RAPTOR("翎爪幼兽", EntityType.CAVE_SPIDER, .85, 195, 10, 1.5, 26, 12, 28),
-        SMALL_KRUG("岩甲幼兽", EntityType.IRON_GOLEM, .48, 400, 19, 1.6, 30, 30, 55),
-        SCUTTLE("河道巡蟹", EntityType.CAVE_SPIDER, 1.65, 1050, 0, 0, 0, 93, 155),
-        DRAGON("小龙 · 风翼龙", EntityType.PHANTOM, 3.5, 4450, 114, 6, 30, 75, 265),
-        BARON("大龙 · 渊脊龙", EntityType.PHANTOM, 5, 10200, 197, 7, 25, 115, 405);
+        BLUE("潮汐守卫", EntityType.IRON_GOLEM, 1.13, 950, 39, 1.8, 35, 105, 215),
+        RED("赤岩兽", EntityType.RAVAGER, .96, 950, 43, 1.7, 36, 105, 215),
+        WOLVES("苍狼", EntityType.WOLF, 1.28, 480, 24, 1.4, 30, 60, 125),
+        RAPTORS("翎爪兽", EntityType.SPIDER, 1.08, 375, 21, 1.3, 32, 50, 110),
+        KRUGS("岩甲兽", EntityType.IRON_GOLEM, .8, 635, 33, 1.6, 38, 85, 175),
+        GROMP("沼泽巨蛙", EntityType.FROG, 2.8, 870, 39, 2.8, 37, 95, 210),
+        SMALL_WOLF("幼狼", EntityType.WOLF, .82, 125, 7, 1.2, 34, 18, 40),
+        SMALL_RAPTOR("翎爪幼兽", EntityType.CAVE_SPIDER, .85, 95, 5, 1.2, 36, 12, 28),
+        SMALL_KRUG("岩甲幼兽", EntityType.IRON_GOLEM, .48, 175, 9, 1.3, 34, 30, 55),
+        SCUTTLE("河道巡蟹", EntityType.CAVE_SPIDER, 1.65, 690, 0, 0, 0, 93, 155),
+        DRAGON("小龙 · 风翼龙", EntityType.PHANTOM, 3.5, 3400, 80, 5, 35, 75, 265),
+        BARON("大龙 · 渊脊龙", EntityType.PHANTOM, 5, 9000, 155, 5.5, 30, 115, 405);
 
         final String name;
         final EntityType<? extends Mob> entity;
@@ -90,6 +100,33 @@ final class MatchUnits implements AutoCloseable {
         boolean minion() { return this == FRONT || this == BACK || this == CANNON || this == SUPER; }
         boolean structure() { return this == TOWER || this == INHIBITOR || this == NEXUS; }
         boolean boss() { return this == DRAGON || this == BARON; }
+        boolean archer() { return this == BACK || this == CANNON; }
+        int windup() {
+            return switch (this) {
+                case FRONT -> 7;
+                case SUPER -> 9;
+                case BACK -> 10;
+                case CANNON -> 12;
+                default -> 0;
+            };
+        }
+
+        int firstSpawn() {
+            return SECOND * switch (this) {
+                case DRAGON -> 300;
+                case BARON -> 1200;
+                case SCUTTLE -> 210;
+                default -> 90;
+            };
+        }
+
+        // Growth is snapshotted on spawn. Neither the first pack nor the first epic gets
+        // pre-spawn scaling, and a live unit never gains health in the middle of a fight.
+        int growthSteps(int age) {
+            if (structure()) return 0;
+            int since = age - (minion() ? FIRST_WAVE : firstSpawn());
+            return Math.clamp(since / GROWTH_PERIOD, 0, boss() ? 12 : 16);
+        }
     }
 
     private static final class Unit {
@@ -102,7 +139,6 @@ final class MatchUnits implements AutoCloseable {
         final Camp camp;
         final float damage;
         final DamageSource source;
-        final List<Display.BlockDisplay> shell;
         int waypoint = 2;
         int nextAttack;
         int nextScan;
@@ -110,13 +146,15 @@ final class MatchUnits implements AutoCloseable {
         int shots;
         int lastWaveNearby = Integer.MIN_VALUE;
         int returnStarted;
+        int rejoinUntil;
         int lastAttack;
         boolean returning;
         double lateral;
+        Vec3 chaseOrigin;
         LivingEntity target;
+        Windup windup;
 
-        Unit(Type type, Mob mob, Vec3 home, int side, int lane, int tier, Camp camp,
-             float damage, List<Display.BlockDisplay> shell) {
+        Unit(Type type, Mob mob, Vec3 home, int side, int lane, int tier, Camp camp, float damage) {
             this.type = type;
             this.mob = mob;
             this.home = home;
@@ -131,7 +169,6 @@ final class MatchUnits implements AutoCloseable {
             source = new DamageSource(registry.getOrThrow(key), mob, mob) {
                 @Override public boolean scalesWithDifficulty() { return false; }
             };
-            this.shell = shell;
         }
     }
 
@@ -140,18 +177,14 @@ final class MatchUnits implements AutoCloseable {
         final Type leader;
         final List<Unit> pack = new ArrayList<>();
         int due;
+        int lastContact;
         int shrineSide = -1;
         int shrineUntil;
 
         Camp(MatchMap.Camp site) {
             this.site = site;
             leader = Type.valueOf(site.kind().toUpperCase(java.util.Locale.ROOT));
-            due = SECOND * switch (leader) {
-                case DRAGON -> 300;
-                case BARON -> 1200;
-                case SCUTTLE -> 210;
-                default -> 90;
-            };
+            due = leader.firstSpawn();
         }
 
         int respawnDelay() {
@@ -164,7 +197,21 @@ final class MatchUnits implements AutoCloseable {
         }
     }
 
-    private record Shot(Unit shooter, LivingEntity target, int impact, float damage) {}
+    private static final class Windup {
+        final LivingEntity target;
+        final Vec3 origin;
+        final int release;
+        Vec3 lastPosition;
+
+        Windup(Unit u, int now) {
+            target = u.target;
+            origin = u.mob.position();
+            lastPosition = target.position();
+            release = now + u.type.windup();
+        }
+    }
+
+    private record Shot(Unit shooter, LivingEntity target, Vec3 origin, int launch, int impact, float damage) {}
 
     private final MatchRoom room;
     private final Map<UUID, Unit> actors = new LinkedHashMap<>();
@@ -231,6 +278,20 @@ final class MatchUnits implements AutoCloseable {
     }
 
     boolean owns(LivingEntity target) { return unit(target) != null; }
+    List<Mob> visibleUnits(int side) {
+        List<Mob> visible = new ArrayList<>();
+        for (Unit u : actors.values())
+            if (u.mob.isAlive() && !u.mob.isRemoved() && room.vision().sees(side, u.mob)) visible.add(u.mob);
+        return visible;
+    }
+    boolean canSiege(LivingEntity target) {
+        Unit u = unit(target);
+        return u != null && !u.returning && exposed(u);
+    }
+    boolean targeting(LivingEntity source, LivingEntity target) {
+        Unit u = unit(source);
+        return u != null && u.target == target;
+    }
     boolean jungle(LivingEntity target) { var u = unit(target); return u != null && u.camp != null; }
     int side(LivingEntity target) { var u = unit(target); return u == null ? -1 : u.side; }
 
@@ -274,24 +335,34 @@ final class MatchUnits implements AutoCloseable {
                 default -> Items.IRON_SWORD;
             };
             MatchUnitArt.uniform(mob, side, type == Type.SUPER || type == Type.CANNON, weapon);
+            if (mob instanceof Raider raider) raider.setCanJoinRaid(false);
+            // A lane archer's uniform must not wear out in daylight and expose it to sun damage.
+            if (type == Type.BACK)
+                mob.getItemBySlot(EquipmentSlot.HEAD).set(DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE);
+            if (!type.archer()) {
+                // Align the middle of the weapon stroke with contact, including at 60 native ticks/s.
+                mob.getMainHandItem().set(DataComponents.SWING_ANIMATION,
+                        new SwingAnimation(SwingAnimationType.WHACK, EngineClock.legacyTicksToEngine(2 * type.windup())));
+            }
         }
         mob.setPos(at);
-        double growth = type.structure() ? 1 : 1 + Math.min(15, room.age() / (90 * SECOND)) * (type.minion() ? .065 : .085);
-        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(type.health * growth);
+        int steps = type.growthSteps(room.age());
+        double health = type.health * (1 + steps * (type.minion() ? .075 : type.boss() ? .05 : .09));
+        double damage = type.damage * (1 + steps * (type.minion() ? .045 : type.boss() ? .025 : .035));
+        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.round(health));
         mob.setHealth(mob.getMaxHealth());
         if (mob.getAttribute(Attributes.ATTACK_DAMAGE) != null) mob.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(0);
         String label = type == Type.TOWER && lane < 0 ? "核心守卫塔" : type.name;
         mob.setCustomName(Component.literal(label).withStyle(side == 0 ? ChatFormatting.AQUA
                 : side == 1 ? ChatFormatting.RED : ChatFormatting.GOLD));
+        if (type.structure()) MatchUnitArt.anchor(mob);
         mob.setCustomNameVisible(type.structure() || type.boss());
         if (side >= 0) level.getScoreboard().addPlayerToTeam(mob.getScoreboardName(), room.team(side));
         if (!place(level, mob)) {
             level.getScoreboard().removePlayerFromTeam(mob.getScoreboardName());
             throw new IllegalStateException("Unable to place " + type + " at " + at);
         }
-        var shell = type.structure() ? MatchUnitArt.monument(level, at, side, type.name().toLowerCase(java.util.Locale.ROOT))
-                : List.<Display.BlockDisplay>of();
-        var u = new Unit(type, mob, at, side, lane, tier, camp, (float)(type.damage * growth), shell);
+        var u = new Unit(type, mob, at, side, lane, tier, camp, (float)damage);
         actors.put(mob.getUUID(), u);
         if (type.minion()) minions[side][lane]++;
         if (type.structure()) ANCHORS.put(mob.getUUID(), u);
@@ -370,19 +441,59 @@ final class MatchUnits implements AutoCloseable {
         if (!playing || room.side(attacker) < 0) return;
         Unit victim = unit(target);
         if (victim != null && victim.camp != null) {
-            for (Unit u : victim.camp.pack) {
-                if (!u.returning) u.target = attacker;
-            }
+            alert(victim.camp, attacker);
         } else if (target instanceof ServerPlayer defender && room.side(defender) == 1 - room.side(attacker)) {
             for (Unit u : actors.values()) {
                 if (u.side != room.side(defender) || !u.type.minion() && u.type != Type.TOWER) continue;
-                double range = u.type == Type.TOWER ? u.type.range : 7.5;
-                if (horizontal(u.mob.position(), attacker.position()) <= range * range) {
-                    if (u.target != attacker) u.shots = 0;
-                    u.target = attacker;
-                    u.tauntUntil = room.age() + 3 * SECOND;
+                boolean tower = u.type == Type.TOWER;
+                if (!tower && horizontal(u.mob.position(), defender.position()) > GUARD_RADIUS * GUARD_RADIUS) continue;
+                if (!inSight(u, attacker, tower ? reach(u, attacker) : GUARD_RADIUS)) continue;
+                u.rejoinUntil = 0;
+                if (u.target != attacker) {
+                    endWindup(u);
+                    u.shots = 0;
                 }
+                u.target = attacker;
+                u.tauntUntil = room.age() + (tower ? 3 * SECOND : 32);
             }
+        }
+    }
+
+    /** Retain the first tank while it is in contact. Damage over time cannot restart the windup. */
+    private void alert(Camp camp, ServerPlayer attacker) {
+        if (camp.pack.isEmpty() || camp.pack.stream().anyMatch(u -> u.returning)) return;
+        LivingEntity previous = camp.pack.getFirst().target;
+        if (previous == attacker || previous != null && contact(camp, previous)) return;
+        int now = room.age();
+        if (previous == null) camp.lastContact = now;
+        for (Unit u : camp.pack) {
+            if (previous == null) u.nextAttack = Math.max(u.nextAttack, now + 8 + 2 * u.tier);
+            u.target = attacker;
+        }
+    }
+
+    private boolean contact(Camp camp, LivingEntity target) {
+        if (horizontal(camp.site.pos(), target.position()) > CAMP_LEASH * CAMP_LEASH) return false;
+        for (Unit member : camp.pack)
+            if (member.mob.isAlive() && inSight(member, target, CAMP_LEASH * 2 + 2)) return true;
+        return false;
+    }
+
+    private void updateCamp(Camp camp, int now) {
+        if (camp.leader == Type.SCUTTLE || camp.pack.isEmpty()) return;
+        LivingEntity target = camp.pack.getFirst().target;
+        if (target == null) return;
+        if (contact(camp, target)) {
+            camp.lastContact = now;
+            return;
+        }
+        // Ignore brief breaks in line of sight. A pack cannot heal one small monster at a time
+        // simply because the player is fighting from the far edge of the camp.
+        if (now - camp.lastContact < SECOND) return;
+        for (Unit member : camp.pack) {
+            member.target = null;
+            member.returning = true;
+            member.returnStarted = now;
         }
     }
 
@@ -390,7 +501,8 @@ final class MatchUnits implements AutoCloseable {
         Unit u = unit(dead);
         if (u == null) return false;
         if (!actors.remove(dead.getUUID(), u)) return true;
-        ServerPlayer killer = source.getEntity() instanceof ServerPlayer player ? player : null;
+        ServerPlayer killer = source.getEntity() instanceof ServerPlayer player ? player
+                : source.getEntity() instanceof LivingEntity mob ? ArenaSummons.owner(mob) : null;
         if (killer != null && room.side(killer) < 0) killer = null;
         remove(u);
         if (!playing) return true;
@@ -416,6 +528,12 @@ final class MatchUnits implements AutoCloseable {
 
     private void neutralReward(Unit u, ServerPlayer killer) {
         room.reward(killer, u.type.gold, u.type.xp);
+        if (u.camp.pack.isEmpty() && !u.type.boss() && "jungle".equals(room.lane(killer))
+                && killer.isAlive() && !MatchParticipant.waiting(killer)) {
+            // One recovery per completed camp, even with four hatchlings. Grievous wounds still apply.
+            double missing = Math.max(0, killer.getMaxHealth() - killer.getHealth());
+            ArenaServer.heal(killer, killer, Math.min(missing * .18, killer.getMaxHealth() * .08));
+        }
         int side = room.side(killer);
         long now = ArenaServer.now();
         switch (u.type) {
@@ -490,16 +608,21 @@ final class MatchUnits implements AutoCloseable {
         if (now >= nextWave) spawnWave();
         for (Camp camp : camps) {
             if (camp.pack.isEmpty() && now >= camp.due) spawnPack(camp);
+            updateCamp(camp, now);
         }
         // Damage callbacks can remove any unit and can also finish the entire room synchronously.
         for (int i = shots.size() - 1; i >= 0 && playing; i--) {
             Shot shot = shots.get(i);
+            if (!shot.target.isAlive() || shot.target.isRemoved() || shot.target.level() != room.level()
+                    || !shot.shooter.mob.isAlive() || shot.shooter.mob.isRemoved()
+                    || shot.target instanceof ServerPlayer player && (player.isSpectator() || MatchParticipant.waiting(player))) {
+                shots.remove(i);
+                continue;
+            }
+            if (shot.shooter.type.archer()) flight(shot, now);
             if (now < shot.impact) continue;
             shots.remove(i);
-            if (shot.target.isAlive() && !shot.target.isRemoved() && shot.target.level() == room.level()
-                    && shot.shooter.mob.isAlive() && !shot.shooter.mob.isRemoved()) {
-                strike(shot.shooter, shot.target, shot.damage);
-            }
+            strike(shot.shooter, shot.target, shot.damage);
         }
         if (!playing) return;
         for (Unit u : List.copyOf(actors.values())) {
@@ -535,6 +658,7 @@ final class MatchUnits implements AutoCloseable {
         String label = structure.type == Type.TOWER && structure.lane < 0 ? "核心守卫塔" : structure.type.name;
         Component title = Component.literal(locked ? "◆ " + label + " · 封印" : label)
                 .withStyle(structure.side == 0 ? ChatFormatting.AQUA : ChatFormatting.RED);
+        title = MatchUnitArt.anchorTitle(title);
         if (!title.equals(structure.mob.getCustomName())) structure.mob.setCustomName(title);
     }
 
@@ -558,6 +682,11 @@ final class MatchUnits implements AutoCloseable {
         return dx * dx + dz * dz;
     }
 
+    /** Shared by target acquisition, server contact and this particular viewer's attack ring. */
+    private static double reach(Unit u, LivingEntity target) {
+        return u.type.range <= 0 ? 0 : u.type.range + ArenaRadii.hit(u.mob) + ArenaRadii.hit(target);
+    }
+
     private boolean inSight(Unit u, LivingEntity target, double range) {
         return target != null && target.isAlive() && !target.isRemoved() && !target.isSpectator()
                 && (!(target instanceof ServerPlayer player) || room.side(player) >= 0 && !MatchParticipant.waiting(player))
@@ -568,10 +697,35 @@ final class MatchUnits implements AutoCloseable {
 
     private void runLane(Unit u, int now) {
         boolean tower = u.type == Type.TOWER;
-        double acquisition = tower ? u.type.range : 10.5;
+        // Revalidate player orders every room tick, not merely at the next broad-phase scan.
+        // Team sight accounts for brush, allied wards, camouflage and true invisibility.
+        if (u.target instanceof ServerPlayer || u.target != null && ArenaSummons.owner(u.target) != null) {
+            double contact = reach(u, u.target);
+            boolean lost = !inSight(u, u.target, tower ? contact : Math.max(GUARD_RADIUS, contact));
+            if (lost || !tower && u.chaseOrigin != null
+                    && horizontal(u.chaseOrigin, u.mob.position()) > GUARD_RADIUS * GUARD_RADIUS) {
+                endWindup(u);
+                u.target = null;
+                u.shots = u.tauntUntil = 0;
+                u.nextScan = tower ? now : now + 6;
+                if (!tower) u.rejoinUntil = now + 3 * SECOND;
+            }
+        }
+        // Never allow a periodic scan to substitute a different victim during a committed swing.
+        if (u.windup != null && tickWindup(u, now)) return;
+        if (u.rejoinUntil > 0) {
+            if (now < u.rejoinUntil && u.chaseOrigin != null && horizontal(u.mob.position(), u.chaseOrigin) > .75 * .75) {
+                move(u, u.chaseOrigin, .2, 4.35);
+                return;
+            }
+            u.chaseOrigin = null;
+            u.rejoinUntil = 0;
+        }
+        double acquisition = tower ? u.type.range + ArenaRadii.hit(u.mob) + CombatRadii.MAX_RADIUS : 10.5;
         if (now >= u.nextScan || u.target != null && !u.target.isAlive()) {
             u.nextScan = now + 5 + Math.floorMod(u.mob.getId(), 3);
-            boolean keep = inSight(u, u.target, acquisition) && allegiance(u.target) == 1 - u.side;
+            boolean keep = u.target != null && inSight(u, u.target, tower ? reach(u, u.target) : GUARD_RADIUS)
+                    && allegiance(u.target) == 1 - u.side;
             if (!keep || !tower && now >= u.tauntUntil) {
                 LivingEntity next = findTarget(u, acquisition);
                 if (u.target != next) u.shots = 0;
@@ -580,11 +734,26 @@ final class MatchUnits implements AutoCloseable {
         }
         if (u.target != null && (!u.target.isAlive() || u.target.isRemoved() || u.target.level() != room.level()))
             u.target = null;
+        if (!tower) {
+            if (u.target instanceof ServerPlayer || u.target != null && ArenaSummons.owner(u.target) != null) {
+                if (u.chaseOrigin == null) u.chaseOrigin = laneFoot(u);
+            } else u.chaseOrigin = null;
+        }
         if (u.target == null) {
             if (!tower) advance(u);
             return;
         }
         engage(u, now);
+    }
+
+    /** Closest station on the current route segment, retaining the minion's file in the wave. */
+    private Vec3 laneFoot(Unit u) {
+        List<Vec3> route = room.map().lane(u.side, u.lane);
+        Vec3 from = route.get(u.waypoint - 1);
+        Vec3 segment = route.get(u.waypoint).subtract(from);
+        Vec3 forward = segment.normalize();
+        double along = Math.clamp(u.mob.position().subtract(from).dot(forward), 0, segment.length());
+        return from.add(forward.scale(along)).add(-forward.z * u.lateral, 0, forward.x * u.lateral);
     }
 
     private LivingEntity findTarget(Unit u, double radius) {
@@ -595,10 +764,13 @@ final class MatchUnits implements AutoCloseable {
             Unit other = unit(candidate);
             boolean structure = other != null && other.type.structure();
             if (structure && (u.type == Type.TOWER || !exposed(other))) continue;
-            // Once a wave has acquired a defender, it cannot trade up to a distant hero every tick.
+            // Unprovoked minions stay on the lane. Only nearby champions draw them off an empty wave.
             double d = horizontal(candidate.position(), u.mob.position());
-            double score = d + (candidate instanceof ServerPlayer ? 110 : structure ? 140 : 0);
-            if (score < bestScore && inSight(u, candidate, radius)) {
+            boolean champion = candidate instanceof ServerPlayer;
+            double limit = u.type == Type.TOWER ? reach(u, candidate)
+                    : champion ? Math.max(5.5, reach(u, candidate)) : radius;
+            double score = d + (champion ? 400 : structure ? 500 : 0);
+            if (score < bestScore && inSight(u, candidate, limit)) {
                 bestScore = score;
                 best = candidate;
             }
@@ -624,13 +796,6 @@ final class MatchUnits implements AutoCloseable {
             move(u, u.home.add(along, 0, along), .12, 3.6);
             return;
         }
-        double leash = u.type.boss() ? 11 : 9.5;
-        if (u.target != null && (!inSight(u, u.target, leash + 4) || horizontal(u.home, u.target.position()) > leash * leash
-                || horizontal(u.mob.position(), u.home) > leash * leash)) {
-            u.target = null;
-            u.returning = true;
-            u.returnStarted = now;
-        }
         if (u.returning) {
             move(u, u.home, .15, 5.0);
             if (now % 4 == 0) u.mob.heal(u.mob.getMaxHealth() * .09f);
@@ -639,7 +804,7 @@ final class MatchUnits implements AutoCloseable {
                 u.mob.setHealth(u.mob.getMaxHealth());
                 u.returning = false;
             }
-        } else if (u.target != null) {
+        } else if (u.target != null && u.camp.lastContact == now && !ArenaStealth.hiddenFrom(u.mob, u.target)) {
             engage(u, now);
         }
     }
@@ -667,23 +832,89 @@ final class MatchUnits implements AutoCloseable {
 
     private void engage(Unit u, int now) {
         LivingEntity target = u.target;
-        double reach = u.type.range + target.getBbWidth() * .5;
+        double reach = reach(u, target);
         if (horizontal(u.mob.position(), target.position()) > reach * reach) {
             if (u.type != Type.TOWER) move(u, target.position(), reach * .9, u.camp == null ? 4.35 : 3.35);
             return;
         }
         if (now < u.nextAttack || !inSight(u, target, reach) || !ArenaStatuses.canAttack(u.mob)) return;
+        if (u.type.minion() && target instanceof ServerPlayer player && ServerMotion.active(player)) return;
         face(u.mob, target.position().subtract(u.mob.position()));
+        double speed = Math.clamp(ArenaStatuses.multiplier(u.mob, "attack_speed"), .25, 2);
+        u.nextAttack = now + (int)Math.ceil(u.type.period / speed);
+        if (u.type.minion()) {
+            u.windup = new Windup(u, now);
+            u.mob.setAggressive(true);
+            if (u.type.archer()) {
+                if (u.mob instanceof CrossbowAttackMob crossbow) crossbow.setChargingCrossbow(true);
+                u.mob.startUsingItem(InteractionHand.MAIN_HAND);
+            } else u.mob.swing(InteractionHand.MAIN_HAND);
+            return;
+        }
         u.mob.swing(InteractionHand.MAIN_HAND);
-        u.nextAttack = now + u.type.period;
+        release(u, target, now);
+    }
+
+    /** Cancellation consumes the started attack cycle. Only this order's original target can be hit. */
+    private boolean tickWindup(Unit u, int now) {
+        Windup windup = u.windup;
+        LivingEntity target = windup.target;
+        if (u.target != target || allegiance(target) != 1 - u.side || !ArenaStatuses.canAttack(u.mob)
+                || u.mob.position().distanceToSqr(windup.origin) > .25
+                || target instanceof ServerPlayer player && ServerMotion.active(player)
+                || target.position().distanceToSqr(windup.lastPosition) > 1.25 * 1.25
+                || !inSight(u, target, reach(u, target))) {
+            endWindup(u);
+            return false;
+        }
+        windup.lastPosition = target.position();
+        face(u.mob, target.position().subtract(u.mob.position()));
+        if (now < windup.release) return true;
+        endWindup(u);
+        if (u.type.archer()) u.mob.swing(InteractionHand.MAIN_HAND);
+        release(u, target, now);
+        return true;
+    }
+
+    private static void endWindup(Unit u) {
+        if (u.windup == null) return;
+        u.windup = null;
+        u.mob.setAggressive(false);
+        if (u.mob instanceof CrossbowAttackMob crossbow) crossbow.setChargingCrossbow(false);
+        // Stop the native drawing pose without spawning a second, vanilla projectile.
+        if (u.type.archer() && u.mob.isUsingItem()) u.mob.stopUsingItem();
+    }
+
+    private void release(Unit u, LivingEntity target, int now) {
         double power = u.damage;
+        Unit victim = unit(target);
+        if (u.type.minion() && victim != null) {
+            if (victim.type.minion()) {
+                // Keep waves moving without granting the same current-health damage against champions.
+                power += target.getHealth() * switch (u.type) {
+                    case FRONT -> .02;
+                    case BACK -> .035;
+                    default -> .05;
+                };
+            } else if (victim.type == Type.TOWER) power *= u.type == Type.CANNON ? .84 : .60;
+        }
+        if (u.camp != null && !u.type.boss() && target instanceof ServerPlayer player
+                && "jungle".equals(room.lane(player))) power *= .5;
         if (u.type.minion() && now < ancientUntil[u.side]) power *= 1.45;
         if (u.type == Type.TOWER && target instanceof ServerPlayer) {
             if (now - u.lastAttack > SECOND * 3) u.shots = 0;
-            power *= 1 + .28 * Math.min(4, u.shots++);
+            power *= 1 + .16 * Math.min(3, u.shots++);
             u.lastAttack = now;
         }
-        if (u.type == Type.TOWER && target instanceof Mob) power *= 1.15;
+        if (u.type == Type.TOWER && victim != null && victim.type.minion()) {
+            // A tower must leave a last-hit window even for the first wave's low-health casters.
+            power = target.getMaxHealth() * switch (victim.type) {
+                case FRONT -> .45;
+                case BACK -> .70;
+                case CANNON -> .14;
+                default -> .10;
+            };
+        } else if (u.type == Type.TOWER && target instanceof Mob) power *= 1.15;
         if (u.type.boss()) {
             for (var other : room.players()) {
                 if (other != target && inSight(u, other, 6) && other.distanceToSqr(target) <= 16)
@@ -691,15 +922,35 @@ final class MatchUnits implements AutoCloseable {
             }
         }
         if (u.type.range > 4) {
-            int travel = Math.clamp((int)Math.ceil(u.mob.distanceTo(target) / 2.25), 1, 8);
-            shots.add(new Shot(u, target, now + travel, (float)power));
-            tracer(u, target);
+            boolean arrow = u.type.archer();
+            int travel = Math.clamp((int)Math.ceil(u.mob.distanceTo(target) / (arrow ? 1.45 : 2.25)), arrow ? 3 : 1, 8);
+            Vec3 origin = u.mob.position().add(0, u.mob.getBbHeight() * .7, 0);
+            shots.add(new Shot(u, target, origin, now, now + travel, (float)power));
+            if (!arrow) tracer(u, target);
         } else strike(u, target, (float)power);
     }
 
     private void strike(Unit u, LivingEntity target, float damage) {
         if (target.isRemoved() || !target.isAlive() || !playing) return;
         target.hurtServer(room.level(), u.source, damage);
+    }
+
+    /** Short, moving tracer. Never telegraph the location of an unseen attacker or its victim. */
+    private void flight(Shot shot, int now) {
+        double progress = Math.clamp((double)(now - shot.launch) / (shot.impact - shot.launch), 0, 1);
+        Vec3 end = shot.target.getBoundingBox().getCenter();
+        Vec3 head = shot.origin.lerp(end, progress);
+        Vec3 tail = head.subtract(end.subtract(shot.origin).normalize().scale(.36));
+        boolean heavy = shot.shooter.type == Type.CANNON;
+        var dust = new DustParticleOptions(shot.shooter.side == 0 ? 0x87deff : 0xff9470, heavy ? .85f : .55f);
+        for (var viewer : room.players()) {
+            if (viewer.level() != room.level() || viewer.distanceToSqr(head) > 48 * 48) continue;
+            int side = room.side(viewer);
+            if (side < 0 || !room.vision().sees(side, shot.shooter.mob) || !room.vision().sees(side, shot.target)) continue;
+            room.level().sendParticles(viewer, dust, false, false, tail.x, tail.y, tail.z, 1, 0, 0, 0, 0);
+            room.level().sendParticles(viewer, ParticleTypes.CRIT, false, false, head.x, head.y, head.z,
+                    now == shot.impact ? 3 : 1, .015, .015, .015, .015);
+        }
     }
 
     private void tracer(Unit u, LivingEntity target) {
@@ -752,10 +1003,13 @@ final class MatchUnits implements AutoCloseable {
         for (Unit u : actors.values()) {
             if (u.mob.isRemoved() || !u.mob.isAlive() || u.side != viewerSide && !room.vision().sees(viewerSide, u.mob)) continue;
             String kind = u.camp != null ? u.camp.site.kind() : u.type.minion() ? "minion" : u.type.name().toLowerCase(java.util.Locale.ROOT);
-            points.add(point(u.mob, u.side, kind));
+            JsonObject point = point(u.mob, u.side, kind);
+            point.addProperty("range", reach(u, viewer));
+            point.addProperty("aggro", u.target == viewer);
+            points.add(point);
         }
         for (ServerPlayer hero : room.players()) {
-            if (!hero.isAlive() || hero.isSpectator() || hero.level() != room.level()) continue;
+            if (!hero.isAlive() || hero.isSpectator() || MatchParticipant.waiting(hero) || hero.level() != room.level()) continue;
             int side = room.side(hero);
             if (side < 0 || side != viewerSide && !room.vision().sees(viewerSide, hero)) continue;
             JsonObject point = point(hero, side, "hero");
@@ -783,10 +1037,10 @@ final class MatchUnits implements AutoCloseable {
     }
 
     private void remove(Unit u) {
+        endWindup(u);
         if (u.type.minion()) minions[u.side][u.lane]--;
         if (u.type.structure()) ANCHORS.remove(u.mob.getUUID(), u);
         if (u.camp != null) u.camp.pack.remove(u);
-        for (var part : u.shell) discard(part);
         discard(u.mob);
     }
 

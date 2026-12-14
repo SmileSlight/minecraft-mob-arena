@@ -1,8 +1,8 @@
 # MobArena 开发交接
 
-## 当前交付 · 2026-12-15 · 0.11.0-alpha.1
+## 当前交付 · 2026-12-15 · 0.11.0-alpha.2
 
-主线为 `main` 的 `fullmod/`，Minecraft Java 1.21.11 双端 Fabric，Java 21。先读[跨端交接](docs/agent-handoff.zh-CN.md)、[对局实现与验收](docs/acceptance/v11/README.zh-CN.md)和[英雄数值](docs/acceptance/v11/balance.zh-CN.md)。当前 33 英雄、195 技能、92 状态，分层战斗 60 Hz，对局时钟 20 Hz。对局使用 `/moba`，练习用 `/mobarena`。直接构建已提交资源，旧生成器可能覆盖新版动作或技能，修改时核对当前脚本与内置目录。保留已有世界与人工玩家，验证时静音。下文 v9 及更早交接仅供查阅。
+主线为 `main` 的 `fullmod/`，Minecraft Java 1.21.11 双端 Fabric，Java 21。先读[跨端交接](docs/agent-handoff.zh-CN.md)、[对局实现与验收](docs/acceptance/v11/README.zh-CN.md)和[英雄数值](docs/acceptance/v11/balance.zh-CN.md)。当前 33 英雄、195 技能、92 状态，分层战斗 60 Hz，对局时钟 20 Hz。大厅用 `/hub menu`，对局使用 `/moba`，训练用 `/hub training`。练习档案、王城、临时训练与单场比赛分层保存，`/hub outside` 恢复原练习档案。实测使用隔离客户端，禁止用玩家角色跑自动化。直接构建已提交资源，旧生成器可能覆盖新版动作或技能，修改时核对当前脚本与内置目录。保留已有世界与人工玩家，验证时静音。下文 v9 及更早交接仅供查阅。
 
 ## 历史交付 · 全名册技能打磨
 

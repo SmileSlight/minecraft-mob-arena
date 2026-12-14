@@ -93,7 +93,8 @@ public final class TexturedVfxRenderer {
                                float u0, float v0, float u1, float v1,
                                int argb, boolean additive, boolean doubleSided) {
         if (texture == null || STAGING.size() >= MAX_QUADS || ((argb >>> 24) & 0xFF) < 3) return;
-        STAGING.add(new TexQuad(texture, a, b, c, d, u0, v0, u1, v1, argb, additive, doubleSided));
+        STAGING.add(new TexQuad(texture, a, b, c, d, u0, v0, u1, v1,
+                additive ? SkinEffects.tint(argb) : argb, additive, doubleSided));
     }
 
     /**

@@ -29,6 +29,9 @@ final class GpuHitFeedback {
             if (progress >= 1 || !ClientHitFeedback.visible(event, client)) continue;
             Vec3 floor = new Vec3(event.x(), event.y() + .024, event.z());
             if (floor.distanceToSqr(geometry.eye) > 64 * 64 || !CombatVisibility.region(client, floor)) continue;
+            boolean strike = event.kind().equals("hit") || event.kind().equals("landing") || event.kind().equals("wall_slam");
+            // ClientHitFeedback.visible has already checked the UUID and visibility of both actors.
+            SkinEffects.source(strike ? ClientHitFeedback.entity(client, event.actor(), event.actorUuid()) : null);
             float alpha = (float)Math.min(1, (1 - progress) * 2.3);
             Entity target = ClientHitFeedback.entity(client, event.target(), event.targetUuid());
             Vec3 contact = target == null ? floor.add(0, .65, 0)
@@ -45,7 +48,7 @@ final class GpuHitFeedback {
             if (event.kind().equals("shield_absorb") || event.kind().equals("shield_break") || event.kind().equals("block")) {
                 shield(geometry, event, contact, progress, alpha); continue;
             }
-            if (event.kind().equals("hit") || event.kind().equals("landing") || event.kind().equals("wall_slam")) {
+            if (strike) {
                 int color = alpha(ClientHitFeedback.color(visual.profile().groundAnchor().color()), alpha);
                 hit(geometry, visual, contact, progress, color);
                 if (style.isEmpty() && (!event.basic() || !event.tier().equals("light"))) anchor(geometry, visual, floor, progress, color);
@@ -59,6 +62,7 @@ final class GpuHitFeedback {
                 geometry.line(floor.subtract(forward), floor.add(forward), .018, color);
             }
         }
+        SkinEffects.clear();
         geometry.limit = previousLimit;
     }
 
@@ -74,6 +78,7 @@ final class GpuHitFeedback {
         if (event.basic() && event.kind().equals("hit") && p < .76 && g.eye.distanceToSqr(at) < 36 * 36) {
             basicContact(g, event, at, forward, side, p / .76, strength);
         }
+        if (event.kind().equals("hit")) SkinEffects.contact(g, at, forward, side, p, color);
         for (int i = 0; i < count && g.quads.size() < g.limit; i++) {
             double angle = event.id() * .73 + i * 2.39996;
             Vec3 ray = forward.scale(.35 + Math.cos(angle) * .42).add(side.scale(Math.sin(angle)))

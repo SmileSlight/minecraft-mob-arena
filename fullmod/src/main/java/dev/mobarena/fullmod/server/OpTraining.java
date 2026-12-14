@@ -38,9 +38,9 @@ public final class OpTraining {
         });
     }
 
-    /** Room administration stays available to OPs. Only the training kit is disabled in a match. */
+    /** Training privileges never grant administrator commands or carry into a match. */
     public static boolean allowed(ServerPlayer p) {
-        return !MatchParticipant.saved(p) && HeroKit.op(p);
+        return !MatchParticipant.saved(p) && (HubTraining.enrolled(p) || HeroKit.op(p));
     }
 
     static boolean freeCooldown(ServerPlayer p) {
@@ -136,11 +136,11 @@ public final class OpTraining {
                 case RESOURCE -> "主动资源消耗为0；生命代价/独立充能仍有效。";
             };
             replacement.set(DataComponents.LORE, new ItemLore(List.of(
-                    Component.literal("管理员训练 · 在背包中点击切换").withStyle(ChatFormatting.YELLOW),
+                    Component.literal("演武训练 · 在背包中点击切换").withStyle(ChatFormatting.YELLOW),
                     Component.literal(detail).withStyle(ChatFormatting.AQUA),
                     Component.literal(token == TrainingTokens.RESOURCE ? "不改变怒气/热量机制、弹仓或独立层数。" : "仅服务器确认后生效。")
                             .withStyle(ChatFormatting.GRAY),
-                    Component.literal("仅OP可用，非管理员无法启用。").withStyle(ChatFormatting.DARK_GRAY))));
+                    Component.literal("训练场内开放，正式对局禁用。").withStyle(ChatFormatting.DARK_GRAY))));
             if (ItemStack.isSameItemSameComponents(current, replacement) && current.getCount() == 1) continue;
             inv.setItem(token.index, replacement);
             if (!first && token.ordinal() < previouslyEscrowed && !current.isEmpty() && TrainingTokens.of(current) == null)

@@ -1,10 +1,15 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.mobarena.fullmod.BattleKeys;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -20,7 +25,10 @@ final class MatchHud {
     private static final int GOLD = 0xfff2cf89, TEXT = 0xffe8f4ef, AQUA = 0xff93e4cf;
     private static final int BLUE = 0xff7bceff, RED = 0xffff8d86, MUTED = 0xff94a9ad;
     private static final int EYE = 0, CONTROL = 1, SHOP = 2, RECALL = 3;
-    private static final String[] BINDINGS = {"Z", "X", "P", "H"};
+    private static final String[] BINDINGS = {"Z", "X", "P"};
+    private static final int RECALL_TICKS = 8 * 20;
+    private static KeyMapping recallKey;
+    private static long recallSample, recallRequest;
     private static final MatchMiniMap MAP = new MatchMiniMap();
     private static final Set<Integer> PRESSED = new HashSet<>();
     private static final List<Buff> BUFFS = new ArrayList<>();
@@ -50,6 +58,11 @@ final class MatchHud {
 
     private MatchHud() {}
 
+    static void init() {
+        if (recallKey == null) recallKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.mobarena.recall", GLFW.GLFW_KEY_H, KeyMapping.Category.GAMEPLAY));
+    }
+
     static boolean playing() { return lastRoom >= 0; }
 
     static void update(JsonObject state) {
@@ -75,6 +88,7 @@ final class MatchHud {
         controls = value(state, "controlWards");
         respawn = value(state, "respawn");
         recall = (int)ClientRoster.number(state, "recall", -1);
+        recallSample = System.nanoTime();
         if (respawn > 0 || placing >= 0 && count(placing) == 0) placing = -1;
         JsonObject units = ClientRoster.object(state, "units");
         objectives = units.has("wave") ? "兵线 " + value(units, "wave") + "   下波 " + clock(value(units, "nextWave"))
@@ -102,6 +116,7 @@ final class MatchHud {
         lastRoom = -1;
         placing = -1;
         feedbackEnd = 0;
+        recallRequest = 0;
         BUFFS.clear();
         PRESSED.clear();
         MAP.clear();
@@ -127,7 +142,7 @@ final class MatchHud {
     static void openShop() {
         if (!playing()) return;
         placing = -1;
-        SkeletonClient.interrupt();
+        if (respawn == 0) SkeletonClient.interrupt();
         Minecraft.getInstance().setScreen(new MatchShopScreen());
     }
 
@@ -137,13 +152,34 @@ final class MatchHud {
                 && mc.screen == null && mc.getOverlay() == null;
     }
 
-    static boolean key(int key, int action) {
+    /** Preserve the six item keys and both attack buttons even if a conflicting mapping is saved. */
+    private static boolean recallBound() {
+        if (recallKey == null || recallKey.isUnbound()) return false;
+        var key = KeyBindingHelper.getBoundKeyOf(recallKey);
+        int code = key.getValue();
+        if (key.getType() == InputConstants.Type.MOUSE) return code > GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+        if (key.getType() != InputConstants.Type.KEYSYM) return true;
+        return code != GLFW.GLFW_KEY_P && code != GLFW.GLFW_KEY_X && code != GLFW.GLFW_KEY_Z
+                && code != GLFW.GLFW_KEY_ESCAPE && code != BattleKeys.inventoryKey(CombatPreferences.details())
+                && BattleKeys.skillSlot(code) == 0 && BattleKeys.summonerSlot(code) == 0 && BattleKeys.equipmentSlot(code) == 0;
+    }
+
+    private static String recallLabel() {
+        return recallBound() ? recallKey.getTranslatedKeyMessage().getString() : "点击";
+    }
+
+    static boolean key(KeyEvent event, int action) {
+        int key = event.key();
         if (action == GLFW.GLFW_RELEASE) return PRESSED.remove(key);
         if (action == GLFW.GLFW_REPEAT) return PRESSED.contains(key);
         if (action != GLFW.GLFW_PRESS || !interactive()) return false;
+        if (respawn > 0 && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_X)) {
+            PRESSED.add(key);
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_ESCAPE && placing >= 0) placing = -1;
         else if (key == GLFW.GLFW_KEY_P) openShop();
-        else if (key == GLFW.GLFW_KEY_H) recall();
+        else if (recallBound() && recallKey.matches(event)) recall();
         else if (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_X) {
             if (MobaCamera.active() && (overOverlay() || CombatPanels.pointerOverPanel())) {
                 hint("将鼠标移到地面，再按守卫键");
@@ -153,11 +189,19 @@ final class MatchHud {
         return true;
     }
 
+    static boolean recallMouse(int button, int action) {
+        if (button <= GLFW.GLFW_MOUSE_BUTTON_RIGHT || !interactive() || !recallBound()) return false;
+        var key = KeyBindingHelper.getBoundKeyOf(recallKey);
+        if (key.getType() != InputConstants.Type.MOUSE || key.getValue() != button) return false;
+        if (action == GLFW.GLFW_PRESS) recall();
+        return true;
+    }
+
     /** Clicking the eye first arms a placement. Its map button is never interpreted as a world point. */
     static boolean mouse(double x, double y, int button, int action) {
         int code = -100 - button;
         if (action == GLFW.GLFW_RELEASE) return PRESSED.remove(code);
-        if (action != GLFW.GLFW_PRESS || !interactive() || !MobaCamera.active()) return false;
+        if (action != GLFW.GLFW_PRESS || !interactive() || respawn == 0 && !MobaCamera.active()) return false;
         var window = Minecraft.getInstance().getWindow();
         Layout layout = Layout.of(window.getGuiScaledWidth(), window.getGuiScaledHeight());
         if (placing >= 0 && button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -166,8 +210,12 @@ final class MatchHud {
             int slot = layout.button(x, y);
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
                 if (slot == SHOP) openShop();
-                else if (slot == RECALL) recall();
-                else if (slot == EYE || slot == CONTROL) {
+                else if (MobaCamera.observing() && x >= layout.left() && x < layout.left() + layout.size()
+                        && y >= layout.top() && y < layout.top() + layout.size()) {
+                    MatchObservation.mapClick(Math.clamp((x - layout.left()) / (layout.size() - 1), 0, 1),
+                            Math.clamp((y - layout.top()) / (layout.size() - 1), 0, 1));
+                } else if (slot == RECALL) recall();
+                else if (respawn == 0 && (slot == EYE || slot == CONTROL)) {
                     if (count(slot) <= 0) unavailable(slot);
                     else placing = placing == slot ? -1 : slot;
                 }
@@ -181,8 +229,12 @@ final class MatchHud {
 
     private static void recall() {
         placing = -1;
-        if (respawn > 0) return;
-        SkeletonClient.interrupt();
+        if (respawn > 0 || MobaCamera.observing()) return;
+        long now = System.nanoTime();
+        // Keyboard repeat never reaches this method. Guard the toggle against a double-click as well.
+        if (recallRequest != 0 && now - recallRequest < 250_000_000L) return;
+        recallRequest = now;
+        if (recall < 0) SkeletonClient.interrupt();
         MatchClient.send("recall", "");
     }
 
@@ -223,7 +275,7 @@ final class MatchHud {
     static boolean contains(double x, double y) {
         if (!playing()) return false;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.screen != null || !MobaCamera.active()) return false;
+        if (mc.options.hideGui || mc.screen != null || respawn == 0 && !MobaCamera.active()) return false;
         var window = mc.getWindow();
         int width = window.getGuiScaledWidth();
         if (Layout.of(width, window.getGuiScaledHeight()).contains(x, y)) return true;
@@ -237,7 +289,7 @@ final class MatchHud {
         Font font = mc.font;
         Layout layout = Layout.of(g.guiWidth(), g.guiHeight());
         int mx = -1, my = -1;
-        if (CombatPanels.cursorAvailable()) {
+        if (CombatPanels.cursorAvailable() || respawn > 0 && interactive() && !mc.mouseHandler.isMouseGrabbed()) {
             mx = (int)(mc.mouseHandler.xpos() * g.guiWidth() / Math.max(1, mc.getWindow().getScreenWidth()));
             my = (int)(mc.mouseHandler.ypos() * g.guiHeight() / Math.max(1, mc.getWindow().getScreenHeight()));
         }
@@ -257,8 +309,20 @@ final class MatchHud {
             g.fill(center - span / 2, 24, center + span / 2, 38, 0xc70c1820);
             CombatHud.centerFit(g, font, objectives, center, 27, span - 6);
         }
-        if (respawn > 0) notification(g, font, center, "复活  " + respawn + " 秒", GOLD);
-        else if (recall >= 0) notification(g, font, center, "回城中  " + ((recall + 19) / 20) + " 秒", AQUA);
+        if (respawn > 0) {
+            notification(g, font, center, "复活  " + respawn + " 秒" + (atShop ? "  ·  P 商店" : ""), GOLD);
+            if (MobaCamera.observing()) {
+                String caption = MatchObservation.caption();
+                int left = 10 + Math.min(buffColumns(g.guiWidth()), BUFFS.size()) * 24;
+                int right = layout.left() - 6;
+                int span = Math.min(right - left, font.width(caption) + 14);
+                if (!caption.isBlank() && span > 14) {
+                    int x = Math.clamp(center - span / 2, left, right - span);
+                    g.fill(x, 60, x + span, 75, 0xd00c1820);
+                    CombatHud.centerFit(g, font, caption, x + span / 2, 63, span - 10);
+                }
+            }
+        } else if (recall >= 0) drawRecall(g, font, center, layout);
         else if (System.nanoTime() < feedbackEnd) notification(g, font, center, feedback, GOLD);
         else if (placing >= 0) notification(g, font, center,
                 (placing == EYE ? "侦察守卫" : "探隐守卫") + " · 左键放置，右键取消", AQUA);
@@ -266,12 +330,13 @@ final class MatchHud {
         String description = MAP.draw(g, layout.left(), layout.top(), layout.size(), mx, my);
         int hovered = layout.button(mx, my);
         for (int slot = 0; slot < 4; slot++) drawAction(g, font, layout, slot, hovered == slot);
-        if (hovered >= 0) description = switch (hovered) {
+        if (hovered >= 0) description = respawn > 0 && hovered != SHOP ? "复活后可用" : switch (hovered) {
             case EYE -> "侦察守卫 · Z  在鼠标处插下隐形守卫，范围 " + wardRange + " 格。剩余 " + charges + " 枚"
                     + (recharge > 0 ? "，下次充能 " + recharge + " 秒。" : "。");
             case CONTROL -> "探隐守卫 · X  侦测并压制附近的侦察守卫。可在泉水购买，剩余 " + controls + " 枚。";
-            case SHOP -> "泉水商店 · P  " + gold + (atShop ? "，可购买或出售装备。" : "，回到己方泉水即可交易。");
-            default -> "回城 · H  引导后回到己方泉水。";
+            case SHOP -> "泉水商店 · P  " + gold + (atShop ? "，可购买或出售装备。" : "，回到己方泉水或等待复活时可交易。");
+            default -> "回城 · " + (recallBound() ? recallLabel() : "点击此处，可在按键设置中另选快捷键")
+                    + "  引导 8 秒回到己方泉水。再次触发、移动或受到伤害会中断回城。";
         };
         String buffDescription = drawBuffs(g, font, mx, my);
         if (buffDescription != null) description = buffDescription;
@@ -286,7 +351,7 @@ final class MatchHud {
         int x = layout.left() + slot * layout.size() / 4;
         int end = layout.left() + (slot + 1) * layout.size() / 4;
         int y = layout.row(), center = (x + end) / 2;
-        int color = switch (slot) {
+        int color = respawn > 0 && slot != SHOP ? MUTED : switch (slot) {
             case EYE -> charges > 0 ? AQUA : MUTED;
             case CONTROL -> controls > 0 ? 0xffff9dbe : MUTED;
             case SHOP -> atShop ? GOLD : TEXT;
@@ -302,10 +367,28 @@ final class MatchHud {
             if (slot == CONTROL) g.fill(cx - 1, cy - 4, cx + 1, cy - 2, color);
             g.drawString(font, Integer.toString(count(slot)), center + 2, y + 3, color, false);
         } else {
-            CombatHud.centerFit(g, font, slot == SHOP ? "商店" : "回城", center, y + 3, end - x - 2);
+            CombatHud.centerFit(g, font, slot == SHOP ? "商店" : recall >= 0 ? "取消" : "回城", center, y + 3, end - x - 2);
         }
-        String key = slot == EYE && charges == 0 && recharge > 0 ? "Z " + recharge : BINDINGS[slot];
+        String key = slot == RECALL ? recallLabel() : slot == EYE && charges == 0 && recharge > 0 ? "Z " + recharge : BINDINGS[slot];
         CombatHud.centerFit(g, font, key, center, y + layout.buttonHeight() - 10, end - x - 3);
+    }
+
+    private static void drawRecall(GuiGraphics g, Font font, int center, Layout layout) {
+        // Interpolate at most one snapshot interval. A delayed packet must never complete a recall locally.
+        double elapsed = Math.clamp((System.nanoTime() - recallSample) / 50_000_000d, 0, 4);
+        double left = Math.max(.1, recall - elapsed);
+        int tenths = (int)Math.ceil(left / 2);
+        int start = 10 + Math.min(buffColumns(g.guiWidth()), BUFFS.size()) * 24;
+        int end = layout.left() - 6;
+        int width = Math.min(170, end - start);
+        if (width < 16) return;
+        int x = Math.clamp(center - width / 2, start, end - width);
+        int fill = (int)((width - 6) * Math.clamp(1 - left / RECALL_TICKS, 0, 1));
+        g.fill(x, 42, x + width, 64, 0xec0a1821);
+        g.fill(x + 3, 57, x + width - 3, 61, 0xff284954);
+        g.fillGradient(x + 3, 57, x + 3 + fill, 61, AQUA, 0xff2794ac);
+        CombatHud.centerFit(g, font, "回城  " + tenths / 10 + "." + tenths % 10 + " 秒  ·  "
+                + recallLabel() + " 取消", x + width / 2, 45, width - 10);
     }
 
     private static int buffColumns(int screenWidth) { return screenWidth < 430 ? 2 : 4; }

@@ -51,6 +51,8 @@ final class HeroMotionFx {
         for (Frame f : g.details) {
             if (g.quads.size() + 8 >= budget) break;
             g.limit = Math.min(budget, g.quads.size() + PER_CAST_BUDGET);
+            // This pass is distance-sorted independently of the original scene submission.
+            SkinEffects.source(f.stage.equals("warning") || f.stage.equals("windup") ? null : f.actor);
             switch (f.hero) {
                 case "piglin", "piglin_brute", "iron_golem", "mutant_zombie", "warden", "ravager",
                      "skeleton_horse_rider", "spider_jockey", "cave_spider", "silverfish", "panda",
@@ -59,7 +61,10 @@ final class HeroMotionFx {
                      "creeper", "charged_creeper", "guardian", "elder_guardian" -> MagicHeroVisuals.draw(g, f);
                 default -> drawRigAccents(g, f);
             }
+            if (SkinEffects.active() && f.stage.equals("projectile"))
+                SkinEffects.wake(g, f.at, f.heading, f.age, GpuSkillFx.palette(f.hero), f.alpha);
         }
+        SkinEffects.clear();
         g.limit = previousLimit;
     }
 

@@ -159,6 +159,7 @@ public final class ArenaServer {
         NativeCombatActor.register(); HeroProfile.register(); Wardrobe.register(); OpTraining.register(); ArenaCatalog.register();
         AutoAimControl.register();
         CombatSettings.register(); ArenaSummons.register();
+        HubServer.register();
         MatchRooms.register();
         ServerPlayNetworking.registerGlobalReceiver(Wire.Input.TYPE, (request, context) -> {
             var player = context.player();
@@ -241,7 +242,7 @@ public final class ArenaServer {
         });
         ServerLifecycleEvents.SERVER_STARTING.register(s -> {
             server = s; FabricPlatform.start(s);
-            MatchRooms.start();
+            MatchRooms.start(s);
             var platform = FabricPlatform.get();
             var ticker = platform.ticker(); var scope = platform.rootScope();
             ticker.register(TickPhase.INPUT, "fabric-input", tick -> {
@@ -284,7 +285,7 @@ public final class ArenaServer {
             for (var player : s.getPlayerList().getPlayers()) {
                 if (!active(player) || !player.isAlive() || MatchParticipant.waiting(player)) continue;
                 var combat = combat(player);
-                boolean permissionLost = HeroProfile.get(player).beforeTraining().isPresent() && !HeroKit.op(player);
+                boolean permissionLost = HeroProfile.get(player).beforeTraining().isPresent() && !OpTraining.allowed(player);
                 if (combat == null || combat.owner != player || world(player) != player.level() || permissionLost) {
                     clear(player); resume(player, false); combat = combat(player);
                 }
@@ -425,6 +426,9 @@ public final class ArenaServer {
             for (var player : server.getPlayerList().getPlayers()) {
                 if (active(player) && !MatchParticipant.waiting(player)) resume(player, false);
                 sync(player);
+            }
+            for (var level : server.getAllLevels()) for (var player : level.players()) {
+                if (MatchBot.isBot(player) && active(player) && !MatchParticipant.waiting(player)) resume(player, false);
             }
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(
@@ -655,7 +659,7 @@ public final class ArenaServer {
                 upgrade(player, index); HeroKit.selectWeapon(player, 0);
             }
             case Wire.LEAVE -> { if (input.slot() == 9) requestDebugLeave(player); }
-            case Wire.LEVEL_UP -> { if (HeroKit.op(player)) levelUp(player); }
+            case Wire.LEVEL_UP -> { if (OpTraining.allowed(player)) levelUp(player); }
             case Wire.TOGGLE_AUTO_AIM -> {
                 if (input.slot() == AutoAimToken.SLOT) AutoAimControl.toggle(player);
             }
@@ -751,6 +755,8 @@ public final class ArenaServer {
     }
     private static void select(ServerPlayer player, String id) {
         if (MatchParticipant.saved(player)) return;
+        if (HubTraining.enrolled(player)) { HubServer.choose(player, id); return; }
+        if (HubProfile.saved(player)) { HubServer.open(player, "training"); return; }
         if (!HeroKit.op(player)) { tip(player, "职业进入/退出流程尚未开放；仅管理员可调试选职。"); return; }
         if (!player.isAlive() || player.isSpectator() || player.containerMenu != player.inventoryMenu) return;
         var hero = ArenaCatalog.snapshot().hero(id);
@@ -770,7 +776,7 @@ public final class ArenaServer {
         var profile = HeroProfile.get(player);
         var hero = ArenaCatalog.snapshot().hero(profile.hero());
         if (hero == null) { leave(player); return; }
-        if (profile.beforeTraining().isPresent() && !HeroKit.op(player)) profile.restoreTraining().save(player);
+        if (profile.beforeTraining().isPresent() && !OpTraining.allowed(player)) profile.restoreTraining().save(player);
         HeroProfile.get(player).reconcile().save(player);
         var combat = new ArenaCombat(player, profile.hero(), hero);
         var actor = NativeCombatActor.get(player);
@@ -798,6 +804,7 @@ public final class ArenaServer {
     }
     private static void requestDebugLeave(ServerPlayer player) {
         if (MatchParticipant.saved(player)) return;
+        if (HubProfile.saved(player)) { HubServer.open(player, "home"); return; }
         if (!HeroKit.op(player)) { tip(player, "职业进入/退出流程尚未开放；仅管理员可调试退出。"); return; }
         leave(player);
     }
@@ -842,14 +849,14 @@ public final class ArenaServer {
     }
     private static void levelUp(ServerPlayer player) {
         if (MatchParticipant.saved(player)) return;
-        if (!active(player) || !HeroKit.op(player)) return;
+        if (!active(player) || !OpTraining.allowed(player)) return;
         var profile = HeroProfile.get(player);
         if (profile.need() <= 0) { tip(player, "英雄已满级"); sync(player); return; }
         gain(player, Math.max(1, profile.need() - profile.xp()));
     }
     static void toggleTrainingLevel(ServerPlayer player) {
         if (MatchParticipant.saved(player)) return;
-        if (!active(player) || !HeroKit.op(player)) return;
+        if (!active(player) || !OpTraining.allowed(player)) return;
         clear(player); HeroProfile.get(player).toggleTraining().save(player); resume(player, true);
         tip(player, "训练等级 " + level(player) + " · 退出英雄后恢复真实养成"); sync(player);
     }
@@ -1024,6 +1031,7 @@ public final class ArenaServer {
     }
     /** Captured at the native health write, before hurt reactions can heal or deal additional damage. */
     public static void nativeHealthDelta(LivingEntity target, DamageSource source, double delta) {
+        if (delta > 0) HubServer.damage(target, source, (float)delta);
         if (delta > 0) MatchRooms.damaged(target, source);
         var call = DAMAGE_CALLS.peek();
         if (call != null && call.target == target && call.source == source && Double.isFinite(delta))
@@ -1087,8 +1095,10 @@ public final class ArenaServer {
             ArenaFields.replayTerrain(player);
         }
     }
-    private static void sendAppearance(ServerPlayer viewer, ServerPlayer owner) {
+    static void sendAppearance(ServerPlayer viewer, ServerPlayer owner) {
+        if (MatchBot.isBot(viewer)) return;
         if (!MatchVision.allowTracking(viewer, owner)) return;
+        HubServer.appearance(viewer, owner);
         if (ServerPlayNetworking.canSend(viewer, Wire.Appearance.TYPE))
             ServerPlayNetworking.send(viewer, new Wire.Appearance(owner.getId(), active(owner) ? heroId(owner) : ""));
         ServerHeroHover.replay(viewer, owner);

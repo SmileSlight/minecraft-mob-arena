@@ -1,0 +1,280 @@
+package dev.mobarena.fullmod.server;
+
+import dev.mobarena.fullmod.data.ArenaCatalog;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Team;
+
+/** A reversible practice session inside the hub. The outer practice-world save is never consumed. */
+final class HubTraining implements AutoCloseable {
+    private static final int CX = 3840, FLOOR = 224, CZ = 4096, HALF = 75;
+    private static final int RESET = 5 * 20;
+    private static final ResourceKey<DamageType> HEALTH_COST =
+            ResourceKey.create(Registries.DAMAGE_TYPE, HeroKit.id("combat_true"));
+    private static AttachmentType<MatchParticipant.ReturnState> lobby;
+    private final ServerLevel level;
+    private final HubBuilder builder;
+    private final Map<UUID, Meter> students = new HashMap<>();
+    private final List<Station> stations = new ArrayList<>();
+    private PlayerTeam team;
+    private long clock;
+
+    static void register() {
+        lobby = AttachmentRegistry.create(HeroKit.id("training_return"),
+                b -> b.persistent(MatchParticipant.ReturnState.CODEC).copyOnDeath());
+        ServerLivingEntityEvents.ALLOW_DEATH.register((body, source, amount) -> {
+            if (body instanceof TrainingDummy dummy) {
+                dummy.knockedOut();
+                return false;
+            }
+            if (body instanceof ServerPlayer p && enrolled(p)) {
+                p.setHealth(1);
+                return false;
+            }
+            return true;
+        });
+    }
+
+    HubTraining(ServerLevel level) {
+        this.level = level;
+        builder = new HubBuilder(level, "水晶演武场", CX, FLOOR, CZ, HALF, -8, 29, TrainingCourt::paint);
+        station(0, -13, "青玉");
+        station(-31, 0, "碧潮");
+        station(31, 0, "紫晶");
+        station(0, 31, "赤金");
+        for (int x : new int[]{-1, 1}) for (int z : new int[]{-1, 1}) {
+            String group = (z < 0 ? "北" : "南") + (x < 0 ? "西" : "东");
+            station(x * 31, z * 31, group + "·中");
+            station(x * 33, z * 31, group + "·翼");
+            station(x * 31, z * 33, group + "·锋");
+        }
+    }
+
+    static Vec3 spawn() { return new Vec3(CX + .5, FLOOR, CZ + .5); }
+
+    static boolean inside(Vec3 pos) {
+        return Math.abs(pos.x - CX - .5) <= HALF + .5 && Math.abs(pos.z - CZ - .5) <= HALF + .5
+                && pos.y >= FLOOR - 8 && pos.y <= FLOOR + 60;
+    }
+
+    boolean ready() { return builder.ready(); }
+    int progress() { return builder.progress(); }
+    String error() { return builder.error(); }
+
+    static boolean enrolled(ServerPlayer p) {
+        return lobby != null && p.hasAttached(lobby) && HubProfile.saved(p) && !MatchParticipant.saved(p);
+    }
+
+    boolean playing(ServerPlayer p) { return enrolled(p); }
+
+    void enter(ServerPlayer p) {
+        if (!ready() || !HubProfile.saved(p) || MatchParticipant.saved(p) || !p.isAlive() || p.isSpectator()) return;
+        if (!enrolled(p)) {
+            if (ArenaServer.active(p)) return;
+            p.setAttached(lobby, MatchParticipant.ReturnState.capture(p));
+            try {
+                p.getInventory().clearContent();
+                MatchParticipant.resetBody(p);
+                fresh().save(p);
+                MatchParticipant.sync(p);
+            } catch (RuntimeException failure) {
+                leave(p);
+                throw failure;
+            }
+        }
+        students.computeIfAbsent(p.getUUID(), id -> new Meter());
+        joinTeam(p);
+        HubServer.page(p, "training", "");
+    }
+
+    private void joinTeam(ServerPlayer p) {
+        var board = level.getScoreboard();
+        if (team == null || board.getPlayerTeam(team.getName()) != team) {
+            String key;
+            do { key = "mbt_" + UUID.randomUUID().toString().substring(0, 10); }
+            while (board.getPlayerTeam(key) != null);
+            team = board.addPlayerTeam(key);
+            team.setAllowFriendlyFire(false);
+            team.setSeeFriendlyInvisibles(true);
+            team.setCollisionRule(Team.CollisionRule.NEVER);
+        }
+        if (p.getTeam() != team) board.addPlayerToTeam(p.getScoreboardName(), team);
+    }
+
+    private static HeroProfile fresh() {
+        return new HeroProfile("", Map.of(), List.of(), 0, Optional.empty());
+    }
+
+    boolean choose(ServerPlayer p, String hero) {
+        if (!ready() || !playing(p) || p.level() != level || !inside(p.position()) || !p.isAlive()
+                || p.isSpectator() || p.containerMenu != p.inventoryMenu || !p.inventoryMenu.getCarried().isEmpty()) return false;
+        var definition = ArenaCatalog.snapshot().hero(hero);
+        if (definition == null || ArenaJson.bool(definition, "hidden", false)) return false;
+        // Reset old projectiles, summons, temporary terrain and status sources before changing owner data.
+        if (ArenaServer.active(p)) ArenaServer.leave(p);
+        ArenaStatuses.clearSource(p);
+        MatchParticipant.resetBody(p);
+        fresh().choose(hero).save(p);
+        OpTraining.enableAllDefaults(p);
+        HeroKit.equip(p);
+        MatchParticipant.activate(p, true);
+        students.put(p.getUUID(), new Meter());
+        p.displayClientMessage(Component.literal("已选择 " + ArenaJson.str(definition, "name", hero)
+                + "   ·   /hub training 换英雄   ·   9 号栏返回大厅").withColor(0x87e3ed), true);
+        return true;
+    }
+
+    void leave(ServerPlayer p) {
+        if (!enrolled(p)) return;
+        students.remove(p.getUUID());
+        MatchParticipant.restore(p, lobby, false);
+        if (students.isEmpty()) release();
+    }
+
+    private static ServerPlayer dealer(DamageSource source) {
+        if (source.getEntity() instanceof ServerPlayer player) return player;
+        return source.getEntity() instanceof LivingEntity mob ? ArenaSummons.owner(mob) : null;
+    }
+
+    boolean allowDamage(LivingEntity target, DamageSource source) {
+        ServerPlayer attacker = dealer(source);
+        if (target instanceof TrainingDummy)
+            return attacker != null && valid(attacker) && target.level() == level;
+        if (target instanceof ServerPlayer p && playing(p))
+            return attacker == p || source.getEntity() == null && source.is(HEALTH_COST);
+        return attacker == null || !playing(attacker);
+    }
+
+    private boolean valid(ServerPlayer player) {
+        return playing(player) && player.isAlive() && !player.isSpectator() && player.level() == level
+                && inside(player.position()) && ArenaServer.active(player);
+    }
+
+    /** Amount is the confirmed native health delta after resistances and shields. */
+    void damage(LivingEntity target, DamageSource source, float amount) {
+        if (!(target instanceof TrainingDummy dummy) || !(amount > 0) || !Float.isFinite(amount)) return;
+        var player = dealer(source);
+        if (player == null || !valid(player)) return;
+        dummy.lastHit = clock;
+        var meter = students.get(player.getUUID());
+        if (meter != null) meter.hit(clock, dummy.label, amount);
+    }
+
+    private void station(int x, int z, String label) {
+        stations.add(new Station(spawn().add(x, 0, z), label));
+    }
+
+    void tick() {
+        builder.tick();
+        if (!ready() || students.isEmpty()) return;
+        clock++;
+        var iterator = students.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var row = iterator.next();
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(row.getKey());
+            if (p == null || p.hasDisconnected() || !enrolled(p)) {
+                iterator.remove();
+                continue;
+            }
+            if (p.level() != level || !inside(p.position())) continue;
+            if (clock % 20 == 0 && p.getTeam() != team) joinTeam(p);
+            row.getValue().show(p, clock);
+        }
+        if (students.isEmpty()) release();
+        else {
+            // Spawn at most two groups of display entities per tick, including after a chunk reload.
+            int budget = 2;
+            for (Station station : stations) {
+                if (station.body != null && !station.body.intact()) station.clear();
+                if (station.body == null && budget > 0 && level.getChunkSource().getChunkNow(
+                        station.anchor.getX() >> 4, station.anchor.getZ() >> 4) != null) {
+                    station.body = TrainingDummy.spawn(level, station.at, station.label);
+                    budget--;
+                }
+                if (station.body != null) station.body.maintain(clock, RESET);
+            }
+        }
+    }
+
+    private void release() {
+        for (Station station : stations) station.clear();
+        if (team != null && level.getScoreboard().getPlayerTeam(team.getName()) == team)
+            level.getScoreboard().removePlayerTeam(team);
+        team = null;
+    }
+
+    @Override public void close() {
+        for (var p : List.copyOf(level.getServer().getPlayerList().getPlayers())) {
+            if (playing(p) && !p.hasDisconnected()) leave(p);
+        }
+        students.clear();
+        release();
+        builder.close();
+    }
+
+    private static final class Station {
+        final Vec3 at;
+        final BlockPos anchor;
+        final String label;
+        TrainingDummy body;
+        Station(Vec3 at, String label) {
+            this.at = at;
+            this.anchor = BlockPos.containing(at);
+            this.label = label;
+        }
+        void clear() {
+            if (body != null) body.clearStation();
+            body = null;
+        }
+    }
+
+    /** Separate counters per player; an area hit can legitimately score on several targets. */
+    private static final class Meter {
+        long first, last;
+        int hits;
+        double total;
+        float recent;
+        String label;
+        boolean dirty;
+        void hit(long now, String target, float amount) {
+            if (hits == 0 || now - last >= RESET) {
+                total = 0;
+                hits = 0;
+                first = now;
+            }
+            last = now;
+            label = target;
+            recent = amount;
+            total += amount;
+            hits++;
+            dirty = true;
+        }
+        void show(ServerPlayer p, long now) {
+            if (hits == 0 || now - last >= RESET || now % 4 != 0 || !dirty && now % 20 != 0) return;
+            dirty = false;
+            long dps = Math.round(total * 20 / Math.max(20, last - first + 1));
+            p.displayClientMessage(Component.literal(label + "  ").withColor(0x97dcea)
+                    .append(Component.literal("伤害 " + Math.round(recent)).withColor(0xffc281))
+                    .append(Component.literal("   累计 " + Math.round(total) + " · " + hits + " 次").withColor(0xfce7b6))
+                    .append(Component.literal("   DPS " + dps).withColor(0x9fe5ab)), true);
+        }
+    }
+}

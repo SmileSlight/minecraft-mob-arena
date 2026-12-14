@@ -334,10 +334,16 @@ public final class CombatPanels {
             item.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", ClientRoster.portrait(hero)));
             icon(graphics, item, 193, 33, 44, false);
         } else CostumePortrait.drawHead(graphics, portrait, 184, 24);
-        CostumePortrait.drawExperience(graphics, 184, 24, CombatHud.experienceProgress(wire));
+        HubFrameArt.draw(graphics, HubFrameArt.frameFor(mc.player.getId()), 185, 25, 60);
+        // Keep the whole progress arc outside the cosmetic rim, centred at (215, 55).
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(181, 21);
+        graphics.pose().scale(68f / CostumePortrait.SIZE, 68f / CostumePortrait.SIZE);
+        CostumePortrait.drawExperience(graphics, 0, 0, CombatHud.experienceProgress(wire));
+        graphics.pose().popMatrix();
         textCenter(graphics, mc.font, ClientRoster.name(SkeletonClient.hero()), 215, 10, TITLE);
-        frame(graphics, 202, 87, 27, 17, 0xff16282a);
-        textCenter(graphics, mc.font, Integer.toString(state == null ? wire.level() : state.level()), 215, 91, 0xffead5a6);
+        frame(graphics, 202, 89, 27, 17, 0xff16282a);
+        textCenter(graphics, mc.font, Integer.toString(state == null ? wire.level() : state.level()), 215, 93, 0xffead5a6);
         smallText(graphics, mc.font, "技能点 " + (state == null ? wire.points() : state.skillPoints()), 186, 109, 0xffd7be85, 59);
     }
 
@@ -447,7 +453,7 @@ public final class CombatPanels {
                     "装备系统尚未接入");
         } else if (inside(x, y, EQUIPMENT_X, 95, 93, 19)) {
             lines.add(SkeletonGuide.text("金币", 0xedcd8c));
-            lines.add(SkeletonGuide.text(MatchHud.playing() ? "点击或按 P 浏览装备，在己方泉水购买和出售。"
+            lines.add(SkeletonGuide.text(MatchHud.playing() ? "点击或按 P 浏览装备，在己方泉水或等待复活时可购买和出售。"
                     : state != null && state.goldAvailable() ? "余额由战斗平台提供。" : "货币模块尚未接入，-- 不是实际余额。", 0x9caaa9));
         } else if (resourceHover) {
             lines.addAll(HeroResourceBars.tooltip(state, y >= 110));

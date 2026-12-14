@@ -13,20 +13,29 @@ import net.minecraft.resources.Identifier;
 
 public final class MatchClient {
     private static JsonObject snapshot = new JsonObject();
-    private static boolean closing;
+    private static boolean closing, minimized;
 
     private MatchClient() {}
 
     static void init() {
         MatchFog.init();
+        MatchThreats.init();
+        MatchHud.init();
+        HubItemActions.init();
+        dev.mobarena.fullmod.visual.MatchStructureArt.init();
         ClientPlayNetworking.registerGlobalReceiver(MatchPackets.View.TYPE, (view, context) ->
                 update(context.client(), JsonParser.parseString(view.json()).getAsJsonObject()));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            clear();
+            HeroSkins.clear();
+            HubFrameArt.clear();
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null || client.screen != null || closing) return;
             if (inDraft()) client.setScreen(new MatchScreen(snapshot));
         });
-        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR,
+        // Spectators have no vanilla hotbar. Keep the match layer alive through the respawn timer.
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath("mobarena", "match"), (g, tick) -> {
                     if (playing() && !Minecraft.getInstance().options.hideGui) MatchHud.draw(g);
                 });
@@ -40,7 +49,8 @@ public final class MatchClient {
 
     private static boolean inDraft() {
         return switch (phase()) {
-            case "lobby", "pick", "ban", "result" -> true;
+            case "lobby" -> !minimized;
+            case "pick", "ban", "result" -> true;
             default -> false;
         };
     }
@@ -54,8 +64,38 @@ public final class MatchClient {
                 snapshot.has("round") ? snapshot.get("round").getAsInt() : 0));
     }
 
+    static void minimize() {
+        if (!phase().equals("lobby")) return;
+        minimized = true;
+        var mc = Minecraft.getInstance();
+        if (mc.screen instanceof MatchScreen) mc.setScreen(null);
+    }
+
     private static void update(Minecraft mc, JsonObject next) {
         String phase = next.get("phase").getAsString();
+        if (phase.equals("skin")) {
+            int id = next.get("entityId").getAsInt();
+            HeroSkins.apply(id, next.get("skin").getAsString());
+            HubFrameArt.wear(id, next.get("frame").getAsString());
+            return;
+        }
+        if (phase.equals("hub") || phase.equals("hub_close")) {
+            boolean social = mc.screen instanceof HubSocialScreen;
+            if (phase.equals("hub") && next.get("refresh").getAsBoolean() && !social) {
+                send("unwatch", "");
+                return;
+            }
+            if (phase().equals("lobby")) minimized = true;
+            if (phase().equals("browser")) clear();
+            if (phase.equals("hub_close")) {
+                if (mc.screen instanceof HubScreen || social || mc.screen instanceof MatchScreen) mc.setScreen(null);
+            } else if (next.get("page").getAsString().equals("social")) {
+                if (mc.screen instanceof HubSocialScreen screen) screen.update(next);
+                else mc.setScreen(new HubSocialScreen(next));
+            } else if (mc.screen instanceof HubScreen screen) screen.update(next);
+            else mc.setScreen(new HubScreen(next));
+            return;
+        }
         if (closing && phase.equals("browser") && !next.has("open")) return;
         closing = false;
         if (phase.equals("closed")) {
@@ -63,7 +103,9 @@ public final class MatchClient {
             if (mc.screen instanceof MatchScreen || mc.screen instanceof MatchShopScreen) mc.setScreen(null);
             return;
         }
+        if (!phase.equals("lobby") || !phase().equals("lobby") || next.has("open")) minimized = false;
         snapshot = next;
+        if (minimized) return;
         if (playing()) {
             if (mc.screen instanceof MatchScreen) mc.setScreen(null);
             MatchFog.update(next);
@@ -77,6 +119,7 @@ public final class MatchClient {
     }
 
     private static void clear() {
+        minimized = false;
         closing = false;
         snapshot = new JsonObject();
         MatchFog.clear();

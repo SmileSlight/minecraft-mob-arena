@@ -6,10 +6,13 @@ import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.match.HeroRoles;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -21,23 +24,53 @@ final class MatchDraft {
     static final class Seat {
         final UUID id;
         final String name;
+        final boolean bot;
+        // One admission per group, independent of leadership or disconnects in the hub.
+        final UUID partyId;
+        final Set<String> unlocked = new LinkedHashSet<>();
+        String frame = "default";
         final Map<UUID, Integer> contributors = new HashMap<>();
-        int side;
+        int side, viewAngle;
         String lane = "auto";
         String ban = "", hero = "";
         boolean ready, banned;
         int kills, deaths, assists, reviveAt, offlineSince = -1;
         Vec3 recallOrigin;
         int recallAt;
-        Seat(ServerPlayer player, int side) {
+        Seat(ServerPlayer player, int side, UUID partyId) {
             this.id = player.getUUID();
             this.name = player.getScoreboardName();
             this.side = side;
+            this.bot = false;
+            this.partyId = partyId;
+            refresh(player);
+        }
+        private void refresh(ServerPlayer player) {
+            unlocked.clear();
+            for (String hero : heroes()) {
+                if (HubEconomy.unlocked(player, hero)) unlocked.add(hero);
+            }
+            frame = HubEconomy.frame(player);
+        }
+        boolean ownsPick(String hero) { return bot || unlocked.contains(hero); }
+        Seat(int roomSlot, int side, String lane) {
+            // One stable, non-login identity per arena and lane. No world player save is created.
+            int position = LANES.indexOf(lane);
+            this.id = new UUID(0x4d6f624172658e61L, 0x8000000000000000L | roomSlot * 10L + 5 * side + position);
+            this.name = "AI-" + (roomSlot + 1) + (side == 0 ? "B-" : "R-")
+                    + List.of("Onyx", "Lynx", "Iris", "Nova", "Luna").get(position);
+            this.side = side;
+            this.lane = lane;
+            this.bot = true;
+            this.partyId = null;
+            ready = banned = true;
         }
         JsonObject json(boolean hideBan) {
             var row = new JsonObject();
             row.addProperty("id", id.toString());
             row.addProperty("name", name);
+            row.addProperty("bot", bot);
+            row.addProperty("frame", frame);
             row.addProperty("side", side);
             row.addProperty("lane", lane);
             row.addProperty("ready", ready);
@@ -54,14 +87,81 @@ final class MatchDraft {
     final Map<UUID, Seat> seats = new LinkedHashMap<>();
     private final List<Seat> order = new ArrayList<>();
     private int index;
+    private final int roomSlot;
+    private boolean bots;
+    private String difficulty = "normal";
+
+    MatchDraft(int roomSlot) { this.roomSlot = roomSlot; }
+
+    boolean bots() { return bots; }
+    String difficulty() { return difficulty; }
+    String configure(String action, String value) {
+        if (action.equals("bots")) {
+            if (!value.equals("on") && !value.equals("off")) return "人机模式设置无效";
+            if (bots == value.equals("on")) return "";
+            bots = value.equals("on");
+        } else if (action.equals("difficulty")) {
+            if (!List.of("easy", "normal", "hard").contains(value)) return "人机难度无效";
+            if (difficulty.equals(value)) return "";
+            difficulty = value;
+        } else return "人机模式设置无效";
+        // Never start immediately because everybody readied under different rules.
+        seats.values().forEach(seat -> seat.ready = false);
+        return "";
+    }
+
+    int humans(int side) {
+        return (int) seats.values().stream().filter(p -> !p.bot && (side < 0 || p.side == side)).count();
+    }
+
+    // Preview seats are derived from the human layout and never claim a lane or block joining.
+    private List<Seat> fillBots() {
+        var fill = new ArrayList<Seat>();
+        for (int side = 0; side < 2; side++) {
+            var free = new ArrayList<>(LANES);
+            int automatic = 0;
+            for (var seat : seats.values()) {
+                if (side != seat.side) continue;
+                if (seat.lane.equals("auto")) automatic++;
+                else free.remove(seat.lane);
+            }
+            for (int i = automatic; i < free.size(); i++) fill.add(new Seat(roomSlot, side, free.get(i)));
+        }
+        return fill;
+    }
 
     int count(int side) { return (int) seats.values().stream().filter(p -> p.side == side).count(); }
     Seat seat(ServerPlayer player) { return seats.get(player.getUUID()); }
-    boolean fullAndReady() { return seats.size() == 10 && seats.values().stream().allMatch(s -> s.ready); }
-    void join(ServerPlayer p) {
-        int blue = count(0), red = count(1);
-        int side = blue == red ? p.getRandom().nextInt(2) : blue < red ? 0 : 1;
-        seats.put(p.getUUID(), new Seat(p, side));
+    boolean fullAndReady() {
+        return !seats.isEmpty() && (bots || seats.size() == 10) && seats.values().stream().allMatch(s -> s.ready);
+    }
+    void refresh(ServerPlayer player) {
+        Seat seat = seat(player);
+        if (seat != null && !seat.bot) seat.refresh(player);
+    }
+
+    String joinParty(List<ServerPlayer> party) {
+        if (party.isEmpty() || party.size() > LANES.size()) return "队伍人数应为 1 至 5 人";
+        if (!order.isEmpty()) return "房间已经开始禁选";
+        int blue = humans(0), red = humans(1);
+        if (Math.min(blue, red) + party.size() > LANES.size())
+            return party.size() == 1 ? "房间已满" : "没有足够的同队空位，请选择其他房间";
+        int side = blue == red ? party.getFirst().getRandom().nextInt(2) : blue < red ? 0 : 1;
+        UUID partyId = party.size() > 1 ? UUID.randomUUID() : null;
+        // Build all seats before publishing any of them, including their private unlock snapshots.
+        var joining = new LinkedHashMap<UUID, Seat>();
+        for (ServerPlayer player : party) {
+            UUID id = player.getUUID();
+            if (seats.containsKey(id) || joining.containsKey(id)) return "队伍中有重复或已入房的玩家";
+            joining.put(id, new Seat(player, side, partyId));
+        }
+        seats.putAll(joining);
+        return "";
+    }
+
+    private List<Seat> teammates(Seat seat) {
+        if (seat.partyId == null) return List.of(seat);
+        return seats.values().stream().filter(other -> seat.partyId.equals(other.partyId)).toList();
     }
     private boolean occupied(int side, String lane) {
         return seats.values().stream().anyMatch(s -> s.side == side && s.lane.equals(lane));
@@ -77,10 +177,13 @@ final class MatchDraft {
         if (!value.equals("0") && !value.equals("1")) return "阵营无效";
         int side = Integer.parseInt(value);
         if (seat.side == side) return "";
-        if (count(side) >= 5) {
-            Seat other = seats.values().stream().filter(s -> s.side == side)
+        List<Seat> moving = teammates(seat);
+        if (humans(side) + moving.size() > LANES.size()) {
+            if (moving.size() > 1) return "对方阵营没有足够空位，不能拆分队伍";
+            Seat other = seats.values().stream().filter(s -> !s.bot && s.side == side && teammates(s).size() == 1)
                     .min(Comparator.<Seat>comparingInt(s -> s.lane.equals(seat.lane) ? 0 : s.lane.equals("auto") ? 1 : 2)
-                            .thenComparingInt(s -> s.ready ? 1 : 0)).orElseThrow();
+                            .thenComparingInt(s -> s.ready ? 1 : 0)).orElse(null);
+            if (other == null) return "对方阵营已满，不能拆分队伍";
             other.side = seat.side;
             seat.side = side;
             if (!other.lane.equals(seat.lane)) {
@@ -92,12 +195,15 @@ final class MatchDraft {
             other.ready = seat.ready = false;
             return "";
         }
-        if (occupied(side, seat.lane)) seat.lane = "auto";
-        seat.side = side;
-        seat.ready = false;
+        for (Seat member : moving) {
+            if (occupied(side, member.lane)) member.lane = "auto";
+            member.side = side;
+            member.ready = false;
+        }
         return "";
     }
     void reset() {
+        seats.values().removeIf(s -> s.bot);
         order.clear();
         index = 0;
         for (Seat seat : seats.values()) {
@@ -108,11 +214,12 @@ final class MatchDraft {
         }
     }
     boolean begin() {
-        if (heroes().size() < seats.size()) return false;
+        if (heroes().size() < (bots ? 10 : seats.size())) return false;
         for (Seat seat : seats.values()) {
             if (seat.lane.equals("auto"))
                 seat.lane = LANES.stream().filter(l -> !occupied(seat.side, l)).findFirst().orElseThrow();
         }
+        if (bots) for (var bot : fillBots()) seats.put(bot.id, bot);
         order.clear();
         index = 0;
         var pending = new ArrayList<>(seats.values());
@@ -124,6 +231,8 @@ final class MatchDraft {
                 pending.remove(next);
             }
         }
+        // Preserve the normal draft order among humans. Fill the remaining picks only after them.
+        if (bots) order.sort(Comparator.comparing(s -> s.bot));
         return true;
     }
     private static List<String> heroes() {
@@ -152,6 +261,7 @@ final class MatchDraft {
     String pick(Seat seat, String id) {
         if (seat != current()) return "还未轮到你选择";
         if (!available(id)) return "英雄已被禁用或锁定";
+        if (!seat.ownsPick(id)) return "该英雄尚未解锁，且不在本周免费阵容中";
         seat.hero = id;
         index++;
         return "";
@@ -159,7 +269,9 @@ final class MatchDraft {
     boolean autoPick() {
         Seat seat = current();
         if (seat == null) return true;
-        String hero = heroes().stream().filter(this::available).min(Comparator.comparingInt(id -> {
+        var candidates = new ArrayList<>(heroes());
+        if (seat.bot) Collections.shuffle(candidates);
+        String hero = candidates.stream().filter(seat::ownsPick).filter(this::available).min(Comparator.comparingInt(id -> {
             int priority = HeroRoles.lanes(id).indexOf(seat.lane);
             return priority >= 0 ? priority : 10;
         })).orElse("");
@@ -173,6 +285,14 @@ final class MatchDraft {
             boolean hidden = banning && self.side != seat.side;
             people.add(seat.json(hidden));
             if (!hidden && !seat.ban.isEmpty()) bans.add(seat.ban);
+        }
+        if (bots && phase.equals("lobby")) {
+            for (var bot : fillBots()) people.add(bot.json(false));
+        }
+        if (!self.bot && (banning || phase.equals("pick"))) {
+            var unlocked = new JsonArray();
+            self.unlocked.forEach(unlocked::add);
+            view.add("unlocked", unlocked);
         }
         view.add("players", people);
         view.add("bans", bans);

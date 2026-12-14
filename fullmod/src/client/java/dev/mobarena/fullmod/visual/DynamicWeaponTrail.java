@@ -143,8 +143,10 @@ public final class DynamicWeaponTrail {
                 continue;
             }
             if (geometry.quads.size() >= geometry.limit) break;
+            SkinEffects.source(actor);
             emitRibbon(geometry, buf.samples, nowNanos);
         }
+        SkinEffects.clear();
     }
 
     private static void emitRibbon(GpuSkillFx.Geometry g, ArrayDeque<Sample> queue, long nowNanos) {

@@ -644,7 +644,7 @@ public final class ArenaFields {
         ServerPlayer caster = scene.caster;
         if (scene.generation != ArenaCatalog.snapshot() || caster.isRemoved() || !caster.isAlive()
                 || caster.hasDisconnected() || caster.level() != scene.world
-                || scene.world.getServer().getPlayerList().getPlayer(scene.owner) != caster
+                || MatchRooms.actor(scene.world.getServer(), scene.owner) != caster
                 || !scene.hero.equals(ArenaServer.heroId(caster))) return;
         var live = scene.cells.stream().filter(pos -> {
             Cell cell = CELLS.get(key(scene.world, pos));
@@ -724,7 +724,8 @@ public final class ArenaFields {
         if (first == null || first.owner.equals(owner.getUUID()) || !owner.level().getBlockState(first.pos).is(first.placed.getBlock())) return null;
         // Stray W glacier wall (BARRIER collision cells) is unbreakable.
         if (first.placed.is(net.minecraft.world.level.block.Blocks.BARRIER)) return null;
-        var other = owner.level().getServer().getPlayerList().getPlayer(first.owner); if (other != null && owner.isAlliedTo(other)) return null;
+        var other = MatchRooms.actor(owner.level().getServer(), first.owner);
+        if (other != null && owner.isAlliedTo(other)) return null;
         restore(c -> c.wall == first.wall); return Vec3.atCenterOf(first.pos);
     }
     private static void restore(java.util.function.Predicate<Cell> predicate) {

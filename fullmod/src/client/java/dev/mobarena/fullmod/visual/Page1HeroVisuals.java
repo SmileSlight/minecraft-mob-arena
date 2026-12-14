@@ -63,6 +63,7 @@ public final class Page1HeroVisuals {
                     || !dev.mobarena.fullmod.client.CombatVisibility.entity(client, living)) continue;
             Vec3 pos = living.getPosition(partial);
             if (pos.distanceToSqr(g.eye) > 48 * 48 || g.quads.size() >= g.limit) continue;
+            SkinEffects.source(living);
             if (hero.equals("drowned")) {
                 Long shoreUntil = DROWNED_SHORE_DOME_UNTIL.get(living.getId());
                 if (shoreUntil != null && nowNanos < shoreUntil) {
@@ -123,6 +124,7 @@ public final class Page1HeroVisuals {
                 drawMutantFrenzyBody(g, pos, ageTicks, frenzy);
             }
         }
+        SkinEffects.clear();
     }
 
     /** Exclusive body-mounted VFX for Mutant Zombie 巨躯狂化 0 / 1 / 2 stacks! */
@@ -969,12 +971,12 @@ public final class Page1HeroVisuals {
             double h = victim.getBbHeight();
             Vec3 chest = vPos.add(0, h * 0.56, 0);
             Vec3 feet = vPos.add(0, 0.06, 0);
+            Entity caster = fx.casterId() >= 0 ? GpuSkillFx.visibleActor(fx.casterId()) : null;
+            SkinEffects.source(caster);
 
             switch (fx.hero() + ":" + fx.skill()) {
                 case "drowned:tines" -> { // Ref Fig 3-3 Q-3: Twin glowing cyan water-chains from Drowned + swirling water wraps & splash on enemy!
-                    Entity caster = fx.casterId() >= 0 ? world.getEntity(fx.casterId()) : null;
-                    if (caster instanceof net.minecraft.world.entity.LivingEntity owner && caster.distanceToSqr(victim) < 16 * 16
-                            && dev.mobarena.fullmod.client.CombatVisibility.entity(client, owner)) {
+                    if (caster instanceof net.minecraft.world.entity.LivingEntity && caster.distanceToSqr(victim) < 16 * 16) {
                         Vec3 hand = java.util.Objects.requireNonNullElse(
                                 dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
                                         caster.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial),
@@ -1023,6 +1025,7 @@ public final class Page1HeroVisuals {
                         bolt(g, p0, p1, 4, 0.16, 0.048, b == 0 ? 0x9B5CFF : 0x1CE8FF, 0xFFFFFF, a * 0.96, ageTicks * 1.9 + b * 2.3);
                     }
                     // Overhead swirling cyan storm-slow vortex mark (Ref Fig 3-4 R-3)
+                    SkinEffects.clear();
                     Vec3 headMark = vPos.add(0, h + 0.55, 0);
                     g.ring(headMark, UP, 0.24, 0.048, tint(0x1CE8FF, a * 0.95), 14);
                     g.ring(headMark.add(0, 0.02, 0), UP, 0.13, 0.036, tint(0xE6FFFF, a * 0.95), 12);
@@ -1035,6 +1038,7 @@ public final class Page1HeroVisuals {
                         crystal(g, feet.add(Math.cos(ang) * 0.48, 0.10 + lift, Math.sin(ang) * 0.48),
                                 0.068, 0.10, 0x8CFF4A, a * (0.90 - 0.55 * (lift / 0.95)), 2);
                     }
+                    SkinEffects.clear();
                     Vec3 shieldAt = vPos.add(0, h + 0.58, 0);
                     Vec3 camSide = rightOf(g.eye.subtract(shieldAt));
                     g.line(shieldAt.subtract(camSide.scale(0.20)).add(0, 0.20, 0), shieldAt.add(camSide.scale(0.20)).add(0, 0.20, 0), 0.042, tint(0xFF3838, a * 0.96));

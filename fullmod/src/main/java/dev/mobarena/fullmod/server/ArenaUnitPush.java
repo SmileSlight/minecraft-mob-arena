@@ -47,7 +47,11 @@ public final class ArenaUnitPush {
     }
 
     static void tick(MinecraftServer server) {
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+        // Both ends of a pair must participate in the entity-id ordering below. Match bots
+        // are tracked by their world and do not have a login in the server's PlayerList.
+        for (var level : server.getAllLevels()) for (ServerPlayer player : level.players()) {
+            if (player.isRemoved() || player.hasDisconnected() || player.level() != level
+                    || MatchRooms.actor(server, player.getUUID()) != player) continue;
             CombatRadii profile = ArenaRadii.configured(player);
             if (profile == null || !player.isAlive() || player.isSpectator()) continue;
             ArenaCombatLayers.surface(player);

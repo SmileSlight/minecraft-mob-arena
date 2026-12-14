@@ -20,6 +20,8 @@ public final class MobaCamera {
     private static KeyMapping toggleKey;
     private static CameraType previousView;
     private static boolean mouseReleased;
+    private static boolean watching, temporaryView;
+    private static float observerYaw;
     private static Vec3 pan = Vec3.ZERO;
     private static long frameTime;
     private static float renderedYaw = Float.NaN;
@@ -44,22 +46,41 @@ public final class MobaCamera {
     }
 
     public static boolean active() { return previousView != null; }
+    public static boolean observing() {
+        var client = Minecraft.getInstance();
+        return MatchClient.playing() && client.level != null && client.player != null
+                && (client.player.isSpectator() || !SkeletonClient.active() && ClientRoster.number(MatchClient.state(), "respawn", 0) > 0);
+    }
     public static float pitch() { return CameraSettings.pitch; }
     public static float fov() { return CameraSettings.fov; }
     public static float distance() { return zoomDistance; }
-    public static float yaw() { return CombatPreferences.rightSideCamera() ? -90 : 90; }
+    static int viewAngle() { return (int)ClientRoster.number(MatchClient.state(), "viewAngle", 0); }
+    public static float yaw() {
+        if (watching) return observerYaw;
+        // MatchMap and the minimap use +X east, -Z north. Minecraft yaw 180 looks north.
+        if (MatchClient.playing()) return switch (viewAngle()) {
+            case 1 -> 90;
+            case 2 -> -90;
+            default -> 180;
+        };
+        return CombatPreferences.rightSideCamera() ? -90 : 90;
+    }
 
     public static boolean scrollZoom(long window, double vertical) {
         var client = Minecraft.getInstance();
-        if (!active() || window != client.getWindow().handle() || !available(client) || CombatPreferences.cameraUnlocked()
-                || client.screen != null || client.getOverlay() != null || !client.isWindowActive()
-                || !Double.isFinite(vertical) || vertical == 0 || !SkeletonClient.ctrl()) return false;
+        if (window != client.getWindow().handle() || client.screen != null || client.getOverlay() != null
+                || !client.isWindowActive()) return false;
+        // Never let the vanilla spectator menu take the wheel or change flight speed.
+        boolean observe = observing();
+        if (!active() || !observe && (!available(client) || CombatPreferences.cameraUnlocked())
+                || !Double.isFinite(vertical) || vertical == 0 || !SkeletonClient.ctrl()) return observe;
         zoomTarget = (float)Math.clamp(zoomTarget * Math.pow(.88, Math.clamp(vertical, -8, 8)),
                 CameraSettings.MIN_DISTANCE, CameraSettings.MAX_DISTANCE);
         return true;
     }
 
     public static void toggle(Minecraft client) {
+        if (observing()) return;
         if (active()) {
             if (CombatPreferences.leagueControls()) return;
             reset(client);
@@ -79,6 +100,26 @@ public final class MobaCamera {
     }
 
     static void tick(Minecraft client) {
+        if (observing()) {
+            if (!watching) {
+                temporaryView = !active();
+                observerYaw = active() && Float.isFinite(renderedYaw) ? renderedYaw : yaw();
+                watching = true;
+                if (temporaryView) previousView = client.options.getCameraType();
+                resetTracking(client);
+                SkeletonClient.enterObservation(client);
+            }
+            while (toggleKey.consumeClick()) { /* Ignore camera toggles until respawn. */ }
+            setView(client, CameraType.THIRD_PERSON_BACK);
+            syncCursor(client);
+            return;
+        }
+        if (watching) {
+            watching = false;
+            resetTracking(client);
+            if (temporaryView) reset(client);
+            temporaryView = false;
+        }
         if (active() && !available(client)) reset(client);
         // F5 hands control back to the vanilla perspective selected by the player.
         if (active() && client.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
@@ -93,7 +134,17 @@ public final class MobaCamera {
         }
     }
 
+    private static void resetTracking(Minecraft client) {
+        MatchObservation.clear();
+        pan = Vec3.ZERO;
+        frameTime = 0;
+        worldTarget = null;
+        resetFacing(client.player);
+    }
+
     static void reset(Minecraft client) {
+        watching = temporaryView = false;
+        MatchObservation.clear();
         if (!active()) return;
         CameraType restore = previousView;
         previousView = null;
@@ -233,6 +284,7 @@ public final class MobaCamera {
         double elapsed = frameTime == 0 ? 0 : Math.clamp((now - frameTime) / 1_000_000_000.0, 0, .05);
         frameTime = now;
         zoomDistance += (zoomTarget - zoomDistance) * (float)(-Math.expm1(-16 * elapsed));
+        if (watching && observing()) return MatchObservation.pivot(client, partialTick, elapsed, yaw);
         if (!CombatPreferences.cameraUnlocked()) pan = Vec3.ZERO;
         else if (client.screen == null && client.getOverlay() == null && client.isWindowActive() && !CombatPanels.pointerOverPanel()) {
             double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();

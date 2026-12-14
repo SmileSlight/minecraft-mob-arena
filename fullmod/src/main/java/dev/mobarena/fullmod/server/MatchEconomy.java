@@ -175,10 +175,11 @@ final class MatchEconomy {
         if (player.isAlive()) ArenaServer.attributes(player, false);
     }
 
-    private boolean atShop(ServerPlayer player) {
+    boolean atShop(ServerPlayer player) {
         int side = room.side(player);
-        return side >= 0 && side <= 1 && room.active() && player.isAlive() && !player.isSpectator()
-                && player.level() == room.level()
+        if (side < 0 || side > 1 || !room.active() || player.level() != room.level()) return false;
+        // A downed participant is a temporary spectator. Their new stats are applied by revive().
+        return MatchParticipant.waiting(player) || player.isAlive() && !player.isSpectator()
                 && player.position().distanceToSqr(room.map().fountain(side)) <= SHOP_RANGE * SHOP_RANGE;
     }
 
@@ -436,15 +437,20 @@ final class MatchEconomy {
         burst(target, ParticleTypes.HEART);
     }
 
-    private boolean blink(ServerPlayer player, Vec3 direction) {
-        if (!ArenaStatuses.canDash(player) || ServerMotion.active(player)) return false;
-        var destination = ServerMotion.wallBlinkDestination(player, direction, 5, guess -> {
+    /** Read-only preflight. The actual summoner cast always resolves the landing again. */
+    Vec3 blinkDestination(ServerPlayer player, Vec3 direction) {
+        if (!ArenaStatuses.canDash(player) || ServerMotion.active(player)) return null;
+        return ServerMotion.wallBlinkDestination(player, direction, 5, guess -> {
             if (!room.map().inside(guess) || guess.subtract(player.position()).horizontalDistanceSqr() > 25.001
                     || !player.level().hasChunkAt(BlockPos.containing(guess))) return null;
             var hit = ArenaFields.clip(player, guess.add(0, 1.1, 0), guess.add(0, -2.1, 0));
             if (hit.getType() == HitResult.Type.MISS || hit.getDirection() != Direction.UP) return null;
             return hit.getLocation().add(0, .001, 0);
         });
+    }
+
+    private boolean blink(ServerPlayer player, Vec3 direction) {
+        var destination = blinkDestination(player, direction);
         if (destination == null || !ServerMotion.commitWallBlink(player, destination, ArenaServer.inputSequence(player))) return false;
         burst(player, ParticleTypes.REVERSE_PORTAL);
         return true;

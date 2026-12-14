@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.HeroAppearance;
+import dev.mobarena.fullmod.client.HeroSkins;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.client.Minecraft;
@@ -59,7 +60,7 @@ public final class HeroVfxParticles {
     }
 
     private static DustParticleOptions dust(int rgb, float scale) {
-        return new DustParticleOptions(rgb & 0xFFFFFF, scale);
+        return new DustParticleOptions(SkinEffects.tint(rgb) & 0xFFFFFF, scale);
     }
 
     /** Restrained on-body family particles for active debuffs/statuses, replacing oversized ground rings. */
@@ -144,7 +145,8 @@ public final class HeroVfxParticles {
                                 pos.z + (rng.nextDouble() - 0.5) * 0.55, 0, 0.04, 0);
                     }
                     if (moving || rng.nextInt(3) == 0) {
-                        level.addParticle(dust(rng.nextBoolean() ? 0xFF6E1A : 0xFFD84A, 1.05f),
+                        int ember = HeroSkins.effect(living.getId(), rng.nextBoolean() ? 0xFF6E1A : 0xFFD84A);
+                        level.addParticle(dust(ember, 1.05f),
                                 pos.x + (rng.nextDouble() - 0.5) * 0.75, pos.y + 0.3 + rng.nextDouble() * 1.1,
                                 pos.z + (rng.nextDouble() - 0.5) * 0.75, 0, 0.03, 0);
                     }
@@ -169,7 +171,7 @@ public final class HeroVfxParticles {
                         pos.x + (rng.nextDouble() - 0.5) * 0.8, pos.y + 0.9 + rng.nextDouble() * 0.9,
                         pos.z + (rng.nextDouble() - 0.5) * 0.8, 0, -0.015, 0);
             } else if (hero.equals("phantom") && tick % 5 == 0) {
-                level.addParticle(dust(0x4A62C8, 0.95f),
+                level.addParticle(dust(HeroSkins.effect(living.getId(), 0x4A62C8), 0.95f),
                         pos.x + (rng.nextDouble() - 0.5) * 0.9, pos.y + 0.5 + rng.nextDouble() * 0.6,
                         pos.z + (rng.nextDouble() - 0.5) * 0.9, 0, -0.01, 0);
             }

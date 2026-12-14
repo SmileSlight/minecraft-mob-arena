@@ -298,6 +298,7 @@ public final class NativeSkillScenes {
                 && !(delayed && phase == Wire.CUE_CAST)) {
             HeroVfxParticles.emitSkill(hero, skill, particleArea, phase, at, heading, false);
         }
+        if (stage.equals("warning")) SkinEffects.clear();
         emit(scene, stage, key, actorId, at, heading);
     }
 
@@ -757,6 +758,8 @@ public final class NativeSkillScenes {
             double age = (now - value.start) / 50_000_000.0;
             double progress = (double)(now - value.updated) / duration;
             float alpha = (float)Math.min(1, (1 - progress) * (visual ? 3 : 5));
+            // Shared status colors identify a mechanic. Their owner may be the victim.
+            SkinEffects.source(visual || kind.startsWith("shield_style:") ? actor : null);
             if (kind.equals(BeeStingVisuals.WARD) && actor instanceof LivingEntity living) {
                 BeeStingVisuals.shield(out,living,actor.getPosition(partial),now,alpha);
                 rendered++;
@@ -839,6 +842,7 @@ public final class NativeSkillScenes {
                     actor == null ? -1 : actor.getId(), false, -1, partial);
             rendered++;
         }
+        SkinEffects.clear();
         Page4HeroVisuals.renderWristShackles(out, partial);
     }
 

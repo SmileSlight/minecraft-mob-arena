@@ -104,6 +104,16 @@ public final class ClientDecoys {
         return null;
     }
 
+    /** Read from the visible player's wardrobe without persisting a second unlock on the summon. */
+    static String decoySkin(int entityId) {
+        if (world != null) for (Entry entry : ENTRIES.values()) {
+            if (entry.lease.entity() != entityId || entry.expired()) continue;
+            var owner = world.getPlayerByUUID(entry.lease.appearance().profile().id());
+            if (owner != null) return HeroSkins.skin(owner.getId());
+        }
+        return HeroSkins.skin(entityId);
+    }
+
     /** Returns true if {@code entityId} is an active decoy owned by {@code viewer} or an ally of {@code viewer}. */
     public static boolean isAlliedDecoy(net.minecraft.world.entity.player.Player viewer, int entityId) {
         if (viewer == null || world == null || ENTRIES.isEmpty()) return false;

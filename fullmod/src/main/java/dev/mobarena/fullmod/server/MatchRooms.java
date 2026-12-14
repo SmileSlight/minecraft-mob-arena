@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.server;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.match.MatchPackets;
 import java.util.HashMap;
@@ -78,6 +79,14 @@ final class MatchRooms {
                             return 1;
                         }))
                         .then(Commands.literal("list").executes(c -> list(c.getSource())))
+                        .then(Commands.literal("bots").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                                .then(Commands.argument("id", IntegerArgumentType.integer(1))
+                                        .then(Commands.argument("mode", StringArgumentType.word())
+                                                .suggests((c, b) -> {
+                                                    for (String key : List.of("off", "easy", "normal", "hard")) b.suggest(key);
+                                                    return b.buildFuture();
+                                                }).executes(c -> configureBots(c.getSource(), IntegerArgumentType.getInteger(c, "id"),
+                                                        StringArgumentType.getString(c, "mode"))))))
                         .then(Commands.literal("create").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                                 .executes(c -> c.getSource().getEntity() instanceof ServerPlayer p
                                         ? command(p, "create", "") : create(c.getSource().getServer(), null, c.getSource())))
@@ -101,7 +110,7 @@ final class MatchRooms {
                                 .then(Commands.argument("id", IntegerArgumentType.integer(1)).executes(c -> {
                                     var room = ROOMS.get(IntegerArgumentType.getInteger(c, "id"));
                                     if (room == null) return 0;
-                                    if (room.players().isEmpty()) room.close();
+                                    if (room.humans().isEmpty()) room.close();
                                     else room.finish(-1);
                                     c.getSource().sendSuccess(() -> Component.literal("已结束房间  #" + room.id()), false);
                                     return 1;
@@ -111,6 +120,32 @@ final class MatchRooms {
     private static int command(ServerPlayer p, String action, String value) {
         handle(p, action, value);
         return 1;
+    }
+
+    private static int configureBots(CommandSourceStack source, int id, String mode) {
+        MatchRoom room = ROOMS.get(id);
+        if (room == null) {
+            source.sendFailure(Component.literal("该房间不存在"));
+            return 0;
+        }
+        String error = mode.equals("off") ? room.configure("bots", "off") : room.configure("difficulty", mode);
+        if (error.isEmpty() && !mode.equals("off")) error = room.configure("bots", "on");
+        if (!error.isEmpty()) {
+            source.sendFailure(Component.literal(error));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(room.summary()), false);
+        return 1;
+    }
+
+    static ServerPlayer actor(MinecraftServer server, UUID id) {
+        var real = server.getPlayerList().getPlayer(id);
+        if (real != null) return real;
+        for (var room : ROOMS.values()) {
+            var bot = room.bot(id);
+            if (bot != null && !bot.isRemoved()) return bot;
+        }
+        return null;
     }
 
     private static int list(CommandSourceStack source) {
@@ -151,7 +186,7 @@ final class MatchRooms {
     }
 
     private static void giveTicket(ServerPlayer p) {
-        if (MatchParticipant.saved(p) || p.getInventory().contains(MatchRooms::ticket)) return;
+        if (MatchParticipant.saved(p) || HubProfile.saved(p) || p.getInventory().contains(MatchRooms::ticket)) return;
         if (p.getInventory().getFreeSlot() < 0) {
             p.sendSystemMessage(Component.literal("背包已满，输入 /moba 即可查看房间"));
             return;
@@ -170,8 +205,9 @@ final class MatchRooms {
         return null;
     }
 
-    static void start() {
+    static void start(MinecraftServer server) {
         stopping = false;
+        HubServer.start(server);
         clock = 0;
         carry = 0;
         firstSlot = 0;
@@ -180,15 +216,13 @@ final class MatchRooms {
     static boolean joined(ServerPlayer p) {
         MatchRoom room = room(p);
         if (room != null && room.reconnect(p)) return true;
-        if (MatchParticipant.saved(p)) {
-            MatchParticipant.restore(p);
-            return true;
-        }
-        return false;
+        boolean restored = MatchParticipant.saved(p);
+        if (restored) MatchParticipant.restore(p);
+        return HubServer.joined(p) || restored;
     }
 
     static void welcome(ServerPlayer p) {
-        if (!ArenaServer.active(p) && !MatchParticipant.saved(p)
+        if (!HubProfile.saved(p) && !ArenaServer.active(p) && !MatchParticipant.saved(p)
                 && ServerPlayNetworking.canSend(p, MatchPackets.View.TYPE)) giveTicket(p);
     }
 
@@ -199,6 +233,7 @@ final class MatchRooms {
         RATE.remove(player.getUUID());
         var room = room(player);
         if (room != null) room.leave(player, true);
+        HubServer.disconnect(player);
     }
 
     private static void handle(ServerPlayer p, String action, String value) {
@@ -207,6 +242,7 @@ final class MatchRooms {
             p.sendSystemMessage(Component.literal("请更新 MobArena 双端模组至 0.11.0 或以上以使用对战房间"));
             return;
         }
+        if (HubServer.handle(p, action, value)) return;
         var current = room(p);
         if (current != null) {
             if (action.equals("leave")) {
@@ -215,7 +251,7 @@ final class MatchRooms {
             } else {
                 String result = current.act(p, action, value);
                 if (!current.closed() && current.contains(p.getUUID()))
-                    send(p, current.view(p, result));
+                    sendView(p, current, result, action.equals("open"));
             }
             return;
         }
@@ -229,6 +265,7 @@ final class MatchRooms {
             }
             case "create" -> {
                 if (!HeroKit.op(p)) { browse(p, "只有管理员可以创建房间"); return; }
+                if (HubSocial.party(p).getFirst() != p) { browse(p, "请由队长创建房间"); return; }
                 if (!p.isAlive() || p.isSpectator() || MatchParticipant.saved(p)) {
                     browse(p, "请先回到可操作的角色");
                     return;
@@ -244,14 +281,28 @@ final class MatchRooms {
 
     private static void join(ServerPlayer p, MatchRoom room) {
         if (room == null || room.closed()) { browse(p, "该房间已关闭"); return; }
-        String error = room.join(p);
+        var party = HubSocial.party(p);
+        if (party.isEmpty() || party.getFirst() != p) { browse(p, "请由队长带队加入"); return; }
+        String error = room.join(party);
         if (!error.isEmpty()) { browse(p, error); return; }
-        BROWSING.remove(p.getUUID());
-        send(p, room.view(p, ""));
+        for (var member : party) {
+            HubServer.joiningRoom(member);
+            unbrowse(member);
+            sendView(member, room, "", true);
+        }
+    }
+
+    static void unbrowse(ServerPlayer p) { BROWSING.remove(p.getUUID()); }
+
+    static void sendView(ServerPlayer p, MatchRoom room, String message, boolean open) {
+        var view = room.view(p, message);
+        if (open) view.addProperty("open", true);
+        send(p, view);
     }
 
     static void browse(ServerPlayer p, String message) {
         if (stopping || p.hasDisconnected()) return;
+        HubServer.unwatch(p);
         BROWSING.add(p.getUUID());
         JsonObject view = browser(p, message);
         view.addProperty("open", true);
@@ -264,6 +315,9 @@ final class MatchRooms {
         view.addProperty("self", p.getUUID().toString());
         view.addProperty("message", message);
         view.addProperty("phase", "browser");
+        var party = HubSocial.party(p);
+        view.addProperty("partySize", party.size());
+        view.addProperty("partyLeader", !party.isEmpty() && party.getFirst() == p);
         var rooms = new JsonArray();
         for (var room : ROOMS.values()) if (!room.closed()) rooms.add(room.listing());
         view.add("rooms", rooms);
@@ -280,6 +334,7 @@ final class MatchRooms {
         if (carry < EngineClock.targetTps()) return;
         carry -= EngineClock.targetTps();
         clock++;
+        HubServer.tick(server, clock);
         if (clock % 20 == 0) RATE.clear();
         for (var room : List.copyOf(ROOMS.values())) {
             try {
@@ -305,6 +360,7 @@ final class MatchRooms {
     static void stop() {
         stopping = true;
         for (var room : ROOMS.values()) room.close();
+        HubServer.stop();
         ROOMS.clear();
         BROWSING.clear();
         RATE.clear();
@@ -330,6 +386,7 @@ final class MatchRooms {
     }
 
     static boolean allowDamage(LivingEntity target, DamageSource source) {
+        if (!HubServer.allowDamage(target, source)) return false;
         if (ROOMS.isEmpty()) return true;
         var room = arena(target);
         if (target instanceof ServerPlayer p && MatchParticipant.waiting(p)) return false;

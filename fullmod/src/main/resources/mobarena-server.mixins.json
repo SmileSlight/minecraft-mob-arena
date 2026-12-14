@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.mobarena.fullmod.server.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["MatchTrackingMixin", "MatchWaypointMixin", "MatchTerrainMixin", "MatchSpawnMixin",
+  "mixins": ["MatchTrackingMixin", "MatchBotPairingMixin", "MatchWaypointMixin", "MatchTerrainMixin", "MatchSpawnMixin",
     "KitSlotsMixin", "KitActionMixin", "AttributeLimits", "NativeDamageMixin", "PlayerNativeDamageMixin", "ControlPacketsMixin", "HeroPickupMixin", "SummonEndermanMixin", "SummonRavagerMixin", "SummonConversionMixin", "UnitPushMixin", "MobDeathLootMixin", "FriendlyInvisibilityMixin", "StealthTargetingMixin", "StealthMobTargetMixin", "CombatKnockbackMixin", "WallPassThroughMixin", "ServerLevelWorldShellMixin", "LivingEntityPhysics60HzMixin", "ServerMoveValidation60HzMixin", "ServerPlayerTick60HzMixin"],
   "injectors": {"defaultRequire": 1}
 }

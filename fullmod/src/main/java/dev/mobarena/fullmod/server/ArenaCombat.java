@@ -158,6 +158,7 @@ public final class ArenaCombat {
         }
         draw(now, direction, target);
     }
+    boolean windingBasic() { return releaseAt >= 0; }
     void stop() { held = false; repeatTarget = null; skills.cancelBufferedBasic(false); cancelDraw(); }
     void pauseForSkill() { held = false; skills.cancelBufferedBasic(false); cancelDraw(); }
     void releaseHold() { held = false; skills.cancelBufferedBasic(true); }

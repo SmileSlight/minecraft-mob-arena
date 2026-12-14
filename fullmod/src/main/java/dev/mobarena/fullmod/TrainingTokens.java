@@ -30,6 +30,18 @@ public enum TrainingTokens {
         return model.contains(":") ? Identifier.parse(model) : Identifier.fromNamespaceAndPath("mobarena", model);
     }
 
+    /** Client presentation only. The server checks the player's saved training session. */
+    public static void markCourtExit(ItemStack exit) {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("mobarena_court_exit", true);
+        exit.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
+    public static boolean courtExit(ItemStack item) {
+        var data = item.get(DataComponents.CUSTOM_DATA);
+        return data != null && data.copyTag().getBooleanOr("mobarena_court_exit", false);
+    }
+
     public void mark(ItemStack stack) {
         if (this != RESOURCE) return;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);

@@ -816,8 +816,10 @@ final class SkillEnvironmentFx {
                 float u = Math.clamp((float) (now - p.startNanos) / Math.max(1f, (float) (p.windupUntilNanos - p.startNanos)), 0f, 1f);
                 expand = 1f - (1f - u) * (1f - u);
             }
+            SkinEffects.detached(now < p.windupUntilNanos ? -1 : p.actor);
             renderPatch(g, p, ageSec, intro, alpha, expand);
         }
+        SkinEffects.clear();
     }
 
     private static void updateFollowPatch(ClientLevel level, Patch p, Vec3 livePos) {

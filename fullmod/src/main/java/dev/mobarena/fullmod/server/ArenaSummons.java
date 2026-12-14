@@ -98,7 +98,7 @@ public final class ArenaSummons implements AutoCloseable {
         }
         boolean currentOwner() {
             return owner.isAlive() && !owner.isRemoved() && !owner.hasDisconnected()
-                    && owner.level().getServer().getPlayerList().getPlayer(owner.getUUID()) == owner
+                    && MatchRooms.actor(owner.level().getServer(), owner.getUUID()) == owner
                     && owner.level() == entity.level() && hero.equals(ArenaServer.heroId(owner));
         }
         boolean valid(long now) {

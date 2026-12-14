@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import dev.mobarena.fullmod.server.ArenaServer;
+import dev.mobarena.fullmod.server.HubItems;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +30,6 @@ abstract class HeroPickupMixin {
         if (entity instanceof ItemEntity drop) stack = drop.getItem();
         else if (entity instanceof AbstractArrow arrow) stack = arrow.getPickupItemStackOrigin();
         else return true;
-        return stack.is(mobarena$heroPickups) || !ArenaServer.active(recipient);
+        return !HubItems.locked(recipient) && (stack.is(mobarena$heroPickups) || !ArenaServer.active(recipient));
     }
 }

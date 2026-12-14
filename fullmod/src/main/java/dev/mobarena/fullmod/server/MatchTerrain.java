@@ -7,13 +7,17 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -56,9 +60,16 @@ public final class MatchTerrain implements AutoCloseable {
     static void register() {
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
                 !(level instanceof ServerLevel server) || !protectedAt(server, pos));
+        // Empty buckets raycast from the use-item packet rather than a use-on-block interaction.
+        UseItemCallback.EVENT.register((player, level, hand) ->
+                level instanceof ServerLevel server && player.getItemInHand(hand).getItem() instanceof BucketItem
+                        && HubBuilder.protectedAt(server, player.blockPosition())
+                        ? InteractionResult.FAIL : InteractionResult.PASS);
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (level instanceof ServerLevel server) {
                 var item = player.getItemInHand(hand).getItem();
+                if ((item instanceof AxeItem || item instanceof HoeItem || item instanceof ShovelItem)
+                        && HubBuilder.protectedAt(server, hit.getBlockPos())) return InteractionResult.FAIL;
                 if (!(item instanceof BlockItem || item instanceof BucketItem || item instanceof SpawnEggItem
                         || item == Items.FLINT_AND_STEEL || item == Items.FIRE_CHARGE || item == Items.BONE_MEAL
                         || item == Items.END_CRYSTAL || item == Items.ARMOR_STAND)) return InteractionResult.PASS;
@@ -73,6 +84,7 @@ public final class MatchTerrain implements AutoCloseable {
 
     /** Only the reserved airspace is protected. The world below the elevated lane keeps simulating. */
     public static boolean protectedAt(ServerLevel world, BlockPos pos) {
+        if (HubBuilder.protectedAt(world, pos)) return true;
         for (var terrain : LEASES) {
             if (terrain.level == world && pos.getY() >= terrain.map.groundY() + BasinPalette.MIN
                     && terrain.columnOwned(pos)) return true;
@@ -82,6 +94,7 @@ public final class MatchTerrain implements AutoCloseable {
 
     /** The position passed to tickPrecipitation has a random Y; only the heightmap knows its surface. */
     public static boolean protectsSurface(ServerLevel world, BlockPos pos) {
+        if (HubBuilder.protectsSurface(world, pos)) return true;
         for (var terrain : LEASES) {
             if (terrain.level == world && terrain.columnOwned(pos)) {
                 return world.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ())

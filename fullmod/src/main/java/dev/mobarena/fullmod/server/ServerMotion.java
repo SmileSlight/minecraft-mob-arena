@@ -196,7 +196,7 @@ public final class ServerMotion {
         if (!MotionCurve.finite(direction) || direction.lengthSqr() < .0001 || !Double.isFinite(speed) || speed <= 0) return false;
         long now = player.level().getGameTime();
         var existing = PLANS.get(player.getUUID());
-        if (existing != null && !existing.steering) return false;
+        if (existing != null && (existing.actor != player || !existing.steering)) return false;
         STEER_RENEWALS.put(player.getUUID(), now);
         if (existing != null && now - existing.start < EngineClock.legacyTicksToEngine(MotionCurve.DASH_TICKS)) return true;
         Vec3 from = player.position(), dir = direction.multiply(1, 0, 1).normalize();
@@ -214,6 +214,7 @@ public final class ServerMotion {
 
     public static void stopSteering(ServerPlayer player) {
         var plan = PLANS.get(player.getUUID());
+        if (plan != null && plan.actor != player) return;
         if (plan != null && plan.steering) cancel(player);
         STEER_RENEWALS.remove(player.getUUID());
     }
@@ -311,8 +312,9 @@ public final class ServerMotion {
     public static void tick(MinecraftServer server) {
         for (var plan : List.copyOf(PLANS.values())) {
             var player = plan.actor;
-            if (player.hasDisconnected() || !player.isAlive() || player.isSpectator() || player.isPassenger()
-                    || player.level() != plan.level || server.getPlayerList().getPlayer(player.getUUID()) != player
+            if (PLANS.get(player.getUUID()) != plan) continue;
+            if (player.hasDisconnected() || player.isRemoved() || !player.isAlive() || player.isSpectator() || player.isPassenger()
+                    || player.level() != plan.level || MatchRooms.actor(server, player.getUUID()) != player
                     || plan.steering && STEER_RENEWALS.getOrDefault(player.getUUID(), -1L) < player.level().getGameTime() - EngineClock.scale()) {
                 cancel(player); continue;
             }
@@ -364,7 +366,10 @@ public final class ServerMotion {
     }
     public static void cancel(ServerPlayer player) { cancel(player, true); }
     private static void cancel(ServerPlayer player, boolean notify) {
-        var plan = PLANS.remove(player.getUUID());
+        // A respawn or reused bot seat may already have started another body's motion.
+        var plan = PLANS.get(player.getUUID());
+        if (plan != null && plan.actor != player) return;
+        PLANS.remove(player.getUUID());
         STEER_RENEWALS.remove(player.getUUID());
         if (plan == null) return;
         player.setDeltaMovement(Vec3.ZERO);

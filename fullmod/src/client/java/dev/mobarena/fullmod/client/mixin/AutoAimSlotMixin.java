@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.AutoAimToken;
 import dev.mobarena.fullmod.ControlTokens;
+import dev.mobarena.fullmod.HubToken;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ControlItemActions;
 import dev.mobarena.fullmod.client.SkeletonClient;
@@ -25,12 +26,18 @@ abstract class AutoAimSlotMixin {
         if (client.player == null || slot == null) return;
         Slot actual = slot instanceof CreativeInventorySlotAccess wrapped ? wrapped.mobarena$target() : slot;
         if (actual.container != client.player.getInventory()) return;
-        if (SkeletonClient.model(actual.getItem()).equals("match_ticket")
+        boolean hubToken = HubToken.of(actual.getItem()) != null;
+        if ((hubToken || SkeletonClient.model(actual.getItem()).equals("match_ticket"))
                 && (client.screen instanceof InventoryScreen
                 || client.screen instanceof CreativeModeInventoryScreen creative && creative.isInventoryOpen())
                 && type == ClickType.PICKUP && (button == 0 || button == 1)
                 && client.player.inventoryMenu.getCarried().isEmpty()
                 && ControlItemActions.activate(actual.getItem())) {
+            ci.cancel();
+            return;
+        }
+        if (hubToken || type == ClickType.SWAP && button >= 0 && button < 9
+                && HubToken.of(client.player.getInventory().getItem(button)) != null) {
             ci.cancel();
             return;
         }

@@ -400,7 +400,7 @@ public final class SkeletonClient implements ClientModInitializer {
     private static int chargePress;
 
     public static void send(int action, int slot) {
-        if (!ClientPlayNetworking.canSend(Wire.Input.TYPE)) return;
+        if (MobaCamera.observing() || !ClientPlayNetworking.canSend(Wire.Input.TYPE)) return;
         boolean cannon = action == Wire.PILLAGER_FIRE;
         boolean attack = action == Wire.BASIC_START || action == Wire.BASIC_TAP || cannon;
         boolean manual = action == Wire.CAST_RELEASE_MANUAL;
@@ -526,8 +526,26 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     private static boolean playable(Minecraft client) {
-        return client.player != null && client.player.isAlive() && !client.player.isSpectator()
+        return client.player != null && client.player.isAlive() && !client.player.isSpectator() && !MobaCamera.observing()
                 && client.screen == null && client.getOverlay() == null && client.isWindowActive();
+    }
+
+    static void enterObservation(Minecraft client) {
+        interrupt();
+        lockedBasicTarget = -1;
+        cannonPressHeld = detailedInventoryHeld = false;
+        consumed.clear();
+        for (var key : new KeyMapping[]{client.options.keyAttack, client.options.keyUse,
+                client.options.keyPickItem, client.options.keyJump, client.options.keyTogglePerspective}) {
+            key.setDown(false);
+            while (key.consumeClick()) { /* Discard the press that crossed the death event. */ }
+        }
+        for (var key : client.options.keyHotbarSlots) {
+            key.setDown(false);
+            while (key.consumeClick()) { /* A queued hotbar click opens vanilla spectator teleport. */ }
+        }
+        client.player.setDeltaMovement(Vec3.ZERO);
+        client.player.setSprinting(false);
     }
 
     private static void startHeldAttack() {
@@ -540,7 +558,16 @@ public final class SkeletonClient implements ClientModInitializer {
     public static boolean key(long window, int action, KeyEvent event) {
         var mc = Minecraft.getInstance();
         if (MatchClient.playing() && mc.getWindow().handle() == window && mc.screen == null
-                && mc.getOverlay() == null && MatchHud.key(event.key(), action)) return true;
+                && mc.getOverlay() == null) {
+            boolean observing = MobaCamera.observing();
+            if (observing && MatchObservation.key(event.key(), action)) return true;
+            if (MatchHud.key(event, action)) return true;
+            if (observing) {
+                for (var key : mc.options.keyHotbarSlots) if (key.matches(event)) return true;
+                return mc.options.keyAttack.matches(event) || mc.options.keyUse.matches(event)
+                        || mc.options.keyPickItem.matches(event) || mc.options.keyTogglePerspective.matches(event);
+            }
+        }
         if (event.key() == GLFW.GLFW_KEY_ESCAPE && action == GLFW.GLFW_PRESS
                 && window == Minecraft.getInstance().getWindow().handle()) {
             var prog = ClientStats.currentProgress();
@@ -602,6 +629,13 @@ public final class SkeletonClient implements ClientModInitializer {
 
     public static boolean mouse(long window, MouseButtonInfo event, int action) {
         Minecraft client = Minecraft.getInstance();
+        if (window == client.getWindow().handle() && MatchClient.playing()
+                && MatchHud.recallMouse(event.button(), action)) return true;
+        if (window == client.getWindow().handle() && MobaCamera.observing()
+                && client.screen == null && client.getOverlay() == null) {
+            MatchHud.mouse(guiX(client), guiY(client), event.button(), action);
+            return true;
+        }
         int code = -1000 - event.button();
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             if (action == GLFW.GLFW_RELEASE && cannonPressHeld) {
@@ -693,6 +727,7 @@ public final class SkeletonClient implements ClientModInitializer {
     private static boolean hoverAttack(Minecraft client, boolean manualFallback) {
         if (!ClientPlayNetworking.canSend(Wire.BasicTarget.TYPE) || client.player == null || client.level == null) return false;
         var cursor = MobaCamera.cursorTarget();
+        if (MatchClient.playing()) MatchThreats.click(client, cursor);
         if (!cursor.valid()) return false;
         int entityId = cursor.entity();
         Vec3 aimPt = cursor.point();
@@ -746,6 +781,7 @@ public final class SkeletonClient implements ClientModInitializer {
 
     private static boolean crosshairAttack(Minecraft client, boolean manualFallback) {
         if (!ClientPlayNetworking.canSend(Wire.BasicTarget.TYPE) || client.player == null || client.level == null) return false;
+        if (MatchClient.playing()) MatchThreats.click(client, null);
         var selfFoot = ClientArenaGeometry.actor(client.player);
         double rSelf = selfFoot != null ? selfFoot.hitRadius() : 0.65;
         double reach = Math.max(4.5, attackRange() + rSelf + 2.15);

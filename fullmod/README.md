@@ -1,6 +1,6 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.11.0-alpha.1。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。通过 `/moba` 进入裂晶峡谷大厅。练习场的 `/mobarena` 命令继续单独使用。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.11.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.11.0-alpha.1.mrpack)
+**当前开发包为 0.11.0-alpha.2。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.11.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.11.0-alpha.2.mrpack)
 
 ## 历史版本与早期练习服说明
 

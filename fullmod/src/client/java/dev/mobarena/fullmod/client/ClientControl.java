@@ -36,7 +36,11 @@ public final class ClientControl {
         else if (System.nanoTime() >= until) flags = 0;
     }
 
-    public static int flags() { return System.nanoTime() < until ? flags : 0; }
+    public static int flags() {
+        if (MobaCamera.observing()) return Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK
+                | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION;
+        return System.nanoTime() < until ? flags : 0;
+    }
     public static boolean locksMove() { return (flags() & Wire.CONTROL_MOVE) != 0; }
     public static boolean locksJump() { return (flags() & Wire.CONTROL_JUMP) != 0; }
     public static boolean allowsAttack() { return (flags() & Wire.CONTROL_ATTACK) == 0; }
@@ -60,6 +64,7 @@ public final class ClientControl {
     }
 
     public static Input clamp(Input input) {
+        if (MobaCamera.observing()) return Input.EMPTY;
         boolean move = locksMove() || ClientMotion.driving();
         boolean jump = locksJump() || ClientMotion.driving();
         return !move && !jump ? input : new Input(!move && input.forward(), !move && input.backward(),

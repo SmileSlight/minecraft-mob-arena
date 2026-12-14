@@ -11,6 +11,7 @@ public final class ControlItemActions {
     private ControlItemActions() {}
 
     public static boolean activate(ItemStack stack) {
+        if (HubItemActions.activate(stack, false)) return true;
         var client = Minecraft.getInstance();
         if (client.player == null || !ClientPlayNetworking.canSend(Wire.Input.TYPE)) return false;
         if (SkeletonClient.model(stack).equals("match_ticket")) {

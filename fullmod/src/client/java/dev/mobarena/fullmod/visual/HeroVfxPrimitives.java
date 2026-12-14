@@ -102,8 +102,9 @@ final class HeroVfxPrimitives {
             TRAILS.put(key, ribbon);
         }
         ribbon.width = Math.clamp(width, 0.03, 0.9);
-        ribbon.coreRgb = coreRgb;
-        ribbon.outerRgb = outerRgb;
+        // This ribbon is replayed in a shared pass after the caster may have left sight.
+        ribbon.coreRgb = SkinEffects.tint(coreRgb);
+        ribbon.outerRgb = SkinEffects.tint(outerRgb);
         ribbon.alpha = Math.clamp(alpha, 0.05, 1.0);
         ribbon.lifetimeSec = Math.clamp(lifetimeSec, 0.25, 0.65);
         ribbon.lastTouched = now;

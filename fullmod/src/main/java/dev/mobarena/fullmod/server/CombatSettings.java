@@ -53,14 +53,21 @@ public final class CombatSettings {
             if (first) player.setAttached(original, token.matches(current) ? ItemStack.EMPTY : current.copy());
             boolean on = enabled(player, token);
             var model = on ? token.on : token.off;
+            var room = token == ControlTokens.CAMERA_SIDE ? MatchRooms.room(player) : null;
+            boolean matchCamera = room != null && room.active();
+            String value = token == ControlTokens.CAMERA_SIDE
+                    ? (matchCamera ? List.of("正北", "左侧", "右侧").get(room.viewAngle(player)) : on ? "右侧" : "左侧")
+                    : (on ? "已开启" : "已关闭");
+            String title = token.label + " · " + value;
             if (model.equals(current.get(DataComponents.ITEM_MODEL))
+                    && (!matchCamera || current.getHoverName().getString().equals(title))
                     && (token != ControlTokens.LEAGUE || LEAGUE_LORE.equals(current.get(DataComponents.LORE)))) continue;
-            String value = token == ControlTokens.CAMERA_SIDE ? (on ? "右侧" : "左侧") : (on ? "已开启" : "已关闭");
-            var item = HeroKit.item(model.getPath(), token.label + " · " + value);
+            var item = HeroKit.item(model.getPath(), title);
             item.set(DataComponents.LORE, switch (token) {
                 case LEAGUE -> LEAGUE_LORE;
                 case CAMERA_UNLOCK -> lore("仅类英雄联盟控制下可用，默认关闭。", "开启后鼠标靠近屏幕边缘平移镜头，始终限制在已加载区域。");
-                case CAMERA_SIDE -> lore("左侧与右侧使用固定的俯视方向。", "人物转身与施法时，镜头保留选择的侧向。");
+                case CAMERA_SIDE -> matchCamera ? lore("正北 → 左侧 → 右侧。本局独立设置。", "正北时蓝方在左下，红方在右上。")
+                        : lore("左侧与右侧使用固定的俯视方向。", "人物转身与施法时，镜头保留选择的侧向。");
                 case DETAILS -> lore("查看英雄属性、金币、装备与召唤师技能。", "对局中按 P 打开商店，H 回城，Z 和 X 放置守卫。");
             });
             player.getInventory().setItem(token.slot, item);
@@ -81,6 +88,13 @@ public final class CombatSettings {
         if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
                 || token == ControlTokens.CAMERA_UNLOCK && !leagueControls(player)
                 || !token.matches(player.getInventory().getItem(token.slot))) return;
+        if (token == ControlTokens.CAMERA_SIDE && MatchParticipant.saved(player)) {
+            var room = MatchRooms.room(player);
+            if (room != null) room.rotate(player);
+            ensure(player);
+            player.inventoryMenu.broadcastChanges();
+            return;
+        }
         boolean on = !enabled(player, token);
         player.setAttached(FLAGS.get(token), on);
         if (token == ControlTokens.LEAGUE) {

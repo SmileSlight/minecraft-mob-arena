@@ -5,14 +5,17 @@
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
 | 源码仓库与开发分支 | [SmileSlight/minecraft-mob-arena · main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
-| 试玩版本 | `0.11.0-alpha.1`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
-| 最近功能进展 | 合入本地第一批的动作与战斗调整，完成第 2–5 批共 24 位英雄的 214 个新动作，新增分路、禁选、兵线、野区、防御建筑、装备商店、真假眼和战争迷雾。 |
-| 实际内容量 | 33 英雄、195 条技能记录、92 个状态。独立双端跑通单人进房到关房，完整十人赛及逐英雄画面、操作和平衡仍待验收。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
-| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.11.0-alpha.1.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.1.mrpack) |
+| 试玩版本 | `0.11.0-alpha.2`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
+| 最近功能进展 | 新增王城、社交组队、演武场、跑酷、金币与收藏，支持三档人机补位。对局默认北向，增加阵亡观战购物、小兵前摇与脱战、建筑模型、射程提示，调整兵野塔强度。 |
+| 实际内容量 | 33 英雄、195 条技能记录、92 个状态。独立静音双端跑通玩家加九人机，真人组队、完整推基地和逐英雄手感仍待验收。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
+| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.11.0-alpha.2.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.2.mrpack) |
 
 ## 5v5 接续入口
 
-输入 `/moba` 或点击对战罗盘。OP 可建房、换边、在人数不足时开始禁选。普通玩家分边后选分路、准备、禁用和锁定。新地图在主世界高空分批生成并保留以复用。比赛角色使用临时存档，练习英雄和背包在退出时归还。单人预览空位不补机器人。按 P 购物、H 回城、Z 插侦察守卫、X 插探隐守卫。
+登录后使用 2 号栏罗盘或 `/moba`。OP 建房勾选电脑补位，可选简单、普通、困难。真人优先选路选人。按 P 购物，H 回城，Z 和 X 插眼。死亡后 1–4 跟随同队，空格回到死亡地点。默认俯视角为正北，背包可切换本局镜头。
+
+- 大厅从 `server/HubServer` 进入，`HubProfile` 持久保存原练习角色，`HubTraining` 与 `MatchParticipant` 分别保存临时训练和比赛的返回状态。`/hub outside` 取回原档。`HubEconomy` 与 `MatchEconomy` 分别负责局外收藏和单场装备。
+- `MatchBot` 使用独立的 Fabric FakePlayer。`MatchBotTactics`、`MatchBotCombat`、`MatchBotPath` 和 `MatchBotLoadout` 分别控制决策、战斗、寻路、出装和插眼。`MatchUnits` 管理兵线前摇、追击与丢失视野，`MatchThreats` 负责范围。角色渲染走 `HeroSkins`，建筑渲染走 `visual/MatchStructureArt`。
 
 - 游戏逻辑从 `server/MatchRooms`、`MatchRoom` 和 `MatchParticipant` 开始。UI 从 `client/MatchClient` 进入。分路与物品由 `match/HeroRoles` 和 `MatchItems` 维护。
 - `fullmod/tools/build_v10_batch{2,3,4,5}_*.py` 维护四批模型和动作。资源已入库，正常构建无需重跑。批次数、实现和实测范围见[本版说明](acceptance/v11/README.zh-CN.md)。
@@ -69,7 +72,7 @@ Set-Location minecraft-mob-arena/fullmod
 .\gradlew.bat compileJava compileClientJava validateCatalog remapJar
 ```
 
-需要调整平衡时在 `fullmod` 运行 `py -B tools/v11_match_balance.py --write`，复核各职业与内置目录的差异后重新构建。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.11.0-alpha.1.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
+需要调整平衡时在 `fullmod` 运行 `py -B tools/v11_match_balance.py --write`，复核各职业与内置目录的差异后重新构建。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.11.0-alpha.2.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
 
 双端用两个终端，工作目录均为 `fullmod`。先将测试实例 `run/client/options.txt` 的 `soundCategory_master` 设为 `0.0`。用户已同意该测试服 EULA。新电脑首次恢复主练习场用第一条命令，看到服务端 `Done` 后运行第二条。以后沿用现有世界可直接运行 `py play.py server`。
 

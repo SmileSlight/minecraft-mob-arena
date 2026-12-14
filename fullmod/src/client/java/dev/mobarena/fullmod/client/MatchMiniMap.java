@@ -24,7 +24,7 @@ final class MatchMiniMap {
     private MatchMap map;
     private boolean dirty;
 
-    private record Marker(String kind, String name, double x, double z, int color, double health) {}
+    private record Marker(String kind, String name, double x, double z, int color, double health, String uuid) {}
 
     void clear() {
         if (texture != null) Minecraft.getInstance().getTextureManager().release(TEXTURE);
@@ -77,7 +77,7 @@ final class MatchMiniMap {
                 default -> "野怪";
             };
             (player ? heroes : points).add(new Marker(kind, name, x, z, color,
-                    ClientRoster.number(point, "hp", 1)));
+                    ClientRoster.number(point, "hp", 1), ClientRoster.string(point, "uuid", "")));
         }
     }
 
@@ -157,10 +157,27 @@ final class MatchMiniMap {
         for (var marker : heroes) {
             int px = screen(x, size, marker.x(), map.centerX()), py = screen(y, size, marker.z(), map.centerZ());
             hero(g, px, py, marker.color());
-            if (Math.abs(mx - px) <= 4 && Math.abs(my - py) <= 4) hover = label(marker);
+            if (Math.abs(mx - px) <= 4 && Math.abs(my - py) <= 4) {
+                int key = MobaCamera.observing() ? MatchObservation.shortcut(marker.uuid()) : 0;
+                hover = key > 0 ? label(marker) + "  ·  点击或按 " + key + " 跟随" : label(marker);
+            }
         }
         var me = Minecraft.getInstance().player;
-        if (me != null && map.inside(me.position())) {
+        if (MobaCamera.observing()) {
+            // The server-side spectator body is only a chunk anchor. Mark the lens, not that body.
+            var center = MatchObservation.center();
+            if (center != null && map.inside(center)) {
+                double halfHeight = MobaCamera.distance() * Math.tan(Math.toRadians(MobaCamera.fov() * .5));
+                // Both side cameras look along X. The map stays north-up.
+                double halfX = halfHeight / Math.sin(Math.toRadians(MobaCamera.pitch()));
+                double halfZ = halfHeight * g.guiWidth() / Math.max(1, g.guiHeight());
+                int left = screen(x, size, center.x - halfX, map.centerX());
+                int top = screen(y, size, center.z - halfZ, map.centerZ());
+                int right = screen(x, size, center.x + halfX, map.centerX());
+                int bottom = screen(y, size, center.z + halfZ, map.centerZ());
+                g.renderOutline(left, top, right - left + 1, bottom - top + 1, 0xfffce9ad);
+            }
+        } else if (me != null && map.inside(me.position())) {
             int px = screen(x, size, me.getX(), map.centerX()), py = screen(y, size, me.getZ(), map.centerZ());
             hero(g, px, py, SELF);
             g.fill(px - 1, py - 1, px + 2, py + 2, 0xffffffff);

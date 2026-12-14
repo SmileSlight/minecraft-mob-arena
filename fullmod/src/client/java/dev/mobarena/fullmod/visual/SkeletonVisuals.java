@@ -261,11 +261,18 @@ public final class SkeletonVisuals {
             var basic = ClientRoster.parseBasic(effect.kind);
             if (!ClientRoster.ranged(basic.hero())) continue;
             JsonObject style = PageCombatFeedback.basicStyle(basic.hero());
-            if (style.isEmpty() || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
+            boolean enhanced = dev.mobarena.fullmod.client.HeroSkins.enhanced(effect.fx.owner());
+            if ((!enhanced && style.isEmpty()) || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
             JsonObject weapon = ClientRoster.object(ClientRoster.hero(basic.hero()), "weapon");
             double age = EngineClock.engineTicksToLegacy(tick - effect.start + partial, level);
             Vec3 at = basicPosition(effect,level,partial,age,ClientRoster.number(weapon,"projectileSpeed",3));
-            PageSkillDecals.draw(geometry,style,weapon,"projectile",at,effect.direction,
+            if (enhanced) {
+                SkinEffects.source(GpuSkillFx.visibleActor(effect.fx.owner()));
+                Vec3 heading = effect.lock == null ? effect.direction : effect.lock.direction;
+                SkinEffects.wake(geometry, at, heading, age, GpuSkillFx.palette(basic.hero()), 1);
+                SkinEffects.clear();
+            }
+            if (!style.isEmpty()) PageSkillDecals.draw(geometry,style,weapon,"projectile",at,effect.direction,
                     level.getEntity(effect.fx.owner()),-1,age,0,null,partial);
         }
     }
@@ -1229,6 +1236,7 @@ public final class SkeletonVisuals {
                     JsonObject weapon=ClientRoster.object(ClientRoster.hero(basic.hero()),"weapon");
                     double speed=ClientRoster.number(weapon,"projectileSpeed",3);
                     Vec3 at = basicPosition(t,level,partial,age,speed);
+                    if (!CombatVisibility.region(Minecraft.getInstance(), at)) return;
                     Vec3 direction = t.lock == null ? t.direction : t.lock.direction;
                     piece(ClientRoster.projectileSelector(basic.hero(),basic.charged()),at,facing(direction),1,1,1);
                 }

@@ -2,9 +2,9 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.11.0-alpha.1。** 33 位英雄接入分路推荐与分层动作。新增原创三路地图「裂晶峡谷」、5v5 房间与禁选、兵线和野区、装备经济、真假眼及战争迷雾。进入游戏输入 `/moba`，OP 可单人开房预览。
+**当前试玩包为 Fabric 0.11.0-alpha.2。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [英雄分路与数值](docs/acceptance/v11/balance.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.11.0-alpha.1.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.11.0-alpha.1.mrpack)
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [英雄分路与数值](docs/acceptance/v11/balance.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.11.0-alpha.2.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.11.0-alpha.2.mrpack)
 
 上一版 `0.10.0-alpha.8` 的首批人形英雄与 60 Hz 方案见[技术说明](docs/design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
 

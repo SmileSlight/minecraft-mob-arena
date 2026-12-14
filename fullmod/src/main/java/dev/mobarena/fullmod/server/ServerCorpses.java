@@ -132,6 +132,15 @@ public final class ServerCorpses {
         catch (RuntimeException failure) { warn("match death capture", failure); }
     }
 
+    /** Bot seats reuse their UUID. Late cleanup must never remove the next body's snapshot. */
+    static void removeBot(ServerPlayer bot) {
+        if (!(bot instanceof MatchBot)) return;
+        UUID subject = bot.getUUID();
+        PENDING.computeIfPresent(subject, (id, pending) -> pending.entity() == bot.getId() ? null : pending);
+        var lease = LEASES.get(subject);
+        if (lease != null && lease.snapshot.entity() == bot.getId()) remove(subject, bot.level().getServer());
+    }
+
     private static void capture(LivingEntity dead) {
         if (!eligible(dead) || !(dead.level() instanceof ServerLevel level)) return;
         MinecraftServer server = level.getServer();
@@ -258,7 +267,8 @@ public final class ServerCorpses {
         var value = lease.snapshot;
         if (value.revision() != ArenaCatalog.snapshot().revision()) return true;
         if (!value.player()) return now - value.deathTick() >= value.holdTicks() + value.sinkTicks();
-        var owner = server.getPlayerList().getPlayer(value.subject());
+        var owner = MatchRooms.actor(server, value.subject());
+        if (owner instanceof MatchBot && owner.getId() != value.entity()) return true;
         return owner != null && (owner.isAlive() && !MatchParticipant.waiting(owner)
                 || !owner.level().dimension().identifier().equals(value.dimension()));
     }
@@ -302,7 +312,7 @@ public final class ServerCorpses {
 
     private static void trimOfflinePlayers(MinecraftServer server) {
         var offline = LEASES.values().stream().filter(lease -> lease.snapshot.player()
-                        && server.getPlayerList().getPlayer(lease.snapshot.subject()) == null)
+                        && MatchRooms.actor(server, lease.snapshot.subject()) == null)
                 .sorted(Comparator.comparingLong(lease -> lease.lastObserved)).toList();
         for (int index = 0; index < offline.size() - MAX_OFFLINE_PLAYERS; index++) remove(offline.get(index).snapshot.subject(), server);
     }

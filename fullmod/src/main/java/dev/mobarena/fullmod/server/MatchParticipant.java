@@ -15,6 +15,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -58,11 +60,11 @@ final class MatchParticipant {
         }
     }
 
-    private record ReturnState(HeroProfile profile, List<ItemStack> inventory, List<ItemStack> carried,
+    record ReturnState(HeroProfile profile, List<ItemStack> inventory, List<ItemStack> carried,
                                int selected, Vitals vitals,
                                ResourceKey<Level> world, Vec3 position, float yaw, float pitch, GameType mode,
                                boolean flying, String team, boolean freeCooldown, boolean freeResource) {
-        private static final Codec<ReturnState> CODEC = RecordCodecBuilder.create(i -> i.group(
+        static final Codec<ReturnState> CODEC = RecordCodecBuilder.create(i -> i.group(
                 HeroProfile.CODEC.fieldOf("profile").forGetter(ReturnState::profile),
                 ItemStack.OPTIONAL_CODEC.listOf().fieldOf("inventory").forGetter(ReturnState::inventory),
                 ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("carried", List.of()).forGetter(ReturnState::carried),
@@ -80,6 +82,9 @@ final class MatchParticipant {
         ).apply(i, ReturnState::new));
 
         static ReturnState capture(ServerPlayer player) {
+            player.closeContainer();
+            player.stopRiding();
+            if (player.isSleeping()) player.stopSleepInBed(true, true);
             var inventory = player.getInventory();
             int selected = inventory.getSelectedSlot();
             var vitals = Vitals.capture(player);
@@ -125,21 +130,41 @@ final class MatchParticipant {
     }
 
     static boolean saved(ServerPlayer player) {
-        return outside != null && player.hasAttached(outside);
+        return MatchBot.isBot(player) || outside != null && player.hasAttached(outside);
+    }
+
+    /** AI seats have no account inventory, world return point or training progress. */
+    static void equipBot(MatchBot player, String hero) {
+        new HeroProfile("", Map.of(), List.of(), 0, Optional.empty()).choose(hero).save(player);
+        HeroKit.equip(player);
+        activate(player, true);
     }
 
     static boolean waiting(ServerPlayer player) {
         return saved(player) && player.getAttachedOrElse(downed, false);
     }
 
+    // Vanilla locator waypoints bypass team fog. Restrict both directions only for this match.
+    static void locator(ServerPlayer p, boolean mute) {
+        var key = HeroKit.id("match_locator");
+        for (var type : List.of(Attributes.WAYPOINT_RECEIVE_RANGE, Attributes.WAYPOINT_TRANSMIT_RANGE)) {
+            var stat = p.getAttribute(type);
+            if (stat == null) continue;
+            stat.removeModifier(key);
+            if (mute) stat.addTransientModifier(new AttributeModifier(key, -1,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        var manager = p.level().getWaypointManager();
+        if (mute) manager.removePlayer(p);
+        else if (!p.hasDisconnected()) manager.addPlayer(p);
+    }
+
     static boolean begin(ServerPlayer player, String hero, PlayerTeam team, ServerLevel level, Vec3 fountain) {
         if (saved(player) || !player.isAlive() || player.isSpectator() || ArenaCatalog.snapshot().hero(hero) == null)
             return false;
-        player.closeContainer();
-        player.stopRiding();
-        if (player.isSleeping()) player.stopSleepInBed(true, true);
         player.setAttached(outside, ReturnState.capture(player));
         try {
+            locator(player, true);
             ArenaStatuses.clearSource(player);
             resetBody(player);
             player.getInventory().clearContent();
@@ -196,7 +221,7 @@ final class MatchParticipant {
         activate(player, true);
     }
 
-    private static void activate(ServerPlayer player, boolean freshLife) {
+    static void activate(ServerPlayer player, boolean freshLife) {
         // On reconnect the saved hotbar selection can still be a skill or a spectator slot.
         // The server only accepts ordinary attacks while the basic-attack slot is selected.
         HeroKit.selectWeapon(player, 0);
@@ -218,8 +243,18 @@ final class MatchParticipant {
 
     /** Safe to invoke on normal departure, during shutdown or on a later login after a restart. */
     static void restore(ServerPlayer player) {
-        if (!saved(player)) return;
-        ReturnState backup = player.getAttached(outside);
+        if (!saved(player) || MatchBot.isBot(player)) return;
+        restore(player, outside);
+    }
+
+    /** Restore exactly one layer. A match played from the hub must leave the hub return point intact. */
+    static void restore(ServerPlayer player, AttachmentType<ReturnState> layer) {
+        restore(player, layer, true);
+    }
+
+    static void restore(ServerPlayer player, AttachmentType<ReturnState> layer, boolean travel) {
+        ReturnState backup = player.getAttached(layer);
+        if (backup == null) return;
         player.closeContainer();
         if (ArenaServer.active(player)) ArenaServer.leave(player);
         resetBody(player);
@@ -228,13 +263,15 @@ final class MatchParticipant {
         var team = board.getPlayerTeam(backup.team());
         if (team == null) board.removePlayerFromTeam(player.getScoreboardName());
         else board.addPlayerToTeam(player.getScoreboardName(), team);
-        var destination = server.getLevel(backup.world());
-        if (destination != null) move(player, destination, backup.position(), backup.yaw(), backup.pitch());
-        else {
-            var spawn = server.getRespawnData();
-            var spawnLevel = server.getLevel(spawn.dimension());
-            move(player, spawnLevel == null ? server.overworld() : spawnLevel,
-                    Vec3.atBottomCenterOf(spawn.pos()), spawn.yaw(), spawn.pitch());
+        if (travel) {
+            var destination = server.getLevel(backup.world());
+            if (destination != null) move(player, destination, backup.position(), backup.yaw(), backup.pitch());
+            else {
+                var spawn = server.getRespawnData();
+                var spawnLevel = server.getLevel(spawn.dimension());
+                move(player, spawnLevel == null ? server.overworld() : spawnLevel,
+                        Vec3.atBottomCenterOf(spawn.pos()), spawn.yaw(), spawn.pitch());
+            }
         }
         player.setGameMode(backup.mode());
         player.getAbilities().flying = backup.flying() && player.getAbilities().mayfly;
@@ -242,14 +279,15 @@ final class MatchParticipant {
         var inventory = player.getInventory();
         inventory.clearContent();
         for (int i = 0; i < backup.inventory().size(); i++) inventory.setItem(i, backup.inventory().get(i).copy());
-        player.removeAttached(downed);
+        if (layer == outside) player.removeAttached(downed);
         // The usual kit code must see the player's real OP permissions and camera preferences.
         // Re-attach the recovery record on failure so the next login can finish the same restore.
-        player.removeAttached(outside);
+        player.removeAttached(layer);
         try {
             restorePractice(player, backup);
+            if (layer == outside) locator(player, false);
         } catch (RuntimeException failure) {
-            player.setAttached(outside, backup);
+            player.setAttached(layer, backup);
             throw failure;
         }
     }
@@ -295,7 +333,7 @@ final class MatchParticipant {
         }
     }
 
-    private static void resetBody(ServerPlayer player) {
+    static void resetBody(ServerPlayer player) {
         ArenaStatuses.clear(player);
         player.stopUsingItem();
         player.removeAllEffects();
@@ -308,21 +346,21 @@ final class MatchParticipant {
         player.invulnerableTime = 0;
     }
 
-    private static void move(ServerPlayer player, ServerLevel level, Vec3 target, float yaw, float pitch) {
+    static void move(ServerPlayer player, ServerLevel level, Vec3 target, float yaw, float pitch) {
         player.stopRiding();
         player.resetFallDistance();
         player.setDeltaMovement(Vec3.ZERO);
         player.teleportTo(level, target.x, target.y, target.z, Set.of(), yaw, pitch, true);
     }
 
-    private static void setExperience(ServerPlayer player, int total, int level, float progress) {
+    static void setExperience(ServerPlayer player, int total, int level, float progress) {
         player.totalExperience = total;
         player.experienceLevel = level;
         player.experienceProgress = progress;
         player.connection.send(new ClientboundSetExperiencePacket(progress, total, level));
     }
 
-    private static void sync(ServerPlayer player) {
+    static void sync(ServerPlayer player) {
         player.getInventory().setChanged();
         player.inventoryMenu.sendAllDataToRemote();
         ArenaServer.forget(player);

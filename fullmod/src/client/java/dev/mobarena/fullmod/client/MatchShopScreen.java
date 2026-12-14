@@ -26,7 +26,7 @@ final class MatchShopScreen extends Screen {
     private final List<RunnableArea> buttons = new ArrayList<>();
     private List<Item> products = MatchItems.ALL;
     private Item selected = MatchItems.ALL.getFirst();
-    private int tab, page, gold, controls;
+    private int tab, page, gold, controls, respawn;
     private int selling = -1;
     private int left, top;
     private float scale;
@@ -47,6 +47,7 @@ final class MatchShopScreen extends Screen {
 
     void update(JsonObject state) {
         gold = (int)ClientRoster.number(state, "gold", 0);
+        respawn = (int)ClientRoster.number(state, "respawn", 0);
         controls = (int)ClientRoster.number(state, "controlWards", 0);
         note = ClientRoster.string(state, "shopNote", "");
         atShop = ClientRoster.flag(state, "atShop");
@@ -148,7 +149,9 @@ final class MatchShopScreen extends Screen {
         g.fillGradient(1, 1, WIDTH - 1, HEIGHT - 1, 0xff18303b, 0xff0b1821);
         g.fill(2, 29, WIDTH - 2, 30, LINE);
         g.drawString(font, "泉水商店", 13, 11, GOLD, false);
-        g.drawString(font, atShop ? "可交易" : "浏览中 · 回泉水购买", 76, 11, atShop ? AQUA : SOFT, false);
+        String status = !atShop ? "浏览中 · 回泉水购买" : respawn > 0
+                ? "可交易 · " + respawn + " 秒后复活，装备届时生效" : "可交易";
+        g.drawString(font, status, 76, 11, atShop ? AQUA : SOFT, false);
         String balance = gold + " 金";
         g.drawString(font, balance, WIDTH - 43 - font.width(balance), 11, GOLD, false);
         if (action(470, 6, 22, 17, this::onClose, mx, my)) g.fill(470, 6, 492, 23, 0xff3c5158);

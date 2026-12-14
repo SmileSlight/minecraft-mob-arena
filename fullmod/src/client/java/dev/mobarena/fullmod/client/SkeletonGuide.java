@@ -192,13 +192,22 @@ final class SkeletonGuide {
         } else lines.add(text("按住 Ctrl 查看详细数据", HINT));
     }
 
+    static boolean inCourt() {
+        var player = Minecraft.getInstance().player;
+        return player != null && TrainingTokens.courtExit(player.getInventory().getItem(8));
+    }
+
+    private static String trainingCategory() {
+        return inCourt() ? "演武场  ·  训练道具" : "训练道具  ·  仅管理员";
+    }
+
     static void trainingTooltip(net.minecraft.world.item.ItemStack stack, List<Component> lines) {
         if (TrainingTokens.of(stack) != TrainingTokens.RESOURCE) return;
         boolean free = TrainingTokens.RESOURCE.modelId(true).equals(stack.get(net.minecraft.core.component.DataComponents.ITEM_MODEL));
-        controlCard(lines, "灵能棱晶", "训练道具  ·  仅管理员", free ? "无限资源" : "正常资源",
+        controlCard(lines, "灵能棱晶", trainingCategory(), free ? "无限资源" : "正常资源",
                 free ? "点击恢复主动技能的正常资源消耗。" : "点击使主动技能资源消耗为0。",
                 "主动资源消耗为0；生命代价/独立充能仍有效。",
-                "怒气/热量机制、资源阈值、独立弹仓和层数仍按真实状态结算；仅服务器验证OP后生效。");
+                "怒气、热量、技能触发阈值、弹仓和层数仍按实际状态结算。正式对局禁用。");
     }
 
     private static boolean controlTooltip(String model, List<Component> lines) {
@@ -217,10 +226,19 @@ final class SkeletonGuide {
                         on ? "点击恢复镜头跟随英雄。" : "点击开启镜头边缘平移。",
                         "开启俯视战斗控制后显示此开关。",
                         "将鼠标移至屏幕边缘可平移镜头，是否跟随镜头不影响技能栏的鼠标交互。");
-                case CAMERA_SIDE -> controlCard(lines, token.label, "战斗设置  ·  俯视镜头", on ? "右侧" : "左侧",
-                        on ? "点击切换到左侧俯视。" : "点击切换到右侧俯视。",
-                        "切换侧向会改变镜头观察角色的角度。",
-                        "WASD 移动跟随画面方向，装备和技能的按键沿用当前设置。");
+                case CAMERA_SIDE -> {
+                    if (MatchClient.playing()) {
+                        var names = java.util.List.of("正北", "左侧", "右侧");
+                        int angle = Math.clamp(MobaCamera.viewAngle(), 0, 2);
+                        controlCard(lines, token.label, "对局设置  ·  俯视镜头", names.get(angle),
+                                "点击切换到" + names.get((angle + 1) % 3) + "俯视。",
+                                "正北时蓝方在左下，红方在右上，与小地图一致。",
+                                "仅本局有效。WASD 移动跟随画面方向。");
+                    } else controlCard(lines, token.label, "战斗设置  ·  俯视镜头", on ? "右侧" : "左侧",
+                            on ? "点击切换到左侧俯视。" : "点击切换到右侧俯视。",
+                            "切换侧向会改变镜头观察角色的角度。",
+                            "WASD 移动跟随画面方向，装备和技能的按键沿用当前设置。");
+                }
             }
             return true;
         }
@@ -231,18 +249,21 @@ final class SkeletonGuide {
                     "在射程内优先选择可见的最近敌方玩家，其次选择最近的怪物。",
                     "按住技能键可手动选择落点，松开施放。预览中右键取消。");
         } else if (model.equals("upgrade")) {
-            controlCard(lines, "训练徽记", "训练道具  ·  仅管理员", "训练入口",
+            controlCard(lines, "训练徽记", trainingCategory(), "训练入口",
                     "右键使用，或在个人背包中点击，打开训练界面。",
-                    "在训练界面中调整职业等级与技能加点，不会点击后直接升一级。",
-                    "所有训练操作仍由服务端检查管理员权限。");
+                    "点击升一级可逐级练习加点。要从头开始，请先用等级刻盘切到 0 级。",
+                    inCourt() ? "点击切换英雄可重新选角，上一位英雄的训练数据会清空。" : "管理员可以在训练界面召唤木桩。");
         } else if (model.equals("exit")) {
-            controlCard(lines, "管理员调试退出", "调试道具  ·  仅管理员", "当前职业",
+            if (inCourt()) controlCard(lines, "退出训练", trainingCategory(), "返回大厅",
+                    "右键使用或点击即可离开演武场。",
+                    "本次训练的加点与成长会清空，原有角色进度会保留。",
+                    "想继续试用其他英雄，可在 8 号栏打开训练徽记。");
+            else controlCard(lines, "管理员调试退出", "调试道具  ·  仅管理员", "当前职业",
                     "右键使用，或在个人背包中点击，退出当前职业。",
-                    "只供管理员调试，普通玩家的选职与退出流程尚未开放。",
-                    "退出后归还原装备，并恢复训练前的职业成长。");
+                    "退出后归还原装备，并恢复训练前的职业成长。", "正式对局中不可使用。");
         } else if (model.equals(TrainingTokens.COOLDOWN.model(false)) || model.equals(TrainingTokens.COOLDOWN.model(true))) {
             boolean free = model.equals(TrainingTokens.COOLDOWN.model(true));
-            controlCard(lines, "冷却沙漏", "训练道具  ·  仅管理员", free ? "主动技能无冷却" : "正常冷却",
+            controlCard(lines, "冷却沙漏", trainingCategory(), free ? "主动技能无冷却" : "正常冷却",
                     free ? "点击恢复主动技能的正常冷却。" : "点击跳过主动技能的冷却，可连续试放。",
                     "每次施放仍须满足技能条件，资源是否扣除由灵能棱晶开关决定。",
                     "普攻间隔和被动技能的冷却照常计算。");
@@ -250,7 +271,7 @@ final class SkeletonGuide {
             boolean maxed = model.equals(TrainingTokens.LEVEL.model(true));
             var state = SkeletonClient.state();
             String level = state != null && state.active() ? state.level() + " 级" : maxed ? "满级" : "未满级";
-            controlCard(lines, "等级刻盘", "训练道具  ·  仅管理员", level,
+            controlCard(lines, "等级刻盘", trainingCategory(), level,
                     maxed ? "点击降至 0 级，清空技能加点。" : "点击升至满级，并将四项主动技能升至满阶。",
                     "再次点击可在满级与 0 级之间切换。",
                     "退出英雄后，恢复训练前的等级、经验和技能加点。");

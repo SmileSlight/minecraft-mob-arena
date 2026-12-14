@@ -113,8 +113,10 @@ final class SkeletonScreen extends Screen {
             levelButton = addRenderableWidget(Button.builder(Component.literal("升一级"), b -> requestLevel())
                     .bounds(details, bottom, trainingWidth, 20).build());
             updateLevelButton();
-            addRenderableWidget(Button.builder(Component.literal("召唤木桩"), b -> {
-                if (minecraft.getConnection() != null) minecraft.getConnection().sendCommand("mobarena dummy");
+            boolean court = SkeletonGuide.inCourt();
+            addRenderableWidget(Button.builder(Component.literal(court ? "切换英雄" : "召唤木桩"), b -> {
+                if (minecraft.getConnection() != null)
+                    minecraft.getConnection().sendCommand(court ? "hub training" : "mobarena dummy");
                 onClose();
             }).bounds(details + trainingWidth + 7, bottom, trainingWidth, 20).build());
         }
@@ -184,8 +186,10 @@ final class SkeletonScreen extends Screen {
         }
         if (helpRows > 0) {
             int helpY = top + panelHeight - 34 - helpRows * 14;
-            g.drawString(font, "Ctrl 展开数值；右键取消回1。", details, helpY, 0xffb5c8bf);
-            if (helpRows > 1) g.drawString(font, "按住 2–5 预览，松键施法。", details, helpY + 14, 0xffaaadb0);
+            g.drawString(font, "按住 Ctrl 查看详细数值。", details, helpY, 0xffb5c8bf);
+            if (helpRows > 1) g.drawString(font, training && SkeletonGuide.inCourt()
+                    ? "击中草人显示个人伤害，停手 5 秒重置。"
+                    : "按住技能键预览，松键施法。", details, helpY + 14, 0xffaaadb0);
         }
         super.render(g, mouseX, mouseY, partialTick);
         if (hovered >= 0) g.setTooltipForNextFrame(font, icons.get(hovered), mouseX, mouseY);

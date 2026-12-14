@@ -20,7 +20,7 @@ public final class CombatChat {
             openingKey = -1; // a fresh physical press still submits native chat normally
         }
         if (action != GLFW.GLFW_PRESS || event.key() != GLFW.GLFW_KEY_ENTER && event.key() != GLFW.GLFW_KEY_KP_ENTER
-                || !SkeletonClient.active() || !MobaCamera.active() || client.player == null
+                || (!SkeletonClient.active() && !MobaCamera.observing()) || !MobaCamera.active() || client.player == null
                 || !client.player.isAlive() || client.screen != null || client.getOverlay() != null || !client.isWindowActive()) return false;
         client.gui.getChat().openScreen(ChatComponent.ChatMethod.MESSAGE, ChatScreen::new);
         openingKey = event.key();

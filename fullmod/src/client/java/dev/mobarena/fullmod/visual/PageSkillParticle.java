@@ -80,6 +80,7 @@ final class PageSkillParticle extends SingleQuadParticle {
                 .getSprite(Identifier.withDefaultNamespace(spriteName));
         String role = ClientRoster.string(accent,"role",ClientRoster.string(style,"role","attack"));
         int color = Integer.parseInt(ClientRoster.string(style,role,"#C4CBC5").substring(1),16);
+        color = SkinEffects.tint(color);
         boolean mist = type.equals("smoke") || type.equals("cloud") || type.equals("spore");
         for (int i=0; i<count; i++) {
             double angle = i*2.399963 + client.level.getGameTime()*.43;

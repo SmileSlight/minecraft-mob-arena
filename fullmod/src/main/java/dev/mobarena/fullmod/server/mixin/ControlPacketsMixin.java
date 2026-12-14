@@ -4,6 +4,7 @@ import dev.mobarena.fullmod.server.ServerControl;
 import dev.mobarena.fullmod.server.ServerMotion;
 import dev.mobarena.fullmod.server.ArenaStatuses;
 import dev.mobarena.fullmod.server.ArenaServer;
+import dev.mobarena.fullmod.server.MatchVision;
 import dev.mobarena.fullmod.movement.NativeAttackItems;
 import dev.mobarena.fullmod.Wire;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
@@ -23,6 +24,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ControlPacketsMixin {
     @Shadow public ServerPlayer player;
+
+    @Inject(method = {"handleTeleportToEntityPacket", "handleInteract"}, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V",
+            shift = At.Shift.AFTER), cancellable = true)
+    private void mobarena$lockMatchSpectator(CallbackInfo ci) {
+        if (MatchVision.viewingMatch(player)) ci.cancel();
+    }
 
     @Inject(method = "handleAcceptPlayerLoad(Lnet/minecraft/network/protocol/game/ServerboundPlayerLoadedPacket;)V", at = @At("RETURN"))
     private void mobarena$replayReadyAppearance(ServerboundPlayerLoadedPacket packet, CallbackInfo ci) {

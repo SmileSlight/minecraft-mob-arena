@@ -111,6 +111,7 @@ public final class ClientHitFeedback {
         // Do not retain unseen or absent targets waiting to reveal them later.
         if (!visible(event, client)) return;
         if (gain(event) && event.amount() == 0) return;
+        MatchThreats.hit(event, client);
         SEEN.put(event.id(), Boolean.TRUE);
         trim(SEEN, 2048);
         long now = System.nanoTime();

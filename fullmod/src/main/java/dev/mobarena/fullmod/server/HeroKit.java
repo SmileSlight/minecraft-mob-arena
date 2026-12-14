@@ -36,7 +36,7 @@ public final class HeroKit {
                 && (List.of(IDS).contains(id.getPath()) || id.getPath().startsWith("kit/"));
     }
     static void giveSelector(ServerPlayer p) {
-        if (!OpTraining.allowed(p)) return;
+        if (!OpTraining.allowed(p) || HubTraining.enrolled(p)) return;
         var inventory = p.getInventory();
         if (inventory.contains(s -> id("select").equals(s.get(DataComponents.ITEM_MODEL)))) return;
         inventory.placeItemBackInInventory(item("select","英雄名册"));
@@ -70,6 +70,7 @@ public final class HeroKit {
             }
             String model = i < 6 ? "kit/" + hero.replace(':', '/') + "/" + IDS[i] : IDS[i];
             String name = NAMES[i];
+            if (i == 8 && HubTraining.enrolled(p)) name = "退出训练 · 返回大厅";
             if (i == 0) name = ArenaJson.str(ArenaJson.obj(definition, "weapon"), "name", hero);
             else if (i < 6) {
                 var combat = ArenaServer.combat(p);
@@ -85,7 +86,9 @@ public final class HeroKit {
             if (i < count && id(model).equals(s.get(DataComponents.ITEM_MODEL))
                     && s.get(DataComponents.ITEM_NAME) != null && name.equals(s.get(DataComponents.ITEM_NAME).getString())) continue;
             if (i >= count && !isKit(s)) continue;
-            inv.setItem(i,i<count ? item(model,name) : ItemStack.EMPTY);
+            var replacement = i < count ? item(model, name) : ItemStack.EMPTY;
+            if (i == 8 && !replacement.isEmpty() && HubTraining.enrolled(p)) TrainingTokens.markCourtExit(replacement);
+            inv.setItem(i, replacement);
             if (!s.isEmpty() && !isKit(s)) relocate(p,s);
         }
         OpTraining.ensure(p);

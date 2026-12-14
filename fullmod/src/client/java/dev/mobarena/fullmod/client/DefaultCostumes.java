@@ -154,8 +154,10 @@ public final class DefaultCostumes {
     private DefaultCostumes() {}
 
     public static void init() {
+        HeroSkinPreview.init();
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (!(renderer instanceof AvatarRenderer<?> avatar)) return;
+            if (handModels != context.getModelSet()) HeroSkins.invalidateTextures();
             handModels = context.getModelSet();
             HANDS.clear();
             COMPANION_RIGS.clear();
@@ -205,7 +207,8 @@ public final class DefaultCostumes {
         NativeRig rig = COMPANION_RIGS.computeIfAbsent(spec.species, id -> new NativeRig(template(handModels, id)));
         collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
                 0xF000F0, OverlayTexture.NO_OVERLAY, 0x62D868FF, null, 0, null);
-        collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(spec.texture),
+        var previewSurface = HeroSkins.material("enderman", HeroSkins.skin(mc.player.getId()));
+        collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(previewSurface.base()),
                 0xF000F0, OverlayTexture.NO_OVERLAY, 0x58F2B8FF, null, 0, null);
         Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena", "textures/entity/costume/enderman_emissive.png");
         collector.submitModel(rig, frame, poses, RenderTypes.eyes(emissiveTex),
@@ -241,7 +244,7 @@ public final class DefaultCostumes {
         for (RavagerCompanion c : RAVAGER_COMPANIONS) {
             double t = Math.clamp((now - c.startNanos) / (c.durationSec * 1_000_000_000.0), 0.0, 1.0);
             Vec3 pos = c.farEnd.add(c.backDir.scale(c.halfDist * t));
-            if (pos.distanceToSqr(cam) > 96 * 96) continue;
+            if (pos.distanceToSqr(cam) > 96 * 96 || !CombatVisibility.region(mc, pos)) continue;
             // Fade out right before colliding with the player ravager at the midpoint!
             double alpha = t < 0.12 ? (t / 0.12) : t > 0.80 ? Math.max(0.0, 1.0 - (t - 0.80) / 0.20) : 1.0;
             int aByte = (int) Math.clamp(Math.round(alpha * 255.0), 0, 255);
@@ -260,14 +263,15 @@ public final class DefaultCostumes {
             poses.scale(spec.scale * anatomyScale, spec.scale * anatomyScale, spec.scale * anatomyScale);
             poses.translate(0, -spec.anchor / 16F, 0);
             int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, net.minecraft.core.BlockPos.containing(pos.add(0, 1, 0)));
+            var surface = HeroSkins.material("ravager", HeroSkins.skin(c.actor));
             for (var pass : HumanoidCostumes.renderPasses("ravager")) {
                 String key = spec.species + "#" + pass.id();
                 NativeRig piece = COMPANION_RIGS.computeIfAbsent(key,
                         ignored -> new NativeRig(template(handModels, spec.species, pass.id())));
                 collector.submitModel(piece, frame, poses,
                         (pass.translucent() || aByte < 250)
-                                ? RenderTypes.entityTranslucent(spec.texture)
-                                : RenderTypes.entityCutoutNoCull(spec.texture),
+                                ? RenderTypes.entityTranslucent(surface.base())
+                                : RenderTypes.entityCutoutNoCull(surface.base()),
                         pass.emissive() ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY, tint, null, 0, null);
             }
             poses.popPose();
@@ -309,6 +313,8 @@ public final class DefaultCostumes {
         float visualScale = spec.scale * impactScale;
         poses.scale(visualScale, visualScale, visualScale);
         poses.translate(0, -spec.anchor / 16.0F, 0);
+        String skin = ClientDecoys.decoySkin(actorId);
+        var surface = HeroSkins.material(style, skin);
         for (var pass : HumanoidCostumes.renderPasses(style)) {
             String key = spec.species + "#" + pass.id();
             NativeRig piece = COMPANION_RIGS.computeIfAbsent(key,
@@ -317,12 +323,15 @@ public final class DefaultCostumes {
                 // Owner/ally/spectator ONLY: luminous translucent white-ice shed exoskeleton shell matching reference art!
                 collector.submitModel(piece, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
                         0xF000F0, OverlayTexture.NO_OVERLAY, 0xB8EAF6FF, null, 0, null);
-                collector.submitModel(piece, frame, poses, RenderTypes.entityTranslucent(spec.texture),
+                collector.submitModel(piece, frame, poses, RenderTypes.entityTranslucent(surface.base()),
                         0xF000F0, OverlayTexture.NO_OVERLAY, 0x58FFFFFF, null, 0, null);
             } else {
                 collector.submitModel(piece, frame, poses,
-                        pass.translucent() ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
+                        pass.translucent() ? RenderTypes.entityTranslucent(surface.base()) : RenderTypes.entityCutoutNoCull(surface.base()),
                         pass.emissive() ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+                if (!pass.emissive() && (pass.id().isEmpty() || pass.id().equals("opaque"))) {
+                    submitTrims(collector, piece, frame, poses, style, skin, surface);
+                }
             }
             if ((flash >>> 24) != 0) {
                 collector.submitModel(piece, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
@@ -370,19 +379,22 @@ public final class DefaultCostumes {
         poses.scale(visualScale, visualScale, visualScale);
         poses.translate(0.0F, -spec.anchor / 16.0F, 0.0F);
         NativeRig rig = COMPANION_RIGS.computeIfAbsent(spec.species, id -> new NativeRig(template(handModels, id)));
+        String skin = ClientDecoys.decoySkin(actorId);
+        var surface = HeroSkins.material(armorStyle, skin);
         if (phantomHusk) {
             // Owner / ally / spectator ONLY: translucent violet-crystal void anchor!
             collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE),
                     0xF000F0, OverlayTexture.NO_OVERLAY, 0x7AD45EFF, null, 0, null);
-            collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(spec.texture),
+            collector.submitModel(rig, frame, poses, RenderTypes.entityTranslucent(surface.base()),
                     0xF000F0, OverlayTexture.NO_OVERLAY, 0x74F2B8FF, null, 0, null);
         } else {
             // Enemy view: 100% solid real costume + full-bright emissive rift eyes & chest insignia!
             collector.submitModel(rig, frame, poses,
-                    spec.translucent ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
+                    spec.translucent ? RenderTypes.entityTranslucent(surface.base()) : RenderTypes.entityCutoutNoCull(surface.base()),
                     light, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+            submitTrims(collector, rig, frame, poses, armorStyle, skin, surface);
         }
-        if (EMISSIVE_STYLES.contains(armorStyle)) {
+        if (phantomHusk && EMISSIVE_STYLES.contains(armorStyle)) {
             Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
                     "textures/entity/costume/" + armorStyle + "_emissive.png");
             collector.submitModel(rig, frame, poses, RenderTypes.eyes(emissiveTex),
@@ -447,12 +459,14 @@ public final class DefaultCostumes {
             float wingScale = 0.60F; // Half-wingspan = 0.60 * 1.03 = 0.62m; offset 1.88m -> outer wingtip at 2.50m (exact 1:1 radius!)
             BoneState rest = new BoneState(PartPose.ZERO, PartPose.ZERO);
             int actorId = (int) (entry.getKey() >> 32);
+            var surface = HeroSkins.material("phantom", HeroSkins.skin(actorId));
             Frame frame = new Frame(w.age, 0.0F, 0.0F, w.pitch, 0.0F, w.action,
                     rest, rest, rest, rest, rest, rest, null, false, actorId, MountedRiderMotion.View.REST);
             var poses = context.matrices();
             var collector = context.commandQueue();
             for (int s : new int[]{-1, 1}) {
                 Vec3 wingPos = w.pos.add(side.scale(s * 1.88)).subtract(fwd.scale(1.45)).add(0, 0.20, 0);
+                if (!CombatVisibility.region(mc, wingPos)) continue;
                 int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,
                         net.minecraft.core.BlockPos.containing(wingPos.add(0, 0.5, 0)));
                 poses.pushPose();
@@ -466,7 +480,7 @@ public final class DefaultCostumes {
                     NativeRig piece = COMPANION_RIGS.computeIfAbsent(rigKey,
                             ignored -> new NativeRig(template(handModels, spec.species, pass.id())));
                     collector.submitModel(piece, frame, poses,
-                            RenderTypes.entityTranslucent(spec.texture),
+                            RenderTypes.entityTranslucent(surface.base()),
                             pass.emissive() ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY, tint, null, 0, null);
                 }
                 poses.popPose();
@@ -751,7 +765,7 @@ public final class DefaultCostumes {
         Spec active = activeForm(spec(hero), entity);
         if (active == null) return null;
         String prefix = active.species.startsWith(MONSTER_PREFIX) ? MONSTER_PREFIX : ARMOR_PREFIX;
-        return active.species.startsWith(prefix) ? CostumePortrait.texture(active.species.substring(prefix.length())) : null;
+        return active.species.startsWith(prefix) ? HeroSkins.portrait(active.species.substring(prefix.length()), HeroSkins.skin(entity)) : null;
     }
 
     private static final Spec GROUNDED_DRAGON = new Spec(MONSTER_PREFIX + "ender_dragon_grounded",
@@ -865,8 +879,10 @@ public final class DefaultCostumes {
             int flash = preview ? 0 : ClientHitFeedback.flashColor(avatar.id);
             boolean friendlyGhost = !preview && (FriendlyConcealment.visible(avatar.id) || ClientBodyPhases.has(avatar.id, "ethereal"));
             int bodyTint = friendlyGhost ? 0x86c5b5ff : -1;
+            String skin = HeroSkins.skin(avatar.id);
             if (spec.species.startsWith(MONSTER_PREFIX)) {
                 String style = spec.species.substring(MONSTER_PREFIX.length());
+                var material = HeroSkins.material(style, skin);
                 for (var pass : HumanoidCostumes.renderPasses(style)) {
                     // Each pruned graph contains only this pass's cuboids and their
                     // ancestor joints. No full model is redrawn for alpha/emission.
@@ -874,15 +890,10 @@ public final class DefaultCostumes {
                     NativeRig piece = rigs.computeIfAbsent(key,
                             ignored -> new NativeRig(template(models, spec.species, pass.id())));
                     collector.submitModel(piece, frame, stack,
-                            pass.translucent() || friendlyGhost ? RenderTypes.entityTranslucent(spec.texture) : RenderTypes.entityCutoutNoCull(spec.texture),
+                            pass.translucent() || friendlyGhost ? RenderTypes.entityTranslucent(material.base()) : RenderTypes.entityCutoutNoCull(material.base()),
                             pass.emissive() ? 0xF000F0 : light, overlay, bodyTint, null, avatar.outlineColor, null);
-                    // Full-bright emissive glow pass for bright molten/frost/ruby/abyssal accents!
-                    if (!friendlyGhost && !pass.emissive() && (pass.id().isEmpty() || pass.id().equals("opaque"))
-                            && EMISSIVE_STYLES.contains(style)) {
-                        Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
-                                "textures/entity/costume/" + style + "_emissive.png");
-                        collector.submitModel(piece, frame, stack, RenderTypes.eyes(emissiveTex),
-                                0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+                    if (!friendlyGhost && !pass.emissive() && (pass.id().isEmpty() || pass.id().equals("opaque"))) {
+                        submitTrims(collector, piece, frame, stack, style, skin, material);
                     }
                     if ((flash >>> 24) != 0) collector.submitModel(piece, frame, stack,
                             RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
@@ -892,16 +903,12 @@ public final class DefaultCostumes {
                 return;
             }
             NativeRig rig = rigs.computeIfAbsent(spec.species, id -> new NativeRig(template(models, id)));
-            collector.submitModel(rig, frame, stack, spec.translucent || friendlyGhost ? RenderTypes.entityTranslucent(spec.texture)
-                    : RenderTypes.entityCutoutNoCull(spec.texture), light, overlay, bodyTint, null, avatar.outlineColor, null);
+            String armorStyle = costumeStyle(spec.species);
+            var armor = armorStyle.isEmpty() ? new HeroSkins.Material(spec.texture, null) : HeroSkins.material(armorStyle, skin);
+            collector.submitModel(rig, frame, stack, spec.translucent || friendlyGhost ? RenderTypes.entityTranslucent(armor.base())
+                    : RenderTypes.entityCutoutNoCull(armor.base()), light, overlay, bodyTint, null, avatar.outlineColor, null);
             if (!friendlyGhost && spec.species.startsWith(ARMOR_PREFIX)) {
-                String armorStyle = spec.species.substring(ARMOR_PREFIX.length());
-                if (EMISSIVE_STYLES.contains(armorStyle)) {
-                    Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
-                            "textures/entity/costume/" + armorStyle + "_emissive.png");
-                    collector.submitModel(rig, frame, stack, RenderTypes.eyes(emissiveTex),
-                            0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
-                }
+                submitTrims(collector, rig, frame, stack, armorStyle, skin, armor);
             }
             if ((flash >>> 24) != 0) collector.submitModel(rig, frame, stack,
                     RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
@@ -919,17 +926,14 @@ public final class DefaultCostumes {
                 stack.scale(layer.scale * impactScale, layer.scale * impactScale, layer.scale * impactScale);
                 stack.translate(0, -layer.anchor / 16, 0);
                 NativeRig piece = rigs.computeIfAbsent(layer.species, id -> new NativeRig(template(models, id)));
-                collector.submitModel(piece, frame.mounted(layer.mounted), stack,
-                        layer.translucent ? RenderTypes.entityTranslucent(layer.texture) : RenderTypes.entityCutoutNoCull(layer.texture),
-                        light, overlay, -1, null, avatar.outlineColor, null);
+                String mount = costumeStyle(layer.species);
+                var surface = mount.isEmpty() ? new HeroSkins.Material(layer.texture, null) : HeroSkins.material(mount, skin);
+                Frame support = frame.mounted(layer.mounted);
+                collector.submitModel(piece, support, stack,
+                        layer.translucent || friendlyGhost ? RenderTypes.entityTranslucent(surface.base()) : RenderTypes.entityCutoutNoCull(surface.base()),
+                        light, overlay, bodyTint, null, avatar.outlineColor, null);
                 if (!friendlyGhost && layer.species.startsWith(MOUNT_PREFIX)) {
-                    String mount = layer.species.substring(MOUNT_PREFIX.length());
-                    if (EMISSIVE_STYLES.contains(mount)) {
-                        Identifier emission = Identifier.fromNamespaceAndPath("mobarena",
-                                "textures/entity/costume/" + mount + "_emissive.png");
-                        collector.submitModel(piece, frame.mounted(layer.mounted), stack, RenderTypes.eyes(emission),
-                                0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
-                    }
+                    submitTrims(collector, piece, support, stack, mount, skin, surface);
                 }
                 if ((flash >>> 24) != 0) collector.submitModel(piece, frame.mounted(layer.mounted), stack,
                         RenderTypes.entityTranslucent(HIT_FLASH_TEXTURE), 0xF000F0, OverlayTexture.NO_OVERLAY,
@@ -961,6 +965,22 @@ public final class DefaultCostumes {
                 itemModel(selector).submit(stack, collector, light, overlay, avatar.outlineColor);
                 stack.popPose();
             }
+        }
+    }
+
+    private static void submitTrims(SubmitNodeCollector collector, NativeRig piece, Frame frame, PoseStack stack,
+                                    String style, String skin, HeroSkins.Material material) {
+        if (material.glow() != null) {
+            collector.submitModel(piece, frame, stack, RenderTypes.entityTranslucentEmissive(material.glow(), false),
+                    0xF000F0, OverlayTexture.NO_OVERLAY, HeroSkins.glowTint(skin, frame.actor), null, 0, null);
+            if ("legend".equals(skin) && frame.actor >= 0) {
+                var sheen = HeroSkins.sheen(frame.actor);
+                if (sheen != null) collector.submitModel(piece, frame, stack, sheen,
+                        0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+            }
+        } else if (EMISSIVE_STYLES.contains(style)) {
+            collector.submitModel(piece, frame, stack, RenderTypes.eyes(HumanoidCostumes.texture(style + "_emissive")),
+                    0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
         }
     }
 
@@ -1506,8 +1526,15 @@ public final class DefaultCostumes {
         stack.pushPose();
         float scale = Math.clamp(spec.scale, .4F, 1.1F);
         stack.scale(scale, scale, scale);
-        collector.submitModel(model, arm, stack, RenderTypes.entityCutoutNoCull(spec.texture), light,
+        String style = costumeStyle(spec.species);
+        String skin = HeroSkins.skin(mc.player.getId());
+        var surface = style.isEmpty() ? new HeroSkins.Material(spec.texture, null) : HeroSkins.material(style, skin);
+        collector.submitModel(model, arm, stack, RenderTypes.entityCutoutNoCull(surface.base()), light,
                 OverlayTexture.NO_OVERLAY, -1, null, 0, null);
+        if (surface.glow() != null) {
+            collector.submitModel(model, arm, stack, RenderTypes.entityTranslucentEmissive(surface.glow(), false),
+                    0xF000F0, OverlayTexture.NO_OVERLAY, HeroSkins.glowTint(skin, mc.player.getId()), null, 0, null);
+        }
         stack.popPose();
         return true;
     }

@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.mobarena.fullmod.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["MatchWardRenderMixin", "KeyboardMixin", "CombatChatMixin", "CombatChatScreenMixin", "MouseMixin", "SelectedSlotSync", "BowHandMixin", "BowPoseMixin", "BowModelMixin", "StatusInventoryMixin",
+  "client": ["MatchWardRenderMixin", "HubMouseMixin", "KeyboardMixin", "CombatChatMixin", "CombatChatScreenMixin", "MouseMixin", "SelectedSlotSync", "BowHandMixin", "BowPoseMixin", "BowModelMixin", "StatusInventoryMixin",
     "SkillDecorationMixin", "TrainingTokenClickMixin", "AutoAimSlotMixin", "PlayerCostumeMixin", "CostumeLayersMixin",
     "HiddenHeroHandMixin", "InventoryHeroPreviewMixin", "HeroInventorySlotsMixin", "CreativeInventorySlotAccess", "PlayerActionRootMixin", "PlayerCostumeHandMixin", "MonsterCostumeCullingMixin",
     "ControlInputMixin", "ClientInputGateMixin", "PredictedMotionMixin", "ClientUnitPushMixin", "SmokeEntityVisibilityMixin", "OmenRevealRenderMixin", "NativeAttackLockMixin", "NativeWeaponUseLockMixin",
