@@ -32,16 +32,16 @@ public final class HubScreen extends Screen {
     private static final int GOLD = 0xfff3d596, BRASS = 0xff987e51, IVORY = 0xfff3eee1, MUTED = 0xffa0b4cb;
     private static final int BLUE = 0xff8cdbff, MINT = 0xff76ebc8, CORAL = 0xffffaa96;
     private static final int LINE = 0xff32495c, INK = 0xff081624;
-    private static final List<String> DESTINATIONS = List.of("menu", "battle", "training", "social", "shop", "parkour", "outside");
-    private static final List<String> TITLES = List.of("首页", "对战", "训练", "组队", "商店", "跑酷", "旧练习场");
+    private static final List<String> DESTINATIONS = List.of("menu", "battle", "training", "runes", "social", "shop", "parkour", "outside");
+    private static final List<String> TITLES = List.of("首页", "对战", "训练", "符文", "组队", "商店", "跑酷", "旧练习场");
     private static final List<String> LANES = List.of("auto", "top", "jungle", "mid", "bot", "support");
     private static final List<String> TABS = List.of("英雄", "皮肤", "头像框");
     private static final int[] SKILL_SLOTS = {6, 2, 3, 4, 5};
     private static final String[] SKILL_KEYS = {"被动", "Q", "W", "E", "R"};
-    private record Button(int x, int y, int w, int h, Runnable action) {}
     private record Order(String action, String value, String title, int price) {}
 
-    private final List<Button> buttons = new ArrayList<>();
+    private final List<MatchScreen.Region> buttons = new ArrayList<>();
+    private final RunePanel runePanel = new RunePanel();
     private final Map<String, Identifier> icons = new HashMap<>();
     private final Set<String> frames = new LinkedHashSet<>();
     private List<Component> tooltip = List.of();
@@ -65,6 +65,18 @@ public final class HubScreen extends Screen {
 
     public void update(JsonObject snapshot) {
         String next = string(snapshot, "page", "home");
+        if (next.equals("runes")) {
+            boolean entering = !runes();
+            page = next;
+            order = null;
+            prize = null;
+            busyUntil = 0;
+            buttons.clear();
+            runePanel.update(snapshot, entering);
+            if (entering && width > 0) layout();
+            return;
+        }
+        boolean leavingRunes = runes();
         wallet = object(snapshot, "hubEconomy");
         heroes = object(wallet, "heroes");
         op = flag(snapshot, "op");
@@ -77,6 +89,7 @@ public final class HubScreen extends Screen {
         if (ownedFrames != null) for (var entry : ownedFrames) frames.add(entry.getAsString());
         if (!page.equals(next)) {
             page = next;
+            if (leavingRunes && width > 0) layout();
             frame = equippedFrame();
             select(nextHero);
             tab = shop() ? nextTab : 0;
@@ -104,6 +117,7 @@ public final class HubScreen extends Screen {
     }
 
     private boolean shop() { return page.equals("shop"); }
+    private boolean runes() { return page.equals("runes"); }
     private boolean training() { return page.equals("training"); }
     private JsonObject state(String id) { return object(heroes, id); }
     private String equippedFrame() { return string(wallet, "frame", "default"); }
@@ -169,14 +183,22 @@ public final class HubScreen extends Screen {
     }
 
     @Override protected void init() {
-        scale = Math.min(1.6f, Math.min((width - 8f) / W, (height - 8f) / H));
-        left = Math.round((width - W * scale) / 2f);
-        top = Math.round((height - H * scale) / 2f);
+        layout();
         buttons.clear();
     }
 
+    private void layout() {
+        int w = runes() ? 768 : W, h = runes() ? 460 : H;
+        scale = Math.min(runes() ? 1.5f : 1.6f, Math.min((width - 8f) / w, (height - 8f) / h));
+        left = Math.round((width - w * scale) / 2f);
+        top = Math.round((height - h * scale) / 2f);
+    }
+
     @Override public boolean isPauseScreen() { return false; }
-    @Override public void onClose() { minecraft.setScreen(null); }
+    @Override public void onClose() {
+        if (runes()) navigate("menu");
+        else minecraft.setScreen(null);
+    }
     @Override public boolean keyPressed(KeyEvent event) {
         if (order != null || prize != null) {
             if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
@@ -200,9 +222,9 @@ public final class HubScreen extends Screen {
         mx = (event.x() - left) / scale;
         my = (event.y() - top) / scale;
         for (var b : buttons) {
-            if (!over(b.x, b.y, b.w, b.h)) continue;
+            if (!b.contains(mx, my)) continue;
             buttons.clear();
-            b.action.run();
+            b.onClick().run();
             return true;
         }
         return false;
@@ -217,6 +239,11 @@ public final class HubScreen extends Screen {
         g.pose().pushMatrix();
         g.pose().translate(left, top);
         g.pose().scale(scale, scale);
+        if (runes()) {
+            runePanel.render(g, font, mx, my, buttons);
+            g.pose().popMatrix();
+            return;
+        }
         g.fillGradient(0, 0, W, H, 0xff112438, 0xff060f1a);
         g.renderOutline(1, 1, W - 2, H - 2, BRASS);
         g.renderOutline(4, 4, W - 8, H - 8, 0xff434248);
@@ -243,7 +270,7 @@ public final class HubScreen extends Screen {
         title(g, "裂晶大厅", 53, 21, GOLD, 1.3f);
         for (int i = 0; i < DESTINATIONS.size(); i++) {
             String key = DESTINATIONS.get(i);
-            int x = 117 + i * 61, w = i == DESTINATIONS.size() - 1 ? 76 : 60;
+            int x = 117 + i * 54, w = i == DESTINATIONS.size() - 1 ? 72 : 53;
             boolean active = page.equals(key) || page.equals("home") && i == 0;
             boolean hover = area(x, 7, w, 42, () -> navigate(key));
             if (active || hover) {
@@ -271,8 +298,10 @@ public final class HubScreen extends Screen {
             if (over(x, 146, 31, 31)) tip(HeroRoles.laneName(id), "选择分路，和队友完成禁选。");
         }
         button(g, "进入对战", 35, 191, 186, 31, true, true, () -> navigate("battle"));
-        button(g, "组队", 35, 229, 90, 23, true, false, () -> navigate("social"));
-        button(g, "训练场", 131, 229, 90, 23, true, false, () -> navigate("training"));
+        button(g, "组队", 35, 229, 58, 23, true, false, () -> navigate("social"));
+        button(g, "训练场", 99, 229, 58, 23, true, false, () -> navigate("training"));
+        button(g, "符文", 163, 229, 58, 23, true, false, () -> navigate("runes"));
+        if (over(163, 229, 58, 23)) tip("我的符文", "预览英雄搭配，保存四套符文页，星标设为对局默认。");
         panel(g, 17, 274, 422, 94, LINE);
         label(g, "本周轮免   " + rotation.size() + " 位", 30, 285, GOLD);
         right(g, "点击头像进入训练", 426, 285, MUTED);
@@ -569,7 +598,7 @@ public final class HubScreen extends Screen {
 
     private boolean over(int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
     private boolean area(int x, int y, int w, int h, Runnable action) {
-        buttons.add(new Button(x, y, w, h, action));
+        buttons.add(new MatchScreen.Region(x, y, w, h, action));
         return over(x, y, w, h);
     }
 

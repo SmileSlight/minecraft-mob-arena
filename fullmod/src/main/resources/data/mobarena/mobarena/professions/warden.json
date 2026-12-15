@@ -1,17 +1,17 @@
 {
   "name": "坚守者",
-  "description": "凭声波猎杀猎物的深暗之域重装梦魇。即使不动一兵一卒，周围奔行的脚步也会不断叠高声纹；一旦声纹锁定，循声强拽与无视岩壁的灭世音爆将令猎物无处遁形。",
+  "description": "以脚步与声纹锁定猎物的守卫。守住狭路，先逼对方踏入听井，再把带有声纹的敌人拉回。音爆可以穿墙，满层声纹才会引发恐惧。",
   "icon": "SCULK_CATALYST",
   "hidden": false,
   "skins": [
     "warden"
   ],
   "stats": {
-    "health": 1350,
+    "health": 1080,
     "attack_damage": 75.6,
-    "ability_power": 56,
-    "armor": 44,
-    "magic_resist": 38,
+    "ability_power": 36,
+    "armor": 36,
+    "magic_resist": 36,
     "attack_speed": 0.55,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -28,11 +28,11 @@
     "move_speed": 0.095588
   },
   "growth": {
-    "health": 52,
+    "health": 50,
     "attack_damage": 3.4,
-    "ability_power": 3.5,
-    "armor": 2.0,
-    "magic_resist": 1.65
+    "ability_power": 3.2,
+    "armor": 1.9,
+    "magic_resist": 1.55
   },
   "resource": {
     "type": "energy",
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "vibration": {
@@ -75,8 +72,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "深暗回响",
-      "summary": "自动监听附近移动的敌人叠加声纹；保持潜行或立于静音方块可避开感知。",
-      "description": "每秒感知周围6格内未处于潜行、且未站在羊毛或地毯等静音地表上的移动敌人，为其叠加1层「声纹」（持续6秒，最多3层）。",
+      "summary": "感应身边的脚步，持续叠加声纹。潜行或站在静音地表可躲过感应。",
+      "description": "每秒感知6格内移动的敌人，叠加1层持续5秒的「声纹」，上限3层。潜行或站在羊毛、地毯等静音地表时不会因移动叠层。",
       "trigger": "area",
       "cooldown": 0,
       "cost": 0,
@@ -86,7 +83,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "sculk_echo",
-          "duration": 120
+          "duration": 100
         }
       ],
       "area": {
@@ -170,33 +167,39 @@
         }
       },
       "name": "撼地盲叩",
-      "summary": "猛击地面震荡周围敌人，叠加一层声纹并造成短暂沉默。",
-      "description": "重叩地面震荡周围3.2格内的敌人，造成70/90/110/130/150（+48%攻击力）点物理伤害，叠加1层「声纹」并施加0.75秒沉默。",
+      "summary": "重叩地面，对身边敌人造成伤害并叠加声纹。已有声纹的敌人还会被短暂沉默。",
+      "description": "对周围3.2格内的敌人造成58/76/94/112/130（+42%攻击力）点物理伤害，若命中前已有「声纹」，还会沉默0.55秒。随后叠加1层持续5秒的「声纹」。",
       "trigger": "cast",
-      "cooldown": 5,
-      "cost": 8,
+      "cooldown": 7,
+      "cost": 10,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 70,
-          "perRank": 20,
-          "adRatio": 0.48,
+          "amount": 58,
+          "perRank": 18,
+          "adRatio": 0.42,
           "apRatio": 0,
           "key": "physical"
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "sculk_echo",
-          "duration": 120
+          "key": "silence",
+          "duration": 11,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "sculk_echo",
+            "value": 1
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "silence",
-          "duration": 15
+          "key": "sculk_echo",
+          "duration": 100
         }
       ],
       "input": "instant_area",
@@ -238,20 +241,20 @@
         }
       },
       "name": "幽匿听井",
-      "summary": "开辟一片共鸣听井，持续伤害非静音地表的敌人、叠加声纹并使其致盲。",
-      "description": "在10格内开辟半径3格、持续2秒的幽匿听井，每秒对未站在静音地表的敌人造成26/36/46/56/66（+15%法术强度）点魔法伤害，叠加1层「声纹」并施加0.6秒致盲。",
+      "summary": "在地面开辟听井，以两次脉冲叠加声纹。每名敌人只会被致盲一次。",
+      "description": "在10格内开辟半径3格的听井。2秒内发出两次脉冲，间隔1秒。每次对非静音地表上的敌人造成25/35/45/55/65（+17%法术强度）点魔法伤害并施加1层持续5秒的「声纹」。每名敌人每次施法至多被致盲0.5秒。",
       "trigger": "cast",
-      "cooldown": 9.5,
-      "cost": 11,
+      "cooldown": 11,
+      "cost": 14,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 26,
+          "amount": 25,
           "perRank": 10,
           "adRatio": 0,
-          "apRatio": 0.15,
+          "apRatio": 0.17,
           "condition": {
             "type": "not",
             "children": [
@@ -278,7 +281,7 @@
             ]
           },
           "key": "sculk_echo",
-          "duration": 120
+          "duration": 100
         },
         {
           "type": "buff",
@@ -294,7 +297,8 @@
             ]
           },
           "key": "blind",
-          "duration": 12
+          "duration": 10,
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
@@ -306,7 +310,8 @@
         "duration": 40,
         "every": 20,
         "hit": "repeat",
-        "outline": "#68D0C3"
+        "outline": "#68D0C3",
+        "delay": 1
       }
     },
     "pursue": {
@@ -340,11 +345,11 @@
         }
       },
       "name": "循声索命",
-      "summary": "将叠有两层以上声纹的猎物强行拽向自身并减速；满层声纹时追加恐惧。",
-      "description": "锁定带有至少2层「声纹」的目标将其拉向自身，并施加持续1.2秒的35%减速；若目标已叠满3层「声纹」，额外施加0.6秒恐惧。",
+      "summary": "拉回身边至少两层声纹的敌人并减速。满层目标还会陷入恐惧。",
+      "description": "将7.5格内带有至少2层「声纹」的敌人拉向自己，至多8名。命中时减速20%/24%/28%/32%/36%，持续1秒。满3层的敌人额外恐惧0.5秒。",
       "trigger": "cast",
-      "cooldown": 9,
-      "cost": 10,
+      "cooldown": 13,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
@@ -357,7 +362,7 @@
             "value": 3
           },
           "key": "fear",
-          "duration": 12
+          "duration": 10
         },
         {
           "type": "pull",
@@ -368,8 +373,9 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.35,
-          "duration": 24
+          "amount": 0.2,
+          "duration": 20,
+          "perRank": 0.04
         }
       ],
       "input": "aimed",
@@ -378,13 +384,14 @@
         "subject": "target",
         "key": "sculk_echo",
         "value": 2
-      }
+      },
+      "targetRange": 7.5
     },
     "sonic": {
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "presentation": {
         "feedback": {
           "hitstopMs": 110,
@@ -411,32 +418,38 @@
         }
       },
       "name": "贯岩灭世音爆",
-      "summary": "朝满层声纹猎物蓄力聚音，轰出无视地形墙体的锥形真实伤害音爆并造成长时间恐惧。",
-      "description": "锁定带有3层「声纹」的目标方向高韧性蓄音1.5秒（仅硬控可打断），随后朝前方12格、55°锥形区域轰出贯穿岩壁的毁灭音爆，消耗命中敌人的「声纹」，造成165/210/255/300/345（+40%法术强度）点真实伤害与1.6秒恐惧。",
+      "summary": "锁定满层声纹的敌人蓄音，释放穿墙的锥形音爆。满层目标会被恐惧。",
+      "description": "锁定带有3层「声纹」的敌人，蓄音1.5秒，硬控可以打断。向前方12格、55°锥形区域释放穿墙音爆，造成148/215/282（+38%法术强度）点真实伤害。命中时带有3层「声纹」的敌人陷入恐惧0.8秒，随后清除所有命中敌人的声纹。",
       "trigger": "cast",
-      "cooldown": 18,
-      "cost": 20,
+      "cooldown": 62,
+      "cost": 26,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 165,
-          "perRank": 45,
+          "amount": 148,
+          "perRank": 67,
           "adRatio": 0,
-          "apRatio": 0.4,
+          "apRatio": 0.38,
           "key": "true"
-        },
-        {
-          "type": "remove_buff",
-          "target": "enemy",
-          "key": "sculk_echo"
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "fear",
-          "duration": 32
+          "duration": 16,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "sculk_echo",
+            "value": 3
+          }
+        },
+        {
+          "type": "remove_buff",
+          "target": "enemy",
+          "key": "sculk_echo"
         }
       ],
       "input": "aimed",
@@ -468,7 +481,8 @@
         "occlusion": "ignore",
         "outline": "#68D0C3",
         "angle": 55
-      }
+      },
+      "cooldownPerRank": -6
     }
   },
   "attackVisual": "sculk_wave",

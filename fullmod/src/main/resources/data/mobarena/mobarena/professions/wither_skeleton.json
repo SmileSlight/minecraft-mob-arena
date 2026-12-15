@@ -1,17 +1,17 @@
 {
   "name": "凋零骷髅",
-  "description": "以焦炭重剑斩断生机的决斗型剑士。刀刀附带凋零与重伤瓦解回复，撤步横剑精准卸去物理爆发并反斩追击，面对残血猎物时降下无视护盾的丧钟裁决。",
+  "description": "以凋零压制回复的决斗剑士。环形剑气内侧有盲区，后撤格挡可惩罚过早出手的对手。逼出敌方位移后，用丧钟重剑处决残血敌人。",
   "icon": "STONE_SWORD",
   "hidden": false,
   "skins": [
     "wither_skeleton"
   ],
   "stats": {
-    "health": 980,
-    "attack_damage": 73,
-    "ability_power": 35,
-    "armor": 34,
-    "magic_resist": 32,
+    "health": 930,
+    "attack_damage": 68,
+    "ability_power": 0,
+    "armor": 32,
+    "magic_resist": 31,
     "attack_speed": 0.6,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -28,11 +28,11 @@
     "move_speed": 0.101471
   },
   "growth": {
-    "health": 46,
-    "attack_damage": 4.5,
-    "ability_power": 0.0,
-    "armor": 1.65,
-    "magic_resist": 1.35
+    "health": 42,
+    "attack_damage": 4.2,
+    "ability_power": 0,
+    "armor": 1.5,
+    "magic_resist": 1.25
   },
   "resource": {
     "type": "energy",
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "soot": {
@@ -77,7 +74,7 @@
       "interval": 20,
       "name": "焦骨凋刃",
       "summary": "普通攻击附带持续魔法伤害的凋零与重伤效果，强力压制敌方回复。",
-      "description": "普通攻击命中时施加持续3秒的「凋零」（每秒造成10+8%攻击力的魔法伤害）与40%重伤。冷却时间1.5秒。",
+      "description": "普攻施加持续3秒的凋零，每秒造成8/10/12/14（+6%攻击力）点魔法伤害。同时施加25/30/35/40%重伤，持续2.5秒。冷却1.5秒。",
       "trigger": "attack",
       "input": "aimed",
       "cooldown": 1.5,
@@ -87,16 +84,18 @@
           "type": "buff",
           "target": "enemy",
           "key": "wither",
-          "amount": 10,
+          "amount": 8,
           "duration": 60,
-          "adRatio": 0.08
+          "adRatio": 0.06,
+          "perRank": 2
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grievous",
-          "amount": 0.4,
-          "duration": 60
+          "amount": 0.25,
+          "duration": 50,
+          "perRank": 0.05
         }
       ],
       "hostileTrigger": true,
@@ -163,33 +162,33 @@
       },
       "name": "残月炭斩",
       "summary": "消耗少许生命挥出环形剑气削减护甲，自身已损生命越多伤害越高。",
-      "description": "消耗35点生命，挥出内半径1.5格、外半径3.5格的环带剑气，造成76/98/120/142/164（+55%攻击力+12%自身已损生命值）点物理伤害，并削减目标16点护甲，持续3秒。",
+      "description": "消耗30点生命。短暂蓄势后斩击距自身1.5至3.5格的敌人，造成60/78/96/114/132（+44%攻击力+5%自身已损生命值）点物理伤害，并削减10点护甲，持续2.5秒。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 5,
-      "cost": 8,
+      "cooldown": 6,
+      "cost": 13,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 76,
-          "perRank": 22,
-          "adRatio": 0.55,
+          "amount": 60,
+          "perRank": 18,
+          "adRatio": 0.44,
           "apRatio": 0,
           "scaling": {
-            "ownerMissingHealth": 0.12
+            "ownerMissingHealth": 0.05
           }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 16,
-          "duration": 60
+          "amount": 10,
+          "duration": 50
         }
       ],
-      "healthCost": 35,
+      "healthCost": 30,
       "area": {
         "shape": "ring",
         "anchor": "fixed",
@@ -241,11 +240,12 @@
       },
       "name": "卸刃回斩",
       "summary": "后撤步摆出格挡剑势抵御一次物理伤害，成功格挡瞬间挥出减速反斩并加速自身。",
-      "description": "向后撤步2格并在3秒内格挡下一次物理伤害。成功格挡时立即朝前方3.8格扇形挥出反斩，造成70/92/114/136/158（+48%攻击力）点物理伤害，使敌人减速35%并使自身获得25%加速，持续1.2秒。",
+      "description": "后撤2格，在1.25秒内格挡一次物理伤害。成功时立即反斩前方3.8格扇形区域，造成68/87/106/125/144（+55%攻击力）点物理伤害，使敌人减速30%，自身加速20%，持续1.25秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 8,
-      "cost": 9,
+      "cooldown": 12,
+      "cooldownPerRank": -0.5,
+      "cost": 15,
       "effects": [
         {
           "type": "recoil",
@@ -256,7 +256,7 @@
           "type": "shield",
           "target": "self",
           "amount": 0,
-          "duration": 60,
+          "duration": 25,
           "shieldType": "physical_block",
           "shieldMode": "timed",
           "stackPolicy": "replace",
@@ -305,18 +305,18 @@
       },
       "name": "烬锋突刺",
       "summary": "向前突刺横扫敌人，并在短时间内提升自身造成的所有伤害。",
-      "description": "向前突进4.2格并挥剑横扫，造成55/72/89/106/123（+35%攻击力）点物理伤害，随后获得持续2秒的15%增伤。",
+      "description": "向前突进4.2格并横扫落点周围2.6格，造成45/59/73/87/101（+35%攻击力）点物理伤害。随后自身造成的伤害提升6/7/8/9/10%，持续2秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 8.5,
-      "cost": 10,
+      "cooldown": 10,
+      "cost": 16,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 55,
-          "perRank": 17,
+          "amount": 45,
+          "perRank": 14,
           "adRatio": 0.35,
           "apRatio": 0
         },
@@ -324,8 +324,9 @@
           "type": "buff",
           "target": "self",
           "key": "damage_boost",
-          "amount": 0.15,
-          "duration": 40
+          "amount": 0.06,
+          "duration": 40,
+          "perRank": 0.01
         }
       ],
       "movementRangeScale": 1,
@@ -346,9 +347,9 @@
     },
     "sentence": {
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "interval": 20,
       "presentation": {
         "feedback": {
@@ -383,19 +384,20 @@
       },
       "name": "丧钟裁决",
       "summary": "锁定敌人劈下重剑并施加重伤；对濒死目标无视护盾直接斩杀，否则追加真实伤害。",
-      "description": "锁定9格内一名敌人，0.6秒后劈落丧钟重剑，造成110/138/166/194/222（+60%攻击力）点物理伤害与持续3秒的50%重伤。结算时若目标生命值低于16%，将无视一切护盾直接斩杀；否则额外追加70点真实伤害。",
+      "description": "锁定7.5格内的敌人，0.6秒后劈下重剑。目标提前脱离范围或躲到墙后可以避开。先造成94/144/194（+46%攻击力）点物理伤害并施加50%重伤，持续3秒。若此时目标生命值低于12%，无视护盾将其处决，否则追加28/46/64点真实伤害。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 20,
-      "cost": 22,
+      "cooldown": 55,
+      "cooldownPerRank": -5,
+      "cost": 28,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 110,
-          "perRank": 28,
-          "adRatio": 0.6,
+          "amount": 94,
+          "perRank": 50,
+          "adRatio": 0.46,
           "apRatio": 0
         },
         {
@@ -409,10 +411,11 @@
           "type": "execute",
           "target": "enemy",
           "key": "true",
-          "amount": 70,
-          "threshold": 0.16,
+          "amount": 28,
+          "threshold": 0.12,
           "ignoreShield": true,
-          "exclusiveThreshold": true
+          "exclusiveThreshold": true,
+          "perRank": 18
         }
       ],
       "area": {
@@ -424,7 +427,7 @@
         "duration": 13,
         "every": 1,
         "hit": "once",
-        "range": 9,
+        "range": 7.5,
         "lockedTargetOnly": true
       }
     },
@@ -435,7 +438,7 @@
       "learnedRankSlot": 2,
       "name": "卸刃回斩 · 反斩",
       "summary": "成功格挡物理伤害后自动挥出的扇形反斩。",
-      "description": "成功阻断一次物理伤害后立即挥出前方3.8格扇形剑气，造成70/92/114/136/158（+48%攻击力）点物理伤害，施加35%减速并使自身获得25%加速（持续1.2秒），数值随「卸刃回斩」阶数成长。",
+      "description": "成功格挡物理伤害后自动反斩前方3.8格扇形区域，造成68/87/106/125/144（+55%攻击力）点物理伤害，使敌人减速30%，自身加速20%，持续1.25秒。伤害随「卸刃回斩」阶数成长。",
       "trigger": "shield_absorbed",
       "input": "aimed",
       "cooldown": 0,
@@ -445,24 +448,24 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 70,
-          "perRank": 22,
-          "adRatio": 0.48,
+          "amount": 68,
+          "perRank": 19,
+          "adRatio": 0.55,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.35,
-          "duration": 24
+          "amount": 0.3,
+          "duration": 25
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.25,
-          "duration": 24
+          "amount": 0.2,
+          "duration": 25
         }
       ],
       "triggerSource": "charcoal_parry",

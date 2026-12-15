@@ -149,7 +149,7 @@ public final class MatchDistantTerrain {
             int dx = x - map.centerX(), dz = z - map.centerZ();
             int color = map.wall(x, z) ? 0xff464e55
                     : map.distanceToLane(x, z) <= 5.25 ? 0xff837878
-                    : Math.abs(dx - dz) <= 10 ? 0xff39849b : 0xff526e42;
+                    : map.river(x, z) ? 0xff39849b : 0xff526e42;
             return new Ground(dx, dz, color);
         }
 

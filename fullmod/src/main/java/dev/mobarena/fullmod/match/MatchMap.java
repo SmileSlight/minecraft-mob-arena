@@ -19,25 +19,36 @@ public final class MatchMap {
     private final int centerX;
     private final int groundY;
     private final int centerZ;
-    private final boolean original;
+    private final int layout;
+    private final List<BasinPlan.Base> bases;
     private final List<List<Vec3>> routes;
     private final List<Camp> camps;
     private final List<Brush> brushes;
 
     public MatchMap(int centerX, int groundY, int centerZ) {
-        this(centerX, groundY, centerZ, false);
+        this(centerX, groundY, centerZ, 5);
     }
 
     /** Server migration only. Old rooms have no version tag, so compare against their original terrain. */
-    public MatchMap alpha3Layout() { return new MatchMap(centerX, groundY, centerZ, true); }
+    public MatchMap alpha3Layout() { return new MatchMap(centerX, groundY, centerZ, 3); }
+    public MatchMap alpha4Layout() { return new MatchMap(centerX, groundY, centerZ, 4); }
+    public int layoutVersion() { return layout; }
 
-    private MatchMap(int centerX, int groundY, int centerZ, boolean original) {
+    private MatchMap(int centerX, int groundY, int centerZ, int layout) {
         this.centerX = centerX;
         this.groundY = groundY;
         this.centerZ = centerZ;
-        this.original = original;
+        this.layout = layout;
+        bases = layout == 5 ? BasinPlan.bases(this) : List.of();
         routes = List.of(route(0), route(1), route(2));
+        if (layout == 5) {
+            camps = BasinPlan.camps(this);
+            brushes = BasinPlan.brushes(this);
+            return;
+        }
 
+        // Legacy map data is frozen. Both generations must match every original column.
+        boolean original = layout == 3;
         List<Camp> allCamps = new ArrayList<>();
         for (int side = 0; side < 2; side++) {
             int sign = side == 0 ? 1 : -1;
@@ -90,21 +101,30 @@ public final class MatchMap {
     public List<Camp> camps() { return camps; }
     public List<Brush> brushes() { return brushes; }
     public Vec3 at(double dx, double dz) { return new Vec3(centerX + dx + .5, groundY, centerZ + dz + .5); }
-    public Vec3 fountain(int side) { return side == 0 ? at(-97, 97) : at(97, -97); }
-    public Vec3 shop(int side) { return side == 0 ? at(-101, 101) : at(101, -101); }
-    public Vec3 nexus(int side) { return side == 0 ? at(-82, 82) : at(82, -82); }
+    public Vec3 fountain(int side) {
+        return layout == 5 ? bases.get(side).fountain() : side == 0 ? at(-97, 97) : at(97, -97);
+    }
+    public Vec3 shop(int side) {
+        return layout == 5 ? bases.get(side).shop() : side == 0 ? at(-101, 101) : at(101, -101);
+    }
+    public Vec3 nexus(int side) {
+        return layout == 5 ? bases.get(side).nexus() : side == 0 ? at(-82, 82) : at(82, -82);
+    }
 
     public Vec3 baseTower(int side, int index) {
+        if (layout == 5) return bases.get(side).guards().get(index);
         int sign = side == 0 ? 1 : -1;
         return index == 0 ? at(-82 * sign, 72 * sign) : at(-72 * sign, 82 * sign);
     }
 
     public Vec3 inhibitor(int side, int lane) {
+        if (layout == 5) return bases.get(side).inhibitors().get(lane);
         return lanePoint(side, lane, -91, 60, 62);
     }
 
     /** tier counts outward-in: outer tower, inner tower, high ground tower. */
     public Vec3 tower(int side, int lane, int tier) {
+        if (layout == 5) return bases.get(side).towers().get(lane).get(tier);
         return switch (tier) {
             case 0 -> lanePoint(side, lane, -92, -20, 22);
             case 1 -> lanePoint(side, lane, -92, 21, 40);
@@ -126,8 +146,13 @@ public final class MatchMap {
         List<Vec3> path = new ArrayList<>();
         path.add(nexus(0));
         path.add(inhibitor(0, lane));
-        for (int tier = 2; tier >= 0; tier--) path.add(tower(0, lane, tier));
-        if (lane == 1) {
+        path.add(tower(0, lane, 2));
+        path.add(tower(0, lane, 1));
+        if (layout == 5 && lane == 0) path.add(at(-94, -14));
+        path.add(tower(0, lane, 0));
+        if (layout == 5) {
+            path.addAll(BasinPlan.bend(this, lane));
+        } else if (lane == 1) {
             path.add(at(0, 0));
         } else {
             int sign = lane == 0 ? -1 : 1;
@@ -135,7 +160,10 @@ public final class MatchMap {
                     at(81 * sign, 87 * sign), at(67 * sign, 92 * sign));
             path.addAll(lane == 0 ? bend : bend.reversed());
         }
-        for (int tier = 0; tier < 3; tier++) path.add(tower(1, lane, tier));
+        path.add(tower(1, lane, 0));
+        if (layout == 5 && lane == 2) path.add(at(95, 15));
+        path.add(tower(1, lane, 1));
+        path.add(tower(1, lane, 2));
         path.add(inhibitor(1, lane));
         path.add(nexus(1));
         return List.copyOf(path);
@@ -152,7 +180,7 @@ public final class MatchMap {
 
     public int brushId(Vec3 pos) {
         int index = index(pos.x, pos.z);
-        return index < 0 ? -1 : Grid.BRUSH[index] - 1;
+        return index < 0 ? -1 : grid().brush[index] - 1;
     }
 
     public boolean sameBrush(Vec3 a, Vec3 b) {
@@ -164,18 +192,28 @@ public final class MatchMap {
 
     public boolean wall(double worldX, double worldZ) {
         int index = index(worldX, worldZ);
-        if (index < 0) return false;
-        if (!original) return Grid.WALL[index];
-        // Evaluate the old ridges only for columns whose current blocks require migration.
-        int x = index % WIDTH - HALF, z = index / WIDTH - HALF;
-        return Grid.boundary(x, z) || Grid.LANE[index] > 5.5 && Grid.BRUSH[index] == 0
-                && (Grid.originalRock(x, z) || Grid.originalRock(-x, -z));
+        return index >= 0 && grid().wall[index];
     }
 
     public double distanceToLane(double worldX, double worldZ) {
         int index = index(worldX, worldZ);
-        return index < 0 ? Double.POSITIVE_INFINITY : Grid.LANE[index];
+        return index < 0 ? Double.POSITIVE_INFINITY : grid().lane[index];
     }
+
+    public double distanceToRiver(double worldX, double worldZ) {
+        int index = index(worldX, worldZ);
+        if (index < 0) return Double.POSITIVE_INFINITY;
+        if (layout == 5) return grid().river[index];
+        int x = index % WIDTH - HALF, z = index / WIDTH - HALF;
+        return Math.abs((x - z) * .70710678 + 1.8 * Math.sin((x + z) * .087));
+    }
+
+    public boolean river(double worldX, double worldZ) {
+        return distanceToRiver(worldX, worldZ) < 7.5;
+    }
+
+    /** Current-layout centreline for the room preview. Old slots migrate before play. */
+    public List<Vec3> riverPath() { return BasinPlan.riverPath(this); }
 
     private int index(double worldX, double worldZ) {
         int x = (int) Math.floor(worldX) - centerX;
@@ -183,29 +221,47 @@ public final class MatchMap {
         return Math.abs(x) > HALF || Math.abs(z) > HALF ? -1 : (z + HALF) * WIDTH + x + HALF;
     }
 
-    /** Once per JVM. Physics, shared vision and the generated map use the same block footprint. */
-    private static final class Grid {
-        static final byte[] BRUSH = new byte[WIDTH * WIDTH];
-        static final boolean[] WALL = new boolean[WIDTH * WIDTH];
-        static final float[] LANE = new float[WIDTH * WIDTH];
+    private Grid grid() {
+        return layout == 5 ? Current.GRID : layout == 4 ? Legacy.ALPHA4 : Legacy.ALPHA3;
+    }
+    private static final class Current {
+        static final Grid GRID = new Grid(new MatchMap(0, 0, 0));
+    }
+    private static final class Legacy {
+        static final Grid ALPHA3 = new Grid(new MatchMap(0, 0, 0, 3));
+        static final Grid ALPHA4 = new Grid(new MatchMap(0, 0, 0, 4));
+    }
 
-        static {
-            MatchMap template = new MatchMap(0, 0, 0);
+    /** Once per JVM and layout. Clients need only the current footprint. */
+    private static final class Grid {
+        final byte[] brush = new byte[WIDTH * WIDTH];
+        final boolean[] wall = new boolean[WIDTH * WIDTH];
+        final float[] lane = new float[WIDTH * WIDTH];
+        final float[] river;
+
+        Grid(MatchMap template) {
+            boolean current = template.layout == 5;
+            river = new float[current ? WIDTH * WIDTH : 0];
+            Vec3 blue = template.shop(0), red = template.shop(1);
             for (int z = -HALF; z <= HALF; z++) {
                 for (int x = -HALF; x <= HALF; x++) {
                     int index = (z + HALF) * WIDTH + x + HALF;
-                    double lane = laneDistance(template, x + .5, z + .5);
-                    LANE[index] = (float) lane;
-                    BRUSH[index] = brushAt(template, x + .5, z + .5);
-                    WALL[index] = boundary(x, z)
-                            || lane > 5.5 && BRUSH[index] == 0 && (rock(x, z) || rock(-x, -z));
+                    double d = laneDistance(template, x + .5, z + .5);
+                    lane[index] = (float) d;
+                    brush[index] = brushAt(template, x + .5, z + .5);
+                    wall[index] = Math.max(Math.abs(x), Math.abs(z)) >= HALF - 1
+                            || shopWall(x - (int)Math.floor(blue.x), z - (int)Math.floor(blue.z))
+                            || shopWall((int)Math.floor(red.x) - x, (int)Math.floor(red.z) - z);
+                    if (current) river[index] = (float) BasinPlan.riverDistance(x, z);
+                    if (!wall[index] && d > 5.5 && brush[index] == 0) {
+                        wall[index] = switch (template.layout) {
+                            case 3 -> originalRock(x, z) || originalRock(-x, -z);
+                            case 4 -> rock(x, z) || rock(-x, -z);
+                            default -> BasinPlan.ridge(x, z);
+                        };
+                    }
                 }
             }
-        }
-
-        private static boolean boundary(int x, int z) {
-            return Math.max(Math.abs(x), Math.abs(z)) >= HALF - 1
-                    || shopWall(x + 101, z - 101) || shopWall(101 - x, -101 - z);
         }
 
         private static boolean shopWall(int dx, int dz) {
@@ -285,11 +341,12 @@ public final class MatchMap {
                     || segmentSquared(x, z, 4, 73, 7, 80) <= 8;
         }
 
-        private static double segmentSquared(double x, double z, double x1, double z1, double x2, double z2) {
-            double dx = x2 - x1, dz = z2 - z1;
-            double t = Math.clamp(((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz), 0, 1);
-            double ex = x - x1 - dx * t, ez = z - z1 - dz * t;
-            return ex * ex + ez * ez;
-        }
+    }
+
+    static double segmentSquared(double x, double z, double x1, double z1, double x2, double z2) {
+        double dx = x2 - x1, dz = z2 - z1;
+        double t = Math.clamp(((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz), 0, 1);
+        double ex = x - x1 - dx * t, ez = z - z1 - dz * t;
+        return ex * ex + ez * ez;
     }
 }

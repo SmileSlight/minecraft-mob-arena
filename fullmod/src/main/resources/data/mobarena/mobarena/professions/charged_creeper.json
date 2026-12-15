@@ -1,17 +1,17 @@
 {
   "name": "闪电苦力怕",
-  "description": "沐浴天雷的超载重坦。在交战中积蓄狂暴雷怒，以穿刺电弧与连锁电爆麻痹敌群；高怒泄压撑起免控黑盾后，更能在斜向天雷大阵中将外围敌人强行拽入雷心轰杀。",
+  "description": "靠普攻蓄电的雷霆先锋。先穿刺感电，再用电爆传导伤害。高电能时架起雷障，斜向雷阵能把敌方后排拖进阵心。",
   "icon": "CREEPER_HEAD",
   "hidden": false,
   "skins": [
     "charged_creeper"
   ],
   "stats": {
-    "health": 1020,
+    "health": 930,
     "attack_damage": 58.8,
-    "ability_power": 28,
-    "armor": 34,
-    "magic_resist": 36,
+    "ability_power": 20,
+    "armor": 33,
+    "magic_resist": 34,
     "attack_speed": 0.725,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -28,17 +28,18 @@
     "move_speed": 0.1
   },
   "growth": {
-    "health": 55,
+    "health": 50,
     "attack_damage": 2.9,
-    "ability_power": 4.0,
-    "armor": 2.0,
-    "magic_resist": 1.45
+    "ability_power": 3.2,
+    "armor": 1.9,
+    "magic_resist": 1.4
   },
   "resource": {
     "type": "rage",
     "max": 100,
     "regen": -3,
-    "initial": 0
+    "initial": 0,
+    "decayAfterCombatTicks": 80
   },
   "progression": {
     "maxLevel": 18,
@@ -63,10 +64,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "fuse": {
@@ -75,8 +73,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "雷霆怒壳",
-      "summary": "普攻与受击积攒电能；高怒时周期性劈落天雷，伤害敌人并施加感电易伤。",
-      "description": "普通攻击回复18点电能，受击回复14点电能。电能不低于50点时，每2秒向4格内一名敌人降下落雷，造成28/38/48/58（+16%法术强度）点魔法伤害并施加持续3秒的12%感电易伤。",
+      "summary": "普攻和受击为雷壳充能。电能过半时，落雷会标记附近一名敌人。",
+      "description": "普攻命中获得16/18/20/22点电能，受到敌方攻击获得8/9/10/11点电能，受击充能间隔0.6秒。电能达到50点后，每2.5秒向4格内一名敌人降雷，造成20/28/36/44（+12%法术强度）点魔法伤害，使其受到的伤害提高12%，持续2秒。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -85,7 +83,8 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 18
+          "amount": 16,
+          "perRank": 2
         }
       ],
       "presentation": {
@@ -110,7 +109,8 @@
             "durationMs": 0
           }
         }
-      }
+      },
+      "hostileTrigger": true
     },
     "spark": {
       "slot": 1,
@@ -144,35 +144,35 @@
         }
       },
       "name": "超载电爆",
-      "summary": "蓄力引发周围电爆并减速敌人，命中感电目标时会向附近敌人弹射电弧。",
-      "description": "蓄力至多2秒，使伤害由1倍提升至2倍，对周围2.2格内的敌人造成62/80/98/116/134（+36%法术强度）点魔法伤害与35%减速；若命中带有「感电」的目标，还会向附近至多2名敌人弹射46/61/76/91/106（+20%法术强度）点魔法伤害。蓄满自动引爆；蓄力期间按 Esc 或普攻会熄灭引信并直接进入冷却。",
+      "summary": "蓄力引爆身边的雷电，减速近敌。命中感电目标还会放出一组电弧。",
+      "description": "对周围2.2格内的敌人造成56/72/88/104/120（+32%法术强度）点魔法伤害并减速25%，持续0.8秒。蓄力2秒后主爆伤害升至1.75倍并自动释放。命中感电目标时向附近至多2名其他敌人传导30/40/50/60/70（+15%法术强度）点魔法伤害，每次施法只传导一组。蓄力时按Esc或普攻会取消并进入冷却。",
       "trigger": "cast",
-      "cooldown": 8,
+      "cooldown": 8.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 62,
-          "perRank": 18,
+          "amount": 56,
+          "perRank": 16,
           "adRatio": 0,
-          "apRatio": 0.36,
+          "apRatio": 0.32,
           "key": "magic"
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.35,
-          "duration": 20
+          "amount": 0.25,
+          "duration": 16
         },
         {
           "type": "chain_damage",
           "target": "enemy",
-          "amount": 46,
-          "perRank": 15,
-          "apRatio": 0.2,
+          "amount": 30,
+          "perRank": 10,
+          "apRatio": 0.15,
           "requireHit": true,
           "chainSecondaryOnly": true,
           "condition": {
@@ -181,14 +181,16 @@
             "key": "charged_static_v6",
             "value": 1
           },
-          "key": "magic"
+          "key": "magic",
+          "oncePerCast": true,
+          "onceAcrossTargets": true
         }
       ],
       "input": "instant_area",
       "charge": {
         "maxTicks": 40,
         "minMultiplier": 1,
-        "maxMultiplier": 2,
+        "maxMultiplier": 1.75,
         "scaleRadius": false,
         "autoRelease": true,
         "cooldownOnCancel": true
@@ -238,20 +240,20 @@
         }
       },
       "name": "惊雷穿刺",
-      "summary": "化作雷弧向前突进穿刺，对路径上的敌人造成伤害并施加感电。",
-      "description": "化作闪电向前突进4.5格（宽1.4格），对沿途敌人造成50/66/82/98/114（+30%法术强度）点魔法伤害并施加「感电」。",
+      "summary": "向前穿刺，沿途敌人受到魔法伤害并陷入感电。",
+      "description": "向前突进4.5格，对沿途1.4格宽范围内的敌人造成42/56/70/84/98（+24%法术强度）点魔法伤害，使其受到的伤害提高12%，持续3秒。",
       "trigger": "cast",
-      "cooldown": 7.5,
+      "cooldown": 11,
       "cost": 10,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 50,
-          "perRank": 16,
+          "amount": 42,
+          "perRank": 14,
           "adRatio": 0,
-          "apRatio": 0.3,
+          "apRatio": 0.24,
           "key": "magic"
         },
         {
@@ -319,11 +321,11 @@
         }
       },
       "name": "泄压雷障",
-      "summary": "泄放电能净化自身软控并获得免控黑盾；高怒施放时激活高压引信。",
-      "description": "主动泄放30点电能，净化自身软控制并获得160点免控黑盾，持续3秒。若施放消耗前电能不低于85点，额外激活持续5秒的「高压引信」。",
+      "summary": "解除软控并用雷障抵御魔法和控制。高电能施放时，为下一次雷阵装上高压引信。",
+      "description": "解除减速、缚地、致盲和攻速降低，获得75/95/115/135/155（+4%自身最大生命值）点黑盾，持续2秒。盾存在时吸收魔法伤害并阻止新控制。施放前电能达到85点时，获得持续5秒的「高压引信」。",
       "trigger": "cast",
-      "cooldown": 10,
-      "cost": 15,
+      "cooldown": 15,
+      "cost": 30,
       "interval": 20,
       "effects": [
         {
@@ -345,16 +347,15 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 160,
-          "duration": 60,
+          "amount": 75,
+          "duration": 40,
           "shieldType": "black",
           "shieldMode": "timed",
-          "stackPolicy": "replace"
-        },
-        {
-          "type": "resource",
-          "target": "self",
-          "amount": -30
+          "stackPolicy": "replace",
+          "perRank": 20,
+          "scaling": {
+            "ownerMaxHealth": 0.04
+          }
         }
       ],
       "input": "instant_buff",
@@ -365,9 +366,9 @@
     },
     "overload": {
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "presentation": {
         "feedback": {
           "hitstopMs": 100,
@@ -395,24 +396,21 @@
         }
       },
       "name": "天雷斜十字",
-      "summary": "随身展开斜向X形雷阵，短暂预警后劈下巨额真实伤害；高压引信会将外围敌人拉回雷心。",
-      "description": "以自身为中心，沿左前、右前、左后、右后划出四道长5格、宽1.8格的X形雷痕，预警2秒后同时落雷，造成175/220/265/310/355（+80%法术强度+8%自身最大生命值）点真实伤害并击退敌人。若处于「高压引信」状态，距离自身至少3格的命中敌人将改为被拽向中心，并额外承受55/70/85/100/115（+15%法术强度+8%自身最大生命值）点真实伤害。",
+      "summary": "展开随身斜十字雷阵，预警后劈退敌人。消耗高压引信时，外围目标被拉向雷心并承受额外真实伤害。",
+      "description": "以自身为中心，沿四个斜向展开臂长5格、宽1.8格的雷阵。2秒后造成135/210/285（+55%法术强度）点魔法伤害并击退敌人。施放时若消耗「高压引信」，距自身至少3格的命中目标改为被拉向雷心，并额外受到36/60/84（+3%自身最大生命值）点真实伤害。",
       "trigger": "cast",
-      "cooldown": 20,
+      "cooldown": 64,
       "cost": 45,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 175,
-          "perRank": 45,
+          "amount": 135,
+          "perRank": 75,
           "adRatio": 0,
-          "apRatio": 0.8,
-          "scaling": {
-            "ownerMaxHealth": 0.08
-          },
-          "key": "true"
+          "apRatio": 0.55,
+          "key": "magic"
         },
         {
           "type": "knockback",
@@ -425,10 +423,8 @@
                 "type": "all",
                 "children": [
                   {
-                    "type": "buff",
-                    "subject": "self",
-                    "key": "charged_fuse_060",
-                    "value": 1
+                    "type": "consumed_buff",
+                    "key": "charged_fuse_060"
                   },
                   {
                     "type": "distance_at_least",
@@ -443,21 +439,19 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 55,
-          "perRank": 15,
+          "amount": 36,
+          "perRank": 24,
           "adRatio": 0,
-          "apRatio": 0.15,
+          "apRatio": 0,
           "scaling": {
-            "ownerMaxHealth": 0.08
+            "ownerMaxHealth": 0.03
           },
           "condition": {
             "type": "all",
             "children": [
               {
-                "type": "buff",
-                "subject": "self",
-                "key": "charged_fuse_060",
-                "value": 1
+                "type": "consumed_buff",
+                "key": "charged_fuse_060"
               },
               {
                 "type": "distance_at_least",
@@ -476,10 +470,8 @@
             "type": "all",
             "children": [
               {
-                "type": "buff",
-                "subject": "self",
-                "key": "charged_fuse_060",
-                "value": 1
+                "type": "consumed_buff",
+                "key": "charged_fuse_060"
               },
               {
                 "type": "distance_at_least",
@@ -505,7 +497,9 @@
       "sounds": {
         "windup": "",
         "release": ""
-      }
+      },
+      "consumeBuff": "charged_fuse_060",
+      "cooldownPerRank": -6
     },
     "anger_hit": {
       "slot": 0,
@@ -513,20 +507,20 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "雷霆怒壳 · 落雷",
-      "summary": "电能充盈时周期性电击附近敌人并施加感电。",
-      "description": "电能不低于50点时，每2秒对4格内1名敌人造成28/38/48/58（+16%法术强度）点魔法伤害并施加持续3秒的12%感电。",
+      "summary": "电能充足时，定期劈击一名近敌并施加感电。",
+      "description": "电能至少50点时，每2.5秒对4格内一名敌人造成20/28/36/44（+12%法术强度）点魔法伤害，使其受到的伤害提高12%，持续2秒。",
       "trigger": "area",
       "cooldown": 0,
       "cost": 0,
-      "interval": 40,
+      "interval": 50,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 28,
-          "perRank": 10,
+          "amount": 20,
+          "perRank": 8,
           "adRatio": 0,
-          "apRatio": 0.16,
+          "apRatio": 0.12,
           "key": "magic"
         },
         {
@@ -534,7 +528,7 @@
           "target": "enemy",
           "key": "charged_static_v6",
           "amount": 0.12,
-          "duration": 60
+          "duration": 40
         }
       ],
       "area": {
@@ -578,17 +572,18 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "雷霆怒壳 · 蓄怒",
-      "summary": "受到攻击时回复电能。",
-      "description": "受到攻击时回复14点电能。",
+      "summary": "受到攻击时积累电能。",
+      "description": "受到敌方攻击时获得8/9/10/11点电能，每0.6秒至多触发一次。",
       "trigger": "hurt",
-      "cooldown": 0,
+      "cooldown": 0.6,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "resource",
           "target": "self",
-          "amount": 14
+          "amount": 8,
+          "perRank": 1
         }
       ],
       "presentation": {
@@ -613,7 +608,8 @@
             "durationMs": 0
           }
         }
-      }
+      },
+      "hostileTrigger": true
     }
   },
   "attackVisual": "fuse_spark",

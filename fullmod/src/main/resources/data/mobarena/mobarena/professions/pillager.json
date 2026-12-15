@@ -1,7 +1,7 @@
 {
   "id": "pillager",
   "name": "掠夺者",
-  "description": "执掌四膛礼炮节奏的灾厄火器射手。前三发霰矢压血、第四发终章礼炮必定暴击斩杀；借黑火药烟幕封锁视野、滑步快装刷新弹序，最终竖起灾厄战旗架炮轰穿全场。",
+  "description": "掌握四发弹仓节奏的爆发射手。近身散射威力高，第四发适合收割。借烟幕争取装填时间，或在安全位置架起战旗，用四发远程礼炮封锁退路。",
   "icon": "CROSSBOW",
   "hidden": false,
   "skins": [
@@ -56,10 +56,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "combatRadii": {
     "hit": 0.65,
@@ -354,8 +351,8 @@
       "idleRefillTicks": 140,
       "scatterRange": 7.0,
       "finaleRange": 8.5,
-      "slideBoost": 0.15,
-      "slideBoostPerRank": 0
+      "slideBoost": 0.08,
+      "slideBoostPerRank": 0.02
     },
     "attackSpeedConversion": {
       "adPerBonus": 0.4,
@@ -365,31 +362,31 @@
       "pellets": 3,
       "angleDegrees": 24,
       "firstHitRatio": 1,
-      "additionalHitRatio": 0.45
+      "additionalHitRatio": 0.3
     },
     "finale": {
       "attackRatio": 1.5,
-      "missingHealthRatio": 0.14,
+      "missingHealthRatio": 0.09,
       "blastRadius": 2.2,
-      "splashRatio": 0.6,
+      "splashRatio": 0.45,
       "projectile": {
         "blockByActors": false,
         "blockByWalls": true,
         "hitPlayers": true,
         "hitMobs": true
       },
-      "haste": 0.25,
+      "haste": 0.2,
       "hasteTicks": 36,
       "omen": "pillager_omen",
-      "omenDamage": 35,
-      "omenDamagePerRank": 13,
+      "omenDamage": 25,
+      "omenDamagePerRank": 10,
       "omenHasteExtraTicks": 16,
       "hasteStatus": "pillager_finale_stride"
     },
     "slide": {
       "armorStatus": "pillager_hard_plate",
       "armorTicks": 80,
-      "heroHitCooldownRefund": 1,
+      "heroHitCooldownRefund": 0.5,
       "distance": 3.4,
       "durationTicks": 6,
       "arc": 0.08
@@ -403,8 +400,8 @@
       "levelStep": 4,
       "interval": 20,
       "name": "四膛灾厄铳",
-      "summary": "固定四发弹仓与射速：前三发扇形散射，第四发必定暴击、附带斩杀溅射与狂欢加速。",
-      "description": "拥有固定4发弹仓与0.75秒射击间隔（空仓换弹2秒，脱战7秒自动补满；每10%额外攻速转化为4%攻击力与2%狂欢移速）。前3发为射程7格、24°三重散射（同目标首支100%攻击力、后两支各45%，全中190%）。第4发射程增至8.5格，必定暴击造成150%攻击力+14%目标已损生命值的物理伤害（半径2.2格内溅射60%）并提供持续1.8秒的25%加速；若目标带有你的「不祥之兆」，追加35/48/61/74/87点物理伤害且加速延长0.8秒。",
+      "summary": "四发为一轮。前3发近身散射，第4发固定暴击、溅射并加速，敌人损失的生命越多，末发伤害越高。",
+      "description": "弹仓4发，射击间隔0.75秒，空仓换弹2秒，脱战7秒自动补满。每10%额外攻速转化为4%攻击力和2%狂欢移速。前3发在7格内呈24°扇形散射，首支造成100%攻击力的物理伤害，后两支对同一目标各造成30%，全中160%。第4发射程8.5格，固定暴击造成150%攻击力加目标9%已损生命值的物理伤害，在终点半径2.2格溅射45%。射出时加速20%，持续1.8秒。命中带有自身「不祥之兆」的目标时，额外造成25/35/45/55/65点物理伤害，加速延长0.8秒。",
       "trigger": "trait",
       "input": "aimed",
       "cooldown": 0,
@@ -466,20 +463,20 @@
         }
       },
       "name": "爆裂火药矢",
-      "summary": "射出拖曳硝烟的重矢穿透沿途敌人，抵达终点或撞墙时立即轰爆并拆毁敌方临时掩体。",
-      "description": "射出长10格、宽1.3格的穿透火药重矢（换弹期间亦可施放），对沿途敌人造成45/59/73/87/101（+45%攻击力）点物理伤害；箭矢飞抵终点或提前撞击实心墙、敌方临时掩体时立即引爆终点半径2格，对爆炸范围内敌人造成78/104/130/156/182（+65%攻击力）点物理伤害，并直接拆毁命中的敌方临时掩体。",
+      "summary": "穿透敌人的重矢在终点或撞墙时引爆，能拆毁可破坏的临时掩体。",
+      "description": "射出长10格、宽1.3格的穿透重矢，造成38/50/62/74/86（+36%攻击力）点物理伤害。飞到终点或撞墙时立即引爆，半径2格内敌人受到64/84/104/124/144（+46%攻击力）点物理伤害。可在换弹期间施放，并能拆毁命中的可破坏临时掩体。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 7,
+      "cooldown": 8,
       "cost": 0,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 45,
-          "perRank": 14,
-          "adRatio": 0.45,
+          "amount": 38,
+          "perRank": 12,
+          "adRatio": 0.36,
           "apRatio": 0
         }
       ],
@@ -512,9 +509,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 78,
-          "perRank": 26,
-          "adRatio": 0.65,
+          "amount": 64,
+          "perRank": 20,
+          "adRatio": 0.46,
           "apRatio": 0
         }
       }
@@ -552,10 +549,10 @@
       },
       "name": "黑硝烟幕弹",
       "summary": "投出烟幕弹蒙蔽敌方视野、造成减速，并为范围内敌人烙下显形的不祥之兆。",
-      "description": "在10格内炸开半径3格、持续3秒的浓重烟幕，造成40/54/68/82/96（+35%法术强度）点魔法伤害。烟幕内敌人对外部视野大幅受限、减速35%，并被施加持续4.5秒的「不祥之兆」。",
+      "description": "在10格内投下半径3格的烟幕。0.35秒后爆开，造成36/49/62/75/88（+35%法术强度）点魔法伤害。烟幕持续2.5秒，遮蔽其中敌人对外的视野并使其减速25%。烟幕内持续刷新「不祥之兆」，离开后标记最多保留3秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 13,
+      "cooldown": 15,
       "cost": 0,
       "effects": [
         {
@@ -569,7 +566,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.35,
+          "amount": 0.25,
           "duration": 5
         },
         {
@@ -577,7 +574,7 @@
           "target": "enemy",
           "key": "pillager_omen",
           "amount": 0,
-          "duration": 90
+          "duration": 60
         }
       ],
       "area": {
@@ -586,7 +583,7 @@
         "range": 10,
         "radius": 3,
         "delay": 7,
-        "duration": 67,
+        "duration": 57,
         "every": 3,
         "hit": "repeat",
         "outline": "#A94C43"
@@ -595,11 +592,12 @@
         "type": "damage",
         "target": "enemy",
         "key": "magic",
-        "amount": 40,
-        "perRank": 14,
+        "amount": 36,
+        "perRank": 13,
         "adRatio": 0,
         "apRatio": 0.35
-      }
+      },
+      "cooldownPerRank": -0.5
     },
     "quick_slide": {
       "slot": 3,
@@ -634,10 +632,10 @@
       },
       "name": "滑步快装",
       "summary": "战术滑步叠加护甲并装填弹药；满仓或仅余末发时改为强化下一枪伤害。",
-      "description": "向指定方向滑步3.4格，获得1层持续4秒的「劫掠硬甲」（每层10点护甲，最多2层）。立即装填1发弹药（换弹期间施放则中断换弹直补2发）；若当前满仓或仅剩第4发礼炮，则保留弹序并使下一发伤害提高15%。每轮弹仓内普攻命中英雄可缩减本技能1秒剩余冷却。",
+      "description": "沿瞄准方向滑步3.4格，获得1层持续4秒的「劫掠硬甲」，每层提供10点护甲，最多2层。立即装填1发，换弹期间施放则中断换弹并装填2发。若满仓或仅剩第4发，改为强化下一发伤害8/10/12/14/16%。普攻命中英雄返还0.5秒冷却，每发至多触发一次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 11,
+      "cooldown": 12,
       "cost": 0,
       "effects": [
         {
@@ -653,13 +651,14 @@
           "duration": 80
         }
       ],
-      "movementRangeScale": 1
+      "movementRangeScale": 1,
+      "cooldownPerRank": -0.5
     },
     "curtain_salvo": {
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "interval": 20,
       "presentation": {
         "feedback": {
@@ -688,10 +687,10 @@
       },
       "name": "灾厄谢幕礼炮",
       "summary": "竖旗架炮，在远距扇形射界内手动轰出四发重炮，末发必定暴击并眩晕带兆目标。",
-      "description": "竖起灾厄战旗原地架炮至多6秒，在18格、55°扇形射界内通过普攻手动轰出4发礼炮（再次施放或被硬控打断时收炮，并补满常态4发弹仓）。前3发每发造成75/98/121/144/167（+42%攻击力）点物理伤害、65%减速并施加「不祥之兆」；第4发必定暴击，造成150/195/240/285/330（+80%攻击力+20%目标已损生命值）点物理伤害，命中带有你的「不祥之兆」的目标时额外眩晕0.6秒。",
+      "description": "架炮至多6秒，可在18格、55°扇形内逐发射出4发礼炮，间隔至少0.7秒。前3发各在半径1.5格内造成51/75/99（+24%攻击力）点物理伤害，减速30%持续0.65秒，并标记「不祥之兆」3秒。末发在半径2.25格内固定暴击，造成95/144/193（+50%攻击力、+目标10%已损生命值）点物理伤害，对带有自身标记的目标额外眩晕0.45秒。再按一次或受硬控会提前收炮，收炮补满常态弹仓。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 22,
+      "cooldown": 64,
       "cost": 0,
       "effects": [],
       "area": {
@@ -708,11 +707,11 @@
       "salvo": {
         "rounds": 4,
         "durationTicks": 120,
-        "shotPeriodTicks": 1,
+        "shotPeriodTicks": 14,
         "collisionRadius": 0.9,
         "speed": 2.2,
-        "radius": 2.2,
-        "finaleRadius": 3,
+        "radius": 1.5,
+        "finaleRadius": 2.25,
         "aimingStatus": "pillager_curtain_salvo",
         "projectile": {
           "blockByActors": true,
@@ -724,21 +723,21 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 75,
-          "perRank": 23,
-          "adRatio": 0.42,
+          "amount": 51,
+          "perRank": 24,
+          "adRatio": 0.24,
           "apRatio": 0
         },
         "finalDamage": {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 150,
-          "perRank": 45,
-          "adRatio": 0.8,
+          "amount": 95,
+          "perRank": 49,
+          "adRatio": 0.5,
           "apRatio": 0,
           "scaling": {
-            "targetMissingHealth": 0.2
+            "targetMissingHealth": 0.1
           }
         },
         "onShot": [
@@ -746,19 +745,20 @@
             "type": "buff",
             "target": "enemy",
             "key": "slow",
-            "amount": 0.65,
-            "duration": 16
+            "amount": 0.3,
+            "duration": 13
           },
           {
             "type": "buff",
             "target": "enemy",
             "key": "pillager_omen",
             "amount": 0,
-            "duration": 90
+            "duration": 60
           }
         ],
-        "finalOmenStunTicks": 12
-      }
+        "finalOmenStunTicks": 9
+      },
+      "cooldownPerRank": -7
     }
   }
 }

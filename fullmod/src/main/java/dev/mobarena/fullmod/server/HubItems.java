@@ -33,6 +33,7 @@ public final class HubItems {
             text("裂晶峡谷   ·   5 对 5", MUTED),
             Component.empty(),
             hint("左键 / 右键", "进入对战大厅", GOLD),
+            hint("潜行 + 右键", "配置符文页和默认搭配", GOLD),
             hint("组队", "选择房间与分路", MINT),
             hint("禁选", "禁用英雄，锁定出战角色", MINT)));
 
@@ -85,7 +86,9 @@ public final class HubItems {
         var token = HubToken.of(p.getItemInHand(hand));
         if (token == null) return InteractionResult.PASS;
         if (!locked(p) || hand != InteractionHand.MAIN_HAND) return InteractionResult.FAIL;
-        HubServer.open(p, token == HubToken.BATTLE ? "battle" : p.isShiftKeyDown() ? "menu" : "social");
+        boolean shortcut = p.isShiftKeyDown();
+        if (token == HubToken.BATTLE) HubServer.open(p, shortcut ? "runes" : "battle");
+        else HubServer.open(p, shortcut ? "menu" : "social");
         return InteractionResult.SUCCESS;
     }
 

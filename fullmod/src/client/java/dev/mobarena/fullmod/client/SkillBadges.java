@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -53,7 +54,8 @@ public final class SkillBadges {
             var skill = ClientRoster.skill(SkeletonClient.hero(), ClientRoster.skillId(SkeletonClient.hero(), slot, true));
             var stats = ClientStats.current();
             double haste = stats == null ? 0 : stats.stat("ability_haste");
-            int configured = (int)Math.min(Integer.MAX_VALUE, Math.ceil(ClientRoster.number(skill, "cooldown", 0) * EngineClock.tickRate(Minecraft.getInstance().level) / Math.max(.1, 1 + haste / 100)));
+            int configured = SkillValues.cooldownTicks(skill, SkeletonGuide.rank(state, slot), haste,
+                    EngineClock.tickRate(Minecraft.getInstance().level));
             previous = new Clock(raw, Math.max(1, Math.max(raw, configured)));
         }
         CLOCKS.put(key, new Clock(raw, previous.total()));
@@ -78,7 +80,7 @@ public final class SkillBadges {
 
     static int maxRank(int slot) {
         var skill = ClientRoster.skill(SkeletonClient.hero(), ClientRoster.skillId(SkeletonClient.hero(), slot, false));
-        return Math.max(1, (int) ClientRoster.number(skill, "maxRank", 5));
+        return SkillValues.learnedMaxRank(slot - 2, skill);
     }
 
     private static void draw(GuiGraphics g, Wire.State s, int slot, int x, int y, boolean compact, boolean flashLock) {
@@ -128,7 +130,7 @@ public final class SkillBadges {
             drawCost(g, slot, x, y, 16, true);
             int maximum = maxRank(slot);
             for (int i = 0; i < maximum; i++) {
-                int left = x + 16 - 2 * maximum + 2 * i;
+                int left = x + (charge == null ? 8 - maximum : 16 - 2 * maximum) + 2 * i;
                 g.fill(left, y + 15, left + 1, y + 16, i < rank ? 0xffffdd82 : 0xff73644e);
             }
         }

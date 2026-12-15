@@ -1,5 +1,17 @@
 # 当前开发进度与跨电脑接续
 
+## 0.11.0-alpha.5 · 2026-12-16 · 33 位英雄调整、三阶大招、峡谷和符文页
+
+从 `90585d4` 接续。调整 33 位英雄的技能效果、控制频次、回复、成长和冷却。Q/W/E 各五阶，R 在 6、11、16 级分别可学一阶。每级 1 点，满级共 18 点。旧存档按等级校正已学 R。修复周期状态少算末跳和零延迟区域重复命中，限制技能与额外攻击效果拆塔。
+
+根据用户提供的 `5v5.html` 对齐 32 个建筑点和 16 处营地，重新设计墙体、草丛和河道。小地图、远景、分路图与人机同步。复用旧地图前检查整个槽位，遇未知改建停下。巨蛙和岩甲兽改为 01:42 首刷。
+
+王城输入 `/hub runes` 或潜行右击罗盘，查看推荐、保存四套符文并指定默认页。单人电脑补位时，禁用、选人、符文三个阶段不限时。其他对局符文延长至 60 秒。
+
+Java 21 双端编译、目录校验、70 项单元测试、重映射和打包通过。静音隔离双端实测旧图迁移、单人各阶段等待、跨重启默认页、锁定开局及一级技能栏。未逐一实战测完全部英雄，未统计十人对局胜率。沿用本机已有世界，仓库练习场快照无变更。
+
+[操作与实测](acceptance/v11/README.zh-CN.md) · [逐职业改动](acceptance/v11/balance.zh-CN.md) · [成长与冷却](acceptance/v11/alpha5/levels.zh-CN.md) · [地图](acceptance/v11/alpha5/basin.png) · [符文](acceptance/v11/alpha5/lobbyRunes.png) · [交接](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.11.0-alpha.5.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.5.mrpack)
+
 ## 0.11.0-alpha.4 · 2026-12-16 · 符文、战绩与战场视野
 
 从 `5ac2b10` 接续。选人后进入符文页，支持 4 套模板和星标默认。泉水商店有 60 件装备及探隐守卫，首页按英雄、分路、预算和已有装备推荐。Tab 显示双方等级、击杀、阵亡、助攻、基石、装备和可见状态。视野外保留地形与固定建筑，敌方等级和装备沿用上次可见记录。拖动小地图可连续平移，远景点击地面可步行前往。修复贴墙镜头拉近和王城创造飞行。
@@ -8,7 +20,7 @@
 
 Java 21 双端构建、目录校验、36 项单元测试、重映射和打包通过。隔离双端验证了符文跨重启、推荐购买、Tab、墙边镜距、远景移动、旧图升级和创造飞行。未逐一实测全部装备或符文组合，未做真人多人压测。本版沿用本机既有世界，未更新仓库的练习场快照。
 
-[操作与实测](acceptance/v11/README.zh-CN.md) · [数值](acceptance/v11/balance.zh-CN.md) · [交接](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.11.0-alpha.4.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.4.mrpack)
+[操作与实测](acceptance/v11/README.zh-CN.md) · [数值](acceptance/v11/balance.zh-CN.md) · [交接](agent-handoff.zh-CN.md) · [JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/90585d4322f4a508d16e8e2c76cad46159364341/fullmod/dist/mobarena-0.11.0-alpha.4.jar) · [MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/90585d4322f4a508d16e8e2c76cad46159364341/fullmod/dist/MobArena-Fabric-0.11.0-alpha.4.mrpack)
 
 ## 0.11.0-alpha.3 · 2026-12-15 · 查看战场与退出对局
 

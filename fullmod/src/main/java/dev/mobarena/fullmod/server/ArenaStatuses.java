@@ -43,11 +43,12 @@ public final class ArenaStatuses {
         final boolean passive;
         final long born;
         net.minecraft.world.phys.Vec3 anchor;
-        long until, next;
-        Layer(ServerPlayer source, double power, int stacks, String lease, double scale, boolean passive, long until, long now, int interval) {
+        final StatusPulse pulse;
+        long until;
+        Layer(ServerPlayer source, double power, int stacks, String lease, double scale, boolean passive, long until, long now, StatusPulse pulse) {
             this.source = source; this.sourceHero = ArenaServer.heroId(source); this.power = power;
             this.stacks = stacks; this.lease = lease; this.scale = scale; this.passive = passive;
-            this.until = until; this.born = now; this.next = now + interval;
+            this.until = until; this.born = now; this.pulse = pulse;
         }
         double score() { return (power > 0 ? power : scale) * stacks; }
         boolean valid() { return source.isAlive() && !source.isRemoved() && sourceHero.equals(ArenaServer.heroId(source)); }
@@ -174,7 +175,11 @@ public final class ArenaStatuses {
     private static boolean fixedControl(LivingEntity target) {
         return Set.of("root", "tether", "stun", "suppression", "sleep").stream().anyMatch(m -> has(target, m));
     }
-    public static boolean canDisplace(LivingEntity target) { return !has(target, "cc_immune") && !has(target, "invulnerable") && !has(target, "suppression") && !has(target, "grab"); }
+    public static boolean canDisplace(LivingEntity target) {
+        return !MatchUnits.building(target) && !MatchVision.isWard(target)
+                && !has(target, "cc_immune") && !has(target, "invulnerable")
+                && !has(target, "suppression") && !has(target, "grab");
+    }
     public static double bonus(LivingEntity target, String stat) {
         double value = 0; var states = STATES.get(target);
         if (states != null) for (String key : states.keySet()) {
@@ -246,8 +251,19 @@ public final class ArenaStatuses {
         if (states.size() >= 64 && !states.containsKey(key)) return false;
         var layers = states.computeIfAbsent(key, ignored -> new ArrayList<>());
         layers.removeIf(l -> l.until <= now || !l.valid());
-        int interval = Math.max(1, EngineClock.legacyTicksToEngine(integer(rule, "interval", 20)));
-        long nextPulse = layers.stream().filter(l -> lease.isEmpty() ? l.lease.isEmpty() : l.lease.equals(lease)).mapToLong(l -> l.next).min().orElse(now + interval);
+        StatusPulse pulse = null;
+        if (DOT.contains(m) || m.equals("resource_drain") || m.equals("missing_health_regen")) {
+            // Strongest-wins damage and drain share one clock, including shadowed fallback
+            // layers. Independently healing stacks each need a full interval of their own.
+            boolean separate = m.equals("missing_health_regen");
+            for (var prior : layers) {
+                if (separate && (!prior.lease.equals(lease)
+                        || lease.isEmpty() && bool(rule, "independentStacks", false))) continue;
+                pulse = prior.pulse;
+                break;
+            }
+            if (pulse == null) pulse = new StatusPulse(now, EngineClock.legacyTicksToEngine(integer(rule, "interval", 20)));
+        }
         int count = Math.clamp(stacks, 1, max);
         if (!lease.isEmpty()) layers.removeIf(l -> l.lease.equals(lease));
         else if (bool(rule, "independentStacks", false)) {
@@ -260,7 +276,6 @@ public final class ArenaStatuses {
                 layer.stacks -= removed;
                 if (layer.stacks == 0) layers.remove(layer);
             }
-            nextPulse = now + interval;
         }
         else if (max > 1) {
             count = Math.min(max, count + layers.stream().filter(l -> l.lease.isEmpty()).mapToInt(l -> l.stacks).max().orElse(0));
@@ -272,9 +287,8 @@ public final class ArenaStatuses {
         }
         if (layers.size() >= 16) return false;
         NativeCombatActor.get(target);
-        var added = new Layer(source, power, count, lease, scale, passive, now + duration, now, interval);
+        var added = new Layer(source, power, count, lease, scale, passive, now + duration, now, pulse);
         added.anchor = m.equals("grab") ? grabCenter : target.position();
-        added.next = nextPulse;
         layers.add(added);
         // Immunity prevents new effects; only an explicit cleanse effect removes existing layers.
         if (!alreadyControlled && target instanceof ServerPlayer player
@@ -471,10 +485,12 @@ public final class ArenaStatuses {
         for (var target : List.copyOf(STATES.keySet())) {
             if (!target.isAlive() || target.isRemoved()) { clear(target); continue; }
             var states = STATES.get(target);
+            if (states == null) continue;
             boolean fixed = fixedControl(target);
             if (fixed && target instanceof ServerPlayer player) ServerMotion.interruptControl(player);
             for (String key : List.copyOf(states.keySet())) {
                 var r = rule(key); var layers = states.get(key);
+                if (layers == null) continue;
                 if (r == null) { states.remove(key); continue; }
                 int step = EngineClock.legacyTicksToEngine(integer(r, "decayStacksEvery", 0));
                 if (step > 0) for (Layer candidate : layers) if (candidate.until <= now && candidate.stacks > 1) {
@@ -487,16 +503,15 @@ public final class ArenaStatuses {
                 var layer = best(target, key); if (layer == null) continue;
                 String m = mechanic(key);
                 if (m.equals("missing_health_regen")) {
-                    for (Layer recovery : List.copyOf(layers)) if (now >= recovery.next && activeLayer(target, key, recovery)) {
-                        recovery.next = now + Math.max(1, EngineClock.legacyTicksToEngine(integer(r, "interval", 20)));
+                    for (Layer recovery : List.copyOf(layers)) if (activeLayer(target, key, recovery)
+                            && recovery.pulse != null && recovery.pulse.claim(now, recovery.until)) {
                         double missing = Math.max(0, target.getMaxHealth() - target.getHealth());
                         if (missing > 0) ArenaServer.heal(recovery.source, target, missing * recovery.power * recovery.stacks);
                     }
                     continue;
                 }
                 if (m.equals("ignite") && (target.isInWater() || target.hasEffect(MobEffects.FIRE_RESISTANCE) || ArenaSummons.fireImmune(target))) { states.remove(key); continue; }
-                if (now >= layer.next) {
-                    layer.next = now + Math.max(1, EngineClock.legacyTicksToEngine(integer(r, "interval", 20)));
+                if (layer.pulse != null && layer.pulse.claim(now, layer.until)) {
                     if (DOT.contains(m)) {
                         double floor = num(r, "strength", 0) + num(r, "perLevel", 0) * Math.max(0, ArenaServer.level(layer.source) - 1);
                         double perStack = m.equals("ignite") ? Math.max(floor, layer.power) : layer.power;
@@ -516,6 +531,8 @@ public final class ArenaStatuses {
                             case "wither" -> "magic_wither_periodic";
                             default -> "magic_periodic";
                         }, false);
+                        // Death and kill callbacks may have removed or replaced this status map.
+                        if (STATES.get(target) != states) break;
                     } else if (m.equals("resource_drain") && target instanceof ServerPlayer p) {
                         double before = ArenaServer.resource(p);
                         ArenaServer.resource(p, -layer.power * layer.stacks);
@@ -560,6 +577,7 @@ public final class ArenaStatuses {
                     target.setDeltaMovement(0, full ? 0 : target.getDeltaMovement().y, 0); target.hurtMarked = true;
                 }
             }
+            if (STATES.get(target) != states) continue;
             if (states.isEmpty()) STATES.remove(target);
             movement(target); visibility(target); present(target);
         }

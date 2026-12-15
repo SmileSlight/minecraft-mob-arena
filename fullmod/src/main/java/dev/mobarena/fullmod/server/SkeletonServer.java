@@ -213,7 +213,7 @@ public final class SkeletonServer {
         var profile=SkeletonProfile.get(p);
         int rank=profile.rank(i);
         int required=Progression.requiredLevel(i,rank+1);
-        if (rank>=Progression.MAX_RANK) tip(p,"此技能已满阶");
+        if (rank>=Progression.maxRank(i)) tip(p,"此技能已满阶");
         else if (profile.level()<required) tip(p,"需要英雄 "+required+" 级");
         else if (profile.points()<1) tip(p,"技能点不足");
         else {

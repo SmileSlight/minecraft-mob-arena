@@ -4,9 +4,11 @@ import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.AutoAimToken;
 import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.ControlTokens;
+import dev.mobarena.fullmod.Progression;
 import dev.mobarena.fullmod.TrainingTokens;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.SkillValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
@@ -36,6 +38,10 @@ final class SkeletonGuide {
             + "|[A-Za-z]+|\\s+|\\X)[，。！？、；：）)」』】》”]*");
     private static final String[] ROLES = {"basic", "q", "w", "e", "r", "passive"};
     private static final String[] LABELS = {"普通攻击", "Q", "W", "E", "R", "被动"};
+    private static final String ULTIMATE_HINT = "   ·   " + java.util.stream.IntStream
+            .rangeClosed(1, Progression.maxRank(Progression.ULTIMATE))
+            .mapToObj(rank -> Integer.toString(Progression.requiredLevel(Progression.ULTIMATE, rank)))
+            .collect(java.util.stream.Collectors.joining("/")) + " 级升阶";
     private record Card(String hero, int slot, String skill, int rank) {}
     private static final Map<Card, Entry> CACHE = new HashMap<>();
     private static ArenaCatalog.Snapshot cachedCatalog;
@@ -106,19 +112,16 @@ final class SkeletonGuide {
     }
     static boolean canLearn(Wire.State s, int slot) {
         if (slot < 2 || slot > 5 || s.points() < 1) return false;
-        JsonObject skill=ClientRoster.skill(SkeletonClient.hero(),ClientRoster.skillId(SkeletonClient.hero(),slot,false));
-        if (rank(s,slot)>=(int)ClientRoster.number(skill,"maxRank",4)) return false;
         return s.level()>=requiredLevel(slot,rank(s,slot)+1);
     }
     private static int requiredLevel(int slot,int rank) {
         JsonObject skill=ClientRoster.skill(SkeletonClient.hero(),ClientRoster.skillId(SkeletonClient.hero(),slot,false));
-        return (int)ClientRoster.number(skill,"requiredLevel",slot==5?6:1)+(rank-1)*(int)ClientRoster.number(skill,"levelStep",slot==5?3:2);
+        return SkillValues.requiredLevel(slot - 2, rank, skill);
     }
     static String learningHint(Wire.State s, int slot) {
         int current = rank(s, slot);
         if (slot == 6) return "被动随英雄等级自动生效";
-        JsonObject skill=ClientRoster.skill(SkeletonClient.hero(),ClientRoster.skillId(SkeletonClient.hero(),slot,false));
-        if (current >= (int)ClientRoster.number(skill,"maxRank",4)) return "已满阶";
+        if (slot < 2 || slot > 5 || current >= SkillBadges.maxRank(slot)) return "已满阶";
         String verb = current == 0 ? "学习" : "升级";
         int required = requiredLevel(slot,current+1);
         if (s.level() < required) return "英雄 " + required + " 级可" + verb;
@@ -161,7 +164,7 @@ final class SkeletonGuide {
         boolean overhead = CombatPreferences.leagueControls();
         String shortcut = equipped && overhead && slot >= 2 && slot <= 5
                 ? " · " + BattleKeys.skillNumber(slot, true) + " 键" : "";
-        lines.add(text(entry.kind() + shortcut + rankText, CATEGORY));
+        lines.add(text(entry.kind() + shortcut + rankText + (slot == 5 ? ULTIMATE_HINT : ""), CATEGORY));
         if (equipped && index > 0) lines.add(text(learningHint(s, slot), canLearn(s, slot) ? 0xffdc87 : 0xbab296));
         if (equipped && slot >= 2 && slot <= 5 && id.equals(ClientRoster.skillId(hero, slot, true))) {
             var charges = SkillBadges.chargeState(slot);

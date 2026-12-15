@@ -360,7 +360,7 @@ public final class ArenaServer {
                 if (source.getEntity() instanceof ServerPlayer player && active(player) && player != dead) {
                     if (!objective && !MatchParticipant.saved(player))
                         gain(player, integer(obj(definition(player), "progression"), "killXp", 12));
-                    onKill(player, dead, source);
+                    if (!MatchUnits.building(dead)) onKill(player, dead, source);
                 }
             } finally {
                 if (dead instanceof ServerPlayer player) clear(player);
@@ -510,6 +510,11 @@ public final class ArenaServer {
     public static boolean ownedDamage(LivingEntity target, DamageSource source) {
         NativeDamageCall call = DAMAGE_CALLS.peek();
         return call != null && call.owned && call.target == target && call.source == source;
+    }
+    // Fabric's ALLOW_DAMAGE can run before the native damage wrapper has entered the call.
+    static boolean preparedStrike(LivingEntity target, DamageSource source) {
+        var hit = PREPARED_HITS.peek();
+        return hit != null && hit.target == target && hit.source == source && hit.skill == null;
     }
     public static boolean ignoreNativeAbsorption(LivingEntity target) {
         NativeDamageCall call = DAMAGE_CALLS.peek();
@@ -881,17 +886,19 @@ public final class ArenaServer {
         if (reactionDepth >= 8 || !Double.isFinite(raw) || raw <= 0 || source.level() != target.level()
                 || !source.isAlive() || source.isSpectator() || !ArenaCombat.target(source, target)) return false;
         if (MatchVision.isWard(target)) return MatchVision.strike(source, target, basic);
+        boolean siege = MatchUnits.building(target);
+        if (siege && !MatchUnits.Siege.directBasic(basic, skill, type)) return false;
         reactionDepth++;
         try (var feedbackImpact = ArenaHitFeedback.impact(source, target, skill)) {
         boolean periodic = type.endsWith("_periodic");
         String kind = type.startsWith("magic") ? "magic" : type.startsWith("true") ? "true" : "physical";
         if (ArenaStatuses.immune(target, kind)) return false;
         boolean fixedCritical = type.contains("_critical_fixed");
-        boolean critical = fixedCritical || basic && source.getRandom().nextDouble() < Math.clamp(stat(source, "crit_chance"), 0, 1);
+        boolean critical = !siege && (fixedCritical || basic && source.getRandom().nextDouble() < Math.clamp(stat(source, "crit_chance"), 0, 1));
         double amount = type.contains("_execute") ? raw
                 : raw * (critical && !fixedCritical ? Math.max(1, stat(source, "crit_multiplier")) : 1) * ArenaStatuses.outgoing(source)
                 * ArenaStatuses.incoming(target, kind);
-        amount *= MatchUnits.damageScale(target);
+        if (siege) amount *= MatchUnits.siegeScale(target);
         boolean projectile = !type.contains("_area") && (type.contains("_projectile")
                 || basic && str(obj(definition(source), "weapon"), "mode", "melee").equals("ranged"));
         if (!Double.isFinite(amount) || amount <= 0) return false;
@@ -939,6 +946,8 @@ public final class ArenaServer {
         if (!basic) fx(source, "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), EngineClock.legacyTicksToEngine(8));
         if (!periodic) ArenaStatuses.wake(target);
         FabricPlatform.get().events().publish(new ArenaEvents.DamageApplied(source.getUUID(), target.getUUID(), heroId(source), dealt, kind, critical));
+        // Keep siege feedback, rewards and combat visibility, but never proc on-hit skills or vamp.
+        if (siege) return true;
         if (basic) {
             var combat = combat(source);
             if (combat != null) {

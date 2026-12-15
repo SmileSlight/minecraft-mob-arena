@@ -1,5 +1,7 @@
 package dev.mobarena.fullmod.server;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.mobarena.fullmod.match.RuneBook;
@@ -38,5 +40,38 @@ record RuneTemplates(List<String> pages, int defaultSlot) {
     RuneTemplates use(int slot) {
         return slot == -1 || slot >= 0 && slot < pages.size() && !pages.get(slot).isEmpty()
                 ? new RuneTemplates(pages, slot) : this;
+    }
+
+    /** Both the lobby and draft must validate the exact same wire values. */
+    record Edit(RuneTemplates updated, String savedCode, String notice) {}
+
+    Edit edit(String action, String value) {
+        if (action.equals("rune_save")) {
+            if (value.isEmpty()) return new Edit(this, "", "请选择模板位置");
+            int slot = value.charAt(0) - '0';
+            String code = value.substring(1);
+            var updated = save(slot, code);
+            return updated == this ? new Edit(this, "", "无法保存此符文组合")
+                    : new Edit(updated, code, "已保存到模板 " + (slot + 1));
+        }
+        if (action.equals("rune_default")) {
+            int slot = value.equals("-1") ? -1
+                    : value.length() == 1 && value.charAt(0) >= '0' ? value.charAt(0) - '0' : -2;
+            var updated = use(slot);
+            if (updated == this) return new Edit(this, "", "请先保存模板");
+            return new Edit(updated, "", slot == -1 ? "以后默认使用推荐符文" : "以后默认使用模板 " + (slot + 1));
+        }
+        return new Edit(this, "", "不支持的符文操作");
+    }
+
+    JsonObject view(String code, String recommendation) {
+        var data = new JsonObject();
+        var slots = new JsonArray();
+        pages.forEach(slots::add);
+        data.add("templates", slots);
+        data.addProperty("defaultSlot", defaultSlot);
+        data.addProperty("code", code);
+        data.addProperty("recommended", recommendation);
+        return data;
     }
 }

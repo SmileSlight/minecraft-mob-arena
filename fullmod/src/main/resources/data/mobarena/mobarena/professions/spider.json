@@ -1,6 +1,6 @@
 {
   "name": "蜘蛛",
-  "description": "伏于飞檐暗影的诡诈猎手。贴墙攀升寻觅死角，以蜕壳假身瞒天过海，现身打出致命伏击，再用黏丝牵引与血网天罗彻底断绝猎物的逃生位移。",
+  "description": "在岩壁与草丛间伺机而动的伏击刺客。借蜕壳假身掩护进退，现身后打出强化普攻。缚魂蛛丝既能拉回队友，也能为血网天罗标记猎物。",
   "icon": "SPIDER_EYE",
   "hidden": false,
   "skins": [
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "feet": {
@@ -74,8 +71,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "飞檐暗袭",
-      "summary": "贴墙潜行时可沿壁攀爬；脱离攀壁或现身后的首次普攻附带额外伏击伤害。",
-      "description": "贴近墙体潜行时可八足攀升。脱离攀爬或结束潜行后的3秒内，下一次普通攻击额外造成42/56/70/84（+30%攻击力）点物理伤害。",
+      "summary": "贴墙潜行可沿壁攀爬。脱离攀爬或结束潜行后的首次普攻附带额外伤害。",
+      "description": "贴墙潜行时可沿壁攀爬。脱离攀爬或结束潜行后的3秒内，下一次普攻额外造成40/56/72/88（+40%攻击力）点物理伤害。",
       "trigger": "sneak",
       "slot": 0,
       "cooldown": 1.5,
@@ -152,21 +149,22 @@
         }
       },
       "name": "掠影扑杀",
-      "summary": "向前猛扑撕咬落点敌人，造成伤害并施加禁止位移的残废效果；场上存在假身时将同步扑向目标。",
-      "description": "向前猛扑3格，对落点2格内的敌人造成76/99/122/145/168（+48%攻击力）点物理伤害与持续1.2秒的30%残废（期间无法施放位移技能）。若场上有「金蝉蜕影」假身，假身会同步跃向目标区域造成伤害并施加残废（重复命中造成50%追加伤害）。",
+      "summary": "扑向前方，伤害落点敌人并阻止其使用位移。假身会同步扑向该区域。",
+      "description": "向前猛扑3格，对落点半径2格内的敌人造成70/91/112/133/154（+55%攻击力）点物理伤害，并施加30%残废，持续1.2秒。假身会一同扑向落点，若重复命中，假身额外造成50%伤害。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 6,
-      "cost": 9,
+      "cooldown": 7,
+      "cooldownPerRank": -0.5,
+      "cost": 13,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 76,
-          "perRank": 23,
-          "adRatio": 0.48,
+          "amount": 70,
+          "perRank": 21,
+          "adRatio": 0.55,
           "apRatio": 0
         },
         {
@@ -233,12 +231,13 @@
         }
       },
       "name": "缚魂蛛丝",
-      "summary": "射出黏性蛛丝，将敌人拽近并缠绕显形；命中友军则将其大幅拽至身前营救。",
-      "description": "射出一缕黏性蛛丝，命中敌人时将其拉近、施加0.8秒缠绕并标记显形3秒；命中友军时不造成伤害或负面效果，改为将其大幅拽至自身身前安全位置。",
+      "summary": "将敌人拉近、缠绕并标记，强化血网天罗。命中友军时将其拉回身边。",
+      "description": "射出蛛丝，将首个命中的敌人拉近至多4.2格，缠绕0.65秒，标记并显形2.5秒。血网天罗对带有自己标记的敌人造成额外伤害。若先命中友军，则将其拉向自己，不施加负面效果。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 8.5,
-      "cost": 10,
+      "cooldown": 12,
+      "cooldownPerRank": -0.75,
+      "cost": 14,
       "interval": 20,
       "effects": [
         {
@@ -261,14 +260,14 @@
           "target": "enemy",
           "key": "tether",
           "amount": 0,
-          "duration": 16
+          "duration": 13
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "mark",
           "amount": 0,
-          "duration": 60
+          "duration": 50
         }
       ],
       "area": {
@@ -329,12 +328,13 @@
         }
       },
       "name": "金蝉蜕影",
-      "summary": "留下向前疾爬的逼真假身，本体后跃潜行，假身可协同释放扑杀与血网。",
-      "description": "在原地留下一具外观相同、拥有45点生命且向前疾爬约5.2格的假身（最多持续5秒），本体向后跃开3.4格并进入2秒潜行；现身后即可触发「飞檐暗袭」的强化普攻。假身存活期间可与本体同步释放「掠影扑杀」与「血网天罗」。",
+      "summary": "留下向前疾爬的假身，本体后跃潜行。假身能协同释放扑杀与血网。",
+      "description": "留下拥有45点生命的假身，向前疾爬约5.2格，持续至多4.5秒。本体向后跃开约3.4格，潜行1.75秒，现身后能触发「飞檐暗袭」。假身存活时会协同施放「掠影扑杀」与「血网天罗」。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 10.5,
-      "cost": 13,
+      "cooldown": 16,
+      "cooldownPerRank": -1,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -342,7 +342,7 @@
           "target": "self",
           "key": "minecraft:spider",
           "count": 1,
-          "duration": 100,
+          "duration": 90,
           "oncePerCast": true,
           "summon": {
             "behavior": "decoy",
@@ -365,16 +365,16 @@
           "target": "self",
           "key": "camouflage",
           "amount": 0,
-          "duration": 40
+          "duration": 35
         }
       ],
       "movementRangeScale": 1.0,
       "input": "aimed"
     },
     "snare": {
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "presentation": {
         "feedback": {
           "hitstopMs": 60,
@@ -407,38 +407,54 @@
         }
       },
       "name": "血网天罗",
-      "summary": "先在脚下铺开白丝预警网，随后自蛛腹射出立体血网锁死大范围敌人；假身也会同步织网。",
-      "description": "立即在自身脚下铺开半径6格的白丝蛛网，经0.55秒预警后自蛛腹射出立体血红蛛网锁合外缘，造成95/120/145/170/195（+50%攻击力）点物理伤害、0.8秒缠绕并施加持续1.6秒的35%残废。若场上有假身，假身也会同时织出大网协同控场。",
+      "summary": "与假身同时张开血网，缠绕敌人并限制位移。对被缚魂蛛丝标记的目标追加伤害。",
+      "description": "自身与假身各铺开半径6格的预警网，0.55秒后造成100/165/230（+52%攻击力）点物理伤害。被自己的「缚魂蛛丝」标记的敌人额外受到50/75/100（+18%攻击力）点物理伤害。命中时缠绕0.65秒，并施加25/30/35%残废，持续1.4秒。两张网重叠时，同一敌人只结算一次。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 19,
-      "cost": 20,
+      "cooldown": 64,
+      "cooldownPerRank": -7,
+      "cost": 26,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 95,
-          "perRank": 25,
-          "adRatio": 0.5,
+          "amount": 100,
+          "perRank": 65,
+          "adRatio": 0.52,
           "apRatio": 0
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 50,
+          "perRank": 25,
+          "adRatio": 0.18,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "mark",
+            "value": 1
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "tether",
           "amount": 0,
-          "duration": 16,
+          "duration": 13,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grounded",
-          "amount": 0.35,
-          "duration": 32,
-          "requireHit": true
+          "amount": 0.25,
+          "duration": 28,
+          "requireHit": true,
+          "perRank": 0.05
         }
       ],
       "area": {
@@ -458,7 +474,7 @@
     "ambush_hit_v6": {
       "name": "飞檐暗袭 · 破隐一击",
       "summary": "脱离攀壁或潜行后的首次普攻追加额外物理伤害。",
-      "description": "消耗「伏击」效果，使本次普通攻击额外造成42/56/70/84（+30%攻击力）点物理伤害。",
+      "description": "消耗伏击，本次普攻额外造成40/56/72/88（+40%攻击力）点物理伤害。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 0,
@@ -469,9 +485,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 42,
-          "perRank": 14,
-          "adRatio": 0.3,
+          "amount": 40,
+          "perRank": 16,
+          "adRatio": 0.4,
           "apRatio": 0
         },
         {
@@ -509,7 +525,10 @@
             "durationMs": 105
           }
         }
-      }
+      },
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5
     }
   },
   "attackVisual": "spider_hit",

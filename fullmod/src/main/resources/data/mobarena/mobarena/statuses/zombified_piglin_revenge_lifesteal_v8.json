@@ -1,6 +1,6 @@
 {
   "name": "复仇吸血",
-  "description": "「血债屠营阵」存续期间获得30%吸血。",
+  "description": "血阵持续期间，普通攻击按伤害的15%回复生命。",
   "kind": "buff",
   "mechanic": "lifesteal",
   "duration": 60,

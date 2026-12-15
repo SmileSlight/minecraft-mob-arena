@@ -1,6 +1,6 @@
 {
   "name": "洞穴蜘蛛",
-  "description": "盘踞幽暗矿道的剧毒游猎刺客。借普攻与毒囊迅速叠满四层剧毒，瓦解敌方被动与治疗能力，并在自铺的毒网脉络中如鬼魅般高速穿行、收割猎物。",
+  "description": "在毒网上追猎的持续伤害刺客。用蛛囊与普攻叠毒，以满毒噬咬封锁被动。敌人若滞留网中，就会遭到连续毒蚀。",
   "icon": "FERMENTED_SPIDER_EYE",
   "hidden": false,
   "skins": [
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "poison": {
@@ -75,8 +72,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "蚀骨剧毒",
-      "summary": "普攻叠加毒伤；叠满四层时封锁目标被动并施加重伤。",
-      "description": "普通攻击命中时施加1层毒伤（冷却1秒），持续4秒，最多叠加4层。目标叠满4层毒伤时，立即触发2秒破坏（停用被动技能）与持续3秒的50%重伤。",
+      "summary": "普攻叠加毒伤，满毒时施加重伤并回复能量。",
+      "description": "普攻施加1层毒伤，持续4秒，最多4层。每层每秒造成7（+1%法术强度）点魔法伤害，最多将目标降至1点生命。命中后若达到4层，对敌人施加35%重伤，持续2.5秒，并回复3/4/5/6点能量。",
       "trigger": "attack",
       "cooldown": 1,
       "cost": 0,
@@ -86,19 +83,9 @@
           "type": "buff",
           "target": "enemy",
           "key": "poison",
-          "duration": 80
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "poison",
-            "value": 4
-          },
-          "key": "break_passive",
-          "duration": 40
+          "duration": 80,
+          "amount": 7,
+          "apRatio": 0.01
         },
         {
           "type": "buff",
@@ -110,8 +97,20 @@
             "value": 4
           },
           "key": "grievous",
-          "amount": 0.5,
-          "duration": 60
+          "amount": 0.35,
+          "duration": 50
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 3,
+          "perRank": 1,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "poison",
+            "value": 4
+          }
         }
       ],
       "presentation": {
@@ -136,7 +135,8 @@
             "durationMs": 65
           }
         }
-      }
+      },
+      "hostileTrigger": true
     },
     "pinch": {
       "slot": 1,
@@ -170,18 +170,19 @@
         }
       },
       "name": "淬毒噬咬",
-      "summary": "向前方扇形撕咬敌人，根据目标已有的毒伤层数追加伤害，并再叠一层毒伤。",
-      "description": "向前方3.4格、75°扇形撕咬敌人，造成57/74/91/108/125（+35%攻击力）点物理伤害；目标每有1层毒伤，额外追加16/21/26/31/36（+6%法术强度）点魔法伤害（至多按4层计算）。随后再施加1层毒伤；若叠满4层，同样触发2秒破坏与3秒50%重伤。",
+      "summary": "撕咬前方敌人，按已有毒伤层数追加伤害。叠满毒伤还能暂时封锁被动。",
+      "description": "撕咬前方3.4格、75°扇形，造成50/66/82/98/114（+35%攻击力）点物理伤害。目标每有1层毒伤，追加13/17/21/25/29（+7%法术强度）点魔法伤害。随后叠加1层毒伤。达到4层时，停用目标被动1.5秒，并施加35%重伤，持续2.5秒。",
       "trigger": "cast",
-      "cooldown": 5,
-      "cost": 8,
+      "cooldown": 6,
+      "cooldownPerRank": -0.25,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 57,
-          "perRank": 17,
+          "amount": 50,
+          "perRank": 16,
           "adRatio": 0.35,
           "apRatio": 0,
           "key": "physical"
@@ -189,10 +190,10 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 16,
-          "perRank": 5,
+          "amount": 13,
+          "perRank": 4,
           "adRatio": 0,
-          "apRatio": 0.06,
+          "apRatio": 0.07,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -204,10 +205,10 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 16,
-          "perRank": 5,
+          "amount": 13,
+          "perRank": 4,
           "adRatio": 0,
-          "apRatio": 0.06,
+          "apRatio": 0.07,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -219,10 +220,10 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 16,
-          "perRank": 5,
+          "amount": 13,
+          "perRank": 4,
           "adRatio": 0,
-          "apRatio": 0.06,
+          "apRatio": 0.07,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -234,10 +235,10 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 16,
-          "perRank": 5,
+          "amount": 13,
+          "perRank": 4,
           "adRatio": 0,
-          "apRatio": 0.06,
+          "apRatio": 0.07,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -250,7 +251,9 @@
           "type": "buff",
           "target": "enemy",
           "key": "poison",
-          "duration": 80
+          "duration": 80,
+          "amount": 7,
+          "apRatio": 0.01
         },
         {
           "type": "buff",
@@ -262,7 +265,7 @@
             "value": 4
           },
           "key": "break_passive",
-          "duration": 40
+          "duration": 30
         },
         {
           "type": "buff",
@@ -274,8 +277,8 @@
             "value": 4
           },
           "key": "grievous",
-          "amount": 0.5,
-          "duration": 60
+          "amount": 0.35,
+          "duration": 50
         }
       ],
       "input": "aimed",
@@ -329,11 +332,12 @@
         }
       },
       "name": "织网掠影",
-      "summary": "短暂提高移动速度；踏在己方毒网上时加速效果翻倍。",
-      "description": "获得25%加速，持续2.4秒。期间踏在自己由「剧毒蛛囊」或「蔓生毒脉」铺设的毒网上时，加速效果翻倍至50%，离开毒网后恢复为25%。",
+      "summary": "短暂提高移动速度，站在自己铺设的毒网上时加速效果翻倍。",
+      "description": "获得25%加速，持续2.4秒。站在自己用「剧毒蛛囊」或「蔓生毒脉」铺设的毒网上时，加速提升至50%。离开毒网后恢复为25%。",
       "trigger": "cast",
-      "cooldown": 8.5,
-      "cost": 10,
+      "cooldown": 11,
+      "cooldownPerRank": -0.75,
+      "cost": 14,
       "interval": 20,
       "effects": [
         {
@@ -382,20 +386,21 @@
         }
       },
       "name": "剧毒蛛囊",
-      "summary": "投掷爆裂毒囊，伤害、减速敌人并叠加两层毒伤，在落点留下毒网。",
-      "description": "向9格内投出蛛囊，0.5秒后爆裂并留下半径2格、持续2.5秒的毒网。首次触碰毒网的敌人受到55/72/89/106/123（+36%法术强度）点魔法伤害、45%减速（持续1.3秒）并叠加2层毒伤；若叠满4层，立即触发2秒破坏与3秒50%重伤。",
+      "summary": "投出蛛囊，留下毒网。敌人首次踏入时受到伤害和减速，并叠加两层毒伤。",
+      "description": "向9格内投出蛛囊，0.5秒后铺开半径2格、持续2.5秒的毒网。首次触网的敌人受到60/78/96/114/132（+45%法术强度）点魔法伤害和28/31/34/37/40%减速，持续1.2秒。叠加2层毒伤，达到4层时施加35%重伤，持续2.5秒。",
       "trigger": "cast",
-      "cooldown": 9,
-      "cost": 12,
+      "cooldown": 11,
+      "cooldownPerRank": -0.75,
+      "cost": 15,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 55,
-          "perRank": 17,
+          "amount": 60,
+          "perRank": 18,
           "adRatio": 0,
-          "apRatio": 0.36,
+          "apRatio": 0.45,
           "key": "magic"
         },
         {
@@ -403,26 +408,17 @@
           "target": "enemy",
           "stacks": 2,
           "key": "poison",
-          "duration": 80
+          "duration": 80,
+          "amount": 7,
+          "apRatio": 0.01
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.45,
-          "duration": 26
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "poison",
-            "value": 4
-          },
-          "key": "break_passive",
-          "duration": 40
+          "amount": 0.28,
+          "duration": 24,
+          "perRank": 0.03
         },
         {
           "type": "buff",
@@ -434,8 +430,8 @@
             "value": 4
           },
           "key": "grievous",
-          "amount": 0.5,
-          "duration": 60
+          "amount": 0.35,
+          "duration": 50
         }
       ],
       "input": "aimed",
@@ -456,9 +452,9 @@
     },
     "mine": {
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "presentation": {
         "feedback": {
           "hitstopMs": 14,
@@ -486,29 +482,30 @@
         }
       },
       "name": "蔓生毒脉",
-      "summary": "向前释放推进的巨型毒网，持续伤害并刷新毒伤，对满毒敌人追加伤害与致盲。",
-      "description": "沿选定方向放出半径5格的毒网，在4秒内向前推进10格。毒网每0.8秒对范围内敌人造成42/56/70/84/98（+22%法术强度）点魔法伤害并刷新毒伤持续时间；对已叠满4层毒伤的目标额外造成30/41/52/63/74（+14%法术强度）点魔法伤害与0.6秒致盲。开启「织网掠影」站在该毒网上时同样获得50%加速。",
+      "summary": "放出向前蔓延的毒网，持续伤害并刷新毒伤。满毒目标受到追加伤害，每次施放只会被致盲一次。",
+      "description": "放出半径5格的毒网，4秒内向前蔓延10格。每0.8秒造成34/53/72（+13%法术强度）点魔法伤害，刷新已有毒伤，最多命中5次。对满4层毒伤的敌人，每次追加17/26/35（+7%法术强度）点魔法伤害，并在首次满毒命中时致盲1秒。站在网上可强化「织网掠影」。",
       "trigger": "cast",
-      "cooldown": 18,
-      "cost": 20,
+      "cooldown": 60,
+      "cooldownPerRank": -6,
+      "cost": 26,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 42,
-          "perRank": 14,
+          "amount": 34,
+          "perRank": 19,
           "adRatio": 0,
-          "apRatio": 0.22,
+          "apRatio": 0.13,
           "key": "magic"
         },
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 30,
-          "perRank": 11,
+          "amount": 17,
+          "perRank": 9,
           "adRatio": 0,
-          "apRatio": 0.14,
+          "apRatio": 0.07,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -527,7 +524,9 @@
             "value": 4
           },
           "key": "blind",
-          "duration": 12
+          "duration": 20,
+          "oncePerCast": true,
+          "requireHit": true
         },
         {
           "type": "buff",

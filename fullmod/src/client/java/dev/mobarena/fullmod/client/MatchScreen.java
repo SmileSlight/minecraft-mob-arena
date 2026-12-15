@@ -95,7 +95,7 @@ public final class MatchScreen extends Screen {
         phase = next;
         room = integer(snapshot, "room");
         side = integer(snapshot, "side");
-        seconds = Math.max(0, integer(snapshot, "seconds"));
+        seconds = integer(snapshot, "seconds");
         progress = Math.clamp(integer(snapshot, "progress"), 0, 100);
         winner = (int)number(snapshot, "winner", -1);
         blueKills = integer(snapshot, "blueKills");
@@ -371,7 +371,11 @@ public final class MatchScreen extends Screen {
             diamond(g, CENTER - extent, 27, 2, GOLD);
             diamond(g, CENTER + extent, 27, 2, GOLD);
         }
-        if (phase.equals("ban") || phase.equals("pick") || phase.equals("runes") || phase.equals("result")) {
+        if (seconds < 0) {
+            int timeX = WIDTH - 25 - Math.round(font.width("不限时") * 1.6f);
+            label(g, "单人练习", timeX - 10 - font.width("单人练习"), 23, MUTED);
+            heading(g, "不限时", timeX, 19, TEAL, 1.6f);
+        } else if (phase.equals("ban") || phase.equals("pick") || phase.equals("runes") || phase.equals("result")) {
             String timeout = switch (phase) {
                 case "ban" -> me != null && !me.banned ? "超时跳过" : "禁用剩余";
                 case "pick" -> self.equals(turn) ? "超时按分路自动选取" : "本轮剩余";
@@ -522,7 +526,9 @@ public final class MatchScreen extends Screen {
         botSettings(g);
         g.fill(CONTENT_X, 342, CONTENT_X + CONTENT_WIDTH, 343, BORDER);
         long readyPlayers = players.stream().filter(p -> !p.bot && p.ready).count();
-        String entry = bots ? "所有玩家准备后，电脑补齐空位并进入禁选。" : "双方各五人准备后，自动进入禁选。";
+        String entry = !bots ? "双方各五人准备后，自动进入禁选。"
+                : humanCount() == 1 ? "单人练习时，禁用、选人和符文均不限时。"
+                : "所有玩家准备后，电脑补齐空位并进入禁选。";
         centered(g, entry, CENTER, 355, IVORY);
         String status = progress < 100 ? "地图布置中  " + progress + "%" : "地图已就绪";
         centered(g, status + "     /     玩家准备  " + readyPlayers + " / " + humanCount(), CENTER, 375, progress < 100 ? GOLD : TEAL);
@@ -717,7 +723,7 @@ public final class MatchScreen extends Screen {
             centered(g, "正在同步阵容", CENTER, 218, GOLD);
             return;
         }
-        plate(g, 14, 65, 199, 128, 0xff152e42, INK, BORDER);
+        runes.backdrop(g);
         portrait(g, me.hero, 22, 71, 47, "ring_gold");
         heading(g, fit(ClientRoster.name(me.hero), 93), 77, 79, GOLD, 1.29f);
         label(g, fit(HeroRoles.laneName(me.lane) + "  ·  " + HeroRoles.role(me.hero), 130), 77, 99, MUTED);

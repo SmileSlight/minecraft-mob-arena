@@ -55,8 +55,10 @@ public final class HubItemActions {
         pickerUntil = 0;
         var client = Minecraft.getInstance();
         if (client.player == null || client.level == null || client.player.isSpectator()) return true;
+        boolean shortcut = !attack && client.screen == null
+                && (client.options.keyShift.isDown() || client.player.isShiftKeyDown());
         if (token == HubToken.BATTLE) {
-            MatchClient.send("hub", "battle");
+            MatchClient.send("hub", shortcut ? "runes" : "battle");
         } else if (attack) {
             Player target = aimedPlayer(client);
             if (target != null) MatchClient.send("social_add", target.getUUID().toString());
@@ -65,8 +67,7 @@ public final class HubItemActions {
                 MatchClient.send("hub", "social");
             }
         } else {
-            boolean home = client.screen == null && (client.options.keyShift.isDown() || client.player.isShiftKeyDown());
-            MatchClient.send("hub", home ? "menu" : "social");
+            MatchClient.send("hub", shortcut ? "menu" : "social");
         }
         return true;
     }

@@ -95,6 +95,9 @@
     .stat-row dt { color: var(--sub); }
     .stat-row dd { margin: 0; color: var(--gold); font-family: var(--mono); }
     .stat-notes { color: var(--muted); font-size: 11px; margin: 10px 0 0; }
+    .skill-growth { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; color: var(--sub); font-size: 12px; }
+    .skill-growth b { color: var(--mint); }
+    .skill-card.ultimate { border-color: var(--gold); }
     .section-heading { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin: 22px 0 12px; }
     .section-heading h3 { margin: 0; font: 21px/1.4 var(--serif); }
     .section-heading p { margin: 0; color: var(--muted); font-size: 11px; }
@@ -175,9 +178,9 @@
       <div id="heroContent"></div>
       <aside class="reading-note">
         <strong>数值阅读说明</strong>
-        <p>职业等级只调整基础属性与成长；技能阶数可以单独选择，不模拟玩家的实际加点。选择「所有阶数」保留斜线数值，选择某一阶后只显示该阶数值。</p>
-        <p>生命与资源恢复以每 5 秒显示；移速保留原版属性值，不能直接理解为格 / 秒。引导技能的伤害若标注「每轮」，不是整段引导的总伤害。状态卡显示默认持续时间，技能明确覆写时以该技能为准。伤害数值是基础效果与系数，不是经过抗性等结算后的最终掉血量。</p>
-        <p>本页是当前配置的文字图鉴，不是实机验收。装备、召唤师技能、商店金币仍为接口预留；死亡续战 / 条件复活、完整镜像分身、技能复制及完整战争迷雾尚未实现。</p>
+        <p>拖动职业等级可查看裸装属性、累计技能点和大招阶数上限。被动自动成长，变招与对应主动技能共享阶数。选择「所有阶数」比较各阶数值，也可以单独预览任一阶。</p>
+        <p>生命与资源恢复按每 5 秒显示，移速采用游戏属性值。引导技能的「每轮」伤害仅计一次结算。状态卡显示默认时长，技能有单独说明时以技能为准。</p>
+        <p>图鉴列出基础效果与加成系数。实战伤害还受装备、符文、抗性与临时状态影响。</p>
       </aside>
       <footer class="footer" id="provenance"></footer>
     </main>
@@ -214,8 +217,8 @@
     const OBJECT_IMPACTS = {
       bank: [{ scope: 'direct', key: 'slow', strength: .35, duration: 24 }, { scope: 'bank', key: 'root', strength: 0, duration: 20 }],
       feint: [{ scope: 'direct', key: 'slow', strength: .2, duration: 20 }, { scope: 'fooled', key: 'blind', strength: 0, duration: 24 }, { scope: 'fooled', key: 'slow', strength: .35, duration: 24 }],
-      tear: [{ scope: 'hit', key: 'ignite', strength: 14, duration: 40, apRatio: .1 }, { scope: 'return', key: 'stun', strength: 0, duration: 16 }],
-      salvo: [{ scope: 'hit', key: 'ignite', strength: 14, duration: 40, apRatio: .1 }, { scope: 'return', key: 'stun', strength: 0, duration: 16 }]
+      tear: [{ scope: 'hit', key: 'ignite', strength: 20, duration: 40, apRatio: .08 }, { scope: 'return', key: 'stun', strength: 0, duration: 16 }],
+      salvo: [{ scope: 'hit', key: 'ignite', strength: 20, duration: 40, apRatio: .08 }, { scope: 'return', key: 'stun', strength: 0, duration: 16 }]
     };
     function objectImpacts(effect) { return effect.object?.statuses || OBJECT_IMPACTS[effect.key] || []; }
     function el(tag, attrs = {}, ...children) {
@@ -249,13 +252,52 @@
       fragment.append(document.createTextNode(text.slice(offset)));
       return fragment;
     }
-    function maxRank(skill) { return Math.max(1, Math.floor(finite(skill.maxRank, ['cast', 'variant'].includes(skill.trigger) ? 4 : 1))); }
+    // Match Progression and SkillValues, including slot-linked triggers and older data packs.
+    const ULTIMATE_LEVELS = [6, 11, 16];
+    function learnedSlot(skill) {
+      return finite(['cast', 'variant'].includes(skill.trigger) ? skill.slot : skill.learnedRankSlot);
+    }
+    function baseSkill(hero, slot) {
+      return Object.values(hero.skills).find(skill => skill.trigger === 'cast' && finite(skill.slot) === slot);
+    }
+    function maxRank(skill) {
+      const slot = learnedSlot(skill);
+      const cap = slot === 4 ? ULTIMATE_LEVELS.length : slot ? 5 : Infinity;
+      return Math.max(1, Math.min(cap, Math.floor(finite(skill.maxRank, slot ? cap : 1))));
+    }
+    function rankLevels(skill) {
+      const slot = learnedSlot(skill);
+      if (slot === 4) return ULTIMATE_LEVELS.slice(0, maxRank(skill));
+      const first = finite(skill.requiredLevel, 1);
+      const step = finite(skill.levelStep, slot ? 2 : 5);
+      return Array.from({ length: maxRank(skill) }, (_, i) => first + i * step);
+    }
+    function skillBudget(hero, level) {
+      const rules = hero.progression || {};
+      const granted = level * finite(rules.pointsPerLevel, 1) + (rules.bonusPointLevels || []).filter(lv => level >= lv).length;
+      const cap = Object.values(hero.skills).filter(skill => skill.trigger === 'cast' && learnedSlot(skill))
+        .reduce((sum, skill) => sum + maxRank(skill), 0);
+      return Math.min(granted, cap);
+    }
+    function chargeLimit(skill) {
+      const values = skill.charges.maxByRank;
+      return values?.length ? Array.from({ length: maxRank(skill) }, (_, i) => fmt(values[Math.min(i, values.length - 1)])).join(' / ')
+        : fmt(skill.charges.max ?? 1);
+    }
+    function cooldownText(skill) {
+      const base = finite(skill.cooldown);
+      const change = finite(skill.cooldownPerRank);
+      return change ? Array.from({ length: maxRank(skill) }, (_, i) => fmt(Math.max(0, base + i * change))).join(' / ') : fmt(base);
+    }
     function rankText(text, rank, skill) {
       if (!rank) return text;
       // Only full rank arrays collapse; fractions such as 5/5s remain intact.
-      return String(text).replace(/[-+−]?\d+(?:\.\d+)?(?:\s*\/\s*[-+−]?\d+(?:\.\d+)?)+/gu, (sequence) => {
+      return String(text).replace(/[-+−]?\d+(?:\.\d+)?(?:%?\s*\/\s*[-+−]?\d+(?:\.\d+)?)+%?/gu, (sequence) => {
         const values = sequence.split(/\s*\/\s*/u);
-        return values.length === maxRank(skill) ? values[Math.min(rank, values.length) - 1] : sequence;
+        if (values.length !== maxRank(skill)) return sequence;
+        const chosen = values[Math.min(rank, values.length) - 1];
+        const sign = !/^[-+−]/u.test(chosen) ? sequence.match(/^[-+−]/u)?.[0] || '' : '';
+        return sign + chosen + (sequence.endsWith('%') && !chosen.endsWith('%') ? '%' : '');
       });
     }
     function hasEffect(hero, type) { return Object.values(hero.skills).some((skill) => (skill.effects || []).some((effect) => effect.type === type)); }
@@ -345,9 +387,17 @@
       const rows = el('dl', { class: 'stats-grid' });
       const resourceLine = el('p', { class: 'stat-notes' });
       const progression = el('p', { class: 'stat-notes' });
+      const growth = el('div', { class: 'skill-growth' });
+      const ultimate = baseSkill(hero, 4);
+      const thresholds = ultimate ? rankLevels(ultimate) : [];
+      const points = skillBudget(hero, maxLevel);
       function update() {
         const lv = state.levels.get(id) || 1;
         output.textContent = 'Lv.' + lv;
+        const available = thresholds.filter(threshold => threshold <= lv).length;
+        growth.replaceChildren(el('span', {}, '累计技能点 ', el('b', {}, skillBudget(hero, lv) + ' / ' + points)));
+        if (ultimate) growth.append(el('span', {}, '大招 R ', el('b', {}, available ? '可升至 ' + available + ' 阶' : '未解锁')),
+          el('span', {}, '升级门槛 ', thresholds.join(' / ') + ' 级'));
         highlights.replaceChildren(...[['health', '生命上限', ''], ['attack_damage', '攻击力', ''], ['attack_range', '普攻距离', '格'], ['attack_speed', '攻击速度', '次/秒']].map(([key, label, unit]) => el('div', { class: 'stat-highlight' }, el('small', {}, label), el('b', {}, fmt(statAt(hero, key, lv))), unit ? el('span', {}, unit) : null)));
         const resource = hero.resource || {};
         const { maximum, regen, initial } = resourceValues(hero, lv);
@@ -356,13 +406,13 @@
         rows.replaceChildren(...statRows);
         resourceLine.replaceChildren(rich(resourceName(id, hero) + (resource.type === 'none' ? '：本职业不使用资源条。' : '：上限 ' + fmt(maximum) + '，初始 ' + fmt(initial) + '，每 5 秒' + (regen < 0 ? '自然衰减 ' : '恢复 ') + fmt(Math.abs(regen * 5)) + '。') + ' 本面板不包含装备、Buff 或临时强化。'));
         const xp = hero.progression?.xpToNext?.[lv - 1];
-        progression.replaceChildren(rich('职业最高 ' + maxLevel + ' 级；' + (lv >= maxLevel ? '当前为满级。' : '升至下一级需要 ' + fmt(xp ?? lv * 100) + ' 经验。') + ' 每级技能点 ' + fmt(hero.progression?.pointsPerLevel ?? 1) + '；击杀经验配置 ' + fmt(hero.progression?.killXp ?? 12) + '。'));
+        progression.replaceChildren(rich('职业最高 ' + maxLevel + ' 级。' + (lv >= maxLevel ? '当前为满级。' : '升至下一级需要 ' + fmt(xp ?? lv * 100) + ' 经验。') + '每级获得 ' + fmt(hero.progression?.pointsPerLevel ?? 1) + ' 个技能点，被动自动成长。'));
       }
       range.addEventListener('input', () => { state.levels.set(id, Number(range.value)); update(); });
       update();
       const weapon = hero.weapon || {};
       const details = el('details', { class: 'stats-detail' }, el('summary', {}, '查看完整属性、普通攻击与成长信息'), rows, resourceLine, progression, el('p', { class: 'stat-notes' }, '普通攻击：' + (weapon.name || hero.name + '武器') + ' · ' + (weapon.mode === 'ranged' ? '远程' : '近战') + ' · ' + ({ physical: '物理伤害', magic: '魔法伤害', true: '真实伤害' }[weapon.damageType || 'physical'] || weapon.damageType), weapon.projectile ? el('br') : null, weapon.projectile ? rich(projectileRule(weapon.projectile)) : null));
-      return el('section', { class: 'hero-panel', 'aria-label': '职业属性' }, el('div', { class: 'panel-heading' }, el('h3', {}, '职业面板'), el('label', { class: 'level-control' }, '职业等级', range, output)), highlights, details);
+      return el('section', { class: 'hero-panel', 'aria-label': '职业属性' }, el('div', { class: 'panel-heading' }, el('h3', {}, '职业面板'), el('label', { class: 'level-control' }, '职业等级', range, output)), highlights, growth, details);
     }
     function conditionText(condition) {
       if (!condition || condition.type === 'always') return '';
@@ -436,7 +486,7 @@
       if (skill.targetRange != null) lines.push('目标距离上限：' + fmt(skill.targetRange) + '格。');
       if (skill.blinkRadius != null) lines.push('瞬移安全落点搜索半径：' + fmt(skill.blinkRadius) + '格。');
       if (skill.charge) lines.push('蓄力最长 ' + seconds(skill.charge.maxTicks) + '，倍率 ' + fmt(skill.charge.minMultiplier ?? 1) + ' 至 ' + fmt(skill.charge.maxMultiplier ?? 1) + ' 倍' + (skill.charge.scaleRadius ? '，范围同步放大' : '') + '；即时快捷键施放使用最低倍率。');
-      if (skill.charges) lines.push('充能上限 ' + fmt(skill.charges.max) + ' 次；每次回复 ' + fmt(skill.charges.rechargeSeconds) + '秒。');
+      if (skill.charges) lines.push('充能上限 ' + chargeLimit(skill) + ' 次，每次回复需要 ' + fmt(skill.charges.rechargeSeconds) + '秒。');
       if (skill.recast) lines.push(seconds(skill.recast.windowTicks) + '内可施放 ' + fmt(skill.recast.count) + ' 段。');
       if (skill.channel) {
         const channel = skill.channel;
@@ -518,14 +568,28 @@
       }
       return lines;
     }
-    function skillCard(heroId, hero, skillId, skill, kind) {
-      const key = heroId + '/' + skillId;
-      let rank = state.ranks.get(key) || 0;
+    function skillCard(heroId, hero, skillId, skill, kind, controls) {
+      const slot = learnedSlot(skill);
+      const base = slot ? baseSkill(hero, slot) || skill : skill;
+      const levels = rankLevels(base);
+      const max = levels.length;
+      if (skill !== base) skill = { ...skill, maxRank: max };
+      const key = heroId + '/' + (slot ? 'slot:' + slot : skillId);
+      const rankSelect = el('select', { 'aria-label': hero.name + '「' + skill.name + '」技能阶数' }, el('option', { value: 0 }, '所有阶数'),
+        ...levels.map((level, i) => el('option', { value: i + 1 }, '第 ' + (i + 1) + ' 阶 · ' + level + ' 级起')));
+      const intro = skill.summary ? el('p', { class: 'skill-intro' }) : null;
+      const cooldown = el('span', { class: 'meta-number' });
+      const charges = skill.charges ? el('span', { class: 'meta-number' }) : null;
       const description = el('div', { class: 'skill-description' });
       const applications = el('div', { class: 'status-applications' });
       const rulesList = el('ul', { class: 'rule-list' });
       function updateDescription() {
+        const rank = state.ranks.get(key) || 0;
+        rankSelect.value = String(rank);
+        cooldown.textContent = rankText(cooldownText(skill), rank, skill) + '秒';
+        if (charges) charges.textContent = rankText(chargeLimit(skill), rank, skill) + '次';
         const summary = skill.summary || '';
+        if (intro) intro.replaceChildren(rich(rankText(summary, rank, skill)));
         let lines = String(skill.description || summary).split('\n');
         if (summary && lines[0] === summary) lines = lines.slice(1);
         description.replaceChildren(...lines.filter(Boolean).map((line) => el('p', {}, rich(rankText(line, rank, skill)))));
@@ -535,19 +599,29 @@
         rulesList.replaceChildren(...ruleLines(skill, hero).map((line) => el('li', {}, rich(rankText(line, rank, skill)))));
       }
       updateDescription();
-      const max = maxRank(skill);
-      const required = finite(skill.requiredLevel, 1);
-      const step = finite(skill.levelStep, kind === 'passive' || kind === 'automatic' ? 5 : finite(skill.slot) === 4 ? 3 : 2);
-      const thresholds = Array.from({ length: max }, (_, i) => fmt(required + i * step)).join(' / ');
-      const rankSelect = el('select', { 'aria-label': hero.name + '「' + skill.name + '」技能阶数' }, el('option', { value: 0 }, '所有阶数'), ...Array.from({ length: max }, (_, i) => el('option', { value: i + 1 }, '第 ' + (i + 1) + ' 阶')));
-      rankSelect.value = String(rank);
-      rankSelect.addEventListener('change', () => { rank = Number(rankSelect.value); state.ranks.set(key, rank); updateDescription(); });
+      if (!controls.has(key)) controls.set(key, []);
+      controls.get(key).push(updateDescription);
+      rankSelect.addEventListener('change', () => {
+        state.ranks.set(key, Number(rankSelect.value));
+        for (const refresh of controls.get(key)) refresh();
+      });
       const label = kind === 'passive' ? '被动' : kind === 'automatic' ? '自动' : SLOT_NAMES[skill.slot] || '技能';
-      const category = kind === 'variant' ? '变招 · 与同槽基础技能共享阶数' : kind === 'automatic' ? '额外自动触发记录' : kind === 'passive' ? '主被动 · 按职业等级自动成长' : '基础主动技能';
-      const timing = skill.charges ? el('span', {}, '充能回复 ', el('span', { class: 'meta-number' }, fmt(skill.charges.rechargeSeconds) + '秒 / 次')) : el('span', {}, '基础冷却 ', el('span', { class: 'meta-number' }, fmt(skill.cooldown) + '秒'));
-      const cost = hero.resource?.type === 'none' && !finite(skill.cost) ? el('span', {}, '无资源消耗') : el('span', {}, '消耗 ', el('span', { class: 'meta-number' }, fmt(skill.cost)), ' ' + resourceName(heroId, hero));
-      const meta = el('div', { class: 'skill-meta' }, timing, cost, finite(skill.healthCost) ? el('span', {}, '生命代价 ', el('span', { class: 'meta-number' }, fmt(skill.healthCost))) : null, skill.charges ? el('span', {}, '最多储存 ', el('span', { class: 'meta-number' }, fmt(skill.charges.max) + '次')) : null);
-      return el('article', { class: 'skill-card ' + kind, 'data-skill-id': skillId }, el('div', { class: 'skill-title' }, image(skill.guideIcon, skill.name), el('div', {}, el('h4', {}, el('span', { class: 'skill-key' }, label), skill.name || skillId), el('div', { class: 'skill-subtitle' }, category))), skill.summary ? el('p', { class: 'skill-intro' }, rich(skill.summary)) : null, meta, description, applications, el('div', { class: 'skill-controls' }, el('span', {}, (kind === 'passive' || kind === 'automatic' ? '自动成长门槛 ' : '学习门槛 ') + thresholds + ' 级'), rankSelect), el('details', { class: 'rule-detail' }, el('summary', {}, '查看触发条件与结算规则'), rulesList));
+      const category = kind === 'variant' ? '变招 · 与同槽基础技能共享阶数'
+        : kind === 'automatic' ? slot ? '自动触发 · 随 ' + SLOT_NAMES[slot] + ' 技能成长' : '额外自动触发记录'
+        : kind === 'passive' ? '主被动 · 按职业等级自动成长'
+        : (slot === 4 ? '终极技能' : '基础主动技能') + ' · 最高 ' + max + ' 阶';
+      const thresholds = (slot ? '学习门槛 ' : '自动成长门槛 ') + levels.join(' / ') + ' 级';
+      const cost = !finite(skill.cost) ? el('span', {}, '无资源消耗') : el('span', {}, '消耗 ', el('span', { class: 'meta-number' }, fmt(skill.cost)), ' ' + resourceName(heroId, hero));
+      const meta = el('div', { class: 'skill-meta' },
+        !charges ? el('span', {}, '基础冷却 ', cooldown) : null,
+        charges ? el('span', {}, '充能回复 ', el('span', { class: 'meta-number' }, fmt(skill.charges.rechargeSeconds) + '秒 / 次')) : null,
+        cost, finite(skill.healthCost) ? el('span', {}, '生命代价 ', el('span', { class: 'meta-number' }, fmt(skill.healthCost))) : null,
+        charges ? el('span', {}, '最多储存 ', charges) : null);
+      return el('article', { class: 'skill-card ' + kind + (slot === 4 ? ' ultimate' : ''), 'data-skill-id': skillId },
+        el('div', { class: 'skill-title' }, image(skill.guideIcon, skill.name), el('div', {}, el('h4', {}, el('span', { class: 'skill-key' }, label), skill.name || skillId), el('div', { class: 'skill-subtitle' }, category))),
+        intro, meta, description, applications,
+        el('div', { class: 'skill-controls' }, el('span', {}, thresholds), max > 1 ? rankSelect : null),
+        el('details', { class: 'rule-detail' }, el('summary', {}, '查看触发条件与结算规则'), rulesList));
     }
     function statusCard(id, relation = null) {
       const buff = BUFFS[id];
@@ -558,23 +632,25 @@
       return el('article', { class: 'status-card ' + type, 'data-status-id': id }, relation ? el('div', { class: 'status-relation' }, [...relation].join(' / ')) : null, el('h4', {}, buff.name || id, el('span', {}, type === 'debuff' ? 'DEBUFF' : 'BUFF')), el('p', {}, rich(description)), power ? el('p', {}, rich('默认强度：' + power + '。')) : null, el('p', { class: 'status-rule' }, rich('默认 ' + seconds(buff.duration ?? 20) + ' · 上限 ' + fmt(buff.maxStacks ?? 1) + ' 层' + (buff.tenacity ? ' · 受韧性影响' : ' · 不受韧性缩短') + (stats ? '\n属性：' + stats : ''))));
     }
     function heroArticle(id, hero) {
+      const controls = new Map();
+      const card = (skillId, skill, kind) => skillCard(id, hero, skillId, skill, kind, controls);
       const skills = Object.entries(hero.skills);
       const passive = hero.passiveId || skills.find(([, skill]) => finite(skill.slot) === 0)?.[0];
       const core = skills.filter(([skillId, skill]) => skillId === passive || (skill.trigger === 'cast' && finite(skill.slot) > 0));
       const variants = skills.filter(([, skill]) => skill.trigger === 'variant');
       const automatic = skills.filter(([skillId, skill]) => skillId !== passive && skill.trigger !== 'variant' && !(skill.trigger === 'cast' && finite(skill.slot) > 0));
       const ordered = [];
-      if (hero.skills[passive]) ordered.push(skillCard(id, hero, passive, hero.skills[passive], 'passive'));
+      if (hero.skills[passive]) ordered.push(card(passive, hero.skills[passive], 'passive'));
       for (const [skillId, skill] of core.filter(([skillId]) => skillId !== passive).sort((a, b) => a[1].slot - b[1].slot)) {
-        ordered.push(skillCard(id, hero, skillId, skill, 'active'));
-        for (const [variantId, variant] of variants.filter(([, variant]) => variant.slot === skill.slot)) ordered.push(skillCard(id, hero, variantId, variant, 'variant'));
+        ordered.push(card(skillId, skill, 'active'));
+        for (const [variantId, variant] of variants.filter(([, variant]) => variant.slot === skill.slot)) ordered.push(card(variantId, variant, 'variant'));
       }
       const related = relatedStatuses(hero);
       const relations = statusRelations(hero);
       const heroTags = tags(id, hero).map((tag) => el('span', { class: 'tag' }, tag));
       if (NEW_HEROES.has(id)) heroTags.unshift(el('span', { class: 'tag tag-new' }, '新增职业'));
       if (hero.hidden) heroTags.push(el('span', { class: 'tag tag-new' }, '当前隐藏'));
-      return el('article', { class: 'hero-article', id: 'hero-' + id, 'data-hero-id': id }, el('header', { class: 'hero-heading' }, image(hero.guideIcon, hero.name), el('div', {}, el('p', { class: 'eyebrow' }, id.replaceAll('_', ' ') + ' / ' + resourceName(id, hero)), el('h2', {}, hero.name || id), el('p', {}, hero.description), el('div', { class: 'hero-tags' }, heroTags))), statsPanel(id, hero), el('div', { class: 'section-heading' }, el('h3', {}, '技能介绍'), el('p', {}, '1 个主被动 + Q / W / E / R' + (variants.length ? ' · ' + variants.length + ' 个同槽变招' : ''))), el('div', { class: 'skill-grid' }, ordered), automatic.length ? el('details', { class: 'auto-group' }, el('summary', {}, '额外自动触发 · ' + automatic.length + ' 条（不占用主动技能槽）'), el('div', { class: 'skill-grid' }, automatic.map(([skillId, skill]) => skillCard(id, hero, skillId, skill, 'automatic')))) : null, related.length ? el('section', { 'aria-label': '关联状态' }, el('div', { class: 'section-heading' }, el('h3', {}, '关联 Buff / Debuff'), el('p', {}, '注明施加 / 前提；技能覆写时长优先')), el('div', { class: 'status-grid' }, related.map((statusId) => statusCard(statusId, relations.get(statusId))))) : null);
+      return el('article', { class: 'hero-article', id: 'hero-' + id, 'data-hero-id': id }, el('header', { class: 'hero-heading' }, image(hero.guideIcon, hero.name), el('div', {}, el('p', { class: 'eyebrow' }, id.replaceAll('_', ' ') + ' / ' + resourceName(id, hero)), el('h2', {}, hero.name || id), el('p', {}, hero.description), el('div', { class: 'hero-tags' }, heroTags))), statsPanel(id, hero), el('div', { class: 'section-heading' }, el('h3', {}, '技能介绍'), el('p', {}, '1 个主被动 + Q / W / E / R' + (variants.length ? ' · ' + variants.length + ' 个同槽变招' : ''))), el('div', { class: 'skill-grid' }, ordered), automatic.length ? el('details', { class: 'auto-group' }, el('summary', {}, '额外自动触发 · ' + automatic.length + ' 条（不占用主动技能槽）'), el('div', { class: 'skill-grid' }, automatic.map(([skillId, skill]) => card(skillId, skill, 'automatic')))) : null, related.length ? el('section', { 'aria-label': '关联状态' }, el('div', { class: 'section-heading' }, el('h3', {}, '关联 Buff / Debuff'), el('p', {}, '注明施加 / 前提；技能覆写时长优先')), el('div', { class: 'status-grid' }, related.map((statusId) => statusCard(statusId, relations.get(statusId))))) : null);
     }
     function render() {
       const visible = renderRoster();

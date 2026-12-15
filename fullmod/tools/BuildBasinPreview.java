@@ -128,13 +128,13 @@ public final class BuildBasinPreview {
         // Forest crowns bound the walkable spaces. The ridgelines are taken from the actual wall grid.
         for (int i = 0; i < 1880; i++) {
             double x = jitter(HALF), y = jitter(HALF);
-            if (Math.abs(x - y) < 12 || Math.abs(x - y) > 136 || MAP.distanceToLane(x, y) < 7) continue;
+            if (MAP.distanceToRiver(x, y) < 9 || Math.abs(x - y) > 136 || MAP.distanceToLane(x, y) < 7) continue;
             crown(x, y, 2.1 + jitter(1.25), false);
         }
+        river();
         for (int y = -HALF; y < HALF; y += 2) for (int x = -HALF; x < HALF; x += 2) {
             if (MAP.wall(x + .5, y + .5)) rock(x + jitter(.5), y + jitter(.4), 2.4 + jitter(.7));
         }
-        river();
         for (var bush : MAP.brushes()) {
             for (int i = 0; i < bush.radiusX() * bush.radiusZ() * .95; i++) {
                 double a = jitter(Math.PI), r = Math.sqrt(random.nextDouble());
@@ -156,8 +156,8 @@ public final class BuildBasinPreview {
         }
         for (int lane = 0; lane < 3; lane++) road(lane);
         for (var camp : MAP.camps()) objective(camp);
-        buildings();
         frame();
+        buildings();
         g.dispose();
     }
 
@@ -179,13 +179,10 @@ public final class BuildBasinPreview {
                 rgb(brush ? 0x8dc870 : 0x407258));
     }
 
-    static double riverX(double t) {
-        return t - 1.8 / Math.sqrt(2) * Math.sin(2 * t * .087);
-    }
-
     void river() {
-        Path2D stream = path(riverX(-110), -220 - riverX(-110));
-        for (int t = -110; t <= 110; t++) stream.lineTo(riverX(t), 2 * t - riverX(t));
+        var points = MAP.riverPath();
+        Path2D stream = path(x(points.getFirst()), z(points.getFirst()));
+        for (int i = 1; i < points.size(); i++) stream.lineTo(x(points.get(i)), z(points.get(i)));
         line(stream, 18, alpha(NIGHT, 175));
         line(stream, 16.4, rgb(0x3f826f));
         line(stream, 14.8, rgb(0x52b0a6));
@@ -193,7 +190,9 @@ public final class BuildBasinPreview {
         line(stream, 10, rgb(0x155572));
         line(stream, 6, rgb(0x114761));
         for (int i = 0; i < 480; i++) {
-            double t = jitter(110), x = riverX(t) + jitter(4.7), y = 2 * t - x;
+            int j = random.nextInt(points.size() - 1);
+            Vec3 point = points.get(j).lerp(points.get(j + 1), random.nextDouble());
+            double x = x(point) + jitter(3.5), y = z(point) + jitter(3.5);
             double s = 1.4 + jitter(1);
             line(path(x, y, x + s, y + s * .8), .2 + random.nextDouble() * .35, alpha(0x8bf6e4, 90));
         }
@@ -221,7 +220,7 @@ public final class BuildBasinPreview {
                 double x = x(a) + t * dx / d, y = z(a) + t * dz / d;
                 double h = 3.3 / d;
                 line(path(x - dz * h, y + dx * h, x + dz * h, y - dx * h), .4, alpha(NIGHT, 68));
-                if (Math.abs(x - y) < 13) {
+                if (MAP.distanceToRiver(x + .5, y + .5) < 9.5) {
                     line(path(x - dz * 5 / d, y + dx * 5 / d, x + dz * 5 / d, y - dx * 5 / d),
                             1.7, rgb(0xc39763));
                 }
@@ -288,18 +287,18 @@ public final class BuildBasinPreview {
                 crystal(x(v), z(v), 3.5, side);
             }
             double x = x(MAP.fountain(side)), y = z(MAP.fountain(side));
-            halo(x, y, 10, TEAM[side], 190);
-            line(disc(x, y, 6), .75, rgb(TEAM[side]));
-            line(disc(x, y, 4.5), .45, rgb(BRIGHT[side]));
+            halo(x, y, 7, TEAM[side], 190);
+            fill(disc(x, y, 4), rgb(NIGHT));
+            line(disc(x, y, 4), .7, rgb(TEAM[side]));
             line(path(x - 2.2, y, x + 2.2, y), 1.55, rgb(BRIGHT[side]));
             line(path(x, y - 2.2, x, y + 2.2), 1.55, rgb(BRIGHT[side]));
             x = x(MAP.nexus(side)); y = z(MAP.nexus(side));
-            fill(disc(x, y, 7.6), rgb(NIGHT));
+            fill(disc(x, y, 6.2), rgb(NIGHT));
             halo(x, y, 13, TEAM[side], 180);
-            line(disc(x, y, 7.1), .85, rgb(GOLD));
-            line(disc(x, y, 6.1), .55, rgb(TEAM[side]));
-            crystal(x, y, 6.4, side);
-            for (int index = 0; index < 2; index++) tower(MAP.baseTower(side, index), side, .73);
+            line(disc(x, y, 5.8), .85, rgb(GOLD));
+            line(disc(x, y, 4.9), .55, rgb(TEAM[side]));
+            crystal(x, y, 5.1, side);
+            for (int index = 0; index < 2; index++) tower(MAP.baseTower(side, index), side, .64);
         }
     }
 
@@ -330,9 +329,16 @@ public final class BuildBasinPreview {
             }
             line(path(-HALF, -111, HALF, -111), 1.4, bronze);
             line(path(-108, -108.8, 108, -108.8), .45, alpha(GOLD, 135));
-            fill(path(-112, -112, -82, -112, -101, -108, -108, -101, -112, -82), rgb(NIGHT));
-            line(path(-112, -82, -108, -101, -101, -108, -82, -112), 1.05, bronze);
-            fill(gem(-107.8, -107.8, 2.55), rgb(GOLD));
+            // The actual spawns now sit within eight blocks of the rim. Recess the
+            // two base corners to leave the fountain cross visible at small GUI scales.
+            if (i % 2 == 0) {
+                fill(path(-112, -112, -82, -112, -101, -108, -108, -101, -112, -82), rgb(NIGHT));
+                line(path(-112, -82, -108, -101, -101, -108, -82, -112), 1.05, bronze);
+                fill(gem(-107.8, -107.8, 2.55), rgb(GOLD));
+            } else {
+                fill(path(-112, -112, -104, -112, -112, -104), rgb(NIGHT));
+                line(path(-112, -104, -104, -112), 1.05, bronze);
+            }
             fill(path(-13, -112, 0, -106.65, 13, -112), rgb(NIGHT));
             line(path(-13, -111, 0, -106.65, 13, -111), .68, bronze);
             fill(gem(0, -109.8, 1.87), rgb(0xfbe4a8));
@@ -375,8 +381,9 @@ public final class BuildBasinPreview {
         }
         if (support) {
             // Two small ward beacons on the river entrances distinguish support from the bottom carry.
+            var crab = MAP.camps().stream().filter(c -> c.id().equals("scuttle_south")).findFirst().orElseThrow().pos();
             for (int sign : new int[]{-1, 1}) {
-                double x = 49 + sign * 15, y = 49 - sign * 15;
+                double x = x(crab) + sign * 13, y = z(crab) + sign * 13;
                 halo(x, y, 10, color, 135);
                 fill(path(x - 6, y, x, y - 4, x + 6, y, x, y + 4), rgb(NIGHT));
                 line(gem(x, y, 5), 1, rgb(color));

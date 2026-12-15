@@ -103,11 +103,12 @@ public final class ArenaFields {
     }
     private static boolean aimCandidate(ServerPlayer owner, LivingEntity target) {
         return target != owner && target.isAlive() && !target.isRemoved() && !target.isSpectator()
-                && !(target instanceof ArmorStand) && !MatchVision.isWard(target);
+                && !(target instanceof ArmorStand) && !MatchVision.isWard(target) && !MatchUnits.building(target);
     }
     public static boolean recipient(ServerPlayer owner, LivingEntity target, String selection) {
         if (selection.equals("self")) return true;
-        if (target == null || !target.isAlive() || target.level() != owner.level() || MatchVision.isWard(target)) return false;
+        if (target == null || !target.isAlive() || target.level() != owner.level()
+                || MatchVision.isWard(target) || MatchUnits.building(target)) return false;
         if (selection.equals("target")) return target == owner || candidate(owner, target);
         boolean ally = target == owner || owner.isAlliedTo(target) || ArenaSummons.allied(owner, target);
         return selection.equals("ally") ? target != owner && ally : !ally && candidate(owner, target);
@@ -381,7 +382,7 @@ public final class ArenaFields {
             var heroDef = ArenaServer.definition(owner);
             var skillDef = obj(obj(heroDef, "skills"), skill);
             int slot = integer(skillDef, "slot", 0);
-            int rank = slot > 0 ? Math.max(1, ArenaServer.rank(owner, slot)) : 1;
+            int rank = slot > 0 ? Math.max(1, ArenaServer.rank(owner, slot - 1)) : 1;
             rankBonus = Math.max(0, rank - 1) * widthPerRank;
         }
         int width = Math.clamp(baseWidth + rankBonus, 1, 11);

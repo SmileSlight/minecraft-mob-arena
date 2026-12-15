@@ -237,13 +237,11 @@ final class MatchBotLoadout {
             point = candidate;
         }
         // The middle lane crosses the open river farther from brush than the placement radius.
-        Vec3 river = room.map().at(0, 0);
-        if (point == null && from.distanceToSqr(river) <= 10 * 10) {
-            double side = room.side(player) == 0 ? 1 : -1;
-            point = from.add(river.add(12 * side, 0, 12 * side).subtract(from).normalize().scale(8));
-            if (covered(point)) return false;
+        if (point == null) {
+            point = MatchJungle.riverWard(room.map(), room.side(player), from);
+            if (point == null || covered(point)) return false;
         }
-        if (point == null || room.map().wall(point)) return false;
+        if (room.map().wall(point)) return false;
         boolean control = controls > 0 && (charges == 0 || room.map().brush(point));
         room.vision().place(player, point, control);
         return control ? MatchEconomy.wards(player) < controls : room.vision().wardCharges(player) < charges;

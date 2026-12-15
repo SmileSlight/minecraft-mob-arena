@@ -1,16 +1,16 @@
 {
   "name": "蜘蛛骑士",
-  "description": "巨蛛与骸骨骑手默契协同的围猎射手。巨蛛喷吐网阱、腾跃留网封锁走位，骑手张弓射出双程禁锢骨箭，对深陷蛛网的猎物倾泻狂风骤雨般的追击箭矢。",
+  "description": "联手围猎的控场射手。去程骨箭减速，回程才会缚足。巨蛛用网阱封路，骑手追射受困敌人，留出腾跃应对近身反扑。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
     "spider_jockey"
   ],
   "stats": {
-    "health": 760,
+    "health": 710,
     "attack_damage": 67.2,
     "ability_power": 0,
-    "armor": 28,
+    "armor": 25,
     "magic_resist": 30,
     "attack_speed": 1,
     "crit_chance": 0,
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "notch": {
@@ -75,10 +72,10 @@
       "levelStep": 5,
       "name": "人蛛合狩",
       "summary": "普攻受困敌人时造成额外伤害并回复能量；贴墙潜行时可驾蛛攀高。",
-      "description": "普通攻击命中处于禁锢、缠绕或减速状态的敌人时，额外造成24/34/44/54（+18%攻击力）点物理伤害并回复8点能量（冷却1.5秒）。贴墙潜行可驾驭巨蛛攀升1秒（冷却4秒）。",
+      "description": "普攻命中被禁锢、缠绕或减速的敌人，额外造成18/25/32/39（+14%攻击力）点物理伤害并回复6点能量，每2秒最多触发一次。贴墙潜行可驾蛛攀升1秒，冷却4秒。",
       "trigger": "attack",
       "slot": 0,
-      "cooldown": 1.5,
+      "cooldown": 2,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -86,15 +83,15 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 24,
-          "perRank": 10,
-          "adRatio": 0.18,
+          "amount": 18,
+          "perRank": 7,
+          "adRatio": 0.14,
           "apRatio": 0
         },
         {
           "type": "resource",
           "target": "self",
-          "amount": 8
+          "amount": 6
         }
       ],
       "condition": {
@@ -142,7 +139,8 @@
             "durationMs": 105
           }
         }
-      }
+      },
+      "hostileTrigger": true
     },
     "shaft": {
       "maxRank": 5,
@@ -174,21 +172,21 @@
         }
       },
       "name": "缚网回旋箭",
-      "summary": "射出穿透折返的缚网骨箭，去程与回程命中均会禁锢敌人。",
-      "description": "射出飞行8格后折返的缚网骨箭，去程与回程各造成46/61/76/91/106（+38%攻击力）点物理伤害与0.75秒禁锢（每程可多穿透1名敌人，后续命中保留75%伤害）。",
+      "summary": "射出折返骨箭。去程减速敌人，回程才会禁锢。",
+      "description": "骨箭飞行8格后折返，触墙提前返回。每程造成40/53/66/79/92（+28%攻击力）点物理伤害，可额外穿透1个目标，穿透后伤害保留75%。去程命中使敌人减速20%，持续0.75秒。回程命中则禁锢0.7秒。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 6.5,
-      "cost": 10,
+      "cooldown": 8,
+      "cost": 15,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 46,
-          "perRank": 15,
-          "adRatio": 0.38,
+          "amount": 40,
+          "perRank": 13,
+          "adRatio": 0.28,
           "apRatio": 0
         },
         {
@@ -196,8 +194,27 @@
           "target": "enemy",
           "key": "root",
           "amount": 0,
+          "duration": 14,
+          "requireHit": true,
+          "condition": {
+            "type": "returning"
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.2,
           "duration": 15,
-          "requireHit": true
+          "requireHit": true,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "returning"
+              }
+            ]
+          }
         }
       ],
       "area": {
@@ -273,20 +290,20 @@
       },
       "name": "捕猎网阱",
       "summary": "巨蛛向前喷设隐蔽网阱，踩中的敌人将受伤、被缠绕并暴露视野。",
-      "description": "巨蛛向前喷出半径1.8格、持续5秒的蛛网陷阱。敌人踩中时立即承受54/72/90/108/126（+30%攻击力）点物理伤害、1秒缠绕并被标记显形。",
+      "description": "在目标位置布下半径1.8格的蛛网陷阱，0.3秒后生效，持续5秒。首个踩中的敌人受到46/62/78/94/110（+25%攻击力）点物理伤害，被缠绕0.8秒并标记显形2秒。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 10,
-      "cost": 10,
+      "cooldown": 12,
+      "cost": 14,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 54,
-          "perRank": 18,
-          "adRatio": 0.3,
+          "amount": 46,
+          "perRank": 16,
+          "adRatio": 0.25,
           "apRatio": 0
         },
         {
@@ -294,7 +311,7 @@
           "target": "enemy",
           "key": "tether",
           "amount": 0,
-          "duration": 20,
+          "duration": 16,
           "requireHit": true
         },
         {
@@ -302,7 +319,7 @@
           "target": "enemy",
           "key": "mark",
           "amount": 0,
-          "duration": 60,
+          "duration": 40,
           "requireHit": true
         }
       ],
@@ -316,7 +333,8 @@
         "hit": "once",
         "consumeOnHit": true
       },
-      "input": "aimed"
+      "input": "aimed",
+      "cooldownPerRank": -0.5
     },
     "draw": {
       "maxRank": 5,
@@ -349,19 +367,20 @@
       },
       "name": "织网腾跃",
       "summary": "驾驭巨蛛向前腾跃拉开身位，并在起跳处留下一片减速黏网。",
-      "description": "驾驭巨蛛向前跃出5格，在起跳原地留下半径1.8格、持续1.8秒的黏网，使踏入的敌人减速30%。",
+      "description": "驾蛛向前跃出5格，在起跳处留下半径1.8格、持续1.8秒的黏网。接触黏网的敌人减速20/23/26/29/32%，离开后最多持续0.4秒。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 10.5,
-      "cost": 12,
+      "cooldown": 13,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
-          "duration": 8
+          "amount": 0.2,
+          "duration": 8,
+          "perRank": 0.03
         }
       ],
       "area": {
@@ -380,12 +399,13 @@
         "impact": "field"
       },
       "movementRangeScale": 1.0,
-      "input": "instant_area"
+      "input": "instant_area",
+      "cooldownPerRank": -0.5
     },
     "palisade": {
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "presentation": {
         "feedback": {
           "hitstopMs": 65,
@@ -413,28 +433,28 @@
       },
       "name": "天罗狩猎带",
       "summary": "向前铺开绵延十余格的叠网长廊，持续割裂并大幅减速踏入网带的敌人。",
-      "description": "沿选定方向铺开长12格、宽1.8格的多层蛛网长廊（持续3秒），每秒对带内敌人造成40/52/64/76/88（+25%攻击力）点物理伤害与45%减速。",
+      "description": "向前铺开长12格、宽1.8格的蛛网长廊。网带持续3秒，每秒对带内敌人造成34/55/76（+20%攻击力）点物理伤害并使其减速35%，持续1秒。最多命中3次。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 17,
-      "cost": 22,
+      "cooldown": 55,
+      "cost": 25,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
-          "perRank": 12,
-          "adRatio": 0.25,
+          "amount": 34,
+          "perRank": 21,
+          "adRatio": 0.2,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.45,
-          "duration": 24,
+          "amount": 0.35,
+          "duration": 20,
           "requireHit": true
         }
       ],
@@ -452,7 +472,8 @@
         "outline": "#9B79B7",
         "previewPattern": "stacked_web"
       },
-      "input": "aimed"
+      "input": "aimed",
+      "cooldownPerRank": -5
     },
     "wall_ride_v6": {
       "maxRank": 1,

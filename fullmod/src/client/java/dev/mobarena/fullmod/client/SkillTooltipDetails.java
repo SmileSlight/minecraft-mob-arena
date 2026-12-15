@@ -74,7 +74,13 @@ final class SkillTooltipDetails {
             if (cost <= 0 && healthCost <= 0) stats.add("无消耗");
             if (cost > 0) stats.add("消耗 " + value(cost) + " " + resource(hero));
             if (healthCost > 0) stats.add("消耗 " + value(healthCost) + " 生命");
-            stats.add("冷却 " + value(cooldown) + " 秒");
+            int slot = integer(skill, "slot", 0);
+            int ranks = slot > 0 && num(skill, "cooldownPerRank", 0) != 0
+                    ? SkillValues.learnedMaxRank(slot - 1, skill) : 1;
+            String values = java.util.stream.IntStream.rangeClosed(1, ranks)
+                    .mapToObj(rank -> value(SkillValues.cooldownSeconds(skill, rank)))
+                    .collect(java.util.stream.Collectors.joining("/"));
+            stats.add("冷却 " + values + " 秒");
         }
         var area = obj(skill, "area");
         String body = str(skill, "description", "").replaceAll("\\s+", "");
@@ -124,7 +130,9 @@ final class SkillTooltipDetails {
         if (startRule != null) lines.add(statusLine("施法时自身", start, startRule, statuses,
                 r -> num(start, "amount", 0), 1, duration(integer(start, "duration", 20)), false));
         boolean passive = id.equals(str(hero, "passiveId", ""));
-        int ranks = passive && !obj(hero, "passiveValues").isEmpty() ? 4 : Math.max(1, integer(skill, "maxRank", 1));
+        int slot = integer(skill, "slot", 0);
+        int ranks = slot > 0 ? SkillValues.learnedMaxRank(slot - 1, skill)
+                : passive && !obj(hero, "passiveValues").isEmpty() ? 4 : Math.max(1, integer(skill, "maxRank", 1));
         if (selectedRank > 0) ranks = 1;
         for (var item : array(skill, "effects")) {
             var effect = item.getAsJsonObject();

@@ -50,14 +50,16 @@ public final class PillagerRuntime implements AutoCloseable {
 
     private static final class Volley {
         final int serial;
+        final double attackDamage;
         final double damage;
         final double boost;
         final Map<LivingEntity, Integer> contacts = new LinkedHashMap<>();
         final Set<UUID> shieldChecked = new HashSet<>(), intercepted = new HashSet<>();
         int pending;
         boolean refunded;
-        Volley(int serial, double damage, int pending, double boost) {
-            this.serial = serial; this.damage = damage; this.pending = pending; this.boost = boost;
+        Volley(int serial, double attackDamage, int pending, double boost) {
+            this.serial = serial; this.attackDamage = attackDamage; this.damage = attackDamage * boost;
+            this.pending = pending; this.boost = boost;
         }
     }
     private static final class Missile {
@@ -155,28 +157,28 @@ public final class PillagerRuntime implements AutoCloseable {
     }
     void releaseBasic(int serial, Vec3 origin, Vec3 direction, long now) {
         var shot = magazine.release(now); if (shot == null || salvo()) return;
-        double damage = Math.max(0, combat.stat("attack_damage")) * shot.damageMultiplier();
+        double attackDamage = Math.max(0, combat.stat("attack_damage"));
         double range = ArenaGeometry.basicTravel(owner, shot.range());
         double speed = EngineClock.perLegacyTickToEngine(num(obj(combat.hero, "weapon"), "projectileSpeed", 3));
         double surface = ArenaCombatLayers.surface(owner);
         if (shot.finale()) {
             var finale = obj(config, "finale");
-            var volley = new Volley(serial, damage, 1, shot.damageMultiplier());
+            var volley = new Volley(serial, attackDamage, 1, shot.damageMultiplier());
             var missile = new Missile(Kind.FINALE, serial, passiveRank(), true, origin, direction, surface, range, speed, .18,
-                    damage, ProjectileRules.of(finale, false), volley);
+                    volley.damage, ProjectileRules.of(finale, false), volley);
             missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
             ArenaStatuses.apply(owner, owner, str(finale, "hasteStatus", "pillager_finale_stride"),
                     num(finale, "haste", .25) + bonusAttackSpeed() * num(obj(config, "attackSpeedConversion"), "finaleHastePerBonus", .2),
                     integer(finale, "hasteTicks", 36), 1, "", 1, true, now);
         } else {
             var scatter = obj(config, "scatter"); int pellets = Math.clamp(integer(scatter, "pellets", 3), 1, 3);
-            var volley = new Volley(serial, damage, pellets, shot.damageMultiplier());
+            var volley = new Volley(serial, attackDamage, pellets, shot.damageMultiplier());
             double angle = Math.toRadians(num(scatter, "angleDegrees", 24));
             for (int i = 0; i < pellets; i++) {
                 double offset = pellets == 1 ? 0 : angle * (i / (double)(pellets - 1) - .5);
                 Vec3 heading = direction.yRot((float)offset).normalize();
                 var missile = new Missile(Kind.SCATTER, ArenaServer.nextCueSerial(), passiveRank(), false, origin, heading, surface, range, speed, .12,
-                        damage, ProjectileRules.of(obj(combat.hero, "weapon"), true), volley);
+                        volley.damage, ProjectileRules.of(obj(combat.hero, "weapon"), true), volley);
                 missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
             }
         }
@@ -296,21 +298,29 @@ public final class PillagerRuntime implements AutoCloseable {
         for (var cloud : List.copyOf(smoke)) {
             if (now >= cloud.until) { smoke.remove(cloud); region("smokescreen", cloud.serial, Wire.REGION_END, cloud.center, cloud.direction, now, 0, 0, cloud.rank, 1, null); continue; }
             if (now < cloud.opens) continue;
+            var skill = obj(obj(combat.hero, "skills"), "smokescreen");
+            int interval = Math.max(1, EngineClock.legacyTicksToEngine(integer(obj(skill, "area"), "every", 3)));
+            if (cloud.impacted && (now - cloud.opens) % interval != 0) continue;
             try (var feedback = ArenaHitFeedback.scope(owner, "smokescreen", cloud.serial)) {
-            if (!cloud.impacted) {
-                cloud.impacted = true;
-                var skill = obj(obj(combat.hero, "skills"), "smokescreen");
-                for (var target : area(cloud.center, cloud.radius, cloud.surface))
-                    if (spellAllowed(target, cloud.checkedSpells, cloud.blockedSpells)) ArenaServer.damage(owner, target, magnitude("smokescreen", obj(skill, "smokeImpact"), cloud.rank, target), "magic", false, "smokescreen");
-                ArenaServer.cue(owner, "smokescreen", Wire.CUE_CAST, cloud.serial, cloud.center, cloud.direction, EngineClock.legacyTicksToEngine(12), cloud.rank);
-            }
-            if ((now - cloud.opens) % EngineClock.legacyTicksToEngine(3) != 0) continue;
-            for (var target : area(cloud.center, cloud.radius, cloud.surface)) {
-                if (!spellAllowed(target, cloud.checkedSpells, cloud.blockedSpells)) continue;
-                ArenaStatuses.apply(owner, target, SMOKE, 0, 5, 1, "", 1, false, now);
-                ArenaStatuses.apply(owner, target, "slow", .35, 5, 1, "", 1, false, now);
-                ArenaStatuses.apply(owner, target, OMEN, 0, 90, 1, "", 1, false, now);
-            }
+                var targets = area(cloud.center, cloud.radius, cloud.surface);
+                if (!cloud.impacted) {
+                    cloud.impacted = true;
+                    for (var target : targets)
+                        if (spellAllowed(target, cloud.checkedSpells, cloud.blockedSpells))
+                            ArenaServer.damage(owner, target, magnitude("smokescreen", obj(skill, "smokeImpact"), cloud.rank, target),
+                                    "magic", false, "smokescreen");
+                    ArenaServer.cue(owner, "smokescreen", Wire.CUE_CAST, cloud.serial, cloud.center, cloud.direction,
+                            EngineClock.legacyTicksToEngine(12), cloud.rank);
+                }
+                for (var target : targets) {
+                    if (!target.isAlive() || !spellAllowed(target, cloud.checkedSpells, cloud.blockedSpells)) continue;
+                    for (var value : arr(skill, "effects")) {
+                        var effect = value.getAsJsonObject();
+                        if (!"buff".equals(str(effect, "type", "")) || !"enemy".equals(str(effect, "target", ""))) continue;
+                        ArenaStatuses.apply(owner, target, str(effect, "key", ""), magnitude("smokescreen", effect, cloud.rank, target),
+                                integer(effect, "duration", 5), integer(effect, "stacks", 1), "", 1, false, now);
+                    }
+                }
             }
         }
         syncState(now);
@@ -346,6 +356,7 @@ public final class PillagerRuntime implements AutoCloseable {
                 case POWDER -> { if (spellAllowed(target, missile.checkedSpells, missile.blockedSpells)) ArenaServer.damage(owner, target, missile.damage, "physical_projectile", false, "powder_bolt"); }
                 case SALVO -> { end(missile, contact, now, false); return false; }
             }
+            if (MatchUnits.building(target)) { finishVisual(missile, contact, now); return false; }
             if (missile.rules.stopsAfter(missile.hit.size() - 1)) { end(missile, contact, now, false); return false; }
         }
         missile.position = to; missile.left -= from.distanceTo(to);
@@ -388,13 +399,20 @@ public final class PillagerRuntime implements AutoCloseable {
         var scatter = obj(config, "scatter");
         for (var row : volley.contacts.entrySet()) {
             double ratio = num(scatter, "firstHitRatio", 1) + Math.max(0, row.getValue() - 1) * num(scatter, "additionalHitRatio", .45);
-            if (ArenaServer.damage(owner, row.getKey(), volley.damage * ratio, "physical_projectile", true)) {
+            double damage = MatchUnits.building(row.getKey()) ? volley.attackDamage : volley.damage * ratio;
+            if (ArenaServer.damage(owner, row.getKey(), damage, "physical_projectile", true)) {
                 awardHeroHit(volley, row.getKey(), now);
                 ArenaServer.fx(owner, "visual:pillager_scatter_hit", row.getKey().getBoundingBox().getCenter(), Vec3.ZERO, EngineClock.legacyTicksToEngine(5));
             }
         }
     }
     private void finaleHit(Missile missile, LivingEntity target, double splash, long now) {
+        if (MatchUnits.building(target)) {
+            // Only a direct contact can damage a building. Never apply the missing-health finisher.
+            if (missile.hit.contains(target.getUUID()))
+                ArenaServer.damage(owner, target, missile.volley.attackDamage, "physical_projectile", true);
+            return;
+        }
         var rule = obj(config, "finale"); boolean omen = ArenaStatuses.hasFrom(target, str(rule, "omen", OMEN), owner);
         double raw = missile.damage * num(rule, "attackRatio", 1.5)
                 + Math.max(0, target.getMaxHealth() - target.getHealth()) * num(rule, "missingHealthRatio", .14) * missile.volley.boost;

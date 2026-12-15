@@ -249,6 +249,12 @@ public final class CatalogValidator {
                     require(slot > 0 && activeSlots.add(slot), skillPath + ".slot", "duplicate or invalid active slot");
                 }
                 require(num(skill, "cooldown", 0) >= 0, skillPath + ".cooldown", "cannot be negative");
+                if (skill.has("cooldownPerRank")) {
+                    scalar(skill, "cooldownPerRank", 0, -120, 120, skillPath);
+                    require(slot > 0 && num(skill, "cooldown", 0) + num(skill, "cooldownPerRank", 0)
+                                    * (SkillValues.learnedMaxRank(slot - 1, skill) - 1) > 0,
+                            skillPath + ".cooldownPerRank", "requires a positive cooldown at every learned rank");
+                }
                 require(num(skill, "cost", 0) >= 0, skillPath + ".cost", "cannot be negative");
                 scalar(skill, "shieldedDamageMultiplier", 1, 1, 3, skillPath);
                 scalar(skill, "healthCost", 0, 0, 1_000_000, skillPath);

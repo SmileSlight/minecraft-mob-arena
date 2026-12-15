@@ -17,21 +17,20 @@ public final class BasinPalette {
     public static final int MAX = 8;
     private record Plaza(Vec3 center, int side, int radius) {}
     private final MatchMap map;
-    private final boolean original;
+    private final boolean legacy;
+    private final Vec3[] fountains;
+    private final Vec3[] shops;
+    private final Vec3 baron, dragon;
     private final List<Plaza> plazas = new ArrayList<>();
     private final BlockState[] column = new BlockState[MAX - MIN + 1];
 
     public BasinPalette(MatchMap map) {
-        this(map, false);
-    }
-
-    static BasinPalette alpha3(MatchMap map) {
-        return new BasinPalette(map.alpha3Layout(), true);
-    }
-
-    private BasinPalette(MatchMap map, boolean original) {
         this.map = map;
-        this.original = original;
+        legacy = map.layoutVersion() < 5;
+        fountains = new Vec3[] {map.fountain(0), map.fountain(1)};
+        shops = new Vec3[] {map.shop(0), map.shop(1)};
+        baron = campCenter("baron");
+        dragon = campCenter("dragon");
         for (int side = 0; side < 2; side++) {
             plazas.add(new Plaza(map.nexus(side), side, 6));
             for (int index = 0; index < 2; index++) plazas.add(new Plaza(map.baseTower(side, index), side, 3));
@@ -40,6 +39,10 @@ public final class BasinPalette {
                 for (int tier = 0; tier < 3; tier++) plazas.add(new Plaza(map.tower(side, lane, tier), side, 3));
             }
         }
+    }
+
+    private Vec3 campCenter(String kind) {
+        return map.camps().stream().filter(c -> c.kind().equals(kind)).findFirst().orElseThrow().pos();
     }
 
     /** A stable snapshot for a distant camera. The server painter keeps using its scratch column. */
@@ -63,16 +66,18 @@ public final class BasinPalette {
         }
         int side = z > x ? 0 : 1;
         int sign = side == 0 ? 1 : -1;
-        if (merchant(x * sign + 101, z * sign - 101, side)) return;
+        Vec3 shop = shops[side];
+        if (merchant((int) (point.x - shop.x) * sign, (int) (point.z - shop.z) * sign, side)) return;
         if (map.wall(point)) {
-            ridge(x, z, variation);
+            ridge(x, z, variation, point);
             return;
         }
         if (map.brush(point)) {
             brush(variation);
             return;
         }
-        if (fountain(x * sign + 97, z * sign - 97, side)) return;
+        Vec3 spring = fountains[side];
+        if (fountain((int) (point.x - spring.x), (int) (point.z - spring.z), side)) return;
         // Building bodies belong to MatchUnits, so a destroyed structure leaves a walkable plinth.
         for (Plaza plaza : plazas) {
             double dx = point.x - plaza.center.x, dz = point.z - plaza.center.z;
@@ -83,13 +88,13 @@ public final class BasinPalette {
             }
         }
         double lane = map.distanceToLane(point.x, point.z);
-        double river = Math.abs((x - z) * .70710678 + 1.8 * Math.sin((x + z) * .087));
+        double river = map.distanceToRiver(point.x, point.z);
         if (lane <= 5.25) {
             road(x, z, lane, river, side, variation);
             return;
         }
         if (camp(point, variation)) return;
-        if (river < 7.5 + (variation & 3) * .27) {
+        if (river < 7.5 + (legacy ? (variation & 3) * .27 : 0)) {
             channel(x, z, river, variation);
         } else if (x * sign < -57 && z * sign > 57 && (z - x) * sign >= 133) {
             courtyard(x, z, side, variation);
@@ -124,11 +129,24 @@ public final class BasinPalette {
         column[height - MIN] = foliage.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true);
     }
 
-    private void ridge(int x, int z, int variation) {
-        int dx = Math.abs(x) - 49, dz = Math.abs(z) - 49;
-        boolean pit = dx * dx + dz * dz < 185 && x * z > 0;
+    private void ridge(int x, int z, int variation, Vec3 point) {
+        boolean pit = point.distanceToSqr(x < 0 ? baron : dragon) < 185;
         int cliff = speckle(Math.floorDiv(x, 4), Math.floorDiv(z, 4));
         int height = 2 + (cliff & 1) + ((variation & 15) < 3 ? 1 : 0);
+        // In the new basin, the two pits have different rock strata and lit seams.
+        if (pit && !legacy) {
+            boolean north = x < 0;
+            Block vein = north ? Blocks.AMETHYST_BLOCK : Blocks.WAXED_EXPOSED_CUT_COPPER;
+            place(-1, Blocks.DEEPSLATE_BRICKS);
+            place(0, north ? Blocks.POLISHED_BLACKSTONE_BRICKS : Blocks.POLISHED_BASALT);
+            for (int h = 1; h < height; h++)
+                place(h, (variation >> (h * 2) & 3) == 0 ? vein :
+                        north ? Blocks.BLACKSTONE : Blocks.TUFF_BRICKS);
+            place(height, (variation & 15) == 0
+                    ? north ? Blocks.PEARLESCENT_FROGLIGHT : Blocks.OCHRE_FROGLIGHT
+                    : (cliff & 6) == 0 ? vein : Blocks.CHISELED_DEEPSLATE);
+            return;
+        }
         place(-1, Blocks.TUFF);
         for (int i = 0; i < height; i++) {
             Block rock = ((variation >> (i * 2)) & 3) == 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.TUFF;
@@ -179,12 +197,13 @@ public final class BasinPalette {
 
     private boolean fountain(int x, int z, int side) {
         int distance = x * x + z * z;
-        if (distance > 75) return false;
+        // The fountain now sits closer to the rim. Keep its full compass inside the walls.
+        if (distance > (legacy ? 75 : 40)) return false;
         boolean ray = x == 0 || z == 0 || Math.abs(x) == Math.abs(z);
-        if (distance <= 17) {
+        if (distance <= (legacy ? 17 : 10)) {
             place(-2, ray ? light(side) : inlay(side));
             place(-1, glass(side));
-        } else if (distance <= 25 || distance >= 59) {
+        } else if (distance <= (legacy ? 25 : 15) || distance >= (legacy ? 59 : 29)) {
             place(-1, ray ? Blocks.GOLD_BLOCK : Blocks.DARK_PRISMARINE);
         } else {
             place(-1, ray ? inlay(side) : Blocks.QUARTZ_BRICKS);
@@ -205,7 +224,19 @@ public final class BasinPalette {
     }
 
     private void road(int x, int z, double lane, double river, int side, int variation) {
-        if (river < 9.5) {
+        // Shallow ford. Expose the same waterline along both shoulders and leave a flat
+        // run of worn stone across the river so the middle lane reads clearly from above.
+        if (!legacy && river < 7.5) {
+            if (lane > 4.15) {
+                channel(x, z, river, variation);
+            } else if (lane > 3.4) {
+                place(-1, Math.floorMod(x - z, 8) == 0 ? Blocks.SEA_LANTERN : Blocks.DARK_PRISMARINE);
+            } else {
+                place(-1, (variation & 7) == 0 ? Blocks.MOSSY_STONE_BRICKS : Blocks.POLISHED_TUFF);
+            }
+            return;
+        }
+        if (legacy && river < 9.5) {
             if (lane >= 4.2) {
                 place(-1, Math.floorMod(x - z, 9) == 0 ? Blocks.SEA_LANTERN : Blocks.DARK_OAK_PLANKS);
             } else {
@@ -234,7 +265,7 @@ public final class BasinPalette {
             double dx = point.x - camp.pos().x, dz = point.z - camp.pos().z;
             double d2 = dx * dx + dz * dz;
             if (d2 > radius * radius) continue;
-            if (!original && camp.kind().equals("gromp")) {
+            if (map.layoutVersion() >= 4 && camp.kind().equals("gromp")) {
                 // A shallow pool under a flush glass surface. No water physics or change in elevation.
                 if (d2 >= 20) {
                     place(-1, dx == 0 || dz == 0 ? Blocks.VERDANT_FROGLIGHT :
@@ -245,6 +276,10 @@ public final class BasinPalette {
                     place(-2, (variation & 7) == 0 ? Blocks.SEA_LANTERN : Blocks.DARK_PRISMARINE);
                     place(-1, (variation & 3) == 0 ? Blocks.GREEN_STAINED_GLASS : Blocks.CYAN_STAINED_GLASS);
                 }
+                return true;
+            }
+            if (!legacy && !boss) {
+                clearing(camp.kind(), (int) dx, (int) dz, (int) d2, variation);
                 return true;
             }
             Block accent = switch (camp.kind()) {
@@ -266,6 +301,30 @@ public final class BasinPalette {
             return true;
         }
         return false;
+    }
+
+    private void clearing(String kind, int x, int z, int d2, int variation) {
+        // Distinct, permanent ground motifs identify empty camps without revealing their timers.
+        boolean axis = x == 0 || z == 0;
+        boolean bevel = Math.abs(x) + Math.abs(z) == 4;
+        if (kind.equals("red") || kind.equals("blue")) {
+            boolean ember = kind.equals("red");
+            if (d2 <= 2 || bevel && !axis) {
+                place(-2, ember ? Blocks.OCHRE_FROGLIGHT : Blocks.SEA_LANTERN);
+                place(-1, ember ? Blocks.ORANGE_STAINED_GLASS : Blocks.LIGHT_BLUE_STAINED_GLASS);
+            } else if (axis || d2 >= 21) {
+                place(-1, ember ? Blocks.RED_NETHER_BRICKS : Blocks.LAPIS_BLOCK);
+            } else place(-1, ember ? Blocks.POLISHED_BLACKSTONE_BRICKS : Blocks.DARK_PRISMARINE);
+            return;
+        }
+        boolean fleck = (variation & 3) == 0;
+        Block floor = switch (kind) {
+            case "wolves" -> d2 >= 21 ? Blocks.MOSSY_COBBLESTONE : fleck ? Blocks.PODZOL : Blocks.COARSE_DIRT;
+            case "krugs" -> d2 >= 21 ? Blocks.TUFF_BRICKS : fleck ? Blocks.ANDESITE : Blocks.TUFF;
+            case "raptors" -> d2 >= 21 ? Blocks.ROOTED_DIRT : fleck ? Blocks.TERRACOTTA : Blocks.PACKED_MUD;
+            default -> Blocks.COARSE_DIRT;
+        };
+        place(-1, floor);
     }
 
     private void channel(int x, int z, double river, int variation) {

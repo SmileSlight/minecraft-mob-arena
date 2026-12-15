@@ -23,10 +23,11 @@ import org.slf4j.LoggerFactory;
 /** A room owns one map lease, a draft, and at most one live match. Its clock is always 20 Hz. */
 final class MatchRoom implements AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger("MobArena/Match");
-    private static final int SECOND = 20;
+    private static final int SECOND = MatchPhaseClock.SECOND;
     private static final int RECONNECT = 180 * SECOND;
     private static final int ASSIST = 10 * SECOND;
     private final MatchDraft draft;
+    private final MatchPhaseClock phaseClock = new MatchPhaseClock();
     private final MatchRunes runes = new MatchRunes();
     private final MatchScorebook scorebook = new MatchScorebook();
     private final Map<UUID, MatchBot> bots = new LinkedHashMap<>();
@@ -48,7 +49,7 @@ final class MatchRoom implements AutoCloseable {
     private final int[] kills = new int[2];
     private String phase = "lobby";
     private String notice = "";
-    private int round, elapsed, remaining, winner = -1, emptyTicks;
+    private int round, elapsed, winner = -1, emptyTicks;
     private boolean dirty = true, bothSides, closed, released;
     final int slot;
 
@@ -261,7 +262,7 @@ final class MatchRoom implements AutoCloseable {
         }
         if (phase.equals("ban") && action.equals("ban")) {
             String message = draft.ban(seat, value);
-            if (draft.bansComplete()) transition("pick", 30);
+            if (draft.bansComplete()) nextPick();
             return message;
         }
         if (phase.equals("pick") && action.equals("pick")) {
@@ -295,16 +296,16 @@ final class MatchRoom implements AutoCloseable {
             member.sendSystemMessage(Component.literal(text).withColor(0xF2D28D));
     }
 
-    private void transition(String next, int seconds) {
+    private void transition(String next) {
         phase = next;
-        remaining = seconds * SECOND;
+        phaseClock.start(next, draft.bots(), draft.humans(-1));
         round++;
         dirty = true;
     }
 
     private void cancelDraft(String reason) {
         draft.reset();
-        transition("lobby", 0);
+        transition("lobby");
         notice = reason;
     }
 
@@ -316,12 +317,12 @@ final class MatchRoom implements AutoCloseable {
         if (!draft.begin()) return "当前目录的可选英雄不足";
         for (var human : humans()) HubServer.drafting(human);
         notice = "";
-        transition("ban", 25);
+        transition("ban");
         return "";
     }
 
     private void nextPick() {
-        // A bot never runs a human's 30 second clock or locks a hero before a human can pick it.
+        // Bots are ordered after all humans and never wait on a turn timer.
         while (draft.current() != null && draft.current().bot) {
             if (!draft.autoPick()) {
                 cancelDraft("可选英雄不足，请重新准备");
@@ -329,11 +330,11 @@ final class MatchRoom implements AutoCloseable {
             }
         }
         if (draft.current() != null) {
-            transition("pick", 30);
+            transition("pick");
             return;
         }
         runes.prepare(draft, humans());
-        transition("runes", 30);
+        transition("runes");
     }
 
     private void startMatch() {
@@ -377,7 +378,7 @@ final class MatchRoom implements AutoCloseable {
             for (var human : players) if (side(human) == team) roster.add(human.getUUID());
             ballots[team] = new MatchBallot(roster);
         }
-        transition("playing", 0);
+        transition("playing");
         for (var seat : draft.seats.values()) if (seat.bot)
             bots.put(seat.id, new MatchBot(this, seat, draft.difficulty()));
         economy.start();
@@ -404,18 +405,18 @@ final class MatchRoom implements AutoCloseable {
             }
             if (draft.seats.isEmpty() && ++emptyTicks >= 5 * 60 * SECOND) close();
             else if (terrain.ready() && draft.fullAndReady()) notice = startDraft();
-        } else if (phase.equals("ban") && --remaining <= 0) {
+        } else if (phase.equals("ban") && phaseClock.expiredOnTick()) {
             for (var s : draft.seats.values()) if (!s.banned) draft.ban(s, "");
-            transition("pick", 30);
-        } else if (phase.equals("pick") && --remaining <= 0) {
+            nextPick();
+        } else if (phase.equals("pick") && phaseClock.expiredOnTick()) {
             if (draft.autoPick()) nextPick();
             else cancelDraft("可选英雄不足，请重新准备");
         } else if (phase.equals("runes")) {
-            if (--remaining <= 0 || runes.ready()) startMatch();
+            if (runes.ready() || phaseClock.expiredOnTick()) startMatch();
         } else if (active()) tickMatch();
         else if (phase.equals("result")) {
             if (!released) release();
-            if (--remaining <= 0) close();
+            if (phaseClock.expiredOnTick()) close();
         }
         if (closed) return;
         if (dirty || clock % (active() ? 4 : 10) == 0) {
@@ -585,7 +586,7 @@ final class MatchRoom implements AutoCloseable {
         if (closed || phase.equals("result")) return;
         boolean completed = active() && bothSides && (side == 0 || side == 1);
         winner = side;
-        transition("result", 20);
+        transition("result");
         if (completed) {
             var online = humans();
             for (int team : new int[]{0, 1}) {
@@ -669,7 +670,7 @@ final class MatchRoom implements AutoCloseable {
         json.addProperty("op", HeroKit.op(player));
         json.addProperty("self", player.getUUID().toString());
         json.addProperty("side", seat.side);
-        json.addProperty("seconds", (remaining + SECOND - 1) / SECOND);
+        json.addProperty("seconds", phaseClock.seconds());
         json.addProperty("winner", winner);
         if (phase.equals("result")) {
             json.addProperty("reward", rewards.getOrDefault(seat.id, ""));

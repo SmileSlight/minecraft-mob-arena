@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.match.CampTiming;
 import dev.mobarena.fullmod.match.HeroRoles;
 import dev.mobarena.fullmod.match.MatchMap;
 import java.util.ArrayList;
@@ -36,7 +37,7 @@ final class MatchBotTactics {
     private MatchMap.Camp camp;
     private int side = -1, now, woundedUntil, nextShop, nextGank, gankUntil, lastTarget = -1;
     private int pitWaitUntil;
-    private Vec3 here, home;
+    private Vec3 here, home, riverGuard, redGuard;
     private double range, damage, hp, towerReach;
     private float previousHealth;
 
@@ -158,6 +159,10 @@ final class MatchBotTactics {
     private void orient(int team) {
         side = team;
         home = map.fountain(side);
+        if (jungle && !easy) {
+            riverGuard = MatchJungle.guard(map, side, true);
+            redGuard = MatchJungle.guard(map, side, false);
+        }
         towerSites.clear();
         for (int teamId = 0; teamId < 2; teamId++) {
             for (int i = 0; i < 2; i++) towerSites.add(map.baseTower(teamId, i));
@@ -386,13 +391,13 @@ final class MatchBotTactics {
 
     /** A nearby laner can join a visible river fight, but will not abandon a threatened wave. */
     private Plan contestRiver() {
-        if (easy || jungle || now < 300 * SECOND || hp < .58 || closest(enemies, here, 13) != null
+        if (easy || jungle || now < CampTiming.of("dragon").firstSpawn() * SECOND || hp < .58 || closest(enemies, here, 13) != null
                 || nearby(creeps, here, 14) > 2) return null;
         for (var site : map.camps()) {
             if (!boss(site) || distance(here, site.pos()) > (hard ? 67 : 47)) continue;
             if (allies.stream().noneMatch(p -> "jungle".equals(room.lane(p))
                     && distance(p.position(), site.pos()) < 17)) continue;
-            Mob monster = closest(neutrals, site.pos(), 11);
+            Mob monster = visibleMember(site);
             if (monster == null) continue;
             if (canFight(monster)) return fight(monster, site);
             return move(site.pos());
@@ -406,9 +411,7 @@ final class MatchBotTactics {
         if (enemy != null && (!clearing || fraction(enemy) < .4 || distance(here, enemy.position()) <= 6))
             return fight(enemy, null);
         if (!easy && now < 65 * SECOND) {
-            // Cover our river entrance before camp spawn. Both points are public brush on our side.
-            int sign = side == 0 ? 1 : -1;
-            return move(hard && now < 36 * SECOND ? map.at(-16 * sign, -12 * sign) : map.at(3 * sign, 61 * sign));
+            return move(hard && now < 36 * SECOND ? riverGuard : redGuard);
         }
         if (!clearing && !easy && hp > .49 && now >= nextGank) {
             ServerPlayer ambush = null;
@@ -438,7 +441,7 @@ final class MatchBotTactics {
         Mob monster = null;
         double best = Double.POSITIVE_INFINITY;
         for (var mob : neutrals) {
-            if (distance(camp.pos(), mob.position()) > 11) continue;
+            if (!units.fromCamp(mob, camp)) continue;
             double score = mob.getHealth() + distance(here, mob.position()) * 16
                     - (mob.getId() == lastTarget ? 130 : 0);
             if (score < best) { best = score; monster = mob; }
@@ -449,7 +452,7 @@ final class MatchBotTactics {
                 if (nearby(allies, camp.pos(), 17) < required && monster.getHealth() > damage * 3) {
                     if (pitWaitUntil == 0) pitWaitUntil = now + 15 * SECOND;
                     if (now < pitWaitUntil && nearby(allies, camp.pos(), 48) >= required)
-                        return move(toward(camp.pos(), map.at(0, 0), 6));
+                        return move(MatchJungle.mouth(map, camp.pos()));
                     pitWaitUntil = 0;
                     revisit.put(camp.id(), now + 35 * SECOND);
                     camp = null;
@@ -463,12 +466,7 @@ final class MatchBotTactics {
         if (distance(here, camp.pos()) <= 5 && now >= firstSpawn(camp)
                 && CombatVision.region(player, camp.pos())) {
             // Public respawn durations are estimates from the time this bot found the pit empty.
-            int delay = switch (camp.kind()) {
-                case "red", "blue", "dragon" -> 300;
-                case "baron" -> 360;
-                case "scuttle" -> 150;
-                default -> 135;
-            };
+            int delay = CampTiming.of(camp.kind()).respawn();
             pitWaitUntil = 0;
             revisit.put(camp.id(), now + (delay - (hard ? 10 : 0)) * SECOND);
             camp = nextCamp();
@@ -485,7 +483,7 @@ final class MatchBotTactics {
             boolean river = site.kind().equals("scuttle");
             if (site.side() < 0 && now < firstSpawn(site) - 6 * SECOND) continue;
             if (now < revisit.getOrDefault(site.id(), 0)
-                    && (boss(site) || closest(neutrals, site.pos(), 11) == null)) continue;
+                    && (boss(site) || visibleMember(site) == null)) continue;
             if (boss(site) && (easy || hp < .64 || nearby(allies, site.pos(), 48)
                     < (site.kind().equals("baron") ? 2 : 1))) continue;
             double d = distance(here, site.pos());
@@ -506,12 +504,12 @@ final class MatchBotTactics {
     }
 
     private static int firstSpawn(MatchMap.Camp site) {
-        return SECOND * switch (site.kind()) {
-            case "dragon" -> 300;
-            case "baron" -> 1200;
-            case "scuttle" -> 210;
-            default -> 90;
-        };
+        return SECOND * CampTiming.of(site.kind()).firstSpawn();
+    }
+
+    private Mob visibleMember(MatchMap.Camp site) {
+        for (var mob : neutrals) if (units.fromCamp(mob, site)) return mob;
+        return null;
     }
 
     private Plan hold() { return new Plan(here, null, false, false); }

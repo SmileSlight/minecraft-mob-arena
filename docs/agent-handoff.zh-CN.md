@@ -5,18 +5,20 @@
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
 | 源码仓库与开发分支 | [SmileSlight/minecraft-mob-arena · main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
-| 试玩版本 | `0.11.0-alpha.4`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
-| 最近功能进展 | 选人后配置符文，Tab 显示战绩，商店首页推荐出装。小地图支持拖拽和远景走位，迷雾下保留地形。更新小兵与野怪、蓝区地形、创造飞行和镜头遮挡。塔基础射程 8.5 格，10 位远程英雄普攻 7～9.5 格。 |
+| 试玩版本 | `0.11.0-alpha.5`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
+| 最近功能进展 | 33 位英雄的技能、成长与冷却重调。[分阶数据](acceptance/v11/alpha5/levels.zh-CN.md)。R 三阶，旧档按英雄等级校正。王城和赛前共用符文页，地图、远景和人机路线按新点位调整。 |
 | 实际内容量 | 33 英雄、195 条技能记录、92 个状态。独立静音双端跑通玩家加九人机，真人组队、完整推基地和逐英雄手感仍待验收。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
-| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.11.0-alpha.4.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.4.mrpack) |
+| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.11.0-alpha.5.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.5.mrpack) |
 
 ## 5v5 接续入口
 
-登录后使用 2 号栏罗盘或 `/moba`。OP 建房勾选电脑补位，可选简单、普通、困难。真人优先选路和选人，随后有 30 秒选符文。按 P 购物，H 回城，Z 和 X 插眼，按住 Tab 看双方战绩。左键拖动小地图，在远景中点击地面即可走过去。死亡后 1–4 跟随同队，空格回到自己或死亡地点。默认俯视角为正北，背包可切换本局镜头。
+登录后使用 2 号栏罗盘或 `/moba`。OP 建房勾选电脑补位，可选简单、普通、困难。真人优先选路和选人。单人电脑补位的禁用、选人和符文不限时，其他房间依次为 25 秒、每人 30 秒、60 秒。用 `/hub runes` 或潜行右击 2 号栏罗盘在王城预设符文。按 P 购物，H 回城，Z 和 X 插眼，按住 Tab 看双方战绩。左键拖动小地图，在远景中点击地面即可走过去。死亡后 1–4 跟随同队，空格回到自己或死亡地点。默认俯视角为正北，背包可切换本局镜头。
 
+- `MatchPhaseClock` 以 -1 表示不限时，等待玩家主动跳过或锁定。`BasinPlan` 存放建筑、营地和地形定义，旧图通过 `MatchTerrain` 和 `BasinPalette` 先检查再按列迁移。调整布局后用 `tools/RenderBasin.java` 更新预览和分路纹理。
+- `Progression` 与 `HeroProfile` 负责 18 点成长和旧档校正。`SkillValues` 读取随阶冷却。`ArenaFields` 负责区域触发，`StatusPulse` 维护周期结算。英雄只用直接普攻拆建筑，保留兵线保护和先后顺序。
 - `MatchRoom` 开局固定单人模式与两队真人名单。`MatchBallot` 处理投票与掉线，`MatchBotRecovery` 管理撤退与回线。两者都有回归测试。单人可用 `/moba leave`，多人用 `/moba surrender`。
 - `MatchMiniMap`、`MatchHud` 和 `MatchObservation` 负责小地图和远景。远景点地经 `MatchWalk`、`MatchPath` 转成移动输入。远端地形和静态建筑可以公开，动态单位只取队伍可见数据。`MatchUnitRig`、`MatchLaneArt`、`MatchCampArt` 共用近远景单位模型。蓝区旧图迁移由 `MatchTerrain` 与 `BasinPalette` 预检，勿直接覆盖有人工改动的槽位。
-- `RuneBook` 管组合和推荐，`RuneTemplates` 持久保存模板。调整符文次序时需迁移旧编码。`MatchRunes` 和 `RuneEffects` 管本局锁定和触发，`RunePanel` 管交互。装备走 `MatchBuilds`、`MatchItems`、`MatchEconomy` 和 `MatchEquipmentEffects`。图集生成入口在 `fullmod/art/BuildRuneAtlas.java` 和 `BuildShopArt.java`。
+- `RuneBook` 管组合和推荐，`RuneTemplates` 持久保存模板。调整符文次序时需迁移旧编码。`MatchRunes` 和 `RuneEffects` 管本局锁定和触发，`RunePanel` 管交互。装备走 `MatchBuilds`、`MatchItems`、`MatchEconomy` 和 `MatchEquipmentEffects`。图集生成入口在 `fullmod/art/BuildRuneAtlas.java` 和 `BuildShopArt.java`。符文背景由 `BuildRuneObservatory.java` 生成。
 - `MatchScorebook` 按队伍视野提供 `MatchScoreboard` 数据。敌人离开视野后只保留曾见等级与装备，个人标记不进公共面板。修改共享状态时核对 `ArenaStatuses.reading` 的私有过滤。
 - 大厅从 `server/HubServer` 进入，`HubProfile` 持久保存原练习角色，`HubTraining` 与 `MatchParticipant` 分别保存临时训练和比赛的返回状态。`/hub outside` 取回原档。`HubEconomy` 与 `MatchEconomy` 分别负责局外收藏和单场装备。
 - `MatchBot` 使用独立的 Fabric FakePlayer。`MatchBotTactics`、`MatchBotCombat`、`MatchBotPath` 和 `MatchBotLoadout` 分别控制决策、战斗、寻路、出装和插眼。`MatchUnits` 管理兵线前摇、追击与丢失视野，`MatchThreats` 负责范围。角色渲染走 `HeroSkins`，建筑渲染走 `visual/MatchStructureArt`。
@@ -45,7 +47,7 @@
 | 镜头与输入 | 俯视保留左、右侧观看，默认俯角 56°、独立 FOV 42°。用屏幕方向的 WASD 行走，移动转身，攻击朝目标出手。锁定镜头可用 Ctrl + 滚轮调距。League 模式使用 1–4 对应英雄的 Q/W/E/R，键盘 Q/E 是召唤师位，R/T/F/G/V/B 是六个装备位。默认控制模式的技能键为 2–5，V 切换俯视。 |
 | 攻击与施法 | 普攻距离和攻速是英雄属性。俯视下主动点中射程内的单位后可以松开鼠标，随后按攻速继续攻击同一单位。走位、施法、目标失效或离开射程会中止。技能短按松开即放，按住看私有范围并手动瞄准。地面技悬停敌人时，预览与释放取脚下的同一有效落点。可选技能自动瞄准按敌方玩家优先于怪物选目标。 |
 | 判定与视觉模型 | 在同一战斗层按水平面判定。受击、鼠标选中、单位互推各有独立半径。普攻按两圆边缘，点人技能默认按圆心距离，弹道与受击圆相交，地面区域用技能自己的形状规则。地形碰撞、楼层与视线另算。时装可以任意塑形。实体感网格只负责显示，能挡人或挡弹道的技能墙由服务端规则另行创建。[判定细则和楼梯边界](todo/v7-geometry-audit.zh-CN.md) |
-| 成长与 HUD | 主动技能五阶，Ctrl + 对应键加点，未学习有锁，被动随角色养成。详细面板悬停看简述、Ctrl 看详细数据。技能图标用高清 2D，级数用图标下五格显示，右上角显示消耗。生命绿色，法力蓝、能量黄，怒气和温度有各自渐变。Buff 用图标、剩余时间和中文效果说明。头顶血条黑底短刻度，自己绿、友方蓝、敌方红，只有自己看精确血量。 |
+| 成长与 HUD | Q/W/E 五阶，R 在 6、11、16 级各开放一阶，Ctrl + 对应键加点，未学习有锁，被动随角色养成。详细面板悬停看简述、Ctrl 看详细数据。技能图标用高清 2D，级数用图标下五格或三格显示，右上角显示消耗。生命绿色，法力蓝、能量黄，怒气和温度有各自渐变。Buff 用图标、剩余时间和中文效果说明。头顶血条黑底短刻度，自己绿、友方蓝、敌方红，只有自己看精确血量。 |
 | 特效与动作 | 每招按角色骨骼从合理部位发出，保留有材质的立体网格、光效和粒子三层。空放也要有可读的起手、主效和散去。用地面投影交代真实命中区，护盾按英雄机制做外形。旧文档中的 1 tick = 50 ms，当前引擎每步约 16.67 ms，旧时间量经 EngineClock 换算，前摇、生效、硬直、可取消尾帧独立配置。蓄力、引导和延迟区域各自已有时钟，避免重复等待或重复扣费。声音调用有独立起手、命中与余音阶段。[制作准则及结构图](design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md) |
 | 练习与战场 | OP 在练习场可切换冷却、资源和训练等级。加入正式比赛后禁用训练道具，离场恢复。怪物死亡保留经验与英雄成长奖励，取消物品掉落。怪物尸体短留后沉降，玩家尸体保留到复活，二者无碰撞。战斗召唤物主动寻找敌方玩家，其次怪物。诱饵和假身按各自技能设计触发。[操作与 HUD](../fullmod/README.md) · [v9 试玩反馈清单](todo/playtest-feedback-v9.zh-CN.md) |
 | 文案与表现 | 简述讲招式做什么，Ctrl 版补数值、控制、解除条件。用中文解释实际生效的机制，内部标签留在代码里。技能改动要同步简介、详细说明、状态词条和图标。时装参考用户给的三视图。改外形要同时看俯视剪影、正侧比例和动作中的骨点。[195 条文案对照](acceptance/v9/first-page/skill-copy.zh-CN.md) · [八套三视图改模](acceptance/v9/eight-costumes/README.zh-CN.md) |
@@ -61,7 +63,7 @@
 
 | 工作 | 主要入口 |
 | --- | --- |
-| 名册、数值、技能文案 | 以 [professions](../fullmod/src/main/resources/data/mobarena/mobarena/professions) 和 [内置目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) 为准，使用 [v11_match_balance.py](../fullmod/tools/v11_match_balance.py) 同步成长、五阶数值和描述。旧批次作者仅用于追溯历史。 |
+| 名册、数值、技能文案 | 以 [professions](../fullmod/src/main/resources/data/mobarena/mobarena/professions) 和 [内置目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) 为准，使用 [v11_match_balance.py](../fullmod/tools/v11_match_balance.py) 检查成长、技能阶数并同步内置目录和数值表。旧批次作者仅用于追溯历史。 |
 | 施法、普攻、资源和规则 | [ArenaSkills.java](../fullmod/src/main/java/dev/mobarena/fullmod/server/ArenaSkills.java)、[ArenaCombat.java](../fullmod/src/main/java/dev/mobarena/fullmod/server/ArenaCombat.java)、[CastRecovery.java](../fullmod/src/main/java/dev/mobarena/fullmod/server/CastRecovery.java)。服务器负责命中、资源、冷却、取消与生命周期。共享战斗契约和引擎在根目录 `mob-combat-api` 与 `mob-combat-engine`，由 Fabric 构建引入。 |
 | 俯视操作、HUD、动作 | [SkeletonClient.java](../fullmod/src/client/java/dev/mobarena/fullmod/client/SkeletonClient.java) 是全英雄客户端入口。[MobaCamera.java](../fullmod/src/client/java/dev/mobarena/fullmod/client/MobaCamera.java) 控镜头，[CombatHud.java](../fullmod/src/client/java/dev/mobarena/fullmod/client/CombatHud.java) 绘制 HUD，[CastFrames.java](../fullmod/src/client/java/dev/mobarena/fullmod/client/CastFrames.java) 解析动作节奏。 |
 | 技能时序、场景与时装 | [page_frame_profiles.py](../fullmod/tools/page_frame_profiles.py) 编前两页逐招时序。`fullmod/art/page_timing_fx_a.py` 至 `page_timing_fx_d.py` 编场景层。[build_native_skill_scenes.py](../fullmod/art/build_native_skill_scenes.py) 生成资源，[NativeSkillScenes.java](../fullmod/src/client/java/dev/mobarena/fullmod/visual/NativeSkillScenes.java) 绘制。[时装作者与原画位置](acceptance/v9/eight-costumes/README.zh-CN.md) |
@@ -76,7 +78,7 @@ Set-Location minecraft-mob-arena/fullmod
 .\gradlew.bat compileJava compileClientJava validateCatalog test remapJar
 ```
 
-需要调整平衡时在 `fullmod` 运行 `py -B tools/v11_match_balance.py --write`，复核各职业与内置目录的差异后重新构建。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.11.0-alpha.4.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
+调整平衡时先改 `professions` 和相关 `statuses` 文件，再在 `fullmod` 依次运行 `py -B tools/v11_match_balance.py --write`、`node tools/build_hero_guide.mjs --skip-fingerprints`。不带 `--write` 可复核同步结果。本版 17 个测试类共 70 项通过，隔离实机验收范围见[对局说明](acceptance/v11/README.zh-CN.md)。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.11.0-alpha.5.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
 
 双端用两个终端，工作目录均为 `fullmod`。先将测试实例 `run/client/options.txt` 的 `soundCategory_master` 设为 `0.0`。用户已同意该测试服 EULA。新电脑首次恢复主练习场用第一条命令，看到服务端 `Done` 后运行第二条。以后沿用现有世界可直接运行 `py play.py server`。
 

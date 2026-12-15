@@ -223,7 +223,8 @@ public final class V8RoleERuntime implements AutoCloseable {
         // Scan hostile enemies along [prevPos, nextPos]
         double ad = ArenaServer.stat(owner, "attack_damage");
         double speedBonus = 0.35 * frac + 0.25 * (momentum / 100.0);
-        double damage = (58.0 + 18.0 * (ch.rank - 1) + 0.42 * ad) * (1.0 + speedBonus);
+        double damage = ravagerDamage(ravagerEffect("repair", "damage"), ch.rank, ad, owner.getMaxHealth())
+                * (1.0 + speedBonus);
         for (LivingEntity target : hostileInSegment(ch.prevPos, nextPos, ch.halfWidth)) {
             if (!ch.hit.add(target.getUUID())) continue;
             if (ArenaServer.damage(owner, target, damage, "physical", false, "repair")) {
@@ -253,8 +254,7 @@ public final class V8RoleERuntime implements AutoCloseable {
                         .add(0, EnginePhysics.scaleJumpPower(target.level(), 0.14F), 0));
                 target.hurtMarked = true;
             }
-            // Knocked into a wall: 1s (20 ticks) stun!
-            ArenaStatuses.apply(owner, target, "stun", 0, 20, 1, "", 1, false, now);
+            wallStun(target, now);
             ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, serial, dest, dir, EngineClock.legacyTicksToEngine(10), Wire.CUE_TERMINAL);
             return;
         }
@@ -268,6 +268,11 @@ public final class V8RoleERuntime implements AutoCloseable {
         wallWatches.add(new WallSlamWatch(target, serial, now + EngineClock.legacyTicksToEngine(6)));
     }
 
+    private void wallStun(LivingEntity target, long now) {
+        int ticks = integer(obj(obj(hero, "skills"), "repair"), "wallStunTicks", 20);
+        ArenaStatuses.apply(owner, target, "stun", 0, ticks, 1, "", 1, false, now);
+    }
+
     private void tickWallWatches(long now) {
         if (wallWatches.isEmpty()) return;
         Iterator<WallSlamWatch> it = wallWatches.iterator();
@@ -278,11 +283,26 @@ public final class V8RoleERuntime implements AutoCloseable {
                 continue;
             }
             if (w.target.horizontalCollision) {
-                ArenaStatuses.apply(owner, w.target, "stun", 0, 20, 1, "", 1, false, now);
+                wallStun(w.target, now);
                 ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, w.serial, w.target.position(), Vec3.ZERO, EngineClock.legacyTicksToEngine(10), Wire.CUE_TERMINAL);
                 it.remove();
             }
         }
+    }
+
+    private JsonObject ravagerEffect(String id, String type) {
+        for (var row : arr(obj(obj(hero, "skills"), id), "effects")) {
+            var effect = row.getAsJsonObject();
+            if (str(effect, "type", "").equals(type)) return effect;
+        }
+        return new JsonObject();
+    }
+
+    // Special movement hits skip the ordinary zone resolver. Use the same rank and
+    // stat coefficients so that the two halves of a pincer scale identically.
+    static double ravagerDamage(JsonObject rule, int rank, double ad, double maxHealth) {
+        return num(rule, "amount", 0) + (rank - 1) * num(rule, "perRank", 0)
+                + num(rule, "adRatio", 0) * ad + num(obj(rule, "scaling"), "ownerMaxHealth", 0) * maxHealth;
     }
 
     private void tickCompanionStampede(long now) {
@@ -298,13 +318,15 @@ public final class V8RoleERuntime implements AutoCloseable {
         double frac = Math.clamp((double) elapsed / cs.durationTicks, 0.0, 1.0);
         Vec3 curPos = cs.farEnd.add(cs.backDir.scale(cs.halfDistance * frac));
         double ad = ArenaServer.stat(owner, "attack_damage");
-        double damage = 75.0 + 25.0 * (cs.rank - 1) + 0.45 * ad + 0.05 * owner.getMaxHealth();
+        double damage = ravagerDamage(ravagerEffect("watch", "damage"), cs.rank, ad, owner.getMaxHealth());
+        var launch = ravagerEffect("watch", "buff");
         for (LivingEntity target : hostileInSegment(cs.prevPos, curPos, cs.halfWidth)) {
             if (!cs.companionHits.add(target.getUUID())) continue;
             if (ArenaServer.damage(owner, target, damage, "physical", false, "watch")) {
                 ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position(), cs.backDir, EngineClock.legacyTicksToEngine(8), 0);
                 if (target.isAlive()) {
-                    ArenaStatuses.apply(owner, target, "airborne", 0.50, 10, 1, "", 1, false, now);
+                    ArenaStatuses.apply(owner, target, "airborne", num(launch, "amount", .5),
+                            integer(launch, "duration", 10), 1, "", 1, false, now);
                     if (cs.playerHits.contains(target.getUUID())) {
                         triggerDoubleRavagerCombo(cs, target, now);
                     }
@@ -319,11 +341,14 @@ public final class V8RoleERuntime implements AutoCloseable {
         resolvingBonus = true;
         try {
             double ad = ArenaServer.stat(owner, "attack_damage");
-            double bonusDamage = 65.0 + 20.0 * (cs.rank - 1) + 0.30 * ad;
+            var pincer = obj(obj(obj(hero, "skills"), "watch"), "pincer");
+            double bonusDamage = pincer.isEmpty() ? 65 + 20 * (cs.rank - 1) + .30 * ad
+                    : ravagerDamage(pincer, cs.rank, ad, owner.getMaxHealth());
             ArenaServer.damage(owner, target, bonusDamage, "physical", false, "watch");
             if (target.isAlive()) {
-                ArenaStatuses.apply(owner, target, "armor_break", 20, 50, 1, "", 1, false, now);
-                ArenaStatuses.apply(owner, target, "slow", 0.40, 50, 1, "", 1, false, now);
+                int ticks = integer(pincer, "duration", 50);
+                ArenaStatuses.apply(owner, target, "armor_break", num(pincer, "armorBreak", 20), ticks, 1, "", 1, false, now);
+                ArenaStatuses.apply(owner, target, "slow", num(pincer, "slow", .4), ticks, 1, "", 1, false, now);
             }
             ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position(), Vec3.ZERO, EngineClock.legacyTicksToEngine(12), Wire.CUE_TERMINAL);
         } finally {
@@ -429,7 +454,9 @@ public final class V8RoleERuntime implements AutoCloseable {
         int rank = passiveRank("cracks"); if (rank < 1) return;
         clearMomentum(); resolvingBonus = true;
         try {
-            double damage = 65 + 23 * (rank - 1) + owner.getMaxHealth() * .07;
+            var strike = obj(obj(obj(hero, "skills"), "cracks"), "momentumHit");
+            double damage = strike.isEmpty() ? 65 + 23 * (rank - 1) + owner.getMaxHealth() * .07
+                    : ravagerDamage(strike, rank, ArenaServer.stat(owner, "attack_damage"), owner.getMaxHealth());
             if (ArenaServer.damage(owner, target, damage, "physical", false, "cracks") && target.isAlive()) {
                 Vec3 direction = target.position().subtract(owner.position()).multiply(1, 0, 1).normalize();
                 if (direction.lengthSqr() > .001 && ArenaStatuses.canDisplace(target)) {

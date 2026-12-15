@@ -1,6 +1,6 @@
 {
   "name": "杀人兔",
-  "description": "披着纯白绒毛的嗜血收割刺客。两段飞扑撕开伤口，借噬喉重创残血猎物，再以无视护盾的赤瞳断头斩一击毙命——每场猎杀都将立即刷新下一次扑袭。",
+  "description": "擅长追击残血目标的近战刺客。飞扑撕开裂口，断喉凶噬咬掉更多生命。赤瞳绝杀能越过护盾处决濒危英雄，击杀后可再扑一次。",
   "icon": "BAMBOO",
   "hidden": false,
   "skins": [
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "belly": {
@@ -75,8 +72,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "嗜血连跃",
-      "summary": "击杀敌人时立即重置飞扑冷却，并回复生命、获得爆发加速。",
-      "description": "击杀敌人时，立即重置「裂爪飞扑」全部冷却时间，回复90/110/130/150点生命，并获得25%加速，持续1.5秒。",
+      "summary": "击杀敌方英雄时恢复一次飞扑充能，回复生命并短暂加速。",
+      "description": "击杀敌方英雄时，立即恢复「裂爪飞扑」1次充能，回复50/80/110/140点生命，获得20%加速，持续1.25秒。",
       "trigger": "kill",
       "input": "aimed",
       "cooldown": 0,
@@ -87,20 +84,20 @@
           "type": "cooldown",
           "target": "self",
           "key": "roll",
-          "percent": 1
+          "refillCharge": true
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 90,
-          "perRank": 20
+          "amount": 50,
+          "perRank": 30
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.25,
-          "duration": 30
+          "amount": 0.2,
+          "duration": 25
         }
       ],
       "hostileTrigger": true,
@@ -126,6 +123,11 @@
             "durationMs": 0
           }
         }
+      },
+      "condition": {
+        "type": "level_at_least",
+        "subject": "target",
+        "value": 1
       }
     },
     "roll": {
@@ -160,11 +162,11 @@
         }
       },
       "name": "裂爪飞扑",
-      "summary": "拥有两层充能的前扑撕咬，伤害并减速落点敌人，同时撕开流血裂口。",
-      "description": "每6秒获得1次充能，最多储存2次。向前飞扑3格，对落点半径2.3格内的敌人造成51/65/79/93/107（+40%攻击力）点物理伤害与25%减速（持续1秒），并施加持续4秒的「裂口」。",
+      "summary": "飞扑撕开裂口，伤害并减速落点附近的敌人，最多储存两次。",
+      "description": "每7秒获得1次充能，最多储存2次。向前飞扑3格，对落点半径2.1格内的敌人造成48/64/80/96/112（+38%攻击力）点物理伤害，使其减速20%，持续0.8秒，并施加持续4秒的裂口。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 6,
+      "cooldown": 7,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -172,29 +174,31 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 51,
-          "perRank": 14,
-          "adRatio": 0.4,
+          "amount": 48,
+          "perRank": 16,
+          "adRatio": 0.38,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.25,
-          "duration": 20
+          "amount": 0.2,
+          "duration": 16,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "killer_rabbit_laceration_v6",
           "amount": 0,
-          "duration": 80
+          "duration": 80,
+          "requireHit": true
         }
       ],
       "charges": {
         "max": 2,
-        "rechargeSeconds": 6
+        "rechargeSeconds": 7
       },
       "movementRangeScale": 1,
       "travel": {
@@ -206,7 +210,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 2.3,
+        "radius": 2.1,
         "delay": 6,
         "duration": 7,
         "every": 1,
@@ -250,11 +254,12 @@
         }
       },
       "name": "断喉凶噬",
-      "summary": "凶狠撕咬单体目标并按其已损生命增伤；消耗裂口可大幅提升斩杀系数并施加重伤。",
-      "description": "撕咬2.6格内一名目标，造成80/106/132/158/184（+42%攻击力+10%目标已损生命值）点物理伤害。若目标带有「裂口」，将消耗裂口使已损生命伤害系数提升至18%，并施加持续3秒的40%重伤。",
+      "summary": "按目标已损生命追加伤害。消耗裂口可强化撕咬并施加重伤。",
+      "description": "撕咬2.6格内一名敌人，造成58/80/102/124/146（+45%攻击力+6%目标已损生命值）点物理伤害。若目标带有裂口，消耗裂口，将已损生命系数提升至14%，并施加40%重伤，持续3秒。",
       "trigger": "cast",
       "input": "instant_buff",
-      "cooldown": 8,
+      "cooldown": 9,
+      "cooldownPerRank": -0.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -262,12 +267,12 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 80,
-          "perRank": 26,
-          "adRatio": 0.42,
+          "amount": 58,
+          "perRank": 22,
+          "adRatio": 0.45,
           "apRatio": 0,
           "scaling": {
-            "targetMissingHealth": 0.1
+            "targetMissingHealth": 0.06
           },
           "condition": {
             "type": "not",
@@ -285,12 +290,12 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 80,
-          "perRank": 26,
-          "adRatio": 0.42,
+          "amount": 58,
+          "perRank": 22,
+          "adRatio": 0.45,
           "apRatio": 0,
           "scaling": {
-            "targetMissingHealth": 0.18
+            "targetMissingHealth": 0.14
           },
           "condition": {
             "type": "buff",
@@ -310,7 +315,8 @@
             "subject": "target",
             "key": "killer_rabbit_laceration_v6",
             "value": 1
-          }
+          },
+          "requireHit": true
         },
         {
           "type": "remove_buff",
@@ -368,9 +374,10 @@
         "release": ""
       },
       "name": "借势脱兔",
-      "summary": "选定一名可见敌人，借势向背离目标的方向腾跃撤离。",
+      "summary": "借可见敌人作为支点，向远离目标的方向腾跃。",
       "description": "选定9格内一名可见敌人，沿目标指向自身的连线向后腾跃至多3.2格（撞墙会缩短距离）。",
-      "cooldown": 9,
+      "cooldown": 12,
+      "cooldownPerRank": -1,
       "cost": 0,
       "interval": 20,
       "requireInitialTarget": true,
@@ -386,9 +393,9 @@
     },
     "grove": {
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "presentation": {
         "feedback": {
           "hitstopMs": 70,
@@ -416,11 +423,12 @@
         }
       },
       "name": "赤瞳绝杀",
-      "summary": "挥出扇形真实伤害斩击；对生命值过低的敌人将无视一切护盾直接处决。",
-      "description": "对前方3.2格、65°扇形内的敌人发动绝杀：生命值低于18%的目标将无视一切护盾直接斩杀，其余目标承受100/129/158/187/216（+42%攻击力）点真实伤害。",
+      "summary": "挥出扇形真实伤害斩击。生命值过低的敌方英雄会被无视护盾直接处决。",
+      "description": "斩击前方3.2格、65°扇形内的敌人，造成100/155/210（+30%攻击力）点真实伤害。若命中前敌方英雄的生命值低于15%，改为无视护盾直接处决。野怪和小兵只承受普通斩击。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 18,
+      "cooldown": 68,
+      "cooldownPerRank": -7,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -428,12 +436,35 @@
           "type": "execute",
           "target": "enemy",
           "key": "true",
-          "threshold": 0.18,
+          "threshold": 0.15,
           "exclusiveThreshold": true,
           "ignoreShield": true,
           "amount": 100,
-          "perRank": 29,
-          "adRatio": 0.42
+          "perRank": 55,
+          "adRatio": 0.3,
+          "condition": {
+            "type": "level_at_least",
+            "subject": "target",
+            "value": 1
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "true",
+          "amount": 100,
+          "perRank": 55,
+          "adRatio": 0.3,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "level_at_least",
+                "subject": "target",
+                "value": 1
+              }
+            ]
+          }
         }
       ],
       "area": {

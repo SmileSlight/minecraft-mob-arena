@@ -1,6 +1,6 @@
 {
   "name": "骷髅",
-  "description": "精于距离拉扯的寒骨游射射手。远距命中源源不断回能提速，以穿透折返骨镖风筝追兵，被突脸时架弓反制化险为夷，再以骨牢禁锢配合疾射倾泻火力。",
+  "description": "擅长在射程边缘走射的持续输出射手。拉开距离回能加速，预判对手的关键攻击架弓反制，等骨牢升起再开启连射。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "notch": {
@@ -75,21 +72,22 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "trigger": "attack",
-      "cooldown": 2,
+      "cooldown": 2.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "resource",
           "target": "self",
-          "amount": 8
+          "amount": 5,
+          "perRank": 1
         },
         {
           "type": "buff",
           "target": "self",
           "key": "skeleton_stride_040",
           "amount": 0.15,
-          "duration": 30
+          "duration": 25
         }
       ],
       "hostileTrigger": true,
@@ -100,7 +98,7 @@
       },
       "name": "百步游弦",
       "summary": "普攻命中远距敌人时回复能量，并获得短暂移速加成。",
-      "description": "普通攻击命中至少5.5格外的敌人时，回复8点能量并获得15%加速，持续1.5秒。冷却时间2秒。",
+      "description": "普攻命中至少5.5格外的敌人，回复5/6/7/8点能量并获得15%加速，持续1.25秒。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -156,28 +154,30 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 5.5,
-      "cost": 10,
+      "cooldown": 6.5,
+      "cost": 14,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 16,
-          "adRatio": 0.42,
+          "amount": 44,
+          "perRank": 14,
+          "adRatio": 0.33,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.4,
-          "duration": 24,
+          "amount": 0.24,
+          "duration": 20,
           "condition": {
             "type": "returning"
-          }
+          },
+          "perRank": 0.02,
+          "requireHit": true
         },
         {
           "type": "visual",
@@ -228,7 +228,7 @@
       },
       "name": "回旋骨镖",
       "summary": "掷出穿透折返的骨镖，去程与回程均造成伤害，回程命中额外减速敌人。",
-      "description": "掷出射程8格的回旋骨镖（碰墙提前折返），去程与回程各造成50/66/82/98/114（+42%攻击力）点物理伤害（每程可多穿透1名敌人，后续伤害保留75%）；回程命中额外施加持续1.2秒的40%减速。"
+      "description": "掷出射程8格的骨镖，碰墙提前折返。每程对首个敌人造成44/58/72/86/100（+33%攻击力）点物理伤害，穿透后对下一个敌人保留75%伤害。回程命中使敌人减速24/26/28/30/32%，持续1秒。"
     },
     "shove": {
       "slot": 2,
@@ -261,8 +261,8 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 9,
-      "cost": 10,
+      "cooldown": 12,
+      "cost": 16,
       "interval": 20,
       "input": "instant_buff",
       "effects": [
@@ -270,7 +270,7 @@
           "type": "shield",
           "target": "self",
           "amount": 0,
-          "duration": 25,
+          "duration": 16,
           "shieldType": "damage_block",
           "shieldMode": "timed",
           "stackPolicy": "replace",
@@ -280,7 +280,8 @@
       ],
       "name": "反弦格挡",
       "summary": "架弓抵挡下一次伤害并立即回射攻击者，反击命中可返还本技能冷却。",
-      "description": "进入1.25秒架弓姿态，完整抵挡下一次物理、魔法或真实伤害。成功格挡后若攻击者在12格内，立即回射一箭造成52/70/88/106/124（+35%攻击力）点物理伤害，命中后返还本技能35%的剩余冷却时间。"
+      "description": "架弓0.8秒，格挡下一次伤害。攻击者在9.5格内时，立即回射，造成44/59/74/89/104（+31%攻击力）点物理伤害。回射命中返还本技能30%的剩余冷却。",
+      "cooldownPerRank": -0.5
     },
     "draw": {
       "slot": 3,
@@ -313,29 +314,30 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 11,
-      "cost": 12,
+      "cooldown": 13,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
           "type": "buff",
           "target": "self",
           "key": "skeleton_draw",
-          "amount": 0.45,
-          "duration": 70,
-          "perRank": 0.05
+          "amount": 0.28,
+          "duration": 60,
+          "perRank": 0.06
         }
       ],
       "input": "instant_buff",
       "name": "疾骨连珠",
       "summary": "短时间内大幅提升攻击速度，并使普通攻击附带额外物理伤害。",
-      "description": "开启持续3.5秒的速射状态：攻击速度提高45/50/55/60/65%，且每次普通攻击附加12/16/20/24/28点物理伤害。"
+      "description": "进入持续3秒的速射状态，攻击速度提高28/34/40/46/52%。期间每次普攻命中额外造成8/12/16/20/24点物理伤害。",
+      "cooldownPerRank": -0.5
     },
     "palisade": {
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "presentation": {
         "feedback": {
           "hitstopMs": 65,
@@ -362,17 +364,17 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 18,
-      "cost": 22,
+      "cooldown": 52,
+      "cost": 26,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 115,
-          "perRank": 34,
-          "adRatio": 0.65,
+          "amount": 100,
+          "perRank": 60,
+          "adRatio": 0.45,
           "apRatio": 0
         },
         {
@@ -380,14 +382,15 @@
           "target": "enemy",
           "key": "root",
           "amount": 0,
-          "duration": 20
+          "duration": 18,
+          "requireHit": true
         }
       ],
       "input": "aimed",
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 4.2,
+        "radius": 3.6,
         "range": 12,
         "delay": 12,
         "duration": 13,
@@ -397,7 +400,8 @@
       },
       "name": "森白骨牢",
       "summary": "在目标区域唤起森白骨牢与中央骨柱，伤害并禁锢命中的敌人。",
-      "description": "在12格内选定半径4.2格的区域，经0.6秒预警后升起森白骨桩与中央脊骨石碑，刺穿区域内所有敌人，造成115/149/183/217/251（+65%攻击力）点物理伤害与1秒禁锢。"
+      "description": "在12格内选定半径3.6格的区域，预警0.6秒后升起骨桩与中央骨柱。命中的敌人受到100/160/220（+45%攻击力）点物理伤害，并被禁锢0.9秒。",
+      "cooldownPerRank": -5
     },
     "draw_impact": {
       "slot": 0,
@@ -413,7 +417,7 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 12,
+          "amount": 8,
           "perRank": 4,
           "adRatio": 0,
           "apRatio": 0
@@ -429,7 +433,7 @@
       },
       "name": "疾骨连珠 · 骨矢",
       "summary": "速射期间普通攻击附带额外物理伤害。",
-      "description": "附加12/16/20/24/28点物理伤害，数值随「疾骨连珠」阶数成长。",
+      "description": "速射期间每次普攻命中额外造成8/12/16/20/24点物理伤害，随「疾骨连珠」阶数成长。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -469,28 +473,28 @@
       "condition": {
         "type": "distance_at_most",
         "subject": "target",
-        "value": 12
+        "value": 9.5
       },
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
-          "perRank": 18,
-          "adRatio": 0.35
+          "amount": 44,
+          "perRank": 15,
+          "adRatio": 0.31
         },
         {
           "type": "cooldown",
           "target": "self",
           "key": "shove",
-          "percent": 0.35,
+          "percent": 0.3,
           "requireHit": true
         }
       ],
       "name": "反弦格挡 · 回射",
       "summary": "成功抵挡伤害后回射攻击者，命中返还架弓冷却。",
-      "description": "成功抵挡伤害后反击12格内的攻击者，造成52/70/88/106/124（+35%攻击力）点物理伤害；命中后返还「反弦格挡」35%剩余冷却，数值随该技能阶数成长。",
+      "description": "成功格挡后回射9.5格内的攻击者，造成44/59/74/89/104（+31%攻击力）点物理伤害。命中后返还「反弦格挡」30%的剩余冷却。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,

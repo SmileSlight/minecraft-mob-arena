@@ -23,6 +23,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -45,8 +46,7 @@ public final class MatchTerrain implements AutoCloseable {
 
     private final ServerLevel level;
     private final MatchMap map;
-    private final BasinPalette palette;
-    private final BasinPalette original;
+    private final ColumnPlan plan;
     private final ChunkPos anchor;
     private final BitSet missing = new BitSet(COLUMNS);
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -64,13 +64,13 @@ public final class MatchTerrain implements AutoCloseable {
         // Empty buckets raycast from the use-item packet rather than a use-on-block interaction.
         UseItemCallback.EVENT.register((player, level, hand) ->
                 level instanceof ServerLevel server && player.getItemInHand(hand).getItem() instanceof BucketItem
-                        && HubBuilder.protectedAt(server, player.blockPosition())
+                        && protectedAt(server, player.blockPosition())
                         ? InteractionResult.FAIL : InteractionResult.PASS);
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (level instanceof ServerLevel server) {
                 var item = player.getItemInHand(hand).getItem();
                 if ((item instanceof AxeItem || item instanceof HoeItem || item instanceof ShovelItem)
-                        && HubBuilder.protectedAt(server, hit.getBlockPos())) return InteractionResult.FAIL;
+                        && protectedAt(server, hit.getBlockPos())) return InteractionResult.FAIL;
                 if (!(item instanceof BlockItem || item instanceof BucketItem || item instanceof SpawnEggItem
                         || item == Items.FLINT_AND_STEEL || item == Items.FIRE_CHARGE || item == Items.BONE_MEAL
                         || item == Items.END_CRYSTAL || item == Items.ARMOR_STAND)) return InteractionResult.PASS;
@@ -113,8 +113,7 @@ public final class MatchTerrain implements AutoCloseable {
     public MatchTerrain(ServerLevel level, MatchMap map) {
         this.level = level;
         this.map = map;
-        this.palette = new BasinPalette(map);
-        this.original = BasinPalette.alpha3(map);
+        plan = new ColumnPlan(map);
         anchor = new ChunkPos(map.centerX() >> 4, map.centerZ() >> 4);
         if (map.groundY() + BasinPalette.MAX > level.getMaxY()
                 || map.groundY() + BasinPalette.MIN < level.getMinY()
@@ -184,41 +183,34 @@ public final class MatchTerrain implements AutoCloseable {
 
     private boolean builtCorner(int offset) {
         int x = map.centerX() - HALF + offset, z = map.centerZ() - HALF;
-        palette.prepare(x, z);
+        plan.target.prepare(x, z);
         for (int dy = -1; dy <= 2; dy++) {
-            if (level.getBlockState(cursor.set(x, map.groundY() + dy, z)) != palette.at(dy)) return false;
+            if (level.getBlockState(cursor.set(x, map.groundY() + dy, z)) != plan.target.at(dy)) return false;
         }
         return true;
     }
 
     private boolean inspectColumn(int x, int z, int column, boolean writing) {
-        palette.prepare(x, z);
-        boolean changed = false;
         for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
-            BlockState planned = palette.at(dy);
-            cursor.set(x, map.groundY() + dy, z);
-            BlockState current = level.getBlockState(cursor);
-            if (current == planned || planned == null && current.isAir()) continue;
-            changed = true;
-            if (!current.isAir() && !(reusing && weathered(palette, current, dy))) {
-                // Never authorize removal by material alone. Both corner markers and the entire
-                // old column must match. Repeat on the write pass in case the world changed.
-                if (!reusing || !originalColumn(x, z)) {
-                    fail("峡谷预留区已有其他方块，已停止布图 " + cursor.set(x, map.groundY() + dy, z).toShortString());
-                    return false;
-                }
-                break;
-            }
+            plan.observed[dy - BasinPalette.MIN] = level.getBlockState(cursor.set(x, map.groundY() + dy, z));
         }
-        if (!changed) return true;
+        switch (plan.inspect(x, z, reusing)) {
+            case CLEAN -> { return true; }
+            case CONFLICT -> {
+                fail("峡谷预留区已有其他方块，已停止布图 "
+                        + cursor.set(x, map.groundY() + plan.conflictHeight, z).toShortString());
+                return false;
+            }
+            case PAINT -> { }
+        }
         if (!writing) {
             missing.set(column);
             return true;
         }
         for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
             cursor.set(x, map.groundY() + dy, z);
-            BlockState current = level.getBlockState(cursor);
-            BlockState planned = palette.at(dy);
+            BlockState current = plan.observed[dy - BasinPalette.MIN];
+            BlockState planned = plan.target.at(dy);
             if (current == planned || planned == null && current.isAir()) continue;
             if (!level.setBlock(cursor.immutable(), planned == null ? Blocks.AIR.defaultBlockState() : planned, PLACE)) {
                 fail("峡谷地形无法放置 " + cursor.toShortString());
@@ -228,23 +220,63 @@ public final class MatchTerrain implements AutoCloseable {
         return true;
     }
 
-    private boolean originalColumn(int x, int z) {
-        original.prepare(x, z);
-        for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
-            BlockState expected = original.at(dy);
-            BlockState current = level.getBlockState(cursor.set(x, map.groundY() + dy, z));
-            if (expected == current || expected == null && current.isAir()) continue;
-            if (!weathered(original, current, dy)) return false;
-        }
-        return true;
-    }
+    /**
+     * Rooms can be interrupted between columns. Accept a whole column from either previous
+     * layout after checking both markers, never a mixture of blocks from different layouts.
+     * Read the world again on the paint pass. All three painters reuse their own scratch space.
+     */
+    static final class ColumnPlan {
+        enum Action { CLEAN, PAINT, CONFLICT }
+        final BlockState[] observed = new BlockState[BasinPalette.MAX - BasinPalette.MIN + 1];
+        final BasinPalette target;
+        private final BasinPalette alpha4, alpha3;
+        int conflictHeight;
 
-    // Temporary walls can shade grass into dirt. Snow can settle while a basin is idle.
-    private static boolean weathered(BasinPalette source, BlockState current, int dy) {
-        BlockState planned = source.at(dy);
-        if (dy == -1 && planned != null && planned.is(Blocks.GRASS_BLOCK))
-            return current.is(Blocks.DIRT) || current.is(Blocks.GRASS_BLOCK);
-        return dy >= 0 && current.is(Blocks.SNOW) && source.at(dy - 1) != null;
+        ColumnPlan(MatchMap map) {
+            target = new BasinPalette(map);
+            alpha4 = new BasinPalette(map.alpha4Layout());
+            alpha3 = new BasinPalette(map.alpha3Layout());
+        }
+
+        Action inspect(int x, int z, boolean marked) {
+            target.prepare(x, z);
+            boolean changed = false;
+            for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
+                BlockState current = observed[dy - BasinPalette.MIN];
+                BlockState planned = target.at(dy);
+                if (current == planned || planned == null && current.isAir()) continue;
+                changed = true;
+                if (current.isAir() || marked && weathered(target, current, dy)) continue;
+                if (marked && (matches(alpha4, x, z) || matches(alpha3, x, z))) return Action.PAINT;
+                conflictHeight = dy;
+                return Action.CONFLICT;
+            }
+            return changed ? Action.PAINT : Action.CLEAN;
+        }
+
+        private boolean matches(BasinPalette source, int x, int z) {
+            source.prepare(x, z);
+            for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
+                BlockState current = observed[dy - BasinPalette.MIN];
+                BlockState expected = source.at(dy);
+                if (current == expected || expected == null && current.isAir()) continue;
+                if (!weathered(source, current, dy)) return false;
+            }
+            return true;
+        }
+
+        // Accept only naturally mutable properties. A snow layer can't replace a planned wall.
+        private static boolean weathered(BasinPalette source, BlockState current, int dy) {
+            BlockState planned = source.at(dy);
+            if (planned == null)
+                return dy >= 0 && current.is(Blocks.SNOW) && source.at(dy - 1) != null;
+            if (dy == -1 && planned.is(Blocks.GRASS_BLOCK) && current.is(Blocks.DIRT)) return true;
+            if (planned.getBlock() != current.getBlock()) return false;
+            if (planned.hasProperty(BlockStateProperties.SNOWY))
+                return current.setValue(BlockStateProperties.SNOWY, false) == planned;
+            return planned.hasProperty(BlockStateProperties.DISTANCE)
+                    && current.setValue(BlockStateProperties.DISTANCE, planned.getValue(BlockStateProperties.DISTANCE)) == planned;
+        }
     }
 
     /** Poll only. A synchronous getChunk here would block the game thread on new world generation. */

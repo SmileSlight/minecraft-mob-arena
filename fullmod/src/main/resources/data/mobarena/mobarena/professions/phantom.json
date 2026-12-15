@@ -1,6 +1,6 @@
 {
   "name": "幻翼",
-  "description": "猎食失眠者的夜空梦魇刺客。越墙掠翼悄然切入，洒下星尘令猎物沉入睡梦，再以高空俯冲或长线空袭惊碎梦境、瞬秒残敌。",
+  "description": "擅长从侧翼切入的夜空猎手。越墙掠过战线，预判敌人走位洒下催眠星尘。俯冲适合贴身追击，夜幕空袭则能横切敌阵，只有先命中的一击能撕碎梦境。",
   "icon": "PHANTOM_MEMBRANE",
   "hidden": false,
   "skins": [
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "nightfall": {
@@ -76,8 +73,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "猎夜幽瞳",
-      "summary": "伤害半血以下敌人时短暂提升自身伤害，并使目标显形。",
-      "description": "普通攻击或技能命中生命值低于50%的目标时，自身获得18%增伤（持续2秒），并使目标标记显形3秒。",
+      "summary": "命中低生命敌人时短暂提高伤害，并使目标显形。",
+      "description": "普攻或技能命中生命值低于45%的敌人时，自己造成的伤害提高10/12/14/16%，持续1.75秒，并使该目标显形2秒。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -86,22 +83,23 @@
           "type": "buff",
           "target": "self",
           "key": "damage_boost",
-          "amount": 0.18,
-          "duration": 40
+          "amount": 0.1,
+          "duration": 35,
+          "perRank": 0.02
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "mark",
           "amount": 0,
-          "duration": 60
+          "duration": 40
         }
       ],
       "hostileTrigger": true,
       "condition": {
         "type": "health_below",
         "subject": "target",
-        "value": 0.5
+        "value": 0.45
       },
       "presentation": {
         "frameProfile": {
@@ -160,10 +158,11 @@
         }
       },
       "name": "掠影穿云",
-      "summary": "沿瞄准方向越墙掠行，落地后获得短暂加速。",
-      "description": "沿瞄准方向轻盈掠行3.8格，可翻越地形墙体，落地后获得20%加速，持续1.2秒。",
-      "cooldown": 7.5,
-      "cost": 10,
+      "summary": "沿瞄准方向越墙掠行并短暂加速。",
+      "description": "沿瞄准方向掠行3.8格，可翻越地形墙体，同时获得22%加速，持续1.2秒。",
+      "cooldown": 10,
+      "cooldownPerRank": -0.75,
+      "cost": 13,
       "interval": 20,
       "effects": [
         {
@@ -177,7 +176,7 @@
       "movementRangeScale": 1,
       "startBuff": {
         "key": "haste",
-        "amount": 0.2,
+        "amount": 0.22,
         "duration": 24
       }
     },
@@ -214,19 +213,20 @@
         }
       },
       "name": "破梦俯冲",
-      "summary": "高速俯冲轰击落点敌人；惊醒沉睡目标时造成高额破梦伤害。",
-      "description": "向11格内半径2.2格的区域高速俯冲，造成66/86/106/126/146（+52%攻击力）点物理伤害；若目标处于睡眠状态，将其惊醒并额外造成79/104/129/154/179（+35%攻击力）点物理伤害。",
-      "cooldown": 8,
-      "cost": 12,
+      "summary": "向选定落点俯冲，惊醒沉睡目标时造成额外伤害。",
+      "description": "俯冲至10格内的落点，对半径2.2格内的敌人造成78/101/124/147/170（+60%攻击力）点物理伤害。若目标处于睡眠状态，先造成50/70/90/110/130（+25%攻击力）点额外物理伤害并惊醒目标。",
+      "cooldown": 10,
+      "cooldownPerRank": -0.75,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 79,
-          "perRank": 25,
-          "adRatio": 0.35,
+          "amount": 50,
+          "perRank": 20,
+          "adRatio": 0.25,
           "apRatio": 0,
           "condition": {
             "type": "buff",
@@ -239,9 +239,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 66,
-          "perRank": 20,
-          "adRatio": 0.52,
+          "amount": 78,
+          "perRank": 23,
+          "adRatio": 0.6,
           "apRatio": 0
         }
       ],
@@ -254,7 +254,7 @@
         "duration": 9,
         "every": 1,
         "hit": "once",
-        "range": 11
+        "range": 10
       },
       "travel": {
         "impact": "landing",
@@ -297,10 +297,11 @@
         }
       },
       "name": "催眠星尘",
-      "summary": "向目标区域洒下翼尘，短暂延迟后令范围内敌人陷入睡眠。",
-      "description": "向10格内半径2.3格的区域洒下星尘，经0.55秒预警后令敌人陷入1.8秒睡眠（受到直接伤害会提前惊醒）。",
-      "cooldown": 10,
-      "cost": 12,
+      "summary": "向目标区域洒下星尘，短暂预警后使敌人陷入睡眠。",
+      "description": "向9格内半径2.3格的区域洒下星尘，0.55秒后使敌人睡眠1.4秒。受到直接伤害会提前苏醒，持续伤害不会惊醒目标。",
+      "cooldown": 14,
+      "cooldownPerRank": -1,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
@@ -308,7 +309,7 @@
           "target": "enemy",
           "key": "sleep",
           "amount": 0,
-          "duration": 36
+          "duration": 28
         }
       ],
       "area": {
@@ -320,15 +321,15 @@
         "duration": 12,
         "every": 1,
         "hit": "once",
-        "range": 10
+        "range": 9
       }
     },
     "flyby": {
       "trigger": "cast",
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "input": "aimed",
       "presentation": {
         "feedback": {
@@ -356,19 +357,20 @@
         }
       },
       "name": "夜幕空袭",
-      "summary": "召唤两只小型夜翼呈三角编队疾掠并沿宽幅直线空袭，对沉睡目标造成巨额追加伤害。",
-      "description": "召唤两只不可选中的小型幻翼翼卫组成三角编队，先以150%基础移动速度疾掠至9格内选定的航线起点（会被墙体阻挡），随后沿14×5格宽幅直线穿行切割（范围覆盖两侧翼卫远端翼尖），造成105/135/165/195/225（+65%攻击力）点物理伤害与持续1秒的25%减速；命中处于睡眠状态的目标时，先追加70/95/120/145/170（+38%攻击力）点物理伤害。",
-      "cooldown": 18,
-      "cost": 22,
+      "summary": "先快速掠向航线起点，再与两只翼卫结阵扫过敌人。惊醒沉睡目标时造成额外伤害。",
+      "description": "先以150%基础移动速度掠向9格内选定的航线起点，途中会被墙体阻挡。随后与两只不可选中的翼卫扫过长14格、宽5格的航线，对每名敌人造成135/205/275（+70%攻击力）点物理伤害，并减速20/25/30%，持续1秒。对睡眠中的敌人先追加75/110/145（+32%攻击力）点物理伤害并惊醒目标。",
+      "cooldown": 66,
+      "cooldownPerRank": -7,
+      "cost": 28,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 70,
-          "perRank": 25,
-          "adRatio": 0.38,
+          "amount": 75,
+          "perRank": 35,
+          "adRatio": 0.32,
           "apRatio": 0,
           "condition": {
             "type": "buff",
@@ -381,17 +383,19 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 105,
-          "perRank": 30,
-          "adRatio": 0.65,
+          "amount": 135,
+          "perRank": 70,
+          "adRatio": 0.7,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.25,
-          "duration": 20
+          "amount": 0.2,
+          "duration": 20,
+          "perRank": 0.05,
+          "requireHit": true
         }
       ],
       "area": {

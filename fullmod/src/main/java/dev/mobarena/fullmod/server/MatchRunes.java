@@ -73,40 +73,38 @@ final class MatchRunes {
                 page.choose(value);
                 page.locked = action.equals("rune_lock");
             }
-            case "rune_save" -> {
-                if (value.isEmpty()) return "请选择模板位置";
-                int slot = value.charAt(0) - '0';
-                String code = value.substring(1);
-                if (slot < 0 || slot >= RuneBook.SLOTS || !RuneBook.valid(code)) return "无法保存此符文组合";
-                player.setAttached(templates, saved(player).save(slot, code));
-                page.choose(code);
-                return "已保存到模板 " + (slot + 1);
-            }
-            case "rune_default" -> {
-                int slot = value.equals("-1") ? -1
-                        : value.length() == 1 && value.charAt(0) >= '0' ? value.charAt(0) - '0' : -2;
-                var current = saved(player);
-                if (slot != -1 && (slot < 0 || slot >= RuneBook.SLOTS || current.pages().get(slot).isEmpty()))
-                    return "请先保存模板";
-                player.setAttached(templates, current.use(slot));
-                return slot == -1 ? "以后默认使用推荐符文" : "以后默认使用模板 " + (slot + 1);
+            case "rune_save", "rune_default" -> {
+                var edit = editTemplates(player, action, value);
+                if (!edit.savedCode().isEmpty()) page.choose(edit.savedCode());
+                return edit.notice();
             }
             default -> { }
         }
         return "";
     }
 
+    /** Changing a personal template does not replace the page of a round in progress. */
+    static RuneTemplates.Edit editTemplates(ServerPlayer player, String action, String value) {
+        var current = saved(player);
+        var edit = current.edit(action, value);
+        if (!current.equals(edit.updated())) player.setAttached(templates, edit.updated());
+        return edit;
+    }
+
+    static void writeLobby(ServerPlayer player, JsonObject json) {
+        var settings = saved(player);
+        String hero = "skeleton";
+        String recommended = RuneBook.recommend(hero, "bot");
+        var data = settings.view(settings.select(recommended), recommended);
+        data.addProperty("hero", hero);
+        data.addProperty("locked", false);
+        json.add("runes", data);
+    }
+
     void write(ServerPlayer player, JsonObject json) {
         var page = pages.get(player.getUUID());
         if (page == null || page.bot) return;
-        var settings = saved(player);
-        var data = new JsonObject();
-        var slots = new JsonArray();
-        settings.pages().forEach(slots::add);
-        data.add("templates", slots);
-        data.addProperty("defaultSlot", settings.defaultSlot());
-        data.addProperty("code", page.code);
-        data.addProperty("recommended", page.recommended);
+        var data = saved(player).view(page.code, page.recommended);
         data.addProperty("locked", page.locked);
         int ready = 0, total = 0;
         for (var other : pages.values()) if (!other.bot) {

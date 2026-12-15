@@ -1,17 +1,17 @@
 {
   "name": "僵尸猪灵",
-  "description": "睚眦必报的下界血债狂战士。谁敢伤他便会被烙上金剑血仇——向仇敌发起冲锋时移速与攻速暴涨，金链索命将其拽至刀下，亲手刃仇更能瞬间减半全技能冷却。",
+  "description": "擅长追击落单仇敌的血债战士。用怒吼标记近敌，等对方拉开身位后甩出金链。复仇血阵随身移动，击杀自己标记的英雄可加快下一轮追击。",
   "icon": "GOLDEN_SWORD",
   "hidden": false,
   "skins": [
     "zombified_piglin"
   ],
   "stats": {
-    "health": 1040,
-    "attack_damage": 68,
-    "ability_power": 28,
-    "armor": 36,
-    "magic_resist": 32,
+    "health": 980,
+    "attack_damage": 65,
+    "ability_power": 0,
+    "armor": 34,
+    "magic_resist": 31,
     "attack_speed": 0.625,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -28,11 +28,11 @@
     "move_speed": 0.101471
   },
   "growth": {
-    "health": 47,
-    "attack_damage": 4.1,
-    "ability_power": 0.0,
-    "armor": 1.7,
-    "magic_resist": 1.3
+    "health": 42,
+    "attack_damage": 3.9,
+    "ability_power": 0,
+    "armor": 1.55,
+    "magic_resist": 1.25
   },
   "resource": {
     "type": "energy",
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "feud": {
@@ -76,8 +73,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "血债金契",
-      "summary": "受击时将攻击者标记为血仇；朝仇敌追击时双速暴涨，亲手击杀仇敌减半全技能冷却。",
-      "description": "受到攻击时对伤害来源施加持续5秒的「金剑寻仇」（冷却4秒）。朝自己标记的仇敌追击时获得25%加速与30%攻速加成；亲手击杀仍带有该标记的仇敌时，立即返还自身全部技能50%的剩余冷却时间。",
+      "summary": "受击时标记攻击者，追击仇敌时提高移速和攻速。击杀自己标记的敌方英雄可返还部分冷却。",
+      "description": "受击后为攻击者施加5秒金剑寻仇，冷却4秒。朝12格内自己标记的目标追击时，移速提高16/18/20/22%，攻速提高12/16/20/24%。亲手击杀仍有自己印记的敌方英雄，返还基础技能35%和大招15%的剩余冷却。",
       "trigger": "hurt",
       "input": "aimed",
       "cooldown": 4,
@@ -149,18 +146,18 @@
       },
       "name": "讨债重斩",
       "summary": "挥舞金剑横扫前方扇形，命中自己标记的仇敌时追加高额伤害并削减护甲。",
-      "description": "横扫前方3.6格、80°扇形区域，造成60/80/100/120/140（+52%攻击力）点物理伤害；命中带有自己「金剑寻仇」的目标时，额外造成65/85/105/125/145点物理伤害并削减16点护甲，持续2.5秒。",
+      "description": "横扫前方3.6格、80°的扇形区域，造成54/70/86/102/118（+46%攻击力）点物理伤害。对自己标记的目标，先追加32/43/54/65/76点物理伤害并削减10点护甲，持续2秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 5,
-      "cost": 7,
+      "cooldown": 6.5,
+      "cost": 12,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 65,
-          "perRank": 20,
+          "amount": 32,
+          "perRank": 11,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -174,8 +171,8 @@
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 16,
-          "duration": 50,
+          "amount": 10,
+          "duration": 40,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
@@ -187,9 +184,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 60,
-          "perRank": 20,
-          "adRatio": 0.52,
+          "amount": 54,
+          "perRank": 16,
+          "adRatio": 0.46,
           "apRatio": 0
         }
       ],
@@ -240,38 +237,40 @@
       },
       "name": "赤目怒嚎",
       "summary": "发出怒吼嘲讽周围敌人、集体烙下血仇印记，并短暂降低自身受到的伤害。",
-      "description": "震吼周围4.5格内的敌人，施加0.8秒嘲讽与持续4秒的「金剑寻仇」，同时自身获得25%伤害减免，持续2秒。",
+      "description": "嘲讽周围3.6格内的敌人0.65秒，并施加3秒金剑寻仇。自身受到的伤害降低12/14/16/18/20%，持续1.75秒。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 10,
-      "cost": 12,
+      "cooldown": 13,
+      "cooldownPerRank": -0.5,
+      "cost": 18,
       "effects": [
         {
           "type": "buff",
           "target": "enemy",
           "key": "taunt",
           "amount": 0,
-          "duration": 16
+          "duration": 13
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "zombified_piglin_grudge",
           "amount": 0,
-          "duration": 80
+          "duration": 60
         },
         {
           "type": "buff",
           "target": "self",
           "key": "zombified_piglin_red_eye_guard_v8",
-          "amount": 0.25,
-          "duration": 40
+          "amount": 0.12,
+          "perRank": 0.02,
+          "duration": 35
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 4.5,
+        "radius": 3.6,
         "outline": "#DB9179",
         "delay": 0,
         "duration": 1,
@@ -312,11 +311,12 @@
       },
       "name": "索命金链",
       "summary": "甩出金链将远处的血仇目标强行拽至身前，并施加禁止位移的残废。",
-      "description": "锁定10格内带有自己「金剑寻仇」的目标，甩出金链将其强拉至身前1.2格处，并施加持续1.2秒的35%残废。",
+      "description": "锁定8格内带有自身金剑寻仇的目标，甩出金链将其拉至身前1.5格处，并使其减速22/25/28/31/34%，期间无法起跳或施放位移技能，持续0.8秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 8.5,
-      "cost": 9,
+      "cooldown": 12,
+      "cooldownPerRank": -0.5,
+      "cost": 20,
       "effects": [
         {
           "type": "pull",
@@ -324,14 +324,15 @@
           "amount": 1,
           "duration": 12,
           "pullToCaster": true,
-          "toCasterFront": 1.2
+          "toCasterFront": 1.5
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grounded",
-          "amount": 0.35,
-          "duration": 24
+          "amount": 0.22,
+          "duration": 16,
+          "perRank": 0.03
         }
       ],
       "condition": {
@@ -340,13 +341,13 @@
         "value": 1,
         "key": "zombified_piglin_grudge"
       },
-      "targetRange": 10
+      "targetRange": 8
     },
     "warrant": {
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "interval": 20,
       "presentation": {
         "feedback": {
@@ -375,18 +376,19 @@
       },
       "name": "血债屠营阵",
       "summary": "展开复仇血阵连续环斩并刷新血仇印记，持续期间获得高额生命偷取与攻速。",
-      "description": "开启半径4格、持续3秒的复仇血阵，每秒环斩一次造成40/54/68/82/96（+24%攻击力）点物理伤害（对已带有自己「金剑寻仇」的目标追加32/42/52/62/72点魔法伤害），每次斩击均会刷新5秒「金剑寻仇」。血阵存续期间自身获得30%吸血与30%攻速加成。",
+      "description": "展开半径4格的随身血阵，持续3秒。每秒环斩一次，造成31/48/65（+16%攻击力）点物理伤害，对已被自己标记的敌人额外造成18/27/36点魔法伤害。每次环斩后给命中的目标施加5秒金剑寻仇。血阵存续时获得15%普攻吸血和15/20/25%攻速加成。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 19,
-      "cost": 20,
+      "cooldown": 60,
+      "cooldownPerRank": -6,
+      "cost": 30,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 32,
-          "perRank": 10,
+          "amount": 18,
+          "perRank": 9,
           "adRatio": 0,
           "apRatio": 0,
           "condition": {
@@ -400,9 +402,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
-          "perRank": 14,
-          "adRatio": 0.24,
+          "amount": 31,
+          "perRank": 17,
+          "adRatio": 0.16,
           "apRatio": 0
         },
         {
@@ -416,7 +418,7 @@
           "type": "buff",
           "target": "self",
           "key": "zombified_piglin_revenge_lifesteal_v8",
-          "amount": 0.3,
+          "amount": 0.15,
           "duration": 60,
           "oncePerCast": true
         },
@@ -424,9 +426,10 @@
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.3,
+          "amount": 0.15,
           "duration": 60,
-          "oncePerCast": true
+          "oncePerCast": true,
+          "perRank": 0.05
         }
       ],
       "area": {
@@ -447,8 +450,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "血债金契 · 刃仇",
-      "summary": "亲手击杀带有自身血仇标记的敌人时，返还全部技能一半冷却。",
-      "description": "亲手击杀仍带有自己「金剑寻仇」标记的敌人时，立即返还全部技能50%的剩余冷却时间。",
+      "summary": "击杀自己标记的敌方英雄时，加快基础技能和大招冷却。",
+      "description": "亲手击杀仍带有自身金剑寻仇的敌方英雄，返还基础技能35%和大招15%的剩余冷却。小兵、野怪和召唤物不触发。",
       "trigger": "kill",
       "input": "aimed",
       "cooldown": 0,
@@ -457,17 +460,44 @@
         {
           "type": "cooldown",
           "target": "self",
-          "key": "all",
-          "percent": 0.5,
-          "seconds": 0
+          "key": "sword",
+          "percent": 0.35
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "rally",
+          "percent": 0.35
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "drag",
+          "percent": 0.35
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "warrant",
+          "percent": 0.15
         }
       ],
       "hostileTrigger": true,
       "condition": {
-        "type": "owned_buff",
-        "subject": "target",
-        "value": 1,
-        "key": "zombified_piglin_grudge"
+        "type": "all",
+        "children": [
+          {
+            "type": "owned_buff",
+            "subject": "target",
+            "value": 1,
+            "key": "zombified_piglin_grudge"
+          },
+          {
+            "type": "level_at_least",
+            "subject": "target",
+            "value": 1
+          }
+        ]
       },
       "presentation": {
         "frameProfile": {
@@ -501,7 +531,7 @@
       "interval": 2,
       "name": "血债金契 · 追猎",
       "summary": "朝自身标记的仇敌追击时大幅提高移速与攻速。",
-      "description": "朝12格内带有自己「金剑寻仇」的目标移动（方向夹角不超过60°）时，获得25%加速与30%攻速加成；停止追击后加成结束。",
+      "description": "朝12格内带有自身金剑寻仇的目标移动时，移速提高16/18/20/22%，攻速提高12/16/20/24%。移动方向与目标夹角超过60°或停止追击即失效。",
       "trigger": "pulse",
       "input": "aimed",
       "cooldown": 0,
@@ -511,15 +541,17 @@
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.25,
-          "duration": 3
+          "amount": 0.16,
+          "duration": 3,
+          "perRank": 0.02
         },
         {
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.3,
-          "duration": 3
+          "amount": 0.12,
+          "duration": 3,
+          "perRank": 0.04
         }
       ],
       "condition": {

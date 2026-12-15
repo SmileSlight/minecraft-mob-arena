@@ -1,9 +1,9 @@
 {
   "name": "引燃",
-  "description": "复合灼烧：每秒造成「最低20（+2/级，或技能灼烧基数取高）+ 2.5%目标最大生命值」的魔法伤害（对非玩家生物百分比部分每秒至多90点）。进入水中、获得抗火或净化负面状态可立即熄灭引燃。",
+  "description": "每秒造成魔法伤害。基础伤害取技能灼烧值与10点（施法者每升一级增加1点）中的较高值，另加目标最大生命值的1.25%（对野怪最多45点）。入水、获得抗火或净化负面状态可立即熄灭引燃。",
   "kind": "debuff",
   "mechanic": "ignite",
-  "strength": 20,
+  "strength": 10,
   "maxStacks": 1,
   "duration": 40,
   "stats": {},
@@ -13,7 +13,7 @@
   "priority": 58,
   "tenacity": false,
   "interval": 20,
-  "perLevel": 2,
-  "targetMaxHealthRatio": 0.025,
-  "monsterPercentCap": 90
+  "perLevel": 1,
+  "targetMaxHealthRatio": 0.0125,
+  "monsterPercentCap": 45
 }

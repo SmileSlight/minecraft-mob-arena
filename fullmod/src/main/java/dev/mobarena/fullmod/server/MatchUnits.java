@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.match.CampTiming;
 import dev.mobarena.fullmod.match.MatchMap;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -113,20 +114,11 @@ final class MatchUnits implements AutoCloseable {
             };
         }
 
-        int firstSpawn() {
-            return SECOND * switch (this) {
-                case DRAGON -> 300;
-                case BARON -> 1200;
-                case SCUTTLE -> 210;
-                default -> 90;
-            };
-        }
-
         // Growth is snapshotted on spawn. Neither the first pack nor the first epic gets
         // pre-spawn scaling, and a live unit never gains health in the middle of a fight.
-        int growthSteps(int age) {
+        int growthSteps(int age, Camp camp) {
             if (structure()) return 0;
-            int since = age - (minion() ? FIRST_WAVE : firstSpawn());
+            int since = age - (minion() ? FIRST_WAVE : camp.timing.firstSpawn() * SECOND);
             return Math.clamp(since / GROWTH_PERIOD, 0, boss() ? 12 : 16);
         }
     }
@@ -215,6 +207,8 @@ final class MatchUnits implements AutoCloseable {
 
     private static final class Camp {
         final MatchMap.Camp site;
+        final CampTiming timing;
+        final Vec3 patrol;
         final Type leader;
         final List<Unit> pack = new ArrayList<>();
         int due;
@@ -222,19 +216,12 @@ final class MatchUnits implements AutoCloseable {
         int shrineSide = -1;
         int shrineUntil;
 
-        Camp(MatchMap.Camp site) {
+        Camp(MatchMap map, MatchMap.Camp site) {
             this.site = site;
             leader = Type.valueOf(site.kind().toUpperCase(java.util.Locale.ROOT));
-            due = leader.firstSpawn();
-        }
-
-        int respawnDelay() {
-            return SECOND * switch (leader) {
-                case DRAGON, BLUE, RED -> 300;
-                case BARON -> 360;
-                case SCUTTLE -> 150;
-                default -> 135;
-            };
+            timing = CampTiming.of(site.kind());
+            due = timing.firstSpawn() * SECOND;
+            patrol = leader == Type.SCUTTLE ? MatchJungle.patrolAxis(map, site.pos()) : Vec3.ZERO;
         }
     }
 
@@ -327,10 +314,30 @@ final class MatchUnits implements AutoCloseable {
         return tower(target) ? Math.min(range, Type.TOWER.range - SIEGE_MARGIN) : range;
     }
 
-    static double damageScale(LivingEntity target) {
-        if (!building(target)) return 1;
+    /** Buildings have collidable attack anchors but no hero health, status or execute mechanics. */
+    static final class Siege {
+        private Siege() {}
+
+        static boolean directBasic(boolean basic, String skill, String type) {
+            return basic && skill == null && switch (type) {
+                case "physical", "physical_projectile", "magic", "magic_projectile" -> true;
+                default -> false;
+            };
+        }
+
+        static double multiplier(int lastWaveNearby) {
+            return lastWaveNearby == Integer.MIN_VALUE ? .30 : 1;
+        }
+
+        static boolean canDamage(int attackingSide, int defendingSide, boolean exposed,
+                                 boolean heroStrike, boolean laneStrike) {
+            return attackingSide == 1 - defendingSide && exposed && (heroStrike || laneStrike);
+        }
+    }
+
+    static double siegeScale(LivingEntity target) {
         Unit structure = ANCHORS.get(target.getUUID());
-        return structure != null && structure.lastWaveNearby != Integer.MIN_VALUE ? 1 : .30;
+        return structure != null && structure.mob == target ? Siege.multiplier(structure.lastWaveNearby) : 0;
     }
 
     private Unit unit(LivingEntity entity) {
@@ -355,6 +362,10 @@ final class MatchUnits implements AutoCloseable {
         return u != null && u.target == target;
     }
     boolean jungle(LivingEntity target) { var u = unit(target); return u != null && u.camp != null; }
+    boolean fromCamp(LivingEntity target, MatchMap.Camp site) {
+        Unit u = unit(target);
+        return u != null && u.camp != null && u.camp.site.equals(site);
+    }
     int side(LivingEntity target) { var u = unit(target); return u == null ? -1 : u.side; }
 
     void start() {
@@ -373,7 +384,7 @@ final class MatchUnits implements AutoCloseable {
             }
             spawn(Type.NEXUS, map.nexus(side), side, -1, -1, null);
         }
-        for (var site : map.camps()) camps.add(new Camp(site));
+        for (var site : map.camps()) camps.add(new Camp(map, site));
     }
 
     private Unit spawn(Type type, Vec3 at, int side, int lane, int tier, Camp camp) {
@@ -408,7 +419,7 @@ final class MatchUnits implements AutoCloseable {
             }
         }
         mob.setPos(at);
-        int steps = type.growthSteps(room.age());
+        int steps = type.growthSteps(room.age(), camp);
         double health = type.health * (1 + steps * (type.minion() ? .075 : type.boss() ? .05 : .09));
         double damage = type.damage * (1 + steps * (type.minion() ? .045 : type.boss() ? .025 : .035));
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.round(health));
@@ -497,6 +508,13 @@ final class MatchUnits implements AutoCloseable {
         if (u == null) return true;
         if (!playing || !(source.getEntity() instanceof LivingEntity attacker)) return false;
         int team = allegiance(attacker);
+        if (u.type.structure()) {
+            // Native attacks, thorns and summoned bodies must not sidestep the hero damage gate.
+            Unit lane = unit(attacker);
+            return Siege.canDamage(team, u.side, exposed(u),
+                    attacker instanceof ServerPlayer && ArenaServer.preparedStrike(target, source),
+                    lane != null && lane.type.minion() && source == lane.source);
+        }
         return team >= 0 && team != u.side && !u.returning && exposed(u);
     }
 
@@ -573,7 +591,7 @@ final class MatchUnits implements AutoCloseable {
         if (u.type.minion()) {
             shareWave(u, killer);
         } else if (u.camp != null) {
-            if (u.camp.pack.isEmpty()) u.camp.due = room.age() + u.camp.respawnDelay();
+            if (u.camp.pack.isEmpty()) u.camp.due = room.age() + u.camp.timing.respawn() * SECOND;
             if (killer != null) neutralReward(u, killer);
         } else {
             destroy(u, killer);
@@ -837,11 +855,12 @@ final class MatchUnits implements AutoCloseable {
 
     private void runNeutral(Unit u, int now) {
         if (u.type == Type.SCUTTLE) {
-            double along = 3.6 * Math.sin(now / 65.0);
+            Vec3 axis = u.camp.patrol;
+            double along = 5.1 * Math.sin(now / 65.0);
             if (inSight(u, u.target, 5)) {
-                along = u.target.getX() < u.mob.getX() ? 4 : -4;
+                along = u.mob.position().subtract(u.target.position()).dot(axis) > 0 ? 6 : -6;
             } else u.target = null;
-            move(u, u.home.add(along, 0, along), .12, 3.6);
+            move(u, u.home.add(axis.scale(along)), .12, 3.6);
             return;
         }
         if (u.returning) {

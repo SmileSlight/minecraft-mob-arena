@@ -136,10 +136,9 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         }
         return new com.google.gson.JsonObject();
     }
-    public int maxRank(int slot) { return ArenaJson.integer(baseSkill(slot), "maxRank", 4); }
+    public int maxRank(int slot) { return SkillValues.learnedMaxRank(slot, baseSkill(slot)); }
     public int requiredLevel(int slot, int next) {
-        var skill = baseSkill(slot);
-        return ArenaJson.integer(skill, "requiredLevel", slot == 3 ? 6 : 1) + Math.max(0, next - 1) * ArenaJson.integer(skill, "levelStep", slot == 3 ? 3 : 2);
+        return SkillValues.requiredLevel(slot, next, baseSkill(slot));
     }
     HeroProfile gain(int amount) {
         if (amount <= 0 || level() >= maxLevel()) return this;
@@ -161,12 +160,8 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
             while (rank > 0 && requiredLevel(i, rank) > legalLevel) rank--;
             ranks.set(i, rank);
         }
-        int available = pointBudget(legalLevel);
-        int spent = ranks.stream().mapToInt(Integer::intValue).sum();
-        for (int i = 3; i >= 0 && spent > available; i--) {
-            int remove = Math.min(ranks.get(i), spent - available); ranks.set(i, ranks.get(i) - remove); spent -= remove;
-        }
-        return progress(new Progression(legalLevel, legalLevel >= maxLevel() ? 0 : Math.clamp(xp(), 0, Math.max(0, need(legalLevel) - 1)), ranks));
+        int legalXp = legalLevel >= maxLevel() ? 0 : Math.clamp(xp(), 0, Math.max(0, need(legalLevel) - 1));
+        return progress(new Progression(legalLevel, legalXp, ranks).fitBudget(pointBudget(legalLevel)));
     }
     HeroProfile choose(String id) {
         var restored = restoreTraining();

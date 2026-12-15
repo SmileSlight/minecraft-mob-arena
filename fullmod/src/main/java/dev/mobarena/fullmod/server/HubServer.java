@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
 /** The original character, temporary hub inventory and match belong to separate save layers. */
 final class HubServer {
     private static final Set<String> PLACES = Set.of("menu", "home", "social", "training", "shop",
-            "parkour", "battle", "outside");
+            "parkour", "battle", "runes", "outside");
     private static final Map<UUID, String> pending = new HashMap<>();
     private static final Set<UUID> watching = new HashSet<>();
     private static ServerLevel world;
@@ -194,7 +194,7 @@ final class HubServer {
                 p.displayClientMessage(Component.literal("水晶王城  ·  Shift + 右键星缘徽章打开主菜单   /hub outside 返回原练习场")
                         .withColor(0x8EE8FF), true);
             }
-            case "shop", "social", "menu" -> page(p, destination.equals("menu") ? "home" : destination, "");
+            case "shop", "social", "menu", "runes" -> page(p, destination.equals("menu") ? "home" : destination, "");
             case "training" -> {
                 if (!training.ready()) {
                     page(p, "home", training.error().isEmpty() ? "训练场正在准备 " + training.progress() + "%" : training.error());
@@ -231,6 +231,12 @@ final class HubServer {
         var room = MatchRooms.room(p);
         if (room != null && !room.preparing()) return false;
         if (action.equals("train")) { choose(p, value); return true; }
+        if (action.equals("hub_rune_save") || action.equals("hub_rune_default")) {
+            if (!p.isAlive() || MatchBot.isBot(p)) return true;
+            var edit = MatchRunes.editTemplates(p, action.substring("hub_".length()), value);
+            page(p, "runes", edit.notice());
+            return true;
+        }
         if (action.startsWith("social_")) {
             String message = HubSocial.action(p, action, value);
             if (watching.contains(p.getUUID())) page(p, "social", message);
@@ -279,6 +285,7 @@ final class HubServer {
         data.addProperty("message", message);
         data.addProperty("op", HeroKit.op(p));
         if (key.equals("social")) HubSocial.write(p, data);
+        else if (key.equals("runes")) MatchRunes.writeLobby(p, data);
         else HubEconomy.write(p, data);
         MatchRooms.send(p, data);
     }

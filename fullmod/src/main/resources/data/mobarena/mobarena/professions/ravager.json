@@ -1,17 +1,17 @@
 {
   "name": "劫掠兽",
-  "description": "势不可挡的四足攻城巨兽。奔行、双角挑飞与重蹄加速冲撞皆能积聚摧城冲势，撞墙触发强控，大招「呼朋唤友」更能召来同形巨兽对向合围碾碎敌阵。",
+  "description": "擅长沿墙发起进攻的重装先锋。利用奔行积蓄冲势，冲撞敌人使其撞墙眩晕，再与远处的同伴对向冲锋夹击后排。",
   "icon": "IRON_INGOT",
   "hidden": false,
   "skins": [
     "ravager"
   ],
   "stats": {
-    "health": 1320,
+    "health": 1040,
     "attack_damage": 74,
-    "ability_power": 35,
-    "armor": 44,
-    "magic_resist": 36,
+    "ability_power": 0,
+    "armor": 39,
+    "magic_resist": 34,
     "attack_speed": 0.55,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -28,11 +28,11 @@
     "move_speed": 0.097059
   },
   "growth": {
-    "health": 53,
+    "health": 51,
     "attack_damage": 3.4,
-    "ability_power": 0.0,
-    "armor": 2.0,
-    "magic_resist": 1.6
+    "ability_power": 0,
+    "armor": 1.85,
+    "magic_resist": 1.45
   },
   "resource": {
     "type": "none",
@@ -63,10 +63,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "cracks": {
@@ -74,8 +71,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "摧城冲势",
-      "summary": "移动与技能交锋会积攒冲势，满势后强化下一次普通攻击或冲撞并击退目标。",
-      "description": "移动时每秒获得10点冲势（停步2秒后每秒衰减10点）。叠满100点冲势时，下一次普攻或技能冲撞将消耗全部冲势，额外造成65/88/111/134（+7%自身最大生命值）点物理伤害并小幅击退目标。",
+      "summary": "奔行与冲撞积蓄冲势，满势后强化下一次普攻或冲撞，额外击退敌人。",
+      "description": "奔行时每秒积攒10点冲势，停步2秒后每秒流失10点。积满100点时，下一次普攻或冲撞消耗全部冲势，额外造成36/52/68/84（+3.5%自身最大生命值）点物理伤害并小幅击退目标。",
       "trigger": "trait",
       "slot": 0,
       "cooldown": 0,
@@ -103,6 +100,13 @@
             "amplitude": 0.0,
             "durationMs": 0
           }
+        }
+      },
+      "momentumHit": {
+        "amount": 36,
+        "perRank": 16,
+        "scaling": {
+          "ownerMaxHealth": 0.035
         }
       }
     },
@@ -136,11 +140,11 @@
         }
       },
       "name": "崩山角挑",
-      "summary": "猛甩双角挑飞前方扇形敌人，每命中一名敌方英雄均会积攒冲势。",
-      "description": "猛挑前方3.6格、80°扇形内的敌人，造成65/84/103/122/141（+50%攻击力）点物理伤害并击飞0.75秒；每命中一名敌方英雄，立即获得25点冲势。",
+      "summary": "猛挑前方扇形内的敌人并击飞。挑中英雄会积累冲势。",
+      "description": "对前方3.6格、80°扇形内的敌人造成52/69/86/103/120（+42%攻击力）点物理伤害并击飞0.55秒。每命中一名敌方英雄获得25点冲势。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 6.5,
+      "cooldown": 9,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -148,17 +152,17 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 65,
-          "perRank": 19,
-          "adRatio": 0.5,
+          "amount": 52,
+          "perRank": 17,
+          "adRatio": 0.42,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "amount": 0.68,
-          "duration": 15,
+          "amount": 0.48,
+          "duration": 11,
           "requireHit": true
         }
       ],
@@ -206,11 +210,11 @@
         }
       },
       "name": "灾厄怒咆",
-      "summary": "爆发震天咆哮，重创周围敌人并使其陷入恐惧。",
-      "description": "原地发出狂暴咆哮，对周围5格内的敌人造成78/100/122/144/166（+36%攻击力）点物理伤害并施加1.3秒恐惧。",
+      "summary": "咆哮震慑周围敌人，近处的敌人会恐惧，远处的敌人会减速。",
+      "description": "对周围5格内的敌人造成60/77/94/111/128（+30%攻击力）点物理伤害。距自身不超过2.5格的敌人陷入恐惧0.8秒，其余敌人减速25%，持续1秒。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 12,
+      "cooldown": 15,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -218,9 +222,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 78,
-          "perRank": 22,
-          "adRatio": 0.36,
+          "amount": 60,
+          "perRank": 17,
+          "adRatio": 0.3,
           "apRatio": 0
         },
         {
@@ -228,8 +232,31 @@
           "target": "enemy",
           "key": "fear",
           "amount": 0,
-          "duration": 26,
-          "requireHit": true
+          "duration": 16,
+          "requireHit": true,
+          "condition": {
+            "type": "distance_at_most",
+            "subject": "target",
+            "value": 2.5
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.25,
+          "duration": 20,
+          "requireHit": true,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "distance_at_most",
+                "subject": "target",
+                "value": 2.5
+              }
+            ]
+          }
         }
       ],
       "area": {
@@ -273,11 +300,11 @@
         }
       },
       "name": "重蹄冲撞",
-      "summary": "压低双角朝指定方向由慢至快短距冲撞，击退敌人并依速度与冲势增伤，撞墙眩晕1秒。",
-      "description": "压低铁额朝前方6.5格发起由慢转快的短距加速冲撞，对沿途敌人造成58/76/94/112/130（+42%攻击力）点物理伤害并击退；伤害随当前加速进度与「摧城冲势」额外提高至多60%（每命中一名敌人获得20点冲势）。被击退的敌人若撞击墙体，将立刻承受1秒眩晕。",
+      "summary": "向前加速冲撞，击退敌人。速度和冲势越高，撞击越重。撞墙时额外眩晕。",
+      "description": "向前加速冲撞6.5格，造成50/65/80/95/110（+35%攻击力）点物理伤害并击退敌人。冲锋进度与当前冲势使伤害最多提高60%。每命中一名敌人获得20点冲势，被撞至墙面的敌人眩晕0.65秒。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 10,
+      "cooldown": 12,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -285,9 +312,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 58,
-          "perRank": 18,
-          "adRatio": 0.42,
+          "amount": 50,
+          "perRank": 15,
+          "adRatio": 0.35,
           "apRatio": 0
         },
         {
@@ -309,12 +336,13 @@
         "width": 1.8
       },
       "movementRangeScale": 1,
-      "input": "aimed"
+      "input": "aimed",
+      "wallStunTicks": 13
     },
     "watch": {
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "presentation": {
         "feedback": {
           "hitstopMs": 110,
@@ -341,11 +369,11 @@
         }
       },
       "name": "呼朋唤友",
-      "summary": "朝狭长路径发起免控冲锋，同时在远端召唤同形劫掠兽对向奔袭至中点消散，被双兽夹击的敌人承受额外重创与破甲减速。",
-      "description": "朝前方12格、宽2.0格的狭长路径发起免控冲锋，同时在路径远端召唤一头同形劫掠兽向中点对向狂奔（将于中点汇合前消散），自身继续冲锋至终点。每头劫掠兽对沿途敌人造成68/89/110/131/152（+45%攻击力+5%自身最大生命值）点物理伤害并击飞0.5秒（自身每命中一人获得25点冲势）；同时被双兽命中的敌人额外承受65/85/105/125/145（+30%攻击力）点物理伤害、削减20点护甲并减速40%（持续2.5秒）。",
+      "summary": "免控冲锋，召来同伴从远端对向奔袭。双兽夹击能造成额外伤害、破甲和减速。",
+      "description": "沿长12格、宽2格的路径免控冲锋。同伴从终点迎面奔袭至接近中点后消失。每头巨兽造成65/100/135（+30%攻击力+1.5%自身最大生命值）点物理伤害并击飞0.3秒。自身每命中一人获得25点冲势。双兽夹击同一目标时，额外造成35/55/75（+20%攻击力）点物理伤害，削减12点护甲并减速30%，持续2秒。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 22,
+      "cooldown": 70,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -353,20 +381,20 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 68,
-          "perRank": 21,
-          "adRatio": 0.45,
+          "amount": 65,
+          "perRank": 35,
+          "adRatio": 0.3,
           "apRatio": 0,
           "scaling": {
-            "ownerMaxHealth": 0.05
+            "ownerMaxHealth": 0.015
           }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "amount": 0.5,
-          "duration": 10,
+          "amount": 0.36,
+          "duration": 6,
           "requireHit": true
         }
       ],
@@ -391,7 +419,16 @@
         "arc": 0.04
       },
       "movementRangeScale": 1,
-      "input": "aimed"
+      "input": "aimed",
+      "pincer": {
+        "amount": 35,
+        "perRank": 20,
+        "adRatio": 0.2,
+        "armorBreak": 12,
+        "slow": 0.3,
+        "duration": 40
+      },
+      "cooldownPerRank": -6
     }
   },
   "attackVisual": "iron_golem_hit",

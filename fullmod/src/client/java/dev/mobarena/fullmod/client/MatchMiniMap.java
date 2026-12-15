@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.match.CampTiming;
 import dev.mobarena.fullmod.match.MatchMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -126,12 +127,17 @@ final class MatchMiniMap {
     }
 
     private int terrainColor(Vec3 pos) {
-        if (map.wall(pos)) return 0xff10232f;
+        if (map.wall(pos)) return map.wall(pos.x, pos.z - 1) ? 0xff10232f : 0xff35515a;
         if (map.brush(pos)) return 0xff599564;
+        for (int side = 0; side < 2; side++) {
+            if (pos.distanceToSqr(map.shop(side)) < 6) return 0xfff7cb73;
+            double fountain = pos.distanceToSqr(map.fountain(side));
+            if (fountain <= 7 * 7) return fountain < 4 * 4 ? 0xffd7f5ef : side == 0 ? BLUE : RED;
+        }
         double path = map.distanceToLane(pos.x, pos.z);
         if (path <= 3.5) return 0xffb6a37b;
-        if (path <= 4.8) return 0xff756950;
-        if (Math.abs(pos.x - map.centerX() - pos.z + map.centerZ()) <= 10) return 0xff357f99;
+        if (path <= 5.25) return 0xff756950;
+        if (map.river(pos.x, pos.z)) return map.distanceToRiver(pos.x, pos.z) < 5 ? 0xff357f99 : 0xff3d6e7b;
         if (pos.distanceToSqr(map.nexus(0)) < 700) return 0xff355b7e;
         if (pos.distanceToSqr(map.nexus(1)) < 700) return 0xff87545a;
         return 0xff2a594e;
@@ -190,6 +196,12 @@ final class MatchMiniMap {
         boolean overMap = mx >= x && mx < x + size && my >= y && my < y + size;
         if (overMap) {
             int nearest = 1 + Math.max(9, size * size / 550);
+            for (int team = 0; team < 2; team++) {
+                Vec3 pos = map.fountain(team);
+                int dx = screen(x, size, pos.x, map.centerX()) - mx;
+                int dy = screen(y, size, pos.z, map.centerZ()) - my;
+                if (dx * dx + dy * dy < nearest) hover = (team == 0 ? "蓝方" : "红方") + "泉水 · 商店";
+            }
             for (var site : map.camps()) {
                 Emblem art = CAMPS.get(site.kind());
                 if (art == null) continue;
@@ -198,7 +210,7 @@ final class MatchMiniMap {
                 if (dx * dx + dy * dy >= nearest) continue;
                 nearest = dx * dx + dy * dy;
                 String region = site.side() < 0 ? "河道" : site.side() == 0 ? "蓝方野区" : "红方野区";
-                hover = region + " · " + art.name() + "  |  营地位置";
+                hover = region + " · " + art.name() + schedule(site.kind());
             }
         }
         for (var marker : points) {
@@ -208,7 +220,8 @@ final class MatchMiniMap {
             if (camp != null) {
                 g.fill(px - 1, py - 1, px + 2, py + 2, 0xff07121b);
                 g.fill(px, py, px + 1, py + 1, 0xffffffff);
-                if (overMap && Math.abs(mx - px) <= 2 && Math.abs(my - py) <= 2) hover = label(marker);
+                if (overMap && Math.abs(mx - px) <= 2 && Math.abs(my - py) <= 2)
+                    hover = label(marker) + schedule(marker.kind());
                 continue;
             }
             int radius = switch (marker.kind()) {
@@ -283,6 +296,15 @@ final class MatchMiniMap {
 
     private static int screen(int origin, int size, double value, int center) {
         return origin + Math.clamp((int)Math.round((value - center - .5 + SIZE) * (size - 1) / (2 * SIZE)), 0, size - 1);
+    }
+
+    private static String schedule(String kind) {
+        var timing = CampTiming.of(kind);
+        return "  |  首刷 " + clock(timing.firstSpawn()) + " · 清营后 " + clock(timing.respawn()) + " 重生";
+    }
+
+    private static String clock(int seconds) {
+        return (seconds < 600 ? "0" : "") + seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
     }
 
     private static String label(Marker point) {

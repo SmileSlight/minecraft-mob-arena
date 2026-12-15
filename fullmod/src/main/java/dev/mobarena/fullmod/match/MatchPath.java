@@ -20,6 +20,7 @@ import static dev.mobarena.fullmod.match.SightMask.WIDTH;
 public final class MatchPath {
     private static final int BUDGET = 960, LOOKAHEAD = 18, LOCAL = 7;
     private static final byte[] CLEARANCE = clearance();
+    private static final short[][] LANDMARKS = landmarks();
     private static final ThreadLocal<Search> WORK = ThreadLocal.withInitial(Search::new);
 
     private final int minX, minZ, floor;
@@ -116,6 +117,9 @@ public final class MatchPath {
             planAt = 0;
             point = destination;
         } else {
+            // Consume a finished partial route before deciding whether to plan again.
+            // Otherwise every join between two bounded searches has one idle tick.
+            while (remaining > 0 && distance2(from, center(route[remaining - 1])) < .28 * .28) remaining--;
             boolean changed = planned == null || distance2(planned, destination) > 2.25;
             if (now >= planAt && (remaining == 0 || now >= expires || changed)) {
                 find(from, destination);
@@ -151,7 +155,6 @@ public final class MatchPath {
     }
 
     private Vec3 follow(Vec3 from) {
-        while (remaining > 0 && distance2(from, center(route[remaining - 1])) < .28 * .28) remaining--;
         // Pull a straight segment to the most distant safe waypoint. Testing a short bounded
         // window also lets a pursuer change course quickly as a moving opponent rounds a corner.
         for (int i = Math.max(0, remaining - LOOKAHEAD); i < remaining; i++) {
@@ -212,6 +215,9 @@ public final class MatchPath {
     /** Exact swept square against grid columns, including grazing diagonal corners. */
     private boolean clear(Vec3 a, Vec3 b, double radius) {
         if (a.z > b.z) return clear(b, a, radius);
+        // A ray tangent to a wall must stay blocked as its starting point advances.
+        // The half-block steering margin often lands precisely on an integer boundary.
+        radius += 1.0e-7;
         double x = a.x - minX, z = a.z - minZ, dx = b.x - a.x, dz = b.z - a.z;
         if (z < radius || z + dz >= WIDTH - radius || Math.min(x, x + dx) < radius
                 || Math.max(x, x + dx) >= WIDTH - radius) return false;
@@ -266,12 +272,13 @@ public final class MatchPath {
         if (start < 0 || goal < 0) return;
         Search work = WORK.get();
         work.begin();
-        work.offer(start, -1, 0, heuristic(start, goal));
+        work.offer(start, -1, 0, goal);
         int best = start, closest = heuristic(start, goal);
         for (int budget = BUDGET; budget > 0 && !work.open.isEmpty(); budget--) {
             Node current = work.open.remove();
             int id = current.id;
             if (current.cost != work.cost[id]) continue;
+            work.cost[id] = -1; // Closed for this search. Spend the budget on new ground.
             if (current.h < closest) {
                 closest = current.h;
                 best = id;
@@ -286,7 +293,7 @@ public final class MatchPath {
                     if (diagonal && (!walkable(id + dx) || !walkable(id + dz * WIDTH))) continue;
                     int proximity = CLEARANCE[next] == 1 ? 12 : CLEARANCE[next] == 2 ? 3 : 0;
                     int cost = current.cost + (diagonal ? 14 : 10) + proximity;
-                    work.offer(next, id, cost, heuristic(next, goal));
+                    work.offer(next, id, cost, goal);
                 }
             }
         }
@@ -295,9 +302,47 @@ public final class MatchPath {
         for (int id = best; id != -1; id = work.parent[id]) route[remaining++] = id;
     }
 
+    /**
+     * One static distance field per camp, shared by all rooms, bots and walk orders.
+     * The two standard hero widths both need a clear 3x3 neighbourhood at a cell
+     * centre. An orthogonal flood through that footprint records which side of a
+     * ridge leads to its opening, including the long detours around recessed pits.
+     * Only immutable terrain enters the fields. A zero denotes an unreachable cell.
+     */
+    private static short[][] landmarks() {
+        var camps = new MatchMap(MatchMap.HALF, 0, MatchMap.HALF).camps();
+        short[][] fields = new short[camps.size()][CELLS];
+        int[] queue = new int[CELLS];
+        int[] steps = {-1, 1, -WIDTH, WIDTH};
+        for (int i = 0; i < camps.size(); i++) {
+            Vec3 camp = camps.get(i).pos();
+            int start = (int)camp.z * WIDTH + (int)camp.x;
+            short[] distance = fields[i];
+            distance[start] = 1;
+            queue[0] = start;
+            for (int head = 0, tail = 1; head < tail; head++) {
+                int cell = queue[head];
+                for (int step : steps) {
+                    int next = cell + step;
+                    if (CLEARANCE[next] < 2 || distance[next] != 0) continue;
+                    distance[next] = (short)(distance[cell] + 1);
+                    queue[tail++] = next;
+                }
+            }
+        }
+        return fields;
+    }
+
     private static int heuristic(int id, int goal) {
         int dx = Math.abs(id % WIDTH - goal % WIDTH), dz = Math.abs(id / WIDTH - goal / WIDTH);
-        return 10 * Math.max(dx, dz) + 4 * Math.min(dx, dz);
+        int estimate = 10 * Math.max(dx, dz) + 4 * Math.min(dx, dz);
+        // Triangle inequality gives a lower bound on orthogonal steps. A diagonal
+        // costs 14 and can cover at most two of those steps without cutting corners.
+        for (short[] distance : LANDMARKS) {
+            if (distance[id] == 0 || distance[goal] == 0) continue;
+            estimate = Math.max(estimate, Math.abs(distance[id] - distance[goal]) * 7);
+        }
+        return estimate;
     }
 
     private record Node(int id, int cost, int h) implements Comparable<Node> {
@@ -321,12 +366,12 @@ public final class MatchPath {
             }
         }
 
-        void offer(int id, int previous, int distance, int h) {
+        void offer(int id, int previous, int distance, int goal) {
             if (seen[id] == serial && cost[id] <= distance) return;
             seen[id] = serial;
             cost[id] = distance;
             parent[id] = previous;
-            open.add(new Node(id, distance, h));
+            open.add(new Node(id, distance, heuristic(id, goal)));
         }
     }
 

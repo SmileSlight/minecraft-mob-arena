@@ -2,14 +2,40 @@ package dev.mobarena.fullmod.data;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.Progression;
 import java.util.List;
 import static dev.mobarena.fullmod.data.DataJson.*;
 
 /** Base values shared by combat resolution and the player's spellbook. */
 public final class SkillValues {
-    public static final int MAX_LEARNED_RANK = 5;
+    public static final int MAX_LEARNED_RANK = Progression.MAX_RANK;
 
     private SkillValues() {}
+
+    /** Read the learned rank before haste. An unlearned preview shows the entry rank. */
+    public static double cooldownSeconds(JsonObject skill, int rank) {
+        int slot = integer(skill, "slot", 0);
+        int max = slot >= 1 && slot <= 4 ? learnedMaxRank(slot - 1, skill) : integer(skill, "maxRank", 1);
+        int steps = Math.max(0, Math.min(max, rank) - 1);
+        return Math.max(0, num(skill, "cooldown", 0) + steps * num(skill, "cooldownPerRank", 0));
+    }
+
+    public static int cooldownTicks(JsonObject skill, int rank, double haste, double ticksPerSecond) {
+        double seconds = cooldownSeconds(skill, rank) / (1 + Math.max(0, haste) / 100);
+        return (int)Math.min(Integer.MAX_VALUE, Math.ceil(seconds * ticksPerSecond));
+    }
+
+    /** Slots are zero-based here. Old packs can still declare a five-rank R at level three. */
+    public static int learnedMaxRank(int slot, JsonObject skill) {
+        int limit = Progression.maxRank(slot);
+        return Math.clamp(integer(skill, "maxRank", limit), 1, limit);
+    }
+
+    public static int requiredLevel(int slot, int nextRank, JsonObject skill) {
+        if (nextRank < 1 || nextRank > learnedMaxRank(slot, skill)) return Integer.MAX_VALUE;
+        if (slot == Progression.ULTIMATE) return Progression.requiredLevel(slot, nextRank);
+        return integer(skill, "requiredLevel", 1) + (nextRank - 1) * integer(skill, "levelStep", 2);
+    }
 
     public static double movementScale(JsonObject skill) {
         return num(skill, "movementRangeScale", 1);

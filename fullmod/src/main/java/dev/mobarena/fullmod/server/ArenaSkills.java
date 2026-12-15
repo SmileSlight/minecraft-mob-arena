@@ -122,6 +122,7 @@ public final class ArenaSkills implements AutoCloseable {
         int rank;
         final long born;
         long until;
+        long lastScan = Long.MIN_VALUE;
         final Vec3 origin, pathDirection;
         final boolean fixedFacing;
         Vec3 center, previous, direction, reflectionPoint, reflectionNormal;
@@ -225,10 +226,9 @@ public final class ArenaSkills implements AutoCloseable {
         }
         return new JsonObject();
     }
-    public int maxRank(int index) { return integer(baseSkill(index), "maxRank", 4); }
+    public int maxRank(int index) { return SkillValues.learnedMaxRank(index, baseSkill(index)); }
     public int requiredLevel(int index, int nextRank) {
-        var skill = baseSkill(index);
-        return integer(skill, "requiredLevel", index == 3 ? 6 : 1) + Math.max(0, nextRank - 1) * integer(skill, "levelStep", index == 3 ? 3 : 2);
+        return SkillValues.requiredLevel(index, nextRank, baseSkill(index));
     }
     public int cooldownTicks(int index, long now) {
         String id = activeSkill(index); if (id == null) return 0;
@@ -596,7 +596,7 @@ public final class ArenaSkills implements AutoCloseable {
         if (begin == null) return;
         JsonObject skill = obj(skills, begin.id);
         if (bool(obj(skill, "charge"), "cooldownOnCancel", false) && !OpTraining.freeCooldown(owner))
-            cooldowns.merge(begin.id, now + cooldownLength(skill), Math::max);
+            cooldowns.merge(begin.id, now + cooldownLength(begin.id, skill), Math::max);
         else if (skill.has("charge")) {
             FrameProfile profile = FrameProfile.of(skill);
             if (profile != null && controlled(profile)) penalizeWindup(begin.id,profile,now);
@@ -612,8 +612,9 @@ public final class ArenaSkills implements AutoCloseable {
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(owner, new Wire.ChargeEnd(begin.press));
     }
 
-    private long cooldownLength(JsonObject skill) {
-        return (long)Math.ceil(num(skill, "cooldown", 0) * EngineClock.targetTps() / (1 + Math.max(0, ArenaServer.stat(owner, "ability_haste")) / 100));
+    private long cooldownLength(String id, JsonObject skill) {
+        int learned = skill.has("cooldownPerRank") ? rank(id, skill) : 1;
+        return SkillValues.cooldownTicks(skill, learned, ArenaServer.stat(owner, "ability_haste"), EngineClock.targetTps());
     }
 
     void interruptAttackCharges(long now) {
@@ -1021,7 +1022,7 @@ public final class ArenaSkills implements AutoCloseable {
     }
 
     private void beginCooldown(String id, JsonObject skill, long now, boolean free, boolean recasting) {
-        long cooldown = cooldownLength(skill);
+        long cooldown = cooldownLength(id, skill);
         if (cooldown > 0 && !free && !recasting && !skill.has("charges")) cooldowns.put(id, now + cooldown);
         lifecycle.accepted(id, skill, now, free);
     }
@@ -1503,9 +1504,10 @@ public final class ArenaSkills implements AutoCloseable {
                 stop(zone, 0, now);
                 continue;
             }
-            // An immediate web already pulsed on acceptance; do not hit again in its birth tick.
+            // A zero-delay area may already have hit on acceptance before this same tick's
+            // world update. Other zones (e.g. a delayed echo) still need their first scan.
             int every = Math.max(1, EngineClock.legacyTicksToEngine(integer(zone.area, "every", 1)));
-            if ((zone.web == null || age > 0) && (age - delay) % every == 0)
+            if (zone.lastScan != now && (age - delay) % every == 0)
                 inChain(() -> { scan(zone, now); return true; });
         }
         if (heroId.equals("cave_spider")) roleC.tick(now, zones.stream().anyMatch(z -> z.web != null
@@ -1910,6 +1912,7 @@ public final class ArenaSkills implements AutoCloseable {
         return true;
     }
     private void scan(Zone z, long now) {
+        z.lastScan = now;
         if (z.fixedFacing) withFacing(z.direction,() -> { scanShape(z,now); return true; });
         else scanShape(z,now);
     }

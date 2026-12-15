@@ -1,17 +1,17 @@
 {
   "name": "恶魂",
-  "description": "漂浮下界穹顶的超远距心理博弈法师。真假难辨的泪晶火球让敢于迎面拍返的对手付出代价，遇袭时化作幽烟免疫物理兵刃，再以三连魂火洗礼远方。",
+  "description": "用泪晶火球制造引燃，再以魂弹或普攻击穿魔抗的远程法师。幽烟虚化能躲开物理爆发，也会暴露对魔法伤害的弱点。长距离炮击需要队友掩护。",
   "icon": "GHAST_TEAR",
   "hidden": false,
   "skins": [
     "ghast"
   ],
   "stats": {
-    "health": 740,
+    "health": 710,
     "attack_damage": 44.8,
-    "ability_power": 84,
+    "ability_power": 65,
     "armor": 24,
-    "magic_resist": 36,
+    "magic_resist": 30,
     "attack_speed": 0.78,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
@@ -64,10 +64,7 @@
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
-    "bonusPointLevels": [
-      17,
-      18
-    ]
+    "bonusPointLevels": []
   },
   "skills": {
     "return_to_sender": {
@@ -76,33 +73,26 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "冥泣余烬",
-      "summary": "技能命中削减目标魔抗、施加复合引燃并回复法力。",
-      "description": "技能命中敌人时撕裂其14点魔抗并施加持续2.5秒的复合引燃（冷却3秒），同时为恶魂回复10点法力；远程炮击命中还可额外返还法力。",
+      "summary": "普攻或哀嚎魂阵命中自己引燃的敌人时，削减魔抗并回复法力。",
+      "description": "普通攻击或「哀嚎魂阵」命中由自己引燃的敌人时，削减其8/10/12/14点魔抗，持续2.5秒，并恢复6点法力。冷却4秒。远距离火球命中也会返还法力。",
       "trigger": "offensive_hit",
       "input": "aimed",
-      "cooldown": 0,
+      "cooldown": 4,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "buff",
-          "target": "enemy",
           "key": "mr_break",
-          "amount": 14,
-          "duration": 60
-        },
-        {
-          "type": "buff",
           "target": "enemy",
-          "key": "ignite",
-          "amount": 22,
+          "amount": 8,
           "duration": 50,
-          "apRatio": 0.1
+          "perRank": 2
         },
         {
           "type": "resource",
           "target": "self",
-          "amount": 10
+          "amount": 6
         }
       ],
       "presentation": {
@@ -128,7 +118,13 @@
           }
         }
       },
-      "cooldownSeconds": 3
+      "hostileTrigger": true,
+      "condition": {
+        "type": "owned_buff",
+        "key": "ignite",
+        "subject": "target",
+        "value": 1
+      }
     },
     "tear": {
       "slot": 1,
@@ -162,28 +158,28 @@
         }
       },
       "name": "冥火泣弹",
-      "summary": "发射高速不可反弹的冥火炮弹，命中爆炸并点燃敌人。",
-      "description": "向目标方向发射一枚无法被反弹的高速下界冥火弹（极限距离10格），命中敌人或到达极限距离时轰然引爆，造成72/94/116/138/160（+60%法术强度）点范围魔法伤害并施加2秒复合引燃；远距离命中返还法力。",
+      "summary": "发射泪晶火球，在命中处或射程终点爆炸并引燃敌人。远距命中返还法力。",
+      "description": "发射一枚无法反弹的火球，命中或飞至10格时在半径2.3格内爆炸，造成66/89/112/135/158（+52%法术强度）点魔法伤害并引燃2.5秒。命中距离发射点至少6格的敌人返还7点法力，每发限一次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 6.5,
-      "cost": 14,
+      "cooldown": 7,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "object",
           "target": "self",
           "key": "tear",
-          "amount": 72,
-          "perRank": 22,
-          "apRatio": 0.6,
+          "amount": 66,
+          "perRank": 23,
+          "apRatio": 0.52,
           "object": {
             "range": 10,
-            "radius": 2.6,
+            "radius": 2.3,
             "windup": 0,
             "directMultiplier": 1,
             "returnMultiplier": 1,
-            "hitResource": 12,
+            "hitResource": 7,
             "hitResourceMinRange": 6,
             "deflectable": false,
             "speed": 0.95,
@@ -192,7 +188,7 @@
                 "scope": "hit",
                 "key": "ignite",
                 "strength": 20,
-                "duration": 40
+                "duration": 50
               }
             ]
           }
@@ -235,35 +231,38 @@
         }
       },
       "name": "哀嚎魂阵",
-      "summary": "向指定区域轰落幽魂烈焰，造成范围伤害、减速与致盲。",
-      "description": "向目标地面倾泻一发幽蓝哀嚎魂弹，短暂延迟后引爆幽魂烈焰，对范围内敌人造成魔法伤害、40%减速与1.2秒致盲。",
+      "summary": "轰击目标区域，减速并短暂致盲敌人。靠近爆心的敌人承受更高伤害。",
+      "description": "在15格内选取半径2.75格的区域。预警0.6秒后造成56/75/94/113/132（+44%法术强度）点魔法伤害。越靠近中心伤害越高，至多提高25%。命中使敌人减速30%，持续1.25秒，并致盲0.75秒。",
       "trigger": "cast",
       "input": "ground",
-      "cooldown": 9,
-      "cost": 12,
+      "cooldown": 11,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 68,
+          "amount": 56,
           "perRank": 19,
-          "apRatio": 0.55
+          "apRatio": 0.44,
+          "centerDamageBonus": 0.25
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.4,
-          "duration": 32
+          "amount": 0.3,
+          "duration": 25,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "blind",
           "amount": 0,
-          "duration": 24
+          "duration": 15,
+          "requireHit": true
         }
       ],
       "sounds": {
@@ -273,10 +272,10 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "range": 18,
-        "radius": 3.0,
-        "delay": 9,
-        "duration": 10,
+        "range": 15,
+        "radius": 2.75,
+        "delay": 12,
+        "duration": 13,
         "every": 1,
         "hit": "once",
         "outline": "#78E6FF"
@@ -314,12 +313,12 @@
         }
       },
       "name": "幽烟虚化",
-      "summary": "化为半透明幽烟加速飘行，免疫一切物理伤害，但承受更多魔法伤害。",
-      "description": "进入持续2.2秒的虚无状态：获得15%加速并免疫全部物理伤害，但期间无法普通攻击，且承受的魔法伤害提高35%。",
+      "summary": "短暂免疫物理伤害并加速，代价是无法普攻且更怕魔法。",
+      "description": "化为幽烟1.6秒，免疫物理伤害并加速12/15/18/21/24%。期间无法普攻，承受的魔法伤害提高35%。",
       "trigger": "cast",
       "input": "instant_buff",
-      "cooldown": 12,
-      "cost": 15,
+      "cooldown": 15,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
@@ -327,14 +326,15 @@
           "target": "self",
           "key": "ghast_ethereal_v8",
           "amount": 0.35,
-          "duration": 44
+          "duration": 32
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.15,
-          "duration": 44
+          "amount": 0.12,
+          "duration": 32,
+          "perRank": 0.03
         }
       ],
       "sounds": {
@@ -344,9 +344,9 @@
     },
     "salvo": {
       "slot": 4,
-      "maxRank": 5,
-      "requiredLevel": 3,
-      "levelStep": 3,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
       "presentation": {
         "feedback": {
           "hitstopMs": 14,
@@ -374,31 +374,39 @@
         }
       },
       "name": "三声长恸",
-      "summary": "支付生命震退并恐惧近身敌人，随后引导轰出三轮超远距魂火。",
-      "description": "消耗60点生命发出一声悲鸣，立即震开周围4格内的敌人并施加0.8秒恐惧。随后引导3秒，朝瞄准方向连续轰出3轮射程24格的魂火，每轮在半径2.2格内造成54/71/88/105/122（+42%法术强度）点魔法伤害并施加2秒复合引燃。",
+      "summary": "消耗生命震退并恐惧近敌，引导期间连续发射三枚超远程魂火。",
+      "description": "支付60点生命，推开周围3格内的敌人并使其恐惧0.6秒。随即原地引导3秒，每秒发射一枚射程24格的魂火。每枚在半径2.2格内造成78/115/152（+30%法术强度）点魔法伤害并引燃1.5秒。每枚命中距发射点至少10格的敌人时返还4点法力，限一次。移动、受伤或受控会中断引导。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 21,
-      "cost": 28,
+      "cooldown": 70,
+      "cost": 34,
       "interval": 20,
       "effects": [
         {
           "type": "object",
           "target": "self",
           "key": "salvo",
-          "amount": 54,
-          "perRank": 17,
-          "apRatio": 0.42,
+          "amount": 78,
+          "perRank": 37,
+          "apRatio": 0.3,
           "object": {
             "range": 24,
             "radius": 2.2,
             "windup": 0,
             "directMultiplier": 1,
             "returnMultiplier": 1,
-            "hitResource": 12,
+            "hitResource": 4,
             "hitResourceMinRange": 10,
             "deflectable": false,
-            "speed": 0.92
+            "speed": 0.92,
+            "statuses": [
+              {
+                "scope": "hit",
+                "key": "ignite",
+                "strength": 20,
+                "duration": 30
+              }
+            ]
           }
         },
         {
@@ -406,13 +414,13 @@
           "target": "enemy",
           "key": "fear",
           "amount": 0,
-          "duration": 16,
+          "duration": 12,
           "firstPulse": true
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.8,
+          "amount": 0.6,
           "firstPulse": true,
           "radial": true
         }
@@ -427,7 +435,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 4,
+        "radius": 3,
         "delay": 20,
         "duration": 61,
         "every": 20,
@@ -437,7 +445,8 @@
       "sounds": {
         "windup": "",
         "release": ""
-      }
+      },
+      "cooldownPerRank": -8
     }
   },
   "attackVisual": "",
