@@ -1,0 +1,106 @@
+package dev.mobarena.fullmod.server;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.engine.EngineClock;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
+
+import static dev.mobarena.fullmod.server.ArenaJson.*;
+
+/** Round-local Tab data. Each seat has only one opposing team, hence one last known loadout. */
+final class MatchScorebook {
+    private final Map<UUID, History> entries = new HashMap<>();
+    private int sampledAt = -1;
+
+    // Draft rows already carry public names, picks, lanes and K/D/A. Only append score information.
+    void write(MatchRoom room, MatchDraft draft, int side, JsonObject view) {
+        int now = room.age();
+        if (sampledAt != now) {
+            sampledAt = now;
+            for (var seat : draft.seats.values()) {
+                var actor = seat.offlineSince < 0 ? MatchRooms.actor(room.level().getServer(), seat.id) : null;
+                var record = entries.computeIfAbsent(seat.id, ignored -> new History());
+                boolean online = actor != null && MatchParticipant.saved(actor);
+                boolean seen = online && room.vision().sees(1 - seat.side, actor);
+                record.update(now / 20, seen, online ? sample(room, actor) : null);
+            }
+        }
+        for (var element : arr(view, "players")) {
+            var row = element.getAsJsonObject();
+            var seat = draft.seats.get(UUID.fromString(row.get("id").getAsString()));
+            if (seat == null) continue;
+            var history = entries.get(seat.id);
+            if (history == null) continue;
+            var data = history.read(seat.side == side);
+            if (data != null) row.add("score", data);
+            row.addProperty("keystone", room.runes().keystone(seat.id));
+            row.addProperty("runePath", room.runes().path(seat.id));
+            row.addProperty("runeKey", room.runes().key(seat.id));
+            if (seat.offlineSince >= 0) row.addProperty("offline", true);
+            if (seat.reviveAt > now) row.addProperty("respawn", (seat.reviveAt - now + 19) / 20);
+        }
+    }
+
+    static final class History {
+        private JsonObject current, ownLast, enemyLast;
+        private boolean exposed;
+
+        void update(int seconds, boolean seen, JsonObject live) {
+            current = live;
+            exposed = seen && live != null;
+            if (live == null) return;
+            // Freeze only durable facts. No cooldowns, health, gold, ward counts or lingering buffs in fog.
+            var known = new JsonObject();
+            known.addProperty("seen", seconds);
+            known.add("level", live.get("level"));
+            known.add("equipment", live.get("equipment"));
+            ownLast = known;
+            if (seen) enemyLast = known;
+        }
+
+        JsonObject read(boolean allied) {
+            if (allied) return current != null ? current : ownLast;
+            return exposed ? current : enemyLast;
+        }
+    }
+
+    private static JsonObject sample(MatchRoom room, ServerPlayer actor) {
+        var account = new JsonObject();
+        room.economy().write(actor, account);
+        var data = new JsonObject();
+        data.addProperty("level", ArenaServer.level(actor));
+        data.add("equipment", arr(account, "equipment"));
+        var effects = new JsonArray();
+        for (var blessing : arr(account, "buffs")) addBlessing(effects, blessing.getAsJsonObject());
+        var rune = room.runes().buff(actor.getUUID(), room.age());
+        if (rune != null) addBlessing(effects, rune);
+        // The HUD includes catalog effects and shields in addition to monster buffs.
+        for (var entry : ArenaStatuses.reading(actor, false)) {
+            var raw = entry.getAsJsonObject();
+            int ticks = integer(raw, "remaining", 0);
+            if (ticks == 0) continue;
+            var status = new JsonObject();
+            if (raw.has("shieldType")) {
+                status.addProperty("id", "shield");
+                status.addProperty("name", str(raw, "name", "护盾"));
+            } else status.addProperty("id", str(raw, "id", "mark"));
+            if (integer(raw, "stacks", 1) > 1) status.add("stacks", raw.get("stacks"));
+            status.addProperty("seconds", ticks < 0 ? -1 : (int) Math.ceil(EngineClock.ticksToSeconds(ticks)));
+            effects.add(status);
+            if (effects.size() >= 16) break;
+        }
+        if (!effects.isEmpty()) data.add("effects", effects);
+        return data;
+    }
+
+    private static void addBlessing(JsonArray out, JsonObject raw) {
+        var effect = new JsonObject();
+        effect.addProperty("id", str(raw, "id", "mark"));
+        effect.addProperty("name", str(raw, "name", "增益"));
+        effect.addProperty("seconds", integer(raw, "seconds", -1));
+        out.add(effect);
+    }
+}

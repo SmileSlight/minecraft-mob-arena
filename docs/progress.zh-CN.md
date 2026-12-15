@@ -1,12 +1,22 @@
 # 当前开发进度与跨电脑接续
 
+## 0.11.0-alpha.4 · 2026-12-16 · 符文、战绩与战场视野
+
+从 `5ac2b10` 接续。选人后进入符文页，支持 4 套模板和星标默认。泉水商店有 60 件装备及探隐守卫，首页按英雄、分路、预算和已有装备推荐。Tab 显示双方等级、击杀、阵亡、助攻、基石、装备和可见状态。视野外保留地形与固定建筑，敌方等级和装备沿用上次可见记录。拖动小地图可连续平移，远景点击地面可步行前往。修复贴墙镜头拉近和王城创造飞行。
+
+重做 4 种小兵和 12 种野怪的近远景表现。小兵减速并修正脱战回线，缩短塔和 10 位远程英雄的普攻距离。调整巨蛙、蓝增益及其墙体，旧图先预检后迁移。
+
+Java 21 双端构建、目录校验、36 项单元测试、重映射和打包通过。隔离双端验证了符文跨重启、推荐购买、Tab、墙边镜距、远景移动、旧图升级和创造飞行。未逐一实测全部装备或符文组合，未做真人多人压测。本版沿用本机既有世界，未更新仓库的练习场快照。
+
+[操作与实测](acceptance/v11/README.zh-CN.md) · [数值](acceptance/v11/balance.zh-CN.md) · [交接](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.11.0-alpha.4.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.4.mrpack)
+
 ## 0.11.0-alpha.3 · 2026-12-15 · 查看战场与退出对局
 
 从 `bdcec53` 接续。存活或阵亡均可点击小地图，远景随己方视野显示，缺少视野时遮黑。标出 16 个野怪营地。单人可随时退局，多人按队投降，同队四名真人离线判平。对局顶部显示人机难度，降低防御塔射程，重新调整电脑的后撤、反击和回城。
 
 Java 21 双端编译、目录校验、13 项单元测试与重映射通过。隔离双端验证困难、普通人机房退出，检查视野、角色位置和单位清理。多人表决与掉线规则通过单元测试，尚未完成真人联机验收。移除 109 个旧发行文件，历史版本通过旧提交访问。
 
-[操作与实测](acceptance/v11/README.zh-CN.md) · [数值](acceptance/v11/balance.zh-CN.md) · [交接](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.11.0-alpha.3.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.3.mrpack)
+[操作与实测](acceptance/v11/README.zh-CN.md) · [数值](acceptance/v11/balance.zh-CN.md) · [交接](agent-handoff.zh-CN.md) · [JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/5ac2b105f9d719225f949e4eb5f4e041cb3ea5a6/fullmod/dist/mobarena-0.11.0-alpha.3.jar) · [MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/5ac2b105f9d719225f949e4eb5f4e041cb3ea5a6/fullmod/dist/MobArena-Fabric-0.11.0-alpha.3.mrpack)
 
 ## 0.11.0-alpha.2 · 2026-12-15 · 水晶王城与人机对战
 

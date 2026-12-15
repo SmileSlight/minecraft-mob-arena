@@ -47,6 +47,7 @@ final class MatchUnits implements AutoCloseable {
     private static final int WAVE_PERIOD = 30 * SECOND;
     private static final int GROWTH_PERIOD = 90 * SECOND;
     private static final double GUARD_RADIUS = 7.5;
+    private static final double MINION_SPEED = 3.15;
     private static final double SIEGE_MARGIN = .5;
     private static final double CAMP_LEASH = 15.5;
     private static final int INHIBITOR_REBUILD = 300 * SECOND;
@@ -64,7 +65,7 @@ final class MatchUnits implements AutoCloseable {
         BACK("射手兵", EntityType.SKELETON, .61, 135, 12, 6.2, 30, 14, 30),
         CANNON("破阵炮兵", EntityType.PILLAGER, .88, 450, 24, 6.75, 28, 60, 90),
         SUPER("攻城卫士", EntityType.HUSK, 1.13, 950, 52, 1.8, 24, 90, 100),
-        TOWER("防御塔", EntityType.HUSK, 1.69, 3350, 108, 10.5, 24, 140, 100),
+        TOWER("防御塔", EntityType.HUSK, 1.69, 3350, 108, 8.5, 24, 140, 100),
         INHIBITOR("兵营水晶", EntityType.HUSK, 1.37, 2650, 0, 0, 0, 50, 100),
         NEXUS("基地核心", EntityType.HUSK, 1.7, 4400, 0, 0, 0, 0, 0),
         BLUE("潮汐守卫", EntityType.IRON_GOLEM, 1.13, 950, 39, 1.8, 35, 105, 215),
@@ -130,6 +131,46 @@ final class MatchUnits implements AutoCloseable {
         }
     }
 
+    /** A wave keeps its formation across bends. Pursuit may take a unit past a waypoint without
+     * ever touching it. Re-project from the new position and steer ahead, never back to the pull. */
+    static final class LaneMarch {
+        private final List<Vec3> route;
+        private final double lateral;
+        private int next = 2;
+        private Vec3 forward;
+
+        LaneMarch(List<Vec3> route, double lateral) {
+            this.route = route;
+            this.lateral = lateral;
+            forward = route.get(next).subtract(route.get(next - 1)).normalize();
+        }
+
+        private double ahead(Vec3 from, Vec3 goal) {
+            return (goal.x - from.x) * forward.x + (goal.z - from.z) * forward.z;
+        }
+
+        void observe(Vec3 position) {
+            while (next < route.size() - 1 && ahead(position, route.get(next)) <= 1.25) {
+                next++;
+                forward = route.get(next).subtract(route.get(next - 1)).normalize();
+            }
+        }
+
+        Vec3 goal(Vec3 position) {
+            Vec3 end = route.get(next);
+            double remaining = ahead(position, end);
+            if (remaining <= 0) return position;
+            // A short rolling lead rejoins the original file even on a long straight.
+            double back = Math.max(0, remaining - 3.5);
+            return end.add(-forward.z * lateral - forward.x * back, 0, forward.x * lateral - forward.z * back);
+        }
+
+        boolean canPursue(Vec3 from, Vec3 target, double reach) {
+            // An opponent crossing behind the line may still be struck from here.
+            return ahead(from, target) >= 0 || horizontal(from, target) <= reach * reach;
+        }
+    }
+
     private static final class Unit {
         final Type type;
         final Mob mob;
@@ -140,7 +181,7 @@ final class MatchUnits implements AutoCloseable {
         final Camp camp;
         final float damage;
         final DamageSource source;
-        int waypoint = 2;
+        LaneMarch march;
         int nextAttack;
         int nextScan;
         int tauntUntil;
@@ -150,7 +191,6 @@ final class MatchUnits implements AutoCloseable {
         int rejoinUntil;
         int lastAttack;
         boolean returning;
-        double lateral;
         Vec3 chaseOrigin;
         LivingEntity target;
         Windup windup;
@@ -375,7 +415,9 @@ final class MatchUnits implements AutoCloseable {
         mob.setHealth(mob.getMaxHealth());
         if (mob.getAttribute(Attributes.ATTACK_DAMAGE) != null) mob.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(0);
         String label = type == Type.TOWER && lane < 0 ? "核心守卫塔" : type.name;
-        mob.setCustomName(Component.literal(label).withStyle(side == 0 ? ChatFormatting.AQUA
+        var name = type.structure() ? Component.literal(label)
+                : Component.translatableWithFallback("mobarena.object.unit." + type.name() + "." + side, label);
+        mob.setCustomName(name.withStyle(side == 0 ? ChatFormatting.AQUA
                 : side == 1 ? ChatFormatting.RED : ChatFormatting.GOLD));
         if (type.structure()) MatchUnitArt.anchor(mob);
         mob.setCustomNameVisible(type.structure() || type.boss());
@@ -429,7 +471,7 @@ final class MatchUnits implements AutoCloseable {
                     Type type = i < 3 ? Type.FRONT : i < 6 ? Type.BACK : superWave ? Type.SUPER : Type.CANNON;
                     double offset = i < 6 ? (i % 3 - 1) * 1.22 : count == 8 ? (i == 6 ? -.8 : .8) : 0;
                     Vec3 start = route.get(1).add(forward.scale(4.4 - i / 3 * 1.5)).add(across.scale(offset));
-                    spawn(type, start, side, lane, -1, null).lateral = offset;
+                    spawn(type, start, side, lane, -1, null).march = new LaneMarch(route, offset);
                 }
             }
         }
@@ -720,30 +762,24 @@ final class MatchUnits implements AutoCloseable {
 
     private void runLane(Unit u, int now) {
         boolean tower = u.type == Type.TOWER;
+        if (!tower) u.march.observe(u.mob.position());
         // Revalidate player orders every room tick, not merely at the next broad-phase scan.
         // Team sight accounts for brush, allied wards, camouflage and true invisibility.
         if (u.target instanceof ServerPlayer || u.target != null && ArenaSummons.owner(u.target) != null) {
             double contact = reach(u, u.target);
             boolean lost = !inSight(u, u.target, tower ? contact : Math.max(GUARD_RADIUS, contact));
-            if (lost || !tower && u.chaseOrigin != null
+            if (lost || !tower && !u.march.canPursue(u.mob.position(), u.target.position(), contact)
+                    || !tower && u.chaseOrigin != null
                     && horizontal(u.chaseOrigin, u.mob.position()) > GUARD_RADIUS * GUARD_RADIUS) {
                 endWindup(u);
                 u.target = null;
                 u.shots = u.tauntUntil = 0;
                 u.nextScan = tower ? now : now + 6;
-                if (!tower) u.rejoinUntil = now + 3 * SECOND;
+                if (!tower) u.rejoinUntil = now + SECOND;
             }
         }
         // Never allow a periodic scan to substitute a different victim during a committed swing.
         if (u.windup != null && tickWindup(u, now)) return;
-        if (u.rejoinUntil > 0) {
-            if (now < u.rejoinUntil && u.chaseOrigin != null && horizontal(u.mob.position(), u.chaseOrigin) > .75 * .75) {
-                move(u, u.chaseOrigin, .2, 4.35);
-                return;
-            }
-            u.chaseOrigin = null;
-            u.rejoinUntil = 0;
-        }
         double acquisition = tower ? towerReachFromCenter() + CombatRadii.MAX_RADIUS : 10.5;
         if (now >= u.nextScan || u.target != null && !u.target.isAlive()) {
             u.nextScan = now + 5 + Math.floorMod(u.mob.getId(), 3);
@@ -759,7 +795,7 @@ final class MatchUnits implements AutoCloseable {
             u.target = null;
         if (!tower) {
             if (u.target instanceof ServerPlayer || u.target != null && ArenaSummons.owner(u.target) != null) {
-                if (u.chaseOrigin == null) u.chaseOrigin = laneFoot(u);
+                if (u.chaseOrigin == null) u.chaseOrigin = u.mob.position();
             } else u.chaseOrigin = null;
         }
         if (u.target == null) {
@@ -767,16 +803,6 @@ final class MatchUnits implements AutoCloseable {
             return;
         }
         engage(u, now);
-    }
-
-    /** Closest station on the current route segment, retaining the minion's file in the wave. */
-    private Vec3 laneFoot(Unit u) {
-        List<Vec3> route = room.map().lane(u.side, u.lane);
-        Vec3 from = route.get(u.waypoint - 1);
-        Vec3 segment = route.get(u.waypoint).subtract(from);
-        Vec3 forward = segment.normalize();
-        double along = Math.clamp(u.mob.position().subtract(from).dot(forward), 0, segment.length());
-        return from.add(forward.scale(along)).add(-forward.z * u.lateral, 0, forward.x * u.lateral);
     }
 
     private LivingEntity findTarget(Unit u, double radius) {
@@ -790,6 +816,10 @@ final class MatchUnits implements AutoCloseable {
             // Unprovoked minions stay on the lane. Only nearby champions draw them off an empty wave.
             double d = horizontal(candidate.position(), u.mob.position());
             boolean champion = candidate instanceof ServerPlayer;
+            if (u.type.minion() && !structure) {
+                if (room.age() < u.rejoinUntil && (champion || ArenaSummons.owner(candidate) != null)) continue;
+                if (!u.march.canPursue(u.mob.position(), candidate.position(), reach(u, candidate))) continue;
+            }
             double limit = u.type == Type.TOWER ? reach(u, candidate)
                     : champion ? Math.max(5.5, reach(u, candidate)) : radius;
             double score = d + (champion ? 400 : structure ? 500 : 0);
@@ -802,12 +832,7 @@ final class MatchUnits implements AutoCloseable {
     }
 
     private void advance(Unit u) {
-        List<Vec3> route = room.map().lane(u.side, u.lane);
-        Vec3 next = route.get(u.waypoint);
-        if (horizontal(u.mob.position(), next) <= 2.4 * 2.4 && u.waypoint < route.size() - 1) next = route.get(++u.waypoint);
-        Vec3 forward = next.subtract(route.get(u.waypoint - 1)).normalize();
-        Vec3 goal = next.add(-forward.z * u.lateral, 0, forward.x * u.lateral);
-        move(u, goal, .2, 4.35);
+        move(u, u.march.goal(u.mob.position()), .2, MINION_SPEED);
     }
 
     private void runNeutral(Unit u, int now) {
@@ -857,7 +882,12 @@ final class MatchUnits implements AutoCloseable {
         LivingEntity target = u.target;
         double reach = reach(u, target);
         if (horizontal(u.mob.position(), target.position()) > reach * reach) {
-            if (u.type != Type.TOWER) move(u, target.position(), reach * .9, u.camp == null ? 4.35 : 3.35);
+            if (u.type.minion() && !building(target)
+                    && !u.march.canPursue(u.mob.position(), target.position(), reach)) {
+                u.target = null;
+                u.nextScan = now + 1;
+                advance(u);
+            } else if (u.type != Type.TOWER) move(u, target.position(), reach * .9, u.camp == null ? MINION_SPEED : 3.35);
             return;
         }
         if (now < u.nextAttack || !inSight(u, target, reach) || !ArenaStatuses.canAttack(u.mob)) return;
@@ -867,6 +897,7 @@ final class MatchUnits implements AutoCloseable {
         u.nextAttack = now + (int)Math.ceil(u.type.period / speed);
         if (u.type.minion()) {
             u.windup = new Windup(u, now);
+            u.lastAttack = 0;
             u.mob.setAggressive(true);
             if (u.type.archer()) {
                 if (u.mob instanceof CrossbowAttackMob crossbow) crossbow.setChargingCrossbow(true);
@@ -909,6 +940,7 @@ final class MatchUnits implements AutoCloseable {
     }
 
     private void release(Unit u, LivingEntity target, int now) {
+        if (!u.type.structure()) u.lastAttack = now;
         double power = u.damage;
         Unit victim = unit(target);
         if (u.type.minion() && victim != null) {
@@ -1018,18 +1050,39 @@ final class MatchUnits implements AutoCloseable {
         if (!playing || viewerSide < 0) return;
         JsonObject state = new JsonObject();
         var points = new JsonArray();
+        var landmarks = new JsonArray();
         state.addProperty("wave", wave);
         state.addProperty("nextWave", countDown(nextWave));
         for (Camp camp : camps) {
             if (camp.leader.boss()) state.addProperty(camp.site.kind(), camp.pack.isEmpty() ? countDown(camp.due) : 0);
         }
         for (Unit u : actors.values()) {
-            if (u.mob.isRemoved() || !u.mob.isAlive() || u.side != viewerSide && !room.vision().sees(viewerSide, u.mob)) continue;
+            if (u.mob.isRemoved() || !u.mob.isAlive()) continue;
+            if (u.side != viewerSide && !room.vision().sees(viewerSide, u.mob)) {
+                // Buildings are public map landmarks. Never expose a hidden entity, HP or aggro.
+                if (u.type.structure()) {
+                    var marker = new JsonObject();
+                    marker.addProperty("k", u.type.name().toLowerCase(java.util.Locale.ROOT));
+                    marker.addProperty("side", u.side);
+                    marker.addProperty("x", u.home.x);
+                    marker.addProperty("z", u.home.z);
+                    landmarks.add(marker);
+                }
+                continue;
+            }
             String kind = u.camp != null ? u.camp.site.kind() : u.type.minion() ? "minion" : u.type.name().toLowerCase(java.util.Locale.ROOT);
             JsonObject point = point(u.mob, u.side, kind);
             point.addProperty("range", reach(u, viewer));
             if (u.type == Type.TOWER) point.addProperty("siegeLimit", towerReach(viewer) - SIEGE_MARGIN);
-            if (u.type.minion() || u.camp != null) point.addProperty("m", u.type.name());
+            if (u.type.minion() || u.camp != null) {
+                point.addProperty("m", u.type.name());
+                // Contact is phase .5. An interrupted windup never starts recovery.
+                int duration = u.type.minion() ? u.type.windup() : 10;
+                if (u.windup != null)
+                    point.addProperty("swing", .5f - .5f * (u.windup.release - room.age()) / duration);
+                else if (u.lastAttack > 0 && room.age() - u.lastAttack < duration)
+                    point.addProperty("swing", .5f + .5f * (room.age() - u.lastAttack) / duration);
+            }
             point.addProperty("aggro", u.target == viewer);
             points.add(point);
         }
@@ -1046,6 +1099,7 @@ final class MatchUnits implements AutoCloseable {
             points.add(point);
         }
         state.add("points", points);
+        state.add("landmarks", landmarks);
         root.add("units", state);
     }
 

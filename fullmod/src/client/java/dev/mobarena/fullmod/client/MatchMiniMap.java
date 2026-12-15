@@ -78,7 +78,23 @@ final class MatchMiniMap {
                 ? new Vec3(ClientRoster.number(state, "deathX", cx), map.groundY(), ClientRoster.number(state, "deathZ", cz))
                 : null;
         String self = ClientRoster.string(state, "self", "");
-        var data = ClientRoster.object(state, "units").getAsJsonArray("points");
+        var units = ClientRoster.object(state, "units");
+        var landmarks = units.getAsJsonArray("landmarks");
+        if (landmarks != null) for (var entry : landmarks) {
+            if (!entry.isJsonObject()) continue;
+            var point = entry.getAsJsonObject();
+            String kind = ClientRoster.string(point, "k", "");
+            String label = switch (kind) {
+                case "nexus" -> "基地核心";
+                case "inhibitor" -> "兵营水晶";
+                case "tower" -> "防御塔";
+                default -> "";
+            };
+            double x = ClientRoster.number(point, "x", Double.NaN), z = ClientRoster.number(point, "z", Double.NaN);
+            if (label.isEmpty() || !Double.isFinite(x) || !Double.isFinite(z)) continue;
+            points.add(new Marker(kind, label + " · 暂无视野", x, z, 0xff748ca4, Double.NaN, ""));
+        }
+        var data = units.getAsJsonArray("points");
         if (data == null) return;
         for (var entry : data) {
             if (!entry.isJsonObject()) continue;
@@ -136,7 +152,8 @@ final class MatchMiniMap {
                 for (int dy = 0; dy < 2; dy++) {
                     for (int dx = 0; dx < 2; dx++) {
                         int base = terrain[(row + dy) * SIZE + col + dx];
-                        int color = seen ? base : 0xff000000 | ((base & 0xfefefe) >>> 1);
+                        // A cool veil distinguishes fog while retaining lane and jungle contrast.
+                        int color = seen ? base : net.minecraft.util.ARGB.srgbLerp(.30f, base, 0xff1c3653);
                         pixels.setPixel(col + dx, row + dy, color);
                     }
                 }
@@ -235,6 +252,16 @@ final class MatchMiniMap {
             int px = screen(x, size, me.getX(), map.centerX()), py = screen(y, size, me.getZ(), map.centerZ());
             hero(g, px, py, SELF);
             g.fill(px - 1, py - 1, px + 2, py + 2, 0xffffffff);
+        }
+        Vec3 destination = MatchWalk.destination();
+        if (destination != null && map.inside(destination) && !MobaCamera.observing()) {
+            int px = screen(x, size, destination.x, map.centerX());
+            int py = screen(y, size, destination.z, map.centerZ());
+            int radius = 3 + (int)((System.nanoTime() / 240_000_000L) % 2);
+            g.fill(px - 2, py - 2, px + 3, py + 3, 0xff10282b);
+            g.fill(px - 1, py - 1, px + 2, py + 2, 0xffb5ffb0);
+            g.renderOutline(px - radius, py - radius, radius * 2 + 1, radius * 2 + 1, 0xe09cffa4);
+            if (Math.abs(mx - px) <= 3 && Math.abs(my - py) <= 3) hover = "移动目标 · 按 WASD、攻击或施法中断";
         }
         var center = MobaCamera.mapCenter();
         if (center != null && map.inside(center)) {

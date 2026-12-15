@@ -1,21 +1,23 @@
 # MobArena 跨 Agent 交接
 
-更新于 2026-12-15。当前工作区为 `main` 的双端 Fabric 模组。先读[裂晶峡谷对局说明与验证范围](acceptance/v11/README.zh-CN.md)、[英雄数值与分路](acceptance/v11/balance.zh-CN.md)。早期 60 Hz 和骨骼方案保留在[设计文档](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
+更新于 2026-12-16。当前工作区为 `main` 的双端 Fabric 模组。先读[裂晶峡谷对局说明与验证范围](acceptance/v11/README.zh-CN.md)、[英雄数值与分路](acceptance/v11/balance.zh-CN.md)。早期 60 Hz 和骨骼方案保留在[设计文档](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
 
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
 | 源码仓库与开发分支 | [SmileSlight/minecraft-mob-arena · main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
-| 试玩版本 | `0.11.0-alpha.3`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
-| 最近功能进展 | 单人局随时退出，多人投降与同队四人掉线判平。小地图标注 16 个营地，点击远端查看共享视野，空格归位。防御塔基础射程 10.5 格，三档人机分开处理撤退和反击。 |
+| 试玩版本 | `0.11.0-alpha.4`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
+| 最近功能进展 | 选人后配置符文，Tab 显示战绩，商店首页推荐出装。小地图支持拖拽和远景走位，迷雾下保留地形。更新小兵与野怪、蓝区地形、创造飞行和镜头遮挡。塔基础射程 8.5 格，10 位远程英雄普攻 7～9.5 格。 |
 | 实际内容量 | 33 英雄、195 条技能记录、92 个状态。独立静音双端跑通玩家加九人机，真人组队、完整推基地和逐英雄手感仍待验收。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
-| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.11.0-alpha.3.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.3.mrpack) |
+| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.11.0-alpha.4.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.4.mrpack) |
 
 ## 5v5 接续入口
 
-登录后使用 2 号栏罗盘或 `/moba`。OP 建房勾选电脑补位，可选简单、普通、困难。真人优先选路选人。按 P 购物，H 回城，Z 和 X 插眼。死亡后 1–4 跟随同队，空格回到死亡地点。默认俯视角为正北，背包可切换本局镜头。
+登录后使用 2 号栏罗盘或 `/moba`。OP 建房勾选电脑补位，可选简单、普通、困难。真人优先选路和选人，随后有 30 秒选符文。按 P 购物，H 回城，Z 和 X 插眼，按住 Tab 看双方战绩。左键拖动小地图，在远景中点击地面即可走过去。死亡后 1–4 跟随同队，空格回到自己或死亡地点。默认俯视角为正北，背包可切换本局镜头。
 
 - `MatchRoom` 开局固定单人模式与两队真人名单。`MatchBallot` 处理投票与掉线，`MatchBotRecovery` 管理撤退与回线。两者都有回归测试。单人可用 `/moba leave`，多人用 `/moba surrender`。
-- `MatchMiniMap` 从 `MatchMap.camps()` 读取营地，`MatchObservation` 负责镜头定位。未加载区块由 `MatchDistantTerrain` 和 `MatchDistantUnits` 补画，动态单位遵守 `MatchVision` 和 `MatchFog`。远景光照、植被和普通单位细节有简化。真人投票及断线判平尚待多人联机验收。
+- `MatchMiniMap`、`MatchHud` 和 `MatchObservation` 负责小地图和远景。远景点地经 `MatchWalk`、`MatchPath` 转成移动输入。远端地形和静态建筑可以公开，动态单位只取队伍可见数据。`MatchUnitRig`、`MatchLaneArt`、`MatchCampArt` 共用近远景单位模型。蓝区旧图迁移由 `MatchTerrain` 与 `BasinPalette` 预检，勿直接覆盖有人工改动的槽位。
+- `RuneBook` 管组合和推荐，`RuneTemplates` 持久保存模板。调整符文次序时需迁移旧编码。`MatchRunes` 和 `RuneEffects` 管本局锁定和触发，`RunePanel` 管交互。装备走 `MatchBuilds`、`MatchItems`、`MatchEconomy` 和 `MatchEquipmentEffects`。图集生成入口在 `fullmod/art/BuildRuneAtlas.java` 和 `BuildShopArt.java`。
+- `MatchScorebook` 按队伍视野提供 `MatchScoreboard` 数据。敌人离开视野后只保留曾见等级与装备，个人标记不进公共面板。修改共享状态时核对 `ArenaStatuses.reading` 的私有过滤。
 - 大厅从 `server/HubServer` 进入，`HubProfile` 持久保存原练习角色，`HubTraining` 与 `MatchParticipant` 分别保存临时训练和比赛的返回状态。`/hub outside` 取回原档。`HubEconomy` 与 `MatchEconomy` 分别负责局外收藏和单场装备。
 - `MatchBot` 使用独立的 Fabric FakePlayer。`MatchBotTactics`、`MatchBotCombat`、`MatchBotPath` 和 `MatchBotLoadout` 分别控制决策、战斗、寻路、出装和插眼。`MatchUnits` 管理兵线前摇、追击与丢失视野，`MatchThreats` 负责范围。角色渲染走 `HeroSkins`，建筑渲染走 `visual/MatchStructureArt`。
 
@@ -74,7 +76,7 @@ Set-Location minecraft-mob-arena/fullmod
 .\gradlew.bat compileJava compileClientJava validateCatalog test remapJar
 ```
 
-需要调整平衡时在 `fullmod` 运行 `py -B tools/v11_match_balance.py --write`，复核各职业与内置目录的差异后重新构建。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.11.0-alpha.3.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
+需要调整平衡时在 `fullmod` 运行 `py -B tools/v11_match_balance.py --write`，复核各职业与内置目录的差异后重新构建。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.11.0-alpha.4.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
 
 双端用两个终端，工作目录均为 `fullmod`。先将测试实例 `run/client/options.txt` 的 `soundCategory_master` 设为 `0.0`。用户已同意该测试服 EULA。新电脑首次恢复主练习场用第一条命令，看到服务端 `Done` 后运行第二条。以后沿用现有世界可直接运行 `py play.py server`。
 

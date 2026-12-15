@@ -75,13 +75,18 @@ def main() -> None:
     assert re.findall(r"vec4\s+(\w+)(?:\[128\])?;", fields) == ["RoofFocusCount", "RoofMin", "RoofMax", "RoofStyle", "RoofCells"], "std140 field order mismatch"
     for offset in (0, 4, 8, 12, 16, 20, 24, 32, 36, 40, 48, 52):
         assert f"putFloat({offset}," in java, f"Missing uniform offset {offset}"
-    assert "precompilePipeline(pipeline).isValid()" in java and "if (!roof)" in java, "Collision fallback missing"
+    assert "precompilePipeline(pipeline).isValid()" in java, "Cutaway pipeline guard missing"
     bind = java_body(java, "public static void bind(")
     assert not re.search(r"\b(upload|prepareFrame|mapBuffer|createCommandEncoder|rotate|precompilePipeline)\s*\(", bind), "GPU resource mutation inside active terrain pass"
     assert "uploadedRevision != revision" in bind, "Missing prepared-frame binding invariant"
     resolve = java_body(java, "public static Vec3 resolve(")
-    assert "if (!prepareFrame()) return resolve(client, pivot, intended, partialTick);" in resolve, "Pre-pass prepare/same-frame collision fallback missing"
-    assert "upload();" in java_body(java, "private static boolean prepareFrame("), "Pre-pass uniform upload missing"
+    returns = re.findall(r"\breturn\s+([^;]+);", resolve)
+    assert returns and all(expr.strip() == "intended" for expr in returns), "Wall or shader failure can change the MOBA lens distance"
+    assert "if (CELLS.isEmpty()) return intended;" in resolve and "maskFrame = renderFrame;" in resolve, "Missing terrain mask lifetime guard"
+    assert "collect(client, center)" in resolve and "center.getY() >= floor" in resolve, "Wall cutaway or base-course protection missing"
+    assert "upload();" in resolve and "fail(failure);" in resolve, "Pre-pass upload or failure handling missing"
+    failed = java_body(java, "private static void fail(")
+    assert "disabled = true;" in failed and "reset();" in failed, "Failed upload must invalidate cursor mask"
     assert "public static Snapshot snapshot()" in java, "Native fixture diagnostics missing"
     assert "MobaCamera.active()" in java and "maskFrame == renderFrame" in java, "Current MOBA frame scope missing"
     assert "client.level != maskWorld" in java and "client.player != maskPlayer" in java, "Cursor world/player snapshot guards missing"
@@ -99,7 +104,7 @@ def main() -> None:
     assert all(name in registered for name in ("CameraOcclusionMixin", "CameraSectionOcclusionMixin", "CameraCursorFrameMixin")), "Cutaway mixin missing"
     assert not (CLIENT / "resources/assets/minecraft/shaders").exists(), "Vanilla shader namespace override"
     assert "localRoofCutaway();" in frag and "discard;" in frag and "apply_fog" in frag, "Cutaway or fog path missing"
-    print("PASS camera cutaway: 128-cell/2112-byte CPU-GPU contract, vanilla terrain sampling/light/fog, scoped pipeline/mixins, collision fallback, no world/section mutation")
+    print("PASS camera cutaway: 128-cell/2112-byte CPU-GPU contract, vanilla terrain sampling/light/fog, scoped pipeline/mixins, fixed lens with wall cutaway, no world/section mutation")
     print("Boundary: source/interface verification only; GPU compilation and sealed-roof/canopy/solid-wall/F5/resource-reload acceptance require the live client.")
 
 

@@ -1,7 +1,9 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.match.MatchItems;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -15,11 +17,27 @@ import java.util.Map;
 /** The inventory, shop and spell bar share one icon and gameplay description per item. */
 final class MatchItemArt {
     private static final Map<String, ItemStack> ICONS = new HashMap<>();
+    private static final Identifier EQUIPMENT = Identifier.fromNamespaceAndPath(
+            "mobarena", "textures/gui/match/equipment.png");
+    private static final Map<String, Integer> TILES = new HashMap<>();
+    static {
+        for (var item : MatchItems.ALL) TILES.put(item.id(), TILES.size());
+        for (var spell : List.of(MatchItems.BLINK, MatchItems.HEAL, MatchItems.SMITE))
+            TILES.put(spell.id(), TILES.size());
+    }
 
     private MatchItemArt() {}
 
     static void icon(GuiGraphics graphics, MatchItems.Item item, int x, int y, int size) {
-        icon(graphics, item.icon(), x, y, size);
+        // The GUI shader has no mipmap support. Pick a prefiltered strip from art/BuildShopArt.java.
+        Integer index = TILES.get(item.id());
+        if (index == null || index >= 64) { icon(graphics, item.icon(), x, y, size); return; }
+        float pixels = size * Math.abs(graphics.pose().m00()) * Minecraft.getInstance().getWindow().getGuiScale();
+        int tile = pixels <= 20 ? 16 : pixels <= 40 ? 32 : pixels <= 84 ? 64 : 128;
+        int yBase = switch (tile) { case 16 -> 1344; case 32 -> 1280; case 64 -> 1024; default -> 0; };
+        int cols = 1024 / tile;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, EQUIPMENT, x, y, index % cols * tile,
+                yBase + index / cols * tile, size, size, tile, tile, 1024, 1360);
     }
 
     static void icon(GuiGraphics graphics, String sprite, int x, int y, int size) {

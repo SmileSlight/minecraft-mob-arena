@@ -30,6 +30,8 @@ final class MatchHud {
     private static KeyMapping recallKey;
     private static long recallSample, recallRequest;
     private static final MatchMiniMap MAP = new MatchMiniMap();
+    private static boolean draggingMap, movedOnMap;
+    private static double pressX, pressY, dragX, dragY;
     private static final Set<Integer> PRESSED = new HashSet<>();
     private static final List<Buff> BUFFS = new ArrayList<>();
     private static int placing = -1;
@@ -129,10 +131,12 @@ final class MatchHud {
             for (var raw : buffs) {
                 if (!raw.isJsonObject()) continue;
                 var buff = raw.getAsJsonObject();
-                String icon = switch (ClientRoster.string(buff, "id", "")) {
+                String id = ClientRoster.string(buff, "id", "");
+                String icon = switch (id) {
                     case "blue" -> "minecraft:heart_of_the_sea";
                     case "red" -> "minecraft:magma_cream";
                     case "dragon" -> "minecraft:dragon_breath";
+                    case "rune_0", "rune_1", "rune_2", "rune_3", "rune_4" -> id;
                     default -> "minecraft:dragon_egg";
                 };
                 BUFFS.add(new Buff(ClientRoster.string(buff, "name", ""),
@@ -143,6 +147,7 @@ final class MatchHud {
     }
 
     static void clear() {
+        cancelMapDrag();
         lastRoom = -1;
         placing = -1;
         feedbackEnd = 0;
@@ -228,14 +233,59 @@ final class MatchHud {
         return true;
     }
 
+    static boolean draggingMap() { return draggingMap; }
+
+    static void validateMapDrag() {
+        // A screen or a focus change can consume the release event while the pointer is still.
+        if (draggingMap && (!interactive() || !MobaCamera.active()
+                || Minecraft.getInstance().options.hideGui || MatchScoreboard.visible())) cancelMapDrag();
+    }
+
+    static void cancelMapDrag() {
+        draggingMap = movedOnMap = false;
+    }
+
+    /** Keep ownership until release, even when the cursor slides off the map onto the world. */
+    static boolean dragMap(double x, double y) {
+        validateMapDrag();
+        if (!draggingMap) return false;
+        var mc = Minecraft.getInstance();
+        if (x == dragX && y == dragY) return true;
+        dragX = x;
+        dragY = y;
+        movedOnMap |= Math.abs(x - pressX) > 1.5 || Math.abs(y - pressY) > 1.5;
+        var window = mc.getWindow();
+        pointOnMap(Layout.of(window.getGuiScaledWidth(), window.getGuiScaledHeight()), x, y, false);
+        return true;
+    }
+
+    private static void pointOnMap(Layout layout, double x, double y, boolean allowFollow) {
+        MobaCamera.mapInput((x - layout.left()) / (layout.size() - 1),
+                (y - layout.top()) / (layout.size() - 1), allowFollow);
+    }
+
     /** Clicking the eye first arms a placement. Its map button is never interpreted as a world point. */
     static boolean mouse(double x, double y, int button, int action) {
         int code = -100 - button;
-        if (action == GLFW.GLFW_RELEASE) return PRESSED.remove(code);
+        if (action == GLFW.GLFW_RELEASE) {
+            if (draggingMap && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                var window = Minecraft.getInstance().getWindow();
+                Layout layout = Layout.of(window.getGuiScaledWidth(), window.getGuiScaledHeight());
+                // Following a teammate sends a request, so only do it on a click, never on drag.
+                if (dragMap(x, y) && !movedOnMap && layout.map(x, y) && MobaCamera.observing())
+                    pointOnMap(layout, x, y, true);
+                cancelMapDrag();
+            }
+            return PRESSED.remove(code);
+        }
         if (action != GLFW.GLFW_PRESS || !interactive() || respawn == 0 && !MobaCamera.active()) return false;
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT) return false;
         // A GUI opened on the preceding press may have received its release.
         PRESSED.remove(code);
+        if (draggingMap && button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            PRESSED.add(code);
+            return true;
+        }
         var window = Minecraft.getInstance().getWindow();
         Layout layout = Layout.of(window.getGuiScaledWidth(), window.getGuiScaledHeight());
         if (placing >= 0 && button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -249,8 +299,11 @@ final class MatchHud {
                 } else if (slot == SHOP) openShop();
                 else if (layout.map(x, y)) {
                     placing = -1;
-                    MobaCamera.mapClick(Math.clamp((x - layout.left()) / (layout.size() - 1), 0, 1),
-                            Math.clamp((y - layout.top()) / (layout.size() - 1), 0, 1));
+                    draggingMap = true;
+                    movedOnMap = false;
+                    pressX = dragX = x;
+                    pressY = dragY = y;
+                    pointOnMap(layout, x, y, false);
                 } else if (slot == RECALL) recall();
                 else if (respawn == 0 && (slot == EYE || slot == CONTROL)) {
                     if (count(slot) <= 0) unavailable(slot);
@@ -271,6 +324,7 @@ final class MatchHud {
         // Keyboard repeat never reaches this method. Guard the toggle against a double-click as well.
         if (recallRequest != 0 && now - recallRequest < 250_000_000L) return;
         recallRequest = now;
+        MatchWalk.cancel();
         if (recall < 0) SkeletonClient.interrupt();
         MatchClient.send("recall", "");
     }
@@ -301,6 +355,8 @@ final class MatchHud {
         feedback = message;
         feedbackEnd = System.nanoTime() + 1_600_000_000L;
     }
+
+    static void unreachable() { hint("无法到达，请选择其他落点"); }
 
     private static boolean overOverlay() {
         Minecraft mc = Minecraft.getInstance();
@@ -366,6 +422,10 @@ final class MatchHud {
                 (placing == EYE ? "侦察守卫" : "探隐守卫") + " · 左键放置，右键取消", AQUA);
 
         String description = MAP.draw(g, layout.left(), layout.top(), layout.size(), mx, my);
+        if (draggingMap) description = null;
+        else if (description == null && layout.map(mx, my)) description = respawn > 0
+                ? "按住左键拖动镜头，点击队友跟随，空格返回阵亡位置"
+                : "按住左键拖动镜头，左键或右键点击远景地面前往，空格返回英雄";
         boolean decision = layout.decision(mx, my);
         drawDecision(g, font, layout, decision);
         if (decision) description = decisionHint();
@@ -381,7 +441,7 @@ final class MatchHud {
         };
         String buffDescription = drawBuffs(g, font, mx, my);
         if (buffDescription != null) description = buffDescription;
-        if (description != null && mx >= 0) {
+        if (!draggingMap && description != null && mx >= 0) {
             var tooltip = HeroResourceBars.components(List.of(Component.literal(description)), font, g.guiWidth());
             g.nextStratum();
             g.renderTooltip(font, tooltip, mx, my, DefaultTooltipPositioner.INSTANCE, null);
@@ -481,7 +541,9 @@ final class MatchHud {
             y = 42 + i / columns * 31;
             g.fill(x, y, x + 22, y + 29, 0xd00c1820);
             g.fill(x, y, x + 22, y + 1, AQUA);
-            MatchItemArt.icon(g, effect.icon(), x + 3, y + 2, 16);
+            if (effect.icon().startsWith("rune_"))
+                RunePanel.pathIcon(g, effect.icon().charAt(5) - '0', x + 3, y + 2, 16);
+            else MatchItemArt.icon(g, effect.icon(), x + 3, y + 2, 16);
             CombatHud.centerFit(g, font, effect.seconds() + "s", x + 11, y + 19, 20);
             if (mx >= x && mx < x + 22 && my >= y && my < y + 29)
                 description = effect.name() + " · " + effect.description();

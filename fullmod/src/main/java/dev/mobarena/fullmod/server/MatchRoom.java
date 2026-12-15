@@ -27,6 +27,8 @@ final class MatchRoom implements AutoCloseable {
     private static final int RECONNECT = 180 * SECOND;
     private static final int ASSIST = 10 * SECOND;
     private final MatchDraft draft;
+    private final MatchRunes runes = new MatchRunes();
+    private final MatchScorebook scorebook = new MatchScorebook();
     private final Map<UUID, MatchBot> bots = new LinkedHashMap<>();
     private final Map<UUID, String> rewards = new LinkedHashMap<>();
     private final Map<UUID, Vec3> deaths = new LinkedHashMap<>();
@@ -78,6 +80,7 @@ final class MatchRoom implements AutoCloseable {
             case "lobby" -> terrain.ready() ? "等待准备" : "地图 " + terrain.progress() + "%";
             case "ban" -> "禁用";
             case "pick" -> "选人";
+            case "runes" -> "配置符文";
             case "playing" -> "对战 " + elapsed / SECOND + " 秒";
             default -> mapFailed() ? terrain.error() : "结算";
         };
@@ -108,6 +111,7 @@ final class MatchRoom implements AutoCloseable {
     boolean contains(UUID player) { return draft.seats.containsKey(player); }
     MatchUnits units() { return units; }
     MatchEconomy economy() { return economy; }
+    MatchRunes runes() { return runes; }
     MatchVision vision() { return vision; }
     PlayerTeam team(int side) { return teams[side]; }
     int side(ServerPlayer player) {
@@ -166,7 +170,7 @@ final class MatchRoom implements AutoCloseable {
             restore(player);
             if (active() && soloExit) close();
             else if (active()) checkSides();
-        } else if (phase.equals("ban") || phase.equals("pick")) {
+        } else if (phase.equals("ban") || phase.equals("pick") || phase.equals("runes")) {
             cancelDraft("有玩家离开，请重新准备");
         } else if (phase.equals("result") && draft.humans(-1) == 0) close();
         dirty = true;
@@ -265,6 +269,7 @@ final class MatchRoom implements AutoCloseable {
             if (message.isEmpty()) nextPick();
             return message;
         }
+        if (phase.equals("runes")) return runes.act(player, action, value);
         return "";
     }
 
@@ -323,16 +328,22 @@ final class MatchRoom implements AutoCloseable {
                 return;
             }
         }
-        if (draft.current() != null) transition("pick", 30);
-        else {
-            try {
-                begin();
-            } catch (RuntimeException failure) {
-                LOGGER.error("Could not start match {}", id, failure);
-                notice = "对局启动失败，已取消并恢复对局前的角色";
-                finish(-1);
-                release();
-            }
+        if (draft.current() != null) {
+            transition("pick", 30);
+            return;
+        }
+        runes.prepare(draft, humans());
+        transition("runes", 30);
+    }
+
+    private void startMatch() {
+        try {
+            begin();
+        } catch (RuntimeException failure) {
+            LOGGER.error("Could not start match {}", id, failure);
+            notice = "对局启动失败，已取消并恢复对局前的角色";
+            finish(-1);
+            release();
         }
     }
 
@@ -399,6 +410,8 @@ final class MatchRoom implements AutoCloseable {
         } else if (phase.equals("pick") && --remaining <= 0) {
             if (draft.autoPick()) nextPick();
             else cancelDraft("可选英雄不足，请重新准备");
+        } else if (phase.equals("runes")) {
+            if (--remaining <= 0 || runes.ready()) startMatch();
         } else if (active()) tickMatch();
         else if (phase.equals("result")) {
             if (!released) release();
@@ -461,6 +474,7 @@ final class MatchRoom implements AutoCloseable {
                     player.hurtServer(level, player.damageSources().magic(), Math.max(100, player.getMaxHealth() * .45f));
             }
         }
+        runes.tick(this);
         economy.tick();
         vision.tick();
         units.tick();
@@ -499,6 +513,7 @@ final class MatchRoom implements AutoCloseable {
 
     void hit(ServerPlayer source, LivingEntity target) {
         if (!active()) return;
+        runes.hit(this, source, target);
         if (source != null && side(source) >= 0) {
             cancelRecall(source);
             if (target != source) MatchVision.attacked(source);
@@ -666,6 +681,7 @@ final class MatchRoom implements AutoCloseable {
         json.addProperty("redKills", kills[1]);
         json.addProperty("message", message.isBlank() ? notice : message);
         draft.write(json, seat, phase);
+        if (phase.equals("runes")) runes.write(player, json);
         if (active()) {
             json.addProperty("respawn", Math.max(0, (seat.reviveAt - elapsed + SECOND - 1) / SECOND));
             if (seat.reviveAt > elapsed) {
@@ -682,8 +698,10 @@ final class MatchRoom implements AutoCloseable {
             json.addProperty("soloExit", soloExit);
             if (!soloExit) ballots[seat.side].write(json, seat.id, elapsed);
             economy.write(player, json);
+            runes.writeBuff(player, json, elapsed);
             units.write(player, json);
             vision.write(player, json);
+            scorebook.write(this, draft, seat.side, json);
         }
         return json;
     }

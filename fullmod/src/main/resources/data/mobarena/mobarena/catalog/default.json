@@ -27,7 +27,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 12.0,
+        "attack_range": 9.0,
         "move_speed": 0.098529
       },
       "growth": {
@@ -99,11 +99,11 @@
           "condition": {
             "type": "distance_at_least",
             "subject": "target",
-            "value": 7
+            "value": 5.5
           },
           "name": "百步游弦",
           "summary": "普攻命中远距敌人时回复能量，并获得短暂移速加成。",
-          "description": "普通攻击命中至少7格外的敌人时，回复8点能量并获得15%加速，持续1.5秒。冷却时间2秒。",
+          "description": "普通攻击命中至少5.5格外的敌人时，回复8点能量并获得15%加速，持续1.5秒。冷却时间2秒。",
           "presentation": {
             "frameProfile": {
               "windupTicks": 0,
@@ -2608,7 +2608,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 11.5,
+        "attack_range": 8.0,
         "move_speed": 0.098529
       },
       "growth": {
@@ -3236,7 +3236,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0.1,
-        "attack_range": 10.5,
+        "attack_range": 7.25,
         "move_speed": 0.097059
       },
       "growth": {
@@ -4391,7 +4391,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 13.0,
+        "attack_range": 9.5,
         "move_speed": 0.098529
       },
       "growth": {
@@ -10004,7 +10004,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 10.5,
+        "attack_range": 7.5,
         "move_speed": 0.098529
       },
       "growth": {
@@ -10645,7 +10645,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 11.0,
+        "attack_range": 7.75,
         "move_speed": 0.098529
       },
       "growth": {
@@ -14422,7 +14422,7 @@
         "piglin"
       ],
       "stats": {
-        "attack_range": 11.0,
+        "attack_range": 8.25,
         "health": 680,
         "attack_damage": 64.4,
         "ability_power": 28,
@@ -15509,7 +15509,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 11.5,
+        "attack_range": 8.0,
         "move_speed": 0.097059
       },
       "growth": {
@@ -17171,7 +17171,7 @@
         "spell_vamp": 0,
         "tenacity": 0,
         "heal_shield_power": 0,
-        "attack_range": 12.0,
+        "attack_range": 8.5,
         "move_speed": 0.1
       },
       "growth": {
@@ -20167,7 +20167,7 @@
         "armor": 28,
         "magic_resist": 28,
         "attack_speed": 1.3333333333333333,
-        "attack_range": 8.5,
+        "attack_range": 7.0,
         "move_speed": 0.1,
         "health_regen": 1.4,
         "crit_chance": 0,
@@ -20505,8 +20505,8 @@
           "shotPeriodTicks": 15,
           "reloadTicks": 40,
           "idleRefillTicks": 140,
-          "scatterRange": 8.5,
-          "finaleRange": 11,
+          "scatterRange": 7.0,
+          "finaleRange": 8.5,
           "slideBoost": 0.15,
           "slideBoostPerRank": 0
         },
@@ -20557,7 +20557,7 @@
           "interval": 20,
           "name": "四膛灾厄铳",
           "summary": "固定四发弹仓与射速：前三发扇形散射，第四发必定暴击、附带斩杀溅射与狂欢加速。",
-          "description": "拥有固定4发弹仓与0.75秒射击间隔（空仓换弹2秒，脱战7秒自动补满；每10%额外攻速转化为4%攻击力与2%狂欢移速）。前3发为射程8.5格、24°三重散射（同目标首支100%攻击力、后两支各45%，全中190%）。第4发射程增至11格，必定暴击造成150%攻击力+14%目标已损生命值的物理伤害（半径2.2格内溅射60%）并提供持续1.8秒的25%加速；若目标带有你的「不祥之兆」，追加35/48/61/74/87点物理伤害且加速延长0.8秒。",
+          "description": "拥有固定4发弹仓与0.75秒射击间隔（空仓换弹2秒，脱战7秒自动补满；每10%额外攻速转化为4%攻击力与2%狂欢移速）。前3发为射程7格、24°三重散射（同目标首支100%攻击力、后两支各45%，全中190%）。第4发射程增至8.5格，必定暴击造成150%攻击力+14%目标已损生命值的物理伤害（半径2.2格内溅射60%）并提供持续1.8秒的25%加速；若目标带有你的「不祥之兆」，追加35/48/61/74/87点物理伤害且加速延长0.8秒。",
           "trigger": "trait",
           "input": "aimed",
           "cooldown": 0,

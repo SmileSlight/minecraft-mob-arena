@@ -622,10 +622,15 @@ public final class ArenaStatuses {
     public static void clear(LivingEntity target) { STATES.remove(target); TAGS.remove(target); ArenaShields.clear(target); movement(target); visibility(target); present(target); }
     public static void reset() { for (var target : List.copyOf(STATES.keySet())) clear(target); ArenaShields.reset(); for (var target : List.copyOf(CONCEALED)) visibility(target); TAGS.clear(); PRESENTED.clear(); StatusCountSync.reset(); }
     public static JsonArray reading(LivingEntity target) {
+        return reading(target, true);
+    }
+    static JsonArray reading(LivingEntity target, boolean includePrivate) {
         var out = new JsonArray(); var states = STATES.get(target);
         if (states != null) for (String key : states.keySet()) {
             var l = best(target, key); if (l == null) continue;
-            var r = rule(key); var row = new JsonObject(); row.addProperty("id", key);
+            var r = rule(key);
+            if (!includePrivate && bool(r, "privateMark", false)) continue;
+            var row = new JsonObject(); row.addProperty("id", key);
             row.addProperty("name", str(r, "name", key)); row.addProperty("kind", str(r, "kind", "buff"));
             row.addProperty("description", str(r, "description", "")); row.addProperty("duration", Math.max(1, l.until - l.born));
             row.addProperty("maxDuration", Math.max(1, l.until - l.born)); row.addProperty("started", l.born);

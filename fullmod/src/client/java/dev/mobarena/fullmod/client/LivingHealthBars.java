@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.mobarena.fullmod.MobArena;
+import dev.mobarena.fullmod.visual.MatchDistantUnits;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -44,7 +45,7 @@ final class LivingHealthBars {
     }
 
     private static boolean eligible(Minecraft client, LivingEntity entity) {
-        if (entity instanceof ArmorStand || !CombatVisibility.entity(client, entity)) return false;
+        if (entity instanceof ArmorStand || MatchDistantUnits.anchor(entity) || !CombatVisibility.entity(client, entity)) return false;
         if (entity == client.player) {
             return client.gameRenderer.getMainCamera().isDetached()
                     && (!entity.isInvisible() || FriendlyConcealment.visible(entity));

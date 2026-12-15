@@ -81,7 +81,9 @@ final class HubProfile {
         ArenaServer.modifier(player, Attributes.ARMOR, "native_armor", 0);
         ArenaServer.modifier(player, Attributes.MAX_ABSORPTION, "shields", 0);
         level.getServer().getScoreboard().removePlayerFromTeam(player.getScoreboardName());
-        player.setGameMode(GameType.ADVENTURE);
+        // Preserve a creative visitor's native flight permission through /hub and reconnects.
+        // The inventory lock and protected court blocks apply independently of game mode.
+        if (player.gameMode() != GameType.CREATIVE) player.setGameMode(GameType.ADVENTURE);
         player.setSprinting(false);
         player.stopFallFlying();
         player.setAirSupply(player.getMaxAirSupply());

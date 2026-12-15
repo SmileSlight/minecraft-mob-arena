@@ -62,6 +62,10 @@ public final class MobaCamera {
 
     /** Minimap coordinates use north-up axes independently of the selected camera direction. */
     public static void mapClick(double x, double z) {
+        mapInput(x, z, true);
+    }
+
+    static void mapInput(double x, double z, boolean allowFollow) {
         var mc = Minecraft.getInstance();
         if (!active() || !MatchClient.playing() || mc.level == null || mc.player == null
                 || mc.screen != null || mc.getOverlay() != null || !mc.isWindowActive()
@@ -73,7 +77,7 @@ public final class MobaCamera {
         worldTarget = null;
         pan = Vec3.ZERO;
         frameTime = 0;
-        MatchObservation.mapClick(Math.clamp(x, 0, 1), Math.clamp(z, 0, 1), observe);
+        MatchObservation.mapClick(Math.clamp(x, 0, 1), Math.clamp(z, 0, 1), observe && allowFollow);
     }
 
     static boolean recenterKey(int action) {
@@ -140,6 +144,7 @@ public final class MobaCamera {
     }
 
     static void tick(Minecraft client) {
+        MatchHud.validateMapDrag();
         if (inMatch != MatchClient.playing()) {
             inMatch = MatchClient.playing();
             resetTracking(client);
@@ -179,6 +184,7 @@ public final class MobaCamera {
     }
 
     private static void resetTracking(Minecraft client) {
+        MatchHud.cancelMapDrag();
         MatchObservation.clear();
         recenterHeld = false;
         pan = Vec3.ZERO;
@@ -189,6 +195,7 @@ public final class MobaCamera {
 
     static void reset(Minecraft client) {
         watching = temporaryView = recenterHeld = false;
+        MatchHud.cancelMapDrag();
         MatchObservation.clear();
         if (!active()) return;
         CameraType restore = previousView;
@@ -376,6 +383,35 @@ public final class MobaCamera {
         client.player.setXRot((float)Math.toDegrees(Math.atan2(-delta.y, delta.horizontalDistance())));
     }
 
+    /** Project without a chunk lookup. Panning to a distant lane must not require the hero to load it first. */
+    static Vec3 walkDestination(Minecraft client) {
+        if (!mapDetached() || !available(client) || CombatPanels.pointerOverPanel()) return null;
+        var state = MatchClient.state();
+        if (!state.has("groundY")) return null;
+        Vec3 ray = pointerRay(client);
+        if (ray == null || ray.y >= -.001) return null;
+        Vec3 origin = client.gameRenderer.getMainCamera().position();
+        double t = (state.get("groundY").getAsDouble() - origin.y) / ray.y;
+        if (!Double.isFinite(t) || t <= 0) return null;
+        // MatchWalk clamps to the playable boundary and snaps solid cells to nearby walkable ground.
+        return origin.add(ray.scale(t));
+    }
+
+    private static Vec3 pointerRay(Minecraft client) {
+        var camera = client.gameRenderer.getMainCamera();
+        if (!camera.isInitialized() || !camera.isDetached() || camera.entity() != client.player) return null;
+        var window = client.getWindow();
+        int width = window.getScreenWidth(), height = window.getScreenHeight();
+        if (width <= 0 || height <= 0) return null;
+        double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();
+        if (x < 0 || x > width || y < 0 || y > height) return null;
+        float fov = ((CameraFovAccess)client.gameRenderer).mobarena$fov(camera, camera.getPartialTickTime(), true);
+        Vector3f ray = new Vector3f((float)(2*x/width-1), (float)(1-2*y/height), -1);
+        client.gameRenderer.getProjectionMatrix(fov).invert().transformProject(ray);
+        ray.normalize().rotate(camera.rotation());
+        return ray.isFinite() ? new Vec3(ray) : null;
+    }
+
     private static CursorTarget cursorTarget(Minecraft client) {
         Vec3 fallback = client.player == null ? Vec3.ZERO : client.player.getEyePosition().add(client.player.getLookAngle().scale(16));
         if (!active() || !available(client) || client.screen != null || client.getOverlay() != null || !client.isWindowActive())
@@ -384,17 +420,9 @@ public final class MobaCamera {
                 ? new CursorTarget(worldTarget.point(), CombatVisibility.region(client, worldTarget.point()), -1, worldTarget.ground())
                 : new CursorTarget(fallback, CombatVisibility.region(client, fallback));
         var camera = client.gameRenderer.getMainCamera();
-        if (!camera.isInitialized() || !camera.isDetached() || camera.entity() != client.player) return new CursorTarget(fallback, false);
-        var window = client.getWindow();
-        int width = window.getScreenWidth(), height = window.getScreenHeight();
-        if (width <= 0 || height <= 0) return new CursorTarget(fallback, false);
-        double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();
-        if (x < 0 || x > width || y < 0 || y > height) return new CursorTarget(fallback, false);
-        float fov = ((CameraFovAccess)client.gameRenderer).mobarena$fov(camera, camera.getPartialTickTime(), true);
-        Vector3f ray = new Vector3f((float)(2*x/width-1), (float)(1-2*y/height), -1);
-        client.gameRenderer.getProjectionMatrix(fov).invert().transformProject(ray);
-        ray.normalize().rotate(camera.rotation());
-        Vec3 origin = camera.position(), end = origin.add(new Vec3(ray).scale(96));
+        Vec3 ray = pointerRay(client);
+        if (ray == null) return new CursorTarget(fallback, false);
+        Vec3 origin = camera.position(), end = origin.add(ray.scale(96));
         var block = CameraOcclusion.clipCursor(client, origin, end);
         Vec3 hit = block.getLocation();
         LivingEntity selected = ClientArenaGeometry.actor(client.player) == null

@@ -1,8 +1,10 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.11.0-alpha.3。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.11.0-alpha.3.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.11.0-alpha.3.mrpack)
+**当前开发包为 0.11.0-alpha.4。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.11.0-alpha.4.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.11.0-alpha.4.mrpack)
 
-对局中左键点击小地图查看战场，空格回到自己。小地图下方可退出单人人机局或发起多人投降。本版还缩短了防御塔射程，调整了三档电脑的撤退与反击。发行目录只保留当前双包，旧包可从[上一版归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist)取回。
+锁定英雄后有 30 秒配置符文，支持保存四套模板。对局内按 **P** 查看推荐出装，按住 **Tab** 看战绩。用左键拖动小地图，在远景中用左键或右键点地面让英雄前往，按空格让镜头归位。视野外保留地形与建筑轮廓，隐藏敌方单位和野怪。
+
+本版更新了四种小兵和十二种野怪的模型、蓝区地形及贴墙镜头。小兵每秒走 3.15 格，防御塔基础射程为 8.5 格。发行目录只保留本版双包，旧包见 [alpha.3 归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/5ac2b105f9d719225f949e4eb5f4e041cb3ea5a6/fullmod/dist)。
 
 ## 历史版本与早期练习服说明
 

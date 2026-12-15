@@ -17,11 +17,21 @@ public final class BasinPalette {
     public static final int MAX = 8;
     private record Plaza(Vec3 center, int side, int radius) {}
     private final MatchMap map;
+    private final boolean original;
     private final List<Plaza> plazas = new ArrayList<>();
     private final BlockState[] column = new BlockState[MAX - MIN + 1];
 
     public BasinPalette(MatchMap map) {
+        this(map, false);
+    }
+
+    static BasinPalette alpha3(MatchMap map) {
+        return new BasinPalette(map.alpha3Layout(), true);
+    }
+
+    private BasinPalette(MatchMap map, boolean original) {
         this.map = map;
+        this.original = original;
         for (int side = 0; side < 2; side++) {
             plazas.add(new Plaza(map.nexus(side), side, 6));
             for (int index = 0; index < 2; index++) plazas.add(new Plaza(map.baseTower(side, index), side, 3));
@@ -224,6 +234,19 @@ public final class BasinPalette {
             double dx = point.x - camp.pos().x, dz = point.z - camp.pos().z;
             double d2 = dx * dx + dz * dz;
             if (d2 > radius * radius) continue;
+            if (!original && camp.kind().equals("gromp")) {
+                // A shallow pool under a flush glass surface. No water physics or change in elevation.
+                if (d2 >= 20) {
+                    place(-1, dx == 0 || dz == 0 ? Blocks.VERDANT_FROGLIGHT :
+                            (variation & 3) == 0 ? Blocks.MOSS_BLOCK : Blocks.MOSSY_COBBLESTONE);
+                } else if (d2 <= 4) {
+                    place(-1, Blocks.MOSS_BLOCK);
+                } else {
+                    place(-2, (variation & 7) == 0 ? Blocks.SEA_LANTERN : Blocks.DARK_PRISMARINE);
+                    place(-1, (variation & 3) == 0 ? Blocks.GREEN_STAINED_GLASS : Blocks.CYAN_STAINED_GLASS);
+                }
+                return true;
+            }
             Block accent = switch (camp.kind()) {
                 case "baron" -> Blocks.AMETHYST_BLOCK;
                 case "dragon" -> Blocks.WAXED_CUT_COPPER;

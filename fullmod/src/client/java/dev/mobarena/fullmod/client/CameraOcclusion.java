@@ -15,14 +15,12 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.slf4j.Logger;
@@ -77,7 +75,7 @@ public final class CameraOcclusion {
     /** A duration/partial tick is not a frame identity; start a fresh render scope explicitly. */
     public static void beginFrame() { renderFrame++; terrainBindings = 0; }
 
-    /** Resolve eight near-plane rays; roofs may fade, but walls always shorten the camera. */
+    /** Keep the overhead lens fixed. Fade only the terrain obstructing the controlled hero. */
     public static Vec3 resolve(Minecraft client, Vec3 pivot, Vec3 intended, float partialTick) {
         // Fence the PREVIOUS frame's draws, not merely this frame's upload.
         // The current slice remains unchanged across every terrain group in a frame.
@@ -89,86 +87,35 @@ public final class CameraOcclusion {
             if (uniform != null) { uniform.close(); uniform = null; }
             checked = disabled = false;
         }
-        boolean cutaway = available();
-        Vec3 delta = intended.subtract(pivot);
-        double distance = delta.length();
-        if (distance < .001) return pivot;
-        Vec3 direction = delta.scale(1 / distance);
-        // Use the controlled actor, even when the unlocked camera has panned elsewhere.
+        if (MobaCamera.observing() || !available()) return intended;
         Vec3 actor = client.player.getPosition(partialTick);
-        double roofFloor = actor.y + client.player.getBbHeight() + .25;
-        Map<BlockPos, Boolean> overhead = new HashMap<>();
-        double safe = distance;
-        for (int i = 0; i < 8; i++) {
-            Vec3 offset = new Vec3((i & 1) == 0 ? -.1 : .1,
-                    (i & 2) == 0 ? -.1 : .1, (i & 4) == 0 ? -.1 : .1);
-            Vec3 start = pivot.add(offset), end = intended.add(offset), from = start;
-            for (int layer = 0; layer < 32; layer++) {
-                var hit = client.level.clip(new ClipContext(from, end, ClipContext.Block.VISUAL,
-                        ClipContext.Fluid.NONE, client.player));
-                if (hit.getType() == HitResult.Type.MISS) break;
-                BlockPos cell = hit.getBlockPos();
-                if (ClientTerrain.isSkillObstacle(cell)) {
-                    double exit = exitDistance(from, direction, cell);
-                    if (!Double.isFinite(exit) || exit < 0) break;
-                    from = from.add(direction.scale(exit + .002));
-                    if (from.subtract(start).dot(direction) >= distance) break;
-                    continue;
-                }
-                boolean roof = cutaway && overhead.computeIfAbsent(cell,
-                        key -> overhead(client, key, roofFloor));
-                if (!roof) {
-                    safe = Math.min(safe, Math.max(0, hit.getLocation().subtract(start).dot(direction) - .12));
-                    break;
-                }
-                // The center ray is expanded only to neighboring overhead cells, never entire sections.
-                collect(client, cell, roofFloor, overhead);
-                if (!CELLS.contains(cell)) {
-                    safe = Math.min(safe, Math.max(0, hit.getLocation().subtract(start).dot(direction) - .12));
-                    break;
-                }
-                double exit = exitDistance(from, direction, cell);
-                if (!Double.isFinite(exit) || exit < 0) break;
-                from = from.add(direction.scale(exit + .002));
-                if (from.subtract(start).dot(direction) >= distance) break;
-                if (layer == 31) safe = Math.min(safe, Math.max(0, from.subtract(start).dot(direction) - .12));
-            }
+        // A remote view must not cut a corridor from its lens all the way back to the player.
+        if (actor.distanceToSqr(pivot) > intended.distanceToSqr(pivot) * 2.25) return intended;
+        eye = intended;
+        focus = actor.add(0, Math.min(client.player.getBbHeight() * .65, 1.4), 0);
+        Vec3 ray = eye.subtract(focus);
+        double length = ray.length();
+        if (length < .001) return intended;
+        // Leave the base course visible so a faded wall still reads as a movement barrier.
+        int floor = (int)Math.floor(actor.y + .001) + 1;
+        Vec3 step = ray.scale(1 / length);
+        BlockPos previous = null;
+        for (double t = 0; t < length && CELLS.size() < MAX_CELLS; t += .45) {
+            BlockPos center = BlockPos.containing(focus.add(step.scale(t)));
+            if (center.getY() >= floor && !center.equals(previous)) collect(client, center);
+            previous = center;
         }
-        Vec3 resolved = pivot.add(direction.scale(safe));
-        // A roof between the intended camera and the actor needs a cutaway even with camera pan.
-        if (cutaway) {
-            Vec3 chest = actor.add(0, Math.min(client.player.getBbHeight() * .65, 1.4), 0);
-            Vec3 ray = resolved.subtract(chest);
-            double length = ray.length();
-            if (length > .001) {
-                Vec3 step = ray.scale(1 / length);
-                for (double t = .25; t < Math.min(length, 48); t += .45)
-                    collect(client, BlockPos.containing(chest.add(step.scale(t))), roofFloor, overhead);
-            }
-            eye = resolved;
-            focus = chest;
-            // Cells behind the actual camera cannot be involved in the cutaway.
-            CELLS.removeIf(cell -> Vec3.atCenterOf(cell).subtract(pivot).dot(direction) > safeDistance(pivot, resolved) + 1.5);
-            for (BlockPos cell : CELLS) MASK_STATES.put(cell, client.level.getBlockState(cell));
-            maskFrame = renderFrame;
-            maskWorld = client.level;
-            maskPlayer = client.player;
-        }
-        // Camera.setup precedes LevelRenderer's render passes. Map/upload here, never from bind().
-        // A failed upload disables cutaway and resolves the same camera again against solid roofs.
-        if (!prepareFrame()) return resolve(client, pivot, intended, partialTick);
-        return resolved;
-    }
-
-    private static boolean prepareFrame() {
-        if (!cutting()) return true;
+        if (CELLS.isEmpty()) return intended;
+        maskFrame = renderFrame;
+        maskWorld = client.level;
+        maskPlayer = client.player;
+        // Camera.setup runs before terrain rendering. Never upload from a render pass.
         try {
             upload();
-            return true;
         } catch (RuntimeException failure) {
             fail(failure);
-            return false;
         }
+        return intended;
     }
 
     /** Read-only diagnostics for the native acceptance fixture; no GPU commands, UI or network work. */
@@ -184,8 +131,7 @@ public final class CameraOcclusion {
     }
 
     /**
-     * Project through the displayed roof opening only. Native collider/interaction shapes still
-     * decide the first remaining hit; gameplay rays and camera wall collision never call this helper.
+     * Project through the visible cutaway. Unmasked cells and server combat use normal collisions.
      */
     public static BlockHitResult clipCursor(Minecraft client, Vec3 from, Vec3 to) {
         if (client.level == null || client.player == null) return cursorMiss(from, to);
@@ -233,39 +179,17 @@ public final class CameraOcclusion {
         return relative.subtract(axis.scale(t)).lengthSqr() < core * core;
     }
 
-    private static double safeDistance(Vec3 pivot, Vec3 resolved) { return pivot.distanceTo(resolved); }
-
-    private static double exitDistance(Vec3 from, Vec3 direction, BlockPos cell) {
-        double x = direction.x > 0 ? (cell.getX() + 1 - from.x) / direction.x
-                : direction.x < 0 ? (cell.getX() - from.x) / direction.x : Double.POSITIVE_INFINITY;
-        double y = direction.y > 0 ? (cell.getY() + 1 - from.y) / direction.y
-                : direction.y < 0 ? (cell.getY() - from.y) / direction.y : Double.POSITIVE_INFINITY;
-        double z = direction.z > 0 ? (cell.getZ() + 1 - from.z) / direction.z
-                : direction.z < 0 ? (cell.getZ() - from.z) / direction.z : Double.POSITIVE_INFINITY;
-        return Math.min(x, Math.min(y, z));
-    }
-
-    private static void collect(Minecraft client, BlockPos center, double floor, Map<BlockPos, Boolean> cache) {
+    private static void collect(Minecraft client, BlockPos center) {
         for (int x = -1; x <= 1 && CELLS.size() < MAX_CELLS; x++)
             for (int z = -1; z <= 1 && CELLS.size() < MAX_CELLS; z++) {
                 BlockPos cell = center.offset(x, 0, z);
-                if (cache.computeIfAbsent(cell, key -> overhead(client, key, floor))) CELLS.add(cell);
+                if (CELLS.contains(cell) || !client.level.hasChunkAt(cell)) continue;
+                BlockState state = client.level.getBlockState(cell);
+                if (state.isAir() || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL
+                        || ClientTerrain.isSkillObstacle(cell)) continue;
+                CELLS.add(cell);
+                MASK_STATES.put(cell, state);
             }
-    }
-
-    private static boolean overhead(Minecraft client, BlockPos cell, double floor) {
-        if (cell.getY() < floor || !client.level.hasChunkAt(cell)) return false;
-        var state = client.level.getBlockState(cell);
-        if (state.isAir() || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return false;
-        if (state.is(BlockTags.LEAVES)) return true;
-        // A wall/pillar reaches down through this height. A roof has open space beneath its cap.
-        int bottom = (int)Math.floor(floor);
-        for (int y = cell.getY() - 1; y >= bottom && y >= cell.getY() - 12; y--) {
-            BlockPos below = new BlockPos(cell.getX(), y, cell.getZ());
-            if (!client.level.hasChunkAt(below)) return false;
-            if (client.level.getBlockState(below).getCollisionShape(client.level, below).isEmpty()) return true;
-        }
-        return false;
     }
 
     public static boolean cutting() {
@@ -316,7 +240,7 @@ public final class CameraOcclusion {
     private static void fail(RuntimeException failure) {
         disabled = true;
         reset();
-        LOG.warn("MOBA roof cutaway disabled until resource reload; solid camera collision remains active", failure);
+        LOG.warn("MOBA terrain cutaway disabled until resource reload. Camera distance is unchanged.", failure);
     }
 
     private static void upload() {

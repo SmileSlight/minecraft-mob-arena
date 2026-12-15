@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Team;
@@ -91,6 +92,8 @@ final class HubTraining implements AutoCloseable {
             if (ArenaServer.active(p)) return;
             p.setAttached(lobby, MatchParticipant.ReturnState.capture(p));
             try {
+                // Capture the lobby mode first so leaving training restores creative flight.
+                p.setGameMode(GameType.ADVENTURE);
                 p.getInventory().clearContent();
                 MatchParticipant.resetBody(p);
                 fresh().save(p);

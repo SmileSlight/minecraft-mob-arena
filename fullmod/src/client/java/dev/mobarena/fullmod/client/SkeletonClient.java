@@ -408,6 +408,7 @@ public final class SkeletonClient implements ClientModInitializer {
         boolean castInput = cast || action == Wire.CAST_BEGIN;
         boolean cancellingSalvo = cast && slot == PillagerClient.SALVO_SLOT && PillagerClient.deployed();
         if (castInput && !cancellingSalvo && !ClientControl.allowsCast(slot) || attack && !ClientControl.allowsAttack()) return;
+        if (attack || castInput || action == Wire.SUMMONER || action == Wire.EQUIPMENT) MatchWalk.cancel();
         Minecraft client = Minecraft.getInstance();
         if (action == Wire.BASIC_TAP && slot == 1) {
             if (MobaCamera.active() ? hoverAttack(client, true) : crosshairAttack(client, true)) return;
@@ -630,6 +631,9 @@ public final class SkeletonClient implements ClientModInitializer {
 
     public static boolean mouse(long window, MouseButtonInfo event, int action) {
         Minecraft client = Minecraft.getInstance();
+        if (window == client.getWindow().handle() && action == GLFW.GLFW_PRESS && MatchScoreboard.visible()
+                && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT))
+            return true;
         if (window == client.getWindow().handle() && MatchClient.playing()
                 && MatchHud.recallMouse(event.button(), action)) return true;
         if (window == client.getWindow().handle() && MobaCamera.observing()
@@ -665,11 +669,24 @@ public final class SkeletonClient implements ClientModInitializer {
                         && PillagerClient.leftClick(client)) { cannonPressHeld = true; consumed.add(code); return true; }
                 boolean right = event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
                 if (action == GLFW.GLFW_PRESS && (right || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT)
-                        && preview == 0 && dragSlot == 0
-                        && (CombatPreferences.leagueControls() || client.player.getInventory().getSelectedSlot() == 0)
-                        && hoverAttack(client, right)) {
-                    consumed.add(code);
-                    return true;
+                        && preview == 0 && dragSlot == 0) {
+                    boolean remote = MobaCamera.mapDetached();
+                    // A nearby enemy still takes priority. In a detached view an out-of-range target
+                    // or empty ground is a walk order instead of an aimed attack at the horizon.
+                    if ((remote || CombatPreferences.leagueControls() || client.player.getInventory().getSelectedSlot() == 0)
+                            && hoverAttack(client, right && !remote)) {
+                        consumed.add(code);
+                        return true;
+                    }
+                    if (remote && !CombatPanels.pointerOverPanel()) {
+                        var destination = MobaCamera.walkDestination(client);
+                        if (destination != null) {
+                            stopAttacking();
+                            if (!MatchWalk.go(destination.x, destination.z)) MatchHud.unreachable();
+                        }
+                        consumed.add(code);
+                        return true;
+                    }
                 }
                 if ((right || (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && "mutant_zombie".equals(hero())))
                         && action == GLFW.GLFW_PRESS && preview == 0 && dragSlot == 0
@@ -734,7 +751,12 @@ public final class SkeletonClient implements ClientModInitializer {
         Vec3 aimPt = cursor.point();
         var selfFoot = ClientArenaGeometry.actor(client.player);
         double rSelf = selfFoot != null ? selfFoot.hitRadius() : 0.65;
-        // Generous 0.75-block MOBA cursor-assist snap onto nearest hostile enemy in range when clicking near their feet!
+        // While detached, only steal a walk click when the server can actually start this attack.
+        double allowance = .85;
+        if (MobaCamera.mapDetached()) {
+            var weapon = ClientRoster.object(ClientRoster.hero(hero()), "weapon");
+            allowance = ClientRoster.string(weapon, "mode", "melee").equals("ranged") ? 0 : .25;
+        }
         if (entityId < 0 && cursor.ground() != null) {
             double bestSq = 0.85 * 0.85;
             for (var cand : client.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
@@ -745,7 +767,7 @@ public final class SkeletonClient implements ClientModInitializer {
                             && CombatVisibility.entity(client, e))) {
                 var candFoot = ClientArenaGeometry.actor(cand);
                 double rTgt = candFoot != null ? candFoot.hitRadius() : Math.max(0.5, cand.getBbWidth() * 0.5);
-                double maxR = MatchThreats.basicReach(client, cand, attackRange() + rSelf + rTgt + 0.85);
+                double maxR = MatchThreats.basicReach(client, cand, attackRange() + rSelf + rTgt + allowance);
                 if (ClientArenaGeometry.centerDistanceSquared(client.player, cand) > maxR * maxR) continue;
                 double dSq = cand.position().multiply(1, 0, 1).distanceToSqr(cursor.ground().multiply(1, 0, 1));
                 if (dSq < bestSq) {
@@ -762,10 +784,11 @@ public final class SkeletonClient implements ClientModInitializer {
                 || ClientDecoys.isAlliedDecoy(client.player, living.getId())) return false;
         var tgtFoot = ClientArenaGeometry.actor(living);
         double rTgt = tgtFoot != null ? tgtFoot.hitRadius() : Math.max(0.5, living.getBbWidth() * 0.5);
-        double maxR = MatchThreats.basicReach(client, living, attackRange() + rSelf + rTgt + 0.85);
+        double maxR = MatchThreats.basicReach(client, living, attackRange() + rSelf + rTgt + allowance);
         boolean inRange = ClientArenaGeometry.centerDistanceSquared(client.player, living) <= maxR * maxR;
         if (!inRange && !manualFallback) return false;
         if (!ClientControl.allowsAttack()) return true;
+        MatchWalk.cancel();
         selectWeapon(client);
         Vec3 direction = aimPt.subtract(client.player.getEyePosition()).normalize();
         ClientPlayNetworking.send(new Wire.BasicTarget(nextSequence(), entityId, manualFallback,
@@ -814,6 +837,7 @@ public final class SkeletonClient implements ClientModInitializer {
         boolean inRange = ClientArenaGeometry.centerDistanceSquared(client.player, living) <= maxR * maxR;
         if (!inRange && !manualFallback) return false;
         if (!ClientControl.allowsAttack()) return true;
+        MatchWalk.cancel();
         selectWeapon(client);
         Vec3 direction = ClientArenaGeometry.aimPoint(living).subtract(from).normalize();
         ClientPlayNetworking.send(new Wire.BasicTarget(nextSequence(), living.getId(), manualFallback,
@@ -861,6 +885,7 @@ public final class SkeletonClient implements ClientModInitializer {
 
     public static void pointerMoved() {
         var client = Minecraft.getInstance();
+        if (MatchHud.draggingMap() && MatchHud.dragMap(guiX(client), guiY(client))) return;
         if (!active() || !MobaCamera.active() || !playable(client)) return;
         CombatPanels.pointerMoved(guiX(client), guiY(client));
         int heldSlot = dragSlot != 0 ? dragSlot : preview;

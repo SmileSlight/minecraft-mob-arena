@@ -24,7 +24,7 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 12.0,
+    "attack_range": 9.0,
     "move_speed": 0.098529
   },
   "growth": {
@@ -96,11 +96,11 @@
       "condition": {
         "type": "distance_at_least",
         "subject": "target",
-        "value": 7
+        "value": 5.5
       },
       "name": "百步游弦",
       "summary": "普攻命中远距敌人时回复能量，并获得短暂移速加成。",
-      "description": "普通攻击命中至少7格外的敌人时，回复8点能量并获得15%加速，持续1.5秒。冷却时间2秒。",
+      "description": "普通攻击命中至少5.5格外的敌人时，回复8点能量并获得15%加速，持续1.5秒。冷却时间2秒。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,

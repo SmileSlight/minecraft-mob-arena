@@ -9,6 +9,16 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "src/main/resources/data/mobarena/mobarena"
 
+# Basic reach between the edges of two combat circles. Keep the longest poke
+# on the archers, with a shorter band for mages and the scatter crossbow.
+RANGED_REACH = {
+    "pillager": 7.0, "elder_guardian": 7.25, "blaze": 7.5, "guardian": 7.75,
+    "ghast": 8.0, "wither": 8.0, "piglin": 8.25, "spider_jockey": 8.5,
+    "skeleton": 9.0, "stray": 9.5,
+}
+FINALE_REACH = 8.5
+SKELETON_STRIDE_DISTANCE = 5.5
+
 # Per-level growth. Preserve base damage, ammunition mechanics, resource curves,
 # passive thresholds and attack periods that have bespoke timing animations.
 #                         HP       AD    AP   armor   MR
@@ -133,7 +143,35 @@ def replace_number(skill, before, after):
     skill["description"] = text.replace(before, after)
 
 
+def tune_reach(heroes):
+    for key, reach in RANGED_REACH.items():
+        hero = heroes[key]
+        if hero["weapon"]["mode"] != "ranged":
+            raise ValueError(f"Unexpected weapon mode for {key}")
+        hero["stats"]["attack_range"] = reach
+
+    # The magazine switches the actual range on the fourth shot. Leave the
+    # deployed ultimate's separate targeting cone and projectile reach alone.
+    pillager = heroes["pillager"]
+    magazine = pillager["pillager"]["magazine"]
+    trait = pillager["skills"]["magazine"]
+    scatter = RANGED_REACH["pillager"]
+    replace_number(trait, f"射程{magazine['scatterRange']:g}格", f"射程{scatter:g}格")
+    replace_number(trait, f"射程增至{magazine['finaleRange']:g}格", f"射程增至{FINALE_REACH:g}格")
+    magazine.update(scatterRange=scatter, finaleRange=FINALE_REACH)
+
+    # Stride checks center distance. Preserve its trigger near the same
+    # fraction of an ordinary hero's maximum center-to-center spacing.
+    notch = heroes["skeleton"]["skills"]["notch"]
+    condition = notch["condition"]
+    if condition["type"] != "distance_at_least" or condition["subject"] != "target":
+        raise ValueError("Unexpected skeleton/notch condition")
+    replace_number(notch, f"至少{condition['value']:g}格", f"至少{SKELETON_STRIDE_DISTANCE:g}格")
+    condition["value"] = SKELETON_STRIDE_DISTANCE
+
+
 def tune(heroes):
+    tune_reach(heroes)
     for key, (health, attack, power, armor, resist) in GROWTH.items():
         hero = heroes[key]
         if key in BASE_HP:
@@ -186,7 +224,7 @@ def main():
         for key, path in paths.items():
             write_file(path, heroes[key])
         write_file(catalog_path, catalog)
-    print(f"{len(GROWTH)} heroes, {sum(map(len, SKILLS.values()))} effect adjustments, "
+    print(f"{len(GROWTH)} heroes, {len(RANGED_REACH)} ranged basics, {sum(map(len, SKILLS.values()))} effect adjustments, "
           f"{len(RATIOS)} scaling changes ({'written' if args.write else 'in memory'})")
 
 

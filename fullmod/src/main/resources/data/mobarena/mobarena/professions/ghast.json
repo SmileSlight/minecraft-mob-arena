@@ -24,7 +24,7 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 11.5,
+    "attack_range": 8.0,
     "move_speed": 0.097059
   },
   "growth": {

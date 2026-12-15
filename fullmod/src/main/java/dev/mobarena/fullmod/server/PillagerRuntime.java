@@ -99,11 +99,12 @@ public final class PillagerRuntime implements AutoCloseable {
     PillagerRuntime(ArenaCombat combat, long now) {
         this.combat = combat; this.owner = combat.owner; this.world = owner.level(); this.config = obj(combat.hero, "pillager");
         var m = obj(config, "magazine");
+        double scatterReach = num(m, "scatterRange", num(obj(combat.hero, "stats"), "attack_range", 7));
         magazine = new PillagerMagazine(new PillagerMagazine.Rules(integer(m, "capacity", 4),
                 EngineClock.legacyTicksToEngine(integer(m, "shotPeriodTicks", 15)),
                 EngineClock.legacyTicksToEngine(integer(m, "reloadTicks", 40)),
-                EngineClock.legacyTicksToEngine(integer(m, "idleRefillTicks", 140)), num(m, "scatterRange", 8.5),
-                num(m, "finaleRange", 11), num(m, "slideBoost", .15), num(m, "slideBoostPerRank", .01)), now);
+                EngineClock.legacyTicksToEngine(integer(m, "idleRefillTicks", 140)), scatterReach,
+                num(m, "finaleRange", Math.min(64, scatterReach + 1.5)), num(m, "slideBoost", .15), num(m, "slideBoostPerRank", .01)), now);
         ACTIVE.add(this);
     }
     private boolean valid() { return !closed && owner.isAlive() && !owner.isRemoved() && owner.level() == world && ArenaServer.combat(owner) == combat; }

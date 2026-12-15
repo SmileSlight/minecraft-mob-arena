@@ -2,6 +2,8 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.BattleKeys;
+import dev.mobarena.fullmod.match.HeroRoles;
+import dev.mobarena.fullmod.match.MatchBuilds;
 import dev.mobarena.fullmod.match.MatchItems;
 import dev.mobarena.fullmod.match.MatchItems.Item;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,7 +23,7 @@ final class MatchShopScreen extends Screen {
     private static final int AQUA = 0xff8ce5cf, LINE = 0xff39515a, DIM = 0xff768d97;
     private static final int GRID_X = 12, GRID_Y = 60, STRIDE_X = 92, STRIDE_Y = 36;
     private static final int POCKET_X = 65, POCKET_Y = 246, POCKET_STEP = 35;
-    private static final List<String> TABS = List.of("全部", "基础", "攻击", "法术", "防御", "辅助", "鞋靴");
+    private static final List<String> TABS = List.of("推荐", "全部", "基础", "攻击", "法术", "防御", "辅助", "鞋靴");
     private final List<String> owned = new ArrayList<>(MatchItems.SLOTS);
     private final List<RunnableArea> buttons = new ArrayList<>();
     private List<Item> products = MatchItems.ALL;
@@ -33,6 +35,8 @@ final class MatchShopScreen extends Screen {
     private boolean atShop;
     private long lastOrder;
     private String note = "";
+    private String hero = "", lane = "auto";
+    private MatchBuilds.Advice advice;
 
     private record RunnableArea(int x, int y, int w, int h, Runnable invoke) {
         boolean contains(double mx, double my) {
@@ -46,16 +50,30 @@ final class MatchShopScreen extends Screen {
     }
 
     void update(JsonObject state) {
+        String self = ClientRoster.string(state, "self", "");
+        if (state.has("players")) for (var value : state.getAsJsonArray("players")) {
+            var seat = value.getAsJsonObject();
+            if (self.equals(ClientRoster.string(seat, "id", ""))) {
+                hero = ClientRoster.string(seat, "hero", "");
+                lane = ClientRoster.string(seat, "lane", "auto");
+                break;
+            }
+        }
         gold = (int)ClientRoster.number(state, "gold", 0);
         respawn = (int)ClientRoster.number(state, "respawn", 0);
+        int previousWards = controls;
         controls = (int)ClientRoster.number(state, "controlWards", 0);
         note = ClientRoster.string(state, "shopNote", "");
         atShop = ClientRoster.flag(state, "atShop");
         var equipment = state.getAsJsonArray("equipment");
+        var previous = List.copyOf(owned);
         owned.clear();
         for (int i = 0; i < MatchItems.SLOTS; i++)
             owned.add(equipment != null && i < equipment.size() ? equipment.get(i).getAsString() : "");
         if (selling >= 0 && !owned.get(selling).equals(selected.id())) selling = -1;
+        advice = MatchBuilds.recommend(hero, lane, owned, gold, controls);
+        if (tab == 0 && selling < 0 && (!previous.equals(owned) || controls != previousWards))
+            choose(advice.selection());
     }
 
     @Override protected void init() {
@@ -93,7 +111,8 @@ final class MatchShopScreen extends Screen {
     private void category(int index) {
         tab = index;
         page = 0;
-        products = tab == 0 ? MatchItems.ALL
+        if (tab == 0) { choose(advice.selection()); return; }
+        products = tab == 1 ? MatchItems.ALL
                 : MatchItems.ALL.stream().filter(item -> item.category().equals(TABS.get(tab))).toList();
         if (!products.isEmpty()) choose(products.getFirst());
     }
@@ -102,6 +121,7 @@ final class MatchShopScreen extends Screen {
     private int pages() { return Math.max(1, (products.size() + PAGE - 1) / PAGE); }
 
     private void turn(int direction) {
+        if (tab == 0) return;
         int target = Math.clamp(page + direction, 0, pages() - 1);
         if (target != page) {
             page = target;
@@ -151,19 +171,22 @@ final class MatchShopScreen extends Screen {
         g.drawString(font, "泉水商店", 13, 11, GOLD, false);
         String status = !atShop ? "浏览中 · 回泉水购买" : respawn > 0
                 ? "可交易 · " + respawn + " 秒后复活，装备届时生效" : "可交易";
-        g.drawString(font, status, 76, 11, atShop ? AQUA : SOFT, false);
+        MatchArt.icon(g, lane, 73, 5, 19);
+        String title = HeroRoles.laneName(lane) + " · " + ClientRoster.name(hero);
+        g.drawString(font, font.plainSubstrByWidth(title, 102), 95, 11, TEXT, false);
+        g.drawString(font, font.plainSubstrByWidth(status, 194), 202, 11, atShop ? AQUA : SOFT, false);
         String balance = gold + " 金";
         g.drawString(font, balance, WIDTH - 43 - font.width(balance), 11, GOLD, false);
         if (action(470, 6, 22, 17, this::onClose, mx, my)) g.fill(470, 6, 492, 23, 0xff3c5158);
         center(g, "×", 481, 10, TEXT);
         for (int i = 0; i < TABS.size(); i++) {
-            int x = GRID_X + i * 39, index = i;
-            boolean hover = action(x, 35, 38, 19, () -> category(index), mx, my);
-            if (hover || tab == i) g.fill(x, 35, x + 38, 54, tab == i ? 0xff22464b : 0xff23404a);
-            if (tab == i) g.fill(x + 4, 53, x + 34, 54, AQUA);
-            center(g, TABS.get(i), x + 19, 40, tab == i ? AQUA : TEXT);
+            int x = GRID_X + i * 34, index = i;
+            boolean hover = action(x, 35, 33, 19, () -> category(index), mx, my);
+            if (hover || tab == i) g.fill(x, 35, x + 33, 54, tab == i ? 0xff22464b : 0xff23404a);
+            if (tab == i) g.fill(x + 3, 53, x + 30, 54, AQUA);
+            center(g, TABS.get(i), x + 16, 40, tab == i ? AQUA : TEXT);
         }
-        Item hovered = grid(g, mx, my);
+        Item hovered = tab == 0 ? suggested(g, mx, my) : grid(g, mx, my);
         g.fill(293, 36, 294, HEIGHT - 12, LINE);
         g.fill(12, 236, 284, 237, LINE);
         g.drawString(font, "已装备", 14, 256, SOFT, false);
@@ -194,18 +217,48 @@ final class MatchShopScreen extends Screen {
         }
     }
 
+    private Item suggested(GuiGraphics g, int mx, int my) {
+        var target = advice.target();
+        String goal = target == null ? "装备已满" : "下件  " + target.name() + "  ·  " + MatchItems.cost(target, owned) + " 金";
+        Item hovered = group(g, "配件与视野", goal, advice.parts(), 58, mx, my);
+        Item core = group(g, "核心路线", advice.style(), advice.core(), 105, mx, my);
+        Item counter = group(g, "灵活替换", "根据对手调整", advice.alternatives(), 185, mx, my);
+        return hovered != null ? hovered : core != null ? core : counter;
+    }
+
+    private Item group(GuiGraphics g, String title, String hint, List<Item> choices, int y, int mx, int my) {
+        g.drawString(font, title, GRID_X, y, GOLD, false);
+        int start = GRID_X + font.width(title) + 6, end = 284 - font.width(hint);
+        if (end > start + 8) g.fill(start, y + 4, end - 6, y + 5, LINE);
+        g.drawString(font, hint, end, y, SOFT, false);
+        if (choices.isEmpty()) g.drawString(font, "暂无需要补充的装备", GRID_X + 4, y + 24, DIM, false);
+        Item hovered = null;
+        for (int i = 0; i < choices.size(); i++) {
+            var item = choices.get(i);
+            if (product(g, item, GRID_X + i % COLS * STRIDE_X, y + 12 + i / COLS * 33, mx, my)) hovered = item;
+        }
+        return hovered;
+    }
+
+    private boolean product(GuiGraphics g, Item item, int x, int y, int mx, int my) {
+        boolean hover = action(x, y, 88, 31, () -> choose(item), mx, my);
+        tile(g, x, y, 88, 31, item == selected && selling < 0, hover);
+        MatchItemArt.icon(g, item, x + 4, y + 5, 21);
+        int price = MatchItems.cost(item, owned);
+        boolean bought = owned.contains(item.id()) && (!item.parts().isEmpty() || item.category().equals("鞋靴"));
+        if (tab == 0 && item == advice.target()) g.fill(x, y + 2, x + 2, y + 29, AQUA);
+        g.drawString(font, font.plainSubstrByWidth(item.name(), 57), x + 28, y + 5, bought ? AQUA : TEXT, false);
+        g.drawString(font, bought ? "已装备" : price + " 金", x + 28, y + 17,
+                bought ? AQUA : price > gold ? SOFT : GOLD, false);
+        return hover;
+    }
+
     private Item grid(GuiGraphics g, int mx, int my) {
         Item hovered = null;
         for (int index = 0; index < PAGE && index + page * PAGE < products.size(); index++) {
             var item = products.get(index + page * PAGE);
             int x = GRID_X + index % COLS * STRIDE_X, y = GRID_Y + index / COLS * STRIDE_Y;
-            boolean hover = action(x, y, 88, 32, () -> choose(item), mx, my);
-            tile(g, x, y, 88, 32, item == selected && selling < 0, hover);
-            MatchItemArt.icon(g, item, x + 4, y + 5, 21);
-            int price = MatchItems.cost(item, owned);
-            g.drawString(font, item.name(), x + 28, y + 6, TEXT, false);
-            g.drawString(font, price + " 金", x + 28, y + 18, price > gold ? SOFT : GOLD, false);
-            if (hover) hovered = item;
+            if (product(g, item, x, y, mx, my)) hovered = item;
         }
         if (pages() > 1) {
             if (action(55, 208, 48, 20, () -> turn(-1), mx, my) && page > 0)

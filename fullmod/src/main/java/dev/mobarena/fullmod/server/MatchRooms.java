@@ -45,6 +45,7 @@ final class MatchRooms {
 
     static void register() {
         MatchParticipant.register();
+        MatchRunes.register();
         MatchTerrain.register();
         MatchVision.install();
         MatchUnits.register();

@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.CorpsePackets;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.visual.MatchDistantUnits;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,7 @@ public final class ClientCorpses {
         final int visualId;
         long received;
         LivingEntityRenderState state;
+        MatchDistantUnits.Appearance unit;
         CorpseCommands commands;
         CompletableFuture<Optional<PlayerSkin>> skin;
         boolean failed;
@@ -119,7 +121,7 @@ public final class ClientCorpses {
     }
 
     private static void prepareState(Minecraft client, Entry entry) {
-        if (entry.state != null || world == null) return;
+        if (entry.state != null || entry.unit != null || world == null) return;
         var value = entry.seed;
         LivingEntity proxy;
         if (value.player()) {
@@ -144,6 +146,8 @@ public final class ClientCorpses {
         proxy.yHeadRot = proxy.yHeadRotO = value.headYaw();
         proxy.tickCount = value.age();
         proxy.getEntityData().assignValues(value.metadata().packedItems());
+        // Recover the match look from death metadata even if the host mob is no longer tracked.
+        if (!value.player() && (entry.unit = MatchDistantUnits.appearance(proxy)) != null) return;
         for (var item : value.equipment().getSlots()) proxy.setItemSlot(item.getFirst(), item.getSecond().copy());
         try (var scope = CorpseCaptureScope.enter(value, entry.visualId)) {
             var extracted = client.getEntityRenderDispatcher().extractEntity(proxy, 0);
@@ -177,6 +181,13 @@ public final class ClientCorpses {
             Vec3 origin = new Vec3(value.x(), value.y(), value.z());
             if (origin.distanceToSqr(eye) > 96 * 96) continue;
             try {
+                if (entry.unit != null) {
+                    double fall = Math.min(1, elapsed / 10);
+                    double sink = Math.clamp((elapsed - value.holdTicks()) / value.sinkTicks(), 0, 1);
+                    MatchDistantUnits.fallen(context, entry.unit,
+                            origin.add(0, (value.groundY() - value.y()) * fall, 0), value.yaw(), fall, sink);
+                    continue;
+                }
                 if (entry.commands == null && !entry.failed && ticks >= entry.retryAfter) {
                     entry.retryAfter = ticks + 20;
                     prepareState(client, entry);

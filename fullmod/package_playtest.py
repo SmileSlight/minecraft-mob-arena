@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parent
@@ -21,7 +21,9 @@ FABRIC_API = {
 
 def entry(archive, path, data):
     info = ZipInfo(path, (1980, 1, 1, 0, 0, 0))
-    info.compress_type = ZIP_DEFLATED
+    # JARs are already compressed. Keeping the byte stream intact lets Git share
+    # the embedded mod with the standalone release instead of sending it twice.
+    info.compress_type = ZIP_STORED if path.endswith(".jar") else ZIP_DEFLATED
     archive.writestr(info, data)
 
 

@@ -71,13 +71,17 @@ final class HubParkour implements AutoCloseable {
 
     private static final class Run {
         final ServerPlayer player;
+        final boolean creative;
         Vec3 last;
         int checkpoint, pad, stage, falls, air, elapsed, completed, seconds;
         int sinceLanding, grace, notice;
         double burst;
         boolean started, paused;
 
-        Run(ServerPlayer player) { this.player = player; }
+        Run(ServerPlayer player) {
+            this.player = player;
+            creative = player.gameMode() == GameType.CREATIVE;
+        }
     }
 
     private final ServerLevel level;
@@ -106,17 +110,20 @@ final class HubParkour implements AutoCloseable {
     void enter(ServerPlayer p) {
         if (!ready() || !p.isAlive() || playing(p)) return;
         Run run = new Run(p);
+        if (run.creative) p.setGameMode(GameType.ADVENTURE);
         runners.put(p.getUUID(), run);
         respawn(run);
         title(p, "天穹跑酷", "跟随金色箭头疾跑跳跃  ·  踏上水晶台保存进度", 36);
     }
 
     void leave(ServerPlayer p) {
-        if (playing(p)) runners.remove(p.getUUID());
+        if (!playing(p)) return;
+        Run run = runners.remove(p.getUUID());
+        if (run.creative && p.gameMode() == GameType.ADVENTURE) p.setGameMode(GameType.CREATIVE);
     }
 
     @Override public void close() {
-        runners.clear();
+        for (Run run : List.copyOf(runners.values())) leave(run.player);
         builder.close();
     }
 
@@ -217,7 +224,7 @@ final class HubParkour implements AutoCloseable {
     }
 
     private static boolean restricted(ServerPlayer p) {
-        return p.gameMode() != GameType.ADVENTURE || p.getAbilities().flying || p.isPassenger()
+        return p.gameMode() != GameType.ADVENTURE || p.getAbilities().mayfly || p.getAbilities().flying || p.isPassenger()
                 || p.isFallFlying() || p.isAutoSpinAttack() || p.hasEffect(MobEffects.LEVITATION)
                 || p.hasEffect(MobEffects.SPEED) || p.hasEffect(MobEffects.JUMP_BOOST)
                 || p.hasEffect(MobEffects.SLOW_FALLING);

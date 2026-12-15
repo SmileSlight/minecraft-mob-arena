@@ -85,7 +85,7 @@ final class MatchObservation {
             if (focus == null && ally.uuid().equals(followed) && ally.alive())
                 return "跟随 " + ally.name() + "  ·  1–4 切换  ·  空格回原地";
         }
-        return "1–4 观战队友  ·  空格回原地  ·  点击小地图";
+        return "1–4 观战队友  ·  空格回原地  ·  拖动小地图";
     }
 
     static int shortcut(String uuid) {
@@ -120,6 +120,7 @@ final class MatchObservation {
     }
 
     static void recenter() {
+        MatchHud.cancelMapDrag();
         focus = center = null;
         // A space press at the screen edge should not immediately pan away a second time.
         waitForPointer = true;
@@ -142,7 +143,8 @@ final class MatchObservation {
             }
             if (nearest != null) { follow(nearest); return; }
         }
-        waitForPointer = false;
+        // Releasing the drag near a screen edge must leave the selected location still.
+        waitForPointer = true;
         fixAt(x, z);
         messageUntil = 0;
     }
@@ -174,6 +176,7 @@ final class MatchObservation {
     static Vec3 pivot(Minecraft mc, float partial, double elapsed, float yaw, boolean observing) {
         update();
         center = focus != null ? focus : observing ? anchor(mc, partial) : mc.player.getEyePosition(partial);
+        if (MatchHud.draggingMap() || MatchScoreboard.visible()) return center;
         if (elapsed <= 0 || mc.screen != null || mc.getOverlay() != null || !mc.isWindowActive()) return center;
         if (!observing && ((focus == null && !CombatPreferences.cameraUnlocked()) || CombatPanels.pointerOverPanel())) return center;
         var window = mc.getWindow();

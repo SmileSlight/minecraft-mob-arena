@@ -46,6 +46,7 @@ public final class MatchTerrain implements AutoCloseable {
     private final ServerLevel level;
     private final MatchMap map;
     private final BasinPalette palette;
+    private final BasinPalette original;
     private final ChunkPos anchor;
     private final BitSet missing = new BitSet(COLUMNS);
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -113,6 +114,7 @@ public final class MatchTerrain implements AutoCloseable {
         this.level = level;
         this.map = map;
         this.palette = new BasinPalette(map);
+        this.original = BasinPalette.alpha3(map);
         anchor = new ChunkPos(map.centerX() >> 4, map.centerZ() >> 4);
         if (map.groundY() + BasinPalette.MAX > level.getMaxY()
                 || map.groundY() + BasinPalette.MIN < level.getMinY()
@@ -191,29 +193,58 @@ public final class MatchTerrain implements AutoCloseable {
 
     private boolean inspectColumn(int x, int z, int column, boolean writing) {
         palette.prepare(x, z);
+        boolean changed = false;
         for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
             BlockState planned = palette.at(dy);
             cursor.set(x, map.groundY() + dy, z);
             BlockState current = level.getBlockState(cursor);
-            if (current == planned) continue;
-            // Temporary walls can shade grass into dirt. Snow can also settle while a completed
-            // basin is idle. Repair these changes only on an already identified arena surface.
-            boolean turf = reusing && dy == -1 && planned != null && planned.is(Blocks.GRASS_BLOCK)
-                    && (current.is(Blocks.DIRT) || current.is(Blocks.GRASS_BLOCK));
-            if (reusing && dy >= 0 && current.is(Blocks.SNOW) && palette.at(dy - 1) != null) {
-                if (planned == null) planned = Blocks.AIR.defaultBlockState();
-            } else if (!current.isAir() && !turf) {
-                fail("峡谷预留区已有其他方块，已停止布图 " + cursor.toShortString());
-                return false;
+            if (current == planned || planned == null && current.isAir()) continue;
+            changed = true;
+            if (!current.isAir() && !(reusing && weathered(palette, current, dy))) {
+                // Never authorize removal by material alone. Both corner markers and the entire
+                // old column must match. Repeat on the write pass in case the world changed.
+                if (!reusing || !originalColumn(x, z)) {
+                    fail("峡谷预留区已有其他方块，已停止布图 " + cursor.set(x, map.groundY() + dy, z).toShortString());
+                    return false;
+                }
+                break;
             }
-            if (planned == null) continue;
-            if (!writing) missing.set(column);
-            else if (!level.setBlock(cursor.immutable(), planned, PLACE)) {
+        }
+        if (!changed) return true;
+        if (!writing) {
+            missing.set(column);
+            return true;
+        }
+        for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
+            cursor.set(x, map.groundY() + dy, z);
+            BlockState current = level.getBlockState(cursor);
+            BlockState planned = palette.at(dy);
+            if (current == planned || planned == null && current.isAir()) continue;
+            if (!level.setBlock(cursor.immutable(), planned == null ? Blocks.AIR.defaultBlockState() : planned, PLACE)) {
                 fail("峡谷地形无法放置 " + cursor.toShortString());
                 return false;
             }
         }
         return true;
+    }
+
+    private boolean originalColumn(int x, int z) {
+        original.prepare(x, z);
+        for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
+            BlockState expected = original.at(dy);
+            BlockState current = level.getBlockState(cursor.set(x, map.groundY() + dy, z));
+            if (expected == current || expected == null && current.isAir()) continue;
+            if (!weathered(original, current, dy)) return false;
+        }
+        return true;
+    }
+
+    // Temporary walls can shade grass into dirt. Snow can settle while a basin is idle.
+    private static boolean weathered(BasinPalette source, BlockState current, int dy) {
+        BlockState planned = source.at(dy);
+        if (dy == -1 && planned != null && planned.is(Blocks.GRASS_BLOCK))
+            return current.is(Blocks.DIRT) || current.is(Blocks.GRASS_BLOCK);
+        return dy >= 0 && current.is(Blocks.SNOW) && source.at(dy - 1) != null;
     }
 
     /** Poll only. A synchronous getChunk here would block the game thread on new world generation. */

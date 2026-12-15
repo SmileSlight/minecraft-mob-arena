@@ -147,6 +147,7 @@ final class MatchEconomy {
 
     /** Reapplied after level-up, respawn and catalog rebuild, before native max HP and movement are read. */
     static void applyStats(ServerPlayer player, StatBlock stats) {
+        MatchRunes.applyStats(player, stats);
         stats.clearSourcePrefix(MATCH_STATS);
         Account data = account(player);
         if (data == null) return;
@@ -170,7 +171,7 @@ final class MatchEconomy {
         });
     }
 
-    private static void refresh(ServerPlayer player) {
+    static void refresh(ServerPlayer player) {
         if (!MatchParticipant.saved(player)) return;
         var combat = ArenaServer.combat(player);
         if (combat == null) return;
@@ -362,7 +363,7 @@ final class MatchEconomy {
                 yield applied;
             }
             case "rime" -> frostNova(player, now);
-            default -> false;
+            default -> MatchEquipmentEffects.activate(room, player, item.id(), now);
         };
         if (cast) {
             cooldown(data, item, now);

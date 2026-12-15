@@ -21,6 +21,7 @@ public final class MatchClient {
         MatchFog.init();
         MatchThreats.init();
         MatchHud.init();
+        MatchScoreboard.init();
         MatchDecision.install();
         dev.mobarena.fullmod.visual.MatchDistantTerrain.init();
         dev.mobarena.fullmod.visual.MatchDistantUnits.init();
@@ -53,7 +54,7 @@ public final class MatchClient {
     private static boolean inDraft() {
         return switch (phase()) {
             case "lobby" -> !minimized;
-            case "pick", "ban", "result" -> true;
+            case "pick", "ban", "runes", "result" -> true;
             default -> false;
         };
     }
@@ -108,6 +109,7 @@ public final class MatchClient {
             return;
         }
         if (!phase.equals("lobby") || !phase().equals("lobby") || next.has("open")) minimized = false;
+        if (!phase.equals("playing") || ClientRoster.number(next, "respawn", 0) > 0) MatchWalk.cancel();
         snapshot = next;
         if (minimized) return;
         if (playing()) {
@@ -123,6 +125,7 @@ public final class MatchClient {
     }
 
     private static void clear() {
+        MatchWalk.cancel();
         minimized = false;
         closing = false;
         snapshot = new JsonObject();

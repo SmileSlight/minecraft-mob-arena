@@ -27,7 +27,9 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -36,25 +38,56 @@ import net.minecraft.world.phys.Vec3;
 public final class MatchDistantUnits {
     private static final RenderStateDataKey<Integer> NATIVE_ID = RenderStateDataKey.create();
     private static final RenderStateDataKey<List<Draw>> FRAME = RenderStateDataKey.create();
-    private static final Map<Key, MatchStructureMesh> MESHES = new HashMap<>();
+    private static final String UNIT_PREFIX = "mobarena.object.unit.";
+    private static final Map<Appearance, MatchUnitRig> MESHES = new HashMap<>();
     private static Map<Integer, Track> tracks = new HashMap<>();
     private static JsonObject snapshot;
     private static double received;
     private static int room = -1;
     private static boolean registered;
 
-    private record Key(String model, int side) {}
+    public record Appearance(String model, int side) {
+        private MatchUnitRig rig() {
+            return MESHES.computeIfAbsent(this, key -> new MatchUnitRig(key.model, key.side));
+        }
+    }
     private record Unit(int id, String model, int side, String hero, String skin, String label,
-                        Vec3 at, float yaw, float health) {}
+                        Vec3 at, float yaw, float health, float swing) {}
     private record Track(Unit unit, Vec3 from, float yaw, double duration, float stride, float speed) {
         double progress(double elapsed) { return Math.clamp(elapsed / duration, 0, 1); }
         Vec3 position(double elapsed) { return from.lerp(unit.at, progress(elapsed)); }
         float facing(double elapsed) { return Mth.rotLerp((float) progress(elapsed), yaw, unit.yaw); }
         float phase(double elapsed) { return stride + speed * (float) Math.clamp(elapsed, 0, duration); }
     }
-    private record Draw(Unit unit, Vec3 at, float yaw, double ticks, float stride, float speed, boolean bar) {}
+    private record Draw(Unit unit, Vec3 at, float yaw, double ticks, float stride, float speed,
+                        float swing, float hurt, float hp, boolean bar) {}
 
     private MatchDistantUnits() {}
+
+    /** Synced in the spawn metadata, even before the next team's list of visible units arrives. */
+    public static boolean anchor(Entity entity) {
+        var name = entity.getCustomName();
+        return name != null && name.getContents() instanceof TranslatableContents text
+                && text.getKey().startsWith(UNIT_PREFIX);
+    }
+
+    /** Death snapshots outlive the entry in the minimap. Only cache the finite set of match models. */
+    public static Appearance appearance(Entity entity) {
+        if (!anchor(entity)) return null;
+        var text = (TranslatableContents) entity.getCustomName().getContents();
+        String key = text.getKey();
+        int split = key.lastIndexOf('.');
+        if (split < UNIT_PREFIX.length()) return null;
+        String kind = key.substring(UNIT_PREFIX.length(), split).toLowerCase(Locale.ROOT);
+        return switch (key.substring(split + 1)) {
+            case "-1" -> MatchCampArt.height(kind) > 0 ? new Appearance(kind, -1) : null;
+            case "0", "1" -> switch (kind) {
+                case "front", "back", "cannon", "super" -> new Appearance(kind, key.endsWith("0") ? 0 : 1);
+                default -> null;
+            };
+            default -> null;
+        };
+    }
 
     public static void init() {
         if (registered) return;
@@ -119,7 +152,10 @@ public final class MatchDistantUnits {
                     ClientRoster.number(point, "z", Double.NaN));
             float yaw = (float) ClientRoster.number(point, "yaw", 0);
             if (!Double.isFinite(at.x + at.y + at.z) || !Float.isFinite(yaw)) continue;
-            Unit unit = new Unit(id, model, side, hero, skin, label, at, yaw, hp);
+            if (model.equals("dragon")) label = "小龙 · 风翼龙";
+            if (model.equals("baron")) label = "大龙 · 渊脊龙";
+            Unit unit = new Unit(id, model, side, hero, skin, label, at, yaw, hp,
+                    (float)ClientRoster.number(point, "swing", -1));
             Track prior = tracks.get(id);
             if (prior == null || !prior.unit.model.equals(model) || !prior.unit.hero.equals(hero)
                     || prior.unit.side != side || prior.unit.at.distanceToSqr(at) > 16) {
@@ -139,20 +175,21 @@ public final class MatchDistantUnits {
         var mc = Minecraft.getInstance();
         var root = MatchClient.state();
         context.worldState().setData(FRAME, List.of());
-        if (!MobaCamera.active() || mc.player == null || !ClientRoster.string(root, "phase", "").equals("playing")
+        if (mc.player == null || !ClientRoster.string(root, "phase", "").equals("playing")
                 || !ClientRoster.object(root, "fog").has("mask")) {
             snapshot = null;
             tracks.clear();
             return;
         }
         var world = context.world();
-        double tick = EngineClock.engineTicksToLegacy(world.getGameTime()
-                + context.tickCounter().getGameTimeDeltaPartialTick(false), world);
+        float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
+        double tick = EngineClock.engineTicksToLegacy(world.getGameTime() + partial, world);
         update(root, tick);
         double elapsed = Math.max(0, tick - received);
         if (elapsed > 20 || tracks.isEmpty()) return;
         var submitted = new HashSet<Integer>();
-        for (var state : context.worldState().entityRenderStates) {
+        boolean overhead = MobaCamera.active();
+        if (overhead) for (var state : context.worldState().entityRenderStates) {
             if (state instanceof LivingEntityRenderState living) {
                 Integer id = living.getData(NATIVE_ID);
                 if (id != null) submitted.add(id);
@@ -162,28 +199,41 @@ public final class MatchDistantUnits {
         var visible = new ArrayList<Draw>();
         for (Track track : tracks.values()) {
             Unit u = track.unit;
-            if (submitted.contains(u.id) || mc.player.getId() == u.id || u.at.distanceToSqr(eye) > 80 * 80) continue;
-            if (!CombatVisibility.overviewVisible(mc, u.at)) continue;
-            var body = world.getEntity(u.id);
-            if (body != null && (!(body instanceof LivingEntity living) || !living.isAlive()
-                    || living.isSpectator() || living.isInvisibleTo(mc.player))) continue;
-            Vec3 at = track.position(elapsed);
+            boolean hero = !u.hero.isEmpty();
+            if (hero && (!overhead || submitted.contains(u.id) || mc.player.getId() == u.id)) continue;
+            if (u.at.distanceToSqr(eye) > 80 * 80 || !CombatVisibility.overviewVisible(mc, u.at)) continue;
+            var entity = world.getEntity(u.id);
+            if (entity != null && (!(entity instanceof LivingEntity living) || !CombatVisibility.entity(mc, living))) continue;
+            if (entity == null && !overhead) continue;
+            // Use the native interpolated feet for tracked mobs so aiming and attack rings agree.
+            // Unloaded actors use packet interpolation. Both paths share the same pose and materials.
+            LivingEntity body = (LivingEntity) entity;
+            if (!hero && body != null && !anchor(body)) continue;
+            Vec3 at = body == null ? track.position(elapsed) : body.getPosition(partial);
             if (!CombatVisibility.overviewVisible(mc, at)) at = u.at;
             double pad = u.side < 0 || !u.hero.isEmpty() ? 3.7 : 1.2;
             if (!context.frustum().isVisible(new AABB(at, at.add(0, 4, 0)).inflate(pad, 0, pad))) continue;
-            boolean bar = body == null || body.position().distanceToSqr(eye) > 64 * 64
+            boolean bar = !hero || body == null || body.position().distanceToSqr(eye) > 64 * 64
                     || !mc.player.hasLineOfSight(body);
-            visible.add(new Draw(u, at, track.facing(elapsed), tick, track.phase(elapsed),
-                    elapsed <= track.duration ? track.speed : 0, bar));
+            float yaw = body == null ? track.facing(elapsed) : body.getYRot(partial);
+            float hurt = body == null ? 0 : Math.clamp((body.hurtTime - partial) / 10f, 0, 1);
+            float hp = body == null || hero ? u.health : body.getHealth() / Math.max(1, body.getMaxHealth());
+            visible.add(new Draw(u, at, yaw, tick, track.phase(elapsed),
+                    elapsed <= track.duration ? track.speed : 0, stroke(u, elapsed), hurt, hp, bar));
         }
         context.worldState().setData(FRAME, List.copyOf(visible));
     }
 
-    private static MatchStructureMesh mesh(Key key) {
-        var m = new MatchStructureMesh();
-        if (key.side < 0) MatchCampArt.build(m, key.model);
-        else MatchLaneArt.build(m, key.model.equals("hero") ? "super" : key.model, key.side == 1);
-        return m;
+    private static float stroke(Unit u, double elapsed) {
+        if (!(u.swing >= 0 && u.swing < 1)) return -1;
+        int half = switch (u.model) {
+            case "front" -> 7;
+            case "super" -> 9;
+            case "cannon" -> 12;
+            default -> 10;
+        };
+        // Do not predict a hit. The server can still cancel a raised weapon.
+        return (float)Math.min(u.swing < .5 ? .49 : 1, u.swing + elapsed / (2 * half));
     }
 
     private static void render(WorldRenderContext context) {
@@ -201,20 +251,35 @@ public final class MatchDistantUnits {
             boolean costumed = hero && HeroSkinPreview.submitDistant(context, u.id, u.hero, u.skin, draw.yaw,
                     draw.ticks * 50, draw.stride, draw.speed);
             if (!costumed) {
-                var unitMesh = MESHES.computeIfAbsent(new Key(u.model, u.side), MatchDistantUnits::mesh);
+                var rig = new Appearance(hero ? "super" : u.model, u.side).rig();
                 poses.pushPose();
                 poses.mulPose(Axis.YP.rotationDegrees(-draw.yaw));
-                poses.translate(0, Math.abs(Math.sin(draw.stride * .69)) * draw.speed * .086, 0);
-                float breath = (float) (.012 * Math.sin(draw.ticks * .14 + u.id));
-                poses.scale(1, 1 + breath, 1);
                 context.commandQueue().submitCustomGeometry(poses,
                         RenderTypes.entityCutoutNoCull(MatchStructureArt.ATLAS, false),
-                        (pose, out) -> unitMesh.emit(pose, out, false));
+                        (pose, out) -> rig.emit(pose, out, draw.ticks, u.id, draw.stride,
+                                draw.speed, draw.swing, draw.hurt));
                 poses.popPose();
             }
-            if (draw.bar) bar(context, height + .28, u.side, u.health, u.label, hero ? 1.18F : monster ? .98F : .72F);
+            if (draw.bar) bar(context, height + .28, u.side, draw.hp, u.label, hero ? 1.18F : monster ? .98F : .72F);
             poses.popPose();
         }
+    }
+
+    public static void fallen(WorldRenderContext context, Appearance appearance, Vec3 position, float yaw,
+                              double fall, double sink) {
+        var mc = Minecraft.getInstance();
+        if (!"playing".equals(ClientRoster.string(MatchClient.state(), "phase", ""))
+                || !CombatVisibility.region(mc, position)) return;
+        var rig = appearance.rig();
+        var poses = context.matrices();
+        Vec3 at = position.subtract(context.worldState().cameraRenderState.pos);
+        poses.pushPose();
+        poses.translate(at.x, at.y + rig.height * (.14 * fall - 2 * sink), at.z);
+        poses.mulPose(Axis.YP.rotationDegrees(-yaw));
+        poses.mulPose(Axis.XP.rotationDegrees((float)(-83 * fall)));
+        context.commandQueue().submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(MatchStructureArt.ATLAS, false),
+                (pose, out) -> rig.still(pose, out));
+        poses.popPose();
     }
 
     /** Camera-facing, separated HP slices. The world pose is already translated to the actor's feet. */

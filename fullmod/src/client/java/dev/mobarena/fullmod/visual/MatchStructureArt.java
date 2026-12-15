@@ -59,23 +59,30 @@ public final class MatchStructureArt {
         int x = root.get("centerX").getAsInt(), y = root.get("groundY").getAsInt(), z = root.get("centerZ").getAsInt();
         if (map == null || x != map.centerX() || z != map.centerZ() || y != map.groundY()) map = new MatchMap(x, y, z);
         var current = new ArrayList<Site>();
-        // Do not infer a building from its lane slot. Absence from the current snapshot means absent.
-        var points = root.getAsJsonObject("units").getAsJsonArray("points");
+        var units = root.getAsJsonObject("units");
+        collect(current, units, y, false);
+        collect(current, units, y, true);
+        for (int side = 0; side < 2; side++) {
+            Vec3 at = map.fountain(side);
+            current.add(new Site(-1, side, "fountain", at, new AABB(at, at.add(0, 2.4, 0)).inflate(7, 0, 7), 1, false));
+        }
+        sites = List.copyOf(current);
+    }
+
+    private static void collect(List<Site> sites, JsonObject units, int y, boolean landmark) {
+        // Never infer a destroyed building from its lane slot. The server issues static
+        // landmarks separately, without entity IDs, health, combat state or targeting.
+        var points = units.getAsJsonArray(landmark ? "landmarks" : "points");
         if (points == null) return;
         for (var element : points) {
             var row = element.getAsJsonObject();
             String kind = row.get("k").getAsString();
             if (!kind.equals("tower") && !kind.equals("nexus") && !kind.equals("inhibitor")) continue;
             Vec3 at = new Vec3(row.get("x").getAsDouble(), y, row.get("z").getAsDouble());
-            current.add(new Site(row.get("id").getAsInt(), row.get("side").getAsInt(), kind, at,
-                    new AABB(at, at.add(0, 4.4, 0)).inflate(2, 0, 2), row.get("hp").getAsDouble(),
-                    row.has("aggro") && row.get("aggro").getAsBoolean()));
+            sites.add(new Site(landmark ? -1 : row.get("id").getAsInt(), row.get("side").getAsInt(), kind, at,
+                    new AABB(at, at.add(0, 4.4, 0)).inflate(2, 0, 2), landmark ? 0 : row.get("hp").getAsDouble(),
+                    !landmark && row.has("aggro") && row.get("aggro").getAsBoolean()));
         }
-        for (int side = 0; side < 2; side++) {
-            Vec3 at = map.fountain(side);
-            current.add(new Site(-1, side, "fountain", at, new AABB(at, at.add(0, 2.4, 0)).inflate(7, 0, 7), 1, false));
-        }
-        sites = List.copyOf(current);
     }
 
     private static MatchStructureMesh build(Key key) {
@@ -102,14 +109,16 @@ public final class MatchStructureArt {
             Vec3 at = site.pos;
             double distance = at.distanceToSqr(eye);
             if (distance > 108 * 108 || !context.frustum().isVisible(site.bounds)) continue;
-            if (!(MobaCamera.active() ? CombatVisibility.overviewVisible(client, at)
-                    : CombatVisibility.region(client, at))) continue;
+            boolean visible = MobaCamera.active() ? CombatVisibility.overviewVisible(client, at)
+                    : CombatVisibility.region(client, at);
+            if (!visible && !MobaCamera.active()) continue;
+            boolean live = visible && (site.id >= 0 || site.kind.equals("fountain"));
             Entity body = site.id < 0 ? null : world.getEntity(site.id);
             if (body != null && (!body.isAlive() || !anchor(body))) continue;
             boolean near = distance < 39 * 39, red = site.side == 1;
             var mesh = MODELS.computeIfAbsent(new Key(site.kind, red, near), MatchStructureArt::build);
             MatchStructureMesh fx = null;
-            if (near) {
+            if (near && live) {
                 fx = new MatchStructureMesh();
                 double time = seconds + (site.id & 63) * .11;
                 if (site.kind.equals("tower")) {
@@ -117,7 +126,7 @@ public final class MatchStructureArt {
                     MatchTowerArt.animate(fx, red, time, site.health, site.aggro, angle);
                 } else MatchCrystalArt.animate(fx, site.kind, red, time, site.health);
             }
-            boolean remoteBar = MobaCamera.active() && site.id >= 0 && (body == null
+            boolean remoteBar = live && MobaCamera.active() && site.id >= 0 && (body == null
                     || body.position().distanceToSqr(eye) > 64 * 64 || !player.hasLineOfSight(body));
             draws.add(new Draw(site, mesh, fx, remoteBar));
         }

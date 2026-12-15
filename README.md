@@ -2,11 +2,13 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.11.0-alpha.3。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+**当前试玩包为 Fabric 0.11.0-alpha.4。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [英雄分路与数值](docs/acceptance/v11/balance.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.11.0-alpha.3.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.11.0-alpha.3.mrpack)
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [英雄分路与数值](docs/acceptance/v11/balance.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.11.0-alpha.4.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.11.0-alpha.4.mrpack)
 
-对局中左键点击小地图查看战场，空格回到自己。小地图下方可退出单人人机局或发起多人投降。本版还缩短了防御塔射程，调整了三档电脑的撤退与反击。发行目录只保留当前双包，旧包可从[上一版归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist)取回。
+锁定英雄后有 30 秒配置符文，支持保存四套模板。对局内按 **P** 查看推荐出装，按住 **Tab** 看战绩。用左键拖动小地图，在远景中用左键或右键点地面让英雄前往，按空格让镜头归位。视野外保留地形与建筑轮廓，隐藏敌方单位和野怪。
+
+本版更新了四种小兵和十二种野怪的模型、蓝区地形及贴墙镜头。小兵每秒走 3.15 格，防御塔基础射程为 8.5 格。发行目录只保留本版双包，旧包见 [alpha.3 归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/5ac2b105f9d719225f949e4eb5f4e041cb3ea5a6/fullmod/dist)。
 
 上一版 `0.10.0-alpha.8` 的首批人形英雄与 60 Hz 方案见[技术说明](docs/design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
 

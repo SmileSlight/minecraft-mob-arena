@@ -23,7 +23,7 @@ import static dev.mobarena.fullmod.client.ClientRoster.flag;
 import static dev.mobarena.fullmod.client.ClientRoster.number;
 import static dev.mobarena.fullmod.client.ClientRoster.string;
 
-/** Room browser, team lobby, simultaneous bans, ordered picks and scoreboard. */
+/** Room browser, team lobby, simultaneous bans, ordered picks, runes and scoreboard. */
 public final class MatchScreen extends Screen {
     private static final int WIDTH = 768, HEIGHT = 460, CENTER = WIDTH / 2;
     private static final int SIDE_WIDTH = 155, CONTENT_X = 183, CONTENT_WIDTH = 402;
@@ -38,6 +38,7 @@ public final class MatchScreen extends Screen {
     private static final List<String> SKILL_LABELS = List.of("被动", "Q", "W", "E", "R");
     private static final int[] SLOTS = {6, 2, 3, 4, 5};
     private final List<Region> actions = new ArrayList<>();
+    private final RunePanel runes = new RunePanel();
     private final List<Seat> players = new ArrayList<>();
     private final List<Room> rooms = new ArrayList<>();
     private final Set<String> bans = new HashSet<>(), picks = new HashSet<>();
@@ -77,7 +78,7 @@ public final class MatchScreen extends Screen {
         }
     }
 
-    private record Region(int x, int y, int w, int h, Runnable onClick) {
+    record Region(int x, int y, int w, int h, Runnable onClick) {
         boolean contains(double px, double py) {
             return px >= x && py >= y && px < x + w && py < y + h;
         }
@@ -128,12 +129,14 @@ public final class MatchScreen extends Screen {
         }
         if (changed) {
             actions.clear();
+            pageCount = 1;
             confirmingLeave = false;
             selected = profession = laneFilter = "";
             if (phase.equals("pick") && me != null && !me.lane.equals("auto")) laneFilter = me.lane;
             page = 0;
             message = lastNotice = "";
         }
+        if (phase.equals("runes")) runes.update(snapshot, changed);
         String notice = str(snapshot, "message");
         if (!notice.isBlank() && !notice.equals(lastNotice)) {
             message = notice;
@@ -224,13 +227,14 @@ public final class MatchScreen extends Screen {
         if (phase.equals("browser")) browser(g);
         else {
             header(g);
-            if (mapError.isEmpty()) {
+            if (mapError.isEmpty() && !phase.equals("runes")) {
                 team(g, 0, 14);
                 team(g, 1, WIDTH - 14 - SIDE_WIDTH);
             }
             switch (phase) {
                 case "lobby" -> lobby(g);
                 case "ban", "pick" -> draft(g);
+                case "runes" -> runePage(g);
                 case "result" -> result(g);
                 default -> centered(g, "正在进入峡谷", CENTER, 207, GOLD);
             }
@@ -312,6 +316,7 @@ public final class MatchScreen extends Screen {
                 case "lobby" -> !space ? partySize > 1 ? "同侧位不足" : "已满员"
                         : entry.progress < 100 ? "布置 " + entry.progress + "%" : "等待准备";
                 case "ban", "pick" -> "禁选中";
+                case "runes" -> "选择符文";
                 case "result" -> "已结束";
                 default -> "对战中";
             };
@@ -346,6 +351,7 @@ public final class MatchScreen extends Screen {
             case "lobby" -> "选择分路";
             case "ban" -> me != null && me.banned ? "等待禁用结束" : "禁用一名英雄";
             case "pick" -> self.equals(turn) ? "请锁定你的英雄" : "等待 " + currentName() + " 选择";
+            case "runes" -> runes.locked() ? "等待其他玩家" : "选择本局符文";
             case "result" -> mapError.isEmpty() ? "对局结算" : "房间已关闭";
             default -> "进入对局";
         };
@@ -365,10 +371,11 @@ public final class MatchScreen extends Screen {
             diamond(g, CENTER - extent, 27, 2, GOLD);
             diamond(g, CENTER + extent, 27, 2, GOLD);
         }
-        if (phase.equals("ban") || phase.equals("pick") || phase.equals("result")) {
+        if (phase.equals("ban") || phase.equals("pick") || phase.equals("runes") || phase.equals("result")) {
             String timeout = switch (phase) {
                 case "ban" -> me != null && !me.banned ? "超时跳过" : "禁用剩余";
                 case "pick" -> self.equals(turn) ? "超时按分路自动选取" : "本轮剩余";
+                case "runes" -> runes.locked() ? "开战倒计时" : "超时使用当前配置";
                 default -> "自动返回大厅";
             };
             String time = seconds + " 秒";
@@ -705,6 +712,35 @@ public final class MatchScreen extends Screen {
         }
     }
 
+    private void runePage(GuiGraphics g) {
+        if (me == null || me.hero.isBlank()) {
+            centered(g, "正在同步阵容", CENTER, 218, GOLD);
+            return;
+        }
+        plate(g, 14, 65, 199, 128, 0xff152e42, INK, BORDER);
+        portrait(g, me.hero, 22, 71, 47, "ring_gold");
+        heading(g, fit(ClientRoster.name(me.hero), 93), 77, 79, GOLD, 1.29f);
+        label(g, fit(HeroRoles.laneName(me.lane) + "  ·  " + HeroRoles.role(me.hero), 130), 77, 99, MUTED);
+        g.fill(24, 123, 203, 124, BORDER);
+        for (int row = 0; row < 2; row++) {
+            int team = row == 0 ? side : 1 - side, y = 128 + row * 31;
+            label(g, row == 0 ? "我方" : "敌方", 26, y + 9, team == 0 ? BLUE : RED);
+            int x = 56;
+            for (Seat seat : players) {
+                if (seat.side != team || seat.hero.isBlank()) continue;
+                portrait(g, seat.hero, x, y, 27, seat == me ? "ring_gold" : team == 0 ? "ring_blue" : "ring_red");
+                if (over(x, y, 27, 27)) heroTooltipInTeam(seat);
+                x += 30;
+            }
+        }
+        runes.render(g, font, cursorX, cursorY, actions);
+    }
+
+    private void heroTooltipInTeam(Seat seat) {
+        tooltip = List.of(SkeletonGuide.text(ClientRoster.name(seat.hero) + "  ·  " + HeroRoles.laneName(seat.lane), GOLD),
+                SkeletonGuide.text(HeroRoles.role(seat.hero) + "  " + HeroRoles.specialty(seat.hero), IVORY));
+    }
+
     private void result(GuiGraphics g) {
         button(g, "返回大厅", CENTER - 76, 413, 152, 33, true, true, () -> send("leave"));
         if (!mapError.isEmpty()) {
@@ -756,7 +792,8 @@ public final class MatchScreen extends Screen {
         plate(g, CENTER - 164, 157, 328, 146, 0xff1b3448, INK, GOLD);
         diamond(g, CENTER, 157, 4, GOLD);
         centeredTitle(g, "确认离开房间？", CENTER, 183, GOLD, 1.45f);
-        centered(g, phase.equals("lobby") ? "当前分路将释放给其他队友。" : "本轮禁选将取消，其他玩家需要重新准备。", CENTER, 218, IVORY);
+        centered(g, phase.equals("lobby") ? "当前分路将释放给其他队友。"
+                : phase.equals("runes") ? "本轮选择将取消，已保存的符文页会保留。" : "本轮禁选将取消，其他玩家需要重新准备。", CENTER, 218, IVORY);
         button(g, "继续", CENTER - 115, 250, 108, 30, true, true, () -> confirmingLeave = false);
         button(g, "离开", CENTER + 7, 250, 108, 30, true, false, () -> {
             confirmingLeave = false;

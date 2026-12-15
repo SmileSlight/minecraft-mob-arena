@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -9,6 +10,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.mobarena.fullmod.client.mixin.CombatPipelineAccess;
 import dev.mobarena.fullmod.match.SightMask;
+import dev.mobarena.fullmod.visual.MatchDistantUnits;
+import dev.mobarena.fullmod.visual.MatchStructureArt;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashSet;
@@ -37,24 +40,33 @@ public final class MatchFog {
     private static List<Ward> wards = List.of();
     private static Set<Integer> wardIds = Set.of();
     private static Set<Integer> exposed = Set.of();
-    private static Set<Integer> heroes = Set.of();
+    private static Set<Integer> actors = Set.of();
     private static final int WIDTH = SightMask.WIDTH;
-    private static final int[] DENSITY = {0, 28, 113, 193, 245};
-    private static RenderType ground;
+    // Visibility stays binary. Only the presentation of the static battlefield is softened.
+    private static final int HAZE = 0x1c3653;
+    private static final int[] DENSITY = {0, 10, 39, 68, 78};
+    private static RenderType ground, veil;
 
     private MatchFog() {}
 
-    static void init() {
-        // Opaque, depth-writing, unlit floor. Vanilla environment fog would tint a large
-        // fallback quad sky-blue at low render distances even when its centre is nearby.
-        var pipeline = CombatPipelineAccess.mobarena$register(RenderPipeline.builder()
-                .withLocation(Identifier.fromNamespaceAndPath("mobarena", "pipeline/map_floor"))
+    private static RenderType layer(String name, boolean opaque) {
+        var builder = RenderPipeline.builder()
+                .withLocation(Identifier.fromNamespaceAndPath("mobarena", "pipeline/" + name))
                 .withVertexShader("core/position_color").withFragmentShader("core/position_color")
                 .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
                 .withUniform("Projection", UniformType.UNIFORM_BUFFER)
                 .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                .withDepthWrite(true).withoutBlend().withCull(false).build());
-        ground = RenderType.create("mobarena_map_floor", RenderSetup.builder(pipeline).createRenderSetup());
+                .withDepthWrite(opaque).withCull(false);
+        if (opaque) builder.withoutBlend();
+        else builder.withBlend(BlendFunction.TRANSLUCENT);
+        var pipeline = CombatPipelineAccess.mobarena$register(builder.build());
+        return RenderType.create("mobarena_" + name, RenderSetup.builder(pipeline).createRenderSetup());
+    }
+
+    static void init() {
+        // These two layers use unlit colours even at low vanilla render distances.
+        ground = layer("map_floor", true);
+        veil = layer("map_veil", false);
         CombatVisibility.install(new CombatVisibility.Provider() {
             @Override public boolean entityVisible(Minecraft mc, LivingEntity entity) {
                 if (field == null || mc.player == entity) return true;
@@ -63,7 +75,8 @@ public final class MatchFog {
                 if (wardBody(entity)) return wardIds.contains(entity.getId());
                 // A revealed brush tile can also contain an unseen enemy. The team mask
                 // alone must never re-authorise their old body during packet turnover.
-                if (entity instanceof Player && !heroes.contains(entity.getId())) return false;
+                if ((entity instanceof Player || MatchDistantUnits.anchor(entity) || MatchStructureArt.anchor(entity))
+                        && !actors.contains(entity.getId())) return false;
                 if (exposed.contains(entity.getId())) return true;
                 // Vanilla spectators can see invisible bodies, but a waiting player still
                 // needs an explicit reveal from their own team to see camouflage.
@@ -91,14 +104,13 @@ public final class MatchFog {
         wards = List.of();
         wardIds = Set.of();
         exposed = Set.of();
-        heroes = Set.of();
+        actors = Set.of();
     }
 
     static void update(JsonObject root) {
         var fog = root.getAsJsonObject("fog");
         if (fog == null || !fog.has("mask")) {
-            // During a playing snapshot, missing sight is darkness. Only leaving the
-            // match should restore the default, unrestricted overworld renderer.
+            // Missing sight may still show the map, never the units on it.
             clear();
             int x = (int)ClientRoster.number(root, "centerX", 0) - WIDTH / 2;
             int y = (int)ClientRoster.number(root, "groundY", 0);
@@ -127,13 +139,14 @@ public final class MatchFog {
         var revealed = new HashSet<Integer>();
         for (var item : fog.getAsJsonArray("revealed")) revealed.add(item.getAsInt());
         exposed = Set.copyOf(revealed);
-        var persons = new HashSet<Integer>();
+        // Static landmarks carry no ID and must never authorise a body or health bar.
+        var allowed = new HashSet<Integer>();
         var points = ClientRoster.object(root, "units").getAsJsonArray("points");
         if (points != null) for (var item : points) {
             var point = item.getAsJsonObject();
-            if ("hero".equals(ClientRoster.string(point, "k", ""))) persons.add(point.get("id").getAsInt());
+            if (point.has("id")) allowed.add(point.get("id").getAsInt());
         }
-        heroes = Set.copyOf(persons);
+        actors = Set.copyOf(allowed);
     }
 
     public static boolean visible(double x, double z) {
@@ -235,7 +248,9 @@ public final class MatchFog {
         // screen ray but the veil now covers tall grass and ridge tops as well.
         if (overhead) poses.scale(.22f, .22f, .22f);
         poses.translate(current.x - eye.x, current.y - eye.y + .026, current.z - eye.z);
-        context.commandQueue().order(-1).submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
+        // Tint after terrain and landmarks. A depth-writing debug quad in front of the
+        // remote terrain would otherwise hide it entirely regardless of its alpha.
+        context.commandQueue().order(1).submitCustomGeometry(poses, veil, (pose, buffer) -> {
             for (var strip : current.strips) {
                 if (Math.abs(strip.z - cz) > limit || strip.left > cx + limit || strip.right < cx - limit) continue;
                 fogVertex(pose, buffer, strip.left, strip.z, strip.nw);
@@ -257,7 +272,7 @@ public final class MatchFog {
     }
 
     private static void fogVertex(PoseStack.Pose pose, VertexConsumer out, int x, int z, int alpha) {
-        out.addVertex(pose, x, 0, z).setColor(alpha << 24 | 0x020407);
+        out.addVertex(pose, x, 0, z).setColor(alpha << 24 | HAZE);
     }
 
     /** Split brass crown with a suspended lens and a faceted, team-coloured plinth. */

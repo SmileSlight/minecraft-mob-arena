@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The minimap lens can move independently of the server's player tracking distance.
- * Reconstruct only static, currently visible terrain. No chunk requests, local block
+ * Reconstruct static terrain regardless of team sight. No chunk requests, local block
  * writes, or entity creation. Dynamic objects come from the team's snapshot separately.
  */
 public final class MatchDistantTerrain {
@@ -44,13 +44,14 @@ public final class MatchDistantTerrain {
     private static final int MAX_CELLS = 4096, MAX_NEW_CELLS = 768, MAX_FACES = 12000;
     private static final Direction[] SIDES = {Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH};
     private static final RenderStateDataKey<Frame> FRAME = RenderStateDataKey.create();
-    private static final Frame EMPTY = new Frame(0, 0, 0, List.of(), List.of());
+    private static final Frame EMPTY = new Frame(0, 0, 0, List.of(), List.of(), List.of());
     private static Surface surface;
     private static boolean installed;
 
     private record Face(BakedQuad quad, float offset, int color, int light) {}
     private record Cell(int x, int z, Face[] solid, Face[] glass) {}
-    private record Frame(int x, int y, int z, List<Cell> solid, List<Cell> glass) {}
+    private record Ground(int x, int z, int color) {}
+    private record Frame(int x, int y, int z, List<Cell> solid, List<Cell> glass, List<Ground> pending) {}
 
     private MatchDistantTerrain() {}
 
@@ -64,7 +65,7 @@ public final class MatchDistantTerrain {
 
     private static Frame extract(WorldExtractionContext context) {
         var state = MatchClient.state();
-        if (!state.has("fog") || !state.has("centerX") || !state.has("centerZ") || !state.has("groundY")) {
+        if (!MatchFog.active() || !state.has("centerX") || !state.has("centerZ") || !state.has("groundY")) {
             surface = null;
             return EMPTY;
         }
@@ -82,8 +83,8 @@ public final class MatchDistantTerrain {
         int faces = 0, built = 0;
         var solid = new ArrayList<Cell>();
         var glass = new ArrayList<Cell>();
+        var pending = new ArrayList<Ground>();
         // Expand from the crosshair so a large camera jump fills its centre on the first frame.
-        search:
         for (int ring = 0; ring <= CHUNK_RADIUS; ring++) {
             for (int dz = -ring; dz <= ring; dz++) for (int dx = -ring; dx <= ring; dx++) {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
@@ -95,23 +96,30 @@ public final class MatchDistantTerrain {
                 if (context.world().getChunkSource().getChunkNow(x0 >> 4, z0 >> 4) != null
                         && client.levelRenderer.isSectionCompiledAndVisible(new BlockPos(x0, y - 1, z0))) continue;
                 if (!context.frustum().isVisible(new AABB(x0, y, z0, x0 + 16, y + BasinPalette.MAX + 1, z0 + 16))) continue;
-                for (int z = z0; z < z0 + 16; z++) for (int x = x0; x < x0 + 16; x++) {
-                    int index = surface.index(x, z);
-                    if (index < 0 || !MatchFog.visible(x + .5, z + .5)) continue;
-                    Cell cell = surface.cells[index];
-                    if (cell == null) {
-                        if (built >= MAX_NEW_CELLS) continue;
-                        surface.cells[index] = cell = surface.bake(x, z);
-                        built++;
+                // Cull sub-tiles before spending the per-frame bake budget. Fast drags and
+                // wide lenses still get a coloured ground plane for every pending column.
+                for (int tz = z0; tz < z0 + 16; tz += 4) for (int tx = x0; tx < x0 + 16; tx += 4) {
+                    if (!context.frustum().isVisible(new AABB(tx, y - 1, tz, tx + 4, y + BasinPalette.MAX + 1, tz + 4))) continue;
+                    for (int z = tz; z < tz + 4; z++) for (int x = tx; x < tx + 4; x++) {
+                        int index = surface.index(x, z);
+                        if (index < 0) continue;
+                        Cell cell = surface.cells[index];
+                        if (faces >= MAX_FACES || solid.size() >= MAX_CELLS || cell == null && built >= MAX_NEW_CELLS) {
+                            pending.add(surface.flat(x, z));
+                            continue;
+                        }
+                        if (cell == null) {
+                            surface.cells[index] = cell = surface.bake(x, z);
+                            built++;
+                        }
+                        solid.add(cell);
+                        if (cell.glass.length != 0) glass.add(cell);
+                        faces += cell.solid.length + cell.glass.length;
                     }
-                    solid.add(cell);
-                    if (cell.glass.length != 0) glass.add(cell);
-                    faces += cell.solid.length + cell.glass.length;
-                    if (faces >= MAX_FACES || solid.size() >= MAX_CELLS) break search;
                 }
             }
         }
-        return solid.isEmpty() ? EMPTY : new Frame(cx, y, cz, solid, glass);
+        return solid.isEmpty() && pending.isEmpty() ? EMPTY : new Frame(cx, y, cz, solid, glass, pending);
     }
 
     private static final class Surface {
@@ -135,6 +143,14 @@ public final class MatchDistantTerrain {
 
         int index(int x, int z) {
             return SightMask.index(x - map.centerX() + MatchMap.HALF, z - map.centerZ() + MatchMap.HALF);
+        }
+
+        Ground flat(int x, int z) {
+            int dx = x - map.centerX(), dz = z - map.centerZ();
+            int color = map.wall(x, z) ? 0xff464e55
+                    : map.distanceToLane(x, z) <= 5.25 ? 0xff837878
+                    : Math.abs(dx - dz) <= 10 ? 0xff39849b : 0xff526e42;
+            return new Ground(dx, dz, color);
         }
 
         private BlockState at(int x, int h, int z) {
@@ -187,12 +203,23 @@ public final class MatchDistantTerrain {
 
     private static void render(WorldRenderContext context) {
         var frame = context.worldState().getData(FRAME);
-        if (frame == null || frame.solid.isEmpty()) return;
+        if (frame == null || frame == EMPTY) return;
         Vec3 eye = context.worldState().cameraRenderState.pos;
         var poses = context.matrices();
         var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).location();
         poses.pushPose();
         poses.translate(frame.x - eye.x, frame.y - eye.y, frame.z - eye.z);
+        if (!frame.pending.isEmpty()) {
+            context.commandQueue().order(-1).submitCustomGeometry(poses, MatchFog.groundPipeline(), (pose, out) -> {
+                for (var tile : frame.pending) {
+                    int x = tile.x, z = tile.z;
+                    out.addVertex(pose, x, -.03f, z).setColor(tile.color);
+                    out.addVertex(pose, x, -.03f, z + 1).setColor(tile.color);
+                    out.addVertex(pose, x + 1, -.03f, z + 1).setColor(tile.color);
+                    out.addVertex(pose, x + 1, -.03f, z).setColor(tile.color);
+                }
+            });
+        }
         context.commandQueue().submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(atlas, false),
                 (pose, out) -> emit(pose, out, frame.solid, false));
         if (!frame.glass.isEmpty()) {

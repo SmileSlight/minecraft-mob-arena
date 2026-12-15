@@ -19,24 +19,33 @@ public final class MatchMap {
     private final int centerX;
     private final int groundY;
     private final int centerZ;
+    private final boolean original;
     private final List<List<Vec3>> routes;
     private final List<Camp> camps;
     private final List<Brush> brushes;
 
     public MatchMap(int centerX, int groundY, int centerZ) {
+        this(centerX, groundY, centerZ, false);
+    }
+
+    /** Server migration only. Old rooms have no version tag, so compare against their original terrain. */
+    public MatchMap alpha3Layout() { return new MatchMap(centerX, groundY, centerZ, true); }
+
+    private MatchMap(int centerX, int groundY, int centerZ, boolean original) {
         this.centerX = centerX;
         this.groundY = groundY;
         this.centerZ = centerZ;
+        this.original = original;
         routes = List.of(route(0), route(1), route(2));
 
         List<Camp> allCamps = new ArrayList<>();
         for (int side = 0; side < 2; side++) {
             int sign = side == 0 ? 1 : -1;
-            addCamp(allCamps, side, "blue", -53 * sign, -11 * sign);
-            addCamp(allCamps, side, "gromp", -75 * sign, -16 * sign);
-            addCamp(allCamps, side, "wolves", -58 * sign, 12 * sign);
-            addCamp(allCamps, side, "red", 14 * sign, 52 * sign);
-            addCamp(allCamps, side, "krugs", 16 * sign, 75 * sign);
+            addCamp(allCamps, side, "blue", (original ? -53 : -52) * sign, (original ? -11 : -16) * sign);
+            addCamp(allCamps, side, "gromp", (original ? -75 : -73) * sign, (original ? -16 : -32) * sign);
+            addCamp(allCamps, side, "wolves", (original ? -58 : -56) * sign, (original ? 12 : 10) * sign);
+            addCamp(allCamps, side, "red", (original ? 14 : 17) * sign, (original ? 52 : 54) * sign);
+            addCamp(allCamps, side, "krugs", (original ? 16 : 27) * sign, (original ? 75 : 74) * sign);
             addCamp(allCamps, side, "raptors", -9 * sign, 45 * sign);
         }
         allCamps.add(new Camp("scuttle_north", "scuttle", -1, at(-25, -25)));
@@ -155,7 +164,12 @@ public final class MatchMap {
 
     public boolean wall(double worldX, double worldZ) {
         int index = index(worldX, worldZ);
-        return index >= 0 && Grid.WALL[index];
+        if (index < 0) return false;
+        if (!original) return Grid.WALL[index];
+        // Evaluate the old ridges only for columns whose current blocks require migration.
+        int x = index % WIDTH - HALF, z = index / WIDTH - HALF;
+        return Grid.boundary(x, z) || Grid.LANE[index] > 5.5 && Grid.BRUSH[index] == 0
+                && (Grid.originalRock(x, z) || Grid.originalRock(-x, -z));
     }
 
     public double distanceToLane(double worldX, double worldZ) {
@@ -183,11 +197,15 @@ public final class MatchMap {
                     double lane = laneDistance(template, x + .5, z + .5);
                     LANE[index] = (float) lane;
                     BRUSH[index] = brushAt(template, x + .5, z + .5);
-                    WALL[index] = Math.max(Math.abs(x), Math.abs(z)) >= HALF - 1
-                            || shopWall(x + 101, z - 101) || shopWall(101 - x, -101 - z)
+                    WALL[index] = boundary(x, z)
                             || lane > 5.5 && BRUSH[index] == 0 && (rock(x, z) || rock(-x, -z));
                 }
             }
+        }
+
+        private static boolean boundary(int x, int z) {
+            return Math.max(Math.abs(x), Math.abs(z)) >= HALF - 1
+                    || shopWall(x + 101, z - 101) || shopWall(101 - x, -101 - z);
         }
 
         private static boolean shopWall(int dx, int dz) {
@@ -215,11 +233,43 @@ public final class MatchMap {
             return Math.sqrt(nearest);
         }
 
-        /** Broken ridgelines frame camps. Each boss pit opens toward the middle of the river. */
-        private static boolean rock(int x, int z) {
+        private static boolean pit(int x, int z) {
             int dx = x - 49, dz = z - 49;
             int distance = dx * dx + dz * dz;
-            if (distance >= 100 && distance <= 169 && dx + dz >= -8) return true;
+            return distance >= 100 && distance <= 169 && dx + dz >= -8;
+        }
+
+        /** Blue side ridges, rotated around the river centre for red. Keep each camp's entry open. */
+        private static boolean rock(int x, int z) {
+            if (pit(x, z)) return true;
+            // Frog pond on the outer bank. A hook separates it from top lane without blocking
+            // the northern river crossing or the southeast path directly to blue.
+            if (x < -23) {
+                return segmentSquared(x, z, -81, -39, -82, -24) <= 7
+                        || segmentSquared(x, z, -82, -24, -73, -21) <= 7
+                        || segmentSquared(x, z, -78, -42, -68, -43) <= 6
+                        || segmentSquared(x, z, -65, -17, -64, -5) <= 7
+                        || segmentSquared(x, z, -56, -27, -45, -25) <= 7
+                        || segmentSquared(x, z, -45, -25, -42, -22) <= 6
+                        || segmentSquared(x, z, -55, -6, -43, -4) <= 7
+                        || segmentSquared(x, z, -43, -4, -35, 1) <= 7
+                        || segmentSquared(x, z, -80, 3, -72, 14) <= 10
+                        || segmentSquared(x, z, -64, 18, -52, 22) <= 8
+                        || segmentSquared(x, z, -69, 38, -62, 44) <= 11
+                        || segmentSquared(x, z, -40, 55, -31, 68) <= 7;
+            }
+            // Split the raptor, red and rock camps with gaps towards mid lane, river and bot.
+            return segmentSquared(x, z, -17, 56, -5, 55) <= 7
+                    || segmentSquared(x, z, -5, 34, 7, 36) <= 7
+                    || segmentSquared(x, z, 7, 36, 11, 43) <= 6
+                    || segmentSquared(x, z, 26, 48, 31, 56) <= 7
+                    || segmentSquared(x, z, 17, 64, 31, 64) <= 7
+                    || segmentSquared(x, z, 15, 74, 18, 81) <= 7
+                    || segmentSquared(x, z, 36, 78, 42, 72) <= 7;
+        }
+
+        private static boolean originalRock(int x, int z) {
+            if (pit(x, z)) return true;
             return segmentSquared(x, z, -77, -29, -65, -26) <= 6
                     || segmentSquared(x, z, -64, -21, -64, -4) <= 5
                     || segmentSquared(x, z, -57, -22, -44, -19) <= 7
