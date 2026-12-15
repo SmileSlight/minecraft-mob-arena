@@ -6,6 +6,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 
 /** Semantic keys for combat action-bar messages, with readable fallback text. */
 public enum CombatFeedback {
+    TRAINING_METER("mobarena.feedback.training_meter"),
     NOTICE("mobarena.feedback.combat_notice"),
     RESOURCE_SHORTAGE("mobarena.feedback.resource_shortage"),
     UNLEARNED_SKILL("mobarena.feedback.unlearned_skill");

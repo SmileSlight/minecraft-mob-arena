@@ -8,14 +8,14 @@
   ],
   "stats": {
     "health": 1120,
-    "attack_damage": 67,
+    "attack_damage": 62,
     "ability_power": 0,
     "armor": 39,
     "magic_resist": 34,
-    "attack_speed": 0.55,
+    "attack_speed": 0.58,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.9,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,15 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.8,
-    "move_speed": 0.095588
+    "attack_range": 3.6,
+    "move_speed": 0.097
   },
   "growth": {
-    "health": 54,
-    "attack_damage": 3.2,
+    "health": 55,
+    "attack_damage": 2.8,
     "ability_power": 0.0,
     "armor": 2.1,
-    "magic_resist": 1.6
+    "magic_resist": 1.6,
+    "health_regen": 0.06,
+    "attack_speed": 0.008
   },
   "resource": {
     "type": "none",
@@ -137,7 +139,7 @@
       },
       "name": "破空重拳",
       "summary": "蓄势猛击前方直线，击飞沿途敌人。",
-      "description": "向正前方5.5格、宽2格的直线重击，经过0.3秒预警后造成55/72/89/106/123（+45%攻击力）点物理伤害并击飞0.65秒。",
+      "description": "向正前方5.5×2格直线重击，0.3秒后造成50/66/82/98/114（+35%攻击力+2%最大生命）物理伤害并击飞0.7秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 10,
@@ -148,17 +150,20 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 55,
-          "perRank": 17,
-          "adRatio": 0.45,
-          "apRatio": 0
+          "amount": 50,
+          "perRank": 16,
+          "adRatio": 0.35,
+          "apRatio": 0,
+          "scaling": {
+            "ownerMaxHealth": 0.02
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
           "amount": 0.55,
-          "duration": 13,
+          "duration": 14,
           "requireHit": true
         }
       ],
@@ -214,7 +219,7 @@
       },
       "name": "虞美人之誓",
       "summary": "为周围队友撑盾，自己拦截两次飞行弹道。",
-      "description": "为5格内的友军提供52/69/86/103/120（+3%自身最大生命值）点白盾，持续2.5秒。自己在2秒内可以拦截至多2次飞行弹道。",
+      "description": "为5格内友军提供55/74/93/112/131（+4%自身最大生命）白盾2.5秒，自身2.5秒内拦截至多2次飞行弹道。",
       "trigger": "cast",
       "input": "instant_buff",
       "cooldown": 15,
@@ -224,10 +229,10 @@
         {
           "type": "shield",
           "target": "ally",
-          "amount": 52,
-          "perRank": 17,
+          "amount": 55,
+          "perRank": 19,
           "scaling": {
-            "ownerMaxHealth": 0.03
+            "ownerMaxHealth": 0.04
           },
           "duration": 50,
           "shieldType": "universal",
@@ -238,7 +243,7 @@
           "type": "shield",
           "target": "self",
           "amount": 0,
-          "duration": 40,
+          "duration": 50,
           "shieldType": "projectile",
           "shieldMode": "timed",
           "stackPolicy": "replace",
@@ -294,7 +299,7 @@
       },
       "name": "熔铸震击",
       "summary": "重击脚下逼退敌人，回复部分已损生命。",
-      "description": "重击地面，震退3.2格内敌人并造成36/49/62/75/88（+25%攻击力）点物理伤害。自己回复40/56/72/88/104（+5%自身已损生命值）点生命。",
+      "description": "重击震退3.4格内敌人造成35/48/61/74/87（+20%攻击力+2%最大生命）物理伤害，自身回复45/62/79/96/113（+6%已损生命）点生命。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 15,
@@ -305,10 +310,13 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 36,
+          "amount": 35,
           "perRank": 13,
-          "adRatio": 0.25,
-          "apRatio": 0
+          "adRatio": 0.2,
+          "apRatio": 0,
+          "scaling": {
+            "ownerMaxHealth": 0.02
+          }
         },
         {
           "type": "knockback",
@@ -319,17 +327,17 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 40,
-          "perRank": 16,
+          "amount": 45,
+          "perRank": 17,
           "scaling": {
-            "ownerMissingHealth": 0.05
+            "ownerMissingHealth": 0.06
           }
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.2,
+        "radius": 3.4,
         "delay": 0,
         "duration": 1,
         "every": 1,
@@ -355,11 +363,11 @@
             "amplitude": 0.025
           }
         },
-        "castWindup": 7,
+        "castWindup": 4,
         "castRecovery": 4,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 7,
+          "windupTicks": 4,
           "activeTicks": 3,
           "cancelableTicks": 7,
           "bufferTicks": 3,
@@ -375,10 +383,10 @@
       },
       "name": "铁腕镇压",
       "summary": "钳住近处一名敌人，短暂压制并连续造成伤害。自身伤势越重，伤害越高。",
-      "description": "锁定4格内一名敌人，施加1.2秒无法净化的压制。立即打击，随后每0.3秒打击一次，至多4次。每次造成24/36/48（+12%攻击力+1.25%自身已损生命值）点物理伤害。",
+      "description": "锁定4.5格内一名敌人，0.2秒后压制目标1.2秒，期间无法净化。每0.3秒打击一次，共4次，每次造成20/30/40（+8%攻击力+1.2%自身最大生命+1.2%自身已损生命）物理伤害。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 72,
+      "cooldown": 75,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -394,19 +402,20 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 24,
-          "perRank": 12,
-          "adRatio": 0.12,
+          "amount": 20,
+          "perRank": 10,
+          "adRatio": 0.08,
           "apRatio": 0,
           "scaling": {
-            "ownerMissingHealth": 0.0125
+            "ownerMaxHealth": 0.012,
+            "ownerMissingHealth": 0.012
           }
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "lock",
-        "range": 4,
+        "range": 4.5,
         "radius": 0.6,
         "lockedTargetOnly": true,
         "delay": 0,
@@ -465,7 +474,8 @@
       "castWindup": 5,
       "castRecovery": 3
     },
-    "unarmed": true
+    "unarmed": true,
+    "range": 3.6
   },
   "id": "iron_golem",
   "passiveId": "cracks",

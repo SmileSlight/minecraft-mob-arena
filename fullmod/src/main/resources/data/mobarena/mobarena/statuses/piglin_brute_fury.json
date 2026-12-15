@@ -1,13 +1,14 @@
 {
   "name": "赤金狂呼",
   "maxStacks": 1,
-  "duration": 80,
+  "duration": 90,
   "stats": {
-    "attack_speed": 0.6,
-    "armor": -18,
-    "magic_resist": -12
+    "attack_speed": 0.5,
+    "armor": -10,
+    "magic_resist": -8,
+    "move_speed": 0.012
   },
-  "description": "赤金狂呼：攻速提高0.6，护甲降低18点、魔抗降低12点。",
+  "description": "攻速提高0.5、移速提高0.012，护甲降低10点、魔抗降低8点。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

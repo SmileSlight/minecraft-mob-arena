@@ -1,6 +1,6 @@
 {
   "name": "腐躯韧性",
-  "description": "生命低于40%时，韧性提高30%。",
+  "description": "生命低于45%时，韧性提高30%。",
   "kind": "buff",
   "mechanic": "none",
   "duration": 6,

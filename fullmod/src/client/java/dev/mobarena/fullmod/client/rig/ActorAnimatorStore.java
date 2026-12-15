@@ -6,10 +6,12 @@ import dev.mobarena.fullmod.client.ClientDecoys;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
 import dev.mobarena.fullmod.client.ClientHover;
 import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.PillagerClient;
 import dev.mobarena.fullmod.client.PlayerActions;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.DataJson;
 import dev.mobarena.fullmod.data.FrameProfile;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.visual.GpuSkillFx;
@@ -91,7 +93,7 @@ public final class ActorAnimatorStore {
     }
 
     /**
-     * Starts or cleanly fades out Wither Skeleton's sustained 3s two-handed parry guard on L3
+     * Starts or cleanly fades out Wither Skeleton's timed two-handed parry guard on L3
      * ({@code wither_skeleton/sidestep}) without locking L1 leg movement.
      */
     public static void setWitherParry(int actorId, boolean active) {
@@ -125,7 +127,7 @@ public final class ActorAnimatorStore {
 
     /**
      * Binds {@code targetActorId}'s outstretched wrists together in front of their chest on L5
-     * (used by Zombified Piglin's E {@code drag} molten gold chain pull + 1.2s grounded shackle).
+     * (used by Zombified Piglin's E {@code drag} on a confirmed pull).
      */
     public static void setBoundHands(int targetActorId, double durationMs) {
         if (targetActorId < 0) return;
@@ -167,21 +169,40 @@ public final class ActorAnimatorStore {
             LayeredAnimator anim = ANIMATORS.get(actorId);
             if (anim != null) {
                 double now = nowMs(actorId);
-                // Keep Wither Skeleton's 3s sustained parry guard alive when its brief initial cast recovery ends!
+                // Preserve the remaining parry guard when the brief cast recovery ends.
                 if (PlayerActions.witherParryActive(actorId) && anim.isPlayingClip("wither_skeleton/sidestep")) {
                     return;
                 }
-                // Keep Zombified Piglin's 3s upper-body whirlwind cleave spinning after cast recovery ends!
+                // The blood field continues after the opening cast recovery.
                 if (cue.serial() != 0 && anim.isPlayingClip("zombified_piglin/warrant")
                         && now < WARRANT_UNTIL_MS.getOrDefault(actorId, 0.0)) {
                     return;
                 }
-                // Keep Skeleton's 1.25s cross-braced bow guard up until shield expires or counter/attack replaces it!
+                // The initial cast recovery can end while Skeleton's block is still armed.
                 if (cue.serial() != 0 && anim.isPlayingClip("skeleton/shove")
                         && now < SKELETON_SHOVE_UNTIL_MS.getOrDefault(actorId, 0.0)) {
                     return;
                 }
                 anim.cancelSerial(cue.serial(), now);
+            }
+            return;
+        }
+        if (cue.phase() == Wire.CUE_IMPACT) {
+            // Windup only extends the arm. Switch to a braced haul exactly once, on a confirmed pull.
+            LayeredAnimator actor = ANIMATORS.get(actorId);
+            if (actor == null || cue.skill() < 0) return;
+            String owner = CueIds.hero(snapshot, cue.hero());
+            if (!"warden".equals(owner) && !"zombified_piglin".equals(owner)) return;
+            String id = CueIds.skill(snapshot, owner, cue.skill());
+            boolean chain = "zombified_piglin".equals(owner) && "drag".equals(id) && (cue.flags() & Wire.CUE_EMPOWERED) != 0;
+            boolean echo = "warden".equals(owner) && "pursue".equals(id) && ((cue.flags() >>> 3) & 3) >= 2;
+            if ((!echo && !chain) || !actor.isPlayingClip(owner + "/" + id)) return;
+            AnimationClip pull = AnimationClipLibrary.get(owner + "/" + id + "_pull");
+            if (pull != null) {
+                int[] colors = heroTrailColors(owner);
+                double start = nowMs(actorId);
+                actor.playClip(pull, null, start, pull.durationMs(), start + 180,
+                        cue.serial(), colors[0], colors[1]);
             }
             return;
         }
@@ -199,6 +220,18 @@ public final class ActorAnimatorStore {
         String skill = cue.skill() < 0 ? "" : CueIds.skill(snapshot, hero, cue.skill());
         if (skill == null) return;
         if (cue.phase() == Wire.CUE_FIELD_START) {
+            // This automatic vent has no cast cue. Use L3 so the active furnace channel on L4
+            // keeps its four pulses, even when the heat cap is reached during a breath.
+            if ("blaze".equals(hero) && "cage".equals(skill)) {
+                AnimationClip vent = AnimationClipLibrary.get("blaze/cage");
+                if (vent != null) {
+                    LayeredAnimator actor = getOrCreate(actorId, archetype);
+                    actor.setHero(hero);
+                    actor.playClip(vent, null, nowMs(actorId), vent.durationMs(), Double.POSITIVE_INFINITY,
+                            cue.serial(), 0xFF7516, 0xFFE880);
+                }
+                return;
+            }
             // A released charge may immediately telegraph a delayed impact with a second WINDUP.
             // FIELD_START precedes that cue even for a viewer rejoining mid-telegraph.
             if (ClientRoster.skill(hero, skill).has("charge")) {
@@ -210,6 +243,11 @@ public final class ActorAnimatorStore {
         }
         if (cue.phase() == Wire.CUE_FIELD_END) {
             LayeredAnimator actor = ANIMATORS.get(actorId);
+            // The server closes this lock after the last paid shot or on interruption.
+            if (actor != null && "piglin".equals(hero) && "payout".equals(skill)
+                    && actor.isPlayingSerial(cue.serial())) {
+                actor.stopClip("piglin/payout", nowMs(actorId), 90.0);
+            }
             if (actor != null && ClientRoster.skill(hero, skill).has("channel")) {
                 actor.endChannel(cue.serial(), nowMs(actorId));
             }
@@ -274,9 +312,10 @@ public final class ActorAnimatorStore {
         // Ignore projectile release cue for skills that already started on CUE_WINDUP / CUE_CAST
         if (!basic && cue.phase() == Wire.CUE_PROJECTILE) return;
 
-        // Wither Skeleton W (sidestep): sustained 3s L3 parry guard driven via setWitherParry!
+        // The actual shield start/end packets own the parry guard.
         if ("wither_skeleton".equals(hero) && "sidestep".equals(skill)) {
-            setWitherParry(actorId, true);
+            if (cue.phase() == Wire.CUE_CAST && PlayerActions.witherParryActive(actorId))
+                setWitherParry(actorId, true);
             return;
         }
         // Wither Skeleton W riposte (parry_counter): drop parry guard immediately into explosive counter cleave!
@@ -311,34 +350,59 @@ public final class ActorAnimatorStore {
         boolean releasingCharge = chargedSkill && anim.isPlayingClip(chargingId);
         if (releasingCharge) anim.stopClip(chargingId, nowMs, 80.0);
 
+        // The coil and the spin share a serial, but their durations and loop modes differ.
+        if ("zombified_piglin".equals(hero) && "warrant".equals(skill)) {
+            boolean coil = cue.phase() == Wire.CUE_WINDUP;
+            AnimationClip motion = AnimationClipLibrary.get(coil ? "zombified_piglin/warrant_coil" : "zombified_piglin/warrant");
+            if (motion != null) {
+                int[] colors = heroTrailColors(hero);
+                if (!coil) {
+                    double duration = ClientRoster.number(ClientRoster.object(definition, "area"), "duration", 80);
+                    WARRANT_UNTIL_MS.put(actorId, startMs + duration * EngineClock.LEGACY_MS_PER_TICK);
+                }
+                anim.playClip(motion, BoneMask.UPPER_BODY, startMs, coil ? cueDurationMs : 0.0, Double.POSITIVE_INFINITY,
+                        cue.serial(), colors[0], colors[1]);
+            }
+            return;
+        }
+
         // If CUE_CAST arrives for a skill whose CUE_WINDUP already started playing this serial,
         // keep the seamless windup->release->recovery timeline flowing instead of restarting from t=0!
         if (!basic && !releasingCharge && cue.phase() == Wire.CUE_CAST && anim.isPlayingSerial(cue.serial())) {
+            // This cast marks an actual landing. The ordinary 50 ms command windup
+            // is unrelated to the half-second flight and must not rewind the jump.
+            if ("mutant_zombie".equals(hero) && "carrion".equals(skill)) {
+                var chain = ClientRoster.object(ClientRoster.object(definition, "v9"), "jumpChain");
+                anim.resyncSerial(cue.serial(), nowMs, ClientRoster.number(chain, "jumpTicks", 10) * EngineClock.LEGACY_MS_PER_TICK);
+                return;
+            }
+            if ("slime".equals(hero) && "quiver".equals(skill)) {
+                var split = ClientRoster.object(ClientRoster.object(definition, "v9"), "splitSlam");
+                anim.resyncSerial(cue.serial(), nowMs, ClientRoster.number(split, "jumpTicks", 10) * EngineClock.LEGACY_MS_PER_TICK);
+                return;
+            }
             if (frames != null && frames.windupMs() > 0 && !definition.has("channel")) {
                 anim.resyncSerial(cue.serial(), nowMs, frames.windupMs());
             }
             return;
         }
 
-        // Zombified Piglin R (warrant): sustained 3.0s 360-deg upper-body whirlwind cleave while L1 legs run freely!
-        if ("zombified_piglin".equals(hero) && "warrant".equals(skill) && cue.phase() == Wire.CUE_CAST) {
-            AnimationClip warrant = AnimationClipLibrary.get("zombified_piglin/warrant");
-            if (warrant != null) {
-                int[] colors = heroTrailColors("zombified_piglin");
-                WARRANT_UNTIL_MS.put(actorId, startMs + 3000.0);
-                anim.playClip(warrant, BoneMask.UPPER_BODY, startMs, 0.0, Double.POSITIVE_INFINITY,
-                        cue.serial(), colors[0], colors[1]);
-            }
-            return;
-        }
-
-        // Skeleton W (shove): hold horizontal cross-braced bone bow shield on L3 for the 1.25s parry window!
+        // Shield durations are authored at 20 Hz, independent of the engine tick rate.
         if ("skeleton".equals(hero) && "shove".equals(skill)) {
             AnimationClip shove = AnimationClipLibrary.get("skeleton/shove");
             if (shove != null) {
+                int guardTicks = 18;
+                for (var row : DataJson.array(definition, "effects")) {
+                    var effect = row.getAsJsonObject();
+                    if ("damage_block".equals(DataJson.str(effect, "shieldType", ""))) {
+                        guardTicks = DataJson.integer(effect, "duration", guardTicks);
+                        break;
+                    }
+                }
+                double guardMs = guardTicks * EngineClock.LEGACY_MS_PER_TICK;
                 int[] colors = heroTrailColors("skeleton");
-                SKELETON_SHOVE_UNTIL_MS.put(actorId, startMs + 1250.0);
-                anim.playClip(shove, BoneMask.UPPER_BODY, startMs, 1250.0, Double.POSITIVE_INFINITY,
+                SKELETON_SHOVE_UNTIL_MS.put(actorId, startMs + guardMs);
+                anim.playClip(shove, BoneMask.UPPER_BODY, startMs, guardMs, Double.POSITIVE_INFINITY,
                         cue.serial(), colors[0], colors[1]);
             }
             return;
@@ -373,14 +437,35 @@ public final class ActorAnimatorStore {
         if (basic && choice.clip.layer() == LayeredAnimator.L3_UPPER_SKILL) {
             // A stride may blend the legs back to locomotion without truncating the upper-body swing.
             logicFreeAtMs = Double.POSITIVE_INFINITY;
+        } else if ("slime".equals(hero) && ("body_slam".equals(skill) || "quiver".equals(skill))
+                || "spider".equals(hero) && "pounce".equals(skill)) {
+            // The travel controller moves the rig throughout this clip, including the landing squash.
+            targetDurationMs = choice.clip.durationMs();
+            logicFreeAtMs = startMs + targetDurationMs - LayeredAnimator.DEFAULT_L4_FADE_OUT_MS;
+        } else if ("piglin".equals(hero) && "payout".equals(skill)) {
+            // Muzzle pulses are authored at 250, 400, 550, 700 and 850 ms.
+            targetDurationMs = choice.clip.durationMs();
+            logicFreeAtMs = Double.POSITIVE_INFINITY;
         } else if (chargedSkill) {
             targetDurationMs = choice.clip.durationMs();
+            if ("panda".equals(hero) && "roll".equals(skill)) {
+                var runtime = dev.mobarena.fullmod.client.ClientRegions.definition(actorId, cue.serial());
+                double strength = runtime == null ? 1 : ClientRoster.number(runtime, "_castScale", 1);
+                int ticks = dev.mobarena.fullmod.data.SkillShapeGeometry.travelTicks(definition, strength, 12);
+                targetDurationMs = (ticks + 1) * EngineClock.LEGACY_MS_PER_TICK;
+            }
             logicFreeAtMs = startMs + Math.max(0.0, targetDurationMs - LayeredAnimator.DEFAULT_L4_FADE_OUT_MS);
         } else if (!basic && definition.has("channel")) {
             var channel = ClientRoster.object(definition, "channel");
             double durationMs = ClientRoster.number(channel, "durationTicks", 0) * EngineClock.LEGACY_MS_PER_TICK;
             targetDurationMs = Math.max(durationMs, choice.clip.durationMs());
             logicFreeAtMs = startMs + durationMs;
+        } else if (("magma_cube".equals(hero) && ("splash".equals(skill) || "spring".equals(skill)))
+                || ("mutant_zombie".equals(hero) && "carrion".equals(skill))) {
+            // Two alternating blows and jump landings extend beyond the input lock.
+            // Only the visual layer tracks this longer recovery.
+            targetDurationMs = choice.clip.durationMs();
+            logicFreeAtMs = startMs + targetDurationMs - LayeredAnimator.DEFAULT_L4_FADE_OUT_MS;
         } else if ("bee".equals(hero) && "sting".equals(skill)) {
             targetDurationMs = 900.0;
             logicFreeAtMs = startMs + 550.0;
@@ -520,6 +605,11 @@ public final class ActorAnimatorStore {
 
         // 1. Check dedicated hero/skill clip first (e.g. wither_skeleton/edge, skeleton/shaft, pillager/quick_slide)
         if (!skill.isEmpty()) {
+            // The glide cue precedes the form switch. An airborne dragon is about to land.
+            if ("ender_dragon".equals(hero) && "glide".equals(skill) && ClientHover.active(actorId)) {
+                AnimationClip landing = AnimationClipLibrary.get("ender_dragon/landing");
+                if (landing != null) return new ClipChoice(landing, null, colors[0], colors[1]);
+            }
             AnimationClip exact = AnimationClipLibrary.get(hero + "/" + skill);
             if (exact != null) {
                 return new ClipChoice(exact, null, colors[0], colors[1]);
@@ -631,7 +721,12 @@ public final class ActorAnimatorStore {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Entity entity = mc.level.getEntity(actorId);
-        if (entity == null || entity.isInvisible() || entity.isSpectator()) return;
+        if (entity == null || entity.isSpectator()) return;
+        // Socket particles and sounds have the same visibility as the actor, including
+        // allied reveal rules. Recheck on emission because sight can change mid-clip.
+        if (entity instanceof LivingEntity living) {
+            if (!CombatVisibility.entity(mc, living)) return;
+        } else if (entity.isInvisible() || !CombatVisibility.region(mc, entity.position())) return;
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         String clipId = clip != null ? clip.id() : "";
 

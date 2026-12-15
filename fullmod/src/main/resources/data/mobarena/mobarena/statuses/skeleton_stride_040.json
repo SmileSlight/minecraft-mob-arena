@@ -1,9 +1,9 @@
 {
   "name": "游射",
-  "description": "远距离普攻命中后，移速提高15%。",
+  "description": "普攻命中至少5.5格外的敌人后，移速提高15%，持续1.25秒。",
   "kind": "buff",
   "mechanic": "haste",
-  "duration": 30,
+  "duration": 25,
   "interval": 20,
   "maxStacks": 1,
   "stats": {},

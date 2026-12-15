@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.CombatFeedback;
 import dev.mobarena.fullmod.client.CombatPreferences;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,10 +16,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Gui.class)
 abstract class CombatOverlayMixin {
     @Shadow private Component overlayMessageString;
+    @Shadow private int overlayMessageTime;
 
     @Inject(method = "renderOverlayMessage", at = @At("HEAD"), cancellable = true)
     private void mobarena$hideCombatMessage(GuiGraphics graphics, DeltaTracker tick, CallbackInfo ci) {
-        if (!CombatPreferences.details() || overlayMessageString == null) return;
+        if (overlayMessageString == null) return;
+        if (CombatFeedback.TRAINING_METER.matches(overlayMessageString)) {
+            // Both combat HUDs occupy the vanilla action-bar position. Reserve a strip
+            // above the training field and keep vanilla's expiry for the last hit.
+            ci.cancel();
+            if (overlayMessageTime <= 0) return;
+            var font = Minecraft.getInstance().font;
+            int width = font.width(overlayMessageString);
+            float scale = Math.min(1f, (graphics.guiWidth() - 26f) / Math.max(1, width));
+            int left = -width / 2;
+            int alpha = Math.min(255, overlayMessageTime * 24);
+            var pose = graphics.pose();
+            pose.pushMatrix();
+            pose.translate(graphics.guiWidth() / 2, 10);
+            pose.scale(scale, scale);
+            graphics.fill(left - 8, -3, left + width + 8, font.lineHeight + 3, (alpha * 4 / 5 << 24) | 0x091D29);
+            graphics.fill(left - 8, font.lineHeight + 2, left + width + 8, font.lineHeight + 3, (alpha << 24) | 0xAB8E52);
+            graphics.drawString(font, overlayMessageString, left, 0, (alpha << 24) | 0xFFFFFF, false);
+            pose.popMatrix();
+            return;
+        }
+        if (!CombatPreferences.details()) return;
         // A message accepted in compact mode can still be cached when the detailed HUD is enabled.
         if (CombatFeedback.NOTICE.matches(overlayMessageString)
                 || CombatFeedback.RESOURCE_SHORTAGE.matches(overlayMessageString)

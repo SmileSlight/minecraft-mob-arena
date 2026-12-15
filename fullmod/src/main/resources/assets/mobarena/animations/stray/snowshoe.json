@@ -6,17 +6,17 @@
   "loop": false,
   "notifies": [
     {
-      "timeMs": 240,
+      "timeMs": 254,
       "type": "SOCKET_VFX",
       "payload": "socket=RightHandSocket"
     },
     {
-      "timeMs": 246,
+      "timeMs": 260,
       "type": "MUZZLE_FLASH",
       "payload": "socket=LeftHandSocket"
     },
     {
-      "timeMs": 251,
+      "timeMs": 265,
       "type": "SOUND_CUE",
       "payload": "sound=whoosh"
     }
@@ -33,7 +33,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 223,
+        "timeMs": 236,
         "rot": [
           8,
           -22,
@@ -42,7 +42,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 347,
+        "timeMs": 358,
         "rot": [
           -4,
           28,
@@ -51,7 +51,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 471,
+        "timeMs": 478,
         "rot": [
           -2,
           32,
@@ -80,7 +80,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 236,
+        "timeMs": 249,
         "rot": [
           6,
           -26,
@@ -89,16 +89,16 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 360,
+        "timeMs": 371,
         "rot": [
-          -6,
-          34,
-          6
+          -10,
+          40,
+          7
         ],
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 484,
+        "timeMs": 491,
         "rot": [
           -4,
           38,
@@ -127,7 +127,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 236,
+        "timeMs": 249,
         "rot": [
           2,
           34,
@@ -136,7 +136,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 360,
+        "timeMs": 371,
         "rot": [
           -6,
           -38,
@@ -165,7 +165,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 236,
+        "timeMs": 249,
         "rot": [
           -84,
           52,
@@ -174,16 +174,16 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 360,
+        "timeMs": 371,
         "rot": [
-          -86,
-          -64,
-          42
+          -92,
+          -70,
+          45
         ],
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 484,
+        "timeMs": 491,
         "rot": [
           -74,
           -76,
@@ -212,7 +212,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 242,
+        "timeMs": 256,
         "rot": [
           -44,
           0,
@@ -221,7 +221,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 367,
+        "timeMs": 377,
         "rot": [
           -12,
           -16,
@@ -250,7 +250,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 236,
+        "timeMs": 249,
         "rot": [
           -78,
           -32,
@@ -259,7 +259,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 360,
+        "timeMs": 371,
         "rot": [
           -88,
           54,
@@ -268,7 +268,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 484,
+        "timeMs": 491,
         "rot": [
           -76,
           62,
@@ -297,7 +297,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 242,
+        "timeMs": 256,
         "rot": [
           -36,
           0,
@@ -306,7 +306,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 367,
+        "timeMs": 377,
         "rot": [
           -14,
           0,

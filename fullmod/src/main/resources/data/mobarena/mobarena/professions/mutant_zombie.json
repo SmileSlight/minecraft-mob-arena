@@ -7,15 +7,15 @@
     "mutant_zombie"
   ],
   "stats": {
-    "health": 1090,
-    "attack_damage": 64.4,
+    "health": 1100,
+    "attack_damage": 60,
     "ability_power": 0,
     "armor": 38,
     "magic_resist": 34,
-    "attack_speed": 0.625,
+    "attack_speed": 0.62,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 0.896,
+    "health_regen": 2.0,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,15 +25,15 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.0,
-    "move_speed": 0.095588
+    "move_speed": 0.097
   },
   "growth": {
-    "health": 51,
-    "attack_damage": 3.2,
-    "attack_speed": 0.0115,
-    "armor": 1.9,
-    "magic_resist": 1.4,
-    "health_regen": 0.028
+    "health": 54,
+    "attack_damage": 2.8,
+    "attack_speed": 0.01,
+    "armor": 1.95,
+    "magic_resist": 1.45,
+    "health_regen": 0.06
   },
   "resource": {
     "type": "none",
@@ -147,9 +147,9 @@
         }
       },
       "name": "裂地巨锤",
-      "summary": "蓄力重砸前方，拆毁临时掩体并减速敌人。蓄力至少一秒可改为击飞。",
-      "description": "向前方4.5×2.8格的区域重砸，摧毁敌方临时掩体，造成55/73/91/109/127（+45%攻击力）点物理伤害并减速25%，持续0.8秒。蓄力至少1秒时改为击飞0.5秒，蓄满2秒时伤害增至1.8倍。",
-      "cooldown": 8,
+      "summary": "蓄力砸毁前方掩体并减速敌人，蓄力达到一半后改为击飞。",
+      "description": "蓄力最多1.3秒，重砸前方4.5×2.8格并拆毁敌方临时掩体。造成42/54/66/78/90（+25%攻击力+2%自身最大生命）点物理伤害，伤害随蓄力提高，满蓄时为1.4倍。蓄力不足0.65秒使敌人减速25%持续0.8秒，否则改为击飞0.55秒。",
+      "cooldown": 8.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -161,10 +161,13 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 55,
-          "perRank": 18,
-          "adRatio": 0.45,
-          "apRatio": 0
+          "amount": 42,
+          "perRank": 12,
+          "adRatio": 0.25,
+          "apRatio": 0,
+          "scaling": {
+            "ownerMaxHealth": 0.02
+          }
         },
         {
           "type": "buff",
@@ -176,9 +179,9 @@
             "type": "not",
             "children": [
               {
-                "type": "cast_strength_at_least",
+                "type": "cast_time_at_least",
                 "subject": "self",
-                "value": 1.4
+                "value": 13
               }
             ]
           }
@@ -188,11 +191,11 @@
           "target": "enemy",
           "key": "airborne",
           "amount": 0.48,
-          "duration": 10,
+          "duration": 11,
           "condition": {
-            "type": "cast_strength_at_least",
+            "type": "cast_time_at_least",
             "subject": "self",
-            "value": 1.4
+            "value": 13
           }
         }
       ],
@@ -210,16 +213,17 @@
         "outline": "#5D6E3A"
       },
       "charge": {
-        "maxTicks": 40,
+        "maxTicks": 26,
         "minMultiplier": 1,
-        "maxMultiplier": 1.8,
+        "maxMultiplier": 1.4,
         "scaleRadius": false,
         "allowTurn": true
       },
       "sounds": {
         "windup": "",
         "release": ""
-      }
+      },
+      "cooldownPerRank": -0.5
     },
     "rend": {
       "trigger": "cast",
@@ -256,7 +260,7 @@
       },
       "name": "碎颅投石",
       "summary": "消耗生命抛出巨石，砸伤并短暂眩晕落点附近的敌人。",
-      "description": "消耗50点生命，在10格内选定半径2.4格的落点。0.55秒后造成57/73/89/105/121（+38%攻击力+2%自身最大生命值）点物理伤害并眩晕0.55秒。",
+      "description": "消耗45生命向10格内抛石，0.55秒后造成44/56/68/80/92（+20%攻击力+2%最大生命）物理伤害并眩晕0.6秒。",
       "cooldown": 12,
       "cost": 0,
       "interval": 20,
@@ -265,9 +269,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 57,
-          "perRank": 16,
-          "adRatio": 0.38,
+          "amount": 44,
+          "perRank": 12,
+          "adRatio": 0.2,
           "apRatio": 0,
           "scaling": {
             "ownerMaxHealth": 0.02
@@ -278,10 +282,10 @@
           "target": "enemy",
           "key": "stun",
           "amount": 0,
-          "duration": 11
+          "duration": 12
         }
       ],
-      "healthCost": 50,
+      "healthCost": 45,
       "area": {
         "shape": "sphere",
         "anchor": "ground",
@@ -296,7 +300,8 @@
       "sounds": {
         "windup": "",
         "release": ""
-      }
+      },
+      "cooldownPerRank": -0.5
     },
     "ironhide": {
       "trigger": "cast",
@@ -317,7 +322,7 @@
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 32,
           "activeTicks": 1,
           "cancelableTicks": 4,
           "bufferTicks": 3,
@@ -333,7 +338,7 @@
       },
       "name": "噬腐涅槃",
       "summary": "以部分生命为代价缓步引导，完成后回复生命。血量越低，回复越多。",
-      "description": "消耗40点生命，引导2秒后回复110/139/168/197/226（+9%自身已损生命值）点生命。引导期间移速降低30%、韧性提高60%，硬控可打断，普通伤害和沉默不会打断。",
+      "description": "消耗40点生命引导1.6秒，期间韧性提高60%、移速降低30%，仅硬控可打断。完成后回复100/130/160/190/220（+10%自身已损生命）点生命。",
       "cooldown": 15,
       "cost": 0,
       "interval": 20,
@@ -341,16 +346,16 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 110,
-          "perRank": 29,
+          "amount": 100,
+          "perRank": 30,
           "scaling": {
-            "ownerMissingHealth": 0.09
+            "ownerMissingHealth": 0.1
           }
         }
       ],
       "healthCost": 40,
       "channel": {
-        "durationTicks": 40,
+        "durationTicks": 32,
         "intervalTicks": 0,
         "interruptible": true,
         "interruptOnDamage": false,
@@ -360,12 +365,13 @@
       },
       "startBuff": {
         "key": "mutant_zombie_regeneration_v6",
-        "duration": 40
+        "duration": 33
       },
       "sounds": {
         "windup": "",
         "release": ""
-      }
+      },
+      "cooldownPerRank": -0.75
     },
     "carrion": {
       "trigger": "cast",
@@ -406,8 +412,8 @@
       },
       "name": "撼世三连砸",
       "summary": "连续跳砸至多三次，落地震伤并减速敌人。每名敌人只有首次被砸中时会恐惧。",
-      "description": "跳向8格内选定的落点，飞跃时免疫控制。对落点周围2.6格内的敌人造成64/96/128（+39%攻击力）点物理伤害，使其减速20%，持续0.8秒。每名敌人每次施法至多受到一次0.45秒恐惧。落地后3秒内再次施放或点击地面可续跳，最多三跳。",
-      "cooldown": 65,
+      "description": "跳向8格内落点，腾空时免控。落地震击周围2.6格敌人，造成38/56/74（+22%攻击力+1.5%自身最大生命）点物理伤害并减速25%，持续0.8秒。落地后3秒内可再次选点，最短间隔0.4秒，共至多3次。每名敌人首次被砸中时恐惧0.5秒。",
+      "cooldown": 70,
       "cost": 0,
       "interval": 20,
       "area": {
@@ -426,16 +432,19 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 64,
-          "perRank": 32,
+          "amount": 38,
+          "perRank": 18,
           "apRatio": 0,
-          "adRatio": 0.39
+          "adRatio": 0.22,
+          "scaling": {
+            "ownerMaxHealth": 0.015
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
+          "amount": 0.25,
           "duration": 16
         },
         {
@@ -443,7 +452,7 @@
           "target": "enemy",
           "key": "fear",
           "amount": 0,
-          "duration": 9,
+          "duration": 10,
           "oncePerCast": true
         }
       ],
@@ -459,7 +468,7 @@
           "landingPauseTicks": 8
         }
       },
-      "cooldownPerRank": -6
+      "cooldownPerRank": -7
     }
   },
   "attackVisual": "rot_bite",

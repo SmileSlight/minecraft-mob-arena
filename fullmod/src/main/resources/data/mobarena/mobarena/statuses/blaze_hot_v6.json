@@ -3,7 +3,7 @@
   "kind": "buff",
   "mechanic": "none",
   "duration": 7,
-  "description": "热量达到50点且低于90点时，技能伤害提高20%。",
+  "description": "热量达到50点且不足100点时，直接技能伤害提高20%。",
   "color": "#EAB260",
   "icon": "BLAZE_POWDER",
   "stats": {}

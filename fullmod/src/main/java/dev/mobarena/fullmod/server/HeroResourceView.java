@@ -49,8 +49,8 @@ public final class HeroResourceView {
                 }
                 case "creeper", "charged_creeper", "piglin_brute" -> {
                     double value = actor.resource();
-                    double empower = actor.heroId.equals("piglin_brute") ? threshold(actor.hero, "full_anger", 85)
-                            : effectResourceThreshold(obj(obj(actor.hero, "skills"), "defuse"), 85);
+                    double empower = actor.heroId.equals("piglin_brute") ? threshold(actor.hero, "full_anger", 70)
+                            : effectResourceThreshold(obj(obj(actor.hero, "skills"), "defuse"), actor.heroId.equals("creeper") ? 65 : 60);
                     String resLabel = actor.heroId.equals("charged_creeper") ? "电能"
                             : actor.heroId.equals("creeper") ? "火药" : "怒气";
                     String resColor = actor.heroId.equals("charged_creeper") ? "#1B56FF"
@@ -59,14 +59,17 @@ public final class HeroResourceView {
                             resColor, "ArenaCombat.resource:rage");
                     row.addProperty("groundRing", true);
                     primary(row, actor, now);
-                    row.add("thresholds", thresholds(empower));
-                    if (actor.heroId.equals("creeper")) row.add("tickSeparators", thresholds(50));
-                    String shortDesc = actor.heroId.equals("charged_creeper") ? "攻击或受击积攒电能，电能增长时伴随雷击，达到阈值强化技能。"
-                            : actor.heroId.equals("creeper") ? "攻击、受击或突进积攒火药，达到阈值强化技能。"
-                            : "攻击或受击积攒怒气，达到阈值强化技能。";
-                    String detailDesc = "达到" + rounded(empower) + "点" + resLabel + "后，"
-                            + (actor.heroId.equals("piglin_brute") ? "获得赤金狂呼。" : "此时施放" + (actor.heroId.equals("creeper") ? "「增压气壳」" : "「泄压雷障」") + "可强化下一次大招。");
-                    text(row, shortDesc, detailDesc);
+                    boolean charged = actor.heroId.equals("charged_creeper");
+                    double lightning = threshold(actor.hero, "anger_hit", 40);
+                    row.add("thresholds", charged ? thresholds(lightning, empower) : thresholds(empower));
+                    String summary = switch (actor.heroId) {
+                        case "creeper" -> "普攻与受击积攒火药。「硝烟疾步」补充火药，期间免疫减速。";
+                        case "charged_creeper" -> "电能达到" + rounded(lightning) + "点时，每2秒劈击4.5格内最近的可见敌人。";
+                        default -> "攻击或受击积攒怒气。高怒时攻速与移速提高，护甲与魔抗降低。";
+                    };
+                    String bonus = actor.heroId.equals("piglin_brute") ? "获得「赤金狂呼」，「裂盾金斧」可封锁敌人被动。"
+                            : "施放「" + (charged ? "泄压雷障" : "增压气壳") + "」可在5秒内强化大招。";
+                    text(row, summary, "达到" + rounded(empower) + "点" + resLabel + "后，" + bonus + "脱战6秒后每秒流失2点。");
                     resources.add(row);
                 }
                 case "ravager" -> {
@@ -90,20 +93,20 @@ public final class HeroResourceView {
                     row.addProperty("primary", false);
                     row.addProperty("mounted", true);
                     row.addProperty("bonusPercent", finite((skills.riderAttackMultiplier() - 1) * 100));
-                    row.add("thresholds", thresholds(50, 100));
-                    text(row, "技能与奔跑积势，势能提供0至35%攻击力。", "纯移动每秒积攒8点，最多到50；「燎原旋矛」「幽冥掷矛」与「亡骑震蹄」命中可突破至100。满势首次普攻或技能命中附加14点破甲，受到硬控时势能立即清零。当前攻击力增幅为" + rounded((skills.riderAttackMultiplier() - 1) * 100) + "%。势能与能量分别结算。");
+                    row.add("thresholds", thresholds(60, 100));
+                    text(row, "技能与奔跑积势，势能提供0至35%攻击力。", "奔跑每秒积攒10点，最多60点。技能命中可继续积攒至100点。满势后首次普攻或技能命中削减16点护甲，持续3秒，并回复15点能量。连续受硬控时势能减半一次。当前攻击力增幅为" + rounded((skills.riderAttackMultiplier() - 1) * 100) + "%。势能与能量分别结算。");
                     resources.add(row);
                 }
                 case "blaze" -> {
                     double heat = actor.resource();
-                    double hot = threshold(actor.hero, "heat_indicator_v6", 50), overheat = threshold(actor.hero, "cage", 90);
+                    double hot = threshold(actor.hero, "heat_indicator_v6", 50), overheat = threshold(actor.hero, "cage", 100);
                     var row = item("blaze_heat", "热量", "bar", heat, actor.maximumResource(), heat >= overheat,
                             heat >= overheat ? "#FF5A3F" : heat >= hot ? "#FF9C44" : "#F8CF79", "ArenaCombat.resource:heat");
                     row.addProperty("groundRing", true);
                     primary(row, actor, now);
                     row.add("thresholds", thresholds(hot, overheat));
                     row.addProperty("state", heat >= overheat ? "overheat" : heat >= hot ? "hot" : "cool");
-                    text(row, "施法升温，散热后再战；高热有反噬风险。", "达到" + rounded(hot) + "点热量时技能伤害提高。达到" + rounded(overheat) + "点时灼伤自身并排出热量。");
+                    text(row, "脱战6秒后每秒散热5点。", "达到" + rounded(hot) + "点热量且未满时，直接技能伤害提高20%。达到" + rounded(overheat) + "点时排热50点，灼伤自身，震退并灼伤周围的敌人。");
                     resources.add(row);
                 }
                 case "piglin" -> {
@@ -115,7 +118,7 @@ public final class HeroResourceView {
                     row.addProperty("segmentCount", 5);
                     row.addProperty("stacks", Math.clamp((int)Math.floor(gold / step), 0, 5));
                     row.add("thresholds", thresholds(20, 40, 60, 80, 100));
-                    text(row, "普攻击杀赚金粒，易物或清算支付金粒。", "战斗金粒与商店金币完全独立。每满20点对应一档「堡垒大清算」；对黄金悬赏的目标发动清算时，会消耗全部金粒。");
+                    text(row, "普攻命中、击杀和自然回复可获得金粒。", "战斗金粒与商店金币分别计算。清算开火时按已有金粒确定发数，最多5发。每射出一发扣20点，中断时保留未花费的金粒。");
                     resources.add(row);
                 }
                 case "panda" -> {
@@ -125,23 +128,7 @@ public final class HeroResourceView {
                             statusColor(key, "#E1CE9C"), "status:panda_tai_chi_v6");
                     row.addProperty("groundRing", true);
                     status(row, player, key, count, maximum);
-                    text(row, "受近敌攻击积劲，满劲后反手出拳。", "当前" + count + "/" + maximum + "层；满层后下一次普攻释放太极重拳并消耗全部层数。");
-                    resources.add(row);
-                }
-                case "chicken_jockey" -> {
-                    var passive = obj(obj(actor.hero, "skills"), "frenzy");
-                    JsonObject summon = new JsonObject();
-                    for (var entry : arr(passive, "effects")) if (entry.getAsJsonObject().has("summonStacks")) {
-                        summon = obj(entry.getAsJsonObject(), "summonStacks"); break;
-                    }
-                    double radius = num(summon, "radius", 14);
-                    int maximum = Math.clamp(integer(summon, "max", 5), 1, 8);
-                    int actual = skills.ownedSummonCount(str(summon, "type", "minecraft:chicken"), radius, now);
-                    var row = item("chicken_flock", "疾羽风行", "counter", Math.min(actual, maximum), maximum,
-                            actual >= maximum, "#EABE6F", "ArenaSummons.count:owned_chickens");
-                    row.addProperty("actualCount", actual); row.addProperty("radius", radius);
-                    row.addProperty("segmentCount", maximum); row.addProperty("statusKey", "chicken_flock_v6");
-                    text(row, "自己的近距战鸡强化移速与攻速。", "周围" + rounded(radius) + "格内，每只自己召唤的存活战鸡提供一层加成，最多" + maximum + "层。当前范围内共有" + actual + "只。");
+                    text(row, "受近敌攻击积劲，置身翠竹困龙阵中每秒积攒1层。", "当前" + count + "/" + maximum + "层；满层后下一次普攻释放太极重拳并消耗全部层数。");
                     resources.add(row);
                 }
                 case "stray" -> {
@@ -176,9 +163,9 @@ public final class HeroResourceView {
                     resources.add(row);
                 }
                 case "warden" -> targets(resources, player, actor.hero, "sculk_echo", "声纹", 3,
-                        "叠满声纹后可触发强化追猎或音爆。", "敌人身上有两层声纹时可被「循声索命」拉回，三层时可被「贯岩灭世音爆」锁定。净化负面状态可清除声纹。");
+                        "「循声索命」减速带有声纹的敌人。", "1层时补1层，2层起拉回，3层再附加恐惧。音爆可自由瞄准，对3层目标造成真实伤害与恐惧。净化负面状态可清除声纹。");
                 case "cave_spider" -> targets(resources, player, actor.hero, "poison", "毒伤", 4,
-                        "敌方毒层越高，毒爆联动越强。", "毒伤最多叠加四层。叠满后使敌人受到破坏和重伤，净化负面状态可清除毒伤。");
+                        "敌方毒层越高，毒爆联动越强。", "普攻叠满4层会施加重伤并回复能量。「淬毒噬咬」叠满时还会封锁被动。净化负面状态可清除毒伤。");
                 default -> { }
             }
         }
@@ -290,7 +277,7 @@ public final class HeroResourceView {
             row.addProperty("targetHero", target instanceof ServerPlayer enemy ? ArenaServer.heroId(enemy)
                     : BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).getPath());
             row.addProperty("selected", target == focus);
-            text(row, summary, details + "标记仅展示当前租约中归属于自己的层数和最晚到期，不包含其他来源的独立层数。");
+            text(row, summary, details + "只显示自己施加的层数和剩余时间。");
             resources.add(row);
         }
     }

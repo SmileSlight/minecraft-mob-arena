@@ -1,9 +1,9 @@
 {
   "name": "红眼减伤",
-  "description": "怒吼后所受伤害降低12%至20%，数值随赤目怒嚎升阶，持续1.75秒。",
+  "description": "怒吼后所受伤害降低15/18/21/24/27%，持续2.25秒。",
   "kind": "buff",
   "mechanic": "damage_reduction",
-  "duration": 35,
+  "duration": 45,
   "maxStacks": 1,
   "stats": {},
   "color": "#C76B56",

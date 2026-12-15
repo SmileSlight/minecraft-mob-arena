@@ -1,9 +1,9 @@
 {
   "name": "返影",
-  "description": "留下假身后的2.5秒内，可在32格内再次施放「折影归位」返回原锚点。",
+  "description": "留下假身后的3秒内，可在32格内再次施放「折影归位」返回原锚点。",
   "mechanic": "none",
   "kind": "form",
-  "duration": 50,
+  "duration": 60,
   "strength": 0,
   "maxStacks": 1,
   "stats": {},

@@ -4,6 +4,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.engine.EnginePhysics;
 import dev.mobarena.fullmod.movement.MotionCurve;
+import dev.mobarena.fullmod.movement.WallFlight;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +35,11 @@ public final class ServerMotion {
         return start(player, to, duration, arc, sequence, blink ? Wire.MOTION_BLINK : Wire.MOTION_DASH);
     }
 
+    /** A wall stun must not cancel the knockback that caused it. */
+    static boolean ravagerWallSlam(ServerPlayer player, Vec3 to) {
+        return start(player, to, 4, .06f, 0, Wire.MOTION_DASH, false, false);
+    }
+
     static Vec3 wallBlinkDestination(ServerPlayer player, Vec3 direction, double reach, java.util.function.Function<Vec3, Vec3> ground) {
         Vec3 origin = player.position();
         return MotionCurve.wallBlink(reach, distance -> positionFree(player, origin.add(direction.scale(distance))), distance -> {
@@ -44,6 +50,18 @@ public final class ServerMotion {
 
     static boolean commitWallBlink(ServerPlayer player, Vec3 to, int sequence) {
         return start(player, to, 0, 0, sequence, Wire.MOTION_BLINK, false, true, true);
+    }
+
+    /** Only for the rabbit's thin-wall jump and the two legs of Phantom's air strike. */
+    static boolean wallFlight(ServerPlayer player, Vec3 to, int ticks, float arc) {
+        int sequence = ArenaServer.inputSequence(player);
+        if (to == null || !positionFree(player, to)) return false;
+        if (move(player, to, ticks, arc, sequence, false)) return true;
+        // Try the lowest safe route. Never bypass ceilings or the arena's collision bounds.
+        for (int rise = 1; rise <= WallFlight.MAX_RISE; rise++) {
+            if (start(player, to, ticks, rise + .1f, sequence, Wire.MOTION_VAULT, false, true)) return true;
+        }
+        return false;
     }
 
     /** Immediately clears a player out of a freshly spawned temporary wall and gives a light outward impulse. */
@@ -66,6 +84,15 @@ public final class ServerMotion {
     }
 
     static Vec3 travel(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc) {
+        return travel(player, direction, distance, ticks, arc, false);
+    }
+
+    /** Aim checks can try multiple directions. They must never start or cancel a movement plan. */
+    static Vec3 previewTravel(ServerPlayer player, Vec3 direction, double distance, float arc) {
+        return travel(player, direction, distance, 0, arc, true);
+    }
+
+    private static Vec3 travel(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc, boolean preview) {
         Vec3 from = player.position();
         Vec3 heading = direction.multiply(1, 0, 1).normalize();
         if (heading.lengthSqr() < .0001) return null;
@@ -76,7 +103,8 @@ public final class ServerMotion {
             if (ground.getType() == net.minecraft.world.phys.HitResult.Type.MISS
                     || ground.getDirection() != net.minecraft.core.Direction.UP) continue;
             Vec3 destination = new Vec3(guess.x, ground.getLocation().y, guess.z);
-            if (move(player, destination, ticks, arc, ArenaServer.inputSequence(player), false)) return destination;
+            if (preview ? pathFree(player, from, destination, Math.clamp(arc, 0, 16))
+                    : move(player, destination, ticks, arc, ArenaServer.inputSequence(player), false)) return destination;
         }
         return null;
     }
@@ -125,6 +153,18 @@ public final class ServerMotion {
         for (float scale = 1; scale >= .125f; scale *= .5f) if (start(player, player.position(),
                 Math.max(4, (int)(duration * Math.sqrt(scale))), arc * scale, 0, Wire.MOTION_LAUNCH)) return true;
         return false;
+    }
+
+    /** One arc for both axes. A separate launch would overwrite the initial pull plan. */
+    static boolean silverfishUpheaval(ServerPlayer player, Vec3 offset, double power, int ticks) {
+        float arc = (float)Math.clamp(power * ticks / 4, 0, 3);
+        for (float height = 1; height >= .125f; height *= .5f) {
+            for (float reach = 1; reach > 0; reach -= .25f) {
+                if (start(player, player.position().add(offset.scale(reach)), ticks, arc * height, 0, Wire.MOTION_LAUNCH))
+                    return true;
+            }
+        }
+        return launch(player, power, ticks);
     }
 
     /** Collision-checked friendly rescue pull without applying any hostile control status. */
@@ -242,7 +282,9 @@ public final class ServerMotion {
         Vec3 from = player.position();
         duration = mode == Wire.MOTION_BLINK ? 0 : EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 40));
         arc = Math.clamp(arc, 0, 16);
-        if (endpointOnly ? !positionFree(player, to) : !pathFree(player, from, to, arc)) return false;
+        if (mode == Wire.MOTION_VAULT) {
+            if (!WallFlight.clear(from, to, arc, from, to, (a, b) -> pathFree(player, a, b, 0))) return false;
+        } else if (endpointOnly ? !positionFree(player, to) : !pathFree(player, from, to, arc)) return false;
         cancel(player, false);
         long now = player.level().getGameTime();
         if (mode == Wire.MOTION_BLINK) {
@@ -319,8 +361,12 @@ public final class ServerMotion {
                 cancel(player); continue;
             }
             long elapsed = Math.max(0, player.level().getGameTime() - plan.start);
-            Vec3 desired = MotionCurve.sample(plan.from, plan.to, elapsed / (double)plan.duration, plan.arc);
-            if (!pathFree(player, player.position(), desired, 0)) {
+            double phase = elapsed / (double)plan.duration;
+            boolean flying = plan.mode == Wire.MOTION_VAULT;
+            Vec3 desired = flying ? WallFlight.sample(plan.from, plan.to, phase, plan.arc)
+                    : MotionCurve.sample(plan.from, plan.to, phase, plan.arc);
+            if (!(flying ? WallFlight.clear(plan.from, plan.to, plan.arc, player.position(), desired,
+                    (a, b) -> pathFree(player, a, b, 0)) : pathFree(player, player.position(), desired, 0))) {
                 if (horizontalBlockCollision(plan, desired)) ArenaHitFeedback.wallSlam(plan.feedback, player);
                 cancel(player); continue;
             }

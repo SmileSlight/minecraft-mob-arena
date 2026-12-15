@@ -1,10 +1,10 @@
 {
   "name": "幽烟虚无",
-  "description": "免疫全部物理伤害，无法普攻，承受魔法伤害提高35%。",
+  "description": "1.6秒内免疫物理伤害，无法普攻，承受的魔法伤害提高20%。",
   "mechanic": "ethereal",
   "kind": "form",
-  "duration": 44,
-  "strength": 0.35,
+  "duration": 32,
+  "strength": 0.2,
   "maxStacks": 1,
   "stats": {},
   "visual": "",

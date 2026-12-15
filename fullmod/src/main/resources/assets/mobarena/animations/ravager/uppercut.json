@@ -32,13 +32,13 @@
         "easing": "EASE_IN_OUT"
       },
       {
-        "timeMs": 227,
+        "timeMs": 208,
         "rot": [
-          -17,
-          0.0,
-          2
+          11,
+          0,
+          -2
         ],
-        "easing": "SNAP_OUT"
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 312,
@@ -86,6 +86,15 @@
           0.0
         ],
         "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 286,
+        "rot": [
+          -27,
+          3,
+          -2
+        ],
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 335,
@@ -180,6 +189,15 @@
           0
         ],
         "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 351,
+        "rot": [
+          25,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 382,

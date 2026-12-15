@@ -6,12 +6,12 @@
   "loop": false,
   "notifies": [
     {
-      "timeMs": 237,
+      "timeMs": 240,
       "type": "SOCKET_VFX",
       "payload": "socket=SpinneretSocket"
     },
     {
-      "timeMs": 248,
+      "timeMs": 260,
       "type": "MUZZLE_FLASH",
       "payload": "socket=SpinneretSocket"
     }
@@ -33,7 +33,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 237,
+        "timeMs": 240,
         "pos": [
           0,
           0.8,
@@ -47,7 +47,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 361,
+        "timeMs": 337,
         "pos": [
           0,
           0.3,
@@ -96,45 +96,45 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 237,
+        "timeMs": 240,
         "pos": [
           0,
           -2.4,
           -0.8
         ],
         "rot": [
-          68,
+          73,
           0,
           0
         ],
         "scale": [
-          1.14,
-          0.92,
-          1.12
+          1.2,
+          0.85,
+          1.17
         ],
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 346,
+        "timeMs": 321,
         "pos": [
           0,
           -3.2,
           -1.4
         ],
         "rot": [
-          82,
+          88,
           0,
           0
         ],
         "scale": [
-          0.92,
-          1.14,
-          1.08
+          0.88,
+          1.19,
+          1.1
         ],
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 488,
+        "timeMs": 473,
         "pos": [
           0,
           -2.2,
@@ -188,7 +188,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 237,
+        "timeMs": 240,
         "rot": [
           22,
           0,
@@ -202,9 +202,9 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 346,
+        "timeMs": 321,
         "rot": [
-          32,
+          40,
           0,
           0
         ],

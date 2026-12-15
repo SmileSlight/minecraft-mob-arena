@@ -1,17 +1,17 @@
 {
   "id": "drowned/tines",
-  "durationMs": 720,
+  "durationMs": 750,
   "layer": 4,
   "mask": "FULL_BODY",
   "loop": false,
   "notifies": [
     {
-      "timeMs": 270,
+      "timeMs": 130,
       "type": "TRAIL_ON",
       "payload": "core=#E6FFFF;rim=#1CE8FF;width=1.0"
     },
     {
-      "timeMs": 450,
+      "timeMs": 338,
       "type": "TRAIL_OFF",
       "payload": ""
     }
@@ -33,7 +33,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 240,
+        "timeMs": 125,
         "pos": [
           0,
           1.8,
@@ -47,7 +47,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 390,
+        "timeMs": 237,
         "pos": [
           0,
           2.8,
@@ -61,7 +61,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 750,
         "pos": [
           0,
           0,
@@ -86,7 +86,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 255,
+        "timeMs": 133,
         "rot": [
           -14,
           -32,
@@ -95,7 +95,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 405,
+        "timeMs": 247,
         "rot": [
           22,
           32,
@@ -104,7 +104,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 750,
         "rot": [
           0,
           0,
@@ -124,7 +124,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 265,
+        "timeMs": 138,
         "rot": [
           -16,
           -36,
@@ -133,7 +133,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 415,
+        "timeMs": 253,
         "rot": [
           20,
           38,
@@ -142,7 +142,16 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 457,
+        "rot": [
+          -7,
+          -13,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 750,
         "rot": [
           0,
           0,
@@ -162,7 +171,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 265,
+        "timeMs": 138,
         "rot": [
           -162,
           24,
@@ -171,7 +180,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 410,
+        "timeMs": 250,
         "rot": [
           -68,
           -28,
@@ -180,7 +189,16 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 423,
+        "rot": [
+          -103,
+          5,
+          21
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 750,
         "rot": [
           0,
           0,
@@ -200,7 +218,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 265,
+        "timeMs": 138,
         "rot": [
           -54,
           0,
@@ -209,7 +227,7 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 410,
+        "timeMs": 250,
         "rot": [
           -10,
           0,
@@ -218,7 +236,16 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 430,
+        "rot": [
+          -61,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 750,
         "rot": [
           0,
           0,
@@ -238,7 +265,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 265,
+        "timeMs": 138,
         "rot": [
           -28,
           0,
@@ -247,7 +274,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 410,
+        "timeMs": 250,
         "rot": [
           -68,
           0,
@@ -256,7 +283,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 750,
         "rot": [
           0,
           0,
@@ -276,7 +303,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 265,
+        "timeMs": 138,
         "rot": [
           -78,
           22,
@@ -285,7 +312,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 410,
+        "timeMs": 250,
         "rot": [
           36,
           -24,
@@ -294,7 +321,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 750,
         "rot": [
           0,
           0,
@@ -314,7 +341,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 240,
+        "timeMs": 125,
         "rot": [
           26,
           0,
@@ -323,7 +350,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 390,
+        "timeMs": 237,
         "rot": [
           -38,
           0,
@@ -332,7 +359,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 750,
         "rot": [
           0,
           0,
@@ -352,7 +379,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 240,
+        "timeMs": 125,
         "rot": [
           32,
           0,
@@ -361,7 +388,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 390,
+        "timeMs": 237,
         "rot": [
           48,
           0,
@@ -370,7 +397,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 750,
         "rot": [
           0,
           0,
@@ -390,7 +417,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 240,
+        "timeMs": 125,
         "rot": [
           -30,
           0,
@@ -399,7 +426,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 390,
+        "timeMs": 237,
         "rot": [
           28,
           0,
@@ -408,7 +435,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 750,
         "rot": [
           0,
           0,
@@ -428,7 +455,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 240,
+        "timeMs": 125,
         "rot": [
           40,
           0,
@@ -437,7 +464,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 390,
+        "timeMs": 237,
         "rot": [
           26,
           0,
@@ -446,7 +473,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 720,
+        "timeMs": 750,
         "rot": [
           0,
           0,

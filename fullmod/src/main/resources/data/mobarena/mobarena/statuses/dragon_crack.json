@@ -1,9 +1,9 @@
 {
   "name": "裂晶",
-  "description": "「裂晶噬咬」命中带有此标记的目标时，削减其18点魔抗，持续3秒。",
+  "description": "「裂晶噬咬」命中时，魔抗降低16～24点，持续3秒。末影龙每次撕咬最多因此回复一次生命。",
   "kind": "mark",
   "mechanic": "mark",
-  "duration": 60,
+  "duration": 80,
   "interval": 20,
   "maxStacks": 1,
   "stats": {},

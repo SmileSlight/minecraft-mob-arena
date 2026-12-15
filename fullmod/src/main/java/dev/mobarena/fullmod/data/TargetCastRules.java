@@ -14,6 +14,51 @@ public final class TargetCastRules {
         return skill != null && str(obj(skill, "area"), "anchor", "").equals("ground");
     }
 
+    /** A skill without an area can still need the cursor, e.g. a dash, a projectile or an ice wall. */
+    public static boolean instantSelf(JsonObject skill) {
+        if (skill == null || skill.has("charge") || skill.has("area") || skill.has("drag")
+                || skill.has("travel") || pointTarget(skill)) return false;
+        for (var row : array(skill, "effects")) {
+            JsonObject effect = row.getAsJsonObject();
+            switch (str(effect, "type", "")) {
+                case "dash", "recoil", "object", "terrain", "break_wall" -> { return false; }
+                case "blink" -> { if (!str(effect, "key", "").equals("return")) return false; }
+            }
+        }
+        return true;
+    }
+
+    /** A kick or web left at takeoff hits independently of the chosen escape heading. */
+    public static boolean freeTakeoff(JsonObject skill) {
+        return str(obj(skill, "travel"), "impact", "").equals("field")
+                && str(obj(skill, "area"), "anchor", "fixed").equals("fixed");
+    }
+
+    public static double landingDistance(JsonObject skill) {
+        var travel = obj(skill, "travel");
+        return str(travel, "impact", "").equals("landing") && !bool(travel, "targetGround", false)
+                ? num(travel, "distance", 5) * SkillValues.movementScale(skill) : 0;
+    }
+
+    /** A filled circle can be centered directly on its target, even if encoded as a zero-hole ring. */
+    public static double groundAimOffset(JsonObject area) {
+        if (!str(area, "shape", "").equals("ring") || num(area, "centerRadius", 0) > 0) return 0;
+        double radius = num(area, "radius", 2.5), inner = num(area, "innerRadius", radius / 2);
+        return inner > 0 ? (radius + inner) / 2 : 0;
+    }
+
+    /** Object projectiles have their own flight range, independent of the caster's pulse radius. */
+    public static double missileRange(JsonObject effect) {
+        if (!str(effect, "type", "").equals("object")) return 0;
+        double fallback = switch (str(effect, "key", "")) {
+            case "bank" -> 12;
+            case "feint" -> 18;
+            case "tear", "salvo" -> 24;
+            default -> 0;
+        };
+        return fallback == 0 ? 0 : num(obj(effect, "object"), "range", fallback);
+    }
+
     /** Clamp the picked location to the caster's ground circle, retaining nearby cursor coordinates. */
     public static Vec3 clampGroundPoint(Vec3 casterFeet, Vec3 requested, double range) {
         if (!finitePoint(casterFeet) || !finitePoint(requested) || !Double.isFinite(range) || range <= 0) return null;

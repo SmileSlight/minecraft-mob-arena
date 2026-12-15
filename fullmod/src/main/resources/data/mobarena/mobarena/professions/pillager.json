@@ -8,24 +8,24 @@
     "pillager"
   ],
   "stats": {
-    "health": 720,
-    "attack_damage": 62.4,
-    "ability_power": 28,
-    "armor": 28,
+    "health": 710,
+    "attack_damage": 60,
+    "ability_power": 0,
+    "armor": 27,
     "magic_resist": 28,
-    "attack_speed": 1.3333333333333333,
-    "attack_range": 7.0,
+    "attack_speed": 1.333333,
+    "attack_range": 7.5,
     "move_speed": 0.1,
-    "health_regen": 1.4,
+    "health_regen": 1.45,
     "crit_chance": 0,
     "crit_multiplier": 1.5
   },
   "growth": {
     "health": 34,
-    "attack_damage": 4.1,
-    "ability_power": 2.0,
-    "armor": 1.2,
-    "magic_resist": 0.95
+    "attack_damage": 4.0,
+    "armor": 1.15,
+    "magic_resist": 0.95,
+    "health_regen": 0.03
   },
   "resource": {
     "type": "none",
@@ -333,7 +333,8 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
-    }
+    },
+    "range": 7.5
   },
   "sounds": {
     "windup": "minecraft:item.crossbow.loading_start",
@@ -347,9 +348,9 @@
     "magazine": {
       "capacity": 4,
       "shotPeriodTicks": 15,
-      "reloadTicks": 40,
+      "reloadTicks": 44,
       "idleRefillTicks": 140,
-      "scatterRange": 7.0,
+      "scatterRange": 7.5,
       "finaleRange": 8.5,
       "slideBoost": 0.08,
       "slideBoostPerRank": 0.02
@@ -361,14 +362,14 @@
     "scatter": {
       "pellets": 3,
       "angleDegrees": 24,
-      "firstHitRatio": 1,
-      "additionalHitRatio": 0.3
+      "firstHitRatio": 0.95,
+      "additionalHitRatio": 0.2
     },
     "finale": {
       "attackRatio": 1.5,
-      "missingHealthRatio": 0.09,
+      "missingHealthRatio": 0.07,
       "blastRadius": 2.2,
-      "splashRatio": 0.45,
+      "splashRatio": 0.35,
       "projectile": {
         "blockByActors": false,
         "blockByWalls": true,
@@ -401,7 +402,7 @@
       "interval": 20,
       "name": "四膛灾厄铳",
       "summary": "四发为一轮。前3发近身散射，第4发固定暴击、溅射并加速，敌人损失的生命越多，末发伤害越高。",
-      "description": "弹仓4发，射击间隔0.75秒，空仓换弹2秒，脱战7秒自动补满。每10%额外攻速转化为4%攻击力和2%狂欢移速。前3发在7格内呈24°扇形散射，首支造成100%攻击力的物理伤害，后两支对同一目标各造成30%，全中160%。第4发射程8.5格，固定暴击造成150%攻击力加目标9%已损生命值的物理伤害，在终点半径2.2格溅射45%。射出时加速20%，持续1.8秒。命中带有自身「不祥之兆」的目标时，额外造成25/35/45/55/65点物理伤害，加速延长0.8秒。",
+      "description": "每0.75秒射击一次，4发打空后换弹2.2秒，脱战7秒自动补满。前3发散射7.5格，同一目标首矢造成95%攻击力物理伤害，额外每矢20%，全中135%。第4发射程8.5格，固定暴击造成150%攻击力加目标7%已损生命的物理伤害，终点溅射35%。开火后加速20%，持续1.8秒。末发命中不祥之兆目标追加25/35/45/55/65伤害，加速延长至2.6秒。每10%额外攻速转为4%攻击力和2%末发加速。",
       "trigger": "trait",
       "input": "aimed",
       "cooldown": 0,
@@ -464,19 +465,19 @@
       },
       "name": "爆裂火药矢",
       "summary": "穿透敌人的重矢在终点或撞墙时引爆，能拆毁可破坏的临时掩体。",
-      "description": "射出长10格、宽1.3格的穿透重矢，造成38/50/62/74/86（+36%攻击力）点物理伤害。飞到终点或撞墙时立即引爆，半径2格内敌人受到64/84/104/124/144（+46%攻击力）点物理伤害。可在换弹期间施放，并能拆毁命中的可破坏临时掩体。",
+      "description": "射出一支穿透重矢，飞行至多10格，对沿途敌人造成30/40/50/60/70（+30%攻击力）物理伤害。抵达终点或撞墙时引爆，对2格内敌人造成50/68/86/104/122（+42%攻击力）物理伤害。撞上可破坏的临时掩体时将其拆毁。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 8,
+      "cooldown": 8.5,
       "cost": 0,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 38,
-          "perRank": 12,
-          "adRatio": 0.36,
+          "amount": 30,
+          "perRank": 10,
+          "adRatio": 0.3,
           "apRatio": 0
         }
       ],
@@ -509,12 +510,13 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 64,
-          "perRank": 20,
-          "adRatio": 0.46,
+          "amount": 50,
+          "perRank": 18,
+          "adRatio": 0.42,
           "apRatio": 0
         }
-      }
+      },
+      "cooldownPerRank": -0.5
     },
     "smokescreen": {
       "slot": 2,
@@ -549,7 +551,7 @@
       },
       "name": "黑硝烟幕弹",
       "summary": "投出烟幕弹蒙蔽敌方视野、造成减速，并为范围内敌人烙下显形的不祥之兆。",
-      "description": "在10格内投下半径3格的烟幕。0.35秒后爆开，造成36/49/62/75/88（+35%法术强度）点魔法伤害。烟幕持续2.5秒，遮蔽其中敌人对外的视野并使其减速25%。烟幕内持续刷新「不祥之兆」，离开后标记最多保留3秒。",
+      "description": "向10格内投下烟幕弹，0.35秒后爆开，对3格内的敌人造成30/42/54/66/78（+30%攻击力）物理伤害。烟幕持续2.2秒，遮蔽范围内敌人对外的视野，使其减速25%，并持续刷新3秒的不祥之兆。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 15,
@@ -583,7 +585,7 @@
         "range": 10,
         "radius": 3,
         "delay": 7,
-        "duration": 57,
+        "duration": 51,
         "every": 3,
         "hit": "repeat",
         "outline": "#A94C43"
@@ -591,11 +593,11 @@
       "smokeImpact": {
         "type": "damage",
         "target": "enemy",
-        "key": "magic",
-        "amount": 36,
-        "perRank": 13,
-        "adRatio": 0,
-        "apRatio": 0.35
+        "key": "physical",
+        "amount": 30,
+        "perRank": 12,
+        "adRatio": 0.3,
+        "apRatio": 0
       },
       "cooldownPerRank": -0.5
     },
@@ -631,11 +633,11 @@
         }
       },
       "name": "滑步快装",
-      "summary": "战术滑步叠加护甲并装填弹药；满仓或仅余末发时改为强化下一枪伤害。",
-      "description": "沿瞄准方向滑步3.4格，获得1层持续4秒的「劫掠硬甲」，每层提供10点护甲，最多2层。立即装填1发，换弹期间施放则中断换弹并装填2发。若满仓或仅剩第4发，改为强化下一发伤害8/10/12/14/16%。普攻命中英雄返还0.5秒冷却，每发至多触发一次。",
+      "summary": "滑步获得护甲并装填弹药，满仓或仅余末发时改为强化下一枪。",
+      "description": "向前滑步3.4格，每层劫掠硬甲提供6护甲，持续4秒，最多2层。装填1发，换弹中装填2发。满仓或仅余末发时改为强化下一枪，伤害提高8/10/12/14/16%。每次普攻命中英雄可缩短本技能0.5秒冷却。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 12,
+      "cooldown": 13,
       "cost": 0,
       "effects": [
         {
@@ -652,7 +654,7 @@
         }
       ],
       "movementRangeScale": 1,
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "curtain_salvo": {
       "slot": 4,
@@ -687,7 +689,7 @@
       },
       "name": "灾厄谢幕礼炮",
       "summary": "竖旗架炮，在远距扇形射界内手动轰出四发重炮，末发必定暴击并眩晕带兆目标。",
-      "description": "架炮至多6秒，可在18格、55°扇形内逐发射出4发礼炮，间隔至少0.7秒。前3发各在半径1.5格内造成51/75/99（+24%攻击力）点物理伤害，减速30%持续0.65秒，并标记「不祥之兆」3秒。末发在半径2.25格内固定暴击，造成95/144/193（+50%攻击力、+目标10%已损生命值）点物理伤害，对带有自身标记的目标额外眩晕0.45秒。再按一次或受硬控会提前收炮，收炮补满常态弹仓。",
+      "description": "原地架炮至多6秒，在16格、55°扇形内手动连发4炮，间隔至少0.7秒。前3炮各造成38/58/78（+22%攻击力）物理伤害，减速30%持续0.65秒，并施加3秒不祥之兆。末炮必定暴击，造成75/115/155（+46%攻击力，+目标8%已损生命）物理伤害，使带兆目标眩晕0.45秒。收炮后补满弹仓。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 64,
@@ -696,7 +698,7 @@
       "area": {
         "shape": "cone",
         "anchor": "fixed",
-        "length": 18,
+        "length": 16,
         "angle": 55,
         "radius": 0.9,
         "duration": 120,
@@ -723,21 +725,21 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 51,
-          "perRank": 24,
-          "adRatio": 0.24,
+          "amount": 38,
+          "perRank": 20,
+          "adRatio": 0.22,
           "apRatio": 0
         },
         "finalDamage": {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 95,
-          "perRank": 49,
-          "adRatio": 0.5,
+          "amount": 75,
+          "perRank": 40,
+          "adRatio": 0.46,
           "apRatio": 0,
           "scaling": {
-            "targetMissingHealth": 0.1
+            "targetMissingHealth": 0.08
           }
         },
         "onShot": [

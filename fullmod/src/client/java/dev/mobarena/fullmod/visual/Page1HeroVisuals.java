@@ -2,8 +2,10 @@ package dev.mobarena.fullmod.visual;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.client.ClientHover;
 import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -14,13 +16,11 @@ import static dev.mobarena.fullmod.visual.HeroVfxPrimitives.*;
 public final class Page1HeroVisuals {
     private record VictimFx(int victimId, int casterId, String hero, String skill, long startNanos, long endNanos) {}
     private static final java.util.Map<String, VictimFx> VICTIM_FX = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<Integer, Long> DROWNED_SHORE_DOME_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Page1HeroVisuals() {}
 
     static void clear() {
         VICTIM_FX.clear();
-        DROWNED_SHORE_DOME_UNTIL.clear();
     }
 
     /** Records confirmed on-victim skill hit/control VFX matching the Batch-1 reference sheets (Ref Fig 1-3, 2-3, 3-3, 3-4). */
@@ -52,10 +52,10 @@ public final class Page1HeroVisuals {
         var client = net.minecraft.client.Minecraft.getInstance();
         long nowNanos = System.nanoTime();
         drawConfirmedVictimFx(g, world, client, nowNanos, ageTicks, partial);
-        DROWNED_SHORE_DOME_UNTIL.entrySet().removeIf(e -> nowNanos >= e.getValue());
         for (var entry : dev.mobarena.fullmod.client.HeroAppearance.all().entrySet()) {
             String hero = entry.getValue();
-            if (!hero.equals("blaze") && !hero.equals("mutant_zombie")
+            if (!hero.equals("blaze") && !hero.equals("mutant_zombie") && !hero.equals("creeper")
+                    && !hero.equals("charged_creeper") && !hero.equals("cave_spider")
                     && !hero.equals("drowned") && !hero.equals("zombified_piglin")) continue;
             Entity entity = world.getEntity(entry.getKey());
             if (!(entity instanceof net.minecraft.world.entity.LivingEntity living) || !living.isAlive()
@@ -64,20 +64,29 @@ public final class Page1HeroVisuals {
             Vec3 pos = living.getPosition(partial);
             if (pos.distanceToSqr(g.eye) > 48 * 48 || g.quads.size() >= g.limit) continue;
             SkinEffects.source(living);
-            if (hero.equals("drowned")) {
-                Long shoreUntil = DROWNED_SHORE_DOME_UNTIL.get(living.getId());
-                if (shoreUntil != null && nowNanos < shoreUntil) {
-                    double remSec = (shoreUntil - nowNanos) / 1_000_000_000.0;
-                    double domeAlpha = Math.clamp(remSec * 2.5, 0.0, 1.0);
-                    hexDome(g, pos, 1.24, 1.86, 8, ageTicks * 0.16, 0x072232, 0x1CE8FF, domeAlpha * 0.88);
-                    shockRing(g, pos.add(0, 0.08, 0), 1.28, 0.16, 0x1CE8FF, 0x061824, domeAlpha * 0.85, 24);
-                    for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
-                        double t = (ageTicks * 0.065 + i * 0.167) % 1.0;
-                        double ang = i * (Math.PI / 3.0) + ageTicks * 0.12;
-                        Vec3 drop = pos.add(Math.cos(ang) * 0.76, 0.22 + 1.45 * t, Math.sin(ang) * 0.76);
-                        crystal(g, drop, 0.085, 0.15, 0x38F298, domeAlpha * (1.0 - 0.45 * t), 2);
+            if (hero.equals("creeper") || hero.equals("charged_creeper")) {
+                PowderCastVisuals.body(g, living, pos, ageTicks, hero.equals("charged_creeper"));
+                continue;
+            }
+            if (hero.equals("cave_spider")) {
+                boolean silk = SkeletonVisuals.hasStatus(living.getId(), "cave_spider_web_stride_v9");
+                if (silk || SkeletonVisuals.hasStatus(living.getId(), "cave_spider_stride_v9")) {
+                    Vec3 run = flatDir(living.getDeltaMovement().horizontalDistanceSqr() > .001
+                            ? living.getDeltaMovement() : living.getLookAngle());
+                    Vec3 across = rightOf(run);
+                    for (int s = -1; s <= 1; s += 2) {
+                        Vec3 foot = pos.add(across.scale(.48 * s)).add(0, .23, 0);
+                        Vec3 tail = foot.subtract(run.scale(silk ? 1.52 : .8)).add(0, .08 * Math.sin(ageTicks * .6), 0);
+                        g.line(foot, tail, .036, tint(silk ? 0xACFF86 : 0x59AA47, .82));
+                        if (silk) {
+                            silkStrand3D(g, foot.add(0, .16, 0), tail, .10, .029, .025, ageTicks, 0x167828, 0x9DFF69, .8, 3);
+                            crystal(g, foot.lerp(tail, (ageTicks * .13) % 1), .082, .11, 0xADFF4F, .86, 2);
+                        }
                     }
                 }
+                continue;
+            }
+            if (hero.equals("drowned")) {
                 if (living.isInWater() || SkeletonVisuals.hasStatus(living.getId(), "drowned_tide_haste_v6")
                         || SkeletonVisuals.hasStatus(living.getId(), "haste")) {
                     shockRing(g, pos.add(0, 0.08, 0), 0.82, 0.13, 0xE6FFFF, 0x1CE8FF, 0.78, 18);
@@ -104,10 +113,14 @@ public final class Page1HeroVisuals {
             }
             if (hero.equals("blaze")) {
                 boolean moving = living.getDeltaMovement().horizontalDistanceSqr() > 0.0025;
-                double pulse = .78 + .22 * Math.sin(ageTicks * .22);
+                boolean hot = SkeletonVisuals.hasStatus(living.getId(), "blaze_hot_v6");
+                if (SkeletonVisuals.hasStatus(living.getId(), "blaze_rods")) {
+                    furnacePlates(g, pos, ageTicks, hot);
+                }
+                double pulse = hot ? 1.28 + .18 * Math.sin(ageTicks * .55) : .78 + .22 * Math.sin(ageTicks * .22);
                 crystal(g, pos.add(0, 1.02, 0), .24 * pulse, .34 * pulse, 0xFF6A14, .48, 2);
                 crystal(g, pos.add(0, 1.02, 0), .13 * pulse, .19 * pulse, 0xFFF2B2, .72, 2);
-                int sparks = moving ? 6 : 4;
+                int sparks = hot ? 8 : moving ? 6 : 4;
                 for (int i = 0; i < sparks && g.quads.size() < g.limit; i++) {
                     double ang = ageTicks * (moving ? .26 : .15) + i * Math.PI * 2 / sparks;
                     double rad = .52 + .18 * Math.sin(ageTicks * .18 + i * 1.7);
@@ -115,8 +128,12 @@ public final class Page1HeroVisuals {
                     Vec3 sp = pos.add(Math.cos(ang) * rad, lift, Math.sin(ang) * rad);
                     crystal(g, sp, .065, .095, (i % 2 == 0) ? 0xFFD84A : 0xFF5A12, .85, 2);
                 }
-                if (moving && g.quads.size() < g.limit) {
-                    shockRing(g, pos.add(0, .18, 0), .78, .12, 0xFFD84A, 0xFF5A12, .52, 16);
+                if (hot && g.quads.size() < g.limit) {
+                    for (int i = 0; i < 3; i++) {
+                        double ang = ageTicks * .21 + i * 2.0944;
+                        Vec3 vent = pos.add(.5 * Math.cos(ang), .18, .5 * Math.sin(ang));
+                        g.line(vent, vent.add(0, .46 + .1 * Math.sin(ang), 0), .052, tint(0xFFCE68, .85));
+                    }
                 }
             } else {
                 // Mutant Zombie 巨躯狂化 (Frenzy) Tier 0, Tier 1, Tier 2 exclusive body-attached VFX!
@@ -181,6 +198,26 @@ public final class Page1HeroVisuals {
         }
     }
 
+    static boolean powderBurst(String hero, String skill) {
+        return (hero.equals("creeper") || hero.equals("charged_creeper"))
+                && (skill.equals("spark") || skill.equals("overload"));
+    }
+
+    static boolean ownsFootprint(String hero, String skill) {
+        return switch (hero) {
+            case "bee" -> skill.equals("wingbeat");
+            case "drowned" -> skill.equals("tines") || skill.equals("riptide") || skill.equals("shore")
+                    || skill.equals("surge") || skill.equals("drowned_tide_v6");
+            case "elder_guardian" -> skill.equals("ray") || skill.equals("warding_tide") || skill.equals("sanctum");
+            case "ender_dragon" -> skill.equals("breath") || skill.equals("glide");
+            case "blaze" -> skill.equals("cage") || skill.equals("stoke") || skill.equals("furnace") || skill.equals("salvo");
+            case "cave_spider" -> skill.equals("pinch") || skill.equals("sac") || skill.equals("mine");
+            case "charged_creeper", "creeper" -> skill.equals("spark") || skill.equals("leap")
+                    || skill.equals("defuse") || skill.equals("overload") || skill.equals("anger_hit");
+            default -> false;
+        };
+    }
+
     static boolean handles(String hero, String skill) {
         if (hero.equals("bee") && skill.equals("sting")) return false;
         return switch (hero) {
@@ -194,6 +231,7 @@ public final class Page1HeroVisuals {
                      boolean warning, Vec3 at, Vec3 heading, Entity actor, double age, double progress,
                      float alpha, ClientRegions.Sample region, int flags, float partial) {
         if (!handles(hero, skill) || alpha < 0.01 || g.quads.size() >= g.limit) return;
+        if (warning && region != null && phase == Wire.CUE_WINDUP && ownsFootprint(hero, skill)) return;
         Vec3 fwd = SkillShapeGeometry.footprintHeading(area, flatDir(heading));
         Vec3 side = rightOf(fwd);
         String anchor = ClientRoster.string(area, "anchor", "fixed");
@@ -213,8 +251,8 @@ public final class Page1HeroVisuals {
             case "bee" -> drawBee(g, skill, area, warning, floor, fwd, side, age, progress, a);
             case "blaze" -> drawBlaze(g, skill, area, warning, floor, fwd, side, age, progress, a);
             case "cave_spider" -> drawCaveSpider(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
-            case "charged_creeper" -> drawChargedCreeper(g, skill, area, warning, floor, fwd, side, actor, age, progress, a);
-            case "creeper" -> drawCreeper(g, skill, area, warning, floor, fwd, side, age, progress, a);
+            case "creeper", "charged_creeper" -> PowderCastVisuals.draw(g, hero.equals("charged_creeper"),
+                    skill, area, phase, warning, region != null, floor, fwd, side, actor, age, progress, a, flags, partial);
             case "drowned" -> drawDrowned(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
             case "elder_guardian" -> drawElderGuardian(g, skill, area, warning, floor, fwd, side, age, progress, a);
             case "ender_dragon" -> drawEnderDragon(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
@@ -243,7 +281,6 @@ public final class Page1HeroVisuals {
             case "wingbeat" -> { // Luminous twin golden fairy wing arcs + hex shield crest
                 if (warning) {
                     shockRing(g, floor.add(0, .06, 0), 3.0 * (.35 + .65 * progress), .18, ivory, mint, a * .8, 24);
-                    hexDome(g, floor, 0.95, 1.4, 4, age * .25, mint, gold, a * .85);
                     return;
                 }
                 for (int s : new int[]{-1, 1}) {
@@ -254,7 +291,13 @@ public final class Page1HeroVisuals {
                             .06, tint(gold, a * .88));
                 }
                 shockRing(g, floor.add(0, .06, 0), 0.7 + 2.3 * easeOut(Math.min(1, age / 6)), .24, ivory, mint, a * .9, 24);
-                hexDome(g, floor, 0.95, 1.4, 4, age * .18, mint, gold, a * .9);
+                // The comb plates are attached only to the ally who receives the actual ward.
+                for (int i=0; i<4; i++) {
+                    Vec3 ray = sweep(fwd, side, i*Math.PI*.5);
+                    double fly = easeOut(age/6);
+                    crystal(g, floor.add(ray.scale(.45+2.35*fly)).add(0,.15+.51*Math.sin(Math.PI*fly),0),
+                            .068, .105, (i&1)==0 ? gold : mint, a, 2);
+                }
             }
             case "flower" -> { // Vibrant blooming floral meadow ring + rising emerald healing crosses
                 double r = ClientRoster.number(area, "radius", 3.8);
@@ -281,13 +324,43 @@ public final class Page1HeroVisuals {
         }
     }
 
+    private static void furnacePlates(GpuSkillFx.Geometry g, Vec3 pos, double age, boolean hot) {
+        for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+            double ang = age * .135 + i * Math.PI / 3;
+            Vec3 normal = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+            Vec3 center = pos.add(normal.scale(.92)).add(0, .93 + .14 * Math.sin(ang * 2), 0);
+            fistBox(g, center, normal, rightOf(normal), new Vec3(0, 1, 0),
+                    .07, .22, .41, 0x39190D, 0x993609, 0xF87A17, .93);
+            Vec3 seam = center.add(normal.scale(.079));
+            g.line(seam.add(0, -.36, 0), seam.add(0, .36, 0), .04, tint(hot ? 0xFFF3C7 : 0xFFBA34, .98));
+        }
+    }
+
     private static void drawBlaze(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
                                   Vec3 floor, Vec3 fwd, Vec3 side, double age, double progress, double a) {
         int fire = 0xFF5A12, gold = 0xFFD84A, white = 0xFFF7D6, spine = 0x26120A;
         switch (skill) {
+            case "cage" -> {
+                // Overpressure ejects the furnace slag outwards along the knockback vectors.
+                double radius = ClientRoster.number(area, "radius", 3.5);
+                double t = unit(age / 9), out = easeOut(age / 5);
+                Vec3 core = floor.add(0, 1.08, 0);
+                for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
+                    Vec3 ray = sweep(fwd, side, Math.PI * i / 6);
+                    Vec3 slag = floor.add(ray.scale((.16 + .84 * out) * radius))
+                            .add(0, .16 + (1 - t) * .59 + (.24 + i % 3 * .18) * Math.sin(Math.PI * t), 0);
+                    Vec3 ember = slag.subtract(ray.scale(.25 + .31 * out));
+                    fistBox(g, slag, ray, rightOf(ray), new Vec3(0, 1, 0), .15, .108, .083, spine, 0x952806, fire, a);
+                    g.line(core.lerp(ember, .22 + .76 * t), ember, .157 - .09 * t, tint(fire, a * .78));
+                    g.line(ember, slag, .067, tint(white, a));
+                    crystal(g, ember.add(0, .18 + t * .9, 0), .064, .11, gold, a, 2);
+                }
+                shockRing(g, floor.add(0, .1, 0), radius * (.16 + .84 * out), .21 * (1 - .7 * t), gold, fire, a, 28);
+            }
             case "salvo" -> { // Blazing twin-helix fireballs & roaring flame stream along live-origin -> locked endpoint
-                double len = ClientRoster.number(area, "length", 9);
-                double wavePhase = (age % 7.0) / 7.0;
+                double len = ClientRoster.number(area, "length", 10);
+                double every = Math.max(1, ClientRoster.number(area, "every", 7));
+                double wavePhase = unit((age - Math.min(2, Math.floor(age / every)) * every) / every);
                 double ext = warning ? .22 * progress : Math.min(1, .25 + wavePhase * .95);
                 energyLane(g, floor, fwd, side, len, .75, .14, spine, fire, gold, a * .85);
                 // Rolling twin-helix flame ribbons + blazing meteor fireballs along the line (NOT spears!)
@@ -309,30 +382,38 @@ public final class Page1HeroVisuals {
                 crystal(g, orb, .52, .52, fire, a * .68, 2);
             }
             case "updraft" -> { // Authentic pressurized billowing white-cyan steam clouds!
-                double r = ClientRoster.number(area, "radius", 3);
+                double r = ClientRoster.number(area, "radius", 3.4);
                 double wave = warning ? .30 * progress : easeOut(Math.min(1, age / 6.0));
                 steamCloud(g, floor, r, wave, age, a);
-            }
-            case "stoke" -> { // Vivid orbiting blazing golden furnace rods + radiant amber hex barrier + flame rings
-                hexDome(g, floor, 1.55, 2.25, 6, age * .22, fire, gold, a);
-                shockRing(g, floor.add(0, .12, 0), 2.15, .34, white, gold, a * .96, 28);
-                shockRing(g, floor.add(0, 1.05, 0), 1.65, .24, gold, fire, a * .92, 24);
-                for (int i = 0; i < 8; i++) {
-                    double ang = age * .28 + i * Math.PI / 4;
-                    Vec3 p = floor.add(Math.cos(ang) * 1.48, .28 + .22 * Math.sin(ang * 2), Math.sin(ang) * 1.48);
-                    g.line(p, p.add(0, 1.35, 0), .12, tint(gold, a));
-                    g.line(p, p.add(0, 1.35, 0), .055, tint(white, a));
+                if (!warning) for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+                    Vec3 dir = sweep(fwd, side, Math.PI * i / 4);
+                    Vec3 tip = floor.add(dir.scale(r * wave)).add(0, .33 + wave * .4, 0);
+                    g.line(tip.subtract(dir.scale(.82 * wave)), tip, .057, tint(0xDAF8FF, a * .8));
+                    crystal(g, tip, .11, .15, 0xB8D9E1, a * .9, 0);
                 }
             }
-            case "furnace" -> { // Volumetric roaring 9-block 75° inferno firestorm plume (NO needles!)
-                double len = ClientRoster.number(area, "length", 9);
+            case "stoke" -> {
+                double seal = easeOut(age / 6);
+                for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+                    Vec3 dir = sweep(fwd, side, Math.PI * i / 3 + age * .15);
+                    Vec3 latch = floor.add(dir.scale(1.32 - .4 * seal)).add(0, .22 + seal * .58, 0);
+                    crystal(g, latch, .12, .38, gold, a, 2);
+                    g.line(latch, latch.add(0, .76, 0), .052, tint(white, a));
+                }
+            }
+            case "furnace" -> {
+                double len = ClientRoster.number(area, "length", 10.5);
                 double half = Math.toRadians(ClientRoster.number(area, "angle", 75) * 0.5);
                 if (warning) {
                     shockArc(g, floor.add(0, .08, 0), fwd, side, len, half, .22, white, fire, a * .85, 24);
                     shockArc(g, floor.add(0, .10, 0), fwd, side, len * Math.max(.08, progress), half, .28, gold, fire, a * .95, 24);
                     crystal(g, floor.add(0, 1.2, 0), .32 + .28 * progress, .38 + .28 * progress, gold, a, 2);
                 } else {
-                    breathPlume(g, floor.add(0, 1.25, 0), floor, fwd, side, len, half, age, 0xCC2A00, fire, gold, a);
+                    double every = Math.max(1, ClientRoster.number(area, "every", 10));
+                    double pulse = unit((age - Math.min(3, Math.floor(age / every)) * every) / every);
+                    breathPlume(g, floor.add(0, 1.25, 0), floor, fwd, side, len, half, age, 0xCC2A00, fire, gold, a * (1 - .34 * pulse));
+                    shockArc(g, floor.add(0, .11, 0), fwd, side, len * (.16 + .84 * easeOut(pulse)), half,
+                            .19, gold, fire, a * (1 - pulse), 20);
                 }
             }
         }
@@ -346,8 +427,30 @@ public final class Page1HeroVisuals {
             case "pinch" -> { // Paired curved dark-green venomous pincer mandibles snapping shut (NO needles!)
                 double reach = ClientRoster.number(area, "length", 3.4);
                 double half = Math.toRadians(ClientRoster.number(area, "angle", 75) * 0.5);
-                double snap = warning ? .25 * progress : easeOut(Math.min(1, age / 4.5));
+                if (warning) {
+                    // The region is the landing point. Follow the visible caster in flight, never
+                    // subtract a nominal dash length from a wall-clipped landing.
+                    if (actor != null) {
+                        Vec3 chest = actor.getPosition(partial).add(0, .42, 0);
+                        for (int s = -1; s <= 1; s += 2) {
+                            Vec3 fang = chest.add(side.scale(.34 * s)).add(fwd.scale(.23));
+                            Vec3 trail = fang.subtract(fwd.scale(.43 + .88 * progress)).add(0, .09, 0);
+                            silkStrand3D(g, fang, trail, .08, .047, .038, age, midVenom, rimBright, a, 4);
+                            crystal(g, fang, .113, .22, rimBright, a, 2);
+                        }
+                    }
+                    shockArc(g, floor.add(0, .07, 0), fwd, side, reach, half, .072, rimBright, darkVenom, a * .67, 15);
+                    return;
+                }
+                double snap = easeOut(.34 + age / 3.5);
                 dragonJaws(g, floor, fwd, side, reach, half, snap, chitin, midVenom, rimBright, a);
+                for (int i = -3; i <= 3 && g.quads.size() < g.limit; i++) {
+                    Vec3 dir = sweep(fwd, side, half * i / 3);
+                    double t = unit(age / 7);
+                    Vec3 drop = floor.add(dir.scale(reach * (.35 + .58 * easeOut(t))))
+                            .add(0, .12 + (.33 + .08 * (i + 3)) * Math.sin(t * Math.PI), 0);
+                    crystal(g, drop, .087, .14, i % 2 == 0 ? midVenom : rimBright, a, i % 2 == 0 ? 0 : 2);
+                }
             }
             case "burrow" -> { // Deep toxic-green stealth silk speed ribbons with bright neon rim
                 shockRing(g, floor.add(0, .06, 0), 1.45, .18, rimBright, darkVenom, a * .92, 22);
@@ -357,8 +460,8 @@ public final class Page1HeroVisuals {
                     g.line(p0, p0.add(fwd.scale(-1.8)), .03, tint(rimBright, a));
                 }
             }
-            case "sac" -> { // Cave Spider 3: Plump 3D Venom Sac launched from bent abdomen -> explosive liquid venom burst + bubbling acid puddle (ZERO cobweb rings!)
-                double r = ClientRoster.number(area, "radius", 2.0);
+            case "sac" -> { // A launched venom sac wets the silk that grants stride.
+                double r = ClientRoster.number(area, "radius", 2.4);
                 Vec3 casterPos = actor != null ? actor.getPosition(partial) : floor.subtract(fwd.scale(4.5));
                 Vec3 abdomenTip = casterPos.subtract(fwd.scale(0.32)).add(0, 0.42, 0);
                 if (warning) {
@@ -387,7 +490,7 @@ public final class Page1HeroVisuals {
                         shockRing(g, abdomenTip, 0.25 + t * 0.65, 0.06, rimBright, darkVenom, a * (1 - t / 0.35) * 0.75, 14);
                     }
                 } else {
-                    // 1. Bubbling dark-emerald toxic acid puddle (lolMode 8 circular popping acid bog — ZERO cobweb look!)
+                    // The acid and silk stop at the same gameplay boundary.
                     double puddleGrow = easeOut(Math.min(1, age / 4.0));
                     double pr = r * (0.35 + 0.65 * puddleGrow);
                     double py = floor.y + 0.055;
@@ -396,7 +499,9 @@ public final class Page1HeroVisuals {
                             new Vec3(floor.x + pr, py, floor.z - pr),
                             new Vec3(floor.x + pr, py, floor.z + pr),
                             new Vec3(floor.x - pr, py, floor.z + pr),
-                            0f, 0f, 1f, 1f, tint(0x147826, a * 0.92), 8);
+                            0f, 0f, 1f, 1f, tint(0x147826, a * 0.75), 8);
+                    orbWeaverWeb3D(g, floor.add(0, .05, 0), r / 1.06, 8, 3,
+                            easeOut(age / 8), age, 0x8AC260, rimBright, false, a * .68);
                     // 2. Explosive venom sac rupture & flying 3D liquid droplets during burst phase (age 0..10 ticks)!
                     if (age < 11.0) {
                         double burstT = Math.clamp(age / 9.5, 0, 1);
@@ -442,141 +547,24 @@ public final class Page1HeroVisuals {
                 }
             }
             case "mine" -> {
-                // Creeping front-extending / rear-dissolving web is rendered directly on real ground cells
-                // by CaveWebSurface! Only draw a brief subtle windup telegraph before release.
+                // The advancing silk belongs to CaveWebSurface. Pulse only at its live center.
                 if (warning) {
                     double r = ClientRoster.number(area, "radius", 5.0);
-                    shockRing(g, floor.add(0, .08, 0), r * (.35 + .65 * progress), .22, rimBright, darkVenom, a * .88, 28);
-                }
-            }
-        }
-    }
-
-    private static void drawChargedCreeper(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
-                                           Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a) {
-        int cyan = 0x28D8FF, white = 0xE6FBFF, lime = 0x72FF5E, spine = 0x0C1B28;
-        switch (skill) {
-            case "spark" -> { // Expanding electric plasma orb + jagged radial lightning bolts (follows caster!)
-                double r = ClientRoster.number(area, "radius", 2.2);
-                if (warning) {
-                    shockRing(g, floor.add(0, .10, 0), r, .18, white, cyan, a * .88, 24);
-                    shockRing(g, floor.add(0, .12, 0), r * Math.max(.12, progress), .22, cyan, lime, a * .92, 24);
-                    bolt(g, floor.add(0, 1.35, 0), floor.add(Math.cos(age * .8) * r * .7, .2, Math.sin(age * .8) * r * .7),
-                            4, .22, .05, cyan, white, a * .9, age);
-                    return;
-                }
-                double wave = easeOut(Math.min(1, age / 5.5));
-                shockRing(g, floor.add(0, .12, 0), .4 + (r - .4) * wave, .34, white, cyan, a, 28);
-                for (int i = 0; i < 8; i++) {
-                    double ang = i * Math.PI / 4 + age * .25;
-                    Vec3 tip = floor.add(Math.cos(ang) * r * (0.4 + 0.65 * wave), .35 + .4 * Math.sin(i + age), Math.sin(ang) * r * (0.4 + 0.65 * wave));
-                    bolt(g, floor.add(0, .9, 0), tip, 4, .28, .065, cyan, white, a, age + i);
-                }
-                crystal(g, floor.add(0, 1.0, 0), .42 * (1 - .4 * wave), .48 * (1 - .4 * wave), lime, a * .85, 2);
-            }
-            case "leap" -> { // Blazing 4.5-block horizontal electric spearhead dash
-                double len = ClientRoster.number(area, "length", 4.5);
-                Vec3 root = floor.add(0, .95, 0).add(fwd.scale(-.6));
-                Vec3 tip = floor.add(0, .95, 0).add(fwd.scale(len * (warning ? .3 : Math.min(1, .35 + age / 4.5))));
-                spear(g, root, tip, 1.85, spine, 0x0A78CC, cyan, white, a);
-                bolt(g, root.add(side.scale(.45)), tip, 5, .26, .055, cyan, white, a * .92, age * 1.3);
-                bolt(g, root.add(side.scale(-.45)), tip, 5, .26, .055, lime, white, a * .85, age * 1.7 + 3);
-                energyLane(g, floor, fwd, side, len, .7, .12, spine, cyan, white, a * .72);
-            }
-            case "defuse" -> { // Faraday-cage glowing cyan hex dome + crackling discharge arcs
-                hexDome(g, floor, 1.18, 1.65, 6, age * .25, cyan, white, a * .95);
-                shockRing(g, floor.add(0, .10, 0), 1.55, .20, white, cyan, a * .92, 24);
-                for (int i = 0; i < 4; i++) {
-                    double ang = age * .35 + i * Math.PI / 2;
-                    bolt(g, floor.add(Math.cos(ang) * 1.1, .2, Math.sin(ang) * 1.1),
-                            floor.add(Math.cos(ang + .9) * 1.1, 1.55, Math.sin(ang + .9) * 1.1),
-                            4, .18, .048, cyan, white, a * .9, age + i * 2);
-                }
-            }
-            case "overload" -> { // Diagonal X electric lightning trenches + crackling jagged sky-bolts!
-                double len = ClientRoster.number(area, "length", 5.0);
-                double halfW = ClientRoster.number(area, "radius", .9);
-                double chargeP = Math.max(.08, progress);
-                for (int axis = 0; axis < 4; axis++) {
-                    double ang = axis * Math.PI / 2;
-                    Vec3 armDir = sweep(fwd, side, ang);
-                    Vec3 armSide = rightOf(armDir);
-                    if (warning) {
-                        energyLane(g, floor, armDir, armSide, len * chargeP, halfW * .88, .10, spine, cyan, white, a * (.45 + .5 * chargeP));
-                        bolt(g, floor.add(0, .4, 0), floor.add(armDir.scale(len * chargeP)).add(0, .35, 0),
-                                5, .22, .055, cyan, white, a * .85, age * .7 + axis);
-                    } else {
-                        energyLane(g, floor, armDir, armSide, len, halfW, .16, spine, cyan, white, a);
-                        for (int step = 1; step <= 3; step++) {
-                            Vec3 pos = floor.add(armDir.scale(len * step / 3.0));
-                            bolt(g, pos.add(0, 5.8, 0), pos, 6, .42, .095, cyan, white, a, age + axis * 3 + step);
-                            bolt(g, floor.add(0, .8, 0), pos.add(0, .4, 0), 4, .28, .065, lime, white, a * .88, age * 1.3 + axis + step);
-                        }
+                    for (int i = -2; i <= 2; i++) {
+                        Vec3 tip = floor.add(sweep(fwd, side, i * .53).scale(r * easeOut(progress)));
+                        silkStrand3D(g, floor.add(0, .53, 0), tip, .1, .041, .06, age, darkVenom, rimBright, a, 4);
                     }
-                }
-                if (!warning) shockRing(g, floor.add(0, .14, 0), len * easeOut(Math.min(1, age / 8.0)), .36, white, cyan, a, 32);
-            }
-            case "anger_hit" -> { // Compact attack-range (2.45) electric-blue ring — strictly fits inside attack range!
-                if (actor != null && GpuSkillFx.hasActiveSkill(actor.getId())) return;
-                shockRing(g, floor.add(0, .07, 0), 2.45, .095, white, 0x1B56FF, a * .62, 28);
-            }
-        }
-    }
-
-    private static void drawCreeper(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
-                                    Vec3 floor, Vec3 fwd, Vec3 side, double age, double progress, double a) {
-        int lime = 0x7CFF3B, fire = 0xFF9B26, white = 0xFFF7D6, spine = 0x222616;
-        switch (skill) {
-            case "spark" -> { // Pulsing orange-gold fuse core -> vivid lime+fire radial shockwave burst
-                double r = ClientRoster.number(area, "radius", 2.1);
-                double wave = warning ? Math.max(.08, progress) : easeOut(Math.min(1, age / 5.5));
-                if (warning) {
-                    shockRing(g, floor.add(0, .10, 0), r, .18, white, lime, a * .9, 24);
-                    shockRing(g, floor.add(0, .12, 0), r * wave, .22, white, fire, a * .95, 24);
-                    crystal(g, floor.add(0, 1.0, 0), .30 + .25 * wave, .36 + .28 * wave, fire, a, 2);
                 } else {
-                    shockRing(g, floor.add(0, .14, 0), .4 + (r + .5) * wave, .42, white, fire, a, 28);
-                    shockRing(g, floor.add(0, .18, 0), .2 + r * wave, .28, lime, fire, a * .9, 24);
-                    for (int i = 0; i < 8; i++) {
-                        double ang = i * Math.PI / 4;
-                        Vec3 tip = floor.add(Math.cos(ang) * r * (0.45 + 0.65 * wave), .45 + .35 * (i % 2), Math.sin(ang) * r * (0.45 + 0.65 * wave));
-                        spear(g, floor.add(0, .8, 0), tip, 1.15, spine, lime, fire, white, a);
-                    }
-                }
-            }
-            case "leap" -> { // Fiery orange-gold gunpowder rocket trail jetting behind Creeper
-                Vec3 tail = floor.add(0, .75, 0).add(fwd.scale(-.35));
-                spear(g, tail, tail.add(fwd.scale(-2.6)), 1.5, spine, fire, 0xFFD84A, white, a * .95);
-                for (int s : new int[]{-1, 1}) {
-                    Vec3 p = floor.add(side.scale(s * .35)).add(0, .25, 0);
-                    g.line(p, p.add(fwd.scale(-2.4)).add(side.scale(s * .25)), .065, tint(fire, a * .9));
-                }
-                shockRing(g, floor.add(0, .06, 0), 1.15, .14, white, lime, a * .8, 20);
-            }
-            case "defuse" -> { // Vivid translucent lime-emerald hex shield dome
-                hexDome(g, floor, 1.18, 1.65, 6, age * .20, lime, white, a * .95);
-                shockRing(g, floor.add(0, .08, 0), 1.48, .22, white, lime, a * .92, 24);
-            }
-            case "overload" -> { // Luminous orthogonal + gunpowder cross blast trenches + explosive pillars!
-                double len = ClientRoster.number(area, "length", 5.0);
-                double halfW = ClientRoster.number(area, "radius", .9);
-                double chargeP = Math.max(.08, progress);
-                for (int axis = 0; axis < 4; axis++) {
-                    Vec3 armDir = sweep(fwd, side, axis * Math.PI / 2);
-                    Vec3 armSide = rightOf(armDir);
-                    if (warning) {
-                        energyLane(g, floor, armDir, armSide, len * chargeP, halfW * .88, .10, spine, lime, fire, a * (.48 + .48 * chargeP));
-                    } else {
-                        energyLane(g, floor, armDir, armSide, len, halfW, .18, spine, lime, white, a);
-                        for (int step = 1; step <= 3; step++) {
-                            Vec3 pos = floor.add(armDir.scale(len * step / 3.0));
-                            pillar(g, pos, .28, 3.6 - step * .45, spine, fire, lime, a * .92);
+                    double every = Math.max(1, ClientRoster.number(area, "every", 16));
+                    double pulse = age % every / every;
+                    if (pulse < .55) {
+                        for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+                            Vec3 dir = sweep(fwd, side, i * Math.PI / 3 + .25);
+                            Vec3 bead = floor.add(dir.scale(.21 + 1.12 * pulse)).add(0, .19 + .24 * Math.sin(pulse * 5.7), 0);
+                            crystal(g, bead, .115, .17, rimBright, a * (1 - pulse / .55), 2);
                         }
-                        spear(g, floor.add(0, .6, 0), floor.add(armDir.scale(len)).add(0, .55, 0),
-                                1.65, spine, lime, fire, white, a);
                     }
                 }
-                if (!warning) shockRing(g, floor.add(0, .14, 0), len * easeOut(Math.min(1, age / 8.0)), .38, white, lime, a, 32);
             }
         }
     }
@@ -588,10 +576,11 @@ public final class Page1HeroVisuals {
             case "tines" -> { // Q (刺潮三叉戟): Hurled 3-prong prismarine trident + V-shaped foaming wake & cyan current ribbons strictly behind tip!
                 double len = ClientRoster.number(area, "length", 10.5);
                 double halfW = ClientRoster.number(area, "radius", .85);
-                double ext = warning ? .12 + .22 * progress : Math.clamp(.14 + .86 * easeOut(Math.min(1, age / 7.0)), 0.14, 1.0);
+                // The five-tick telegraph is the throw. The head arrives on the server hit.
+                double ext = warning ? .10 + .90 * ease(progress) : 1;
                 double curLen = len * ext;
                 Vec3 root = floor.add(0, .88, 0);
-                Vec3 tip = root.add(fwd.scale(curLen));
+                Vec3 tip = root.add(fwd.scale(curLen)).add(0, warning ? .33*Math.sin(progress*Math.PI) : 0, 0);
                 if (curLen > 0.6) {
                     Vec3 wakeStart = floor.add(0, 0.04, 0);
                     Vec3 wakeEnd = floor.add(fwd.scale(curLen)).add(0, 0.04, 0);
@@ -608,11 +597,11 @@ public final class Page1HeroVisuals {
                     }
                 }
                 Vec3 shaftTail = tip.subtract(fwd.scale(Math.min(curLen, 2.8)));
-                spear(g, shaftTail, tip.add(fwd.scale(.62)), 1.9, deep, 0x0F9BB5, aqua, foam, a);
+                spear(g, shaftTail, tip, 1.9, deep, 0x0F9BB5, aqua, foam, a);
                 for (int s : new int[]{-1, 1}) {
                     Vec3 shoulder = tip.subtract(fwd.scale(0.95)).add(side.scale(s * .58));
                     g.line(tip.subtract(fwd.scale(0.95)), shoulder, .07, tint(aqua, a));
-                    spear(g, shoulder, tip.add(side.scale(s * .62)).add(fwd.scale(.18)), 1.2, deep, aqua, mint, foam, a);
+                    spear(g, shoulder, tip.add(side.scale(s * .62)).subtract(fwd.scale(.16)), 1.2, deep, aqua, mint, foam, a);
                 }
             }
             case "drowned_tide_v6" -> {
@@ -704,25 +693,22 @@ public final class Page1HeroVisuals {
                 }
                 oceanWaveCrest(g, new Vec3(livePos.x, floor.y, livePos.z), fwd, side, age, deep, aqua, foam, a * 0.92);
             }
-            case "shore" -> { // E (返潮圣盾 — Ref Fig 3-4 E-2/E-3): Synchronized 3.8m seafoam knockback wave + 3.0s caster/ally black-water dome!
-                if (actor != null && age < 2.5) {
-                    DROWNED_SHORE_DOME_UNTIL.put(actor.getId(), System.nanoTime() + 3_000_000_000L);
-                }
-                double r = ClientRoster.number(area, "radius", 3.8);
+            case "shore" -> { // The 3.2-block cleanse wave is independent of the ally's black ward.
+                double r = ClientRoster.number(area, "radius", 3.2);
                 double wave = easeOut(Math.min(1, age / 6.0));
                 shockRing(g, floor.add(0, .10, 0), .6 + (r - .6) * wave, .42, foam, aqua, a, 32);
                 shockRing(g, floor.add(0, .14, 0), .4 + (r * .78) * wave, .26, abyss, aqua, a * .92, 26);
-                // Crashing radial water spray fins around the 3.8m knockback perimeter (Ref Fig 3-4 E-2)
+                // The tips of the breaking wave stop at the knockback perimeter.
                 for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
                     double ang = i * (Math.PI / 6.0) + 0.15;
                     Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                    Vec3 crestBase = floor.add(radial.scale((0.8 + (r - 0.8) * wave) * 0.92)).add(0, 0.08, 0);
+                    Vec3 crestBase = floor.add(radial.scale(0.45 + (r - .8) * wave)).add(0, 0.08, 0);
                     Vec3 crestTip = crestBase.add(radial.scale(0.35)).add(0, 0.75 * (1.0 - 0.45 * wave), 0);
                     g.line(crestBase, crestTip, 0.14 * (1.0 - 0.35 * wave), tint(aqua, a * 0.88));
                     g.line(crestBase, crestTip, 0.06, tint(foam, a * 0.96));
                 }
             }
-            case "surge" -> { // R (召雷三叉戟 — Ref Fig 3-4 R-1/R-2): Realistic multi-layered volumetric storm-cloud vortex (ZERO flat black squares!)
+            case "surge" -> { // The storm gathers at the weapon socket, away from the target.
                 Vec3 liveBase = actor != null ? actor.getPosition(partial) : floor;
                 Vec3 tipPos = actor != null
                         ? java.util.Objects.requireNonNullElse(
@@ -730,30 +716,36 @@ public final class Page1HeroVisuals {
                                         dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_TIP, partial),
                                 liveBase.add(0, 2.35, 0))
                         : floor.add(0, 2.35, 0);
-                Vec3 cloudCenter = tipPos.add(0, 1.48, 0);
+                // Keep the caster and ground indicators readable through the stacked cloud layers.
+                boolean overhead = dev.mobarena.fullmod.client.MobaCamera.active();
+                double cloudSize = overhead ? .39 : 1;
+                double opacity = overhead ? a * .45 : a;
+                // In the overhead view the cloud must stay above the health bar even as the
+                // hand swings down. Keep the lightning endpoint on the animated trident.
+                Vec3 cloudCenter = overhead ? liveBase.add(0, 4.85, 0) : tipPos.add(0, 1.48, 0);
 
                 // 3 counter-rotating volumetric storm-cloud vortex layers + 4 billowing 3D cloud rim puffs (DROWNED_STORM_CLOUD PNG)!
                 TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_STORM_CLOUD,
-                        cloudCenter.add(0, 0.16, 0), 2.85, age * 0.055,
-                        TexturedVfxRenderer.tint(0xD8E8FF, a * 0.96), false);
+                        cloudCenter.add(0, 0.16, 0), 2.85 * cloudSize, age * 0.055,
+                        TexturedVfxRenderer.tint(0xD8E8FF, opacity * 0.96), false);
                 TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_STORM_CLOUD,
-                        cloudCenter, 2.25, -age * 0.085 + 1.1,
-                        TexturedVfxRenderer.tint(0xFFFFFF, a * 0.94), false);
+                        cloudCenter, 2.25 * cloudSize, -age * 0.085 + 1.1,
+                        TexturedVfxRenderer.tint(0xFFFFFF, opacity * 0.94), false);
                 TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_STORM_CLOUD,
-                        cloudCenter.add(0, -0.10, 0), 1.65, age * 0.14,
-                        TexturedVfxRenderer.tint(0x68D8FF, a * 0.72), true);
+                        cloudCenter.add(0, -0.10, 0), 1.65 * cloudSize, age * 0.14,
+                        TexturedVfxRenderer.tint(0x68D8FF, opacity * 0.72), true);
                 for (int c = 0; c < 4; c++) {
                     double ang = c * (Math.PI * 0.5) + age * 0.06;
-                    Vec3 billow = cloudCenter.add(Math.cos(ang) * 1.18, 0.08 * ((c & 1) == 0 ? 1 : -1), Math.sin(ang) * 1.18);
+                    Vec3 billow = cloudCenter.add(Math.cos(ang) * 1.18 * cloudSize, 0.08 * ((c & 1) == 0 ? 1 : -1), Math.sin(ang) * 1.18 * cloudSize);
                     TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.DROWNED_STORM_CLOUD,
-                            billow, 0.95, (float) (age * 0.04 + c * 1.2),
-                            TexturedVfxRenderer.tint(0xBACCE8, a * 0.76), false);
+                            billow, 0.95 * cloudSize, (float) (age * 0.04 + c * 1.2),
+                            TexturedVfxRenderer.tint(0xBACCE8, opacity * 0.76), false);
                 }
                 // Internal cloud-to-cloud branching electric veins + vertical lightning conduit into raised trident!
                 for (int v = 0; v < 3; v++) {
                     double vang = v * 2.09 + age * 0.35;
-                    Vec3 rimPt = cloudCenter.add(Math.cos(vang) * 1.65, -0.06, Math.sin(vang) * 1.65);
-                    bolt(g, cloudCenter, rimPt, 4, 0.22, 0.045, stormViolet, aqua, a * 0.86, age * 1.9 + v * 2.7);
+                    Vec3 rimPt = cloudCenter.add(Math.cos(vang) * 1.65 * cloudSize, -0.06, Math.sin(vang) * 1.65 * cloudSize);
+                    bolt(g, cloudCenter, rimPt, 4, 0.22, 0.045, stormViolet, aqua, opacity * 0.86, age * 1.9 + v * 2.7);
                 }
                 bolt(g, cloudCenter, tipPos, 5, 0.18, 0.075, aqua, 0xFFFFFF, a * 0.98, age * 1.8);
                 // Prismarine storm-rune circle & rising rain/mist shafts around Drowned (Ref Fig 3-4 R-1)!
@@ -764,34 +756,74 @@ public final class Page1HeroVisuals {
                     Vec3 p0 = liveBase.add(Math.cos(rang) * 1.85, 0.10, Math.sin(rang) * 1.85);
                     g.line(p0, p0.add(0, 1.35, 0), 0.028, tint(aqua, a * 0.52));
                 }
-                if (warning) {
-                    return;
-                }
-                // Primary sky-lightning strike + zigzag chain-bounce across nearby enemies (Ref Fig 3-4 R-2)!
-                Vec3 strikeTarget = floor.add(0, 1.05, 0);
-                bolt(g, cloudCenter, strikeTarget, 7, .40, .115, aqua, 0xFFFFFF, a, age * 1.5);
-                bolt(g, cloudCenter.add(0.15, 0, -0.15), strikeTarget, 6, .32, .070, stormViolet, aqua, a * 0.90, age * 1.5 + 2.3);
-                shockRing(g, floor.add(0, .12, 0), 2.1 * easeOut(Math.min(1, age / 5.0)), .26, foam, aqua, a * 0.92, 24);
-                var level = net.minecraft.client.Minecraft.getInstance().level;
-                if (level != null && actor != null) {
-                    Vec3 prevChain = strikeTarget;
-                    int bounces = 0;
-                    for (Entity raw : level.getEntities(actor, new net.minecraft.world.phys.AABB(floor, floor).inflate(6.5))) {
-                        if (!(raw instanceof net.minecraft.world.entity.LivingEntity enemy) || enemy == actor
-                                || !enemy.isAlive() || enemy.isSpectator()
-                                || enemy instanceof net.minecraft.world.entity.decoration.ArmorStand
-                                || actor.isAlliedTo(enemy)
-                                || !dev.mobarena.fullmod.client.CombatVisibility.entity(net.minecraft.client.Minecraft.getInstance(), enemy)) continue;
-                        Vec3 nextPt = enemy.getPosition(partial).add(0, Math.max(0.8, enemy.getBbHeight() * 0.58), 0);
-                        if (nextPt.distanceToSqr(prevChain) < 0.55 * 0.55 || nextPt.distanceToSqr(prevChain) > 7.0 * 7.0) continue;
-                        bolt(g, prevChain, nextPt, 5, 0.28, 0.082, aqua, stormViolet, a * 0.95, age * 1.7 + bounces * 3.1);
-                        bolt(g, prevChain, nextPt, 4, 0.20, 0.042, 0xFFFFFF, aqua, a * 0.92, age * 2.1 + bounces * 1.9);
-                        prevChain = nextPt;
-                        if (++bounces >= 2) break;
-                    }
-                }
+                // Only the server's confirmed impact chain may point to actual victims.
+                double voltage = warning ? unit(progress) : Math.pow(1 - (age % 10) / 10, 3);
+                crystal(g, tipPos, .12 + .12*voltage, .18 + .13*voltage, foam, a*.9, 2);
             }
         }
+    }
+
+    /** Source + type identify the ward even on an ally using a different costume.
+     * The caller checks visibility and ends this drawing on shield expiry or consumption. */
+    static boolean drawSourceShield(GpuSkillFx.Geometry g, String kind, Entity actor, double age, double a, float partial) {
+        boolean black, tide;
+        switch (kind) {
+            case "shield_style:universal:ender_dragon" -> {
+                Vec3 chest = actor.getPosition(partial).add(0,1.3,0);
+                Vec3 front = flatDir(actor.getViewVector(partial)), side = rightOf(front);
+                for (int i=0; i<5 && g.quads.size()<g.limit; i++) {
+                    Vec3 normal = sweep(front,side,(i-2)*.6);
+                    Vec3 scale = chest.add(normal.scale(.88+.38*easeOut(age/5)))
+                            .add(0,.12*Math.cos(i*2+age*.21),0);
+                    Vec3 top = scale.add(0,.29,0), tip = scale.add(0,-.36,0);
+                    Vec3 rim = rightOf(normal).scale(.24), ridge = scale.add(normal.scale(.17));
+                    g.surface(top, scale.add(rim), tip, ridge, tint(0x402867,a*.76),0);
+                    g.surface(top, ridge, tip, scale.subtract(rim), tint(0x8958A9,a*.82),0);
+                    g.line(top, ridge, .028, tint(0xF7CDFF,a));
+                    g.line(ridge, tip, .018, tint(0xC07EFF,a));
+                }
+                return true;
+            }
+            case "shield_style:black:drowned" -> { black = true; tide = true; }
+            case "shield_style:black:elder_guardian" -> { black = true; tide = false; }
+            case "shield_style:universal:drowned" -> { black = false; tide = true; }
+            case "shield_style:universal:elder_guardian" -> { black = false; tide = false; }
+            default -> { return false; }
+        }
+        Vec3 base = actor.getPosition(partial);
+        double spread = Math.clamp(actor.getBbWidth()*.8+.30,.72,1.32) + .1*(1-ease(age/5));
+        double high = Math.clamp(actor.getBbHeight(),1.35,2.4);
+        int rim = black ? (tide ? 0x21DDF9 : 0x51EDCD) : 0xEFFCFF;
+        int body = black ? 0x0D2038 : 0xA7D5D8;
+        // Immunity has a closed dark shell and vertical glyphs. Ordinary absorption
+        // leaves wide gaps between white fins so both layers can coexist and read.
+        if (black) hexDome(g, base, spread, high, 6, age*.041, body, rim, a*.86);
+        for (int i=0; i<4 && g.quads.size()<g.limit; i++) {
+            double angle = i*Math.PI*.5 + (black ? -.042 : .085)*age;
+            Vec3 radial = new Vec3(Math.cos(angle),0,Math.sin(angle));
+            Vec3 center = base.add(radial.scale(spread+(black?.04:.14)))
+                    .add(0,high*(black?.52:.35)+.09*Math.sin(i+age*.25),0);
+            Vec3 tangent = rightOf(radial);
+            if (tide) {
+                Vec3 crest = center.add(0,black?.43:.24,0);
+                Vec3 spray = center.add(tangent.scale(.39)).add(0,-.21,0);
+                g.surface(crest,center.add(tangent.scale(.19)),spray,center.add(0,-.24,0),tint(body,a*.78),1);
+                g.line(crest,spray,.038,tint(rim,a));
+                crystal(g,crest.add(0,.12,0),.055,.09,black ? 0x5CF2AD : rim,a,2);
+            } else {
+                fistBox(g,center,radial,tangent,UP,.055,.16,black?.28:.14,black ? 0x071122 : 0x5DA4AA,body,rim,a*.86);
+                Vec3 ridge = center.add(radial.scale(.06));
+                g.line(ridge.subtract(tangent.scale(.16)),ridge.add(tangent.scale(.16)),.022,tint(rim,a));
+                if (black) g.line(ridge.add(0,-.27,0),ridge.add(0,.27,0),.026,tint(rim,a));
+            }
+        }
+        return true;
+    }
+
+    /** Never restart a pulse when the last hit is already fading into the field's afterimage. */
+    private static double pulseAge(JsonObject area, double age, int hitCount, double defaultEvery) {
+        double every = Math.max(1, ClientRoster.number(area, "every", defaultEvery));
+        return age - Math.min(hitCount-1, Math.floor(age/every))*every;
     }
 
     private static void drawElderGuardian(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
@@ -800,27 +832,40 @@ public final class Page1HeroVisuals {
         switch (skill) {
             case "ray" -> { // LOL Viktor Death-Ray style 12-block volumetric plasma beam + seared molten ground cut!
                 double len = ClientRoster.number(area, "length", 12);
-                double halfW = ClientRoster.number(area, "radius", 1.0);
                 Vec3 eye = floor.add(0, 1.05, 0);
                 Vec3 beamEnd = eye.add(fwd.scale(len));
                 if (warning) {
                     lolPlasmaLaser(g, eye, beamEnd, 0.08 + 0.08 * progress, age, teal, gold, a * 0.72, false);
+                    for (int sign=-1; sign<=1; sign+=2) {
+                        Vec3 rail = floor.add(side.scale(sign*ClientRoster.number(area,"radius",1)));
+                        g.line(rail, rail.add(fwd.scale(len)), .018, tint(teal,a*(.33+.37*progress)));
+                    }
                     shockRing(g, floor.add(0, .10, 0), 1.35 * (1.15 - 0.35 * progress), .10, 0xFFFFFF, teal, a * 0.85, 20);
                 } else {
-                    lolPlasmaLaser(g, eye, beamEnd, 0.34, age, teal, laser, a, true);
+                    double pulse = 1-ease(pulseAge(area,age,3,10)/4);
+                    lolPlasmaLaser(g, eye, beamEnd, .20+.16*pulse, age, teal, laser, a*(.66+.34*pulse), true);
+                    crystal(g,eye,.14+.12*pulse,.19+.12*pulse,gold,a,2);
                 }
             }
-            case "reef" -> { // Surging turquoise wave base framing the glowing stone_brick_wall!
-                shockRing(g, floor.add(0, .10, 0), 2.8, .26, foam, teal, a * .92, 28);
+            case "reef" -> { // The reef occupies the outer 16 blocks of a 5x5 grid.
+                Vec3 center = new Vec3(Math.floor(floor.x)+.5, floor.y+.08, Math.floor(floor.z)+.5);
+                double rise = warning ? .22*progress : .22+.50*easeOut(age/4);
+                for (int i=0; i<4; i++) {
+                    Vec3 outward = new Vec3(Math.cos(i*Math.PI*.5),0, Math.sin(i*Math.PI*.5));
+                    Vec3 edge = center.add(outward.scale(2)), along = rightOf(outward);
+                    Vec3 a0 = edge.subtract(along.scale(2)), a1 = edge.add(along.scale(2));
+                    g.line(a0,a1,.055,tint(teal,a*.88));
+                    g.line(a0.add(0,rise,0),a1.add(0,rise,0),.035,tint(foam,a*.77));
+                    crystal(g,a0.add(0,rise,0),.11,rise*.73,teal,a,2);
+                }
             }
-            case "warding_tide" -> { // Crisp 5-block prismarine cleansing wave + ENLARGED shield sphere + reef stone parapet!
+            case "warding_tide" -> { // The field cleanses. Only resolved recipients get the ward.
                 double r = ClientRoster.number(area, "radius", 5.0);
                 double wave = easeOut(Math.min(1, age / 7.0));
                 shockRing(g, floor.add(0, .10, 0), .8 + (r - .8) * wave, .36, foam, teal, a, 36);
-                largeShieldSphere(g, floor.add(0, 1.35, 0), 2.15, age, teal, foam, a * .95);
                 // Low ancient stone-brick parapet wall wrapping the base of the dome (matching warding_tide.png icon!)
                 int segs = 10;
-                double pr = 2.08;
+                double pr = .8 + (r-.8)*wave;
                 for (int i = 0; i < segs && g.quads.size() < g.limit; i++) {
                     double a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
                     Vec3 b0 = floor.add(Math.cos(a0) * pr, 0, Math.sin(a0) * pr);
@@ -836,7 +881,15 @@ public final class Page1HeroVisuals {
                     shockRing(g, floor.add(0, .12, 0), r * Math.max(.08, progress), .20, 0x70FFE6, teal, a * .92, 28);
                     return;
                 }
-                whirlpoolEye(g, floor, r, age, 0x0A242E, teal, foam, a);
+                double beat = pulseAge(area,age,3,20)/8;
+                whirlpoolEye(g, floor, r, age, 0x0A242E, teal, foam, a * (.82 + .18*(1-ease(beat))));
+                if (beat < 1) {
+                    for (int i=0; i<5; i++) {
+                        Vec3 dir = sweep(fwd,side,i*Math.PI*.4+beat);
+                        Vec3 p = floor.add(dir.scale(r*(.9-.8*easeOut(beat)))).add(0,.18+.28*Math.sin(beat*Math.PI),0);
+                        crystal(g,p,.095,.17,foam,a*(1-beat),2);
+                    }
+                }
             }
         }
     }
@@ -846,15 +899,24 @@ public final class Page1HeroVisuals {
         int mag = 0xD946FF, pink = 0xFFB5FF, violet = 0x7B2CBF, spine = 0x160824;
         Vec3 bodyCenter = actor != null ? actor.getPosition(partial).add(0, 1.45, 0) : floor.add(0, 1.45, 0);
         switch (skill) {
-            case "breath" -> { // Volumetric rolling 11-block 50° dragon-breath vapor cone (NO Bee-R needles!)
-                double len = ClientRoster.number(area, "length", 11);
-                double half = Math.toRadians(ClientRoster.number(area, "angle", 50) * 0.5);
+            case "breath" -> {
+                double len = ClientRoster.number(area, "length", 9.5);
+                double half = Math.toRadians(ClientRoster.number(area, "angle", 60) * 0.5);
                 if (warning) {
                     shockArc(g, floor.add(0, .10, 0), fwd, side, len, half, .22, pink, violet, a * .85, 24);
                     shockArc(g, floor.add(0, .12, 0), fwd, side, len * Math.max(.1, progress), half, .28, pink, mag, a * .95, 24);
                     return;
                 }
-                breathPlume(g, floor.add(0, 1.55, 0), floor, fwd, side, len, half, age, violet, mag, pink, a);
+                // The mouth moves with the neck. The field edges stay on the accepted heading.
+                Vec3 mouth = NativeSkillScenes.dragonMouth(actor, partial);
+                if (mouth == null || mouth.distanceToSqr(floor) > 25) mouth = floor.add(0,1.55,0);
+                double interval = Math.max(1,ClientRoster.number(area,"every",9));
+                double beat = unit(pulseAge(area,age,4,9)/interval);
+                double pulse = 1-ease(beat*2.8);
+                breathPlume(g, mouth, floor, fwd, side, len, half, age, violet, mag, pink, a*(.72+.28*pulse));
+                crystal(g,mouth,.15+.13*pulse,.11+.09*pulse,pink,a,2);
+                if (beat < .8) shockArc(g, floor.add(0,.18,0), fwd,side,len*(.19+.81*easeOut(beat/.8)),
+                        half,.15,pink,mag,a*(1-beat),18);
             }
             case "landed_jaws" -> { // Paired curved interlocking obsidian-ivory-magenta snapping dragon jaws!
                 double len = ClientRoster.number(area, "length", 4.0);
@@ -893,14 +955,34 @@ public final class Page1HeroVisuals {
                     slashRibbon(g, floor.add(0, .85, 0), fwd, side, r * wave, .52, -Math.PI, Math.PI, .18, mag, pink, a * .85, 24);
                 }
             }
-            case "glide" -> { // Dramatic takeoff wing-beat vortex + twin luminous wing bursts!
-                shockRing(g, floor.add(0, .14, 0), 2.8 * easeOut(Math.min(1, age / 6.0)), .34, pink, mag, a * .95, 28);
-                for (int s : new int[]{-1, 1}) {
-                    Vec3 shoulder = bodyCenter.add(side.scale(s * 0.55));
-                    Vec3 wingTip = bodyCenter.add(side.scale(s * 2.95)).add(0, 0.75 * Math.sin(age * 0.9), 0);
-                    g.line(shoulder, wingTip, .22, tint(pink, a * .95));
+            case "glide" -> {
+                // At wind-up hover is still the old form. The server switches it on release.
+                boolean landing = actor != null && (warning == ClientHover.active(actor.getId()));
+                double step = warning ? 0 : easeOut(age/6);
+                for (int sign=-1; sign<=1; sign+=2) {
+                    Vec3 flank = side.scale(sign);
+                    Vec3 wing = bodyCenter.add(flank.scale(1.4+1.45*(landing ? 1-step : step)));
+                    Vec3 wingTip = wing.add(0,landing ? 1-1.55*step : -.64+1.6*step,0);
+                    Vec3 shoulder = bodyCenter.add(flank.scale(.52));
+                    g.line(shoulder,wingTip,.11,tint(mag,a*.76));
+                    g.line(shoulder,wingTip,.037,tint(pink,a));
+                    if (warning) continue;
+                    for (int j=0; j<4 && g.quads.size()<g.limit; j++) {
+                        double flutter = easeOut((age-j*.42)/6);
+                        Vec3 base = floor.add(flank.scale(.8+j*.31)).add(fwd.scale(.64-j*.44));
+                        if (landing) {
+                            Vec3 chip = base.add(flank.scale(.68*flutter)).add(0,.10+.47*Math.sin(flutter*Math.PI),0);
+                            crystal(g,chip,.13,.25-.16*flutter,j%2==0 ? violet : mag,a,0);
+                            g.line(base,chip,.032,tint(pink,a*.88));
+                        } else {
+                            Vec3 plume = base.add(flank.scale(.46*flutter)).add(0,.22+1.58*flutter,0);
+                            g.line(base,plume,.044,tint(violet,a*.78));
+                            crystal(g,plume,.082,.16,pink,a,2);
+                        }
+                    }
                 }
-                hexDome(g, floor, 1.85, 2.5, 6, age * .35, mag, pink, a * .9);
+                // The landing shield has an independent cooldown. Its scales are rendered only
+                // by drawSourceShield while the authoritative shield is still active.
             }
             case "cloud" -> { // 13-block jagged dark obsidian ground chasm + undulating dimensional void plasma curtain!
                 double len = ClientRoster.number(area, "length", 13);
@@ -910,7 +992,8 @@ public final class Page1HeroVisuals {
                     bolt(g, floor.add(0, .16, 0), floor.add(fwd.scale(len)).add(0, .16, 0),
                             10, .32, .08, mag, pink, a * .92, age * .4);
                 } else {
-                    voidCurtain(g, floor, fwd, side, len, halfW * 1.15, 3.2, age, spine, mag, pink, a);
+                    double pulse = 1-ease(pulseAge(area,age,4,10)/5);
+                    voidCurtain(g, floor, fwd, side, len, halfW, 2.35+.75*pulse, age, spine, mag, pink, a*(.74+.26*pulse));
                 }
             }
             case "crystal_followup" -> { // Passive amethyst burst
@@ -922,17 +1005,37 @@ public final class Page1HeroVisuals {
 
     private static void drawImpact(GpuSkillFx.Geometry g, String hero, String skill, Vec3 rawAt, Vec3 rawHeading,
                                    Vec3 floor, double age, int flags, double a) {
+        if (hero.equals("charged_creeper") && skill.equals("anger_hit")) {
+            PowderCastVisuals.lightning(g, rawAt, age, a);
+            return;
+        }
+        if (hero.equals("charged_creeper") && skill.equals("spark") && (flags & Wire.CUE_EMPOWERED) != 0
+                && rawHeading.lengthSqr() > .01) {
+            Vec3 to = rawAt.add(rawHeading.scale(dev.mobarena.fullmod.data.SurgeCue.distance(flags)));
+            if (CombatVisibility.region(net.minecraft.client.Minecraft.getInstance(), to)) {
+                bolt(g, rawAt, to, 7, .2, .059, 0x2163ED, 0xE6FBFF, a, age * 1.7);
+                crystal(g, to, .16, .25, 0x87F9FF, a, 2);
+            }
+            return;
+        }
         if (hero.equals("elder_guardian") && skill.equals("ray")) {
             targetBullseye(g, floor, age, 0xFF6B2B, 0x2DE2D0, a);
             return;
         }
-        if (hero.equals("drowned") && skill.equals("surge") && (flags & Wire.CUE_EMPOWERED) != 0 && rawHeading.lengthSqr() > 0.05) {
-            // Vivid multi-strand jagged chain-lightning arc jumping between chained enemies!
-            Vec3 from = rawAt;
-            Vec3 to = rawAt.add(rawHeading);
-            bolt(g, from, to, 7, .34, .11, 0x1CE8FF, 0xFFFFFF, a, age * 1.5);
-            bolt(g, from, to, 6, .48, .065, 0x58FFB2, 0xE6FFFF, a * .92, age * 1.8 + 3.1);
-            shockRing(g, new Vec3(to.x, to.y - 0.65, to.z), 1.25, .20, 0xFFFFFF, 0x1CE8FF, a, 18);
+        if (hero.equals("drowned") && skill.equals("surge")) {
+            boolean chain = (flags & Wire.CUE_EMPOWERED) != 0;
+            // Zero direction identifies the confirmed first strike. Ordinary hit feedback is
+            // already handled by the on-victim effect and must not fire another bolt.
+            if (!chain && rawHeading.lengthSqr() > 1e-6) return;
+            Vec3 to = chain ? rawAt.add(rawHeading.scale(dev.mobarena.fullmod.data.SurgeCue.distance(flags)))
+                    : rawAt.add(0,.88,0);
+            if (!CombatVisibility.region(net.minecraft.client.Minecraft.getInstance(),to)) return;
+            Vec3 from = chain ? rawAt : to.add(0,4.4,0);
+            double flash = a * (1-ease((age-1)/5));
+            if (flash <= .01) return;
+            bolt(g, from, to, 7, .34, chain ? .074 : .122, 0x1CE8FF, 0xFFFFFF, flash, age * 1.5);
+            bolt(g, from, to, 6, .40, .042, 0x9B5CFF, 0xE6FFFF, flash * .92, age * 1.8 + 3.1);
+            if (!chain) shockRing(g, floor, .25+1.05*easeOut(age/5), .20, 0xFFFFFF, 0x1CE8FF, flash, 18);
             return;
         }
         int[] pal = switch (hero) {

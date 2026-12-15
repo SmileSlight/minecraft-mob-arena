@@ -959,7 +959,10 @@ final class MatchUnits implements AutoCloseable {
     }
 
     private void release(Unit u, LivingEntity target, int now) {
-        if (!u.type.structure()) u.lastAttack = now;
+        if (!u.type.structure()) {
+            u.lastAttack = now;
+            WardenEcho.released(u.mob, ArenaServer.now());
+        }
         double power = u.damage;
         Unit victim = unit(target);
         if (u.type.minion() && victim != null) {
@@ -1077,7 +1080,7 @@ final class MatchUnits implements AutoCloseable {
         }
         for (Unit u : actors.values()) {
             if (u.mob.isRemoved() || !u.mob.isAlive()) continue;
-            if (u.side != viewerSide && !room.vision().sees(viewerSide, u.mob)) {
+            if (u.side != viewerSide && !room.vision().sees(viewer, u.mob)) {
                 // Buildings are public map landmarks. Never expose a hidden entity, HP or aggro.
                 if (u.type.structure()) {
                     var marker = new JsonObject();
@@ -1108,7 +1111,7 @@ final class MatchUnits implements AutoCloseable {
         for (ServerPlayer hero : room.players()) {
             if (!hero.isAlive() || hero.isSpectator() || MatchParticipant.waiting(hero) || hero.level() != room.level()) continue;
             int side = room.side(hero);
-            if (side < 0 || side != viewerSide && !room.vision().sees(viewerSide, hero)) continue;
+            if (side < 0 || side != viewerSide && !room.vision().sees(viewer, hero)) continue;
             JsonObject point = point(hero, side, "hero");
             String heroId = ArenaServer.heroId(hero);
             point.addProperty("hero", heroId);

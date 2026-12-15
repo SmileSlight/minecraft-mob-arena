@@ -67,6 +67,35 @@ final class GroundSkillGuide {
 
     void circle(Vec3 center, double radius) { disc(center, radius, 0, 0); }
 
+    void allyRange(Vec3 center, double radius) {
+        Vec3 origin = sightOrigin;
+        sightFrom(null);
+        ring(center, radius, 0, 32, 0x83ffd2, 205, 0, .058, 2);
+        sightFrom(origin);
+    }
+
+    void squareWall(Vec3 center, int width) {
+        for (int inset = 0; inset < 2; inset++) {
+            double radius = width * .5 - inset;
+            if (radius <= 0) break;
+            Vec3 a = center.add(-radius, 0, -radius), b = center.add(radius, 0, -radius);
+            Vec3 c = center.add(radius, 0, radius), d = center.add(-radius, 0, radius);
+            line(a, b, false);
+            line(b, c, false);
+            line(c, d, false);
+            line(d, a, false);
+        }
+    }
+
+    void echoTarget(Vec3 caster, Vec3 center, double radius, int stacks) {
+        // Eight targets fit the same projection budget as a single ordinary skill.
+        ring(center, radius, 0, 8, stacks >= 3 ? 0xb995ff : CYAN, 230, 0, .072, 1);
+        if (stacks >= 2) {
+            Vec3 pull = caster.subtract(center).multiply(1, 0, 1);
+            if (pull.lengthSqr() > .25) line(center, center.add(pull.normalize().scale(Math.min(.8, pull.length()))), true);
+        }
+    }
+
     void disc(Vec3 center, double radius, double inner, double core) {
         ring(center, radius, Math.clamp(inner, 0, radius), arcSamples(radius, 36), CYAN, 222, 53, EDGE_WIDTH, 1);
         if (inner > 0) ring(center, inner, 0, arcSamples(inner, 30), CYAN, 187, 0, EDGE_WIDTH, 1);
@@ -188,6 +217,15 @@ final class GroundSkillGuide {
         double distance = end.subtract(start).horizontalDistance();
         if (distance < .02) return;
         Vec3 side = side(direction);
+        if (!arrow) {
+            Vec3 offset = side.scale(halfWidth);
+            strip(start, end, side, halfWidth);
+            line(start.add(offset), end.add(offset), false);
+            line(start.subtract(offset), end.subtract(offset), false);
+            line(start.add(offset), start.subtract(offset), false);
+            line(end.add(offset), end.subtract(offset), false);
+            return;
+        }
         // LOL-style sleek pointed arrowhead tip (ZERO blunt flat rectangular cap at the far end!)
         double arrowLength = Math.min(distance * .32, Math.clamp(halfWidth * 1.75, .65, 1.65));
         Vec3 shoulders = end.subtract(direction.scale(arrowLength));
@@ -280,12 +318,7 @@ final class GroundSkillGuide {
         double distance = end.subtract(start).horizontalDistance();
         if (distance < 0.05) return;
         Vec3 side = side(direction);
-        Vec3 offset = side.scale(halfWidth);
-        strip(start, end, side, halfWidth);
-        line(start.add(offset), end.add(offset), false);
-        line(start.subtract(offset), end.subtract(offset), false);
-        line(start.add(offset), start.subtract(offset), false);
-        line(end.add(offset), end.subtract(offset), false);
+        channel(start, end, halfWidth, direction, false);
         for (int i = 1; i <= 3; i++) {
             double frac = i * 0.25;
             Vec3 mid = start.lerp(end, frac);

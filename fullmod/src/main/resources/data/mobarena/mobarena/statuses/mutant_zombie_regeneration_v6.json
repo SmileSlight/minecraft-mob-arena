@@ -1,8 +1,8 @@
 {
   "name": "吞腐再生",
-  "description": "引导期间提高韧性；硬控制可打断，普通伤害和沉默不会打断本次引导。",
+  "description": "引导期间韧性提高60%，移速降低30%。硬控制可打断，普通伤害和沉默不会打断引导。",
   "kind": "buff",
-  "duration": 40,
+  "duration": 32,
   "color": "#80D59D",
   "mechanic": "none",
   "strength": 0,

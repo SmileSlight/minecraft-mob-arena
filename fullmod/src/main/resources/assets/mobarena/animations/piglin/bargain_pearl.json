@@ -50,6 +50,15 @@
         "easing": "EASE_OUT"
       },
       {
+        "timeMs": 254,
+        "rot": [
+          6,
+          -9,
+          4
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
         "timeMs": 700,
         "rot": [
           0,
@@ -192,18 +201,13 @@
         ]
       },
       {
-        "timeMs": 240,
+        "timeMs": 257,
         "rot": [
-          2,
-          7.22,
-          0
+          8,
+          4,
+          4
         ],
-        "easing": "EASE_OUT",
-        "pos": [
-          0,
-          1.1199999999999999,
-          -0.65
-        ]
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 700,
@@ -531,6 +535,15 @@
           -93,
           43,
           -31
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 244,
+        "rot": [
+          -32,
+          23,
+          -20
         ],
         "easing": "EASE_OUT"
       },

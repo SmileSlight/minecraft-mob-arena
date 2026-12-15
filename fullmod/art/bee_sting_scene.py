@@ -24,13 +24,16 @@ def apply(value, skill):
     stages['windup'] = [layer('venom-drawn-to-tail-socket',charge,space='unit',motion='pulse')]
     stages['cast'] = [layer('gilded-tail-release-collet',socket,space='unit')]
     stages['impact'] = [layer('two-venom-contact-splinters',contact,space='unit',motion='shatter')]
+    # Preserve the authored relative taper when a balance pass changes the actual cone.
+    angle, reach = skill['area']['angle'], skill['area']['length']
     value.update(reference=REFERENCE, stages=stages, features=[
         'Five open tapered tail needles with a narrow obsidian spine, travelling warm-gold and emerald light, and a platinum impulse front',
         'Twelve colliding ballistic venom droplets and fading ground splashes; the ally pulse instead uses pollen and small green crosses',
-        'One continuous five-block honeycomb ground decal and individual ward plates belonging to confirmed shield recipients'],
-        sting={'angles':[-33,-17,0,17,33], 'lengths':[2.4,3.1,3.8,3.1,2.4],
+        'One continuous honeycomb ground decal and individual ward plates belonging to confirmed shield recipients'],
+        sting={'angles':[round(a * angle / 70, 4) for a in (-33,-17,0,17,33)],
+               'lengths':[round(d * reach / 3.8, 4) for d in (2.4,3.1,3.8,3.1,2.4)],
                'wardRadius':next(e['allyRadius'] for e in skill['effects'] if e.get('type')=='shield'),
-               'coneAngle':skill['area']['angle'], 'reach':skill['area']['length']},
+               'coneAngle':angle, 'reach':reach},
         visual={'castTicks':13,'impactTicks':7,'fieldTailTicks':0,'layered':True,'particles':{}})
 
 

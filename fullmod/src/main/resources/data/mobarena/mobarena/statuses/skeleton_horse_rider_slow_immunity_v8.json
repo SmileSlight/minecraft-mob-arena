@@ -1,13 +1,16 @@
 {
   "name": "雷蹄疾驰",
-  "description": "免疫减速，技能持续期间每秒获得20点势能。",
+  "description": "「亡骑震蹄」使自身移速提高20%并免疫减速，持续2秒。",
   "kind": "buff",
   "mechanic": "slow_immune",
-  "duration": 60,
+  "duration": 40,
   "strength": 0,
   "maxStacks": 1,
-  "stats": {},
+  "stats": {
+    "move_speed": 0.2
+  },
   "color": "#BFE8F2",
   "icon": "SUGAR",
-  "interval": 20
+  "interval": 20,
+  "percentStats": true
 }

@@ -1,7 +1,9 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.data.CaveSpiderBite;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.Direction;
@@ -96,25 +98,29 @@ public final class ServerAutoTarget {
         if (id == null) return ServerAimIntent.direction(owner);
         var skill = obj(obj(combat.hero, "skills"), id);
         if (skill.size() == 0) return ServerAimIntent.direction(owner);
-        if (!offensive(skill)) return ServerAimIntent.direction(owner);
+        if (!offensive(skill) || TargetCastRules.freeTakeoff(skill)) return ServerAimIntent.direction(owner);
         var area = obj(skill, "area");
         boolean crossLayers = bool(area, "crossLayers", false);
         String anchor = str(area, "anchor", "lock");
         double range = num(area, "range", num(skill, "targetRange", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
         if (anchor.equals("projectile")) range = num(area, "speed", .8) * Math.max(0, num(area, "duration", 1) - 1) + num(area, "radius", 0);
-        if (anchor.equals("follow") || anchor.equals("fixed")) range = Math.max(num(area, "radius", 2.5), num(area, "length", 0));
+        double landingDistance = TargetCastRules.landingDistance(skill);
+        if (anchor.equals("follow") || anchor.equals("fixed"))
+            range = landingDistance + Math.max(num(area, "radius", 2.5), num(area, "length", 0));
         if (area.has("advance")) range = SkillShapeGeometry.advancePulseReach(area);
+        if (area.has("forwardOffset")) range = SkillShapeGeometry.forwardEllipseReach(area);
         if (anchor.equals("path")) {
             double travel = 0;
             for (var row : arr(area, "path")) { var node = row.getAsJsonObject(); travel = Math.max(travel, Math.hypot(num(node, "x", 0), num(node, "z", 0))); }
             range = travel + Math.max(num(area, "radius", 0), num(area, "length", 0));
         }
         for (var row : arr(skill, "effects")) {
-            var effect = row.getAsJsonObject();
-            if (!str(effect, "type", "").equals("object")) continue;
-            double fallback = switch (str(effect, "key", "")) { case "bank" -> 12; case "feint" -> 18;
-                case "salvo", "tear" -> 24; default -> range; };
-            range = Math.max(range, num(obj(effect, "object"), "range", fallback));
+            double reach = TargetCastRules.missileRange(row.getAsJsonObject());
+            if (reach > 0 && !anchor.equals("ground")) {
+                anchor = "projectile";
+                range = reach;
+                break;
+            }
         }
         for (var target : candidates(owner, Math.clamp(range + 1, .1, 64), crossLayers)) {
             if (!condition(owner, target, obj(skill, "condition"))) continue;
@@ -134,7 +140,20 @@ public final class ServerAutoTarget {
                     if (SkillShapeGeometry.advanceCanHit(area, owner.position(), target.position())) return delta.multiply(1, 0, 1).normalize();
                 } else if (anchor.equals("follow") || anchor.equals("fixed")) {
                     Vec3 facing = SkillShapeGeometry.facingForArm(area, delta.multiply(1, 0, 1).normalize());
-                    if (ArenaFields.inside(owner, area, from, from, facing, target, ArenaCombatLayers.surface(owner)))
+                    double surface = ArenaCombatLayers.surface(owner);
+                    if (area.has("forwardOffset")) {
+                        from = ArenaFields.origin(owner, area, target, facing);
+                        if (from == null || !ArenaFields.sight(owner, from.add(0, .15, 0), center)) continue;
+                    }
+                    if (landingDistance > 0) {
+                        boolean bite = CaveSpiderBite.matches(combat.heroId, id);
+                        double travel = bite ? V9RoleCRuntime.biteDistance(owner, facing, landingDistance) : landingDistance;
+                        from = ServerMotion.previewTravel(owner, facing, travel, (float) num(obj(skill, "travel"), "arc", .45));
+                        if (from == null && bite) from = owner.position();
+                        if (from == null || !ArenaFields.sight(owner, from.add(0, .35, 0), center)) continue;
+                        surface = ArenaCombatLayers.floor(owner, from);
+                    }
+                    if (ArenaFields.inside(owner, area, from, from, facing, target, surface))
                         return facing;
                 } else {
                     boolean lock = anchor.equals("lock");
@@ -189,10 +208,10 @@ public final class ServerAutoTarget {
 
     private static Vec3 groundAimFoot(ServerPlayer owner, Vec3 foot, JsonObject area) {
         Vec3 flat = foot.subtract(owner.position()).multiply(1, 0, 1).normalize();
-        if (str(area, "shape", "").equals("ring") && num(area, "centerRadius", 0) == 0) {
-            double radius = num(area, "radius", 2.5);
+        double offset = TargetCastRules.groundAimOffset(area);
+        if (offset > 0) {
             if (flat.lengthSqr() < .0001) flat = new Vec3(0, 0, 1);
-            foot = foot.subtract(flat.scale((radius + num(area, "innerRadius", radius / 2)) / 2));
+            foot = foot.subtract(flat.scale(offset));
         }
         return foot;
     }

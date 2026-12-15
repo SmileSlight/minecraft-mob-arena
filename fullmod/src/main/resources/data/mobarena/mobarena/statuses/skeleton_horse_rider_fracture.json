@@ -1,0 +1,16 @@
+{
+  "name": "雷蹄裂甲",
+  "description": "骑兵满势首击额外削减16点护甲，持续3秒。可与「燎原旋矛」的破甲同时生效。",
+  "kind": "debuff",
+  "mechanic": "none",
+  "maxStacks": 1,
+  "duration": 60,
+  "stats": {
+    "armor": -16
+  },
+  "color": "#78D9CD",
+  "icon": "FLINT",
+  "priority": 48,
+  "tenacity": false,
+  "interval": 20
+}

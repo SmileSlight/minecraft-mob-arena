@@ -7,15 +7,15 @@
     "phantom"
   ],
   "stats": {
-    "health": 700,
+    "health": 715,
     "attack_damage": 66,
-    "ability_power": 42,
-    "armor": 24,
+    "ability_power": 0,
+    "armor": 25,
     "magic_resist": 30,
-    "attack_speed": 0.775,
+    "attack_speed": 0.78,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.55,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,14 +25,15 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.1,
-    "move_speed": 0.102941
+    "move_speed": 0.106
   },
   "growth": {
-    "health": 36,
-    "attack_damage": 4.4,
-    "ability_power": 0.0,
-    "armor": 1.25,
-    "magic_resist": 1.15
+    "health": 38,
+    "attack_damage": 4.5,
+    "armor": 1.3,
+    "magic_resist": 1.15,
+    "health_regen": 0.04,
+    "attack_speed": 0.017
   },
   "resource": {
     "type": "energy",
@@ -73,8 +74,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "猎夜幽瞳",
-      "summary": "命中低生命敌人时短暂提高伤害，并使目标显形。",
-      "description": "普攻或技能命中生命值低于45%的敌人时，自己造成的伤害提高10/12/14/16%，持续1.75秒，并使该目标显形2秒。",
+      "summary": "命中生命值低于一半的敌人时回复10点能量，短暂提高伤害并使目标显形。",
+      "description": "命中生命低于50%的敌人时，自身增伤12/15/18/21%持续2.2秒、显形目标2.5秒并回复10能量。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -83,23 +84,28 @@
           "type": "buff",
           "target": "self",
           "key": "damage_boost",
-          "amount": 0.1,
-          "duration": 35,
-          "perRank": 0.02
+          "amount": 0.12,
+          "duration": 44,
+          "perRank": 0.03
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "mark",
           "amount": 0,
-          "duration": 40
+          "duration": 50
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 10
         }
       ],
       "hostileTrigger": true,
       "condition": {
         "type": "health_below",
         "subject": "target",
-        "value": 0.45
+        "value": 0.5
       },
       "presentation": {
         "frameProfile": {
@@ -159,26 +165,28 @@
       },
       "name": "掠影穿云",
       "summary": "沿瞄准方向越墙掠行并短暂加速。",
-      "description": "沿瞄准方向掠行3.8格，可翻越地形墙体，同时获得22%加速，持续1.2秒。",
+      "description": "越墙掠行4.5格并获得25%加速持续1.5秒。",
       "cooldown": 10,
       "cooldownPerRank": -0.75,
-      "cost": 13,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
           "type": "blink",
           "target": "self",
           "key": "forward",
-          "amount": 3.8
+          "amount": 4.5
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.25,
+          "duration": 30
         }
       ],
       "blinkOverWall": true,
-      "movementRangeScale": 1,
-      "startBuff": {
-        "key": "haste",
-        "amount": 0.22,
-        "duration": 24
-      }
+      "movementRangeScale": 1
     },
     "dive": {
       "trigger": "cast",
@@ -214,7 +222,7 @@
       },
       "name": "破梦俯冲",
       "summary": "向选定落点俯冲，惊醒沉睡目标时造成额外伤害。",
-      "description": "俯冲至10格内的落点，对半径2.2格内的敌人造成78/101/124/147/170（+60%攻击力）点物理伤害。若目标处于睡眠状态，先造成50/70/90/110/130（+25%攻击力）点额外物理伤害并惊醒目标。",
+      "description": "俯冲至10格内的落点，对半径2.2格内的敌人造成92/124/156/188/220（+90%攻击力）点物理伤害。若目标处于睡眠状态，先额外造成75/103/131/159/187（+50%攻击力）点物理伤害并惊醒目标。",
       "cooldown": 10,
       "cooldownPerRank": -0.75,
       "cost": 16,
@@ -224,9 +232,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 20,
-          "adRatio": 0.25,
+          "amount": 75,
+          "perRank": 28,
+          "adRatio": 0.5,
           "apRatio": 0,
           "condition": {
             "type": "buff",
@@ -239,9 +247,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 78,
-          "perRank": 23,
-          "adRatio": 0.6,
+          "amount": 92,
+          "perRank": 32,
+          "adRatio": 0.9,
           "apRatio": 0
         }
       ],
@@ -282,7 +290,7 @@
         "castRecovery": 4,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 11,
+          "windupTicks": 9,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -298,7 +306,7 @@
       },
       "name": "催眠星尘",
       "summary": "向目标区域洒下星尘，短暂预警后使敌人陷入睡眠。",
-      "description": "向9格内半径2.3格的区域洒下星尘，0.55秒后使敌人睡眠1.4秒。受到直接伤害会提前苏醒，持续伤害不会惊醒目标。",
+      "description": "向9格内半径2.6格洒下星尘，0.45秒后使敌人睡眠1.5秒（直接伤害唤醒，持续伤害不唤醒）。",
       "cooldown": 14,
       "cooldownPerRank": -1,
       "cost": 16,
@@ -309,16 +317,16 @@
           "target": "enemy",
           "key": "sleep",
           "amount": 0,
-          "duration": 28
+          "duration": 30
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.3,
+        "radius": 2.6,
         "outline": "#8799CC",
-        "delay": 11,
-        "duration": 12,
+        "delay": 9,
+        "duration": 10,
         "every": 1,
         "hit": "once",
         "range": 9
@@ -357,20 +365,20 @@
         }
       },
       "name": "夜幕空袭",
-      "summary": "先快速掠向航线起点，再与两只翼卫结阵扫过敌人。惊醒沉睡目标时造成额外伤害。",
-      "description": "先以150%基础移动速度掠向9格内选定的航线起点，途中会被墙体阻挡。随后与两只不可选中的翼卫扫过长14格、宽5格的航线，对每名敌人造成135/205/275（+70%攻击力）点物理伤害，并减速20/25/30%，持续1秒。对睡眠中的敌人先追加75/110/145（+32%攻击力）点物理伤害并惊醒目标。",
-      "cooldown": 66,
+      "summary": "越墙掠向航线起点，与两只翼卫横扫沿途敌人并使其减速。惊醒沉睡目标时造成额外伤害。",
+      "description": "以150%基础移动速度掠向9格内的航线起点，可翻越墙体。携两只翼卫扫过最长14格、宽5格的航线，造成170/260/350（+105%攻击力）点物理伤害，使敌人减速25/30/35%，持续1.2秒。对睡眠中的敌人先额外造成95/140/185（+50%攻击力）点物理伤害并惊醒目标。",
+      "cooldown": 64,
       "cooldownPerRank": -7,
-      "cost": 28,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 75,
-          "perRank": 35,
-          "adRatio": 0.32,
+          "amount": 95,
+          "perRank": 45,
+          "adRatio": 0.5,
           "apRatio": 0,
           "condition": {
             "type": "buff",
@@ -383,17 +391,17 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 135,
-          "perRank": 70,
-          "adRatio": 0.7,
+          "amount": 170,
+          "perRank": 90,
+          "adRatio": 1.05,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
-          "duration": 20,
+          "amount": 0.25,
+          "duration": 24,
           "perRank": 0.05,
           "requireHit": true
         }
@@ -423,7 +431,8 @@
         "arc": 0.1,
         "approachSpeedMultiplier": 1.5
       },
-      "movementRangeScale": 1
+      "movementRangeScale": 1,
+      "blinkOverWall": true
     }
   },
   "attackVisual": "phantom_hit",

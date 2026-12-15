@@ -6,7 +6,7 @@
   "loop": false,
   "notifies": [
     {
-      "timeMs": 140,
+      "timeMs": 184,
       "type": "MUZZLE_FLASH",
       "payload": "socket=WeaponTip"
     }
@@ -70,13 +70,13 @@
         "easing": "EASE_IN"
       },
       {
-        "timeMs": 205,
+        "timeMs": 207,
         "rot": [
-          -10,
-          -18,
-          0
+          -8,
+          -9,
+          2
         ],
-        "easing": "SNAP_OUT"
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 540,
@@ -153,6 +153,15 @@
           0
         ],
         "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 230,
+        "rot": [
+          -20,
+          -2,
+          5
+        ],
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 540,

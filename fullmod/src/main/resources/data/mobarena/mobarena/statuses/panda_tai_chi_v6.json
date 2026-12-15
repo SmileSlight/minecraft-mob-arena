@@ -1,8 +1,8 @@
 {
   "name": "太极劲",
-  "description": "承受近敌攻击时积攒，叠满3层后下一次普通攻击触发「守柔蓄劲 · 云手重拳」。",
+  "description": "受到6格内敌人攻击或留在翠竹困龙阵中积攒，持续6秒。满3层后下次普攻消耗全部太极劲，击退敌人并回复5%自身已损生命。",
   "kind": "buff",
-  "duration": 100,
+  "duration": 120,
   "color": "#E1CE9C",
   "maxStacks": 3,
   "mechanic": "none",

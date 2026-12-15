@@ -695,7 +695,7 @@ final class MagicHeroVisuals {
                 Vec3 eye = socket("eye");
                 // A reflected beam or fading segment keeps its own public vertex.
                 if (skill.equals("prism") && (eye == null || eye.distanceToSqr(base) > 6.25)) {
-                    eye = base.add(0, .95, 0);
+                    eye = frame.at();
                 }
                 if (eye == null) return;
                 Vec3 axis = forward;

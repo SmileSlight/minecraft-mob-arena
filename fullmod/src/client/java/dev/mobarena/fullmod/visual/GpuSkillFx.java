@@ -82,7 +82,8 @@ public final class GpuSkillFx {
                 // Only cancel interrupted windups; movement-cancelling post-cast recovery must NEVER
                 // wipe already-released CUE_CAST / CUE_FIELD_START VFX (e.g. Blaze E, Creeper E, etc.).
                 EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
-                        && effect.cue.phase() == Wire.CUE_WINDUP
+                        && (effect.cue.phase() == Wire.CUE_WINDUP || effect.cue.phase() == Wire.CUE_CAST
+                            && effect.hero.equals("drowned") && effect.skillId.equals("surge"))
                         && !(effect.sting != null && effect.sting.released));
             }
             return;
@@ -91,7 +92,7 @@ public final class GpuSkillFx {
             // Ending a one-tick hit region must not truncate its longer skeletal follow-through.
             EFFECTS.removeIf(effect -> effect.cue.actor() == cue.actor() && effect.cue.serial() == cue.serial()
                     && effect.cue.phase() == Wire.CUE_PROJECTILE);
-            retireField(series(cue.actor(), cue.serial()));
+            retireField(series(cue.actor(), cue.serial()), cue.serverTick());
             SkillEnvironmentFx.retire(cue.actor(), cue.serial());
             return;
         }
@@ -246,7 +247,7 @@ public final class GpuSkillFx {
                     sample.area())) continue;
             regions.put(series(sample.actor(), sample.serial()), sample);
         }
-        for (long key : new ArrayList<>(FIELDS.keySet())) if (!regions.containsKey(key)) retireField(key);
+        for (long key : new ArrayList<>(FIELDS.keySet())) if (!regions.containsKey(key)) retireField(key, world.getGameTime());
         RESIDUES.removeIf(value -> now >= value.end);
         List<ClientRegions.Sample> nearestFields = new ArrayList<>(regions.values());
         nearestFields.sort((a, b) -> Double.compare(a.center().distanceToSqr(eye), b.center().distanceToSqr(eye)));
@@ -331,6 +332,7 @@ public final class GpuSkillFx {
             boolean windupFollows = windup && (effect.definition.has("charge") || turnable
                     || ClientRoster.string(ClientRoster.object(effect.definition, "area"), "anchor", "").equals("follow"));
             Vec3 at = effect.field() && region != null ? region.center()
+                    : effect.cue.phase() == Wire.CUE_CAST && Page1HeroVisuals.powderBurst(effect.hero, effect.skillId) ? effect.origin
                     : windupFollows ? actorAt
                     : pageWindup ? effect.origin
                     : effect.projectile() || effect.impact() || terminal ? effect.origin : actorAt;
@@ -443,7 +445,7 @@ public final class GpuSkillFx {
 
     private static long series(int actor, int serial) { return ((long)actor << 32) | (serial & 0xffffffffL); }
 
-    private static void retireField(long key) {
+    private static void retireField(long key, long endTick) {
         Effect effect = FIELDS.remove(key);
         if (effect == null || effect.basic) return;
         int ticks = NativeSkillScenes.residueTicks(effect.hero, effect.skillId);
@@ -457,6 +459,14 @@ public final class GpuSkillFx {
         long now = visualTimeNanos();
         double age = effect.lastAge < 0 ? Math.max(0, now - effect.start) / 50_000_000.0 : effect.lastAge;
         double activeAge = age - ClientRoster.number(area, "delay", 0);
+        // A single-tick impact may sit entirely between two frames. Preserve its release only
+        // on natural expiry, never if the server closed the warning early.
+        if (activeAge < 0 && (Page3HeroVisuals.releaseTail(effect.hero, effect.skillId) > 0
+                || Page4HeroVisuals.landingTail(effect.hero, effect.skillId) > 0)
+                && endTick - effect.cue.serverTick() >= effect.cue.duration()) {
+            age = ClientRoster.number(area, "delay", 0);
+            activeAge = 0;
+        }
         if (activeAge < 0) return;
         if (effect.page && activeAge < 12 && PageSkillDecals.allowsAfterglow(effect.definition,area)) {
             area.addProperty("_pageGroundTail",true);
@@ -465,6 +475,12 @@ public final class GpuSkillFx {
         if (ticks <= 0) return;
         Vec3 at = effect.lastAt == null ? effect.origin : effect.lastAt;
         Vec3 direction = effect.lastDirection == null ? effect.direction : effect.lastDirection;
+        if (Page1HeroVisuals.ownsFootprint(effect.hero, effect.skillId)) {
+            // The short release cue is a fallback when a one-tick field wasn't seen. Once the
+            // field has a tail of its own it must not also detonate back at the cast origin.
+            EFFECTS.removeIf(e -> e.cue.phase() == Wire.CUE_CAST && e.cue.actor() == effect.cue.actor()
+                    && e.cue.serial() == effect.cue.serial() && e.skillId.equals(effect.skillId));
+        }
         if (RESIDUES.size() >= MAX_RESIDUES) RESIDUES.removeFirst();
         RESIDUES.add(new Residue(effect.hero, effect.skillId, effect.cue.actor(), effect.cue.serial(),
                 effect.cue.flags(), area, at, direction, age, now, now + ticks * 50_000_000L));

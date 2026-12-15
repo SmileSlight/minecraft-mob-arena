@@ -7,29 +7,30 @@
     "piglin"
   ],
   "stats": {
-    "attack_range": 8.25,
-    "health": 680,
-    "attack_damage": 64.4,
-    "ability_power": 28,
+    "attack_range": 8.5,
+    "health": 685,
+    "attack_damage": 65,
+    "ability_power": 0,
     "armor": 26,
     "magic_resist": 28,
-    "attack_speed": 1.02,
+    "attack_speed": 1.0,
     "move_speed": 0.1,
-    "health_regen": 1.4
+    "health_regen": 1.45,
+    "crit_multiplier": 1.5
   },
   "growth": {
     "health": 33,
-    "attack_damage": 4.3,
-    "ability_power": 0.0,
-    "armor": 1.1,
+    "attack_damage": 4.4,
+    "armor": 1.15,
     "magic_resist": 0.9,
-    "attack_speed": 0.023
+    "attack_speed": 0.025,
+    "health_regen": 0.03
   },
   "resource": {
     "type": "energy",
     "max": 100,
-    "regen": 2.5,
-    "initial": 0
+    "regen": 3.0,
+    "initial": 20
   },
   "progression": {
     "maxLevel": 18,
@@ -66,7 +67,7 @@
       "levelStep": 5,
       "name": "黑石金囊",
       "summary": "普攻与击杀积攒独立的战斗金粒，用于开启易物或发动大招清算。",
-      "description": "普攻命中获得4/5/6/7点战斗金粒，击杀敌人额外获得12点。金粒上限100，每秒回复2.5点，每20点算一档。战斗金粒与商店金币独立计算。",
+      "description": "初始携带20战斗金粒，最多持有100，每秒回复3。普攻命中获得5/6/7/8金粒，击杀敌人额外获得15金粒。每20金粒为一档。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -74,7 +75,7 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 4,
+          "amount": 5,
           "perRank": 1
         }
       ],
@@ -137,7 +138,7 @@
       },
       "name": "碎甲黑矢",
       "summary": "射出黑石弩箭造成伤害并破甲，命中黄金悬赏目标时追加额外伤害。",
-      "description": "射出黑石弩箭，造成51/68/85/102/119（+45%攻击力）点物理伤害，命中悬赏目标时额外造成28/38/48/58/68点物理伤害。随后削减目标7/8/9/10/11点护甲，持续2秒。",
+      "description": "射出高速黑矢，造成58/78/98/118/138（+65%攻击力）物理伤害，并削减目标8/10/12/14/16护甲，持续2.5秒。对带有黄金悬赏的目标额外造成35/48/61/74/87（+20%攻击力）物理伤害。",
       "cooldown": 6.5,
       "cost": 0,
       "interval": 20,
@@ -146,18 +147,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 51,
-          "perRank": 17,
-          "adRatio": 0.45,
+          "amount": 58,
+          "perRank": 20,
+          "adRatio": 0.65,
           "apRatio": 0
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 28,
-          "perRank": 10,
-          "adRatio": 0,
+          "amount": 35,
+          "perRank": 13,
+          "adRatio": 0.2,
           "apRatio": 0,
           "condition": {
             "type": "buff",
@@ -170,9 +171,9 @@
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 7,
-          "duration": 40,
-          "perRank": 1,
+          "amount": 8,
+          "duration": 50,
+          "perRank": 2,
           "requireHit": true
         }
       ],
@@ -182,12 +183,13 @@
         "radius": 0.55,
         "outline": "#E5B65A",
         "delay": 0,
-        "duration": 11,
+        "duration": 9,
         "every": 1,
         "hit": "once",
         "originHeight": 1.05,
-        "speed": 1.05
-      }
+        "speed": 1.3
+      },
+      "cooldownPerRank": -0.5
     },
     "barter": {
       "trigger": "cast",
@@ -222,9 +224,9 @@
         }
       },
       "name": "黄金易物",
-      "summary": "支付一档金粒开启易物窗口，使接下来施放的基础技能升级为三选一强化招式。",
-      "description": "花费20点战斗金粒，开启3秒易物窗口。已学习的基础技能临时替换为禁魔金矢、炽金护盾或珍珠迁跃。选择其中一项施放后，窗口立即关闭。",
-      "cooldown": 12,
+      "summary": "花费一档金粒，下次施放基础技能时可选择禁魔金矢、炽金护盾或珍珠迁跃。",
+      "description": "花费20战斗金粒，开启4秒易物窗口。下次施放基础技能时，首次选用的金矢、护盾或迁跃会消耗此窗口，无需再支付金粒。",
+      "cooldown": 9,
       "cost": 20,
       "interval": 20,
       "effects": [
@@ -233,7 +235,7 @@
           "target": "self",
           "key": "piglin_trade_060",
           "amount": 0,
-          "duration": 60
+          "duration": 80
         }
       ],
       "cooldownPerRank": -0.5
@@ -272,7 +274,7 @@
       },
       "name": "黄金通缉令",
       "summary": "悬赏一名敌人并使其减速。碎甲黑矢对其造成额外伤害，清算可以锁定该目标。",
-      "description": "锁定10.5格内一名敌人，悬赏持续5秒。施加悬赏时使目标减速20/23/26/29/32%，持续1.25秒。",
+      "description": "对10.5格内一名敌人施加黄金悬赏，持续5.5秒。造成22/32/42/52/62（+20%攻击力）物理伤害，并使其减速22/25/28/31/34%，持续1.5秒。",
       "cooldown": 11,
       "cost": 0,
       "interval": 20,
@@ -282,15 +284,24 @@
           "target": "enemy",
           "key": "piglin_wanted_060",
           "amount": 0,
-          "duration": 100
+          "duration": 110
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
-          "duration": 25,
+          "amount": 0.22,
+          "duration": 30,
           "perRank": 0.03
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 22,
+          "perRank": 10,
+          "adRatio": 0.2,
+          "apRatio": 0
         }
       ],
       "targetRange": 10.5,
@@ -334,149 +345,32 @@
         }
       },
       "name": "堡垒大清算",
-      "summary": "消耗战斗金粒，向悬赏目标连射金矢。蓄满至少三档可在第三发缴械敌人。",
-      "description": "锁定11格内的悬赏目标。蓄势0.25秒后消耗全部战斗金粒，每20点射出1发金矢，最多5发，间隔0.15秒。每发造成28/42/56（+18%攻击力）点物理伤害，第3发命中时缴械0.6秒。目标脱离射程、被地形阻隔或自身无法施法时，后续连射中止。",
+      "summary": "锁定悬赏目标，每发金矢花费一档金粒，第三发缴械。连射中断时保留未花费的金粒。",
+      "description": "锁定11格内带有黄金悬赏的敌人，0.25秒后开火。每20战斗金粒可射一发，开火时确定发数，最多5发，间隔0.15秒。每发造成30/45/60（+20%攻击力）物理伤害，第三发命中时缴械0.75秒。仅在射出时扣费，受控无法施法、目标超距、失去视野或悬赏消失都会中断连射。",
       "cooldown": 48,
       "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "resource",
-          "target": "self",
-          "amount": -100,
-          "oncePerCast": true,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "cast_time_at_least",
-                "subject": "self",
-                "value": 6
-              }
-            ]
-          }
-        },
-        {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 28,
-          "perRank": 14,
-          "adRatio": 0.18,
-          "apRatio": 0,
-          "oncePerCast": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "cast_resource_at_least",
-                "subject": "self",
-                "value": 20
-              },
-              {
-                "type": "cast_time_at_least",
-                "subject": "self",
-                "value": 5
-              },
-              {
-                "type": "not",
-                "children": [
-                  {
-                    "type": "cast_time_at_least",
-                    "subject": "self",
-                    "value": 6
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 28,
-          "perRank": 14,
-          "adRatio": 0.18,
-          "apRatio": 0,
-          "oncePerCast": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "cast_resource_at_least",
-                "subject": "self",
-                "value": 40
-              },
-              {
-                "type": "cast_time_at_least",
-                "subject": "self",
-                "value": 8
-              },
-              {
-                "type": "not",
-                "children": [
-                  {
-                    "type": "cast_time_at_least",
-                    "subject": "self",
-                    "value": 9
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 28,
-          "perRank": 14,
-          "adRatio": 0.18,
-          "apRatio": 0,
-          "oncePerCast": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "cast_resource_at_least",
-                "subject": "self",
-                "value": 60
-              },
-              {
-                "type": "cast_time_at_least",
-                "subject": "self",
-                "value": 11
-              },
-              {
-                "type": "not",
-                "children": [
-                  {
-                    "type": "cast_time_at_least",
-                    "subject": "self",
-                    "value": 12
-                  }
-                ]
-              }
-            ]
-          }
+          "amount": 30,
+          "perRank": 15,
+          "adRatio": 0.2,
+          "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "disarm",
           "amount": 0,
-          "duration": 12,
+          "duration": 15,
           "requireHit": true,
           "oncePerCast": true,
           "condition": {
             "type": "all",
             "children": [
-              {
-                "type": "cast_resource_at_least",
-                "subject": "self",
-                "value": 60
-              },
               {
                 "type": "cast_time_at_least",
                 "subject": "self",
@@ -489,76 +383,6 @@
                     "type": "cast_time_at_least",
                     "subject": "self",
                     "value": 12
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 28,
-          "perRank": 14,
-          "adRatio": 0.18,
-          "apRatio": 0,
-          "oncePerCast": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "cast_resource_at_least",
-                "subject": "self",
-                "value": 80
-              },
-              {
-                "type": "cast_time_at_least",
-                "subject": "self",
-                "value": 14
-              },
-              {
-                "type": "not",
-                "children": [
-                  {
-                    "type": "cast_time_at_least",
-                    "subject": "self",
-                    "value": 15
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 28,
-          "perRank": 14,
-          "adRatio": 0.18,
-          "apRatio": 0,
-          "oncePerCast": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "cast_resource_at_least",
-                "subject": "self",
-                "value": 100
-              },
-              {
-                "type": "cast_time_at_least",
-                "subject": "self",
-                "value": 17
-              },
-              {
-                "type": "not",
-                "children": [
-                  {
-                    "type": "cast_time_at_least",
-                    "subject": "self",
-                    "value": 18
                   }
                 ]
               }
@@ -632,7 +456,7 @@
       },
       "name": "易物：禁魔金矢",
       "summary": "消耗易物窗口，射出宽幅金矢重创敌人并造成缴械与减速。",
-      "description": "消耗易物窗口，射出宽幅金矢。命中后造成76/97/118/139/160（+50%攻击力）点物理伤害，缴械0.6秒并减速25%，减速持续1秒。",
+      "description": "消耗易物窗口，射出宽幅金矢，造成75/97/119/141/163（+60%攻击力）物理伤害。命中时缴械目标0.75秒，并使其减速30%，持续1.2秒。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -641,9 +465,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 76,
-          "perRank": 21,
-          "adRatio": 0.5,
+          "amount": 75,
+          "perRank": 22,
+          "adRatio": 0.6,
           "apRatio": 0
         },
         {
@@ -651,15 +475,15 @@
           "target": "enemy",
           "key": "disarm",
           "amount": 0,
-          "duration": 12,
+          "duration": 15,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.25,
-          "duration": 20,
+          "amount": 0.3,
+          "duration": 24,
           "requireHit": true
         }
       ],
@@ -711,8 +535,8 @@
         }
       },
       "name": "易物：炽金护盾",
-      "summary": "消耗易物窗口，获得抗火效果与护盾。",
-      "description": "消耗易物窗口，获得3秒抗火，并获得可吸收76/98/120/142/164（+22%攻击力）点伤害的护盾，护盾持续2.5秒。",
+      "summary": "消耗易物窗口，获得护盾、抗火和短暂加速。",
+      "description": "消耗易物窗口，获得85/112/139/166/193（+35%攻击力）护盾，持续2.5秒。同时获得3秒抗火，移速提高15%，持续1.5秒。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -720,18 +544,25 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 76,
-          "perRank": 22,
+          "amount": 85,
+          "perRank": 27,
           "duration": 50,
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace",
-          "adRatio": 0.22
+          "adRatio": 0.35
         },
         {
           "type": "function",
           "target": "self",
           "key": "mobarena:skills/piglin/fire_ward"
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.15,
+          "duration": 30
         }
       ],
       "activationBuff": "piglin_trade_060",
@@ -771,7 +602,7 @@
       },
       "name": "易物：珍珠迁跃",
       "summary": "消耗易物窗口，朝瞄准方向安全闪烁。",
-      "description": "消耗易物窗口，朝瞄准方向闪烁，最远4.5格。",
+      "description": "消耗易物窗口，向瞄准方向闪烁至多5.5格，可越过薄墙。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -780,7 +611,7 @@
           "type": "blink",
           "target": "self",
           "key": "forward",
-          "amount": 4.5
+          "amount": 5.5
         }
       ],
       "activationBuff": "piglin_trade_060",
@@ -796,7 +627,7 @@
       "levelStep": 5,
       "name": "黑石金囊 · 赏金",
       "summary": "击杀敌人时获得额外战斗金粒。",
-      "description": "击杀敌人时额外获得12点战斗金粒。",
+      "description": "击杀敌人时额外获得15战斗金粒。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -804,7 +635,7 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 12
+          "amount": 15
         }
       ],
       "hostileTrigger": true,
@@ -877,7 +708,8 @@
       },
       "castWindup": 2,
       "castRecovery": 2
-    }
+    },
+    "range": 8.5
   },
   "id": "piglin",
   "passiveId": "nugget",

@@ -223,6 +223,9 @@ final class SkillEnvironmentFx {
         if (cue.phase() == Wire.CUE_WINDUP && !followWarrant) return;
         if (followWarrant && cue.phase() == Wire.CUE_CAST) return;
         if (cue.skill() < 0) return;
+        // A moving fuse may stop far from its starting point. Scorch only on the blast cue.
+        if (Page1HeroVisuals.powderBurst(hero, skill) && cue.phase() == Wire.CUE_FIELD_START) return;
+        if (hero.equals("cave_spider") && skill.equals("pinch") && cue.phase() == Wire.CUE_CAST) return;
         // Delay landing terrain patches until actual arrival (never stamp gel pool at leap/spit launch).
         if (hero.equals("slime") && (skill.equals("body_slam") || skill.equals("springboard") || skill.equals("quiver"))
                 && cue.phase() == Wire.CUE_CAST && (cue.flags() & Wire.CUE_TERMINAL) == 0) return;
@@ -260,7 +263,6 @@ final class SkillEnvironmentFx {
             rawShape = "sphere";
             radius = hero.equals("blaze") && skill.equals("stoke") ? 1.85 : 2.1;
         }
-        if (hero.equals("drowned") && skill.equals("shore")) radius = Math.max(radius, 4.4);
         if (hero.equals("magma_cube") && skill.equals("caldera")) {
             rawShape = "sphere";
             radius = Math.max(radius, 4.0);
@@ -270,8 +272,8 @@ final class SkillEnvironmentFx {
         if (hero.equals("bee") && skill.equals("flower")) radius = Math.max(radius, 3.8);
         if (hero.equals("bee") && skill.equals("sting")) {
             rawShape = "cone";
-            length = 3.8;
-            angleDeg = 68;
+            length = ClientRoster.number(area, "length", 5.5);
+            angleDeg = ClientRoster.number(area, "angle", 75);
         }
         if ((hero.equals("creeper") || hero.equals("charged_creeper")) && skill.equals("overload")) {
             rawShape = "cross";

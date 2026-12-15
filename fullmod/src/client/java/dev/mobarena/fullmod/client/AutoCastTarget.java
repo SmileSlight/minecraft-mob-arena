@@ -4,8 +4,10 @@ import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.ArenaGeometryPackets;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.CombatRadii;
+import dev.mobarena.fullmod.data.CaveSpiderBite;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.server.ArenaFields;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import java.util.Comparator;
@@ -33,7 +35,7 @@ import static dev.mobarena.fullmod.client.ClientRoster.string;
 final class AutoCastTarget {
     private AutoCastTarget() {}
 
-    private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH }
+    private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH, BITE }
     private record Shot(Kind kind, JsonObject skill, JsonObject area, double range, double height) {}
 
     static Vec3 aimPoint(Minecraft client, int slot) {
@@ -75,9 +77,10 @@ final class AutoCastTarget {
         return projection != null && (crossLayers || ClientArenaGeometry.sameLayer(owner, projection));
     }
 
-    private static boolean eligible(Minecraft client, LocalPlayer owner, LivingEntity target, boolean riftStrike) {
-        if (target == owner || !target.isAlive() || target.isRemoved() || target.isSpectator()
-                || !CombatVisibility.entity(client, target) || owner.isAlliedTo(target)) return false;
+    static boolean eligible(Minecraft client, Player owner, LivingEntity target, boolean riftStrike) {
+        if (target == owner || target instanceof ArmorStand || !target.isAlive() || target.isRemoved() || target.isSpectator()
+                || !CombatVisibility.entity(client, target) || owner.isAlliedTo(target)
+                || ClientDecoys.isAlliedDecoy(owner, target.getId())) return false;
         if (target instanceof Player other) {
             var info = client.getConnection() == null ? null : client.getConnection().getPlayerInfo(other.getUUID());
             return !other.getAbilities().invulnerable && owner.canHarmPlayer(other)
@@ -104,19 +107,18 @@ final class AutoCastTarget {
         double eye = owner.getEyePosition().y - owner.getY();
         if (slot < 2 || slot > 5) return null;
         String hero = SkeletonClient.hero();
-        JsonObject skill = ClientRoster.skill(hero, ClientRoster.skillId(hero, slot, true));
-        if (!skill.has("effects")) return null;
+        String id = ClientRoster.skillId(hero, slot, true);
+        JsonObject skill = ClientRoster.skill(hero, id);
+        if (!skill.has("effects") || TargetCastRules.freeTakeoff(skill)) return null;
         JsonObject area = object(skill, "area");
         boolean offensive = false;
         for (var row : skill.getAsJsonArray("effects")) {
             var effect = row.getAsJsonObject();
             String type = string(effect, "type", ""), target = string(effect, "target", "self");
             if (type.equals("object")) {
-                double range = switch (string(effect, "key", "")) {
-                    case "bank" -> 12; case "feint" -> 18; case "tear", "salvo" -> 24; default -> 0;
-                };
+                double range = TargetCastRules.missileRange(effect);
                 if (string(area, "anchor", "").equals("ground")) offensive = true;
-                else if (range > 0) return new Shot(Kind.MISSILE, skill, area, number(object(effect, "object"), "range", range), eye);
+                else if (range > 0) return new Shot(Kind.MISSILE, skill, area, range, eye);
             }
             if (!type.equals("visual") && (target.equals("enemy") || target.equals("target"))) offensive = true;
         }
@@ -128,7 +130,7 @@ final class AutoCastTarget {
             return new Shot(Kind.LOCK, skill, area, ClientRoster.targetRange(skill, area), eye);
         if (anchor.equals("ground")) return new Shot(Kind.GROUND, skill, area, number(area, "range", 10), eye);
         if (anchor.equals("projectile")) return new Shot(Kind.MISSILE, skill, area,
-                number(area, "speed", .8) * (number(area, "duration", 1) - 1) + extent, height);
+                number(area, "speed", .8) * (number(area, "duration", 1) - 1) + number(area, "radius", 0), height);
         if (anchor.equals("path") && area.has("path")) {
             double travel = 0;
             for (var node : area.getAsJsonArray("path")) {
@@ -137,7 +139,10 @@ final class AutoCastTarget {
             }
             return new Shot(Kind.PATH, skill, area, travel + extent, height);
         }
-        return new Shot(Kind.FIELD, skill, area, area.has("advance") ? SkillShapeGeometry.advancePulseReach(area) : extent, height);
+        return new Shot(CaveSpiderBite.matches(hero, id) ? Kind.BITE : Kind.FIELD, skill, area,
+                area.has("advance") ? SkillShapeGeometry.advancePulseReach(area)
+                : area.has("forwardOffset") ? SkillShapeGeometry.forwardEllipseReach(area)
+                : extent + TargetCastRules.landingDistance(skill), height);
     }
 
     // A remote unit's status stacks are authoritative on the server. Only reject known failures.
@@ -158,8 +163,12 @@ final class AutoCastTarget {
         LivingEntity subject = other ? target : owner;
         return switch (type) {
             case "always" -> true;
-            case "buff" -> other && value == 1 && SkeletonVisuals.RIFT_MARK.equals(string(condition, "key", ""))
-                    ? SkeletonVisuals.hasRiftMark(target) : null;
+            case "buff" -> !other ? null : switch (string(condition, "key", "")) {
+                case SkeletonVisuals.RIFT_MARK -> value == 1 ? SkeletonVisuals.hasRiftMark(target) : null;
+                case "piglin_wanted_060" -> value == 1 ? SkeletonVisuals.hasStatus(target.getId(), "piglin_wanted_060") : null;
+                case "sculk_echo" -> ClientStatusCounts.privateCount(target.getId(), "sculk_echo") >= value;
+                default -> null;
+            };
             case "distance_at_least" -> ClientArenaGeometry.centerDistanceSquared(owner, target) >= value * value;
             case "distance_at_most" -> ClientArenaGeometry.centerDistanceSquared(owner, target) <= value * value;
             case "health_below" -> subject.getHealth() < subject.getMaxHealth() * value;
@@ -176,8 +185,19 @@ final class AutoCastTarget {
         Vec3 delta = center.subtract(origin);
         if (shot.kind == Kind.FIELD && shot.area.has("advance"))
             return SkillShapeGeometry.advanceCanHit(shot.area, origin, target.position()) ? delta.multiply(1, 0, 1) : null;
-        if (shot.kind == Kind.FIELD) {
+        if (shot.kind == Kind.FIELD || shot.kind == Kind.BITE) {
             Vec3 facing = SkillShapeGeometry.facingForArm(shot.area, delta.multiply(1, 0, 1));
+            if (shot.area.has("forwardOffset")) {
+                Vec3 base = owner.position().add(0, shot.height, 0);
+                origin = SkillShapeGeometry.fixedCenter(shot.area, base, facing);
+                if (clip(owner, base, origin).getType() != HitResult.Type.MISS
+                        || clip(owner, origin.add(0, .15, 0), center).getType() != HitResult.Type.MISS) return null;
+            }
+            if (TargetCastRules.landingDistance(shot.skill) > 0) {
+                origin = ClientArenaGeometry.previewLanding(owner, facing, shot.skill, shot.kind == Kind.BITE);
+                if (origin == null || clip(owner, origin.add(0, .35, 0), center).getType() != HitResult.Type.MISS)
+                    return null;
+            }
             return ClientArenaGeometry.inside(shot.area, origin, origin, facing, target) ? facing : null;
         }
         if (clip(owner, origin, center).getType() != HitResult.Type.MISS) return null;
@@ -224,11 +244,10 @@ final class AutoCastTarget {
     private static Vec3 groundFoot(LocalPlayer owner, LivingEntity target, Shot shot) {
         Vec3 foot = ClientArenaGeometry.groundAnchor(target, target.position());
         Vec3 flat = foot.subtract(owner.position()).multiply(1, 0, 1).normalize();
-        // A ring without a central pillar only hits in its annulus.
-        if (string(shot.area, "shape", "").equals("ring") && number(shot.area, "centerRadius", 0) == 0) {
-            double radius = number(shot.area, "radius", 2.5);
+        double offset = TargetCastRules.groundAimOffset(shot.area);
+        if (offset > 0) {
             if (flat.lengthSqr() == 0) flat = new Vec3(0, 0, 1);
-            foot = foot.subtract(flat.scale((radius + number(shot.area, "innerRadius", radius / 2)) / 2));
+            foot = foot.subtract(flat.scale(offset));
         }
         return foot;
     }

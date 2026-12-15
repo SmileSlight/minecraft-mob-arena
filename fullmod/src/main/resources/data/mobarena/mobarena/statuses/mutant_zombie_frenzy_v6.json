@@ -1,8 +1,8 @@
 {
   "name": "巨躯狂化",
-  "description": "每层提高15%韧性，并按已损生命持续回复。",
+  "description": "每层提高15%韧性，每秒回复0.8%/1%/1.2%/1.4%已损生命。最多2层，每层独立持续5秒。",
   "kind": "buff",
-  "duration": 120,
+  "duration": 100,
   "color": "#A5C66B",
   "maxStacks": 2,
   "independentStacks": true,

@@ -99,6 +99,42 @@
       {"timeMs": 284, "rot": [-18, 0, 19], "easing": "SNAP_OUT"},
       {"timeMs": 434, "rot": [-6, 0, 8], "easing": "EASE_OUT"},
       {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wing_rear_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 170, "rot": [0, 13, -9], "easing": "EASE_IN_OUT"},
+      {"timeMs": 250, "rot": [0, -16, 19], "easing": "EASE_IN_OUT"},
+      {"timeMs": 326, "rot": [0, 18, -22], "easing": "EASE_IN_OUT"},
+      {"timeMs": 413, "rot": [0, -8, 13], "easing": "EASE_IN_OUT"},
+      {"timeMs": 550, "rot": [0, 6, -8], "easing": "EASE_IN_OUT"},
+      {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wing_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 195, "rot": [-6, 22, -13], "easing": "EASE_IN_OUT"},
+      {"timeMs": 250, "rot": [3, -23, 23], "easing": "EASE_IN_OUT"},
+      {"timeMs": 305, "rot": [-5, 27, -24], "easing": "EASE_IN_OUT"},
+      {"timeMs": 390, "rot": [0, -16, 20], "easing": "EASE_IN_OUT"},
+      {"timeMs": 508, "rot": [0, 9, -10], "easing": "EASE_IN_OUT"},
+      {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wing_rear_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 170, "rot": [0, -13, 9], "easing": "EASE_IN_OUT"},
+      {"timeMs": 250, "rot": [0, 16, -19], "easing": "EASE_IN_OUT"},
+      {"timeMs": 326, "rot": [0, -18, 22], "easing": "EASE_IN_OUT"},
+      {"timeMs": 413, "rot": [0, 8, -13], "easing": "EASE_IN_OUT"},
+      {"timeMs": 550, "rot": [0, -6, 8], "easing": "EASE_IN_OUT"},
+      {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "wing_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 195, "rot": [-6, -22, 13], "easing": "EASE_IN_OUT"},
+      {"timeMs": 250, "rot": [3, 23, -23], "easing": "EASE_IN_OUT"},
+      {"timeMs": 305, "rot": [-5, -27, 24], "easing": "EASE_IN_OUT"},
+      {"timeMs": 390, "rot": [0, 16, -20], "easing": "EASE_IN_OUT"},
+      {"timeMs": 508, "rot": [0, -9, 10], "easing": "EASE_IN_OUT"},
+      {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
     ]
   }
 }

@@ -717,13 +717,12 @@ final class BeastHeroVisuals {
         }
         switch (frame.skill()) {
             case "roll", "belly", "sneeze" -> {
-                boolean retreat = frame.skill().equals("sneeze");
-                Vec3 direction = retreat ? forward.scale(-1) : forward;
+                boolean kick = frame.skill().equals("sneeze");
                 for (int s : BOTH) {
-                    Vec3 paw = actor().add(side.scale(s * .23)).add(0, .23, 0);
-                    Vec3 print = paw.subtract(direction.scale(preparing ? .32 : .93)).add(0, -.105, 0);
+                    Vec3 paw = (kick ? ground : actor()).add(side.scale(s * .23)).add(0, .23, 0);
+                    Vec3 print = paw.subtract(forward.scale(preparing ? .32 : .93)).add(0, -.105, 0);
                     stroke(paw, paw.lerp(print, .51).add(0, .21, 0), print, .11,
-                            retreat ? INK : BLOOD, BONE, preparing ? .51 : burst());
+                            kick ? INK : BLOOD, BONE, preparing ? .51 : burst());
                 }
             }
             case "nap" -> {
@@ -735,8 +734,8 @@ final class BeastHeroVisuals {
                 }
             }
             case "grove" -> {
-                double half = Math.toRadians(number("angle", 65) * .5);
-                double extent = preparing ? progress * .75 : number("length", 3.2) * easeOut(.23 + age / 3.1);
+                double half = Math.toRadians(number("angle", 75) * .5);
+                double extent = preparing ? progress * .75 : number("length", 3.8) * easeOut(.23 + age / 3.1);
                 for (int i = -2; i <= 2; i++) {
                     Vec3 axis = sweep(forward, side, half * i * .45);
                     Vec3 pointOfCut = ground.add(axis.scale(extent)).add(0, .53, 0);

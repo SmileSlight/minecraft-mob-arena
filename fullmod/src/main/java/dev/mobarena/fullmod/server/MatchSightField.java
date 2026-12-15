@@ -56,8 +56,13 @@ final class MatchSightField {
 
     /** A shot can light its launch cell without exposing another unit sharing the same brush tile. */
     boolean unitVisible(Vec3 at, boolean hasFired) {
+        return unitVisible(at, hasFired, false);
+    }
+
+    /** A reveal belongs to one unit and never changes the visibility of its cell. */
+    boolean unitVisible(Vec3 at, boolean hasFired, boolean marked) {
         int index = cell(at);
-        return index >= 0 && visible.get(index) && (hasFired || !firing.get(index));
+        return index >= 0 && (marked || visible.get(index) && (hasFired || !firing.get(index)));
     }
 
     boolean detected(Vec3 at) {

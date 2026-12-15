@@ -8,14 +8,14 @@
   ],
   "stats": {
     "health": 740,
-    "attack_damage": 64,
-    "ability_power": 35,
+    "attack_damage": 66,
+    "ability_power": 0,
     "armor": 26,
     "magic_resist": 30,
-    "attack_speed": 0.825,
+    "attack_speed": 0.82,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.55,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,15 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.7,
-    "move_speed": 0.102941
+    "attack_range": 2.9,
+    "move_speed": 0.106
   },
   "growth": {
-    "health": 38,
-    "attack_damage": 4.3,
-    "ability_power": 0.0,
+    "health": 39,
+    "attack_damage": 4.4,
     "armor": 1.35,
-    "magic_resist": 1.2
+    "magic_resist": 1.2,
+    "health_regen": 0.04,
+    "attack_speed": 0.018
   },
   "resource": {
     "type": "energy",
@@ -71,8 +72,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "飞檐暗袭",
-      "summary": "贴墙潜行可沿壁攀爬。脱离攀爬或结束潜行后的首次普攻附带额外伤害。",
-      "description": "贴墙潜行时可沿壁攀爬。脱离攀爬或结束潜行后的3秒内，下一次普攻额外造成40/56/72/88（+40%攻击力）点物理伤害。",
+      "summary": "贴墙潜行可沿壁攀爬。脱离攀爬或结束潜行后的首次普攻造成额外伤害并减速。",
+      "description": "贴墙潜行可沿壁攀爬；脱离攀爬或结束潜行3秒内，下次普攻额外造成50/75/100/125（+65%攻击力）物理伤并减速25%1秒。",
       "trigger": "sneak",
       "slot": 0,
       "cooldown": 1.5,
@@ -124,16 +125,16 @@
             "durationMs": 100
           }
         },
-        "castWindup": 3,
+        "castWindup": 0,
         "castRecovery": 5,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 5,
+          "windupTicks": 6,
+          "activeTicks": 6,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMs": 260,
-          "activeMs": 150,
+          "windupMs": 300,
+          "activeMs": 300,
           "logicRecoveryMs": 110,
           "animRecoveryMs": 320,
           "cancelableMs": 210,
@@ -145,12 +146,12 @@
           "feedbackTier": "normal",
           "soundFamily": "web",
           "origin": "body",
-          "windupSource": "cast"
+          "windupSource": "area"
         }
       },
       "name": "掠影扑杀",
       "summary": "扑向前方，伤害落点敌人并阻止其使用位移。假身会同步扑向该区域。",
-      "description": "向前猛扑3格，对落点半径2格内的敌人造成70/91/112/133/154（+55%攻击力）点物理伤害，并施加30%残废，持续1.2秒。假身会一同扑向落点，若重复命中，假身额外造成50%伤害。",
+      "description": "猛扑3.8格对2格内敌人造成78/104/130/156/182（+82%攻击力）物理伤并施30%残废1.2秒；假身同步扑杀重复命中造成50%额外伤害。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 7,
@@ -162,9 +163,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 70,
-          "perRank": 21,
-          "adRatio": 0.55,
+          "amount": 78,
+          "perRank": 26,
+          "adRatio": 0.82,
           "apRatio": 0
         },
         {
@@ -184,10 +185,10 @@
         "duration": 7,
         "every": 1,
         "hit": "once",
-        "range": 3
+        "range": 3.8
       },
       "travel": {
-        "distance": 3,
+        "distance": 3.8,
         "ticks": 6,
         "impact": "landing",
         "arc": 0.3
@@ -232,7 +233,7 @@
       },
       "name": "缚魂蛛丝",
       "summary": "将敌人拉近、缠绕并标记，强化血网天罗。命中友军时将其拉回身边。",
-      "description": "射出蛛丝，将首个命中的敌人拉近至多4.2格，缠绕0.65秒，标记并显形2.5秒。血网天罗对带有自己标记的敌人造成额外伤害。若先命中友军，则将其拉向自己，不施加负面效果。",
+      "description": "高速射出蛛丝，命中敌人造成45/62/79/96/113（+40%攻击力）物理伤、拉近4.2格、缠绕0.75秒并标记显形3秒；命中友军可将其拉回身边。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 12,
@@ -240,6 +241,15 @@
       "cost": 14,
       "interval": 20,
       "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 45,
+          "perRank": 17,
+          "adRatio": 0.4,
+          "apRatio": 0
+        },
         {
           "type": "pull",
           "target": "enemy",
@@ -260,26 +270,26 @@
           "target": "enemy",
           "key": "tether",
           "amount": 0,
-          "duration": 13
+          "duration": 15
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "mark",
           "amount": 0,
-          "duration": 50
+          "duration": 60
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "projectile",
-        "radius": 0.35,
+        "radius": 0.5,
         "delay": 0,
-        "duration": 11,
+        "duration": 8,
         "every": 1,
         "hit": "once",
         "originHeight": 1.05,
-        "speed": 0.8,
+        "speed": 1.2,
         "projectile": {
           "blockByActors": true,
           "blockByWalls": true,
@@ -329,7 +339,7 @@
       },
       "name": "金蝉蜕影",
       "summary": "留下向前疾爬的假身，本体后跃潜行。假身能协同释放扑杀与血网。",
-      "description": "留下拥有45点生命的假身，向前疾爬约5.2格，持续至多4.5秒。本体向后跃开约3.4格，潜行1.75秒，现身后能触发「飞檐暗袭」。假身存活时会协同施放「掠影扑杀」与「血网天罗」。",
+      "description": "留下160血假身向前疾爬4.5秒（协同放扑杀与血网），本体后跃潜行2秒，现身触发「飞檐暗袭」。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 16,
@@ -346,13 +356,13 @@
           "oncePerCast": true,
           "summon": {
             "behavior": "decoy",
-            "health": 45,
+            "health": 160,
             "damage": 0,
             "range": 12,
             "intervalTicks": 20,
             "atCaster": true,
             "appearance": "owner_costume",
-            "rushTicks": 26
+            "rushTicks": 90
           }
         },
         {
@@ -365,7 +375,7 @@
           "target": "self",
           "key": "camouflage",
           "amount": 0,
-          "duration": 35
+          "duration": 40
         }
       ],
       "movementRangeScale": 1.0,
@@ -390,7 +400,7 @@
           "activeTicks": 3,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMs": 340,
+          "windupMs": 550,
           "activeMs": 160,
           "logicRecoveryMs": 120,
           "animRecoveryMs": 360,
@@ -408,7 +418,7 @@
       },
       "name": "血网天罗",
       "summary": "与假身同时张开血网，缠绕敌人并限制位移。对被缚魂蛛丝标记的目标追加伤害。",
-      "description": "自身与假身各铺开半径6格的预警网，0.55秒后造成100/165/230（+52%攻击力）点物理伤害。被自己的「缚魂蛛丝」标记的敌人额外受到50/75/100（+18%攻击力）点物理伤害。命中时缠绕0.65秒，并施加25/30/35%残废，持续1.4秒。两张网重叠时，同一敌人只结算一次。",
+      "description": "与假身同铺6格预警网，0.55秒后造成125/195/265（+85%攻击力）物理伤（被蛛丝标记目标追加65/100/135+35%攻击力），缠绕0.75秒并施30/35/40%残废1.5秒。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 64,
@@ -420,18 +430,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 100,
-          "perRank": 65,
-          "adRatio": 0.52,
+          "amount": 125,
+          "perRank": 70,
+          "adRatio": 0.85,
           "apRatio": 0
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 25,
-          "adRatio": 0.18,
+          "amount": 65,
+          "perRank": 35,
+          "adRatio": 0.35,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
@@ -444,15 +454,15 @@
           "target": "enemy",
           "key": "tether",
           "amount": 0,
-          "duration": 13,
+          "duration": 15,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grounded",
-          "amount": 0.25,
-          "duration": 28,
+          "amount": 0.3,
+          "duration": 30,
           "requireHit": true,
           "perRank": 0.05
         }
@@ -473,8 +483,8 @@
     },
     "ambush_hit_v6": {
       "name": "飞檐暗袭 · 破隐一击",
-      "summary": "脱离攀壁或潜行后的首次普攻追加额外物理伤害。",
-      "description": "消耗伏击，本次普攻额外造成40/56/72/88（+40%攻击力）点物理伤害。",
+      "summary": "脱离攀壁或潜行后的首次普攻追加物理伤害并减速。",
+      "description": "消耗伏击，本次普攻额外造成50/75/100/125（+65%攻击力）点物理伤害，并减速25%持续1秒。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 0,
@@ -485,15 +495,22 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
-          "perRank": 16,
-          "adRatio": 0.4,
+          "amount": 50,
+          "perRank": 25,
+          "adRatio": 0.65,
           "apRatio": 0
         },
         {
           "type": "remove_buff",
           "target": "self",
           "key": "spider_ambush_v6"
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.25,
+          "duration": 20
         }
       ],
       "passiveRanked": true,
@@ -579,7 +596,8 @@
       },
       "castWindup": 3,
       "castRecovery": 2
-    }
+    },
+    "range": 2.9
   },
   "id": "spider",
   "passiveId": "feet",

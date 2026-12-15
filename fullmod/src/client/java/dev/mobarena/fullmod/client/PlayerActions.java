@@ -172,8 +172,19 @@ public final class PlayerActions {
         if (sting) duration = cue.phase() == Wire.CUE_WINDUP ? acceptedDuration : 13;
         if (frames != null) duration = acceptedDuration;
         if (cue.phase() == Wire.CUE_CAST) {
-            if (hero.equals("zombified_piglin") && skill.equals("warrant")) duration = Math.max(duration, 60);
-            else if (hero.equals("wither_skeleton") && skill.equals("sidestep")) duration = Math.max(duration, 60);
+            if (hero.equals("panda") && skill.equals("roll")) {
+                JsonObject runtime = ClientRegions.definition(cue.actor(), cue.serial());
+                double strength = runtime == null ? 1 : ClientRoster.number(runtime, "_castScale", 1);
+                duration = dev.mobarena.fullmod.data.SkillShapeGeometry.travelTicks(definition, strength, 12);
+            }
+            if (hero.equals("drowned") && skill.equals("surge")) {
+                JsonObject channel = ClientRoster.object(definition,"channel");
+                duration = (int) Math.clamp(ClientRoster.number(channel,"durationTicks",40)
+                        - ClientRoster.number(channel,"intervalTicks",10) + 5, 1, 80);
+            }
+            if (hero.equals("zombified_piglin") && skill.equals("warrant"))
+                duration = (int)ClientRoster.number(ClientRoster.object(definition, "area"), "duration", 80);
+            else if (hero.equals("wither_skeleton") && skill.equals("sidestep")) duration = 25;
             else if (hero.equals("zombified_piglin") && skill.equals("drag")) duration = Math.max(duration, 14);
             else if (hero.equals("slime") && skill.equals("body_slam")) duration = Math.max(duration, 15);
             else if (hero.equals("slime") && skill.equals("quiver")) duration = Math.max(duration, 18);
@@ -251,20 +262,20 @@ public final class PlayerActions {
             dev.mobarena.fullmod.client.rig.ActorAnimatorStore.setWitherParry(fx.owner(), false);
             return;
         }
-        if (kind.equals("shield_style:physical_block:wither_skeleton")) {
+        if (kind.equals("shield_style:damage_block:wither_skeleton")) {
             double t = now(fx.owner());
             WITHER_PARRY_START.putIfAbsent(fx.owner(), t);
             WITHER_PARRY_UNTIL.put(fx.owner(), t + Math.clamp(EngineClock.engineTicksToLegacy(fx.duration(), Minecraft.getInstance().level), 1.0, 1200.0));
             dev.mobarena.fullmod.client.rig.ActorAnimatorStore.setWitherParry(fx.owner(), true);
-        } else if (kind.equals("shield_style_end:physical_block:wither_skeleton")
-                || kind.equals("shield_end:physical_block")) {
+        } else if (kind.equals("shield_style_end:damage_block:wither_skeleton")
+                || kind.equals("shield_end:damage_block") && WITHER_PARRY_UNTIL.containsKey(fx.owner())) {
             dev.mobarena.fullmod.client.rig.ActorAnimatorStore.setWitherParry(fx.owner(), false);
             if (WITHER_PARRY_UNTIL.remove(fx.owner()) != null) {
                 Double start = WITHER_PARRY_START.remove(fx.owner());
                 if (!CLIPS.containsKey(fx.owner()) && owner(fx.owner()) != null) {
                     double elapsed = start == null ? 10 : Math.max(0, now(fx.owner()) - start);
                     Clip dummy = new Clip("wither_skeleton", "sidestep", "guard", start == null ? now(fx.owner()) - 10 : start,
-                            60, 0, 1, false, false, false, false, 0, List.of(), BonePose.REST, Vec3.ZERO, owner(fx.owner()), null);
+                            25, 0, 1, false, false, false, false, 0, List.of(), BonePose.REST, Vec3.ZERO, owner(fx.owner()), null);
                     if (EXITS.size() >= MAX_ACTORS) EXITS.remove(EXITS.keySet().iterator().next());
                     EXITS.put(fx.owner(), new PoseExit(dummy, witherParryPose(elapsed, 1.0F),
                             new ActionView("wither_skeleton", "sidestep", 0.5F, false, 1.0F, 0, null, 1.0F), now(fx.owner())));
@@ -457,6 +468,12 @@ public final class PlayerActions {
         if (clipExpired(actor,clip)) return witherParryActive(actor) ? new ActionView("wither_skeleton", "sidestep", 0.5F, false, 1.0F, 0, null, 1.0F) : null;
         if (beeSting(clip)) return new ActionView(clip.hero, clip.skill, stingTick(clip, elapsed) / 18,
                 clip.windup, 1, clip.serial, null, 1);
+        if (clip.hero.equals("panda") && clip.skill.equals("roll") && !clip.windup && clip.frames != null) {
+            // A movement skill spins over the travel time, not over its short recovery.
+            float travel = (float)Math.clamp(elapsed / Math.max(1, clip.duration), 0, 1);
+            return new ActionView(clip.hero, clip.skill, .45F + .55F * travel, false,
+                    1 - smooth(Math.clamp((travel - .76F) / .24F, 0, 1)), clip.serial, clip.frames, 1);
+        }
         if (clip.frames != null) {
             float phase = CastFrames.phase(clip.frames, clip.windup, elapsed, clip.duration);
             return new ActionView(clip.hero, clip.skill, phase, clip.windup, CastFrames.weight(phase), clip.serial, clip.frames, 1);
@@ -583,33 +600,19 @@ public final class PlayerActions {
             }
             return pose;
         }
-        // Drowned R (surge): two-handed overhead trident lift while channeling, then explosive javelin throw!
+        // The trident remains planted overhead until the last server-timed discharge.
         if (clip.hero.equals("drowned") && clip.skill.equals("surge")) {
             float rawPhase = (float) Math.clamp(elapsed / Math.max(1, clip.duration), 0, 1);
-            float w = envelope(rawPhase, clip.windup);
-            if (clip.windup || rawPhase < 0.42F) {
-                float raise = clip.windup ? smooth(Math.min(1, rawPhase * 2.4F)) : 1F;
-                float pulse = (float) Math.sin(elapsed * 0.45) * 0.08F;
-                return new BonePose(
-                        rotation(-0.24F * raise, 0, 0),
-                        rotation(-0.14F * raise, 0, 0),
-                        joint(1.2F * raise, -1.5F * raise, -0.5F * raise, -2.92F * raise + pulse, 0.24F * raise, 0.16F * raise),
-                        joint(-1.2F * raise, -1.5F * raise, -0.5F * raise, -2.86F * raise + pulse, -0.24F * raise, -0.16F * raise),
-                        rotation(0.12F * raise, 0, 0.08F * raise),
-                        rotation(-0.12F * raise, 0, -0.08F * raise),
-                        0, 0, 0, 0, 0, 0, w);
-            } else {
-                float hurl = smooth(Math.clamp((rawPhase - 0.42F) / 0.28F, 0, 1));
-                float follow = 1F - smooth(Math.clamp((rawPhase - 0.72F) / 0.28F, 0, 1));
-                return new BonePose(
-                        rotation(0.14F * hurl, 0.18F * hurl, 0),
-                        rotation(0.24F * hurl, -0.52F * hurl, 0),
-                        joint(0, 0, -4.2F * hurl, -2.85F * (1 - hurl) - 0.55F * hurl, -0.35F * hurl, -0.18F * hurl),
-                        joint(0, 0, 1.5F * hurl, -2.6F * (1 - hurl) + 0.45F * hurl, 0.35F * hurl, 0.32F * hurl),
-                        rotation(0.28F * hurl, 0, 0),
-                        rotation(-0.26F * hurl, 0, 0),
-                        0, 0, -0.06F * hurl * follow, 0.05F * hurl * follow, -0.16F * hurl * follow, 0, w);
-            }
+            float raise = clip.windup ? smooth(Math.min(1,rawPhase*1.4F)) : 1F;
+            float pulse = clip.windup ? 0 : 1-smooth((float)Math.min(1,(elapsed%10)/3.5));
+            float weight = clip.windup ? 1 : smooth((float)Math.clamp((clip.duration-elapsed)/5,0,1));
+            return new BonePose(
+                    rotation(-.34F*raise,0,0),
+                    rotation(-.16F*raise-.08F*pulse,0,0),
+                    joint(1.2F*raise,-1.5F*raise,-.5F*raise,-2.81F*raise-.15F*pulse,.24F*raise,.16F*raise),
+                    joint(-.3F*raise,-.8F*raise,-.5F*raise,-1.34F*raise-.20F*pulse,-.38F*raise,-.47F*raise),
+                    rotation(.12F*raise,0,.08F*raise),rotation(-.12F*raise,0,-.08F*raise),
+                    0,0,0,0,0,0,weight);
         }
         // Iron Golem R (watch): stretch arms forward & clamp/envelop target with massive iron hands!
         if (clip.hero.equals("iron_golem") && clip.skill.equals("watch")) {

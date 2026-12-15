@@ -201,7 +201,7 @@ public final class MatchDistantUnits {
             Unit u = track.unit;
             boolean hero = !u.hero.isEmpty();
             if (hero && (!overhead || submitted.contains(u.id) || mc.player.getId() == u.id)) continue;
-            if (u.at.distanceToSqr(eye) > 80 * 80 || !CombatVisibility.overviewVisible(mc, u.at)) continue;
+            if (u.at.distanceToSqr(eye) > 80 * 80 || !CombatVisibility.overviewVisible(mc, u.at, u.id)) continue;
             var entity = world.getEntity(u.id);
             if (entity != null && (!(entity instanceof LivingEntity living) || !CombatVisibility.entity(mc, living))) continue;
             if (entity == null && !overhead) continue;
@@ -210,7 +210,7 @@ public final class MatchDistantUnits {
             LivingEntity body = (LivingEntity) entity;
             if (!hero && body != null && !anchor(body)) continue;
             Vec3 at = body == null ? track.position(elapsed) : body.getPosition(partial);
-            if (!CombatVisibility.overviewVisible(mc, at)) at = u.at;
+            if (!CombatVisibility.overviewVisible(mc, at, u.id)) at = u.at;
             double pad = u.side < 0 || !u.hero.isEmpty() ? 3.7 : 1.2;
             if (!context.frustum().isVisible(new AABB(at, at.add(0, 4, 0)).inflate(pad, 0, pad))) continue;
             boolean bar = !hero || body == null || body.position().distanceToSqr(eye) > 64 * 64

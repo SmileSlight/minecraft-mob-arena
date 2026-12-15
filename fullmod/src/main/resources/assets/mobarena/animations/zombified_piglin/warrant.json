@@ -1,12 +1,12 @@
 {
   "id": "zombified_piglin/warrant",
-  "durationMs": 560,
+  "durationMs": 500,
   "layer": 3,
   "mask": "UPPER_BODY",
   "loop": true,
   "notifies": [
     {
-      "timeMs": 10,
+      "timeMs": 9,
       "type": "TRAIL_ON",
       "payload": "core=#FFE6A8;rim=#E83238;width=1.35"
     }
@@ -23,7 +23,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 280,
+        "timeMs": 250,
         "rot": [
           10,
           -180,
@@ -32,7 +32,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 560,
+        "timeMs": 500,
         "rot": [
           10,
           -360,
@@ -52,16 +52,16 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 280,
+        "timeMs": 250,
         "rot": [
-          8,
+          13,
           0,
-          0
+          5
         ],
         "easing": "LINEAR"
       },
       {
-        "timeMs": 560,
+        "timeMs": 500,
         "rot": [
           8,
           0,
@@ -81,16 +81,16 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 280,
+        "timeMs": 250,
         "rot": [
-          -86,
+          -78,
           -12,
-          74
+          80
         ],
         "easing": "LINEAR"
       },
       {
-        "timeMs": 560,
+        "timeMs": 500,
         "rot": [
           -86,
           -12,
@@ -110,7 +110,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 560,
+        "timeMs": 500,
         "rot": [
           -8,
           0,
@@ -130,7 +130,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 560,
+        "timeMs": 500,
         "rot": [
           68,
           0,
@@ -150,11 +150,11 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 560,
+        "timeMs": 500,
         "rot": [
-          -74,
-          24,
-          -62
+          -66,
+          18,
+          -63
         ],
         "easing": "LINEAR"
       }
@@ -170,7 +170,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 560,
+        "timeMs": 500,
         "rot": [
           -34,
           0,

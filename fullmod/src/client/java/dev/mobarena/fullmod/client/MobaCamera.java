@@ -374,6 +374,15 @@ public final class MobaCamera {
         return cursor.valid() ? cursor.ground() : null;
     }
 
+    /** A flight drag may sample terrain in fog. Never return a hidden entity or change cursor validity. */
+    public static Vec3 dragGround(com.google.gson.JsonObject skill) {
+        CursorTarget cursor = cursorTarget();
+        if (cursor.valid()) return cursor.ground();
+        Vec3 foot = cursor.ground();
+        return foot != null && cursor.entity() < 0 && ClientArenaGeometry.flyby(skill)
+                && MatchFog.flybyPoint(foot) && PillagerClient.visible(Minecraft.getInstance(), foot, null) ? foot : null;
+    }
+
     public static void pointAim(Minecraft client, Vec3 target) {
         if (client.player == null || target == null) return;
         Vec3 delta = target.subtract(client.player.getEyePosition());

@@ -16,6 +16,26 @@ public final class SkillShapeGeometry {
     private static final double DIAGONAL = Math.sqrt(.5);
     private SkillShapeGeometry() {}
 
+    /** Convert a caster origin once. Hit tests and region packets always use the resolved center. */
+    public static Vec3 fixedCenter(JsonObject area, Vec3 origin, Vec3 heading) {
+        double offset = num(area, "forwardOffset", 0);
+        if (offset == 0) return origin;
+        Vec3 flat = heading.multiply(1, 0, 1).normalize();
+        if (flat.lengthSqr() < EPSILON) flat = new Vec3(0, 0, 1);
+        return origin.add(flat.scale(offset));
+    }
+
+    public static double forwardEllipseReach(JsonObject area) {
+        return num(area, "forwardOffset", 0) + num(area, "length", 0) * .5;
+    }
+
+    /** Stray gains half a column per rank. Round once, after applying the whole rank bonus. */
+    public static int wallWidth(JsonObject terrainEffect, int rank) {
+        int base = integer(terrainEffect, "wallWidth", 3);
+        double growth = Math.max(0, num(terrainEffect, "wallWidthPerRank", 0));
+        return Math.clamp(Math.round(base + Math.max(0, rank - 1) * growth), 1, 11);
+    }
+
     /** Follow updates store the caster's facing. Rotate only when resolving the footprint. */
     public static Vec3 footprintHeading(JsonObject area, Vec3 facing) {
         return bool(area, "diagonalCross", false) ? diagonalTurn(facing, 1) : facing;
@@ -36,7 +56,7 @@ public final class SkillShapeGeometry {
         JsonObject area = obj(skill, "area").deepCopy(), charge = obj(skill, "charge");
         if (bool(charge, "scaleRadius", true)) {
             double scale = Double.isFinite(strength) ? Math.clamp(strength, .1, 8) : 1;
-            for (String key : List.of("radius", "length", "width", "innerRadius", "centerRadius"))
+            for (String key : List.of("radius", "length", "width", "innerRadius", "centerRadius", "forwardOffset"))
                 if (area.has(key)) area.addProperty(key, Math.min(128, num(area, key, 0) * scale));
         }
         JsonObject geometry = obj(area, "chargeGeometry");

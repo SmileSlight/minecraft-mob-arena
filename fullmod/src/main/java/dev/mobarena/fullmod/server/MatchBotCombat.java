@@ -28,13 +28,19 @@ final class MatchBotCombat {
         support = "support".equals(lane);
         interval = switch (difficulty) { case "easy" -> 10; case "hard" -> 3; default -> 6; };
         prediction = switch (difficulty) { case "easy" -> 0; case "hard" -> .85; default -> .4; };
-        build = switch (hero) {
+        build = buildOrder(hero);
+    }
+
+    static int[] buildOrder(String hero) {
+        return switch (hero) {
             case "bee", "drowned", "iron_golem", "skeleton", "cave_spider", "piglin", "ravager",
-                    "zombified_piglin", "magma_cube" ->
+                    "magma_cube" ->
                     new int[]{0, 2, 1};
             case "phantom", "mutant_zombie", "slime", "skeleton_horse_rider", "enderman", "warden",
-                    "spider", "piglin_brute" ->
+                    "spider", "piglin_brute", "charged_creeper" ->
                     new int[]{1, 0, 2};
+            case "zombified_piglin" -> new int[]{2, 0, 1}; // An unmarked target starts a pursuit now.
+            case "silverfish" -> new int[]{2, 1, 0};
             default -> new int[]{0, 1, 2};
         };
     }
@@ -103,9 +109,13 @@ final class MatchBotCombat {
         }
         if (combat.pillager() != null && combat.pillager().salvo()) {
             if (retreating || noSpells) combat.pillager().finishSalvo(t);
-            else if (now >= thinkAt && visible(target)) {
+            else if (now >= thinkAt) {
                 thinkAt = now + interval;
-                combat.pillager().fire(t, face(predict(target, 3)));
+                var salvo = obj(obj(combat.hero, "skills"), "curtain_salvo");
+                double range = num(obj(salvo, "area"), "length", 16);
+                if (visible(target) && distance(target) <= range)
+                    combat.pillager().fire(t, face(predict(target,
+                            distance(target) / Math.max(.1, num(obj(salvo, "salvo"), "speed", 2.2)))));
             }
             return;
         }
@@ -144,9 +154,34 @@ final class MatchBotCombat {
 
     private record Choice(int slot, JsonObject skill, LivingEntity aim, boolean away, int priority) {}
 
+    // Melee withdrawals do not carry a covering-fire order. Never turn a threat into an attack order.
+    private ServerPlayer pursuer(MatchRoom room) {
+        ServerPlayer closest = null;
+        double nearest = 10;
+        for (var other : room.players()) {
+            if (room.side(other) == room.side(player)) continue;
+            double gap = distance(other);
+            if (gap <= nearest && visible(other)) {
+                closest = other;
+                nearest = gap;
+            }
+        }
+        return closest;
+    }
+
+    static boolean forwardEscape(String key) {
+        return switch (key) {
+            case "creeper/leap", "phantom/climb", "enderman/afterimage", "piglin/bargain_pearl", "pillager/quick_slide",
+                    "bee/wingbeat", "spider_jockey/draw", "ender_dragon/sweep", "drowned/riptide",
+                    "charged_creeper/leap", "magma_cube/spring", "killer_rabbit/sneeze", "piglin_brute/stride" -> true;
+            default -> false;
+        };
+    }
+
     private Choice choose(ArenaCombat combat, LivingEntity enemy, boolean retreating, long t) {
         var room = MatchRooms.room(player);
         if (room == null || !room.active()) return null;
+        if (retreating && enemy == null) enemy = pursuer(room);
         boolean structure = MatchUnits.building(enemy);
         boolean duel = enemy instanceof ServerPlayer;
         boolean camp = enemy != null && room.units().jungle(enemy);
@@ -163,27 +198,24 @@ final class MatchBotCombat {
             var skill = obj(obj(combat.hero, "skills"), id);
             if (combat.resource() < num(skill, "cost", 0) || player.getHealth() <= num(skill, "healthCost", 0)
                     || !ArenaStatuses.canCast(player) && !ArenaStatuses.canCleanseCast(player, skill)) continue;
+            if (!ArenaStatuses.canDash(player) && movesCaster(skill) && !ArenaStatuses.canCleanseCast(player, skill)) continue;
             String key = hero + "/" + id;
-            double range = reach(combat, skill);
-            ServerPlayer ally = aidTarget(room, key, range, danger);
+            double range = reach(skill, combat.stat("attack_range"));
+            ServerPlayer ally = aidTarget(room, key, skill, range, danger);
             if (ally != null && (!retreating || !skill.has("travel"))) {
                 int priority = health(ally) < .4 ? 145 : support ? 110 : 90;
                 if (best == null || priority > best.priority) best = new Choice(slot, skill, ally, false, priority);
                 continue;
             }
-            boolean flee = switch (key) {
-                case "creeper/leap", "phantom/climb", "enderman/afterimage", "piglin/bargain_pearl", "pillager/quick_slide",
-                        "bee/wingbeat", "spider_jockey/draw", "ender_dragon/sweep", "drowned/riptide",
-                        "charged_creeper/leap", "magma_cube/spring" -> retreating && enemy != null;
-                default -> false;
-            };
+            boolean flee = retreating && enemy != null && forwardEscape(key);
             boolean guard = switch (key) {
                 case "skeleton/shove", "wither/ward", "zombie/ironhide", "piglin/bargain_ward", "iron_golem/poppy",
                         "elder_guardian/warding_tide", "drowned/shore", "blaze/stoke", "ghast/updraft",
-                        "stray/iceblind", "creeper/defuse", "charged_creeper/defuse", "piglin_brute/stride",
-                        "wither_skeleton/sidestep", "spider/molt" -> danger && (duel || hp < .72);
+                        "stray/iceblind", "wither_skeleton/sidestep", "spider/molt" -> danger && (duel || hp < .72);
+                case "creeper/defuse", "charged_creeper/defuse" -> danger && (duel || hp < .72)
+                        && (retreating || hp < .4 || profile.rank(3) == 0 || skills.cooldownTicks(3, t) > 0
+                            || fuseReady(skill, combat.resource()));
                 case "mutant_zombie/ironhide" -> danger && hp < .6;
-                case "killer_rabbit/sneeze" -> retreating && distance <= range;
                 case "cave_spider/burrow" -> retreating && danger;
                 default -> false;
             };
@@ -202,13 +234,51 @@ final class MatchBotCombat {
         return best;
     }
 
-    private ServerPlayer aidTarget(MatchRoom room, String key, double reach, boolean danger) {
-        boolean heal;
-        switch (key) {
-            case "bee/dust", "bee/flower", "drowned/shore", "elder_guardian/sanctum" -> heal = true;
-            case "bee/wingbeat", "elder_guardian/warding_tide", "iron_golem/poppy" -> heal = false;
-            default -> { return null; }
+    static boolean movesCaster(JsonObject skill) {
+        if (skill.has("travel") || obj(skill, "v9").has("jumpChain") || obj(skill, "v9").has("splitSlam")) return true;
+        for (var row : arr(skill, "effects")) {
+            switch (str(row.getAsJsonObject(), "type", "")) {
+                case "dash", "blink", "blink_strike", "recoil" -> { return true; }
+            }
         }
+        return false;
+    }
+
+    static boolean fuseReady(JsonObject skill, double resource) {
+        for (var row : arr(skill, "effects")) {
+            var condition = obj(row.getAsJsonObject(), "condition");
+            if ("cast_resource_at_least".equals(str(condition, "type", "")))
+                return resource >= num(condition, "value", 0);
+        }
+        return true;
+    }
+
+    enum Aid { NONE, HEAL, PROTECT }
+
+    static Aid aid(String key) {
+        return switch (key) {
+            case "bee/dust", "bee/flower", "drowned/shore", "elder_guardian/sanctum" -> Aid.HEAL;
+            case "bee/wingbeat", "elder_guardian/warding_tide", "iron_golem/poppy",
+                    "silverfish/sidetrack", "slime/springboard" -> Aid.PROTECT;
+            default -> Aid.NONE;
+        };
+    }
+
+    static double aidRange(JsonObject skill, double reach) {
+        // A summon can hunt farther than its caster's shield. Ground-targeted pads instead use cast reach.
+        for (var row : arr(skill, "effects")) {
+            var effect = row.getAsJsonObject();
+            if (effect.has("allyRadius") && !bool(effect, "useCenter", false))
+                return Math.min(reach, num(effect, "allyRadius", reach));
+        }
+        return reach;
+    }
+
+    private ServerPlayer aidTarget(MatchRoom room, String key, JsonObject skill, double reach, boolean danger) {
+        Aid aid = aid(key);
+        if (aid == Aid.NONE) return null;
+        boolean heal = aid == Aid.HEAL;
+        reach = aidRange(skill, reach);
         double limit = key.equals("elder_guardian/sanctum") ? .35 : heal ? .8 : .65;
         ServerPlayer best = null;
         for (var ally : room.players()) {
@@ -221,21 +291,47 @@ final class MatchBotCombat {
         return best;
     }
 
+    static boolean markReady(JsonObject skill, int stacks) {
+        var condition = obj(skill, "condition");
+        return !"buff".equals(str(condition, "type", "")) || stacks >= integer(condition, "value", 1);
+    }
+
+    static int chainPriority(double distance, boolean marked) {
+        // In melee, mark with the shout or sword first. At range the chain itself can start the chase.
+        return distance > 4 || marked && distance > 2 ? 87 : 38;
+    }
+
     private int offense(String key, int slot, JsonObject skill, LivingEntity enemy, double distance,
                         double range, ArenaCombat combat) {
         var area = obj(skill, "area");
-        if (distance > range || !TargetCastRules.groundPoint(skill) && distance < num(area, "innerRadius", 0)) return 0;
+        if (key.equals("guardian/flick")) range = reach(obj(obj(combat.hero, "skills"), "thread"), combat.stat("attack_range"));
+        if (distance > range || distance < minimumReach(skill)) return 0;
         if (area.has("advance") && !SkillShapeGeometry.advanceCanHit(area, player.position(), enemy.position())) return 0;
         switch (key) {
             case "skeleton/shove", "wither/ward", "iron_golem/poppy", "elder_guardian/warding_tide",
                     "mutant_zombie/ironhide", "killer_rabbit/sneeze", "piglin/bargain_ward", "piglin/bargain_pearl",
                     "enderman/return_image", "pillager/quick_slide", "stray/iceblind", "blaze/stoke", "ghast/updraft",
-                    "wither_skeleton/sidestep", "spider/molt", "creeper/defuse", "charged_creeper/defuse" -> { return 0; }
+                    "wither_skeleton/sidestep", "spider/molt", "creeper/defuse", "charged_creeper/defuse",
+                    "spider_jockey/draw", "bee/wingbeat" -> { return 0; }
             case "killer_rabbit/grove", "wither_skeleton/sentence" -> { return health(enemy) < .35 ? 120 : 0; }
-            case "enderman/ambush", "enderman/frenzy_step" -> { return ArenaStatuses.stacks(enemy, "enderman_offended_060") > 0 ? 88 : 0; }
+            case "enderman/ambush", "enderman/frenzy_step", "warden/pursue" -> {
+                String mark = str(obj(skill, "condition"), "key", "");
+                return markReady(skill, ArenaStatuses.stacks(enemy, mark)) ? 88 : 0;
+            }
             case "piglin/payout" -> { return ArenaStatuses.stacks(enemy, "piglin_wanted_060") > 0 ? 90 : 0; }
-            case "warden/pursue" -> { return ArenaStatuses.stacks(enemy, "sculk_echo") >= 2 ? 83 : 0; }
-            case "guardian/flick" -> { return combat.skills().cooldownTicks(0, ArenaServer.now()) == 0 ? 85 : 0; }
+            case "zombified_piglin/drag" -> {
+                return chainPriority(distance, ArenaStatuses.hasFrom(enemy, "zombified_piglin_grudge", player));
+            }
+            case "guardian/flick" -> {
+                var beam = obj(obj(combat.hero, "skills"), "thread");
+                return ArenaServer.rank(player, 0) > 0 && combat.skills().cooldownTicks(0, ArenaServer.now()) == 0
+                        && combat.resource() >= num(skill, "cost", 0) + num(beam, "cost", 0) ? 85 : 0;
+            }
+            case "charged_creeper/leap" -> { return distance > 2.8 && ArenaStatuses.stacks(enemy, "charged_static_v6") == 0 ? 82 : 42; }
+            case "charged_creeper/spark" -> { return ArenaStatuses.stacks(enemy, "charged_static_v6") > 0 ? 92 : 54; }
+            case "magma_cube/vent" -> { return ArenaStatuses.has(enemy, "ignite") ? 48 : 82; }
+            case "magma_cube/splash" -> { return ArenaStatuses.has(enemy, "ignite") ? 90 : 60; }
+            case "wither/brand" -> { return ArenaStatuses.hasFrom(enemy, "wither", player) ? 86 : 45; }
             case "ender_dragon/glide" -> { return ArenaStatuses.stacks(player, "dragon_grounded") > 0
                     ? (distance > 5 ? 75 : 0) : (distance <= 4 ? 75 : 0); }
             case "skeleton/draw", "slime/bank_shot" -> { return ArenaGeometry.basicInRange(player, enemy, combat.stat("attack_range")) ? 65 : 0; }
@@ -247,29 +343,67 @@ final class MatchBotCombat {
         return slot == 3 ? 77 : slot == build[0] ? 60 : 50;
     }
 
-    private double reach(ArenaCombat combat, JsonObject skill) {
+    static double minimumReach(JsonObject skill) {
+        if (TargetCastRules.groundPoint(skill)) return 0;
+        var area = obj(skill, "area");
+        var travel = obj(skill, "travel");
+        if ("landing".equals(str(travel, "impact", "")) && "sphere".equals(str(area, "shape", "")))
+            return Math.max(0, num(travel, "distance", 0) * SkillValues.movementScale(skill) - num(area, "radius", 0));
+        return num(area, "innerRadius", 0);
+    }
+
+    static double reach(JsonObject skill, double attackRange) {
         var area = obj(skill, "area");
         var drag = obj(skill, "drag");
         if (!drag.isEmpty()) return num(drag, "startRange", 10) + num(drag, "maxLength", 12);
-        if (TargetCastRules.pointTarget(skill)) return num(area, "range", num(skill, "targetRange", Math.max(8, combat.stat("attack_range"))));
+        if (TargetCastRules.pointTarget(skill)) return num(area, "range", num(skill, "targetRange", Math.max(8, attackRange)));
         if (TargetCastRules.groundPoint(skill)) return num(area, "range", 10);
         if (area.has("advance")) return SkillShapeGeometry.advancePulseReach(area);
+        if (area.has("forwardOffset")) return SkillShapeGeometry.forwardEllipseReach(area);
         double radius = num(area, "radius", 0);
+        var charge = obj(skill, "charge");
+        if (bool(charge, "scaleRadius", true)) radius *= num(charge, "maxMultiplier", 1);
         double length = num(obj(area, "chargeGeometry"), "maxLength", num(area, "length", 0));
         double travel = num(obj(skill, "travel"), "distance", 0) * SkillValues.movementScale(skill);
-        double range = Math.max(length, radius + travel);
+        boolean landing = "landing".equals(str(obj(skill, "travel"), "impact", ""));
+        double range = Math.max(length + (landing ? travel : 0), radius + travel);
         if (str(area, "anchor", "").equals("projectile"))
-            range = num(area, "speed", .8) * (num(area, "duration", 1) - 1) + radius;
+            range = Math.min(num(area, "range", Double.POSITIVE_INFINITY),
+                    num(area, "speed", .8) * (num(area, "duration", 1) - 1) + radius);
         for (var row : arr(area, "path")) {
             var node = row.getAsJsonObject();
             range = Math.max(range, Math.hypot(num(node, "x", 0), num(node, "z", 0)) + radius);
         }
         for (var row : arr(skill, "effects")) {
             var effect = row.getAsJsonObject();
-            range = Math.max(range, num(obj(effect, "object"), "range", num(obj(effect, "summon"), "range", 0)));
+            range = Math.max(range, num(obj(effect, "object"), "range", 0));
+            // Zombie's wave must hit the line. Its minions' later aggro radius is not a cast range.
+            if (area.isEmpty()) range = Math.max(range, num(obj(effect, "summon"), "range", 0));
         }
-        if (range < .5) return Math.max(8, combat.stat("attack_range"));
+        if (range < .5) return Math.max(8, attackRange);
         return range;
+    }
+
+    static int chargeTicks(String key, JsonObject skill, double distance, double prediction) {
+        var area = obj(skill, "area");
+        var charge = obj(skill, "charge");
+        var geometry = obj(area, "chargeGeometry");
+        int ticks = integer(charge, "maxTicks", 40);
+        if ("silverfish/gnaw".equals(key)) return ticks; // Silence requires the last frame.
+        double min = num(geometry, "minLength", 0), max = num(geometry, "maxLength", 0);
+        double fraction = max > min ? Math.clamp((distance + .6 - min) / (max - min), .2, 1)
+                : Math.clamp(.4 + prediction * .25, .4, .8);
+        if ("mutant_zombie/lunge".equals(key) || "panda/roll".equals(key)) fraction = Math.max(.5, fraction);
+        double radius = num(area, "radius", 0), scale = num(charge, "maxMultiplier", 1);
+        if (radius > 0 && scale > 1 && bool(charge, "scaleRadius", true))
+            fraction = Math.max(fraction, Math.clamp((distance / radius - 1) / (scale - 1), 0, 1));
+        return (int)Math.ceil(fraction * ticks);
+    }
+
+    static Vec3 aimHeading(Vec3 from, Vec3 point, Vec3 fallback, boolean away) {
+        Vec3 heading = point.subtract(from).multiply(1, 0, 1).normalize();
+        if (heading.lengthSqr() < .00001) heading = fallback.multiply(1, 0, 1).normalize();
+        return away ? heading.scale(-1) : heading;
     }
 
     private boolean cast(ArenaCombat combat, Choice choice, int now, long t) {
@@ -280,21 +414,15 @@ final class MatchBotCombat {
         int slot = choice.slot;
         double speed = num(area, "speed", 0);
         double lead = speed > 0 ? distance(choice.aim) / speed : num(area, "delay", 0);
-        Vec3 point = predict(choice.aim, lead);
-        Vec3 heading = point.subtract(player.position()).multiply(1, 0, 1).normalize();
-        if (heading.lengthSqr() < .00001) heading = player.getLookAngle().multiply(1, 0, 1).normalize();
-        if (choice.away) heading = heading.scale(-1);
+        Vec3 point = choice.away ? choice.aim.position() : predict(choice.aim, lead);
+        Vec3 heading = aimHeading(player.position(), point, player.getLookAngle(), choice.away);
         Vec3 direction = SkillShapeGeometry.facingForArm(area, heading);
         face(player.position().add(direction));
         if (!charge.isEmpty()) {
             if (!skills.beginCast(slot, t, 0)) return false;
             charging = slot;
             chargeTarget = choice.aim;
-            var geometry = obj(area, "chargeGeometry");
-            double min = num(geometry, "minLength", 0), max = num(geometry, "maxLength", 0);
-            double fraction = max > min ? Math.clamp((distance(chargeTarget) + .6 - min) / (max - min), .2, 1)
-                    : Math.clamp(.4 + prediction * .25, .4, .8);
-            releaseAt = now + (int)Math.ceil(fraction * integer(charge, "maxTicks", 40));
+            releaseAt = now + chargeTicks(hero + "/" + skills.activeSkill(slot), skill, distance(chargeTarget), prediction);
             return true;
         }
         boolean accepted;

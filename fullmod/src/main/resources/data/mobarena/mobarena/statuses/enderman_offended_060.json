@@ -1,9 +1,9 @@
 {
   "name": "裂隙印记",
-  "description": "末影人可施放「虚空背刺」或「夜庭折影」闪烁至带印记的敌人身后。",
+  "description": "印记持续4.5秒。末影人可施放「虚空背刺」或「夜庭折影」闪烁至带印记的敌人身后。",
   "mechanic": "mark",
   "kind": "mark",
-  "duration": 80,
+  "duration": 90,
   "strength": 0,
   "maxStacks": 1,
   "stats": {},

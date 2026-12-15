@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillValues;
+import dev.mobarena.fullmod.data.SlimeCue;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.engine.EnginePhysics;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -297,12 +298,20 @@ public final class ArenaObjects implements AutoCloseable {
         if (object.kind == Kind.PAD) {
             int padCooldown = EngineClock.legacyTicksToEngine(30);
             for (var target : contacts) if (!target.isShiftKeyDown() && now - object.bounced.getOrDefault(target.getUUID(), -padCooldown - 10L) >= padCooldown) {
-                if (padBounce(object, target)) object.bounced.put(target.getUUID(), now);
+                boolean enemy = ArenaFields.recipient(object.caster, target, "enemy");
+                if (!enemy && target != object.caster && !ArenaFields.recipient(object.caster, target, "ally")) continue;
+                if (!padBounce(object, target, enemy)) continue;
+                object.bounced.put(target.getUUID(), now);
+                slimeContact(object, target, enemy, now);
             }
         } else {
-            boolean deny = contacts.stream().anyMatch(target -> ServerAutoTarget.hostile(object.caster, target));
-            if (deny || contacts.contains(object.caster)) {
-                if (!deny) {
+            // One blob can be crushed only once. Resolve simultaneous contacts by distance, then entity id.
+            var crusher = contacts.stream().filter(target -> target instanceof ServerPlayer
+                            ? ArenaFields.recipient(object.caster, target, "enemy") : ServerAutoTarget.hostile(object.caster, target))
+                    .min(Comparator.<LivingEntity>comparingDouble(target -> target.distanceToSqr(object.position))
+                            .thenComparingInt(LivingEntity::getId)).orElse(null);
+            if (crusher != null || contacts.contains(object.caster)) {
+                if (crusher == null) {
                     ArenaServer.heal(object.caster, object.caster, object.power);
                     for (var entry : arr(object.options, "pickupStatuses")) {
                         var status = entry.getAsJsonObject();
@@ -310,11 +319,29 @@ public final class ArenaObjects implements AutoCloseable {
                                 integer(status, "duration", 20), integer(status, "stacks", 1), "", 1, false, now);
                     }
                 }
+                slimeContact(object, crusher == null ? object.caster : crusher, crusher != null, now);
                 remove(object);
             }
         }
     }
-    private static boolean padBounce(ObjectState object, LivingEntity target) {
+
+    private static void slimeContact(ObjectState object, LivingEntity target, boolean enemy, long now) {
+        if (!object.casterHero.equals("slime")) return;
+        double slow = Math.clamp(num(object.options, "enemySlow", 0), 0, 1);
+        if (enemy && slow > 0) {
+            int duration = Math.clamp(integer(object.options, "enemySlowTicks", 20), 1, 1200);
+            ArenaStatuses.apply(object.caster, target, "slow", slow, duration, 1, "", 1, false, now);
+        }
+        ArenaServer.cue(object.caster, object.skill, Wire.CUE_IMPACT, ArenaServer.nextCueSerial(), object.position,
+                Vec3.ZERO, EngineClock.legacyTicksToEngine(10), enemy ? SlimeCue.ENEMY_CONTACT : SlimeCue.FRIENDLY_CONTACT);
+    }
+
+    static double padDistance(JsonObject options, boolean enemy) {
+        double distance = Math.clamp(num(options, "bounceDistance", 4.2), 0, 32);
+        return enemy ? distance * Math.clamp(num(options, "enemyBounceMultiplier", 1), 0, 1) : distance;
+    }
+
+    private static boolean padBounce(ObjectState object, LivingEntity target, boolean enemy) {
         if (target.isPassenger() || !ArenaStatuses.canDisplace(target)) return false;
         if (!str(object.options, "direction", "").equals("movement")) {
             // Older catalogs retain their vertical pad behavior.
@@ -327,7 +354,7 @@ public final class ArenaObjects implements AutoCloseable {
         // getKnownMovement is the native player movement sample, unlike their often-zero deltaMovement.
         // Capture it before the pad changes velocity or starts an authoritative movement plan.
         Vec3 direction = V9RoleBRuntime.movementDirection(target.getKnownMovement(), Vec3.directionFromRotation(0, target.getYRot()));
-        double distance = Math.clamp(num(object.options, "bounceDistance", 4.2), 0, 32);
+        double distance = padDistance(object.options, enemy);
         int ticks = Math.clamp(integer(object.options, "bounceTicks", 12), 1, 40);
         float arc = (float)Math.clamp(num(object.options, "bounceArc", .85), 0, 16);
         if (target instanceof ServerPlayer player)

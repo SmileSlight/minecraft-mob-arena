@@ -42,9 +42,14 @@ public final class CombatVisibility {
 
     /** Read-only map projection. Never grant aiming, damage or interaction against unloaded chunks. */
     public static boolean overviewVisible(Minecraft client, Vec3 point) {
+        return overviewVisible(client, point, -1);
+    }
+
+    /** Only the matching point in the server's live unit snapshot may bypass the terrain veil. */
+    public static boolean overviewVisible(Minecraft client, Vec3 point, int actorId) {
         return client.level != null && client.player != null
                 && client.level.getWorldBorder().isWithinBounds(BlockPos.containing(point))
-                && provider.regionVisible(client, point)
+                && (provider.regionVisible(client, point) || actorId >= 0 && MatchFog.revealedPoint(actorId, point))
                 && PillagerClient.visible(client, point, null);
     }
 }

@@ -1,6 +1,6 @@
 {
   "name": "僵尸猪灵",
-  "description": "擅长追击落单仇敌的血债战士。用怒吼标记近敌，等对方拉开身位后甩出金链。复仇血阵随身移动，击杀自己标记的英雄可加快下一轮追击。",
+  "description": "紧追仇敌的近战战士。金链可先手减速远敌，也能把已标记的仇敌拽回身前。贴身开启血阵，击杀自己标记的英雄可回复能量并缩短下一轮技能的等待时间。",
   "icon": "GOLDEN_SWORD",
   "hidden": false,
   "skins": [
@@ -8,14 +8,14 @@
   ],
   "stats": {
     "health": 980,
-    "attack_damage": 65,
+    "attack_damage": 66,
     "ability_power": 0,
     "armor": 34,
     "magic_resist": 31,
-    "attack_speed": 0.625,
+    "attack_speed": 0.68,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.75,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,20 +25,22 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.0,
-    "move_speed": 0.101471
+    "move_speed": 0.103
   },
   "growth": {
-    "health": 42,
-    "attack_damage": 3.9,
+    "health": 44,
+    "attack_damage": 4.0,
     "ability_power": 0,
-    "armor": 1.55,
-    "magic_resist": 1.25
+    "armor": 1.6,
+    "magic_resist": 1.25,
+    "health_regen": 0.05,
+    "attack_speed": 0.017
   },
   "resource": {
     "type": "energy",
-    "max": 90,
-    "regen": 6,
-    "initial": 90
+    "max": 100,
+    "regen": 7,
+    "initial": 100
   },
   "progression": {
     "maxLevel": 18,
@@ -73,11 +75,11 @@
       "levelStep": 5,
       "interval": 20,
       "name": "血债金契",
-      "summary": "受击时标记攻击者，追击仇敌时提高移速和攻速。击杀自己标记的敌方英雄可返还部分冷却。",
-      "description": "受击后为攻击者施加5秒金剑寻仇，冷却4秒。朝12格内自己标记的目标追击时，移速提高16/18/20/22%，攻速提高12/16/20/24%。亲手击杀仍有自己印记的敌方英雄，返还基础技能35%和大招15%的剩余冷却。",
+      "summary": "受击或技能命中时标记敌人。追击仇敌提高移速与攻速，击杀标记英雄可回复能量并返还冷却。",
+      "description": "受击给攻击者施加5秒金剑寻仇，每2.5秒至多一次。主动技能命中也会标记目标。朝12格内自己标记的仇敌移动时，移速提高18/20/22/24%，攻速提高16/20/24/28%。击杀自己标记的敌方英雄回复30能量，返还基础技能40%和大招20%的剩余冷却。",
       "trigger": "hurt",
       "input": "aimed",
-      "cooldown": 4,
+      "cooldown": 2.5,
       "cost": 0,
       "effects": [
         {
@@ -145,8 +147,8 @@
         }
       },
       "name": "讨债重斩",
-      "summary": "挥舞金剑横扫前方扇形，命中自己标记的仇敌时追加高额伤害并削减护甲。",
-      "description": "横扫前方3.6格、80°的扇形区域，造成54/70/86/102/118（+46%攻击力）点物理伤害。对自己标记的目标，先追加32/43/54/65/76点物理伤害并削减10点护甲，持续2秒。",
+      "summary": "横扫前方并标记敌人。对已有自身印记的仇敌先追加伤害并削减护甲。",
+      "description": "横扫3.8格85°扇形，造成52/70/88/106/124（+55%攻击力）点物理伤害并施加4秒金剑寻仇。若目标已被自己标记，先追加28/40/52/64/76（+15%攻击力）物理伤害并破甲12点（2.5秒）。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 6.5,
@@ -156,9 +158,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 32,
-          "perRank": 11,
-          "adRatio": 0,
+          "amount": 28,
+          "perRank": 12,
+          "adRatio": 0.15,
           "apRatio": 0,
           "condition": {
             "type": "owned_buff",
@@ -171,8 +173,8 @@
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 10,
-          "duration": 40,
+          "amount": 12,
+          "duration": 50,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
@@ -184,10 +186,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 54,
-          "perRank": 16,
-          "adRatio": 0.46,
+          "amount": 52,
+          "perRank": 18,
+          "adRatio": 0.55,
           "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "zombified_piglin_grudge",
+          "amount": 0,
+          "duration": 80,
+          "requireHit": true
         }
       ],
       "area": {
@@ -200,9 +210,10 @@
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "length": 3.6,
-        "angle": 80
-      }
+        "length": 3.8,
+        "angle": 85
+      },
+      "cooldownPerRank": -0.5
     },
     "rally": {
       "slot": 2,
@@ -236,41 +247,50 @@
         }
       },
       "name": "赤目怒嚎",
-      "summary": "发出怒吼嘲讽周围敌人、集体烙下血仇印记，并短暂降低自身受到的伤害。",
-      "description": "嘲讽周围3.6格内的敌人0.65秒，并施加3秒金剑寻仇。自身受到的伤害降低12/14/16/18/20%，持续1.75秒。",
+      "summary": "怒吼震伤、嘲讽并标记周围敌人，短暂降低自身所受伤害。",
+      "description": "震伤周围4格内敌人，造成34/46/58/70/82（+25%攻击力）点物理伤害，嘲讽0.75秒并施加4秒金剑寻仇。自身所受伤害降低15/18/21/24/27%，持续2.25秒。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 13,
       "cooldownPerRank": -0.5,
-      "cost": 18,
+      "cost": 15,
       "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 34,
+          "perRank": 12,
+          "adRatio": 0.25,
+          "apRatio": 0
+        },
         {
           "type": "buff",
           "target": "enemy",
           "key": "taunt",
           "amount": 0,
-          "duration": 13
+          "duration": 15
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "zombified_piglin_grudge",
           "amount": 0,
-          "duration": 60
+          "duration": 80
         },
         {
           "type": "buff",
           "target": "self",
           "key": "zombified_piglin_red_eye_guard_v8",
-          "amount": 0.12,
-          "perRank": 0.02,
-          "duration": 35
+          "amount": 0.15,
+          "perRank": 0.03,
+          "duration": 45
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.6,
+        "radius": 4.0,
         "outline": "#DB9179",
         "delay": 0,
         "duration": 1,
@@ -310,38 +330,93 @@
         }
       },
       "name": "索命金链",
-      "summary": "甩出金链将远处的血仇目标强行拽至身前，并施加禁止位移的残废。",
-      "description": "锁定8格内带有自身金剑寻仇的目标，甩出金链将其拉至身前1.5格处，并使其减速22/25/28/31/34%，期间无法起跳或施放位移技能，持续0.8秒。",
+      "summary": "金链命中后标记敌人。初次命中减速，若目标已有自身印记则追加伤害，拉至身前并封锁位移。",
+      "description": "锁定8.5格内敌人，造成38/50/62/74/86（+30%攻击力）点物理伤害，施加5秒金剑寻仇。没有自身印记的目标减速25%，持续1.25秒。已有印记则改为追加16/22/28/34/40（+15%攻击力）点物理伤害，拉至身前1.5格，减速25/28/31/34/37%并禁止跳跃和位移1秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 12,
-      "cooldownPerRank": -0.5,
-      "cost": 20,
+      "cooldownPerRank": -0.75,
+      "cost": 16,
       "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 38,
+          "perRank": 12,
+          "adRatio": 0.3,
+          "apRatio": 0
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 16,
+          "perRank": 6,
+          "adRatio": 0.15,
+          "apRatio": 0,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "value": 1,
+            "key": "zombified_piglin_grudge"
+          }
+        },
         {
           "type": "pull",
           "target": "enemy",
           "amount": 1,
           "duration": 12,
           "pullToCaster": true,
-          "toCasterFront": 1.5
+          "toCasterFront": 1.5,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "value": 1,
+            "key": "zombified_piglin_grudge"
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grounded",
-          "amount": 0.22,
-          "duration": 16,
-          "perRank": 0.03
+          "amount": 0.25,
+          "perRank": 0.03,
+          "duration": 20,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "value": 1,
+            "key": "zombified_piglin_grudge"
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.25,
+          "duration": 25,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "owned_buff",
+                "subject": "target",
+                "value": 1,
+                "key": "zombified_piglin_grudge"
+              }
+            ]
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "zombified_piglin_grudge",
+          "amount": 0,
+          "duration": 100
         }
       ],
-      "condition": {
-        "type": "owned_buff",
-        "subject": "target",
-        "value": 1,
-        "key": "zombified_piglin_grudge"
-      },
-      "targetRange": 8
+      "targetRange": 8.5
     },
     "warrant": {
       "slot": 4,
@@ -376,20 +451,20 @@
       },
       "name": "血债屠营阵",
       "summary": "展开复仇血阵连续环斩并刷新血仇印记，持续期间获得高额生命偷取与攻速。",
-      "description": "展开半径4格的随身血阵，持续3秒。每秒环斩一次，造成31/48/65（+16%攻击力）点物理伤害，对已被自己标记的敌人额外造成18/27/36点魔法伤害。每次环斩后给命中的目标施加5秒金剑寻仇。血阵存续时获得15%普攻吸血和15/20/25%攻速加成。",
+      "description": "展开半径4格的随身血阵4秒，立即环斩，此后每秒环斩，共4次。每次造成30/46/62（+20%攻击力）点物理伤害并施加5秒金剑寻仇，对已有自身印记的仇敌额外造成16/25/34（+8%攻击力）点魔法伤害。期间获得18%普攻吸血与20/28/36%攻速。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 60,
       "cooldownPerRank": -6,
-      "cost": 30,
+      "cost": 22,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 18,
+          "amount": 16,
           "perRank": 9,
-          "adRatio": 0,
+          "adRatio": 0.08,
           "apRatio": 0,
           "condition": {
             "type": "owned_buff",
@@ -402,9 +477,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 31,
-          "perRank": 17,
-          "adRatio": 0.16,
+          "amount": 30,
+          "perRank": 16,
+          "adRatio": 0.2,
           "apRatio": 0
         },
         {
@@ -418,18 +493,18 @@
           "type": "buff",
           "target": "self",
           "key": "zombified_piglin_revenge_lifesteal_v8",
-          "amount": 0.15,
-          "duration": 60,
+          "amount": 0.18,
+          "duration": 80,
           "oncePerCast": true
         },
         {
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.15,
-          "duration": 60,
+          "amount": 0.2,
+          "duration": 80,
           "oncePerCast": true,
-          "perRank": 0.05
+          "perRank": 0.08
         }
       ],
       "area": {
@@ -437,7 +512,7 @@
         "anchor": "follow",
         "radius": 4,
         "delay": 0,
-        "duration": 60,
+        "duration": 80,
         "every": 20,
         "hit": "repeat",
         "outline": "#DB9179"
@@ -450,8 +525,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "血债金契 · 刃仇",
-      "summary": "击杀自己标记的敌方英雄时，加快基础技能和大招冷却。",
-      "description": "亲手击杀仍带有自身金剑寻仇的敌方英雄，返还基础技能35%和大招15%的剩余冷却。小兵、野怪和召唤物不触发。",
+      "summary": "击杀自己标记的敌方英雄时回复能量并返还部分冷却。",
+      "description": "亲手击杀仍带有自身金剑寻仇的敌方英雄，回复30能量，返还基础技能40%和大招20%的剩余冷却。小兵、野怪和召唤物不触发。",
       "trigger": "kill",
       "input": "aimed",
       "cooldown": 0,
@@ -461,25 +536,30 @@
           "type": "cooldown",
           "target": "self",
           "key": "sword",
-          "percent": 0.35
+          "percent": 0.4
         },
         {
           "type": "cooldown",
           "target": "self",
           "key": "rally",
-          "percent": 0.35
+          "percent": 0.4
         },
         {
           "type": "cooldown",
           "target": "self",
           "key": "drag",
-          "percent": 0.35
+          "percent": 0.4
         },
         {
           "type": "cooldown",
           "target": "self",
           "key": "warrant",
-          "percent": 0.15
+          "percent": 0.2
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 30
         }
       ],
       "hostileTrigger": true,
@@ -531,7 +611,7 @@
       "interval": 2,
       "name": "血债金契 · 追猎",
       "summary": "朝自身标记的仇敌追击时大幅提高移速与攻速。",
-      "description": "朝12格内带有自身金剑寻仇的目标移动时，移速提高16/18/20/22%，攻速提高12/16/20/24%。移动方向与目标夹角超过60°或停止追击即失效。",
+      "description": "朝12格内带有自身金剑寻仇的可见目标移动时，移速提高18/20/22/24%，攻速提高16/20/24/28%。移动方向与目标夹角超过60°或停止追击后失效。",
       "trigger": "pulse",
       "input": "aimed",
       "cooldown": 0,
@@ -541,7 +621,7 @@
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.16,
+          "amount": 0.18,
           "duration": 3,
           "perRank": 0.02
         },
@@ -549,7 +629,7 @@
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.12,
+          "amount": 0.16,
           "duration": 3,
           "perRank": 0.04
         }

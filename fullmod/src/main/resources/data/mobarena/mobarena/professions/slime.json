@@ -1,21 +1,21 @@
 {
   "name": "史莱姆",
-  "description": "跳入敌阵击飞敌人，借斥力弹掌拆散阵型。落地凝胶可以被敌人踩碎，弹床也可被双方利用。连环命中同一目标的分裂胶团会造成额外重压。",
+  "description": "跳入敌阵击飞敌人，用弹掌拆散阵型。拾回凝胶恢复生命，用弹床掩护队友撤离。踩碎凝胶或踏上弹床的敌人都会减速。",
   "icon": "SLIME_BALL",
   "hidden": false,
   "skins": [
     "slime"
   ],
   "stats": {
-    "health": 1010,
+    "health": 1020,
     "attack_damage": 54,
     "ability_power": 34,
-    "armor": 32,
+    "armor": 33,
     "magic_resist": 33,
-    "attack_speed": 0.6,
+    "attack_speed": 0.62,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.5,
+    "health_regen": 1.8,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,15 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.5,
-    "move_speed": 0.098529
+    "attack_range": 2.8,
+    "move_speed": 0.099
   },
   "growth": {
     "health": 54,
-    "attack_damage": 2.8,
+    "attack_damage": 2.6,
     "ability_power": 3.8,
     "armor": 1.95,
-    "magic_resist": 1.5
+    "magic_resist": 1.5,
+    "health_regen": 0.05,
+    "attack_speed": 0.009
   },
   "resource": {
     "type": "none",
@@ -71,11 +73,11 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "活性遗胶",
-      "summary": "受击或跃击落地时掉落凝胶，自己拾回可回复生命并加速，敌人可提前踩碎。",
-      "description": "受击时掉落一团凝胶，自己拾回可回复26/34/42/50（+1.5%自身最大生命值）点生命并加速15%，持续1.5秒。敌人可踩碎凝胶。「泰山压顶」落地时独立掉落一团，其回复量随该技能升级。",
+      "summary": "受击掉落凝胶，自己拾回可回复生命并加速。敌人能踩碎凝胶，但会减速。",
+      "description": "受击时掉落一团凝胶，冷却7秒。自己拾回可回复30/40/50/60（+2.5%最大生命）点生命并加速18%，持续1.5秒。敌人踩碎凝胶会减速20%，持续1秒。「泰山压顶」独立掉落一团凝胶。",
       "trigger": "hurt",
       "slot": 0,
-      "cooldown": 8,
+      "cooldown": 7,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -83,22 +85,24 @@
           "type": "object",
           "target": "self",
           "key": "blob",
-          "amount": 26,
-          "perRank": 8,
+          "amount": 30,
+          "perRank": 10,
           "apRatio": 0,
           "object": {
             "pickupStatuses": [
               {
                 "key": "haste",
-                "strength": 0.15,
+                "strength": 0.18,
                 "duration": 30
               }
             ],
+            "enemySlow": 0.2,
+            "enemySlowTicks": 20,
             "scatter": 1.5
           },
           "oncePerCast": true,
           "scaling": {
-            "ownerMaxHealth": 0.015
+            "ownerMaxHealth": 0.025
           }
         }
       ],
@@ -161,7 +165,7 @@
       "input": "instant_buff",
       "name": "斥力弹掌",
       "summary": "短暂加速，接下来的普攻将敌人推开。",
-      "description": "施放时获得10/12/14/16/18%移速，持续1.5秒。接下来3秒内，每次普通攻击命中时将敌人推离自身，控制免疫可阻止击退。",
+      "description": "获得14/16/18/20/22%移速1.75秒，接下来3.5秒内普攻将敌人推离自身。",
       "cooldown": 10,
       "cost": 0,
       "interval": 20,
@@ -171,15 +175,15 @@
           "target": "self",
           "key": "slime_bank_shot_knockback_v9",
           "amount": 0.4,
-          "duration": 60
+          "duration": 70
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.1,
+          "amount": 0.14,
           "perRank": 0.02,
-          "duration": 30
+          "duration": 35
         }
       ],
       "v9": {
@@ -220,8 +224,8 @@
         }
       },
       "name": "泰山压顶",
-      "summary": "跃向目标地点击飞敌人，落地时留下可以争抢的凝胶。",
-      "description": "跃向8格内的落点，对周围2.4格内的敌人造成62/82/102/122/142（+36%法术强度）点魔法伤害并击飞0.6秒。落地产生一团凝胶，自己拾回可回复22/29/36/43/50（+1.5%自身最大生命值）点生命并加速15%，持续1.5秒。",
+      "summary": "跃向目标地点，击飞附近敌人并留下一团凝胶。敌人踩碎凝胶会减速。",
+      "description": "跃向8格内的落点，造成55/72/89/106/123（+38%法强）魔法伤害并击飞敌人0.65秒。落地后留下一团凝胶，自己拾回可回复28/36/44/52/60（+2.5%最大生命）点生命并加速18%，持续1.5秒。敌人踩碎凝胶会减速20%，持续1秒。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 12,
@@ -232,39 +236,41 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 62,
-          "perRank": 20,
+          "amount": 55,
+          "perRank": 17,
           "adRatio": 0,
-          "apRatio": 0.36
+          "apRatio": 0.38
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
           "amount": 0.5,
-          "duration": 12,
+          "duration": 13,
           "requireHit": true
         },
         {
           "type": "object",
           "target": "self",
           "key": "blob",
-          "amount": 22,
-          "perRank": 7,
+          "amount": 28,
+          "perRank": 8,
           "apRatio": 0,
           "object": {
             "pickupStatuses": [
               {
                 "key": "haste",
-                "strength": 0.15,
+                "strength": 0.18,
                 "duration": 30
               }
             ],
+            "enemySlow": 0.2,
+            "enemySlowTicks": 20,
             "scatter": 0
           },
           "oncePerCast": true,
           "scaling": {
-            "ownerMaxHealth": 0.015
+            "ownerMaxHealth": 0.025
           }
         }
       ],
@@ -319,8 +325,8 @@
         }
       },
       "name": "奇趣弹床",
-      "summary": "铺设双方都能使用的弹床，铺设瞬间为落点附近的一名队友撑盾。",
-      "description": "在8格内铺设持续5秒的弹床，铺设瞬间为落点2格内生命比例最低的一名队友提供40/55/70/85/100（+2%自身最大生命值）点白盾，持续1.75秒。踏上弹床的单位沿移动方向弹出，静止时沿朝向弹出，每人每1.5秒至多触发一次。潜行可以避免触发。",
+      "summary": "放置弹床，为附近生命比例最低的队友撑盾。敌人踏上弹床只会弹出一半距离并减速。",
+      "description": "在8格内铺设持续5秒的弹床，为落点2.5格内生命比例最低的一名队友提供50/68/86/104/122（+3%最大生命）点护盾，持续2秒。踏上弹床沿移动方向弹出4.2格，敌人只弹出2.1格并减速25%，持续1秒。潜行可避开弹床，每人每1.5秒可触发同一张弹床一次。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 15,
@@ -336,6 +342,9 @@
             "duration": 100,
             "direction": "movement",
             "bounceDistance": 4.2,
+            "enemyBounceMultiplier": 0.5,
+            "enemySlow": 0.25,
+            "enemySlowTicks": 20,
             "bounceTicks": 12,
             "bounceArc": 0.85
           }
@@ -343,16 +352,16 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 40,
-          "perRank": 15,
+          "amount": 50,
+          "perRank": 18,
           "scaling": {
-            "ownerMaxHealth": 0.02
+            "ownerMaxHealth": 0.03
           },
-          "duration": 35,
+          "duration": 40,
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace",
-          "allyRadius": 2,
+          "allyRadius": 2.5,
           "allyCount": 1,
           "useCenter": true,
           "oncePerCast": true
@@ -404,8 +413,8 @@
       "slot": 4,
       "input": "aimed",
       "name": "五裂大坠击",
-      "summary": "跃向地面，随后分裂出五团凝胶砸向周围。被多个落圈击中的目标额外受伤并减速。",
-      "description": "跃向8格内半径3.2格的落点，造成65/105/145（+30%法术强度）点魔法伤害。随后分裂出5团凝胶，依次砸向周围半径1.7格的落点，每团造成主砸40%的伤害。同一敌人被两个不同落圈命中时，额外受到20/35/50（+12%法术强度）点魔法伤害与持续1.25秒的35%减速，每次施法只触发一次。",
+      "summary": "跃起砸地并减速周围敌人，再分裂出五团凝胶。重复命中同一目标会追加伤害并加重减速。",
+      "description": "跃向8格内的落点，造成60/95/130（+35%法强）魔法伤害并减速25%，持续1.25秒。随后分裂出5团凝胶，每团造成主砸40%的伤害。主砸和胶团合计第二次命中同一目标时，额外造成24/40/56（+18%法强）魔法伤害并减速35%，持续1.5秒。",
       "cooldown": 65,
       "cost": 0,
       "interval": 20,
@@ -425,10 +434,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 65,
-          "perRank": 40,
-          "apRatio": 0.3,
+          "amount": 60,
+          "perRank": 35,
+          "apRatio": 0.35,
           "adRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.25,
+          "duration": 25,
+          "requireHit": true
         }
       ],
       "v9": {
@@ -445,9 +462,9 @@
             "type": "damage",
             "target": "enemy",
             "key": "magic",
-            "amount": 20,
-            "perRank": 15,
-            "apRatio": 0.12,
+            "amount": 24,
+            "perRank": 16,
+            "apRatio": 0.18,
             "adRatio": 0
           },
           "repeatDebuff": {
@@ -455,7 +472,7 @@
             "target": "enemy",
             "key": "slow",
             "amount": 0.35,
-            "duration": 25
+            "duration": 30
           }
         }
       },
@@ -484,9 +501,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 26,
-          "perRank": 16,
-          "apRatio": 0.12,
+          "amount": 24,
+          "perRank": 14,
+          "apRatio": 0.14,
           "adRatio": 0
         }
       ],
@@ -567,7 +584,8 @@
       },
       "castWindup": 3,
       "castRecovery": 2
-    }
+    },
+    "range": 2.8
   },
   "id": "slime",
   "passiveId": "molt",

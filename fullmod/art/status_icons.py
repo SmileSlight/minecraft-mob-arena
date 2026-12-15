@@ -108,9 +108,16 @@ V8_DESIGNS = {
     "guardian_focus_v8":"eye/spark", "ravager_momentum_v8":"voice/double",
     "ravager_projectile_guard_v8":"shield_bow/double", "silverfish_resource_drain_v8":"drop/cut",
     "skeleton_horse_rider_front_guard_v8":"shield_step/up", "skeleton_horse_rider_slow_immunity_v8":"foot/spark",
+    "skeleton_horse_rider_fracture":"broken_shield/spark",
     "zombified_piglin_red_eye_guard_v8":"eye/plus", "zombified_piglin_revenge_lifesteal_v8":"tooth/up",
 }
 DESIGNS.update(V8_DESIGNS)
+DESIGNS.update({
+    "creeper_slow_immune_v10": "shield_step/spark",
+    "cave_spider_stride_v9": "stride/cut",
+    "cave_spider_web_stride_v9": "loom/double",
+    "slime_bank_shot_knockback_v9": "drop/up",
+})
 
 
 def mix(a, b, factor):

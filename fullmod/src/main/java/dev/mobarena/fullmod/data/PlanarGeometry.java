@@ -70,8 +70,7 @@ public final class PlanarGeometry {
             }
             case "line" -> nearRectangle(along, side, 0, length, radius, hitRadius);
             case "box" -> nearRectangle(along, side, 0, length, num(area, "width", radius * 2) / 2, hitRadius);
-            // The selected enemy is the ellipse's center. This planted AoE tests feet centers,
-            // exactly like planted circles; costume size and hit-circle size cannot enlarge it.
+            // The center is already resolved at cast time. Test feet without enlarging the ellipse.
             case "ellipse" -> {
                 double a = length * .5, b = num(area, "width", radius * 2) * .5;
                 yield a > 0 && b > 0 && along * along / (a * a) + side * side / (b * b) <= 1 + EPSILON;

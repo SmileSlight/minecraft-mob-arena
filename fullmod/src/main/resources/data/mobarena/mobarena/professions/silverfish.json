@@ -1,21 +1,21 @@
 {
   "name": "蠹虫",
-  "description": "借岩壁隐蔽接近，蓄力啃咬或撕裂地面扰乱敌方施法。虫群会优先撕咬正在流失资源的敌人，掀砖地陷也能对无资源目标起效。",
+  "description": "借岩壁隐蔽接近，消耗敌方资源并压低其输出。用虫群保护受伤队友，以掀砖地陷和地脉崩裂封锁退路。",
   "icon": "FLINT",
   "hidden": false,
   "skins": [
     "silverfish"
   ],
   "stats": {
-    "health": 770,
-    "attack_damage": 56,
-    "ability_power": 37,
-    "armor": 27,
-    "magic_resist": 31,
-    "attack_speed": 0.85,
+    "health": 840,
+    "attack_damage": 54,
+    "ability_power": 42,
+    "armor": 30,
+    "magic_resist": 32,
+    "attack_speed": 0.8,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.65,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,21 +24,23 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.1,
-    "move_speed": 0.101471
+    "attack_range": 2.8,
+    "move_speed": 0.104
   },
   "growth": {
-    "health": 42,
-    "attack_damage": 3.2,
-    "ability_power": 3.4,
-    "armor": 1.55,
-    "magic_resist": 1.4
+    "health": 46,
+    "attack_damage": 2.8,
+    "ability_power": 4.5,
+    "armor": 1.7,
+    "magic_resist": 1.45,
+    "health_regen": 0.04,
+    "attack_speed": 0.012
   },
   "resource": {
     "type": "energy",
-    "max": 90,
-    "regen": 6,
-    "initial": 90
+    "max": 100,
+    "regen": 7,
+    "initial": 100
   },
   "progression": {
     "maxLevel": 18,
@@ -72,25 +74,25 @@
       "levelStep": 5,
       "name": "岩纹潜匿",
       "summary": "贴墙或踏在石面上潜行，恢复能量，短暂加速并隐蔽。",
-      "description": "在实心墙1格内或石质地表按下潜行，恢复6/8/10/12点能量，获得15/17/19/21%移速，持续1.5秒。进入伪装2秒，敌人靠近时会暴露。",
+      "description": "贴墙或在石面上潜行时，恢复8/10/12/14点能量，获得18/20/22/24%移速，持续1.8秒，并伪装2.5秒。每6秒可触发一次。对无资源的英雄，每抽取1点资源改为造成1点魔法伤害。",
       "trigger": "sneak",
       "slot": 0,
-      "cooldown": 8,
+      "cooldown": 6,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "resource",
           "target": "self",
-          "amount": 6,
+          "amount": 8,
           "perRank": 2
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.15,
-          "duration": 30,
+          "amount": 0.18,
+          "duration": 36,
           "perRank": 0.02
         },
         {
@@ -98,7 +100,7 @@
           "target": "self",
           "key": "camouflage",
           "amount": 0,
-          "duration": 40
+          "duration": 50
         }
       ],
       "condition": {
@@ -170,29 +172,29 @@
         }
       },
       "name": "蚀灵碎颚",
-      "summary": "蓄力扩大啃咬范围并提高伤害，命中后抽取资源。贴墙或站在石面时追加魔法伤害。",
-      "description": "啃咬周围2.4格内的敌人，造成40/52/64/76/88（+32%攻击力）点物理伤害。贴墙或站在石面上时追加22/29/36/43/50（+15%法术强度）点魔法伤害。蓄力1.75秒可让伤害与半径增至1.5倍。命中后2.5秒内，目标每秒流失3/4/5/6/7点职业资源。",
+      "summary": "蓄力啃咬附近敌人，抽取资源并削弱输出，满蓄时沉默。贴墙或站在石面时追加伤害并治疗自己。",
+      "description": "啃咬周围2.4格，造成40/53/66/79/92（+34%法强）魔法伤害，施加12%虚弱并每秒抽取4/5/6/7/8点资源，持续3秒。贴墙或站在石面时追加20/26/32/38/44（+15%法强）魔法伤害，命中后恢复30/40/50/60/70（+15%法强）生命，每次施放只恢复一次。蓄力满1秒自动释放，伤害和半径提升35%，并沉默0.6秒。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 8,
-      "cost": 14,
+      "cooldown": 7.5,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "key": "physical",
+          "key": "magic",
           "amount": 40,
-          "perRank": 12,
-          "adRatio": 0.32,
-          "apRatio": 0
+          "perRank": 13,
+          "adRatio": 0,
+          "apRatio": 0.34
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 22,
-          "perRank": 7,
+          "amount": 20,
+          "perRank": 6,
           "adRatio": 0,
           "apRatio": 0.15,
           "condition": {
@@ -215,10 +217,55 @@
           "type": "buff",
           "target": "enemy",
           "key": "silverfish_resource_drain_v8",
-          "amount": 3,
-          "duration": 50,
+          "amount": 4,
+          "duration": 60,
           "requireHit": true,
           "perRank": 1
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "weaken",
+          "amount": 0.12,
+          "duration": 60,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "silence",
+          "amount": 0,
+          "duration": 12,
+          "condition": {
+            "type": "cast_time_at_least",
+            "subject": "self",
+            "value": 20
+          },
+          "requireHit": true
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 30,
+          "perRank": 10,
+          "apRatio": 0.15,
+          "condition": {
+            "type": "any",
+            "children": [
+              {
+                "type": "surface_tag",
+                "subject": "self",
+                "key": "mobarena:roster/burrow"
+              },
+              {
+                "type": "solid_wall_nearby",
+                "subject": "self",
+                "value": 1
+              }
+            ]
+          },
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "area": {
@@ -231,9 +278,10 @@
         "hit": "once"
       },
       "charge": {
-        "maxTicks": 35,
+        "maxTicks": 20,
+        "autoRelease": true,
         "minMultiplier": 1,
-        "maxMultiplier": 1.5,
+        "maxMultiplier": 1.35,
         "scaleRadius": true
       },
       "input": "instant_area",
@@ -269,12 +317,12 @@
         }
       },
       "name": "岩隙虫群",
-      "summary": "唤出两只侦查蠹虫。同类目标中优先追咬被自己施加资源流失的敌人。",
-      "description": "唤出2只拥有70点生命的侦查蠹虫，持续5秒。同类目标中优先追咬被自己施加资源流失的敌人。每只每秒至多撕咬一次，造成8/10/12/14/16（+2%法术强度）点物理伤害，并使目标流失2点职业资源。",
+      "summary": "唤出两只蠹虫追咬敌人，优先追击被你施加蚀灵枯竭的同类目标。为附近最虚弱的队友提供护盾。",
+      "description": "唤出两只拥有180点生命的侦查蠹虫，持续6秒。每只每秒撕咬一次，造成14/18/22/26/30（+8%法强）物理伤害并抽取2点资源。为5.5格内生命比例最低的一名队友提供45/60/75/90/105（+22%法强）通用护盾，持续2.25秒。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 13,
-      "cost": 18,
+      "cost": 15,
       "interval": 20,
       "effects": [
         {
@@ -282,20 +330,34 @@
           "target": "self",
           "key": "minecraft:silverfish",
           "count": 2,
-          "duration": 100,
+          "duration": 120,
           "oncePerCast": true,
           "summon": {
             "behavior": "attack",
-            "health": 70,
+            "health": 180,
             "range": 12,
             "intervalTicks": 20,
             "spawnAhead": 1.2,
             "hitResourceDrain": 2,
             "targetPriorityBuff": "silverfish_resource_drain_v8"
           },
-          "amount": 8,
-          "perRank": 2,
-          "apRatio": 0.02
+          "amount": 14,
+          "perRank": 4,
+          "apRatio": 0.08
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "allyCount": 1,
+          "allyOrder": "lowest_health",
+          "allyRadius": 5.5,
+          "amount": 45,
+          "perRank": 15,
+          "apRatio": 0.22,
+          "duration": 45,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace"
         }
       ],
       "input": "instant_buff",
@@ -316,7 +378,7 @@
         "castRecovery": 6,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 8,
+          "windupTicks": 7,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -332,44 +394,40 @@
       },
       "name": "掀砖地陷",
       "summary": "掀起岩砖，震伤敌人并短暂聚拢、击飞。",
-      "description": "选定8格内半径2.2格的地面，0.4秒后掀翻岩层，造成32/43/54/65/76（+20%法术强度）点魔法伤害，将敌人拉向中心并击飞0.5秒。",
+      "description": "9格内0.35秒后掀翻2.4格岩层，造成45/60/75/90/105（+35%法强）魔法伤、聚拢并击飞0.65秒。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 13,
-      "cost": 16,
+      "cooldown": 12,
+      "cost": 14,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 32,
-          "perRank": 11,
-          "apRatio": 0.2
-        },
-        {
-          "type": "pull",
-          "target": "enemy",
-          "amount": 0.4
+          "amount": 45,
+          "perRank": 15,
+          "apRatio": 0.35
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
+          "grabToCenter": true,
           "amount": 0.4,
-          "duration": 10,
+          "duration": 13,
           "requireHit": true
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.2,
-        "delay": 8,
-        "duration": 9,
+        "radius": 2.4,
+        "delay": 7,
+        "duration": 8,
         "every": 1,
         "hit": "once",
-        "range": 8
+        "range": 9
       },
       "input": "aimed",
       "cooldownPerRank": -0.75
@@ -404,48 +462,64 @@
         }
       },
       "name": "地脉崩裂",
-      "summary": "沿选定敌人的脚下震开长条断层，减速敌人并持续削减其资源。",
-      "description": "锁定8格内一名敌人，以其脚下为中心沿施法方向震开长12格、宽1.5格的椭圆断层。造成90/140/190（+42%法术强度）点魔法伤害并减速30%，持续1.5秒。随后3.5秒内每秒流失5/7/9点职业资源。资源流失可被净化，无资源的目标只受伤害和减速。",
+      "summary": "沿选定敌人脚下震开长条断层，禁锢并减速敌人，同时削弱输出、抽取资源。",
+      "description": "选定9格内的敌人，沿其脚下震开长12格、宽2.2格的断层，造成92/138/184（+45%法强）魔法伤害。命中后禁锢0.75秒，减速35%持续2秒，施加16%虚弱持续3.5秒，并在4秒内每秒抽取6/9/12点资源。无资源英雄改为受到等量魔法伤害。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 56,
-      "cost": 28,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 90,
-          "perRank": 50,
+          "amount": 92,
+          "perRank": 46,
           "adRatio": 0,
-          "apRatio": 0.42
+          "apRatio": 0.45
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
-          "duration": 30,
+          "amount": 0.35,
+          "duration": 40,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "silverfish_resource_drain_v8",
-          "amount": 5,
-          "duration": 70,
+          "amount": 6,
+          "duration": 80,
           "requireHit": true,
-          "perRank": 2
+          "perRank": 3
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "root",
+          "amount": 0,
+          "duration": 15,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "weaken",
+          "amount": 0.16,
+          "duration": 70,
+          "requireHit": true
         }
       ],
       "area": {
         "shape": "ellipse",
         "anchor": "lock",
-        "range": 8,
+        "range": 9,
         "length": 12,
-        "width": 1.5,
-        "radius": 0.75,
+        "width": 2.2,
+        "radius": 1.1,
         "height": 3,
         "delay": 0,
         "duration": 1,
@@ -499,7 +573,8 @@
       },
       "castWindup": 3,
       "castRecovery": 2
-    }
+    },
+    "range": 2.8
   },
   "id": "silverfish",
   "passiveId": "hide",

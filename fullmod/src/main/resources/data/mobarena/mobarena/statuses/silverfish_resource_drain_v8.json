@@ -1,9 +1,9 @@
 {
-  "name": "资源流失",
-  "description": "持续损失职业资源，可被净化解除；没有职业资源的目标不受影响。",
+  "name": "蚀灵枯竭",
+  "description": "每秒损失职业资源。无资源英雄改为受到等量魔法伤害。净化负面状态可解除。",
   "kind": "debuff",
   "mechanic": "resource_drain",
-  "duration": 50,
+  "duration": 60,
   "strength": 5,
   "maxStacks": 1,
   "stats": {},

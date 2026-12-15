@@ -4,11 +4,17 @@
   "layer": 4,
   "mask": "FULL_BODY",
   "loop": false,
-  "notifies": [],
+  "notifies": [
+    {
+      "timeMs": 82,
+      "type": "SOCKET_VFX",
+      "payload": "socket=ChestSocket"
+    }
+  ],
   "bones": {
     "jaw": [
       {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
-      {"timeMs": 210, "rot": [33, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 72, "rot": [43, 0, 0], "easing": "SNAP_OUT"},
       {"timeMs": 960, "rot": [7, 0, 0], "easing": "EASE_IN_OUT"},
       {"timeMs": 1480, "rot": [33, 0, 0], "easing": "EASE_IN_OUT"},
       {"timeMs": 2240, "rot": [9, 0, 0], "easing": "EASE_IN_OUT"},
@@ -24,7 +30,7 @@
     ],
     "jaw_left": [
       {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
-      {"timeMs": 265, "rot": [27, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 87, "rot": [43, 0, 0], "easing": "SNAP_OUT"},
       {"timeMs": 1015, "rot": [7, 0, 0], "easing": "EASE_IN_OUT"},
       {"timeMs": 1535, "rot": [27, 0, 0], "easing": "EASE_IN_OUT"},
       {"timeMs": 2295, "rot": [9, 0, 0], "easing": "EASE_IN_OUT"},
@@ -40,7 +46,7 @@
     ],
     "jaw_right": [
       {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
-      {"timeMs": 308, "rot": [31, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 87, "rot": [43, 0, 0], "easing": "SNAP_OUT"},
       {"timeMs": 1058, "rot": [7, 0, 0], "easing": "EASE_IN_OUT"},
       {"timeMs": 1578, "rot": [31, 0, 0], "easing": "EASE_IN_OUT"},
       {"timeMs": 2338, "rot": [9, 0, 0], "easing": "EASE_IN_OUT"},
@@ -56,6 +62,7 @@
     ],
     "star_core": [
       {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 82, "rot": [0, 9, 0], "easing": "SNAP_OUT", "scale": [1.4, 1.4, 1.4]},
       {"timeMs": 235, "rot": [0, 0, 0], "easing": "EASE_IN_OUT", "scale": [1.16, 1.16, 1.16]},
       {"timeMs": 4930, "rot": [0, 9, 0], "easing": "EASE_IN_OUT", "scale": [1.09, 1.09, 1.09]},
       {"timeMs": 5840, "rot": [0, 0, 0], "easing": "EASE_IN_OUT", "scale": [0.84, 0.84, 0.84]},
@@ -91,6 +98,36 @@
       {"timeMs": 260, "rot": [0, 8, 16], "easing": "EASE_IN_OUT"},
       {"timeMs": 5440, "rot": [0, 0, 9], "easing": "EASE_IN_OUT"},
       {"timeMs": 6000, "rot": [0, -11, 21], "easing": "EASE_IN_OUT"},
+      {"timeMs": 6700, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "head": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 90, "rot": [-17, 0, 0], "easing": "SNAP_OUT"},
+      {"timeMs": 465, "rot": [3, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 5480, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 5880, "rot": [14, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 6000, "rot": [-22, 0, 0], "easing": "SNAP_OUT"},
+      {"timeMs": 6320, "rot": [7, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 6700, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "head_left": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 90, "rot": [-17, 17, -6], "easing": "SNAP_OUT"},
+      {"timeMs": 465, "rot": [3, 5, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 5480, "rot": [0, 6, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 5880, "rot": [14, -9, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 6000, "rot": [-22, 21, -7], "easing": "SNAP_OUT"},
+      {"timeMs": 6320, "rot": [7, 2, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 6700, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
+    ],
+    "head_right": [
+      {"timeMs": 0, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 90, "rot": [-17, -17, 6], "easing": "SNAP_OUT"},
+      {"timeMs": 465, "rot": [3, -5, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 5480, "rot": [0, -6, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 5880, "rot": [14, 9, 0], "easing": "EASE_IN_OUT"},
+      {"timeMs": 6000, "rot": [-22, -21, 7], "easing": "SNAP_OUT"},
+      {"timeMs": 6320, "rot": [7, -2, 0], "easing": "EASE_IN_OUT"},
       {"timeMs": 6700, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
     ]
   }

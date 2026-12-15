@@ -6,7 +6,7 @@
   "loop": false,
   "notifies": [
     {
-      "timeMs": 412,
+      "timeMs": 400,
       "type": "DUST_PUFF",
       "payload": ""
     }
@@ -15,63 +15,86 @@
     "body": [
       {
         "timeMs": 0,
-        "rot": [
-          0,
-          0,
-          0
-        ],
         "easing": "EASE_IN_OUT"
       },
       {
-        "timeMs": 295,
+        "timeMs": 193,
+        "easing": "EASE_IN_OUT",
         "rot": [
-          -15,
+          -8,
+          3,
+          -2
+        ],
+        "pos": [
+          0,
+          -0.34,
+          0
+        ]
+      },
+      {
+        "timeMs": 327,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -17,
           0,
           0
         ],
         "pos": [
           0,
-          -2,
-          1
-        ],
-        "easing": "EASE_IN_OUT"
+          -1.86,
+          0
+        ]
       },
       {
         "timeMs": 400,
+        "easing": "SNAP_OUT",
         "rot": [
-          4,
+          6,
           0,
           0
         ],
         "pos": [
           0,
-          0.5,
-          -0.75
+          1.04,
+          0
         ],
-        "easing": "SNAP_OUT"
+        "scale": [
+          1.07,
+          0.93,
+          1.03
+        ]
       },
       {
-        "timeMs": 540,
+        "timeMs": 497,
+        "easing": "EASE_IN_OUT",
         "rot": [
-          2,
+          3,
           0,
           0
         ],
         "pos": [
           0,
-          0.25,
+          0.23,
+          0
+        ]
+      },
+      {
+        "timeMs": 708,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -4,
+          0,
           0
         ],
-        "easing": "EASE_OUT"
+        "pos": [
+          0,
+          -0.5,
+          0
+        ]
       },
       {
         "timeMs": 1050,
-        "rot": [
-          0,
-          0,
-          0
-        ],
-        "easing": "EASE_OUT"
+        "easing": "EASE_IN_OUT"
       }
     ],
     "head": [
@@ -223,48 +246,47 @@
     "front_right_leg": [
       {
         "timeMs": 0,
-        "rot": [
-          0,
-          0,
-          0
-        ],
         "easing": "EASE_IN_OUT"
       },
       {
-        "timeMs": 287,
+        "timeMs": 176,
+        "easing": "EASE_IN_OUT",
         "rot": [
-          -61,
-          -12,
-          15
-        ],
-        "easing": "EASE_IN_OUT"
+          -29,
+          0,
+          9
+        ]
       },
       {
-        "timeMs": 392,
+        "timeMs": 309,
+        "easing": "EASE_IN_OUT",
         "rot": [
-          -8,
+          -62,
+          -7,
+          25
+        ]
+      },
+      {
+        "timeMs": 400,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          13,
+          0,
+          17
+        ]
+      },
+      {
+        "timeMs": 567,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          6,
           0,
           6
-        ],
-        "easing": "SNAP_OUT"
-      },
-      {
-        "timeMs": 532,
-        "rot": [
-          -4,
-          0,
-          3
-        ],
-        "easing": "EASE_OUT"
+        ]
       },
       {
         "timeMs": 1050,
-        "rot": [
-          0,
-          0,
-          0
-        ],
-        "easing": "EASE_OUT"
+        "easing": "EASE_IN_OUT"
       }
     ],
     "front_right_elbow": [
@@ -411,48 +433,47 @@
     "front_left_leg": [
       {
         "timeMs": 0,
-        "rot": [
-          0,
-          0,
-          0
-        ],
         "easing": "EASE_IN_OUT"
       },
       {
-        "timeMs": 303,
+        "timeMs": 176,
+        "easing": "EASE_IN_OUT",
         "rot": [
-          -61,
-          12,
-          -15
-        ],
-        "easing": "EASE_IN_OUT"
+          -29,
+          0,
+          -9
+        ]
       },
       {
-        "timeMs": 408,
+        "timeMs": 309,
+        "easing": "EASE_IN_OUT",
         "rot": [
-          -8,
+          -62,
+          7,
+          -25
+        ]
+      },
+      {
+        "timeMs": 400,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          13,
+          0,
+          -17
+        ]
+      },
+      {
+        "timeMs": 567,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          6,
           0,
           -6
-        ],
-        "easing": "SNAP_OUT"
-      },
-      {
-        "timeMs": 548,
-        "rot": [
-          -4,
-          0,
-          -3
-        ],
-        "easing": "EASE_OUT"
+        ]
       },
       {
         "timeMs": 1050,
-        "rot": [
-          0,
-          0,
-          0
-        ],
-        "easing": "EASE_OUT"
+        "easing": "EASE_IN_OUT"
       }
     ],
     "front_left_elbow": [

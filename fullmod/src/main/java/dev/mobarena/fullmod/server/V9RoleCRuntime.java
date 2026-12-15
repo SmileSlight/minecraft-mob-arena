@@ -1,8 +1,14 @@
 package dev.mobarena.fullmod.server;
 
+import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.CaveSpiderBite;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 /** Per-skill-scope cave-spider stride. The caller supplies authoritative web contact. */
 public final class V9RoleCRuntime implements AutoCloseable {
@@ -29,20 +35,38 @@ public final class V9RoleCRuntime implements AutoCloseable {
                 && combat != null && combat.skills() == skills && combat.heroId.equals("cave_spider");
     }
 
-    /**
-     * onOwnWeb must come from this ArenaSkills instance's live sac/mine regions,
-     * including delay, terrain layer, real moving center and until time. It must
-     * not be inferred from decorative scene nodes or somebody else's web.
-     */
-    public void tick(long now, boolean onOwnWeb) {
+    static double biteDistance(ServerPlayer owner, Vec3 heading, double distance) {
+        Vec3 origin = owner.position();
+        double range = distance + 1.5;
+        var box = ArenaGeometry.searchBox(owner, origin, origin, range);
+        for (LivingEntity enemy : owner.level().getEntitiesOfClass(LivingEntity.class, box,
+                target -> ArenaGeometry.centerInRange(owner, target, range, false) && ServerAutoTarget.visible(owner, target))) {
+            distance = CaveSpiderBite.limit(origin, heading, distance, enemy.position(), ArenaRadii.hit(enemy));
+            if (distance == 0) break;
+        }
+        return distance;
+    }
+
+    static double poisonPower(JsonObject passive, int rank, double abilityPower) {
+        for (var entry : arr(passive, "effects")) {
+            JsonObject effect = entry.getAsJsonObject();
+            if (str(effect, "key", "").equals("poison"))
+                return num(effect, "amount", 0) + num(effect, "perRank", 0) * Math.max(0, rank - 1)
+                        + num(effect, "apRatio", 0) * abilityPower;
+        }
+        return 0;
+    }
+
+    /** Only a live, deployed friendly sac or advancing web on this floor counts. */
+    public void tick(long now, boolean onFriendlyWeb) {
         if (lastTick == now) return;
         lastTick = now;
         if (!valid()) return;
         int remaining = (int) ArenaStatuses.remainingTicks(owner, STRIDE);
-        if (onOwnWeb && remaining > 0) {
+        if (onFriendlyWeb && remaining > 0) {
             // Match the real W expiry so clients receive a continuous status; leaving the web ends it immediately.
             if (ArenaStatuses.remainingTicks(owner, WEB_STRIDE) != remaining)
-                ArenaStatuses.applyEngineTicks(owner, owner, WEB_STRIDE, .50, remaining, 1, "v9_web_stride", 1, false, now);
+                ArenaStatuses.applyEngineTicks(owner, owner, WEB_STRIDE, 0, remaining, 1, "v9_web_stride", 1, false, now);
         } else ArenaStatuses.remove(owner, WEB_STRIDE);
     }
 

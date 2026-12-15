@@ -101,12 +101,12 @@ public final class PillagerRuntime implements AutoCloseable {
     PillagerRuntime(ArenaCombat combat, long now) {
         this.combat = combat; this.owner = combat.owner; this.world = owner.level(); this.config = obj(combat.hero, "pillager");
         var m = obj(config, "magazine");
-        double scatterReach = num(m, "scatterRange", num(obj(combat.hero, "stats"), "attack_range", 7));
+        double scatterReach = num(m, "scatterRange", num(obj(combat.hero, "stats"), "attack_range", 7.5));
         magazine = new PillagerMagazine(new PillagerMagazine.Rules(integer(m, "capacity", 4),
                 EngineClock.legacyTicksToEngine(integer(m, "shotPeriodTicks", 15)),
-                EngineClock.legacyTicksToEngine(integer(m, "reloadTicks", 40)),
+                EngineClock.legacyTicksToEngine(integer(m, "reloadTicks", 44)),
                 EngineClock.legacyTicksToEngine(integer(m, "idleRefillTicks", 140)), scatterReach,
-                num(m, "finaleRange", Math.min(64, scatterReach + 1.5)), num(m, "slideBoost", .15), num(m, "slideBoostPerRank", .01)), now);
+                num(m, "finaleRange", Math.min(64, scatterReach + 1)), num(m, "slideBoost", .08), num(m, "slideBoostPerRank", .02)), now);
         ACTIVE.add(this);
     }
     private boolean valid() { return !closed && owner.isAlive() && !owner.isRemoved() && owner.level() == world && ArenaServer.combat(owner) == combat; }
@@ -168,7 +168,7 @@ public final class PillagerRuntime implements AutoCloseable {
                     volley.damage, ProjectileRules.of(finale, false), volley);
             missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
             ArenaStatuses.apply(owner, owner, str(finale, "hasteStatus", "pillager_finale_stride"),
-                    num(finale, "haste", .25) + bonusAttackSpeed() * num(obj(config, "attackSpeedConversion"), "finaleHastePerBonus", .2),
+                    num(finale, "haste", .20) + bonusAttackSpeed() * num(obj(config, "attackSpeedConversion"), "finaleHastePerBonus", .2),
                     integer(finale, "hasteTicks", 36), 1, "", 1, true, now);
         } else {
             var scatter = obj(config, "scatter"); int pellets = Math.clamp(integer(scatter, "pellets", 3), 1, 3);
@@ -205,7 +205,7 @@ public final class PillagerRuntime implements AutoCloseable {
             case "smokescreen" -> {
                 var area = obj(skill, "area");
                 int delay = EngineClock.legacyTicksToEngine(integer(area, "delay", 7));
-                int duration = EngineClock.legacyTicksToEngine(integer(area, "duration", 67));
+                int duration = EngineClock.legacyTicksToEngine(integer(area, "duration", 51));
                 var cloud = new Smoke(serial, rank, origin, direction, ArenaCombatLayers.floor(owner, origin),
                         num(area, "radius", 3), now, delay, duration);
                 smoke.add(cloud);
@@ -246,11 +246,11 @@ public final class PillagerRuntime implements AutoCloseable {
         Vec3 flat = direction.multiply(1, 0, 1).normalize(), base = salvoDirection.multiply(1, 0, 1).normalize();
         var skill = obj(obj(combat.hero, "skills"), "curtain_salvo"); var area = obj(skill, "area"); var rule = obj(skill, "salvo");
         if (flat.lengthSqr() < .0001 || base.dot(flat) < Math.cos(Math.toRadians(num(area, "angle", 55) / 2))) return false;
-        boolean last = salvoRounds == 1; salvoRounds--; nextSalvoShot = now + Math.max(1, EngineClock.legacyTicksToEngine(integer(rule, "shotPeriodTicks", 1)));
+        boolean last = salvoRounds == 1; salvoRounds--; nextSalvoShot = now + Math.max(1, EngineClock.legacyTicksToEngine(integer(rule, "shotPeriodTicks", 14)));
         int serial = ArenaServer.nextCueSerial();
         Vec3 origin = new Vec3(owner.getX(), salvoSurface + 1.05, owner.getZ());
         var missile = new Missile(Kind.SALVO, serial, salvoRank, last, origin, direction, salvoSurface,
-                num(area, "length", 18), EngineClock.perLegacyTickToEngine(num(rule, "speed", 2.2)), num(rule, "collisionRadius", .9), 0,
+                num(area, "length", 16), EngineClock.perLegacyTickToEngine(num(rule, "speed", 2.2)), num(rule, "collisionRadius", .9), 0,
                 ProjectileRules.of(rule, true), null);
         missile.checkedSpells = salvoChecked; missile.blockedSpells = salvoBlocked;
         missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
@@ -273,7 +273,7 @@ public final class PillagerRuntime implements AutoCloseable {
     private void awardHeroHit(Volley volley, LivingEntity target, long now) {
         if (!valid() || !(target instanceof ServerPlayer) || volley.refunded) return;
         volley.refunded = true;
-        combat.skills().reduceCooldown("quick_slide", num(obj(config, "slide"), "heroHitCooldownRefund", 1), 0, now);
+        combat.skills().reduceCooldown("quick_slide", num(obj(config, "slide"), "heroHitCooldownRefund", .5), 0, now);
     }
     void tick(long now) {
         if (!valid()) return;
@@ -305,10 +305,11 @@ public final class PillagerRuntime implements AutoCloseable {
                 var targets = area(cloud.center, cloud.radius, cloud.surface);
                 if (!cloud.impacted) {
                     cloud.impacted = true;
+                    var impact = obj(skill, "smokeImpact");
                     for (var target : targets)
                         if (spellAllowed(target, cloud.checkedSpells, cloud.blockedSpells))
-                            ArenaServer.damage(owner, target, magnitude("smokescreen", obj(skill, "smokeImpact"), cloud.rank, target),
-                                    "magic", false, "smokescreen");
+                            ArenaServer.damage(owner, target, magnitude("smokescreen", impact, cloud.rank, target),
+                                    str(impact, "key", "physical"), false, "smokescreen");
                     ArenaServer.cue(owner, "smokescreen", Wire.CUE_CAST, cloud.serial, cloud.center, cloud.direction,
                             EngineClock.legacyTicksToEngine(12), cloud.rank);
                 }
@@ -382,7 +383,7 @@ public final class PillagerRuntime implements AutoCloseable {
             case FINALE -> {
                 var finale = obj(config, "finale");
                 for (var target : area(at, num(finale, "blastRadius", 2.2), missile.surface))
-                    if (!missile.hit.contains(target.getUUID())) finaleHit(missile, target, num(finale, "splashRatio", .6), now);
+                    if (!missile.hit.contains(target.getUUID())) finaleHit(missile, target, num(finale, "splashRatio", .35), now);
                 ArenaServer.fx(owner, "visual:pillager_finale_blast", at, missile.direction, EngineClock.legacyTicksToEngine(12));
             }
             case SALVO -> salvoBlast(missile, at, now);
@@ -398,7 +399,7 @@ public final class PillagerRuntime implements AutoCloseable {
     private void resolveScatter(Volley volley, long now) {
         var scatter = obj(config, "scatter");
         for (var row : volley.contacts.entrySet()) {
-            double ratio = num(scatter, "firstHitRatio", 1) + Math.max(0, row.getValue() - 1) * num(scatter, "additionalHitRatio", .45);
+            double ratio = num(scatter, "firstHitRatio", .95) + Math.max(0, row.getValue() - 1) * num(scatter, "additionalHitRatio", .20);
             double damage = MatchUnits.building(row.getKey()) ? volley.attackDamage : volley.damage * ratio;
             if (ArenaServer.damage(owner, row.getKey(), damage, "physical_projectile", true)) {
                 awardHeroHit(volley, row.getKey(), now);
@@ -415,12 +416,12 @@ public final class PillagerRuntime implements AutoCloseable {
         }
         var rule = obj(config, "finale"); boolean omen = ArenaStatuses.hasFrom(target, str(rule, "omen", OMEN), owner);
         double raw = missile.damage * num(rule, "attackRatio", 1.5)
-                + Math.max(0, target.getMaxHealth() - target.getHealth()) * num(rule, "missingHealthRatio", .14) * missile.volley.boost;
-        if (omen) raw += (num(rule, "omenDamage", 35) + (missile.rank - 1) * num(rule, "omenDamagePerRank", 13)) * missile.volley.boost;
+                + Math.max(0, target.getMaxHealth() - target.getHealth()) * num(rule, "missingHealthRatio", .07) * missile.volley.boost;
+        if (omen) raw += (num(rule, "omenDamage", 25) + (missile.rank - 1) * num(rule, "omenDamagePerRank", 10)) * missile.volley.boost;
         if (ArenaServer.damage(owner, target, raw * splash, splash < 1 ? "physical_area_critical_fixed" : "physical_projectile_critical_fixed", true)) {
             awardHeroHit(missile.volley, target, now);
             if (omen) ArenaStatuses.apply(owner, owner, str(rule, "hasteStatus", "pillager_finale_stride"),
-                    num(rule, "haste", .25) + bonusAttackSpeed() * num(obj(config, "attackSpeedConversion"), "finaleHastePerBonus", .2),
+                    num(rule, "haste", .20) + bonusAttackSpeed() * num(obj(config, "attackSpeedConversion"), "finaleHastePerBonus", .2),
                     integer(rule, "hasteTicks", 36) + integer(rule, "omenHasteExtraTicks", 16), 1, "", 1, true, now);
         }
     }
@@ -445,14 +446,14 @@ public final class PillagerRuntime implements AutoCloseable {
     }
     private void salvoBlast(Missile missile, Vec3 at, long now) {
         var skill = obj(obj(combat.hero, "skills"), "curtain_salvo"); var rule = obj(skill, "salvo");
-        double radius = num(rule, missile.finalRound ? "finaleRadius" : "radius", missile.finalRound ? 3 : 2.2);
+        double radius = num(rule, missile.finalRound ? "finaleRadius" : "radius", missile.finalRound ? 2.25 : 1.5);
         for (var target : area(at, radius, missile.surface)) {
             boolean omen = ArenaStatuses.hasFrom(target, OMEN, owner);
             if (!spellAllowed(target, missile.checkedSpells, missile.blockedSpells)) continue;
             double damage = magnitude("curtain_salvo", obj(rule, missile.finalRound ? "finalDamage" : "shotDamage"), missile.rank, target);
             if (!ArenaServer.damage(owner, target, damage, missile.finalRound ? "physical_area_critical_fixed" : "physical_area", false, "curtain_salvo")) continue;
             if (missile.finalRound) {
-                if (omen) ArenaStatuses.apply(owner, target, "stun", 0, integer(rule, "finalOmenStunTicks", 12), 1, "", 1, false, now);
+                if (omen) ArenaStatuses.apply(owner, target, "stun", 0, integer(rule, "finalOmenStunTicks", 9), 1, "", 1, false, now);
             } else {
                 for (var value : arr(rule, "onShot")) {
                     var effect = value.getAsJsonObject();

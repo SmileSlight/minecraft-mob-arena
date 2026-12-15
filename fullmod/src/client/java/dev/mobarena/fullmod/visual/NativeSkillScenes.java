@@ -88,6 +88,15 @@ public final class NativeSkillScenes {
 
     private static JsonObject sourceShield(String kind) {
         if (kind.equals(BeeStingVisuals.WARD)) return profile("bee","sting");
+        // These shield styles have procedural meshes and use the skill's visibility/placement metadata.
+        if (kind.equals("shield_style:damage_block:wither_skeleton")) return profile("wither_skeleton", "sidestep");
+        if (kind.equals("shield_style:universal:warden")) return profile("warden", "tap");
+        if (kind.equals("shield_style:universal:slime")) return profile("slime", "springboard");
+        if (kind.equals("shield_style:universal:zombie")) return profile("zombie", "ironhide");
+        if (kind.equals("shield_style:universal:elder_guardian") || kind.equals("shield_style:universal:drowned")
+                || kind.equals("shield_style:universal:ender_dragon") || kind.equals("shield_style:universal:silverfish")) {
+            return ClientRoster.object(ClientRoster.object(ART, "shields"), "universal");
+        }
         String[] parts = kind.split(":", 3);
         if (parts.length != 3 || !parts[0].equals("shield_style")) return new JsonObject();
         return ClientRoster.object(ClientRoster.object(ClientRoster.object(ART, "heroShields"), parts[2]), parts[1]);
@@ -175,6 +184,12 @@ public final class NativeSkillScenes {
     }
 
     static int visualTicks(String hero, String skill, int phase, int requested) {
+        if (hero.equals("drowned") && skill.equals("surge") && phase == Wire.CUE_CAST) {
+            // CAST begins on pulse 1. The overhead storm lasts through pulse 4, plus a short fade.
+            JsonObject channel = ClientRoster.object(ClientRoster.skill(hero,skill),"channel");
+            return (int) Math.clamp(ClientRoster.number(channel,"durationTicks",40)
+                    - ClientRoster.number(channel,"intervalTicks",10) + 5, 1, 80);
+        }
         String key = phase == Wire.CUE_CAST ? "castTicks" : phase == Wire.CUE_IMPACT ? "impactTicks" : "";
         JsonObject visual = ClientRoster.object(profile(hero, skill), "visual");
         return key.isEmpty() || !visual.has(key) ? requested
@@ -182,6 +197,13 @@ public final class NativeSkillScenes {
     }
 
     static int residueTicks(String hero, String skill) {
+        if (hero.equals("blaze") && skill.equals("cage")) return 12;
+        if (hero.equals("killer_rabbit") && skill.equals("sneeze")) return 10;
+        if (hero.equals("iron_golem") && skill.equals("poppy")) return 10;
+        int releaseTail = Page3HeroVisuals.releaseTail(hero, skill);
+        if (releaseTail > 0) return releaseTail;
+        int landingTail = Page4HeroVisuals.landingTail(hero, skill);
+        if (landingTail > 0) return landingTail;
         if (hero.equals("zombified_piglin") && skill.equals("warrant")) return 12;
         if (hero.equals("wither_skeleton") && skill.equals("sentence")) return 12;
         if (hero.equals("spider") && skill.equals("snare")) return 18;
@@ -218,9 +240,27 @@ public final class NativeSkillScenes {
         if (!CombatVisibility.region(Minecraft.getInstance(), at)) return;
         // Charged Creeper idle passive ring must never leave an oversized 4-block residue decal!
         if (hero.equals("charged_creeper") && skill.equals("anger_hit")) return;
+        // Only a confirmed shot gets a coin. Interruptions must close the lock immediately.
+        if (hero.equals("piglin") && skill.equals("payout")) return;
+        int landingTail = Page4HeroVisuals.landingTail(hero, skill);
+        if (landingTail > 0) {
+            double age = Math.max(0, ageTicks - ClientRoster.number(area, "delay", 0)) + tailAge;
+            double fade = Math.clamp((tailAge / landingTail - .35) / .65, 0, 1);
+            Page4HeroVisuals.draw(out, hero, skill, area, Wire.CUE_FIELD_START, false, at, heading, actor,
+                    age, 1, (float)(1 - fade * fade * (3 - 2 * fade)), null, flags, -1, serial, partial);
+            return;
+        }
+        int releaseTail = Page3HeroVisuals.releaseTail(hero, skill);
+        if (releaseTail > 0) {
+            double age = Math.max(0, ageTicks - ClientRoster.number(area, "delay", 0)) + tailAge;
+            double fade = Math.clamp((tailAge - releaseTail * .32) / (releaseTail * .68), 0, 1);
+            Page3HeroVisuals.draw(out, hero, skill, area, Wire.CUE_FIELD_START, false, at, heading, actor,
+                    age, 1, (float)(1 - fade * fade * (3 - 2 * fade)), null, flags, serial, partial);
+            return;
+        }
         JsonObject scene = profile(hero, skill);
-        if (ClientRoster.flag(area,"_pageGroundTail")
-                && !(hero.equals("cave_spider") && (skill.equals("sac") || skill.equals("mine"))))
+        if (ClientRoster.flag(area,"_pageGroundTail") && !Page2HeroVisuals.ownsGround(hero, skill)
+                && !Page1HeroVisuals.ownsFootprint(hero, skill))
             PageSkillDecals.draw(out,groundStyle(scene),area,"residue",at,heading,actor,-1,
                     ageTicks - ClientRoster.number(area,"delay",0) + tailAge,0,null,partial);
         int meshTail = residueTicks(hero,skill);
@@ -232,10 +272,10 @@ public final class NativeSkillScenes {
             float resAlpha = (float)Math.pow(1 - Math.clamp(tailAge / customTail, 0, 1), 2);
             if (Page1HeroVisuals.handles(hero, skill))
                 Page1HeroVisuals.draw(out, hero, skill, area, Wire.CUE_FIELD_START, false, at, heading, actor,
-                        activeAge, Math.clamp(activeAge / customTail, 0, 1), resAlpha, null, 0, partial);
+                        activeAge, Math.clamp(activeAge / customTail, 0, 1), resAlpha, null, flags, partial);
             else if (Page2HeroVisuals.handles(hero))
-                Page2HeroVisuals.draw(out, hero, skill, area, Wire.CUE_FIELD_START, false, at, heading, actor,
-                        activeAge, Math.clamp(activeAge / customTail, 0, 1), resAlpha, null, 0, partial);
+                Page2HeroVisuals.residue(out, hero, skill, area, at, heading, actor,
+                        activeAge, tailAge, resAlpha, flags, partial);
             else if ((hero.equals("zombified_piglin") && skill.equals("warrant"))
                     || (hero.equals("wither_skeleton") && skill.equals("sentence"))
                     || (hero.equals("spider") && skill.equals("snare"))
@@ -250,6 +290,7 @@ public final class NativeSkillScenes {
         if (!groundStyle(scene).isEmpty()) alpha = (float)Math.pow(1-Math.clamp(tailAge/meshTail,0,1),2);
         HeroMotionFx.submit(out, hero, skill, "residue", area, at, heading, actor, tailAge,
                 tailAge / meshTail, alpha, partial, serial, flags);
+        if (Page1HeroVisuals.ownsFootprint(hero, skill) || Page2HeroVisuals.ownsGround(hero, skill)) return;
         JsonArray fields = layers(scene, "field");
         if (fields.isEmpty()) return;
         JsonObject frame = area.deepCopy();
@@ -302,7 +343,7 @@ public final class NativeSkillScenes {
         emit(scene, stage, key, actorId, at, heading);
     }
 
-    private static Vec3 dragonMouth(Entity actor, float partial) {
+    static Vec3 dragonMouth(Entity actor, float partial) {
         if (!(actor instanceof LivingEntity caster) || !CombatVisibility.entity(Minecraft.getInstance(), caster)
                 || !"ender_dragon".equals(HeroAppearance.all().get(caster.getId()))) return null;
         Vec3 socket = DefaultCostumes.anatomyOffset(caster.getId(), true, true, partial);
@@ -389,7 +430,7 @@ public final class NativeSkillScenes {
         if (layers.isEmpty() && stage.equals("field")) layers = layers(scene, "cast");
         if (layers.isEmpty() && stage.equals("projectile")) layers = layers(scene, "cast");
         Vec3 geometryAt = at, heading = direction;
-        if (phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0) {
+        if (phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0 && !Page1HeroVisuals.powderBurst(hero, skill)) {
             var release = actor == null ? null : ClientRegions.release(actor.getId(), serial);
             if (release != null) { geometryAt = release.center(); heading = release.direction(); }
         }
@@ -422,9 +463,13 @@ public final class NativeSkillScenes {
         if (phase == Wire.CUE_FIELD_START) progress = stage.equals("warning") ? ageTicks / Math.max(1, delay) : stageAge / duration;
         int target = region == null ? -1 : region.target();
         if (actor != null) target = ClientStatusCounts.cueTarget(actor.getId(), serial, target);
-        // Charged Creeper idle passive electric ring: shrink visual ring strictly to attack range (2.45),
-        // suppress oversized 4-block PageSkillDecals/legacy wavy ring, and hide completely during any active skill!
-        boolean suppressDecal = hero.equals("cave_spider") && (skill.equals("sac") || skill.equals("mine"))
+        if ("elder_guardian".equals(hero) && "reef".equals(skill) && phase == Wire.CUE_WINDUP) {
+            Entity locked = target < 0 ? null : GpuSkillFx.visibleActor(target);
+            if (locked == null) return true;
+            geometryAt = locked.getPosition(partial);
+            if (!CombatVisibility.region(Minecraft.getInstance(),geometryAt)) return true;
+        }
+        boolean suppressDecal = Page1HeroVisuals.ownsFootprint(hero, skill)
                 || hero.equals("warden") && skill.equals("vibration")
                 || hero.equals("skeleton_horse_rider") && (skill.equals("sentence") || skill.equals("edge"))
                 || hero.equals("ravager") && (skill.equals("repair") || skill.equals("watch"))
@@ -433,23 +478,20 @@ public final class NativeSkillScenes {
                 || hero.equals("phantom") && (skill.equals("climb") || skill.equals("dive") || skill.equals("flyby"))
                 || hero.equals("piglin") && (skill.equals("bolt") || skill.equals("bargain_bolt") || skill.equals("bargain_ward"))
                 || hero.equals("skeleton") && (skill.equals("shaft") || skill.equals("shove") || skill.equals("draw") || skill.equals("palisade"))
-                || hero.equals("drowned") && (skill.equals("tines") || skill.equals("riptide") || skill.equals("drowned_tide_v6"))
                 || hero.equals("enderman") && (skill.equals("ambush") || skill.equals("frenzy_step") || skill.equals("borrow") || skill.equals("hurl") || skill.equals("afterimage") || skill.equals("return_image") || skill.equals("court"))
                 || hero.equals("zombified_piglin") && (skill.equals("drag") || skill.equals("warrant"))
                 || hero.equals("zombie") && skill.equals("rend")
                 || hero.equals("slime") && (skill.equals("body_slam") || skill.equals("springboard") || skill.equals("quiver"))
                 || hero.equals("spider") && (skill.equals("pounce") || skill.equals("spool") || skill.equals("molt") || skill.equals("snare"))
                 || hero.equals("spider_jockey") && (skill.equals("shove") || skill.equals("draw") || skill.equals("palisade"));
-        if (hero.equals("charged_creeper") && skill.equals("anger_hit")) {
-            if (actor != null && GpuSkillFx.hasActiveSkill(actor.getId())) return true;
-            area.addProperty("radius", 2.45);
-            suppressDecal = true;
-        }
+        // Passive thunder is confirmed by the impact on one victim. No idle area is visible.
+        if (hero.equals("charged_creeper") && skill.equals("anger_hit") && phase != Wire.CUE_IMPACT) return true;
         bindStyle(area, scene, hero, skill);
         JsonObject pageStyle = groundStyle(scene);
         // Only the live region owns its delayed warning. Confirmed target-foot rings are drawn
         // from FeedbackPackets rather than a generic terminal animation or empty cast.
-        if (!suppressDecal && !pageStyle.isEmpty() && (phase == Wire.CUE_FIELD_START || phase == Wire.CUE_PROJECTILE
+        if (!suppressDecal && !Page2HeroVisuals.ownsGround(hero, skill)
+                && !pageStyle.isEmpty() && (phase == Wire.CUE_FIELD_START || phase == Wire.CUE_PROJECTILE
                 || phase == Wire.CUE_WINDUP && region == null)) {
             PageSkillDecals.draw(out,pageStyle,area,stage,geometryAt,heading,actor,target,stageAge,progress,region,partial);
         }
@@ -457,7 +499,9 @@ public final class NativeSkillScenes {
             double ticks = Math.max(1, ClientRoster.number(ClientRoster.object(scene,"visual"),
                     stage.equals("cast") ? "castTicks" : "impactTicks", 10));
             // 100–180 ms expansion, followed by a seven-to-twelve tick photographic afterimage.
-            double trailing = 1 - Math.clamp((stageAge-3)/Math.clamp(ticks-3,7,12),0,1);
+            boolean surge = hero.equals("drowned") && skill.equals("surge") && stage.equals("cast");
+            double trailing = surge ? Math.min(1, (1 - progress)*7)
+                    : 1 - Math.clamp((stageAge-3)/Math.clamp(ticks-3,7,12),0,1);
             alpha = (float)(Math.min(1,.18+stageAge*1.12) * trailing * trailing);
         }
         if (phase == Wire.CUE_FIELD_START && region != null && !stage.equals("warning")
@@ -474,7 +518,9 @@ public final class NativeSkillScenes {
         }
         boolean pageCustom = Page1HeroVisuals.handles(hero, skill) || Page2HeroVisuals.handles(hero)
                 || Page3HeroVisuals.handles(hero) || Page4HeroVisuals.handles(hero);
-        boolean skipDupCast = phase == Wire.CUE_CAST && region != null && (flags & Wire.CUE_TERMINAL) == 0;
+        boolean skipDupCast = phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0
+                && (region != null || Page2HeroVisuals.handles(hero) && actor != null
+                && ClientRegions.release(actor.getId(), serial) != null);
         if (!skipDupCast || HeroMotionFx.hasRigAccent(hero)) {
             HeroMotionFx.submit(out, hero, skill, stage, area, geometryAt, heading, actor, stageAge,
                     progress, alpha, partial, serial, flags);
@@ -496,23 +542,22 @@ public final class NativeSkillScenes {
         }
         // Skip redundant legacy generated layers for fully custom-overhauled VFX so no old yellow rings,
         // floating spheres, neon diamonds, blue corridor rings, or orb-spikes bleed through!
-        boolean suppressLegacy = (hero.equals("ghast") && (skill.equals("salvo") || skill.equals("feint") || skill.equals("tear")))
+        boolean suppressLegacy = Page2HeroVisuals.ownsGround(hero, skill)
+                || (hero.equals("ghast") && (skill.equals("salvo") || skill.equals("feint") || skill.equals("tear")))
                 || (hero.equals("mutant_zombie") && (skill.equals("rend") || skill.equals("carrion") || skill.equals("lunge")))
                 || (hero.equals("guardian") && (skill.equals("prism") || skill.equals("thread")))
-                || (hero.equals("elder_guardian") && skill.equals("ray"))
-                || (hero.equals("cave_spider") && skill.equals("sac"))
-                || (hero.equals("drowned") && (skill.equals("tines") || skill.equals("riptide") || skill.equals("shore") || skill.equals("surge") || skill.equals("drowned_tide_v6")))
+                || Page1HeroVisuals.ownsFootprint(hero, skill)
                 || (hero.equals("enderman") && (skill.equals("ambush") || skill.equals("frenzy_step") || skill.equals("rift_return") || skill.equals("borrow") || skill.equals("hurl") || skill.equals("afterimage") || skill.equals("return_image") || skill.equals("court")))
-                || (hero.equals("charged_creeper") && skill.equals("anger_hit"))
                 || (hero.equals("magma_cube") && skill.equals("caldera"))
                 || (hero.equals("iron_golem") && (skill.equals("uppercut") || skill.equals("watch") || skill.equals("repair")))
                 || (hero.equals("panda") && (skill.equals("roll") || skill.equals("nap") || skill.equals("sneeze")))
                 || (hero.equals("phantom") && (skill.equals("climb") || skill.equals("bank") || skill.equals("dive") || skill.equals("flyby")))
-                || (hero.equals("piglin") && (skill.equals("bolt") || skill.equals("bargain_bolt") || skill.equals("barter") || skill.equals("bargain_ward") || skill.equals("payout")))
+                || (hero.equals("piglin") && (skill.equals("bolt") || skill.equals("bargain_bolt") || skill.equals("barter")
+                    || skill.equals("bargain_ward") || skill.equals("warrant") || skill.equals("bargain_pearl") || skill.equals("payout")))
                 || (hero.equals("piglin_brute") && (skill.equals("axe") || skill.equals("stamp") || skill.equals("stride") || skill.equals("fervor")))
                 || (hero.equals("pillager") && (skill.equals("magazine") || skill.equals("powder_bolt") || skill.equals("smokescreen") || skill.equals("quick_slide") || skill.equals("curtain_salvo")))
                 || (hero.equals("ravager") && (skill.equals("uppercut") || skill.equals("poppy") || skill.equals("repair") || skill.equals("watch")))
-                || (hero.equals("silverfish") && (skill.equals("masonry") || skill.equals("fault")))
+                || (hero.equals("silverfish") && (skill.equals("gnaw") || skill.equals("sidetrack") || skill.equals("masonry") || skill.equals("fault")))
                 || (hero.equals("skeleton") && (skill.equals("notch") || skill.equals("draw_impact") || skill.equals("shaft") || skill.equals("shove") || skill.equals("skeleton_counter_v9") || skill.equals("draw") || skill.equals("palisade")))
                 || (hero.equals("skeleton_horse_rider") && (skill.equals("edge") || skill.equals("scabbard") || skill.equals("sidestep") || skill.equals("sentence")))
                 || (hero.equals("slime") && (skill.equals("bank_shot") || skill.equals("body_slam") || skill.equals("quiver") || skill.equals("quiver_fragment") || skill.equals("springboard")))
@@ -765,10 +810,11 @@ public final class NativeSkillScenes {
                 rendered++;
                 continue;
             }
-            if ((kind.startsWith("shield:") || kind.startsWith("shield_style:")) && actor != null
-                    && "elder_guardian".equals(HeroAppearance.all().get(actor.getId()))) {
-                HeroVfxPrimitives.largeShieldSphere(out, actor.getPosition(partial).add(0, 1.35, 0), 2.15, age,
-                        0x2DE2D0, 0xA6FFF5, alpha * 0.92);
+            if (actor != null && Page1HeroVisuals.drawSourceShield(out, kind, actor, age, alpha, partial)) {
+                rendered++;
+                continue;
+            }
+            if (actor != null && Page3HeroVisuals.attached(out, kind, actor, age, progress, alpha, partial)) {
                 rendered++;
                 continue;
             }
@@ -786,7 +832,13 @@ public final class NativeSkillScenes {
                 }
                 continue;
             }
-            if (kind.equals("shield_style:physical_block:wither_skeleton") && actor != null) {
+            if (actor != null && (kind.equals("shield_style:universal:warden")
+                    || kind.equals("shield_style:universal:slime") || kind.equals("shield_style:universal:zombie"))) {
+                Page4HeroVisuals.shield(out, kind.substring("shield_style:universal:".length()), actor, age, alpha, partial);
+                rendered++;
+                continue;
+            }
+            if (kind.equals("shield_style:damage_block:wither_skeleton") && actor != null) {
                 Vec3 fwd = actor.getViewVector(partial).multiply(1, 0, 1);
                 if (fwd.lengthSqr() < 1e-6) fwd = new Vec3(0, 0, 1);
                 else fwd = fwd.normalize();
@@ -798,6 +850,10 @@ public final class NativeSkillScenes {
                 out.line(pA, pB, 0.085, HeroVfxPrimitives.tint(0x28222E, alpha * 0.86));
                 out.line(pA.add(fwd.scale(0.02)), pB.add(fwd.scale(0.02)), 0.036, HeroVfxPrimitives.tint(0xFF6A32, alpha * pulse));
                 out.line(pA.add(fwd.scale(0.03)), pB.add(fwd.scale(0.03)), 0.016, HeroVfxPrimitives.tint(0xFFD6B0, alpha * 0.92));
+                Vec3 pC = chest.add(side.scale(-.56)).add(0, .44, 0);
+                Vec3 pD = chest.add(side.scale(.56)).add(0, -.44, 0);
+                out.line(pC, pD, .07, HeroVfxPrimitives.tint(0x593884, alpha * .86));
+                out.line(pC, pD, .032, HeroVfxPrimitives.tint(0xA8EDFF, alpha * pulse));
                 HeroVfxPrimitives.shockArc(out, actor.getPosition(partial).add(0, 0.08, 0), fwd, side,
                         0.72, 1.05, 0.09, 0xFFD0A8, 0xFF5A2A, alpha * 0.68, 12);
                 rendered++;
@@ -932,18 +988,6 @@ public final class NativeSkillScenes {
                     g.line(botL, topL, 0.026, rimCol);
                 }
                 HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 0.88, 0.13, 0x8CFF4A, 0x26341E, alpha * 0.76, 20);
-                return true;
-            }
-            if ("drowned".equals(ownerHero) || kind.endsWith(":drowned")) {
-                // 03 Drowned E (shore — Ref Fig 3-4 E-3): Abyssal dark-cyan CC-immune black-water dome shield + rising emerald healing droplets!
-                HeroVfxPrimitives.hexDome(g, base, 1.18, 1.82, 8, age * 0.18, 0x072232, 0x1CE8FF, alpha * 0.90);
-                HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 1.22, 0.16, 0x1CE8FF, 0x061824, alpha * 0.88, 24);
-                for (int i = 0; i < 6; i++) {
-                    double t = (age * 0.08 + i * 0.167) % 1.0;
-                    double ang = i * (Math.PI / 3.0) + age * 0.14;
-                    Vec3 drop = base.add(Math.cos(ang) * 0.72, 0.22 + 1.42 * t, Math.sin(ang) * 0.72);
-                    HeroVfxPrimitives.crystal(g, drop, 0.085, 0.15, 0x38F298, alpha * (1.0 - 0.45 * t), 2);
-                }
                 return true;
             }
         }

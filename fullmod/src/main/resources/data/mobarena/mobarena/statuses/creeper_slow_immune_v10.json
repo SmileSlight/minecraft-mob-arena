@@ -1,0 +1,16 @@
+{
+  "name": "硝烟无阻",
+  "maxStacks": 1,
+  "duration": 48,
+  "stats": {},
+  "description": "「硝烟疾步」期间免疫减速，缚地仍可限制移动。",
+  "kind": "buff",
+  "mechanic": "slow_immune",
+  "strength": 0,
+  "visual": "",
+  "color": "#C6E46C",
+  "icon": "PAPER",
+  "priority": 35,
+  "tenacity": false,
+  "interval": 20
+}

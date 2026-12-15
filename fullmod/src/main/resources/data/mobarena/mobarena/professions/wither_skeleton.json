@@ -1,21 +1,21 @@
 {
   "name": "凋零骷髅",
-  "description": "以凋零压制回复的决斗剑士。环形剑气内侧有盲区，后撤格挡可惩罚过早出手的对手。逼出敌方位移后，用丧钟重剑处决残血敌人。",
+  "description": "用凋零压制回复的决斗剑士。环斩命中可回血，后撤架剑能挡下一次物理或魔法直伤并反斩。逼出对手位移后，用丧钟重剑处决残血敌人。",
   "icon": "STONE_SWORD",
   "hidden": false,
   "skins": [
     "wither_skeleton"
   ],
   "stats": {
-    "health": 930,
+    "health": 940,
     "attack_damage": 68,
     "ability_power": 0,
-    "armor": 32,
+    "armor": 33,
     "magic_resist": 31,
-    "attack_speed": 0.6,
+    "attack_speed": 0.68,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.7,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,20 +25,22 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.3,
-    "move_speed": 0.101471
+    "move_speed": 0.103
   },
   "growth": {
-    "health": 42,
-    "attack_damage": 4.2,
+    "health": 44,
+    "attack_damage": 4.3,
     "ability_power": 0,
-    "armor": 1.5,
-    "magic_resist": 1.25
+    "armor": 1.55,
+    "magic_resist": 1.25,
+    "health_regen": 0.05,
+    "attack_speed": 0.018
   },
   "resource": {
     "type": "energy",
-    "max": 90,
-    "regen": 6,
-    "initial": 90
+    "max": 95,
+    "regen": 7,
+    "initial": 95
   },
   "progression": {
     "maxLevel": 18,
@@ -73,28 +75,28 @@
       "levelStep": 5,
       "interval": 20,
       "name": "焦骨凋刃",
-      "summary": "普通攻击附带持续魔法伤害的凋零与重伤效果，强力压制敌方回复。",
-      "description": "普攻施加持续3秒的凋零，每秒造成8/10/12/14（+6%攻击力）点魔法伤害。同时施加25/30/35/40%重伤，持续2.5秒。冷却1.5秒。",
+      "summary": "每秒至多一次，普攻施加持续3秒的凋零和30%至45%重伤。",
+      "description": "普攻施加3秒凋零，每秒造成10/14/18/22（+12%攻击力）点魔法伤害，同时施加30/35/40/45%重伤持续3秒。冷却1秒。",
       "trigger": "attack",
       "input": "aimed",
-      "cooldown": 1.5,
+      "cooldown": 1.0,
       "cost": 0,
       "effects": [
         {
           "type": "buff",
           "target": "enemy",
           "key": "wither",
-          "amount": 8,
+          "amount": 10,
           "duration": 60,
-          "adRatio": 0.06,
-          "perRank": 2
+          "adRatio": 0.12,
+          "perRank": 4
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grievous",
-          "amount": 0.25,
-          "duration": 50,
+          "amount": 0.3,
+          "duration": 60,
           "perRank": 0.05
         }
       ],
@@ -140,11 +142,11 @@
         "castRecovery": 7,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 7,
+          "windupTicks": 5,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMs": 360,
+          "windupMs": 250,
           "activeMs": 150,
           "logicRecoveryMs": 130,
           "animRecoveryMs": 440,
@@ -161,20 +163,20 @@
         }
       },
       "name": "残月炭斩",
-      "summary": "消耗少许生命挥出环形剑气削减护甲，自身已损生命越多伤害越高。",
-      "description": "消耗30点生命。短暂蓄势后斩击距自身1.5至3.5格的敌人，造成60/78/96/114/132（+44%攻击力+5%自身已损生命值）点物理伤害，并削减10点护甲，持续2.5秒。",
+      "summary": "消耗20生命环斩身边3.6格，削减12点护甲，命中至少一名敌人时回血。自身已损生命越多，伤害越高。",
+      "description": "消耗20点生命，0.25秒后环斩周围3.6格，造成62/82/102/122/142（+68%攻击力+5%自身已损生命）点物理伤害并削减12点护甲，持续2.5秒。命中敌人时回复25/35/45/55/65点生命，每次施放至多回复一次。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 6,
-      "cost": 13,
+      "cooldown": 6.5,
+      "cost": 12,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 60,
-          "perRank": 18,
-          "adRatio": 0.44,
+          "amount": 62,
+          "perRank": 20,
+          "adRatio": 0.68,
           "apRatio": 0,
           "scaling": {
             "ownerMissingHealth": 0.05
@@ -184,22 +186,31 @@
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 10,
+          "amount": 12,
           "duration": 50
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 25,
+          "perRank": 10,
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
-      "healthCost": 30,
+      "healthCost": 20,
       "area": {
         "shape": "ring",
         "anchor": "fixed",
-        "radius": 3.5,
+        "radius": 3.6,
         "outline": "#8C7998",
-        "delay": 7,
-        "duration": 8,
+        "delay": 5,
+        "duration": 6,
         "every": 1,
         "hit": "once",
-        "innerRadius": 1.5
-      }
+        "innerRadius": 0
+      },
+      "cooldownPerRank": -0.5
     },
     "sidestep": {
       "slot": 2,
@@ -239,13 +250,13 @@
         }
       },
       "name": "卸刃回斩",
-      "summary": "后撤步摆出格挡剑势抵御一次物理伤害，成功格挡瞬间挥出减速反斩并加速自身。",
-      "description": "后撤2格，在1.25秒内格挡一次物理伤害。成功时立即反斩前方3.8格扇形区域，造成68/87/106/125/144（+55%攻击力）点物理伤害，使敌人减速30%，自身加速20%，持续1.25秒。",
+      "summary": "后撤2格，1.25秒内格挡一次物理或魔法直伤。格挡成功立即向前反斩，减速敌人并加速自身。",
+      "description": "后撤2格，1.25秒内格挡下一次物理或魔法直接伤害。成功时立即反斩前方3.8格、80°扇形，造成72/96/120/144/168（+78%攻击力）点物理伤害。敌人减速35%，自身加速25%，持续1.25秒。持续伤害和真实伤害不消耗格挡。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 12,
-      "cooldownPerRank": -0.5,
-      "cost": 15,
+      "cooldownPerRank": -0.75,
+      "cost": 14,
       "effects": [
         {
           "type": "recoil",
@@ -257,7 +268,7 @@
           "target": "self",
           "amount": 0,
           "duration": 25,
-          "shieldType": "physical_block",
+          "shieldType": "damage_block",
           "shieldMode": "timed",
           "stackPolicy": "replace",
           "stacks": 1,
@@ -304,29 +315,29 @@
         }
       },
       "name": "烬锋突刺",
-      "summary": "向前突刺横扫敌人，并在短时间内提升自身造成的所有伤害。",
-      "description": "向前突进4.2格并横扫落点周围2.6格，造成45/59/73/87/101（+35%攻击力）点物理伤害。随后自身造成的伤害提升6/7/8/9/10%，持续2秒。",
+      "summary": "向前突进4.2格，横扫落点周围2.6格。随后2.5秒内，自身伤害提高8%至16%。",
+      "description": "向前突进4.2格横扫落点周围2.6格，造成52/70/88/106/124（+55%攻击力）点物理伤害，随后自身伤害提高8/10/12/14/16%，持续2.5秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 10,
-      "cost": 16,
+      "cost": 14,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 45,
-          "perRank": 14,
-          "adRatio": 0.35,
+          "amount": 52,
+          "perRank": 18,
+          "adRatio": 0.55,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "self",
           "key": "damage_boost",
-          "amount": 0.06,
-          "duration": 40,
-          "perRank": 0.01
+          "amount": 0.08,
+          "duration": 50,
+          "perRank": 0.02
         }
       ],
       "movementRangeScale": 1,
@@ -343,7 +354,8 @@
         "distance": 4.2,
         "ticks": 8,
         "arc": 0.2
-      }
+      },
+      "cooldownPerRank": -0.5
     },
     "sentence": {
       "slot": 4,
@@ -362,11 +374,11 @@
         "castRecovery": 8,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 12,
+          "windupTicks": 9,
           "activeTicks": 3,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMs": 460,
+          "windupMs": 450,
           "activeMs": 180,
           "logicRecoveryMs": 150,
           "animRecoveryMs": 480,
@@ -383,21 +395,21 @@
         }
       },
       "name": "丧钟裁决",
-      "summary": "锁定敌人劈下重剑并施加重伤；对濒死目标无视护盾直接斩杀，否则追加真实伤害。",
-      "description": "锁定7.5格内的敌人，0.6秒后劈下重剑。目标提前脱离范围或躲到墙后可以避开。先造成94/144/194（+46%攻击力）点物理伤害并施加50%重伤，持续3秒。若此时目标生命值低于12%，无视护盾将其处决，否则追加28/46/64点真实伤害。",
+      "summary": "锁定敌人，0.45秒后劈斩并施加重伤。斩后生命低于15%则无视护盾处决，否则追加真实伤害。",
+      "description": "锁定7.5格内敌人，0.45秒后造成110/170/230（+75%攻击力）点物理伤害并施加50%重伤，持续3.5秒。若此时目标生命低于15%，无视护盾直接处决，否则追加40/65/90点真实伤害。提前脱离范围或躲到墙后可以避开。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 55,
       "cooldownPerRank": -5,
-      "cost": 28,
+      "cost": 22,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 94,
-          "perRank": 50,
-          "adRatio": 0.46,
+          "amount": 110,
+          "perRank": 60,
+          "adRatio": 0.75,
           "apRatio": 0
         },
         {
@@ -405,17 +417,17 @@
           "target": "enemy",
           "key": "grievous",
           "amount": 0.5,
-          "duration": 60
+          "duration": 70
         },
         {
           "type": "execute",
           "target": "enemy",
           "key": "true",
-          "amount": 28,
-          "threshold": 0.12,
+          "amount": 40,
+          "threshold": 0.15,
           "ignoreShield": true,
           "exclusiveThreshold": true,
-          "perRank": 18
+          "perRank": 25
         }
       ],
       "area": {
@@ -423,8 +435,8 @@
         "anchor": "lock",
         "radius": 1,
         "outline": "#8C7998",
-        "delay": 12,
-        "duration": 13,
+        "delay": 9,
+        "duration": 10,
         "every": 1,
         "hit": "once",
         "range": 7.5,
@@ -437,8 +449,8 @@
       "interval": 20,
       "learnedRankSlot": 2,
       "name": "卸刃回斩 · 反斩",
-      "summary": "成功格挡物理伤害后自动挥出的扇形反斩。",
-      "description": "成功格挡物理伤害后自动反斩前方3.8格扇形区域，造成68/87/106/125/144（+55%攻击力）点物理伤害，使敌人减速30%，自身加速20%，持续1.25秒。伤害随「卸刃回斩」阶数成长。",
+      "summary": "成功格挡物理或魔法直伤时，自动挥出扇形反斩。",
+      "description": "格挡成功立即反斩前方3.8格、80°扇形，造成72/96/120/144/168（+78%攻击力）点物理伤害。敌人减速35%，自身加速25%，持续1.25秒。伤害随「卸刃回斩」阶数成长。",
       "trigger": "shield_absorbed",
       "input": "aimed",
       "cooldown": 0,
@@ -448,23 +460,23 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 68,
-          "perRank": 19,
-          "adRatio": 0.55,
+          "amount": 72,
+          "perRank": 24,
+          "adRatio": 0.78,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
+          "amount": 0.35,
           "duration": 25
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.2,
+          "amount": 0.25,
           "duration": 25
         }
       ],

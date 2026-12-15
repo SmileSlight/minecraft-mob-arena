@@ -8,14 +8,14 @@
   ],
   "stats": {
     "health": 1000,
-    "attack_damage": 63,
-    "ability_power": 25,
+    "attack_damage": 64,
+    "ability_power": 0,
     "armor": 35,
     "magic_resist": 31,
-    "attack_speed": 0.625,
+    "attack_speed": 0.66,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.75,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,15 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.9,
-    "move_speed": 0.098529
+    "attack_range": 3.0,
+    "move_speed": 0.101
   },
   "growth": {
-    "health": 43,
-    "attack_damage": 3.6,
-    "ability_power": 2,
-    "armor": 1.6,
-    "magic_resist": 1.25
+    "health": 46,
+    "attack_damage": 3.8,
+    "armor": 1.65,
+    "magic_resist": 1.25,
+    "health_regen": 0.05,
+    "attack_speed": 0.015
   },
   "resource": {
     "type": "none",
@@ -73,9 +74,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "守柔蓄劲",
-      "summary": "承受近处敌人攻击时积攒太极劲，叠满三层后强化下一次普通攻击。",
-      "description": "受到5格内敌人的攻击时积攒1层太极劲，持续5秒，最多3层。每0.5秒至多积攒1层。满层后的下一次普攻消耗全部太极劲，额外造成32/48/64/80（+32%攻击力）点物理伤害并小幅击退目标。",
-      "cooldown": 0.5,
+      "summary": "受到6格内敌人的攻击时积攒太极劲。满3层后下一次普攻造成额外伤害并击退目标，回复5%自身已损生命。",
+      "description": "受到6格内敌人攻击时积攒1层太极劲（每0.4秒至多1层），持续6秒，最多3层。满层后的下一次普攻消耗全部太极劲，额外造成35/55/75/95（+50%攻击力）点物理伤害、回复自身5%已损生命值并小幅击退目标。",
+      "cooldown": 0.4,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -84,14 +85,14 @@
           "target": "self",
           "key": "panda_tai_chi_v6",
           "amount": 0,
-          "duration": 100
+          "duration": 120
         }
       ],
       "hostileTrigger": true,
       "condition": {
         "type": "distance_at_most",
         "subject": "target",
-        "value": 5
+        "value": 6
       },
       "presentation": {
         "frameProfile": {
@@ -151,8 +152,8 @@
         }
       },
       "name": "破竹翻滚",
-      "summary": "原地蓄力后化球前滚；蓄力越久速度越快、距离越远，长蓄力可将敌人击飞。",
-      "description": "原地蓄力至多2秒，期间可转向。滚动距离从3.5格增至8格，宽度由3格收窄至1.2格。撞击造成52/69/86/103/120（+38%攻击力）点物理伤害，满蓄力时伤害提升60%。短按使敌人减速25%，持续1秒。蓄力达到1秒时改为击飞0.55秒。",
+      "summary": "原地蓄力至多1.4秒后向前翻滚，蓄力越久滚得越快越远。撞击使敌人减速，蓄力达0.7秒改为击飞。",
+      "description": "原地蓄力至多1.4秒，期间可转向。滚动距离从3.5格增至8格，宽度由3格收窄至1.2格。撞击造成50/68/86/104/122（+50%攻击力）点物理伤害，满蓄力提高40%。短按减速25%，持续1秒。蓄力达到0.7秒改为击飞0.6秒。",
       "cooldown": 9,
       "cost": 0,
       "interval": 20,
@@ -161,9 +162,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
-          "perRank": 17,
-          "adRatio": 0.38,
+          "amount": 50,
+          "perRank": 18,
+          "adRatio": 0.5,
           "apRatio": 0
         },
         {
@@ -178,7 +179,7 @@
               {
                 "type": "cast_strength_at_least",
                 "subject": "self",
-                "value": 1.3
+                "value": 1.2
               }
             ]
           }
@@ -188,11 +189,11 @@
           "target": "enemy",
           "key": "airborne",
           "amount": 0.5,
-          "duration": 11,
+          "duration": 12,
           "condition": {
             "type": "cast_strength_at_least",
             "subject": "self",
-            "value": 1.3
+            "value": 1.2
           }
         }
       ],
@@ -217,9 +218,9 @@
         }
       },
       "charge": {
-        "maxTicks": 40,
+        "maxTicks": 28,
         "minMultiplier": 1,
-        "maxMultiplier": 1.6,
+        "maxMultiplier": 1.4,
         "scaleRadius": false,
         "lockMovement": true,
         "allowTurn": true
@@ -233,7 +234,8 @@
       "sounds": {
         "windup": "",
         "release": ""
-      }
+      },
+      "cooldownPerRank": -0.5
     },
     "nap": {
       "trigger": "cast",
@@ -269,9 +271,9 @@
         }
       },
       "name": "醉卧乾坤",
-      "summary": "仰卧时反复刷新护盾，每名近敌只受一次嘲讽。完成引导后震伤周围敌人并削弱其输出。",
-      "description": "仰卧引导2秒，获得18点护甲和60%韧性。每0.5秒刷新34/43/52/61/70点全能护盾，并嘲讽2.6格内的敌人0.65秒。每名敌人只被嘲讽一次。完成引导后震击3.2格内的敌人，造成55/72/89/106/123（+6%自身已损生命值）点魔法伤害，并使其输出降低20%，持续1秒。",
-      "cooldown": 15,
+      "summary": "仰卧1.5秒，立即获得护盾并每0.5秒刷新，每名近敌只受一次嘲讽。完成引导后震伤周围敌人并削弱其输出。",
+      "description": "立即仰卧引导1.5秒，获得18护甲与60%韧性。开启瞬间及每0.5秒刷新45/58/71/84/97（+3%最大生命）点全能护盾并嘲讽2.8格内敌人0.65秒（每名敌人至多一次）。引导结束震击3.4格，造成60/82/104/126/148（+8%自身已损生命）点物理伤害并虚弱20%，持续1.5秒。",
+      "cooldown": 14,
       "cooldownPerRank": -0.5,
       "cost": 0,
       "interval": 20,
@@ -279,13 +281,16 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 34,
-          "perRank": 9,
+          "amount": 45,
+          "perRank": 13,
           "duration": 10,
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace",
-          "shieldKey": "panda_nap"
+          "shieldKey": "panda_nap",
+          "scaling": {
+            "ownerMaxHealth": 0.03
+          }
         },
         {
           "type": "buff",
@@ -296,25 +301,25 @@
           "condition": {
             "type": "distance_at_most",
             "subject": "target",
-            "value": 2.6
+            "value": 2.8
           },
           "oncePerCast": true
         },
         {
           "type": "damage",
           "target": "enemy",
-          "key": "magic",
-          "amount": 55,
-          "perRank": 17,
+          "key": "physical",
+          "amount": 60,
+          "perRank": 22,
           "adRatio": 0,
           "apRatio": 0,
           "scaling": {
-            "ownerMissingHealth": 0.06
+            "ownerMissingHealth": 0.08
           },
           "condition": {
             "type": "cast_time_at_least",
             "subject": "self",
-            "value": 40
+            "value": 30
           }
         },
         {
@@ -322,26 +327,26 @@
           "target": "enemy",
           "key": "weaken",
           "amount": 0.2,
-          "duration": 20,
+          "duration": 30,
           "condition": {
             "type": "cast_time_at_least",
             "subject": "self",
-            "value": 40
+            "value": 30
           }
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 3.2,
+        "radius": 3.4,
         "outline": "#F2F5FA",
-        "delay": 10,
-        "duration": 41,
+        "delay": 0,
+        "duration": 31,
         "every": 10,
         "hit": "repeat"
       },
       "channel": {
-        "durationTicks": 40,
+        "durationTicks": 30,
         "intervalTicks": 10,
         "interruptible": true,
         "interruptOnDamage": false,
@@ -350,7 +355,7 @@
       },
       "startBuff": {
         "key": "panda_prone",
-        "duration": 40
+        "duration": 30
       },
       "sounds": {
         "windup": "",
@@ -391,8 +396,8 @@
         }
       },
       "name": "震山喷嚏",
-      "summary": "向前方扇形猛打喷嚏，强力击退敌人并使其短暂缴械。",
-      "description": "朝前方4格、85°的扇形区域打出喷嚏，造成52/68/84/100/116（+42%法术强度）点魔法伤害，击退敌人并缴械0.65秒。",
+      "summary": "朝前方4.2格打出扇形喷嚏，造成物理伤害并击退敌人，使其缴械0.65秒。",
+      "description": "朝前方4.2格、85°扇形猛打喷嚏，造成55/75/95/115/135（+55%攻击力）点物理伤害，击退敌人并缴械0.65秒。",
       "cooldown": 11,
       "cooldownPerRank": -0.5,
       "cost": 0,
@@ -401,11 +406,11 @@
         {
           "type": "damage",
           "target": "enemy",
-          "key": "magic",
-          "amount": 52,
-          "perRank": 16,
-          "adRatio": 0,
-          "apRatio": 0.42
+          "key": "physical",
+          "amount": 55,
+          "perRank": 20,
+          "adRatio": 0.55,
+          "apRatio": 0
         },
         {
           "type": "knockback",
@@ -429,7 +434,7 @@
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "length": 4,
+        "length": 4.2,
         "angle": 85,
         "originHeight": 1.3
       },
@@ -472,8 +477,8 @@
         }
       },
       "name": "翠竹困龙阵",
-      "summary": "围起可拆毁的翠竹擂台，减速并持续伤害阵内敌人。留在阵中普攻可吸血。",
-      "description": "以脚下为中心升起半径3.6格的翠竹围墙，持续3秒。阵内每秒造成35/52/69（+18%攻击力）点物理伤害，最多3次，并使敌人减速20/25/30%。自己在阵内获得15%普攻吸血。敌人可以拆掉竹墙脱身。",
+      "summary": "围起持续4秒的翠竹擂台，减速并伤害阵中敌人。自己在阵内获得20%普攻吸血，每秒积攒1层太极劲。",
+      "description": "在脚下升起半径3.6格的翠竹围墙，持续4秒。阵内每秒造成35/55/75（+22%攻击力）点物理伤害并减速25/30/35%。自己在阵内获得20%普攻吸血，每秒积攒1层太极劲。敌人可以拆掉竹墙脱身。",
       "cooldown": 65,
       "cooldownPerRank": -6,
       "cost": 0,
@@ -484,15 +489,15 @@
           "target": "enemy",
           "key": "physical",
           "amount": 35,
-          "perRank": 17,
-          "adRatio": 0.18,
+          "perRank": 20,
+          "adRatio": 0.22,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
+          "amount": 0.25,
           "duration": 20,
           "perRank": 0.05
         },
@@ -500,7 +505,7 @@
           "type": "buff",
           "target": "self",
           "key": "lifesteal",
-          "amount": 0.15,
+          "amount": 0.2,
           "duration": 20,
           "condition": {
             "type": "own_area",
@@ -513,9 +518,16 @@
           "type": "terrain",
           "target": "self",
           "key": "bamboo_block",
-          "duration": 60,
+          "duration": 80,
           "ringRadius": 3.6,
           "oncePerCast": true
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "panda_tai_chi_v6",
+          "amount": 0,
+          "duration": 120
         }
       ],
       "area": {
@@ -524,7 +536,7 @@
         "radius": 3.6,
         "outline": "#80CE75",
         "delay": 0,
-        "duration": 60,
+        "duration": 80,
         "every": 20,
         "hit": "repeat",
         "aura": {
@@ -545,7 +557,7 @@
       "levelStep": 5,
       "name": "守柔蓄劲 · 云手重拳",
       "summary": "太极劲叠满后的强化普攻重击。",
-      "description": "消耗3层太极劲，使本次普攻额外造成32/48/64/80（+32%攻击力）点物理伤害并小幅击退目标。",
+      "description": "消耗3层太极劲，本次普攻额外造成35/55/75/95（+50%攻击力）点物理伤害、回复5%自身已损生命值并小幅击退目标。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -554,9 +566,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 32,
-          "perRank": 16,
-          "adRatio": 0.32,
+          "amount": 35,
+          "perRank": 20,
+          "adRatio": 0.5,
           "apRatio": 0
         },
         {
@@ -568,6 +580,14 @@
           "type": "remove_buff",
           "target": "self",
           "key": "panda_tai_chi_v6"
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 0,
+          "scaling": {
+            "ownerMissingHealth": 0.05
+          }
         }
       ],
       "hostileTrigger": true,
@@ -645,7 +665,8 @@
       "castWindup": 4,
       "castRecovery": 3
     },
-    "unarmed": true
+    "unarmed": true,
+    "range": 3.0
   },
   "id": "panda",
   "passiveId": "belly",

@@ -1,12 +1,12 @@
 {
   "name": "劫掠硬甲",
-  "description": "滑步后每层提供10点护甲，持续4秒，最多叠加2层。",
+  "description": "滑步后每层提供6点护甲，持续4秒，最多叠加2层。",
   "kind": "buff",
   "mechanic": "none",
   "duration": 80,
   "maxStacks": 2,
   "stats": {
-    "armor": 10
+    "armor": 6
   },
   "color": "#DCB478",
   "priority": 35,

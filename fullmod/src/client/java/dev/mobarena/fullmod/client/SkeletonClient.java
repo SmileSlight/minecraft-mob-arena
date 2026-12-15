@@ -891,7 +891,7 @@ public final class SkeletonClient implements ClientModInitializer {
         int heldSlot = dragSlot != 0 ? dragSlot : preview;
         if (heldSlot != 0 && !CombatPanels.pointerOverPanel()) {
             var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), heldSlot, true));
-            if (dragOrigin == null && skill != null && skill.has("drag")) dragOrigin = MobaCamera.cursorGround();
+            if (dragOrigin == null && skill != null && skill.has("drag")) dragOrigin = MobaCamera.dragGround(skill);
             if (vectorTargetEntity < 0 && isVectorEllipseLock(skill)) {
                 var selected = MobaCamera.cursorTarget();
                 if (selected.valid() && selected.entity() >= 0) vectorTargetEntity = selected.entity();
@@ -915,10 +915,7 @@ public final class SkeletonClient implements ClientModInitializer {
         if (PillagerClient.toggle(slot)) return;
         if (!ClientControl.allowsCast(slot)) return;
         var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
-        // Pure instant self-buffs (no charge, no area, no drag, no point-target — e.g. Blaze E, Creeper E, Ghast E)
-        // fire immediately on key press so holding the key while moving/clicking never cancels them!
-        if (skill != null && !skill.has("charge") && !skill.has("area") && !skill.has("drag")
-                && !dev.mobarena.fullmod.data.TargetCastRules.pointTarget(skill)) {
+        if (TargetCastRules.instantSelf(skill)) {
             send(Wire.CAST_BEGIN, slot);
             send(Wire.CAST_RELEASE, slot);
             return;
@@ -927,7 +924,7 @@ public final class SkeletonClient implements ClientModInitializer {
         previewStarted = System.nanoTime();
         vectorTargetEntity = -1;
         if (MobaCamera.active() && skill != null && !CombatPanels.pointerOverPanel()) {
-            if (skill.has("drag")) dragOrigin = MobaCamera.cursorGround();
+            if (skill.has("drag")) dragOrigin = MobaCamera.dragGround(skill);
             if (isVectorEllipseLock(skill)) {
                 var selected = MobaCamera.cursorTarget();
                 if (selected.valid() && selected.entity() >= 0) vectorTargetEntity = selected.entity();
@@ -1000,10 +997,10 @@ public final class SkeletonClient implements ClientModInitializer {
 
     private static void releaseManualSkill(int slot, Vec3 origin) {
         if (origin != null && ClientPlayNetworking.canSend(Wire.CastIntent.TYPE)) {
-            Vec3 end = MobaCamera.cursorGround();
+            var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
+            Vec3 end = MobaCamera.dragGround(skill);
             if (end == null) { send(Wire.CAST_CANCEL, slot); return; }
             if (ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
-                var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
                 if (ClientArenaGeometry.drag(Minecraft.getInstance().player, skill, origin, end) == null) {
                     send(Wire.CAST_CANCEL, slot);
                     return;

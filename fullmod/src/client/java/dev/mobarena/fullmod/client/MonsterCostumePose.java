@@ -324,8 +324,9 @@ final class MonsterCostumePose {
         // Other authored skills own all joint rotations without the old generic cast pose underneath.
         boolean procedural = switch (style) {
             case "slime", "magma_cube", "creeper", "charged_creeper" -> true;
-            case "panda" -> skill.equals("roll") || skill.equals("nap");
-            case "killer_rabbit" -> skill.equals("sneeze");
+            // The prone channel and the forward kick have complete authored body tracks.
+            // Layering the old pitch/backflip on top twists them through the terrain.
+            case "panda" -> skill.equals("roll");
             case "bee" -> skill.equals("sting");
             default -> false;
         };

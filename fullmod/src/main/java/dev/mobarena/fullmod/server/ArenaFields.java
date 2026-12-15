@@ -196,6 +196,16 @@ public final class ArenaFields {
     }
 
     private static Vec3 cursorGround(Player owner, Vec3 origin, Vec3 eye, Vec3 requested, double range, double support, boolean crossLayers) {
+        return cursorGround(owner, origin, eye, requested, range, support, crossLayers, false);
+    }
+
+    /** Phantom can aim at the ground behind a wall. Only the flight planner can approve the crossing. */
+    public static Vec3 flybyGround(Player owner, Vec3 origin, Vec3 requested, double range, double support, boolean crossLayers) {
+        return cursorGround(owner, origin, origin.add(0, .2, 0), requested, range, support, crossLayers, true);
+    }
+
+    private static Vec3 cursorGround(Player owner, Vec3 origin, Vec3 eye, Vec3 requested, double range,
+                                     double support, boolean crossLayers, boolean flyby) {
         Vec3 point = TargetCastRules.groundProbe(origin, requested, range, support, crossLayers);
         var level = owner.level();
         if (point == null || point.y < level.getMinY() - 1 || point.y > level.getMinY() + level.getHeight() + 1)
@@ -212,6 +222,7 @@ public final class ArenaFields {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
         if (floor.getType() == HitResult.Type.MISS || floor.isInside() || floor.getDirection() != Direction.UP) return null;
         Vec3 foot = floor.getLocation();
+        if (flyby) return foot.add(0, CURSOR_FLOOR_LIFT, 0);
         var sight = level.clip(new ClipContext(eye, foot.add(0, .15, 0), ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, owner));
         return sight.getType() == HitResult.Type.MISS ? foot.add(0, CURSOR_FLOOR_LIFT, 0) : null;
@@ -240,11 +251,17 @@ public final class ArenaFields {
                 body.maxX + padding, body.minY + 1, body.maxZ + padding);
         return entity.level().getBlockCollisions(entity, sideProbe).iterator().hasNext();
     }
-    public static Vec3 origin(ServerPlayer owner, JsonObject area, LivingEntity lock) {
+    public static Vec3 origin(ServerPlayer owner, JsonObject area, LivingEntity lock, Vec3 heading) {
         String anchor = str(area, "anchor", "fixed");
         if (anchor.equals("ground")) return ground(owner, num(area, "range", 10));
         if (anchor.equals("lock")) return lock == null ? null : lock.position();
-        return owner.position().add(0, num(area, "originHeight", 0), 0);
+        Vec3 base = owner.position().add(0, num(area, "originHeight", 0), 0);
+        if (!area.has("forwardOffset")) return base;
+        Vec3 center = SkillShapeGeometry.fixedCenter(area, base, heading);
+        // A forward field cannot start behind cover and then test sight from the far side.
+        if (!owner.level().hasChunkAt(BlockPos.containing(center))
+                || !str(area, "occlusion", "sight").equals("ignore") && !sight(owner, base, center)) return null;
+        return center;
     }
     public static boolean inside(JsonObject area, Vec3 center, Vec3 previous, Vec3 dir, LivingEntity entity) {
         var b = entity.getBoundingBox(); Vec3 p = b.getCenter();
@@ -375,17 +392,14 @@ public final class ArenaFields {
         if (journal == null) init(owner.level().getServer());
         material = material.replace("minecraft:", "").toLowerCase(Locale.ROOT);
         if (!COVER.contains(material)) return null;
-        int baseWidth = integer(options, "wallWidth", 3);
-        int widthPerRank = integer(options, "wallWidthPerRank", 0);
-        int rankBonus = 0;
-        if (widthPerRank > 0 && skill != null && !skill.isEmpty()) {
+        int rank = 1;
+        if (num(options, "wallWidthPerRank", 0) > 0 && skill != null && !skill.isEmpty()) {
             var heroDef = ArenaServer.definition(owner);
             var skillDef = obj(obj(heroDef, "skills"), skill);
             int slot = integer(skillDef, "slot", 0);
-            int rank = slot > 0 ? Math.max(1, ArenaServer.rank(owner, slot - 1)) : 1;
-            rankBonus = Math.max(0, rank - 1) * widthPerRank;
+            if (slot > 0) rank = ArenaServer.rank(owner, slot - 1);
         }
-        int width = Math.clamp(baseWidth + rankBonus, 1, 11);
+        int width = SkillShapeGeometry.wallWidth(options, rank);
         int height = Math.clamp(integer(options, "wallHeight", 2), 1, 4);
         boolean square = str(options, "wallShape", "line").equals("square");
         var level = owner.level();
@@ -718,6 +732,26 @@ public final class ArenaFields {
         var hit = clip(owner, owner.getEyePosition(), owner.getEyePosition().add(owner.getLookAngle().scale(4)));
         if (hit.getType() == HitResult.Type.MISS) return null;
         return breakWallAt(owner, hit.getBlockPos());
+    }
+    /** The mutant hammer strikes its entire box, including cover off the centerline. */
+    static boolean breakMutantCover(ServerPlayer owner, JsonObject area, Vec3 origin) {
+        if (CELLS.isEmpty()) return false;
+        Vec3 direction = heading(owner, area);
+        Map<Long, BlockPos> hits = new LinkedHashMap<>();
+        for (Cell cell : CELLS.values()) {
+            if (cell.world != owner.level() || hits.containsKey(cell.wall)
+                    || cell.pos.getY() + 1 <= origin.y - .3 || cell.pos.getY() > origin.y + num(area, "height", 2.5))
+                continue;
+            Vec3 point = Vec3.atCenterOf(cell.pos);
+            if (!dev.mobarena.fullmod.data.PlanarGeometry.inside(area, origin, origin, direction, point, .5)) continue;
+            var hit = clip(owner, origin, point);
+            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(cell.pos))
+                hits.put(cell.wall, cell.pos);
+        }
+        // Collect visible walls before restoration so the blow cannot tunnel through cover.
+        boolean broken = false;
+        for (BlockPos pos : hits.values()) broken |= breakWallAt(owner, pos) != null;
+        return broken;
     }
     /** Removes only an actual surviving enemy temporary-wall lease at this impact cell. */
     public static Vec3 breakWallAt(ServerPlayer owner, BlockPos pos) {

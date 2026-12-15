@@ -82,7 +82,6 @@ public final class ClientHitFeedback {
     private static final Map<String, FeedbackProfile> PROFILES = new LinkedHashMap<>();
     private static final List<Visual> VISUALS = new ArrayList<>();
     private static final List<NumberEntry> NUMBERS = new ArrayList<>();
-    private static final Map<Integer, Long> LIGHTNING_COOLDOWN = new HashMap<>();
     private static final RenderStateDataKey<List<NumberFrame>> NUMBER_FRAME = RenderStateDataKey.create();
     private static ClientLevel world;
     private static long revision = -1;
@@ -115,20 +114,6 @@ public final class ClientHitFeedback {
         SEEN.put(event.id(), Boolean.TRUE);
         trim(SEEN, 2048);
         long now = System.nanoTime();
-        // Charged Creeper: cosmetic visual-only lightning bolt strikes when 电能 increases!
-        if (event.kind().equals("resource") && event.amount() > 0) {
-            String benHero = HeroAppearance.all().getOrDefault(event.beneficiary(), event.hero());
-            if ("charged_creeper".equals(benHero)) {
-                long lastBolt = LIGHTNING_COOLDOWN.getOrDefault(event.beneficiary(), 0L);
-                if (now - lastBolt >= 320_000_000L) {
-                    Entity ben = entity(client, event.beneficiary(), event.beneficiaryUuid());
-                    if (ben != null) {
-                        LIGHTNING_COOLDOWN.put(event.beneficiary(), now);
-                        dev.mobarena.fullmod.visual.HeroVfxParticles.visualLightning(client.level, ben.position());
-                    }
-                }
-            }
-        }
         if (event.kind().equals("control") && event.amount() == 0) {
             Map<String, Response> current = CONTROLS.get(event.target());
             if (current != null) { current.remove(event.detail()); if (current.isEmpty()) CONTROLS.remove(event.target()); }
@@ -344,7 +329,7 @@ public final class ClientHitFeedback {
     }
 
     public static void clear() {
-        SEEN.clear(); CLOCKS.clear(); REACTIONS.clear(); CONTROLS.clear(); FLASHES.clear(); PROFILES.clear(); VISUALS.clear(); NUMBERS.clear(); LIGHTNING_COOLDOWN.clear(); CameraImpact.clear();
+        SEEN.clear(); CLOCKS.clear(); REACTIONS.clear(); CONTROLS.clear(); FLASHES.clear(); PROFILES.clear(); VISUALS.clear(); NUMBERS.clear(); CameraImpact.clear();
         world = Minecraft.getInstance().level; revision = ArenaCatalog.clientSnapshot().revision();
     }
 

@@ -1,12 +1,12 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.11.0-alpha.5。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.11.0-alpha.5.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.11.0-alpha.5.mrpack)
+**当前开发包为 0.12.0-alpha.1。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.12.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.12.0-alpha.1.mrpack)
 
 在王城输入 `/hub runes` 或潜行右击 2 号栏罗盘，配置四套符文并给默认页加星。单人加九名电脑时，禁用、选人和符文均不限时。其他房间有 60 秒选符文。
 
 对局内按 **P** 查看推荐出装，按住 **Tab** 看战绩。用左键拖动小地图，在远景中用左键或右键点地面让英雄前往，按空格让镜头归位。视野外保留地形与建筑轮廓，隐藏敌方单位和野怪。
 
-本版调整了 33 位英雄的技能与成长。Q、W、E 各五阶，R 在 6、11、16 级分别开放一阶。裂晶峡谷根据新版点位调整三路、野区和双方基地。发行目录只保留本版双包，旧包见 [alpha.4 归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/90585d4322f4a508d16e8e2c76cad46159364341/fullmod/dist)。
+本版按新设计调整全部 33 位英雄，同步更新 157 段战斗动作、施法范围与人机决策。Q、W、E 各五阶，R 在 6、11、16 级开放。[技能与数值](../docs/acceptance/v12/skills.zh-CN.md) · [改动与验证](../docs/acceptance/v12/README.zh-CN.md) · [上一版归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/1e20438e1117fbd1595d26c1768cff71abfcf09f/fullmod/dist)
 
 ## 历史版本与早期练习服说明
 

@@ -1,21 +1,21 @@
 {
   "name": "流浪者",
-  "description": "射程9.5格的寒霜射手。先用第三箭挂霜，再以穿云寒矢限制位移。冰墙和朔风能拉开距离，冰墓的环形边缘适合封锁退路。",
+  "description": "射程9.2格的寒霜射手。第三箭先挂霜，再以穿云寒矢封住位移。冰墙和朔风能拉开距离，冰墓能封锁整片退路。",
   "icon": "BOW",
   "hidden": false,
   "skins": [
     "stray"
   ],
   "stats": {
-    "health": 660,
+    "health": 665,
     "attack_damage": 64,
-    "ability_power": 35,
+    "ability_power": 0,
     "armor": 24,
     "magic_resist": 28,
-    "attack_speed": 0.9,
+    "attack_speed": 0.92,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.45,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,16 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 9.5,
-    "move_speed": 0.098529
+    "attack_range": 9.2,
+    "move_speed": 0.0985
   },
   "growth": {
-    "health": 31,
-    "attack_damage": 4.0,
-    "ability_power": 2.8,
-    "armor": 1.0,
+    "health": 32,
+    "attack_damage": 4.2,
+    "armor": 1.05,
     "magic_resist": 0.9,
-    "attack_speed": 0.027
+    "attack_speed": 0.026,
+    "health_regen": 0.03
   },
   "resource": {
     "type": "energy",
@@ -74,11 +74,11 @@
       "levelStep": 5,
       "interval": 40,
       "name": "凛霜吐息",
-      "summary": "每第三次普攻减速目标；攻击已减速敌人时回复能量并获得短暂加速。",
-      "description": "每第3次普攻命中使目标减速20%，持续1.25秒。普攻或技能命中减速中的敌人时，回复6/7/8/9点能量，站在冰雪地表时再回复3点，并获得0.75秒的10%加速。回能与加速每2.5秒最多触发一次。",
+      "summary": "每第3次普攻命中使敌人减速20%。命中已经减速的敌人时回复能量并获得加速。",
+      "description": "每第3次普攻命中使目标减速20%，持续1.25秒。普攻或技能命中已有减速的敌人时，回复6/7/8/9点能量并获得0.75秒的10%加速，站在冰雪地表时额外回复3点能量。回能与加速的基础冷却为2秒。",
       "trigger": "offensive_hit",
       "input": "aimed",
-      "cooldown": 2.5,
+      "cooldown": 2.0,
       "cost": 0,
       "effects": [
         {
@@ -175,8 +175,8 @@
         }
       },
       "name": "穿云寒矢",
-      "summary": "射出穿透寒箭减速敌人。命中已被减速的目标时追加伤害，短暂封锁其位移。",
-      "description": "射出直径0.9格的寒箭，至多贯穿3名敌人，造成54/70/86/102/118（+45%攻击力）点物理伤害并使其减速20%，持续1秒。若命中前目标已被减速，额外造成26/35/44/53/62点魔法伤害，并施加0.65秒残废，期间减速25%且无法使用位移技能。",
+      "summary": "射出高速寒箭，贯穿并减速最多3名敌人。命中已减速的目标时追加魔法伤害并封锁位移0.75秒。",
+      "description": "以每秒24格的速度射出寒箭，最多贯穿3名敌人，造成55/74/93/112/131（+60%攻击力）点物理伤害并减速20%，持续1秒。命中前已被减速的敌人额外受到30/42/54/66/78（+20%攻击力）点魔法伤害，并残废0.75秒，期间减速25%且无法起跳或使用位移技能。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 7,
@@ -186,18 +186,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 54,
-          "perRank": 16,
-          "adRatio": 0.45,
+          "amount": 55,
+          "perRank": 19,
+          "adRatio": 0.6,
           "apRatio": 0
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 26,
-          "perRank": 9,
-          "adRatio": 0,
+          "amount": 30,
+          "perRank": 12,
+          "adRatio": 0.2,
           "apRatio": 0,
           "condition": {
             "type": "buff",
@@ -211,7 +211,7 @@
           "target": "enemy",
           "key": "grounded",
           "amount": 0.25,
-          "duration": 13,
+          "duration": 15,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -236,10 +236,10 @@
         "radius": 0.45,
         "outline": "#A9E6F2",
         "delay": 0,
-        "duration": 16,
+        "duration": 11,
         "every": 1,
         "hit": "once",
-        "speed": 0.8,
+        "speed": 1.2,
         "projectile": {
           "blockByActors": true,
           "blockByWalls": true,
@@ -248,7 +248,8 @@
           "penetration": 2,
           "falloff": 1
         }
-      }
+      },
+      "cooldownPerRank": -0.5
     },
     "iceblind": {
       "slot": 2,
@@ -263,15 +264,15 @@
             "durationMs": 120
           }
         },
-        "castWindup": 1,
+        "castWindup": 3,
         "castRecovery": 5,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 3,
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMs": 300,
+          "windupMs": 150,
           "activeMs": 120,
           "logicRecoveryMs": 120,
           "animRecoveryMs": 340,
@@ -288,8 +289,8 @@
         }
       },
       "name": "玄冰障壁",
-      "summary": "在身前升起冰墙阻挡通行与弹道，并短暂获得一次法术格挡。",
-      "description": "在前方3格升起一道宽4/5/6/7/8格、高3格的冰墙，阻挡通行与弹道，持续3秒。施放后1秒内，自身可格挡一次敌方技能。",
+      "summary": "0.15秒后升起冰墙，阻挡通行与弹道3秒。自身在1.2秒内可格挡一次敌方技能。",
+      "description": "蓄势0.15秒后，在身前3格升起宽4/5/5/6/6格、高3格的冰墙，阻挡通行与弹道，持续3秒。自身在1.2秒内可格挡一次敌方技能。",
       "trigger": "cast",
       "input": "instant_buff",
       "cooldown": 16,
@@ -303,21 +304,21 @@
           "wallShape": "line",
           "wallWidth": 4,
           "wallHeight": 3,
-          "wallWidthPerRank": 1,
+          "wallWidthPerRank": 0.5,
           "unbreakable": true
         },
         {
           "type": "shield",
           "target": "self",
           "amount": 0,
-          "duration": 20,
+          "duration": 24,
           "shieldType": "spell",
           "shieldMode": "timed",
           "stackPolicy": "replace",
           "stacks": 1
         }
       ],
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -1.0
     },
     "snowshoe": {
       "slot": 3,
@@ -357,8 +358,8 @@
         }
       },
       "name": "极地朔风",
-      "summary": "向前吹出刺骨狂风，推开并减速近身敌人，同时提升自身移动速度。",
-      "description": "向前方4.5格、85°扇形吹出寒风，造成40/55/70/85/100（+30%法术强度）点魔法伤害，推开敌人并使其减速30%，持续1秒。自身获得15%加速，持续1秒。",
+      "summary": "向前吹出刺骨寒风，推开并减速敌人35%，自身加速18%，持续1.2秒。",
+      "description": "向前方4.5格、85°扇形吹出寒风，造成45/62/79/96/113（+40%攻击力）点魔法伤害并推开敌人。敌人减速35%，自身加速18%，持续1.2秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 12,
@@ -368,10 +369,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 40,
-          "perRank": 15,
-          "adRatio": 0,
-          "apRatio": 0.3
+          "amount": 45,
+          "perRank": 17,
+          "adRatio": 0.4,
+          "apRatio": 0
         },
         {
           "type": "knockback",
@@ -383,16 +384,16 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
-          "duration": 20,
+          "amount": 0.35,
+          "duration": 24,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.15,
-          "duration": 20
+          "amount": 0.18,
+          "duration": 24
         }
       ],
       "area": {
@@ -427,11 +428,11 @@
         "castRecovery": 6,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 13,
+          "windupTicks": 11,
           "activeTicks": 3,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMs": 420,
+          "windupMs": 550,
           "activeMs": 160,
           "logicRecoveryMs": 150,
           "animRecoveryMs": 420,
@@ -448,8 +449,8 @@
         }
       },
       "name": "凛冬冰墓",
-      "summary": "在远处引爆一圈冰墓，减速环带内的敌人并压制其回复。",
-      "description": "在12格内唤起外半径3.8格、内半径1.8格的冰环。0.65秒后，环带中的敌人受到110/170/230（+25%攻击力、+30%法术强度）点魔法伤害，并遭受45%减速与35%重伤，持续2秒。中心空地不受影响。",
+      "summary": "0.55秒后引爆半径4格的冰墓，对整片区域内的敌人造成魔法伤害，施加45%减速与40%重伤。",
+      "description": "在12格内选定半径4格的区域，0.55秒后引爆。区域内的敌人受到120/185/250（+65%攻击力）点魔法伤害，并遭受45%减速与40%重伤，持续2.5秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 54,
@@ -459,41 +460,40 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 110,
-          "perRank": 60,
-          "adRatio": 0.25,
-          "apRatio": 0.3
+          "amount": 120,
+          "perRank": 65,
+          "adRatio": 0.65,
+          "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
           "amount": 0.45,
-          "duration": 40,
+          "duration": 50,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grievous",
-          "amount": 0.35,
-          "duration": 40,
+          "amount": 0.4,
+          "duration": 50,
           "requireHit": true
         }
       ],
       "area": {
-        "shape": "ring",
+        "shape": "sphere",
         "anchor": "ground",
         "range": 12,
-        "radius": 3.8,
-        "innerRadius": 1.8,
-        "delay": 13,
-        "duration": 14,
+        "radius": 4.0,
+        "delay": 11,
+        "duration": 12,
         "every": 1,
         "hit": "once",
         "outline": "#A9E6F2"
       },
-      "cooldownPerRank": -5
+      "cooldownPerRank": -6
     },
     "frost_third_hit": {
       "slot": 0,
@@ -594,7 +594,8 @@
       },
       "castWindup": 2,
       "castRecovery": 2
-    }
+    },
+    "range": 9.2
   },
   "id": "stray",
   "passiveId": "rime",

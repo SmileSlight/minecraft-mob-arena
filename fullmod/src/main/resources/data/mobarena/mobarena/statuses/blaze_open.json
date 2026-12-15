@@ -1,11 +1,11 @@
 {
   "name": "炉心外露",
   "maxStacks": 1,
-  "duration": 70,
+  "duration": 45,
   "stats": {
-    "armor": -13
+    "armor": -6
   },
-  "description": "炉心外露，护甲降低13点；施放「旋金炉障」可提前解除。",
+  "description": "炉心外露，护甲降低6点，持续2.25秒。施放「旋金炉障」可提前解除。",
   "kind": "debuff",
   "mechanic": "none",
   "strength": 0,

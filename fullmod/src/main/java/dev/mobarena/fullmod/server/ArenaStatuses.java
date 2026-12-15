@@ -142,6 +142,22 @@ public final class ArenaStatuses {
         var layers = states == null ? null : states.get(key);
         return layers != null && layers.stream().anyMatch(layer -> layer.source == source && activeLayer(target, key, layer));
     }
+    static List<LivingEntity> revealCandidates() {
+        return STATES.entrySet().stream().filter(row -> row.getValue().containsKey(RevealMark.KEY))
+                .map(Map.Entry::getKey).toList();
+    }
+    static boolean revealMarked(LivingEntity target, MatchRoom room, int side) {
+        var states = STATES.get(target);
+        var layers = states == null ? null : states.get(RevealMark.KEY);
+        if (layers == null) return false;
+        boolean privateMark = bool(rule(RevealMark.KEY), "privateMark", false);
+        for (var layer : layers) {
+            if (!activeLayer(target, RevealMark.KEY, layer) || layer.source.isSpectator()) continue;
+            int sourceSide = room == null ? side : room.side(layer.source);
+            if (RevealMark.shared(RevealMark.KEY, privateMark, layer.sourceHero, sourceSide, side)) return true;
+        }
+        return false;
+    }
     public static boolean has(LivingEntity target, String mechanic) {
         if (mechanic.equals("cc_immune") && ArenaShields.controlImmune(target)) return true;
         var states = STATES.get(target); return states != null && states.keySet().stream().anyMatch(k -> mechanic(k).equals(mechanic) && best(target, k) != null);
@@ -282,8 +298,11 @@ public final class ArenaStatuses {
             layers.removeIf(l -> l.lease.isEmpty());
         } else {
             long end = now + duration;
-            for (var prior : layers) if (prior.lease.isEmpty() && prior.power >= power && prior.until >= end) return true;
-            layers.removeIf(l -> l.lease.isEmpty() && l.power <= power && l.until <= end);
+            // Keep independent expiry and ownership when two teams mark the same neutral monster.
+            boolean perSource = RevealMark.KEY.equals(key);
+            for (var prior : layers) if (prior.lease.isEmpty() && (!perSource || prior.source == source)
+                    && prior.power >= power && prior.until >= end) return true;
+            layers.removeIf(l -> l.lease.isEmpty() && (!perSource || l.source == source) && l.power <= power && l.until <= end);
         }
         if (layers.size() >= 16) return false;
         NativeCombatActor.get(target);
@@ -301,7 +320,16 @@ public final class ArenaStatuses {
             if (combat != null) combat.stop();
         }
         if (m.equals("airborne")) {
-            if (target instanceof ServerPlayer player) ServerMotion.launch(player, power, (int) Math.round(EngineClock.engineTicksToLegacy(duration)));
+            if (grabCenter != null && "silverfish".equals(added.sourceHero)) {
+                Vec3 offset = SilverfishEffects.upheavalOffset(target.position(), grabCenter, power);
+                int ticks = (int) Math.round(EngineClock.engineTicksToLegacy(duration));
+                if (target instanceof ServerPlayer player) ServerMotion.silverfishUpheaval(player, offset, power, ticks);
+                else {
+                    target.setDeltaMovement(offset.scale(EngineClock.perLegacyTickToEngine(1.0 / Math.max(1, ticks)))
+                            .add(0, EnginePhysics.scaleJumpPower(target.level(), (float) power), 0));
+                    target.hurtMarked = true;
+                }
+            } else if (target instanceof ServerPlayer player) ServerMotion.launch(player, power, (int) Math.round(EngineClock.engineTicksToLegacy(duration)));
             else { target.setDeltaMovement(target.getDeltaMovement().x, EnginePhysics.scaleJumpPower(target.level(), (float) power), target.getDeltaMovement().z); target.hurtMarked = true; }
         }
         movement(target); visibility(target);
@@ -419,11 +447,13 @@ public final class ArenaStatuses {
         if (multiply != 1) speed.addOrUpdateTransientModifier(new AttributeModifier(ratio, multiply - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
     private static void visibility(LivingEntity target) {
-        var states = STATES.getOrDefault(target, Map.of());
-        boolean publicMark = states.keySet().stream().anyMatch(key -> mechanic(key).equals("mark")
-                && !bool(rule(key), "privateMark", false) && best(target, key) != null);
-        boolean reveal = publicMark || has(target, "camouflage") && target.level().getEntitiesOfClass(ServerPlayer.class, target.getBoundingBox().inflate(5), p -> p != target && !p.isAlliedTo(target)).size() > 0;
-        boolean hide = (has(target, "invisible") || has(target, "camouflage")) && !reveal;
+        boolean camouflage = has(target, "camouflage");
+        boolean nearby = camouflage && !target.level().getEntitiesOfClass(ServerPlayer.class,
+                target.getBoundingBox().inflate(5), p -> p != target && !p.isSpectator() && !p.isAlliedTo(target)).isEmpty();
+        // Match observers receive an actor-specific reveal. Never clear the global entity flag for their team.
+        boolean practiceReveal = camouflage && (!(target instanceof ServerPlayer player) || MatchRooms.room(player) == null)
+                && revealMarked(target, null, 0);
+        boolean hide = RevealMark.concealed(has(target, "invisible"), camouflage, nearby, practiceReveal);
         // Own only the flag we introduced; vanilla potion invisibility remains untouched.
         if (hide) {
             if (!target.isInvisible()) CONCEALED.add(target);
@@ -533,6 +563,9 @@ public final class ArenaStatuses {
                         }, false);
                         // Death and kill callbacks may have removed or replaced this status map.
                         if (STATES.get(target) != states) break;
+                    } else if (key.equals("silverfish_resource_drain_v8") && target instanceof ServerPlayer p) {
+                        SilverfishEffects.drain(layer.source, p, layer.power * layer.stacks);
+                        if (STATES.get(target) != states) break;
                     } else if (m.equals("resource_drain") && target instanceof ServerPlayer p) {
                         double before = ArenaServer.resource(p);
                         ArenaServer.resource(p, -layer.power * layer.stacks);
@@ -619,7 +652,7 @@ public final class ArenaStatuses {
     }
     public static ShieldHit planShield(LivingEntity target, double amount, String kind, boolean spell,
                                        boolean projectile, boolean ignoreShield, LivingEntity attacker, Vec3 incomingOrigin) {
-        return new ShieldHit(ArenaShields.plan(target, amount, kind, spell, projectile, ignoreShield, attacker, incomingOrigin));
+        return new ShieldHit(ArenaShields.plan(target, amount, kind, spell, projectile, ignoreShield, attacker));
     }
     public static boolean blockSpell(ServerPlayer source, LivingEntity target) {
         return source != target && ArenaFields.recipient(source, target, "enemy") && ArenaShields.block(target, ArenaShields.Type.SPELL);
@@ -628,7 +661,7 @@ public final class ArenaStatuses {
         return ArenaShields.block(target, ArenaShields.Type.PROJECTILE);
     }
     public static boolean interceptProjectile(LivingEntity attacker, LivingEntity target, Vec3 incomingOrigin) {
-        return ArenaShields.blockProjectile(attacker, target, incomingOrigin);
+        return interceptProjectile(target);
     }
     public static void clearSource(ServerPlayer source) {
         for (var target : List.copyOf(STATES.keySet())) {

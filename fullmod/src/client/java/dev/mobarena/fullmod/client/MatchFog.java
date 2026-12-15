@@ -40,6 +40,7 @@ public final class MatchFog {
     private static List<Ward> wards = List.of();
     private static Set<Integer> wardIds = Set.of();
     private static Set<Integer> exposed = Set.of();
+    private static Set<Integer> marked = Set.of();
     private static Set<Integer> actors = Set.of();
     private static final int WIDTH = SightMask.WIDTH;
     // Visibility stays binary. Only the presentation of the static battlefield is softened.
@@ -80,7 +81,7 @@ public final class MatchFog {
                 if (exposed.contains(entity.getId())) return true;
                 // Vanilla spectators can see invisible bodies, but a waiting player still
                 // needs an explicit reveal from their own team to see camouflage.
-                return !entity.isInvisible() && visible(entity.getX(), entity.getZ());
+                return !entity.isInvisible() && (marked.contains(entity.getId()) || visible(entity.getX(), entity.getZ()));
             }
             @Override public boolean regionVisible(Minecraft mc, Vec3 point) {
                 return field == null || inside(point) && visible(point.x, point.z);
@@ -97,6 +98,9 @@ public final class MatchFog {
     }
 
     public static boolean active() { return field != null; }
+
+    /** Phantom may select unseen terrain within the match, never a concealed actor. */
+    static boolean flybyPoint(Vec3 point) { return field != null && inside(point); }
     public static RenderType groundPipeline() { return ground; }
 
     static void clear() {
@@ -104,6 +108,7 @@ public final class MatchFog {
         wards = List.of();
         wardIds = Set.of();
         exposed = Set.of();
+        marked = Set.of();
         actors = Set.of();
     }
 
@@ -139,6 +144,9 @@ public final class MatchFog {
         var revealed = new HashSet<Integer>();
         for (var item : fog.getAsJsonArray("revealed")) revealed.add(item.getAsInt());
         exposed = Set.copyOf(revealed);
+        var markedIds = new HashSet<Integer>();
+        if (fog.has("marked")) for (var item : fog.getAsJsonArray("marked")) markedIds.add(item.getAsInt());
+        marked = Set.copyOf(markedIds);
         // Static landmarks carry no ID and must never authorise a body or health bar.
         var allowed = new HashSet<Integer>();
         var points = ClientRoster.object(root, "units").getAsJsonArray("points");
@@ -172,6 +180,10 @@ public final class MatchFog {
 
     static boolean revealed(LivingEntity entity) {
         return entity != null && exposed.contains(entity.getId());
+    }
+
+    static boolean revealedPoint(int id, Vec3 at) {
+        return field != null && inside(at) && actors.contains(id) && (marked.contains(id) || exposed.contains(id));
     }
 
     // Boundaries get per-vertex alpha. Collapse flat rows into strips once per changed mask.

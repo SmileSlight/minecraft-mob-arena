@@ -1,6 +1,6 @@
 {
   "name": "裂晶蓄势",
-  "description": "切换形态后的下一次攻击或技能命中，附加魔法伤害与裂晶。",
+  "description": "下一次普攻或技能命中敌人时，追加魔法伤害、施加4秒「裂晶」并回复10法力。",
   "kind": "buff",
   "mechanic": "none",
   "duration": 80,

@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.movement.MotionCurve;
+import dev.mobarena.fullmod.movement.WallFlight;
 import dev.mobarena.fullmod.data.SkillValues;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,6 +13,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +32,11 @@ public final class ClientMotion {
             this.from = from; this.to = to; this.arc = arc; this.start = start; this.until = until;
             this.tickNanos = Math.max(1L, tickNanos); this.predicted = predicted;
         }
-        Vec3 sample(long now) { return MotionCurve.sample(from, to, duration == 0 ? 1 : (now - start) / (double)(duration * tickNanos), arc); }
+        Vec3 sample(long now) {
+            double phase = duration == 0 ? 1 : (now - start) / (double)(duration * tickNanos);
+            return mode == Wire.MOTION_VAULT ? WallFlight.sample(from, to, phase, arc)
+                    : MotionCurve.sample(from, to, phase, arc);
+        }
     }
     private static Plan local;
     private static final Map<Integer, Plan> REMOTE = new HashMap<>();
@@ -73,28 +79,11 @@ public final class ClientMotion {
             Vec3 from = player.position(), direction = player.getLookAngle().multiply(1, 0, 1).normalize();
             if (direction.lengthSqr() < .0001) return;
             if (type.equals("recoil")) direction = direction.scale(-1);
-            Vec3 to = null; int duration = EngineClock.legacyTicksToEngine(MotionCurve.DASH_TICKS, client.level); float arc = MotionCurve.DASH_ARC;
-            if (type.equals("blink")) {
-                duration = 0; arc = 0;
-                if (dev.mobarena.fullmod.data.DataJson.bool(skill, "blinkOverWall", false)) {
-                    Vec3 heading = direction;
-                    to = MotionCurve.wallBlink(amount, reach -> positionFree(player, from.add(heading.scale(reach))), reach -> {
-                        Vec3 ground = floor(player, from.add(heading.scale(reach)));
-                        return ground != null && positionFree(player, ground) ? ground : null;
-                    });
-                } else for (double distance = Math.min(32, amount); distance >= 1; distance -= .5) {
-                    Vec3 guess = from.add(direction.scale(distance));
-                    if (!sight(player, from.add(0, .9, 0), guess.add(0, .9, 0))) continue;
-                    Vec3 floor = floor(player, guess);
-                    if (floor != null && pathFree(player, from, floor, 0)) { to = floor; break; }
-                }
-            } else {
-                double distance = MotionCurve.dashDistance(amount);
-                for (double scale = 1; scale >= .1; scale -= .1) {
-                    Vec3 candidate = from.add(direction.scale(distance * scale));
-                    if (pathFree(player, from, candidate, arc)) { to = candidate; break; }
-                }
-            }
+            boolean blink = type.equals("blink");
+            int duration = blink ? 0 : EngineClock.legacyTicksToEngine(MotionCurve.DASH_TICKS, client.level);
+            float arc = blink ? 0 : impulseArc(effect);
+            Vec3 to = blink ? previewBlink(player, direction, amount, ClientRoster.flag(skill, "blinkOverWall"))
+                    : previewImpulse(player, direction, amount, arc);
             if (to == null) return;
             long now = System.nanoTime();
             long tickNanos = EngineClock.nanosPerTick(client.level);
@@ -119,15 +108,59 @@ public final class ClientMotion {
         return true;
     }
 
-    private static boolean sight(LocalPlayer player, Vec3 from, Vec3 to) {
+    public static float impulseArc(JsonObject effect) {
+        return effect.has("verticalLift") ? (float) Math.clamp(ClientRoster.number(effect, "verticalLift", 0), 0, 1.5)
+                * MotionCurve.DASH_TICKS / 4 : MotionCurve.DASH_ARC;
+    }
+
+    /** Both the private guide and prediction use the same wall clearance and destination rules. */
+    public static Vec3 previewBlink(Player player, Vec3 heading, double amount, boolean crossWall) {
+        Vec3 from = player.position();
+        if (crossWall) return MotionCurve.wallBlink(amount,
+                reach -> positionFree(player, from.add(heading.scale(reach))), reach -> {
+                    Vec3 ground = floor(player, from.add(heading.scale(reach)));
+                    return ground != null && positionFree(player, ground) ? ground : null;
+                });
+        for (double distance = Math.min(32, amount); distance >= 1; distance -= .5) {
+            Vec3 guess = from.add(heading.scale(distance));
+            if (!player.level().hasChunkAt(BlockPos.containing(guess))
+                    || !sight(player, from.add(0, .9, 0), guess.add(0, .9, 0))) continue;
+            Vec3 floor = floor(player, guess);
+            if (floor != null && pathFree(player, from, floor, 0)) return floor;
+        }
+        return null;
+    }
+
+    public static Vec3 previewImpulse(Player player, Vec3 direction, double power, float arc) {
+        Vec3 from = player.position();
+        double distance = MotionCurve.dashDistance(power);
+        for (double scale = 1; scale >= .1; scale -= .1) {
+            Vec3 candidate = from.add(direction.scale(distance * scale));
+            if (pathFree(player, from, candidate, arc)) return candidate;
+        }
+        return null;
+    }
+
+    public static boolean canLand(Player player, Vec3 destination, float arc, boolean vault) {
+        Vec3 from = player.position();
+        if (destination == null || !positionFree(player, destination)) return false;
+        if (pathFree(player, from, destination, arc)) return true;
+        if (!vault) return false;
+        for (int rise = 1; rise <= WallFlight.MAX_RISE; rise++)
+            if (WallFlight.clear(from, destination, rise + .1f, from, destination,
+                    (start, end) -> pathFree(player, start, end, 0))) return true;
+        return false;
+    }
+
+    private static boolean sight(Player player, Vec3 from, Vec3 to) {
         return player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS;
     }
-    private static Vec3 floor(LocalPlayer player, Vec3 guess) {
+    private static Vec3 floor(Player player, Vec3 guess) {
         var hit = player.level().clip(new ClipContext(guess.add(0, 1.1, 0), guess.add(0, -2.1, 0),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         return hit.getType() != HitResult.Type.MISS && hit.getDirection() == Direction.UP ? new Vec3(guess.x, hit.getLocation().y + .001, guess.z) : null;
     }
-    private static boolean positionFree(LocalPlayer player, Vec3 point) {
+    private static boolean positionFree(Player player, Vec3 point) {
         if (!MotionCurve.finite(point)) return false;
         BlockPos feet = BlockPos.containing(point);
         var box = player.getBoundingBox().move(point.subtract(player.position()));
@@ -138,7 +171,7 @@ public final class ClientMotion {
                 && point.y >= player.level().getMinY() && point.y + player.getBbHeight() < player.level().getMaxY()
                 && player.level().noCollision(player, box);
     }
-    private static boolean pathFree(LocalPlayer player, Vec3 from, Vec3 to, float arc) {
+    private static boolean pathFree(Player player, Vec3 from, Vec3 to, float arc) {
         int samples = Math.clamp((int)Math.ceil((from.distanceTo(to) + arc * 2) / .25), 1, 256);
         for (int index = 1; index <= samples; index++) if (!positionFree(player,
                 MotionCurve.sample(from, to, index / (double)samples, arc))) return false;
@@ -154,7 +187,8 @@ public final class ClientMotion {
         if (!MotionCurve.finite(from) || !MotionCurve.finite(to) || !Float.isFinite(motion.arc())
                 || motion.duration() < 0 || motion.duration() > maxDuration || motion.arc() < 0 || motion.arc() > 16) return;
         long now = System.nanoTime();
-        boolean start = motion.mode() == Wire.MOTION_DASH || motion.mode() == Wire.MOTION_LAUNCH;
+        boolean start = motion.mode() == Wire.MOTION_DASH || motion.mode() == Wire.MOTION_LAUNCH
+                || motion.mode() == Wire.MOTION_VAULT;
         if (motion.actor() != player.getId()) {
             if (start) {
                 long age = Math.clamp(client.level.getGameTime() - motion.serverTick(), 0, motion.duration()) * tickNanos;
@@ -210,7 +244,9 @@ public final class ClientMotion {
             return;
         }
         Vec3 desired = local.sample(now);
-        if (!pathFree(player, player.position(), desired, 0)) {
+        if (!(local.mode == Wire.MOTION_VAULT ? WallFlight.clear(local.from, local.to, local.arc,
+                player.position(), desired, (a, b) -> pathFree(player, a, b, 0))
+                : pathFree(player, player.position(), desired, 0))) {
             PlayerActions.rejectMobility(local.sequence);
             if (local.predicted) {
                 Vec3 fallback = local.from;

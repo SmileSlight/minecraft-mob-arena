@@ -3,7 +3,7 @@
   "description": "被标记的目标对你显形。你的第四发普攻命中时追加伤害，大招末发命中时使其眩晕。",
   "kind": "mark",
   "mechanic": "mark",
-  "duration": 90,
+  "duration": 60,
   "maxStacks": 1,
   "stats": {},
   "color": "#E7745C",

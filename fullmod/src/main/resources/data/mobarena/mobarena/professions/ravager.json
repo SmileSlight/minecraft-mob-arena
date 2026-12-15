@@ -7,15 +7,15 @@
     "ravager"
   ],
   "stats": {
-    "health": 1040,
-    "attack_damage": 74,
+    "health": 1050,
+    "attack_damage": 62,
     "ability_power": 0,
     "armor": 39,
     "magic_resist": 34,
-    "attack_speed": 0.55,
+    "attack_speed": 0.58,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.9,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,15 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.8,
-    "move_speed": 0.097059
+    "attack_range": 3.6,
+    "move_speed": 0.098
   },
   "growth": {
-    "health": 51,
-    "attack_damage": 3.4,
+    "health": 52,
+    "attack_damage": 2.8,
     "ability_power": 0,
-    "armor": 1.85,
-    "magic_resist": 1.45
+    "armor": 1.9,
+    "magic_resist": 1.45,
+    "health_regen": 0.06,
+    "attack_speed": 0.008
   },
   "resource": {
     "type": "none",
@@ -72,7 +74,7 @@
       "levelStep": 5,
       "name": "摧城冲势",
       "summary": "奔行与冲撞积蓄冲势，满势后强化下一次普攻或冲撞，额外击退敌人。",
-      "description": "奔行时每秒积攒10点冲势，停步2秒后每秒流失10点。积满100点时，下一次普攻或冲撞消耗全部冲势，额外造成36/52/68/84（+3.5%自身最大生命值）点物理伤害并小幅击退目标。",
+      "description": "移动时每秒获得10点冲势，停步2秒后每秒流失10点。达到100点时，下次普攻或冲撞消耗全部冲势，额外造成30/44/58/72（+3%最大生命）物理伤害并小幅击退。",
       "trigger": "trait",
       "slot": 0,
       "cooldown": 0,
@@ -103,10 +105,10 @@
         }
       },
       "momentumHit": {
-        "amount": 36,
-        "perRank": 16,
+        "amount": 30,
+        "perRank": 14,
         "scaling": {
-          "ownerMaxHealth": 0.035
+          "ownerMaxHealth": 0.03
         }
       }
     },
@@ -141,10 +143,10 @@
       },
       "name": "崩山角挑",
       "summary": "猛挑前方扇形内的敌人并击飞。挑中英雄会积累冲势。",
-      "description": "对前方3.6格、80°扇形内的敌人造成52/69/86/103/120（+42%攻击力）点物理伤害并击飞0.55秒。每命中一名敌方英雄获得25点冲势。",
+      "description": "猛挑3.6格80°扇形，造成42/56/70/84/98（+30%攻击力+1.5%最大生命）物理伤害并击飞0.55秒，命中英雄获25冲势。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 9,
+      "cooldown": 9.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -152,10 +154,13 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
-          "perRank": 17,
-          "adRatio": 0.42,
-          "apRatio": 0
+          "amount": 42,
+          "perRank": 14,
+          "adRatio": 0.3,
+          "apRatio": 0,
+          "scaling": {
+            "ownerMaxHealth": 0.015
+          }
         },
         {
           "type": "buff",
@@ -178,7 +183,8 @@
         "angle": 80,
         "originHeight": 0.95
       },
-      "input": "aimed"
+      "input": "aimed",
+      "cooldownPerRank": -0.5
     },
     "poppy": {
       "maxRank": 5,
@@ -211,7 +217,7 @@
       },
       "name": "灾厄怒咆",
       "summary": "咆哮震慑周围敌人，近处的敌人会恐惧，远处的敌人会减速。",
-      "description": "对周围5格内的敌人造成60/77/94/111/128（+30%攻击力）点物理伤害。距自身不超过2.5格的敌人陷入恐惧0.8秒，其余敌人减速25%，持续1秒。",
+      "description": "咆哮震慑5格敌人造成44/58/72/86/100（+20%攻击力）物理伤害；2.5格内恐惧0.7秒，其余减速25%持续1.2秒。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 15,
@@ -222,9 +228,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 60,
-          "perRank": 17,
-          "adRatio": 0.3,
+          "amount": 44,
+          "perRank": 14,
+          "adRatio": 0.2,
           "apRatio": 0
         },
         {
@@ -232,7 +238,7 @@
           "target": "enemy",
           "key": "fear",
           "amount": 0,
-          "duration": 16,
+          "duration": 14,
           "requireHit": true,
           "condition": {
             "type": "distance_at_most",
@@ -245,7 +251,7 @@
           "target": "enemy",
           "key": "slow",
           "amount": 0.25,
-          "duration": 20,
+          "duration": 24,
           "requireHit": true,
           "condition": {
             "type": "not",
@@ -268,7 +274,8 @@
         "every": 1,
         "hit": "once"
       },
-      "input": "instant_area"
+      "input": "instant_area",
+      "cooldownPerRank": -0.75
     },
     "repair": {
       "maxRank": 5,
@@ -301,10 +308,10 @@
       },
       "name": "重蹄冲撞",
       "summary": "向前加速冲撞，击退敌人。速度和冲势越高，撞击越重。撞墙时额外眩晕。",
-      "description": "向前加速冲撞6.5格，造成50/65/80/95/110（+35%攻击力）点物理伤害并击退敌人。冲锋进度与当前冲势使伤害最多提高60%。每命中一名敌人获得20点冲势，被撞至墙面的敌人眩晕0.65秒。",
+      "description": "向前加速冲撞6.5格，造成40/52/64/76/88（+25%攻击力）物理伤害并击退敌人。冲撞速度和冲势各提升至多20%伤害。每命中一人获得20点冲势，敌人撞墙时眩晕0.75秒。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 12,
+      "cooldown": 13,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -312,9 +319,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 15,
-          "adRatio": 0.35,
+          "amount": 40,
+          "perRank": 12,
+          "adRatio": 0.25,
           "apRatio": 0
         },
         {
@@ -337,7 +344,8 @@
       },
       "movementRangeScale": 1,
       "input": "aimed",
-      "wallStunTicks": 13
+      "wallStunTicks": 15,
+      "cooldownPerRank": -0.75
     },
     "watch": {
       "maxRank": 3,
@@ -369,11 +377,11 @@
         }
       },
       "name": "呼朋唤友",
-      "summary": "免控冲锋，召来同伴从远端对向奔袭。双兽夹击能造成额外伤害、破甲和减速。",
-      "description": "沿长12格、宽2格的路径免控冲锋。同伴从终点迎面奔袭至接近中点后消失。每头巨兽造成65/100/135（+30%攻击力+1.5%自身最大生命值）点物理伤害并击飞0.3秒。自身每命中一人获得25点冲势。双兽夹击同一目标时，额外造成35/55/75（+20%攻击力）点物理伤害，削减12点护甲并减速30%，持续2秒。",
+      "summary": "免控冲锋，召来同伴从远端对向奔袭。单兽命中减速，双兽夹击追加伤害、破甲和更强的减速。",
+      "description": "免控冲锋12格，召来同伴从远端冲向中点。每头兽各造成40/60/80（+15%攻击力+1.2%最大生命）物理伤害并减速25%，持续1.5秒。自身每命中一人获得25点冲势。双兽命中同一目标时额外造成一次26/40/54（+12%攻击力）物理伤害，削减12点护甲并改为减速30%，持续2秒。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 70,
+      "cooldown": 72,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -381,20 +389,20 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 65,
-          "perRank": 35,
-          "adRatio": 0.3,
+          "amount": 40,
+          "perRank": 20,
+          "adRatio": 0.15,
           "apRatio": 0,
           "scaling": {
-            "ownerMaxHealth": 0.015
+            "ownerMaxHealth": 0.012
           }
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "airborne",
-          "amount": 0.36,
-          "duration": 6,
+          "key": "slow",
+          "amount": 0.25,
+          "duration": 30,
           "requireHit": true
         }
       ],
@@ -421,9 +429,9 @@
       "movementRangeScale": 1,
       "input": "aimed",
       "pincer": {
-        "amount": 35,
-        "perRank": 20,
-        "adRatio": 0.2,
+        "amount": 26,
+        "perRank": 14,
+        "adRatio": 0.12,
         "armorBreak": 12,
         "slow": 0.3,
         "duration": 40
@@ -473,7 +481,8 @@
       },
       "castWindup": 4,
       "castRecovery": 3
-    }
+    },
+    "range": 3.6
   },
   "id": "ravager",
   "passiveId": "cracks",

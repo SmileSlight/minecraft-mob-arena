@@ -31,6 +31,8 @@ public final class Wire {
     public static final int CONTROL_SUPPRESSION = 1 << 4;
     public static final int MOTION_DASH = 1, MOTION_BLINK = 2, MOTION_LAUNCH = 3,
             MOTION_ACK = 4, MOTION_REJECT = 5, MOTION_CANCEL = 6;
+    /** Rabbit vault and Phantom flight use the same Motion payload with an elevated crossing. */
+    public static final int MOTION_VAULT = 7;
     public static final int REGION_START = 1, REGION_REDIRECT = 2, REGION_END = 3, REGION_REFRESH = 4;
     public static final int REGION_RETURNING = 1 << 8, REGION_REFLECTED = 1 << 9;
     public static final int REGION_DRAGGED = 1 << 3;

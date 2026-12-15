@@ -242,11 +242,20 @@ public final class ClientRegions {
             var channel = ClientRoster.object(definition, "channel");
             int duration = (int)ClientRoster.number(channel, "durationTicks", 20);
             int interval = (int)ClientRoster.number(channel, "intervalTicks", 0);
-            area.addProperty("duration", duration + 1);
+            // Use the actual lease. Some channels pulse on deployment and stop just before
+            // the end tick, others include a final pulse on that tick.
+            int lease = (int)Math.round(EngineClock.engineTicksToLegacy(
+                    (long)message.age() + message.duration(), Minecraft.getInstance().level));
+            area.addProperty("duration", Math.clamp(lease, 1, 12000));
             if (interval == 0) area.addProperty("delay", duration);
             else {
                 area.addProperty("every", Math.max(1, interval));
-                area.addProperty("delay", Math.max(interval, (int)ClientRoster.number(area, "delay", 0)));
+                // An explicit first pulse can precede one full interval, including tick zero.
+                if (!area.has("delay")) {
+                    boolean firstPulse = definition.has("effects") && definition.getAsJsonArray("effects").asList().stream()
+                            .anyMatch(effect -> ClientRoster.flag(effect.getAsJsonObject(), "firstPulse"));
+                    area.addProperty("delay", firstPulse ? 1 : interval);
+                }
             }
         }
         if ((message.flags() & Wire.REGION_DRAGGED) != 0 && message.lengthOverride() >= 0) {

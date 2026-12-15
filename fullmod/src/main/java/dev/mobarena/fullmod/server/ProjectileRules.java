@@ -40,6 +40,17 @@ record ProjectileRules(boolean blockByActors, boolean blockByWalls, boolean hitP
         return (included || !passThroughExcluded) && (blockByActors || canHit(owner, target));
     }
     boolean stopsAfter(int priorHits) { return blockByActors && priorHits >= penetration; }
+    /** Frame zero already scans the spawn point. The last sample is at (duration - 1) legacy ticks. */
+    static int flightTicks(int duration, int scale) {
+        return Math.max(0, duration - 1) * scale + 1;
+    }
+    /** Wall tests advance on every engine tick. Actor sweeps start at the last sampled endpoint. */
+    static Vec3 sweepOrigin(Vec3 previous, Vec3 center, boolean released, long lastScan, long now) {
+        return !released || lastScan == now - 1 ? center : previous;
+    }
+    static boolean endsSegment(boolean redirected, boolean vertex, long now, long until) {
+        return redirected || vertex || now + 1 >= until;
+    }
     List<LivingEntity> sweep(ServerPlayer owner, Vec3 from, Vec3 to, double radius) {
         return sweep(owner, from, to, radius, ArenaCombatLayers.surface(owner), false);
     }

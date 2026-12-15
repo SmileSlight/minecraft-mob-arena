@@ -1,9 +1,9 @@
 {
   "name": "末地夜庭",
-  "description": "持续3.5秒，「虚空背刺」替换为短冷却、低消耗的「夜庭折影」。",
+  "description": "持续4秒，「虚空背刺」替换为短冷却、低消耗的「夜庭折影」。",
   "mechanic": "none",
   "kind": "form",
-  "duration": 70,
+  "duration": 80,
   "strength": 0,
   "maxStacks": 1,
   "stats": {},

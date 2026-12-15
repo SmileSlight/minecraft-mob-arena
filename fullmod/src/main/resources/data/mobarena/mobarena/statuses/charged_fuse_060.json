@@ -1,9 +1,9 @@
 {
-  "name": "高压引信",
+  "name": "过载雷引",
   "maxStacks": 1,
   "duration": 100,
   "stats": {},
-  "description": "持续5秒。「天雷斜十字」命中距离自身至少3格的敌人时，将其拉向雷阵中心并追加真实伤害。",
+  "description": "持续5秒。「天雷斜十字」命中距离自身至少1.5格的敌人时，将其拉向雷心、眩晕0.75秒并追加真实伤害。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

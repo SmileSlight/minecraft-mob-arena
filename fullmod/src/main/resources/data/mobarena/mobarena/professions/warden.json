@@ -1,21 +1,21 @@
 {
   "name": "坚守者",
-  "description": "以脚步与声纹锁定猎物的守卫。守住狭路，先逼对方踏入听井，再把带有声纹的敌人拉回。音爆可以穿墙，满层声纹才会引发恐惧。",
+  "description": "感应敌人的脚步、普攻和施法，以声纹追猎的前排坦克。撼地护身，听井封路，趁对手声纹叠满时拉回并释放穿墙音爆。",
   "icon": "SCULK_CATALYST",
   "hidden": false,
   "skins": [
     "warden"
   ],
   "stats": {
-    "health": 1080,
-    "attack_damage": 75.6,
+    "health": 1100,
+    "attack_damage": 64,
     "ability_power": 36,
-    "armor": 36,
+    "armor": 37,
     "magic_resist": 36,
-    "attack_speed": 0.55,
+    "attack_speed": 0.58,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.9,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,21 +24,23 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.7,
-    "move_speed": 0.095588
+    "attack_range": 3.6,
+    "move_speed": 0.097
   },
   "growth": {
-    "health": 50,
-    "attack_damage": 3.4,
-    "ability_power": 3.2,
-    "armor": 1.9,
-    "magic_resist": 1.55
+    "health": 55,
+    "attack_damage": 3.0,
+    "ability_power": 3.6,
+    "armor": 1.95,
+    "magic_resist": 1.55,
+    "health_regen": 0.06,
+    "attack_speed": 0.009
   },
   "resource": {
     "type": "energy",
-    "max": 85,
-    "regen": 5,
-    "initial": 85
+    "max": 100,
+    "regen": 6,
+    "initial": 100
   },
   "progression": {
     "maxLevel": 18,
@@ -72,8 +74,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "深暗回响",
-      "summary": "感应身边的脚步，持续叠加声纹。潜行或站在静音地表可躲过感应。",
-      "description": "每秒感知6格内移动的敌人，叠加1层持续5秒的「声纹」，上限3层。潜行或站在羊毛、地毯等静音地表时不会因移动叠层。",
+      "summary": "感知7格内的脚步、普攻和施法，叠加持续5秒的声纹，上限3层。潜行与静音地表只能掩盖脚步。",
+      "description": "每秒感应7格内移动的敌人并叠加1层「声纹」。范围内的敌人每次普攻出手或施放英雄技能也会叠加1层。声纹持续5秒，最多3层，再次叠加刷新持续时间。潜行或踏在羊毛、地毯等静音地表只能掩盖脚步。",
       "trigger": "area",
       "cooldown": 0,
       "cost": 0,
@@ -89,7 +91,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 6,
+        "radius": 7.0,
         "outline": ""
       },
       "condition": {
@@ -148,11 +150,11 @@
             "durationMs": 180
           }
         },
-        "castWindup": 6,
+        "castWindup": 12,
         "castRecovery": 6,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 6,
+          "windupTicks": 12,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -167,27 +169,30 @@
         }
       },
       "name": "撼地盲叩",
-      "summary": "重叩地面，对身边敌人造成伤害并叠加声纹。已有声纹的敌人还会被短暂沉默。",
-      "description": "对周围3.2格内的敌人造成58/76/94/112/130（+42%攻击力）点物理伤害，若命中前已有「声纹」，还会沉默0.55秒。随后叠加1层持续5秒的「声纹」。",
+      "summary": "重叩身边3.2格，造成物理伤害并获得2.5秒护盾。沉默已有声纹的敌人，再叠加1层声纹。",
+      "description": "蓄势0.6秒后重叩地面，对周围3.2格内的敌人造成44/57/70/83/96（+25%攻击力+2%自身最大生命值）点物理伤害，并获得45/60/75/90/105（+3.5%自身最大生命值）点护盾，持续2.5秒。命中前已有声纹的敌人沉默0.65秒。随后对命中的敌人叠加1层声纹。",
       "trigger": "cast",
-      "cooldown": 7,
-      "cost": 10,
+      "cooldown": 7.5,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 58,
-          "perRank": 18,
-          "adRatio": 0.42,
+          "amount": 44,
+          "perRank": 13,
+          "adRatio": 0.25,
           "apRatio": 0,
-          "key": "physical"
+          "key": "physical",
+          "scaling": {
+            "ownerMaxHealth": 0.02
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "silence",
-          "duration": 11,
+          "duration": 13,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -200,6 +205,20 @@
           "target": "enemy",
           "key": "sculk_echo",
           "duration": 100
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 45,
+          "perRank": 15,
+          "scaling": {
+            "ownerMaxHealth": 0.035
+          },
+          "duration": 50,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "oncePerCast": true
         }
       ],
       "input": "instant_area",
@@ -208,7 +227,8 @@
         "anchor": "fixed",
         "radius": 3.2,
         "outline": "#68D0C3"
-      }
+      },
+      "cooldownPerRank": -0.5
     },
     "listen": {
       "slot": 2,
@@ -222,7 +242,7 @@
             "durationMs": 180
           }
         },
-        "castWindup": 5,
+        "castWindup": 0,
         "castRecovery": 5,
         "castAim": "accept",
         "frameProfile": {
@@ -237,12 +257,12 @@
           "feedbackTier": "normal",
           "soundFamily": "sculk",
           "origin": "feet",
-          "windupSource": "cast"
+          "windupSource": "area"
         }
       },
       "name": "幽匿听井",
-      "summary": "在地面开辟听井，以两次脉冲叠加声纹。每名敌人只会被致盲一次。",
-      "description": "在10格内开辟半径3格的听井。2秒内发出两次脉冲，间隔1秒。每次对非静音地表上的敌人造成25/35/45/55/65（+17%法术强度）点魔法伤害并施加1层持续5秒的「声纹」。每名敌人每次施法至多被致盲0.5秒。",
+      "summary": "在目标位置开辟听井，发出两次脉冲。每次造成魔法伤害并叠加1层声纹，每名敌人只会被致盲一次。",
+      "description": "在10格内开辟半径3.4格的听井，持续1.5秒。听井开启时和0.75秒后各发出一次脉冲，每次造成26/36/46/56/66（+22%法术强度）点魔法伤害并叠加1层声纹。每名敌人首次被脉冲命中时致盲0.65秒。",
       "trigger": "cast",
       "cooldown": 11,
       "cost": 14,
@@ -251,53 +271,23 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 25,
+          "amount": 26,
           "perRank": 10,
           "adRatio": 0,
-          "apRatio": 0.17,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "surface_tag",
-                "subject": "target",
-                "key": "mobarena:quiet_footing"
-              }
-            ]
-          },
+          "apRatio": 0.22,
           "key": "magic"
         },
         {
           "type": "buff",
           "target": "enemy",
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "surface_tag",
-                "subject": "target",
-                "key": "mobarena:quiet_footing"
-              }
-            ]
-          },
           "key": "sculk_echo",
           "duration": 100
         },
         {
           "type": "buff",
           "target": "enemy",
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "surface_tag",
-                "subject": "target",
-                "key": "mobarena:quiet_footing"
-              }
-            ]
-          },
           "key": "blind",
-          "duration": 10,
+          "duration": 13,
           "oncePerCast": true
         }
       ],
@@ -305,14 +295,15 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3,
+        "radius": 3.4,
         "range": 10,
-        "duration": 40,
-        "every": 20,
+        "duration": 35,
+        "every": 15,
         "hit": "repeat",
         "outline": "#68D0C3",
-        "delay": 1
-      }
+        "delay": 5
+      },
+      "cooldownPerRank": -0.5
     },
     "pursue": {
       "slot": 3,
@@ -345,8 +336,8 @@
         }
       },
       "name": "循声索命",
-      "summary": "拉回身边至少两层声纹的敌人并减速。满层目标还会陷入恐惧。",
-      "description": "将7.5格内带有至少2层「声纹」的敌人拉向自己，至多8名。命中时减速20%/24%/28%/32%/36%，持续1秒。满3层的敌人额外恐惧0.5秒。",
+      "summary": "减速7.5格内带声纹的敌人。1层时补1层，2层起拉向自身，满3层还会使其恐惧0.65秒。",
+      "description": "对7.5格内至多8名带有声纹的敌人施加25/28/31/34/37%减速，持续1.2秒。命中时只有1层声纹的敌人再叠加1层。已有2层及以上的敌人被拉向自身，满3层的敌人还会恐惧0.65秒。",
       "trigger": "cast",
       "cooldown": 13,
       "cost": 16,
@@ -362,20 +353,44 @@
             "value": 3
           },
           "key": "fear",
-          "duration": 10
+          "duration": 13
         },
         {
           "type": "pull",
           "target": "enemy",
-          "amount": 0.55
+          "amount": 0.58,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "sculk_echo",
+            "value": 2
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
-          "duration": 20,
-          "perRank": 0.04
+          "amount": 0.25,
+          "perRank": 0.03,
+          "duration": 24
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "sculk_echo",
+          "amount": 0,
+          "duration": 100,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "sculk_echo",
+                "value": 2
+              }
+            ]
+          }
         }
       ],
       "input": "aimed",
@@ -383,9 +398,10 @@
         "type": "buff",
         "subject": "target",
         "key": "sculk_echo",
-        "value": 2
+        "value": 1
       },
-      "targetRange": 7.5
+      "targetRange": 7.5,
+      "cooldownPerRank": -0.75
     },
     "sonic": {
       "slot": 4,
@@ -403,7 +419,7 @@
         "castRecovery": 8,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 30,
+          "windupTicks": 18,
           "activeTicks": 3,
           "cancelableTicks": 7,
           "bufferTicks": 3,
@@ -418,27 +434,57 @@
         }
       },
       "name": "贯岩灭世音爆",
-      "summary": "锁定满层声纹的敌人蓄音，释放穿墙的锥形音爆。满层目标会被恐惧。",
-      "description": "锁定带有3层「声纹」的敌人，蓄音1.5秒，硬控可以打断。向前方12格、55°锥形区域释放穿墙音爆，造成148/215/282（+38%法术强度）点真实伤害。命中时带有3层「声纹」的敌人陷入恐惧0.8秒，随后清除所有命中敌人的声纹。",
+      "summary": "引导0.9秒后向前方释放穿墙音爆，造成魔法伤害。满3层声纹时改为真实伤害并恐惧。清空命中目标的声纹。",
+      "description": "朝选定方向引导0.9秒，释放长12格、夹角55°的穿墙音爆，造成95/140/185（+35%法术强度+2.5%自身最大生命值）点魔法伤害。命中时声纹满3层的敌人改受105/155/205（+35%法术强度+2.5%自身最大生命值）点真实伤害并恐惧0.9秒。随后清空命中目标的声纹。",
       "trigger": "cast",
       "cooldown": 62,
-      "cost": 26,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 148,
-          "perRank": 67,
-          "adRatio": 0,
-          "apRatio": 0.38,
-          "key": "true"
+          "key": "magic",
+          "amount": 95,
+          "perRank": 45,
+          "apRatio": 0.35,
+          "scaling": {
+            "ownerMaxHealth": 0.025
+          },
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "sculk_echo",
+                "value": 3
+              }
+            ]
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "true",
+          "amount": 105,
+          "perRank": 50,
+          "apRatio": 0.35,
+          "scaling": {
+            "ownerMaxHealth": 0.025
+          },
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "sculk_echo",
+            "value": 3
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "fear",
-          "duration": 16,
+          "duration": 18,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -454,15 +500,8 @@
       ],
       "input": "aimed",
       "targetRange": 12,
-      "requireInitialTarget": true,
-      "initialTargetCondition": {
-        "type": "buff",
-        "subject": "target",
-        "key": "sculk_echo",
-        "value": 3
-      },
       "channel": {
-        "durationTicks": 30,
+        "durationTicks": 18,
         "intervalTicks": 0,
         "interruptible": true,
         "interruptOnDamage": false,
@@ -474,8 +513,8 @@
         "radius": 1.25,
         "length": 12,
         "originHeight": 1.2,
-        "delay": 30,
-        "duration": 31,
+        "delay": 18,
+        "duration": 19,
         "every": 1,
         "hit": "once",
         "occlusion": "ignore",
@@ -527,7 +566,8 @@
       },
       "castWindup": 4,
       "castRecovery": 3
-    }
+    },
+    "range": 3.6
   },
   "id": "warden",
   "passiveId": "vibration",

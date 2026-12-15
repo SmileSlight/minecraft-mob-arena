@@ -1,12 +1,12 @@
 {
   "name": "仰卧",
   "maxStacks": 1,
-  "duration": 40,
+  "duration": 30,
   "stats": {
     "armor": 18,
     "tenacity": 0.6
   },
-  "description": "「醉卧乾坤」引导姿态：提高18点护甲并获得高韧性，硬控制仍可打断引导。",
+  "description": "引导「醉卧乾坤」期间获得18点护甲与60%韧性，硬控仍能打断引导。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

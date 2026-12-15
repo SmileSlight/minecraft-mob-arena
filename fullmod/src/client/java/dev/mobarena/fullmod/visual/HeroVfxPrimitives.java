@@ -1603,14 +1603,12 @@ final class HeroVfxPrimitives {
         }
     }
 
-    /** Curved 3D charred-bone ribcage clamp + overhead necrotic X-gag seal for Wither W (brand / silence). */
+    /** Charred ribs on Wither's bite. The separate silence seal needs an actual silence status. */
     static void witherRibClamp(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double age, double alpha) {
         if (alpha < 0.01 || g.quads.size() >= g.limit) return;
         double clamp = easeOut(unit(age / 4.0));
         double r = 1.25 - 0.52 * clamp;
         int boneDark = 0x1A1620, boneMid = 0x342E3E, boneLit = 0x524A60;
-        int gagCol = tint(0xD8A8FF, alpha * 0.96);
-        int gagCore = tint(0xFFFFFF, alpha * 0.88);
         // 4 curved charred-bone ribs clamping inward around the victim's torso
         for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
             double ang = i * Math.PI * 0.5 + Math.PI * 0.25;
@@ -1623,17 +1621,7 @@ final class HeroVfxPrimitives {
             fistBox(g, mid.lerp(tip, 0.5), radial, tang, UP, 0.08, 0.11, 0.36, boneDark, boneMid, boneLit, alpha);
             g.line(mid, tip, 0.032, tint(0x9C62F2, alpha * 0.85));
         }
-        // Overhead necrotic X-gag silence sigil snapping shut above the target
-        Vec3 seal = floor.add(0, 2.05, 0);
-        double span = 0.52 * (0.45 + 0.55 * clamp);
-        g.line(seal.subtract(side.scale(span)).add(0, span * 0.65, 0),
-                seal.add(side.scale(span)).add(0, -span * 0.65, 0), 0.055, gagCol);
-        g.line(seal.subtract(side.scale(span)).add(0, -span * 0.65, 0),
-                seal.add(side.scale(span)).add(0, span * 0.65, 0), 0.055, gagCol);
-        g.line(seal.subtract(side.scale(span * 0.85)).add(0, span * 0.55, 0),
-                seal.add(side.scale(span * 0.85)).add(0, -span * 0.55, 0), 0.024, gagCore);
-        g.line(seal.subtract(side.scale(span * 0.85)).add(0, -span * 0.55, 0),
-                seal.add(side.scale(span * 0.85)).add(0, span * 0.55, 0), 0.024, gagCore);
+        // Only the empowered brand impact applies the silence seal.
     }
 
     /** Interlocking horizontal charred-bone ribcage armor bands + 3 Nether-Star sparks for Wither E (ward). */
@@ -1675,9 +1663,9 @@ final class HeroVfxPrimitives {
 
         // Single unified body-following perimeter ring just above the ground; tightens inward in final 18% to telegraph blast
         double tighten = progress > 0.82 ? easeOut((progress - 0.82) / 0.18) : 0.0;
-        double ringR = r * (1.0 - 0.12 * tighten);
+        double ringR = r;
         g.ring(floor.add(0, 0.14, 0), UP, ringR, 0.10 + 0.08 * tighten, necro, 36);
-        g.ring(floor.add(0, 0.18, 0), UP, ringR * 0.94, 0.045, soul, 32);
+        g.ring(floor.add(0, 0.18, 0), UP, ringR * (.94 - .12 * tighten), 0.045, soul, 32);
 
         // 3 orbiting charred-obsidian soul-censers connected by undulating chorus wave arcs
         Vec3[] censers = new Vec3[3];

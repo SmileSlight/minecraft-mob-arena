@@ -6,10 +6,10 @@
     "armor": 20,
     "magic_resist": 16
   },
-  "description": "炉棒紧旋，提高20点护甲、16点魔抗，并减免20%受到的伤害，持续3秒。",
+  "description": "3秒内护甲提高20点、魔抗提高16点，受到的伤害降低18%。",
   "kind": "buff",
   "mechanic": "damage_reduction",
-  "strength": 0.2,
+  "strength": 0.18,
   "visual": "",
   "color": "#8ECEAE",
   "icon": "PAPER",

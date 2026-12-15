@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.client.BeeStingAudio;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.DefaultCostumes;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -38,7 +39,8 @@ final class BeeStingVisuals {
 
     static final class Cast {
         final boolean released;
-        private final int actorId, missingWindup;
+        private final int actorId;
+        private final double missingWindup;
         private final Vec3 origin, floor, heading, right, tail;
         private final double wardRadius, reach, halfAngle;
         private final Vec3[] tips = new Vec3[5];
@@ -46,31 +48,34 @@ final class BeeStingVisuals {
 
         Cast(Wire.Cue cue, JsonObject definition) {
             actorId = cue.actor(); released = cue.phase() == Wire.CUE_CAST;
-            missingWindup = Math.clamp(5-cue.duration(),0,4);
+            var client = Minecraft.getInstance();
+            missingWindup = Math.clamp(5 - EngineClock.engineTicksToLegacy(cue.duration(), client.level), 0, 4);
             origin = new Vec3(cue.x(),cue.y(),cue.z());
             JsonObject art = ClientRoster.object(NativeSkillScenes.profile("bee","sting"),"sting");
             JsonObject area = ClientRoster.object(definition,"area");
-            wardRadius = Math.clamp(ClientRoster.number(art,"wardRadius",5),.1,32);
-            reach = Math.clamp(ClientRoster.number(area,"length",3.8),.2,32);
-            halfAngle = Math.toRadians(Math.clamp(ClientRoster.number(area,"angle",70),1,179)*.5);
+            wardRadius = shieldRadius(definition);
+            reach = Math.clamp(ClientRoster.number(area,"length",5.5),.2,32);
+            halfAngle = Math.toRadians(Math.clamp(ClientRoster.number(area,"angle",75),1,179)*.5);
             floor = origin.add(0,.04-ClientRoster.number(area,"originHeight",.55),0);
             Vec3 flat = new Vec3(cue.dx(),0,cue.dz()).normalize();
             heading = flat.lengthSqr() < .5 ? new Vec3(0,0,1) : flat;
             right = new Vec3(heading.z,0,-heading.x);
-            var client = Minecraft.getInstance();
             Entity actor = client.level == null ? null : client.level.getEntity(actorId);
             float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
             tail = released ? socket(actor,partial) : origin;
             if (!released) return;
-            double[] angles = {-33,-17,0,17,33}, lengths = {2.4,3.1,3.8,3.1,2.4};
+            // The authored sheet supplies the five-needle silhouette. The live cast owns the scale.
+            double[] angles = {-.94,-.49,0,.49,.94}, lengths = {.63,.82,1,.82,.63};
             if (art.has("angles") && art.has("lengths") && art.getAsJsonArray("angles").size()==5 && art.getAsJsonArray("lengths").size()==5) {
+                double artReach = Math.max(.2, art.getAsJsonArray("lengths").get(2).getAsDouble());
+                double artHalf = Math.max(1, ClientRoster.number(art,"coneAngle",75) * .5);
                 for (int i=0; i<5; i++) {
-                    angles[i] = Math.clamp(art.getAsJsonArray("angles").get(i).getAsDouble(),-89,89);
-                    lengths[i] = Math.clamp(art.getAsJsonArray("lengths").get(i).getAsDouble(),.2,reach);
+                    angles[i] = Math.clamp(art.getAsJsonArray("angles").get(i).getAsDouble() / artHalf,-1,1);
+                    lengths[i] = Math.clamp(art.getAsJsonArray("lengths").get(i).getAsDouble() / artReach,.1,1);
                 }
             }
             for (int i=0;i<tips.length;i++)
-                tips[i]=origin.add(sweep(heading,right,Math.toRadians(angles[i])).scale(lengths[i])).add(0,.14,0);
+                tips[i]=origin.add(sweep(heading,right,angles[i]*halfAngle).scale(lengths[i]*reach)).add(0,.14,0);
             if (actor != null && client.player != null && client.player.distanceToSqr(origin)<64*64
                     && CombatVisibility.region(client,origin)) {
                 for (int i=0;i<12;i++) {
@@ -113,6 +118,25 @@ final class BeeStingVisuals {
                 NativeSkillScenes.stingSocket(g,"cast",tail,heading,age,unit(age/9),(float)needleAlpha,partial);
             }
             for (Drop drop:drops) drop.draw(g,age);
+            // Keep the fan fixed at release. The wing wakes follow only actual, visible retreat
+            // distance, including a short retreat against a wall or an early rescue dash.
+            if (age < 7 && actor instanceof LivingEntity living && CombatVisibility.entity(client,living)) {
+                Vec3 back = actor.getPosition(partial).subtract(floor).multiply(1,0,1);
+                double distance = Math.clamp(-back.dot(heading),0,3);
+                if (distance < .08 || Math.abs(back.dot(right)) > .72) return;
+                double fade = 1 - ease((age-3)/4);
+                for (int sign=-1; sign<=1; sign+=2) {
+                    Vec3 prev = origin.add(right.scale(sign*.3));
+                    for (int i=1; i<=6; i++) {
+                        double t = i/6.;
+                        Vec3 next = origin.add(back.scale(t)).add(right.scale(sign*(.3+.54*Math.sin(t*2.6))))
+                                .add(0,.42*Math.sin(t*Math.PI)+.17*t,0);
+                        g.line(prev,next,.018+.03*t,tint(GOLD,fade*t*.82));
+                        if (i%2==0) blob(g,next,.033,.043,tint(IVORY,fade*.94),2);
+                        prev=next;
+                    }
+                }
+            }
         }
 
         private void warning(GpuSkillFx.Geometry g,double p) {
@@ -216,6 +240,29 @@ final class BeeStingVisuals {
         for(int i=0;i<4;i++) g.surface(top[i],base[i],base[(i+1)%4],top[(i+1)%4],color,material);
     }
 
+    private static double shieldRadius(JsonObject definition) {
+        if (definition.has("effects")) for (var raw : definition.getAsJsonArray("effects")) {
+            var effect = raw.getAsJsonObject();
+            if ("shield".equals(ClientRoster.string(effect,"type","")))
+                return Math.clamp(ClientRoster.number(effect,"allyRadius",6),.1,32);
+        }
+        return 6;
+    }
+
+    /** Gold pollen separates from the pale-green barb along the server-tracked basic projectile. */
+    static void flight(GpuSkillFx.Geometry g, Vec3 at, Vec3 direction, double age) {
+        Vec3 motion = direction.normalize();
+        Vec3 side = motion.cross(UP).normalize();
+        double span = Math.clamp(age * 2.5, .16, 1.08);
+        g.line(at.subtract(motion.scale(span)),at,.028,tint(GOLD,.74));
+        for (int sign=-1; sign<=1; sign+=2) {
+            Vec3 root=at.add(side.scale(.06*sign));
+            Vec3 tip=at.subtract(motion.scale(span*.8)).add(side.scale(.13*sign)).add(0,.04*sign,0);
+            g.line(root,tip,.012,tint(sign>0?IVORY:EMERALD,.84));
+            blob(g,tip,.024,.024,tint(GOLD,.92),2);
+        }
+    }
+
     private static final class WardPulse {
         final long arrival; boolean chimed;
         WardPulse(long arrival) { this.arrival=arrival; }
@@ -227,7 +274,8 @@ final class BeeStingVisuals {
         Vec3 at=new Vec3(fx.x(),fx.y(),fx.z());
         double distance=recipient.position().subtract(at).horizontalDistance();
         if(PULSES.size()>=128 && !PULSES.containsKey(fx.owner())) PULSES.remove(PULSES.keySet().iterator().next());
-        PULSES.put(fx.owner(),new WardPulse(GpuSkillFx.visualTimeNanos()+(long)(unit(distance/5)*3*TICK)));
+        double radius = shieldRadius(ClientRoster.skill("bee","sting"));
+        PULSES.put(fx.owner(),new WardPulse(GpuSkillFx.visualTimeNanos()+(long)(unit(distance/radius)*3*TICK)));
     }
     static void endWard(int actor){ PULSES.remove(actor); }
     static void clear(){ PULSES.clear(); }

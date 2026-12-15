@@ -1,5 +1,13 @@
 # 当前开发进度与跨电脑接续
 
+## 0.12.0-alpha.1 · 2026-12-16 · 全名册技能、动作与特效
+
+从 `1e20438` 接续。按 MobArena-Rework 调整全部 33 位英雄，共 195 条技能记录、85 个状态。更新 132 个主动技能、9 个变招及 16 个额外动作。处理了命中奖励漏发、弹道分段漏判、显形与隐身冲突、部分引导的时序和状态提示。人机会依据新版射程、蓄力、追兵和分路选择技能与装备。训练场伤害统计移到画面上方。
+
+Java 21 双端编译、目录校验、166 项测试、重映射及双包导出通过。独立客户端静音抽查训练场技能。尚未逐英雄验收手感或评估实战胜率。未更改仓库里的练习场世界快照。
+
+[逐英雄变更与验证](acceptance/v12/README.zh-CN.md) · [完整技能手册](acceptance/v12/skills.zh-CN.md) · [数据表](acceptance/v12/levels.zh-CN.md) · [交接](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.12.0-alpha.1.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.1.mrpack)
+
 ## 0.11.0-alpha.5 · 2026-12-16 · 33 位英雄调整、三阶大招、峡谷和符文页
 
 从 `90585d4` 接续。调整 33 位英雄的技能效果、控制频次、回复、成长和冷却。Q/W/E 各五阶，R 在 6、11、16 级分别可学一阶。每级 1 点，满级共 18 点。旧存档按等级校正已学 R。修复周期状态少算末跳和零延迟区域重复命中，限制技能与额外攻击效果拆塔。
@@ -10,7 +18,7 @@
 
 Java 21 双端编译、目录校验、70 项单元测试、重映射和打包通过。静音隔离双端实测旧图迁移、单人各阶段等待、跨重启默认页、锁定开局及一级技能栏。未逐一实战测完全部英雄，未统计十人对局胜率。沿用本机已有世界，仓库练习场快照无变更。
 
-[操作与实测](acceptance/v11/README.zh-CN.md) · [逐职业改动](acceptance/v11/balance.zh-CN.md) · [成长与冷却](acceptance/v11/alpha5/levels.zh-CN.md) · [地图](acceptance/v11/alpha5/basin.png) · [符文](acceptance/v11/alpha5/lobbyRunes.png) · [交接](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.11.0-alpha.5.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.11.0-alpha.5.mrpack)
+[操作与实测](acceptance/v11/README.zh-CN.md) · [逐职业改动](acceptance/v11/balance.zh-CN.md) · [成长与冷却](acceptance/v11/alpha5/levels.zh-CN.md) · [地图](acceptance/v11/alpha5/basin.png) · [符文](acceptance/v11/alpha5/lobbyRunes.png) · [交接](agent-handoff.zh-CN.md) · [JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/1e20438e1117fbd1595d26c1768cff71abfcf09f/fullmod/dist/mobarena-0.11.0-alpha.5.jar) · [MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/1e20438e1117fbd1595d26c1768cff71abfcf09f/fullmod/dist/MobArena-Fabric-0.11.0-alpha.5.mrpack)
 
 ## 0.11.0-alpha.4 · 2026-12-16 · 符文、战绩与战场视野
 

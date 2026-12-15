@@ -53,7 +53,7 @@ public final class ArenaSummons implements AutoCloseable {
     private static final Map<UUID, Unit> ACTIVE = new HashMap<>();
     private static boolean registered;
     private record DecoyLeap(Vec3 from, Vec3 to, Vec3 dir, long startTick, int ticks, float arc,
-                             int serial, int rank, Set<UUID> alreadyHit) {}
+                             int serial, int rank, Set<UUID> alreadyHit, Set<UUID> blockedSpells) {}
     private static final class Unit {
         final ServerPlayer owner;
         final Mob entity;
@@ -92,7 +92,9 @@ public final class ArenaSummons implements AutoCloseable {
             this.rushDirection = look.normalize();
             this.rushEnd = now + EngineClock.legacyTicksToEngine(integer(options, "rushTicks", 0));
             this.rushSpeed = EngineClock.perLegacyTickToEngine(this.hero.equals("spider") ? 0.20 : 0.25);
-            this.until = now + EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 1200)); this.nextAttack = now + interval;
+            this.until = now + EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 1200));
+            // The lease excludes its expiry tick. A scout in uninterrupted contact gets six bites in six seconds.
+            this.nextAttack = now + interval - (hero.equals("silverfish") ? 1 : 0);
             this.appearance = behavior.equals("decoy") && str(options, "appearance", "").equals("owner_costume")
                     ? costumeSnapshot(owner, entity, (int)(until - now), now) : null;
         }
@@ -238,7 +240,7 @@ public final class ArenaSummons implements AutoCloseable {
         }
     }
 
-    void startDecoyPounce(Vec3 targetSpot, int ticks, int rank, Set<UUID> castHits, long now) {
+    void startDecoyPounce(Vec3 targetSpot, int ticks, int rank, Set<UUID> castHits, Set<UUID> blockedSpells, long now) {
         if (closed || targetSpot == null) return;
         for (Unit unit : List.copyOf(units)) {
             if (!unit.valid(now) || !unit.behavior.equals("decoy") || !unit.hero.equals("spider")) continue;
@@ -253,7 +255,8 @@ public final class ArenaSummons implements AutoCloseable {
             float arc = (float) (0.30 + 0.06 * Math.min(5.0, dist));
             int serial = unit.pounceWindupSerial > 0 ? unit.pounceWindupSerial : ArenaServer.nextCueSerial();
             unit.pounceWindupSerial = 0;
-            unit.leap = new DecoyLeap(from, to, dir, now, Math.max(2, EngineClock.legacyTicksToEngine(ticks)), arc, serial, rank, castHits);
+            unit.leap = new DecoyLeap(from, to, dir, now, Math.max(2, EngineClock.legacyTicksToEngine(ticks)), arc,
+                    serial, rank, castHits, blockedSpells);
             float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
             mob.setYRot(yaw); mob.setYHeadRot(yaw); mob.yBodyRot = yaw;
             ArenaServer.cueAs(mob, owner, "pounce", Wire.CUE_CAST, serial, to, dir, EngineClock.legacyTicksToEngine(12), rank & 7);
@@ -364,7 +367,7 @@ public final class ArenaSummons implements AutoCloseable {
                             mob.setOnGround(true);
                             var combat = ArenaServer.combat(owner);
                             if (combat != null) combat.skills().decoyPounceImpact(mob, leap.to(), leap.dir(),
-                                    leap.rank(), leap.serial(), leap.alreadyHit(), now);
+                                    leap.rank(), leap.serial(), leap.alreadyHit(), leap.blockedSpells(), now);
                         }
                     }
                 } else {
@@ -398,9 +401,12 @@ public final class ArenaSummons implements AutoCloseable {
                 unit.nextAttack = now + unit.interval;
                 LivingEntity attacked = unit.target;
                 mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                WardenEcho.released(mob, now);
                 boolean hit = ArenaServer.damage(owner, attacked, unit.damage * ArenaStatuses.outgoing(mob), unit.damageType, false, unit.skill);
                 if (!hit || !unit.valid(now) || attacked.level() != mob.level()) continue;
-                if (unit.hitResourceDrain > 0 && attacked instanceof ServerPlayer player) {
+                if (unit.hitResourceDrain > 0 && unit.hero.equals("silverfish") && attacked instanceof ServerPlayer player) {
+                    SilverfishEffects.drain(owner, player, unit.hitResourceDrain);
+                } else if (unit.hitResourceDrain > 0 && attacked instanceof ServerPlayer player) {
                     var combat = ArenaServer.combat(player);
                     if (combat != null && combat.maximumResource() > 0) combat.resource(-unit.hitResourceDrain);
                 }

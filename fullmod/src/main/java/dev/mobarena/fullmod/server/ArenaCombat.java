@@ -272,6 +272,7 @@ public final class ArenaCombat {
         double speed = EngineClock.perLegacyTickToEngine(Math.clamp(num(weapon, "projectileSpeed", 3), .05, 10));
         String suffix = (pillager != null ? pillager.view(now).remaining() == 1 : series.contains("|charged")) ? "|charged" : "";
         skills.beginBasicRecovery(serial,now,nextAttack,!suffix.isEmpty(),weapon);
+        WardenEcho.released(owner, now);
         CombatSounds.basic(owner, "release");
         ArenaServer.cue(owner, null, ranged ? Wire.CUE_PROJECTILE : Wire.CUE_CAST, serial, start, direction,
                 ranged ? (int)Math.ceil(range / speed) : EngineClock.legacyTicksToEngine(4), suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);

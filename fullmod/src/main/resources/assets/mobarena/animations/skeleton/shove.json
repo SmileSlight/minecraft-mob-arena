@@ -1,16 +1,10 @@
 {
   "id": "skeleton/shove",
-  "durationMs": 640,
+  "durationMs": 900,
   "layer": 3,
   "mask": "UPPER_BODY",
   "loop": false,
-  "notifies": [
-    {
-      "timeMs": 120,
-      "type": "MUZZLE_FLASH",
-      "payload": "socket=LeftHandSocket"
-    }
-  ],
+  "notifies": [],
   "bones": {
     "spine": [
       {
@@ -23,7 +17,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 120,
+        "timeMs": 69,
         "rot": [
           -6,
           0,
@@ -32,7 +26,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 440,
+        "timeMs": 807,
         "rot": [
           -4,
           0,
@@ -41,7 +35,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 640,
+        "timeMs": 900,
         "rot": [
           0,
           0,
@@ -61,7 +55,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 130,
+        "timeMs": 74,
         "rot": [
           -8,
           -8,
@@ -70,7 +64,16 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 440,
+        "timeMs": 491,
+        "rot": [
+          -5,
+          -7,
+          0
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 807,
         "rot": [
           -6,
           -6,
@@ -79,7 +82,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 640,
+        "timeMs": 900,
         "rot": [
           0,
           0,
@@ -99,7 +102,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 125,
+        "timeMs": 71,
         "rot": [
           -95,
           36,
@@ -108,7 +111,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 450,
+        "timeMs": 831,
         "rot": [
           -92,
           34,
@@ -117,7 +120,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 640,
+        "timeMs": 900,
         "rot": [
           0,
           0,
@@ -137,7 +140,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 125,
+        "timeMs": 71,
         "rot": [
           -28,
           0,
@@ -146,7 +149,16 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 450,
+        "timeMs": 345,
+        "rot": [
+          -30,
+          1,
+          -2
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 831,
         "rot": [
           -26,
           0,
@@ -155,7 +167,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 640,
+        "timeMs": 900,
         "rot": [
           0,
           0,
@@ -175,7 +187,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 125,
+        "timeMs": 71,
         "rot": [
           0,
           0,
@@ -184,7 +196,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 450,
+        "timeMs": 831,
         "rot": [
           0,
           0,
@@ -193,7 +205,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 640,
+        "timeMs": 900,
         "rot": [
           0,
           0,
@@ -213,7 +225,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 135,
+        "timeMs": 77,
         "rot": [
           -88,
           -36,
@@ -222,7 +234,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 450,
+        "timeMs": 831,
         "rot": [
           -85,
           -34,
@@ -231,7 +243,7 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 640,
+        "timeMs": 900,
         "rot": [
           0,
           0,
@@ -251,7 +263,7 @@
         "easing": "LINEAR"
       },
       {
-        "timeMs": 135,
+        "timeMs": 77,
         "rot": [
           -54,
           0,
@@ -260,7 +272,7 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 450,
+        "timeMs": 831,
         "rot": [
           -52,
           0,
@@ -269,7 +281,54 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 640,
+        "timeMs": 900,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      }
+    ],
+    "head": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 74,
+        "rot": [
+          5,
+          8,
+          -1
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 409,
+        "rot": [
+          6,
+          7,
+          1
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 812,
+        "rot": [
+          4,
+          6,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 900,
         "rot": [
           0,
           0,

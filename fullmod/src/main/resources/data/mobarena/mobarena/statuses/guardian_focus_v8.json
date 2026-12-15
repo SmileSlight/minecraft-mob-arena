@@ -1,9 +1,9 @@
 {
   "name": "海晶聚焦",
-  "description": "持续3秒，「棱光锁定」每轮伤害提高15%，且引导期间可自由移动不断线。",
+  "description": "持续3.5秒，「棱光锁定」每轮伤害提高20%，可移动引导。目标离开射程或被墙遮挡时断开。",
   "mechanic": "none",
   "kind": "form",
-  "duration": 60,
+  "duration": 70,
   "strength": 0,
   "maxStacks": 1,
   "stats": {},

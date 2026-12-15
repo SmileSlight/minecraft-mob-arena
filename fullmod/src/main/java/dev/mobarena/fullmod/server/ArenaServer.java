@@ -910,8 +910,10 @@ public final class ArenaServer {
         JsonObject impactCounts = periodic ? null : StatusCountSync.snapshot(target);
         NativeCombatActor.get(source); NativeCombatActor.get(target);
         double absorbed;
+        // A DoT has an owner for damage attribution, but no direct attacker for Charcoal Parry.
+        boolean periodicParry = periodic && target instanceof ServerPlayer defender && heroId(defender).equals("wither_skeleton");
         var shield = ArenaStatuses.planShield(target, amount, kind, !basic && !periodic && skill != null,
-                projectile, ignoreShield, source, incomingOrigin);
+                projectile, ignoreShield, periodicParry ? null : source, incomingOrigin);
         try (shield) {
             amount = shield.remaining();
             if (projectile && target instanceof ServerPlayer player && kind.equals("physical"))
@@ -940,8 +942,11 @@ public final class ArenaServer {
         if (!periodic) {
             int serial = nextCueSerial();
             StatusCountSync.confirmed(source, serial, target, impactCounts);
+            int impactFlags = critical ? Wire.CUE_CRITICAL : 0;
+            if ("sonic".equals(skill) && "warden".equals(heroId(source)))
+                impactFlags |= WardenEcho.tierFlags(impactCounts);
             cue(source, skill, Wire.CUE_IMPACT, serial, target.getBoundingBox().getCenter(),
-                    source.getLookAngle(), EngineClock.legacyTicksToEngine(6), critical ? Wire.CUE_CRITICAL : 0);
+                    source.getLookAngle(), EngineClock.legacyTicksToEngine(6), impactFlags);
         }
         if (!basic) fx(source, "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), EngineClock.legacyTicksToEngine(8));
         if (!periodic) ArenaStatuses.wake(target);

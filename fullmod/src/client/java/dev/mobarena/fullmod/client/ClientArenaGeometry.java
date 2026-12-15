@@ -3,9 +3,11 @@ package dev.mobarena.fullmod.client;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.ArenaGeometryPackets;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.CaveSpiderBite;
 import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import java.util.ArrayList;
 import dev.mobarena.fullmod.server.ArenaFields;
@@ -25,6 +27,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -121,9 +124,24 @@ public final class ClientArenaGeometry {
 
     public record Drag(Vec3 start, Vec3 end) {}
 
+    static boolean flyby(JsonObject skill) {
+        return skill != null && skill.has("drag") && ClientRoster.flag(skill, "blinkOverWall")
+                && "line".equals(ClientRoster.string(ClientRoster.object(skill, "travel"), "impact", ""));
+    }
+
     public static Drag drag(Player owner, JsonObject skill, Vec3 requestedStart, Vec3 requestedEnd) {
         var options = ClientRoster.object(skill, "drag");
         boolean cross = ClientRoster.flag(ClientRoster.object(skill, "area"), "crossLayers");
+        if (flyby(skill)) {
+            var footprint = actor(owner);
+            double surface = footprint == null ? owner.getY() : footprint.surfaceY();
+            Vec3 start = ArenaFields.flybyGround(owner, owner.position(), requestedStart,
+                    ClientRoster.number(options, "startRange", 9), surface, cross || footprint == null);
+            if (!flybyPoint(owner, start, cross) || requestedEnd == null) return null;
+            Vec3 end = ArenaFields.flybyGround(owner, start, requestedEnd, ClientRoster.number(options, "maxLength", 14),
+                    start.y - ArenaFields.CURSOR_FLOOR_LIFT, cross || footprint == null);
+            return flybyPoint(owner, end, cross) && end.subtract(start).horizontalDistanceSqr() >= .01 ? new Drag(start, end) : null;
+        }
         Vec3 start = groundCastPoint(owner, requestedStart, ClientRoster.number(options, "startRange", 10), cross);
         if (start == null || requestedEnd == null) return null;
         Vec3 end = ArenaFields.dragEnd(owner, start, requestedEnd, ClientRoster.number(options, "maxLength", 12),
@@ -134,6 +152,14 @@ public final class ClientArenaGeometry {
     private static boolean visibleGround(Player owner, Vec3 point, boolean crossLayers) {
         var footprint = actor(owner);
         return point != null && CombatVisibility.region(Minecraft.getInstance(), point)
+                && (footprint == null || crossLayers
+                || Math.abs(footprint.surfaceY() - (point.y - ArenaFields.CURSOR_FLOOR_LIFT)) <= ArenaGeometryPackets.LAYER_TOLERANCE);
+    }
+
+    private static boolean flybyPoint(Player owner, Vec3 point, boolean crossLayers) {
+        if (!MatchFog.active()) return visibleGround(owner, point, crossLayers);
+        var footprint = actor(owner);
+        return point != null && MatchFog.flybyPoint(point) && PillagerClient.visible(Minecraft.getInstance(), point, null)
                 && (footprint == null || crossLayers
                 || Math.abs(footprint.surfaceY() - (point.y - ArenaFields.CURSOR_FLOOR_LIFT)) <= ArenaGeometryPackets.LAYER_TOLERANCE);
     }
@@ -179,6 +205,36 @@ public final class ClientArenaGeometry {
             if (free) return destination;
         }
         return from;
+    }
+
+    /** The bite can finish in place. Other landing attacks require an accepted movement. */
+    public static Vec3 previewLanding(Player player, Vec3 direction, JsonObject skill, boolean bite) {
+        double distance = TargetCastRules.landingDistance(skill);
+        Vec3 heading = direction.multiply(1, 0, 1).normalize();
+        if (bite) distance = biteDistance(player, heading, distance);
+        Vec3 destination = previewTravel(player, heading, distance,
+                ClientRoster.number(ClientRoster.object(skill, "travel"), "arc", .45));
+        return bite || !destination.equals(player.position()) ? destination : null;
+    }
+
+    private static double biteDistance(Player player, Vec3 heading, double reach) {
+        var client = Minecraft.getInstance();
+        var owner = actor(player);
+        double search = reach + 1.5, limit = reach;
+        var bounds = player.getBoundingBox().inflate(search);
+        if (owner != null) bounds = new AABB(bounds.minX, player.level().getMinY(), bounds.minZ,
+                bounds.maxX, player.level().getMaxY(), bounds.maxZ);
+        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, bounds)) {
+            if (centerDistanceSquared(player, target) > search * search || !AutoCastTarget.eligible(client, player, target, false)) continue;
+            var projection = actor(target);
+            if (owner != null && !sameLayer(owner, projection)) continue;
+            if (player.level().clip(new ClipContext(player.getEyePosition(), aimPoint(target), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
+            double radius = projection == null ? target.getBbWidth() * .5 : projection.hitRadius();
+            limit = CaveSpiderBite.limit(player.position(), heading, limit, target.position(), radius);
+            if (limit == 0) break;
+        }
+        return limit;
     }
 
     /** Prediction uses only already authorized geometry, never hidden/untracked units. */

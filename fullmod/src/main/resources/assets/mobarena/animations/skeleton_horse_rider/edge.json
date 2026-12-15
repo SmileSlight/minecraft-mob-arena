@@ -281,11 +281,11 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 362,
+        "timeMs": 340,
         "rot": [
-          8,
-          -32,
-          -50
+          2,
+          0,
+          17
         ],
         "easing": "EASE_OUT"
       },
@@ -326,6 +326,15 @@
           -35
         ],
         "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 282,
+        "rot": [
+          -51,
+          16,
+          -7
+        ],
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 340,
@@ -373,6 +382,15 @@
           0
         ],
         "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 312,
+        "rot": [
+          -4,
+          8,
+          0
+        ],
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 340,

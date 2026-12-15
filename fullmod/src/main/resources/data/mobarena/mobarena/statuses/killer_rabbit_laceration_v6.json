@@ -1,9 +1,9 @@
 {
   "name": "裂口",
-  "description": "「断喉凶噬」命中时消耗裂口，将目标已损生命伤害系数由6%提升至14%，并施加重伤。",
+  "description": "裂口持续4.5秒。「断喉凶噬」消耗裂口时，将已损生命系数从6%提升至16%，并施加45%重伤，持续3秒。",
   "mechanic": "none",
   "kind": "debuff",
-  "duration": 80,
+  "duration": 90,
   "strength": 0,
   "maxStacks": 1,
   "stats": {},

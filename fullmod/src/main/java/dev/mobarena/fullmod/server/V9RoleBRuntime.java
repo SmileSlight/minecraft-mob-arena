@@ -67,7 +67,7 @@ public final class V9RoleBRuntime {
         public boolean allEmitted() { return emitted >= count; }
     }
 
-    /** Inputs update a pending point. Left/right click or R recast immediately launches hops 2 & 3. */
+    /** All follow-up inputs share the same landing pause and the same per-hop expiry. */
     public static final class JumpChain {
         private static final int RECAST_WINDOW_TICKS = 60; // 3.0s window to click target for next leap
         private final int count, pause;
@@ -86,15 +86,12 @@ public final class V9RoleBRuntime {
             if (completed >= count || !finite(point)) return false;
             next = point; return true;
         }
-        /** Launch immediately on click/recast once landed (hop 2 & hop 3). */
-        public Vec3 launchClick(Vec3 point, long now) {
-            if (inFlight || completed >= count || !finite(point)) return null;
-            next = null;
-            inFlight = true;
-            return point;
+        /** Keep only the latest choice. Poll owns the transition to flight, including on a click tick. */
+        public boolean queueClick(Vec3 point, long now) {
+            return waitingForClick() && !expired(now) && retarget(point);
         }
         public Vec3 poll(Vec3 current, long now) {
-            if (inFlight || completed >= count || now < readyAt) return null;
+            if (inFlight || completed >= count || now < readyAt || expired(now)) return null;
             // Hop 1 launches immediately on cast; hops 2 & 3 wait for explicit player click/recast!
             if (completed == 0) {
                 Vec3 destination = next == null ? current : next;

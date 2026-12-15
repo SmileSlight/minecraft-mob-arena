@@ -1,8 +1,9 @@
 package dev.mobarena.fullmod.server;
 
-import dev.mobarena.fullmod.match.HeroRoles;
+import dev.mobarena.fullmod.match.MatchBuilds;
 import dev.mobarena.fullmod.match.MatchItems;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,30 +33,10 @@ final class MatchBotLoadout {
         };
     }
 
-    private static List<String> build(String hero, String lane) {
-        String role = HeroRoles.profession(hero);
-        if (HeroRoles.role(hero).endsWith("软辅"))
-            return List.of("bloom", "tide", "shell", "waystone", "river", "bastion");
-        if ("support".equals(lane) && ("辅助".equals(role) || "坦克".equals(role) || "战士".equals(role)))
-            return List.of("waystone", "march", "bastion", "bloom", "scale", "oak");
-        return switch (role) {
-            case "射手" -> "pillager".equals(hero)
-                    ? List.of("night", "gale", "falcon", "sunwing", "harvest", "rally")
-                    : List.of("sunwing", "runner", "falcon", "harvest", "crosswind", "night");
-            case "法师", "辅助" -> switch (hero) {
-                case "blaze", "wither", "silverfish" -> List.of("prism", "tide", "rime", "ink", "bastion", "root");
-                default -> List.of("river", "tide", "prism", "rime", "ink", "bastion");
-            };
-            case "刺客" -> "cave_spider".equals(hero)
-                    ? List.of("rime", "tide", "prism", "ink", "bastion", "rally")
-                    : List.of("night", "gale", "rally", "harvest", "sunwing", "bastion");
-            case "坦克" -> switch (hero) {
-                case "creeper", "charged_creeper", "slime", "magma_cube", "warden" ->
-                        List.of("bastion", "march", "rime", "root", "scale", "oak");
-                default -> List.of("bastion", "march", "rally", "oak", "scale", "root");
-            };
-            default -> List.of("rally", "march", "harvest", "bastion", "night", "scale");
-        };
+    /** Resolve the shop's lane route once per bot. The bot still pays for each recipe normally. */
+    static List<String> build(String hero, String lane) {
+        return MatchBuilds.recommend(hero, lane, Collections.nCopies(MatchItems.SLOTS, ""), 0, 0)
+                .core().stream().map(MatchItems.Item::id).toList();
     }
 
     boolean wantsShop() { return wantsShop; }
@@ -171,17 +152,21 @@ final class MatchBotLoadout {
                 && (target.getHealth() <= 450 + 25 * ArenaServer.level(player) || hp < .23)
                 && BattleLoadout.useSummoner(player, 1, yaw(target.position().subtract(player.position())), 0)) return true;
 
-        double allyHealth = 1;
+        double allyHealth = 1, lanternHealth = hp;
         for (var ally : room.players()) {
             if (player == ally || room.side(ally) != room.side(player) || !ally.isAlive() || ally.isSpectator()
                     || MatchParticipant.waiting(ally) || !ArenaGeometry.centerInRange(player, ally, 7, false)) continue;
             allyHealth = Math.min(allyHealth, health(ally));
+            if (ArenaGeometry.centerInRange(player, ally, 6, false))
+                lanternHealth = Math.min(lanternHealth, health(ally));
         }
         double lowest = Math.min(hp, allyHealth);
         if (ready(second) && "heal".equals(second.id()) && lowest < (close ? .43 : .28)
                 && BattleLoadout.useSummoner(player, 1)) return true;
         if (close && retreating && hp < .33 && (target instanceof ServerPlayer || MatchUnits.building(target))
                 && ready(state.summoners().getFirst()) && escape(target)) return true;
+        boolean enemyHero = target instanceof ServerPlayer;
+        boolean duel = enemyHero || neutral;
         for (int slot = 0; slot < state.equipment().size(); slot++) {
             var item = state.equipment().get(slot);
             if (!ready(item)) continue;
@@ -189,9 +174,15 @@ final class MatchBotLoadout {
                 case "bloom" -> lowest < .52;
                 case "waystone" -> close && (retreating || allyHealth < .7 || target instanceof ServerPlayer);
                 case "gale" -> close && (retreating || ArenaStatuses.has(player, "slow"));
-                case "rally" -> close && !retreating && (target instanceof ServerPlayer || neutral || MatchUnits.building(target));
+                case "rally", "drums" -> close && !retreating && (duel || MatchUnits.building(target));
+                case "lantern" -> close && lanternHealth < .7;
+                case "eclipse" -> close && duel && !retreating && hp < .8;
+                case "bloodmoon" -> duel && !retreating && hp < .8
+                        && ArenaGeometry.basicInRange(player, target, ArenaServer.stat(player, "attack_range"))
+                        && ArenaFields.sight(player, player.getEyePosition(), ArenaGeometry.actorCenter(player, target));
                 case "bastion" -> close && hp < .56;
-                case "rime" -> (target instanceof ServerPlayer || neutral) && ArenaGeometry.centerInRange(player, target, 5, false)
+                case "rime", "frostguard" -> (enemyHero || neutral && item.id().equals("rime"))
+                        && ArenaGeometry.centerInRange(player, target, 5, false)
                         && ArenaFields.sight(player, player.getEyePosition(), ArenaGeometry.actorCenter(player, target));
                 default -> false;
             };

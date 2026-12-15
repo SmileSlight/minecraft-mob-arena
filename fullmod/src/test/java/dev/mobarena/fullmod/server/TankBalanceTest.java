@@ -35,15 +35,23 @@ public final class TankBalanceTest {
         var storm = obj(skills, "overload");
         var fuse = effect(shield, "charged_fuse_060");
         assertEquals("charged_fuse_060", str(storm, "consumeBuff", ""));
-        assertTrue(num(obj(fuse, "condition"), "value", 0) >= num(shield, "cost", 0) + num(storm, "cost", 0));
+        double threshold = num(obj(fuse, "condition"), "value", 0);
+        assertEquals(60, threshold, .001);
+        assertEquals(10, threshold - num(shield, "cost", 0) - num(storm, "cost", 0), .001);
         assertTrue(arr(shield, "effects").asList().stream()
                 .noneMatch(el -> str(el.getAsJsonObject(), "type", "").equals("resource")));
         var magic = effect(storm, "magic");
         var bonus = effect(storm, "true");
         assertFalse(obj(magic, "scaling").has("ownerMaxHealth"));
-        assertTrue(num(obj(bonus, "scaling"), "ownerMaxHealth", 1) <= .03);
+        assertEquals(1, arr(storm, "effects").asList().stream()
+                .filter(el -> "true".equals(str(el.getAsJsonObject(), "key", ""))).count());
+        assertEquals(.025, num(obj(bonus, "scaling"), "ownerMaxHealth", 0), .0001);
         assertEquals("all", str(obj(bonus, "condition"), "type", ""));
-        var arc = arr(obj(skills, "spark"), "effects").get(2).getAsJsonObject();
+        var arcs = arr(obj(skills, "spark"), "effects").asList().stream().map(el -> el.getAsJsonObject())
+                .filter(e -> "chain_damage".equals(str(e, "type", ""))).toList();
+        assertEquals(1, arcs.size());
+        var arc = arcs.getFirst();
+        assertTrue(bool(arc, "requireHit", false) && bool(arc, "chainSecondaryOnly", false));
         assertTrue(bool(arc, "oncePerCast", false) && bool(arc, "onceAcrossTargets", false));
     }
 
@@ -60,7 +68,7 @@ public final class TankBalanceTest {
         var magma = skills("magma_cube");
         var spells = List.of(obj(magma, "splash"), obj(magma, "caldera"),
                 obj(skills("creeper"), "leap"), obj(skills("warden"), "listen"));
-        int[] expectedPulses = {2, 6, 11, 2};
+        int[] expectedPulses = {2, 6, 12, 2};
         for (int i = 0; i < spells.size(); i++) {
             var area = obj(spells.get(i), "area");
             assertEquals("repeat", str(area, "hit", ""));
@@ -78,12 +86,21 @@ public final class TankBalanceTest {
         var damage = effect(watch, "physical");
         var pinch = obj(watch, "pincer");
         assertFalse(strike.isEmpty() || pinch.isEmpty());
-        assertEquals(65 + 30 + 30, V8RoleERuntime.ravagerDamage(damage, 1, 100, 2000), .001);
+        assertEquals(40 + .15 * 100 + .012 * 2000, V8RoleERuntime.ravagerDamage(damage, 1, 100, 2000), .001);
+        assertEquals(.25, num(effect(watch, "slow"), "amount", 0), .001);
+        assertTrue(arr(watch, "effects").asList().stream()
+                .noneMatch(el -> "airborne".equals(str(el.getAsJsonObject(), "key", ""))));
         double high = V8RoleERuntime.ravagerDamage(damage, 3, 140, 3000);
-        double both = high * 2 + V8RoleERuntime.ravagerDamage(pinch, 3, 140, 3000);
-        double full = both + V8RoleERuntime.ravagerDamage(strike, 4, 140, 3000);
-        // One dodgeable full combo should not take 40% of a 1300 HP / 50 armor victim.
-        assertTrue(full / 1.5 < 1300 * .4);
-        assertEquals(547, both, .001);
+        double bonus = V8RoleERuntime.ravagerDamage(pinch, 3, 140, 3000);
+        double momentum = V8RoleERuntime.ravagerDamage(strike, 4, 140, 3000);
+        assertEquals(80 + .15 * 140 + .012 * 3000, high, .001);
+        assertEquals(54 + .12 * 140, bonus, .001);
+        assertEquals(72 + .03 * 3000, momentum, .001);
+        double both = high * 2 + bonus;
+        assertEquals(344.8, both, .001);
+        // Even granting the pincer armor break to all hits, R plus one momentum proc stays below 30%.
+        double armorBreak = num(pinch, "armorBreak", 0);
+        assertEquals(12, armorBreak, .001);
+        assertTrue((both + momentum) * 100 / (100 + 50 - armorBreak) < 1300 * .3);
     }
 }

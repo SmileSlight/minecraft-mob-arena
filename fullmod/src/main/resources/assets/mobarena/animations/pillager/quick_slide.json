@@ -11,14 +11,9 @@
       "payload": ""
     },
     {
-      "timeMs": 225,
+      "timeMs": 239,
       "type": "DUST_PUFF",
       "payload": ""
-    },
-    {
-      "timeMs": 240,
-      "type": "MUZZLE_FLASH",
-      "payload": "socket=LeftHandSocket"
     },
     {
       "timeMs": 355,
@@ -213,13 +208,13 @@
         "easing": "SNAP_OUT"
       },
       {
-        "timeMs": 365,
+        "timeMs": 359,
         "rot": [
-          28,
-          -8,
-          0
+          8,
+          -11,
+          -1
         ],
-        "easing": "LINEAR"
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 520,
@@ -589,13 +584,13 @@
         "easing": "EASE_OUT"
       },
       {
-        "timeMs": 235,
+        "timeMs": 236,
         "rot": [
-          -68,
-          46,
-          -8
+          -54,
+          27,
+          -16
         ],
-        "easing": "SNAP_OUT"
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 365,
@@ -652,6 +647,15 @@
           0
         ],
         "easing": "SNAP_OUT"
+      },
+      {
+        "timeMs": 285,
+        "rot": [
+          -57,
+          10,
+          -6
+        ],
+        "easing": "EASE_OUT"
       },
       {
         "timeMs": 515,

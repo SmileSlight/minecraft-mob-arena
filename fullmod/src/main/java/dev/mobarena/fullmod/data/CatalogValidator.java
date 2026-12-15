@@ -520,6 +520,11 @@ public final class CatalogValidator {
         for (String key : new String[]{"radius", "length", "width", "height"})
             scalar(area, key, 1, 0, 128, path);
         scalar(area, "angle", 70, 0, 360, path);
+        if (area.has("forwardOffset")) {
+            require(str(area, "shape", "").equals("ellipse") && str(area, "anchor", "fixed").equals("fixed"),
+                    path + ".forwardOffset", "requires a fixed ellipse");
+            scalar(area, "forwardOffset", 0, 0, 128, path);
+        }
         if (str(area, "shape", "sphere").equals("ellipse")) {
             scalar(area, "length", 1, .1, 128, path);
             scalar(area, "width", 1, .1, 128, path);
@@ -672,10 +677,18 @@ public final class CatalogValidator {
         if (effect.has("anchor")) choice(str(effect, "anchor", ""), Set.of("owner", "ground"), path + ".anchor");
         JsonObject options = obj(effect, "object");
         boolField(options, "crossLayers", path + ".object");
-        if (options.has("direction") || options.has("bounceDistance") || options.has("bounceTicks") || options.has("bounceArc")) {
+        if (options.has("enemySlow") || options.has("enemySlowTicks")) {
+            require(Set.of("pad", "blob").contains(str(effect, "key", "")), path + ".object",
+                    "enemy contact slow requires a pad or blob");
+            scalar(options, "enemySlow", 0, 0, 1, path + ".object");
+            exactInteger(options, "enemySlowTicks", 20, 1, 1200, path + ".object");
+        }
+        if (options.has("direction") || options.has("bounceDistance") || options.has("bounceTicks")
+                || options.has("bounceArc") || options.has("enemyBounceMultiplier")) {
             require(str(effect, "key", "").equals("pad"), path + ".object", "movement bounce options require an elastic pad");
             choice(str(options, "direction", "movement"), Set.of("movement"), path + ".object.direction");
             scalar(options, "bounceDistance", 4.2, .5, 16, path + ".object");
+            scalar(options, "enemyBounceMultiplier", .5, 0, 1, path + ".object");
             exactInteger(options, "bounceTicks", 12, 2, 30, path + ".object");
             scalar(options, "bounceArc", .85, 0, 3, path + ".object");
         }
@@ -988,8 +1001,11 @@ public final class CatalogValidator {
         if (effect.has("requireHit")) {
             boolean enemyFollowup = str(effect, "target", "self").equals("enemy")
                     && Set.of("buff", "knockback", "chain_damage").contains(type);
-            require(type.equals("cooldown") || enemyFollowup, path + ".requireHit",
-                    "requires a cooldown effect or an enemy buff, knockback, or chain damage follow-up");
+            boolean selfReward = str(effect, "target", "self").equals("self")
+                    && Set.of("heal", "resource", "buff", "shield").contains(type)
+                    && bool(effect, "oncePerCast", false);
+            require(type.equals("cooldown") || enemyFollowup || selfReward, path + ".requireHit",
+                    "requires cooldown, enemy follow-up, or a once-per-cast self reward");
             boolField(effect, "requireHit", path);
         }
         if (effect.has("recipient")) {
@@ -1085,7 +1101,7 @@ public final class CatalogValidator {
             scalar(summon, "hitSlow", 0, 0, 1, path + ".summon");
             scalar(summon, "hitResourceDrain", 0, 0, 1_000_000, path + ".summon");
             scalar(summon, "deathSlowRadius", 0, 0, 4, path + ".summon");
-            exactInteger(summon, "rushTicks", 0, 0, 30, path + ".summon");
+            exactInteger(summon, "rushTicks", 0, 0, 90, path + ".summon");
         }
     }
     private static double scalar(JsonObject object, String key, double fallback, double minimum, double maximum, String path) {

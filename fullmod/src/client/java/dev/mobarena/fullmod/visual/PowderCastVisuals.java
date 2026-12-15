@@ -1,0 +1,181 @@
+package dev.mobarena.fullmod.visual;
+
+import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.client.ClientRoster;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+import static dev.mobarena.fullmod.visual.HeroVfxPrimitives.*;
+
+/** Solid powder cartridges for the demolition kit and conducting vanes for the storm kit. */
+final class PowderCastVisuals {
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static final int COAL = 0x33261E, COPPER = 0x9F4B1D, FIRE = 0xFF8B21, GOLD = 0xFFE594;
+    private static final int IRON = 0x13273A, STEEL = 0x2F668E, BLUE = 0x219EFF, ICE = 0xD8FAFF;
+
+    private PowderCastVisuals() {}
+
+    // Called only for living, visible bodies. The stored E charge outlives the shield.
+    static void body(GpuSkillFx.Geometry g, Entity actor, Vec3 foot, double age, boolean storm) {
+        if (SkeletonVisuals.hasStatus(actor.getId(), storm ? "charged_fuse_060" : "creeper_high_pressure_v8")) {
+            Vec3 facing = flatDir(actor.getLookAngle()), across = rightOf(facing);
+            Vec3 chest = foot.add(0, .92, 0).add(facing.scale(.47));
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3 cap = chest.add(across.scale(.33 * sign));
+                fistBox(g, cap, facing, across, UP, .082, .09, .194,
+                        storm ? IRON : COAL, storm ? STEEL : COPPER, storm ? BLUE : FIRE, .97);
+                Vec3 wick = cap.add(0, .21, 0);
+                if (storm) bolt(g, wick, chest.add(0, .34, 0), 3, .075, .02, BLUE, ICE, .92, age + sign);
+                else crystal(g, wick, .065, .13 + .045 * Math.sin(age * .82 + sign), GOLD, .93, 2);
+            }
+        }
+    }
+
+    static void lightning(GpuSkillFx.Geometry g, Vec3 victim, double age, double a) {
+        Vec3 fork = victim.add(.32, 1.97, -.18);
+        bolt(g, victim.add(-.12, 4.68, .23), fork, 4, .21, .057, BLUE, ICE, a, age);
+        bolt(g, fork, victim, 5, .22, .083, BLUE, ICE, a, age * 1.7);
+        bolt(g, fork, victim.add(-.55, .32, .28), 4, .1, .027, BLUE, ICE, a * .77, age);
+        double wave = easeOut(age / 5);
+        for (int i = 0; i < 5 && g.quads.size() < g.limit; i++) {
+            double angle = i * Math.PI * .4;
+            Vec3 p = victim.add(.63 * Math.cos(angle) * wave, .18 + .42 * wave, .63 * Math.sin(angle) * wave);
+            crystal(g, p, .055, .13, ICE, a, 2);
+        }
+    }
+
+    static void draw(GpuSkillFx.Geometry g, boolean storm, String skill, JsonObject area, int phase,
+                     boolean warning, boolean liveRegion, Vec3 foot, Vec3 dir, Vec3 side, Entity actor,
+                     double age, double p, double a, int flags, float partial) {
+        int light = storm ? ICE : GOLD, glow = storm ? BLUE : FIRE;
+        switch (skill) {
+            case "spark" -> {
+                double radius = ClientRoster.number(area, "radius", storm ? 2.6 : 2.3);
+                if (warning) {
+                    // Only ordinary powder grows in radius. Its final three ticks indicate the
+                    // locked-in size, not a second charge that starts over from zero.
+                    boolean charging = phase == Wire.CUE_WINDUP;
+                    double charge = charging ? unit(p) : 1;
+                    if (!storm && charging) {
+                        var rule = ClientRoster.object(ClientRoster.skill("creeper", "spark"), "charge");
+                        radius *= 1 + (ClientRoster.number(rule, "maxMultiplier", 1.5) - 1) * charge;
+                    }
+                    shockRing(g, foot.add(0, .08, 0), radius, charging ? .085 : .18, light, glow, a * .82, 24);
+                    for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+                        Vec3 normal = sweep(dir, side, Math.PI * i / 3 + age * .082);
+                        Vec3 pack = foot.add(normal.scale(.98 - charge * .31)).add(0, .37 + .39 * charge, 0);
+                        fistBox(g, pack, normal, rightOf(normal), UP, .08, .114, .16,
+                                storm ? IRON : COAL, storm ? STEEL : COPPER, glow, a);
+                        Vec3 seam = pack.add(0, .17, 0);
+                        if (storm) bolt(g, seam, foot.add(0, 1.21 + charge * .34, 0),
+                                4, .103 + charge * .11, .029 + .016 * charge, BLUE, ICE, a, age + i);
+                        else {
+                            Vec3 end = seam.add(normal.scale(.13)).add(0, .1 + .07 * Math.sin(i + age), 0);
+                            g.line(seam, end, .038, tint(FIRE, a));
+                            crystal(g, end, .072 + charge * .039, .112, GOLD, a, 2);
+                        }
+                    }
+                    return;
+                }
+                double wave = easeOut(.25 + age / 4);
+                Vec3 heart = foot.add(0, .82, 0);
+                shockRing(g, foot.add(0, .095, 0), radius * wave, .23, light, glow, a, 26);
+                for (int i = 0; i < 10 && g.quads.size() < g.limit; i++) {
+                    Vec3 ray = sweep(dir, side, Math.PI * i / 5);
+                    Vec3 tip = foot.add(ray.scale(radius * wave * (.82 + i % 3 * .075)))
+                            .add(0, .18 + .58 * Math.sin(unit(age / 8) * Math.PI) + i % 3 * .16, 0);
+                    if (storm) {
+                        bolt(g, heart, tip, 5, .23, .061, BLUE, ICE, a, age + i);
+                        crystal(g, tip, .096, .17, ICE, a, 2);
+                    } else {
+                        fistBox(g, tip, ray, rightOf(ray), UP, .145, .09, .11, COAL, COPPER, FIRE, a);
+                        g.line(heart.lerp(tip, .27), tip, .121, tint(FIRE, a * .83));
+                        g.line(heart.lerp(tip, .66), tip, .054, tint(GOLD, a));
+                    }
+                }
+            }
+            case "leap" -> {
+                if (!storm) {
+                    if (actor == null || !liveRegion) return;
+                    Vec3 motion = actor.getDeltaMovement();
+                    Vec3 run = motion.horizontalDistanceSqr() > .001 ? flatDir(motion) : flatDir(actor.getLookAngle());
+                    Vec3 back = actor.getPosition(partial).subtract(run.scale(.37)).add(0, .62, 0);
+                    for (int i = 0; i < 6; i++) {
+                        double phaseT = (age * .11 + i / 6.) % 1;
+                        Vec3 coal = back.subtract(run.scale(phaseT * 1.4)).add(rightOf(run).scale((i % 2 == 0 ? .21 : -.21)))
+                                .add(0, -.42 * phaseT + .13 * Math.sin(i + age * .65), 0);
+                        crystal(g, coal, .083, .094, i % 2 == 0 ? COAL : FIRE, a * (1 - phaseT), i % 2 == 0 ? 0 : 2);
+                        g.line(coal, coal.add(run.scale(.24)), .036, tint(GOLD, a * (1 - phaseT)));
+                    }
+                    return;
+                }
+                double len = ClientRoster.number(area, "length", 5.5);
+                double elapsed = warning ? age : age + ClientRoster.number(area, "delay", 1);
+                double span = actor != null && liveRegion
+                        ? Math.clamp(actor.getPosition(partial).subtract(foot).dot(dir), 0, len)
+                        : len * unit(elapsed / 8);
+                Vec3 tip = foot.add(0, .84, 0).add(dir.scale(span));
+                Vec3 root = tip.subtract(dir.scale(Math.min(2.35, span)));
+                if (span > .1) {
+                    spear(g, root, tip, 1.28, IRON, STEEL, BLUE, ICE, a);
+                    for (int s = -1; s <= 1; s += 2)
+                        bolt(g, root.add(side.scale(.45 * s)), tip, 5, .18, .046, BLUE, ICE, a, age + s);
+                }
+            }
+            case "defuse" -> {
+                double close = easeOut(age / 5);
+                hexDome(g, foot, 1.31 - .25 * close, 1.83, 6, age * .09, glow, light, a * .71);
+                for (int i = 0; i < 6; i++) {
+                    Vec3 n = sweep(dir, side, i * Math.PI / 3 + .36 * close);
+                    Vec3 plate = foot.add(n.scale(1.26 - .22 * close)).add(0, .58 + .32 * close, 0);
+                    fistBox(g, plate, n, rightOf(n), UP, .07, .25, .33, storm ? IRON : COAL, storm ? STEEL : COPPER, glow, a);
+                    Vec3 edge = plate.add(n.scale(.079));
+                    if (storm) bolt(g, edge.add(0, -.32, 0), edge.add(0, .32, 0), 4, .085, .033, BLUE, ICE, a, age + i);
+                    else g.line(edge.add(0, -.29, 0), edge.add(0, .29, 0), .042, tint(GOLD, a));
+                }
+            }
+            case "overload" -> {
+                boolean empowered = (flags & Wire.CUE_CONSUMED) != 0 || !ClientRoster.string(area, "_consumedBuff", "").isEmpty();
+                double len = ClientRoster.number(area, "length", 5.5);
+                double half = ClientRoster.number(area, "radius", storm ? .9 : 1);
+                // dir already incorporates diagonalCross. The four arms never become a disk.
+                for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
+                    Vec3 arm = sweep(dir, side, i * Math.PI / 2), across = rightOf(arm);
+                    energyLane(g, foot, arm, across, len, half, warning ? .065 : .14,
+                            storm ? IRON : COAL, glow, light, a * (warning ? .28 + .41 * unit(p) : .95));
+                    if (warning) {
+                        Vec3 tip = foot.add(arm.scale(len * unit(p))).add(0, .17, 0);
+                        fistBox(g, tip, arm, across, UP, .14, half * .66, .107,
+                                storm ? IRON : COAL, storm ? STEEL : COPPER, glow, a);
+                        if (storm) bolt(g, foot.add(0, .45, 0), tip, 5, .13, .033, BLUE, ICE, a, age + i);
+                        else g.line(foot.add(0, .14, 0), tip, .06, tint(GOLD, a));
+                        continue;
+                    }
+                    for (int j = 1; j <= 3 && g.quads.size() < g.limit; j++) {
+                        Vec3 at = foot.add(arm.scale((len - .26) * j / 3));
+                        if (storm) {
+                            bolt(g, at.add(0, 2.42 + .43 * j, 0), at, 6, .29, .065, BLUE, ICE, a, age + i * 3 + j);
+                            crystal(g, at.add(0, .28, 0), .16, .34, STEEL, a, 0);
+                        } else {
+                            double h = .76 + .52 * Math.sin(unit((age + j * .4) / 8) * Math.PI);
+                            pillar(g, at, .24, h, COAL, COPPER, FIRE, a);
+                            crystal(g, at.add(0, h + .12, 0), .134, .3, GOLD, a, 2);
+                        }
+                    }
+                    if (empowered && storm) {
+                        // Pull begins outside the 1.5-block core.
+                        Vec3 point = foot.add(arm.scale(1.5 + (len - 1.5) * (1 - easeOut(age / 7)))).add(0, .33, 0);
+                        for (int s = -1; s <= 1; s += 2)
+                            g.line(point, point.add(arm.scale(.4)).add(across.scale(s * .36)), .086, tint(ICE, a));
+                    } else if (empowered) {
+                        for (int s = -1; s <= 1; s += 2) {
+                            Vec3 root = foot.add(across.scale(half * s * .69)).add(0, .082, 0);
+                            g.line(root, root.add(arm.scale(len)), .116, tint(FIRE, a));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

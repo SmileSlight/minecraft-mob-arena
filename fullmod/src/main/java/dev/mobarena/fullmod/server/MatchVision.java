@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -155,6 +156,14 @@ public final class MatchVision {
         return side >= 0 && viewer.level() == room.level() && contains(point) && fields[side].visible(point);
     }
 
+    /** Terrain-only flight coordinates. No entity information or tracking access is granted. */
+    static boolean flybyPoint(ServerPlayer viewer, Vec3 point) {
+        MatchVision match = active(viewer);
+        if (match == null) return CombatVision.region(viewer, point);
+        return match.room.side(viewer) >= 0 && viewer.level() == match.room.level()
+                && match.contains(point) && PillagerRuntime.canExplore(viewer, point);
+    }
+
     private static boolean allowRegion(ServerPlayer viewer, Vec3 point) {
         if (ROOMS.isEmpty()) return true;
         MatchVision match = active(viewer);
@@ -173,7 +182,7 @@ public final class MatchVision {
             return true;
         }
         if (subject.level() != match.room.level()) return false;
-        if (subject instanceof LivingEntity living) return match.sees(match.room.side(viewer), living);
+        if (subject instanceof LivingEntity living) return match.sees(viewer, living);
         return match.explored(viewer, subject.position());
     }
 
@@ -200,18 +209,25 @@ public final class MatchVision {
         if (ROOMS.isEmpty() || !target.isInvisible()) return false;
         MatchVision match = active(viewer);
         return match != null && target.level() == viewer.level()
-                && match.piercesCamouflage(match.room.side(viewer), target);
+                && match.piercesCamouflage(match.room.side(viewer), target) && PillagerRuntime.canSee(viewer, target);
     }
 
     private boolean piercesCamouflage(int side, LivingEntity target) {
         return side >= 0 && target instanceof ServerPlayer player && contains(player) && room.side(player) == 1 - side
-                && !MatchParticipant.waiting(player)
+                && player.isAlive() && !player.isRemoved() && !player.isSpectator() && !MatchParticipant.waiting(player)
+                && !player.hasEffect(MobEffects.INVISIBILITY)
                 && ArenaStatuses.has(player, "camouflage") && !ArenaStatuses.has(player, "invisible")
-                && detects(side, player.position());
+                && (detects(side, player.position()) || ArenaStatuses.revealMarked(player, room, side));
     }
 
     private boolean detects(int side, Vec3 point) {
         return fields[side].detected(point) || room.units().detector(point, side);
+    }
+
+    /** A smoke mask belongs to an individual observer, even for a target revealed to their team. */
+    boolean sees(ServerPlayer viewer, LivingEntity target) {
+        return sees(room.side(viewer), target)
+                && (viewer == target || viewer.isAlliedTo(target) || PillagerRuntime.canSee(viewer, target));
     }
 
     boolean sees(int side, LivingEntity target) {
@@ -228,7 +244,8 @@ public final class MatchVision {
             if (summoner != null && room.side(summoner) == side) return true;
             if (target.isInvisible()) return false;
         }
-        return fields[side].unitVisible(target.position(), lastAttack.containsKey(target.getUUID()));
+        return fields[side].unitVisible(target.position(), lastAttack.containsKey(target.getUUID()),
+                ArenaStatuses.revealMarked(target, room, side));
     }
 
     private boolean visibleWard(int side, Ward ward) {
@@ -410,8 +427,15 @@ public final class MatchVision {
         fog.add("wards", eyes);
         var revealed = new JsonArray();
         for (var target : room.players())
-            if (piercesCamouflage(side, target)) revealed.add(target.getId());
+            if (piercesCamouflage(side, target) && PillagerRuntime.canSee(viewer, target)) revealed.add(target.getId());
         fog.add("revealed", revealed);
+        // This list bypasses only the terrain mask, never invisibility or smoke. It contains no positions.
+        var marked = new JsonArray();
+        for (var target : ArenaStatuses.revealCandidates()) {
+            if (!target.isInvisible() && target.isAlive() && contains(target)
+                    && ArenaStatuses.revealMarked(target, room, side) && sees(viewer, target)) marked.add(target.getId());
+        }
+        fog.add("marked", marked);
         root.add("fog", fog);
     }
 

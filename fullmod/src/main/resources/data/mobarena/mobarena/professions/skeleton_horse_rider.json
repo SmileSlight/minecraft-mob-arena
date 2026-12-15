@@ -1,21 +1,21 @@
 {
   "name": "骷髅马骑兵",
-  "description": "奔跑和命中敌人可积势增强攻击。以骨矛减速、震蹄恐惧为冲阵创造机会，蓄力延长冲锋距离，沿途携敌，最后挥出真实伤害弧斩。硬控会打散势能。",
+  "description": "奔跑和命中敌人可积势增强攻击，硬控会使势能减半。以骨矛减速、震蹄恐惧，借蓄力冲锋携敌前行，最后挥出真实伤害弧斩。",
   "icon": "STONE_SWORD",
   "hidden": false,
   "skins": [
     "skeleton_horse_rider"
   ],
   "stats": {
-    "health": 960,
+    "health": 980,
     "attack_damage": 65,
     "ability_power": 0,
-    "armor": 33,
+    "armor": 34,
     "magic_resist": 31,
-    "attack_speed": 0.6,
+    "attack_speed": 0.66,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
-    "health_regen": 1.68,
+    "health_regen": 1.75,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,20 +25,22 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.5,
-    "move_speed": 0.104412
+    "move_speed": 0.105
   },
   "growth": {
-    "health": 43,
-    "attack_damage": 3.6,
+    "health": 45,
+    "attack_damage": 3.8,
     "ability_power": 0,
-    "armor": 1.55,
-    "magic_resist": 1.25
+    "armor": 1.6,
+    "magic_resist": 1.25,
+    "health_regen": 0.05,
+    "attack_speed": 0.015
   },
   "resource": {
     "type": "energy",
-    "max": 90,
-    "regen": 6,
-    "initial": 90
+    "max": 100,
+    "regen": 7,
+    "initial": 100
   },
   "progression": {
     "maxLevel": 18,
@@ -71,8 +73,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "雷蹄驰势",
-      "summary": "驰骋与施法不断积攒势能以提升攻击力，满势首击附带破甲，硬控会打断势能。",
-      "description": "奔跑每秒积攒8点势能，最多积攒50点。技能命中可继续积攒至100点。每点势能提高0.35%攻击力。满势后首次普攻、骨矛、震蹄或冲锋命中，额外削减目标14点护甲，持续2.5秒。受到硬控时势能清零。",
+      "summary": "奔跑和技能命中可积攒势能，最多提高35%攻击力。满势首击破甲并回复15点能量，受硬控时势能减半。",
+      "description": "奔跑每秒积攒10点势能，最多60点。技能命中可继续积攒至100点。每点势能提高0.35%攻击力。满势后首次普攻或技能命中额外削减16点护甲，持续3秒，并回复15点能量。每次连续受硬控时势能减半，重新积满才可再次触发。",
       "trigger": "trait",
       "slot": 0,
       "cooldown": 0,
@@ -133,31 +135,31 @@
         }
       },
       "name": "燎原旋矛",
-      "summary": "策马挥矛横扫周围环带，每命中一名敌人均会削减其护甲并积攒势能。",
-      "description": "保持移动并横扫距自身1.5至3.6格的环带，造成56/74/92/110/128（+43%攻击力）点物理伤害。每命中一名敌人积攒25点势能，并削减其9/10/11/12/13点护甲，持续2秒。",
+      "summary": "横扫距自身1至3.6格的环带，每命中一名敌人积攒25点势能并削减其护甲，持续2.5秒。",
+      "description": "策马横扫距自身1至3.6格环带，造成58/78/98/118/138（+65%攻击力）点物理伤害。每命中一名敌人积25势能并破甲10/12/14/16/18点，持续2.5秒。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 6,
-      "cost": 14,
+      "cooldown": 6.5,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 56,
-          "perRank": 18,
-          "adRatio": 0.43,
+          "amount": 58,
+          "perRank": 20,
+          "adRatio": 0.65,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 9,
-          "duration": 40,
+          "amount": 10,
+          "duration": 50,
           "requireHit": true,
-          "perRank": 1
+          "perRank": 2
         }
       ],
       "area": {
@@ -168,9 +170,10 @@
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "innerRadius": 1.5
+        "innerRadius": 1.0
       },
-      "input": "instant_area"
+      "input": "instant_area",
+      "cooldownPerRank": -0.5
     },
     "sidestep": {
       "maxRank": 5,
@@ -202,22 +205,22 @@
         }
       },
       "name": "亡骑震蹄",
-      "summary": "骨马人立践踏大地，震伤并恐惧周围敌人，同时激发骑兵移速与势能。",
-      "description": "骨马人立后重踏大地，震击周围3.8格，造成48/64/80/96/112（+32%攻击力）点物理伤害和0.7秒恐惧。每命中一名敌人积攒30点势能。施放时获得20%移动速度，持续1.5秒。",
+      "summary": "重踏恐惧周围敌人0.75秒，每命中一名敌人积攒30点势能。自身加速20%并免疫减速，持续2秒。",
+      "description": "重踏震击周围3.8格，造成52/70/88/106/124（+45%攻击力）点物理伤害与0.75秒恐惧，每命中一敌积30势能。施放后2秒内免疫减速并获得20%移速。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 13,
+      "cooldown": 12.5,
       "cooldownPerRank": -0.5,
-      "cost": 20,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 48,
-          "perRank": 16,
-          "adRatio": 0.32,
+          "amount": 52,
+          "perRank": 18,
+          "adRatio": 0.45,
           "apRatio": 0
         },
         {
@@ -225,14 +228,13 @@
           "target": "enemy",
           "key": "fear",
           "amount": 0,
-          "duration": 14,
+          "duration": 15,
           "requireHit": true
         }
       ],
       "startBuff": {
-        "key": "haste",
-        "amount": 0.2,
-        "duration": 30
+        "key": "skeleton_horse_rider_slow_immunity_v8",
+        "duration": 40
       },
       "area": {
         "shape": "sphere",
@@ -275,29 +277,29 @@
         }
       },
       "name": "幽冥掷矛",
-      "summary": "策马掷出幽冥骨矛贯穿前方敌人，造成伤害与减速并积攒势能。",
-      "description": "沿前方掷出幽冥骨矛，射程约11.5格。造成50/66/82/98/114（+40%攻击力）点物理伤害，并使敌人减速22/25/28/31/34%，持续1.1秒。每命中一名敌人积攒25点势能。",
+      "summary": "掷出贯穿敌人的骨矛，使敌人减速1.25秒。每命中一名敌人积攒25点势能。",
+      "description": "掷出贯穿骨矛（射程11.5格），造成55/75/95/115/135（+60%攻击力）点物理伤害与25/28/31/34/37%减速（1.25秒），每命中一敌积25势能。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 9,
-      "cost": 16,
+      "cost": 14,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 16,
-          "adRatio": 0.4,
+          "amount": 55,
+          "perRank": 20,
+          "adRatio": 0.6,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.22,
-          "duration": 22,
+          "amount": 0.25,
+          "duration": 25,
           "requireHit": true,
           "perRank": 0.03
         }
@@ -313,7 +315,8 @@
         "originHeight": 1.45,
         "speed": 1.45
       },
-      "input": "aimed"
+      "input": "aimed",
+      "cooldownPerRank": -0.5
     },
     "sentence": {
       "maxRank": 3,
@@ -345,29 +348,33 @@
         }
       },
       "name": "雷霆绝命冲",
-      "summary": "蓄力延长骨马冲锋距离，携带沿途敌人前行并在终点挥出宽幅真实伤害弧斩，势能越高伤害越高。",
-      "description": "轻按冲出3格，蓄力至多2秒可冲出15格。携带撞到的敌人直至冲锋结束或遇墙，在终点挥出长3.9格、140°的扇形斩击。路径与终斩对每名敌人只结算一次90/128/166（+21%攻击力）点真实伤害。施放时每点势能使伤害额外提高0.5%，蓄力只延长冲锋距离。",
+      "summary": "蓄力1.25秒，冲锋距离由4格增至14格。沿途携敌并在终点弧斩，势能最多提高40%真实伤害。",
+      "description": "轻按冲出4格，蓄力1.25秒可冲出14格。携带撞到的敌人直至冲锋结束或遇墙，在终点挥出长3.9格、140°的弧斩。路径与终斩对每名敌人只结算一次100/150/200（+40%攻击力）点真实伤害。冲锋开始时每点势能使伤害额外提高0.4%。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 65,
       "cooldownPerRank": -6,
-      "cost": 32,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "true",
-          "amount": 90,
-          "perRank": 38,
-          "adRatio": 0.21,
+          "amount": 100,
+          "perRank": 50,
+          "adRatio": 0.4,
           "apRatio": 0
         },
         {
-          "type": "knockback",
+            "type": "damage",
           "target": "enemy",
-          "amount": 1.2,
-          "requireHit": true
+            "key": "true",
+            "amount": 100,
+            "perRank": 50,
+            "adRatio": 0.4,
+            "apRatio": 0,
+            "finishOnly": true
         }
       ],
       "area": {
@@ -378,15 +385,15 @@
         "duration": 24,
         "every": 1,
         "hit": "once",
-        "length": 3,
+        "length": 4,
         "width": 1.8,
         "height": 2.4,
-        "range": 15,
+        "range": 14,
         "endLength": 3.9,
         "endAngle": 140,
         "chargeGeometry": {
-          "minLength": 3,
-          "maxLength": 15,
+          "minLength": 4,
+          "maxLength": 14,
           "minWidth": 1.8,
           "maxWidth": 1.8,
           "minTravelTicks": 4,
@@ -405,7 +412,7 @@
       "movementRangeScale": 1.0,
       "input": "aimed",
       "charge": {
-        "maxTicks": 40,
+        "maxTicks": 25,
         "minMultiplier": 1,
         "maxMultiplier": 2,
         "scaleRadius": false,

@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.CombatFeedback;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -274,7 +275,7 @@ final class HubTraining implements AutoCloseable {
             if (hits == 0 || now - last >= RESET || now % 4 != 0 || !dirty && now % 20 != 0) return;
             dirty = false;
             long dps = Math.round(total * 20 / Math.max(20, last - first + 1));
-            p.displayClientMessage(Component.literal(label + "  ").withColor(0x97dcea)
+            p.displayClientMessage(CombatFeedback.TRAINING_METER.message(label + "  ").withColor(0x97dcea)
                     .append(Component.literal("伤害 " + Math.round(recent)).withColor(0xffc281))
                     .append(Component.literal("   累计 " + Math.round(total) + " · " + hits + " 次").withColor(0xfce7b6))
                     .append(Component.literal("   DPS " + dps).withColor(0x9fe5ab)), true);

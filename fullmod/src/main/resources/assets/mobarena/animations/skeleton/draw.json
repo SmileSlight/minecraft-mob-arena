@@ -184,6 +184,15 @@
         "easing": "EASE_OUT"
       },
       {
+        "timeMs": 235,
+        "rot": [
+          -65,
+          7,
+          10
+        ],
+        "easing": "EASE_OUT"
+      },
+      {
         "timeMs": 330,
         "rot": [
           -98,
@@ -191,6 +200,53 @@
           0
         ],
         "easing": "EASE_OUT"
+      },
+      {
+        "timeMs": 520,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_OUT"
+      }
+    ],
+    "head": [
+      {
+        "timeMs": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 101,
+        "rot": [
+          7,
+          16,
+          0
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 158,
+        "rot": [
+          -2,
+          12,
+          -3
+        ],
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 258,
+        "rot": [
+          2,
+          15,
+          -1
+        ],
+        "easing": "EASE_IN_OUT"
       },
       {
         "timeMs": 520,

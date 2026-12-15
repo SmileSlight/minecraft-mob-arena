@@ -25,6 +25,8 @@
       {"timeMs": 91, "rot": [0, -18, -18], "easing": "EASE_IN_OUT"},
       {"timeMs": 162, "rot": [0, -37, 13], "easing": "SNAP_OUT"},
       {"timeMs": 312, "rot": [0, -22.57, 4], "easing": "EASE_OUT"},
+      {"timeMs": 346, "rot": [3, -22, 7], "easing": "EASE_OUT"},
+      {"timeMs": 530, "rot": [-6, 7, -11], "easing": "EASE_OUT"},
       {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
     ],
     "wingtip_left": [
@@ -32,6 +34,7 @@
       {"timeMs": 111, "rot": [0, -10.8, -11], "easing": "EASE_IN_OUT"},
       {"timeMs": 196, "rot": [0, -25.9, 15], "easing": "SNAP_OUT"},
       {"timeMs": 346, "rot": [0, -6, 5], "easing": "EASE_OUT"},
+      {"timeMs": 585, "rot": [-2, 8, -18], "easing": "EASE_OUT"},
       {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
     ],
     "falx_left": [
@@ -39,6 +42,7 @@
       {"timeMs": 134, "rot": [-3, 0, 0], "easing": "EASE_IN_OUT"},
       {"timeMs": 219, "rot": [18, -12, 3], "easing": "SNAP_OUT"},
       {"timeMs": 369, "rot": [6, 0, 0], "easing": "EASE_OUT"},
+      {"timeMs": 450, "rot": [15, -9, 2], "easing": "EASE_OUT"},
       {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
     ],
     "pinion_left": [
@@ -53,6 +57,8 @@
       {"timeMs": 91, "rot": [0, 18, 18], "easing": "EASE_IN_OUT"},
       {"timeMs": 162, "rot": [0, 37, -13], "easing": "SNAP_OUT"},
       {"timeMs": 312, "rot": [0, 22.57, -4], "easing": "EASE_OUT"},
+      {"timeMs": 346, "rot": [3, 22, -7], "easing": "EASE_OUT"},
+      {"timeMs": 530, "rot": [-6, -7, 11], "easing": "EASE_OUT"},
       {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
     ],
     "wingtip_right": [
@@ -60,6 +66,7 @@
       {"timeMs": 111, "rot": [0, 10.8, 11], "easing": "EASE_IN_OUT"},
       {"timeMs": 196, "rot": [0, 25.9, -15], "easing": "SNAP_OUT"},
       {"timeMs": 346, "rot": [0, 6, -5], "easing": "EASE_OUT"},
+      {"timeMs": 585, "rot": [-2, -8, 18], "easing": "EASE_OUT"},
       {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
     ],
     "falx_right": [
@@ -67,6 +74,7 @@
       {"timeMs": 134, "rot": [-3, 0, 0], "easing": "EASE_IN_OUT"},
       {"timeMs": 219, "rot": [18, 12, 3], "easing": "SNAP_OUT"},
       {"timeMs": 369, "rot": [6, 0, 0], "easing": "EASE_OUT"},
+      {"timeMs": 450, "rot": [15, 9, -2], "easing": "EASE_OUT"},
       {"timeMs": 900, "rot": [0, 0, 0], "easing": "EASE_IN_OUT"}
     ],
     "pinion_right": [
