@@ -347,6 +347,8 @@ public final class ArenaObjects implements AutoCloseable {
             // Older catalogs retain their vertical pad behavior.
             double power = num(object.options, "bouncePower", .85);
             if (target instanceof ServerPlayer player) return ServerMotion.launch(player, power, 24);
+            var lane = MatchUnits.laneMotion(object.caster, target);
+            if (lane != null) return lane.launch(Vec3.ZERO, power, Math.clamp((int)Math.round(power / .04), 4, 40));
             target.setDeltaMovement(target.getDeltaMovement().multiply(1, 0, 1).add(0, EnginePhysics.scaleJumpPower(target.level(), (float) power), 0));
             target.hurtMarked = true;
             return true;
@@ -361,6 +363,8 @@ public final class ArenaObjects implements AutoCloseable {
             return ServerMotion.padBounce(player, direction, distance, ticks, arc) != null;
         Vec3 destination = padDestination(target, direction, distance, arc);
         if (destination == null) return false;
+        var lane = MatchUnits.laneMotion(object.caster, target);
+        if (lane != null) return lane.travel(destination.subtract(target.position()), ticks, arc);
         Vec3 horizontal = destination.subtract(target.position()).multiply(1, 0, 1).scale(1.0 / EngineClock.legacyTicksToEngine(ticks));
         // Native mobs keep native gravity/drag/AI and native block resolution. This is an impulse,
         // not a second entity-position scheduler; players use the exact server-owned curve above.

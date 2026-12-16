@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.engine.EnginePhysics;
+import dev.mobarena.fullmod.movement.MotionCurve;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -268,6 +269,7 @@ public final class V8RoleERuntime implements AutoCloseable {
 
     private void applyKnockbackWithWallSlam(LivingEntity target, Vec3 dir, double distance, int serial, long now) {
         Vec3 from = target.position();
+        var lane = MatchUnits.laneMotion(owner, target);
         var clip = ArenaFields.clip(owner, from.add(0, 0.6, 0), from.add(0, 0.6, 0).add(dir.scale(distance)));
         if (clip.getType() != HitResult.Type.MISS) {
             double clearance = target.getBbWidth() * .5 + .05;
@@ -275,6 +277,8 @@ public final class V8RoleERuntime implements AutoCloseable {
             Vec3 dest = from.add(dir.scale(gap));
             if (target instanceof ServerPlayer player) {
                 if (gap > .05 && !ServerMotion.ravagerWallSlam(player, dest)) return;
+            } else if (lane != null) {
+                lane.travel(dest.subtract(from), 4, .06);
             } else {
                 target.setDeltaMovement(dir.scale(EngineClock.perLegacyTickToEngine(0.55))
                         .add(0, EnginePhysics.scaleJumpPower(target.level(), 0.14F), 0));
@@ -286,6 +290,8 @@ public final class V8RoleERuntime implements AutoCloseable {
         }
         if (target instanceof ServerPlayer player) {
             ServerMotion.impulse(player, dir, 0.95, 0, false);
+        } else if (lane != null) {
+            lane.impulse(dir, .95, MotionCurve.DASH_ARC);
         } else {
             target.setDeltaMovement(dir.scale(EngineClock.perLegacyTickToEngine(0.85))
                     .add(0, EnginePhysics.scaleJumpPower(target.level(), 0.22F), 0));
@@ -451,7 +457,9 @@ public final class V8RoleERuntime implements AutoCloseable {
             if (ArenaServer.damage(owner, target, damage, "physical", false, "cracks") && target.isAlive()) {
                 Vec3 direction = target.position().subtract(owner.position()).multiply(1, 0, 1).normalize();
                 if (direction.lengthSqr() > .001 && ArenaStatuses.canDisplace(target)) {
+                    var lane = MatchUnits.laneMotion(owner, target);
                     if (target instanceof ServerPlayer player) ServerMotion.impulse(player, direction, .25, 0, false);
+                    else if (lane != null) lane.impulse(direction, .25, MotionCurve.DASH_ARC);
                     else { target.setDeltaMovement(direction.scale(EngineClock.perLegacyTickToEngine(.25)).add(0, EnginePhysics.scaleJumpPower(target.level(), .12F), 0)); target.hurtMarked = true; }
                 }
             }

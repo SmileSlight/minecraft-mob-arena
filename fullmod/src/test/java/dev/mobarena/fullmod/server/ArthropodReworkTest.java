@@ -63,7 +63,7 @@ public final class ArthropodReworkTest {
         assertEquals(obj(skill("silverfish", "hide"), "condition"), obj(heal, "condition"));
         assertEquals(20, integer(obj(bite, "charge"), "maxTicks", 0));
         assertTrue(bool(obj(bite, "charge"), "autoRelease", false));
-        assertEquals(3.24, num(SkillShapeGeometry.resolveArea(bite, 1.35), "radius", 0), .001);
+        assertEquals(3.78, num(SkillShapeGeometry.resolveArea(bite, 1.35), "radius", 0), .001);
         var shield = effect(skill("silverfish", "sidetrack"), "shield", "");
         assertEquals("self", str(shield, "target", ""));
         assertEquals("lowest_health", str(shield, "allyOrder", ""));

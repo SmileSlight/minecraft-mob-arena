@@ -79,16 +79,32 @@ public final class ArenaServer {
     private static final ArrayDeque<PreparedNativeHit> PREPARED_HITS = new ArrayDeque<>();
     private static final ArrayDeque<NativeDamageCall> DAMAGE_CALLS = new ArrayDeque<>();
 
-    private static final class PreparedNativeHit {
+    /** An on-hit or splash may use basic-attack procs without being a weapon contact. */
+    enum DamagePath {
+        WEAPON, BASIC_EFFECT, SPELL;
+
+        static DamagePath effect(boolean basic) { return basic ? BASIC_EFFECT : SPELL; }
+        boolean triggersBasic() { return this != SPELL; }
+        boolean canSiege(String skill, String type, boolean ignoreShield) {
+            return !ignoreShield && MatchUnits.Siege.directBasic(this == WEAPON, skill, type);
+        }
+    }
+
+    static final class PreparedNativeHit {
         final LivingEntity target;
         final DamageSource source;
         final String kind;
         final String skill;
         final boolean ignoreShield;
+        final DamagePath path;
         boolean entered;
-        PreparedNativeHit(LivingEntity target, DamageSource source, String kind, String skill, boolean ignoreShield) {
+        PreparedNativeHit(LivingEntity target, DamageSource source, String kind, String skill, boolean ignoreShield, DamagePath path) {
             this.target = target; this.source = source; this.kind = kind;
-            this.skill = skill; this.ignoreShield = ignoreShield;
+            this.skill = skill; this.ignoreShield = ignoreShield; this.path = path;
+        }
+        boolean authorizesSiege(LivingEntity victim, DamageSource incoming) {
+            return target == victim && source == incoming && path.canSiege(skill, kind, ignoreShield)
+                    && (!entered || ownedDamage(victim, incoming));
         }
     }
     public static final class NativeDamageCall implements AutoCloseable {
@@ -515,7 +531,7 @@ public final class ArenaServer {
     // Fabric's ALLOW_DAMAGE can run before the native damage wrapper has entered the call.
     static boolean preparedStrike(LivingEntity target, DamageSource source) {
         var hit = PREPARED_HITS.peek();
-        return hit != null && hit.target == target && hit.source == source && hit.skill == null;
+        return hit != null && hit.authorizesSiege(target, source);
     }
     public static boolean ignoreNativeAbsorption(LivingEntity target) {
         NativeDamageCall call = DAMAGE_CALLS.peek();
@@ -884,11 +900,20 @@ public final class ArenaServer {
     }
     public static boolean damage(ServerPlayer source, LivingEntity target, double raw, String type, boolean basic,
                                  String skill, boolean ignoreShield, Vec3 incomingOrigin) {
+        return resolveDamage(source, target, raw, type, DamagePath.effect(basic), skill, ignoreShield, incomingOrigin);
+    }
+    /** Only the melee release and the server's basic projectile resolvers have a direct contact. */
+    static boolean weaponHit(ServerPlayer source, LivingEntity target, double raw, String type, Vec3 incomingOrigin) {
+        return resolveDamage(source, target, raw, type, DamagePath.WEAPON, null, false, incomingOrigin);
+    }
+    private static boolean resolveDamage(ServerPlayer source, LivingEntity target, double raw, String type, DamagePath path,
+                                         String skill, boolean ignoreShield, Vec3 incomingOrigin) {
         if (reactionDepth >= 8 || !Double.isFinite(raw) || raw <= 0 || source.level() != target.level()
                 || !source.isAlive() || source.isSpectator() || !ArenaCombat.target(source, target)) return false;
+        boolean basic = path.triggersBasic();
         if (MatchVision.isWard(target)) return MatchVision.strike(source, target, basic);
         boolean siege = MatchUnits.building(target);
-        if (siege && !MatchUnits.Siege.directBasic(basic, skill, type)) return false;
+        if (siege && !path.canSiege(skill, type, ignoreShield)) return false;
         reactionDepth++;
         try (var feedbackImpact = ArenaHitFeedback.impact(source, target, skill)) {
         boolean periodic = type.endsWith("_periodic");
@@ -929,7 +954,7 @@ public final class ArenaServer {
             if (type.equals("magic_poison_periodic")) amount = Math.min(amount,
                     Math.max(0, target.getHealth() - 1) + target.getAbsorptionAmount());
             boolean result = shield.absorbed() > 0 && shield.remaining() <= 0;
-            if (amount > 0) result = hurtPrepared(source.level(), target, damage, amount, kind, skill, ignoreShield);
+            if (amount > 0) result = hurtPrepared(source.level(), target, damage, amount, kind, skill, ignoreShield, path);
             if (!result) return false;
             shield.commit(); shield.feedback(source); absorbed = shield.absorbed();
         }
@@ -993,11 +1018,11 @@ public final class ArenaServer {
         if (!Double.isFinite(amount) || amount <= 0 || ArenaStatuses.immune(player, "true")) return false;
         var key = ResourceKey.create(Registries.DAMAGE_TYPE, HeroKit.id("combat_true"));
         var source = new DamageSource(player.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(key));
-        return nativeEligible(player, source) && hurtPrepared(player.level(), player, source, amount, "true", null, true);
+        return nativeEligible(player, source) && hurtPrepared(player.level(), player, source, amount, "true", null, true, DamagePath.SPELL);
     }
     private static boolean hurtPrepared(ServerLevel world, LivingEntity target, DamageSource source, double amount,
-                                        String kind, String skill, boolean ignoreShield) {
-        PREPARED_HITS.push(new PreparedNativeHit(target, source, kind, skill, ignoreShield));
+                                        String kind, String skill, boolean ignoreShield, DamagePath path) {
+        PREPARED_HITS.push(new PreparedNativeHit(target, source, kind, skill, ignoreShield, path));
         try { return target.hurtServer(world, source, (float)Math.min(amount, 1_000_000)); }
         finally { PREPARED_HITS.pop(); }
     }
@@ -1013,6 +1038,8 @@ public final class ArenaServer {
                 && !(source.is(DamageTypeTags.IS_FIRE) && target.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
     }
     public static float nativeDamage(LivingEntity target, DamageSource source, float raw) {
+        // Revalidate at the actual HP write, including bypass damage and nested native callbacks.
+        if (MatchUnits.building(target) && !MatchRooms.allowDamage(target, source)) return 0;
         if (!ownedDamage(target, source) && ArenaSummons.nativeDamageSource(source)) return 0;
         if (ownedDamage(target, source) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !Float.isFinite(raw) || raw <= 0) return raw;
         NativeCombatActor.get(target);
@@ -1023,9 +1050,11 @@ public final class ArenaServer {
         if (attacker instanceof LivingEntity living) amount *= ArenaStatuses.outgoing(living);
         if (!nativeEligible(target, source) || ArenaStatuses.immune(target, kind)) return 0;
         NativeDamageCall call = DAMAGE_CALLS.peek();
+        boolean projectile = source instanceof MatchUnits.UnitAttack unit
+                ? unit.projectile() : source.is(DamageTypeTags.IS_PROJECTILE);
         if (call != null && call.target == target && call.source == source) {
-            boolean projectile = source.is(DamageTypeTags.IS_PROJECTILE);
-            boolean spell = attacker != null && !source.is(DamageTypes.PLAYER_ATTACK) && !projectile;
+            boolean spell = attacker != null && !source.is(DamageTypes.PLAYER_ATTACK) && !projectile
+                    && !(source instanceof MatchUnits.UnitAttack unit && unit.basic());
             call.shieldHit = ArenaStatuses.planShield(target, amount, kind, spell, projectile, false,
                     attacker instanceof LivingEntity living ? living : null,
                     source.getDirectEntity() == null ? null : source.getDirectEntity().position());
@@ -1039,7 +1068,7 @@ public final class ArenaServer {
             boolean combatPhysical = source.is(ResourceKey.create(Registries.DAMAGE_TYPE, HeroKit.id("combat_physical")));
             if (kind.equals("magic") || kind.equals("physical") && (!source.is(DamageTypeTags.BYPASSES_ARMOR) || combatPhysical))
                 amount *= FabricPlatform.get().damageMultiplier(stat(player, kind.equals("magic") ? "magic_resist" : "armor") - Math.max(0, penetration));
-            if (kind.equals("physical") && source.is(DamageTypeTags.IS_PROJECTILE))
+            if (kind.equals("physical") && projectile)
                 amount *= 1 - Math.clamp(stat(player, "projectile_resist"), 0, .95);
         }
         return (float) Math.clamp(amount, 0, 1_000_000);

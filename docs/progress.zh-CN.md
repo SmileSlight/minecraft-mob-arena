@@ -1,12 +1,29 @@
 # 当前开发进度与跨电脑接续
 
+## 0.13.0-alpha.1 · 2026-12-17 · 兵线、防御塔与技能范围
+
+从 `cf24710` 接续。本轮修改集中在裂晶峡谷对局。
+
+1. 在己方泉水左键或右键点击商铺即可开店，保留 P 键和阵亡购物。交易仍按服务端资格校验。
+2. 小兵行进时绕过存活的防御塔基座，追击需要大幅回头时回到兵线。
+3. 小兵可受技能击退、拉拽和击飞。强制位移会中断攻击前摇，并检查塔基和落点地形。
+4. 防御塔、射手兵、炮兵各自使用追踪飞弹。抵达目标后才扣血，飞行超时不补伤害。客户端按视野显示飞行轨迹。
+5. 防御塔对英雄的物理基础伤害从 150 成长到 240，13 分 30 秒封顶。连续命中时每层增加 50%，最多三层，5 秒未命中英雄后重置。换人扛塔保留热度。
+6. 英雄拆塔、兵营水晶和基地核心只计直接普攻。技能、持续伤害和普攻附加效果无法借用这次伤害。
+7. 补刀者获得小兵原有金币。炮兵死亡前 10 秒内造成实际伤害的其他参战队友额外分摊 30 金币。可见范围内的补刀和助攻按本人实际到账显示飘字。
+8. 审阅 33 名英雄的 132 个主动技能与 9 个变招，调整 14 名英雄的 17 个技能范围，另修正骷髅马骑兵投矛的距离说明。保留普攻数值、技能伤害、消耗和冷却。
+
+双端编译和 212 项测试通过。隔离实机已确认绕塔、商铺点击、飞弹抵达、连续塔伤、建筑保护、击飞回线、补刀和炮兵助攻。完整验证范围见[对战记录](acceptance/v13/README.zh-CN.md)。
+
+[技能范围对照](acceptance/v13/range-review.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.1.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.1.mrpack)
+
 ## 0.12.0-alpha.4 · 2026-12-16 · 吸收盾外观
 
 从 `451da7e` 接续。同一目标身上的多层吸收盾共用一个光滑的半透明护罩。客户端按受益者的外观调整罩面尺寸，减少模型穿插和叠层遮挡。保留各类护盾的配色和格挡动作，伤害抵扣与碰撞规则不变。
 
 Java 21 双端构建和目录校验通过，174 项自动测试全部通过，含 4 项护罩回归测试。静音实机抽查了僵尸三技能移动、骷髅二技能格挡、双盾吸收与破盾、末影龙展翼、骑乘和悬浮。离线检查了 276 段动作的 19,079 个姿态。客户端在当帧模型动作完成后绘制护罩，第一人称隐藏自身罩面。未逐皮肤实机验收，未进行多人性能压测。
 
-[护罩截图与验证](acceptance/v12/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.12.0-alpha.4.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.4.mrpack)
+[护罩截图与验证](acceptance/v12/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/cf2471097321822ce8f53428b2f0b3858a0137fa/fullmod/dist/mobarena-0.12.0-alpha.4.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/cf2471097321822ce8f53428b2f0b3858a0137fa/fullmod/dist/MobArena-Fabric-0.12.0-alpha.4.mrpack)
 
 ## 0.12.0-alpha.3 · 2026-12-16 · 俯视普攻与英雄查看
 
@@ -322,7 +339,7 @@ JAR/MRPACK 已导出。归档校验通过：**6010份源资源、385个Java21类
 
 本节为实现时的本地快照；源码、文档和产物已随PR #6合入，具体交付状态以[最新发布章节](#2026-11-27发布记录)为准，不将此历史记录作为当前未推送或已合入断言。本批交接与待实机事项见[详细交接](skill-vfx-runtime.zh-CN.md)和[v6清单](todo/hero-redesign-v6.zh-CN.md)。
 
-[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.10.jar) · [客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [静态归档报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.6.0-beta.10.json) · [软件预览](../fullmod/art/previews/native-scenes/README.md) · [逐技能覆盖](skill-vfx-coverage.zh-CN.md)
+[双端JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/mobarena-0.6.0-beta.10.jar) · [客户端MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/MobArena-Fabric-0.6.0-beta.10.mrpack) · [静态归档报告](https://github.com/SmileSlight/minecraft-mob-arena/blob/bdcec53715194bf1e048549f53cd1436cfce0018/fullmod/dist/verification-0.6.0-beta.10.json) · [软件预览生成脚本](../fullmod/art/preview_native_scenes.py) · [逐技能覆盖](skill-vfx-coverage.zh-CN.md)
 
 ## Fabric 0.6.0-beta.9
 

@@ -92,6 +92,7 @@ public final class ClientHitFeedback {
     public static void init() {
         if (initialized) return;
         initialized = true;
+        MinionBountyFeedback.init();
         WorldRenderEvents.END_EXTRACTION.register(ClientHitFeedback::extractNumbers);
         WorldRenderEvents.BEFORE_ENTITIES.register(ClientHitFeedback::renderNumbers);
     }

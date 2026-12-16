@@ -117,7 +117,8 @@ public class SupportReworkTest {
         assertEquals(9, integer(reef, "targetRange", 0));
         assertEquals(9, integer(obj(reef, "area"), "range", 0));
         var vortex = obj(skills, "sanctum");
-        assertEquals(11, integer(obj(vortex, "area"), "range", 0));
+        assertEquals(9.5, num(obj(vortex, "area"), "range", 0), EPS);
+        assertEquals(3.5, num(obj(vortex, "area"), "radius", 0), EPS);
         assertEquals(450, FrameProfile.of(vortex).windupMs());
         assertEquals(9, integer(obj(vortex, "presentation"), "castWindup", 0));
     }

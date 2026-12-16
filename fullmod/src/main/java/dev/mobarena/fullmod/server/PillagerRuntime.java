@@ -401,7 +401,7 @@ public final class PillagerRuntime implements AutoCloseable {
         for (var row : volley.contacts.entrySet()) {
             double ratio = num(scatter, "firstHitRatio", .95) + Math.max(0, row.getValue() - 1) * num(scatter, "additionalHitRatio", .20);
             double damage = MatchUnits.building(row.getKey()) ? volley.attackDamage : volley.damage * ratio;
-            if (ArenaServer.damage(owner, row.getKey(), damage, "physical_projectile", true)) {
+            if (ArenaServer.weaponHit(owner, row.getKey(), damage, "physical_projectile", owner.position())) {
                 awardHeroHit(volley, row.getKey(), now);
                 ArenaServer.fx(owner, "visual:pillager_scatter_hit", row.getKey().getBoundingBox().getCenter(), Vec3.ZERO, EngineClock.legacyTicksToEngine(5));
             }
@@ -411,7 +411,7 @@ public final class PillagerRuntime implements AutoCloseable {
         if (MatchUnits.building(target)) {
             // Only a direct contact can damage a building. Never apply the missing-health finisher.
             if (missile.hit.contains(target.getUUID()))
-                ArenaServer.damage(owner, target, missile.volley.attackDamage, "physical_projectile", true);
+                ArenaServer.weaponHit(owner, target, missile.volley.attackDamage, "physical_projectile", owner.position());
             return;
         }
         var rule = obj(config, "finale"); boolean omen = ArenaStatuses.hasFrom(target, str(rule, "omen", OMEN), owner);

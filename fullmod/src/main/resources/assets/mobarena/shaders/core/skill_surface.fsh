@@ -123,7 +123,65 @@ void main() {
     bool page = skillUv.y >= 39.5;
     bool limitHighlight = false;
     float maxAlpha = .97;
-    if (skillUv.y >= 160.5) {
+    if (skillUv.y >= 173.5) {
+        // MatchProjectiles: only the received flight segments carry a wake.
+        warp = vec2(0.0);
+        refraction = 0.0;
+        if (skillUv.y >= 179.5) {
+            bool wake = skillUv.y >= 181.5;
+            float across = abs((skillUv.y - (wake ? 182.5 : 180.5)) * 2.0);
+            if (wake) across /= max(.1, .12 + .88*skillUv.x);
+            float spine = 1.0 - smoothstep(.025, .29, across);
+            mask = .56 * (1.0 - smoothstep(.13, 1.0, across)) + .42 * spine;
+            if (wake) mask *= 1.0 - smoothstep(.89, 1.0, skillUv.x);
+            tint = mix(tint, vec3(1.0), .56 * spine);
+            emission = .63 + .62 * spine;
+        } else if (skillUv.y >= 177.5) {
+            vec2 p = (skillUv - vec2(.5, 178.5)) * 2.0;
+            float r = length(p);
+            float rays = exp(-abs(p.x * p.y) * 61.0) * (1.0 - smoothstep(.12, 1.0, r));
+            float core = 1.0 - smoothstep(.04, .34, r);
+            mask = core + .49 * rays + .45 * (1.0 - smoothstep(.08, .78, r));
+            tint = mix(tint, vec3(1.0), .92 * core);
+            emission = .82 + .64 * core;
+        } else {
+            // Reconstruct a smooth front hemisphere inside the glow, even for tiny distant shots.
+            bool cannon = skillUv.y >= 175.5;
+            vec2 p = (skillUv - vec2(.5, cannon ? 176.5 : 174.5)) * 3.5;
+            float r = length(p);
+            float aa = clamp(fwidth(r), .008, .18);
+            float body = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
+            float aura = exp(-abs(r - .98) * 4.2) * (1.0 - smoothstep(1.1, 1.72, r));
+            vec3 n = vec3(p, sqrt(max(0.0, 1.0 - r*r)));
+            float key = clamp(dot(n, vec3(-.45,.67,.59)), 0.0, 1.0);
+            float glint = pow(key, 24.0);
+            float rim = 1.0 - smoothstep(.023, .105 + aa, abs(r - .916));
+            if (cannon) {
+                // Blued steel, a warm rotating retaining band and a hot groove.
+                float seam = abs(dot(p, vec2(cos(time*6.0), sin(time*6.0))) + .28*n.z);
+                float brass = 1.0 - smoothstep(.13, .16 + aa, seam);
+                float vent = 1.0 - smoothstep(.025, .055 + aa, seam);
+                vec3 steel = mix(vec3(.065,.07,.105), tint, .31) * (.44 + .86 * key);
+                vec3 shell = mix(steel, vec3(.97,.66,.29) * (.5 + key * .5), brass);
+                shell = mix(shell, tint, max(vent, .78 * rim)) + vec3(.76) * glint;
+                tint = mix(tint, shell, body);
+                mask = body + .35 * aura;
+                emission = .23 + .5 * rim + .7 * vent + .45 * glint;
+            } else {
+                // A white-hot center under a revolving crescent and a cooler glass limb.
+                float core = 1.0 - smoothstep(.12, .65, r);
+                float latitude = dot(p, vec2(cos(time*4.0), sin(time*4.0))) + .58*n.z;
+                float strand = 1.0 - smoothstep(.008, .078 + aa, abs(latitude - .09));
+                float lens = (.57 + .4*key) * (.9 + .1*sin(8.0*n.z - time*7.0));
+                float highlight = clamp(.98*core + .55*strand + .79*glint + .52*rim, 0.0, 1.0);
+                tint = mix(tint, mix(tint * lens, vec3(1.0), highlight), body);
+                mask = body * (.83 + .15 * highlight) + .35 * aura;
+                emission = .73 + .55 * highlight;
+                warp = p;
+                refraction = .19 * rim;
+            }
+        }
+    } else if (skillUv.y >= 160.5) {
         // The UV disk spans the front cap to the perspective tangent, plus a narrow halo.
         // Bend the reflections around the limb and keep the center clear for the hero.
         bool guard = skillUv.y > 168.0;

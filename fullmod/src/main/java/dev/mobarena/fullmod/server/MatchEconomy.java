@@ -106,9 +106,16 @@ final class MatchEconomy {
         return true;
     }
 
-    void reward(ServerPlayer player, int gold) {
+    static int credit(int balance, int requested) {
+        return Math.clamp(requested, 0, Math.max(0, 1_000_000 - balance));
+    }
+
+    int reward(ServerPlayer player, int gold) {
         Account data = accounts.get(player.getUUID());
-        if (data != null && gold > 0) data.gold = (int) Math.min(1_000_000L, data.gold + (long) gold);
+        if (data == null) return 0;
+        int paid = credit(data.gold, gold);
+        data.gold += paid;
+        return paid;
     }
 
     void grant(ServerPlayer player, String buff, long expiryTick) {

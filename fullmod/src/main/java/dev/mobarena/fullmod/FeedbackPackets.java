@@ -42,5 +42,6 @@ public final class FeedbackPackets {
         if (registered) return;
         registered = true;
         PayloadTypeRegistry.playS2C().register(Event.TYPE, Event.CODEC);
+        PayloadTypeRegistry.playS2C().register(MinionBountyPacket.TYPE, MinionBountyPacket.CODEC);
     }
 }

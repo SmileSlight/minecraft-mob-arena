@@ -255,6 +255,8 @@ public final class ArenaStatuses {
         if (hostile(rule) && (has(target, "invulnerable") || m.equals("slow") && has(target, "slow_immune")
                 || CONTROL.contains(m) && has(target, "cc_immune")
                 || !m.equals("suppression") && has(target, "magic_immune"))) return false;
+        if ((m.equals("airborne") || m.equals("grab")) && MatchUnits.laneMotion(source, target) != null
+                && !canDisplace(target) && !(m.equals("grab") && hasFrom(target, "grab", source))) return false;
         if (STATES.size() >= 1024 && !STATES.containsKey(target)) return false;
         if (duration <= 0) duration = EngineClock.legacyTicksToEngine(integer(rule, "duration", 20));
         else if (!durationInEngineTicks) duration = EngineClock.legacyTicksToEngine(duration);
@@ -320,16 +322,21 @@ public final class ArenaStatuses {
             if (combat != null) combat.stop();
         }
         if (m.equals("airborne")) {
-            if (grabCenter != null && "silverfish".equals(added.sourceHero)) {
+            int ticks = Math.max(1, (int) Math.round(EngineClock.engineTicksToLegacy(duration)));
+            var lane = MatchUnits.laneMotion(source, target);
+            if (lane != null) {
+                Vec3 offset = grabCenter != null && "silverfish".equals(added.sourceHero)
+                        ? SilverfishEffects.upheavalOffset(target.position(), grabCenter, power) : Vec3.ZERO;
+                lane.launch(offset, power, ticks);
+            } else if (grabCenter != null && "silverfish".equals(added.sourceHero)) {
                 Vec3 offset = SilverfishEffects.upheavalOffset(target.position(), grabCenter, power);
-                int ticks = (int) Math.round(EngineClock.engineTicksToLegacy(duration));
                 if (target instanceof ServerPlayer player) ServerMotion.silverfishUpheaval(player, offset, power, ticks);
                 else {
-                    target.setDeltaMovement(offset.scale(EngineClock.perLegacyTickToEngine(1.0 / Math.max(1, ticks)))
+                    target.setDeltaMovement(offset.scale(EngineClock.perLegacyTickToEngine(1.0 / ticks))
                             .add(0, EnginePhysics.scaleJumpPower(target.level(), (float) power), 0));
                     target.hurtMarked = true;
                 }
-            } else if (target instanceof ServerPlayer player) ServerMotion.launch(player, power, (int) Math.round(EngineClock.engineTicksToLegacy(duration)));
+            } else if (target instanceof ServerPlayer player) ServerMotion.launch(player, power, ticks);
             else { target.setDeltaMovement(target.getDeltaMovement().x, EnginePhysics.scaleJumpPower(target.level(), (float) power), target.getDeltaMovement().z); target.hurtMarked = true; }
         }
         movement(target); visibility(target);
@@ -573,6 +580,7 @@ public final class ArenaStatuses {
                     }
                 }
                 if (Set.of("charm", "fear", "taunt", "grab").contains(m) && (m.equals("grab") || !fixed) && !has(target, "airborne")) {
+                    var lane = MatchUnits.laneMotion(layer.source, target);
                     Vec3 destination = m.equals("grab") && layer.anchor != null ? layer.anchor : layer.source.position();
                     var direction = destination.subtract(target.position()).multiply(1, 0, 1).normalize();
                     if (m.equals("fear")) direction = direction.scale(-1);
@@ -585,14 +593,22 @@ public final class ArenaStatuses {
                         double maxStep = EngineClock.perLegacyTickToEngine(1.5);
                         if (stepMove.lengthSqr() > maxStep * maxStep) stepMove = stepMove.normalize().scale(maxStep);
                         Vec3 next = target.position().add(stepMove);
+                        if (lane != null) {
+                            lane.carry(next);
+                            continue;
+                        }
                         if (target.level().hasChunkAt(net.minecraft.core.BlockPos.containing(next))
                                 && target.level().getWorldBorder().isWithinBounds(net.minecraft.core.BlockPos.containing(next)))
                             target.move(net.minecraft.world.entity.MoverType.SELF, stepMove);
                         target.setDeltaMovement(0, target.getDeltaMovement().y, 0); target.hurtMarked = true;
+                    } else if (lane != null) {
+                        lane.steer(direction.scale(EngineClock.perLegacyTickToEngine(m.equals("grab") ? .35 : .09)));
                     } else { target.setDeltaMovement(direction.scale(EngineClock.perLegacyTickToEngine(.09)).add(0, target.getDeltaMovement().y, 0)); target.hurtMarked = true; }
                 }
                 if (Set.of("root", "tether", "stun", "suppression", "sleep").contains(m) && layer.anchor != null) {
-                    if (has(target, "grab")) {
+                    // Lane AI already honors movement locks. Do not teleport a stunned unit
+                    // back to its pre-impact anchor after a wall slam or a knock-up.
+                    if (has(target, "grab") || MatchUnits.laneMotion(layer.source, target) != null) {
                         layer.anchor = target.position();
                         continue;
                     }

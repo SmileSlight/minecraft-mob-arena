@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.match.MatchPackets;
+import dev.mobarena.fullmod.visual.MatchProjectiles;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -28,6 +29,8 @@ public final class MatchClient {
         dev.mobarena.fullmod.visual.MatchDistantUnits.init();
         HubItemActions.init();
         dev.mobarena.fullmod.visual.MatchStructureArt.init();
+        ClientPlayNetworking.registerGlobalReceiver(MatchPackets.Volley.TYPE, (volley, context) ->
+                MatchProjectiles.receive(context.client(), volley));
         ClientPlayNetworking.registerGlobalReceiver(MatchPackets.View.TYPE, (view, context) ->
                 update(context.client(), JsonParser.parseString(view.json()).getAsJsonObject()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -112,6 +115,7 @@ public final class MatchClient {
         if (!phase.equals("lobby") || !phase().equals("lobby") || next.has("open")) minimized = false;
         if (!phase.equals("playing") || ClientRoster.number(next, "respawn", 0) > 0) MatchWalk.cancel();
         snapshot = next;
+        if (!playing()) MatchProjectiles.clear();
         if (minimized) return;
         if (playing()) {
             if (mc.screen instanceof MatchScreen) mc.setScreen(null);
@@ -131,6 +135,7 @@ public final class MatchClient {
         minimized = false;
         closing = false;
         HeroInspection.clear();
+        MatchProjectiles.clear();
         snapshot = new JsonObject();
         MatchFog.clear();
         MatchHud.clear();

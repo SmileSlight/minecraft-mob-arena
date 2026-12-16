@@ -1,10 +1,12 @@
 # MobArena 开发交接
 
-## 当前交付 · 2026-12-16 · 0.12.0-alpha.4
+## 当前交付 · 2026-12-17 · 0.13.0-alpha.1
 
-主线为 `main` 的 `fullmod/`，Minecraft Java 1.21.11 双端 Fabric，Java 21。先读[跨端交接](docs/agent-handoff.zh-CN.md)、[对局实现与验收](docs/acceptance/v11/README.zh-CN.md)和[v12 英雄重构](docs/acceptance/v12/README.zh-CN.md)和[当前技能](docs/acceptance/v12/skills.zh-CN.md)。当前 33 英雄、195 技能、85 状态，分层战斗 60 Hz，对局时钟 20 Hz。大厅用 `/hub menu`，对局使用 `/moba`，训练用 `/hub training`。王城符文用 `/hub runes`。单人电脑补位禁用、选人、符文不限时，其余房间符文 60 秒。Q/W/E 五阶，R 三阶（6/11/16），每级 1 点。调整职业、状态后在 fullmod 下运行 `py -B tools/v11_match_balance.py --write` 和 `node tools/build_hero_guide.mjs --skip-fingerprints`。地图基于 BasinPlan，旧图迁移保留逐列预检。练习档案、王城、临时训练与单场比赛分层保存，`/hub outside` 恢复原练习档案。实测使用隔离客户端，禁止用玩家角色跑自动化。直接构建已提交资源，旧生成器可能覆盖新版动作或技能，修改时核对当前脚本与内置目录。保留已有世界与人工玩家，验证时静音。下文 v9 及更早交接仅供查阅。
+主线为 `main` 的 `fullmod/`，Minecraft Java 1.21.11 双端 Fabric，Java 21。先读[v13 对战改动](docs/acceptance/v13/README.zh-CN.md)、[英雄技能范围](docs/acceptance/v13/range-review.zh-CN.md)、[跨端交接](docs/agent-handoff.zh-CN.md)、[对局实现与验收](docs/acceptance/v11/README.zh-CN.md)、[v12 英雄重构](docs/acceptance/v12/README.zh-CN.md)和[v12 技能表](docs/acceptance/v12/skills.zh-CN.md)。当前 33 英雄、195 技能、85 状态，分层战斗 60 Hz，对局时钟 20 Hz。大厅用 `/hub menu`，对局使用 `/moba`，训练用 `/hub training`。王城符文用 `/hub runes`。单人电脑补位禁用、选人、符文不限时，其余房间符文 60 秒。Q/W/E 五阶，R 三阶（6/11/16），每级 1 点。调整职业、状态后在 fullmod 下运行 `py -B tools/v11_match_balance.py --write` 和 `node tools/build_hero_guide.mjs --skip-fingerprints`。地图基于 BasinPlan，旧图迁移保留逐列预检。练习档案、王城、临时训练与单场比赛分层保存，`/hub outside` 恢复原练习档案。实测使用隔离客户端，禁止用玩家角色跑自动化。直接构建已提交资源，旧生成器可能覆盖新版动作或技能，修改时核对当前脚本与内置目录。保留已有世界与人工玩家，验证时静音。下文 v9 及更早交接仅供查阅。
 
 开局流程为准备、禁用、选人、配置符文、开战。符文模板按玩家保存，符文效果和 Tab 历史仅限本局。远景可显示静态地形和固定建筑外形，敌人、野怪和实时增益要遵守队伍视野，私人印记只走原私有通道。改动地图时同步检查 `MatchMap`、`BasinPalette`、`MatchTerrain` 和远景绘制，保留旧图预检与迁移。发布前在 `fullmod` 运行 `compileJava compileClientJava validateCatalog test remapJar`。发行目录只保留同版 JAR 和 MRPACK，使用 `package_playtest.py` 的 `--skip-checksums` 参数。
+
+v13 的塔弹、射手兵和炮兵弹道由 `MatchMissile` 推进，在抵达时结算，客户端 `MatchProjectiles` 仅展示有视野的飞行段。塔的热度按塔和房间时钟记录，换英雄不清空。小兵绕塔和强制位移分别看 `MatchTowerPath`、`MinionMotion`。英雄拆建筑只接受直接普攻，注意 `ArenaServer.weaponHit` 与附加伤害的区分。炮兵助攻看 `CannonAssists`，补刀和助攻提示只按实际到账发给获奖方。商铺点击入口为 `MatchShopInteraction`，交易仍由服务端校验。
 
 同一受益者的多层吸收盾共用一个光滑的半透明护罩。护罩尺寸按受益者的外观调整，与碰撞判定分开。调整特效时保留盾种配色、格挡动作和服务端逐层抵扣规则。复测时留意非人形、坐骑和大幅度动作下的模型穿插。
 

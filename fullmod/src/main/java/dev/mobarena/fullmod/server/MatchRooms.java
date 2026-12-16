@@ -405,8 +405,9 @@ final class MatchRooms {
 
     static boolean allowDamage(LivingEntity target, DamageSource source) {
         if (!HubServer.allowDamage(target, source)) return false;
-        if (ROOMS.isEmpty()) return true;
+        if (ROOMS.isEmpty()) return !MatchUnits.building(target);
         var room = arena(target);
+        if (room == null && MatchUnits.building(target)) return false;
         // A ballot or a disconnect can end combat before next tick restores the participants.
         if (target instanceof ServerPlayer p && MatchParticipant.saved(p)
                 && (room == null || MatchParticipant.waiting(p))) return false;

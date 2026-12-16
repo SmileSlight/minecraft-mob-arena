@@ -1,6 +1,6 @@
 # MobArena 0.12.0-alpha.4 · 全英雄技能重构
 
-[195 条技能说明与数值](skills.zh-CN.md) · [成长与冷却对照](levels.zh-CN.md) · [图标与英雄图鉴](../../../fullmod/hero-guide.html) · [5v5 操作](../v11/README.zh-CN.md) · [双端 JAR](../../../fullmod/dist/mobarena-0.12.0-alpha.4.jar) · [客户端 MRPACK](../../../fullmod/dist/MobArena-Fabric-0.12.0-alpha.4.mrpack)
+[195 条技能说明与数值](skills.zh-CN.md) · [成长与冷却对照](levels.zh-CN.md) · [图标与英雄图鉴](../../../fullmod/hero-guide.html) · [5v5 操作](../v11/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/cf2471097321822ce8f53428b2f0b3858a0137fa/fullmod/dist/mobarena-0.12.0-alpha.4.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/cf2471097321822ce8f53428b2f0b3858a0137fa/fullmod/dist/MobArena-Fabric-0.12.0-alpha.4.mrpack)
 
 适用于 Minecraft Java 1.21.11、Java 21、Fabric Loader 0.18.4 与 Fabric API 0.141.6+1.21.11。两端一起更新，保留世界存档。可用 `/hub training` 逐招试验。人机房从王城 2 号栏的罗盘进入。
 

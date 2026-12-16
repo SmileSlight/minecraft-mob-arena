@@ -125,7 +125,7 @@ public final class AssassinFlightTest {
         statusMatches("enderman_offended_060", 90, court);
         assertEquals(130, SkillValues.baseMagnitude(hero, "enderman", "court", effect(court, "damage"), 3), 0);
         var area = obj(court, "area");
-        assertEquals(7, num(area, "radius", 0), 0);
+        assertEquals(5.5, num(area, "radius", 0), 0);
         assertEquals(0, integer(area, "delay", 0));
         assertTrue(integer(area, "every", 0) >= integer(area, "duration", 0));
         assertEquals(1.2, SkillValues.cooldownSeconds(obj(skills, "frenzy_step"), 5), 0);

@@ -4,6 +4,7 @@ import dev.mobarena.fullmod.match.MatchMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -176,8 +177,23 @@ public final class BasinPalette {
     }
 
     // A striped awning and a pair of lanterns mark the shop without a container or extra NPC.
+    private static boolean merchantColumn(int x, int z) {
+        return Math.abs(x) <= 3 && z >= 0 && z <= 3;
+    }
+
+    /** Resolve only the actual shop blocks, including the open stall's deck and stepped canopy. */
+    public BlockState merchantBlock(int side, BlockPos pos) {
+        if (side < 0 || side >= shops.length) return null;
+        int sign = side == 0 ? 1 : -1;
+        int x = (pos.getX() - (int)Math.floor(shops[side].x)) * sign;
+        int z = (pos.getZ() - (int)Math.floor(shops[side].z)) * sign;
+        int y = pos.getY() - map.groundY();
+        if (y < -1 || y > MAX || !merchantColumn(x, z)) return null;
+        return snapshot(pos.getX(), pos.getZ())[y - MIN];
+    }
+
     private boolean merchant(int x, int z, int side) {
-        if (Math.abs(x) > 3 || z < 0 || z > 3) return false;
+        if (!merchantColumn(x, z)) return false;
         place(-1, Blocks.DARK_OAK_PLANKS);
         if (Math.abs(x) == 2 && (z == 1 || z == 3)) {
             for (int y = 0; y < 3; y++) place(y, Blocks.STRIPPED_SPRUCE_LOG);

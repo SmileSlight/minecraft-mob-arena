@@ -190,6 +190,12 @@ public final class ServerMotion {
         var wallClip = ArenaFields.clip(source, from.add(0, 0.5, 0), destination.add(0, 0.5, 0));
         Vec3 safeDest = wallClip.getType() != net.minecraft.world.phys.HitResult.Type.MISS
                 ? wallClip.getLocation().subtract(dir.scale(0.45)) : destination;
+        var lane = MatchUnits.laneMotion(source, ally);
+        if (lane != null) {
+            Vec3 pull = safeDest.subtract(from).multiply(1, 0, 1);
+            return ArenaStatuses.canDisplace(ally) && pull.dot(dir) > .05
+                    && lane.travel(pull, duration, pull.lengthSqr() > 1 ? .22 : 0);
+        }
         double safeDist = safeDest.subtract(from).horizontalDistance();
         Vec3 step = dir.scale(Math.min(1.45, Math.max(0.38, safeDist * 0.24)))
                 .add(0, EnginePhysics.scaleJumpPower(ally.level(), 0.22F), 0);

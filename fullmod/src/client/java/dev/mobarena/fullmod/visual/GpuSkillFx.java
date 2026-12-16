@@ -286,8 +286,12 @@ public final class GpuSkillFx {
         int frameLimit = MAX_QUADS - geometry.shieldBudget;
         geometry.limit = Math.min(frameLimit - 512, geometry.quads.size() + 512);
         if (SkillGpuRenderer.available()) GpuHitFeedback.draw(geometry, now, partial);
-        geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + 512);
         if (SkillGpuRenderer.available()) {
+            // Incoming lane damage takes priority over shadows and terrain decorations.
+            geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + 1024);
+            SkinEffects.clear();
+            MatchProjectiles.extract(geometry);
+            geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + 512);
             SkeletonVisuals.basicShadows(geometry,world,partial);
             // Scale the decorative pass down before sacrificing live cues in team fights.
             geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + (busy ? 672 : 1536));

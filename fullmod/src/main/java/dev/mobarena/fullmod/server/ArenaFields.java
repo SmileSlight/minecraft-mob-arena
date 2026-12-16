@@ -420,8 +420,12 @@ public final class ArenaFields {
         } else for (int x = 0; x < width; x++) columns.add(base.relative(side, first + x));
         boolean pushUnits = "iceblind".equals(skill) || "packed_ice".equals(material);
         for (BlockPos low : columns) {
-            if (!level.hasChunkAt(low) || level.getBlockState(low.below()).isAir()
-                    || !pushUnits && !level.getEntitiesOfClass(LivingEntity.class, new AABB(low).expandTowards(0, height - 1, 0)).isEmpty()) continue;
+            if (!level.hasChunkAt(low) || level.getBlockState(low.below()).isAir()) continue;
+            // Leave the column clear if the wall cannot legally move its occupant.
+            var column = new AABB(low).expandTowards(0, height - 1, 0);
+            if (!level.getEntitiesOfClass(LivingEntity.class, column, body -> !pushUnits
+                    || MatchUnits.building(body) || MatchVision.isWard(body)
+                    || MatchUnits.laneMotion(owner, body) != null && !ArenaStatuses.canDisplace(body)).isEmpty()) continue;
             boolean valid = true;
             for (int y = 0; y < height; y++) {
                 BlockPos pos = low.above(y);
@@ -441,15 +445,17 @@ public final class ArenaFields {
         if (planned.isEmpty() || CELLS.size() + planned.size() > MAX_CELLS || owned + planned.size() > 64) return null;
         for (var cell : planned) CELLS.put(key(level, cell.pos), cell);
         if (!persist()) { for (var cell : planned) CELLS.remove(key(level, cell.pos)); return null; }
-        if (pushUnits) pushEntitiesOutOfWall(level, planned, front);
+        if (pushUnits) pushEntitiesOutOfWall(owner, planned, front);
         for (var cell : planned) level.setBlock(cell.pos, placed, 3);
         terrainScene(owner, skill, material, planned, releaseDirection, options);
         return Vec3.atBottomCenterOf(base);
     }
 
     /** Displaces any living units overlapping planned wall cells along the shortest unobstructed horizontal path. */
-    private static void pushEntitiesOutOfWall(ServerLevel level, List<Cell> planned, Direction front) {
+    private static void pushEntitiesOutOfWall(ServerPlayer owner, List<Cell> planned, Direction front) {
         if (planned.isEmpty()) return;
+        ServerLevel level = owner.level();
+        var room = MatchRooms.room(owner);
         final double skin = 0.12;
         var wallBoxes = new ArrayList<AABB>(planned.size());
         var skinBoxes = new ArrayList<AABB>(planned.size());
@@ -470,6 +476,7 @@ public final class ArenaFields {
         var entities = level.getEntitiesOfClass(LivingEntity.class, union.inflate(1.5, 0.25, 1.5),
                 e -> e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand));
         for (LivingEntity entity : entities) {
+            if (MatchUnits.building(entity) || MatchVision.isWard(entity)) continue;
             AABB box = entity.getBoundingBox();
             AABB overlapCheck = box.inflate(0.02, -0.01, 0.02);
             BlockPos nearestCell = null;
@@ -481,6 +488,8 @@ public final class ArenaFields {
                 if (d < nearestDistSqr) { nearestDistSqr = d; nearestCell = p; }
             }
             if (nearestCell == null) continue;
+            var lane = MatchUnits.laneMotion(owner, entity);
+            if (lane != null && !ArenaStatuses.canDisplace(entity)) continue;
             Vec3 fromCenter = new Vec3(entity.getX() - (nearestCell.getX() + 0.5), 0, entity.getZ() - (nearestCell.getZ() + 0.5));
             Vec3 bestDest = null;
             Vec3 bestDir = frontDir;
@@ -493,6 +502,8 @@ public final class ArenaFields {
                 BlockPos destPos = BlockPos.containing(dest);
                 if (!level.hasChunkAt(destPos) || !level.getWorldBorder().isWithinBounds(destBox)) continue;
                 if (!level.noCollision(entity, destBox)) continue;
+                if (lane != null && room != null && room.units().clipTowerMotion(entity, entity.position(), dest)
+                        .distanceToSqr(dest) > 1e-8) continue;
                 boolean supported = !level.getBlockState(BlockPos.containing(dest.x, dest.y - 0.1, dest.z)).isAir()
                         || !level.getBlockState(BlockPos.containing(dest.x, dest.y - 1.1, dest.z)).isAir();
                 double bias = fromCenter.dot(dir) > 0.001 ? -0.02 : (frontDir.dot(dir) > 0.5 ? -0.005 : 0.0);
@@ -500,7 +511,9 @@ public final class ArenaFields {
                 if (score < bestScore) { bestScore = score; bestDest = dest; bestDir = dir; }
             }
             if (bestDest == null) continue;
-            if (entity instanceof ServerPlayer player) {
+            if (lane != null) {
+                lane.carry(bestDest);
+            } else if (entity instanceof ServerPlayer player) {
                 if (!ServerMotion.nudgeOutOfWall(player, bestDest, bestDir)) {
                     player.setPos(bestDest.x, bestDest.y, bestDest.z);
                     player.setDeltaMovement(bestDir.scale(EngineClock.perLegacyTickToEngine(0.18))

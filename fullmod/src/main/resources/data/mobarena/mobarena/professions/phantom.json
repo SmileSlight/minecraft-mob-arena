@@ -306,7 +306,7 @@
       },
       "name": "催眠星尘",
       "summary": "向目标区域洒下星尘，短暂预警后使敌人陷入睡眠。",
-      "description": "向9格内半径2.6格洒下星尘，0.45秒后使敌人睡眠1.5秒（直接伤害唤醒，持续伤害不唤醒）。",
+      "description": "向9格内半径2.25格洒下星尘，0.45秒后使敌人睡眠1.5秒（直接伤害唤醒，持续伤害不唤醒）。",
       "cooldown": 14,
       "cooldownPerRank": -1,
       "cost": 16,
@@ -323,7 +323,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.6,
+        "radius": 2.25,
         "outline": "#8799CC",
         "delay": 9,
         "duration": 10,

@@ -1,6 +1,6 @@
 # 水晶王城与裂晶峡谷 · 5v5 试玩说明
 
-`0.12.0-alpha.4` 双端使用 Minecraft Java 1.21.11、Java 21、Fabric Loader 0.18.4 和 Fabric API 0.141.6+1.21.11。移走旧版后，双端安装同版 [模组 JAR](../../../fullmod/dist/mobarena-0.12.0-alpha.4.jar)，客户端也可导入 [MRPACK](../../../fullmod/dist/MobArena-Fabric-0.12.0-alpha.4.mrpack)。服务器需允许玩家互伤，难度设为简单或以上。
+`0.12.0-alpha.4` 双端使用 Minecraft Java 1.21.11、Java 21、Fabric Loader 0.18.4 和 Fabric API 0.141.6+1.21.11。移走旧版后，双端安装同版 [模组 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/cf2471097321822ce8f53428b2f0b3858a0137fa/fullmod/dist/mobarena-0.12.0-alpha.4.jar)，客户端也可导入 [MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/cf2471097321822ce8f53428b2f0b3858a0137fa/fullmod/dist/MobArena-Fabric-0.12.0-alpha.4.mrpack)。服务器需允许玩家互伤，难度设为简单或以上。
 
 本版的[英雄技能](../v12/skills.zh-CN.md)、[成长和冷却](../v12/levels.zh-CN.md)及[验证范围](../v12/README.zh-CN.md)已另列。下文原有的地图和房间验收记录保留对应版本。
 

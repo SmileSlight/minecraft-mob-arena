@@ -292,7 +292,7 @@ public final class ArenaCombat {
             if (ArenaObjects.strike(owner, start, objectEnd, damage, .34)) { ArenaStatuses.breakConceal(owner); return; }
             hit.ifPresent(victim -> {
                 try (var feedback = ArenaHitFeedback.scope(owner, null, serial)) {
-                    ArenaServer.damage(owner, victim, damage, str(weapon, "damageType", "physical"), true);
+                    ArenaServer.weaponHit(owner, victim, damage, str(weapon, "damageType", "physical"), owner.position());
                 }
             });
         }
@@ -403,7 +403,7 @@ public final class ArenaCombat {
             int priorHits = flight.hit.size();
             try (var feedback = ArenaHitFeedback.scope(owner, null, flight.serial)) {
                 intercepted = damaging && ArenaStatuses.interceptProjectile(owner, target, from);
-                if (damaging && !intercepted) ArenaServer.damage(owner, target, damage, flight.kind + "_projectile", true, null, false, from);
+                if (damaging && !intercepted) ArenaServer.weaponHit(owner, target, damage, flight.kind + "_projectile", from);
             }
             flight.hit.add(target.getUUID());
             if (!damaging || intercepted || flight.rules.stopsAfter(priorHits)) {

@@ -642,7 +642,8 @@ public final class SkeletonClient implements ClientModInitializer {
             double x = guiX(client), y = guiY(client);
             CombatPanels.pointerMoved(x, y);
             if (!MatchHud.mouse(x, y, event.button(), action) && action == GLFW.GLFW_PRESS
-                    && !HeroInspection.click(x, y, event.button()) && event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+                    && !HeroInspection.click(x, y, event.button()) && !MatchShopInteraction.open(client, event.button())
+                    && event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
                 HeroInspection.select(client);
             return true;
         }
@@ -658,6 +659,8 @@ public final class SkeletonClient implements ClientModInitializer {
         }
         if (client.getWindow().handle() == window && playable(client) && active()) {
             if (MobaCamera.active()) pointerMoved();
+            // Capture this before a committed charge can consume its cancellation click.
+            boolean shopPress = action == GLFW.GLFW_PRESS && preview == 0 && dragSlot == 0 && MatchClient.playing();
             if (action == GLFW.GLFW_PRESS && committedChargeHeld()
                     && (!MobaCamera.active() || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT)
                     && (!MobaCamera.active() || !CombatPanels.pointerOverPanel())
@@ -671,6 +674,12 @@ public final class SkeletonClient implements ClientModInitializer {
                 if (action == GLFW.GLFW_PRESS && CombatPanels.onClick(x, y, event.button())) { consumed.add(code); return true; }
                 if (action == GLFW.GLFW_RELEASE && CombatPanels.onRelease(x, y, event.button())) { consumed.remove(code); return true; }
                 if (action == GLFW.GLFW_RELEASE && consumed.remove(code)) return true;
+            }
+            if (shopPress && MatchShopInteraction.open(client, event.button())) {
+                consumed.add(code);
+                return true;
+            }
+            if (MobaCamera.active()) {
                 if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && action == GLFW.GLFW_PRESS
                         && PillagerClient.leftClick(client)) { cannonPressHeld = true; consumed.add(code); return true; }
                 // Own both clicks here, including misses. Falling through to vanilla use or

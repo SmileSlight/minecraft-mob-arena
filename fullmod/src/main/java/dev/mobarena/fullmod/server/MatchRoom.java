@@ -576,10 +576,11 @@ final class MatchRoom implements AutoCloseable {
         if (player instanceof MatchBot bot) bot.onRevive();
     }
 
-    void reward(ServerPlayer player, int gold, int xp) {
-        if (!active() || side(player) < 0) return;
-        if (gold > 0) economy.reward(player, gold);
+    int reward(ServerPlayer player, int gold, int xp) {
+        if (!active() || side(player) < 0) return 0;
+        int paid = gold > 0 ? economy.reward(player, gold) : 0;
         if (xp > 0 && ArenaServer.active(player)) ArenaServer.gain(player, xp);
+        return paid;
     }
 
     void finish(int side) {

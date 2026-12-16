@@ -17,6 +17,7 @@ import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.WitherCastOrigins;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.engine.EnginePhysics;
+import dev.mobarena.fullmod.movement.MotionCurve;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -1782,6 +1783,13 @@ public final class ArenaSkills implements AutoCloseable {
                 }
                 goal = resolved != null ? resolved : current;
             }
+            var lane = MatchUnits.laneMotion(owner, victim);
+            if (lane != null) {
+                // Keep the carrier's velocity out of the minion's native physics and tracking packets.
+                if (ArenaStatuses.apply(owner, victim, "grab", 0, 3, 1, "", 1, false, now, goal))
+                    lane.carry(goal);
+                continue;
+            }
             ArenaStatuses.apply(owner, victim, "grab", 0, 3, 1, "", 1, false, now, null);
             if (victim instanceof ServerPlayer player) {
                 ServerMotion.commitCarried(player, goal, riderVel);
@@ -2638,13 +2646,23 @@ public final class ArenaSkills implements AutoCloseable {
                     }
                     yield ServerMotion.grab(owner,target,destination,duration);
                 }
-                if (type.equals("knockback") && bool(e, "radial", false)) dir = target.position().subtract(center).multiply(1, 0, 1).normalize();
+                var lane = MatchUnits.laneMotion(owner, target);
+                if (type.equals("knockback") && bool(e, "radial", false)) {
+                    dir = target.position().subtract(center).multiply(1, 0, 1).normalize();
+                    if (lane != null && dir.lengthSqr() < .0001)
+                        dir = owner.getLookAngle().multiply(1, 0, 1).normalize();
+                }
                 if (type.equals("recoil")) dir = dir.scale(-1);
                 if (amount <= 0 || dir.lengthSqr() < .0001) yield false;
+                float arc = e.has("verticalLift")
+                        ? (float)Math.clamp(num(e,"verticalLift",0),0,1.5) * MotionCurve.DASH_TICKS / 4
+                        : MotionCurve.DASH_ARC;
+                if (lane != null) {
+                    double limit = type.equals("pull") ? pullCenter.subtract(target.position()).horizontalDistance()
+                            : Double.POSITIVE_INFINITY;
+                    yield lane.impulse(dir, amount, arc, limit);
+                }
                 if (target instanceof ServerPlayer player) {
-                    float arc = e.has("verticalLift")
-                            ? (float)Math.clamp(num(e,"verticalLift",0),0,1.5) * dev.mobarena.fullmod.movement.MotionCurve.DASH_TICKS / 4
-                            : dev.mobarena.fullmod.movement.MotionCurve.DASH_ARC;
                     yield ServerMotion.impulse(player, dir, Math.min(3.5, amount * (player == owner && MOBILITY.contains(type)
                                     ? SkillValues.movementScale(skills.getAsJsonObject(id)) : 1)),
                             player == owner ? ArenaServer.inputSequence(owner) : 0,
@@ -3308,6 +3326,11 @@ public final class ArenaSkills implements AutoCloseable {
         if (direction.lengthSqr() < 1.0e-8) direction = owner.getLookAngle().multiply(1, 0, 1).normalize();
         if (target instanceof ServerPlayer player) ServerMotion.impulse(player, direction, power, 0, false);
         else {
+            var lane = MatchUnits.laneMotion(owner, target);
+            if (lane != null) {
+                lane.impulse(direction, power, MotionCurve.DASH_ARC);
+                return;
+            }
             target.setDeltaMovement(direction.scale(EngineClock.perLegacyTickToEngine(Math.clamp(power, 0, 1.6)))
                     .add(0, Math.max(EnginePhysics.scaleJumpPower(target.level(), .12F), target.getDeltaMovement().y), 0));
             target.hurtMarked = true;
