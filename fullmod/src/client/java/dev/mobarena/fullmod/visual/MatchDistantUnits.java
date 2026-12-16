@@ -31,6 +31,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,7 +52,7 @@ public final class MatchDistantUnits {
             return MESHES.computeIfAbsent(this, key -> new MatchUnitRig(key.model, key.side));
         }
     }
-    private record Unit(int id, String model, int side, String hero, String skin, String label,
+    private record Unit(int id, String model, int side, String hero, String skin, String label, String uuid,
                         Vec3 at, float yaw, float health, float swing) {}
     private record Track(Unit unit, Vec3 from, float yaw, double duration, float stride, float speed) {
         double progress(double elapsed) { return Math.clamp(elapsed / duration, 0, 1); }
@@ -132,13 +133,14 @@ public final class MatchDistantUnits {
             float hp = (float) ClientRoster.number(point, "hp", -1);
             // The server sends living actors only, rounded to the nearest percent.
             if (id < 0 || !(hp >= 0 && hp <= 1) || side < -1 || side > 1) continue;
-            String hero = "", skin = "", label = "";
+            String hero = "", skin = "", label = "", uuid = "";
             if (kind.equals("hero")) {
                 if (side < 0) continue;
                 hero = ClientRoster.string(point, "hero", "");
                 if (hero.isEmpty() || ClientRoster.hero(hero).isEmpty()) continue;
                 skin = ClientRoster.string(point, "skin", "default");
-                String name = players.getOrDefault(ClientRoster.string(point, "uuid", ""), "");
+                uuid = ClientRoster.string(point, "uuid", "");
+                String name = players.getOrDefault(uuid, "");
                 label = ClientRoster.name(hero) + (name.isBlank() ? "" : " · " + name);
                 model = "hero";
             } else if (kind.equals("minion")) {
@@ -154,11 +156,11 @@ public final class MatchDistantUnits {
             if (!Double.isFinite(at.x + at.y + at.z) || !Float.isFinite(yaw)) continue;
             if (model.equals("dragon")) label = "小龙 · 风翼龙";
             if (model.equals("baron")) label = "大龙 · 渊脊龙";
-            Unit unit = new Unit(id, model, side, hero, skin, label, at, yaw, hp,
+            Unit unit = new Unit(id, model, side, hero, skin, label, uuid, at, yaw, hp,
                     (float)ClientRoster.number(point, "swing", -1));
             Track prior = tracks.get(id);
             if (prior == null || !prior.unit.model.equals(model) || !prior.unit.hero.equals(hero)
-                    || prior.unit.side != side || prior.unit.at.distanceToSqr(at) > 16) {
+                    || !prior.unit.uuid.equals(uuid) || prior.unit.side != side || prior.unit.at.distanceToSqr(at) > 16) {
                 visible.put(id, new Track(unit, at, yaw, 1, id & 7, 0));
             } else {
                 Vec3 start = prior.position(elapsed);
@@ -169,6 +171,32 @@ public final class MatchDistantUnits {
         }
         // Missing IDs disappear immediately, even on an otherwise still-visible tile.
         tracks = visible;
+    }
+
+    public record HeroPoint(String hero, String uuid, Vec3 feet) {}
+
+    /** Read-only target for inspection. Use the exact track drawn in a remote camera, never an old minimap dot. */
+    public static HeroPoint heroPoint(Minecraft mc, int id) {
+        var root = MatchClient.state();
+        if (mc.level == null || mc.player == null || !MobaCamera.active()
+                || !"playing".equals(ClientRoster.string(root, "phase", ""))
+                || !ClientRoster.object(root, "fog").has("mask")) return null;
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double tick = EngineClock.engineTicksToLegacy(mc.level.getGameTime() + partial, mc.level);
+        update(root, tick);
+        Track track = tracks.get(id);
+        if (track == null || track.unit.hero.isEmpty() || track.unit.uuid.isEmpty()
+                || tick - received > 20) return null;
+        Unit unit = track.unit;
+        var nativeEntity = mc.level.getEntity(id);
+        if (nativeEntity != null) {
+            if (!(nativeEntity instanceof Player player)
+                    || !unit.uuid.equals(player.getStringUUID()) || !CombatVisibility.entity(mc, player)) return null;
+            return new HeroPoint(unit.hero, unit.uuid, player.getPosition(partial));
+        }
+        if (!CombatVisibility.overviewVisible(mc, unit.at, id)) return null;
+        Vec3 at = track.position(Math.max(0, tick - received));
+        return new HeroPoint(unit.hero, unit.uuid, CombatVisibility.overviewVisible(mc, at, id) ? at : unit.at);
     }
 
     private static void extract(WorldExtractionContext context) {

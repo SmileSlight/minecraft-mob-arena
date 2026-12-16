@@ -1,7 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
-import java.util.LinkedHashSet;
+import net.minecraft.server.level.ServerPlayer;
 
 /** Read-only UI projection of the authoritative actor, including currently effective status modifiers. */
 public final class CombatStats {
@@ -10,19 +10,14 @@ public final class CombatStats {
             "armor_penetration", "life_steal", "spell_vamp", "tenacity", "heal_shield_power", "attack_range", "move_speed"};
     private CombatStats() {}
 
-    public static String snapshot(net.minecraft.server.level.ServerPlayer player) {
+    /** Only these fields are shared with a viewer who currently has sight of the hero. */
+    static JsonObject publicStats(ArenaCombat actor) {
         var out = new JsonObject();
-        var actor = ArenaServer.combat(player);
-        boolean active = actor != null && ArenaServer.active(player);
-        out.addProperty("active", active);
-        if (!active) return out.toString();
-        var definition = ArenaServer.definition(player);
-        var profile = HeroProfile.get(player);
+        var player = actor.owner;
+        var definition = actor.hero;
         out.addProperty("hero", actor.heroId);
         out.addProperty("name", ArenaJson.str(definition, "name", actor.heroId));
-        out.addProperty("level", profile.level()); out.addProperty("maxLevel", profile.maxLevel());
-        out.addProperty("xp", profile.xp()); out.addProperty("xpNeeded", profile.need());
-        out.addProperty("skillPoints", profile.points());
+        out.addProperty("level", ArenaServer.level(player));
         out.addProperty("hp", player.getHealth()); out.addProperty("maxHp", player.getMaxHealth());
         out.addProperty("shield", ArenaStatuses.shieldAmount(player));
         out.addProperty("resource", actor.resource()); out.addProperty("maxResource", actor.maximumResource());
@@ -30,15 +25,28 @@ public final class CombatStats {
         String type = ArenaJson.str(resource, "type", "none");
         out.addProperty("resourceType", type);
         out.addProperty("healthRegenPer5", finite(Math.max(0, actor.stat("health_regen")) * ArenaStatuses.recovery(player) * 5));
-        long now = ArenaServer.now();
-        double regeneration = actor.resourceRegeneration(now);
-        out.addProperty("resourceRegenPer5", finite(regeneration * 5));
-        var keys = new LinkedHashSet<String>(java.util.List.of(KEYS));
-        keys.addAll(ArenaJson.obj(definition, "stats").keySet());
-        keys.addAll(ArenaJson.obj(definition, "growth").keySet());
+        out.addProperty("resourceRegenPer5", finite(actor.resourceRegeneration(ArenaServer.now()) * 5));
         var stats = new JsonObject();
-        for (String key : keys) stats.addProperty(key, finite(actor.stat(key)));
+        for (String key : KEYS) stats.addProperty(key, finite(actor.stat(key)));
         out.add("stats", stats);
+        return out;
+    }
+
+    public static String snapshot(ServerPlayer player) {
+        var actor = ArenaServer.combat(player);
+        if (actor == null || !ArenaServer.active(player)) return "{\"active\":false}";
+        var out = publicStats(actor);
+        out.addProperty("active", true);
+        var definition = actor.hero;
+        var profile = HeroProfile.get(player);
+        out.addProperty("maxLevel", profile.maxLevel());
+        out.addProperty("xp", profile.xp()); out.addProperty("xpNeeded", profile.need());
+        out.addProperty("skillPoints", profile.points());
+        var stats = out.getAsJsonObject("stats");
+        for (String group : java.util.List.of("stats", "growth"))
+            for (String key : ArenaJson.obj(definition, group).keySet())
+                if (!stats.has(key)) stats.addProperty(key, finite(actor.stat(key)));
+        long now = ArenaServer.now();
         var skillStates = new JsonObject();
         var skills = actor.skills();
         JsonObject progress = skills.progressSnapshot(now);

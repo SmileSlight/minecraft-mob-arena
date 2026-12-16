@@ -103,11 +103,11 @@ public final class CombatPanels {
     public static void pointerMoved(double guiX, double guiY) { pointerX = guiX; pointerY = guiY; }
 
     public static boolean pointerOverPanel() {
-        if (MatchHud.contains(pointerX, pointerY)) return true;
+        if (MatchHud.contains(pointerX, pointerY) || HeroInspection.contains(pointerX, pointerY)
+                || StatusStrip.hudContains(pointerX, pointerY)) return true;
         if (!visible()) return HeroResourceBars.hudContains(pointerX, pointerY);
         var bounds = layout();
-        return bounds.contains(pointerX, pointerY)
-                || StatusStrip.hudContains(pointerX, pointerY) || CastProgressBar.contains(pointerX, pointerY);
+        return bounds.contains(pointerX, pointerY) || CastProgressBar.contains(pointerX, pointerY);
     }
 
     public static int hoverSkill() {
@@ -150,6 +150,8 @@ public final class CombatPanels {
         return 0;
     }
 
+    static void collapseSheet() { expandedHero = null; }
+
     static void clearSkillDrag() { draggingSkill = 0; }
 
     public static boolean onClick(double guiX, double guiY, int button) {
@@ -159,6 +161,7 @@ public final class CombatPanels {
             SkeletonClient.cancelSkillDrag();
             return true;
         }
+        if (HeroInspection.click(guiX, guiY, button)) return true;
         if (!pointerOverPanel()) return false;
         if (!visible()) return true;
         if (button == 1) {
@@ -168,6 +171,7 @@ public final class CombatPanels {
             var bounds = layout();
             double x = bounds.x(guiX), y = bounds.y(guiY);
             if (bounds.summary(x, y) || bounds.sheet(x, y) && y < SHEET_TOP + 21) {
+                if (!bounds.expanded()) HeroInspection.clear();
                 expandedHero = bounds.expanded() ? null : SkeletonClient.hero();
                 return true;
             }
@@ -368,12 +372,15 @@ public final class CombatPanels {
             int x = QUICK_LEFT + 3 + (i % 2) * 50, y = 23 + (i / 2) * 24;
             if (selected == i) g.fill(x, y, x + 50, y + 24, 0x80425b5c);
             if (i >= 2) g.fill(x + 2, y, x + 47, y + 1, 0x603b5355);
-            g.blit(RenderPipelines.GUI_TEXTURED, STAT_ATLAS, x + 1, y + 5, i * 32, 0,
-                    14, 14, 32, 32, 256, 32);
-            String value = StatPresentation.format(state, QUICK_STATS[i]);
-            if (value.endsWith("/s")) value = value.substring(0, value.length() - 2);
-            smallText(g, font, value, x + 17, y + 8, 0xfff1ebda, 32, 1f);
+            drawQuickStat(g, font, state, i, x + 1, y + 5);
         }
+    }
+
+    static void drawQuickStat(GuiGraphics g, Font font, ClientStats.Snapshot state, int i, int x, int y) {
+        g.blit(RenderPipelines.GUI_TEXTURED, STAT_ATLAS, x, y, i * 32, 0, 14, 14, 32, 32, 256, 32);
+        String value = StatPresentation.format(state, QUICK_STATS[i]);
+        if (value.endsWith("/s")) value = value.substring(0, value.length() - 2);
+        smallText(g, font, value, x + 16, y + 3, 0xfff1ebda, 32, 1f);
     }
 
     private static void drawSheet(GuiGraphics g, Font font, ClientStats.Snapshot state, boolean hover) {
@@ -394,7 +401,7 @@ public final class CombatPanels {
         drawStatRows(graphics, font, state, false);
     }
 
-    private static void drawStatRows(GuiGraphics graphics, Font font, ClientStats.Snapshot state, boolean sheet) {
+    static void drawStatRows(GuiGraphics graphics, Font font, ClientStats.Snapshot state, boolean sheet) {
         var rows = StatPresentation.rows(state);
         int perColumn = Math.max(10, (rows.size() + 1) / 2);
         float rowHeight = (sheet ? 120f : 100f) / perColumn;

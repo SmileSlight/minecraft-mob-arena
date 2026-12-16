@@ -5,10 +5,12 @@
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
 | 源码仓库与开发分支 | [SmileSlight/minecraft-mob-arena · main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
-| 试玩版本 | `0.12.0-alpha.2`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
-| 最近功能进展 | 俯视战斗栏缩小，左侧默认八项属性，点击展开完整数据。见[截图与验证](acceptance/v12/README.zh-CN.md)。按 MobArena-Rework 调整 33 位英雄，[成长与冷却](acceptance/v12/levels.zh-CN.md)。更新 157 个动作、区域和连锁特效、预览、状态可见性、人机选招与分路装备。 |
+| 试玩版本 | `0.12.0-alpha.3`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
+| 最近功能进展 | 俯视时用左键普攻，右键查看可见英雄。俯视战斗栏缩小，左侧默认八项属性，点击展开完整数据。见[截图与验证](acceptance/v12/README.zh-CN.md)。按 MobArena-Rework 调整 33 位英雄，[成长与冷却](acceptance/v12/levels.zh-CN.md)。更新 157 个动作、区域和连锁特效、预览、状态可见性、人机选招与分路装备。 |
 | 实际内容量 | 33 英雄、195 条技能记录、85 个状态。静音双端在独立账号和世界抽查了训练场技能，真人组队、完整推基地和逐英雄手感仍待验收。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
-| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.12.0-alpha.2.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.2.mrpack) |
+| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.12.0-alpha.3.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.3.mrpack) |
+
+俯视角鼠标在 `SkeletonClient.overheadPress` 分流。查看目标的拾取与可见性在 `InspectionTarget`，双端 `HeroInspection` 通过可选的 `Wire.Inspect` 和 `Wire.Inspected` 通信。只在选中时每秒约 5 次读取当前目标，失去视野清空。个人施加的印记由客户端合并自身已获准的计数。alpha.3 双端构建和 170 项测试通过，见[操作与隔离实测](acceptance/v12/README.zh-CN.md)。
 
 ## 5v5 接续入口
 
@@ -45,9 +47,10 @@
 | 主题 | 接手后应保留的行为 |
 | --- | --- |
 | 镜头与输入 | 俯视保留左、右侧观看，默认俯角 56°、独立 FOV 42°。用屏幕方向的 WASD 行走，移动转身，攻击朝目标出手。锁定镜头可用 Ctrl + 滚轮调距。League 模式使用 1–4 对应英雄的 Q/W/E/R，键盘 Q/E 是召唤师位，R/T/F/G/V/B 是六个装备位。默认控制模式的技能键为 2–5，V 切换俯视。 |
-| 攻击与施法 | 普攻距离和攻速是英雄属性。俯视下主动点中射程内的单位后可以松开鼠标，随后按攻速继续攻击同一单位。走位、施法、目标失效或离开射程会中止。技能短按松开即放，按住看私有范围并手动瞄准。地面技悬停敌人时，预览与释放取脚下的同一有效落点。可选技能自动瞄准按敌方玩家优先于怪物选目标。 |
+| 攻击与施法 | 普攻距离和攻速是英雄属性。俯视下左键点中射程内的敌方英雄、小兵、野怪或可攻击建筑后可以松开鼠标，随后按攻速继续攻击同一单位。走位、施法、目标失效或离开射程会中止。技能短按松开即放，按住看私有范围并手动瞄准。地面技悬停敌人时，预览与释放取脚下的同一有效落点。可选技能自动瞄准按敌方玩家优先于怪物选目标。 |
+| 查看英雄 | 俯视时右键点可见的友方或敌方英雄（含电脑），在左上角查看实时属性、生命、资源、装备和公开状态。再右键点同一英雄、右键点空地或点关闭按钮可收起。失去视野自动收起。技能瞄准和插眼期间右键优先取消当前操作。 |
 | 判定与视觉模型 | 在同一战斗层按水平面判定。受击、鼠标选中、单位互推各有独立半径。普攻按两圆边缘，点人技能默认按圆心距离，弹道与受击圆相交，地面区域用技能自己的形状规则。地形碰撞、楼层与视线另算。时装可以任意塑形。实体感网格只负责显示，能挡人或挡弹道的技能墙由服务端规则另行创建。[判定细则和楼梯边界](todo/v7-geometry-audit.zh-CN.md) |
-| 成长与 HUD | Q/W/E 五阶，R 在 6、11、16 级各开放一阶，Ctrl + 对应键加点，未学习有锁，被动随角色养成。详细面板悬停看简述、Ctrl 看详细数据。技能图标用高清 2D，级数用图标下五格或三格显示，右上角显示消耗。生命绿色，法力蓝、能量黄，怒气和温度有各自渐变。Buff 用图标、剩余时间和中文效果说明。头顶血条黑底短刻度，自己绿、友方蓝、敌方红，只有自己看精确血量。 |
+| 成长与 HUD | Q/W/E 五阶，R 在 6、11、16 级各开放一阶，Ctrl + 对应键加点，未学习有锁，被动随角色养成。详细面板悬停看简述、Ctrl 看详细数据。技能图标用高清 2D，级数用图标下五格或三格显示，右上角显示消耗。生命绿色，法力蓝、能量黄，怒气和温度有各自渐变。战斗中保留状态图标和计时，移入鼠标不展开说明。背包和 Tab 仍可查看状态。头顶血条黑底短刻度，自己绿、友方蓝、敌方红。 |
 | 特效与动作 | 每招按角色骨骼从合理部位发出，保留有材质的立体网格、光效和粒子三层。空放也要有可读的起手、主效和散去。用地面投影交代真实命中区，护盾按英雄机制做外形。旧文档中的 1 tick = 50 ms，当前引擎每步约 16.67 ms，旧时间量经 EngineClock 换算，前摇、生效、硬直、可取消尾帧独立配置。蓄力、引导和延迟区域各自已有时钟，避免重复等待或重复扣费。声音调用有独立起手、命中与余音阶段。[制作准则及结构图](design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md) |
 | 练习与战场 | OP 在练习场可切换冷却、资源和训练等级。加入正式比赛后禁用训练道具，离场恢复。怪物死亡保留经验与英雄成长奖励，取消物品掉落。怪物尸体短留后沉降，玩家尸体保留到复活，二者无碰撞。战斗召唤物主动寻找敌方玩家，其次怪物。诱饵和假身按各自技能设计触发。[操作与 HUD](../fullmod/README.md) · [v9 试玩反馈清单](todo/playtest-feedback-v9.zh-CN.md) |
 | 文案与表现 | 简述讲招式做什么，Ctrl 版补数值、控制、解除条件。用中文解释实际生效的机制，内部标签留在代码里。技能改动要同步简介、详细说明、状态词条和图标。时装参考用户给的三视图。改外形要同时看俯视剪影、正侧比例和动作中的骨点。[195 条文案对照](acceptance/v9/first-page/skill-copy.zh-CN.md) · [八套三视图改模](acceptance/v9/eight-costumes/README.zh-CN.md) |
@@ -78,7 +81,7 @@ Set-Location minecraft-mob-arena/fullmod
 .\gradlew.bat compileJava compileClientJava validateCatalog test remapJar
 ```
 
-调整平衡时先改 `professions` 和相关 `statuses` 文件，再在 `fullmod` 依次运行 `py -B tools/v11_match_balance.py --write`、`node tools/build_hero_guide.mjs --skip-fingerprints`。不带 `--write` 可复核同步结果。本版 39 个测试类共 166 项通过。隔离双端验证范围见[验收记录](acceptance/v12/README.zh-CN.md)。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.12.0-alpha.2.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
+调整平衡时先改 `professions` 和相关 `statuses` 文件，再在 `fullmod` 依次运行 `py -B tools/v11_match_balance.py --write`、`node tools/build_hero_guide.mjs --skip-fingerprints`。不带 `--write` 可复核同步结果。0.12.0-alpha.2 的 39 个测试类共 166 项通过。隔离双端验证范围见[验收记录](acceptance/v12/README.zh-CN.md)。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.12.0-alpha.3.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
 
 双端用两个终端，工作目录均为 `fullmod`。先将测试实例 `run/client/options.txt` 的 `soundCategory_master` 设为 `0.0`。用户已同意该测试服 EULA。新电脑首次恢复主练习场用第一条命令，看到服务端 `Done` 后运行第二条。以后沿用现有世界可直接运行 `py play.py server`。
 

@@ -1,8 +1,24 @@
-# MobArena 0.12.0-alpha.2 · 全英雄技能重构
+# MobArena 0.12.0-alpha.3 · 全英雄技能重构
 
-[195 条技能说明与数值](skills.zh-CN.md) · [成长与冷却对照](levels.zh-CN.md) · [图标与英雄图鉴](../../../fullmod/hero-guide.html) · [5v5 操作](../v11/README.zh-CN.md) · [双端 JAR](../../../fullmod/dist/mobarena-0.12.0-alpha.2.jar) · [客户端 MRPACK](../../../fullmod/dist/MobArena-Fabric-0.12.0-alpha.2.mrpack)
+[195 条技能说明与数值](skills.zh-CN.md) · [成长与冷却对照](levels.zh-CN.md) · [图标与英雄图鉴](../../../fullmod/hero-guide.html) · [5v5 操作](../v11/README.zh-CN.md) · [双端 JAR](../../../fullmod/dist/mobarena-0.12.0-alpha.3.jar) · [客户端 MRPACK](../../../fullmod/dist/MobArena-Fabric-0.12.0-alpha.3.mrpack)
 
 适用于 Minecraft Java 1.21.11、Java 21、Fabric Loader 0.18.4 与 Fabric API 0.141.6+1.21.11。两端一起更新，保留世界存档。可用 `/hub training` 逐招试验。人机房从王城 2 号栏的罗盘进入。
+
+## 俯视普攻与英雄查看 · alpha.3
+
+- **左键攻击。** 点击射程内的敌方英雄、小兵、野怪或可攻击建筑后可松开鼠标。英雄会持续普攻，直到移动、施法、目标失效或离开射程。
+- **右键查看。** 点击视野内的友方或敌方英雄，左上角会显示实时属性、生命、资源、装备和公开增减益。电脑英雄同样可查看。右键点另一位英雄切换目标，再右键点同一英雄、右键点空地或点关闭按钮收起。失去视野时自动收起。
+- **查看状态。** 战斗中的状态图标保留倒计时，鼠标经过不再弹出说明。左键点击左上角的状态图标可在面板内阅读效果说明，再点一次收起。点击「详细属性」查看完整数据。打开背包可看自身状态，按住 Tab 可查双方公开状态。
+
+技能瞄准或放置守卫时，右键优先取消当前操作。远景仍可用左键或右键点击地面前往。第一人称操作保持原样。
+
+| 友方英雄 | 敌方英雄，光标停在护盾上 |
+| --- | --- |
+| ![右键查看友方变异巨尸](inspect-ally.png) | ![敌方猪灵蛮兵，悬停不展开状态](inspect-enemy.png) |
+| **点击详细属性** | **点击护盾图标** |
+| ![猪灵蛮兵的完整战斗属性](inspect-attributes.png) | ![在原面板内查看护盾描述](inspect-effect.png) |
+
+**验证范围**　Java 21 双端编译、目录验证、170 项单元测试和重映射构建通过。另用静音的隔离客户端和独立世界运行困难人机房，脚本固定两名电脑英雄的位置、添加临时护盾并移动敌方英雄进出视野。以上截图由该客户端截取。实测近景和远景切换敌友资料、悬停与点击护盾的区别、左键锁定敌方英雄、射手兵和沼泽巨蛙、查看队友时保留原普攻目标、丢失视野自动收起及训练场查看自己。未用真人组队复测。定位、护盾和鼠标脚本只用于隔离验收。
 
 ## 俯视战斗面板 · alpha.2
 
@@ -99,4 +115,4 @@
 
 先修改 `fullmod/src/main/resources/data/mobarena/mobarena/` 的单职业和状态文件。在 `fullmod` 下执行 `py -B tools/v11_match_balance.py --write` 和 `node tools/build_hero_guide.mjs --skip-fingerprints`，同步默认目录、本页链接的两张表、图鉴和编辑器。角色动作在 `assets/mobarena/animations/<英雄 ID>`，运行时主要入口为 `ArenaSkills`、`ActorAnimatorStore`、`Page1HeroVisuals` 至 `Page4HeroVisuals`。请保留当前关键帧，避免重跑旧版整批生成脚本。
 
-在 `fullmod` 运行 `gradlew.bat compileJava compileClientJava validateCatalog test remapJar`。导出使用 `py -B package_playtest.py build/libs/mobarena-0.12.0-alpha.2.jar --skip-checksums`。
+在 `fullmod` 运行 `gradlew.bat compileJava compileClientJava validateCatalog test remapJar`。导出使用 `py -B package_playtest.py build/libs/mobarena-0.12.0-alpha.3.jar --skip-checksums`。

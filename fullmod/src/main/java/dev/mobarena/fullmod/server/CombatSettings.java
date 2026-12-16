@@ -16,7 +16,7 @@ import net.minecraft.world.item.component.ItemLore;
 public final class CombatSettings {
     private static final EnumMap<ControlTokens, AttachmentType<Boolean>> FLAGS = new EnumMap<>(ControlTokens.class);
     private static final EnumMap<ControlTokens, AttachmentType<ItemStack>> SAVED = new EnumMap<>(ControlTokens.class);
-    private static final ItemLore LEAGUE_LORE = lore("WASD 移动，鼠标右键瞄准普攻；详细面板 M、简版 C 打开背包。",
+    private static final ItemLore LEAGUE_LORE = lore("WASD 移动，俯视时左键普攻，右键查看英雄。详细面板 M、简版 C 打开背包。",
             "1–4 英雄技能，Q/E 召唤师技能，R/T/F/G/V/B 装备技能。");
 
     private CombatSettings() {}

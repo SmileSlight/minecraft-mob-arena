@@ -289,7 +289,8 @@ public final class SkeletonClient implements ClientModInitializer {
         var client = Minecraft.getInstance();
         return !CombatPreferences.leagueControls() || playable(client)
                 && !CombatPanels.pointerOverPanel()
-                && GLFW.glfwGetMouseButton(client.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+                && GLFW.glfwGetMouseButton(client.getWindow().handle(), MobaCamera.active()
+                        ? GLFW.GLFW_MOUSE_BUTTON_LEFT : GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
     }
     public static Vec3 previewOrigin() { return dragOrigin; }
     public static int vectorTargetEntity() { return (preview != 0 || dragSlot != 0) ? vectorTargetEntity : -1; }
@@ -638,7 +639,11 @@ public final class SkeletonClient implements ClientModInitializer {
                 && MatchHud.recallMouse(event.button(), action)) return true;
         if (window == client.getWindow().handle() && MobaCamera.observing()
                 && client.screen == null && client.getOverlay() == null) {
-            MatchHud.mouse(guiX(client), guiY(client), event.button(), action);
+            double x = guiX(client), y = guiY(client);
+            CombatPanels.pointerMoved(x, y);
+            if (!MatchHud.mouse(x, y, event.button(), action) && action == GLFW.GLFW_PRESS
+                    && !HeroInspection.click(x, y, event.button()) && event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+                HeroInspection.select(client);
             return true;
         }
         int code = -1000 - event.button();
@@ -654,6 +659,7 @@ public final class SkeletonClient implements ClientModInitializer {
         if (client.getWindow().handle() == window && playable(client) && active()) {
             if (MobaCamera.active()) pointerMoved();
             if (action == GLFW.GLFW_PRESS && committedChargeHeld()
+                    && (!MobaCamera.active() || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT)
                     && (!MobaCamera.active() || !CombatPanels.pointerOverPanel())
                     && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
                 cancelPreview();
@@ -667,36 +673,13 @@ public final class SkeletonClient implements ClientModInitializer {
                 if (action == GLFW.GLFW_RELEASE && consumed.remove(code)) return true;
                 if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && action == GLFW.GLFW_PRESS
                         && PillagerClient.leftClick(client)) { cannonPressHeld = true; consumed.add(code); return true; }
-                boolean right = event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
-                if (action == GLFW.GLFW_PRESS && (right || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT)
-                        && preview == 0 && dragSlot == 0) {
-                    boolean remote = MobaCamera.mapDetached();
-                    // A nearby enemy still takes priority. In a detached view an out-of-range target
-                    // or empty ground is a walk order instead of an aimed attack at the horizon.
-                    if ((remote || CombatPreferences.leagueControls() || client.player.getInventory().getSelectedSlot() == 0)
-                            && hoverAttack(client, right && !remote)) {
+                // Own both clicks here, including misses. Falling through to vanilla use or
+                // the first-person weapon handler would turn an inspection into a shot.
+                if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                    if (action == GLFW.GLFW_PRESS) {
                         consumed.add(code);
-                        return true;
+                        overheadPress(client, event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                     }
-                    if (remote && !CombatPanels.pointerOverPanel()) {
-                        var destination = MobaCamera.walkDestination(client);
-                        if (destination != null) {
-                            stopAttacking();
-                            if (!MatchWalk.go(destination.x, destination.z)) MatchHud.unreachable();
-                        }
-                        consumed.add(code);
-                        return true;
-                    }
-                }
-                if ((right || (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && "mutant_zombie".equals(hero())))
-                        && action == GLFW.GLFW_PRESS && preview == 0 && dragSlot == 0
-                        && (CombatPreferences.leagueControls() || client.player.getInventory().getSelectedSlot() == 0)) {
-                    // Right-click (and Mutant Zombie left-click for R 3-hop recast!) sends an aimed tap at cursor!
-                    if (!CombatPanels.pointerOverPanel() && MobaCamera.cursorTarget().valid() && ClientControl.allowsAttack()) {
-                        selectWeapon(client);
-                        send(Wire.BASIC_TAP, 1);
-                    }
-                    consumed.add(code);
                     return true;
                 }
             }
@@ -721,7 +704,7 @@ public final class SkeletonClient implements ClientModInitializer {
                 }
                 return true;
             }
-            if (CombatPreferences.leagueControls() && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
+            if (!MobaCamera.active() && CombatPreferences.leagueControls() && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
                 if (action == GLFW.GLFW_RELEASE) { consumed.remove(code); return true; }
                 if (action == GLFW.GLFW_PRESS) {
                     boolean right = event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
@@ -740,6 +723,38 @@ public final class SkeletonClient implements ClientModInitializer {
         MouseButtonEvent click = new MouseButtonEvent(0, 0, event);
         return route(window, -1000 - event.button(), action, event.modifiers(), binding -> binding.matchesMouse(click),
                 event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+    }
+
+    private static void overheadPress(Minecraft client, boolean right) {
+        if (preview != 0 || dragSlot != 0) {
+            if (right) {
+                cancelPreview();
+                selectWeapon(client);
+            }
+            return;
+        }
+        boolean remote = MobaCamera.mapDetached();
+        if (right) {
+            if (HeroInspection.select(client)) return;
+            if (!CombatPreferences.leagueControls() && ControlItemActions.activate(client.player.getMainHandItem())) return;
+        } else if (hoverAttack(client, false)) {
+            return;
+        }
+
+        // The detached map camera retains ground travel on either button.
+        if (remote) {
+            var destination = MobaCamera.walkDestination(client);
+            if (destination != null) {
+                stopAttacking();
+                if (!MatchWalk.go(destination.x, destination.z)) MatchHud.unreachable();
+            }
+        } else if (!right && "mutant_zombie".equals(hero())
+                && MobaCamera.cursorTarget().valid() && ClientControl.allowsAttack()) {
+            // Slot zero permits a jump-chain recast only. The server's weapon fallback
+            // requires slot one, so a miss or friendly click cannot trigger an unaimed hit.
+            selectWeapon(client);
+            send(Wire.BASIC_TAP, 0);
+        }
     }
 
     private static boolean hoverAttack(Minecraft client, boolean manualFallback) {

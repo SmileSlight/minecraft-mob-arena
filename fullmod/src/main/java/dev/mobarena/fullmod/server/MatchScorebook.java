@@ -68,17 +68,28 @@ final class MatchScorebook {
     }
 
     private static JsonObject sample(MatchRoom room, ServerPlayer actor) {
-        var account = new JsonObject();
-        room.economy().write(actor, account);
         var data = new JsonObject();
         data.addProperty("level", ArenaServer.level(actor));
+        writeLoadout(room, actor, data, false);
+        return data;
+    }
+
+    /** Share the public projection, never a viewer’s cached Tab history or the actor's wallet. */
+    static void writeLoadout(MatchRoom room, ServerPlayer actor, JsonObject data, boolean detailed) {
+        var account = new JsonObject();
+        if (room != null) room.economy().write(actor, account);
+        var rune = room == null ? null : room.runes().buff(actor.getUUID(), room.age());
         data.add("equipment", arr(account, "equipment"));
+        var effects = effects(arr(account, "buffs"), rune, ArenaStatuses.reading(actor, false), detailed);
+        if (detailed || !effects.isEmpty()) data.add("effects", effects);
+    }
+
+    static JsonArray effects(JsonArray blessings, JsonObject rune, JsonArray statuses, boolean detailed) {
         var effects = new JsonArray();
-        for (var blessing : arr(account, "buffs")) addBlessing(effects, blessing.getAsJsonObject());
-        var rune = room.runes().buff(actor.getUUID(), room.age());
-        if (rune != null) addBlessing(effects, rune);
+        for (var blessing : blessings) addBlessing(effects, blessing.getAsJsonObject(), detailed);
+        if (rune != null) addBlessing(effects, rune, detailed);
         // The HUD includes catalog effects and shields in addition to monster buffs.
-        for (var entry : ArenaStatuses.reading(actor, false)) {
+        for (var entry : statuses) {
             var raw = entry.getAsJsonObject();
             int ticks = integer(raw, "remaining", 0);
             if (ticks == 0) continue;
@@ -89,18 +100,23 @@ final class MatchScorebook {
             } else status.addProperty("id", str(raw, "id", "mark"));
             if (integer(raw, "stacks", 1) > 1) status.add("stacks", raw.get("stacks"));
             status.addProperty("seconds", ticks < 0 ? -1 : (int) Math.ceil(EngineClock.ticksToSeconds(ticks)));
+            if (detailed) {
+                status.addProperty("name", str(raw, "name", "状态"));
+                status.addProperty("description", str(raw, "description", ""));
+                status.addProperty("kind", str(raw, "kind", "buff"));
+            }
             effects.add(status);
-            if (effects.size() >= 16) break;
+            if (!detailed && effects.size() >= 16) break;
         }
-        if (!effects.isEmpty()) data.add("effects", effects);
-        return data;
+        return effects;
     }
 
-    private static void addBlessing(JsonArray out, JsonObject raw) {
+    private static void addBlessing(JsonArray out, JsonObject raw, boolean detailed) {
         var effect = new JsonObject();
         effect.addProperty("id", str(raw, "id", "mark"));
         effect.addProperty("name", str(raw, "name", "增益"));
         effect.addProperty("seconds", integer(raw, "seconds", -1));
+        if (detailed) effect.addProperty("description", str(raw, "description", ""));
         out.add(effect);
     }
 }

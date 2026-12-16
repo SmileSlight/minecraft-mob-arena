@@ -1,10 +1,12 @@
 # MobArena 开发交接
 
-## 当前交付 · 2026-12-16 · 0.12.0-alpha.2
+## 当前交付 · 2026-12-16 · 0.12.0-alpha.3
 
 主线为 `main` 的 `fullmod/`，Minecraft Java 1.21.11 双端 Fabric，Java 21。先读[跨端交接](docs/agent-handoff.zh-CN.md)、[对局实现与验收](docs/acceptance/v11/README.zh-CN.md)和[v12 英雄重构](docs/acceptance/v12/README.zh-CN.md)和[当前技能](docs/acceptance/v12/skills.zh-CN.md)。当前 33 英雄、195 技能、85 状态，分层战斗 60 Hz，对局时钟 20 Hz。大厅用 `/hub menu`，对局使用 `/moba`，训练用 `/hub training`。王城符文用 `/hub runes`。单人电脑补位禁用、选人、符文不限时，其余房间符文 60 秒。Q/W/E 五阶，R 三阶（6/11/16），每级 1 点。调整职业、状态后在 fullmod 下运行 `py -B tools/v11_match_balance.py --write` 和 `node tools/build_hero_guide.mjs --skip-fingerprints`。地图基于 BasinPlan，旧图迁移保留逐列预检。练习档案、王城、临时训练与单场比赛分层保存，`/hub outside` 恢复原练习档案。实测使用隔离客户端，禁止用玩家角色跑自动化。直接构建已提交资源，旧生成器可能覆盖新版动作或技能，修改时核对当前脚本与内置目录。保留已有世界与人工玩家，验证时静音。下文 v9 及更早交接仅供查阅。
 
 开局流程为准备、禁用、选人、配置符文、开战。符文模板按玩家保存，符文效果和 Tab 历史仅限本局。远景可显示静态地形和固定建筑外形，敌人、野怪和实时增益要遵守队伍视野，私人印记只走原私有通道。改动地图时同步检查 `MatchMap`、`BasinPalette`、`MatchTerrain` 和远景绘制，保留旧图预检与迁移。发布前在 `fullmod` 运行 `compileJava compileClientJava validateCatalog test remapJar`。发行目录只保留同版 JAR 和 MRPACK，使用 `package_playtest.py` 的 `--skip-checksums` 参数。
+
+俯视战斗中，左键锁定可攻击目标，右键查看可见的敌我英雄（含电脑）。右键优先取消技能瞄准和插眼。保持远景点击地面移动，第一人称操作不变。目标面板只显示服务端授权的当前公开数据，失去视野就收起，不用 Tab 的历史数据补齐。战斗中的状态图标不触发悬停说明，背包和 Tab 保留主动查看。
 
 俯视角的详细 HUD 在 `CombatPanels` 维护。属性简表和展开面板共用局部坐标，修改尺寸时同时检查悬停、加点、技能拖放及点击拦截。属性图标由 `fullmod/tools/RenderCombatStats.java` 生成。
 

@@ -117,6 +117,7 @@ final class CombatHud {
         Wire.State s = SkeletonClient.state();
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui) { CombatPanels.hidden(); return; }
+        HeroInspection.draw(g, mc);
         if (s == null || !s.active() || mc.player == null || mc.player.isSpectator()) {
             experienceLevel = -1;
             CombatPanels.hidden();
@@ -125,7 +126,6 @@ final class CombatHud {
         }
         if (CombatPreferences.details()) {
             CombatPanels.draw(g, mc, s);
-            HeroResourceLabels.hover(g, mc);
             return;
         }
         CombatPanels.hidden();
@@ -155,7 +155,6 @@ final class CombatHud {
                 Math.round(HOTBAR_WIDTH * scale), scale);
         HeroResourceBars.hoverSimple(g, mc, snapshot, primaryX, primaryY, 81 * scale, 14 * scale,
                 left, extraY, HOTBAR_WIDTH * scale, extras * scale);
-        HeroResourceLabels.hover(g, mc);
     }
 
     static float experienceProgress(Wire.State s) {
@@ -176,13 +175,20 @@ final class CombatHud {
     }
 
     static void resourceBar(GuiGraphics g, int x, int y, int width, int height, double value, double maximum) {
+        resourceBar(g, x, y, width, height, value, maximum, resourcePalette());
+    }
+
+    static void resourceBar(GuiGraphics g, int x, int y, int width, int height, ClientStats.Snapshot stats) {
+        resourceBar(g, x, y, width, height, stats.resource(), stats.maxResource(), palette(stats.hero(), stats.resourceType()));
+    }
+
+    private static void resourceBar(GuiGraphics g, int x, int y, int width, int height, double value, double maximum, Palette palette) {
         g.fill(x, y, x + width, y + height, 0xffa4906b);
         g.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xff182326);
         if (maximum <= 0) return;
         int span = width - 2;
         int filled = (int)Math.round(span * Math.clamp(value / maximum, 0, 1));
         if (filled <= 0) return;
-        Palette palette = resourcePalette();
         int first = span / 2;
         int left = Math.min(filled, first);
         horizontal(g, x + 1, y + 1, left, height - 2, palette.start(),
@@ -195,10 +201,14 @@ final class CombatHud {
     }
 
     private static Palette resourcePalette() {
-        if ("piglin".equals(SkeletonClient.hero())) return GOLD;
         var state = SkeletonClient.heroState();
         String type = state == null ? ClientRoster.string(ClientRoster.object(ClientRoster.hero(SkeletonClient.hero()),
                 "resource"), "type", "") : state.resourceType();
+        return palette(SkeletonClient.hero(), type);
+    }
+
+    private static Palette palette(String hero, String type) {
+        if ("piglin".equals(hero)) return GOLD;
         return switch (type) {
             case "mana" -> MANA;
             case "rage" -> RAGE;

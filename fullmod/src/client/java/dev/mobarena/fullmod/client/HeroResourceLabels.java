@@ -3,15 +3,12 @@ package dev.mobarena.fullmod.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.mobarena.fullmod.data.ArenaCatalog;
-import dev.mobarena.fullmod.engine.EngineClock;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
@@ -27,7 +24,7 @@ import java.util.List;
 final class HeroResourceLabels {
     private record Label(Vec3 position, Quaternionf facing, FormattedCharSequence text, int textWidth,
                          int count, int maximum, int color, boolean detailed) {}
-    private record Counter(String key, String name, int count, int maximum, int color, double remaining, String description) {}
+    private record Counter(String name, int count, int maximum, int color) {}
     private static final RenderStateDataKey<List<Label>> FRAME = RenderStateDataKey.create();
     private static final int MAX_LABELS = 64;
     private static boolean initialized;
@@ -56,9 +53,7 @@ final class HeroResourceLabels {
         if (maximum <= 1 && !key.equals("pillager_omen")) return null;
         String name = ClientRoster.string(definition, "name", key);
         int color = parseColor(ClientRoster.string(definition, "color", "#9FDBDA"));
-        double partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        return new Counter(key, name, count, maximum, color,
-                Math.max(0, ClientStatusCounts.privateRemainingTicks(entity, key) - partial), ClientRoster.string(definition, "description", ""));
+        return new Counter(name, count, maximum, color);
     }
 
     private static void extract(WorldExtractionContext context) {
@@ -155,32 +150,6 @@ final class HeroResourceLabels {
         buffer.addVertex(pose, right, bottom, -.01f).setColor(color);
         buffer.addVertex(pose, right, y, -.01f).setColor(color);
         buffer.addVertex(pose, x, y, -.01f).setColor(color);
-    }
-
-    static void hover(GuiGraphics graphics, Minecraft client) {
-        if (!CombatPanels.cursorAvailable() || CombatPanels.pointerOverPanel()) return;
-        int x = (int)(client.mouseHandler.xpos() * graphics.guiWidth() / Math.max(1.0, client.getWindow().getScreenWidth()));
-        int y = (int)(client.mouseHandler.ypos() * graphics.guiHeight() / Math.max(1.0, client.getWindow().getScreenHeight()));
-        if (HeroResourceBars.hudContains(x, y) || StatusStrip.hudContains(x, y)) return;
-        var target = MobaCamera.cursorTarget();
-        if (!target.valid() || target.entity() <= 0 || client.level == null) return;
-        var raw = client.level.getEntity(target.entity());
-        if (!(raw instanceof LivingEntity entity) || !eligible(client, entity)) return;
-        List<Component> lines = new ArrayList<>();
-        for (String key : ClientStatusCounts.privateKeys(entity.getId()).stream().sorted().toList()) {
-            Counter counter = counter(entity.getId(), key);
-            if (counter == null) continue;
-            lines.add(SkeletonGuide.text(counter.maximum() == 1 ? counter.name()
-                    : counter.name() + " " + counter.count() + "/" + counter.maximum(), counter.color()));
-            lines.add(SkeletonGuide.colored(counter.maximum() == 1 ? "本人施加的标记。"
-                    : "本人施加 " + counter.count() + " 层；其他施加者的层数不计入此标记。", 0xb3c7c3));
-            if (!counter.description().isEmpty()) lines.add(SkeletonGuide.colored(counter.description(), 0xe6e5d9));
-            lines.add(SkeletonGuide.colored("本人标记最晚到期剩余 " + SkeletonGuide.value(EngineClock.ticksToSeconds(counter.remaining(), client.level)) + " 秒", 0xb3c7c3));
-        }
-        if (lines.isEmpty()) return;
-        var tooltip = HeroResourceBars.components(lines, client.font, graphics.guiWidth());
-        graphics.nextStratum();
-        graphics.renderTooltip(client.font, tooltip, x, y, DefaultTooltipPositioner.INSTANCE, null);
     }
 
     private static int parseColor(String value) {

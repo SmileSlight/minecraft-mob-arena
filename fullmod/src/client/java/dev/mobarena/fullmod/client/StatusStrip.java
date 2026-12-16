@@ -21,8 +21,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -240,16 +238,9 @@ public final class StatusStrip {
             g.pose().pushMatrix();
             g.pose().translate(x, y);
             g.pose().scale(scale, scale);
+            // Keep the combat strip compact. Full badge descriptions are available in the inventory.
             draw(g, badges.get(i), 0, 0, hover);
             g.pose().popMatrix();
-            if (hover) {
-                var client = Minecraft.getInstance();
-                var tooltip = badges.get(i).description().stream().map(Component::getVisualOrderText)
-                        .map(ClientTooltipComponent::create).toList();
-                // HUD rendering has no Screen to flush the deferred tooltip queue.
-                g.nextStratum();
-                g.renderTooltip(client.font, tooltip, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, null);
-            }
         }
         if (overflow) {
             int x = start + visible % columns * cell, y = bottom - row * (1 + visible / columns);

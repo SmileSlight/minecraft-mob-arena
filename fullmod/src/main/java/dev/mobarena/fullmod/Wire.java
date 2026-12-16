@@ -80,6 +80,23 @@ public final class Wire {
         @Override public Type<Stats> type() { return TYPE; }
     }
 
+    /** Optional read-only query. It cannot change a basic attack, cast or movement order. */
+    public record Inspect(int entityId) implements CustomPacketPayload {
+        public static final Type<Inspect> TYPE = channel("inspect");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Inspect> CODEC =
+                StreamCodec.ofMember((v, b) -> b.writeVarInt(v.entityId), b -> new Inspect(b.readVarInt()));
+        @Override public Type<Inspect> type() { return TYPE; }
+    }
+
+    /** A fresh public hero snapshot, or just the requested id if the target is unavailable. */
+    public record Inspected(String json) implements CustomPacketPayload {
+        public static final int MAX_LENGTH = 65536;
+        public static final Type<Inspected> TYPE = channel("inspected");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Inspected> CODEC =
+                StreamCodec.ofMember((v, b) -> b.writeUtf(v.json, MAX_LENGTH), b -> new Inspected(b.readUtf(MAX_LENGTH)));
+        @Override public Type<Inspected> type() { return TYPE; }
+    }
+
     /** A server-completed charge releases only the preview opened by the same press. */
     public record ChargeEnd(int press) implements CustomPacketPayload {
         public static final Type<ChargeEnd> TYPE = channel("charge_end");
@@ -362,6 +379,7 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Choose.TYPE, Choose.CODEC);
         PayloadTypeRegistry.playC2S().register(Aim.TYPE, Aim.CODEC);
         PayloadTypeRegistry.playC2S().register(BasicTarget.TYPE, BasicTarget.CODEC);
+        PayloadTypeRegistry.playC2S().register(Inspect.TYPE, Inspect.CODEC);
         PayloadTypeRegistry.playC2S().register(TargetCast.TYPE, TargetCast.CODEC);
         PayloadTypeRegistry.playC2S().register(GroundCast.TYPE, GroundCast.CODEC);
         PayloadTypeRegistry.playC2S().register(CastIntent.TYPE, CastIntent.CODEC);
@@ -372,6 +390,7 @@ public final class Wire {
         PayloadTypeRegistry.playS2C().register(HoverState.TYPE, HoverState.CODEC);
         PayloadTypeRegistry.playS2C().register(State.TYPE, State.CODEC);
         PayloadTypeRegistry.playS2C().register(Stats.TYPE, Stats.CODEC);
+        PayloadTypeRegistry.playS2C().register(Inspected.TYPE, Inspected.CODEC);
         PayloadTypeRegistry.playS2C().register(Debuffs.TYPE, Debuffs.CODEC);
         PayloadTypeRegistry.playS2C().register(Guards.TYPE, Guards.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.TYPE, Fx.CODEC);

@@ -161,6 +161,7 @@ public final class ArenaServer {
         CombatSettings.register(); ArenaSummons.register();
         HubServer.register();
         MatchRooms.register();
+        HeroInspection.register();
         ServerPlayNetworking.registerGlobalReceiver(Wire.Input.TYPE, (request, context) -> {
             var player = context.player();
             // The rotation packet immediately before this input belongs to this release.

@@ -1,12 +1,20 @@
 # 当前开发进度与跨电脑接续
 
+## 0.12.0-alpha.3 · 2026-12-16 · 俯视普攻与英雄查看
+
+从 `eef6bf9` 接续。左键锁定射程内的可攻击目标，右键查看可见的敌我英雄和电脑。目标失去视野时，左上角的实时资料随即收起。战斗中的增减益保留图标和计时，鼠标经过不再展开说明。可在背包和 Tab 计分板中查看状态。
+
+左键点击目标面板的状态图标，可在原位阅读效果。数据按需刷新，服务端每次重新核对当前房间和视野。Java 21 双端构建和 170 项测试通过。静音隔离人机局已抽查英雄、兵线、野区和远景操作，详见[截图与实测边界](acceptance/v12/README.zh-CN.md)。
+
+[对战操作](acceptance/v11/README.zh-CN.md) · [英雄面板](acceptance/v12/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.12.0-alpha.3.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.3.mrpack)
+
 ## 0.12.0-alpha.2 · 2026-12-16 · 俯视战斗栏与可展开属性
 
 从 `02a2b2f` 接续。仅调整俯视角的详细战斗面板，缩小约 16%，用八枚原创图标展示常用属性。点击左侧展开明细，收起时释放对应的战场鼠标区域。技能、加点和装备按钮在展开时保持原位。
 
 静音隔离双端验证了训练场引导、切换英雄和困难人机局的开合与加点。Java 21 双端编译、目录校验、166 项测试和重映射通过。保留原世界。
 
-[实机对比与操作](acceptance/v12/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.12.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.2.mrpack)
+[实机对比与操作](acceptance/v12/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/eef6bf96d78e46c6bb80f614334add23158b65e1/fullmod/dist/mobarena-0.12.0-alpha.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/eef6bf96d78e46c6bb80f614334add23158b65e1/fullmod/dist/MobArena-Fabric-0.12.0-alpha.2.mrpack)
 
 ## 0.12.0-alpha.1 · 2026-12-16 · 全名册技能、动作与特效
 

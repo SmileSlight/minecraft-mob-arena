@@ -44,7 +44,7 @@ final class MatchHud {
     private static int voteCooldown;
     private static Vote vote;
 
-    private record Buff(String name, String description, int seconds, String icon) {}
+    private record Buff(int seconds, String icon) {}
     private record Vote(int yes, int no, int needed, int voters, int seconds, String mine) {
         static Vote read(JsonObject state) {
             var ballot = ClientRoster.object(state, "vote");
@@ -139,8 +139,7 @@ final class MatchHud {
                     case "rune_0", "rune_1", "rune_2", "rune_3", "rune_4" -> id;
                     default -> "minecraft:dragon_egg";
                 };
-                BUFFS.add(new Buff(ClientRoster.string(buff, "name", ""),
-                        ClientRoster.string(buff, "description", ""), value(buff, "seconds"), icon));
+                BUFFS.add(new Buff(value(buff, "seconds"), icon));
             }
         }
         if (Minecraft.getInstance().screen instanceof MatchShopScreen shop) shop.update(state);
@@ -372,8 +371,9 @@ final class MatchHud {
         var window = mc.getWindow();
         int width = window.getGuiScaledWidth();
         if (Layout.of(width, window.getGuiScaledHeight()).contains(x, y)) return true;
-        return x >= 6 && y >= 42 && x < 6 + Math.min(buffColumns(width), BUFFS.size()) * 24
-                && y < 42 + ((BUFFS.size() + buffColumns(width) - 1) / buffColumns(width)) * 31;
+        int top = HeroInspection.ownBuffTop();
+        return x >= 6 && y >= top && x < 6 + Math.min(buffColumns(width), BUFFS.size()) * 24
+                && y < top + ((BUFFS.size() + buffColumns(width) - 1) / buffColumns(width)) * 31;
     }
 
     static void draw(GuiGraphics g) {
@@ -439,8 +439,7 @@ final class MatchHud {
             default -> "回城 · " + (recallBound() ? recallLabel() : "点击此处，可在按键设置中另选快捷键")
                     + "  引导 8 秒回到己方泉水。再次触发、移动或受到伤害会中断回城。";
         };
-        String buffDescription = drawBuffs(g, font, mx, my);
-        if (buffDescription != null) description = buffDescription;
+        drawBuffs(g, font);
         if (!draggingMap && description != null && mx >= 0) {
             var tooltip = HeroResourceBars.components(List.of(Component.literal(description)), font, g.guiWidth());
             g.nextStratum();
@@ -527,8 +526,7 @@ final class MatchHud {
 
     private static int buffColumns(int screenWidth) { return screenWidth < 430 ? 2 : 4; }
 
-    private static String drawBuffs(GuiGraphics g, Font font, int mx, int my) {
-        String description = null;
+    private static void drawBuffs(GuiGraphics g, Font font) {
         int y = 6;
         if (!CombatPanels.visible()) {
             g.fill(6, y, font.width(gold) + 16, y + 14, 0xd00c1820);
@@ -538,17 +536,14 @@ final class MatchHud {
         for (int i = 0; i < BUFFS.size(); i++) {
             var effect = BUFFS.get(i);
             int x = 6 + i % columns * 24;
-            y = 42 + i / columns * 31;
+            y = HeroInspection.ownBuffTop() + i / columns * 31;
             g.fill(x, y, x + 22, y + 29, 0xd00c1820);
             g.fill(x, y, x + 22, y + 1, AQUA);
             if (effect.icon().startsWith("rune_"))
                 RunePanel.pathIcon(g, effect.icon().charAt(5) - '0', x + 3, y + 2, 16);
             else MatchItemArt.icon(g, effect.icon(), x + 3, y + 2, 16);
             CombatHud.centerFit(g, font, effect.seconds() + "s", x + 11, y + 19, 20);
-            if (mx >= x && mx < x + 22 && my >= y && my < y + 29)
-                description = effect.name() + " · " + effect.description();
         }
-        return description;
     }
 
     private static void notification(GuiGraphics g, Font font, int center, String text, int color) {

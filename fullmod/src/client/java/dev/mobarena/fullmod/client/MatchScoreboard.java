@@ -151,13 +151,7 @@ final class MatchScoreboard {
         int revival = value(seat, "respawn");
         var data = seat.getAsJsonObject("score");
         boolean stale = data != null && data.has("seen");
-        var portrait = PORTRAITS.computeIfAbsent(hero, id -> {
-            var texture = CostumePortrait.texture(ClientRoster.assetKey(id));
-            return mc.getResourceManager().getResource(texture).isPresent()
-                    ? texture : CostumePortrait.texture(ClientRoster.artHero(id));
-        });
-        g.blit(RenderPipelines.GUI_TEXTURED, portrait, 33, y + 1, 0, 0, 27, 27, 192, 192, 192, 192);
-        MatchArt.icon(g, self ? "ring_gold" : side == 0 ? "ring_blue" : "ring_red", 33, y + 1, 27);
+        portrait(g, hero, self ? "ring_gold" : side == 0 ? "ring_blue" : "ring_red", 33, y + 1, 27);
         if (data == null || stale || revival > 0) g.fill(33, y + 1, 60, y + 28, 0x74040c14);
         g.fill(49, y + 16, 65, y + 29, 0xff09121c);
         center(data == null ? "?" : String.valueOf(value(data, "level")), 57, y + 18, stale ? DIM : GOLD);
@@ -208,6 +202,16 @@ final class MatchScoreboard {
         else effects(data.getAsJsonArray("effects"), y);
     }
 
+    static void portrait(GuiGraphics g, String hero, String rim, int x, int y, int size) {
+        var portrait = PORTRAITS.computeIfAbsent(hero, id -> {
+            var texture = CostumePortrait.texture(ClientRoster.assetKey(id));
+            return Minecraft.getInstance().getResourceManager().getResource(texture).isPresent()
+                    ? texture : CostumePortrait.texture(ClientRoster.artHero(id));
+        });
+        g.blit(RenderPipelines.GUI_TEXTURED, portrait, x, y, 0, 0, size, size, 192, 192, 192, 192);
+        MatchArt.icon(g, rim, x, y, size);
+    }
+
     private void effects(JsonArray effects, int y) {
         if (effects == null || effects.isEmpty()) {
             center("—", 506, y + 10, 0xff526779);
@@ -234,13 +238,13 @@ final class MatchScoreboard {
                 center("+" + (count - 4), x + 12, y + 10, GOLD);
                 continue;
             }
-            effectIcon(id, x + 4, y + 2);
+            effectIcon(g, id, x + 4, y + 2);
             String shortTime = seconds >= 100 ? (seconds / 60) + "m" : time;
             center(shortTime, x + 12, y + 19, color);
         }
     }
 
-    private void effectIcon(String id, int x, int y) {
+    static void effectIcon(GuiGraphics g, String id, int x, int y) {
         String item = switch (id) {
             case "blue" -> "minecraft:heart_of_the_sea";
             case "red" -> "minecraft:magma_cream";
@@ -255,7 +259,7 @@ final class MatchScoreboard {
         else {
             var icon = SYMBOLS.computeIfAbsent(id, key -> {
                 var asset = Identifier.tryParse("mobarena:status/" + ClientRoster.assetKey(key));
-                return asset != null && mc.getResourceManager().getResource(
+                return asset != null && Minecraft.getInstance().getResourceManager().getResource(
                         asset.withPath("textures/gui/sprites/" + asset.getPath() + ".png")).isPresent()
                         ? asset : Identifier.fromNamespaceAndPath("mobarena", "status/mark");
             });

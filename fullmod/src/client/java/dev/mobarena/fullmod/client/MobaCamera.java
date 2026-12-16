@@ -406,7 +406,7 @@ public final class MobaCamera {
         return origin.add(ray.scale(t));
     }
 
-    private static Vec3 pointerRay(Minecraft client) {
+    static Vec3 pointerRay(Minecraft client) {
         var camera = client.gameRenderer.getMainCamera();
         if (!camera.isInitialized() || !camera.isDetached() || camera.entity() != client.player) return null;
         var window = client.getWindow();

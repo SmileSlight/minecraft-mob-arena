@@ -298,38 +298,43 @@ public final class ClientArenaGeometry {
         var local = actor(client.player);
         if (local == null) return null;
         LivingEntity winner = null;
-        double bestDistance = Double.POSITIVE_INFINITY;
-        double bestTime = Double.POSITIVE_INFINITY;
+        CursorHit best = null;
         float partial = client.gameRenderer.getMainCamera().getPartialTickTime();
         for (Projection projection : projections.values()) {
             var candidate = projection.actor;
             if (candidate.entity() == local.entity() || !sameLayer(local, candidate)) continue;
             if (!(world.getEntity(candidate.entity()) instanceof LivingEntity entity) || !entity.isPickable()
                     || entity instanceof ArmorStand || ClientDecoys.isAlliedDecoy(client.player, entity.getId())) continue;
-            // Resolve the visible body as well as the foot circle. At an oblique camera angle
-            // a click on a humanoid's chest intersects the ground well behind its feet.
-            Vec3 position = entity.getPosition(partial);
-            double time = PlanarGeometry.cursorBodyTime(from, blockHit, position.x, position.z,
-                    position.y, position.y + entity.getBbHeight());
-            double distance = cursorDistance(from, blockHit, time, position);
-            if (Math.abs(position.y - candidate.surfaceY()) > .001) {
-                // Jumping keeps the original support circle available without making the gap pickable.
-                double footTime = PlanarGeometry.cursorBodyTime(from, blockHit, position.x, position.z,
-                        candidate.surfaceY(), candidate.surfaceY());
-                double footDistance = cursorDistance(from, blockHit, footTime, position);
-                if (footDistance < distance) { time = footTime; distance = footDistance; }
-            }
-            if (distance > candidate.selectionRadius() * candidate.selectionRadius() + PICK_EPSILON || distance > bestDistance + PICK_EPSILON
-                    || !CombatVisibility.entity(client, entity)) continue;
-            if (Math.abs(distance - bestDistance) <= PICK_EPSILON && (time > bestTime + PICK_EPSILON
-                    || Math.abs(time - bestTime) <= PICK_EPSILON && winner != null && entity.getId() >= winner.getId())) continue;
+            CursorHit hit = cursorHit(from, blockHit, entity.getId(), entity.getPosition(partial),
+                    entity.getBbHeight(), candidate.surfaceY(), candidate.selectionRadius());
+            if (hit == null || !hit.beats(best) || !CombatVisibility.entity(client, entity)) continue;
             if (world.clip(new ClipContext(client.player.getEyePosition(), aimPoint(entity), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, client.player)).getType() != HitResult.Type.MISS) continue;
             winner = entity;
-            bestDistance = distance;
-            bestTime = time;
+            best = hit;
         }
         return winner;
+    }
+
+    record CursorHit(int id, double distance, double time) {
+        boolean beats(CursorHit best) {
+            if (best == null || distance < best.distance - PICK_EPSILON) return true;
+            if (distance > best.distance + PICK_EPSILON) return false;
+            return time < best.time - PICK_EPSILON || Math.abs(time - best.time) <= PICK_EPSILON && id < best.id;
+        }
+    }
+
+    // At an oblique camera angle a click on a humanoid's chest intersects the ground behind its feet.
+    static CursorHit cursorHit(Vec3 from, Vec3 end, int id, Vec3 position, double height, double surfaceY, double radius) {
+        double time = PlanarGeometry.cursorBodyTime(from, end, position.x, position.z, position.y, position.y + height);
+        double distance = cursorDistance(from, end, time, position);
+        if (Math.abs(position.y - surfaceY) > .001) {
+            // Jumping keeps the original support circle available without making the gap pickable.
+            double footTime = PlanarGeometry.cursorBodyTime(from, end, position.x, position.z, surfaceY, surfaceY);
+            double footDistance = cursorDistance(from, end, footTime, position);
+            if (footDistance < distance) { time = footTime; distance = footDistance; }
+        }
+        return distance <= radius * radius + PICK_EPSILON ? new CursorHit(id, distance, time) : null;
     }
 
     private static double cursorDistance(Vec3 from, Vec3 to, double time, Vec3 position) {

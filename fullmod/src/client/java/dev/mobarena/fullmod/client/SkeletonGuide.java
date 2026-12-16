@@ -77,7 +77,7 @@ final class SkeletonGuide {
         JsonObject stats = ClientRoster.object(definition, "stats");
         return new Entry(ClientRoster.string(weapon, "name", "普通攻击"),
                 "普通攻击  ·  " + (ClientRoster.ranged(hero) ? "远程" : "近战"),
-                ClientRoster.ranged(hero) ? "右键发射生物专属弹体，按住按当前攻速连续攻击。" : "右键挥动生物专属武器，按住按当前攻速连续攻击。",
+                "俯视时左键锁定敌人连续攻击，右键查看英雄。第一人称可按住右键连续攻击。",
                 "",
                 "射程 " + value(ClientRoster.number(stats, "attack_range", 3)) + " 格  ·  攻速 " + value(ClientRoster.number(stats, "attack_speed", 1)) + " 次/秒",
                 List.of("基础攻击力 " + value(ClientRoster.number(stats, "attack_damage", 0)) + "，每级增长 "

@@ -21,6 +21,7 @@ public final class MatchClient {
         MatchFog.init();
         MatchThreats.init();
         MatchHud.init();
+        HeroInspection.init();
         MatchScoreboard.init();
         MatchDecision.install();
         dev.mobarena.fullmod.visual.MatchDistantTerrain.init();
@@ -116,6 +117,7 @@ public final class MatchClient {
             if (mc.screen instanceof MatchScreen) mc.setScreen(null);
             MatchFog.update(next);
             MatchHud.update(next);
+            HeroInspection.validate(mc);
             return;
         }
         MatchFog.clear();
@@ -128,6 +130,7 @@ public final class MatchClient {
         MatchWalk.cancel();
         minimized = false;
         closing = false;
+        HeroInspection.clear();
         snapshot = new JsonObject();
         MatchFog.clear();
         MatchHud.clear();

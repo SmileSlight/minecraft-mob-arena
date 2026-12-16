@@ -58,27 +58,32 @@ public final class ClientStats {
                 reset();
                 return;
             }
-            var stats = new LinkedHashMap<String, Double>();
-            for (var entry : ClientRoster.object(row, "stats").entrySet()) {
-                if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isNumber()) continue;
-                double value = entry.getValue().getAsDouble();
-                if (Double.isFinite(value)) stats.put(entry.getKey(), value);
-            }
-            snapshot = new Snapshot(true, text(row, "hero", ""), text(row, "name", ""),
-                    integer(row, "level", 0), integer(row, "maxLevel", 18),
-                    (long)number(row, "xp", 0), (long)number(row, "xpNeeded", 0), integer(row, "skillPoints", 0),
-                    number(row, "hp", 0), number(row, "maxHp", 0), number(row, "shield", 0),
-                    number(row, "resource", 0), number(row, "maxResource", 0), text(row, "resourceType", "none"),
-                    number(row, "healthRegenPer5", 0), number(row, "resourceRegenPer5", 0),
-                    Map.copyOf(stats), skillStates(row), slots(row, "equipment", 6), slots(row, "summoners", 2),
-                    number(row, "gold", 0), flag(row, "goldAvailable"), flag(row, "equipmentAvailable"), flag(row, "summonersAvailable"),
-                    HeroResourceBars.parse(row), progress(row), flag(row, "trainingFreeResource"));
+            snapshot = decode(row);
             var client = net.minecraft.client.Minecraft.getInstance();
             progressOwner = client.player;
             progressWorld = client.level;
         } catch (RuntimeException ignored) {
             // Keep the last complete snapshot when an optional provider sends malformed data.
         }
+    }
+
+    /** Decoding a selected hero must never replace our HUD or progress owner. */
+    static Snapshot decode(JsonObject row) {
+        var stats = new LinkedHashMap<String, Double>();
+        for (var entry : ClientRoster.object(row, "stats").entrySet()) {
+            if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isNumber()) continue;
+            double value = entry.getValue().getAsDouble();
+            if (Double.isFinite(value)) stats.put(entry.getKey(), value);
+        }
+        return new Snapshot(true, text(row, "hero", ""), text(row, "name", ""),
+                integer(row, "level", 0), integer(row, "maxLevel", 18),
+                (long)number(row, "xp", 0), (long)number(row, "xpNeeded", 0), integer(row, "skillPoints", 0),
+                number(row, "hp", 0), number(row, "maxHp", 0), number(row, "shield", 0),
+                number(row, "resource", 0), number(row, "maxResource", 0), text(row, "resourceType", "none"),
+                number(row, "healthRegenPer5", 0), number(row, "resourceRegenPer5", 0),
+                Map.copyOf(stats), skillStates(row), slots(row, "equipment", 6), slots(row, "summoners", 2),
+                number(row, "gold", 0), flag(row, "goldAvailable"), flag(row, "equipmentAvailable"), flag(row, "summonersAvailable"),
+                HeroResourceBars.parse(row), progress(row), flag(row, "trainingFreeResource"));
     }
 
     public static Snapshot current() {
