@@ -19,9 +19,14 @@ import net.minecraft.world.phys.Vec3;
 
 /** Validated, server-owned displacement. Clients receive curve semantics, not a stream of decorative transforms. */
 public final class ServerMotion {
+    /** Called only for segments actually committed, never on cancellation or a rejected step. */
+    @FunctionalInterface
+    interface DashStep {
+        void moved(Vec3 to, boolean arrived);
+    }
     private record Plan(ServerPlayer actor, ServerLevel level, int sequence, int mode, long start,
                         int duration, Vec3 from, Vec3 to, float arc, boolean steering, boolean voluntary,
-                        ArenaHitFeedback.MotionOrigin feedback) {}
+                        ArenaHitFeedback.MotionOrigin feedback, DashStep step) {}
     private static final Map<UUID, Plan> PLANS = new HashMap<>();
     private static final Map<UUID, Long> STEER_RENEWALS = new HashMap<>();
     private ServerMotion() {}
@@ -139,13 +144,18 @@ public final class ServerMotion {
     }
 
     static boolean impulse(ServerPlayer player, Vec3 direction, double power, int sequence, boolean voluntary, float arc) {
+        return impulse(player, direction, power, sequence, voluntary, arc, null);
+    }
+
+    static boolean impulse(ServerPlayer player, Vec3 direction, double power, int sequence, boolean voluntary,
+                           float arc, DashStep step) {
         if (!MotionCurve.finite(direction) || direction.lengthSqr() < .0001 || !Double.isFinite(power) || power <= 0) return false;
         Vec3 from = player.position(), dir = direction.multiply(1, 0, 1).normalize();
         if (dir.lengthSqr() < .0001) return false;
         double distance = MotionCurve.dashDistance(power);
         for (double scale = 1; scale >= .1; scale -= .1) {
             if (start(player, from.add(dir.scale(distance * scale)), MotionCurve.DASH_TICKS,
-                    arc, voluntary ? sequence : 0, Wire.MOTION_DASH, false, voluntary)) return true;
+                    arc, voluntary ? sequence : 0, Wire.MOTION_DASH, false, voluntary, false, step)) return true;
         }
         return false;
     }
@@ -288,6 +298,10 @@ public final class ServerMotion {
     }
     private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode, boolean steering,
                                  boolean voluntary, boolean endpointOnly) {
+        return start(player, to, duration, arc, sequence, mode, steering, voluntary, endpointOnly, null);
+    }
+    private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode, boolean steering,
+                                 boolean voluntary, boolean endpointOnly, DashStep step) {
         if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
                 || !MotionCurve.finite(to) || !Float.isFinite(arc) || player.position().distanceToSqr(to) > 32 * 32) return false;
         Vec3 from = player.position();
@@ -305,7 +319,7 @@ public final class ServerMotion {
             return true;
         }
         var plan = new Plan(player, player.level(), sequence, mode, now, duration, from, to, arc, steering, voluntary,
-                ArenaHitFeedback.motionOrigin(player));
+                ArenaHitFeedback.motionOrigin(player), step);
         PLANS.put(player.getUUID(), plan);
         if (steering) STEER_RENEWALS.put(player.getUUID(), now);
         player.setDeltaMovement(Vec3.ZERO);
@@ -389,6 +403,8 @@ public final class ServerMotion {
                 broadcast(player, packet(player, plan.sequence, Wire.MOTION_ACK, player.level().getGameTime(),
                         0, desired, desired, 0));
             }
+            if (plan.step != null && elapsed > 0 && (elapsed % EngineClock.scale() == 0 || elapsed >= plan.duration))
+                plan.step.moved(desired, elapsed >= plan.duration);
         }
     }
 

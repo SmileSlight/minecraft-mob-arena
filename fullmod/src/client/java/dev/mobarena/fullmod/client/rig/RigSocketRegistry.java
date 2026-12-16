@@ -46,6 +46,8 @@ public final class RigSocketRegistry {
     public static final String BACK = "BackSocket";
     public static final String SPINNERET = "SpinneretSocket";
     public static final String MOUTH = "MouthSocket";
+    public static final String LEFT_WING = "LeftWingTip";
+    public static final String RIGHT_WING = "RightWingTip";
 
     public static final float DEFAULT_WEAPON_TIP_LENGTH = 1.45F;
     private static final long FRESH_NANOS = 80_000_000L; // 80ms freshness before off-screen fallback
@@ -132,6 +134,11 @@ public final class RigSocketRegistry {
             root.at(bones, BACK, "ribcage", 0, -10, 6);
             root.at(bones, HEAD, "head", 0, 0, 0);
             root.at(bones, MOUTH, "breath_socket", 0, 0, 0);
+            // Local leading edge of the skinned wing, after elbow, wrist and tip rotations.
+            if (bones.has("wingtip_left") && bones.has("wingtip_right")) {
+                root.at(bones, LEFT_WING, "wingtip_left", 27.05F, -4.55F, 7.16F);
+                root.at(bones, RIGHT_WING, "wingtip_right", -27.05F, -4.55F, 7.16F);
+            }
             root.at(bones, LEFT_HAND, "left_front_ankle", 0, 0, -2.5F);
             root.at(bones, RIGHT_HAND, "right_front_ankle", 0, 0, -2.5F);
             root.at(bones, WEAPON_BASE, "right_front_ankle", 0, 0, 0);
@@ -153,6 +160,10 @@ public final class RigSocketRegistry {
                 root.pin(bones, MOUTH, mouth, mouth.equals("head") ? Pin.CHIN : Pin.FRONT);
                 root.pin(bones, LEFT_HAND, limb(bones, "left", head), Pin.MIDDLE);
                 root.pin(bones, RIGHT_HAND, limb(bones, "right", head), Pin.MIDDLE);
+            }
+            if (style.equals("bee") && bones.has("wing_left") && bones.has("wing_right")) {
+                root.at(bones, LEFT_WING, "wing_left", 5.6F, 0, -2.55F);
+                root.at(bones, RIGHT_WING, "wing_right", -5.6F, 0, -2.55F);
             }
             if (bones.has("spinnerets")) root.at(bones, SPINNERET, "spinnerets", 0, .7F, 0);
             if (bones.has("stinger")) root.pin(bones, SPINNERET, "stinger", Pin.REAR);
@@ -487,6 +498,12 @@ public final class RigSocketRegistry {
             case BACK -> origin.add(0, h * 0.66, 0).subtract(fwd.scale(0.28));
             case HEAD -> origin.add(0, h * 0.88, 0);
             case MOUTH -> origin.add(0, h * 0.82, 0).add(fwd.scale(0.32));
+            case LEFT_WING, RIGHT_WING -> {
+                boolean bee = "bee".equals(HeroAppearance.all().get(actorId));
+                double span = (bee ? .55 : 3.05) * living.getScale();
+                yield origin.add(0, bee ? .8 : 1.8, 0)
+                        .add(right.scale(LEFT_WING.equals(socketName) ? -span : span));
+            }
             case SPINNERET -> origin.add(0, h * 0.52, 0).subtract(fwd.scale(0.75));
             case LEFT_HAND -> origin.add(0, h * 0.56, 0).subtract(right.scale(0.36)).add(fwd.scale(0.22));
             case RIGHT_HAND, WEAPON_BASE -> origin.add(0, h * 0.56, 0).add(right.scale(0.36)).add(fwd.scale(0.22));

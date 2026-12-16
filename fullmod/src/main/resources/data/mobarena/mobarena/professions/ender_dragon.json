@@ -354,13 +354,51 @@
       "input": "aimed",
       "movementRangeScale": 1,
       "name": "掠空振翼",
-      "summary": "盘旋时振翼突进，短暂免控并加速。",
-      "description": "向前突进至多4.5格，获得0.45秒控制免疫，并提高8/11/14/17/20%移速，持续1.5秒。",
+      "summary": "振翼突进，沿途施加裂晶。掠过已带裂晶的敌人时，晶片炸开并使其减速。",
+      "description": "盘旋时向前突进至多4.5格，免控0.45秒并加速8/11/14/17/20%，持续1.5秒。双翼沿2.6格宽的路径施加4秒裂晶。命中前已有裂晶的敌人额外受到34/46/58/70/82（+22%法术强度）点魔法伤害并减速25%，持续1秒。每人只触发一次。",
       "sounds": {
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.75,
+      "motionEffect": {
+        "anchor": "path",
+        "radius": 1.3,
+        "delay": 0,
+        "tail": 10,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy",
+            "key": "magic",
+            "amount": 34,
+            "perRank": 12,
+            "apRatio": 0.22,
+            "condition": {
+              "type": "buff",
+              "subject": "target",
+              "key": "dragon_crack",
+              "value": 1
+            }
+          },
+          {
+            "type": "buff",
+            "target": "enemy",
+            "key": "slow",
+            "amount": 0.25,
+            "duration": 20,
+            "requireHit": true
+          },
+          {
+            "type": "buff",
+            "target": "enemy",
+            "key": "dragon_crack",
+            "amount": 0,
+            "duration": 80
+          }
+        ],
+        "empowerMark": "dragon_crack"
+      }
     },
     "seam": {
       "slot": 2,

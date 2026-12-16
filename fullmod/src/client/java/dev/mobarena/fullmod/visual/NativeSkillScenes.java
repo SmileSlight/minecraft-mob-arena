@@ -159,6 +159,11 @@ public final class NativeSkillScenes {
                 actor.getPosition(partial), partial);
     }
 
+    static boolean motionImpact(String hero, String skill, JsonObject definition, int phase, int flags) {
+        return phase == Wire.CUE_IMPACT && (flags & Wire.CUE_TERMINAL) != 0
+                && (definition.has("motionEffect") || hero.equals("bee") && skill.equals("wingbeat"));
+    }
+
     static int visualTicks(String hero, String skill, int phase, int requested) {
         if (hero.equals("drowned") && skill.equals("surge") && phase == Wire.CUE_CAST) {
             // CAST begins on pulse 1. The overhead storm lasts through pulse 4, plus a short fade.
@@ -406,7 +411,8 @@ public final class NativeSkillScenes {
         if (layers.isEmpty() && stage.equals("field")) layers = layers(scene, "cast");
         if (layers.isEmpty() && stage.equals("projectile")) layers = layers(scene, "cast");
         Vec3 geometryAt = at, heading = direction;
-        if (phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0 && !Page1HeroVisuals.powderBurst(hero, skill)) {
+        if (phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0
+                && !definition.has("motionEffect") && !Page1HeroVisuals.powderBurst(hero, skill)) {
             var release = actor == null ? null : ClientRegions.release(actor.getId(), serial);
             if (release != null) { geometryAt = release.center(); heading = release.direction(); }
         }
@@ -471,7 +477,9 @@ public final class NativeSkillScenes {
                 || phase == Wire.CUE_WINDUP && region == null)) {
             PageSkillDecals.draw(out,pageStyle,area,stage,geometryAt,heading,actor,target,stageAge,progress,region,partial);
         }
-        if (!pageStyle.isEmpty() && (stage.equals("cast") || stage.equals("impact"))) {
+        boolean arrival = motionImpact(hero, skill, definition, phase, flags);
+        if (arrival && definition.has("motionEffect")) area = ClientRoster.object(definition, "motionEffect");
+        if (!arrival && !pageStyle.isEmpty() && (stage.equals("cast") || stage.equals("impact"))) {
             double ticks = Math.max(1, ClientRoster.number(ClientRoster.object(scene,"visual"),
                     stage.equals("cast") ? "castTicks" : "impactTicks", 10));
             // 100–180 ms expansion, followed by a seven-to-twelve tick photographic afterimage.
@@ -497,7 +505,7 @@ public final class NativeSkillScenes {
         boolean skipDupCast = phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0
                 && (region != null || Page2HeroVisuals.handles(hero) && actor != null
                 && ClientRegions.release(actor.getId(), serial) != null);
-        if (!skipDupCast || HeroMotionFx.hasRigAccent(hero)) {
+        if (!arrival && (!skipDupCast || HeroMotionFx.hasRigAccent(hero))) {
             HeroMotionFx.submit(out, hero, skill, stage, area, geometryAt, heading, actor, stageAge,
                     progress, alpha, partial, serial, flags);
         }
@@ -519,7 +527,7 @@ public final class NativeSkillScenes {
         // Skip redundant legacy generated layers for fully custom-overhauled VFX so no old yellow rings,
         // floating spheres, neon diamonds, blue corridor rings, or orb-spikes bleed through!
         // Vent replaces only the ground layer. Keep the authored mouth and contact accents.
-        boolean suppressLegacy = (Page2HeroVisuals.ownsGround(hero, skill)
+        boolean suppressLegacy = arrival || (Page2HeroVisuals.ownsGround(hero, skill)
                 && (phase == Wire.CUE_FIELD_START || !SkillEnvironmentFx.isLavaRiver(hero, skill)))
                 || (hero.equals("ghast") && (skill.equals("salvo") || skill.equals("feint") || skill.equals("tear")))
                 || (hero.equals("mutant_zombie") && (skill.equals("rend") || skill.equals("carrion") || skill.equals("lunge")))

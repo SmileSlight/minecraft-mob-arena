@@ -796,7 +796,7 @@ public final class SkeletonVisuals {
                 if (skill.has("effects")) for (var element:skill.getAsJsonArray("effects")) {
                     var effect=element.getAsJsonObject();
                     String type=ClientRoster.string(effect,"type","");
-                    if (movementEffect(player, skill, effect, rank, rangeAnchor, direction)) return;
+                    if (movementEffect(player, skill, effect, rank, rangeAnchor, look)) return;
                     if (type.equals("terrain")) {
                         // Match the server's cardinal grid and its one-extra-column bias for even widths.
                         int width = SkillShapeGeometry.wallWidth(effect, rank);
@@ -1013,7 +1013,7 @@ public final class SkeletonVisuals {
                             double inner = ClientRoster.number(condition, "value", 0);
                             if (inner > 0 && inner < radius) projection.castRange(rangeAnchor, inner);
                         }
-                        movementEffect(player, skill, effect, rank, rangeAnchor, direction);
+                        movementEffect(player, skill, effect, rank, rangeAnchor, look);
                     }
                 }
             }
@@ -1022,13 +1022,37 @@ public final class SkeletonVisuals {
         }
 
         private void movementGuide(Vec3 start, Vec3 destination) {
-            boolean available = destination != null && destination.subtract(start).horizontalDistanceSqr() > .0001;
-            Vec3 end = available ? destination.add(0, .045, 0) : start;
-            if (available) line(start, end, true);
-            projection.mobility(end, .44, available);
+            movementGuide(start, destination, null);
         }
 
-        private boolean movementEffect(Player player, JsonObject skill, JsonObject effect, int rank, Vec3 start, Vec3 direction) {
+        // A motion effect uses the collision-shortened movement. Never search the destination
+        // for targets, including when a blink can cross a wall into fog.
+        private void movementGuide(Vec3 start, Vec3 destination, JsonObject motion) {
+            boolean available = destination != null && destination.subtract(start).horizontalDistanceSqr() > .0001;
+            if (!available) {
+                projection.mobility(start, .44, false);
+                return;
+            }
+            Vec3 end = destination.add(0, .045, 0);
+            double radius = motion == null ? 0 : ClientRoster.number(motion, "radius", 0);
+            String anchor = motion == null ? "" : ClientRoster.string(motion, "anchor", "");
+            if (radius > 0) {
+                Vec3 center = anchor.equals("arrival") ? end : start;
+                projection.sightFrom(center.add(0, .65 - .045, 0));
+                if (anchor.equals("path")) {
+                    projection.rectWaveLane(start, end, radius, horizontal(end.subtract(start)));
+                    projection.mobility(end, .44, true);
+                    return;
+                }
+                if (anchor.equals("departure") || anchor.equals("arrival")) projection.circle(center, radius);
+                // The pulse respects cover from its center, but the movement arrow can cross it.
+                projection.sightFrom(null);
+            }
+            line(start, end, true);
+            projection.mobility(end, .44, true);
+        }
+
+        private boolean movementEffect(Player player, JsonObject skill, JsonObject effect, int rank, Vec3 start, Vec3 look) {
             if (!ClientRoster.string(effect, "target", "self").equals("self")) return false;
             String type = ClientRoster.string(effect, "type", "");
             boolean blink = type.equals("blink");
@@ -1036,12 +1060,18 @@ public final class SkeletonVisuals {
             if (blink && ClientRoster.string(effect, "key", "").equals("return")) return false;
             double power = (ClientRoster.number(effect, "amount", 0)
                     + ClientRoster.number(effect, "perRank", 0) * Math.max(0, rank - 1)) * SkillValues.movementScale(skill);
+            // Match ClientMotion.predict, including a vertical look with no usable ground direction.
+            Vec3 direction = look.multiply(1, 0, 1).normalize();
+            if (player.isPassenger() || direction.lengthSqr() < .0001 || !Double.isFinite(power) || power <= 0) {
+                movementGuide(start, null);
+                return true;
+            }
             if (type.equals("recoil")) direction = direction.scale(-1);
             boolean crossWall = blink && ClientRoster.flag(skill, "blinkOverWall");
             if (crossWall) projection.sightFrom(null);
             Vec3 destination = blink ? ClientMotion.previewBlink(player, direction, power, crossWall)
                     : ClientMotion.previewImpulse(player, direction, power, ClientMotion.impulseArc(effect));
-            movementGuide(start, destination);
+            movementGuide(start, destination, ClientRoster.object(skill, "motionEffect"));
             return true;
         }
 

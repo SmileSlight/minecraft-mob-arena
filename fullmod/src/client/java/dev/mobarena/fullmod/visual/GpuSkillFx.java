@@ -107,6 +107,9 @@ public final class GpuSkillFx {
         JsonObject skill = runtime != null ? runtime : skillId.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
         if (cue.phase() == Wire.CUE_PROJECTILE && runtime != null && ClientRoster.flag(runtime, "_regionProjectile")) return;
         if (cue.phase() == Wire.CUE_IMPACT) {
+            // Wing contact carries its own terminal cue, including whether the target was marked.
+            // Ignore the coincident raw damage spark before it can suppress the richer cue.
+            if (hero.equals("ender_dragon") && skillId.equals("sweep") && (cue.flags() & Wire.CUE_TERMINAL) == 0) return;
             int target = ClientStatusCounts.cueTarget(cue.actor(), cue.serial(), -1);
             if (target >= 0 && EFFECTS.stream().anyMatch(effect -> effect.impact()
                     && effect.cue.actor() == cue.actor() && effect.cue.hero() == cue.hero() && effect.cue.skill() == cue.skill()
@@ -126,8 +129,9 @@ public final class GpuSkillFx {
             SkillEnvironmentFx.onCue(cue, hero, skillId, skill, visualTimeNanos());
         if (cue.phase() != Wire.CUE_WINDUP && !skillId.isEmpty()) SkinEffects.detached(cue.actor());
         try {
-            NativeSkillScenes.particles(hero, skillId, cue.phase(), cue.actor(), cue.serial(),
-                    new Vec3(cue.x(), cue.y(), cue.z()), new Vec3(cue.dx(), cue.dy(), cue.dz()));
+            if (motionDelay(cue, skill) == 0)
+                NativeSkillScenes.particles(hero, skillId, cue.phase(), cue.actor(), cue.serial(),
+                        new Vec3(cue.x(), cue.y(), cue.z()), new Vec3(cue.dx(), cue.dy(), cue.dz()));
         } finally {
             SkinEffects.clear();
         }
@@ -339,7 +343,8 @@ public final class GpuSkillFx {
             boolean windupFollows = windup && (effect.definition.has("charge") || turnable
                     || ClientRoster.string(ClientRoster.object(effect.definition, "area"), "anchor", "").equals("follow"));
             Vec3 at = effect.field() && region != null ? region.center()
-                    : effect.cue.phase() == Wire.CUE_CAST && Page1HeroVisuals.powderBurst(effect.hero, effect.skillId) ? effect.origin
+                    : effect.cue.phase() == Wire.CUE_CAST && (effect.definition.has("motionEffect")
+                            || Page1HeroVisuals.powderBurst(effect.hero, effect.skillId)) ? effect.origin
                     : windupFollows ? actorAt
                     : pageWindup ? effect.origin
                     : effect.projectile() || effect.impact() || terminal ? effect.origin : actorAt;
@@ -360,12 +365,24 @@ public final class GpuSkillFx {
                 }
             }
             double stageAge = region == null || effect.page && !effect.field() ? age * 20 : region.age();
-            if (pageWindup) {
+            if (pageWindup || effect.motionDelay > 0) {
                 // A late windup packet has already used part of its authority clock. Local hit stop
                 // can pause bones, but it must not move the warning or its fill behind the hit tick.
                 double elapsed = Math.clamp(world.getGameTime() + partial - effect.cue.serverTick(), 0, effect.cue.duration());
                 stageAge = EngineClock.engineTicksToLegacy(elapsed, world);
                 progress = elapsed / Math.max(1, effect.cue.duration());
+                if (effect.motionDelay > 0) {
+                    // Arrival warnings continue through local hit stop. Emit debris only at the true release.
+                    if (progress >= 1) continue;
+                    alpha = (float)Math.min(1, (1 - progress) * 4);
+                    if (effect.lastAge < effect.motionDelay && stageAge >= effect.motionDelay && stageAge < effect.motionDelay + 3) {
+                        SkinEffects.source(actor);
+                        NativeSkillScenes.particles(effect.hero, effect.skillId, Wire.CUE_IMPACT,
+                                effect.cue.actor(), effect.cue.serial(), at, heading);
+                    }
+                    effect.lastAge = Math.max(stageAge, effect.lastAge);
+                    stageAge = effect.lastAge;
+                }
             }
             double delay = effect.field() && region != null ? ClientRoster.number(region.area(), "delay", 0) : 0;
             SkinEffects.source(windup || stageAge < delay ? null : actor);
@@ -805,6 +822,11 @@ public final class GpuSkillFx {
         return Double.isFinite(value) ? Math.clamp(value, min, max) : fallback;
     }
 
+    private static double motionDelay(Wire.Cue cue, JsonObject skill) {
+        if (cue.phase() != Wire.CUE_IMPACT || (cue.flags() & Wire.CUE_TERMINAL) == 0 || !skill.has("motionEffect")) return 0;
+        return ClientRoster.number(ClientRoster.object(skill, "motionEffect"), "delay", 0);
+    }
+
     private static final class Effect {
         final Wire.Cue cue;
         final JsonObject definition;
@@ -815,6 +837,7 @@ public final class GpuSkillFx {
         final int color, target;
         final BeeStingVisuals.Cast sting;
         final boolean page;
+        final double motionDelay;
         final double radius, innerRadius, coreRadius, boxWidth, length, angle, projectileSpeed;
         final boolean basic, empowered, critical, groundAnchored, groundPaint, mobile, authoredModel;
         final ArrayDeque<TrailPoint> trail = new ArrayDeque<>();
@@ -843,7 +866,10 @@ public final class GpuSkillFx {
             this.sting = BeeStingVisuals.matches(hero,skillId) && (cue.phase()==Wire.CUE_CAST || cue.phase()==Wire.CUE_WINDUP)
                     ? new BeeStingVisuals.Cast(cue,skill) : null;
             long cueNanos = Math.clamp((long) cue.duration(), 1L, 12000L * EngineClock.scale(world)) * EngineClock.nanosPerTick(world);
-            int authoredVisual = basic ? -1 : NativeSkillScenes.visualTicks(hero, skillId, cue.phase(), -1);
+            this.motionDelay = motionDelay(cue, skill);
+            // Arrival cues include their complete warning and fade, independent of generic victim sparks.
+            int authoredVisual = basic || NativeSkillScenes.motionImpact(hero, skillId, skill, cue.phase(), cue.flags())
+                    ? -1 : NativeSkillScenes.visualTicks(hero, skillId, cue.phase(), -1);
             this.end = start + (authoredVisual > 0 ? Math.clamp((long) authoredVisual, 1L, 12000L) * 50_000_000L : cueNanos);
             JsonObject authored = V6SkillArt.profile(hero, skillId);
             this.authoredModel = !authored.isEmpty();

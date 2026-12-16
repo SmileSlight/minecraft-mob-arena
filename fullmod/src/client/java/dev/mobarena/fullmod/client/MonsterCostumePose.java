@@ -145,8 +145,16 @@ final class MonsterCostumePose {
         if (!"spider".equals(style) || anim == null) {
             var clip = PlayerActions.actionView(actor);
             boolean authored = clip != null && anim != null && anim.handlesAction(clip.serial());
+            // Fade the ambient flap with the sampled action, even when the gameplay
+            // windup is instant or the same pose is submitted for several render passes.
+            float wingMotion = anim == null ? 1F : switch (style) {
+                case "bee" -> 1F - anim.fullBodyWeight("bee/wingbeat");
+                case "phantom" -> 1F - anim.fullBodyWeight("phantom/climb");
+                case "ender_dragon" -> 1F - anim.fullBodyWeight("ender_dragon/sweep");
+                default -> 1F;
+            };
             animateBase(p, style, actor, age, stride, speed, headPitch, headYaw, action,
-                    riderFrame, renderPartial, body, clip, authored);
+                    riderFrame, renderPartial, body, clip, authored, wingMotion);
         }
         // Apply clips after the base so body compression, wing folds and material passes agree.
         RigSkeleton.applyPose(p, pose);
@@ -156,7 +164,7 @@ final class MonsterCostumePose {
     private static void animateBase(Function<String, ModelPart> p, String style, int actor, float age,
                                     float stride, float speed, float headPitch, float headYaw,
                                     BonePose action, float riderFrame, float renderPartial, ModelPart body,
-                                    PlayerActions.ActionView clip, boolean authored) {
+                                    PlayerActions.ActionView clip, boolean authored, float wingMotion) {
         var head = p.apply("head");
         boolean dragon = style.equals("ender_dragon") || style.equals("ender_dragon_grounded");
         speed = Math.clamp(speed, 0, 1);
@@ -207,10 +215,10 @@ final class MonsterCostumePose {
             turn(p, "segment_" + i, sin(age * .10F - i * .7F) * (.035F + speed * .075F));
         }
         if (!dragon) wing(p, "wing_left", "wing_right", sin(age * (style.equals("bee") ? 2.4F : .21F))
-                * (style.equals("bee") ? .77F : style.endsWith("grounded") ? .025F : .23F));
-        wing(p, "wing_rear_left", "wing_rear_right", sin(age * 2.4F + .8F) * .64F);
-        if (!dragon) wing(p, "wingtip_left", "wingtip_right", sin(age * .21F - .7F) * .14F);
-        if (dragon) dragonLocomotion(p, style.endsWith("grounded"), age, gait, speed);
+                * (style.equals("bee") ? .77F : style.endsWith("grounded") ? .025F : .23F) * wingMotion);
+        wing(p, "wing_rear_left", "wing_rear_right", sin(age * 2.4F + .8F) * .64F * wingMotion);
+        if (!dragon) wing(p, "wingtip_left", "wingtip_right", sin(age * .21F - .7F) * .14F * wingMotion);
+        if (dragon) dragonLocomotion(p, style.endsWith("grounded"), age, gait, speed, wingMotion);
         for (int i = 0; i < 9; i++) {
             ModelPart tentacle = p.apply("tentacle_" + i);
             if (tentacle != null) {
@@ -1358,7 +1366,7 @@ final class MonsterCostumePose {
      *   aerodynamically swept legs, and sinuous aerial tail wave.
      */
     private static void dragonLocomotion(Function<String, ModelPart> p, boolean grounded,
-                                         float age, float gait, float speed) {
+                                         float age, float gait, float speed, float wingMotion) {
         float move = Math.clamp(speed, 0F, 1F);
         float beat = age * 0.115F;
         float serpWave = age * 0.095F;
@@ -1418,10 +1426,10 @@ final class MonsterCostumePose {
                 roll(p, "wingtip_" + side, sign * (sin(breathing - .95F) * .022F));
             } else {
                 // Sweeping rhythmic aerial wingbeats (strictly constant-frequency beat -> ZERO jitter!)
-                roll(p, "wing_" + side, sign * (.18F + sin(beat) * (.36F + move * .07F)));
-                roll(p, "wing_elbow_" + side, sign * (sin(beat - .48F) * .24F));
-                roll(p, "wing_wrist_" + side, sign * (sin(beat - .84F) * .18F));
-                roll(p, "wingtip_" + side, sign * (sin(beat - 1.12F) * .12F));
+                roll(p, "wing_" + side, sign * (.18F + sin(beat) * (.36F + move * .07F) * wingMotion));
+                roll(p, "wing_elbow_" + side, sign * (sin(beat - .48F) * .24F) * wingMotion);
+                roll(p, "wing_wrist_" + side, sign * (sin(beat - .84F) * .18F) * wingMotion);
+                roll(p, "wingtip_" + side, sign * (sin(beat - 1.12F) * .12F) * wingMotion);
             }
             for (String kind : new String[]{"front", "hind"}) {
                 String stem = side + "_" + kind;

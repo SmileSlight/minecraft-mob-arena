@@ -1,5 +1,13 @@
 # 当前开发进度与跨电脑接续
 
+## 0.13.0-alpha.3 · 2026-12-17 · 六名英雄的位移与连招
+
+从 `746b0c4` 接续。审阅 33 名英雄，其中 20 名有 31 条直接位移技能或变招。保留 25 条，重构 6 条。幻翼 Q 落地后减速显形且保留睡眠，猪灵易物 E 的珍珠留在起点，半秒后优先悬赏追来的英雄。末影龙空中 W 沿途施加裂晶，已有裂晶时追加伤害和减速。猪灵蛮兵 E 抵达终点后破甲。蜘蛛骑士 E 留网，首次触网时已有本人 W 标记的敌人会被禁锢。蜜蜂 W 在落点优先护住生命比例最低的队友，独处时获得半额盾。
+
+六招更新动作、预览和特效。静音隔离双端核对触发位置、延迟、目标优先级、冲锋中断及重复触发。队友和敌方英雄使用模拟玩家，未采集真人对局胜率。玩家原测试服未切换。
+
+[实测与截图](acceptance/v13/alpha3/README.zh-CN.md) · [位移与连招](acceptance/v13/mobility-review.zh-CN.md) · [技能范围](acceptance/v13/range-review.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.3.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.3.mrpack)
+
 ## 0.13.0-alpha.2 · 2026-12-17 · 跳落选点、英雄连招与攻速装备
 
 从 `128177b` 接续。按六类定位审阅 33 名英雄。骷髅 W 反击命中可缩短 Q 冷却，僵尸 W 命中自己破甲的敌人也可缩短 Q 冷却。溺尸可借峡谷河道或自己提前留下的潮汐区强化技能。调整区域粒子范围、延迟生效时间和落点特效。
@@ -10,7 +18,7 @@
 
 隔离训练场实测七个圆形跳落技能。岩浆怪 W 覆盖近点、中距、超距、轻点和二跳，另测 E 延迟与重复入场。蜜蜂 W、蜘蛛 Q、杀人兔 Q、凋零骷髅 E、史莱姆 W、幻翼 E 各测近点和超距，角色与作用区中心均落在预期位置。另测 18 种普通地面选点和 2 种拖拽，合计 [27 招、37 次俯视施放](acceptance/v13/alpha2/landing.zh-CN.md)。第一人称另测 6 次跳跃。独立服务端核对 80 次命中奖励，含 1 血待复活。60 个测试套件共 268 项通过。记录时未重启玩家原测试双端。
 
-[本版改动与实测](acceptance/v13/alpha2/README.zh-CN.md) · [技能范围](acceptance/v13/range-review.zh-CN.md) · [装备对照](acceptance/v13/equipment-review.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.2.mrpack)
+[本版改动与实测](acceptance/v13/alpha2/README.zh-CN.md) · [当时的技能范围](https://github.com/SmileSlight/minecraft-mob-arena/blob/746b0c420dac5e95564354bc5e5decb9ed4ed9b0/docs/acceptance/v13/range-review.zh-CN.md) · [装备对照](acceptance/v13/equipment-review.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/746b0c420dac5e95564354bc5e5decb9ed4ed9b0/fullmod/dist/mobarena-0.13.0-alpha.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/746b0c420dac5e95564354bc5e5decb9ed4ed9b0/fullmod/dist/MobArena-Fabric-0.13.0-alpha.2.mrpack)
 
 ## 0.13.0-alpha.1 · 2026-12-17 · 兵线、防御塔与技能范围
 

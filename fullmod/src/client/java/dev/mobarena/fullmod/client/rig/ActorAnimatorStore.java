@@ -437,9 +437,9 @@ public final class ActorAnimatorStore {
         if (basic && choice.clip.layer() == LayeredAnimator.L3_UPPER_SKILL) {
             // A stride may blend the legs back to locomotion without truncating the upper-body swing.
             logicFreeAtMs = Double.POSITIVE_INFINITY;
-        } else if ("slime".equals(hero) && ("body_slam".equals(skill) || "quiver".equals(skill))
-                || "spider".equals(hero) && "pounce".equals(skill)) {
-            // The travel controller moves the rig throughout this clip, including the landing squash.
+        } else if (travelClip(choice.clip.id())) {
+            // Held movement keys may resume before the authored landing. Keep the takeoff,
+            // strike and landing aligned to world motion without extending the input lock.
             targetDurationMs = choice.clip.durationMs();
             logicFreeAtMs = startMs + targetDurationMs - LayeredAnimator.DEFAULT_L4_FADE_OUT_MS;
         } else if ("piglin".equals(hero) && "payout".equals(skill)) {
@@ -478,6 +478,15 @@ public final class ActorAnimatorStore {
 
         anim.playClip(choice.clip, choice.maskOverride, startMs, targetDurationMs,
                 logicFreeAtMs, cue.serial(), choice.coreRgb, choice.rimRgb);
+    }
+
+    private static boolean travelClip(String id) {
+        return switch (id) {
+            case "slime/body_slam", "slime/quiver", "spider/pounce", "spider_jockey/draw",
+                 "piglin/bargain_pearl", "piglin_brute/stride",
+                 "phantom/climb", "bee/wingbeat", "ender_dragon/sweep" -> true;
+            default -> false;
+        };
     }
 
     /** Triggers an L2 directional hit-recoil flinch on {@code targetActorId}. */

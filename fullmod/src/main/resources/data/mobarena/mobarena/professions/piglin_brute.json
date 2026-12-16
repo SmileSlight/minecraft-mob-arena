@@ -350,8 +350,8 @@
         }
       },
       "name": "无畏蛮行",
-      "summary": "净化自身控制，向前突进并加速。受到压制时无法施放。",
-      "description": "净化可解除的控制，向前蛮冲约3.5格并提高22/25/28/31/34%移速，持续1.8秒。受压制时无法施放。",
+      "summary": "解除控制后蛮冲，冲锋结束时以斧背震裂附近敌人的护甲，便于跟进横扫。",
+      "description": "净化可解除的控制，向前冲刺至多3.5格并加速22/25/28/31/34%，持续1.8秒。抵达时震击周围2.1格，使未被破甲的敌人护甲降低8/9/10/11/12点，持续2秒。不会覆盖已有破甲。受压制时无法施放。",
       "cooldown": 14,
       "cooldownPerRank": -0.75,
       "cost": 15,
@@ -375,7 +375,34 @@
           "duration": 36,
           "perRank": 0.03
         }
-      ]
+      ],
+      "motionEffect": {
+        "anchor": "arrival",
+        "radius": 2.1,
+        "delay": 0,
+        "tail": 12,
+        "effects": [
+          {
+            "type": "buff",
+            "target": "enemy",
+            "key": "armor_break",
+            "amount": 8,
+            "duration": 40,
+            "perRank": 1,
+            "condition": {
+              "type": "not",
+              "children": [
+                {
+                  "type": "buff",
+                  "subject": "target",
+                  "key": "armor_break",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     "fervor": {
       "trigger": "cast",

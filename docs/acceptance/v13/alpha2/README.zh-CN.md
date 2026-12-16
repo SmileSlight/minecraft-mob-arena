@@ -1,8 +1,10 @@
 # 技能落点、连招与出装收益 · 0.13.0-alpha.2
 
+当前版本见 [0.13.0-alpha.3 位移重构与实测](../alpha3/README.zh-CN.md)。下文记录 alpha.2。
+
 2026-12-17 · Minecraft Java 1.21.11 · Java 21 · 双端 Fabric
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.13.0-alpha.2.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.13.0-alpha.2.mrpack) · [技能手册](../../v12/skills.zh-CN.md) · [范围总表](../range-review.zh-CN.md) · [37 次落点记录](landing.zh-CN.md)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/746b0c420dac5e95564354bc5e5decb9ed4ed9b0/fullmod/dist/mobarena-0.13.0-alpha.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/746b0c420dac5e95564354bc5e5decb9ed4ed9b0/fullmod/dist/MobArena-Fabric-0.13.0-alpha.2.mrpack) · [当时的技能手册](https://github.com/SmileSlight/minecraft-mob-arena/blob/746b0c420dac5e95564354bc5e5decb9ed4ed9b0/docs/acceptance/v12/skills.zh-CN.md) · [当时的范围总表](https://github.com/SmileSlight/minecraft-mob-arena/blob/746b0c420dac5e95564354bc5e5decb9ed4ed9b0/docs/acceptance/v13/range-review.zh-CN.md) · [37 次落点记录](landing.zh-CN.md)
 
 客户端和服务端都使用本版。旧存档沿用已有技能 ID。用 `/hub training` 进入训练场。下文用 Q、W、E、R 代表第 1 至 4 个主动技能。默认快捷栏 3 对应 W，俯视战斗键位的数字 3 对应 E。
 

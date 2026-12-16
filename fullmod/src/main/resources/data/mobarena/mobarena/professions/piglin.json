@@ -656,8 +656,8 @@
         }
       },
       "name": "易物：珍珠迁跃",
-      "summary": "消耗易物窗口，朝瞄准方向安全闪烁。",
-      "description": "消耗易物窗口，向瞄准方向闪烁至多5.5格，可越过薄墙。",
+      "summary": "闪烁脱身，在原地留下悬赏珍珠。珍珠碎裂时悬赏并减速一名追兵，优先选择英雄。",
+      "description": "消耗易物窗口，在平地向前闪烁5.5格，可越过薄墙。珍珠留在起点，0.5秒后碎裂，选取2.25格内最近的一名敌人，优先英雄。施加3.5秒黄金悬赏并减速30%持续1秒，可回身接「碎甲黑矢」或「堡垒大清算」。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -672,7 +672,30 @@
       "activationBuff": "piglin_trade_060",
       "blinkOverWall": true,
       "movementRangeScale": 1,
-      "consumeBuff": "piglin_trade_060"
+      "consumeBuff": "piglin_trade_060",
+      "motionEffect": {
+        "anchor": "departure",
+        "radius": 2.25,
+        "delay": 10,
+        "tail": 10,
+        "effects": [
+          {
+            "type": "buff",
+            "target": "enemy",
+            "key": "piglin_wanted_060",
+            "amount": 0,
+            "duration": 70
+          },
+          {
+            "type": "buff",
+            "target": "enemy",
+            "key": "slow",
+            "amount": 0.3,
+            "duration": 20
+          }
+        ],
+        "preferHero": true
+      }
     },
     "credit_return": {
       "trigger": "kill",

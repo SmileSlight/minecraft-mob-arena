@@ -111,6 +111,7 @@ public final class LayeredAnimator {
         double fadeOutMs;
         double cancelAtMs = -1.0;
         double lastEvalClipMs = -1.0;
+        float sampledWeight;
         int serial;
         int defaultCoreRgb = 0xFFF3C4;
         int defaultRimRgb = 0xFF6A1A;
@@ -126,6 +127,7 @@ public final class LayeredAnimator {
             logicFreeAtMs = 0.0;
             cancelAtMs = -1.0;
             lastEvalClipMs = -1.0;
+            sampledWeight = 0F;
             trailArmed = false;
             holdLastFrame = false;
             fromPoseSnapshot.clear();
@@ -241,6 +243,7 @@ public final class LayeredAnimator {
         if (slot.trailArmed) weaponTrail.reset();
         lastCombatMs = Math.max(lastCombatMs, startMs + Math.max(clip.durationMs(), targetDurationMs));
         slot.clip = clip;
+        slot.sampledWeight = 0F;
         slot.holdLastFrame = clip.id().endsWith("_charge") && Double.isInfinite(logicFreeAtMs);
         slot.maskOverride = maskOverride;
         slot.startMs = startMs;
@@ -275,6 +278,11 @@ public final class LayeredAnimator {
         if (serial == 0) return false;
         return (l4Slot.active() && l4Slot.cancelAtMs < 0.0 && l4Slot.serial == serial)
                 || (l3Slot.active() && l3Slot.cancelAtMs < 0.0 && l3Slot.serial == serial);
+    }
+
+    /** Strength of this full-body action in the last evaluated pose, including its cancel fade. */
+    public float fullBodyWeight(String clipId) {
+        return l4Slot.active() && l4Slot.clip.id().equals(clipId) ? l4Slot.sampledWeight : 0F;
     }
 
     /** Returns true if an active (uncancelled) L3 or L4 clip matches {@code clipId}. */
@@ -1081,6 +1089,7 @@ public final class LayeredAnimator {
             fireNotifies(slot, clip.normalizeTime(clipMs), nowMs);
         }
 
+        slot.sampledWeight = bridgingFromAction ? weight * fadeInAlpha : weight;
         if (weight <= 1.0e-4F) return;
 
         layerSample.clear();

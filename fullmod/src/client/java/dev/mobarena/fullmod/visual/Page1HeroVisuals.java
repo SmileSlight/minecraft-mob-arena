@@ -208,7 +208,7 @@ public final class Page1HeroVisuals {
             case "drowned" -> skill.equals("tines") || skill.equals("riptide") || skill.equals("shore")
                     || skill.equals("surge") || skill.equals("drowned_tide_v6");
             case "elder_guardian" -> skill.equals("ray") || skill.equals("warding_tide") || skill.equals("sanctum");
-            case "ender_dragon" -> skill.equals("breath") || skill.equals("glide");
+            case "ender_dragon" -> skill.equals("breath") || skill.equals("sweep") || skill.equals("glide");
             case "blaze" -> skill.equals("cage") || skill.equals("stoke") || skill.equals("furnace") || skill.equals("salvo");
             case "cave_spider" -> skill.equals("pinch") || skill.equals("sac") || skill.equals("mine");
             case "charged_creeper", "creeper" -> skill.equals("spark") || skill.equals("leap")
@@ -242,6 +242,15 @@ public final class Page1HeroVisuals {
         Vec3 floor = new Vec3(at.x, floorY + 0.06, at.z);
         double a = Math.clamp(alpha, 0, 1);
 
+        if (hero.equals("bee") && skill.equals("wingbeat")) {
+            WingMobilityVisuals.wingbeat(g, area, phase, warning, floor, fwd, side,
+                    actor, age, progress, a, flags, partial);
+            return;
+        }
+        if (hero.equals("ender_dragon") && skill.equals("sweep")) {
+            WingMobilityVisuals.sweepDash(g, phase, at, fwd, side, actor, age, progress, a, flags, partial);
+            return;
+        }
         if (phase == Wire.CUE_IMPACT) {
             drawImpact(g, hero, skill, at, heading, floor, age, flags, a);
             return;
@@ -260,7 +269,7 @@ public final class Page1HeroVisuals {
 
     private static void drawBee(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
                                 Vec3 floor, Vec3 fwd, Vec3 side, double age, double progress, double a) {
-        int gold = 0xFFD447, ivory = 0xFFF8DC, mint = 0x4DFF73, spine = 0x3A2612;
+        int gold = 0xFFD447, ivory = 0xFFF8DC, mint = 0x4DFF73;
         switch (skill) {
             case "dust" -> { // 7.5-block 65° golden pollen wave + emerald healing sparkles
                 double reach = ClientRoster.number(area, "length", 7.5);
@@ -275,26 +284,6 @@ public final class Page1HeroVisuals {
                     double dist = reach * (.28 + .68 * ext) * (.85 + .15 * Math.sin(i * 2.1));
                     Vec3 p = floor.add(dir.scale(dist)).add(0, .25 + .45 * Math.sin(age * .45 + i), 0);
                     crystal(g, p, .10, .14, (i % 2 == 0) ? gold : mint, fade, 2);
-                }
-            }
-            case "wingbeat" -> { // The wings and pollen show the cast before any ally gains a ward.
-                if (warning) {
-                    shockRing(g, floor.add(0, .06, 0), 3.0 * (.35 + .65 * progress), .18, ivory, mint, a * .8, 24);
-                    return;
-                }
-                for (int s : new int[]{-1, 1}) {
-                    Vec3 wingBase = floor.add(0, .95, 0).add(side.scale(s * .28));
-                    Vec3 wingTip = wingBase.add(side.scale(s * 1.35)).add(fwd.scale(-1.2)).add(0, .55, 0);
-                    spear(g, wingBase, wingTip, 1.15, spine, gold, ivory, mint, a);
-                    g.line(wingBase.add(fwd.scale(-.4)), wingBase.add(fwd.scale(-2.6)).add(side.scale(s * .65)),
-                            .06, tint(gold, a * .88));
-                }
-                shockRing(g, floor.add(0, .06, 0), 0.7 + 2.3 * easeOut(Math.min(1, age / 6)), .24, ivory, mint, a * .9, 24);
-                for (int i=0; i<4; i++) {
-                    Vec3 ray = sweep(fwd, side, i*Math.PI*.5);
-                    double fly = easeOut(age/6);
-                    crystal(g, floor.add(ray.scale(.45+2.35*fly)).add(0,.15+.51*Math.sin(Math.PI*fly),0),
-                            .068, .105, (i&1)==0 ? gold : mint, a, 2);
                 }
             }
             case "flower" -> { // Vibrant blooming floral meadow ring + rising emerald healing crosses
@@ -864,22 +853,6 @@ public final class Page1HeroVisuals {
                 double half = Math.toRadians(ClientRoster.number(area, "angle", 85) * 0.5);
                 double snap = warning ? .25 * progress : easeOut(Math.min(1, age / 4.5));
                 dragonJaws(g, floor, fwd, side, len, half, snap, spine, mag, 0xFFF2FF, a);
-            }
-            case "sweep" -> { // Luminous wing-glow energy ribbons wrapping BOTH wings + slicing shockwave!
-                for (int s : new int[]{-1, 1}) {
-                    Vec3 shoulder = bodyCenter.add(side.scale(s * 0.55));
-                    Vec3 wingTip = bodyCenter.add(side.scale(s * 2.85)).add(fwd.scale(0.35)).add(0, 0.55 * Math.sin(age * 0.8), 0);
-                    Vec3 wingBack = bodyCenter.add(side.scale(s * 2.15)).add(fwd.scale(-1.25)).add(0, 0.2, 0);
-                    g.line(shoulder, wingTip, .24, tint(mag, a * .92));
-                    g.line(shoulder, wingTip, .09, tint(pink, a));
-                    g.quads.add(new GpuSkillFx.Quad(g.vertex(shoulder, 0, 12f, tint(violet, a * .65)),
-                            g.vertex(wingTip, 1, 12f, tint(pink, a * .92)),
-                            g.vertex(wingBack, 1, 13f, tint(mag, a * .55)),
-                            g.vertex(shoulder.add(fwd.scale(-.7)), 0, 13f, tint(violet, a * .35))));
-                    slashRibbon(g, floor.add(0, 1.25, 0), fwd, side, 2.8, .72,
-                            s * .2, s * 1.65, s * .35, mag, pink, a, 16);
-                }
-                shockArc(g, floor.add(0, .95, 0), fwd, side, 2.9, Math.toRadians(70), .38, pink, mag, a * .9, 20);
             }
             case "seam" -> { // Luminous wing-glow ribbons + 4.2-block purple sonic-wing knockback blast!
                 double r = ClientRoster.number(area, "radius", 4.2);

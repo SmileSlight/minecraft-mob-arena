@@ -68,6 +68,27 @@ final class Page3HeroVisuals {
         double a = Math.clamp(alpha, 0, 1);
 
         if (phase == Wire.CUE_IMPACT) {
+            // A single terminal cue owns the area, even when there are no victims.
+            // Per-victim sparks below must never replay the entire burst.
+            if ((flags & Wire.CUE_TERMINAL) != 0) {
+                double delay = ClientRoster.number(area, "delay", 0);
+                double releaseAge = age - delay;
+                if (area.has("tail") && releaseAge >= ClientRoster.number(area, "tail", 0)) return;
+                if (hero.equals("phantom") && skill.equals("climb")) {
+                    nightPlumes(g, floor, fwd, side, ClientRoster.number(area, "radius", 2.35),
+                            age, releaseAge, a);
+                    return;
+                }
+                if (hero.equals("piglin") && skill.equals("bargain_pearl")) {
+                    pearlBurst(g, floor, fwd, side, ClientRoster.number(area, "radius", 2.25),
+                            age, releaseAge, a);
+                    return;
+                }
+                if (hero.equals("piglin_brute") && skill.equals("stride")) {
+                    splinterArmor(g, floor, fwd, side, ClientRoster.number(area, "radius", 2.1), age, a);
+                    return;
+                }
+            }
             drawImpact(g, hero, skill, floor, fwd, side, actor, age, a, flags, partial);
             return;
         }
@@ -107,7 +128,7 @@ final class Page3HeroVisuals {
                 Vec3 tailPos = phantomTailPos(actor, floor, fwd, partial);
                 long key = trailBase ^ 0x434C494DL;
                 // On a fast blink, seed from takeoff tail toward live tail so the ribbon stretches cleanly behind the phantom
-                if (age < 1.2 && actor != null) {
+                if (phase == Wire.CUE_CAST && age < 1.2 && actor != null) {
                     Vec3 takeoffTail = floor.add(0, 0.72, 0).subtract(fwd.scale(0.55));
                     if (takeoffTail.distanceToSqr(tailPos) > 0.36) {
                         for (int s = 0; s < 3; s++) {
@@ -115,8 +136,9 @@ final class Page3HeroVisuals {
                         }
                     }
                 }
-                recordTrail(key, tailPos, 0.34, moon, star, a * 0.90, 0.44);
-                // Subtle dissipating wing-feather wisp right at takeoff (fades within 4 ticks, no static destination ring/spear!)
+                if (phase == Wire.CUE_CAST && age < 6)
+                    recordTrail(key, tailPos, 0.34, moon, star, a * 0.90, 0.44);
+                // Split the takeoff wisp from the stationary feathers at the true destination.
                 double puffFade = Math.max(0.0, 1.0 - age / 4.2);
                 if (puffFade > 0.02) {
                     Vec3 mid = floor.add(0, 0.95, 0);
@@ -278,15 +300,16 @@ final class Page3HeroVisuals {
                 // Only the confirmed impact can place a seal on the victim.
                 goldCoin(g, floor.add(fwd.scale(.64)).add(0, 1.05 + .18 * Math.sin(age * .4), 0), .18, age * .35, a);
             }
-            case "bargain_pearl" -> { // Ender-pearl violet-gold rift blink
-                double t = easeOut(age / 6);
-                Vec3 pearl = floor.add(0, 1.06 + .18 * Math.sin(t * Math.PI), 0);
-                crystal(g, pearl, .23 * (1 - t), .27 * (1 - t), 0x5FE8C3, a, 0);
-                for (int sign : new int[]{-1, 1}) {
-                    Vec3 seam = pearl.add(side.scale(sign * (.12 + .67 * t)));
-                    g.line(seam.add(0, -.72, 0), seam.add(0, .78, 0), .06, tint(0xB838FF, a));
-                    goldCoin(g, seam, .11, sign * age * .52, a);
-                    recordTrail(trailBase ^ (sign < 0 ? 0x50454131L : 0x50454132L), seam, .16, gold, 0xB838FF, a, .26);
+            case "bargain_pearl" -> {
+                // Part the portal at takeoff. The server anchors its pearl independently.
+                double t = easeOut(age / 5), fade = a * (1 - ease((age - 2) / 4));
+                if (fade <= .01) return;
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    Vec3 seam = floor.add(side.scale(sign * (.12 + .72 * t))).add(0, .95, 0);
+                    Vec3 bend = seam.add(side.scale(sign * .16));
+                    g.line(seam.add(0, -.76, 0), bend, .06, tint(0xB838FF, fade));
+                    g.line(bend, seam.add(0, .8, 0), .06, tint(0x90EBCD, fade));
+                    recordTrail(trailBase ^ (sign < 0 ? 0x50454131L : 0x50454132L), seam, .16, gold, 0xB838FF, fade, .26);
                 }
             }
             case "payout" -> {
@@ -380,11 +403,14 @@ final class Page3HeroVisuals {
                         crystal(g, p0, 0.09, 0.14, i % 2 == 0 ? obsidian : gold, a * chainFade * 0.90, 0);
                     }
                 }
-                // Twin low-slung crimson-gold sprint slipstream chevrons trailing behind the Brute
+                // End the shoulder jets as the terminal axe sweep begins.
+                a *= 1 - ease((age - 4) / 3);
+                if (a < .01) return;
                 for (int s : new int[]{-1, 1}) {
                     Vec3 shoulder = (actor == null ? floor : actor.getPosition(partial)).add(side.scale(s * .52)).add(0, 1.04, 0);
                     recordSmoothTrail(trailBase ^ (s > 0 ? 0x53545231L : 0x53545232L), shoulder, .21, bright, ember, a, .32);
-                    Vec3 tail = shoulder.subtract(fwd.scale(1.65 + 0.65 * burst)).add(side.scale(s * 0.28));
+                    double reach = Math.min(2.3, .18 + shoulder.subtract(floor).horizontalDistance());
+                    Vec3 tail = shoulder.subtract(fwd.scale(reach)).add(side.scale(s * .28));
                     g.line(shoulder, tail, 0.11, tint(ember, a * 0.85));
                     g.line(shoulder.add(0, 0.08, 0), tail.add(0, 0.08, 0), 0.05, tint(bright, a * 0.92));
                 }
@@ -1102,6 +1128,135 @@ final class Page3HeroVisuals {
                     recordTrail(actorKey | 0x46L, livePos.add(0, 1.30, 0), .30, ivory, teal, a * .68, 0.34);
                 }
             }
+        }
+    }
+
+    /** Night feathers mark the perimeter during the warning, then sweep down from the wings. */
+    private static void nightPlumes(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double radius,
+                                    double age, double releaseAge, double a) {
+        if (releaseAge < 0) {
+            double gather = ease(age / (age - releaseAge));
+            for (int i = 0; i < 10 && g.quads.size() < g.limit; i++) {
+                Vec3 axis = sweep(fwd, side, i * Math.PI / 5);
+                Vec3 tip = floor.add(axis.scale(radius));
+                Vec3 base = tip.subtract(axis.scale(.2 + gather * .33)).add(0, .42 - gather * .33, 0);
+                Vec3 half = rightOf(axis).scale(.14);
+                g.surfaceGradient(base.subtract(half), base.add(half), tip, tip,
+                        tint(0x465192, .35 * a), tint(0x9AA3FF, .53 * a),
+                        tint(0xE6FED2, a), tint(0xE6FED2, a), 2);
+                g.line(base, tip, .026, tint(0xC3DBFF, a));
+            }
+            return;
+        }
+
+        double open = easeOut(releaseAge / 3.6), settle = ease((releaseAge - 3) / 7);
+        double glow = a * (1 - settle);
+        for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
+            double spin = .42 * open + settle * .23;
+            Vec3 d = sweep(fwd, side, i * Math.PI / 6 + spin);
+            double length = (.52 + .15 * (i % 2)) * (1 - .53 * settle);
+            double span = (radius - .04 - length) * (.40 + .60 * open);
+            double lift = (.92 - open * .78) * (1 - settle) + .12 * Math.sin(i * 1.91 + age * .65);
+            Vec3 root = floor.add(d.scale(span)).add(0, Math.max(.04, lift), 0);
+            Vec3 tip = root.add(d.scale(length)).add(0, length * (.19 - .44 * settle), 0);
+            Vec3 spine = root.lerp(tip, .47).add(0, .09, 0);
+            Vec3 vane = rightOf(d).scale(.23 * length);
+            // A lifted central ridge keeps the feather readable in profile and from above.
+            g.surface(root, spine.add(vane).add(0, -.06, 0), tip, spine, tint(0x414B87, a), 0);
+            g.surface(root, spine, tip, spine.subtract(vane).add(0, -.06, 0), tint(0xAAC0FF, a), 0);
+            g.line(root, tip, .023, tint(0xFFF2AE, a));
+            Vec3 wake = floor.add(d.scale(.35 + open * .6));
+            g.surfaceGradient(wake, root.add(vane), tip, root.subtract(vane),
+                    tint(0x425BA5, 0), tint(0x8196FF, .48 * glow),
+                    tint(0xB9D8FF, .72 * glow), tint(0x8196FF, .48 * glow), 2);
+            if ((i & 1) == 0) {
+                Vec3 fleck = root.add(d.scale(.21)).add(0, .26 + .43 * settle, 0);
+                g.line(fleck, fleck.add(0, .11, 0), .027, tint(0xA0FFE2, glow));
+            }
+        }
+    }
+
+    /** A faceted green pearl suspended in a gold clasp, thrown upward and pulled to ground. */
+    private static void pearlBurst(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double radius,
+                                   double age, double releaseAge, double a) {
+        int teal = 0x58F2C9, gold = 0xFFA430, bright = 0xFFED9C, violet = 0x9C58E7;
+        if (releaseAge < 0) {
+            double t = unit(age / (age - releaseAge));
+            Vec3 pearl = floor.add(0, 1.05 + 1.35 * t - 2.03 * t * t, 0);
+            double r = .245 + t * .085 + .05 * Math.sin(2 * Math.PI * t);
+            Vec3 pole = UP.scale(.94 * r);
+            for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+                double angle = i * Math.PI / 4 + .17 * age;
+                Vec3 edge = sweep(fwd, side, angle).scale(r);
+                Vec3 next = sweep(fwd, side, angle + Math.PI / 4).scale(r);
+                Vec3 rimA = pearl.add(edge), rimB = pearl.add(next);
+                Vec3 capA = pearl.add(edge.scale(.72)).add(pole.scale(.72));
+                Vec3 capB = pearl.add(next.scale(.72)).add(pole.scale(.72));
+                g.surface(pearl.subtract(pole), rimB, rimA, rimA, tint(0x11425D, a), 0);
+                g.surface(rimA, rimB, capB, capA, tint(i % 3 == 0 ? 0x298A83 : 0x18596C, a), 0);
+                g.surface(capA, capB, pearl.add(pole), pearl.add(pole), tint(i == 2 ? 0xBFFFE0 : teal, a), 0);
+                g.line(rimA, rimB, .029, tint(gold, a));
+                // Fixed footprint with eight warning marks and a contracting fuse.
+                Vec3 dir = sweep(fwd, side, i * Math.PI / 4);
+                Vec3 base = floor.add(dir.scale(radius));
+                Vec3 notch = base.subtract(dir.scale(.22));
+                Vec3 wing = rightOf(dir).scale(.19);
+                g.line(base.subtract(wing), notch, .031, tint(violet, a));
+                g.line(notch, base.add(wing), .031, tint(bright, a));
+                Vec3 ember = floor.add(dir.scale(radius * (1 - t)));
+                g.line(ember, ember.add(dir.scale(.28 * t)), .028, tint(teal, a * .89));
+            }
+            for (int i = 0; i < 3; i++) {
+                Vec3 d = sweep(fwd, side, age * .37 + i * 2 * Math.PI / 3);
+                goldCoin(g, pearl.add(d.scale(.67 - t * .24)), .134, age * .48 + i, a);
+            }
+            return;
+        }
+        double t = unit(releaseAge / 10), open = easeOut(releaseAge / 4.3);
+        double flash = a * (1 - ease(releaseAge / 4.5));
+        crystal(g, floor.add(0, .31, 0), .47 + .23 * open, .68 - .42 * open, teal, flash, 2);
+        for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
+            Vec3 d = sweep(fwd, side, i * Math.PI / 6 + .26 * t);
+            double reach = (radius - .17) * (.44 + .56 * open) * (1 - .085 * (i % 3));
+            Vec3 fragment = floor.add(d.scale(reach)).add(0, .10 + (.61 + .21 * (i % 2)) * 4 * t * (1 - t), 0);
+            Vec3 tail = fragment.subtract(d.scale(.68 * (1 - t))).add(0, .17 * t, 0);
+            g.line(tail, fragment, .054, tint(i % 2 == 0 ? violet : gold, a * .72));
+            if (i % 2 == 0) {
+                goldCoin(g, fragment, .148, i + age * .60, a);
+            } else {
+                Vec3 flank = rightOf(d).scale(.13);
+                Vec3 tip = fragment.add(0, .26 * (1 - t), 0);
+                g.surface(fragment.add(flank), tip, fragment.subtract(flank), tail, tint(0x216D7B, a), 0);
+                g.line(tip, fragment.add(flank), .026, tint(teal, a));
+            }
+        }
+    }
+
+    /** Armor flakes roll away from a low axe cut. The metal and its fissures outlast the flash. */
+    private static void splinterArmor(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double radius,
+                                      double age, double a) {
+        double open = easeOut(age / 3.9), t = unit(age / 11);
+        double glint = a * (1 - ease((age - 2) / 6));
+        Vec3 pivot = floor.add(0, .69 - .34 * open, 0);
+        slashRibbon(g, pivot, fwd, side, (radius - .12) * (.61 + .39 * open), .36,
+                -.55 - open * 1.47, 1.63, -.23, 0xCE461C, 0xFFE098, glint, 16);
+        for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+            Vec3 d = sweep(fwd, side, i * Math.PI / 4 + .21);
+            Vec3 tangent = rightOf(d);
+            Vec3 root = floor.add(d.scale(.36));
+            Vec3 split = floor.add(d.scale(.55 + .51 * open)).add(tangent.scale(.18));
+            Vec3 edge = floor.add(d.scale(radius - .04));
+            g.line(root, split, .061 * (1 - t), tint(0xF7671E, glint));
+            g.line(split, edge, .039 * (1 - t), tint(0xFFC764, glint));
+            double spin = i * .77 + t * 4.2;
+            Vec3 normal = UP.scale(Math.cos(spin)).add(d.scale(Math.sin(spin)));
+            Vec3 face = d.scale(Math.cos(spin)).subtract(UP.scale(Math.sin(spin)));
+            Vec3 chip = floor.add(d.scale((radius - .22) * (.35 + .65 * open) * (1 - .13 * (i % 3))))
+                    .add(0, .17 + (.65 + .29 * (i % 2)) * 4 * t * (1 - t), 0);
+            fistBox(g, chip, face, tangent, normal, .13, .14, .045, 0x302C39, 0x70636B, 0xC9986D, a);
+            Vec3 ridge = chip.add(normal.scale(.056));
+            g.line(ridge.subtract(tangent.scale(.135)), ridge.add(tangent.scale(.135)), .024, tint(0xFFE498, a));
+            g.line(chip, chip.add(d.scale(-.3)).add(0, .19, 0), .038, tint(0xFF7727, glint));
         }
     }
 

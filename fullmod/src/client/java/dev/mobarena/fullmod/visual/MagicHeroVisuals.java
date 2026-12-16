@@ -165,7 +165,7 @@ final class MagicHeroVisuals {
                     }
                 }
             }
-            case "glide", "sweep", "seam" -> {
+            case "glide", "seam" -> {
                 Vec3 chest = socket("body");
                 if (chest == null) return;
                 boolean mantle = skill.equals("glide");
@@ -430,22 +430,6 @@ final class MagicHeroVisuals {
                     // Flecks drift separately rather than forming another opaque fan.
                     Vec3 seed = end.add(0, .13 + .12 * Math.sin(.64 * age + i * 2.3), 0);
                     crystal(g, seed, .067, .045, cream, alpha, 1);
-                }
-            }
-            case "wingbeat" -> {
-                Vec3 body = socket("body");
-                if (body == null) return;
-                for (int sign = -1; sign <= 1; sign += 2) {
-                    Vec3 hinge = body.add(side.scale(sign * .22));
-                    double turn = .22 * Math.cos(age * 1.1);
-                    Vec3 tip = hinge.add(side.scale(sign * (1.12 + turn))).subtract(forward.scale(.48)).add(0, .26 - turn, 0);
-                    Vec3 trailing = hinge.subtract(forward.scale(.71)).add(side.scale(.56 * sign));
-                    g.surfaceGradient(hinge, tip, trailing, hinge, tint(honey, alpha * .29),
-                            tint(cream, alpha * .65), tint(0x84C9AE, alpha * .13), tint(honey, 0), 1);
-                    for (int i = 1; i <= 3; i++) {
-                        Vec3 vein = tip.lerp(trailing, i / 4.0);
-                        g.line(hinge, vein, .013, tint(cream, alpha * .78));
-                    }
                 }
             }
             case "flower" -> {

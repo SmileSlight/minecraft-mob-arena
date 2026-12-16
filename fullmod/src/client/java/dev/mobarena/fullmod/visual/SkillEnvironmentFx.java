@@ -402,7 +402,7 @@ final class SkillEnvironmentFx {
             case "ender_dragon" -> switch (skill) {
                 case "breath" -> Style.DRAGON_BREATH_POOL;
                 case "landed_jaws" -> Style.CLAW_GOUGE;
-                case "sweep", "seam" -> Style.WING_GUST_RING;
+                case "seam" -> Style.WING_GUST_RING;
                 case "cloud" -> Style.VOID_RIFT;
                 default -> null;
             };

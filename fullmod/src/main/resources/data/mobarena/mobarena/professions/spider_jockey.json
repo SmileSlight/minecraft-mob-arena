@@ -455,14 +455,37 @@
         }
       },
       "name": "织网腾跃",
-      "summary": "驾蛛向前跃出5格，在起跳处留下持续1.8秒的黏网，接触的敌人减速20%至32%。",
-      "description": "驾蛛向前跃出5格，在起跳处留下半径1.8格、持续1.8秒的黏网。接触黏网的敌人减速20/23/26/29/32%，离开后最多持续0.4秒。",
+      "summary": "驾蛛跃离，在起跳处留下黏网。追兵首次触网时受伤，带有你「捕猎网阱」标记的敌人还会被禁锢。网内的敌人持续减速。",
+      "description": "向前跃出至多5格，在起跳处留下半径1.8格的黏网，持续1.8秒。每名敌人首次触网时受到25/35/45/55/65（+20%攻击力）点物理伤害，若此时带有你的「捕猎网阱」标记，额外禁锢0.65秒。网内敌人减速20/23/26/29/32%，离网后最多持续0.4秒。",
       "trigger": "cast",
       "slot": 3,
       "cooldown": 13,
       "cost": 18,
       "interval": 20,
       "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 25,
+          "perRank": 10,
+          "adRatio": 0.2,
+          "oncePerCast": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "root",
+          "amount": 0,
+          "duration": 13,
+          "requireHit": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "mark"
+          }
+        },
         {
           "type": "buff",
           "target": "enemy",
@@ -479,7 +502,8 @@
         "delay": 0,
         "duration": 36,
         "every": 1,
-        "hit": "repeat"
+        "hit": "repeat",
+        "previewPattern": "radial_web"
       },
       "travel": {
         "distance": 5,

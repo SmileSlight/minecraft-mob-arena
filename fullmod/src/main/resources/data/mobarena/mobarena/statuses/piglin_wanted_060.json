@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 110,
   "stats": {},
-  "description": "持续5.5秒。碎甲黑矢对被悬赏的目标追加伤害，堡垒大清算可以锁定该目标。",
+  "description": "通缉令持续5.5秒，珍珠悬赏持续3.5秒。碎甲黑矢命中追加伤害并补充战斗金粒，堡垒大清算可锁定悬赏目标。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

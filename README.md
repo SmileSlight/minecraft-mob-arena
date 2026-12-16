@@ -2,15 +2,17 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.13.0-alpha.2。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+**当前试玩包为 Fabric 0.13.0-alpha.3。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.13.0-alpha.2.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.13.0-alpha.2.mrpack)
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.13.0-alpha.3.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.13.0-alpha.3.mrpack)
 
-**[本版技能、装备调整与实测](docs/acceptance/v13/alpha2/README.zh-CN.md)**　岩浆怪 W 现在可以短跳，两次弹跃分别选落点。E 在前方铺出持续 2 秒的熔流带。七个圆形跳落技能已在隔离训练场核对落点和作用区域。
+**[六个位移技能的改动与实机画面](docs/acceptance/v13/alpha3/README.zh-CN.md)**　幻翼落地减速显形，猪灵把悬赏珍珠留给追兵，末影龙沿飞行路径施加裂晶。猪灵蛮兵冲到终点破甲，蜘蛛骑士留下蛛网禁锢自己用 W 标记的追兵，蜜蜂落地优先救助生命比例最低的队友。六招同步更新骨骼动作、粒子、光效和实体模型。[31 条位移的取舍与连招](docs/acceptance/v13/mobility-review.zh-CN.md)
 
-本版按六类定位审阅 33 名英雄的连招与反制，调整攻速和暴击装备。四名常规射手使用 18 级推荐六件套时，普攻期望秒伤平均降低 26.05%。该比较只计算普攻，未统计对局胜率。[装备对照](docs/acceptance/v13/equipment-review.zh-CN.md) · [射手技能](docs/acceptance/v13/marksman-review.zh-CN.md)
+**[alpha.2 技能、装备调整与实测](docs/acceptance/v13/alpha2/README.zh-CN.md)**　岩浆怪 W 现在可以短跳，两次弹跃分别选落点。E 在前方铺出持续 2 秒的熔流带。七个圆形跳落技能已在隔离训练场核对落点和作用区域。
 
-**[上一版兵线与防御塔](docs/acceptance/v13/README.zh-CN.md)**　在己方泉水，左键或右键点商铺就能购物。小兵会绕塔行进，也会被技能击退、拉拽或击飞。塔、射手兵和炮兵的飞弹抵达后才结算伤害。连续扛塔会受到更高伤害。补刀和炮兵助攻显示实际到账的局内金币。
+alpha.2 按六类定位审阅 33 名英雄的连招与反制，调整攻速和暴击装备。四名常规射手使用 18 级推荐六件套时，普攻期望秒伤平均降低 26.05%。该比较只计算普攻，未统计对局胜率。[装备对照](docs/acceptance/v13/equipment-review.zh-CN.md) · [射手技能](docs/acceptance/v13/marksman-review.zh-CN.md)
+
+**[alpha.1 兵线与防御塔](docs/acceptance/v13/README.zh-CN.md)**　在己方泉水，左键或右键点商铺就能购物。小兵会绕塔行进，也会被技能击退、拉拽或击飞。塔、射手兵和炮兵的飞弹抵达后才结算伤害。连续扛塔会受到更高伤害。补刀和炮兵助攻显示实际到账的局内金币。
 
 英雄拆塔、兵营水晶和基地核心只计直接普攻。技能覆盖距离和选点规则见[全英雄范围对照](docs/acceptance/v13/range-review.zh-CN.md)。
 

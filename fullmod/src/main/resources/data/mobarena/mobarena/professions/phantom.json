@@ -164,8 +164,8 @@
         }
       },
       "name": "掠影穿云",
-      "summary": "沿瞄准方向越墙掠行并短暂加速。",
-      "description": "越墙掠行4.5格并获得25%加速持续1.5秒。",
+      "summary": "掠过薄墙，在落点撒下夜羽，减速并标记敌人，不会惊醒睡眠中的目标。",
+      "description": "在平地沿瞄准方向闪烁4.5格，可越过薄墙。自身加速25%，持续1.5秒。抵达0.2秒后夜羽散开，使2.35格内的敌人减速26/28/30/32/34%，持续1.25秒，并标记显形1.75秒。夜羽不造成伤害，可接「催眠星尘」或绕到睡眠目标侧后方。",
       "cooldown": 10,
       "cooldownPerRank": -0.75,
       "cost": 12,
@@ -186,7 +186,30 @@
         }
       ],
       "blinkOverWall": true,
-      "movementRangeScale": 1
+      "movementRangeScale": 1,
+      "motionEffect": {
+        "anchor": "arrival",
+        "radius": 2.35,
+        "delay": 4,
+        "tail": 10,
+        "effects": [
+          {
+            "type": "buff",
+            "target": "enemy",
+            "key": "slow",
+            "amount": 0.26,
+            "duration": 25,
+            "perRank": 0.02
+          },
+          {
+            "type": "buff",
+            "target": "enemy",
+            "key": "mark",
+            "amount": 0,
+            "duration": 35
+          }
+        ]
+      }
     },
     "dive": {
       "trigger": "cast",

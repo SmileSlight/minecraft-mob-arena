@@ -345,6 +345,7 @@ public final class CatalogValidator {
                 String activation = str(skill, "activationBuff", "");
                 if (!activation.isBlank()) require(buffs.has(activation), skillPath + ".activationBuff", "unknown status " + activation);
                 sounds(obj(skill, "sounds"), skillPath + ".sounds");
+                if (skill.has("motionEffect")) motionEffect(skill, skills, buffs, skillPath + ".motionEffect", consumeBuff);
                 for (JsonElement item : array(skill, "effects")) {
                     JsonObject effect = object(item, skillPath + ".effects");
                     String type = str(effect, "type", "");
@@ -926,6 +927,47 @@ public final class CatalogValidator {
                     path + ".projectile.volleyPattern", "requires three projectile regions with a shared positive-range endpoint");
         }
     }
+    private static void motionEffect(JsonObject skill, JsonObject skills, JsonObject buffs, String path, String consumeBuff) {
+        var motion = object(skill.get("motionEffect"), path);
+        String anchor = str(motion, "anchor", "");
+        choice(anchor, Set.of("arrival", "departure", "path"), path + ".anchor");
+        require(motion.has("radius"), path, "missing contact radius");
+        scalar(motion, "radius", 0, .1, 6, path);
+        exactInteger(motion, "delay", 0, 0, anchor.equals("path") ? 0 : 40, path);
+        exactInteger(motion, "tail", 10, 1, 40, path);
+        boolField(motion, "preferHero", path);
+        if (motion.has("empowerMark")) require(buffs.has(str(motion, "empowerMark", "")), path, "unknown mark");
+        boolean blink = bool(skill, "blinkOverWall", false);
+        require(!skill.has("area") && !skill.has("travel") && skill.has("presentation")
+                && (blink ? !anchor.equals("path") : !anchor.equals("departure")),
+                path, "anchor does not match movement");
+        var effects = array(skill, "effects");
+        boolean found = false;
+        for (int index = 0; index < effects.size(); index++) {
+            var effect = object(effects.get(index), path);
+            String type = str(effect, "type", "");
+            if (!type.equals("blink") && !type.equals("dash")) continue;
+            // Blink destinations are validated against the first effect before paying the cast cost.
+            require(!found && str(effect, "target", "").equals("self") && (blink
+                    ? index == 0 && type.equals("blink") && str(effect, "key", "").equals("forward")
+                    : type.equals("dash")), path, "requires one matching forward blink or self dash");
+            found = true;
+        }
+        require(found, path, "missing movement effect");
+        var contacts = array(motion, "effects");
+        require(contacts.size() > 0 && contacts.size() <= 8, path, "expected 1-8 contact effects");
+        for (var row : contacts) {
+            JsonObject e = object(row, path);
+            String type = str(e, "type", "");
+            choice(type, Set.of("buff", "damage"), path + ".effects.type");
+            require(str(e, "target", "").equals("enemy") && !e.has("motionEffect") && !e.has("effects"),
+                    path, "motion contacts must be direct enemy effects");
+            if (type.equals("buff")) require(buffs.has(str(e, "key", "")), path, "unknown status");
+            effectOptions(e, type, skills, buffs, path + ".effects");
+            if (e.has("condition")) condition(e.get("condition"), buffs, path + ".effects.condition", 0, consumeBuff);
+        }
+    }
+
     private static void effectOptions(JsonObject effect, String type, JsonObject skills, JsonObject buffs, String path) {
         if (effect.has("wallShape") || effect.has("wallWidth") || effect.has("wallHeight")
                 || effect.has("atCenter") || effect.has("contactBuffs")) {
@@ -980,6 +1022,10 @@ public final class CatalogValidator {
         boolField(effect, "onceAcrossTargets", path);
         require(!bool(effect, "onceAcrossTargets", false) || bool(effect, "oncePerCast", false),
                 path + ".onceAcrossTargets", "requires oncePerCast");
+        if (effect.has("soloShieldScale")) {
+            require(type.equals("shield") && effect.has("allyRadius"), path, "solo shield requires an ally shield");
+            scalar(effect, "soloShieldScale", 0, .01, 1, path);
+        }
         if (effect.has("allyRadius")) {
             require(str(effect, "target", "self").equals("self") && Set.of("buff", "heal", "shield").contains(type),
                     path + ".allyRadius", "requires a self-scoped buff, heal, or shield");

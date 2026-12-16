@@ -753,21 +753,7 @@ final class Page4HeroVisuals {
                     }
                 }
             }
-            case "draw" -> { // Skill 3: Spider leaps forward (silk trail) leaving a sticky white-silver web patch at takeoff!
-                double r = ClientRoster.number(area, "radius", 1.8);
-                if (phase == Wire.CUE_WINDUP) {
-                    Vec3 feet = (actor != null ? actor.getPosition(partial) : floor).add(0, 0.08, 0);
-                    g.ring(feet, UP, 0.85 * (1.0 - 0.3 * unit(progress)), 0.045, tint(silk, a * 0.72), 14);
-                    return;
-                }
-                if (actor != null && age < 10.0) {
-                    long trailKey = ((long) actor.getId() << 32) ^ (serial & 0xffffffffL) ^ 0x597003L;
-                    recordTrail(trailKey, actor.getPosition(partial).add(0, 0.48, 0), 0.14, silk, pearl, a * 0.74, 0.36);
-                }
-                // Organic sticky white-silver slow web patch left behind at takeoff (distinct from shove's crimson trap)
-                double open = Math.min(1.0, 0.35 + age / 3.5);
-                orbWeaverWeb3D(g, floor, r, 6, 3, open, age, silk, pearl, false, a * 0.88);
-            }
+            case "draw" -> drawLeapWeb(g, area, phase, floor, fwd, side, actor, age, progress, a, serial, partial);
             case "palisade" -> { // Skill 4: Realistic 12-block bone rib-stake & criss-crossing catenary silk hunting corridor!
                 double len = ClientRoster.number(area, "length", 12.0);
                 double halfW = ClientRoster.number(area, "width", 2.6) * 0.5;
@@ -841,6 +827,69 @@ final class Page4HeroVisuals {
                 if (rollout > 0.82 && g.quads.size() + 12 < g.limit) {
                     matteBoneStake(g, farTip.subtract(fwd.scale(0.25)), fwd, 0.82, 0.085, ivory, boneShadow, a * 0.94);
                 }
+            }
+        }
+    }
+
+    /** The web stays at takeoff. Only the two spinneret threads and scattered fibers follow the mount. */
+    private static void drawLeapWeb(GpuSkillFx.Geometry g, JsonObject area, int phase, Vec3 floor, Vec3 fwd,
+                                    Vec3 side, Entity actor, double age, double progress, double alpha, int serial, float partial) {
+        int silk = 0xFAF5FF, amethyst = 0x9453CE, lilac = 0xD6ABFF;
+        double radius = ClientRoster.number(area, "radius", 1.8);
+        Vec3 feet = actor == null ? floor : actor.getPosition(partial);
+        if (phase == Wire.CUE_WINDUP) {
+            Vec3 gland = rigSocket(actor, RigSocketRegistry.SPINNERET, partial, feet.subtract(fwd.scale(.40)).add(0, .45, 0));
+            for (int s = -1; s <= 1; s += 2) {
+                Vec3 clasp = feet.add(side.scale(s * (.56 + .29 * unit(progress)))).add(0, .09, 0);
+                silkStrand3D(g, clasp, gland, .12 * (1 - unit(progress)), .032, .02, age, silk, amethyst, alpha, 5);
+                crystal(g, clasp, .065, .12, lilac, alpha, 1);
+            }
+            return;
+        }
+        // The cast cue can also play at the rider. It must not draw a second damaging patch.
+        if (phase != Wire.CUE_FIELD_START) return;
+        double left = ClientRoster.number(area, "duration", 36) - age;
+        if (left <= 0) return;
+        double fade = alpha * unit(left / 4);
+        double open = .45 + .55 * easeOut(age / 3);
+        // Lay all eight load-bearing strands immediately, then weave the three inner tiers.
+        // The reusable web places its outer guy-wires at 106% of its input radius.
+        orbWeaverWeb3D(g, floor, radius / 1.06, 8, 3, open, age, silk, amethyst, false, fade * .94);
+        for (int i = 0; i < 8 && g.quads.size() + 12 < g.limit; i++) {
+            double theta = i * Math.PI / 4 + .18;
+            Vec3 spoke = new Vec3(Math.cos(theta), 0, Math.sin(theta));
+            Vec3 anchor = floor.add(spoke.scale(radius)).add(0, .02, 0);
+            // Raised talons turn inward. The last four ticks release tension while the footprint stays put.
+            Vec3 bend = anchor.subtract(spoke.scale(.09)).add(0, .34 * unit(left / 4), 0);
+            g.line(anchor, bend, .055, tint(amethyst, fade * .94));
+            g.line(bend, bend.subtract(spoke.scale(.15)).add(0, -.055, 0), .029, tint(lilac, fade));
+            if ((i & 1) == 0) {
+                double t = (age / 16 + i * .125) % 1;
+                Vec3 bead = floor.add(spoke.scale(radius * t)).add(0, .14 + .1 * t, 0);
+                crystal(g, bead, .05, .085, lilac, fade * Math.sin(Math.PI * t), 2);
+            }
+        }
+        if (actor == null) return;
+        var travel = ClientRoster.object(ClientRoster.skill("spider_jockey", "draw"), "travel");
+        double flight = Math.max(1, ClientRoster.number(travel, "ticks", 9));
+        if (age < flight) {
+            Vec3 gland = rigSocket(actor, RigSocketRegistry.SPINNERET, partial, feet.subtract(fwd.scale(.40)).add(0, .48, 0));
+            double tension = unit(age / flight);
+            for (int s = -1; s <= 1; s += 2) {
+                Vec3 strand = floor.add(side.scale(s * radius * .54)).add(0, .19, 0);
+                silkStrand3D(g, strand, gland.add(side.scale(.08 * s)), .09 + .08 * Math.sin(Math.PI * tension),
+                        .022, .026, age, silk, amethyst, fade * unit((1 - tension) * 4), 7);
+            }
+            long trailKey = ((long)actor.getId() << 32) ^ (serial & 0xffffffffL) ^ 0x597003L;
+            recordTrail(trailKey, gland, .078, silk, lilac, fade * .65, .26);
+        } else if (age < flight + 5 && feet.subtract(floor).horizontalDistance() > .5) {
+            // Use the observed feet, not a predicted five-block endpoint behind a wall.
+            double t = (age - flight) / 5;
+            for (int i = 0; i < 6; i++) {
+                Vec3 dir = sweep(fwd, side, Math.PI * (.62 + i * .15));
+                Vec3 fleck = feet.add(dir.scale(.28 + .7 * easeOut(t))).add(0, .12 + .3 * Math.sin(Math.PI * t), 0);
+                g.line(fleck, fleck.add(dir.scale(.19 * (1 - t))).add(0, -.075, 0), .028,
+                        tint((i & 1) == 0 ? silk : lilac, alpha * (1 - t)));
             }
         }
     }
@@ -2029,6 +2078,24 @@ final class Page4HeroVisuals {
             return;
         }
         if (hero.equals("spider_jockey")) {
+            if (skill.equals("draw")) {
+                // A hit is confirmed once per victim. Use only public control state to show a tightened snare.
+                LivingEntity victim = targetId >= 0 ? visibleTarget(targetId) : null;
+                if (targetId >= 0 && victim == null) return;
+                boolean bound = victim != null && ClientStatusCounts.count(targetId, "root") > 0;
+                Vec3 at = victim == null ? floor : victim.getPosition(partial).add(0, .55, 0);
+                double t = unit(age / 7);
+                double fade = a * unit((1 - t) * 2);
+                int strands = bound ? 6 : 3;
+                for (int i = 0; i < strands; i++) {
+                    double angle = 2 * Math.PI * i / strands + .3;
+                    Vec3 radial = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+                    Vec3 start = at.add(radial.scale(.84 - .46 * easeOut(t))).add(0, -.33, 0);
+                    Vec3 end = at.add(radial.cross(UP).scale(.30)).add(0, bound ? .47 : .12, 0);
+                    silkStrand3D(g, start, end, .04, .027, .016, age, 0xF4ECFF, bound ? 0xDD3D77 : 0x9951DC, fade, 4);
+                }
+                return;
+            }
             double t = unit(age / 5.5);
             Vec3 chest = floor.add(0, 0.92, 0);
             double fade = a * (1.0 - t * 0.70);

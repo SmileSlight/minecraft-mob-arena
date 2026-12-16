@@ -1,6 +1,6 @@
 # 兵线、防御塔与技能范围 · 0.13.0-alpha.1 归档
 
-当前版本见 [0.13.0-alpha.2 技能、装备与跳落实测](alpha2/README.zh-CN.md)。下文记录 alpha.1 的规则、实测和构建命令。
+当前版本见 [0.13.0-alpha.3 位移重构与实测](alpha3/README.zh-CN.md)和[位移技能审阅](mobility-review.zh-CN.md)。上一版见 [0.13.0-alpha.2 技能、装备与跳落实测](alpha2/README.zh-CN.md)。下文记录 alpha.1 的规则、实测和构建命令。
 
 2026-12-17 · Minecraft Java 1.21.11 · Java 21 · Fabric Loader 0.18.4 · Fabric API 0.141.6+1.21.11
 

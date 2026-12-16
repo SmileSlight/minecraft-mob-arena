@@ -1,16 +1,23 @@
 # MobArena 跨 Agent 交接
 
-更新于 2026-12-17。当前工作区为 `main` 的双端 Fabric 模组。先读[本版技能、装备和落点验证](acceptance/v13/alpha2/README.zh-CN.md)、[v13 兵线与防御塔](acceptance/v13/README.zh-CN.md)、[技能范围对照](acceptance/v13/range-review.zh-CN.md)、[裂晶峡谷对局说明与验证范围](acceptance/v11/README.zh-CN.md)、[英雄重构与验证](acceptance/v12/README.zh-CN.md)和[技能手册](acceptance/v12/skills.zh-CN.md)。早期 60 Hz 和骨骼方案保留在[设计文档](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
+更新于 2026-12-17。当前工作区为 `main` 的双端 Fabric 模组。先读[本版位移技能实测](acceptance/v13/alpha3/README.zh-CN.md)、[alpha.2 技能、装备和落点验证](acceptance/v13/alpha2/README.zh-CN.md)、[v13 兵线与防御塔](acceptance/v13/README.zh-CN.md)、[技能范围对照](acceptance/v13/range-review.zh-CN.md)、[裂晶峡谷对局说明与验证范围](acceptance/v11/README.zh-CN.md)、[英雄重构与验证](acceptance/v12/README.zh-CN.md)和[技能手册](acceptance/v12/skills.zh-CN.md)。早期 60 Hz 和骨骼方案保留在[设计文档](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
 
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
 | 源码仓库与开发分支 | [SmileSlight/minecraft-mob-arena · main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
-| 试玩版本 | `0.13.0-alpha.2`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
-| 最近功能进展 | 33 名英雄分组审阅，重点调整连招条件、跳落选点、岩浆怪熔流带、技能特效与装备攻速和暴击收益。七个圆形跳落技能已在隔离双端核对。 |
+| 试玩版本 | `0.13.0-alpha.3`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v8，房间消息 v1。两端使用同版模组。 |
+| 最近功能进展 | [31 条直接位移](acceptance/v13/mobility-review.zh-CN.md)中重构 6 条。幻翼 Q 的夜羽与猪灵易物 E 的珍珠延迟生效，末影龙空中 W 沿途挂裂晶，猪灵蛮兵 E 在终点破甲，蜘蛛骑士 E 起跳留网，蜜蜂 W 优先救队友。 |
+| v13 alpha.2 | 33 名英雄分组审阅，重点调整连招条件、跳落选点、岩浆怪熔流带、技能特效与装备攻速和暴击收益。七个圆形跳落技能已在隔离双端核对。 |
 | v13 alpha.1 | 兵线绕塔、强制位移、飞弹抵达结算、防御塔热度、建筑受伤限制、商铺点击、补刀与炮兵助攻反馈。审阅 33 名英雄的技能范围，调整其中 14 名英雄的 17 个技能。 |
 | v12 功能 | 多层吸收盾共用一个半透明护罩，尺寸适配受益者的外形。俯视时用左键普攻，右键查看可见英雄。俯视战斗栏缩小，左侧默认八项属性，点击展开完整数据。见[截图与验证](acceptance/v12/README.zh-CN.md)。按 MobArena-Rework 调整 33 位英雄，[成长与冷却](acceptance/v12/levels.zh-CN.md)。更新 157 个动作、区域和连锁特效、预览、状态可见性、人机选招与分路装备。 |
 | 实际内容量 | 33 英雄、195 条技能记录、85 个状态。静音双端在独立账号和世界抽查了训练场技能，真人组队、完整推基地和逐英雄手感仍待验收。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
-| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.2.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.2.mrpack) |
+| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.3.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.3.mrpack) |
+
+## v13 alpha.3 交接 · 2026-12-17
+
+- `ArenaSkills` 先核对闪烁落点，再消耗资源。检查 `motionEffect` 时按起点、路径、终点区分触发条件。`ServerMotion.DashStep` 返回实际移动段，末影龙每次飞掠对每敌只结算一次，猪灵蛮兵被打断时不触发终点破甲。
+- 蜘蛛骑士看起跳处第一次触网时是否有本人 W 标记。蜜蜂看落点范围内的队友及 `soloShieldScale`。两者各自保留选点和触发逻辑。
+- 动作查 `animations/<hero>`、`ActorAnimatorStore` 和 `LayeredAnimator`。双翼查 `RigSocketRegistry` 与 `WingMobilityVisuals`。复测对照[实机画面](acceptance/v13/alpha3/README.zh-CN.md)核实预览位置、命中时刻、实际受益者和收势。当前证据来自隔离训练场，友军和敌方英雄由模拟玩家扮演，尚无真人对局胜率样本。
 
 ## v13 alpha.2 交接 · 2026-12-17
 
@@ -26,7 +33,7 @@
 - `MatchShopInteraction` 识别己方商铺，沿用服务端购物资格。`CannonAssists` 记录炮兵损血贡献，`MinionBountyFeedback` 按实际入账显示个人补刀或助攻金币。隔离实机已确认绕塔、击飞回线、连续塔伤、建筑保护、商铺点击、飞弹抵达、补刀和助攻反馈。
 - [技能范围审阅](acceptance/v13/range-review.zh-CN.md) 列出 132 个主动技能与 9 个变招的判定依据。复查改动请同时看单英雄定义、总目录和 `HeroRangeReviewTest`，距离以 v13 数据为准。
 
-俯视角鼠标在 `SkeletonClient.overheadPress` 分流。查看目标的拾取与可见性在 `InspectionTarget`，双端 `HeroInspection` 通过可选的 `Wire.Inspect` 和 `Wire.Inspected` 通信。只在选中时每秒约 5 次读取当前目标，失去视野清空。个人施加的印记由客户端合并自身已获准的计数。alpha.3 双端构建和 170 项测试通过，见[操作与隔离实测](acceptance/v12/README.zh-CN.md)。
+俯视角鼠标在 `SkeletonClient.overheadPress` 分流。查看目标的拾取与可见性在 `InspectionTarget`，双端 `HeroInspection` 通过可选的 `Wire.Inspect` 和 `Wire.Inspected` 通信。只在选中时每秒约 5 次读取当前目标，失去视野清空。个人施加的印记由客户端合并自身已获准的计数。v12 alpha.3 双端构建和 170 项测试通过，见[操作与隔离实测](acceptance/v12/README.zh-CN.md)。
 
 ## 5v5 接续入口
 
@@ -42,7 +49,7 @@
 - `MatchBot` 使用独立的 Fabric FakePlayer。`MatchBotTactics`、`MatchBotCombat`、`MatchBotPath` 和 `MatchBotLoadout` 分别控制决策、战斗、寻路、出装和插眼。`MatchUnits` 管理兵线前摇、追击与丢失视野，`MatchThreats` 负责范围。角色渲染走 `HeroSkins`，建筑渲染走 `visual/MatchStructureArt`。
 
 - 游戏逻辑从 `server/MatchRooms`、`MatchRoom` 和 `MatchParticipant` 开始。UI 从 `client/MatchClient` 进入。分路与物品由 `match/HeroRoles` 和 `MatchItems` 维护。
-- `fullmod/tools/build_v10_batch{2,3,4,5}_*.py` 记录历史模型和动作。当前版本的技能关键帧直接维护在 `assets/mobarena/animations`，重跑旧脚本会丢失修改。批次数、实现和实测范围见[本版说明](acceptance/v11/README.zh-CN.md)。
+- `fullmod/tools/build_v10_batch{2,3,4,5}_*.py` 记录历史模型和动作。当前版本的技能关键帧直接维护在 `assets/mobarena/animations`，重跑旧脚本会丢失修改。批次数、实现和实测范围见[v11 说明](acceptance/v11/README.zh-CN.md)。
 
 ## 历史验收 · 0.9.0-alpha.6 的前两页技能
 
@@ -98,7 +105,7 @@ Set-Location minecraft-mob-arena/fullmod
 .\gradlew.bat compileJava compileClientJava validateCatalog test remapJar
 ```
 
-调整平衡时先改 `professions` 和相关 `statuses` 文件，再在 `fullmod` 依次运行 `py -B tools/v11_match_balance.py --write`、`node tools/build_hero_guide.mjs --skip-fingerprints`。不带 `--write` 可复核同步结果。0.12.0-alpha.2 的 39 个测试类共 166 项通过。本轮隔离双端验证范围见[验收记录](acceptance/v13/alpha2/README.zh-CN.md)。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.13.0-alpha.2.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
+调整平衡时先改 `professions` 和相关 `statuses` 文件，再在 `fullmod` 依次运行 `py -B tools/v11_match_balance.py --write`、`node tools/build_hero_guide.mjs --skip-fingerprints`。不带 `--write` 可复核同步结果。0.12.0-alpha.2 的 39 个测试类共 166 项通过。本轮隔离双端验证范围见[验收记录](acceptance/v13/alpha3/README.zh-CN.md)。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.13.0-alpha.3.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
 
 双端用两个终端，工作目录均为 `fullmod`。先将测试实例 `run/client/options.txt` 的 `soundCategory_master` 设为 `0.0`。用户已同意该测试服 EULA。新电脑首次恢复主练习场用第一条命令，看到服务端 `Done` 后运行第二条。以后沿用现有世界可直接运行 `py play.py server`。
 
