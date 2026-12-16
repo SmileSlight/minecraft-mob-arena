@@ -302,8 +302,9 @@ public final class SkeletonVisuals {
         NativeSkillScenes.fx(fx);
         dev.mobarena.fullmod.client.PlayerActions.fx(fx);
         String kind = fx.kind();
-        // Optional source-style metadata is consumed by native scenes; legacy clients retain typed shields.
-        if (kind.equals("bee_sting_ward") || kind.startsWith("shield_style:") || kind.startsWith("shield_style_end:")) return;
+        // Shield leases live only in NativeSkillScenes. Never queue a second item-model shell.
+        if (kind.equals("bee_sting_ward") || kind.startsWith("shield:") || kind.startsWith("shield_end:")
+                || kind.startsWith("shield_style:") || kind.startsWith("shield_style_end:")) return;
         if (kind.startsWith("zone_end:")) {
             String serial = kind.substring("zone_end:".length());
             active.removeIf(t -> t.kind.startsWith("zone:" + serial + ":"));
@@ -319,7 +320,7 @@ public final class SkeletonVisuals {
             active.removeIf(t -> t.fx.owner() == fx.owner() && t.kind.equals("status:" + id));
             return;
         }
-        if (kind.startsWith("shield_end:") || kind.startsWith("summon_end:")) {
+        if (kind.startsWith("summon_end:")) {
             String start = kind.replace("_end:", ":");
             active.removeIf(t -> t.fx.owner() == fx.owner() && t.kind.equals(start));
             return;
@@ -390,7 +391,7 @@ public final class SkeletonVisuals {
     }
 
     private static boolean attached(String kind) {
-        return kind.startsWith("status:") || kind.startsWith("shield:") || kind.startsWith("summon:") || kind.startsWith("skill_windup:");
+        return kind.startsWith("status:") || kind.startsWith("summon:") || kind.startsWith("skill_windup:");
     }
 
     private static void render(WorldRenderContext context) {
@@ -1238,22 +1239,6 @@ public final class SkeletonVisuals {
                 boolean pad=tag[1].equals("pad");
                 float scale=pad?1.8f:tag[1].contains("blob")?.45f:.72f;
                 piece(V6SkillArt.object(tag[1]),t.previous.lerp(pos,blend),pad?new Quaternionf():facing(t.direction).rotateY(age*.12f),scale,pad?.55f:scale,scale);
-                return;
-            }
-            if (t.kind.startsWith("shield:")) {
-                if (NativeSkillScenes.hasAttached(t.kind)) return;
-                if (owner == null || !owner.isAlive()) return;
-                String id = t.kind.substring("shield:".length());
-                if (!V6SkillArt.shield(id)) return;
-                boolean facingShield = id.equals("projectile") || id.equals("spell");
-                float width = Math.max(.55f, owner.getBbWidth());
-                float height = owner.getBbHeight();
-                Vec3 heading = horizontal(owner.getViewVector(partial));
-                Vec3 center = feet.add(0, height * .53, 0);
-                Quaternionf rotation = facingShield ? facing(heading) : Axis.YP.rotation(age * .035f);
-                if (facingShield) center = center.add(heading.scale(width * (id.equals("projectile") ? .9 : .62)));
-                float pulse = .92f + .08f * (float)Math.sin(age * .19);
-                piece("fx/v6/shield/" + id, center, rotation, 2.1f * width * pulse, height * 1.35f, 2.1f * width * pulse);
                 return;
             }
             if (t.kind.startsWith("summon:")) {

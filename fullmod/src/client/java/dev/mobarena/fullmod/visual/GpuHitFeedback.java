@@ -3,6 +3,8 @@ package dev.mobarena.fullmod.visual;
 import dev.mobarena.fullmod.FeedbackPackets;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
 import dev.mobarena.fullmod.client.CombatVisibility;
+import dev.mobarena.fullmod.client.ShieldFit;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -46,7 +48,10 @@ final class GpuHitFeedback {
                 continue;
             }
             if (event.kind().equals("shield_absorb") || event.kind().equals("shield_break") || event.kind().equals("block")) {
-                shield(geometry, event, contact, progress, alpha); continue;
+                if (event.kind().equals("block")) parry(geometry, event, contact, progress, alpha);
+                else if (target instanceof LivingEntity living && living.isAlive())
+                    shield(geometry, event, living, partial, progress, alpha);
+                continue;
             }
             if (strike) {
                 int color = alpha(ClientHitFeedback.color(visual.profile().groundAnchor().color()), alpha);
@@ -184,46 +189,65 @@ final class GpuHitFeedback {
         }
     }
 
-    private static void shield(GpuSkillFx.Geometry g, FeedbackPackets.Event event, Vec3 center, double p, float opacity) {
-        int color = alpha(ClientHitFeedback.shieldColor(event.shield()), opacity);
+    // Feedback follows the struck side as the recipient moves. Work in the same local
+    // sphere as the shield so the ripple stays on long mounts and tilted bodies.
+    private static void shield(GpuSkillFx.Geometry g, FeedbackPackets.Event event, LivingEntity target,
+                               float partial, double p, float opacity) {
+        var fit = ShieldFit.of(target, partial);
+        Vec3 eye = ShieldSurface.local(fit, g.eye.subtract(fit.center()));
+        if (eye.lengthSqr() < 1.2) return;
+        Vec3 incoming = new Vec3(-event.dx(), 0, -event.dz());
+        Vec3 normal = incoming.lengthSqr() < .001 ? eye.normalize() : ShieldSurface.local(fit, incoming).normalize();
+        Vec3 side = (Math.abs(normal.y) < .97 ? new Vec3(0,1,0) : new Vec3(1,0,0)).cross(normal).normalize();
+        Vec3 up = normal.cross(side);
+        int rgb = ClientHitFeedback.shieldColor(event.shield());
+        if (event.kind().equals("shield_break")) {
+            for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
+                double a = i * 2.39996;
+                Vec3 n = side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                Vec3 ray = ShieldSurface.world(fit, n.add(normal.scale(.58))).normalize();
+                Vec3 at = fit.center().add(ShieldSurface.world(fit, normal.add(n.scale(.22)).normalize().scale(1.06)))
+                        .add(ray.scale(p * (.58 + .12 * (i % 4)))).add(0, -.22 * p * p, 0);
+                g.line(at, at.add(ray.scale(.025 + .14 * (1 - p))), .006 + .018 * (1 - p),
+                        alpha(i % 3 == 0 ? 0xffffffff : rgb, opacity));
+            }
+            return;
+        }
+        if (g.limit - g.quads.size() < 20) return;
+        double arc = .06 + .64 * (1 - (1-p)*(1-p));
+        Vec3 center = fit.center().add(ShieldSurface.world(fit, normal).scale(1.04 * Math.cos(arc)));
+        Vec3 x = ShieldSurface.world(fit, side).scale(1.04 * Math.sin(arc));
+        Vec3 y = ShieldSurface.world(fit, up).scale(1.04 * Math.sin(arc));
+        Vec3 prev = center.add(x);
+        for (int i = 1; i <= 20; i++) {
+            double a = i * Math.PI / 10;
+            Vec3 point = center.add(x.scale(Math.cos(a))).add(y.scale(Math.sin(a)));
+            g.line(prev, point, .01 + .032 * (1-p), alpha(rgb, (float)(opacity * (1-p))));
+            prev = point;
+        }
+    }
+
+    private static void parry(GpuSkillFx.Geometry g, FeedbackPackets.Event event, Vec3 center, double p, float opacity) {
         Vec3 incoming = new Vec3(event.dx(), 0, event.dz());
         if (incoming.lengthSqr() < .001) incoming = new Vec3(0, 0, 1);
         incoming = incoming.normalize();
         Vec3 side = new Vec3(-incoming.z, 0, incoming.x);
         Vec3 surface = center.subtract(incoming.scale(.34));
-        if (event.kind().equals("shield_break")) {
-            for (int i = 0; i < 9 && g.quads.size() < g.limit; i++) {
-                double angle = i * 2.39996;
-                Vec3 ray = side.scale(Math.cos(angle)).add(0, Math.sin(angle) * .8 + .3, 0).subtract(incoming.scale(.4));
-                Vec3 at = surface.add(ray.scale(p * .62)).add(0, -.32 * p * p, 0);
-                chip(g, at, ray, .045 * (1 - p) + .012, color);
-            }
-            return;
+        int sparkCore = alpha(0xfffff2b8, opacity);
+        int sparkRim = alpha(0xff8effda, opacity * 0.92f);
+        double rad = 0.36 + p * 0.58;
+        Vec3 up = new Vec3(0, rad * 0.95, 0), horizontal = side.scale(rad * 0.88);
+        g.line(surface.add(up), surface.add(horizontal), .048 * (1 - 0.4 * p), sparkRim);
+        g.line(surface.add(horizontal), surface.subtract(up), .048 * (1 - 0.4 * p), sparkRim);
+        g.line(surface.subtract(up), surface.subtract(horizontal), .048 * (1 - 0.4 * p), sparkRim);
+        g.line(surface.subtract(horizontal), surface.add(up), .048 * (1 - 0.4 * p), sparkRim);
+        for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+            double ang = i * (Math.PI * 0.25) + 0.22;
+            Vec3 ray = side.scale(Math.cos(ang)).add(0, Math.sin(ang), 0).subtract(incoming.scale(0.32)).normalize();
+            Vec3 from = surface.add(ray.scale(0.08 + p * 0.28));
+            Vec3 to = surface.add(ray.scale(0.34 + p * 0.82));
+            g.line(from, to, .034 * (1 - p) + .010, (i & 1) == 0 ? sparkCore : sparkRim);
         }
-        if (event.kind().equals("block")) {
-            // Bold MOBA parry burst: hexagonal jade-gold deflection ring + bright radial spark rays (Ref Fig 1-3 W-2)!
-            int sparkCore = alpha(0xfffff2b8, opacity);
-            int sparkRim = alpha(0xff8effda, opacity * 0.92f);
-            double rad = 0.36 + p * 0.58;
-            Vec3 up = new Vec3(0, rad * 0.95, 0), horizontal = side.scale(rad * 0.88);
-            g.line(surface.add(up), surface.add(horizontal), .048 * (1 - 0.4 * p), sparkRim);
-            g.line(surface.add(horizontal), surface.subtract(up), .048 * (1 - 0.4 * p), sparkRim);
-            g.line(surface.subtract(up), surface.subtract(horizontal), .048 * (1 - 0.4 * p), sparkRim);
-            g.line(surface.subtract(horizontal), surface.add(up), .048 * (1 - 0.4 * p), sparkRim);
-            for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
-                double ang = i * (Math.PI * 0.25) + 0.22;
-                Vec3 ray = side.scale(Math.cos(ang)).add(0, Math.sin(ang), 0).subtract(incoming.scale(0.32)).normalize();
-                Vec3 from = surface.add(ray.scale(0.08 + p * 0.28));
-                Vec3 to = surface.add(ray.scale(0.34 + p * 0.82));
-                g.line(from, to, .034 * (1 - p) + .010, (i & 1) == 0 ? sparkCore : sparkRim);
-            }
-            return;
-        }
-        // Absorption uses one shield-colored local chevron. No body flash, blood, or red hurt pose.
-        double span = .12 + p * .19;
-        Vec3 up = new Vec3(0, span, 0);
-        g.line(surface.subtract(side.scale(span)), surface.add(up), .018, color);
-        g.line(surface.add(up), surface.add(side.scale(span)), .018, color);
     }
 
     private static void benefit(GpuSkillFx.Geometry g, ClientHitFeedback.Visual visual, Vec3 floor, double p, float opacity, float partial) {

@@ -291,42 +291,9 @@ final class BeeStingVisuals {
             return now-pulse.arrival>10*TICK;
         });
     }
-    static void shield(GpuSkillFx.Geometry g,LivingEntity target, Vec3 foot,long now,double leaseAlpha) {
-        WardPulse pulse=PULSES.get(target.getId());
-        double t=pulse==null?12:(now-pulse.arrival)/TICK;
-        if(t<0) return;
-        double burst=(1-ease(t/6))*ease((t+.25)/1.5);
-        int edge=tint(t<6 ? IVORY : 0xECEFE8,(.21+.62*burst)*leaseAlpha);
-        double spread=Math.clamp(target.getBbWidth()*.62,.4,1.0), h=target.getBbHeight();
-        for(int i=0;i<4;i++) {
-            double a=i*Math.PI*.5+.49;
-            Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a)), tangent=radial.cross(UP);
-            Vec3 center=foot.add(radial.scale(spread+.09*burst)).add(0,h*(i%2==0?.52:.41),0);
-            double size=.14+.14*burst;
-            Vec3[] rim=new Vec3[6];
-            for(int j=0;j<6;j++) {
-                double angle=j*Math.PI/3+Math.PI/6;
-                rim[j]=center.add(tangent.scale(size*Math.cos(angle))).add(0,size*Math.sin(angle),0);
-            }
-            for(int j=0;j<6;j++) {
-                Vec3 next=rim[(j+1)%6];
-                g.surface(center,rim[j],next,next,tint(IVORY,(.065+.27*burst)*leaseAlpha),1);
-                g.line(rim[j],next,.010+.005*burst,edge);
-            }
-        }
-        if(t>=8) return;
-        double fade=1-ease(t/8);
-        for(int i=0;i<7;i++) {
-            double a=i*2.39996;
-            Vec3 p=foot.add(Math.cos(a)*(spread+.02*t),h*.38+t*.077+i%3*.075,Math.sin(a)*(spread+.02*t));
-            blob(g,p,.014,.014,tint(0xFFDE77,fade),2);
-        }
-        for(int i=0;i<3;i++){
-            double a=.8+i*2.0944;
-            Vec3 side=new Vec3(-Math.sin(a),0,Math.cos(a)).scale(.059);
-            Vec3 p=foot.add(Math.cos(a)*(spread+.055),h*.53+.048*t,Math.sin(a)*(spread+.055));
-            g.line(p.subtract(side),p.add(side),.012,tint(0xA9FFB4,fade));
-            g.line(p.add(0,-.058,0),p.add(0,.058,0),.012,tint(0xA9FFB4,fade));
-        }
+    // Allies receive their honeycomb surface as the outward pulse reaches their feet.
+    static long wardStart(int actor, long fallback) {
+        WardPulse pulse = PULSES.get(actor);
+        return pulse == null ? fallback : pulse.arrival;
     }
 }

@@ -283,17 +283,18 @@ public final class GpuSkillFx {
             geometry.limit = 2048;
             NativeSkillScenes.attached(geometry, now, partial);
         }
-        geometry.limit = Math.min(MAX_QUADS - 512, geometry.quads.size() + 512);
+        int frameLimit = MAX_QUADS - geometry.shieldBudget;
+        geometry.limit = Math.min(frameLimit - 512, geometry.quads.size() + 512);
         if (SkillGpuRenderer.available()) GpuHitFeedback.draw(geometry, now, partial);
-        geometry.limit = Math.min(MAX_QUADS - 3072, geometry.quads.size() + 512);
+        geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + 512);
         if (SkillGpuRenderer.available()) {
             SkeletonVisuals.basicShadows(geometry,world,partial);
             // Scale the decorative pass down before sacrificing live cues in team fights.
-            geometry.limit = Math.min(MAX_QUADS - 3072, geometry.quads.size() + (busy ? 672 : 1536));
+            geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + (busy ? 672 : 1536));
             SkillEnvironmentFx.extract(geometry, now, eye);
-            geometry.limit = Math.min(MAX_QUADS - 3072, geometry.quads.size() + (busy ? 512 : 1024));
+            geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + (busy ? 512 : 1024));
             Page1HeroVisuals.drawAmbient(geometry, world, EngineClock.engineTicksToLegacy(world.getGameTime() + partial, world), partial);
-            geometry.limit = MAX_QUADS - (busy ? 2944 : 2048);
+            geometry.limit = frameLimit - (busy ? 2944 : 2048);
             List<ClientTerrain.Sample> terrain = new ArrayList<>(ClientTerrain.sample(world.getGameTime() + partial));
             terrain.sort((a, b) -> Double.compare(a.origin().distanceToSqr(eye), b.origin().distanceToSqr(eye)));
             for (ClientTerrain.Sample sample : terrain) {
@@ -304,7 +305,7 @@ public final class GpuSkillFx {
                 NativeSkillScenes.terrain(geometry, sample, actor, partial);
             }
         }
-        geometry.limit = MAX_QUADS - 512;
+        geometry.limit = frameLimit - 512;
         visible.sort((a, b) -> Double.compare(visualDistance(a, regions, eye, partial), visualDistance(b, regions, eye, partial)));
         int groundQueries = 0;
         for (Effect effect : visible) {
@@ -400,11 +401,11 @@ public final class GpuSkillFx {
                     !(actor instanceof LivingEntity living) || living.getMainArm() == HumanoidArm.RIGHT);
         }
         if (SkillGpuRenderer.available()) {
-            geometry.limit = MAX_QUADS;
+            geometry.limit = frameLimit;
             List<ClientObjects.Sample> objects = new ArrayList<>(ClientObjects.sample(world.getGameTime() + partial));
             objects.sort((a, b) -> Double.compare(a.center().distanceToSqr(eye), b.center().distanceToSqr(eye)));
             for (ClientObjects.Sample sample : objects) {
-                if (geometry.quads.size() >= MAX_QUADS) break;
+                if (geometry.quads.size() >= frameLimit) break;
                 if (sample.center().distanceToSqr(eye) > MAX_DISTANCE_SQUARED) continue;
                 Entity actor = visibleActor(sample.actor());
                 SkinEffects.source(sample.windupRemaining() > 0 ? null : actor);
@@ -415,7 +416,7 @@ public final class GpuSkillFx {
             List<Residue> residues = new ArrayList<>(RESIDUES);
             residues.sort((a, b) -> Double.compare(a.at.distanceToSqr(eye), b.at.distanceToSqr(eye)));
             for (Residue residue : residues) {
-                if (geometry.quads.size() >= MAX_QUADS) break;
+                if (geometry.quads.size() >= frameLimit) break;
                 if (regions.containsKey(series(residue.actor, residue.serial))) continue;
                 if (residue.at.distanceToSqr(eye) > MAX_DISTANCE_SQUARED) continue;
                 double progress = Math.clamp((double)(now - residue.start) / Math.max(1, residue.end - residue.start), 0, 1);
@@ -428,10 +429,12 @@ public final class GpuSkillFx {
             }
         }
         HeroMotionFx.drawDetails(geometry);
-        geometry.quads.sort((a, b) -> Double.compare(quadDistance(b), quadDistance(a)));
-        // Only immutable geometry and scalars cross the extraction/drawing boundary.
+        // Visibility and materials are fixed at extraction. Only the prepared pose samples
+        // can still change, when the visible model animates before END_MAIN.
+        if (geometry.shields.isEmpty()) sortBackToFront(geometry.quads);
         float warp = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
-        context.worldState().setData(FRAME, new Frame(List.copyOf(geometry.quads), (float)(now / 1_000_000_000.0 % 4096), warp));
+        context.worldState().setData(FRAME, new Frame(List.copyOf(geometry.quads), (float)(now / 1_000_000_000.0 % 4096),
+                warp, eye, List.copyOf(geometry.shields)));
     }
 
     /** Detached fields and shots can remain in sight after a caster hides. Never resolve a socket through fog. */
@@ -504,8 +507,20 @@ public final class GpuSkillFx {
         return x * x + y * y + z * z;
     }
 
+    private static void sortBackToFront(List<Quad> quads) {
+        quads.sort((a, b) -> Double.compare(quadDistance(b), quadDistance(a)));
+    }
+
     private static void render(WorldRenderContext context) {
         Frame frame = context.worldState().getData(FRAME);
+        if (frame != null && !frame.shields.isEmpty()) {
+            Geometry drawn = new Geometry(frame.eye);
+            drawn.quads.addAll(frame.quads);
+            SkinEffects.clear();
+            for (var shield : frame.shields) ShieldSurface.draw(drawn, shield.pose().resolve(), shield.appearance());
+            sortBackToFront(drawn.quads);
+            frame = new Frame(drawn.quads, frame.time, frame.warp, frame.eye, List.of());
+        }
         SkillGpuRenderer.render(frame, context);
     }
 
@@ -838,7 +853,7 @@ public final class GpuSkillFx {
         boolean impact() { return cue.phase() == Wire.CUE_IMPACT; }
     }
 
-    record Frame(List<Quad> quads, float time, float warp) {}
+    record Frame(List<Quad> quads, float time, float warp, Vec3 eye, List<ShieldSurface.Pending> shields) {}
     record Vertex(float x, float y, float z, float u, float v, int color) {}
     record Quad(Vertex a, Vertex b, Vertex c, Vertex d) {}
     private record TrailPoint(Vec3 inner, Vec3 outer, long time) {}
@@ -850,6 +865,8 @@ public final class GpuSkillFx {
         final Vec3 eye;
         final List<Quad> quads = new ArrayList<>();
         final List<HeroMotionFx.Frame> details = new ArrayList<>();
+        final List<ShieldSurface.Pending> shields = new ArrayList<>();
+        int shieldBudget;
         int limit = MAX_QUADS;
         Geometry(Vec3 eye) { this.eye = eye; }
 

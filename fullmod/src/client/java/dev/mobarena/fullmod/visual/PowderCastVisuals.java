@@ -124,15 +124,24 @@ final class PowderCastVisuals {
                 }
             }
             case "defuse" -> {
-                double close = easeOut(age / 5);
-                hexDome(g, foot, 1.31 - .25 * close, 1.83, 6, age * .09, glow, light, a * .71);
-                for (int i = 0; i < 6; i++) {
-                    Vec3 n = sweep(dir, side, i * Math.PI / 3 + .36 * close);
-                    Vec3 plate = foot.add(n.scale(1.26 - .22 * close)).add(0, .58 + .32 * close, 0);
-                    fistBox(g, plate, n, rightOf(n), UP, .07, .25, .33, storm ? IRON : COAL, storm ? STEEL : COPPER, glow, a);
-                    Vec3 edge = plate.add(n.scale(.079));
-                    if (storm) bolt(g, edge.add(0, -.32, 0), edge.add(0, .32, 0), 4, .085, .033, BLUE, ICE, a, age + i);
-                    else g.line(edge.add(0, -.29, 0), edge.add(0, .29, 0), .042, tint(GOLD, a));
+                if (!warning && age >= 7) return;
+                double close = warning ? .6 * ease(p) : .6 + .4 * easeOut(age / 7);
+                double flash = a * (warning ? 1 : 1 - ease(age / 7));
+                Vec3 base = actor == null ? foot : actor.getPosition(partial);
+                double radius = 1.73 - .36 * close;
+                for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
+                    Vec3 n = sweep(dir, side, i * Math.PI * .5 + .87 * close);
+                    Vec3 crest = base.add(0, .49 + (.71 + .26 * (i % 2)) * close, 0);
+                    Vec3 tip = crest.add(n.scale(radius));
+                    wardWisp(g, crest, n, radius, .73, .38, glow, light, flash);
+                    if (storm) {
+                        Vec3 fork = tip.add(n.scale(.15)).add(rightOf(n).scale(.23)).add(0, .39, 0);
+                        bolt(g, tip, fork, 4, .075, .026, BLUE, ICE, flash, age + i);
+                    } else {
+                        Vec3 ember = tip.add(n.scale(.08)).add(0, .16 + .06 * Math.sin(age + i), 0);
+                        g.line(tip, ember, .021, tint(FIRE, flash));
+                        crystal(g, ember, .049, .082, GOLD, flash, 2);
+                    }
                 }
             }
             case "overload" -> {

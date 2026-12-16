@@ -80,32 +80,8 @@ public final class NativeSkillScenes {
             JsonObject rule = ClientRoster.object(ClientRoster.object(ART, "statuses"), kind.substring(7));
             return !rule.isEmpty() && !ClientRoster.flag(rule, "hidden");
         }
-        if (kind.startsWith("shield:")) return ClientRoster.object(ART, "shields").has(kind.substring(7));
-        if (kind.startsWith("shield_style:")) return !sourceShield(kind).isEmpty();
         if (kind.startsWith("visual:")) return ClientRoster.object(ART, "visuals").has(kind.substring(7));
         return false;
-    }
-
-    private static JsonObject sourceShield(String kind) {
-        if (kind.equals(BeeStingVisuals.WARD)) return profile("bee","sting");
-        // These shield styles have procedural meshes and use the skill's visibility/placement metadata.
-        if (kind.equals("shield_style:damage_block:wither_skeleton")) return profile("wither_skeleton", "sidestep");
-        if (kind.equals("shield_style:universal:warden")) return profile("warden", "tap");
-        if (kind.equals("shield_style:universal:slime")) return profile("slime", "springboard");
-        if (kind.equals("shield_style:universal:zombie")) return profile("zombie", "ironhide");
-        if (kind.equals("shield_style:universal:elder_guardian") || kind.equals("shield_style:universal:drowned")
-                || kind.equals("shield_style:universal:ender_dragon") || kind.equals("shield_style:universal:silverfish")) {
-            return ClientRoster.object(ClientRoster.object(ART, "shields"), "universal");
-        }
-        String[] parts = kind.split(":", 3);
-        if (parts.length != 3 || !parts[0].equals("shield_style")) return new JsonObject();
-        return ClientRoster.object(ClientRoster.object(ClientRoster.object(ART, "heroShields"), parts[2]), parts[1]);
-    }
-
-    private static boolean styledShield(int actor, String type) {
-        String prefix = "shield_style:" + type + ":";
-        return ATTACHED.values().stream().anyMatch(value -> value.fx.owner() == actor
-                && value.fx.kind().startsWith(prefix) && !sourceShield(value.fx.kind()).isEmpty());
     }
 
     static boolean privateStackStatus(String key) {
@@ -760,6 +736,32 @@ public final class NativeSkillScenes {
         ATTACHED.values().removeIf(value -> now - value.updated >= Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos);
         List<Attached> visible = new ArrayList<>(ATTACHED.values());
         visible.sort((a, b) -> Double.compare(point(a, partial).distanceToSqr(out.eye), point(b, partial).distanceToSqr(out.eye)));
+        // Group the type and caster leases before drawing. A parry is a stance, not absorption.
+        Map<LivingEntity, ShieldSurface> shields = new LinkedHashMap<>();
+        for (var it = visible.iterator(); it.hasNext();) {
+            Attached value = it.next();
+            String kind = value.fx.kind();
+            if (!kind.startsWith("shield:") && !kind.startsWith("shield_style:")) continue;
+            if (kind.startsWith("shield_style:damage_block:") || kind.startsWith("shield_style:physical_block:")) continue;
+            it.remove();
+            if (!(client.level.getEntity(value.fx.owner()) instanceof LivingEntity actor)
+                    || !actor.isAlive() || actor.isSpectator() || actor.position().distanceToSqr(out.eye) > 64 * 64
+                    || (actor == client.getCameraEntity() && client.options.getCameraType().isFirstPerson())
+                    || !CombatVisibility.feedback(client, actor)) continue;
+            long end = value.updated + Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos;
+            shields.computeIfAbsent(actor, ignored -> new ShieldSurface()).add(kind, value.start, end);
+        }
+        SkinEffects.clear();
+        int remaining = shields.size();
+        int budget = (out.limit - out.quads.size()) * 3 / 4;
+        for (var entry : shields.entrySet()) {
+            int allowance = budget / Math.min(10, remaining--);
+            int before = out.shieldBudget;
+            entry.getValue().prepare(out, entry.getKey(), partial, now, allowance);
+            budget -= out.shieldBudget - before;
+            if (budget < ShieldSurface.MIN_QUADS) break;
+        }
+        out.limit -= out.shieldBudget;
         int rendered = 0;
         for (Attached value : visible) {
             if (rendered >= 48 || out.quads.size() >= out.limit) break;
@@ -774,10 +776,9 @@ public final class NativeSkillScenes {
             JsonObject scene;
             String stage = "field";
             if (kind.startsWith("status:")) scene = ClientRoster.object(ClientRoster.object(ART, "statuses"), kind.substring(7));
-            else if (kind.startsWith("shield:")) {
-                if (styledShield(value.fx.owner(), kind.substring(7))) continue;
-                scene = ClientRoster.object(ClientRoster.object(ART, "shields"), kind.substring(7));
-            } else if (kind.startsWith("shield_style:")) scene = sourceShield(kind);
+            else if (kind.equals("shield_style:damage_block:wither_skeleton")) scene = profile("wither_skeleton", "sidestep");
+            else if (kind.equals("shield_style:damage_block:skeleton")) scene = profile("skeleton", "shove");
+            else if (kind.startsWith("shield_style:")) continue;
             else {
                 JsonObject binding = ClientRoster.object(ClientRoster.object(ART, "visuals"), kind.substring(7));
                 JsonObject override = ClientRoster.object(ClientRoster.object(binding, "byHero"), HeroAppearance.all().getOrDefault(value.fx.owner(), ""));
@@ -805,22 +806,7 @@ public final class NativeSkillScenes {
             float alpha = (float)Math.min(1, (1 - progress) * (visual ? 3 : 5));
             // Shared status colors identify a mechanic. Their owner may be the victim.
             SkinEffects.source(visual || kind.startsWith("shield_style:") ? actor : null);
-            if (kind.equals(BeeStingVisuals.WARD) && actor instanceof LivingEntity living) {
-                BeeStingVisuals.shield(out,living,actor.getPosition(partial),now,alpha);
-                rendered++;
-                continue;
-            }
-            if (actor != null && Page1HeroVisuals.drawSourceShield(out, kind, actor, age, alpha, partial)) {
-                rendered++;
-                continue;
-            }
             if (actor != null && Page3HeroVisuals.attached(out, kind, actor, age, progress, alpha, partial)) {
-                rendered++;
-                continue;
-            }
-            if ((kind.startsWith("shield:") || kind.startsWith("shield_style:")) && actor != null
-                    && "piglin".equals(HeroAppearance.all().get(actor.getId()))) {
-                HeroVfxPrimitives.piglinBastionShield(out, actor.getPosition(partial), age, alpha * 0.96);
                 rendered++;
                 continue;
             }
@@ -830,12 +816,6 @@ public final class NativeSkillScenes {
                     Page4HeroVisuals.drawSlimeBankShotAura(out, actor, age, alpha, partial);
                     rendered++;
                 }
-                continue;
-            }
-            if (actor != null && (kind.equals("shield_style:universal:warden")
-                    || kind.equals("shield_style:universal:slime") || kind.equals("shield_style:universal:zombie"))) {
-                Page4HeroVisuals.shield(out, kind.substring("shield_style:universal:".length()), actor, age, alpha, partial);
-                rendered++;
                 continue;
             }
             if (kind.equals("shield_style:damage_block:wither_skeleton") && actor != null) {
@@ -908,8 +888,8 @@ public final class NativeSkillScenes {
      */
     private static boolean drawBatch1Attachment(GpuSkillFx.Geometry g, String kind, String statusKey,
                                                 Entity actor, double age, float alpha, float partial) {
-        if (alpha < 0.02F || g.quads.size() + 24 >= g.limit) return false;
-        String ownerHero = HeroAppearance.all().getOrDefault(actor.getId(), "");
+        if (alpha < 0.02F || g.quads.size() + 24 >= g.limit)
+            return kind.equals("shield_style:damage_block:skeleton");
         Vec3 base = actor.getPosition(partial);
         Vec3 fwd = actor.getViewVector(partial).multiply(1, 0, 1);
         if (fwd.lengthSqr() < 1e-6) fwd = new Vec3(0, 0, 1);
@@ -918,80 +898,15 @@ public final class NativeSkillScenes {
         double h = actor.getBbHeight();
         double headY = h + (actor instanceof net.minecraft.world.entity.player.Player || actor.hasCustomName() ? 0.62 : 0.42);
 
-        // 1. Hero Shields
-        if (kind.startsWith("shield:") || kind.startsWith("shield_style:")) {
-            if ("skeleton".equals(ownerHero) || kind.endsWith(":skeleton")) {
-                // 01 Skeleton W (shove — Ref Fig 1-3 W-1): Tall, unmistakable translucent jade-emerald hexagonal barrier
-                // tilted ~18° upward for crisp top-down MOBA visibility + 3D carved vertebral spine & 5 pairs of white bone ribs!
-                Vec3 hand = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
-                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial);
-                Vec3 center = hand != null ? hand.add(fwd.scale(0.38)).add(0, 0.06, 0)
-                        : base.add(0, 1.12, 0).add(fwd.scale(0.68));
-                Vec3 tiltUp = new Vec3(-fwd.x * 0.30, 0.954, -fwd.z * 0.30).normalize();
-                double pulse = 0.92 + 0.08 * Math.sin(age * 0.45);
-                double radW = 0.68 * pulse;
-                double radH = 0.86 * pulse;
-                Vec3 prevPt = null;
-                for (int i = 0; i <= 6; i++) {
-                    double ang = i * Math.PI / 3.0 + Math.PI / 6.0;
-                    Vec3 pt = center.add(side.scale(Math.cos(ang) * radW)).add(tiltUp.scale(Math.sin(ang) * radH));
-                    if (prevPt != null) {
-                        g.surface(center, center, pt, prevPt, HeroVfxPrimitives.tint(0x72F0D2, alpha * 0.46), 2);
-                        g.line(prevPt, pt, 0.068, HeroVfxPrimitives.tint(0x9EFFEA, alpha * 0.98));
-                        g.line(prevPt, pt, 0.028, HeroVfxPrimitives.tint(0xFFFFFF, alpha * 0.96));
-                    }
-                    prevPt = pt;
-                }
-                // Central vertical vertebral column + 5 pairs of curved white bone ribs (Ref Fig 1-3 W-1)!
-                Vec3 spineBot = center.subtract(tiltUp.scale(radH * 0.68)).add(fwd.scale(0.03));
-                Vec3 spineTop = center.add(tiltUp.scale(radH * 0.68)).add(fwd.scale(0.03));
-                HeroVfxPrimitives.matteBoneStake(g, spineBot, spineTop.subtract(spineBot),
-                        spineTop.distanceTo(spineBot), 0.13, 0xF2EFE0, 0xA8A48E, alpha * 0.98);
-                for (int r = -2; r <= 2; r++) {
-                    double ry = r * 0.24 * pulse;
-                    double span = (0.48 - Math.abs(r) * 0.055) * pulse;
-                    Vec3 ribMid = center.add(tiltUp.scale(ry)).add(fwd.scale(0.06));
-                    Vec3 ribL = center.add(tiltUp.scale(ry - 0.03)).subtract(side.scale(span)).subtract(fwd.scale(0.04));
-                    Vec3 ribR = center.add(tiltUp.scale(ry - 0.03)).add(side.scale(span)).subtract(fwd.scale(0.04));
-                    g.line(ribL, ribMid, 0.062, HeroVfxPrimitives.tint(0xF2EFE0, alpha * 0.98));
-                    g.line(ribMid, ribR, 0.062, HeroVfxPrimitives.tint(0xF2EFE0, alpha * 0.98));
-                }
-                HeroVfxPrimitives.shockArc(g, base.add(0, 0.07, 0), fwd, side,
-                        1.02, 1.35, 0.14, 0x9EFFEA, 0x4ED8B4, alpha * 0.88, 16);
-                return true;
-            }
-            if ("zombie".equals(ownerHero) || kind.endsWith(":zombie")) {
-                // 02 Zombie E (ironhide — Ref Fig 2-4 E-2/E-3): Translucent green necromantic barrier shell +
-                // 4 weathered rusted-iron & mossy-stone shield plates hovering cleanly OUTSIDE shoulders/arms (zero body clipping)!
-                Vec3 chest = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
-                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.CHEST, partial);
-                if (chest == null) chest = base.add(0, 1.06, 0);
-                HeroVfxPrimitives.hexDome(g, base.add(0, 0.08, 0), 0.74, 1.56, 6, age * 0.16,
-                        0x264820, 0x8CFF4A, alpha * 0.72);
-                for (int i = 0; i < 4; i++) {
-                    double ang = i * Math.PI * 0.5 + 0.785 + Math.sin(age * 0.12) * 0.06;
-                    Vec3 dir = sweepVec(fwd, side, ang);
-                    Vec3 tangent = HeroVfxPrimitives.rightOf(dir);
-                    // 0.68m radius clears Zombie's 0.50m shoulders & pumping arms cleanly!
-                    Vec3 plateAt = chest.add(dir.scale(0.68)).add(0, (i % 2 == 0 ? 0.08 : -0.06), 0);
-                    HeroVfxPrimitives.fistBox(g, plateAt, dir, tangent, new Vec3(0, 1, 0),
-                            0.055, 0.24, 0.30, 0x262C24, 0x4A5644, 0x6E8262, alpha * 0.94);
-                    // Glowing toxic-green necromantic rune rim around each outer shield slab
-                    Vec3 topL = plateAt.subtract(tangent.scale(0.24)).add(0, 0.30, 0).add(dir.scale(0.06));
-                    Vec3 topR = plateAt.add(tangent.scale(0.24)).add(0, 0.30, 0).add(dir.scale(0.06));
-                    Vec3 botR = plateAt.add(tangent.scale(0.24)).subtract(0, 0.30, 0).add(dir.scale(0.06));
-                    Vec3 botL = plateAt.subtract(tangent.scale(0.24)).subtract(0, 0.30, 0).add(dir.scale(0.06));
-                    int rimCol = HeroVfxPrimitives.tint(0x8CFF4A, alpha * 0.92);
-                    g.line(topL, topR, 0.026, rimCol);
-                    g.line(topR, botR, 0.026, rimCol);
-                    g.line(botR, botL, 0.026, rimCol);
-                    g.line(botL, topL, 0.026, rimCol);
-                }
-                HeroVfxPrimitives.shockRing(g, base.add(0, 0.08, 0), 0.88, 0.13, 0x8CFF4A, 0x26341E, alpha * 0.76, 20);
-                return true;
-            }
+        if (kind.equals("shield_style:damage_block:skeleton")) {
+            // The parry is directional: hold the curved bone crest in front of the leading hand.
+            Vec3 hand = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                    actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial);
+            Vec3 anchor = hand == null ? base.add(0, 1.06, 0).add(fwd.scale(.42)) : hand;
+            double forward = Math.max(.56, 1.01 - anchor.subtract(base).dot(fwd));
+            ShieldSurface.guard(g, anchor.add(fwd.scale(forward)).add(0, .06, 0), fwd, side, alpha);
+            return true;
         }
-
         // 2. Hero Statuses & Overhead Marks
         return switch (statusKey) {
             case "skeleton_stride_040" -> { // 01 Skeleton Passive (notch): Pale soul-emerald wind rings at feet!
@@ -1090,10 +1005,6 @@ public final class NativeSkillScenes {
             }
             default -> false;
         };
-    }
-
-    private static Vec3 sweepVec(Vec3 fwd, Vec3 side, double ang) {
-        return fwd.scale(Math.cos(ang)).add(side.scale(Math.sin(ang)));
     }
 
     private static Vec3 point(Attached value, float partial) {

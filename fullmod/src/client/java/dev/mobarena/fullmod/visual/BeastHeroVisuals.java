@@ -190,12 +190,6 @@ final class BeastHeroVisuals {
                     }
                 }
             }
-            case "bargain_ward" -> {
-                for (int sign : BOTH) {
-                    Vec3 flank = actor().add(side.scale(sign * .5)).add(0, .65, 0);
-                    facet(flank, flank.add(0, .88, 0).add(forward.scale(.25)), forward.scale(.21), 0x9F5824, SUN, burst());
-                }
-            }
             case "bargain_pearl" -> {
                 Vec3 apex = point.add(0, 1.7, 0);
                 for (int s : BOTH) stroke(point, point.add(side.scale(s * .9)).add(0, 1.1, 0), apex,

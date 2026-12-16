@@ -378,26 +378,30 @@ final class HeroVfxPrimitives {
         }
     }
 
-    /** Translucent hexagonal dome plates orbiting around a hero (Bee-R shield plate DNA). */
-    static void hexDome(GpuSkillFx.Geometry g, Vec3 foot, double spread, double height,
-                        int plateCount, double spin, int fillRgb, int edgeRgb, double alpha) {
-        if (alpha < 0.01) return;
-        for (int i = 0; i < plateCount && g.quads.size() < g.limit; i++) {
-            double a = spin + i * Math.PI * 2 / plateCount;
-            Vec3 radial = new Vec3(Math.cos(a), 0, Math.sin(a));
-            Vec3 tangent = radial.cross(UP);
-            Vec3 center = foot.add(radial.scale(spread)).add(0, height * (.46 + .14 * Math.sin(a * 2 + spin)), 0);
-            double size = .24;
-            Vec3[] rim = new Vec3[6];
-            for (int j = 0; j < 6; j++) {
-                double ang = j * Math.PI / 3 + Math.PI / 6;
-                rim[j] = center.add(tangent.scale(size * Math.cos(ang))).add(0, size * Math.sin(ang), 0);
+    /**
+     * Short cast accent terminating on a spark or glyph. Keep the arc outside the supplied
+     * radius and let it fade at the tail. The shield itself follows its recipient separately.
+     */
+    static void wardWisp(GpuSkillFx.Geometry g, Vec3 center, Vec3 heading, double radius,
+                         double span, double rise, int body, int rim, double alpha) {
+        if (alpha < .01 || g.quads.size() >= g.limit) return;
+        Vec3 side = rightOf(heading);
+        Vec3 prev = null, prevEdge = null;
+        int clear = tint(body, 0), prevColor = 0;
+        for (int i = 0; i <= 8 && g.quads.size() < g.limit; i++) {
+            double u = i / 8.0, tail = 1 - u;
+            Vec3 ray = sweep(heading, side, -tail * span);
+            Vec3 p = center.add(ray.scale(radius + .24 * tail * tail)).add(0, -rise * tail, 0);
+            double width = .14 * Math.sin(u * Math.PI);
+            Vec3 edge = p.add(ray.scale(width)).add(0, -.64 * width, 0);
+            int color = tint(body, alpha * u * .72);
+            if (prev != null) {
+                g.surfaceGradient(prev, p, edge, prevEdge, prevColor, color, clear, clear, 2);
+                g.line(prev, p, .009 + .012 * u, tint(rim, alpha * u * .93));
             }
-            for (int j = 0; j < 6 && g.quads.size() < g.limit; j++) {
-                Vec3 next = rim[(j + 1) % 6];
-                g.surface(center, rim[j], next, next, tint(fillRgb, alpha * .26), 1);
-                g.line(rim[j], next, .016, tint(edgeRgb, alpha * .92));
-            }
+            prev = p;
+            prevEdge = edge;
+            prevColor = color;
         }
     }
 
@@ -890,36 +894,6 @@ final class HeroVfxPrimitives {
                         tint(midRgb, alpha * 0.94), 0);
             }
         }
-    }
-
-    /** Large translucent geodesic shield sphere scaled to wrap Elder Guardian's large model cleanly! */
-    static void largeShieldSphere(GpuSkillFx.Geometry g, Vec3 center, double radius, double age,
-                                  int primaryRgb, int highlightRgb, double alpha) {
-        if (alpha < 0.01 || g.quads.size() >= g.limit) return;
-        double spin = age * 0.08;
-        int latSteps = 5, lonSteps = 12;
-        for (int lat = 0; lat < latSteps && g.quads.size() < g.limit; lat++) {
-            double phi0 = -Math.PI * 0.45 + (Math.PI * 0.90) * lat / latSteps;
-            double phi1 = -Math.PI * 0.45 + (Math.PI * 0.90) * (lat + 1) / latSteps;
-            double r0 = Math.cos(phi0) * radius, y0 = Math.sin(phi0) * radius;
-            double r1 = Math.cos(phi1) * radius, y1 = Math.sin(phi1) * radius;
-            double bandAlpha = alpha * (0.20 + 0.14 * Math.cos((phi0 + phi1) * 0.5));
-            for (int lon = 0; lon < lonSteps && g.quads.size() < g.limit; lon++) {
-                double th0 = spin + Math.PI * 2 * lon / lonSteps;
-                double th1 = spin + Math.PI * 2 * (lon + 1) / lonSteps;
-                Vec3 p00 = center.add(Math.cos(th0) * r0, y0, Math.sin(th0) * r0);
-                Vec3 p01 = center.add(Math.cos(th1) * r0, y0, Math.sin(th1) * r0);
-                Vec3 p11 = center.add(Math.cos(th1) * r1, y1, Math.sin(th1) * r1);
-                Vec3 p10 = center.add(Math.cos(th0) * r1, y1, Math.sin(th0) * r1);
-                int col = ((lat + lon) & 1) == 0 ? tint(primaryRgb, bandAlpha) : tint(highlightRgb, bandAlpha * 0.85);
-                g.quads.add(new GpuSkillFx.Quad(g.vertex(p00, 0, 14f, col), g.vertex(p01, 1, 14f, col),
-                        g.vertex(p11, 1, 15f, col), g.vertex(p10, 0, 15f, col)));
-                if (lat == 2 && (lon & 1) == 0) {
-                    g.line(p00, p01, .048, tint(highlightRgb, alpha * 0.78));
-                }
-            }
-        }
-        shockRing(g, center.add(0, -radius * 0.45, 0), radius * 0.96, .14, highlightRgb, primaryRgb, alpha * 0.72, 24);
     }
 
     /**
@@ -1624,36 +1598,6 @@ final class HeroVfxPrimitives {
         // Only the empowered brand impact applies the silence seal.
     }
 
-    /** Interlocking horizontal charred-bone ribcage armor bands + 3 Nether-Star sparks for Wither E (ward). */
-    static void witherRibShield(GpuSkillFx.Geometry g, Vec3 center, double age, double alpha) {
-        if (alpha < 0.01 || g.quads.size() >= g.limit) return;
-        double spin = age * 0.14;
-        // 3 horizontal segmented charred-bone ribcage bands orbiting in tilted planes
-        for (int band = 0; band < 3 && g.quads.size() < g.limit; band++) {
-            double yOff = (band - 1) * 0.42;
-            double bandSpin = spin * (band == 1 ? -1.15 : 1.0) + band * 1.05;
-            double rad = band == 1 ? 1.18 : 1.02;
-            for (int seg = 0; seg < 4; seg++) {
-                double ang = bandSpin + seg * Math.PI * 0.5;
-                Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                Vec3 tang = new Vec3(-radial.z, 0, radial.x);
-                Vec3 p = center.add(radial.scale(rad)).add(0, yOff + 0.08 * Math.sin(ang * 2.0), 0);
-                fistBox(g, p, radial, tang, UP, 0.07, 0.34, 0.085, 0x16121C, 0x2D2638, 0x4E445E, alpha * 0.96);
-            }
-        }
-        // 3 tiny glowing Nether-Star 4-point cross-sparks signifying the spell-block charge
-        int starCol = tint(0xE8D4FF, alpha * 0.95);
-        int starOuter = tint(0x9C62F2, alpha * 0.82);
-        for (int i = 0; i < 3; i++) {
-            double ang = -age * 0.22 + i * Math.PI * 2.0 / 3.0;
-            Vec3 sp = center.add(Math.cos(ang) * 1.32, 0.15 * Math.sin(age * 0.35 + i * 2.0), Math.sin(ang) * 1.32);
-            Vec3 sDir = new Vec3(-Math.sin(ang), 0, Math.cos(ang));
-            g.line(sp.subtract(UP.scale(0.18)), sp.add(UP.scale(0.18)), 0.032, starOuter);
-            g.line(sp.subtract(sDir.scale(0.18)), sp.add(sDir.scale(0.18)), 0.032, starOuter);
-            g.line(sp.subtract(UP.scale(0.10)), sp.add(UP.scale(0.10)), 0.018, starCol);
-        }
-    }
-
     /** Orbiting charred-obsidian soul-censers & harmonic chorus wave arcs for Wither R (storm). */
     static void witherChoirVortex(GpuSkillFx.Geometry g, Vec3 floor, double r, double age, double progress, double alpha) {
         if (alpha < 0.01 || g.quads.size() >= g.limit) return;
@@ -1727,55 +1671,6 @@ final class HeroVfxPrimitives {
             g.ring(c, fwd, rad, 0.085, cyan, 20);
             g.ring(c, fwd, rad * 0.72, 0.042, core, 16);
         }
-    }
-
-    /**
-     * Gilded bastion buckler / gold-plate barrier hugging Piglin's body cleanly without clipping (Piglin 2 shield).
-     * Uses 4 curved matte-gold & blackstone shield plates orbiting at r=0.88 (well outside body radius 0.35).
-     */
-    static void piglinBastionShield(GpuSkillFx.Geometry g, Vec3 foot, double age, double alpha) {
-        if (alpha < 0.02 || g.quads.size() >= g.limit) return;
-        double rad = 0.88;
-        double spin = age * 0.09;
-        int blackstone = tint(0x282124, alpha * 0.88);
-        int goldMatte = tint(0xD69C24, alpha * 0.86);
-        int goldRim = tint(0xFFE996, alpha * 0.96);
-        int amberGlow = tint(0xFFAA28, alpha * 0.62);
-        // 4 curved beveled gilded buckler plates orbiting around torso (y = 0.52..1.54)
-        for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
-            double ang = spin + i * (Math.PI * 0.5);
-            double bob = 0.05 * Math.sin(age * 0.22 + i * 1.57);
-            Vec3 n = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-            Vec3 t = new Vec3(-Math.sin(ang), 0, Math.cos(ang));
-            double yBot = 0.54 + bob, yMid = 1.08 + bob, yTop = 1.50 + bob;
-            double wTop = 0.34, wMid = 0.38, wBot = 0.18;
-            // Curved plate vertices (slight inward curve at edges so each buckler hugs the cylinder)
-            Vec3 tl = foot.add(n.scale(rad - 0.05)).add(t.scale(-wTop)).add(0, yTop, 0);
-            Vec3 tr = foot.add(n.scale(rad - 0.05)).add(t.scale(wTop)).add(0, yTop, 0);
-            Vec3 ml = foot.add(n.scale(rad + 0.02)).add(t.scale(-wMid)).add(0, yMid, 0);
-            Vec3 mr = foot.add(n.scale(rad + 0.02)).add(t.scale(wMid)).add(0, yMid, 0);
-            Vec3 bl = foot.add(n.scale(rad - 0.04)).add(t.scale(-wBot)).add(0, yBot, 0);
-            Vec3 br = foot.add(n.scale(rad - 0.04)).add(t.scale(wBot)).add(0, yBot, 0);
-            Vec3 tip = foot.add(n.scale(rad - 0.01)).add(0, yBot - 0.14, 0);
-            // Outer matte-gold buckler face (material=0, no white Bloom blowout)
-            g.surface(tl, tr, mr, ml, goldMatte, 0);
-            g.surface(ml, mr, br, bl, blackstone, 0);
-            g.surface(bl, br, tip, tip, goldMatte, 0);
-            // Crisp gilded bevel trim lines
-            g.line(tl, tr, 0.036, goldRim);
-            g.line(tr, mr, 0.032, goldRim);
-            g.line(mr, br, 0.030, goldRim);
-            g.line(br, tip, 0.028, goldRim);
-            g.line(tip, bl, 0.028, goldRim);
-            g.line(bl, ml, 0.030, goldRim);
-            g.line(ml, tl, 0.032, goldRim);
-            // Central vertical bullion ridge
-            g.line(foot.add(n.scale(rad + 0.04)).add(0, yTop - 0.06, 0),
-                    foot.add(n.scale(rad + 0.03)).add(0, yBot - 0.06, 0), 0.034, goldRim);
-        }
-        // Subtle warm golden energy band linking the plates + tight foot-ring
-        g.ring(foot.add(0, 1.06, 0), UP, rad + 0.01, 0.04, amberGlow, 24);
-        g.ring(foot.add(0, 0.08, 0), UP, 0.78, 0.045, goldRim, 22);
     }
 
     /**

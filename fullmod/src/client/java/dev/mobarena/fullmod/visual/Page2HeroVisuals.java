@@ -411,16 +411,16 @@ final class Page2HeroVisuals {
                     }
                 }
             }
-            case "poppy" -> { // Glowing crimson poppy bloom + shimmering 5-block silver-steel ally shield pulse!
+            case "poppy" -> { // Poppy petals ride the outgoing ward pulse.
                 double r = ClientRoster.number(area, "radius", 5.0);
                 double wave = warning ? .35 * progress : easeOut(Math.min(1, age / 7.0));
                 shockRing(g, floor.add(0, .10, 0), .8 + (r - .8) * wave, .36, steelBright, steel, a, 36);
-                hexDome(g, floor, 1.35, 2.35, 6, age * .18, steel, steelBright, a * .95);
+                double petalRadius = 1.7 + Math.max(0, r - 1.7) * wave;
+                Vec3 crest = floor.add(0, .28 + .35 * Math.sin(Math.PI * wave), 0);
                 for (int s = -1; s <= 1; s += 2) {
-                    Vec3 plate = floor.add(side.scale(.88 * s)).add(fwd.scale(.65)).add(0, .8 + .27 * wave, 0);
-                    fistBox(g, plate, fwd, side, UP, .09, .35, .58, steelDark, steelMid, steelBright, a);
-                    g.line(plate.add(fwd.scale(.11)).add(0, -.33, 0), plate.add(fwd.scale(.11)).add(0, .33, 0),
-                            .065, tint(poppy, a));
+                    Vec3 ray = sweep(fwd, side, s * (.48 + 1.22 * wave));
+                    wardWisp(g, crest, ray, petalRadius, .83 * s, .16, poppy, steelBright, a * .88);
+                    crystal(g, crest.add(ray.scale(petalRadius)), .074, .095, poppy, a, 2);
                 }
                 Vec3 bloom = floor.add(0, 2.85, 0);
                 crystal(g, bloom, .26, .28, poppy, a, 2);
@@ -774,13 +774,12 @@ final class Page2HeroVisuals {
                 }
                 double inner = Math.min(2.8, radius);
                 yinYangDisc(g, floor, inner, age * .13, a * .38);
-                for (int i = 0; i < 6; i++) {
-                    Vec3 dir = sweep(fwd, side, i * Math.PI / 3 + age * .047);
-                    Vec3 panel = floor.add(dir.scale(1.28 + .36 * (1 - t))).add(0, .62, 0);
-                    fistBox(g, panel, dir, rightOf(dir), UP, .047, .33, .24 + .14 * (1 - t), ink,
-                            i % 2 == 0 ? ink : white, goldTrim, a * .82);
-                    Vec3 from = floor.add(dir.scale(inner - 1.4 * t)).add(0, .15, 0);
-                    g.line(from, from.add(dir.scale(.42)), .054, tint(goldTrim, a * (1 - t)));
+                // Each refresh traces two opposed brush strokes around the outer part of the disc.
+                Vec3 brush = floor.add(0, .15 + .16 * Math.sin(t * Math.PI), 0);
+                for (int i = 0; i < 2; i++) {
+                    Vec3 dir = sweep(fwd, side, i * Math.PI + age * .13 + .44 * t);
+                    wardWisp(g, brush, dir, inner * (.91 - .14 * t), 1.91, .11,
+                            i == 0 ? ink : white, goldTrim, a * (1 - .73 * t));
                 }
             }
             case "sneeze" -> { // High-contrast Black & White Tai Chi conical ink-and-cloud shockwave!

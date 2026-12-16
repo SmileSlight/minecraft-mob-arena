@@ -123,7 +123,64 @@ void main() {
     bool page = skillUv.y >= 39.5;
     bool limitHighlight = false;
     float maxAlpha = .97;
-    if (skillUv.y >= 119.5) {
+    if (skillUv.y >= 160.5) {
+        // The UV disk spans the front cap to the perspective tangent, plus a narrow halo.
+        // Bend the reflections around the limb and keep the center clear for the hero.
+        bool guard = skillUv.y > 168.0;
+        bool honey = !guard && skillUv.y > 164.0;
+        vec2 p = skillUv - vec2(0.0, guard ? 170.0 : (honey ? 166.0 : 162.0));
+        float r = length(p);
+        float aa = clamp(fwidth(r), .002, .045);
+        float facing = sqrt(max(0.0, 1.0 - r*r));
+        float edge = 1.0 - smoothstep(.99 - aa, 1.01 + aa, r);
+        float fresnel = pow(1.0 - facing, 1.24);
+        float core = 1.0 - smoothstep(.003, .014 + aa, abs(r - .986));
+        float haze = exp(-abs(r - .98)*27.0) * (1.0 - smoothstep(1.01, 1.08, r));
+        vec2 normal = p / max(r,.001);
+        vec2 light = vec2(cos(.49*time),sin(.49*time));
+        float glint = pow(max(0.0, dot(normal, light)), 28.0)
+                    + .72 * pow(max(0.0, dot(normal, -light)), 14.0);
+        float arc = dot(p, vec2(-.48,.877)) + .16*facing;
+        // Broad cool reflection under a narrow light catch on the upper curve.
+        float crest = smoothstep(.62, .96, arc);
+        float catchLight = smoothstep(.89, .98, arc) * (1.0 - smoothstep(.0,.20,abs(facing-.44)));
+        float reflected = smoothstep(.4,.99,-arc) * smoothstep(.57,.88,r);
+        float shimmer = pow(max(0.0, dot(normal, light)), 112.0);
+        float silk = .5 + .5*sin(p.x*3.6 + p.y*5.0 - .9*time + facing*3.0);
+        float wave = .89 + .027*sin(.9*time + p.x*3.4) + .028*p.y;
+        float thread = (1.0 - smoothstep(.002, .009 + aa,abs(r-wave))) * pow(silk, 4.0);
+        float cells = 0.0;
+        if (honey) {
+            // Fine, continuous honeycomb in the glaze, with no floating tiles.
+            vec2 tile = 4.5*p / (.8 + .35*facing) + vec2(0.0, -.12*time);
+            vec2 period = vec2(1.0, 1.732051);
+            vec2 a = mod(tile, period) - .5*period;
+            vec2 b = mod(tile + .5*period, period) - .5*period;
+            vec2 h = abs(dot(a,a) < dot(b,b) ? a : b);
+            float d = max(h.x, dot(h, vec2(.5,.866025)));
+            cells = smoothstep(.448,.498,d) * smoothstep(.18,.78,r) * (.35+.65*silk);
+        }
+        mask = edge*(.043 + .39*fresnel + .18*crest + .18*catchLight + .21*thread + .28*cells
+                      + .16*reflected + .16*shimmer*fresnel)
+             + core*(.46 + .26*glint) + haze*(.19+.22*glint);
+        tint = mix(tint * (.76 + .24*silk), vec3(1.0), .26*core + .33*glint*core + .46*catchLight);
+        emission = .08 + .39*core + .45*glint*haze + .21*thread + .19*catchLight;
+        if (guard) {
+            // Bone inlay follows the curvature of the jade guard, visible from either side.
+            float x = abs(p.x);
+            float y = p.y + .39*x*x - .09*x;
+            float spine = 1.0 - smoothstep(.021,.033+aa,x);
+            float rib = abs(fract(y*3.3+.5)-.5);
+            float ribs = (1.0 - smoothstep(.045,.073+3.3*aa,rib)) * (1.0-smoothstep(.38,.75,x));
+            float crestMask = (1.0-smoothstep(.54,.77,r)) * max(ribs,spine);
+            mask += .21*edge + .51*crestMask;
+            tint = mix(tint,vec3(.98,.99,.90),crestMask);
+            emission += .16*crestMask;
+        }
+        warp = p;
+        refraction = .16*fresnel;
+        maxAlpha = .91;
+    } else if (skillUv.y >= 119.5) {
         // Extended LOL / Dota2 procedural terrain shader grammars (v = 120..133 -> extMode 0..6 => lolMode 5..11)
         // ALL use seamless planar uv in [0,1]^2 (p = uv*2-1) -> ZERO polar angular seam, ZERO bright wedge!
         int extMode = int(floor((skillUv.y - 120.0 + 0.001) * 0.5));

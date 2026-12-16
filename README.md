@@ -2,9 +2,11 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.12.0-alpha.3。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+**当前试玩包为 Fabric 0.12.0-alpha.4。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [新版英雄与实测](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.12.0-alpha.3.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.12.0-alpha.3.mrpack)
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [新版英雄与实测](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.12.0-alpha.4.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.12.0-alpha.4.mrpack)
+
+**新版护罩**随受保护角色的外形调整大小。多层吸收盾共用一个光滑的半透明罩面，减少方块遮挡和模型穿插。各类护盾保留原有配色，格挡动作、伤害抵扣与碰撞规则不变。
 
 在王城输入 `/hub runes` 或潜行右击 2 号栏罗盘，配置四套符文并给默认页加星。单人加九名电脑时，禁用、选人和符文均不限时。其他房间有 60 秒选符文。
 
@@ -14,7 +16,7 @@
 
 俯视角的详细战斗界面默认显示八项属性。左键点击底栏左侧属性区，向上展开或收起完整数据。[简略视图](docs/acceptance/v12/hud-compact.png) · [展开视图](docs/acceptance/v12/hud-expanded.png)
 
-0.12 系列按新设计调整全部 33 位英雄，同步更新 157 段战斗动作、施法范围与人机决策。Q、W、E 各五阶，R 在 6、11、16 级开放。[技能与数值](docs/acceptance/v12/skills.zh-CN.md) · [改动与验证](docs/acceptance/v12/README.zh-CN.md) · [上一版归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/eef6bf96d78e46c6bb80f614334add23158b65e1/fullmod/dist)
+0.12 系列按新设计调整全部 33 位英雄，同步更新 157 段战斗动作、施法范围与人机决策。Q、W、E 各五阶，R 在 6、11、16 级开放。[技能与数值](docs/acceptance/v12/skills.zh-CN.md) · [改动与验证](docs/acceptance/v12/README.zh-CN.md) · [上一版归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/451da7ec1bb71dcb5de728dfcff20226d37d1297/fullmod/dist)
 
 上一版 `0.10.0-alpha.8` 的首批人形英雄与 60 Hz 方案见[技术说明](docs/design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
 

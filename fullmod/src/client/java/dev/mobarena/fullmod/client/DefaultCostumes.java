@@ -599,6 +599,29 @@ public final class DefaultCostumes {
         return "";
     }
 
+    /** First shield frame, before a live pose has reached the model renderer. In avatar-local blocks. */
+    static AABB shieldBounds(String hero, int actor) {
+        Spec active = activeForm(spec(hero), actor);
+        if (active == null) return null;
+        AABB bounds = shieldBounds(active.species, active.scale, active.anchor, active.lift);
+        if (!active.species.startsWith(MONSTER_PREFIX) && (!"skeleton_horse_rider".equals(hero)
+                || !SkeletonVisuals.hasStatus(actor, "horse_dismounted_v6"))) {
+            for (Layer layer : active.layers) {
+                bounds = bounds.minmax(shieldBounds(layer.species, layer.scale, layer.anchor, layer.lift));
+            }
+        }
+        return bounds;
+    }
+
+    private static AABB shieldBounds(String species, float scale, float anchor, float lift) {
+        AABB box = HumanoidCostumes.visualBounds(costumeStyle(species));
+        if (box == null) box = new AABB(-.55, 0, -.56, .55, 2.10, .56);
+        double s = scale * (species.startsWith(MONSTER_PREFIX) ? 1 : 15.0 / 16);
+        double dy = (anchor - 24) * s / 16 + (.001 + lift) * 15 / 16;
+        return new AABB(-box.maxX * s, box.minY * s + dy, box.minZ * s,
+                -box.minX * s, box.maxY * s + dy, box.maxZ * s);
+    }
+
     private static AABB unionVisual(AABB previous, Player player, String species, float scale, float anchor,
                                     float lift, float partial, BonePose action) {
         String style = costumeStyle(species);
@@ -888,7 +911,7 @@ public final class DefaultCostumes {
                     // ancestor joints. No full model is redrawn for alpha/emission.
                     String key = spec.species + "#" + pass.id();
                     NativeRig piece = rigs.computeIfAbsent(key,
-                            ignored -> new NativeRig(template(models, spec.species, pass.id())));
+                            ignored -> new NativeRig(template(models, spec.species, pass.id()), spec.scale, spec.anchor, spec.lift));
                     collector.submitModel(piece, frame, stack,
                             pass.translucent() || friendlyGhost ? RenderTypes.entityTranslucent(material.base()) : RenderTypes.entityCutoutNoCull(material.base()),
                             pass.emissive() ? 0xF000F0 : light, overlay, bodyTint, null, avatar.outlineColor, null);
@@ -902,7 +925,8 @@ public final class DefaultCostumes {
                 stack.popPose();
                 return;
             }
-            NativeRig rig = rigs.computeIfAbsent(spec.species, id -> new NativeRig(template(models, id)));
+            NativeRig rig = rigs.computeIfAbsent(spec.species, id -> new NativeRig(template(models, id),
+                    spec.scale * 15 / 16, spec.anchor, spec.lift));
             String armorStyle = costumeStyle(spec.species);
             var armor = armorStyle.isEmpty() ? new HeroSkins.Material(spec.texture, null) : HeroSkins.material(armorStyle, skin);
             collector.submitModel(rig, frame, stack, spec.translucent || friendlyGhost ? RenderTypes.entityTranslucent(armor.base())
@@ -925,7 +949,8 @@ public final class DefaultCostumes {
                 stack.translate(0, 1.5F - layer.lift, 0);
                 stack.scale(layer.scale * impactScale, layer.scale * impactScale, layer.scale * impactScale);
                 stack.translate(0, -layer.anchor / 16, 0);
-                NativeRig piece = rigs.computeIfAbsent(layer.species, id -> new NativeRig(template(models, id)));
+                NativeRig piece = rigs.computeIfAbsent(layer.species, id -> new NativeRig(template(models, id),
+                        layer.scale * 15 / 16, layer.anchor, layer.lift));
                 String mount = costumeStyle(layer.species);
                 var surface = mount.isEmpty() ? new HeroSkins.Material(layer.texture, null) : HeroSkins.material(mount, skin);
                 Frame support = frame.mounted(layer.mounted);
@@ -987,14 +1012,25 @@ public final class DefaultCostumes {
     private static final class NativeRig extends Model<Frame> {
         private final Template template;
         private final Function<String, ModelPart> part;
+        private final ShieldFit.Geometry shieldGeometry;
 
         NativeRig(Template template) {
+            this(template, 0, 0, 0); // Decoys, previews and companion actors do not enlarge the owner's shield.
+        }
+
+        NativeRig(Template template, float scale, float anchor, float lift) {
             super(template.model.root(), RenderTypes::entityCutoutNoCull);
             this.template = template;
             part = root.createPartLookup();
+            shieldGeometry = scale > 0 ? new ShieldFit.Geometry(root, scale, anchor, lift) : null;
         }
 
         @Override public void setupAnim(Frame frame) {
+            animate(frame);
+            if (shieldGeometry != null && frame.actor >= 0) shieldGeometry.sample(frame.actor, frame.age);
+        }
+
+        private void animate(Frame frame) {
             if (template.model instanceof MultiJointCostumeModel mj) {
                 dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.animate(
                         root, part, mj.style, frame.actor, frame.age, frame.stride, frame.speed,

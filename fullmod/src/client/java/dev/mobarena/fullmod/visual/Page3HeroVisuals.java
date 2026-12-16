@@ -76,7 +76,10 @@ final class Page3HeroVisuals {
         long trailBase = (((long) (actor != null ? actor.getId() : 0)) << 32) | (serial & 0xFFFFFFFFL);
         switch (hero) {
             case "phantom" -> drawPhantom(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, trailBase, partial);
-            case "piglin" -> drawPiglin(g, skill, area, phase, warning, floor, fwd, side, age, progress, a, region, trailBase);
+            case "piglin" -> {
+                Vec3 origin = actor != null && skill.equals("bargain_ward") ? actor.getPosition(partial) : floor;
+                drawPiglin(g, skill, area, phase, warning, origin, fwd, side, age, progress, a, region, trailBase);
+            }
             case "piglin_brute" -> drawPiglinBrute(g, skill, area, warning, floor, fwd, side, age, progress, a, actor, trailBase, partial);
             case "pillager" -> drawPillager(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, region, trailBase, partial);
             case "ravager" -> drawRavager(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
@@ -260,15 +263,16 @@ final class Page3HeroVisuals {
                 }
                 shockRing(g, floor.add(0, .10, 0), 1.45, .16, bright, gold, a * .90, 24);
             }
-            case "bargain_ward" -> { // Skill 2 ward cast: Crisp gold-plate snap-in burst (persistent shield rendered by piglinBastionShield)
-                double snap = easeOut(Math.min(1.0, age / 5.0));
-                double rad = 1.25 - 0.37 * snap;
+            case "bargain_ward" -> {
+                double snap = warning ? .5 * ease(progress) : .5 + .5 * easeOut(age / 5);
+                double rad = 1.83 - .43 * snap;
+                Vec3 crest = floor.add(0, .54 + .59 * snap, 0);
                 for (int i = 0; i < 4; i++) {
-                    double ang = age * .22 + i * Math.PI * 0.5;
-                    Vec3 p = floor.add(Math.cos(ang) * rad, 1.05, Math.sin(ang) * rad);
-                    goldCoin(g, p, .18, age * .55 + i, a * (1.0 - 0.35 * snap));
+                    Vec3 ray = sweep(fwd, side, i * Math.PI * .5 + snap * 1.13);
+                    wardWisp(g, crest, ray, rad, .75, .36, gold, bright, a * .82);
+                    goldCoin(g, crest.add(ray.scale(rad)), .145, age * .55 + i, a * (1 - .35 * snap));
                 }
-                shockRing(g, floor.add(0, .10, 0), 0.82 + 0.55 * snap, .14 * (1.0 - 0.4 * snap), bright, gold, a * .85, 22);
+                shockRing(g, floor.add(0, .10, 0), .82 + .55 * snap, .14 * (1 - .4 * snap), bright, gold, a * .85, 22);
             }
             case "warrant" -> { // Golden bounty crown & target seal
                 // Only the confirmed impact can place a seal on the victim.
@@ -906,7 +910,7 @@ final class Page3HeroVisuals {
                 recordTrail(trailBase ^ 0x53484631L, hA, 0.11, ivory, boneShadow, a * 0.88, 0.34);
                 recordTrail(trailBase ^ 0x53484632L, hB, 0.11, soulBright, soul, a * 0.90, 0.34);
             }
-            case "shove", "skeleton_counter_v9" -> { // W (反弦格挡 & 回射): Hexagonal soul-bone parry spark & high-luminescence counter bone-arrow!
+            case "shove", "skeleton_counter_v9" -> { // Parry flash and counter shot.
                 Vec3 mid = actor != null
                         ? java.util.Objects.requireNonNullElse(RigSocketRegistry.position(actor.getId(), RigSocketRegistry.LEFT_HAND, partial),
                                 actor.getPosition(partial).add(0, 1.15, 0).add(fwd.scale(0.45)))
@@ -916,10 +920,12 @@ final class Page3HeroVisuals {
                     double snap = easeOut(age / 2.5);
                     double flash = a * (1 - unit(age / 6));
                     if (flash < .01) return;
-                    for (int sign : new int[]{-1, 1}) {
-                        Vec3 end = mid.add(side.scale(sign * (.26 + .43 * snap))).add(0, .19 * sign, 0);
-                        fistBox(g, end, fwd, side, UP, .065, .19, .09, boneShadow, ivory, soulBright, flash);
-                        g.line(mid, end, .045, tint(soul, flash));
+                    Vec3 brace = mid.add(fwd.scale(.2));
+                    for (int sign = -1; sign <= 1; sign += 2) {
+                        Vec3 diagonal = side.scale(.24 + .32 * snap).add(0, sign * (.18 + .25 * snap), 0);
+                        Vec3 from = brace.subtract(diagonal), to = brace.add(diagonal);
+                        g.line(from, to, .057, tint(soul, flash * .62));
+                        g.line(from, to, .021, tint(ivory, flash));
                     }
                 } else {
                     crystal(g, mid, .12, .22, soulBright, a * (1 - unit(age / 4)), 2);
@@ -1109,10 +1115,8 @@ final class Page3HeroVisuals {
 
     static boolean attached(GpuSkillFx.Geometry g, String kind, Entity actor, double age, double progress,
                             double a, float partial) {
-        // These effects are retired by the same server status / shield that granted them.
+        // Attached status accents retire on the corresponding server status event.
         switch (kind) {
-            case "shield_style:universal:silverfish" ->
-                    rockShell(g, actor.getPosition(partial), age, a * (.68 + .09 * Math.cos(age * .28)));
             case "status:piglin_trade_060" -> {
                 Vec3 chest = actor.getPosition(partial).add(0, .93, 0);
                 int left = Math.clamp((int)Math.ceil((1 - progress) * 4), 1, 4);
@@ -1144,18 +1148,6 @@ final class Page3HeroVisuals {
             default -> { return false; }
         }
         return true;
-    }
-
-    private static void rockShell(GpuSkillFx.Geometry g, Vec3 foot, double age, double a) {
-        double lock = easeOut(age / 5);
-        for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
-            double angle = i * Math.PI / 3;
-            Vec3 dir = new Vec3(Math.cos(angle), 0, Math.sin(angle));
-            Vec3 base = foot.add(dir.scale(1.03 - .39 * lock)).add(0, .24 * lock, 0);
-            double height = (.88 + .18 * (i % 2)) * (.24 + .76 * lock);
-            stoneSlab(g, base, dir, rightOf(dir), .56, height, -.19, 0xABB9C2, 0xF1FFFF, a * .88);
-            crystal(g, base.add(0, height - .02, 0), .07, .12, 0xD2F9FF, a, 2);
-        }
     }
 
     private static void chargeContact(GpuSkillFx.Geometry g, Vec3 at, Vec3 fwd, Vec3 side,

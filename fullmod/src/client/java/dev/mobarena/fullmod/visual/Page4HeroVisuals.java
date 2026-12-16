@@ -333,36 +333,6 @@ final class Page4HeroVisuals {
         }
     }
 
-    /** White shield flashes on the actual recipient, including a remote ally at the springboard. */
-    static void shield(GpuSkillFx.Geometry g, String hero, Entity actor, double age, double a, float partial) {
-        Vec3 chest = rigSocket(actor, RigSocketRegistry.CHEST, partial,
-                actor.getPosition(partial).add(0, actor.getBbHeight() * .55, 0));
-        boolean gel = hero.equals("slime");
-        boolean sculk = hero.equals("warden");
-        int color = gel ? 0x85FFBC : sculk ? 0x36DAD2 : 0xB9EA9C;
-        int dark = gel ? 0x18895D : sculk ? 0x092934 : 0x343E37;
-        double rise = easeOut(unit(age / 5));
-        int n = gel ? 4 : 6;
-        for (int i = 0; i < n && g.quads.size() + 12 < g.limit; i++) {
-            double ang = i * Math.PI * 2 / n + age * (gel ? .046 : .018);
-            Vec3 ray = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-            Vec3 side = rightOf(ray);
-            Vec3 plate = chest.add(ray.scale((sculk ? .97 : .77) + .31 * (1 - rise)))
-                    .add(0, -.24 + .1 * Math.sin(ang * 2 + age * .2), 0);
-            if (gel) {
-                slimeBall3D(g, plate, .16, 1.3, ang, dark, color, 0xFFFFFF, a * .76);
-            } else {
-                fistBox(g, plate, ray, side, UP, .042, .16, .24, dark, dark, color, a * .78);
-            }
-            Vec3 front = plate.add(ray.scale(gel ? .17 : .058));
-            Vec3 point = front.add(0, -.3, 0);
-            for (int s = -1; s <= 1; s += 2) {
-                Vec3 tip = front.add(side.scale(s * .17)).add(0, .13, 0);
-                g.line(tip, point, .039, tint(0xEFFFFF, a * .93));
-            }
-        }
-    }
-
     /** Continuous empowered elastic emerald gel aura + outer gel shell & orbiting slime droplets for bank_shot duration. */
     static void drawSlimeBankShotAura(GpuSkillFx.Geometry g, Entity actor, double age, double alpha, float partial) {
         if (actor == null || alpha < 0.01 || g.quads.size() >= g.limit) return;
@@ -944,10 +914,11 @@ final class Page4HeroVisuals {
                         p0 = p1;
                     }
                 }
-                // Sleek frost spell-shield ring hugging Stray's waist (the 3D stepped glacier wall itself renders via NativeSkillScenes.terrain!)
+                // Keep the stomp frost at ground level, separate from any granted spell shield.
                 if (!warning && actor != null) {
-                    Vec3 waist = actor.getPosition(partial).add(0, 0.95, 0);
-                    g.ring(waist, UP, 0.68, 0.038, tint(frost, a * 0.78), 18);
+                    double thaw = unit(age / 7);
+                    shockArc(g, stompOrigin, fwd.scale(-1), side, 1.03 + .25 * thaw, 1.1, .08,
+                            frost, ice, a * (1 - thaw), 14);
                 }
             }
             case "snowshoe" -> { // World-anchored Polar Blizzard Cone: tail-to-head dissolving radial ice spikes + blue snowflakes!
@@ -1257,9 +1228,23 @@ final class Page4HeroVisuals {
                     }
                 }
             }
-            case "ward" -> { // Skill 3: Interlocking horizontal charred-bone ribcage armor bands + 3 Nether-Star sparks!
-                Vec3 center = (actor != null ? actor.getPosition(partial) : floor).add(0, 1.35, 0);
-                witherRibShield(g, center, age, a);
+            case "ward" -> {
+                // Three Nether stars sweep up around the heads and dim as the spell shield takes over.
+                if (!warning && age >= 8) return;
+                double rise = warning ? .55 * ease(progress) : .55 + .45 * easeOut(age / 8);
+                double light = a * (warning ? 1 : 1 - ease(age / 8));
+                Vec3 base = actor != null ? actor.getPosition(partial) : floor;
+                double radius = 2.19 - .23 * rise;
+                for (int i = 0; i < 3; i++) {
+                    Vec3 ray = sweep(fwd, side, i * Math.TAU / 3 - 1.56 * rise);
+                    Vec3 center = base.add(0, .67 + 1.42 * rise + (i == 0 ? .21 : 0), 0);
+                    wardWisp(g, center, ray, radius, -1.24, .57, necro, soul, light);
+                    Vec3 star = center.add(ray.scale(radius));
+                    Vec3 across = rightOf(ray).scale(.16);
+                    g.line(star.add(0, -.21, 0), star.add(0, .21, 0), .037, tint(necro, light));
+                    g.line(star.subtract(across), star.add(across), .027, tint(soul, light));
+                    g.line(star.add(0, -.115, 0), star.add(0, .115, 0), .023, tint(0xFAEEFF, light));
+                }
             }
             case "storm" -> {
                 // The follow region represents the entire six-second song, including the first hit.
@@ -1605,24 +1590,19 @@ final class Page4HeroVisuals {
                     shockRing(g, floor.add(0, 0.10, 0), r * (1.0 - 0.25 * clench), 0.22, bloodBright, blood, a * 0.92, 24);
                 }
             }
-            case "ironhide" -> { // The cast assembles the plates. The shield lease sustains them.
-                if (!warning && age >= 4) return;
-                if (!warning) a *= 1 - unit(age / 4);
+            case "ironhide" -> {
+                if (!warning && age >= 6) return;
+                double converge = warning ? .72 * ease(progress) : .72 + .28 * easeOut(age / 6);
+                double light = a * (warning ? 1 : 1 - ease(age / 6));
                 Vec3 liveBase = actor != null ? actor.getPosition(partial) : floor;
-                Vec3 center = actor != null
-                        ? rigSocket(actor, RigSocketRegistry.CHEST, partial, liveBase.add(0, 1.06, 0))
-                        : floor.add(0, 1.06, 0);
-                double converge = warning ? (0.98 - 0.28 * easeOut(unit(progress))) : 0.68;
+                double radius = 1.62 - .34 * converge;
                 for (int i = 0; i < 4; i++) {
-                    double ang = i * Math.PI * 0.5 + 0.785;
-                    Vec3 dir = sweep(fwd, side, ang);
-                    Vec3 tangent = rightOf(dir);
-                    Vec3 platePos = center.add(dir.scale(converge)).add(0, (i % 2 == 0 ? 0.10 : -0.08), 0);
-                    fistBox(g, platePos, dir, tangent, UP, 0.06, 0.25, 0.32, 0x262C24, 0x4A5644, 0x728A62, a * 0.95);
-                    crystal(g, platePos.add(dir.scale(0.08)), 0.09, 0.14, toxic, a * 0.88, 2);
+                    Vec3 ray = sweep(fwd, side, i * Math.PI * .5 + .68 + .81 * converge);
+                    Vec3 crest = liveBase.add(0, .44 + (.78 + .22 * (i % 2)) * converge, 0);
+                    wardWisp(g, crest, ray, radius, .78, .32 + .45 * converge, rot, toxic, light);
+                    crystal(g, crest.add(ray.scale(radius)), .05, .103, toxic, light * .86, 2);
                 }
-                shockRing(g, liveBase.add(0, 0.10, 0), (warning ? 0.65 + 0.55 * progress : 1.25 * easeOut(Math.min(1.0, age / 4.0))),
-                        0.18, toxic, dark, a * 0.90, 22);
+                shockRing(g, liveBase.add(0, .10, 0), .72 + .75 * converge, .15, toxic, dark, light * .90, 22);
             }
             case "carrion" -> { // R (不灭尸潮 — Ref Fig 2-4 R-1/R-2):
                 // Windup: Blazing toxic-green ghost-fire on Zombie's body + glowing green skull ground sigils!

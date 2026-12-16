@@ -1,12 +1,20 @@
 # 当前开发进度与跨电脑接续
 
+## 0.12.0-alpha.4 · 2026-12-16 · 吸收盾外观
+
+从 `451da7e` 接续。同一目标身上的多层吸收盾共用一个光滑的半透明护罩。客户端按受益者的外观调整罩面尺寸，减少模型穿插和叠层遮挡。保留各类护盾的配色和格挡动作，伤害抵扣与碰撞规则不变。
+
+Java 21 双端构建和目录校验通过，174 项自动测试全部通过，含 4 项护罩回归测试。静音实机抽查了僵尸三技能移动、骷髅二技能格挡、双盾吸收与破盾、末影龙展翼、骑乘和悬浮。离线检查了 276 段动作的 19,079 个姿态。客户端在当帧模型动作完成后绘制护罩，第一人称隐藏自身罩面。未逐皮肤实机验收，未进行多人性能压测。
+
+[护罩截图与验证](acceptance/v12/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.12.0-alpha.4.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.4.mrpack)
+
 ## 0.12.0-alpha.3 · 2026-12-16 · 俯视普攻与英雄查看
 
 从 `eef6bf9` 接续。左键锁定射程内的可攻击目标，右键查看可见的敌我英雄和电脑。目标失去视野时，左上角的实时资料随即收起。战斗中的增减益保留图标和计时，鼠标经过不再展开说明。可在背包和 Tab 计分板中查看状态。
 
 左键点击目标面板的状态图标，可在原位阅读效果。数据按需刷新，服务端每次重新核对当前房间和视野。Java 21 双端构建和 170 项测试通过。静音隔离人机局已抽查英雄、兵线、野区和远景操作，详见[截图与实测边界](acceptance/v12/README.zh-CN.md)。
 
-[对战操作](acceptance/v11/README.zh-CN.md) · [英雄面板](acceptance/v12/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.12.0-alpha.3.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.3.mrpack)
+[对战操作](acceptance/v11/README.zh-CN.md) · [英雄面板](acceptance/v12/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/451da7ec1bb71dcb5de728dfcff20226d37d1297/fullmod/dist/mobarena-0.12.0-alpha.3.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/451da7ec1bb71dcb5de728dfcff20226d37d1297/fullmod/dist/MobArena-Fabric-0.12.0-alpha.3.mrpack)
 
 ## 0.12.0-alpha.2 · 2026-12-16 · 俯视战斗栏与可展开属性
 

@@ -1,8 +1,32 @@
-# MobArena 0.12.0-alpha.3 · 全英雄技能重构
+# MobArena 0.12.0-alpha.4 · 全英雄技能重构
 
-[195 条技能说明与数值](skills.zh-CN.md) · [成长与冷却对照](levels.zh-CN.md) · [图标与英雄图鉴](../../../fullmod/hero-guide.html) · [5v5 操作](../v11/README.zh-CN.md) · [双端 JAR](../../../fullmod/dist/mobarena-0.12.0-alpha.3.jar) · [客户端 MRPACK](../../../fullmod/dist/MobArena-Fabric-0.12.0-alpha.3.mrpack)
+[195 条技能说明与数值](skills.zh-CN.md) · [成长与冷却对照](levels.zh-CN.md) · [图标与英雄图鉴](../../../fullmod/hero-guide.html) · [5v5 操作](../v11/README.zh-CN.md) · [双端 JAR](../../../fullmod/dist/mobarena-0.12.0-alpha.4.jar) · [客户端 MRPACK](../../../fullmod/dist/MobArena-Fabric-0.12.0-alpha.4.mrpack)
 
 适用于 Minecraft Java 1.21.11、Java 21、Fabric Loader 0.18.4 与 Fabric API 0.141.6+1.21.11。两端一起更新，保留世界存档。可用 `/hub training` 逐招试验。人机房从王城 2 号栏的罗盘进入。
+
+## 吸收盾外观 · alpha.4
+
+护罩中心保持通透，边缘有缓慢移动的高光。受击时涟漪从来袭一侧扩散，破盾时光点向外散开。蜜蜂大招的护罩带有金色蜂巢纹。骷髅的格挡在手前展开青玉色骨纹盾面，仍能看清格挡朝向。
+
+- 同一角色只绘制一个全身护罩。叠加不同类型时，取优先级最高的两种颜色，顺序为法术、弹道、黑盾、魔法、物理、通用。通用盾按技能来源着色。服务端仍逐层计算吸收和到期时间。
+- 客户端先检查视野，在模型完成当帧动作后按骨骼外沿生成罩面，包括坐骑、龙翼和悬浮位移。外扩即时生效，缩回时平滑过渡。第一人称隐藏自己的全身罩。没有新增实体、网络消息或碰撞判定。
+- 排查入口为 `NativeSkillScenes` 的护盾合并、`ShieldFit` 的骨骼采样、`ShieldSurface` 的曲面、`GpuSkillFx` 的绘制时序和 `skill_surface.fsh` 的光纹。渲染预算紧张时先降低细分，预算不足以绘制完整罩面时跳过。
+
+### 实机截图
+
+| 蜜蜂 · 蜂巢 | 骷髅 · 魔法盾与物理盾叠加 |
+| --- | --- |
+| ![蜂巢](shield-bee.png) | ![双色叠盾](shield-dual.png) |
+| **末影龙 · 移动展翼** | **骷髅马骑兵 · 坐骑** |
+| ![龙翼](shield-dragon.png) | ![骑乘](shield-rider.png) |
+| **僵尸 · 施放三技能后移动** | **骷髅 · 二技能格挡** |
+| ![移动](shield-walk.png) | ![格挡](shield-guard.png) |
+
+### 本次验证边界
+
+在独立静音训练场实放僵尸三技能与骷髅二技能，检查移动、格挡和到期清除。通过临时服务端测试代码授予指定护盾，另抽查[熊猫](shield-panda.png)、[悬浮凋零](shield-wither.png)、闪电苦力怕、蜜蜂、骑兵、末影龙和骷髅。测试用的两层盾共 360 点，吸收 24 点魔法伤害后剩 336 点，强制破盾后为 0。授盾测试用于检查外观，截图中的盾种不代表各英雄本身具备该技能。发行包不含测试指令。
+
+离线检查覆盖 276 段动作、19,079 个姿态，采样的模型顶点均在对应外罩内。双端构建和目录校验通过。174 项自动测试通过，包括 [4 项护罩回归测试](../../../fullmod/src/test/java/dev/mobarena/fullmod/visual/ShieldSurfaceTest.java)。未逐一实机覆盖全部英雄、皮肤和动作混合，也未做多人性能压测。
 
 ## 俯视普攻与英雄查看 · alpha.3
 
@@ -115,4 +139,4 @@
 
 先修改 `fullmod/src/main/resources/data/mobarena/mobarena/` 的单职业和状态文件。在 `fullmod` 下执行 `py -B tools/v11_match_balance.py --write` 和 `node tools/build_hero_guide.mjs --skip-fingerprints`，同步默认目录、本页链接的两张表、图鉴和编辑器。角色动作在 `assets/mobarena/animations/<英雄 ID>`，运行时主要入口为 `ArenaSkills`、`ActorAnimatorStore`、`Page1HeroVisuals` 至 `Page4HeroVisuals`。请保留当前关键帧，避免重跑旧版整批生成脚本。
 
-在 `fullmod` 运行 `gradlew.bat compileJava compileClientJava validateCatalog test remapJar`。导出使用 `py -B package_playtest.py build/libs/mobarena-0.12.0-alpha.3.jar --skip-checksums`。
+在 `fullmod` 运行 `gradlew.bat compileJava compileClientJava validateCatalog test remapJar`。导出使用 `py -B package_playtest.py build/libs/mobarena-0.12.0-alpha.4.jar --skip-checksums`。

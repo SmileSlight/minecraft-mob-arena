@@ -278,7 +278,7 @@ public final class Page1HeroVisuals {
                     crystal(g, p, .10, .14, (i % 2 == 0) ? gold : mint, fade, 2);
                 }
             }
-            case "wingbeat" -> { // Luminous twin golden fairy wing arcs + hex shield crest
+            case "wingbeat" -> { // The wings and pollen show the cast before any ally gains a ward.
                 if (warning) {
                     shockRing(g, floor.add(0, .06, 0), 3.0 * (.35 + .65 * progress), .18, ivory, mint, a * .8, 24);
                     return;
@@ -291,7 +291,6 @@ public final class Page1HeroVisuals {
                             .06, tint(gold, a * .88));
                 }
                 shockRing(g, floor.add(0, .06, 0), 0.7 + 2.3 * easeOut(Math.min(1, age / 6)), .24, ivory, mint, a * .9, 24);
-                // The comb plates are attached only to the ally who receives the actual ward.
                 for (int i=0; i<4; i++) {
                     Vec3 ray = sweep(fwd, side, i*Math.PI*.5);
                     double fly = easeOut(age/6);
@@ -763,63 +762,6 @@ public final class Page1HeroVisuals {
         }
     }
 
-    /** Source + type identify the ward even on an ally using a different costume.
-     * The caller checks visibility and ends this drawing on shield expiry or consumption. */
-    static boolean drawSourceShield(GpuSkillFx.Geometry g, String kind, Entity actor, double age, double a, float partial) {
-        boolean black, tide;
-        switch (kind) {
-            case "shield_style:universal:ender_dragon" -> {
-                Vec3 chest = actor.getPosition(partial).add(0,1.3,0);
-                Vec3 front = flatDir(actor.getViewVector(partial)), side = rightOf(front);
-                for (int i=0; i<5 && g.quads.size()<g.limit; i++) {
-                    Vec3 normal = sweep(front,side,(i-2)*.6);
-                    Vec3 scale = chest.add(normal.scale(.88+.38*easeOut(age/5)))
-                            .add(0,.12*Math.cos(i*2+age*.21),0);
-                    Vec3 top = scale.add(0,.29,0), tip = scale.add(0,-.36,0);
-                    Vec3 rim = rightOf(normal).scale(.24), ridge = scale.add(normal.scale(.17));
-                    g.surface(top, scale.add(rim), tip, ridge, tint(0x402867,a*.76),0);
-                    g.surface(top, ridge, tip, scale.subtract(rim), tint(0x8958A9,a*.82),0);
-                    g.line(top, ridge, .028, tint(0xF7CDFF,a));
-                    g.line(ridge, tip, .018, tint(0xC07EFF,a));
-                }
-                return true;
-            }
-            case "shield_style:black:drowned" -> { black = true; tide = true; }
-            case "shield_style:black:elder_guardian" -> { black = true; tide = false; }
-            case "shield_style:universal:drowned" -> { black = false; tide = true; }
-            case "shield_style:universal:elder_guardian" -> { black = false; tide = false; }
-            default -> { return false; }
-        }
-        Vec3 base = actor.getPosition(partial);
-        double spread = Math.clamp(actor.getBbWidth()*.8+.30,.72,1.32) + .1*(1-ease(age/5));
-        double high = Math.clamp(actor.getBbHeight(),1.35,2.4);
-        int rim = black ? (tide ? 0x21DDF9 : 0x51EDCD) : 0xEFFCFF;
-        int body = black ? 0x0D2038 : 0xA7D5D8;
-        // Immunity has a closed dark shell and vertical glyphs. Ordinary absorption
-        // leaves wide gaps between white fins so both layers can coexist and read.
-        if (black) hexDome(g, base, spread, high, 6, age*.041, body, rim, a*.86);
-        for (int i=0; i<4 && g.quads.size()<g.limit; i++) {
-            double angle = i*Math.PI*.5 + (black ? -.042 : .085)*age;
-            Vec3 radial = new Vec3(Math.cos(angle),0,Math.sin(angle));
-            Vec3 center = base.add(radial.scale(spread+(black?.04:.14)))
-                    .add(0,high*(black?.52:.35)+.09*Math.sin(i+age*.25),0);
-            Vec3 tangent = rightOf(radial);
-            if (tide) {
-                Vec3 crest = center.add(0,black?.43:.24,0);
-                Vec3 spray = center.add(tangent.scale(.39)).add(0,-.21,0);
-                g.surface(crest,center.add(tangent.scale(.19)),spray,center.add(0,-.24,0),tint(body,a*.78),1);
-                g.line(crest,spray,.038,tint(rim,a));
-                crystal(g,crest.add(0,.12,0),.055,.09,black ? 0x5CF2AD : rim,a,2);
-            } else {
-                fistBox(g,center,radial,tangent,UP,.055,.16,black?.28:.14,black ? 0x071122 : 0x5DA4AA,body,rim,a*.86);
-                Vec3 ridge = center.add(radial.scale(.06));
-                g.line(ridge.subtract(tangent.scale(.16)),ridge.add(tangent.scale(.16)),.022,tint(rim,a));
-                if (black) g.line(ridge.add(0,-.27,0),ridge.add(0,.27,0),.026,tint(rim,a));
-            }
-        }
-        return true;
-    }
-
     /** Never restart a pulse when the last hit is already fading into the field's afterimage. */
     private static double pulseAge(JsonObject area, double age, int hitCount, double defaultEvery) {
         double every = Math.max(1, ClientRoster.number(area, "every", defaultEvery));
@@ -981,8 +923,7 @@ public final class Page1HeroVisuals {
                         }
                     }
                 }
-                // The landing shield has an independent cooldown. Its scales are rendered only
-                // by drawSourceShield while the authoritative shield is still active.
+                // The server grants the landing ward on its own cooldown.
             }
             case "cloud" -> { // 13-block jagged dark obsidian ground chasm + undulating dimensional void plasma curtain!
                 double len = ClientRoster.number(area, "length", 13);

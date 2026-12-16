@@ -223,9 +223,9 @@ final class MagicHeroVisuals {
                     streamer(end, flank.add(arm.scale(.24)), head, arm.scale(.09), bone, soul, alpha);
                 }
             }
-            case "ward", "brand" -> {
-                Vec3 chest = skill.equals("ward") ? socket("core") : base.add(0, .97, 0);
-                if (chest == null) return;
+            // Ward's three star trails are already animated by Page4HeroVisuals.
+            case "brand" -> {
+                Vec3 chest = base.add(0, .97, 0);
                 double grip = warning ? 1 - .4 * progress : .55 + .25 * easeOut(age / 4);
                 for (int sign = -1; sign <= 1; sign += 2) {
                     for (int i = 0; i < 3; i++) {
@@ -637,18 +637,7 @@ final class MagicHeroVisuals {
                             0x484240, metal, fuse, alpha * (1 - t));
                 }
             }
-            case "defuse" -> {
-                Vec3 core = socket("core");
-                if (core == null) return;
-                double pack = easeOut(age / 5);
-                for (int i = 0; i < 4; i++) {
-                    Vec3 normal = outward(i * Math.PI * .5 + .78);
-                    Vec3 rim = core.add(normal.scale(1.16 - .24 * pack));
-                    Vec3 tip = rim.add(0, .32 + .22 * pack, 0).subtract(normal.scale(.18));
-                    vane(rim.add(0, -.35, 0), tip, rightOf(normal).scale(.24), 0x30353A, metal, fuse, alpha);
-                    if (charged) bolt(g, rim, tip, 3, .075, .019, fuse, spark, alpha, age * .52 + i);
-                }
-            }
+            // PowderCastVisuals owns both defuse variants, including the storm sparks.
             case "overload" -> {
                 // The same footprintHeading used by gameplay chooses + or diagonal X.
                 double len = number("length", 5.0);
