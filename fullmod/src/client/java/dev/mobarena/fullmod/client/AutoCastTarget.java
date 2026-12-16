@@ -194,7 +194,9 @@ final class AutoCastTarget {
                         || clip(owner, origin.add(0, .15, 0), center).getType() != HitResult.Type.MISS) return null;
             }
             if (TargetCastRules.landingDistance(shot.skill) > 0) {
-                origin = ClientArenaGeometry.previewLanding(owner, facing, shot.skill, shot.kind == Kind.BITE);
+                origin = TargetCastRules.cursorLanding(shot.skill)
+                        ? ClientArenaGeometry.pickedLanding(owner, shot.skill, target.position())
+                        : ClientArenaGeometry.previewLanding(owner, facing, shot.skill, shot.kind == Kind.BITE);
                 if (origin == null || clip(owner, origin.add(0, .35, 0), center).getType() != HitResult.Type.MISS)
                     return null;
             }

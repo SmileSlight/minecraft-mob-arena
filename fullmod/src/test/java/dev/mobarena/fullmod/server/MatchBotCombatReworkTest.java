@@ -94,7 +94,7 @@ public class MatchBotCombatReworkTest {
         assertEquals(16, reach(skill("pillager/curtain_salvo"), 7.5), .001);
         assertEquals(6.5, reach(skill("zombie/carrion"), 3), .001);
         assertEquals(14, reach(skill("wither/chorus_skull"), 8), .001);
-        assertEquals(4.15, minimumReach(skill("magma_cube/spring")), .001);
+        assertEquals(0, minimumReach(skill("magma_cube/spring")), .001);
         assertEquals(0, minimumReach(skill("slime/body_slam")), .001);
         assertEquals(14, reach(skill("skeleton_horse_rider/sentence"), 3.5), .001);
     }
@@ -116,9 +116,9 @@ public class MatchBotCombatReworkTest {
             assertEquals(20, chargeTicks("silverfish/gnaw", skill("silverfish/gnaw"), 1, prediction));
             assertTrue(chargeTicks("mutant_zombie/lunge", skill("mutant_zombie/lunge"), 3, prediction) >= 13);
             assertTrue(chargeTicks("panda/roll", skill("panda/roll"), 2, prediction) >= 14);
-            assertEquals(25, chargeTicks("creeper/spark", skill("creeper/spark"), 3.45, prediction));
+            assertEquals(25, chargeTicks("creeper/spark", skill("creeper/spark"), 4.2, prediction));
         }
-        assertEquals(3.45, reach(skill("creeper/spark"), 2.8), .001);
+        assertEquals(4.2, reach(skill("creeper/spark"), 2.8), .001);
         assertEquals(2.6, reach(skill("charged_creeper/spark"), 2.8), .001);
         assertFalse(fuseReady(skill("creeper/defuse"), 64));
         assertTrue(fuseReady(skill("creeper/defuse"), 65));

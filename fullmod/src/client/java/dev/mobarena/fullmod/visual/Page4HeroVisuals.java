@@ -144,6 +144,7 @@ final class Page4HeroVisuals {
         if (hero.equals("slime") && skill.equals("body_slam")) return 10;
         if (hero.equals("slime") && skill.equals("quiver_fragment")) return 7;
         if (hero.equals("spider") && skill.equals("pounce")) return 9;
+        if (hero.equals("wither_skeleton") && skill.equals("scabbard")) return 8;
         return 0;
     }
 
@@ -158,7 +159,7 @@ final class Page4HeroVisuals {
         String anchor = ClientRoster.string(area, "anchor", "fixed");
         double originH = (phase == Wire.CUE_IMPACT || anchor.equals("ground") || anchor.equals("lock"))
                 ? 0 : ClientRoster.number(area, "originHeight", 0);
-        double floorY = region != null ? at.y - originH
+        double floorY = region != null || phase == Wire.CUE_FIELD_START && landingTail(hero, skill) > 0 ? at.y - originH
                 : (actor != null && !anchor.equals("ground") && !anchor.equals("lock") && phase != Wire.CUE_IMPACT
                         ? Math.min(at.y, actor.getPosition(partial).y) : at.y - originH);
         Vec3 floor = new Vec3(at.x, floorY + 0.06, at.z);
@@ -250,6 +251,15 @@ final class Page4HeroVisuals {
             }
             case "quiver" -> { // Skill 4: Massive 5-split super-gel slam (teal-emerald palette + 5 radial split streams!)
                 double r = ClientRoster.number(area, "radius", 3.2);
+                // Main-slam damage falls off continuously from the center. Avoid a second hard rim.
+                Vec3 center = floor.add(0, .105, 0);
+                double glow = warning ? .18 + .30 * unit(progress) : .84 * (1 - ease(age / 6));
+                int hot = tint(paleCyan, a * glow), edge = tint(tealGel, 0);
+                for (int i = 0; i < 16 && glow > .01 && g.quads.size() < g.limit; i++) {
+                    Vec3 p0 = center.add(sweep(fwd, side, i * Math.TAU / 16).scale(r));
+                    Vec3 p1 = center.add(sweep(fwd, side, (i + 1) * Math.TAU / 16).scale(r));
+                    g.surfaceGradient(center, p0, p1, center, hot, edge, edge, hot, 1);
+                }
                 if (warning) {
                     double p = unit(progress);
                     shockRing(g, floor.add(0, 0.08, 0), r, 0.16, tealGel, deepTeal, a * 0.76, 30);
@@ -1329,8 +1339,8 @@ final class Page4HeroVisuals {
                         Math.toRadians(ClientRoster.number(area, "angle", 80) * .5), .24, bright, ember, a * .92, 20);
             }
             case "scabbard" -> { // Skill 3: Forward greatsword lance thrust wrapped in 3D black-flame & molten-amber spear cone!
-                Vec3 bodyPos = actor != null ? actor.getPosition(partial) : floor;
                 if (warning) {
+                    Vec3 bodyPos = actor != null ? actor.getPosition(partial) : floor;
                     Vec3 fallbackBase = bodyPos.add(0, 1.08, 0).add(fwd.scale(0.35));
                     Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, fallbackBase);
                     Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, fallbackBase.add(fwd.scale(1.65)));
@@ -1356,12 +1366,12 @@ final class Page4HeroVisuals {
                 } else {
                     // Piercing arrival impact burst + scorched shock ring (Row E Panel 3!)
                     double r = ClientRoster.number(area, "radius", 2.6);
-                    Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, floor);
-                    shockRing(g, ground.add(0, .12, 0), r * easeOut(unit(.35 + age / 4.0)), .26, bright, ember, a * .92, 26);
+                    // Recovery can move the actor again. The strike stays on the confirmed landing.
+                    shockRing(g, floor.add(0, .12, 0), r * easeOut(unit(.35 + age / 4.0)), .26, bright, ember, a * .92, 26);
                     if (age < 5.5) {
                         double bt = 1.0 - unit(age / 5.5);
                         TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.WITHER_IMPACT_BURST,
-                                ground.add(fwd.scale(0.85)).add(0, 1.05, 0), 1.65 * (0.7 + 0.4 * (1.0 - bt)), (float) (age * 0.25),
+                                floor.add(fwd.scale(0.85)).add(0, 1.05, 0), 1.65 * (0.7 + 0.4 * (1.0 - bt)), (float) (age * 0.25),
                                 TexturedVfxRenderer.tint(0xFFFFFF, a * bt * 0.92), true);
                     }
                 }

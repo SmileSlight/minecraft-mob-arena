@@ -75,8 +75,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "熔核迸溅",
-      "summary": "重砸首波或弹跃落地时引燃周围敌人2秒，并获得物理护盾。两种触发方式共享6秒冷却。",
-      "description": "重砸首波或弹跃落地时，引燃周围2.8格的敌人2秒，每秒造成14/17/20/23（+5%法术强度）点魔法伤害。获得55/70/85/100（+5%自身最大生命值）点物理护盾，持续2.5秒。两种触发方式共享6秒冷却。",
+      "summary": "重砸首波或弹跃落地时，引燃落点附近的敌人2秒并获得物理护盾。两者共享6秒冷却。",
+      "description": "重砸首波或弹跃落地时，引燃冲击中心2.8格内的敌人2秒，每秒造成14/17/20/23（+5%法术强度）点魔法伤害。获得55/70/85/100（+5%自身最大生命值）点物理护盾，持续2.5秒。两种触发方式共享6秒冷却。",
       "cooldown": 6,
       "cost": 0,
       "interval": 20,
@@ -173,7 +173,7 @@
       },
       "name": "玄武重砸",
       "summary": "向前砸出两道熔岩震波，击退敌人一次。命中已被引燃的敌人时，还会眩晕0.55秒。",
-      "description": "向前方5.2×3格的椭圆区域砸出两道震波，间隔0.7秒，每道造成36/46/56/66/76（+22%法术强度+2%自身最大生命值）点魔法伤害。命中时击退敌人，若目标已被引燃，还会眩晕0.55秒。每名敌人每次施法至多被击退、眩晕各一次。",
+      "description": "向前方5.2×3格的椭圆区域砸出两道震波，间隔0.7秒。首波冲击中心位于身前2.6格。每道造成36/46/56/66/76（+22%法术强度+2%自身最大生命值）点魔法伤害。命中时击退敌人，若目标已被引燃，还会眩晕0.55秒。每名敌人每次施法至多被击退、眩晕各一次。",
       "cooldown": 8.5,
       "cost": 12,
       "interval": 20,
@@ -267,8 +267,8 @@
         }
       },
       "name": "熔岩弹跃",
-      "summary": "跃出至多7.15格，落地震伤周围3格的敌人。4秒内可再跳一次。",
-      "description": "向前弹跃至多7.15格，0.45秒后落地，对周围3格的敌人造成24/34/44/54/64（+22%法术强度）点魔法伤害。4秒内可再次施放，每跳消耗14点能量。「熔核迸溅」就绪时才会附带引燃和护盾。",
+      "summary": "选定7.15格内的落点，跃起并震伤落点周围3格的敌人。4秒内可再跳一次。",
+      "description": "跃向7.15格内的指定位置，0.45秒后落地，对周围3格的敌人造成24/34/44/54/64（+22%法术强度）点魔法伤害。4秒内可再次施放，每跳消耗14点能量。「熔核迸溅」就绪时才会附带引燃和护盾。",
       "cooldown": 13,
       "cost": 14,
       "interval": 20,
@@ -325,11 +325,11 @@
             "amplitude": 0.045
           }
         },
-        "castWindup": 4,
+        "castWindup": 0,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 4,
+          "windupTicks": 6,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -340,12 +340,12 @@
           "feedbackTier": "normal",
           "soundFamily": "magma",
           "origin": "core",
-          "windupSource": "cast"
+          "windupSource": "area"
         }
       },
       "name": "赤流喷涌",
-      "summary": "喷出熔流，对直线上的敌人造成魔法伤害并减速30%、引燃2秒。",
-      "description": "消耗12点能量，向前喷出7×1.8格的熔流，造成45/60/75/90/105（+35%法术强度）点魔法伤害，减速30%并引燃，均持续2秒。引燃每秒造成14/16/18/20/22（+5%法术强度）点魔法伤害。",
+      "summary": "铺出持续2秒的熔流带。敌人首次踏入时受到伤害、减速并被引燃。首次造成伤害返还6点能量。",
+      "description": "消耗12点能量，0.3秒后在前方形成8.5×2.2格的熔流带，持续2秒。每名敌人首次接触时受到40/53/66/79/92（+35%法术强度）点魔法伤害，减速25%持续1.5秒，并被引燃2秒。引燃每秒造成14/16/18/20/22（+5%法术强度）点魔法伤害。首次造成直接伤害时返还6点能量，每次施法至多一次。",
       "cooldown": 10,
       "cost": 12,
       "interval": 20,
@@ -354,8 +354,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 45,
-          "perRank": 15,
+          "amount": 40,
+          "perRank": 13,
           "adRatio": 0,
           "apRatio": 0.35
         },
@@ -363,8 +363,9 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
-          "duration": 40
+          "amount": 0.25,
+          "duration": 30,
+          "requireHit": true
         },
         {
           "type": "buff",
@@ -373,20 +374,29 @@
           "amount": 14,
           "duration": 40,
           "apRatio": 0.05,
-          "perRank": 2
+          "perRank": 2,
+          "requireHit": true
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 6,
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true
         }
       ],
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 0.9,
+        "radius": 1.1,
         "outline": "#F28739",
-        "delay": 0,
-        "duration": 1,
+        "delay": 6,
+        "duration": 46,
         "every": 1,
         "hit": "once",
-        "length": 7,
-        "width": 1.8
+        "length": 8.5,
+        "width": 2.2
       },
       "sounds": {
         "windup": "",

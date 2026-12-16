@@ -30,7 +30,7 @@ final class Page2HeroVisuals {
             case "guardian" -> skill.equals("thread") || skill.equals("prism");
             case "iron_golem" -> skill.equals("watch");
             case "killer_rabbit" -> skill.equals("sneeze") || skill.equals("roll");
-            case "magma_cube" -> skill.equals("splash") || skill.equals("spring");
+            case "magma_cube" -> skill.equals("splash") || skill.equals("spring") || skill.equals("vent");
             case "mutant_zombie" -> skill.equals("carrion");
             case "panda" -> skill.equals("nap") || skill.equals("roll");
             default -> false;
@@ -83,7 +83,7 @@ final class Page2HeroVisuals {
             case "guardian" -> drawGuardian(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
             case "iron_golem" -> drawIronGolem(g, skill, area, warning, floor, fwd, side, age, progress, a);
             case "killer_rabbit" -> drawKillerRabbit(g, skill, area, warning, floor, fwd, side, age, progress, a);
-            case "magma_cube" -> drawMagmaCube(g, skill, area, warning, floor, fwd, side, age, progress, a);
+            case "magma_cube" -> drawMagmaCube(g, skill, area, phase, warning, floor, fwd, side, age, progress, a);
             case "mutant_zombie" -> drawMutantZombie(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
             case "panda" -> drawPanda(g, skill, area, warning, floor, fwd, side, age, progress, a, region, actor, partial);
         }
@@ -540,7 +540,7 @@ final class Page2HeroVisuals {
         }
     }
 
-    private static void drawMagmaCube(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
+    private static void drawMagmaCube(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
                                       Vec3 floor, Vec3 fwd, Vec3 side, double age, double progress, double a) {
         int lava = 0xFF5E14, gold = 0xFFE054, white = 0xFFF7D1, basalt = 0x1E1210;
         switch (skill) {
@@ -594,14 +594,61 @@ final class Page2HeroVisuals {
                 }
                 shockRing(g, floor.add(0, .10, 0), radius * wave, .31, white, lava, a, 28);
             }
-            case "vent" -> { // Thick roaring 7-block molten magma river jet + scorching droplets
-                double len = ClientRoster.number(area, "length", 7.0);
-                double halfW = ClientRoster.number(area, "radius", .9);
-                double ext = warning ? .2 + .35 * progress : easeOut(Math.min(1, .25 + age / 4.0));
-                energyLane(g, floor, fwd, side, len * ext, halfW, .16, basalt, lava, gold, a);
-                for (int i = -1; i <= 1; i++) {
-                    Vec3 root = floor.add(0, .75, 0).add(side.scale(i * .45));
-                    spear(g, root, root.add(fwd.scale(len * ext)).add(side.scale(i * .2)), 1.55, basalt, lava, gold, white, a);
+            case "vent" -> {
+                // Only the fixed field owns the lane. CAST can arrive later, after the caster moved.
+                if (phase == Wire.CUE_CAST) return;
+                double len = ClientRoster.number(area, "length", 8.5);
+                double halfW = ClientRoster.number(area, "radius", 1.1);
+                boolean tail = phase == Wire.CUE_FIELD_END;
+                Vec3 edge = side.scale(halfW);
+                Vec3 start = floor.add(0, .08, 0), end = start.add(fwd.scale(len));
+                if (!tail) {
+                    int rim = tint(warning ? lava : gold, a * (warning ? .68 : .88));
+                    g.line(start.add(edge), end.add(edge), .038, rim);
+                    g.line(start.subtract(edge), end.subtract(edge), .038, rim);
+                    g.line(start.add(edge), start.subtract(edge), .038, rim);
+                    g.line(end.add(edge), end.subtract(edge), .038, rim);
+                    g.surface(start.subtract(edge), start.add(edge), end.add(edge), end.subtract(edge),
+                            tint(warning ? basalt : lava, a * (warning ? .36 : .22)), 0);
+                }
+                if (warning) {
+                    Vec3 fill = start.lerp(end, progress);
+                    g.surface(start.subtract(edge), start.add(edge), fill.add(edge), fill.subtract(edge),
+                            tint(lava, a * .34), 2);
+                    return;
+                }
+                // Initial burst quickly settles into a low, moving current. Its rim stays active
+                // until the last contact tick, then only a few dim wisps and embers drift away.
+                if (!tail && age < 8) {
+                    double burst = 1 - ease((age - 3) / 5);
+                    double ext = easeOut(.25 + age / 4);
+                    for (int i = -1; i <= 1; i++) {
+                        Vec3 root = start.add(0, .58 * burst, 0).add(edge.scale(i * .5));
+                        Vec3 tip = root.add(fwd.scale(len * ext)).add(edge.scale(i * .22));
+                        spear(g, root, tip, 1.55, basalt, lava, gold, white, a * burst);
+                    }
+                }
+                double heat = tail ? .35 : 1 - .36 * ease((progress - .85) / .15);
+                for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
+                    double t = (age / (10 + i % 5) + i * .382) % 1;
+                    double glow = a * heat * Math.sin(Math.PI * t);
+                    double offset = .66 * Math.sin(2.4 * i + .7 * t);
+                    Vec3 foot = start.lerp(end, (i + .25 + .5 * t) / 12).add(edge.scale(offset));
+                    Vec3 spark = foot.add(0, .08 + t * (.76 + .17 * (i % 4)), 0);
+                    Vec3 drift = edge.scale(.13 * Math.sin(age * .32 + i));
+                    Vec3 crest = spark.add(drift).add(0, .25 + .27 * t, 0);
+                    Vec3 wisp = edge.scale(.08 + .09 * t);
+                    int base = tint(tail ? 0xA98070 : lava, glow * .55), top = tint(0xFFE7BA, 0);
+                    g.surfaceGradient(spark.subtract(wisp), spark.add(wisp), crest.add(wisp), crest.subtract(wisp),
+                            base, base, top, top, 2);
+                    g.line(spark, spark.add(drift.scale(.35)).add(0, .09, 0), .025,
+                            tint(tail ? lava : gold, glow));
+                    if (!tail) {
+                        double flow = (age * .047 + i * .618) % 1;
+                        Vec3 streak = start.lerp(end, .9 * flow).add(edge.scale(offset)).add(0, .022, 0);
+                        g.line(streak, streak.add(fwd.scale(.1 * len)), .045,
+                                tint(i % 3 == 0 ? white : gold, a * heat * .75 * Math.sin(Math.PI * flow)));
+                    }
                 }
             }
             case "caldera" -> { // Solid basalt volcano crater + superheated bullseye core + rising erupting magma plumes!

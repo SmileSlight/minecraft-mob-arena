@@ -60,7 +60,7 @@ public class ArcherReworkTest {
         assertEquals(.56, DataJson.ranked(draw, 5, 0, 0), 1e-6);
         var arrow = obj(spells, "draw_impact");
         assertEquals(3, integer(arrow, "learnedRankSlot", 0));
-        assertEquals(38, DataJson.ranked(effect(arrow, "physical"), 5, 100, 0), 1e-6);
+        assertEquals(32, DataJson.ranked(effect(arrow, "physical"), 5, 100, 0), 1e-6);
         checkField(obj(spells, "palisade"), 10, 1);
     }
 
@@ -79,7 +79,7 @@ public class ArcherReworkTest {
         assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, Vec3.ZERO, .65));
         assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(4), .65));
         assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(4.01), .65));
-        assertEquals(315, DataJson.ranked(effect(tomb, "magic"), 3, 100, 300), 1e-6);
+        assertEquals(337, DataJson.ranked(effect(tomb, "magic"), 3, 100, 300), 1e-6);
     }
 
     @Test public void frostArrowRequiresAnExistingSlowAndStopsAfterThreeHits() throws IOException {

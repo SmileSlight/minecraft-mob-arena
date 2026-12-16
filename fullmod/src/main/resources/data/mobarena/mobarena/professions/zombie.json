@@ -1,6 +1,6 @@
 {
   "name": "僵尸",
-  "description": "低血量时靠持续普攻回血的重装战士。贴身撕咬可拆掩体，预判敌人的走位，用尸爪将其拉向中心。蓄势后唤出两名免疫火焰的僵尸协助压线。",
+  "description": "贴身续战的重装战士。先咬碎护甲，再以尸爪抓拢敌人，可更快咬出第二击。也可先手出爪封路，用腐甲追上对手。尸潮会唤出两名免疫火焰的僵尸。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
@@ -80,18 +80,18 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 4,
-          "perRank": 2,
+          "amount": 6,
+          "perRank": 1,
           "perMissingHealthTenth": true,
           "scaling": {
-            "ownerMaxHealth": 0.006
+            "ownerMaxHealth": 0.004
           }
         }
       ],
       "hostileTrigger": true,
       "name": "不朽腐躯",
       "summary": "生命越低，普攻回复的生命越多。生命低于45%时提高韧性。",
-      "description": "每损失10%最大生命值，普攻额外回复4/6/8/10（+0.6%最大生命）点生命（1.2秒冷却）。生命低于45%时获得30%韧性。",
+      "description": "每损失10%最大生命，普攻命中额外回复6/7/8/9（+0.4%最大生命）点生命，每1.2秒至多触发一次。生命低于45%时获得30%韧性。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -254,6 +254,21 @@
           "key": "slow",
           "amount": 0.35,
           "duration": 25
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "lunge",
+          "seconds": 2,
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "armor_break",
+            "value": 1
+          }
         }
       ],
       "healthCost": 30,
@@ -268,8 +283,8 @@
         "outline": "#B81E24"
       },
       "name": "掘墓鬼爪",
-      "summary": "消耗生命唤出尸爪，抓拢并减速敌人。命中中心时伤害最高，自己生命越低伤害越高。",
-      "description": "消耗30点生命，在8格内指定半径1.8格的区域。0.5秒后造成58/78/98/118/138（+50%攻击力+6%自身已损生命）点物理伤害，越靠近中心伤害越高，最多提高25%。将敌人抓向中心并减速35%，持续1.25秒。",
+      "summary": "唤出尸爪抓拢并减速敌人。越靠近中心，伤害越高。命中自己破甲的敌人可更快再用「破障尸噬」。",
+      "description": "消耗30点生命，在8格内指定半径1.8格的区域。0.5秒后造成58/78/98/118/138（+50%攻击力+6%自身已损生命）点物理伤害，中心伤害最多提高25%。将敌人抓向中心0.4秒，减速35%持续1.25秒。命中仍带有自身破甲效果的敌人，使「破障尸噬」冷却缩短2秒，每次施放至多触发一次。",
       "cooldownPerRank": -0.5
     },
     "ironhide": {

@@ -518,7 +518,9 @@ public final class NativeSkillScenes {
         }
         // Skip redundant legacy generated layers for fully custom-overhauled VFX so no old yellow rings,
         // floating spheres, neon diamonds, blue corridor rings, or orb-spikes bleed through!
-        boolean suppressLegacy = Page2HeroVisuals.ownsGround(hero, skill)
+        // Vent replaces only the ground layer. Keep the authored mouth and contact accents.
+        boolean suppressLegacy = (Page2HeroVisuals.ownsGround(hero, skill)
+                && (phase == Wire.CUE_FIELD_START || !SkillEnvironmentFx.isLavaRiver(hero, skill)))
                 || (hero.equals("ghast") && (skill.equals("salvo") || skill.equals("feint") || skill.equals("tear")))
                 || (hero.equals("mutant_zombie") && (skill.equals("rend") || skill.equals("carrion") || skill.equals("lunge")))
                 || (hero.equals("guardian") && (skill.equals("prism") || skill.equals("thread")))

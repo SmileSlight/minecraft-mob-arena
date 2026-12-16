@@ -121,7 +121,9 @@ public final class GpuSkillFx {
                     cue.actor(), cue.serial(), new Vec3(cue.x(), cue.y(), cue.z()),
                     new Vec3(cue.dx(), cue.dy(), cue.dz()), len);
         }
-        SkillEnvironmentFx.onCue(cue, hero, skillId, skill, visualTimeNanos());
+        // Delayed terrain starts on the region's first active frame, including replays.
+        if (!SkillEnvironmentFx.waitsForField(hero, skillId))
+            SkillEnvironmentFx.onCue(cue, hero, skillId, skill, visualTimeNanos());
         if (cue.phase() != Wire.CUE_WINDUP && !skillId.isEmpty()) SkinEffects.detached(cue.actor());
         try {
             NativeSkillScenes.particles(hero, skillId, cue.phase(), cue.actor(), cue.serial(),
@@ -368,8 +370,11 @@ public final class GpuSkillFx {
             double delay = effect.field() && region != null ? ClientRoster.number(region.area(), "delay", 0) : 0;
             SkinEffects.source(windup || stageAge < delay ? null : actor);
             if (effect.field() && region != null) {
-                if (delay > 0 && effect.lastAge < delay && stageAge >= delay && stageAge < delay + 2) {
-                    HeroVfxParticles.emitSkill(effect.hero, effect.skillId, region.area(), Wire.CUE_FIELD_START, at, heading, false);
+                if (effect.lastAge < delay && stageAge >= delay) {
+                    if (SkillEnvironmentFx.waitsForField(effect.hero, effect.skillId))
+                        SkillEnvironmentFx.onCue(effect.cue, effect.hero, effect.skillId, region.definition(), now);
+                    if (delay > 0 && stageAge < delay + 2)
+                        HeroVfxParticles.emitSkill(effect.hero, effect.skillId, region.area(), Wire.CUE_FIELD_START, at, heading, false);
                 }
                 effect.lastAt = at; effect.lastDirection = heading; effect.lastAge = stageAge;
                 // Runtime areas are replaced, never mutated in place. Copy only when retiring.
@@ -465,16 +470,26 @@ public final class GpuSkillFx {
                 || anchor.equals("lock") && visibleActor(effect.target) == null)) return;
         long now = visualTimeNanos();
         double age = effect.lastAge < 0 ? Math.max(0, now - effect.start) / 50_000_000.0 : effect.lastAge;
-        double activeAge = age - ClientRoster.number(area, "delay", 0);
+        double delay = ClientRoster.number(area, "delay", 0);
+        double activeAge = age - delay;
+        boolean deferred = SkillEnvironmentFx.waitsForField(effect.hero, effect.skillId);
+        boolean landing = deferred && "landing".equals(ClientRoster.string(
+                ClientRoster.object(effect.definition, "travel"), "impact", ""));
+        boolean expired = endTick - effect.cue.serverTick() >= effect.cue.duration();
         // A single-tick impact may sit entirely between two frames. Preserve its release only
         // on natural expiry, never if the server closed the warning early.
-        if (activeAge < 0 && (Page3HeroVisuals.releaseTail(effect.hero, effect.skillId) > 0
-                || Page4HeroVisuals.landingTail(effect.hero, effect.skillId) > 0)
-                && endTick - effect.cue.serverTick() >= effect.cue.duration()) {
-            age = ClientRoster.number(area, "delay", 0);
+        if (activeAge < 0 && expired && (landing || Page3HeroVisuals.releaseTail(effect.hero, effect.skillId) > 0
+                || Page4HeroVisuals.landingTail(effect.hero, effect.skillId) > 0)) {
+            age = delay;
             activeAge = 0;
         }
         if (activeAge < 0) return;
+        if (deferred) {
+            if (effect.lastAge < delay && !expired) return;
+            if (effect.lastAge < delay && landing)
+                SkillEnvironmentFx.onCue(effect.cue, effect.hero, effect.skillId, effect.definition, now);
+            SkillEnvironmentFx.retire(effect.cue.actor(), effect.cue.serial());
+        }
         if (effect.page && activeAge < 12 && PageSkillDecals.allowsAfterglow(effect.definition,area)) {
             area.addProperty("_pageGroundTail",true);
             ticks = Math.max(ticks,(int)Math.ceil(12-activeAge));

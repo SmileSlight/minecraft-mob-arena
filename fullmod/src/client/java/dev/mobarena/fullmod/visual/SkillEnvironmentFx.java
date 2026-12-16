@@ -105,7 +105,7 @@ final class SkillEnvironmentFx {
         BLOOD_GRUDGE_ARENA    // Zombified Piglin Q/W/R: crimson-gold blood-feud chained battle ring
     }
 
-    enum Shape { CONE, SPHERE, RING, LINE, ELLIPSE, CROSS }
+    enum Shape { CONE, SPHERE, RING, LINE, STRIP, ELLIPSE, CROSS }
 
     private record CellQuad(Vec3 p0, float u0, float v0, float pu0, float pv0,
                             Vec3 p1, float u1, float v1, float pu1, float pv1,
@@ -203,6 +203,15 @@ final class SkillEnvironmentFx {
         }
     }
 
+    static boolean isLavaRiver(String hero, String skill) {
+        return hero.equals("magma_cube") && skill.equals("vent");
+    }
+
+    static boolean waitsForField(String hero, String skill) {
+        return isLavaRiver(hero, skill) || hero.equals("magma_cube") && skill.equals("spring")
+                || hero.equals("wither_skeleton") && skill.equals("scabbard");
+    }
+
     static void onCue(Wire.Cue cue, String hero, String skill, JsonObject definition, long now) {
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -236,8 +245,8 @@ final class SkillEnvironmentFx {
         if (hero.equals("spider") && skill.equals("snare") && cue.phase() == Wire.CUE_FIELD_START) return;
         if (hero.equals("spider_jockey") && (skill.equals("shove") || skill.equals("palisade"))
                 && cue.phase() == Wire.CUE_CAST && (cue.flags() & Wire.CUE_TERMINAL) == 0) return;
-        // Wither Skeleton: never stamp ground before the 7-tick swing (edge), before dash landing (scabbard), or at caster (sentence)!
-        if (hero.equals("wither_skeleton") && (skill.equals("edge") || skill.equals("scabbard"))
+        // Edge waits for the swing. Scabbard is already deferred until its landing field activates.
+        if (hero.equals("wither_skeleton") && skill.equals("edge")
                 && cue.phase() == Wire.CUE_FIELD_START) return;
         if (hero.equals("wither_skeleton") && skill.equals("sentence")
                 && cue.phase() == Wire.CUE_CAST && (cue.flags() & Wire.CUE_TERMINAL) == 0) return;
@@ -289,7 +298,13 @@ final class SkillEnvironmentFx {
 
         switch (rawShape) {
             case "cone" -> shape = Shape.CONE;
-            case "line", "box" -> shape = Shape.LINE;
+            case "line", "box" -> {
+                shape = style == Style.LAVA_RIVER ? Shape.STRIP : Shape.LINE;
+                if (shape == Shape.STRIP) {
+                    halfWidth = radius;
+                    effLength = length;
+                }
+            }
             case "cross" -> shape = Shape.CROSS;
             case "ellipse" -> {
                 shape = Shape.ELLIPSE;
@@ -331,7 +346,8 @@ final class SkillEnvironmentFx {
 
         long fadeTailMs = switch (style) {
             case LAVA_CALDERA, VOLCANIC_CRACKS, INFERNO_CHAR, BLAST_CRATER, ROT_CRATER, BOULDER_PIT, SEISMIC_ROT_CRATER, STEEL_CRATER -> 3200L;
-            case FLOWER_MEADOW, HONEYCOMB_SPILL, BAMBOO_GROVE, TIDE_POOL, VOID_RIFT, PRISMARINE_SCALES, POPPY_BLOOM, LAVA_RIVER -> 2600L;
+            case FLOWER_MEADOW, HONEYCOMB_SPILL, BAMBOO_GROVE, TIDE_POOL, VOID_RIFT, PRISMARINE_SCALES, POPPY_BLOOM -> 2600L;
+            case LAVA_RIVER -> 400L;
             case BLOOD_SPLATTER, TOXIC_MIRE, VENOM_ACID_FAN, SOUL_SCORCH, TAI_CHI_INK, DRAGON_BREATH_POOL -> 2400L;
             case BLOOD_GRUDGE_ARENA -> followWarrant ? 1150L : 1900L;
             default -> 1900L;
@@ -543,13 +559,13 @@ final class SkillEnvironmentFx {
                     }
                 }
             }
-            case LINE -> addOrientedLance(level, out, origin, fwd, side, length, halfW, baseY, fallbackY, lift, 0);
+            case LINE, STRIP -> addOrientedLane(level, out, origin, fwd, side, length, halfW, baseY, fallbackY, lift, 0, shape == Shape.STRIP);
             case CROSS -> {
                 for (int arm = 0; arm < 4; arm++) {
                     double ang = arm * Math.PI * 0.5;
                     Vec3 armDir = fwd.scale(Math.cos(ang)).add(side.scale(Math.sin(ang)));
                     Vec3 armSide = new Vec3(-armDir.z, 0, armDir.x);
-                    addOrientedLance(level, out, origin, armDir, armSide, length, halfW, baseY, fallbackY, lift, arm * 19);
+                    addOrientedLane(level, out, origin, armDir, armSide, length, halfW, baseY, fallbackY, lift, arm * 19, false);
                 }
             }
             case ELLIPSE -> {
@@ -625,9 +641,10 @@ final class SkillEnvironmentFx {
         return out;
     }
 
-    /** Tapered organic LOL spearhead/arrow-tip ground lane (NEVER a flat blunt box/rectangle!). */
-    private static void addOrientedLance(ClientLevel level, List<CellQuad> out, Vec3 origin, Vec3 fwd, Vec3 side,
-                                         double length, double halfW, int baseY, double fallbackY, double lift, int seedOff) {
+    /** Sustained lava keeps its full width, while directional bursts have a tapered tip. */
+    private static void addOrientedLane(ClientLevel level, List<CellQuad> out, Vec3 origin, Vec3 fwd, Vec3 side,
+                                         double length, double halfW, int baseY, double fallbackY, double lift,
+                                         int seedOff, boolean uniform) {
         int lenSegs = Math.clamp((int) Math.ceil(length / 1.15), 5, 11);
         int widSegs = 4;
         Vec3[][] pts = new Vec3[lenSegs + 1][widSegs + 1];
@@ -640,7 +657,8 @@ final class SkillEnvironmentFx {
             double along = length * lf;
             // Organic tapered width: softly rounded start, full body, slight chevron flare at 0.72, sharp spear point at 1.0!
             double profileW;
-            if (lf < 0.10f) profileW = 0.62 + 3.8 * lf;
+            if (uniform) profileW = 1;
+            else if (lf < 0.10f) profileW = 0.62 + 3.8 * lf;
             else if (lf < 0.72f) profileW = 1.0 + 0.10 * Math.sin((lf - 0.10f) / 0.62f * Math.PI);
             else if (lf < 0.80f) profileW = 1.14;
             else profileW = Math.max(0.03, 1.14 * (1.0 - (lf - 0.80) / 0.20));
@@ -680,7 +698,7 @@ final class SkillEnvironmentFx {
         List<PropSpot> out = new ArrayList<>();
         int count = switch (shape) {
             case CONE -> 14;
-            case LINE -> 10;
+            case LINE, STRIP -> 10;
             case CROSS -> 16;
             case ELLIPSE -> 12;
             case SPHERE, RING -> 16;
@@ -703,7 +721,7 @@ final class SkillEnvironmentFx {
                     distNorm = (float) rFrac;
                     angle = (float) Math.atan2(dir.z, dir.x);
                 }
-                case LINE -> {
+                case LINE, STRIP -> {
                     double along = length * (0.12 + 0.78 * u);
                     double across = (hash01(serial * 43 + i * 67) * 2.0 - 1.0) * halfW * 0.68;
                     x = origin.x + fwd.x * along + side.x * across;
@@ -809,6 +827,7 @@ final class SkillEnvironmentFx {
                 float tail = (float) (now - p.activeUntilNanos) / Math.max(1f, (float) p.fadeTailNanos);
                 fade = 1f - Math.clamp(tail, 0f, 1f);
                 fade = fade * fade;
+                if (p.style == Style.LAVA_RIVER) fade *= .32f;
             }
             float alpha = intro * fade;
             if (alpha <= 0.015f) continue;

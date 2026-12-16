@@ -344,12 +344,8 @@ final class MatchBotCombat {
     }
 
     static double minimumReach(JsonObject skill) {
-        if (TargetCastRules.groundPoint(skill)) return 0;
-        var area = obj(skill, "area");
-        var travel = obj(skill, "travel");
-        if ("landing".equals(str(travel, "impact", "")) && "sphere".equals(str(area, "shape", "")))
-            return Math.max(0, num(travel, "distance", 0) * SkillValues.movementScale(skill) - num(area, "radius", 0));
-        return num(area, "innerRadius", 0);
+        if (TargetCastRules.groundPoint(skill) || TargetCastRules.cursorLanding(skill)) return 0;
+        return num(obj(skill, "area"), "innerRadius", 0);
     }
 
     static double reach(JsonObject skill, double attackRange) {
@@ -434,7 +430,10 @@ final class MatchBotCombat {
             accepted = skills.castAt(slot, t, player.position().add(heading.scale(start)),
                     heading.scale(Math.min(length, distance - start + 2)));
         } else if (TargetCastRules.pointTarget(skill)) accepted = skills.castTarget(slot, t, choice.aim);
-        else if (TargetCastRules.groundPoint(skill)) {
+        else if (TargetCastRules.cursorLanding(skill)) {
+            Vec3 pick = choice.away ? player.position().add(heading.scale(TargetCastRules.landingDistance(skill))) : point;
+            accepted = skills.castGround(slot, t, pick, Wire.CAST_RELEASE_MANUAL);
+        } else if (TargetCastRules.groundPoint(skill)) {
             if ("ring".equals(str(area, "shape", "")) && num(area, "centerRadius", 0) == 0)
                 point = point.subtract(heading.scale((num(area, "radius", 0) + num(area, "innerRadius", 0)) * .5));
             accepted = skills.castGround(slot, t, point, Wire.CAST_RELEASE_MANUAL);

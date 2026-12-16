@@ -74,10 +74,10 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "蚀骨剧毒",
-      "summary": "普攻叠加毒伤，满毒时施加重伤并回复能量。",
-      "description": "普攻叠1层毒伤（4秒，上限4层），每层每秒造成8/10/12/14（+4%法强）魔法伤害。叠满4层施加40%重伤2.5秒并回复6/8/10/12能量。",
+      "summary": "每次普攻叠加一层毒伤，叠满4层时施加重伤并回复能量。",
+      "description": "每次普攻叠1层毒伤，持续4秒。自己施加的毒伤每层每秒造成8/10/12/14（+4%法强）点魔法伤害。同一目标最多承受4层，含蜜蜂施加的毒伤。普攻后若满4层，施加40%重伤，持续2.5秒，并回复6/8/10/12点能量。回能每秒最多触发一次。",
       "trigger": "attack",
-      "cooldown": 1,
+      "cooldown": 0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -109,11 +109,28 @@
           "amount": 6,
           "perRank": 2,
           "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "poison",
-            "value": 4
-          }
+            "type": "all",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "poison",
+                "value": 4
+              },
+              {
+                "type": "not",
+                "children": [
+                  {
+                    "type": "effect",
+                    "subject": "self",
+                    "key": "cave_spider_refund",
+                    "value": 0.999
+                  }
+                ]
+              }
+            ]
+          },
+          "tag": "cave_spider_refund"
         }
       ],
       "presentation": {
@@ -401,7 +418,7 @@
       },
       "name": "剧毒蛛囊",
       "summary": "投出蛛囊，留下毒网。敌人首次踏入时受到伤害和减速，并叠加两层毒伤。",
-      "description": "9格内投出蛛囊，0.35秒后铺开2.4格毒网3.5秒。首次触网造成62/84/106/128/150（+58%法强）魔法伤、30~42%减速与2层毒伤。",
+      "description": "向9格内投掷蛛囊，0.35秒后铺开半径2.4格的毒网，持续3.5秒。敌人首次触网受到62/84/106/128/150（+58%法强）点魔法伤害和30/33/36/39/42%减速，持续1.2秒。叠加2层毒伤，满4层时施加40%重伤，持续2.5秒。",
       "trigger": "cast",
       "cooldown": 11,
       "cooldownPerRank": -0.75,
@@ -496,8 +513,8 @@
         }
       },
       "name": "蔓生毒脉",
-      "summary": "放出向前蔓延的毒网，持续伤害、减速并刷新毒伤。满毒目标受到追加伤害，每次施放只会被致盲一次。",
-      "description": "放出向前蔓延的5格毒网4秒，每0.8秒造成34/51/68（+18%法强）魔法伤、20%减速并刷新毒伤；满毒目标每次追加16/26/36（+10%法强）伤害且首次致盲1.2秒。",
+      "summary": "毒网向前蔓延，首次命中叠1层毒伤，持续伤害、减速并刷新自己施加的毒伤。满毒时追加伤害并致盲。",
+      "description": "毒网半径5格，4秒内前移10格。每0.8秒造成28/44/60（+16%法强）点魔法伤害，减速20%持续1秒。首次命中每名敌人叠1层毒伤，每次命中仅刷新自己施加的毒伤。满4层时每次追加16/26/36（+10%法强）点魔法伤害，并致盲1.2秒。每名敌人只致盲一次。",
       "trigger": "cast",
       "cooldown": 60,
       "cooldownPerRank": -6,
@@ -507,11 +524,31 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 34,
-          "perRank": 17,
+          "amount": 28,
+          "perRank": 16,
           "adRatio": 0,
-          "apRatio": 0.18,
+          "apRatio": 0.16,
           "key": "magic"
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "refreshOnly": true,
+          "key": "poison",
+          "duration": 80,
+          "amount": 8,
+          "apRatio": 0.04,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "poison",
+          "duration": 80,
+          "amount": 8,
+          "apRatio": 0.04,
+          "oncePerCast": true,
+          "requireHit": true
         },
         {
           "type": "damage",
@@ -541,15 +578,6 @@
           "duration": 24,
           "oncePerCast": true,
           "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "refreshOnly": true,
-          "key": "poison",
-          "duration": 80,
-          "amount": 8,
-          "apRatio": 0.04
         },
         {
           "type": "buff",

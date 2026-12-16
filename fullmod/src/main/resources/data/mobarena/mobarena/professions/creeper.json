@@ -135,7 +135,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 0.8,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -154,10 +154,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 58,
-          "perRank": 18,
+          "amount": 48,
+          "perRank": 17,
           "adRatio": 0,
-          "apRatio": 0.55
+          "apRatio": 0.5
         },
         {
           "type": "buff",
@@ -171,7 +171,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 2.3,
+        "radius": 2.8,
         "delay": 3,
         "duration": 4,
         "every": 1,
@@ -187,8 +187,8 @@
         "cooldownOnCancel": true
       },
       "name": "蓄势火药",
-      "summary": "蓄力后引爆周身火药，减速敌人35%。蓄满1.25秒自动释放，伤害和半径最多提高50%。",
-      "description": "松开后预警0.15秒，对周围2.3格内的敌人造成58/76/94/112/130（+55%法术强度）点魔法伤害并减速35%，持续1.2秒。蓄满1.25秒自动释放，伤害提高50%，半径增至3.45格。蓄力时按Esc或普攻会取消并进入冷却。",
+      "summary": "蓄力时以80%移速追击，爆炸使周围敌人减速35%。蓄满1.25秒自动引爆，半径增至4.2格。",
+      "description": "蓄力时保留80%移速，可叠加「硝烟疾步」的加速。松开后预警0.15秒，对周围2.8格内的敌人造成48/65/82/99/116（+50%法术强度）点魔法伤害并减速35%，持续1.2秒。蓄满1.25秒自动释放，伤害提高50%，半径增至4.2格。蓄力时按Esc或普攻会取消并进入冷却。",
       "sounds": {
         "windup": "",
         "release": ""

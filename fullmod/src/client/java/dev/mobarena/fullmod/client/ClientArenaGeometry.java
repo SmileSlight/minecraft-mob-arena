@@ -207,6 +207,18 @@ public final class ClientArenaGeometry {
         return from;
     }
 
+    public static Vec3 landingCursor(Player player, JsonObject skill) {
+        if (MobaCamera.active()) return MobaCamera.cursorGround();
+        return TargetCastRules.landingRay(skill, player.position(), player.getEyePosition(), player.getLookAngle());
+    }
+
+    public static Vec3 pickedLanding(Player player, JsonObject skill, Vec3 cursor) {
+        Vec3 point = TargetCastRules.landingPoint(skill, player.position(), cursor);
+        float arc = (float) ClientRoster.number(ClientRoster.object(skill, "travel"), "arc", .45);
+        return dev.mobarena.fullmod.movement.LandingPath.resolve(player, point,
+                end -> ClientMotion.canLand(player, end, arc, false));
+    }
+
     /** The bite can finish in place. Other landing attacks require an accepted movement. */
     public static Vec3 previewLanding(Player player, Vec3 direction, JsonObject skill, boolean bite) {
         double distance = TargetCastRules.landingDistance(skill);

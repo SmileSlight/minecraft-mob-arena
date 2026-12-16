@@ -40,7 +40,7 @@ public final class FuseAndMagmaTest {
             assertTrue(bool(charge, "autoRelease", false) && bool(charge, "cooldownOnCancel", false));
             assertEquals(25, integer(charge, "maxTicks", 0));
             var area = SkillShapeGeometry.resolveArea(q, num(charge, "maxMultiplier", 0));
-            assertEquals(electric ? 2.6 : 3.45, num(area, "radius", 0), .001);
+            assertEquals(electric ? 2.6 : 4.2, num(area, "radius", 0), .001);
             assertEquals(electric ? 0 : 3, SkillPresentation.castWindup(q) + integer(area, "delay", 0));
             assertEquals(electric ? 6.5 : 6, SkillValues.cooldownSeconds(q, 5), .001);
             var ult = obj(obj(hero, "skills"), "overload");

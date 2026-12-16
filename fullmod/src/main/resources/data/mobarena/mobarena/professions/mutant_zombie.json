@@ -1,6 +1,6 @@
 {
   "name": "变异巨尸",
-  "description": "用生命换取韧性与续航的重坦。投石逼走位，长蓄重锤能拆墙击飞。三次跳砸可分别选择落点，适合扰乱敌方阵型。",
+  "description": "以生命换取控制与续航的重坦。投石逼走位，半蓄重锤可击飞，满蓄可重创敌人。接连消耗生命后完成引导可额外获得护盾。三次跳砸能分别选落点。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
@@ -147,8 +147,8 @@
         }
       },
       "name": "裂地巨锤",
-      "summary": "蓄力砸毁前方掩体并减速敌人，蓄力达到一半后改为击飞。",
-      "description": "蓄力最多1.3秒，重砸前方4.5×2.8格并拆毁敌方临时掩体。造成42/54/66/78/90（+25%攻击力+2%自身最大生命）点物理伤害，伤害随蓄力提高，满蓄时为1.4倍。蓄力不足0.65秒使敌人减速25%持续0.8秒，否则改为击飞0.55秒。",
+      "summary": "砸毁前方掩体并减速敌人，蓄力过半改为击飞。蓄满后追加一次重击。",
+      "description": "蓄力至多1.3秒，重砸前方4.5×2.8格并拆毁敌方临时掩体。造成42/54/66/78/90（+25%攻击力+2%自身最大生命）点物理伤害，随蓄力提高至1.4倍。蓄力不足0.65秒时减速25%持续0.8秒，否则改为击飞0.55秒。蓄满时额外造成21/28/35/42/49（+1.4%自身最大生命）点物理伤害。",
       "cooldown": 8.5,
       "cost": 0,
       "interval": 20,
@@ -196,6 +196,21 @@
             "type": "cast_time_at_least",
             "subject": "self",
             "value": 13
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 15,
+          "perRank": 5,
+          "scaling": {
+            "ownerMaxHealth": 0.01
+          },
+          "condition": {
+            "type": "cast_strength_at_least",
+            "subject": "self",
+            "value": 1.4
           }
         }
       ],
@@ -337,8 +352,8 @@
         }
       },
       "name": "噬腐涅槃",
-      "summary": "以部分生命为代价缓步引导，完成后回复生命。血量越低，回复越多。",
-      "description": "消耗40点生命引导1.6秒，期间韧性提高60%、移速降低30%，仅硬控可打断。完成后回复100/130/160/190/220（+10%自身已损生命）点生命。",
+      "summary": "消耗生命缓步引导，结束时回复生命。完成引导时若有两层狂化，额外获得护盾。",
+      "description": "消耗40点生命引导1.6秒，期间韧性提高60%、移速降低30%，仅硬控可打断。完成后回复100/130/160/190/220（+10%自身已损生命）点生命。此时若有2层「巨躯狂化」，还会获得45/60/75/90/105（+3%自身最大生命）点通用护盾，持续2.5秒。",
       "cooldown": 15,
       "cost": 0,
       "interval": 20,
@@ -350,6 +365,25 @@
           "perRank": 30,
           "scaling": {
             "ownerMissingHealth": 0.1
+          }
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 45,
+          "perRank": 15,
+          "scaling": {
+            "ownerMaxHealth": 0.03
+          },
+          "duration": 50,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "condition": {
+            "type": "buff",
+            "subject": "self",
+            "key": "mutant_zombie_frenzy_v6",
+            "value": 2
           }
         }
       ],

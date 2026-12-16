@@ -635,7 +635,7 @@ public final class ArenaServer {
         if (!active(player) || combat == null || !current(combat)) { if (casting(input.action())) ServerMotion.reject(player, sequence); return; }
         int index = input.slot() - 2;
         if (input.action() == Wire.BASIC_TAP || input.action() == Wire.BASIC_START
-                || input.action() == Wire.SUMMONER || input.action() == Wire.EQUIPMENT || input.action() == Wire.PILLAGER_FIRE)
+                || input.action() == Wire.PILLAGER_FIRE)
             MatchRooms.cancelRecall(player);
         switch (input.action()) {
             case Wire.BASIC_START -> {
@@ -694,16 +694,15 @@ public final class ArenaServer {
                 };
                 if (input.slot() == token.slot) CombatSettings.toggle(player, token);
             }
-            case Wire.EQUIPMENT -> {
-                if (CombatSettings.leagueControls(player)) {
+            case Wire.EQUIPMENT, Wire.SUMMONER -> {
+                if (!CombatSettings.leagueControls(player)) break;
+                boolean used = input.action() == Wire.EQUIPMENT
+                        ? BattleLoadout.useEquipment(player, input.slot() - 1)
+                        : BattleLoadout.useSummoner(player, input.slot() - 1, yaw, pitch);
+                if (used) {
+                    MatchRooms.cancelRecall(player);
                     combat.skills().interruptChannelByAction(now());
-                    if (BattleLoadout.useEquipment(player, input.slot() - 1)) combat.stop();
-                }
-            }
-            case Wire.SUMMONER -> {
-                if (CombatSettings.leagueControls(player)) {
-                    combat.skills().interruptChannelByAction(now());
-                    if (BattleLoadout.useSummoner(player, input.slot() - 1, yaw, pitch)) combat.stop();
+                    combat.stop();
                 }
             }
             case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL, Wire.TEST_RESOURCE -> {
@@ -930,7 +929,7 @@ public final class ArenaServer {
         if (!Double.isFinite(amount) || amount <= 0) return false;
         var key = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath("mobarena", "combat_" + kind));
         DamageSource damage = new DamageSource(source.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(key), source, source);
-        if (!nativeEligible(target, damage)) return false;
+        if (!nativeEligible(target, damage) || target instanceof ServerPlayer p && MatchParticipant.waiting(p)) return false;
         float before = target.getHealth() + target.getAbsorptionAmount();
         float feedbackHealthBefore = target.getHealth();
         JsonObject impactCounts = periodic ? null : StatusCountSync.snapshot(target);
@@ -958,8 +957,12 @@ public final class ArenaServer {
             if (!result) return false;
             shield.commit(); shield.feedback(source); absorbed = shield.absorbed();
         }
-        double healthDealt = Math.max(0, before - target.getHealth() - target.getAbsorptionAmount());
-        ArenaHitFeedback.hit(source, target, skill, basic, kind, Math.max(0, feedbackHealthBefore - target.getHealth()),
+        // MatchParticipant.down revives the vanilla body at 1 HP during hurtServer.
+        // It has zero remaining combat health, even if the victim started at exactly 1.
+        boolean downed = target instanceof ServerPlayer p && MatchParticipant.waiting(p);
+        float remainingHealth = downed ? 0 : target.getHealth();
+        double healthDealt = Math.max(0, before - remainingHealth - (downed ? 0 : target.getAbsorptionAmount()));
+        ArenaHitFeedback.hit(source, target, skill, basic, kind, Math.max(0, feedbackHealthBefore - remainingHealth),
                 critical, type.contains("_execute"), periodic);
         double dealt = healthDealt + absorbed;
         if (dealt <= 0) return false;
@@ -989,7 +992,7 @@ public final class ArenaServer {
                 if (!skills.earlyOffensiveHit()) skills.offensiveHit(target, now());
             }
         }
-        if (!periodic && target instanceof ServerPlayer player && target.isAlive()) {
+        if (!periodic && !downed && target instanceof ServerPlayer player && target.isAlive()) {
             var combat = combat(player); if (combat != null) {
                 if (healthDealt > 0) combat.skills().interruptDamage(now());
                 combat.skills().trigger("hurt", source, now());

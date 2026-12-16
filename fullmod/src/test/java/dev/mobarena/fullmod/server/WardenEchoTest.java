@@ -106,8 +106,18 @@ public final class WardenEchoTest {
     }
 
     @Test public void closeRangePullCannotCrossTheCaster() throws IOException {
-        double strength = num(effect(skill("pursue"), "pull"), "amount", 0);
-        assertEquals(.58, strength, 0);
+        var pull = effect(skill("pursue"), "pull");
+        double strength = num(pull, "amount", 0);
+        assertEquals(.75, strength, 0);
+        double reach = num(skill("pursue"), "targetRange", 0);
+        double slam = num(obj(skill("tap"), "area"), "radius", 0);
+        for (int rank = 1; rank <= 5; rank++) {
+            double impulse = strength + num(pull, "perRank", 0) * (rank - 1);
+            double distance = MotionCurve.dashDistance(WardenEcho.pullPower(reach - 1, impulse));
+            assertEquals(3.6 + (rank - 1) * .12, distance, 1e-6);
+            assertTrue(reach - distance < slam);
+        }
+        assertEquals(8, integer(effect(skill("pursue"), "fear"), "duration", 0));
         assertEquals(0, WardenEcho.pullPower(-.3, strength), 0);
         assertEquals(.8, MotionCurve.dashDistance(WardenEcho.pullPower(.8, strength)), 1e-6);
         assertEquals(strength, WardenEcho.pullPower(5, strength), 0);

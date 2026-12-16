@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.engine.EnginePhysics;
+import dev.mobarena.fullmod.match.BasinWater;
 import dev.mobarena.fullmod.SceneStatusPackets;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -46,6 +47,14 @@ public final class ArenaFields {
     private static MinecraftServer server;
     private static Path journal;
     private static long wallSequence;
+
+    static boolean skillWater(LivingEntity actor) {
+        if (actor.isInWater()) return true;
+        if (!(actor instanceof ServerPlayer player)) return false;
+        MatchRoom room = MatchRooms.room(player);
+        return BasinWater.onRiver(player, room != null && room.active() && room.level() == player.level()
+                ? room.map() : null);
+    }
 
     public static void setClientWallPass(java.util.function.BiPredicate<net.minecraft.world.entity.Entity, BlockPos> predicate) {
         clientWallPass = predicate;
@@ -107,7 +116,8 @@ public final class ArenaFields {
     }
     public static boolean recipient(ServerPlayer owner, LivingEntity target, String selection) {
         if (selection.equals("self")) return true;
-        if (target == null || !target.isAlive() || target.level() != owner.level()
+        if (target == null || !target.isAlive() || target.isSpectator() || target.level() != owner.level()
+                || target instanceof ServerPlayer p && MatchParticipant.waiting(p)
                 || MatchVision.isWard(target) || MatchUnits.building(target)) return false;
         if (selection.equals("target")) return target == owner || candidate(owner, target);
         boolean ally = target == owner || owner.isAlliedTo(target) || ArenaSummons.allied(owner, target);

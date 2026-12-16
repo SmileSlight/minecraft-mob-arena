@@ -14,8 +14,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
 import java.util.*;
 
@@ -66,8 +69,17 @@ public final class ArenaObjects implements AutoCloseable {
     private final Set<Integer> owned = new HashSet<>();
     ArenaObjects(ServerPlayer owner) { this.owner = owner; }
     boolean available(String key) { return owner.level().getServer().getFunctions().get(Identifier.parse(key)).isPresent(); }
+    // The vanilla effect command always multiplies seconds by 20. A sneak edge invokes it only once.
+    static int scaledClimbTicks(String key, Level level) {
+        if (!key.equals("mobarena:skills/roster/spider/climb")) return 0;
+        int ticks = EngineClock.secondsToTicks(1, level);
+        return ticks == EngineClock.LEGACY_TPS ? 0 : ticks;
+    }
     boolean function(LivingEntity target, String key, int rank, double amount, Vec3 center, long now) {
         if (!available(key)) return false;
+        int climb = scaledClimbTicks(key, target.level());
+        if (climb > 0) return ArenaFields.nearTaggedWall(target, "mobarena:roster/climb")
+                && target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, climb, 1, false, false), target);
         var server = owner.level().getServer();
         var source = server.createCommandSourceStack().withEntity(target).withLevel(owner.level()).withPosition(center).withSuppressedOutput();
         String args = "{rank:" + rank + ",caster:\"" + owner.getUUID() + "\",target:\"" + target.getUUID() + "\",amount:" + amount + "d,x:" + center.x + "d,y:" + center.y + "d,z:" + center.z + "d,cast_id:\"" + ++sequence + "\"}";

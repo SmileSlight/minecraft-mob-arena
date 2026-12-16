@@ -428,7 +428,7 @@ public final class MultiJointHumanoidRig {
                 }
                 String resolvedHero = (style != null && !style.isEmpty()) ? style : animator.hero();
                 switch (resolvedHero) {
-                    case "drowned" -> specialA = living.isInWater()
+                    case "drowned" -> specialA = dev.mobarena.fullmod.visual.DrownedWater.active(living)
                             || dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(actorId, "haste");
                     case "zombified_piglin" -> specialA = dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(actorId, "haste");
                     case "enderman" -> specialA = dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(actorId, "enderman_cargo_060");

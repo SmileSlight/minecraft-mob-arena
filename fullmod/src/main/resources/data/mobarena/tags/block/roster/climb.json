@@ -16,6 +16,20 @@
     "minecraft:andesite",
     "minecraft:diorite",
     "minecraft:blackstone",
-    "minecraft:nether_bricks"
+    "minecraft:nether_bricks",
+    "minecraft:tuff",
+    "minecraft:cobbled_deepslate",
+    "minecraft:mossy_cobblestone",
+    "minecraft:moss_block",
+    "minecraft:tuff_bricks",
+    "minecraft:polished_basalt",
+    "minecraft:polished_blackstone_bricks",
+    "minecraft:chiseled_deepslate",
+    "minecraft:amethyst_block",
+    "minecraft:waxed_exposed_cut_copper",
+    "minecraft:pearlescent_froglight",
+    "minecraft:ochre_froglight",
+    "minecraft:azalea_leaves",
+    "minecraft:flowering_azalea_leaves"
   ]
 }

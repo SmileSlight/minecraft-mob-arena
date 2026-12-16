@@ -274,8 +274,8 @@
         }
       },
       "name": "蒸汽排热",
-      "summary": "排热30点，以蒸汽灼伤并震退3.4格内的敌人，自身加速1.8秒。",
-      "description": "排热30点，对周围3.4格内敌人造成45/62/79/96/113（+38%法术强度）点魔法伤害并震退。自身移速提高18/21/24/27/30%，持续1.8秒。",
+      "summary": "排热30点，灼伤并震退近敌，自身加速。高温时击中自己引燃的敌人，炽焰三连的充能加快3秒。",
+      "description": "排热30点，震退周围3.4格内的敌人，造成36/50/64/78/92（+28%法术强度）点魔法伤害。自身移速提高18/21/24/27/30%，持续1.8秒。若施放前热量至少50点，命中自己引燃的敌人会使「炽焰三连」的充能时间缩短3秒，每次施放限一次。",
       "trigger": "cast",
       "cooldown": 10,
       "cost": 0,
@@ -304,9 +304,34 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 45,
-          "perRank": 17,
-          "apRatio": 0.38
+          "amount": 36,
+          "perRank": 14,
+          "apRatio": 0.28
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "recipient": "self",
+          "key": "salvo",
+          "seconds": 3,
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true,
+          "condition": {
+            "type": "all",
+            "children": [
+              {
+                "type": "cast_resource_at_least",
+                "value": 50
+              },
+              {
+                "type": "owned_buff",
+                "subject": "target",
+                "key": "ignite",
+                "value": 1
+              }
+            ]
+          }
         }
       ],
       "input": "instant_area",

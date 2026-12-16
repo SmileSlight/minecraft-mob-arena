@@ -35,20 +35,39 @@ public final class ArenaStatuses {
     private static final Set<LivingEntity> CONCEALED = new HashSet<>();
     private static long clock;
 
-    private static final class Layer {
-        final ServerPlayer source;
-        final String sourceHero, lease;
-        final double power, scale;
+    /** Direct status stacks retain their caster and strength across other casters' applications. */
+    static class SourceStacks<S> {
+        final S source;
+        final String lease;
+        final double power;
         int stacks;
+        long until;
+
+        SourceStacks(S source, double power, int stacks, String lease, long until) {
+            this.source = source; this.power = power; this.stacks = stacks;
+            this.lease = lease; this.until = until;
+        }
+        boolean refreshFrom(S caster, long now, int duration) {
+            if (source != caster || until <= now) return false;
+            until = Math.max(until, now + duration);
+            return true;
+        }
+        double totalPower() { return power * stacks; }
+        double poisonDamage(double health, double bonus) {
+            return Math.min(totalPower() + bonus * stacks, Math.max(0, health - 1));
+        }
+    }
+    private static final class Layer extends SourceStacks<ServerPlayer> {
+        final String sourceHero;
+        final double scale;
         final boolean passive;
         final long born;
         net.minecraft.world.phys.Vec3 anchor;
         final StatusPulse pulse;
-        long until;
         Layer(ServerPlayer source, double power, int stacks, String lease, double scale, boolean passive, long until, long now, StatusPulse pulse) {
-            this.source = source; this.sourceHero = ArenaServer.heroId(source); this.power = power;
-            this.stacks = stacks; this.lease = lease; this.scale = scale; this.passive = passive;
-            this.until = until; this.born = now; this.pulse = pulse;
+            super(source, power, stacks, lease, until);
+            this.sourceHero = ArenaServer.heroId(source); this.scale = scale; this.passive = passive;
+            this.born = now; this.pulse = pulse;
         }
         double score() { return (power > 0 ? power : scale) * stacks; }
         boolean valid() { return source.isAlive() && !source.isRemoved() && sourceHero.equals(ArenaServer.heroId(source)); }
@@ -76,12 +95,13 @@ public final class ArenaStatuses {
     private static Layer best(LivingEntity target, String key) {
         var states = STATES.get(target); if (states == null) return null;
         var layers = states.get(key); if (layers == null) return null;
-        // Break-passive markers bypass suppression to avoid mutual-source recursion.
+        // The poison HUD shows total stacks and the last active expiry. Damage is per caster.
         return layers.stream().filter(layer -> activeLayer(target, key, layer))
-                .max(Comparator.comparingDouble(Layer::score).thenComparingLong(l -> l.until)).orElse(null);
+                .max(key.equals("poison") ? Comparator.comparingLong(l -> l.until)
+                        : Comparator.comparingDouble(Layer::score).thenComparingLong(l -> l.until)).orElse(null);
     }
     private static int stacks(LivingEntity target, String key, Layer layer) {
-        if (!bool(rule(key), "independentStacks", false)) return layer.stacks;
+        if (!key.equals("poison") && !bool(rule(key), "independentStacks", false)) return layer.stacks;
         return STATES.get(target).get(key).stream().filter(other -> activeLayer(target, key, other)).mapToInt(other -> other.stacks).sum();
     }
     public static int stacks(LivingEntity target, String key) { var layer = best(target, key); return layer == null ? 0 : stacks(target, key, layer); }
@@ -107,7 +127,7 @@ public final class ArenaStatuses {
         var out = new JsonObject(); out.add("counts", counts); out.add("until", until); return out;
     }
 
-    /** A read-only source projection. Shared layers retain their actual latest-caster ownership. */
+    /** Source projection of live stacks, including each caster's remaining poison. */
     static Map<ServerPlayer, JsonObject> privateMarkProjection(LivingEntity target) {
         Map<ServerPlayer, JsonObject> out = new LinkedHashMap<>();
         var states = STATES.get(target);
@@ -246,6 +266,24 @@ public final class ArenaStatuses {
         return applyInternal(source, target, key, amount, duration, false, stacks, lease, scale, passive, now, grabCenter);
     }
 
+    /** Reserve space before merging the caster's surviving poison. Aura leases remain independent. */
+    static <S> int reserveStacks(List<? extends SourceStacks<S>> layers, S source, int count, int max, boolean poison) {
+        var direct = layers.stream().filter(l -> l.lease.isEmpty()).sorted(Comparator.comparingLong(l -> l.until)).toList();
+        int excess = count + direct.stream().mapToInt(l -> l.stacks).sum() - max;
+        for (var layer : direct) {
+            if (excess > 0) {
+                int removed = Math.min(excess, layer.stacks);
+                excess -= removed;
+                layer.stacks -= removed;
+            }
+            if (layer.stacks == 0) layers.remove(layer);
+            else if (poison && layer.source == source) {
+                count += layer.stacks;
+                layers.remove(layer);
+            }
+        }
+        return count;
+    }
     private static boolean applyInternal(ServerPlayer source, LivingEntity target, String key, double amount, int duration, boolean durationInEngineTicks, int stacks, String lease, double scale, boolean passive, long now, Vec3 grabCenter) {
         if (MatchUnits.building(target) || MatchVision.isWard(target)) return false;
         clock = Math.max(clock, now); var rule = rule(key);
@@ -271,8 +309,8 @@ public final class ArenaStatuses {
         layers.removeIf(l -> l.until <= now || !l.valid());
         StatusPulse pulse = null;
         if (DOT.contains(m) || m.equals("resource_drain") || m.equals("missing_health_regen")) {
-            // Strongest-wins damage and drain share one clock, including shadowed fallback
-            // layers. Independently healing stacks each need a full interval of their own.
+            // Poison shares the same clock across sources. A new dose never restarts the interval.
+            // Independently healing stacks each need a full interval of their own.
             boolean separate = m.equals("missing_health_regen");
             for (var prior : layers) {
                 if (separate && (!prior.lease.equals(lease)
@@ -284,17 +322,8 @@ public final class ArenaStatuses {
         }
         int count = Math.clamp(stacks, 1, max);
         if (!lease.isEmpty()) layers.removeIf(l -> l.lease.equals(lease));
-        else if (bool(rule, "independentStacks", false)) {
-            var direct = layers.stream().filter(layer -> layer.lease.isEmpty()).sorted(Comparator.comparingLong(layer -> layer.until)).toList();
-            int excess = count + direct.stream().mapToInt(layer -> layer.stacks).sum() - max;
-            for (Layer layer : direct) {
-                if (excess <= 0) break;
-                int removed = Math.min(excess, layer.stacks);
-                excess -= removed;
-                layer.stacks -= removed;
-                if (layer.stacks == 0) layers.remove(layer);
-            }
-        }
+        else if (key.equals("poison") || bool(rule, "independentStacks", false))
+            count = reserveStacks(layers, source, count, max, key.equals("poison"));
         else if (max > 1) {
             count = Math.min(max, count + layers.stream().filter(l -> l.lease.isEmpty()).mapToInt(l -> l.stacks).max().orElse(0));
             layers.removeIf(l -> l.lease.isEmpty());
@@ -362,6 +391,8 @@ public final class ArenaStatuses {
     }
     static double powerOf(LivingEntity target, String key) {
         var layer = best(target, key);
+        if (layer != null && key.equals("poison")) return STATES.get(target).get(key).stream()
+                .filter(l -> activeLayer(target, key, l)).mapToDouble(Layer::totalPower).sum();
         return layer == null ? 0 : layer.power * stacks(target, key, layer);
     }
     static boolean consumeStacksFrom(ServerPlayer source, LivingEntity target, String key, int count) {
@@ -385,12 +416,15 @@ public final class ArenaStatuses {
         return remaining == 0;
     }
     /** Refresh an existing source's layers without adding stacks or replacing their ownership. */
-    public static void refresh(ServerPlayer source, LivingEntity target, String key, int duration, long now) {
+    public static boolean refresh(ServerPlayer source, LivingEntity target, String key, int duration, long now) {
         var states = STATES.get(target);
         var layers = states == null ? null : states.get(key);
-        if (layers == null) return;
+        if (layers == null) return false;
         int engineDuration = Math.max(1, EngineClock.legacyTicksToEngine(duration));
-        for (var layer : layers) if (layer.source == source && activeLayer(target, key, layer)) layer.until = now + engineDuration;
+        boolean refreshed = false;
+        for (var layer : layers) if (activeLayer(target, key, layer))
+            refreshed |= layer.refreshFrom(source, now, engineDuration);
+        return refreshed;
     }
     public static boolean toggle(ServerPlayer source, LivingEntity target, String key, double amount, int duration, int stacks, boolean passive, long now) {
         return remove(target, key) || apply(source, target, key, amount, duration, stacks, "", 1, passive, now);
@@ -517,6 +551,29 @@ public final class ArenaStatuses {
         StatusCountSync.present(target);
         if (target instanceof ServerPlayer player) ServerHeroHover.refresh(player);
     }
+    private static void damagePulse(LivingEntity target, Layer layer, String mechanic, JsonObject rule) {
+        double perStack = layer.power;
+        if (mechanic.equals("ignite")) {
+            double floor = num(rule, "strength", 0) + num(rule, "perLevel", 0) * Math.max(0, ArenaServer.level(layer.source) - 1);
+            perStack = Math.max(floor, perStack);
+        }
+        double hpRatio = num(rule, "targetMaxHealthRatio", 0);
+        double hpBonus = 0;
+        if (hpRatio > 0) {
+            hpBonus = hpRatio * target.getMaxHealth();
+            if (!(target instanceof ServerPlayer)) {
+                double cap = num(rule, "monsterPercentCap", 0);
+                if (cap > 0) hpBonus = Math.min(hpBonus, cap);
+            }
+        }
+        double amount = mechanic.equals("poison") ? layer.poisonDamage(target.getHealth(), hpBonus)
+                : (perStack + hpBonus) * layer.stacks;
+        if (amount > 0) ArenaServer.damage(layer.source, target, amount, switch (mechanic) {
+            case "poison" -> "magic_poison_periodic";
+            case "wither" -> "magic_wither_periodic";
+            default -> "magic_periodic";
+        }, false);
+    }
     public static void tick(long now) {
         clock = now;
         for (var target : List.copyOf(STATES.keySet())) {
@@ -550,24 +607,13 @@ public final class ArenaStatuses {
                 if (m.equals("ignite") && (target.isInWater() || target.hasEffect(MobEffects.FIRE_RESISTANCE) || ArenaSummons.fireImmune(target))) { states.remove(key); continue; }
                 if (layer.pulse != null && layer.pulse.claim(now, layer.until)) {
                     if (DOT.contains(m)) {
-                        double floor = num(r, "strength", 0) + num(r, "perLevel", 0) * Math.max(0, ArenaServer.level(layer.source) - 1);
-                        double perStack = m.equals("ignite") ? Math.max(floor, layer.power) : layer.power;
-                        double hpRatio = num(r, "targetMaxHealthRatio", 0);
-                        if (hpRatio > 0) {
-                            double hpBonus = hpRatio * target.getMaxHealth();
-                            if (!(target instanceof ServerPlayer)) {
-                                double cap = num(r, "monsterPercentCap", 0);
-                                if (cap > 0) hpBonus = Math.min(hpBonus, cap);
+                        if (key.equals("poison") && layers.size() > 1) {
+                            // Claim once. A callback can cleanse, replace a dose, or change the target's health.
+                            for (var dose : List.copyOf(layers)) {
+                                if (STATES.get(target) != states || states.get(key) != layers || !target.isAlive()) break;
+                                if (layers.contains(dose) && activeLayer(target, key, dose)) damagePulse(target, dose, m, r);
                             }
-                            perStack += hpBonus;
-                        }
-                        double amount = perStack * layer.stacks;
-                        if (m.equals("poison")) amount = Math.min(amount, Math.max(0, target.getHealth() - 1));
-                        if (amount > 0) ArenaServer.damage(layer.source, target, amount, switch (m) {
-                            case "poison" -> "magic_poison_periodic";
-                            case "wither" -> "magic_wither_periodic";
-                            default -> "magic_periodic";
-                        }, false);
+                        } else damagePulse(target, layer, m, r);
                         // Death and kill callbacks may have removed or replaced this status map.
                         if (STATES.get(target) != states) break;
                     } else if (key.equals("silverfish_resource_drain_v8") && target instanceof ServerPlayer p) {

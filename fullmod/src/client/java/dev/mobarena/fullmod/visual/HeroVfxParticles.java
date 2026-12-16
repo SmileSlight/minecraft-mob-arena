@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.random.RandomGenerator;
 
 /**
  * Hero-specific vanilla and tinted particles, paced independently of render FPS and engine tick rate.
@@ -194,6 +195,8 @@ public final class HeroVfxParticles {
         // Reserve part of the allowance for a fresh release or impact during overlapping fields.
         if (frameRemaining <= 0 || sustained && frameRemaining <= (reduced ? 14 : 28)) return;
         burstRemaining = sustained ? 6 : phase == Wire.CUE_WINDUP ? 5 : 18;
+        if (phase == Wire.CUE_IMPACT && area.has("shape")
+                && (Page1HeroVisuals.handles(hero, skill) || Page2HeroVisuals.handles(hero))) burstRemaining = 4;
         if (reduced || at.distanceToSqr(client.player.position()) > 24 * 24) burstRemaining /= 2;
 
         Vec3 flat = new Vec3(heading.x, 0, heading.z);
@@ -293,40 +296,63 @@ public final class HeroVfxParticles {
     }
 
     private static Vec3 sampleDisk(Vec3 at, double radius, ThreadLocalRandom rng) {
-        double a = rng.nextDouble() * Math.PI * 2;
-        double r = Math.sqrt(rng.nextDouble()) * radius;
-        return at.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+        return Footprint.disk(at, radius, rng.nextDouble(), rng.nextDouble());
     }
 
-    /** The heading already includes the diagonal rotation on the charged variant. */
-    private static Vec3 sampleCross(Vec3 at, Vec3 fwd, Vec3 side, JsonObject area, ThreadLocalRandom rng) {
-        double along = (rng.nextDouble() * 2 - 1) * ClientRoster.number(area, "length", 5);
-        double across = (rng.nextDouble() * 2 - 1) * ClientRoster.number(area, "radius", .9);
-        return rng.nextBoolean() ? at.add(fwd.scale(along)).add(side.scale(across))
-                : at.add(side.scale(along)).add(fwd.scale(across));
+    /** FIELD_START carries a resolved footprint. CAST is a socket and IMPACT is one contact. */
+    static final class Footprint {
+        private Footprint() {}
+
+        static Vec3 point(JsonObject area, int phase, Vec3 at, Vec3 fwd, Vec3 side, RandomGenerator rng) {
+            double u = rng.nextDouble(), v = rng.nextDouble();
+            if (phase != Wire.CUE_FIELD_START) return disk(at, .38, u, v);
+            double length = ClientRoster.number(area, "length", 0);
+            double radius = ClientRoster.number(area, "radius", .38);
+            return switch (ClientRoster.string(area, "shape", "sphere")) {
+                case "line" -> at.add(fwd.scale(length * u)).add(side.scale(radius * (2 * v - 1)));
+                case "box", "line_fan" -> at.add(fwd.scale(length * u))
+                        .add(side.scale(ClientRoster.number(area, "width", 2 * radius) * (v - .5)));
+                case "cone" -> {
+                    double a = Math.toRadians(ClientRoster.number(area, "angle", 70)) * (u - .5);
+                    yield at.add(fwd.scale(Math.cos(a)).add(side.scale(Math.sin(a))).scale(length * Math.sqrt(v)));
+                }
+                case "ellipse" -> {
+                    double a = u * Math.TAU, r = .5 * Math.sqrt(v);
+                    yield at.add(fwd.scale(length * r * Math.sin(a)))
+                            .add(side.scale(ClientRoster.number(area, "width", 2 * radius) * r * Math.cos(a)));
+                }
+                case "cross" -> {
+                    // The heading already includes any diagonal rotation.
+                    double along = (2 * u - 1) * length, across = (2 * v - 1) * radius;
+                    yield rng.nextBoolean() ? at.add(fwd.scale(along)).add(side.scale(across))
+                            : at.add(side.scale(along)).add(fwd.scale(across));
+                }
+                default -> disk(at, radius, u, v);
+            };
+        }
+
+        private static Vec3 disk(Vec3 at, double radius, double u, double v) {
+            double a = u * Math.TAU, r = Math.sqrt(v) * radius;
+            return at.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+        }
     }
 
     private static void emitBee(ClientLevel lvl, String skill, JsonObject area, int phase,
                                 Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         int n = 6 * mult;
+        // BeeStingVisuals consumes CAST as the release and suppresses the separate field cue.
+        int samplePhase = phase == Wire.CUE_CAST && skill.equals("sting") ? Wire.CUE_FIELD_START : phase;
         for (int i = 0; i < n; i++) {
-            Vec3 p = switch (skill) {
-                case "dust" -> sampleCone(at, fwd, side, ClientRoster.number(area, "length", 7.5), ClientRoster.number(area, "angle", 65), rng);
-                case "flower" -> sampleDisk(at, ClientRoster.number(area, "radius", 3.8), rng);
-                case "sting" -> phase == Wire.CUE_IMPACT ? sampleDisk(at,.36,rng)
-                        : sampleCone(at, fwd, side, ClientRoster.number(area,"length",5.5), ClientRoster.number(area,"angle",75), rng);
-                case "wingbeat" -> sampleDisk(at, ClientRoster.number(area, "radius", 3), rng);
-                default -> sampleDisk(at, 2.4, rng);
-            };
+            Vec3 p = Footprint.point(area, samplePhase, at, fwd, side, rng);
             double y = p.y + 0.2 + rng.nextDouble() * 0.9;
             if (i % 3 == 0) accent(lvl, ParticleTypes.FALLING_NECTAR, p.x, y + 0.4, p.z, 0, 0.02, 0);
             else if (i % 3 == 1) accent(lvl, skill.equals("wingbeat") || skill.equals("sting") ? ParticleTypes.FALLING_HONEY : ParticleTypes.WAX_ON,
                     p.x, y, p.z, 0, 0.03, 0);
             else accent(lvl, dust(i % 2 == 0 ? 0xFFD447 : 0x4DFF73, 1.15f), p.x, y, p.z, 0, 0.02, 0);
         }
-        if (skill.equals("flower") || skill.equals("dust")) {
+        if (phase == Wire.CUE_FIELD_START && (skill.equals("flower") || skill.equals("dust"))) {
             for (int i = 0; i < 3 * mult; i++) {
-                Vec3 p = sampleDisk(at, 3.2, rng);
+                Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
                 accent(lvl, ParticleTypes.SPORE_BLOSSOM_AIR, p.x, p.y + 0.5 + rng.nextDouble(), p.z, 0, 0.03, 0);
             }
         }
@@ -336,10 +362,10 @@ public final class HeroVfxParticles {
                                   Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         if (skill.equals("updraft")) {
             // Pressurized billowing white steam clouds!
-            double r = ClientRoster.number(area, "radius", 3.0);
+            double r = phase == Wire.CUE_FIELD_START ? ClientRoster.number(area, "radius", 3.4) : .38;
             for (int i = 0; i < 12 * mult; i++) {
                 double ang = rng.nextDouble() * Math.PI * 2;
-                double dist = 0.4 + rng.nextDouble() * r;
+                double dist = Math.sqrt(rng.nextDouble()) * r;
                 double vx = Math.cos(ang) * 0.14, vz = Math.sin(ang) * 0.14;
                 accent(lvl, i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.CLOUD,
                         at.x + Math.cos(ang) * dist * 0.45, at.y + 0.35 + rng.nextDouble() * 0.7,
@@ -354,12 +380,7 @@ public final class HeroVfxParticles {
         }
         int n = (skill.equals("furnace") ? 12 : 8) * mult;
         for (int i = 0; i < n; i++) {
-            Vec3 p = switch (skill) {
-                case "salvo" -> sampleLine(at, fwd, side, ClientRoster.number(area, "length", 10), .75, rng);
-                case "furnace" -> sampleCone(at, fwd, side, ClientRoster.number(area, "length", 10.5), ClientRoster.number(area, "angle", 75), rng);
-                case "cage" -> sampleDisk(at, ClientRoster.number(area, "radius", 3.5), rng);
-                default -> sampleDisk(at, 1.8, rng);
-            };
+            Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
             double y = p.y + 0.25 + rng.nextDouble() * 1.1;
             accent(lvl, i % 4 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
                     p.x, y, p.z, fwd.x * 0.09, 0.04 + rng.nextDouble() * 0.04, fwd.z * 0.09);
@@ -377,12 +398,7 @@ public final class HeroVfxParticles {
         // Reduce Cave Spider R (mine) vanilla particles by ~65% so web & crawling mini spiders shine cleanly!
         int n = skill.equals("mine") ? Math.max(2, 3 * mult) : 8 * mult;
         for (int i = 0; i < n; i++) {
-            Vec3 p = switch (skill) {
-                case "pinch" -> sampleCone(at, fwd, side, ClientRoster.number(area, "length", 3.4), ClientRoster.number(area, "angle", 75), rng);
-                case "mine" -> sampleDisk(at, ClientRoster.number(area, "radius", 5.0), rng);
-                case "sac" -> sampleDisk(at, ClientRoster.number(area, "radius", 2.0), rng);
-                default -> sampleDisk(at, 1.5, rng);
-            };
+            Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
             double y = p.y + 0.15 + rng.nextDouble() * 0.75;
             // Vanilla green @ potion swirl particles + deep dark-green RGB dust + bright green rim accent!
             if (i % 3 == 0) accent(lvl, VENOM_SWIRL, p.x, y, p.z, 0, 0.03, 0);
@@ -411,10 +427,7 @@ public final class HeroVfxParticles {
         }
         int n = 7 * mult;
         for (int i = 0; i < n; i++) {
-            Vec3 p = skill.equals("overload") ? sampleCross(at, fwd, side, area, rng)
-                    : skill.equals("leap") ? sampleLine(at, fwd, side, ClientRoster.number(area, "length", 5.5), .7, rng)
-                    : skill.equals("anger_hit") || phase == Wire.CUE_IMPACT ? sampleDisk(at, .48, rng)
-                    : sampleDisk(at, ClientRoster.number(area, "radius", 2.5), rng);
+            Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
             double y = p.y + 0.25 + rng.nextDouble() * 1.3;
             accent(lvl, i % 2 == 0 ? ParticleTypes.ELECTRIC_SPARK : dust(i % 4 == 1 ? 0x1D68FF : 0xB8E6FF, 1.3f),
                     p.x, y, p.z, (rng.nextDouble() - 0.5) * 0.14, 0.06, (rng.nextDouble() - 0.5) * 0.14);
@@ -426,8 +439,7 @@ public final class HeroVfxParticles {
         // Vanilla gravel debris + flame sparks + gunpowder RGB dust!
         int n = 8 * mult;
         for (int i = 0; i < n; i++) {
-            Vec3 p = skill.equals("overload") ? sampleCross(at, fwd, side, area, rng)
-                    : sampleDisk(at, ClientRoster.number(area, "radius", 2.5), rng);
+            Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
             double y = p.y + 0.2 + rng.nextDouble() * 0.9;
             if (i % 3 == 0) accent(lvl, GRAVEL, p.x, y, p.z, (rng.nextDouble() - 0.5) * 0.2, 0.16, (rng.nextDouble() - 0.5) * 0.2);
             else if (i % 3 == 1) accent(lvl, ParticleTypes.FLAME, p.x, y, p.z, (rng.nextDouble() - 0.5) * 0.12, 0.08, (rng.nextDouble() - 0.5) * 0.12);
@@ -480,10 +492,11 @@ public final class HeroVfxParticles {
         for (int i = 0; i < n; i++) {
             Vec3 p = phase == Wire.CUE_IMPACT ? sampleDisk(at,.46,rng) : switch (skill) {
                 case "breath" -> sampleCone(at, fwd, side, ClientRoster.number(area, "length", 9.5), ClientRoster.number(area, "angle", 60), rng);
-                case "landed_jaws" -> sampleCone(at, fwd, side, 4.0, 85, rng);
+                case "landed_jaws" -> Footprint.point(area, phase, at, fwd, side, rng);
                 case "cloud" -> sampleLine(at, fwd, side, ClientRoster.number(area,"length",13),ClientRoster.number(area,"radius",.7),rng);
                 case "glide" -> at.add(side.scale((i%2==0?1:-1)*rng.nextDouble(.66,2.2))).add(fwd.scale(rng.nextDouble(-.8,.5)));
-                case "sweep" -> sampleLine(at, fwd, side, 4.5, 1.1, rng);
+                // No hit region is sent for this movement. Keep the cast motes on the wings.
+                case "sweep" -> at.add(side.scale(rng.nextDouble(-1.1, 1.1))).add(fwd.scale(rng.nextDouble(-.6, .2)));
                 default -> sampleDisk(at, ClientRoster.number(area,"radius",1.1), rng);
             };
             double y = p.y + 0.25 + rng.nextDouble() * 1.4;
@@ -502,7 +515,7 @@ public final class HeroVfxParticles {
                 case "ambush", "frenzy_step" -> 1.24;
                 default -> .96;
             };
-            Vec3 p = sampleDisk(at, radius, rng);
+            Vec3 p = sampleDisk(at, phase == Wire.CUE_IMPACT ? .38 : radius, rng);
             accent(lvl, i % 2 == 0 ? ParticleTypes.REVERSE_PORTAL : dust(0xC838FF, 1.3f),
                     p.x, p.y + 0.2 + rng.nextDouble() * 1.6, p.z, (rng.nextDouble() - 0.5) * 0.1, 0.04, (rng.nextDouble() - 0.5) * 0.1);
         }
@@ -511,7 +524,7 @@ public final class HeroVfxParticles {
     private static void emitGhast(ClientLevel lvl, String skill, JsonObject area, int phase,
                                   Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         for (int i = 0; i < 8 * mult; i++) {
-            Vec3 p = sampleDisk(at, skill.equals("updraft") ? 1.22 :
+            Vec3 p = sampleDisk(at, phase == Wire.CUE_IMPACT && area.has("shape") ? .38 : skill.equals("updraft") ? 1.22 :
                     ClientRoster.number(area, "radius", skill.equals("feint") ? 2.75 : 2.2), rng);
             if (skill.equals("feint")) {
                 accent(lvl, i % 2 == 0 ? ParticleTypes.SOUL_FIRE_FLAME : dust(0x78E6FF, 1.4f),
@@ -531,7 +544,7 @@ public final class HeroVfxParticles {
         for (int i = 0; i < 6 * mult; i++) {
             Vec3 p = skill.equals("prism") && phase == Wire.CUE_FIELD_START
                     ? sampleLine(at, fwd, side, ClientRoster.number(area, "length", 0), .35, rng)
-                    : sampleDisk(at, ClientRoster.number(area, "radius", .78), rng);
+                    : sampleDisk(at, phase == Wire.CUE_IMPACT ? .38 : ClientRoster.number(area, "radius", .78), rng);
             accent(lvl, skill.equals("prism") && i % 2 == 0 ? ParticleTypes.ENCHANTED_HIT
                     : (i % 2 == 0 ? ParticleTypes.BUBBLE_POP : dust(i % 4 == 1 ? 0x6EF2FF : 0xE6FFFF, 1.15f)),
                     p.x, p.y + 0.35 + rng.nextDouble() * 0.9, p.z, 0, 0.04, 0);
@@ -542,8 +555,7 @@ public final class HeroVfxParticles {
                                       Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         // Cool silver-gray steel sparks & stone debris (crimson poppy only on W poppy!)
         for (int i = 0; i < 7 * mult; i++) {
-            Vec3 p = skill.equals("uppercut") ? sampleLine(at, fwd, side, 5.5, 1.0, rng)
-                    : sampleDisk(at, ClientRoster.number(area, "radius", .74), rng);
+            Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
             int tint = skill.equals("poppy") && i % 3 == 2 ? 0xFF334B : (i % 2 == 0 ? 0xCBD6E0 : 0x8C9AA6);
             accent(lvl, i % 3 == 0 ? STONE : (i % 3 == 1 ? ParticleTypes.CRIT : dust(tint, 1.3f)),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.9, p.z, (rng.nextDouble() - 0.5) * 0.15, 0.12, (rng.nextDouble() - 0.5) * 0.15);
@@ -554,8 +566,7 @@ public final class HeroVfxParticles {
                                          Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         // Vivid blood-red splatter droplets & crimson arterial mist across all Killer Rabbit skills!
         for (int i = 0; i < 10 * mult; i++) {
-            Vec3 p = skill.equals("grove") ? sampleCone(at, fwd, side, ClientRoster.number(area, "length", 3.8),
-                    ClientRoster.number(area, "angle", 75), rng) : sampleDisk(at, ClientRoster.number(area, "radius", 1), rng);
+            Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
             double vx = (rng.nextDouble() - 0.5) * 0.22 + fwd.x * 0.10;
             double vy = 0.08 + rng.nextDouble() * 0.14;
             double vz = (rng.nextDouble() - 0.5) * 0.22 + fwd.z * 0.10;
@@ -571,15 +582,20 @@ public final class HeroVfxParticles {
 
     private static void emitMagmaCube(ClientLevel lvl, String skill, JsonObject area, int phase,
                                       Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
-        for (int i = 0; i < 8 * mult; i++) {
-            Vec3 p;
-            if (skill.equals("vent")) p = sampleLine(at, fwd, side, 7, .9, rng);
-            else if (skill.equals("splash")) {
-                double theta = rng.nextDouble() * Math.TAU;
-                double radial = Math.sqrt(rng.nextDouble());
-                p = at.add(fwd.scale(.5 * ClientRoster.number(area, "length", 5.2) * radial * Math.sin(theta)))
-                        .add(side.scale(.5 * ClientRoster.number(area, "width", 3) * radial * Math.cos(theta)));
-            } else p = sampleDisk(at, ClientRoster.number(area, "radius", 2.8), rng);
+        boolean river = phase == Wire.CUE_FIELD_START && skill.equals("vent");
+        for (int i = 0; i < 8 * mult && burstRemaining > 0; i++) {
+            Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
+            if (river) {
+                ParticleOptions ember = switch (i % 4) {
+                    case 0 -> ParticleTypes.LAVA;
+                    case 1 -> ParticleTypes.SMALL_FLAME;
+                    case 2 -> ParticleTypes.SMOKE;
+                    default -> dust(0xFF9F24, 1.05f);
+                };
+                accent(lvl, ember, p.x, p.y + .13 + rng.nextDouble() * .22, p.z,
+                        fwd.x * .018, .07 + rng.nextDouble() * .05, fwd.z * .018);
+                continue;
+            }
             accent(lvl, i % 3 == 0 ? ParticleTypes.LAVA : (i % 3 == 1 ? ParticleTypes.FLAME : dust(0xFF5E14, 1.4f)),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.9, p.z, 0, 0.06, 0);
         }
@@ -589,8 +605,7 @@ public final class HeroVfxParticles {
                                          Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         // Dark, gritty decayed olive-ochre & earthen stone chunks (distinctly darker than Cave Spider!)
         for (int i = 0; i < 8 * mult; i++) {
-            Vec3 p = skill.equals("lunge") ? sampleLine(at, fwd, side, 4.5, 1.4, rng)
-                    : sampleDisk(at, ClientRoster.number(area, "radius", .92), rng);
+            Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
             accent(lvl, i % 3 == 0 ? COBBLE : (i % 3 == 1 ? DIRT : dust(i % 2 == 0 ? 0x4A5732 : 0x6B5A3C, 1.45f)),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.9, p.z, (rng.nextDouble() - 0.5) * 0.16, 0.14, (rng.nextDouble() - 0.5) * 0.16);
         }
@@ -600,8 +615,9 @@ public final class HeroVfxParticles {
                                   Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         // High-contrast Black & White Tai Chi Yin-Yang particles (keep emerald bamboo on R grove!)
         for (int i = 0; i < 8 * mult; i++) {
-            Vec3 p = skill.equals("sneeze") ? sampleCone(at, fwd, side, 4.2, 85, rng)
-                    : sampleDisk(at, skill.equals("nap") ? 2.8 : ClientRoster.number(area, "radius", .88), rng);
+            Vec3 p = skill.equals("roll") && phase == Wire.CUE_FIELD_START
+                    ? sampleDisk(at, ClientRoster.number(area, "radius", 1.5), rng)
+                    : Footprint.point(area, phase, at, fwd, side, rng);
             if (skill.equals("grove")) {
                 accent(lvl, i % 2 == 0 ? ParticleTypes.HAPPY_VILLAGER : dust(0x4EE856, 1.3f),
                         p.x, p.y + 0.25 + rng.nextDouble() * 1.2, p.z, 0, 0.05, 0);
@@ -651,7 +667,8 @@ public final class HeroVfxParticles {
             switch (skill) {
                 case "axe" -> {
                     for (int i = 0; i < 6 * mult; i++) {
-                        Vec3 p = sampleCone(at, fwd, side, 3.6, 75, rng);
+                        Vec3 p = sampleCone(at, fwd, side, ClientRoster.number(area, "length", 3.8),
+                                ClientRoster.number(area, "angle", 75), rng);
                         accent(lvl, i % 3 == 0 ? ParticleTypes.CRIT : dust(i % 2 == 0 ? 0xFFE890 : 0x9EE8FF, 1.1f),
                                 p.x, p.y + 0.7 + rng.nextDouble() * 0.6, p.z, fwd.x * 0.09, 0.04, fwd.z * 0.09);
                     }
@@ -659,7 +676,7 @@ public final class HeroVfxParticles {
                 case "stamp" -> {
                     for (int i = 0; i < 7 * mult; i++) {
                         Vec3 d = switch (i % 4) { case 0 -> fwd; case 1 -> fwd.scale(-1); case 2 -> side; default -> side.scale(-1); };
-                        Vec3 p = at.add(d.scale(0.5 + rng.nextDouble() * 3.2));
+                        Vec3 p = at.add(d.scale(rng.nextDouble() * ClientRoster.number(area, "length", 3.5)));
                         accent(lvl, i % 2 == 0 ? GRAVEL : ParticleTypes.LAVA,
                                 p.x, p.y + 0.15 + rng.nextDouble() * 0.35, p.z, 0, 0.09, 0);
                     }
@@ -765,7 +782,8 @@ public final class HeroVfxParticles {
             Vec3 p = skill.equals("watch") || skill.equals("repair")
                     ? sampleLine(at, fwd, side, ClientRoster.number(area, "length", skill.equals("watch") ? 12 : 6.5),
                             ClientRoster.number(area, "radius", .9), rng)
-                    : skill.equals("uppercut") ? sampleCone(at, fwd, side, 3.6, 80, rng)
+                    : skill.equals("uppercut") ? sampleCone(at, fwd, side, ClientRoster.number(area, "length", 3.6),
+                            ClientRoster.number(area, "angle", 80), rng)
                     : sampleDisk(at, ClientRoster.number(area, "radius", 5), rng);
             accent(lvl, i % 3 == 0 ? COBBLE : (i % 3 == 1 ? GRAVEL : dust(0xC8D2D8, 1.35f)),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.8, p.z, (rng.nextDouble() - 0.5) * 0.14, 0.12, (rng.nextDouble() - 0.5) * 0.14);
@@ -834,7 +852,7 @@ public final class HeroVfxParticles {
                 double distance = inner + rng.nextDouble() * Math.max(0, ClientRoster.number(area, "radius", 3.6) - inner);
                 p = at.add(HeroVfxPrimitives.sweep(fwd, side, rng.nextDouble() * Math.PI * 2).scale(distance));
             } else if (horse && skill.equals("sentence")) {
-                p = sampleLine(at, fwd, side, ClientRoster.number(area, "length", 4), .75, rng);
+                p = sampleLine(at, fwd, side, ClientRoster.number(area, "length", 4), ClientRoster.number(area, "radius", .9), rng);
             } else p = sampleDisk(at, r, rng);
             accent(lvl, i % 3 == 0 ? (horse ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CRIT)
                             : dust(horse ? 0x4CEEC8 : 0xEBE8D4, 1.15f),
@@ -874,7 +892,8 @@ public final class HeroVfxParticles {
                                   Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         double r = Math.min(4, ClientRoster.number(area, "radius", 2.6)) * .94;
         for (int i = 0; i < 7 * mult; i++) {
-            Vec3 p = skill.equals("snowshoe") ? sampleCone(at, fwd, side, 4.5, 85, rng)
+            Vec3 p = skill.equals("snowshoe") ? sampleCone(at, fwd, side, ClientRoster.number(area, "length", 4.5),
+                    ClientRoster.number(area, "angle", 85), rng)
                     : sampleDisk(at, skill.equals("thaw") && i % 3 == 0 ? r * .35 : r, rng);
             accent(lvl, i % 2 == 0 ? ParticleTypes.SNOWFLAKE : dust(i % 3 == 0 ? 0xE6FDFF : 0x5CE0FF, 1.2f),
                     p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, fwd.x * 0.08, 0.03, fwd.z * 0.08);
@@ -924,7 +943,8 @@ public final class HeroVfxParticles {
             return;
         }
         for (int i = 0; i < 6 * mult; i++) {
-            Vec3 p = skill.equals("carrion") ? sampleLine(at, fwd, side, 6.0, 0.75, rng) : sampleDisk(at, 2.0, rng);
+            Vec3 p = skill.equals("carrion") ? sampleLine(at, fwd, side, ClientRoster.number(area, "length", 6.5),
+                    ClientRoster.number(area, "radius", 1.1), rng) : sampleDisk(at, 2.0, rng);
             accent(lvl, i % 2 == 0 ? DIRT : dust(0x5E8A38, 1.25f),
                     p.x, p.y + 0.2 + rng.nextDouble() * 0.8, p.z, 0, 0.08, 0);
         }
@@ -934,7 +954,8 @@ public final class HeroVfxParticles {
                                             Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         double r = Math.min(3.8, ClientRoster.number(area, "radius", 3.5)) * 0.82;
         for (int i = 0; i < 7 * mult; i++) {
-            Vec3 p = skill.equals("sword") ? sampleCone(at, fwd, side, 3.8, 85, rng)
+            Vec3 p = skill.equals("sword") ? sampleCone(at, fwd, side, ClientRoster.number(area, "length", 3.8),
+                    ClientRoster.number(area, "angle", 85), rng)
                     : sampleDisk(at, skill.equals("drag") ? .58 : r, rng);
             accent(lvl, i % 3 == 0 ? ParticleTypes.CRIT : dust(i % 2 == 0 ? 0xE83238 : 0xF5B82E, 1.2f),
                     p.x, p.y + 0.25 + rng.nextDouble() * 0.9, p.z, 0, 0.04, 0);

@@ -1,5 +1,17 @@
 # 当前开发进度与跨电脑接续
 
+## 0.13.0-alpha.2 · 2026-12-17 · 跳落选点、英雄连招与攻速装备
+
+从 `128177b` 接续。按六类定位审阅 33 名英雄。骷髅 W 反击命中可缩短 Q 冷却，僵尸 W 命中自己破甲的敌人也可缩短 Q 冷却。溺尸可借峡谷河道或自己提前留下的潮汐区强化技能。调整区域粒子范围、延迟生效时间和落点特效。
+
+岩浆怪 W 两次弹跃可各自选点，最大距离 7.15 格，落地半径 3 格。E 改为 8.5×2.2 格熔流带，预警 0.3 秒后持续 2 秒。每个敌人只在首次接触时触发伤害、减速与引燃。苦力怕 Q 的半径从 2.8 格蓄至 4.2 格，劫掠兽 Q 改为 4.4 格、56°扇形。
+
+下调七件装备的攻速或暴击相关加成。四名常规射手 18 级推荐六件套的普攻期望秒伤相对上版平均下降 26.05%。一级裸装基础数值不变。各定位报告按设定条件比较伤害、控制和续航，未采集真人对局胜率。
+
+隔离训练场实测七个圆形跳落技能。岩浆怪 W 覆盖近点、中距、超距、轻点和二跳，另测 E 延迟与重复入场。蜜蜂 W、蜘蛛 Q、杀人兔 Q、凋零骷髅 E、史莱姆 W、幻翼 E 各测近点和超距，角色与作用区中心均落在预期位置。另测 18 种普通地面选点和 2 种拖拽，合计 [27 招、37 次俯视施放](acceptance/v13/alpha2/landing.zh-CN.md)。第一人称另测 6 次跳跃。独立服务端核对 80 次命中奖励，含 1 血待复活。60 个测试套件共 268 项通过。记录时未重启玩家原测试双端。
+
+[本版改动与实测](acceptance/v13/alpha2/README.zh-CN.md) · [技能范围](acceptance/v13/range-review.zh-CN.md) · [装备对照](acceptance/v13/equipment-review.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.2.mrpack)
+
 ## 0.13.0-alpha.1 · 2026-12-17 · 兵线、防御塔与技能范围
 
 从 `cf24710` 接续。本轮修改集中在裂晶峡谷对局。
@@ -15,7 +27,7 @@
 
 双端编译和 212 项测试通过。隔离实机已确认绕塔、商铺点击、飞弹抵达、连续塔伤、建筑保护、击飞回线、补刀和炮兵助攻。完整验证范围见[对战记录](acceptance/v13/README.zh-CN.md)。
 
-[技能范围对照](acceptance/v13/range-review.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.1.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.1.mrpack)
+[技能范围对照](acceptance/v13/range-review.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/128177bb2b9fb7f86102ffd4989e99bb2e4a4a8e/fullmod/dist/mobarena-0.13.0-alpha.1.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/128177bb2b9fb7f86102ffd4989e99bb2e4a4a8e/fullmod/dist/MobArena-Fabric-0.13.0-alpha.1.mrpack)
 
 ## 0.12.0-alpha.4 · 2026-12-16 · 吸收盾外观
 

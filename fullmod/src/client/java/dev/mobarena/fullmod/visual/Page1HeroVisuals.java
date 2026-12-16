@@ -87,8 +87,7 @@ public final class Page1HeroVisuals {
                 continue;
             }
             if (hero.equals("drowned")) {
-                if (living.isInWater() || SkeletonVisuals.hasStatus(living.getId(), "drowned_tide_haste_v6")
-                        || SkeletonVisuals.hasStatus(living.getId(), "haste")) {
+                if (DrownedWater.active(living) || SkeletonVisuals.hasStatus(living.getId(), "haste")) {
                     shockRing(g, pos.add(0, 0.08, 0), 0.82, 0.13, 0xE6FFFF, 0x1CE8FF, 0.78, 18);
                     for (int b = 0; b < 3 && g.quads.size() < g.limit; b++) {
                         double bLift = ((ageTicks * 0.07 + b * 0.33 + (living.getId() & 3) * 0.25) % 1.0) * 1.25 + 0.15;

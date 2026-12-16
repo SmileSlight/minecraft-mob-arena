@@ -1,6 +1,6 @@
 {
   "name": "末影人",
-  "description": "以裂隙印记追猎敌人的虚空刺客。贴身留印、借影折返，拆毁掩体后掷出强化飞岩。夜庭开启时能连续闪击，击杀敌方英雄可缩短位移冷却。",
+  "description": "以裂隙印记追猎敌人的虚空刺客。用飞岩标记敌人再闪至其身后，或借影切入后折返。夜庭开启时能连续闪击，击杀敌方英雄可缩短位移冷却。",
   "icon": "ENDER_PEARL",
   "hidden": false,
   "skins": [
@@ -159,7 +159,13 @@
           "amount": 75,
           "perRank": 27,
           "adRatio": 0.9,
-          "tag": "enderman_backhit_090"
+          "tag": "enderman_backhit_090",
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "enderman_offended_060",
+            "value": 1
+          }
         },
         {
           "type": "buff",
@@ -221,8 +227,8 @@
         }
       },
       "name": "虚空攫岩",
-      "summary": "抱起影砖并获得护盾，4秒内可再次施放掷出。拆毁敌方掩体能强化投掷。",
-      "description": "抱起影砖，获得35/50/65/80/95（+25%攻击力）点护盾，持续1.5秒。4秒内可施放「裂影飞岩」。若前方有敌方临时掩体，拆毁它并强化本次投掷。",
+      "summary": "抱起影砖并获得护盾，4秒内可再次施放。飞岩能留下裂隙印记，拆毁敌方掩体可强化投掷。",
+      "description": "抱起影砖，获得35/50/65/80/95（+25%攻击力）点护盾，持续1.5秒。4秒内可施放「裂影飞岩」，命中后留下2秒裂隙印记。若前方有敌方临时掩体，拆毁它并强化本次投掷。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 12,
@@ -291,8 +297,8 @@
         }
       },
       "name": "裂影飞岩",
-      "summary": "掷出影砖，伤害并短暂眩晕命中的敌人。拆毁掩体后追加伤害。",
-      "description": "以每秒26格的速度掷出影砖，造成70/96/122/148/174（+75%攻击力）点物理伤害并眩晕0.65秒。若抱砖时拆毁了掩体，额外造成45/60/75/90/105（+20%攻击力）点物理伤害。",
+      "summary": "投掷影砖伤害并眩晕敌人，留下2秒裂隙印记，可接背刺。拆毁掩体后追加伤害。",
+      "description": "以每秒26格的速度掷出影砖，造成70/96/122/148/174（+75%攻击力）点物理伤害，眩晕0.4秒并施加2秒裂隙印记。若抱砖时拆毁了掩体，额外造成45/60/75/90/105（+20%攻击力）点物理伤害。",
       "trigger": "variant",
       "input": "aimed",
       "cooldown": 0,
@@ -333,7 +339,15 @@
           "target": "enemy",
           "key": "stun",
           "amount": 0,
-          "duration": 13,
+          "duration": 8,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "enderman_offended_060",
+          "amount": 0,
+          "duration": 40,
           "requireHit": true
         }
       ],
@@ -653,7 +667,13 @@
           "key": "physical",
           "amount": 45,
           "perRank": 17,
-          "adRatio": 0.55
+          "adRatio": 0.55,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "enderman_offended_060",
+            "value": 1
+          }
         }
       ],
       "activationBuff": "enderman_court_060",

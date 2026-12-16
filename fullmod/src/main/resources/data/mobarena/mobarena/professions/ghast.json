@@ -234,8 +234,8 @@
         }
       },
       "name": "哀嚎魂阵",
-      "summary": "预警0.5秒后轰击目标区域，减速并致盲敌人。越靠近爆心伤害越高。",
-      "description": "在12.5格内选取半径2.75格的区域，0.5秒后造成60/82/104/126/148（+60%法术强度）点魔法伤害。越靠近中心伤害越高，至多提高25%。命中使敌人减速32%，持续1.25秒，并致盲0.75秒。",
+      "summary": "预警0.5秒后轰击目标区域，减速敌人。越靠近爆心伤害越高，自己引燃的敌人还会被致盲1秒。",
+      "description": "在12.5格内选取半径2.75格的区域，0.5秒后造成56/76/96/116/136（+56%法术强度）点魔法伤害。越靠近爆心伤害越高，至多提高40%。命中使敌人减速32%，持续1.25秒。若目标已被自己引燃，额外致盲1秒。",
       "trigger": "cast",
       "input": "ground",
       "cooldown": 11,
@@ -246,10 +246,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 60,
-          "perRank": 22,
-          "apRatio": 0.6,
-          "centerDamageBonus": 0.25
+          "amount": 56,
+          "perRank": 20,
+          "apRatio": 0.56,
+          "centerDamageBonus": 0.4
         },
         {
           "type": "buff",
@@ -264,8 +264,14 @@
           "target": "enemy",
           "key": "blind",
           "amount": 0,
-          "duration": 15,
-          "requireHit": true
+          "duration": 20,
+          "requireHit": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "ignite",
+            "value": 1
+          }
         }
       ],
       "sounds": {

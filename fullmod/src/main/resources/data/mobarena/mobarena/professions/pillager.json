@@ -348,12 +348,12 @@
     "magazine": {
       "capacity": 4,
       "shotPeriodTicks": 15,
-      "reloadTicks": 44,
+      "reloadTicks": 38,
       "idleRefillTicks": 140,
       "scatterRange": 7.5,
       "finaleRange": 8.5,
       "slideBoost": 0.08,
-      "slideBoostPerRank": 0.02
+      "slideBoostPerRank": 0.03
     },
     "attackSpeedConversion": {
       "adPerBonus": 0.4,
@@ -366,7 +366,7 @@
       "additionalHitRatio": 0.2
     },
     "finale": {
-      "attackRatio": 1.5,
+      "attackRatio": 1.65,
       "missingHealthRatio": 0.07,
       "blastRadius": 2.2,
       "splashRatio": 0.35,
@@ -380,14 +380,14 @@
       "hasteTicks": 36,
       "omen": "pillager_omen",
       "omenDamage": 25,
-      "omenDamagePerRank": 10,
+      "omenDamagePerRank": 15,
       "omenHasteExtraTicks": 16,
       "hasteStatus": "pillager_finale_stride"
     },
     "slide": {
       "armorStatus": "pillager_hard_plate",
       "armorTicks": 80,
-      "heroHitCooldownRefund": 0.5,
+      "heroHitCooldownRefund": 0.75,
       "distance": 3.4,
       "durationTicks": 6,
       "arc": 0.08
@@ -402,7 +402,7 @@
       "interval": 20,
       "name": "四膛灾厄铳",
       "summary": "四发为一轮。前3发近身散射，第4发固定暴击、溅射并加速，敌人损失的生命越多，末发伤害越高。",
-      "description": "每0.75秒射击一次，4发打空后换弹2.2秒，脱战7秒自动补满。前3发散射7.5格，同一目标首矢造成95%攻击力物理伤害，额外每矢20%，全中135%。第4发射程8.5格，固定暴击造成150%攻击力加目标7%已损生命的物理伤害，终点溅射35%。开火后加速20%，持续1.8秒。末发命中不祥之兆目标追加25/35/45/55/65伤害，加速延长至2.6秒。每10%额外攻速转为4%攻击力和2%末发加速。",
+      "description": "每0.75秒射击一次，4发打空后换弹1.9秒，脱战7秒自动补满。前3发散射7.5格，同一目标首矢造成95%攻击力物理伤害，额外每矢20%，全中135%。第4发射程8.5格，固定暴击造成165%攻击力加目标7%已损生命的物理伤害，终点溅射35%。开火后加速20%，持续1.8秒。末发命中不祥之兆目标追加25/40/55/70/85伤害，加速延长至2.6秒。每10%额外攻速转为4%攻击力和2%末发加速。",
       "trigger": "trait",
       "input": "aimed",
       "cooldown": 0,
@@ -465,7 +465,7 @@
       },
       "name": "爆裂火药矢",
       "summary": "穿透敌人的重矢在终点或撞墙时引爆，能拆毁可破坏的临时掩体。",
-      "description": "射出一支穿透重矢，飞行至多10格，对沿途敌人造成30/40/50/60/70（+30%攻击力）物理伤害。抵达终点或撞墙时引爆，对2格内敌人造成50/68/86/104/122（+42%攻击力）物理伤害。撞上可破坏的临时掩体时将其拆毁。",
+      "description": "射出一支穿透重矢，飞行至多10格，对沿途敌人造成30/42/54/66/78（+40%攻击力）物理伤害。抵达终点或撞墙时引爆，对2格内敌人造成50/70/90/110/130（+50%攻击力）物理伤害。撞上可破坏的临时掩体时将其拆毁。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 8.5,
@@ -476,8 +476,8 @@
           "target": "enemy",
           "key": "physical",
           "amount": 30,
-          "perRank": 10,
-          "adRatio": 0.3,
+          "perRank": 12,
+          "adRatio": 0.4,
           "apRatio": 0
         }
       ],
@@ -511,8 +511,8 @@
           "target": "enemy",
           "key": "physical",
           "amount": 50,
-          "perRank": 18,
-          "adRatio": 0.42,
+          "perRank": 20,
+          "adRatio": 0.5,
           "apRatio": 0
         }
       },
@@ -550,7 +550,7 @@
         }
       },
       "name": "黑硝烟幕弹",
-      "summary": "投出烟幕弹蒙蔽敌方视野、造成减速，并为范围内敌人烙下显形的不祥之兆。",
+      "summary": "烟幕遮蔽视野、减速并标记敌人。带有不祥之兆的目标受到更强的末发普攻，也会被末炮眩晕。",
       "description": "向10格内投下烟幕弹，0.35秒后爆开，对3格内的敌人造成30/42/54/66/78（+30%攻击力）物理伤害。烟幕持续2.2秒，遮蔽范围内敌人对外的视野，使其减速25%，并持续刷新3秒的不祥之兆。",
       "trigger": "cast",
       "input": "aimed",
@@ -634,7 +634,7 @@
       },
       "name": "滑步快装",
       "summary": "滑步获得护甲并装填弹药，满仓或仅余末发时改为强化下一枪。",
-      "description": "向前滑步3.4格，每层劫掠硬甲提供6护甲，持续4秒，最多2层。装填1发，换弹中装填2发。满仓或仅余末发时改为强化下一枪，伤害提高8/10/12/14/16%。每次普攻命中英雄可缩短本技能0.5秒冷却。",
+      "description": "向前滑步3.4格，每层劫掠硬甲提供6护甲，持续4秒，最多2层。装填1发，换弹中装填2发。满仓或仅余末发时改为强化下一枪，伤害提高8/11/14/17/20%。每次普攻命中英雄可缩短本技能0.75秒冷却。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 13,
@@ -689,7 +689,7 @@
       },
       "name": "灾厄谢幕礼炮",
       "summary": "竖旗架炮，在远距扇形射界内手动轰出四发重炮，末发必定暴击并眩晕带兆目标。",
-      "description": "原地架炮至多6秒，在16格、55°扇形内手动连发4炮，间隔至少0.7秒。前3炮各造成38/58/78（+22%攻击力）物理伤害，减速30%持续0.65秒，并施加3秒不祥之兆。末炮必定暴击，造成75/115/155（+46%攻击力，+目标8%已损生命）物理伤害，使带兆目标眩晕0.45秒。收炮后补满弹仓。",
+      "description": "原地架炮至多6秒，在16格、55°扇形内手动连发4炮，间隔至少0.7秒。前3炮各造成42/66/90（+29%攻击力）物理伤害，减速30%持续0.65秒，并施加3秒不祥之兆。末炮必定暴击，造成80/124/168（+55%攻击力，+目标8%已损生命）物理伤害，使带兆目标眩晕0.45秒。收炮后补满弹仓。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 64,
@@ -725,18 +725,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 38,
-          "perRank": 20,
-          "adRatio": 0.22,
+          "amount": 42,
+          "perRank": 24,
+          "adRatio": 0.29,
           "apRatio": 0
         },
         "finalDamage": {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 75,
-          "perRank": 40,
-          "adRatio": 0.46,
+          "amount": 80,
+          "perRank": 44,
+          "adRatio": 0.55,
           "apRatio": 0,
           "scaling": {
             "targetMissingHealth": 0.08

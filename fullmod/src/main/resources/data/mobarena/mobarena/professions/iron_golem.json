@@ -218,8 +218,8 @@
         }
       },
       "name": "虞美人之誓",
-      "summary": "为周围队友撑盾，自己拦截两次飞行弹道。",
-      "description": "为5格内友军提供55/74/93/112/131（+4%自身最大生命）白盾2.5秒，自身2.5秒内拦截至多2次飞行弹道。",
+      "summary": "为身边队友撑盾，自己加速并拦截两次飞行弹道。",
+      "description": "为5格内友军提供55/74/93/112/131（+3%自身最大生命）点白盾，持续2.5秒。自身在2.5秒内拦截至多2次飞行弹道，并获得14/17/20/23/26%移速，持续1.5秒。",
       "trigger": "cast",
       "input": "instant_buff",
       "cooldown": 15,
@@ -232,7 +232,7 @@
           "amount": 55,
           "perRank": 19,
           "scaling": {
-            "ownerMaxHealth": 0.04
+            "ownerMaxHealth": 0.03
           },
           "duration": 50,
           "shieldType": "universal",
@@ -248,6 +248,15 @@
           "shieldMode": "timed",
           "stackPolicy": "replace",
           "stacks": 2
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.14,
+          "perRank": 0.03,
+          "duration": 30,
+          "oncePerCast": true
         }
       ],
       "area": {
@@ -298,8 +307,8 @@
         }
       },
       "name": "熔铸震击",
-      "summary": "重击脚下逼退敌人，回复部分已损生命。",
-      "description": "重击震退3.4格内敌人造成35/48/61/74/87（+20%攻击力+2%最大生命）物理伤害，自身回复45/62/79/96/113（+6%已损生命）点生命。",
+      "summary": "重击脚下逼退敌人。击伤敌人后回复部分已损生命。",
+      "description": "重击并震退3.4格内的敌人，造成35/48/61/74/87（+20%攻击力+2%最大生命）点物理伤害。击伤敌人后回复自身45/62/79/96/113（+6%已损生命）点生命，每次施法限一次。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 15,
@@ -331,7 +340,9 @@
           "perRank": 17,
           "scaling": {
             "ownerMissingHealth": 0.06
-          }
+          },
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "area": {

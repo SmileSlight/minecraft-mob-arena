@@ -555,15 +555,18 @@ final class MagicHeroVisuals {
             return;
         }
         if (skill.equals("vent")) {
-            double len = number("length", 7.0);
-            double spread = warning ? progress * .2 : easeOut((age + .6) / 4.5);
+            if (frame.stage().equals("cast")) return;
+            double len = number("length", 8.5);
+            double halfWidth = number("radius", 1.1);
+            double spread = warning ? progress * .2 : 1;
             for (int i = 0; i < 5; i++) {
                 int sign = (i & 1) == 0 ? 1 : -1;
-                Vec3 chip = base.add(forward.scale(len * spread * (i + .68) / 5))
-                        .add(side.scale(.55 * sign)).add(0, .12, 0);
-                vane(chip, chip.add(forward.scale(.38)).add(side.scale(.13 * sign)).add(0, .23, 0),
-                        side.scale(.15), crust, basalt, core, alpha);
-                g.line(chip, chip.subtract(forward.scale(.42)), .035, tint(core, alpha));
+                double along = len * spread * (i + .68) / 5;
+                double heat = warning ? .5 : tail ? .35 * (1 - progress) : .75 + .25 * Math.cos(age * .62 - i);
+                Vec3 chip = base.add(forward.scale(along)).add(side.scale(halfWidth * .61 * sign)).add(0, .12, 0);
+                vane(chip, chip.add(forward.scale(Math.min(.38, len - along))).add(side.scale(halfWidth * .14 * sign)).add(0, .23 * heat, 0),
+                        side.scale(halfWidth * .16), crust, basalt, core, alpha * heat);
+                if (!tail) g.line(chip, chip.subtract(forward.scale(Math.min(.42, along))), .035, tint(core, alpha * heat));
             }
             return;
         }

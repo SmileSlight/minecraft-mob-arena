@@ -1,8 +1,10 @@
-# 兵线、防御塔与技能范围 · 0.13.0-alpha.1
+# 兵线、防御塔与技能范围 · 0.13.0-alpha.1 归档
+
+当前版本见 [0.13.0-alpha.2 技能、装备与跳落实测](alpha2/README.zh-CN.md)。下文记录 alpha.1 的规则、实测和构建命令。
 
 2026-12-17 · Minecraft Java 1.21.11 · Java 21 · Fabric Loader 0.18.4 · Fabric API 0.141.6+1.21.11
 
-[双端模组 JAR](../../../fullmod/dist/mobarena-0.13.0-alpha.1.jar) · [客户端整合包 MRPACK](../../../fullmod/dist/MobArena-Fabric-0.13.0-alpha.1.mrpack) · [5v5 操作](../v11/README.zh-CN.md) · [全英雄范围对照](range-review.zh-CN.md) · [技能和数值](../v12/skills.zh-CN.md)
+[双端模组 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/128177bb2b9fb7f86102ffd4989e99bb2e4a4a8e/fullmod/dist/mobarena-0.13.0-alpha.1.jar) · [客户端整合包 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/128177bb2b9fb7f86102ffd4989e99bb2e4a4a8e/fullmod/dist/MobArena-Fabric-0.13.0-alpha.1.mrpack) · [5v5 操作](../v11/README.zh-CN.md) · [全英雄范围对照](range-review.zh-CN.md) · [当时的技能和数值](https://github.com/SmileSlight/minecraft-mob-arena/blob/128177bb2b9fb7f86102ffd4989e99bb2e4a4a8e/docs/acceptance/v12/skills.zh-CN.md)
 
 两端更新到同一版。客户端可以导入整合包，或在已安装 Fabric 和 Fabric API 的实例中替换模组。服务端使用同版 JAR。新增的飞弹和金币消息只发送给支持相应消息的客户端。
 
@@ -57,7 +59,7 @@ Java 21 双端编译、目录校验、全部 49 组 212 项测试及 remapJar �
 
 实测覆盖了上表场景。控制和建筑受伤测试直接调用对局的控制与伤害入口，未逐个手动施放每名英雄的所有技能。测试全程静音，未听验提示音。未进行真人多人压测或胜率统计。
 
-在 `fullmod` 目录执行以下命令可重新生成发行物。
+切换到 `128177b` 的源码后，在 `fullmod` 目录执行以下命令可重新生成 alpha.1 发行物。
 
 ```powershell
 .\gradlew.bat compileJava compileClientJava validateCatalog test remapJar

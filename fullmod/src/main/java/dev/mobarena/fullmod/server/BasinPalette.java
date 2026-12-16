@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.match.BasinWater;
 import dev.mobarena.fullmod.match.MatchMap;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -243,7 +244,7 @@ public final class BasinPalette {
         // Shallow ford. Expose the same waterline along both shoulders and leave a flat
         // run of worn stone across the river so the middle lane reads clearly from above.
         if (!legacy && river < 7.5) {
-            if (lane > 4.15) {
+            if (lane > BasinWater.FORD_HALF_WIDTH) {
                 channel(x, z, river, variation);
             } else if (lane > 3.4) {
                 place(-1, Math.floorMod(x - z, 8) == 0 ? Blocks.SEA_LANTERN : Blocks.DARK_PRISMARINE);
@@ -344,7 +345,7 @@ public final class BasinPalette {
     }
 
     private void channel(int x, int z, double river, int variation) {
-        if (river >= 6) {
+        if (river >= BasinWater.HALF_WIDTH) {
             place(-1, (variation & 3) == 0 ? Blocks.MOSSY_COBBLESTONE : Blocks.PRISMARINE);
             return;
         }

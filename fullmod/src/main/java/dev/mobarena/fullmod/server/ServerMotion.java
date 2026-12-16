@@ -83,6 +83,11 @@ public final class ServerMotion {
         return true;
     }
 
+    static Vec3 landingPoint(ServerPlayer player, Vec3 pick, float arc) {
+        return dev.mobarena.fullmod.movement.LandingPath.resolve(player, pick,
+                end -> pathFree(player, player.position(), end, arc));
+    }
+
     static Vec3 travel(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc) {
         return travel(player, direction, distance, ticks, arc, false);
     }

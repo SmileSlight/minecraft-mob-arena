@@ -739,7 +739,7 @@ public final class SkeletonVisuals {
             if (!travel.isEmpty() && travel.has("waterDistance")) {
                 String waterAreaSkill = ClientRoster.string(travel, "waterAreaSkill", "");
                 boolean inTide = !waterAreaSkill.isEmpty() && isStandingInSkillRegion(player, previewHero, waterAreaSkill);
-                boolean boosted = player.isInWater() || inTide;
+                boolean boosted = DrownedWater.active(player) || inTide;
                 double dist = (boosted
                         ? ClientRoster.number(travel, "waterDistance", 10.5)
                         : ClientRoster.number(travel, "distance", 6.0)) * SkillValues.movementScale(skill);
@@ -751,7 +751,10 @@ public final class SkeletonVisuals {
                 return;
             }
             if (TargetCastRules.landingDistance(skill) > 0) {
-                Vec3 dest = ClientArenaGeometry.previewLanding(player, direction, skill, CaveSpiderBite.matches(previewHero, previewSkillId));
+                boolean pick = TargetCastRules.cursorLanding(skill);
+                if (pick) projection.castRange(rangeAnchor, TargetCastRules.landingDistance(skill));
+                Vec3 dest = pick ? ClientArenaGeometry.pickedLanding(player, skill, ClientArenaGeometry.landingCursor(player, skill))
+                        : ClientArenaGeometry.previewLanding(player, direction, skill, CaveSpiderBite.matches(previewHero, previewSkillId));
                 if (dest == null) {
                     projection.mobility(rangeAnchor, .44, false);
                     return;

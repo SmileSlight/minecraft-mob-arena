@@ -1,6 +1,6 @@
 {
   "name": "猪灵",
-  "description": "积攒战斗金粒的战术射手。靠悬赏与碎甲矢追击，消耗金粒换取缴械、护盾或闪烁，也可保留金粒，攒足三档后以清算打断对手的普攻。",
+  "description": "以战斗金粒决定进攻节奏的射手。悬赏敌人后，碎甲黑矢命中可补充金粒。少量金粒可快速清算，攒足三档还能缴械对手。",
   "icon": "GOLD_INGOT",
   "hidden": false,
   "skins": [
@@ -137,8 +137,8 @@
         }
       },
       "name": "碎甲黑矢",
-      "summary": "射出黑石弩箭造成伤害并破甲，命中黄金悬赏目标时追加额外伤害。",
-      "description": "射出高速黑矢，造成58/78/98/118/138（+65%攻击力）物理伤害，并削减目标8/10/12/14/16护甲，持续2.5秒。对带有黄金悬赏的目标额外造成35/48/61/74/87（+20%攻击力）物理伤害。",
+      "summary": "射出黑矢，削减敌人的护甲。命中悬赏目标时追加伤害并获得10战斗金粒。",
+      "description": "黑矢造成58/78/98/118/138（+70%攻击力）点物理伤害，削减8/10/12/14/16点护甲，持续2.5秒。命中带有黄金悬赏的敌人时，额外造成35/48/61/74/87（+20%攻击力）点物理伤害，并获得10战斗金粒，每次施放只获得一次。",
       "cooldown": 6.5,
       "cost": 0,
       "interval": 20,
@@ -149,7 +149,7 @@
           "key": "physical",
           "amount": 58,
           "perRank": 20,
-          "adRatio": 0.65,
+          "adRatio": 0.7,
           "apRatio": 0
         },
         {
@@ -175,6 +175,19 @@
           "duration": 50,
           "perRank": 2,
           "requireHit": true
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 10,
+          "oncePerCast": true,
+          "requireHit": true,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "piglin_wanted_060",
+            "value": 1
+          }
         }
       ],
       "area": {
@@ -274,7 +287,7 @@
       },
       "name": "黄金通缉令",
       "summary": "悬赏一名敌人并使其减速。碎甲黑矢对其造成额外伤害，清算可以锁定该目标。",
-      "description": "对10.5格内一名敌人施加黄金悬赏，持续5.5秒。造成22/32/42/52/62（+20%攻击力）物理伤害，并使其减速22/25/28/31/34%，持续1.5秒。",
+      "description": "对10.5格内一名敌人施加黄金悬赏，持续5.5秒。造成22/34/46/58/70（+25%攻击力）物理伤害，并使其减速22/25/28/31/34%，持续1.5秒。",
       "cooldown": 11,
       "cost": 0,
       "interval": 20,
@@ -299,8 +312,8 @@
           "target": "enemy",
           "key": "physical",
           "amount": 22,
-          "perRank": 10,
-          "adRatio": 0.2,
+          "perRank": 12,
+          "adRatio": 0.25,
           "apRatio": 0
         }
       ],
@@ -345,8 +358,8 @@
         }
       },
       "name": "堡垒大清算",
-      "summary": "锁定悬赏目标，每发金矢花费一档金粒，第三发缴械。连射中断时保留未花费的金粒。",
-      "description": "锁定11格内带有黄金悬赏的敌人，0.25秒后开火。每20战斗金粒可射一发，开火时确定发数，最多5发，间隔0.15秒。每发造成30/45/60（+20%攻击力）物理伤害，第三发命中时缴械0.75秒。仅在射出时扣费，受控无法施法、目标超距、失去视野或悬赏消失都会中断连射。",
+      "summary": "锁定悬赏目标，首发重击，第三发缴械。开火时不足三档金粒，命中可返还部分冷却。",
+      "description": "锁定11格内的悬赏目标，0.25秒后按每20金粒一发确定发数，最多5发，间隔0.15秒。首发造成65/100/135（+44%攻击力）点物理伤害，后续每发造成30/45/60（+20%攻击力）点物理伤害。第三发命中缴械0.75秒。开火时不足60金粒，命中返还35%剩余冷却，仅一次。失去视野、超距、被控无法施法或悬赏消失会中断连射，只扣已射出的金粒。",
       "cooldown": 48,
       "cost": 20,
       "interval": 20,
@@ -358,7 +371,12 @@
           "amount": 30,
           "perRank": 15,
           "adRatio": 0.2,
-          "apRatio": 0
+          "apRatio": 0,
+          "condition": {
+            "type": "cast_time_at_least",
+            "subject": "self",
+            "value": 8
+          }
         },
         {
           "type": "buff",
@@ -385,6 +403,43 @@
                     "value": 12
                   }
                 ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 65,
+          "perRank": 35,
+          "adRatio": 0.44,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "cast_time_at_least",
+                "subject": "self",
+                "value": 8
+              }
+            ]
+          }
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "payout",
+          "requireHit": true,
+          "oncePerCast": true,
+          "percent": 0.35,
+          "recipient": "self",
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "cast_resource_at_least",
+                "subject": "self",
+                "value": 60
               }
             ]
           }
@@ -456,7 +511,7 @@
       },
       "name": "易物：禁魔金矢",
       "summary": "消耗易物窗口，射出宽幅金矢重创敌人并造成缴械与减速。",
-      "description": "消耗易物窗口，射出宽幅金矢，造成75/97/119/141/163（+60%攻击力）物理伤害。命中时缴械目标0.75秒，并使其减速30%，持续1.2秒。",
+      "description": "消耗易物窗口，射出宽幅金矢，造成80/104/128/152/176（+72%攻击力）物理伤害。命中时缴械目标0.75秒，并使其减速30%，持续1.2秒。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -465,9 +520,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 75,
-          "perRank": 22,
-          "adRatio": 0.6,
+          "amount": 80,
+          "perRank": 24,
+          "adRatio": 0.72,
           "apRatio": 0
         },
         {

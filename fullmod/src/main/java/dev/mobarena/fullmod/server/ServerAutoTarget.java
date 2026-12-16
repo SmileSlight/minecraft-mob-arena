@@ -148,7 +148,10 @@ public final class ServerAutoTarget {
                     if (landingDistance > 0) {
                         boolean bite = CaveSpiderBite.matches(combat.heroId, id);
                         double travel = bite ? V9RoleCRuntime.biteDistance(owner, facing, landingDistance) : landingDistance;
-                        from = ServerMotion.previewTravel(owner, facing, travel, (float) num(obj(skill, "travel"), "arc", .45));
+                        float arc = (float)num(obj(skill, "travel"), "arc", .45);
+                        from = TargetCastRules.cursorLanding(skill)
+                                ? ServerMotion.landingPoint(owner, TargetCastRules.landingPoint(skill, owner.position(), target.position()), arc)
+                                : ServerMotion.previewTravel(owner, facing, travel, arc);
                         if (from == null && bite) from = owner.position();
                         if (from == null || !ArenaFields.sight(owner, from.add(0, .35, 0), center)) continue;
                         surface = ArenaCombatLayers.floor(owner, from);
@@ -179,11 +182,14 @@ public final class ServerAutoTarget {
     static Vec3 groundPoint(ServerPlayer owner, JsonObject skill) {
         if (!offensive(skill)) return null;
         JsonObject area = obj(skill, "area");
-        double range = num(area, "range", 10);
+        boolean landing = TargetCastRules.cursorLanding(skill);
+        double range = landing ? TargetCastRules.landingDistance(skill) + num(area, "radius", 0) : num(area, "range", 10);
         for (var target : candidates(owner, range + 1, bool(area, "crossLayers", false))) {
             if (!condition(owner, target, obj(skill, "condition"))) continue;
             Vec3 foot = groundAimFoot(owner, new Vec3(target.getX(), ArenaCombatLayers.surface(target), target.getZ()), area);
-            Vec3 ground = ArenaFields.cursorGround(owner, foot, range, ArenaCombatLayers.surface(owner), bool(area, "crossLayers", false));
+            Vec3 ground = landing ? ServerMotion.landingPoint(owner, TargetCastRules.landingPoint(skill, owner.position(), foot),
+                    (float)num(obj(skill, "travel"), "arc", .45))
+                    : ArenaFields.cursorGround(owner, foot, range, ArenaCombatLayers.surface(owner), bool(area, "crossLayers", false));
             if (ground != null && CombatVision.region(owner, ground)
                     && ArenaFields.inside(owner, area, ground, ground, foot.subtract(owner.position()), target, ArenaCombatLayers.floor(owner, ground)))
                 return ground;

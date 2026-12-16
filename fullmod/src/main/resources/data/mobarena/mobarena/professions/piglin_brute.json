@@ -251,8 +251,8 @@
         }
       },
       "name": "震岳十字踏",
-      "summary": "踏出十字震波，减速并封锁敌人的位移。命中可获得怒气和移速。",
-      "description": "在6.5格内踏出十字震波，每臂长3.5格、宽1.6格，造成55/75/95/115/135（+55%攻击力）点物理伤害，减速30%并禁止跳跃和位移1.25秒。命中至少一名敌人获得15点怒气，移速提高20%，持续1.5秒。",
+      "summary": "踏出十字震波减速敌人并封锁位移。命中可积攒怒气并加速，已有高怒时追加伤害。",
+      "description": "在6.5格内踏出十字震波，每臂长3.5格、宽1.6格。造成45/60/75/90/105（+45%攻击力）点物理伤害，减速30%并禁止跳跃和位移1.25秒。出手时怒气达到70点，追加25/30/35/40/45点物理伤害。命中至少一名敌人获得15点怒气，移速提高20%，持续1.5秒。",
       "cooldown": 11,
       "cost": 0,
       "interval": 20,
@@ -261,9 +261,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 55,
-          "perRank": 20,
-          "adRatio": 0.55,
+          "amount": 45,
+          "perRank": 15,
+          "adRatio": 0.45,
           "apRatio": 0
         },
         {
@@ -288,6 +288,18 @@
           "duration": 30,
           "requireHit": true,
           "oncePerCast": true
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 25,
+          "perRank": 5,
+          "condition": {
+            "type": "cast_resource_at_least",
+            "subject": "self",
+            "value": 70
+          }
         }
       ],
       "area": {

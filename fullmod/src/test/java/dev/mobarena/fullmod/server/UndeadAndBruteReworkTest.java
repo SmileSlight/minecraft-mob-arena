@@ -71,7 +71,7 @@ public class UndeadAndBruteReworkTest {
         var unmarked = obj(at(chain, 4), "condition");
         assertEquals("not", str(unmarked, "type", ""));
         assertEquals(marked, arr(unmarked, "children").get(0));
-        assertEquals("zombified_piglin_grudge", str(at(chain, 5), "key", ""));
+        assertEquals("zombified_piglin_grudge", str(at(chain, 6), "key", ""));
         var ring = obj(skills, "warrant");
         var area = obj(ring, "area");
         assertEquals("follow", str(area, "anchor", ""));

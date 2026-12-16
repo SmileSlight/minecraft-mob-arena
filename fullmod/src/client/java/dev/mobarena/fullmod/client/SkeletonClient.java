@@ -437,9 +437,12 @@ public final class SkeletonClient implements ClientModInitializer {
                 if (targetEntity != null) vectorEllipseDir = vectorEllipseDirection(player, targetEntity);
             }
         }
-        boolean groundCast = cast && !cancellingSalvo && MobaCamera.active() && slot >= 2 && slot <= 5
-                && TargetCastRules.groundPoint(ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true)));
-        Vec3 ground = groundCast ? MobaCamera.cursorGround() : null;
+        var releasedSkill = cast && !cancellingSalvo && slot >= 2 && slot <= 5
+                ? ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true)) : null;
+        boolean landing = player != null && TargetCastRules.cursorLanding(releasedSkill);
+        boolean groundCast = landing || MobaCamera.active() && TargetCastRules.groundPoint(releasedSkill);
+        Vec3 ground = landing ? ClientArenaGeometry.landingCursor(player, releasedSkill)
+                : groundCast ? MobaCamera.cursorGround() : null;
         Vec3 automatic = cast && selectedCast == null && !manual && AutoAimPreference.enabled()
                 ? AutoCastTarget.aimPoint(client, slot) : null;
         if (groundCast && ground == null && ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) ground = automatic;
@@ -450,7 +453,7 @@ public final class SkeletonClient implements ClientModInitializer {
             else if (automatic != null) MobaCamera.pointAim(client, automatic);
             else if (groundCast) {
                 if (ground == null) { send(Wire.CAST_CANCEL, slot); return; }
-                MobaCamera.pointAim(client, ground.add(0, -.012, 0));
+                if (MobaCamera.active()) MobaCamera.pointAim(client, ground.add(0, -.012, 0));
             } else MobaCamera.aim(client);
             if (action != Wire.BASIC_TAP) sendAimDirection(player.getLookAngle());
             actionDirection = player.getLookAngle(); actionUntil = System.nanoTime() + 250_000_000L; actionSerial = -1;

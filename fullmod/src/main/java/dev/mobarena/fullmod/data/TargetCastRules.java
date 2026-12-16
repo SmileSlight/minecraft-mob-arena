@@ -40,6 +40,29 @@ public final class TargetCastRules {
                 ? num(travel, "distance", 5) * SkillValues.movementScale(skill) : 0;
     }
 
+    /** Circular jumps are ground picks with a swept arc. Cone bites, charge lengths,
+     * takeoff effects and projectiles intentionally keep their own targeting rules. */
+    public static boolean cursorLanding(JsonObject skill) {
+        if (skill == null || !skill.has("travel") || landingDistance(skill) <= 0) return false;
+        var area = obj(skill, "area");
+        return str(area, "anchor", "fixed").equals("fixed") && str(area, "shape", "").equals("sphere");
+    }
+
+    /** Ignore client height. Only the local world's supporting blocks determine landing Y. */
+    public static Vec3 landingPoint(JsonObject skill, Vec3 feet, Vec3 request) {
+        if (!cursorLanding(skill) || !finitePoint(request) || !finitePoint(feet)) return null;
+        return clampGroundPoint(feet, new Vec3(request.x, feet.y, request.z), landingDistance(skill));
+    }
+
+    /** The crosshair projects to the foot plane. A level or raised view uses full reach. */
+    public static Vec3 landingRay(JsonObject skill, Vec3 feet, Vec3 eye, Vec3 look) {
+        if (!finitePoint(feet) || !finitePoint(eye) || !validDirection(look)) return null;
+        double maximum = landingDistance(skill);
+        Vec3 flat = look.multiply(1, 0, 1);
+        double range = look.y < -1e-6 ? Math.max(0, (eye.y - feet.y) / -look.y) * flat.length() : maximum;
+        return landingPoint(skill, feet, feet.add(flat.normalize().scale(Math.min(maximum, range))));
+    }
+
     /** A filled circle can be centered directly on its target, even if encoded as a zero-hole ring. */
     public static double groundAimOffset(JsonObject area) {
         if (!str(area, "shape", "").equals("ring") || num(area, "centerRadius", 0) > 0) return 0;

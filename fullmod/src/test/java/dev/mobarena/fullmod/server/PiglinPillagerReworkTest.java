@@ -64,7 +64,7 @@ public final class PiglinPillagerReworkTest {
         assertEquals(3, every);
         assertEquals(5, 1 + (integer(area, "duration", -1) - first - 1) / every);
         var effects = arr(skill, "effects");
-        assertEquals(2, effects.size());
+        assertEquals(4, effects.size());
         var damage = effects.get(0).getAsJsonObject();
         assertEquals("damage", str(damage, "type", ""));
         assertFalse(bool(damage, "oncePerCast", false));
@@ -98,8 +98,8 @@ public final class PiglinPillagerReworkTest {
                 + (integer(scatter, "pellets", 0) - 1) * num(scatter, "additionalHitRatio", 0), 1e-9);
         for (int shot = 0; shot < 3; shot++) assertEquals(7.5, magazine.release(shot * 15).range(), 0);
         assertEquals(8.5, magazine.release(45).range(), 0);
-        assertFalse(magazine.canFire(45 + 43));
-        assertTrue(magazine.canFire(45 + 44));
+        assertFalse(magazine.canFire(45 + 37));
+        assertTrue(magazine.canFire(45 + 38));
         assertEquals(.07, num(obj(rules, "finale"), "missingHealthRatio", 0), 0);
         assertEquals(.35, num(obj(rules, "finale"), "splashRatio", 0), 0);
         var skills = obj(hero, "skills");

@@ -8,12 +8,18 @@ import dev.mobarena.fullmod.data.TargetCastRules;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import static org.junit.Assert.*;
 
 public class TargetCastRulesTest {
+    private static final Map<String, Double> LANDINGS = Map.of(
+            "bee/wingbeat", 3.2, "killer_rabbit/roll", 3.8, "magma_cube/spring", 7.15,
+            "spider/pounce", 3.8, "wither_skeleton/scabbard", 4.2);
+
     private static JsonObject skill(String hero, String id) throws IOException {
         String path = "/data/mobarena/mobarena/professions/" + hero + ".json";
         try (var stream = TargetCastRulesTest.class.getResourceAsStream(path)) {
@@ -21,6 +27,74 @@ public class TargetCastRulesTest {
             var reader = new InputStreamReader(stream, StandardCharsets.UTF_8);
             return JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("skills").getAsJsonObject(id);
         }
+    }
+
+    @Test public void onlyFixedCircularJumpsInTheCatalogSwitchToCursorPlacement() throws IOException {
+        var actual = new HashMap<String, Double>();
+        try (var stream = getClass().getResourceAsStream("/data/mobarena/mobarena/catalog/default.json")) {
+            assertNotNull(stream);
+            var root = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+            for (var hero : root.getAsJsonObject("professions").entrySet()) {
+                for (var row : hero.getValue().getAsJsonObject().getAsJsonObject("skills").entrySet()) {
+                    var skill = row.getValue().getAsJsonObject();
+                    if (TargetCastRules.cursorLanding(skill)) {
+                        assertFalse(TargetCastRules.groundPoint(skill));
+                        assertFalse(TargetCastRules.pointTarget(skill));
+                        actual.put(hero.getKey() + "/" + row.getKey(), TargetCastRules.landingDistance(skill));
+                    }
+                }
+            }
+        }
+        // This also excludes the bite cone, takeoff zones, charges, lock-ons, missiles and ordinary ground picks.
+        assertEquals(LANDINGS.keySet(), actual.keySet());
+        LANDINGS.forEach((id, range) -> assertEquals(id, range, actual.get(id), 1e-8));
+        assertTrue(TargetCastRules.groundPoint(skill("phantom", "dive")));
+        assertTrue(TargetCastRules.groundPoint(skill("slime", "body_slam")));
+        assertNull(TargetCastRules.landingPoint(skill("cave_spider", "pinch"), Vec3.ZERO, Vec3.ZERO));
+    }
+
+    @Test public void cursorLandingsRespectNearbyPicksAndOnlyClampBeyondPlanarReach() throws IOException {
+        Vec3 feet = new Vec3(15, 68.5, -8);
+        for (var row : LANDINGS.entrySet()) {
+            var key = row.getKey().split("/");
+            var jump = skill(key[0], key[1]);
+            assertTrue(row.getKey(), TargetCastRules.cursorLanding(jump));
+            assertEquals(feet, TargetCastRules.landingPoint(jump, feet, feet.add(0, 20, 0)));
+            assertEquals(feet.add(-.125, 0, .25), TargetCastRules.landingPoint(jump, feet, feet.add(-.125, -40, .25)));
+            assertEquals(feet.add(2, 0, 0), TargetCastRules.landingPoint(jump, feet, feet.add(2, 0, 0)));
+            var far = TargetCastRules.landingPoint(jump, feet, feet.add(-30, 50, 40));
+            var expected = feet.add(-.6 * row.getValue(), 0, .8 * row.getValue());
+            assertEquals(row.getKey(), 0, expected.distanceTo(far), 1e-8);
+        }
+    }
+
+    @Test public void firstPersonLooksTowardTheFeetPlaneOrTheRangeLimit() throws IOException {
+        Vec3 feet = new Vec3(-4, 10, 5), eyes = feet.add(0, 1.5, 0);
+        for (var row : LANDINGS.entrySet()) {
+            var key = row.getKey().split("/");
+            var jump = skill(key[0], key[1]);
+            assertEquals(feet, TargetCastRules.landingRay(jump, feet, eyes, new Vec3(0, -1, 0)));
+            var close = TargetCastRules.landingRay(jump, feet, eyes, new Vec3(0, -.6, -.8));
+            assertEquals(0, feet.add(0, 0, -2).distanceTo(close), 1e-8);
+            for (double y : new double[]{-.05, 0, .5}) {
+                var far = TargetCastRules.landingRay(jump, feet, eyes, new Vec3(1, y, 0).normalize());
+                assertEquals(row.getKey(), 0, feet.add(row.getValue(), 0, 0).distanceTo(far), 1e-8);
+            }
+        }
+    }
+
+    @Test public void badCursorAndRayInputsDoNotTurnIntoFullRangeJumps() throws IOException {
+        var jump = skill("magma_cube", "spring");
+        Vec3 feet = Vec3.ZERO, eyes = new Vec3(0, 1.625, 0), look = new Vec3(1, 0, 0);
+        for (Vec3 bad : new Vec3[]{null, new Vec3(Double.NaN, 0, 0), new Vec3(0, Double.POSITIVE_INFINITY, 0),
+                new Vec3(0, 0, Double.NEGATIVE_INFINITY), new Vec3(-30_000_001, 0, 0)}) {
+            assertNull(TargetCastRules.landingPoint(jump, feet, bad));
+            assertNull(TargetCastRules.landingPoint(jump, bad, feet));
+            assertNull(TargetCastRules.landingRay(jump, feet, bad, look));
+            assertNull(TargetCastRules.landingRay(jump, feet, eyes, bad));
+        }
+        assertNull(TargetCastRules.landingRay(jump, feet, eyes, Vec3.ZERO));
+        assertNull(TargetCastRules.landingPoint(null, feet, feet));
     }
 
     @Test public void onlyNondirectionalSelfEffectsFireOnPress() throws IOException {
