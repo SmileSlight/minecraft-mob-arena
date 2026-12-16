@@ -652,6 +652,7 @@ public final class SkeletonClient implements ClientModInitializer {
             consumed.remove(code); firing = false; send(Wire.BASIC_STOP, 1); return true;
         }
         if (client.getWindow().handle() == window && playable(client) && active()) {
+            if (MobaCamera.active()) pointerMoved();
             if (action == GLFW.GLFW_PRESS && committedChargeHeld()
                     && (!MobaCamera.active() || !CombatPanels.pointerOverPanel())
                     && (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
@@ -659,7 +660,6 @@ public final class SkeletonClient implements ClientModInitializer {
                 selectWeapon(client);
             }
             if (MobaCamera.active()) {
-                pointerMoved();
                 double x = guiX(client), y = guiY(client);
                 if (MatchClient.playing() && MatchHud.mouse(x, y, event.button(), action)) return true;
                 if (action == GLFW.GLFW_PRESS && CombatPanels.onClick(x, y, event.button())) { consumed.add(code); return true; }

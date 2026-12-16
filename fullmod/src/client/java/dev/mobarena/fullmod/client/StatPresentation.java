@@ -41,7 +41,12 @@ final class StatPresentation {
         return List.copyOf(rows);
     }
 
-    private static String format(ClientStats.Snapshot state, String key) {
+    static String label(String key) {
+        for (var field : FIELDS) if (field[0].equals(key)) return field[1];
+        return key;
+    }
+
+    static String format(ClientStats.Snapshot state, String key) {
         if (state == null || !state.stats().containsKey(key)) return "--";
         double amount = state.stat(key);
         if (PERCENT.contains(key)) return SkeletonGuide.value(amount * 100) + "%";

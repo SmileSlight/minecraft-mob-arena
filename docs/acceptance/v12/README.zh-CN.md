@@ -1,8 +1,18 @@
-# MobArena 0.12.0-alpha.1 · 全英雄技能重构
+# MobArena 0.12.0-alpha.2 · 全英雄技能重构
 
-[195 条技能说明与数值](skills.zh-CN.md) · [成长与冷却对照](levels.zh-CN.md) · [图标与英雄图鉴](../../../fullmod/hero-guide.html) · [5v5 操作](../v11/README.zh-CN.md) · [双端 JAR](../../../fullmod/dist/mobarena-0.12.0-alpha.1.jar) · [客户端 MRPACK](../../../fullmod/dist/MobArena-Fabric-0.12.0-alpha.1.mrpack)
+[195 条技能说明与数值](skills.zh-CN.md) · [成长与冷却对照](levels.zh-CN.md) · [图标与英雄图鉴](../../../fullmod/hero-guide.html) · [5v5 操作](../v11/README.zh-CN.md) · [双端 JAR](../../../fullmod/dist/mobarena-0.12.0-alpha.2.jar) · [客户端 MRPACK](../../../fullmod/dist/MobArena-Fabric-0.12.0-alpha.2.mrpack)
 
 适用于 Minecraft Java 1.21.11、Java 21、Fabric Loader 0.18.4 与 Fabric API 0.141.6+1.21.11。两端一起更新，保留世界存档。可用 `/hub training` 逐招试验。人机房从王城 2 号栏的罗盘进入。
+
+## 俯视战斗面板 · alpha.2
+
+俯视视角下，详细战斗面板缩小约 16%。左侧默认用两列图标显示攻击力、法术强度、护甲、魔法抗性、攻击速度、技能急速、暴击几率和移动速度。悬停图标可看该项名称和数值。左键点击属性区向上展开完整数据，再点属性区或表头收起。更换英雄时回到简略状态。非俯视视角及普通快捷栏保持原样。
+
+| 默认视图 | 展开属性 |
+| --- | --- |
+| ![凋零的八项战斗属性](hud-compact.png) | ![详细属性在左侧向上展开](hud-expanded.png) |
+
+在 1280 × 720、GUI 缩放 2 下实测，底栏从约 1256 × 267 像素缩至 926 × 224 像素。对局中使用凋零测试开合和技能加点，训练场用熊猫测试[引导读条与状态栏](hud-channel.png)。四个技能的悬停位置在开合前后保持一致，面板上方的区域在收起后恢复战场交互。Java 21 双端编译、166 项测试、目录校验及重映射通过。
 
 ## 设计如何落地
 
@@ -89,4 +99,4 @@
 
 先修改 `fullmod/src/main/resources/data/mobarena/mobarena/` 的单职业和状态文件。在 `fullmod` 下执行 `py -B tools/v11_match_balance.py --write` 和 `node tools/build_hero_guide.mjs --skip-fingerprints`，同步默认目录、本页链接的两张表、图鉴和编辑器。角色动作在 `assets/mobarena/animations/<英雄 ID>`，运行时主要入口为 `ArenaSkills`、`ActorAnimatorStore`、`Page1HeroVisuals` 至 `Page4HeroVisuals`。请保留当前关键帧，避免重跑旧版整批生成脚本。
 
-在 `fullmod` 运行 `gradlew.bat compileJava compileClientJava validateCatalog test remapJar`。导出使用 `py -B package_playtest.py build/libs/mobarena-0.12.0-alpha.1.jar --skip-checksums`。
+在 `fullmod` 运行 `gradlew.bat compileJava compileClientJava validateCatalog test remapJar`。导出使用 `py -B package_playtest.py build/libs/mobarena-0.12.0-alpha.2.jar --skip-checksums`。

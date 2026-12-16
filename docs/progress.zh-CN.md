@@ -1,12 +1,20 @@
 # 当前开发进度与跨电脑接续
 
+## 0.12.0-alpha.2 · 2026-12-16 · 俯视战斗栏与可展开属性
+
+从 `02a2b2f` 接续。仅调整俯视角的详细战斗面板，缩小约 16%，用八枚原创图标展示常用属性。点击左侧展开明细，收起时释放对应的战场鼠标区域。技能、加点和装备按钮在展开时保持原位。
+
+静音隔离双端验证了训练场引导、切换英雄和困难人机局的开合与加点。Java 21 双端编译、目录校验、166 项测试和重映射通过。保留原世界。
+
+[实机对比与操作](acceptance/v12/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.12.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.2.mrpack)
+
 ## 0.12.0-alpha.1 · 2026-12-16 · 全名册技能、动作与特效
 
 从 `1e20438` 接续。按 MobArena-Rework 调整全部 33 位英雄，共 195 条技能记录、85 个状态。更新 132 个主动技能、9 个变招及 16 个额外动作。处理了命中奖励漏发、弹道分段漏判、显形与隐身冲突、部分引导的时序和状态提示。人机会依据新版射程、蓄力、追兵和分路选择技能与装备。训练场伤害统计移到画面上方。
 
 Java 21 双端编译、目录校验、166 项测试、重映射及双包导出通过。独立客户端静音抽查训练场技能。尚未逐英雄验收手感或评估实战胜率。未更改仓库里的练习场世界快照。
 
-[逐英雄变更与验证](acceptance/v12/README.zh-CN.md) · [完整技能手册](acceptance/v12/skills.zh-CN.md) · [数据表](acceptance/v12/levels.zh-CN.md) · [交接](agent-handoff.zh-CN.md) · [JAR](../fullmod/dist/mobarena-0.12.0-alpha.1.jar) · [MRPACK](../fullmod/dist/MobArena-Fabric-0.12.0-alpha.1.mrpack)
+[逐英雄变更与验证](acceptance/v12/README.zh-CN.md) · [完整技能手册](acceptance/v12/skills.zh-CN.md) · [数据表](acceptance/v12/levels.zh-CN.md) · [交接](agent-handoff.zh-CN.md) · [JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/02a2b2f9082be3aa8719077d22c38584b191221c/fullmod/dist/mobarena-0.12.0-alpha.1.jar) · [MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/02a2b2f9082be3aa8719077d22c38584b191221c/fullmod/dist/MobArena-Fabric-0.12.0-alpha.1.mrpack)
 
 ## 0.11.0-alpha.5 · 2026-12-16 · 33 位英雄调整、三阶大招、峡谷和符文页
 

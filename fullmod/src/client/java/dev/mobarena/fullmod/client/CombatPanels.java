@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -22,6 +23,13 @@ import org.joml.Vector2i;
 /** Optional horizontal combat panel. Empty equipment/summoner slots confer no gameplay capability. */
 public final class CombatPanels {
     private static final int WIDTH = 588, HEIGHT = 125;
+    // Keep all combat controls in one coordinate space. Only the left edge moves in overhead view.
+    private static final int QUICK_LEFT = 72, STATS_END = 178, SHEET_WIDTH = 194, SHEET_HEIGHT = 151;
+    private static final int SHEET_TOP = -SHEET_HEIGHT - 2;
+    private static final Identifier STAT_ATLAS = Identifier.fromNamespaceAndPath("mobarena", "textures/gui/match/combat_stats.png");
+    private static final String[] QUICK_STATS = {"attack_damage", "ability_power", "armor", "magic_resist",
+            "attack_speed", "ability_haste", "crit_chance", "move_speed"};
+    private static String expandedHero;
     private static final int SKILLS_X = 275, SKILLS_Y = 35, SKILL_SIZE = 33, SKILL_STEP = 37;
     private static final int UPGRADE_Y = 17, UPGRADE_WIDTH = 23, UPGRADE_HEIGHT = 15;
     private static final int RANK_SIZE = 5, RANK_GAP = 1;
@@ -35,9 +43,20 @@ public final class CombatPanels {
     private static int draggingSkill;
     private static long resourceFlashUntil;
 
-    private record Layout(float left, float top, float scale, int height) {
+    private record Layout(float left, float top, float scale, int height, int start, boolean expanded) {
         double x(double screenX) { return (screenX - left) / scale; }
         double y(double screenY) { return (screenY - top) / scale; }
+        boolean compact() { return start == QUICK_LEFT; }
+        boolean summary(double x, double y) {
+            return compact() && inside(x, y, start, 0, STATS_END - start, height);
+        }
+        boolean sheet(double x, double y) {
+            return expanded && inside(x, y, start, SHEET_TOP, SHEET_WIDTH, SHEET_HEIGHT);
+        }
+        boolean contains(double screenX, double screenY) {
+            double x = x(screenX), y = y(screenY);
+            return inside(x, y, start, 0, WIDTH - start, height) || sheet(x, y);
+        }
     }
 
     private CombatPanels() {}
@@ -45,7 +64,15 @@ public final class CombatPanels {
     private static Layout layout(int width, int height) {
         int panelHeight = HEIGHT + Math.max(0, HeroResourceBars.extraHeight(ClientStats.current(), 11) - 11);
         float scale = Math.max(.25f, Math.min(1.15f, Math.min((width - 12f) / WIDTH, (height - 12f) / (panelHeight + 30))));
-        return new Layout((width - WIDTH * scale) / 2, height - panelHeight * scale - 4, scale, panelHeight);
+        boolean compact = MobaCamera.active();
+        int start = compact ? QUICK_LEFT : 0;
+        if (compact) {
+            // Allow for the open sheet even when closed, so the skill buttons never move on click.
+            scale = Math.min(.84f * scale, (height - 12f) / (panelHeight - SHEET_TOP));
+        }
+        float left = (width - (WIDTH + start) * scale) / 2;
+        return new Layout(left, height - panelHeight * scale - 4, scale, panelHeight, start,
+                compact && expandedHero != null && expandedHero.equals(SkeletonClient.hero()));
     }
 
     private static Layout layout() {
@@ -79,7 +106,7 @@ public final class CombatPanels {
         if (MatchHud.contains(pointerX, pointerY)) return true;
         if (!visible()) return HeroResourceBars.hudContains(pointerX, pointerY);
         var bounds = layout();
-        return inside(bounds.x(pointerX), bounds.y(pointerY), 0, 0, WIDTH, bounds.height())
+        return bounds.contains(pointerX, pointerY)
                 || StatusStrip.hudContains(pointerX, pointerY) || CastProgressBar.contains(pointerX, pointerY);
     }
 
@@ -140,6 +167,10 @@ public final class CombatPanels {
         } else if (button == 0 && cursorAvailable()) {
             var bounds = layout();
             double x = bounds.x(guiX), y = bounds.y(guiY);
+            if (bounds.summary(x, y) || bounds.sheet(x, y) && y < SHEET_TOP + 21) {
+                expandedHero = bounds.expanded() ? null : SkeletonClient.hero();
+                return true;
+            }
             var state = SkeletonClient.state();
             if (MatchHud.playing()) {
                 if (inside(x, y, EQUIPMENT_X, 95, 93, 19)) {
@@ -192,6 +223,7 @@ public final class CombatPanels {
     }
 
     static void hidden() {
+        expandedHero = null;
         CastProgressBar.clearBounds();
         pointerX = pointerY = -1;
         draggingSkill = 0;
@@ -216,6 +248,7 @@ public final class CombatPanels {
         var state = ClientStats.current();
         boolean overhead = CombatPreferences.leagueControls();
         var bounds = layout(graphics.guiWidth(), graphics.guiHeight());
+        if (!bounds.expanded() || mc.screen != null) expandedHero = null;
         double mx = bounds.x(pointerX), my = bounds.y(pointerY);
         boolean canHover = cursorAvailable();
         int hoveredSkill = canHover ? skillAt(mx, my) : 0;
@@ -223,11 +256,14 @@ public final class CombatPanels {
         graphics.pose().pushMatrix();
         graphics.pose().translate(bounds.left(), bounds.top());
         graphics.pose().scale(bounds.scale(), bounds.scale());
-        frame(graphics, 0, 0, WIDTH, bounds.height(), INK);
-        graphics.fillGradient(2, 2, WIDTH - 2, 18, 0xff263a3a, 0xff18292e);
+        frame(graphics, bounds.start(), 0, WIDTH - bounds.start(), bounds.height(), INK);
+        graphics.fillGradient(bounds.start() + 2, 2, WIDTH - 2, 18, 0xff263a3a, 0xff18292e);
         graphics.fill(178, 2, 180, bounds.height() - 2, 0xff465548);
         graphics.fill(EQUIPMENT_X - 9, 2, EQUIPMENT_X - 7, bounds.height() - 2, 0xff465548);
-        drawAttributes(graphics, mc.font, state);
+        if (bounds.compact()) {
+            drawSummary(graphics, mc.font, state, bounds, canHover, mx, my);
+            if (bounds.expanded()) drawSheet(graphics, mc.font, state, canHover && bounds.sheet(mx, my) && my < SHEET_TOP + 21);
+        } else drawAttributes(graphics, mc.font, state);
         drawPortrait(graphics, mc, state, wire);
         for (int slot = 2; slot <= 5; slot++) {
             int x = skillX(slot);
@@ -310,18 +346,65 @@ public final class CombatPanels {
         graphics.fill(cx - 1, cy - 4, cx + 2, cy + 5, color);
     }
 
+    private static int quickStatAt(double x, double y) {
+        if (!inside(x, y, QUICK_LEFT + 3, 23, 100, 96)) return -1;
+        return 2 * (int)((y - 23) / 24) + (int)((x - QUICK_LEFT - 3) / 50);
+    }
+
+    private static void drawSummary(GuiGraphics g, Font font, ClientStats.Snapshot state, Layout bounds,
+                                    boolean canHover, double mx, double my) {
+        boolean hover = canHover && bounds.summary(mx, my);
+        int selected = hover ? quickStatAt(mx, my) : -1;
+        int gold = hover ? 0xffffe9a7 : TITLE;
+        g.fillGradient(QUICK_LEFT + 2, 2, STATS_END, 20, hover ? 0xff45504b : 0xff283e42, 0xff192c31);
+        g.fill(QUICK_LEFT + 4, 20, STATS_END - 3, 21, hover ? gold : FRAME);
+        textCenter(g, font, bounds.expanded() ? "收起属性" : "展开属性", QUICK_LEFT + 46, 7, gold);
+        int arrowX = STATS_END - 15;
+        for (int i = -4; i <= 4; i++) {
+            int y = bounds.expanded() ? 12 - Math.abs(i) : 8 + Math.abs(i);
+            g.fill(arrowX + i, y, arrowX + i + 1, y + 2, gold);
+        }
+        for (int i = 0; i < QUICK_STATS.length; i++) {
+            int x = QUICK_LEFT + 3 + (i % 2) * 50, y = 23 + (i / 2) * 24;
+            if (selected == i) g.fill(x, y, x + 50, y + 24, 0x80425b5c);
+            if (i >= 2) g.fill(x + 2, y, x + 47, y + 1, 0x603b5355);
+            g.blit(RenderPipelines.GUI_TEXTURED, STAT_ATLAS, x + 1, y + 5, i * 32, 0,
+                    14, 14, 32, 32, 256, 32);
+            String value = StatPresentation.format(state, QUICK_STATS[i]);
+            if (value.endsWith("/s")) value = value.substring(0, value.length() - 2);
+            smallText(g, font, value, x + 17, y + 8, 0xfff1ebda, 32, 1f);
+        }
+    }
+
+    private static void drawSheet(GuiGraphics g, Font font, ClientStats.Snapshot state, boolean hover) {
+        g.pose().pushMatrix();
+        g.pose().translate(QUICK_LEFT, SHEET_TOP);
+        frame(g, 0, 0, SHEET_WIDTH, SHEET_HEIGHT, INK);
+        g.fillGradient(2, 2, SHEET_WIDTH - 2, 20, hover ? 0xff415052 : 0xff283e42, 0xff192b30);
+        g.drawString(font, "详细属性", 8, 7, TITLE, false);
+        smallRight(g, font, "收起", SHEET_WIDTH - 8, 7, hover ? 0xffffefbf : TITLE, 34, .9f);
+        g.fill(5, 20, SHEET_WIDTH - 5, 21, FRAME);
+        g.fill(97, 25, 98, SHEET_HEIGHT - 5, 0xff33484a);
+        drawStatRows(g, font, state, true);
+        g.pose().popMatrix();
+    }
+
     private static void drawAttributes(GuiGraphics graphics, Font font, ClientStats.Snapshot state) {
         graphics.drawString(font, "当前属性", 8, 6, TITLE, false);
+        drawStatRows(graphics, font, state, false);
+    }
+
+    private static void drawStatRows(GuiGraphics graphics, Font font, ClientStats.Snapshot state, boolean sheet) {
         var rows = StatPresentation.rows(state);
         int perColumn = Math.max(10, (rows.size() + 1) / 2);
-        float rowHeight = Math.min(10, 100f / perColumn);
-        float textScale = Math.min(.75f, rowHeight / 9);
+        float rowHeight = (sheet ? 120f : 100f) / perColumn;
+        float textScale = Math.min(sheet ? .9f : .75f, rowHeight / 9);
         for (int i = 0; i < rows.size(); i++) {
             var row = rows.get(i);
-            int x = 7 + i / perColumn * 85;
-            int y = Math.round(22 + i % perColumn * rowHeight);
+            int x = 7 + i / perColumn * (sheet ? 96 : 85);
+            int y = Math.round((sheet ? 26 : 22) + i % perColumn * rowHeight);
             smallText(graphics, font, row.label(), x, y, 0xffa9b9b6, 48, textScale);
-            smallRight(graphics, font, row.value(), x + 80, y, 0xffe2c981, 32, textScale);
+            smallRight(graphics, font, row.value(), x + (sheet ? 85 : 80), y, 0xffe2c981, sheet ? 37 : 32, textScale);
         }
     }
 
@@ -441,7 +524,11 @@ public final class CombatPanels {
         } else if (inside(x, y, 184, 24, CostumePortrait.SIZE, CostumePortrait.SIZE)) {
             String experience = wire.xpNeeded() > 0 ? wire.xp() + " / " + wire.xpNeeded() : "满级";
             lines.add(SkeletonGuide.colored("经验 " + experience, 0xbb92ff));
-        } else if (inside(x, y, 2, 2, 177, HEIGHT - 4)) {
+        } else if (bounds.summary(x, y)) {
+            int index = quickStatAt(x, y);
+            if (index >= 0) lines.add(SkeletonGuide.text(StatPresentation.label(QUICK_STATS[index]) + "  "
+                    + StatPresentation.format(state, QUICK_STATS[index]), TITLE));
+        } else if (!bounds.compact() && inside(x, y, 2, 2, 177, HEIGHT - 4)) {
             lines.addAll(StatPresentation.tooltip(state));
         } else if (summoner >= 0) {
             loadoutTooltip(lines, state == null ? null : slotAt(state.summoners(), summoner),

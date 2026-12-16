@@ -1,12 +1,14 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.12.0-alpha.1。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.12.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.12.0-alpha.1.mrpack)
+**当前开发包为 0.12.0-alpha.2。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.12.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.12.0-alpha.2.mrpack)
 
 在王城输入 `/hub runes` 或潜行右击 2 号栏罗盘，配置四套符文并给默认页加星。单人加九名电脑时，禁用、选人和符文均不限时。其他房间有 60 秒选符文。
 
 对局内按 **P** 查看推荐出装，按住 **Tab** 看战绩。用左键拖动小地图，在远景中用左键或右键点地面让英雄前往，按空格让镜头归位。视野外保留地形与建筑轮廓，隐藏敌方单位和野怪。
 
-本版按新设计调整全部 33 位英雄，同步更新 157 段战斗动作、施法范围与人机决策。Q、W、E 各五阶，R 在 6、11、16 级开放。[技能与数值](../docs/acceptance/v12/skills.zh-CN.md) · [改动与验证](../docs/acceptance/v12/README.zh-CN.md) · [上一版归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/1e20438e1117fbd1595d26c1768cff71abfcf09f/fullmod/dist)
+俯视角的详细战斗界面默认显示八项属性。左键点击底栏左侧属性区，向上展开或收起完整数据。[简略视图](../docs/acceptance/v12/hud-compact.png) · [展开视图](../docs/acceptance/v12/hud-expanded.png)
+
+0.12 系列按新设计调整全部 33 位英雄，同步更新 157 段战斗动作、施法范围与人机决策。Q、W、E 各五阶，R 在 6、11、16 级开放。[技能与数值](../docs/acceptance/v12/skills.zh-CN.md) · [改动与验证](../docs/acceptance/v12/README.zh-CN.md) · [上一版归档](https://github.com/SmileSlight/minecraft-mob-arena/tree/02a2b2f9082be3aa8719077d22c38584b191221c/fullmod/dist)
 
 ## 历史版本与早期练习服说明
 
@@ -89,7 +91,7 @@ alpha.5 已通过提交 `ecff569` 推送，独立重连首包、僵尸/骷髅44�
 
 **背包属性**　生存/创造个人背包不绘制或点击护甲装备槽，原装备仍保留，不删除或换槽；职业伤害的防御按平台规则结算。替换区域显示服务端有效属性与职业等级/经验，技能点另在第 7 格和详细 HUD 显示。例如 `生命：200/700 (+5/5s)` 表示当前/上限和实际每 5 秒恢复；非蓝条显示怒气、能量或热量。数值来自权威 actor 与状态修正，不从武器介绍反推。
 
-**详细 HUD**　从左到右是详细属性、英雄头像和被动、英雄技能与召唤师技能、生命/资源/经验、六格装备和金币。League 控制下英雄技能下方标记 **1–4**，召唤师位下方标记 **Q/E**，装备空槽按行标记 **R/T/F** 与 **G/V/B**。Buff/Debuff 位于技能区上方，悬停可查看剩余时间、层数和效果。
+**详细 HUD**　俯视时左侧默认显示八项常用属性，点击即可展开或收起详细属性。其他视角保持原来的属性表。其余区域依次显示英雄头像和被动、英雄技能与召唤师技能、生命/资源/经验、六格装备和金币。League 控制下英雄技能下方标记 **1–4**，召唤师位下方标记 **Q/E**，装备空槽按行标记 **R/T/F** 与 **G/V/B**。Buff/Debuff 位于技能区上方，悬停可查看剩余时间、层数和效果。
 
 详细 HUD 不显示 MobArena 在物品栏上方的动作栏白字，包括背包状态切换、管理员道具、施法和加点提示。从简版切到详细版时也隐藏尚未到期的已标记提示。资源不足继续闪烁资源槽，未学习技能继续闪烁锁图标；简版文字、原版或其他模组消息不受此过滤影响。
 
