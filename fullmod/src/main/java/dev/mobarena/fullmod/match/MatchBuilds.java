@@ -21,6 +21,18 @@ public final class MatchBuilds {
                 case "bee", "drowned" -> {
                     return new Route("治疗与护盾", "bloom courier shell lantern altar bramble", "drums waystone beacon");
                 }
+                case "witch", "zombie_villager", "zombie_nautilus" -> {
+                    return new Route("群疗与控场", "bloom courier shell rime altar lantern", "bramble beacon waystone");
+                }
+                case "shulker" -> {
+                    return new Route("重力护阵", "waystone reef shell lantern bastion rime", "beacon haven bramble");
+                }
+                case "camel_husk" -> {
+                    return new Route("领队开团", "waystone march bramble drums bastion beacon", "haven frostguard scale");
+                }
+                case "evoker" -> {
+                    return new Route("围猎控场", "rime courier beacon prism lantern mist", "meteor shell waystone");
+                }
                 case "silverfish" -> {
                     return new Route("游走控场", "beacon courier rime waystone lantern haven", "quartz orbit frostguard");
                 }
@@ -38,6 +50,16 @@ public final class MatchBuilds {
             case "piglin" -> new Route("破甲连射", "quiver runner siege sunwing falcon harvest", "night crosswind hound");
             case "pillager" -> new Route("单发爆发", "night gale siege falcon harvest tempest", "duelist hound rally");
             case "stray" -> new Route("穿甲消耗", "night courier quiver sunwing falcon siege", "tempest harvest hound");
+            case "bogged" -> new Route("毒箭连射", "quiver runner sunwing crosswind bloodmoon siege", "falcon hound duelist");
+            case "parched" -> new Route("破甲狙击", "sunwing runner siege falcon night harvest", "quiver hound crosswind");
+            case "illusioner" -> new Route("镜影连射", "quiver runner night sunwing falcon siege", "bloodmoon hound duelist");
+            case "shulker" -> new Route("重甲牵引", "rime reef bastion thorn shell haven", "frostguard lantern meteor");
+            case "evoker" -> new Route("牙阵爆发", "river tide prism comet orbit meteor", "mist ink rime");
+            case "breeze" -> jungle
+                    ? new Route("追风游击", "thorn tide orbit ink rime mist", "prism meteor eclipse")
+                    : new Route("风刃连招", "orbit tide prism eclipse comet mist", "meteor ink thorn");
+            case "witch", "zombie_villager" -> new Route("法术续航", "river tide prism bloom comet shell", "ink orbit rime");
+            case "zombie_nautilus" -> new Route("潮汐爆发", "river tide rime prism comet orbit", "eclipse meteor shell");
             case "blaze", "wither" -> new Route("法穿消耗", "prism tide orbit comet eclipse thorn", "mist meteor rime");
             case "ghast" -> new Route("远程爆发", "river tide prism comet ink orbit", "moonpool mist meteor");
             case "guardian" -> new Route("持续施法", "river tide ink orbit prism comet", "moonpool eclipse meteor");
@@ -46,7 +68,7 @@ public final class MatchBuilds {
                     ? new Route("龙息爆发", "river tide thorn prism comet ink", "rime meteor eclipse")
                     : new Route("变形缠斗", "rime reef thorn eclipse meteor mantle", "moonpool prism bastion");
             case "cave_spider", "silverfish" -> new Route("法术游猎", "thorn tide prism orbit ink eclipse", "rime meteor mist");
-            case "enderman", "phantom", "killer_rabbit", "spider" -> jungle
+            case "enderman", "phantom", "killer_rabbit", "spider", "endermite", "vex" -> jungle
                     ? new Route("游走收割", "tempest gale night harvest siege hound", "rally bloodmoon duelist")
                     : new Route("穿甲突袭", "night courier siege tempest harvest hound", "duelist rally bloodmoon");
             case "creeper", "charged_creeper", "magma_cube", "slime", "warden", "elder_guardian" -> jungle
@@ -55,6 +77,12 @@ public final class MatchBuilds {
             case "mutant_zombie", "ravager", "iron_golem" -> new Route("重装突进",
                     "bastion march thornmail scale palisade frostguard", "anvil mantle quartz");
             case "zombie", "panda" -> new Route("近战续航", "harvest march rally bastion thornmail haven", "root duelist hound");
+            case "creaking", "camel_husk" -> new Route("先手留人", "bastion march rally haven frostguard palisade", "beacon thornmail scale");
+            case "giant" -> new Route("重踏山河", "bastion reef palisade thornmail root frostguard", "haven scale oak");
+            case "vindicator" -> new Route("破甲终结", "rally march night duelist hound bastion", "tempest harvest siege");
+            case "husk", "zoglin" -> new Route("持久近战", "harvest march rally thornmail haven bastion", "root duelist hound");
+            case "hoglin" -> new Route("碎甲突进", "rally march tempest thornmail bastion hound", "harvest duelist scale");
+            case "zombie_horse" -> new Route("疾驰追击", "rally runner quiver harvest bastion hound", "tempest thornmail duelist");
             default -> jungle
                     ? new Route("疾行破阵", "rally gale tempest harvest thornmail hound", "bastion night duelist")
                     : new Route("近战压制", "rally march harvest duelist hound night", "thornmail bastion tempest");

@@ -45,7 +45,9 @@ public final class MultiJointHumanoidRig {
             "wither_skeleton", "stray",
             "skeleton", "zombie", "drowned", "zombified_piglin", "enderman", "pillager",
             "piglin", "piglin_brute", "iron_golem", "mutant_zombie", "warden",
-            "skeleton_horse_rider", "spider_jockey"
+            "skeleton_horse_rider", "spider_jockey",
+            "evoker", "witch", "illusioner", "bogged", "parched", "vindicator",
+            "husk", "zombie_villager", "giant", "creaking", "vex"
     ));
 
     // Standard bind-pose pixel offsets (Y points downward in MC ModelPart space)
@@ -69,14 +71,18 @@ public final class MultiJointHumanoidRig {
     }
 
     public static boolean leftHandBow(String hero) {
-        return "stray".equals(hero) || "skeleton".equals(hero) || "spider_jockey".equals(hero);
+        return "stray".equals(hero) || "skeleton".equals(hero) || "spider_jockey".equals(hero)
+                || "illusioner".equals(hero) || "bogged".equals(hero) || "parched".equals(hero);
     }
 
     public static float costumeScale(String hero) {
+        if ("giant".equals(hero)) return 1.25F;
+        if ("vex".equals(hero)) return .68F;
         return "skeleton_horse_rider".equals(hero) ? .94F : "enderman".equals(hero) ? 1.14F : 1F;
     }
 
     public static float costumeLift(String hero) {
+        if ("vex".equals(hero)) return .45F;
         return "skeleton_horse_rider".equals(hero) ? .22F : 0F;
     }
 

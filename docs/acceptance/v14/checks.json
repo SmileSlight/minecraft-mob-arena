@@ -1,0 +1,2008 @@
+{
+  "summary": {
+    "version": "0.14.0-alpha.1",
+    "selected": 19,
+    "visible": 52,
+    "cases": 95,
+    "passed": 1559,
+    "failed": 0,
+    "errors": [],
+    "shotCount": 741
+  },
+  "passedByCheck": {
+    "server & client hero selected": 95,
+    "selected hero visible in synchronized roster": 95,
+    "18 learned points; ultimate at levels 6/11/16; active rank": 95,
+    "cooldown and resource rules enabled": 95,
+    "hotbar basic/empty, Q, W, E, R & passive": 95,
+    "costume submitted on player avatar": 95,
+    "server released basic": 19,
+    "client played hero-specific animation": 95,
+    "basic attack entered windup": 19,
+    "basic attack damaged target": 19,
+    "native screenshot sequence": 95,
+    "server released skill": 76,
+    "client key release handled with instant-self or aimed preview": 76,
+    "exactly one resource payment for authored cost": 76,
+    "second press on cooling slot did not cast twice": 76,
+    "insufficient resource prevented original cast without consuming cooldown": 52,
+    "unlearned skill rejected without cost or cooldown": 76,
+    "damaging skill hit targeted dummy": 63,
+    "skill went on cooldown": 76,
+    "native mesh renderer submitted geometry": 76,
+    "client preview screenshot": 76,
+    "injured ally gained a shield": 3,
+    "expected companions created": 2,
+    "injured ally regained health": 5,
+    "caster recovered health": 3,
+    "basic attack applied grievous before conditional skill heal": 1,
+    "no non-authentication errors": 1,
+    "login and graceful shutdown": 1,
+    "muted client": 1,
+    "matching Fabric versions": 1,
+    "visible roster count": 1
+  },
+  "cases": [
+    {
+      "case": "shulker_basic",
+      "clips": [
+        "shulker/attack"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 102.6,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "shulker_q",
+      "clips": [
+        "shulker/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "impact",
+        "projectile",
+        "windup"
+      ],
+      "maxFaces": 68,
+      "dummyHPDelta": 172.592,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 13.0
+    },
+    {
+      "case": "shulker_w",
+      "clips": [
+        "shulker/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 170,
+      "dummyHPDelta": 135.728,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 18.0
+    },
+    {
+      "case": "shulker_e",
+      "clips": [
+        "shulker/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "windup"
+      ],
+      "maxFaces": 260,
+      "dummyHPDelta": 0.0,
+      "shield": 151.512,
+      "travel": 0.0,
+      "resourcePaid": 20.0
+    },
+    {
+      "case": "shulker_r",
+      "clips": [
+        "shulker/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 285,
+      "dummyHPDelta": 268.24,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 30.0,
+      "example": "shulker_r_4.png"
+    },
+    {
+      "case": "endermite_basic",
+      "clips": [
+        "endermite/attack_1",
+        "endermite/attack_2"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 259.4,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "endermite_q",
+      "clips": [
+        "endermite/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 106,
+      "dummyHPDelta": 237.275,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "endermite_w",
+      "clips": [
+        "endermite/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "cast",
+        "windup"
+      ],
+      "maxFaces": 54,
+      "dummyHPDelta": 0.0,
+      "shield": 0.0,
+      "travel": 4.2,
+      "resourcePaid": 17.0
+    },
+    {
+      "case": "endermite_e",
+      "clips": [
+        "endermite/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 114,
+      "dummyHPDelta": 168.256,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 14.0
+    },
+    {
+      "case": "endermite_r",
+      "clips": [
+        "endermite/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "cast",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 92,
+      "dummyHPDelta": 346.73,
+      "shield": 0.0,
+      "travel": 6.29,
+      "resourcePaid": 23.0
+    },
+    {
+      "case": "breeze_basic",
+      "clips": [
+        "breeze/attack",
+        "breeze/attack"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 95.5,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "breeze_q",
+      "clips": [
+        "breeze/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "impact",
+        "projectile",
+        "windup"
+      ],
+      "maxFaces": 44,
+      "dummyHPDelta": 233.72,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 14.0
+    },
+    {
+      "case": "breeze_w",
+      "clips": [
+        "breeze/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 228,
+      "dummyHPDelta": 162.632,
+      "shield": 0.0,
+      "travel": 2.74,
+      "resourcePaid": 15.0
+    },
+    {
+      "case": "breeze_e",
+      "clips": [
+        "breeze/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 78,
+      "dummyHPDelta": 140.784,
+      "shield": 0.0,
+      "travel": 5.0,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "breeze_r",
+      "clips": [
+        "breeze/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 300,
+      "dummyHPDelta": 526.045,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 30.0
+    },
+    {
+      "case": "creaking_basic",
+      "clips": [
+        "creaking/attack_1"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 119.1,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "creaking_q",
+      "clips": [
+        "creaking/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 206,
+      "dummyHPDelta": 192.505,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "creaking_w",
+      "clips": [
+        "creaking/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 277,
+      "dummyHPDelta": 116.64,
+      "shield": 245.92,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "creaking_e",
+      "clips": [
+        "creaking/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 164,
+      "dummyHPDelta": 152.022,
+      "shield": 0.0,
+      "travel": 5.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "creaking_r",
+      "clips": [
+        "creaking/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 645,
+      "dummyHPDelta": 326.6,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "evoker_basic",
+      "clips": [
+        "evoker/attack",
+        "evoker/attack"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 90.8,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "evoker_q",
+      "clips": [
+        "evoker/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 217,
+      "dummyHPDelta": 227.032,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 14.0
+    },
+    {
+      "case": "evoker_w",
+      "clips": [
+        "evoker/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 128,
+      "dummyHPDelta": 0.0,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 22.0
+    },
+    {
+      "case": "evoker_e",
+      "clips": [
+        "evoker/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 201,
+      "dummyHPDelta": 132.912,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 18.0
+    },
+    {
+      "case": "evoker_r",
+      "clips": [
+        "evoker/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 430,
+      "dummyHPDelta": 434.32,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 34.0,
+      "example": "evoker_r_5.png"
+    },
+    {
+      "case": "vex_basic",
+      "clips": [
+        "vex/attack_1",
+        "vex/attack_2"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 136.7,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "vex_q",
+      "clips": [
+        "vex/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 80,
+      "dummyHPDelta": 212.855,
+      "shield": 0.0,
+      "travel": 4.5,
+      "resourcePaid": 18.0
+    },
+    {
+      "case": "vex_w",
+      "clips": [
+        "vex/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "cast",
+        "windup"
+      ],
+      "maxFaces": 52,
+      "dummyHPDelta": 0.0,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "vex_e",
+      "clips": [
+        "vex/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 142,
+      "dummyHPDelta": 194.02,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 20.0
+    },
+    {
+      "case": "vex_r",
+      "clips": [
+        "vex/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "cast",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 50,
+      "dummyHPDelta": 351.195,
+      "shield": 0.0,
+      "travel": 5.69,
+      "resourcePaid": 24.0
+    },
+    {
+      "case": "illusioner_basic",
+      "clips": [
+        "illusioner/attack",
+        "illusioner/attack"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 263.1,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "illusioner_q",
+      "clips": [
+        "illusioner/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "impact",
+        "projectile",
+        "windup"
+      ],
+      "maxFaces": 36,
+      "dummyHPDelta": 216.716,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 12.0
+    },
+    {
+      "case": "illusioner_w",
+      "clips": [
+        "illusioner/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "cast",
+        "windup"
+      ],
+      "maxFaces": 46,
+      "dummyHPDelta": 0.0,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 18.0
+    },
+    {
+      "case": "illusioner_e",
+      "clips": [
+        "illusioner/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 174,
+      "dummyHPDelta": 142.62,
+      "shield": 0.0,
+      "travel": 3.2,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "illusioner_r",
+      "clips": [
+        "illusioner/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 198,
+      "dummyHPDelta": 519.964,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 32.0
+    },
+    {
+      "case": "witch_basic",
+      "clips": [
+        "witch/attack",
+        "witch/attack"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 92.5,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "witch_q",
+      "clips": [
+        "witch/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 270,
+      "dummyHPDelta": 177.795,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 14.0
+    },
+    {
+      "case": "witch_w",
+      "clips": [
+        "witch/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 150,
+      "dummyHPDelta": 0.0,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 21.0
+    },
+    {
+      "case": "witch_e",
+      "clips": [
+        "witch/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 378,
+      "dummyHPDelta": 147.934,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "witch_r",
+      "clips": [
+        "witch/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 292,
+      "dummyHPDelta": 107.669,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 36.0
+    },
+    {
+      "case": "bogged_basic",
+      "clips": [
+        "bogged/attack",
+        "bogged/attack"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 252.9,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "bogged_q",
+      "clips": [
+        "bogged/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "impact",
+        "projectile",
+        "windup"
+      ],
+      "maxFaces": 92,
+      "dummyHPDelta": 218.515,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 14.0
+    },
+    {
+      "case": "bogged_w",
+      "clips": [
+        "bogged/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 302,
+      "dummyHPDelta": 121.143,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 18.0
+    },
+    {
+      "case": "bogged_e",
+      "clips": [
+        "bogged/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 369,
+      "dummyHPDelta": 151.58,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "bogged_r",
+      "clips": [
+        "bogged/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 479,
+      "dummyHPDelta": 336.838,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 28.0
+    },
+    {
+      "case": "parched_basic",
+      "clips": [
+        "parched/attack",
+        "parched/attack"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 274.5,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "parched_q",
+      "clips": [
+        "parched/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "impact",
+        "projectile",
+        "windup"
+      ],
+      "maxFaces": 53,
+      "dummyHPDelta": 258.662,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 15.0
+    },
+    {
+      "case": "parched_w",
+      "clips": [
+        "parched/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 319,
+      "dummyHPDelta": 174.763,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 18.0
+    },
+    {
+      "case": "parched_e",
+      "clips": [
+        "parched/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "cast",
+        "windup"
+      ],
+      "maxFaces": 53,
+      "dummyHPDelta": 0.0,
+      "shield": 163.567,
+      "travel": 0.0,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "parched_r",
+      "clips": [
+        "parched/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 123,
+      "dummyHPDelta": 415.25,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 28.0
+    },
+    {
+      "case": "vindicator_basic",
+      "clips": [
+        "vindicator/attack_1",
+        "vindicator/attack_2"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 138.55,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "vindicator_q",
+      "clips": [
+        "vindicator/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 202,
+      "dummyHPDelta": 239.768,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 14.0
+    },
+    {
+      "case": "vindicator_w",
+      "clips": [
+        "vindicator/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 146,
+      "dummyHPDelta": 178.275,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 18.0
+    },
+    {
+      "case": "vindicator_e",
+      "clips": [
+        "vindicator/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "windup"
+      ],
+      "maxFaces": 222,
+      "dummyHPDelta": 0.0,
+      "shield": 185.46,
+      "travel": 0.0,
+      "resourcePaid": 20.0
+    },
+    {
+      "case": "vindicator_r",
+      "clips": [
+        "vindicator/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 270,
+      "dummyHPDelta": 445.478,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 26.0,
+      "example": "vindicator_r_4.png"
+    },
+    {
+      "case": "husk_basic",
+      "clips": [
+        "husk/attack_1",
+        "husk/attack_2"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 124.9,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "husk_q",
+      "clips": [
+        "husk/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 172,
+      "dummyHPDelta": 203.43,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "husk_w",
+      "clips": [
+        "husk/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 290,
+      "dummyHPDelta": 151.715,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "husk_e",
+      "clips": [
+        "husk/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 228,
+      "dummyHPDelta": 134.715,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "husk_r",
+      "clips": [
+        "husk/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 294,
+      "dummyHPDelta": 181.691,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "hoglin_basic",
+      "clips": [
+        "hoglin/attack_1",
+        "hoglin/attack_2"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 130.6,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "hoglin_q",
+      "clips": [
+        "hoglin/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 206,
+      "dummyHPDelta": 227.95,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "hoglin_w",
+      "clips": [
+        "hoglin/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 234,
+      "dummyHPDelta": 150.24,
+      "shield": 192.35,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "hoglin_e",
+      "clips": [
+        "hoglin/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 126,
+      "dummyHPDelta": 158.77,
+      "shield": 0.0,
+      "travel": 6.5,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "hoglin_r",
+      "clips": [
+        "hoglin/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 397,
+      "dummyHPDelta": 372.54,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "zoglin_basic",
+      "clips": [
+        "zoglin/attack_1",
+        "zoglin/attack_2"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 161.3,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "zoglin_q",
+      "clips": [
+        "zoglin/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 150,
+      "dummyHPDelta": 225.04,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "zoglin_w",
+      "clips": [
+        "zoglin/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "windup"
+      ],
+      "maxFaces": 372,
+      "dummyHPDelta": 0.0,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "zoglin_e",
+      "clips": [
+        "zoglin/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning"
+      ],
+      "maxFaces": 239,
+      "dummyHPDelta": 245.119,
+      "shield": 0.0,
+      "travel": 4.5,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "zoglin_r",
+      "clips": [
+        "zoglin/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 472,
+      "dummyHPDelta": 225.779,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "giant_basic",
+      "clips": [
+        "giant/attack_1"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 111.3,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "giant_q",
+      "clips": [
+        "giant/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 192,
+      "dummyHPDelta": 181.215,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "giant_w",
+      "clips": [
+        "giant/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 385,
+      "dummyHPDelta": 124.56,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "giant_e",
+      "clips": [
+        "giant/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 231,
+      "dummyHPDelta": 165.84,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "giant_r",
+      "clips": [
+        "giant/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 580,
+      "dummyHPDelta": 306.54,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "zombie_villager_basic",
+      "clips": [
+        "zombie_villager/attack",
+        "zombie_villager/attack"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 95.2,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "zombie_villager_q",
+      "clips": [
+        "zombie_villager/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 110,
+      "dummyHPDelta": 192.35,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 12.0
+    },
+    {
+      "case": "zombie_villager_w",
+      "clips": [
+        "zombie_villager/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 254,
+      "dummyHPDelta": 104.175,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 18.0
+    },
+    {
+      "case": "zombie_villager_e",
+      "clips": [
+        "zombie_villager/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "windup"
+      ],
+      "maxFaces": 284,
+      "dummyHPDelta": 0.0,
+      "shield": 160.332,
+      "travel": 0.0,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "zombie_villager_r",
+      "clips": [
+        "zombie_villager/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 326,
+      "dummyHPDelta": 191.48,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 30.0
+    },
+    {
+      "case": "camel_husk_basic",
+      "clips": [
+        "camel_husk/attack_1"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 107.0,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "camel_husk_q",
+      "clips": [
+        "camel_husk/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 115,
+      "dummyHPDelta": 140.8,
+      "shield": 0.0,
+      "travel": 6.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "camel_husk_w",
+      "clips": [
+        "camel_husk/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "windup"
+      ],
+      "maxFaces": 300,
+      "dummyHPDelta": 0.0,
+      "shield": 140.34,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "camel_husk_e",
+      "clips": [
+        "camel_husk/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 150,
+      "dummyHPDelta": 161.15,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "camel_husk_r",
+      "clips": [
+        "camel_husk/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning"
+      ],
+      "maxFaces": 240,
+      "dummyHPDelta": 331.71,
+      "shield": 0.0,
+      "travel": 4.5,
+      "resourcePaid": 0.0
+    },
+    {
+      "case": "zombie_horse_basic",
+      "clips": [
+        "zombie_horse/attack_1",
+        "zombie_horse/attack_2"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 133.0,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "zombie_horse_q",
+      "clips": [
+        "zombie_horse/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 254,
+      "dummyHPDelta": 195.8,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 20.0
+    },
+    {
+      "case": "zombie_horse_w",
+      "clips": [
+        "zombie_horse/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 96,
+      "dummyHPDelta": 166.5,
+      "shield": 0.0,
+      "travel": 5.8,
+      "resourcePaid": 22.0
+    },
+    {
+      "case": "zombie_horse_e",
+      "clips": [
+        "zombie_horse/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "cast",
+        "windup"
+      ],
+      "maxFaces": 200,
+      "dummyHPDelta": 0.0,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "zombie_horse_r",
+      "clips": [
+        "zombie_horse/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 420,
+      "dummyHPDelta": 403.05,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 30.0
+    },
+    {
+      "case": "zombie_nautilus_basic",
+      "clips": [
+        "zombie_nautilus/attack",
+        "zombie_nautilus/attack"
+      ],
+      "rank": 0.0,
+      "stages": [],
+      "maxFaces": 0,
+      "dummyHPDelta": 91.8,
+      "shield": 0.0,
+      "travel": 0.0
+    },
+    {
+      "case": "zombie_nautilus_q",
+      "clips": [
+        "zombie_nautilus/q"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "impact",
+        "projectile",
+        "windup"
+      ],
+      "maxFaces": 36,
+      "dummyHPDelta": 216.375,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 16.0
+    },
+    {
+      "case": "zombie_nautilus_w",
+      "clips": [
+        "zombie_nautilus/w"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "windup"
+      ],
+      "maxFaces": 314,
+      "dummyHPDelta": 0.0,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 24.0
+    },
+    {
+      "case": "zombie_nautilus_e",
+      "clips": [
+        "zombie_nautilus/e"
+      ],
+      "rank": 5.0,
+      "stages": [
+        "field",
+        "impact",
+        "windup"
+      ],
+      "maxFaces": 224,
+      "dummyHPDelta": 168.15,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 18.0
+    },
+    {
+      "case": "zombie_nautilus_r",
+      "clips": [
+        "zombie_nautilus/r"
+      ],
+      "rank": 3.0,
+      "stages": [
+        "field",
+        "impact",
+        "warning",
+        "windup"
+      ],
+      "maxFaces": 287,
+      "dummyHPDelta": 482.794,
+      "shield": 0.0,
+      "travel": 0.0,
+      "resourcePaid": 35.0,
+      "example": "zombie_nautilus_r_5.png"
+    }
+  ],
+  "passiveCases": [
+    {
+      "case": "giant_unmarked",
+      "checks": {
+        "no_previous_shield": true,
+        "passive_count": true,
+        "real_basic_damage": true,
+        "own_taunt_present": true,
+        "conditional_shield": true
+      },
+      "before": {
+        "case": "giant_unmarked",
+        "taunt": "false",
+        "slow": "0",
+        "preDamage": "0.0",
+        "shield": "0.0",
+        "max": "2028.0",
+        "AP": "0.0"
+      },
+      "hurt": {},
+      "result": {
+        "case": "giant_unmarked",
+        "id": "basic",
+        "t": "64",
+        "cd": "0",
+        "resource": "0.0",
+        "hp": "2028.0",
+        "shield": "0.0",
+        "dmg": "111.299805",
+        "move": "0.0"
+      },
+      "ally": {}
+    },
+    {
+      "case": "giant_taunt",
+      "checks": {
+        "no_previous_shield": true,
+        "passive_count": true,
+        "real_basic_damage": true,
+        "own_taunt_present": true,
+        "conditional_shield": true
+      },
+      "before": {
+        "case": "giant_taunt",
+        "taunt": "true",
+        "slow": "0",
+        "preDamage": "124.55957",
+        "shield": "0.0",
+        "max": "2028.0",
+        "AP": "0.0"
+      },
+      "hurt": {},
+      "result": {
+        "case": "giant_taunt",
+        "id": "w",
+        "t": "63",
+        "cd": "643",
+        "resource": "0.0",
+        "hp": "1388.2799",
+        "shield": "246.68",
+        "dmg": "235.85938",
+        "move": "0.0"
+      },
+      "ally": {}
+    },
+    {
+      "case": "camel_husk_ally",
+      "checks": {
+        "no_previous_shield": true,
+        "passive_count": true,
+        "actual_damage": true,
+        "full_ally_shield": true,
+        "no_self_shield": true
+      },
+      "before": {
+        "case": "camel_husk_ally",
+        "taunt": "false",
+        "slow": "0",
+        "preDamage": "0.0",
+        "shield": "0.0",
+        "max": "1917.0",
+        "AP": "0.0"
+      },
+      "hurt": {
+        "case": "camel_husk_ally",
+        "accepted": "true",
+        "damage": "18.310669",
+        "max": "1917.0"
+      },
+      "result": {
+        "case": "camel_husk_ally",
+        "id": "basic",
+        "t": "176",
+        "cd": "0",
+        "resource": "0.0",
+        "hp": "1901.4744",
+        "shield": "0.0",
+        "dmg": "0.0",
+        "move": "0.0"
+      },
+      "ally": {
+        "case": "camel_husk_ally",
+        "hp": "200.0",
+        "shield": "110.34"
+      }
+    },
+    {
+      "case": "camel_husk_solo",
+      "checks": {
+        "no_previous_shield": true,
+        "passive_count": true,
+        "actual_damage": true,
+        "half_solo_shield": true
+      },
+      "before": {
+        "case": "camel_husk_solo",
+        "taunt": "false",
+        "slow": "0",
+        "preDamage": "0.0",
+        "shield": "0.0",
+        "max": "1917.0",
+        "AP": "0.0"
+      },
+      "hurt": {
+        "case": "camel_husk_solo",
+        "accepted": "true",
+        "damage": "18.310669",
+        "max": "1917.0"
+      },
+      "result": {
+        "case": "camel_husk_solo",
+        "id": "basic",
+        "t": "277",
+        "cd": "0",
+        "resource": "0.0",
+        "hp": "1901.4744",
+        "shield": "55.17",
+        "dmg": "0.0",
+        "move": "0.0"
+      },
+      "ally": {}
+    },
+    {
+      "case": "zombie_nautilus_clear",
+      "checks": {
+        "no_previous_shield": true,
+        "passive_count": true,
+        "real_basic_damage": true,
+        "preexisting_slow": true,
+        "conditional_ally_heal": true
+      },
+      "before": {
+        "case": "zombie_nautilus_clear",
+        "taunt": "false",
+        "slow": "0",
+        "preDamage": "0.0",
+        "shield": "0.0",
+        "max": "1404.0",
+        "AP": "142.5"
+      },
+      "hurt": {},
+      "result": {
+        "case": "zombie_nautilus_clear",
+        "id": "basic",
+        "t": "64",
+        "cd": "0",
+        "resource": "239.0",
+        "hp": "1404.0",
+        "shield": "0.0",
+        "dmg": "91.799805",
+        "move": "0.0"
+      },
+      "ally": {
+        "case": "zombie_nautilus_clear",
+        "hp": "200.0",
+        "shield": "0.0"
+      }
+    },
+    {
+      "case": "zombie_nautilus_slow",
+      "checks": {
+        "no_previous_shield": true,
+        "passive_count": true,
+        "real_basic_damage": true,
+        "preexisting_slow": true,
+        "conditional_ally_heal": true
+      },
+      "before": {
+        "case": "zombie_nautilus_slow",
+        "taunt": "false",
+        "slow": "1",
+        "preDamage": "0.0",
+        "shield": "0.0",
+        "max": "1404.0",
+        "AP": "142.5"
+      },
+      "hurt": {},
+      "result": {
+        "case": "zombie_nautilus_slow",
+        "id": "basic",
+        "t": "64",
+        "cd": "0",
+        "resource": "239.0",
+        "hp": "1404.0",
+        "shield": "0.0",
+        "dmg": "91.799805",
+        "move": "0.0"
+      },
+      "ally": {
+        "case": "zombie_nautilus_slow",
+        "hp": "250.25",
+        "shield": "0.0"
+      }
+    }
+  ],
+  "room": {
+    "shop_models": [
+      "shulker",
+      "endermite",
+      "breeze",
+      "creaking",
+      "evoker",
+      "vex",
+      "illusioner",
+      "witch",
+      "bogged",
+      "parched",
+      "vindicator",
+      "husk",
+      "hoglin",
+      "zoglin",
+      "giant",
+      "zombie_villager",
+      "camel_husk",
+      "zombie_horse",
+      "zombie_nautilus"
+    ],
+    "shop_cards": [
+      "shulker",
+      "endermite",
+      "breeze",
+      "creaking",
+      "evoker",
+      "vex",
+      "illusioner",
+      "witch",
+      "bogged",
+      "parched",
+      "vindicator",
+      "husk",
+      "hoglin",
+      "zoglin",
+      "giant",
+      "zombie_villager",
+      "camel_husk",
+      "zombie_horse",
+      "zombie_nautilus"
+    ],
+    "skins": [
+      "default",
+      "chroma",
+      "epic",
+      "legend"
+    ],
+    "training_models": [
+      "shulker",
+      "endermite",
+      "breeze",
+      "creaking",
+      "evoker",
+      "vex",
+      "illusioner",
+      "witch",
+      "bogged",
+      "parched",
+      "vindicator",
+      "husk",
+      "hoglin",
+      "zoglin",
+      "giant",
+      "zombie_villager",
+      "camel_husk",
+      "zombie_horse",
+      "zombie_nautilus"
+    ],
+    "training_cards": [
+      "shulker",
+      "endermite",
+      "breeze",
+      "creaking",
+      "evoker",
+      "vex",
+      "illusioner",
+      "witch",
+      "bogged",
+      "parched",
+      "vindicator",
+      "husk",
+      "hoglin",
+      "zoglin",
+      "giant",
+      "zombie_villager",
+      "camel_husk",
+      "zombie_horse",
+      "zombie_nautilus"
+    ],
+    "trained": [
+      "zombie_nautilus",
+      "shulker",
+      "endermite",
+      "breeze",
+      "creaking",
+      "evoker",
+      "vex",
+      "illusioner",
+      "witch",
+      "bogged",
+      "parched",
+      "vindicator",
+      "husk",
+      "hoglin",
+      "zoglin",
+      "giant",
+      "zombie_villager",
+      "camel_husk",
+      "zombie_horse"
+    ],
+    "ban_cards": [
+      "shulker",
+      "endermite",
+      "breeze",
+      "creaking",
+      "evoker",
+      "vex",
+      "illusioner",
+      "witch",
+      "bogged",
+      "parched",
+      "vindicator",
+      "husk",
+      "hoglin",
+      "zoglin",
+      "giant",
+      "zombie_villager",
+      "camel_husk",
+      "zombie_horse",
+      "zombie_nautilus"
+    ],
+    "pick_cards": [
+      "shulker",
+      "endermite",
+      "breeze",
+      "creaking",
+      "evoker",
+      "vex",
+      "illusioner",
+      "witch",
+      "bogged",
+      "parched",
+      "vindicator",
+      "husk",
+      "hoglin",
+      "zoglin",
+      "giant",
+      "zombie_villager",
+      "camel_husk",
+      "zombie_horse",
+      "zombie_nautilus"
+    ],
+    "bots": {
+      "warden": "AI-1B-Onyx",
+      "phantom": "AI-1B-Lynx",
+      "stray": "AI-1B-Nova",
+      "iron_golem": "AI-1B-Luna",
+      "zombified_piglin": "AI-1R-Onyx",
+      "creaking": "AI-1R-Lynx",
+      "guardian": "AI-1R-Iris",
+      "illusioner": "AI-1R-Nova",
+      "bee": "AI-1R-Luna"
+    },
+    "newbots": [
+      "creaking",
+      "illusioner"
+    ],
+    "Q": {
+      "_q": 1,
+      "_qCd": 358,
+      "_camera": true,
+      "_distance": 24.0,
+      "_liveHero": "zombie_nautilus"
+    },
+    "AI_casts": [
+      "creaking"
+    ],
+    "AI_hits": [
+      "creaking"
+    ],
+    "pass": true
+  },
+  "finalBuildSpotCheck": {
+    "version": "0.14.0-alpha.1",
+    "selected": 4,
+    "visible": 52,
+    "cases": 4,
+    "passed": 78,
+    "failed": 0,
+    "errors": [],
+    "shotCount": 32
+  }
+}

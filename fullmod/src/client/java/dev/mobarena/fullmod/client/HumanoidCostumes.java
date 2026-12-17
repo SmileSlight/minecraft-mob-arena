@@ -27,6 +27,12 @@ import java.util.function.Function;
 
 /** Concept costumes and mount meshes baked at the normal player attachment points. */
 final class HumanoidCostumes {
+    // Keep individual meshes independent of the legacy, generated atlas. Humanoids have
+    // a separate emission mask; creature meshes label their own per-cuboid material passes.
+    private static final Set<String> ARTICULATED = Set.of("evoker", "illusioner", "witch", "bogged", "parched",
+            "vindicator", "husk", "zombie_villager", "giant", "creaking", "vex");
+    private static final Set<String> CREATURES = Set.of("hoglin", "zoglin", "camel_husk", "zombie_horse",
+            "endermite", "breeze", "shulker", "zombie_nautilus");
     private static final JsonObject MESHES = load();
     private static final java.util.Map<String, AABB> VISUAL_BOUNDS = new HashMap<>();
     private static final java.util.Map<String, Double> VISUAL_RADII = new HashMap<>();
@@ -44,6 +50,10 @@ final class HumanoidCostumes {
     static boolean monster(String style) {
         JsonObject shape = MESHES.has(style) ? MESHES.getAsJsonObject(style) : null;
         return shape != null && shape.has("rig") && shape.get("rig").getAsString().equals("monster");
+    }
+
+    static boolean articulatedCostume(String style) {
+        return style != null && ARTICULATED.contains(style);
     }
 
     static float previewScale(String style) {
@@ -286,6 +296,18 @@ final class HumanoidCostumes {
         try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             Gson gson = new Gson();
             JsonObject meshes = gson.fromJson(reader, JsonObject.class);
+            for (var group : List.of(ARTICULATED, CREATURES)) for (String style : group) {
+                String path = "/assets/mobarena/costume_expansion/" + style + ".json";
+                var resource = HumanoidCostumes.class.getResourceAsStream(path);
+                if (resource == null) throw new IllegalStateException("Missing costume " + path);
+                try (var input = new InputStreamReader(resource, StandardCharsets.UTF_8)) {
+                    JsonObject mesh = gson.fromJson(input, JsonObject.class);
+                    boolean monster = mesh.has("rig") && mesh.get("rig").getAsString().equals("monster");
+                    if (monster != CREATURES.contains(style) || meshes.has(style))
+                        throw new IllegalStateException("Invalid or duplicate costume " + path);
+                    meshes.add(style, mesh);
+                }
+            }
             for (var entry : meshes.entrySet()) {
                 String style = entry.getKey();
                 JsonObject shape = entry.getValue().getAsJsonObject();

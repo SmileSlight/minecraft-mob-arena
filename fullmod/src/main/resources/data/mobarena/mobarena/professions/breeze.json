@@ -1,0 +1,554 @@
+{
+  "name": "旋风人",
+  "description": "穿梭阵线的机动法师。普攻送出逆风，用折风刃削弱减速中的敌人，接风暴眼封锁走位。掠隙切入后可用反冲环脱身，也能绕到敌人背后将其推回。",
+  "icon": "WIND_CHARGE",
+  "hidden": false,
+  "skins": [
+    "breeze"
+  ],
+  "stats": {
+    "health": 705,
+    "attack_damage": 53,
+    "ability_power": 51,
+    "armor": 25,
+    "magic_resist": 30,
+    "attack_speed": 0.77,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.45,
+    "mana": 115,
+    "mana_regen": 4.4,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 7.55,
+    "move_speed": 0.104
+  },
+  "growth": {
+    "health": 34,
+    "attack_damage": 2.5,
+    "ability_power": 5.6,
+    "armor": 1.25,
+    "magic_resist": 1.1,
+    "attack_speed": 0.013,
+    "health_regen": 0.03,
+    "mana": 6
+  },
+  "resource": {
+    "type": "mana",
+    "max": 115,
+    "regen": 4.4,
+    "initial": 115
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12,
+    "bonusPointLevels": []
+  },
+  "weapon": {
+    "model": "wind_charge",
+    "name": "风鸣核",
+    "mode": "ranged",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
+    "projectileSpeed": 2.65,
+    "damageType": "physical",
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 16,
+        "cameraShake": {
+          "amplitude": 0.015,
+          "durationMs": 65
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 3,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "wind",
+        "origin": "core",
+        "windupSource": "basic"
+      },
+      "castWindup": 3,
+      "castRecovery": 2
+    },
+    "unarmed": false,
+    "range": 7.55
+  },
+  "presentation": {
+    "hurtProfile": "floating_hover",
+    "hurtMaterialSound": "minecraft:entity.breeze.hurt",
+    "feedback": {
+      "archetype": "tidal",
+      "hitstopMs": 42,
+      "cameraShake": {
+        "amplitude": 0.04,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 120,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "dust",
+        "color": "#72DFEF",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.breeze.whirl",
+        "transient": "minecraft:entity.breeze.deflect",
+        "sub": "minecraft:entity.breeze.wind_burst",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    },
+    "hover": {
+      "enabled": true,
+      "height": 0.36,
+      "bobAmplitude": 0.06,
+      "bobPeriodTicks": 48
+    }
+  },
+  "id": "breeze",
+  "skills": {
+    "passive": {
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "name": "逆风",
+      "summary": "普攻唤出逆风，减速目标并回复自身法力。",
+      "description": "普攻命中敌人时使其减速20/22/24/26%，持续1.25秒，并回复自身6/8/10/12点法力。基础冷却3.5秒。",
+      "trigger": "attack",
+      "input": "aimed",
+      "cooldown": 3.5,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.2,
+          "duration": 25,
+          "perRank": 0.02
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 6,
+          "perRank": 2
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "light",
+          "soundFamily": "wind",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 24,
+          "cameraShake": {
+            "amplitude": 0.018,
+            "durationMs": 100
+          }
+        }
+      },
+      "hostileTrigger": true
+    },
+    "q": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "name": "折风刃",
+      "summary": "发射穿透敌群的弧刃。命中减速中的敌人时削减其魔抗。",
+      "description": "沿直线射出一道飞行9.5格的风刃，最多命中5名敌人，造成58/80/102/124/146（+60%法术强度）点魔法伤害。命中已减速的敌人后，降低其8/10/12/14/16点魔抗，持续3秒。",
+      "trigger": "cast",
+      "input": "aimed",
+      "cooldown": 6,
+      "cooldownPerRank": -0.5,
+      "cost": 14,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 58,
+          "perRank": 22,
+          "adRatio": 0,
+          "apRatio": 0.6
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "mr_break",
+          "amount": 8,
+          "duration": 60,
+          "perRank": 2,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "slow",
+            "value": 1
+          },
+          "requireHit": true
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.85,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "wind",
+          "origin": "core",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 44,
+          "cameraShake": {
+            "amplitude": 0.04,
+            "durationMs": 100
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "projectile",
+        "radius": 0.6,
+        "delay": 0,
+        "duration": 11,
+        "every": 1,
+        "hit": "once",
+        "outline": "#72DFEF",
+        "speed": 0.95,
+        "originHeight": 1.25,
+        "projectile": {
+          "blockByActors": true,
+          "blockByWalls": true,
+          "hitPlayers": true,
+          "hitMobs": true,
+          "penetration": 4,
+          "falloff": 1
+        }
+      }
+    },
+    "w": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "name": "反冲环",
+      "summary": "爆开风环，震退近身敌人，同时向瞄准方向的反方向后跃。",
+      "description": "对自身周围3.5格内的敌人造成46/62/78/94/110（+36%法术强度）点魔法伤害，并将其向外震退。自身借力后跃，靠墙时后跃距离会缩短。",
+      "trigger": "cast",
+      "input": "aimed",
+      "cooldown": 13,
+      "cooldownPerRank": -0.75,
+      "cost": 15,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 46,
+          "perRank": 16,
+          "adRatio": 0,
+          "apRatio": 0.36
+        },
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 0.46,
+          "radial": true,
+          "verticalLift": 0.18,
+          "requireHit": true
+        },
+        {
+          "type": "recoil",
+          "target": "self",
+          "amount": 0.57,
+          "verticalLift": 0.32
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 2,
+          "activeTicks": 3,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.85,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "control",
+          "soundFamily": "wind",
+          "origin": "body",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 58,
+          "cameraShake": {
+            "amplitude": 0.065,
+            "durationMs": 100
+          }
+        },
+        "castWindup": 2,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3.5,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#72DFEF"
+      }
+    },
+    "e": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "name": "掠隙",
+      "summary": "化身急流穿过敌阵，切开路径上的敌人并使其减速。",
+      "description": "向前突进5格，对沿途1.35格内的敌人造成38/52/66/80/94（+32%法术强度）点魔法伤害，并使其减速35%，持续1.5秒。每个敌人只会被同一次突进命中一次。遇墙停止。",
+      "trigger": "cast",
+      "input": "aimed",
+      "cooldown": 12,
+      "cooldownPerRank": -0.75,
+      "cost": 16,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 38,
+          "perRank": 14,
+          "adRatio": 0,
+          "apRatio": 0.32
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.35,
+          "duration": 30,
+          "requireHit": true
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 1,
+          "activeTicks": 7,
+          "cancelableTicks": 3,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.85,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "wind",
+          "origin": "body",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 44,
+          "cameraShake": {
+            "amplitude": 0.04,
+            "durationMs": 100
+          }
+        },
+        "castWindup": 1,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "follow",
+        "radius": 1.35,
+        "delay": 0,
+        "duration": 8,
+        "every": 1,
+        "hit": "once",
+        "outline": "#72DFEF"
+      },
+      "travel": {
+        "distance": 5,
+        "ticks": 7,
+        "arc": 0.16,
+        "impact": "field"
+      },
+      "movementRangeScale": 1
+    },
+    "r": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "name": "风暴眼",
+      "summary": "在落点引爆涡流并击飞敌人，越靠近中心伤害越高。",
+      "description": "在9格内召唤半径3.5格的涡流。0.55秒后造成135/215/295（+75%法术强度）点魔法伤害并击飞1秒。伤害从边缘向中心线性提高，正中心最多提高30%。",
+      "trigger": "cast",
+      "input": "aimed",
+      "cooldown": 66,
+      "cooldownPerRank": -6,
+      "cost": 30,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 135,
+          "perRank": 80,
+          "adRatio": 0,
+          "apRatio": 0.75,
+          "centerDamageBonus": 0.3
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "airborne",
+          "amount": 0.69,
+          "duration": 20,
+          "requireHit": true
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 11,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.65,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "wind",
+          "origin": "core",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "amplitude": 0.09,
+            "durationMs": 135
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 3.5,
+        "delay": 11,
+        "duration": 12,
+        "every": 1,
+        "hit": "once",
+        "outline": "#72DFEF",
+        "range": 9
+      }
+    }
+  },
+  "attackVisual": "breeze_hit",
+  "passiveId": "passive",
+  "combatRadii": {
+    "hit": 0.6,
+    "push": 0.35,
+    "selection": 1.02
+  },
+  "sounds": {
+    "windup": "minecraft:entity.breeze.inhale",
+    "release": "minecraft:entity.breeze.shoot",
+    "hit": "minecraft:entity.breeze.deflect",
+    "cast": "minecraft:entity.breeze.whirl",
+    "kill": "minecraft:entity.breeze.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

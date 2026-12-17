@@ -30,9 +30,12 @@ public final class RigSkeleton {
         if (MultiJointHumanoidRig.enabled(style)) return Archetype.HUMANOID;
         return switch (style) {
             case "spider", "cave_spider" -> Archetype.ARACHNID;
-            case "ravager", "killer_rabbit", "panda", "silverfish" -> Archetype.QUADRUPED;
-            case "ender_dragon", "ender_dragon_grounded", "wither", "bee", "blaze", "phantom", "ghast" -> Archetype.WINGED;
-            case "slime", "magma_cube", "creeper", "charged_creeper", "guardian", "elder_guardian" -> Archetype.SOFT_BODY;
+            case "ravager", "killer_rabbit", "panda", "silverfish",
+                 "hoglin", "zoglin", "zombie_horse", "camel_husk", "endermite" -> Archetype.QUADRUPED;
+            case "ender_dragon", "ender_dragon_grounded", "wither", "bee", "blaze", "phantom", "ghast",
+                 "breeze", "zombie_nautilus" -> Archetype.WINGED;
+            case "slime", "magma_cube", "creeper", "charged_creeper", "guardian", "elder_guardian",
+                 "shulker" -> Archetype.SOFT_BODY;
             default -> null;
         };
     }

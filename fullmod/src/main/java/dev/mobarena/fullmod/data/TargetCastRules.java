@@ -23,9 +23,25 @@ public final class TargetCastRules {
             switch (str(effect, "type", "")) {
                 case "dash", "recoil", "object", "terrain", "break_wall" -> { return false; }
                 case "blink" -> { if (!str(effect, "key", "").equals("return")) return false; }
+                case "summon" -> { if (rushTicks(effect) > 0) return false; }
             }
         }
         return true;
+    }
+
+    public static double rushSpeed(String hero) {
+        return "spider".equals(hero) ? .20 : .25;
+    }
+
+    /** Travel of a straight-running decoy in open terrain, in legacy 20 Hz units. */
+    public static double rushDistance(String hero, JsonObject effect) {
+        return rushSpeed(hero) * rushTicks(effect);
+    }
+
+    private static int rushTicks(JsonObject effect) {
+        var summon = obj(effect, "summon");
+        if (!"decoy".equals(str(summon, "behavior", ""))) return 0;
+        return Math.max(0, Math.min(integer(summon, "rushTicks", 0), integer(effect, "duration", 0)));
     }
 
     /** A kick or web left at takeoff hits independently of the chosen escape heading. */

@@ -12,6 +12,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.SummonTypes;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import java.util.ArrayList;
@@ -91,7 +92,7 @@ public final class ArenaSummons implements AutoCloseable {
             if (look.lengthSqr() < 1e-6) look = Vec3.directionFromRotation(0, owner.getYRot());
             this.rushDirection = look.normalize();
             this.rushEnd = now + EngineClock.legacyTicksToEngine(integer(options, "rushTicks", 0));
-            this.rushSpeed = EngineClock.perLegacyTickToEngine(this.hero.equals("spider") ? 0.20 : 0.25);
+            this.rushSpeed = EngineClock.perLegacyTickToEngine(TargetCastRules.rushSpeed(hero));
             this.until = now + EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 1200));
             // The lease excludes its expiry tick. A scout in uninterrupted contact gets six bites in six seconds.
             this.nextAttack = now + interval - (hero.equals("silverfish") ? 1 : 0);

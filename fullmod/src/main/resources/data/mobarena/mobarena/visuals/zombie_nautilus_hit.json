@@ -1,0 +1,10 @@
+{
+  "name": "僵尸鹦鹉螺 · 命中",
+  "color": "#5CBBD7",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.generic.splash",
+  "count": 8,
+  "duration": 5,
+  "size": 0.68
+}

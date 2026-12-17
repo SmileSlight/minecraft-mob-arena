@@ -215,7 +215,8 @@ public final class NativeSkillScenes {
     }
 
     static float residueAlpha(String hero, String skill, double progress) {
-        if (!groundStyle(profile(hero,skill)).isEmpty()) return (float)Math.pow(1-Math.clamp(progress,0,1),2);
+        if (!ExpansionScenes.handles(hero) && !groundStyle(profile(hero,skill)).isEmpty())
+            return (float)Math.pow(1-Math.clamp(progress,0,1),2);
         double hold = Math.clamp(ClientRoster.number(ClientRoster.object(profile(hero, skill), "visual"), "tailHold", .35), 0, .8);
         double fade = Math.clamp((progress - hold) / Math.max(.1, 1 - hold), 0, 1);
         return (float)(1 - fade * fade * (3 - 2 * fade));
@@ -255,6 +256,16 @@ public final class NativeSkillScenes {
             PageSkillDecals.draw(out,groundStyle(scene),area,"residue",at,heading,actor,-1,
                     ageTicks - ClientRoster.number(area,"delay",0) + tailAge,0,null,partial);
         int meshTail = residueTicks(hero,skill);
+        if (ExpansionScenes.handles(hero)) {
+            if (meshTail > 0 && tailAge < meshTail) {
+                // A short hit's material keeps moving as the combat volume closes.
+                // Never reattach a dying field to the moving player or generate another impact.
+                double activeAge = Math.max(0, ageTicks - ClientRoster.number(area, "delay", 0)) + tailAge;
+                ExpansionScenes.draw(out, hero, skill, area, Wire.CUE_FIELD_END, false, at, heading, actor,
+                        activeAge, tailAge / meshTail, alpha, null, flags, -1, serial, partial);
+            }
+            return;
+        }
         boolean pageCustom = Page1HeroVisuals.handles(hero, skill) || Page2HeroVisuals.handles(hero)
                 || Page4HeroVisuals.handles(hero) || hero.equals("skeleton") && skill.equals("palisade");
         double customTail = pageCustom ? Math.max(10.0, meshTail) : meshTail;
@@ -461,7 +472,8 @@ public final class NativeSkillScenes {
             geometryAt = locked.getPosition(partial);
             if (!CombatVisibility.region(Minecraft.getInstance(),geometryAt)) return true;
         }
-        boolean suppressDecal = Page1HeroVisuals.ownsFootprint(hero, skill)
+        boolean gallop = ExpansionScenes.gallop(hero, skill);
+        boolean suppressDecal = gallop || Page1HeroVisuals.ownsFootprint(hero, skill)
                 || hero.equals("warden") && skill.equals("vibration")
                 || hero.equals("skeleton_horse_rider") && (skill.equals("sentence") || skill.equals("edge"))
                 || hero.equals("ravager") && (skill.equals("repair") || skill.equals("watch"))
@@ -489,7 +501,8 @@ public final class NativeSkillScenes {
         }
         boolean arrival = motionImpact(hero, skill, definition, phase, flags);
         if (arrival && definition.has("motionEffect")) area = ClientRoster.object(definition, "motionEffect");
-        if (!arrival && !pageStyle.isEmpty() && (stage.equals("cast") || stage.equals("impact"))) {
+        boolean expansion = ExpansionScenes.handles(hero);
+        if (!arrival && !expansion && !pageStyle.isEmpty() && (stage.equals("cast") || stage.equals("impact"))) {
             double ticks = Math.max(1, ClientRoster.number(ClientRoster.object(scene,"visual"),
                     stage.equals("cast") ? "castTicks" : "impactTicks", 10));
             // 100–180 ms expansion, followed by a seven-to-twelve tick photographic afterimage.
@@ -501,19 +514,20 @@ public final class NativeSkillScenes {
         if (phase == Wire.CUE_FIELD_START && region != null && !stage.equals("warning")
                 && Minecraft.getInstance().level != null) {
             var level = Minecraft.getInstance().level;
+            Vec3 emitter = gallop && actor != null ? actor.getPosition(partial) : at;
             long gt = level.getGameTime() / EngineClock.scale(level);
             if (gt % 3 == Math.floorMod(serial, 3) && beginEmission(region.actor() + ":" + serial + ":hfx", gt)) {
-                HeroVfxParticles.emitSkill(hero, skill, area, phase, at, heading, true);
+                HeroVfxParticles.emitSkill(hero, skill, area, phase, emitter, heading, true);
             }
             if (ClientRoster.flag(ClientRoster.object(scene, "visual"), "layered")
                     && gt % 5 == Math.floorMod(serial, 5) && !usesTerrain(layers)) {
-                emit(scene, stage, region.actor() + ":" + serial + ":live", region.actor(), at, heading);
+                emit(scene, stage, region.actor() + ":" + serial + ":live", region.actor(), emitter, heading);
             }
         }
         boolean pageCustom = Page1HeroVisuals.handles(hero, skill) || Page2HeroVisuals.handles(hero)
-                || Page3HeroVisuals.handles(hero) || Page4HeroVisuals.handles(hero);
+                || Page3HeroVisuals.handles(hero) || Page4HeroVisuals.handles(hero) || expansion;
         boolean skipDupCast = phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0
-                && (region != null || Page2HeroVisuals.handles(hero) && actor != null
+                && (region != null || (Page2HeroVisuals.handles(hero) || expansion) && actor != null
                 && ClientRegions.release(actor.getId(), serial) != null);
         if (!arrival && (!skipDupCast || HeroMotionFx.hasRigAccent(hero))) {
             HeroMotionFx.submit(out, hero, skill, stage, area, geometryAt, heading, actor, stageAge,
@@ -521,7 +535,10 @@ public final class NativeSkillScenes {
         }
         if (pageCustom && !skipDupCast) {
             boolean warning = phase == Wire.CUE_WINDUP || stage.equals("warning");
-            if (Page1HeroVisuals.handles(hero, skill))
+            if (expansion)
+                ExpansionScenes.draw(out, hero, skill, area, ExpansionScenes.phase(phase, stage), warning, geometryAt,
+                        heading, actor, stageAge, progress, alpha, region, flags, target, serial, partial);
+            else if (Page1HeroVisuals.handles(hero, skill))
                 Page1HeroVisuals.draw(out, hero, skill, area, phase, warning, geometryAt, heading, actor,
                         stageAge, progress, alpha, region, flags, partial);
             else if (Page2HeroVisuals.handles(hero))

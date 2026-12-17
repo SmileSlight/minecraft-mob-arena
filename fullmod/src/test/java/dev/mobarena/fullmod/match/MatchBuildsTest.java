@@ -1,7 +1,12 @@
 package dev.mobarena.fullmod.match;
 
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -31,13 +36,15 @@ public class MatchBuildsTest {
         assertEquals(64, keys.size());
     }
 
-    @Test public void allHeroesHaveSixUniqueEndItemsOnePairOfBootsAndAnAffordableStart() {
-        var heroes = List.of("bee", "blaze", "cave_spider", "charged_creeper", "creeper", "drowned",
-                "elder_guardian", "ender_dragon", "enderman", "ghast", "guardian", "iron_golem", "killer_rabbit",
-                "magma_cube", "mutant_zombie", "panda", "phantom", "piglin", "piglin_brute", "pillager", "ravager",
-                "silverfish", "skeleton", "skeleton_horse_rider", "slime", "spider", "spider_jockey", "stray",
-                "warden", "wither", "wither_skeleton", "zombie", "zombified_piglin");
+    @Test public void allHeroesHaveSixUniqueEndItemsOnePairOfBootsAndAnAffordableStart() throws IOException {
+        Set<String> heroes;
+        try (var stream = getClass().getResourceAsStream("/data/mobarena/mobarena/catalog/default.json")) {
+            assertNotNull(stream);
+            heroes = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
+                    .getAsJsonObject().getAsJsonObject("professions").keySet();
+        }
         for (var hero : heroes) for (var lane : List.of("jungle", "support", "mid", "bot", "top")) {
+            assertTrue(hero + "/" + lane, RuneBook.valid(RuneBook.recommend(hero, lane)));
             var advice = MatchBuilds.recommend(hero, lane, EMPTY, 500, 0);
             assertEquals(6, new HashSet<>(advice.core()).size());
             assertEquals(1, advice.core().stream().filter(i -> i.category().equals("鞋靴")).count());
@@ -77,5 +84,13 @@ public class MatchBuildsTest {
         var support = MatchBuilds.recommend("charged_creeper", "support", EMPTY, 500, 0);
         assertEquals("rime", jungle.target().id());
         assertEquals("waystone", support.target().id());
+        assertEquals("rime", MatchBuilds.recommend("shulker", "top", EMPTY, 500, 0).target().id());
+        assertEquals("waystone", MatchBuilds.recommend("shulker", "support", EMPTY, 500, 0).target().id());
+        for (String hero : List.of("witch", "zombie_villager", "zombie_nautilus")) {
+            assertEquals("bloom", MatchBuilds.recommend(hero, "support", EMPTY, 500, 0).target().id());
+            assertEquals("river", MatchBuilds.recommend(hero, "mid", EMPTY, 500, 0).target().id());
+            assertEquals("shower", RuneBook.chosen(RuneBook.recommend(hero, "support")).getFirst().id());
+            assertEquals("spark", RuneBook.chosen(RuneBook.recommend(hero, "mid")).getFirst().id());
+        }
     }
 }

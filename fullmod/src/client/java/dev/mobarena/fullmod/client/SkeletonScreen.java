@@ -13,13 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class SkeletonScreen extends Screen {
-    private static int lastPage = 0;
     private static String lastSelected = "";
     private final boolean training;
     private final List<ItemStack> icons = new ArrayList<>();
     private ItemStack portrait;
     private String selected;
-    private int page, left, top, panelWidth, panelHeight, details;
+    private int page, pages, rows, left, top, panelWidth, panelHeight, details;
     private int gridTop, cellWidth, cellHeight, cardWidth, cardHeight, iconSize, helpRows;
     private boolean showSkillLabels;
     private Button levelButton;
@@ -34,7 +33,6 @@ final class SkeletonScreen extends Screen {
             selected = SkeletonClient.hero();
         } else {
             List<String> heroes = ClientRoster.visibleHeroes();
-            page = lastPage;
             selected = (!lastSelected.isEmpty() && heroes.contains(lastSelected))
                     ? lastSelected
                     : heroes.stream().findFirst().orElse("skeleton");
@@ -78,31 +76,19 @@ final class SkeletonScreen extends Screen {
         iconSize = Math.max(1, Math.min(28, Math.min(Math.max(1, cardWidth - 4), Math.max(1, cardHeight - 4 - labelSpace))));
         if (!training) {
             List<String> heroes = ClientRoster.visibleHeroes();
-            int count = Math.max(1, (panelHeight - 65) / 24);
-            int pages = Math.max(1, (heroes.size() + count - 1) / count);
-            page = Math.clamp(page, 0, pages - 1);
-            lastPage = page;
-            for (int i = page * count; i < Math.min(heroes.size(), (page + 1) * count); i++) {
+            rows = Math.max(1, (panelHeight - 65) / 24);
+            pages = ClientRoster.pageCount(heroes.size(), rows);
+            page = Math.max(0, heroes.indexOf(selected)) / rows;
+            for (int i = page * rows; i < Math.min(heroes.size(), (page + 1) * rows); i++) {
                 String hero = heroes.get(i);
-                addRenderableWidget(Button.builder(Component.literal(ClientRoster.name(hero)), b -> {
-                    selected = hero;
-                    lastSelected = hero;
-                    rebuildIcons();
-                }).bounds(left + 8, top + 29 + (i % count) * 24, 102, 20).build());
+                addRenderableWidget(Button.builder(Component.literal(ClientRoster.name(hero)), b -> select(hero))
+                        .bounds(left + 8, top + 29 + (i % rows) * 24, 102, 20).build());
             }
-            Button previous = addRenderableWidget(Button.builder(Component.literal("<"), b -> {
-                page--;
-                lastPage = page;
-                clearWidgets();
-                init();
-            }).bounds(left + 8, bottom, 25, 20).build());
+            Button previous = addRenderableWidget(Button.builder(Component.literal("<"), b -> turnPage(-1))
+                    .bounds(left + 8, bottom, 25, 20).build());
             previous.active = page > 0;
-            Button next = addRenderableWidget(Button.builder(Component.literal(">"), b -> {
-                page++;
-                lastPage = page;
-                clearWidgets();
-                init();
-            }).bounds(left + 84, bottom, 26, 20).build());
+            Button next = addRenderableWidget(Button.builder(Component.literal(">"), b -> turnPage(1))
+                    .bounds(left + 84, bottom, 26, 20).build());
             next.active = page + 1 < pages;
             addRenderableWidget(Button.builder(Component.literal("选择"), b -> {
                 SkeletonClient.choose(selected);
@@ -122,6 +108,25 @@ final class SkeletonScreen extends Screen {
         }
         addRenderableWidget(Button.builder(Component.literal("返回"), b -> onClose())
                 .bounds(left + panelWidth - 12 - returnWidth, bottom, returnWidth, 20).build());
+    }
+
+    private void select(String hero) {
+        lastSelected = selected = hero;
+        rebuildIcons();
+    }
+    private void turnPage(int delta) {
+        int next = page + delta;
+        if (next < 0 || next >= pages) return;
+        List<String> heroes = ClientRoster.visibleHeroes();
+        if (next * rows >= heroes.size()) return;
+        select(heroes.get(next * rows));
+        clearWidgets();
+        init();
+    }
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (training || pages <= 1 || vertical == 0) return super.mouseScrolled(x, y, horizontal, vertical);
+        turnPage(vertical > 0 ? -1 : 1);
+        return true;
     }
     private void requestLevel() {
         Wire.State state = SkeletonClient.state();
@@ -154,6 +159,7 @@ final class SkeletonScreen extends Screen {
         g.fillGradient(left + 1, top + 1, left + panelWidth - 1, top + panelHeight - 1, 0xff263333, 0xff141a20);
         if (!training) {
             g.drawString(font, "英雄名册", left + 12, top + 12, 0xffd0ae74);
+            g.drawCenteredString(font, (page + 1) + " / " + pages, left + 58, top + panelHeight - 23, 0xffe4dac3);
             g.fill(left + 115, top + 8, left + 116, top + panelHeight - 8, 0xff52605d);
         }
         drawIcon(g, portrait, details, top + 9, 22, null, 0, selected, training);

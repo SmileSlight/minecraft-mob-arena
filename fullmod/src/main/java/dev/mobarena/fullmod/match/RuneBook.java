@@ -144,6 +144,10 @@ public final class RuneBook {
     public static String recommend(String hero, String lane) {
         boolean support = "support".equals(lane), jungle = "jungle".equals(lane);
         if (HeroRoles.role(hero).contains("硬辅") && support) return "410113110022";
+        if ("zombie_nautilus".equals(hero) && support) return "400103120102";
+        if ("shulker".equals(hero)) return "300112102121";
+        if ("mid".equals(lane) && ("witch".equals(hero) || "zombie_villager".equals(hero))) return "200101220102";
+        if ("zombie_horse".equals(hero) && jungle) return "000001110212";
         return switch (HeroRoles.profession(hero)) {
             case "射手" -> "pillager".equals(hero) ? "100010102000" : "000001110212";
             case "刺客" -> "cave_spider".equals(hero) ? "101112120102"

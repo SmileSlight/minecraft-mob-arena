@@ -88,7 +88,26 @@ public final class HeroSkins {
             Map.entry("creeper", new Palette(0x7ccd4d, 0xaf6ab9, 0x8eea2c, 0xa1f05e)),
             Map.entry("charged_creeper", new Palette(0x8cf3ff, 0xe7a05f, 0x4cb8ff, 0x45e9fa)),
             Map.entry("guardian", new Palette(0x48c6a6, 0xee8871, 0x28d1c5, 0x29d4ca)),
-            Map.entry("elder_guardian", new Palette(0xa5d0d6, 0xac789c, 0x57baff, 0x6994f5))
+            Map.entry("elder_guardian", new Palette(0xa5d0d6, 0xac789c, 0x57baff, 0x6994f5)),
+            Map.entry("shulker", new Palette(0xb698e8, 0x62bfad, 0xf07dcb, 0xad6fff)),
+            Map.entry("endermite", new Palette(0xe471e1, 0x70c07b, 0x9974fb, 0xfe64c0)),
+            Map.entry("breeze", new Palette(0x98e8e9, 0xf39e59, 0x3fa9ed, 0x52ecf2)),
+            Map.entry("creaking", new Palette(0xf2a265, 0xa99cdf, 0xd55a29, 0x45d6ba)),
+            Map.entry("evoker", new Palette(0x60cdaa, 0xd85e49, 0x46ec8d, 0x2ecda2)),
+            Map.entry("vex", new Palette(0xa2daff, 0xefa6b6, 0xeb3c69, 0x4e94fd)),
+            Map.entry("illusioner", new Palette(0x9285ec, 0xe0904a, 0x50dcec, 0xbb78fd)),
+            Map.entry("witch", new Palette(0xa4d957, 0xed789d, 0x9b55f1, 0x95fb69)),
+            Map.entry("bogged", new Palette(0x9abb62, 0xd8793b, 0xb355c2, 0x93d04c)),
+            Map.entry("parched", new Palette(0xeac16c, 0x5cb2b7, 0xfb713a, 0xea5437)),
+            Map.entry("vindicator", new Palette(0xdc6454, 0x57b0cd, 0xd7284b, 0xaaccf7)),
+            Map.entry("husk", new Palette(0xcc8854, 0x59b7a0, 0xd68a28, 0x21cbce)),
+            Map.entry("hoglin", new Palette(0xf3a34d, 0x7f91cc, 0xe45229, 0xff8641)),
+            Map.entry("zoglin", new Palette(0xc0d363, 0x9c75c0, 0xb02243, 0xafea47)),
+            Map.entry("giant", new Palette(0xb5cddf, 0xcd8469, 0x4d8cde, 0x638cff)),
+            Map.entry("zombie_villager", new Palette(0x43e6a8, 0xc282db, 0x259885, 0x52ea96)),
+            Map.entry("camel_husk", new Palette(0xe4bd75, 0x55a6aa, 0x25d8c5, 0x1dc8bb)),
+            Map.entry("zombie_horse", new Palette(0x7dd4b7, 0xea6c5a, 0x8857f4, 0x6bf9c5)),
+            Map.entry("zombie_nautilus", new Palette(0x8ad6f2, 0xe47d6c, 0x237be0, 0x32cad6))
     );
 
     private HeroSkins() {}

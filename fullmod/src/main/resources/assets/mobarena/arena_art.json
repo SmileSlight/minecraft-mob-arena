@@ -262,6 +262,139 @@
       "smokescreen": "v7_pillager_smokescreen",
       "quick_slide": "v7_pillager_quick_slide",
       "curtain_salvo": "v7_pillager_curtain_salvo"
+    },
+    "shulker": {
+      "passive": "shulker_passive",
+      "q": "shulker_q",
+      "w": "shulker_w",
+      "e": "shulker_e",
+      "r": "shulker_r"
+    },
+    "endermite": {
+      "passive": "endermite_passive",
+      "q": "endermite_q",
+      "w": "endermite_w",
+      "e": "endermite_e",
+      "r": "endermite_r"
+    },
+    "breeze": {
+      "passive": "breeze_passive",
+      "q": "breeze_q",
+      "w": "breeze_w",
+      "e": "breeze_e",
+      "r": "breeze_r"
+    },
+    "creaking": {
+      "passive": "creaking_passive",
+      "q": "creaking_q",
+      "w": "creaking_w",
+      "e": "creaking_e",
+      "r": "creaking_r"
+    },
+    "evoker": {
+      "passive": "evoker_passive",
+      "q": "evoker_q",
+      "w": "evoker_w",
+      "e": "evoker_e",
+      "r": "evoker_r"
+    },
+    "vex": {
+      "passive": "vex_passive",
+      "q": "vex_q",
+      "w": "vex_w",
+      "e": "vex_e",
+      "r": "vex_r"
+    },
+    "illusioner": {
+      "passive": "illusioner_passive",
+      "q": "illusioner_q",
+      "w": "illusioner_w",
+      "e": "illusioner_e",
+      "r": "illusioner_r"
+    },
+    "witch": {
+      "passive": "witch_passive",
+      "q": "witch_q",
+      "w": "witch_w",
+      "e": "witch_e",
+      "r": "witch_r"
+    },
+    "bogged": {
+      "passive": "bogged_passive",
+      "q": "bogged_q",
+      "w": "bogged_w",
+      "e": "bogged_e",
+      "r": "bogged_r"
+    },
+    "parched": {
+      "passive": "parched_passive",
+      "q": "parched_q",
+      "w": "parched_w",
+      "e": "parched_e",
+      "r": "parched_r"
+    },
+    "vindicator": {
+      "passive": "vindicator_passive",
+      "q": "vindicator_q",
+      "w": "vindicator_w",
+      "e": "vindicator_e",
+      "r": "vindicator_r"
+    },
+    "husk": {
+      "passive": "husk_passive",
+      "q": "husk_q",
+      "w": "husk_w",
+      "e": "husk_e",
+      "r": "husk_r"
+    },
+    "hoglin": {
+      "passive": "hoglin_passive",
+      "q": "hoglin_q",
+      "w": "hoglin_w",
+      "e": "hoglin_e",
+      "r": "hoglin_r"
+    },
+    "zoglin": {
+      "passive": "zoglin_passive",
+      "q": "zoglin_q",
+      "w": "zoglin_w",
+      "e": "zoglin_e",
+      "r": "zoglin_r"
+    },
+    "giant": {
+      "passive": "giant_passive",
+      "q": "giant_q",
+      "w": "giant_w",
+      "e": "giant_e",
+      "r": "giant_r"
+    },
+    "zombie_villager": {
+      "passive": "zombie_villager_passive",
+      "q": "zombie_villager_q",
+      "w": "zombie_villager_w",
+      "e": "zombie_villager_e",
+      "r": "zombie_villager_r"
+    },
+    "camel_husk": {
+      "passive": "camel_husk_passive",
+      "q": "camel_husk_q",
+      "w": "camel_husk_w",
+      "e": "camel_husk_e",
+      "r": "camel_husk_r"
+    },
+    "zombie_horse": {
+      "passive": "zombie_horse_passive",
+      "q": "zombie_horse_q",
+      "w": "zombie_horse_w",
+      "e": "zombie_horse_e",
+      "r": "zombie_horse_r"
+    },
+    "zombie_nautilus": {
+      "passive": "zombie_nautilus_passive",
+      "q": "zombie_nautilus_q",
+      "w": "zombie_nautilus_w",
+      "e": "zombie_nautilus_e",
+      "r": "zombie_nautilus_r"
     }
   },
   "castProfiles": {
@@ -3145,6 +3278,1146 @@
       "grounded": false,
       "form": "swing",
       "weight": 0.84
+    },
+    "shulker_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4354,
+        -0.125,
+        -0.4354,
+        0.4354,
+        0.1469,
+        0.4354
+      ]
+    },
+    "shulker_q": {
+      "motion": "coil",
+      "grounded": false,
+      "bounds": [
+        -0.3184,
+        -0.2531,
+        -0.2386,
+        0.3184,
+        0.2531,
+        0.2386
+      ]
+    },
+    "shulker_w": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4953,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.3184,
+        0.4785
+      ]
+    },
+    "shulker_e": {
+      "motion": "pulse",
+      "grounded": true,
+      "bounds": [
+        -0.4354,
+        -0.1562,
+        -0.4354,
+        0.4354,
+        0.1906,
+        0.4354
+      ]
+    },
+    "shulker_r": {
+      "motion": "orbit",
+      "grounded": true,
+      "bounds": [
+        -0.4094,
+        0.0,
+        -0.4094,
+        0.4094,
+        0.1767,
+        0.4094
+      ]
+    },
+    "endermite_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3208,
+        -0.1875,
+        -0.2547,
+        0.245,
+        0.2156,
+        0.2547
+      ]
+    },
+    "endermite_q": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4477,
+        -0.0394,
+        -0.2963,
+        0.4477,
+        0.1631,
+        0.427
+      ]
+    },
+    "endermite_w": {
+      "motion": "shatter",
+      "grounded": true,
+      "bounds": [
+        -0.1206,
+        0.0,
+        -0.498,
+        0.1206,
+        0.0156,
+        0.498
+      ]
+    },
+    "endermite_e": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4372,
+        -0.0625,
+        -0.0846,
+        0.4372,
+        0.15,
+        0.4062
+      ]
+    },
+    "endermite_r": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.4477,
+        -0.0394,
+        -0.2963,
+        0.4477,
+        0.1631,
+        0.427
+      ]
+    },
+    "breeze_passive": {
+      "motion": "orbit",
+      "grounded": false,
+      "bounds": [
+        -0.4643,
+        -0.0516,
+        -0.4643,
+        0.4643,
+        0.1984,
+        0.4643
+      ]
+    },
+    "breeze_q": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4477,
+        -0.0394,
+        -0.2963,
+        0.4477,
+        0.1631,
+        0.427
+      ]
+    },
+    "breeze_w": {
+      "motion": "wing",
+      "grounded": true,
+      "bounds": [
+        -0.4763,
+        -0.0344,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ]
+    },
+    "breeze_e": {
+      "motion": "wing",
+      "grounded": true,
+      "bounds": [
+        -0.4763,
+        -0.0237,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ]
+    },
+    "breeze_r": {
+      "motion": "orbit",
+      "grounded": true,
+      "bounds": [
+        -0.4094,
+        0.0,
+        -0.4094,
+        0.4094,
+        0.3037,
+        0.4094
+      ]
+    },
+    "creaking_passive": {
+      "motion": "coil",
+      "grounded": false,
+      "bounds": [
+        -0.3184,
+        -0.2531,
+        -0.2386,
+        0.3184,
+        0.2531,
+        0.2386
+      ]
+    },
+    "creaking_q": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.3599,
+        -0.0265,
+        -0.4663,
+        0.3599,
+        0.2911,
+        0.4453
+      ]
+    },
+    "creaking_w": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.464,
+        0.0,
+        -0.464,
+        0.464,
+        0.44,
+        0.464
+      ]
+    },
+    "creaking_e": {
+      "motion": "thrust",
+      "grounded": true,
+      "bounds": [
+        -0.1722,
+        -0.0531,
+        -0.4887,
+        0.1722,
+        0.0531,
+        0.5063
+      ]
+    },
+    "creaking_r": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4785,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.4666,
+        0.4785
+      ]
+    },
+    "evoker_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3208,
+        -0.1875,
+        -0.2547,
+        0.245,
+        0.2156,
+        0.2547
+      ]
+    },
+    "evoker_q": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.2051,
+        0.0006,
+        -0.4663,
+        0.2051,
+        0.2911,
+        0.4453
+      ]
+    },
+    "evoker_w": {
+      "motion": "wing",
+      "grounded": true,
+      "bounds": [
+        -0.4763,
+        -0.0237,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ]
+    },
+    "evoker_e": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4785,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.326,
+        0.4785
+      ]
+    },
+    "evoker_r": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4785,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.326,
+        0.4785
+      ]
+    },
+    "vex_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4372,
+        -0.0625,
+        -0.0846,
+        0.4372,
+        0.275,
+        0.4062
+      ]
+    },
+    "vex_q": {
+      "motion": "thrust",
+      "grounded": true,
+      "bounds": [
+        -0.1953,
+        -0.0363,
+        -0.45,
+        0.1953,
+        0.0563,
+        0.4274
+      ]
+    },
+    "vex_w": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4354,
+        -0.125,
+        -0.4354,
+        0.4354,
+        0.1469,
+        0.4354
+      ]
+    },
+    "vex_e": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4372,
+        -0.0625,
+        -0.0846,
+        0.4372,
+        0.15,
+        0.4062
+      ]
+    },
+    "vex_r": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.4477,
+        -0.0394,
+        -0.2963,
+        0.4477,
+        0.1631,
+        0.427
+      ]
+    },
+    "illusioner_passive": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.464,
+        0.0,
+        -0.464,
+        0.464,
+        0.3375,
+        0.464
+      ]
+    },
+    "illusioner_q": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.3962,
+        -0.0363,
+        -0.45,
+        0.3962,
+        0.05,
+        0.4274
+      ]
+    },
+    "illusioner_w": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.2875,
+        -0.05,
+        -0.0969,
+        0.2875,
+        0.35,
+        0.15
+      ]
+    },
+    "illusioner_e": {
+      "motion": "wing",
+      "grounded": false,
+      "bounds": [
+        -0.4763,
+        -0.0237,
+        -0.3189,
+        0.4763,
+        0.0694,
+        0.1468
+      ]
+    },
+    "illusioner_r": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4953,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.459,
+        0.4785
+      ]
+    },
+    "witch_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.2031,
+        -0.1875,
+        -0.2159,
+        0.2031,
+        0.2188,
+        0.1334
+      ]
+    },
+    "witch_q": {
+      "motion": "pulse",
+      "grounded": true,
+      "bounds": [
+        -0.3187,
+        -0.2438,
+        -0.2698,
+        0.3187,
+        0.2462,
+        0.2698
+      ]
+    },
+    "witch_w": {
+      "motion": "pulse",
+      "grounded": true,
+      "bounds": [
+        -0.3187,
+        -0.2438,
+        -0.2698,
+        0.3187,
+        0.2462,
+        0.2698
+      ]
+    },
+    "witch_e": {
+      "motion": "wing",
+      "grounded": true,
+      "bounds": [
+        -0.4763,
+        -0.0344,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ]
+    },
+    "witch_r": {
+      "motion": "pulse",
+      "grounded": true,
+      "bounds": [
+        -0.4859,
+        -0.2438,
+        -0.4859,
+        0.4859,
+        0.2462,
+        0.4859
+      ]
+    },
+    "bogged_passive": {
+      "motion": "coil",
+      "grounded": false,
+      "bounds": [
+        -0.3184,
+        -0.2531,
+        -0.2858,
+        0.3184,
+        0.3,
+        0.2858
+      ]
+    },
+    "bogged_q": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.1573,
+        -0.0363,
+        -0.45,
+        0.1573,
+        0.05,
+        0.4274
+      ]
+    },
+    "bogged_w": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.5078,
+        0.0,
+        -0.5078,
+        0.5078,
+        0.2881,
+        0.5078
+      ]
+    },
+    "bogged_e": {
+      "motion": "wing",
+      "grounded": false,
+      "bounds": [
+        -0.4763,
+        -0.0344,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ]
+    },
+    "bogged_r": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.5078,
+        0.0,
+        -0.5078,
+        0.5078,
+        0.4287,
+        0.5078
+      ]
+    },
+    "parched_passive": {
+      "motion": "orbit",
+      "grounded": false,
+      "bounds": [
+        -0.3975,
+        -0.1406,
+        -0.4472,
+        0.4643,
+        0.2875,
+        0.4472
+      ]
+    },
+    "parched_q": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.2315,
+        -0.2193,
+        -0.45,
+        0.1918,
+        0.204,
+        0.4274
+      ]
+    },
+    "parched_w": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.3962,
+        -0.0363,
+        -0.45,
+        0.3962,
+        0.05,
+        0.4274
+      ]
+    },
+    "parched_e": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3208,
+        -0.1875,
+        -0.2547,
+        0.245,
+        0.2156,
+        0.2547
+      ]
+    },
+    "parched_r": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.2315,
+        -0.2193,
+        -0.45,
+        0.1918,
+        0.204,
+        0.4274
+      ]
+    },
+    "vindicator_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3208,
+        -0.1875,
+        -0.2547,
+        0.245,
+        0.2156,
+        0.2547
+      ]
+    },
+    "vindicator_q": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4477,
+        -0.0394,
+        -0.4375,
+        0.4477,
+        0.1631,
+        0.4375
+      ]
+    },
+    "vindicator_w": {
+      "motion": "shatter",
+      "grounded": true,
+      "bounds": [
+        -0.1206,
+        0.0,
+        -0.498,
+        0.1206,
+        0.0156,
+        0.498
+      ]
+    },
+    "vindicator_e": {
+      "motion": "pulse",
+      "grounded": true,
+      "bounds": [
+        -0.4354,
+        -0.1562,
+        -0.4354,
+        0.4354,
+        0.1906,
+        0.4354
+      ]
+    },
+    "vindicator_r": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4477,
+        -0.0394,
+        -0.4375,
+        0.4477,
+        0.1631,
+        0.4375
+      ]
+    },
+    "husk_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4372,
+        -0.0625,
+        -0.0846,
+        0.4372,
+        0.275,
+        0.4062
+      ]
+    },
+    "husk_q": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4372,
+        -0.0625,
+        -0.0846,
+        0.4372,
+        0.15,
+        0.4062
+      ]
+    },
+    "husk_w": {
+      "motion": "orbit",
+      "grounded": true,
+      "bounds": [
+        -0.4094,
+        0.0,
+        -0.4094,
+        0.4094,
+        0.0996,
+        0.4094
+      ]
+    },
+    "husk_e": {
+      "motion": "wing",
+      "grounded": true,
+      "bounds": [
+        -0.4763,
+        -0.0344,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ]
+    },
+    "husk_r": {
+      "motion": "orbit",
+      "grounded": true,
+      "bounds": [
+        -0.4094,
+        0.0,
+        -0.4094,
+        0.4094,
+        0.2371,
+        0.4094
+      ]
+    },
+    "hoglin_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4372,
+        -0.0625,
+        -0.0846,
+        0.4372,
+        0.275,
+        0.4062
+      ]
+    },
+    "hoglin_q": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4477,
+        -0.0394,
+        -0.2963,
+        0.4477,
+        0.1631,
+        0.427
+      ]
+    },
+    "hoglin_w": {
+      "motion": "shatter",
+      "grounded": true,
+      "bounds": [
+        -0.4743,
+        0.0,
+        -0.4743,
+        0.4742,
+        0.0644,
+        0.4742
+      ]
+    },
+    "hoglin_e": {
+      "motion": "thrust",
+      "grounded": true,
+      "bounds": [
+        -0.1722,
+        -0.0531,
+        -0.4887,
+        0.1722,
+        0.0531,
+        0.5063
+      ]
+    },
+    "hoglin_r": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.2051,
+        0.0006,
+        -0.4663,
+        0.2051,
+        0.2911,
+        0.4453
+      ]
+    },
+    "zoglin_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3208,
+        -0.1875,
+        -0.2547,
+        0.245,
+        0.2156,
+        0.2547
+      ]
+    },
+    "zoglin_q": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4477,
+        -0.0394,
+        -0.2963,
+        0.4477,
+        0.1631,
+        0.427
+      ]
+    },
+    "zoglin_w": {
+      "motion": "shatter",
+      "grounded": true,
+      "bounds": [
+        -0.4743,
+        0.0,
+        -0.4743,
+        0.4742,
+        0.0644,
+        0.4742
+      ]
+    },
+    "zoglin_e": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.5007,
+        0.0,
+        -0.5007,
+        0.5007,
+        0.3369,
+        0.5007
+      ]
+    },
+    "zoglin_r": {
+      "motion": "orbit",
+      "grounded": true,
+      "bounds": [
+        -0.4094,
+        0.0,
+        -0.4094,
+        0.4094,
+        0.1496,
+        0.4094
+      ]
+    },
+    "giant_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4354,
+        -0.1562,
+        -0.4354,
+        0.4354,
+        0.1906,
+        0.4354
+      ]
+    },
+    "giant_q": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3175,
+        -0.1381,
+        -0.39,
+        0.2344,
+        0.1494,
+        0.4144
+      ]
+    },
+    "giant_w": {
+      "motion": "shatter",
+      "grounded": true,
+      "bounds": [
+        -0.4743,
+        0.0,
+        -0.4743,
+        0.4742,
+        0.0644,
+        0.4742
+      ]
+    },
+    "giant_e": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.5007,
+        0.0,
+        -0.5007,
+        0.5007,
+        0.3375,
+        0.5007
+      ]
+    },
+    "giant_r": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.2051,
+        0.0006,
+        -0.4663,
+        0.2051,
+        0.2911,
+        0.4453
+      ]
+    },
+    "zombie_villager_passive": {
+      "motion": "orbit",
+      "grounded": false,
+      "bounds": [
+        -0.4643,
+        -0.0516,
+        -0.4643,
+        0.4643,
+        0.1984,
+        0.4643
+      ]
+    },
+    "zombie_villager_q": {
+      "motion": "coil",
+      "grounded": false,
+      "bounds": [
+        -0.4121,
+        -0.2531,
+        -0.4121,
+        0.4121,
+        0.2531,
+        0.4121
+      ]
+    },
+    "zombie_villager_w": {
+      "motion": "pulse",
+      "grounded": true,
+      "bounds": [
+        -0.3187,
+        -0.2438,
+        -0.2698,
+        0.3187,
+        0.2462,
+        0.2698
+      ]
+    },
+    "zombie_villager_e": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4354,
+        -0.125,
+        -0.4354,
+        0.4354,
+        0.1469,
+        0.4354
+      ]
+    },
+    "zombie_villager_r": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4953,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.3184,
+        0.4785
+      ]
+    },
+    "camel_husk_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.4354,
+        -0.125,
+        -0.4354,
+        0.4354,
+        0.1597,
+        0.4354
+      ]
+    },
+    "camel_husk_q": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.1722,
+        -0.0531,
+        -0.4887,
+        0.1722,
+        0.0531,
+        0.5063
+      ]
+    },
+    "camel_husk_w": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4953,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.3184,
+        0.4785
+      ]
+    },
+    "camel_husk_e": {
+      "motion": "wing",
+      "grounded": false,
+      "bounds": [
+        -0.4763,
+        -0.0344,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ]
+    },
+    "camel_husk_r": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4953,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.3184,
+        0.4785
+      ]
+    },
+    "zombie_horse_passive": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3208,
+        -0.1875,
+        -0.2547,
+        0.245,
+        0.2156,
+        0.2547
+      ]
+    },
+    "zombie_horse_q": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4785,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.09,
+        0.4785
+      ]
+    },
+    "zombie_horse_w": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.1722,
+        -0.0531,
+        -0.4887,
+        0.1722,
+        0.0531,
+        0.5063
+      ]
+    },
+    "zombie_horse_e": {
+      "motion": "wing",
+      "grounded": false,
+      "bounds": [
+        -0.4763,
+        -0.0237,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ]
+    },
+    "zombie_horse_r": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4953,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.459,
+        0.4785
+      ]
+    },
+    "zombie_nautilus_passive": {
+      "motion": "coil",
+      "grounded": false,
+      "bounds": [
+        -0.3184,
+        -0.2531,
+        -0.2386,
+        0.3184,
+        0.2531,
+        0.2386
+      ]
+    },
+    "zombie_nautilus_q": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.1573,
+        -0.0363,
+        -0.45,
+        0.1573,
+        0.05,
+        0.4274
+      ]
+    },
+    "zombie_nautilus_w": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4953,
+        0.0,
+        -0.4785,
+        0.4785,
+        0.3184,
+        0.4785
+      ]
+    },
+    "zombie_nautilus_e": {
+      "motion": "wing",
+      "grounded": false,
+      "bounds": [
+        -0.4763,
+        -0.0344,
+        -0.1689,
+        0.4763,
+        0.0694,
+        0.3436
+      ]
+    },
+    "zombie_nautilus_r": {
+      "motion": "orbit",
+      "grounded": true,
+      "bounds": [
+        -0.4094,
+        0.0,
+        -0.4094,
+        0.4094,
+        0.1496,
+        0.4094
+      ]
     }
   },
   "weapons": {
@@ -3700,6 +4973,273 @@
         "cannon_finale"
       ],
       "native3d": true
+    },
+    "shulker": {
+      "name": "空螺芯",
+      "family": "eye_staff",
+      "empoweredFamily": "eye_staff",
+      "textures": [
+        "mobarena:item/weapon/shulker"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "浮甲分离，螺芯增辉",
+      "projectile": {
+        "kind": "prismarine",
+        "model": "mobarena:basic_projectile/shulker/normal",
+        "chargedModel": "mobarena:basic_projectile/shulker/charged",
+        "speed": 2.25,
+        "radius": 0.19
+      }
+    },
+    "endermite": {
+      "name": "裂晶双颚",
+      "family": "mandible",
+      "empoweredFamily": "mandible",
+      "textures": [],
+      "basicIcon": true,
+      "empoweredFeature": "双颚咬合",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "breeze": {
+      "name": "风鸣核",
+      "family": "fire_staff",
+      "empoweredFamily": "fire_staff",
+      "textures": [
+        "mobarena:item/weapon/breeze"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "铜叶风轮，青白旋刃",
+      "projectile": {
+        "kind": "prismarine",
+        "model": "mobarena:basic_projectile/breeze/normal",
+        "chargedModel": "mobarena:basic_projectile/breeze/charged",
+        "speed": 2.65,
+        "radius": 0.19
+      }
+    },
+    "creaking": {
+      "name": "枯枝钩爪",
+      "family": "long_arm",
+      "empoweredFamily": "long_arm",
+      "textures": [],
+      "basicIcon": true,
+      "empoweredFeature": "木爪裂地",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "evoker": {
+      "name": "缄誓牙杖",
+      "family": "skull_staff",
+      "empoweredFamily": "skull_staff",
+      "textures": [
+        "mobarena:item/weapon/evoker"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "符牙张开，琥珀裂光",
+      "projectile": {
+        "kind": "prismarine",
+        "model": "mobarena:basic_projectile/evoker/normal",
+        "chargedModel": "mobarena:basic_projectile/evoker/charged",
+        "speed": 3,
+        "radius": 0.19
+      }
+    },
+    "vex": {
+      "name": "绯痕裂刃",
+      "family": "sword",
+      "empoweredFamily": "sword",
+      "textures": [
+        "mobarena:item/weapon/vex"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "幽翼护手，猩红裂刃",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "illusioner": {
+      "name": "折光弦月",
+      "family": "bow",
+      "empoweredFamily": "bow",
+      "textures": [
+        "mobarena:item/weapon/illusioner"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "对称镜棱与青色晶矢",
+      "projectile": {
+        "kind": "arrow",
+        "model": "mobarena:basic_projectile/illusioner/normal",
+        "chargedModel": "mobarena:basic_projectile/illusioner/charged",
+        "speed": 3,
+        "radius": 0.14
+      }
+    },
+    "witch": {
+      "name": "蔷薇蒸馏杖",
+      "family": "skull_staff",
+      "empoweredFamily": "skull_staff",
+      "textures": [
+        "mobarena:item/weapon/witch"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "晶瓶翻沸，魔药逸散",
+      "projectile": {
+        "kind": "fireball",
+        "model": "mobarena:basic_projectile/witch/normal",
+        "chargedModel": "mobarena:basic_projectile/witch/charged",
+        "speed": 3,
+        "radius": 0.19
+      }
+    },
+    "bogged": {
+      "name": "孢荚长弓",
+      "family": "bow",
+      "empoweredFamily": "bow",
+      "textures": [
+        "mobarena:item/weapon/bogged"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "荧紫孢囊舒开，箭簇发亮",
+      "projectile": {
+        "kind": "arrow",
+        "model": "mobarena:basic_projectile/bogged/normal",
+        "chargedModel": "mobarena:basic_projectile/bogged/charged",
+        "speed": 3,
+        "radius": 0.14
+      }
+    },
+    "parched": {
+      "name": "赤昼反曲弓",
+      "family": "bow",
+      "empoweredFamily": "bow",
+      "textures": [
+        "mobarena:item/weapon/parched"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "日冕弓梢，赤昼金羽",
+      "projectile": {
+        "kind": "arrow",
+        "model": "mobarena:basic_projectile/parched/normal",
+        "chargedModel": "mobarena:basic_projectile/parched/charged",
+        "speed": 3,
+        "radius": 0.14
+      }
+    },
+    "vindicator": {
+      "name": "断誓巨斧",
+      "family": "axe",
+      "empoweredFamily": "axe",
+      "textures": [
+        "mobarena:item/weapon/vindicator"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "血石斧芯，冰钢外锷",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "husk": {
+      "name": "枯砂双爪",
+      "family": "claw",
+      "empoweredFamily": "claw",
+      "textures": [],
+      "basicIcon": true,
+      "empoweredFeature": "沙爪扫击",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "hoglin": {
+      "name": "赤铜獠牙",
+      "family": "ram",
+      "empoweredFamily": "ram",
+      "textures": [],
+      "basicIcon": true,
+      "empoweredFeature": "獠牙冲顶",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "zoglin": {
+      "name": "蚀血断牙",
+      "family": "ram",
+      "empoweredFamily": "ram",
+      "textures": [],
+      "basicIcon": true,
+      "empoweredFeature": "腐牙横扫",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "giant": {
+      "name": "磐岩巨掌",
+      "family": "heavy_fist",
+      "empoweredFamily": "heavy_fist",
+      "textures": [],
+      "basicIcon": true,
+      "empoweredFeature": "石拳蓄力",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "zombie_villager": {
+      "name": "翡翠秤杖",
+      "family": "skull_staff",
+      "empoweredFamily": "skull_staff",
+      "textures": [
+        "mobarena:item/weapon/zombie_villager"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "秤盘倾斜，翠玉结晶",
+      "projectile": {
+        "kind": "prismarine",
+        "model": "mobarena:basic_projectile/zombie_villager/normal",
+        "chargedModel": "mobarena:basic_projectile/zombie_villager/charged",
+        "speed": 2.5,
+        "radius": 0.19
+      }
+    },
+    "camel_husk": {
+      "name": "沙海驼蹄",
+      "family": "fist",
+      "empoweredFamily": "fist",
+      "textures": [],
+      "basicIcon": true,
+      "empoweredFeature": "驼蹄扬沙",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "zombie_horse": {
+      "name": "磷火铁蹄",
+      "family": "ram",
+      "empoweredFamily": "ram",
+      "textures": [],
+      "basicIcon": true,
+      "empoweredFeature": "磷火踏击",
+      "projectile": {
+        "kind": "none"
+      }
+    },
+    "zombie_nautilus": {
+      "name": "螺心水珠",
+      "family": "eye_staff",
+      "empoweredFamily": "eye_staff",
+      "textures": [
+        "mobarena:item/weapon/zombie_nautilus"
+      ],
+      "basicIcon": true,
+      "empoweredFeature": "螺钿水珠与珊瑚尖刺",
+      "projectile": {
+        "kind": "prismarine",
+        "model": "mobarena:basic_projectile/zombie_nautilus/normal",
+        "chargedModel": "mobarena:basic_projectile/zombie_nautilus/charged",
+        "speed": 2.6,
+        "radius": 0.19
+      }
     }
   },
   "statusIds": [
@@ -4002,6 +5542,139 @@
       "w": "smokescreen",
       "e": "quick_slide",
       "r": "curtain_salvo"
+    },
+    "shulker": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "endermite": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "breeze": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "creaking": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "evoker": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "vex": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "illusioner": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "witch": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "bogged": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "parched": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "vindicator": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "husk": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "hoglin": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "zoglin": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "giant": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "zombie_villager": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "camel_husk": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "zombie_horse": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
+    },
+    "zombie_nautilus": {
+      "passive": "passive",
+      "q": "q",
+      "w": "w",
+      "e": "e",
+      "r": "r"
     }
   },
   "rosterV5": {

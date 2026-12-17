@@ -274,6 +274,139 @@
       "radiusTier": 65,
       "hurtDegrees": 5,
       "recoilTicks": 3
+    },
+    "evoker": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "witch": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "zombie_villager": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "illusioner": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "bogged": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "parched": {
+      "rigAdapter": "humanoid_agile_65",
+      "hurtProfile": "humanoid_agile_65",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "vindicator": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "husk": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "giant": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 80,
+      "hurtDegrees": 4,
+      "recoilTicks": 3
+    },
+    "creaking": {
+      "rigAdapter": "humanoid_heavy_65_80",
+      "hurtProfile": "humanoid_heavy_65_80",
+      "radiusTier": 80,
+      "hurtDegrees": 4,
+      "recoilTicks": 3
+    },
+    "vex": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 55,
+      "hurtDegrees": 9,
+      "recoilTicks": 3
+    },
+    "hoglin": {
+      "rigAdapter": "quadruped_beast",
+      "hurtProfile": "quadruped_beast",
+      "radiusTier": 80,
+      "hurtDegrees": 4,
+      "recoilTicks": 3
+    },
+    "zoglin": {
+      "rigAdapter": "quadruped_beast",
+      "hurtProfile": "quadruped_beast",
+      "radiusTier": 80,
+      "hurtDegrees": 4,
+      "recoilTicks": 3
+    },
+    "camel_husk": {
+      "rigAdapter": "quadruped_beast",
+      "hurtProfile": "quadruped_beast",
+      "radiusTier": 80,
+      "hurtDegrees": 4,
+      "recoilTicks": 3
+    },
+    "zombie_horse": {
+      "rigAdapter": "quadruped_beast",
+      "hurtProfile": "quadruped_beast",
+      "radiusTier": 80,
+      "hurtDegrees": 4,
+      "recoilTicks": 3
+    },
+    "endermite": {
+      "rigAdapter": "arthropod_creeping",
+      "hurtProfile": "arthropod_creeping",
+      "radiusTier": 55,
+      "hurtDegrees": 9,
+      "recoilTicks": 3
+    },
+    "shulker": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "breeze": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
+    },
+    "zombie_nautilus": {
+      "rigAdapter": "floating_hover",
+      "hurtProfile": "floating_hover",
+      "radiusTier": 65,
+      "hurtDegrees": 7,
+      "recoilTicks": 3
     }
   }
 }

@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.match.CampTiming;
 import dev.mobarena.fullmod.match.HeroRoles;
 import dev.mobarena.fullmod.match.MatchMap;
@@ -26,6 +27,7 @@ final class MatchBotTactics {
     private final MatchUnits units;
     private final MatchBotRecovery recovery;
     private final boolean easy, hard, support, jungle, carry, frontline, assassin;
+    private final double contactRadius;
     private final int lane;
     private final Road[] roads = new Road[3];
     private final List<Vec3> towerSites = new ArrayList<>();
@@ -58,6 +60,7 @@ final class MatchBotTactics {
         easy = "easy".equals(difficulty);
         hard = "hard".equals(difficulty);
         String role = HeroRoles.profession(hero);
+        contactRadius = MatchBotCombos.contactRadius(hero, ArenaCatalog.snapshot().skills(hero));
         frontline = role.equals("坦克") || role.equals("战士") || HeroRoles.role(hero).endsWith("硬辅");
         assassin = role.equals("刺客");
     }
@@ -354,7 +357,7 @@ final class MatchBotTactics {
 
     private boolean safeToApproach(LivingEntity target, boolean siege) {
         if (distance(target.position(), map.fountain(1 - side)) <= 10) return false;
-        Vec3 approach = toward(target.position(), here, Math.min(distance(target.position(), here), reach(target) * .85));
+        Vec3 approach = toward(target.position(), here, Math.min(distance(target.position(), here), approachGap(target, .85)));
         for (var t : towers) {
             if (siege && escorted(t)) continue;
             if (distance(approach, t.position()) <= towerReach + 1
@@ -369,9 +372,15 @@ final class MatchBotTactics {
                 ? basic + ArenaGeometry.radius(player, false) + ArenaGeometry.radius(target, false) : basic;
     }
 
+    private double approachGap(LivingEntity target, double fraction) {
+        double desired = reach(target) * fraction;
+        // fight() stops walking within half a block of the goal. Keep that margin inside the circle.
+        return MatchUnits.building(target) || MatchVision.isWard(target) ? desired : Math.min(desired, contactRadius - .55);
+    }
+
     private Plan fight(LivingEntity target, MatchMap.Camp site) {
         double gap = distance(here, target.position());
-        double wanted = reach(target) * (range <= 6 ? .72 : hard ? .88 : easy ? .64 : .8);
+        double wanted = approachGap(target, range <= 6 ? .72 : hard ? .88 : easy ? .64 : .8);
         if (site != null) wanted = Math.min(wanted, 6.5);
         Vec3 goal = here;
         if (gap > wanted + .5) goal = toward(target.position(), here, wanted);

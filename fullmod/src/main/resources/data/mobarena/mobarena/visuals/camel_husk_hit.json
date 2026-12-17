@@ -1,0 +1,10 @@
+{
+  "name": "骆驼尸壳 · 命中",
+  "color": "#F8BC64",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:block.sand.break",
+  "count": 8,
+  "duration": 5,
+  "size": 0.68
+}

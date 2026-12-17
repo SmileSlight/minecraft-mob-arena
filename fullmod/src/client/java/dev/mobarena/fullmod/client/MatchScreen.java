@@ -30,7 +30,7 @@ public final class MatchScreen extends Screen {
     private static final int IVORY = 0xfff8efde, GOLD = 0xffedcf8d, MUTED = 0xff9badc2;
     private static final int TEAL = 0xff71edcf, BLUE = 0xff7bd7ff, RED = 0xffff958e;
     private static final int BORDER = 0xff314757, BRASS = 0xff8c744c, INK = 0xff08121f;
-    private static final int ROWS = 6, COLUMNS = 6, PAGE_SIZE = 3 * COLUMNS;
+    private static final int ROWS = 6, COLUMNS = ClientRoster.GRID_COLUMNS, PAGE_SIZE = ClientRoster.GRID_PAGE_SIZE;
     private static final List<String> DIFFICULTIES = List.of("easy", "normal", "hard");
     private static final List<String> ROLE_ICONS = List.of("auto", "fighter", "tank", "assassin", "mage", "marksman", "enchanter");
     private static final List<String> LANES = List.of("top", "jungle", "mid", "bot", "support", "auto");
@@ -51,7 +51,7 @@ public final class MatchScreen extends Screen {
     private double cursorX, cursorY;
     private int room, side, seconds, progress, winner, page, pageCount;
     private int blueKills, redKills, duration;
-    private boolean op, confirmingLeave, bots, partyLeader, hasUnlockList;
+    private boolean op, confirmingLeave, bots, partyLeader, hasUnlockList, newOnly;
     private int partySize;
     private String difficulty, reward, reason;
     private long noticeUntil;
@@ -131,6 +131,7 @@ public final class MatchScreen extends Screen {
             actions.clear();
             pageCount = 1;
             confirmingLeave = false;
+            newOnly = false;
             selected = profession = laneFilter = "";
             if (phase.equals("pick") && me != null && !me.lane.equals("auto")) laneFilter = me.lane;
             page = 0;
@@ -189,7 +190,7 @@ public final class MatchScreen extends Screen {
         }
         if (confirmingLeave) return true;
         if (event.key() == GLFW.GLFW_KEY_PAGE_DOWN || event.key() == GLFW.GLFW_KEY_PAGE_UP) {
-            page = Math.clamp(page + (event.key() == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1), 0, Math.max(0, pageCount - 1));
+            turnPage(event.key() == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1);
             return true;
         }
         return super.keyPressed(event);
@@ -210,7 +211,7 @@ public final class MatchScreen extends Screen {
 
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (confirmingLeave || pageCount <= 1 || vertical == 0) return false;
-        page = Math.clamp(page + (vertical > 0 ? -1 : 1), 0, pageCount - 1);
+        turnPage(vertical > 0 ? -1 : 1);
         return true;
     }
 
@@ -599,8 +600,7 @@ public final class MatchScreen extends Screen {
         boolean eligible = me != null && (banning ? !me.banned : !turn.isBlank() && turn.equals(self) && me.hero.isEmpty());
         filters(g);
         List<String> visible = ClientRoster.visibleHeroes().stream()
-                .filter(id -> laneFilter.isEmpty() || HeroRoles.lanes(id).contains(laneFilter))
-                .filter(id -> profession.isEmpty() || profession.equals(HeroRoles.profession(id))).toList();
+                .filter(id -> ClientRoster.matches(id, laneFilter, profession, newOnly)).toList();
         paginate(visible.size(), PAGE_SIZE);
         String preview = selected;
         for (int i = page * PAGE_SIZE; i < Math.min(visible.size(), (page + 1) * PAGE_SIZE); i++) {
@@ -633,7 +633,11 @@ public final class MatchScreen extends Screen {
         }
         if (visible.isEmpty()) {
             centered(g, "没有符合条件的英雄", CENTER, 204, MUTED);
-            button(g, "清除筛选", CENTER - 46, 229, 92, 25, true, false, () -> laneFilter = profession = "");
+            button(g, "清除筛选", CENTER - 46, 229, 92, 25, true, false, () -> {
+                laneFilter = profession = selected = "";
+                newOnly = false;
+                page = 0;
+            });
         }
         g.fillGradient(CONTENT_X, 338, CONTENT_X + CONTENT_WIDTH, 395, 0xff13293e, 0xff081420);
         g.fill(CONTENT_X, 338, CONTENT_X + CONTENT_WIDTH, 339, BORDER);
@@ -643,6 +647,11 @@ public final class MatchScreen extends Screen {
             centered(g, "点选英雄后，悬停技能可查看说明", CENTER + 12, 362, MUTED);
         }
         if (pageCount > 1) pager(g, 619, 419);
+        button(g, newOnly ? "取消新英雄筛选" : "只看新英雄", 481, 416, 104, 27, true, newOnly, () -> {
+            newOnly = !newOnly;
+            selected = "";
+            page = 0;
+        });
         if (banning && eligible) button(g, "跳过禁用", 191, 416, 96, 27, true, false, () -> send("ban"));
         String label = banning ? "确认禁用" : "锁定英雄";
         if (!eligible) label = banning ? "已提交禁用" : me != null && !me.hero.isEmpty() ? "已锁定" : "等待轮次";
@@ -808,14 +817,23 @@ public final class MatchScreen extends Screen {
     }
 
     private void paginate(int count, int size) {
-        pageCount = Math.max(1, (count + size - 1) / size);
+        pageCount = ClientRoster.pageCount(count, size);
         page = Math.clamp(page, 0, pageCount - 1);
     }
 
+    private void turnPage(int delta) {
+        int next = Math.clamp(page + delta, 0, Math.max(0, pageCount - 1));
+        if (next == page) return;
+        page = next;
+        // Never confirm a ban or pick from an off-screen card after scrolling.
+        selected = "";
+        actions.clear();
+    }
+
     private void pager(GuiGraphics g, int x, int y) {
-        button(g, "‹", x, y, 27, 22, page > 0, false, () -> page--);
+        button(g, "‹", x, y, 27, 22, page > 0, false, () -> turnPage(-1));
         centered(g, (page + 1) + " / " + pageCount, x + 56, y + 7, IVORY);
-        button(g, "›", x + 85, y, 27, 22, page < pageCount - 1, false, () -> page++);
+        button(g, "›", x + 85, y, 27, 22, page < pageCount - 1, false, () -> turnPage(1));
     }
 
     private void tab(GuiGraphics g, String icon, String text, int x, int y, int w, boolean active, Runnable action) {

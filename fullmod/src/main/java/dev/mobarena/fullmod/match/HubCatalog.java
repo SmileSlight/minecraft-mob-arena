@@ -18,9 +18,11 @@ public final class HubCatalog {
     /** Top, jungle, mid, bot and support. These heroes stay permanently available. */
     public static final Set<String> STARTERS = Set.of("zombie", "ravager", "ghast", "skeleton", "bee");
     private static final Set<String> BASIC = Set.of("piglin_brute", "creeper", "iron_golem", "guardian",
-            "spider", "slime", "stray", "zombified_piglin");
+            "spider", "slime", "stray", "zombified_piglin",
+            "giant", "vindicator", "husk", "bogged", "hoglin");
     private static final Set<String> ADVANCED = Set.of("ender_dragon", "enderman", "phantom", "pillager",
-            "piglin", "skeleton_horse_rider", "spider_jockey", "silverfish", "mutant_zombie", "elder_guardian");
+            "piglin", "skeleton_horse_rider", "spider_jockey", "silverfish", "mutant_zombie", "elder_guardian",
+            "shulker", "breeze", "evoker", "illusioner", "vex", "zombie_nautilus");
 
     public static final List<String> SKINS = List.of("default", "chroma", "epic", "legend");
     public record Frame(String id, String name, int primary, int secondary) {}

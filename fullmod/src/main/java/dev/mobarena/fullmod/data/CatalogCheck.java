@@ -50,9 +50,7 @@ public final class CatalogCheck {
             JsonObject wire = catalog.deepCopy();
             wire.addProperty("revision", Long.MAX_VALUE);
             String compact = GSON.toJson(wire);
-            int bytes = compact.getBytes(StandardCharsets.UTF_8).length;
-            if (compact.length() > CatalogLimits.MAX_SYNC_CHARACTERS || bytes > CatalogLimits.MAX_SYNC_BYTES)
-                throw new IllegalArgumentException("Catalog exceeds sync budget: " + compact.length() + " characters, " + bytes + " UTF-8 bytes");
+            int bytes = CatalogLimits.requireSyncBudget(compact);
             JsonObject heroes = obj(catalog, "professions");
             int skills = heroes.entrySet().stream().mapToInt(entry -> obj(entry.getValue().getAsJsonObject(), "skills").size()).sum();
             System.out.printf("Catalog validation OK: %d heroes, %d skills, %d statuses%n", heroes.size(), skills, obj(catalog, "buffs").size());

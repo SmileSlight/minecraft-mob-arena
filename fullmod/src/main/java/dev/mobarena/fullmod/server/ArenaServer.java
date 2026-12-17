@@ -975,7 +975,7 @@ public final class ArenaServer {
             if ("sonic".equals(skill) && "warden".equals(heroId(source)))
                 impactFlags |= WardenEcho.tierFlags(impactCounts);
             cue(source, skill, Wire.CUE_IMPACT, serial, target.getBoundingBox().getCenter(),
-                    source.getLookAngle(), EngineClock.legacyTicksToEngine(6), impactFlags);
+                    source.getLookAngle(), EngineClock.legacyTicksToEngine("passive".equals(skill) ? 8 : 6), impactFlags);
         }
         if (!basic) fx(source, "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), EngineClock.legacyTicksToEngine(8));
         if (!periodic) ArenaStatuses.wake(target);
@@ -1009,7 +1009,12 @@ public final class ArenaServer {
             if (str(sustain, "mechanic", "").equals("wither") && range > 0 && source.distanceToSqr(target) <= range * range)
                 vamp += num(sustain, "fraction", 0);
         }
-        if (vamp > 0 && healthDealt > 0) heal(source, source, healthDealt * Math.clamp(vamp, 0, 1));
+        if (vamp > 0 && healthDealt > 0) {
+            double fraction = Math.clamp(vamp, 0, 1);
+            if (!basic && skill != null && !(target instanceof ServerPlayer))
+                fraction *= num(ArenaCatalog.snapshot().skill(heroId(source), skill), "nonHeroVampMultiplier", 1);
+            heal(source, source, healthDealt * fraction);
+        }
         if (!periodic) shield.notifyAbsorption(source);
         return true;
         } finally { reactionDepth--; }

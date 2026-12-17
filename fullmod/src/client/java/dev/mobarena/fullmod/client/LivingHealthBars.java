@@ -62,7 +62,14 @@ final class LivingHealthBars {
         if (entity instanceof Player) {
             String hero = HeroAppearance.all().get(entity.getId());
             var visual = HumanoidCostumes.visualBounds(hero);
-            if (visual != null) height = Math.max(height, visual.maxY * (DefaultCostumes.isMonster(hero) ? 1 : 15.0 / 16));
+            if (visual != null) {
+                double top = visual.maxY;
+                if (!DefaultCostumes.isMonster(hero)) {
+                    top = (top * dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.costumeScale(hero)
+                            + dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.costumeLift(hero)) * 15.0 / 16;
+                }
+                height = Math.max(height, top);
+            }
             height += ClientHover.offset(entity.getId());
         }
         Vec3 anchor = new Vec3(0, height + .34, 0);

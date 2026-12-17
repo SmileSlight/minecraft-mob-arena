@@ -29,20 +29,38 @@ final class MatchBotCombat {
         support = "support".equals(lane);
         interval = switch (difficulty) { case "easy" -> 10; case "hard" -> 3; default -> 6; };
         prediction = switch (difficulty) { case "easy" -> 0; case "hard" -> .85; default -> .4; };
-        build = buildOrder(hero);
+        build = buildOrder(hero, support);
     }
 
     static int[] buildOrder(String hero) {
+        return buildOrder(hero, false);
+    }
+
+    static int[] buildOrder(String hero, boolean support) {
+        if (support) switch (hero) {
+            case "witch", "zombie_villager", "zombie_nautilus", "camel_husk" -> { return new int[]{1, 0, 2}; }
+            case "shulker" -> { return new int[]{2, 0, 1}; }
+        }
         return switch (hero) {
             case "bee", "drowned", "iron_golem", "skeleton", "cave_spider", "piglin", "ravager",
-                    "magma_cube" ->
+                    "magma_cube", "endermite", "breeze", "illusioner", "parched", "giant", "vindicator" ->
                     new int[]{0, 2, 1};
             case "phantom", "mutant_zombie", "slime", "skeleton_horse_rider", "enderman", "warden",
                     "spider", "piglin_brute", "charged_creeper" ->
                     new int[]{1, 0, 2};
             case "zombified_piglin" -> new int[]{2, 0, 1}; // An unmarked target starts a pursuit now.
             case "silverfish" -> new int[]{2, 1, 0};
+            case "vex" -> new int[]{2, 0, 1};
+            case "creaking" -> new int[]{1, 0, 2};
             default -> new int[]{0, 1, 2};
+        };
+    }
+
+    static int openingSlot(String hero, int preferred) {
+        // Start with a poke or engage even when the support's first max is a heal or shield.
+        return switch (hero) {
+            case "witch", "zombie_villager", "zombie_nautilus", "camel_husk", "shulker" -> 0;
+            default -> preferred;
         };
     }
 
@@ -51,6 +69,8 @@ final class MatchBotCombat {
         var original = profile;
         while (profile.points() > 0) {
             var next = profile.learn(3);
+            if (next == profile && profile.rank(0) + profile.rank(1) + profile.rank(2) == 0)
+                next = profile.learn(openingSlot(hero, build[0]));
             for (int slot : build) if (next == profile && profile.rank(slot) == 0) next = profile.learn(slot);
             for (int slot : build) if (next == profile) next = profile.learn(slot);
             if (next == profile) break;
@@ -140,7 +160,8 @@ final class MatchBotCombat {
             if (choice != null && cast(combat, choice, now, t)) {
                 ordered = null;
                 combat.stop();
-                spellAt = now + interval * 2;
+                // Let short priming effects such as ethereal lead into the next action before expiry.
+                spellAt = now + (MatchBotCombos.quickFollow(hero, choice.slot) ? interval : interval * 2);
                 return;
             }
         }
@@ -178,7 +199,9 @@ final class MatchBotCombat {
         return switch (key) {
             case "creeper/leap", "phantom/climb", "enderman/afterimage", "piglin/bargain_pearl", "pillager/quick_slide",
                     "bee/wingbeat", "spider_jockey/draw", "ender_dragon/sweep", "drowned/riptide",
-                    "charged_creeper/leap", "magma_cube/spring", "killer_rabbit/sneeze", "piglin_brute/stride" -> true;
+                    "charged_creeper/leap", "magma_cube/spring", "killer_rabbit/sneeze", "piglin_brute/stride",
+                    "endermite/w", "breeze/e", "creaking/e", "vex/q", "hoglin/e", "zoglin/e",
+                    "camel_husk/q", "zombie_horse/w" -> true;
             default -> false;
         };
     }
@@ -193,6 +216,9 @@ final class MatchBotCombat {
         double distance = enemy == null ? Double.POSITIVE_INFINITY : distance(enemy);
         double hp = health(player);
         boolean danger = player.hurtTime > 0 || duel && (retreating || distance <= 6);
+        boolean prime = !retreating && (duel || camp) && ordered != enemy && MatchBotCombos.primesWithBasic(hero)
+                && combat.basicReady(t) && ArenaStatuses.canAttack(player)
+                && ArenaGeometry.basicInRange(player, enemy, combat.stat("attack_range"));
         var skills = combat.skills();
         var profile = HeroProfile.get(player);
         Choice best = null;
@@ -205,6 +231,14 @@ final class MatchBotCombat {
                     || !ArenaStatuses.canCast(player) && !ArenaStatuses.canCleanseCast(player, skill)) continue;
             if (!ArenaStatuses.canDash(player) && movesCaster(skill) && !ArenaStatuses.canCleanseCast(player, skill)) continue;
             String key = hero + "/" + id;
+            if (key.equals("zombie_villager/w") && player.getHealth() - num(skill, "healthCost", 0)
+                    < player.getMaxHealth() * .15) continue;
+            if (!retreating && key.equals("vex/w")) {
+                // Phasing disables basics. Do not open with it when the empowered slash isn't affordable.
+                var slash = obj(obj(combat.hero, "skills"), "e");
+                if (profile.rank(2) == 0 || skills.cooldownTicks(2, t) > 0
+                        || combat.resource() < num(skill, "cost", 0) + num(slash, "cost", 0)) continue;
+            }
             double range = key.equals("drowned/riptide")
                     ? DrownedTideRules.reach(skill, skills.tideReady(t)) : reach(skill, combat.stat("attack_range"));
             ServerPlayer ally = aidTarget(room, key, skill, range, danger);
@@ -225,6 +259,12 @@ final class MatchBotCombat {
                         && distance <= num(obj(skill, "area"), "radius", 0);
                 case "mutant_zombie/ironhide" -> danger && hp < .6;
                 case "cave_spider/burrow" -> retreating && danger;
+                case "shulker/e" -> ArenaStatuses.has(player, "slow") || danger && (retreating || hp < .65);
+                case "camel_husk/w", "parched/e", "vex/w", "zombie_horse/e" -> retreating && danger;
+                case "illusioner/w" -> danger && (retreating || hp < .5);
+                case "breeze/w", "bogged/e", "husk/e", "vindicator/e", "giant/w", "evoker/e", "witch/e",
+                        "illusioner/e", "zombie_villager/e", "zombie_nautilus/e", "creaking/w" ->
+                        retreating && duel && distance <= range;
                 default -> false;
             };
             int priority;
@@ -234,7 +274,7 @@ final class MatchBotCombat {
                 if (!duel && !camp && (support || slot != build[0] || num(skill, "cost", 0) > 0
                         && combat.resource() < combat.maximumResource() * .45)) continue;
                 priority = offense(key, slot, skill, enemy, distance, range, combat);
-                if (priority == 0) continue;
+                if (priority == 0 || prime && priority < MatchBotCombos.OPENER) continue;
             }
             if (best == null || priority > best.priority)
                 best = new Choice(slot, skill, enemy == null ? player : enemy, flee, priority);
@@ -265,9 +305,11 @@ final class MatchBotCombat {
 
     static Aid aid(String key) {
         return switch (key) {
-            case "bee/dust", "bee/flower", "drowned/shore", "elder_guardian/sanctum" -> Aid.HEAL;
+            case "bee/dust", "bee/flower", "drowned/shore", "elder_guardian/sanctum", "witch/w", "witch/r",
+                    "zombie_villager/w", "zombie_villager/r", "zombie_nautilus/w" -> Aid.HEAL;
             case "bee/wingbeat", "elder_guardian/warding_tide", "iron_golem/poppy",
-                    "silverfish/sidetrack", "slime/springboard" -> Aid.PROTECT;
+                    "silverfish/sidetrack", "slime/springboard", "shulker/e", "camel_husk/w",
+                    "zombie_villager/e" -> Aid.PROTECT;
             default -> Aid.NONE;
         };
     }
@@ -287,16 +329,36 @@ final class MatchBotCombat {
         if (aid == Aid.NONE) return null;
         boolean heal = aid == Aid.HEAL;
         reach = aidRange(skill, reach);
-        double limit = key.equals("elder_guardian/sanctum") ? .35 : heal ? .8 : .65;
+        double limit = aidThreshold(key, heal);
         ServerPlayer best = null;
         for (var ally : room.players()) {
+            boolean cleanse = key.equals("shulker/e") && ArenaStatuses.has(ally, "slow");
             if (ally == player || room.side(ally) != room.side(player) || !ally.isAlive() || ally.isSpectator()
-                    || MatchParticipant.waiting(ally) || health(ally) >= limit || !heal && !danger && ally.hurtTime == 0
+                    || MatchParticipant.waiting(ally) || (health(ally) >= limit && (!cleanse || best != null))
+                    || !heal && !cleanse && !danger && ally.hurtTime == 0
                     || !ArenaGeometry.centerInRange(player, ally, reach, false)) continue;
             best = ally;
             limit = health(ally);
         }
+        if (best == null && danger && health(player) < .55 && canHealSelf(key, skill)) return player;
         return best;
+    }
+
+    static double aidThreshold(String key, boolean heal) {
+        return switch (key) {
+            case "elder_guardian/sanctum", "witch/r", "zombie_villager/r" -> .35;
+            default -> heal ? .8 : .65;
+        };
+    }
+
+    static boolean canHealSelf(String key, JsonObject skill) {
+        if (!key.equals("witch/w")) return false;
+        for (var row : arr(skill, "effects")) {
+            var effect = row.getAsJsonObject();
+            if ("heal".equals(str(effect, "type", "")) && "self".equals(str(effect, "target", ""))
+                    && !effect.has("allyRadius")) return true;
+        }
+        return false;
     }
 
     static boolean markReady(JsonObject skill, int stacks) {
@@ -319,6 +381,11 @@ final class MatchBotCombat {
         if (key.equals("creeper/leap")) return smokePriority(distance, range, ArenaStatuses.has(enemy, "blind"));
         if (distance > range || distance < minimumReach(skill)) return 0;
         if (area.has("advance") && !SkillShapeGeometry.advanceCanHit(area, player.position(), enemy.position())) return 0;
+        if (MatchBotCombos.supports(hero)) {
+            boolean inReach = ArenaGeometry.basicInRange(player, enemy, combat.stat("attack_range"));
+            return MatchBotCombos.priority(key, distance, inReach, enemy instanceof ServerPlayer, health(player),
+                    health(enemy), MatchBotCombos.primed(skill, player, enemy));
+        }
         switch (key) {
             case "skeleton/shove", "wither/ward", "iron_golem/poppy", "elder_guardian/warding_tide",
                     "mutant_zombie/ironhide", "killer_rabbit/sneeze", "piglin/bargain_ward", "piglin/bargain_pearl",
@@ -398,8 +465,11 @@ final class MatchBotCombat {
         var charge = obj(skill, "charge");
         if (bool(charge, "scaleRadius", true)) radius *= num(charge, "maxMultiplier", 1);
         double length = num(obj(area, "chargeGeometry"), "maxLength", num(area, "length", 0));
-        double travel = num(obj(skill, "travel"), "distance", 0) * SkillValues.movementScale(skill);
-        boolean landing = "landing".equals(str(obj(skill, "travel"), "impact", ""));
+        var movement = obj(skill, "travel");
+        // A line dash uses length as its endpoint. Its radius is lateral half-width only.
+        if ("line".equals(str(movement, "impact", "")) && length > 0) return length;
+        double travel = num(movement, "distance", 0) * SkillValues.movementScale(skill);
+        boolean landing = "landing".equals(str(movement, "impact", ""));
         double range = Math.max(length + (landing ? travel : 0), radius + travel);
         if (str(area, "anchor", "").equals("projectile"))
             range = Math.min(num(area, "range", Double.POSITIVE_INFINITY),

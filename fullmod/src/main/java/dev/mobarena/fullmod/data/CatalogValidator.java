@@ -267,6 +267,7 @@ public final class CatalogValidator {
                 }
                 require(num(skill, "cost", 0) >= 0, skillPath + ".cost", "cannot be negative");
                 scalar(skill, "shieldedDamageMultiplier", 1, 1, 3, skillPath);
+                scalar(skill, "nonHeroVampMultiplier", 1, 0, 1, skillPath);
                 scalar(skill, "healthCost", 0, 0, 1_000_000, skillPath);
                 lifecycle(skill, trigger, skillPath);
                 if (skill.has("v9")) v9Skill(skill, skills, buffs, trigger, skillPath);
@@ -1063,7 +1064,7 @@ public final class CatalogValidator {
         require(!bool(effect, "grabToCenter", false) || type.equals("buff"), path + ".grabToCenter", "requires a buff effect");
         if (effect.has("requireHit")) {
             boolean enemyFollowup = str(effect, "target", "self").equals("enemy")
-                    && Set.of("buff", "knockback", "chain_damage").contains(type);
+                    && Set.of("buff", "knockback", "chain_damage", "damage").contains(type);
             boolean selfReward = str(effect, "target", "self").equals("self")
                     && Set.of("heal", "resource", "buff", "shield").contains(type)
                     && bool(effect, "oncePerCast", false);

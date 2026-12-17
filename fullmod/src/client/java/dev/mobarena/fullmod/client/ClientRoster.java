@@ -4,9 +4,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.match.HeroRoles;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -52,20 +53,38 @@ public final class ClientRoster {
             // P1 Batch 5: Cubes, Explosives & Aquatic Sentinels (6)
             "slime", "magma_cube", "creeper", "charged_creeper", "guardian", "elder_guardian"
     );
+    private static final List<String> NEW_HEROES = List.of(
+            "shulker", "endermite", "breeze", "creaking", "evoker", "vex", "illusioner", "witch",
+            "bogged", "parched", "vindicator", "husk", "hoglin", "zoglin", "giant", "zombie_villager",
+            "camel_husk", "zombie_horse", "zombie_nautilus"
+    );
+    static final int GRID_COLUMNS = 6, GRID_PAGE_SIZE = 3 * GRID_COLUMNS;
+    private static Map<String, JsonObject> indexedProfessions;
+    private static List<String> indexedHeroes;
 
     public static List<String> visibleHeroes() {
         var professions = ArenaCatalog.clientSnapshot().professions();
-        List<String> ids = new ArrayList<>(professions.size());
-        for (String id : BATCH_HERO_ORDER) {
-            JsonObject def = professions.get(id);
-            if (def != null && !flag(def, "hidden")) ids.add(id);
+        // Each synchronized snapshot owns an immutable map. Draft renders every frame.
+        if (professions != indexedProfessions) {
+            indexedHeroes = orderedHeroes(professions);
+            indexedProfessions = professions;
         }
-        for (Map.Entry<String, JsonObject> entry : professions.entrySet()) {
-            if (!flag(entry.getValue(), "hidden") && !ids.contains(entry.getKey())) {
-                ids.add(entry.getKey());
-            }
-        }
-        return ids;
+        return indexedHeroes;
+    }
+    static List<String> orderedHeroes(Map<String, JsonObject> professions) {
+        var ids = new LinkedHashSet<>(BATCH_HERO_ORDER);
+        ids.addAll(NEW_HEROES);
+        ids.addAll(professions.keySet()); // Preserve additional server-defined heroes.
+        ids.removeIf(id -> !professions.containsKey(id) || flag(professions.get(id), "hidden"));
+        return List.copyOf(ids);
+    }
+    static boolean matches(String id, String lane, String profession, boolean newOnly) {
+        return (!newOnly || NEW_HEROES.contains(id))
+                && (lane.isEmpty() || lane.equals("auto") || HeroRoles.lanes(id).contains(lane))
+                && (profession.isEmpty() || profession.equals(HeroRoles.profession(id)));
+    }
+    static int pageCount(int count, int perPage) {
+        return Math.max(1, Math.ceilDiv(count, perPage));
     }
     public static String skillId(String hero, int slot, boolean current) {
         Wire.HeroState meta = SkeletonClient.heroState();
@@ -201,6 +220,9 @@ public final class ClientRoster {
         return model;
     }
     public static boolean basic(String model) { return role(model).equals("basic"); }
+    public static boolean hasBasicIcon(String hero) {
+        return flag(object(object(ART, "weapons"), hero), "basicIcon");
+    }
     public static String weaponFamily(String hero, boolean charged) {
         JsonObject weapon = object(object(ART, "weapons"), artHero(hero));
         return string(weapon, charged ? "empoweredFamily" : "family", "fist");

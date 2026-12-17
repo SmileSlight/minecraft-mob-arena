@@ -68,10 +68,10 @@ def row(hero, active):
 
 def reference(heroes):
     lines = [
-        "# 33 位英雄技能手册", "",
+        f"# {len(heroes)} 位英雄技能手册", "",
         "技能说明、基础属性和消耗来自当前模组的职业文件。属性按 1 级裸装列出。普通技能五阶，大招三阶，分别在 6、11、16 级解锁。变招与原技能共用加点。",
         "表中冷却单位为秒，未计急速。消耗只列直接扣除的主资源，生命代价、热量变动、弹药、充能和命中返还见效果栏。多段数值按每段说明阅读。",
-        "", "[成长与冷却对照](levels.zh-CN.md) · [改动与验证](README.zh-CN.md)", "",
+        "", "[成长与冷却对照](levels.zh-CN.md) · [19 名新英雄与实测](../v14/README.zh-CN.md) · [v12 调整](README.zh-CN.md)", "",
         " · ".join(f"[{hero['name']}](#{key})" for key, hero in sorted(heroes.items())), "",
     ]
     units = {"mana": "法力", "energy": "能量", "heat": "热量", "rage": "怒气", "none": "无资源槽"}

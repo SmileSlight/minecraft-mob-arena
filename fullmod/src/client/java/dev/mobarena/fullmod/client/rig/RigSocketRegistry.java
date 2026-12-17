@@ -146,7 +146,11 @@ public final class RigSocketRegistry {
             root.at(bones, WEAPON_BASE, "right_front_ankle", 0, 0, 0);
             root.at(bones, WEAPON_TIP, "right_front_ankle", 0, 0, -6.9F);
         } else {
-            String torso = first(bones, "segment_3", "core", "body");
+            String torso = switch (style) {
+                case "shulker" -> first(bones, "head", "shell", "body");
+                case "zombie_nautilus" -> first(bones, "spiral", "head", "body");
+                default -> first(bones, "segment_3", "core", "body");
+            };
             String head = first(bones, "head", "eye", "face", "layer_2", torso);
             root.pin(bones, CENTER, torso, Pin.MIDDLE);
             root.pin(bones, CHEST, first(bones, "star_core", "sternum_clasp", "segment_1", "layer_2", torso), Pin.FRONT);
@@ -197,7 +201,8 @@ public final class RigSocketRegistry {
         return first(bones, "front_" + side + "_paw", "front_paw_" + side, "leg_front_" + side + "_pad",
                 side + "_front_leg_pad", side + "_front_leg", "leg_front_" + side, "front_" + side + "_leg",
                 "gel_palm_" + side, "basalt_fist_" + side, "jaw_" + side, "falx_" + side, "pollen_" + side,
-                "fin_" + side, "sail_" + side, left ? "tentacle_2_tip" : "tentacle_0_tip",
+                "fin_" + side, "sail_" + side, "arm_" + side, "guard_" + side,
+                left ? "tentacle_2_tip" : "tentacle_0_tip",
                 left ? "rod_0_3" : "rod_0_2", "wingtip_" + side, "wing_" + side, fallback);
     }
 

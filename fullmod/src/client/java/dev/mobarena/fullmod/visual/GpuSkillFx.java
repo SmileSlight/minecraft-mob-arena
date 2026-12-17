@@ -195,7 +195,7 @@ public final class GpuSkillFx {
     }
 
     private static boolean isPassiveSkill(String skillId) {
-        return skillId == null || skillId.isEmpty() || skillId.equals("anger_hit") || skillId.equals("anger_hurt")
+        return skillId == null || skillId.isEmpty() || skillId.equals("passive") || skillId.equals("anger_hit") || skillId.equals("anger_hurt")
                 || skillId.equals("fuse") || skillId.equals("cage") || skillId.equals("nectar") || skillId.equals("poison");
     }
 
@@ -335,7 +335,7 @@ public final class GpuSkillFx {
             ClientRegions.Sample region = regions.get(series(effect.cue.actor(), effect.cue.serial()));
             if (effect.field() && region != null) {
                 String anchor = ClientRoster.string(region.area(), "anchor", "");
-                if (actor == null && anchor.equals("follow")) continue;
+                if (actor == null && (anchor.equals("follow") || ExpansionScenes.gallop(effect.hero, effect.skillId))) continue;
                 if (anchor.equals("lock") && region.target() >= 0 && visibleActor(region.target()) == null) continue;
             }
             boolean windup = effect.cue.phase() == Wire.CUE_WINDUP;
@@ -394,7 +394,8 @@ public final class GpuSkillFx {
                     if (delay > 0 && stageAge < delay + 2)
                         HeroVfxParticles.emitSkill(effect.hero, effect.skillId, region.area(), Wire.CUE_FIELD_START, at, heading, false);
                 }
-                effect.lastAt = at; effect.lastDirection = heading; effect.lastAge = stageAge;
+                effect.lastAt = actor != null && ExpansionScenes.gallop(effect.hero, effect.skillId) ? actorAt : at;
+                effect.lastDirection = heading; effect.lastAge = stageAge;
                 // Runtime areas are replaced, never mutated in place. Copy only when retiring.
                 effect.lastArea = region.area();
             }
@@ -496,7 +497,13 @@ public final class GpuSkillFx {
         boolean expired = endTick - effect.cue.serverTick() >= effect.cue.duration();
         // A single-tick impact may sit entirely between two frames. Preserve its release only
         // on natural expiry, never if the server closed the warning early.
-        if (activeAge < 0 && expired && (landing || Page3HeroVisuals.releaseTail(effect.hero, effect.skillId) > 0
+        boolean expansion = ticks > 0 && ExpansionScenes.handles(effect.hero);
+        boolean gallop = ExpansionScenes.gallop(effect.hero, effect.skillId);
+        if (expansion) {
+            if (gallop && effect.lastAt == null) return;
+            age = ExpansionScenes.releasedAge(effect.lastAge, delay, expired);
+            activeAge = age - delay;
+        } else if (activeAge < 0 && expired && (landing || Page3HeroVisuals.releaseTail(effect.hero, effect.skillId) > 0
                 || Page4HeroVisuals.landingTail(effect.hero, effect.skillId) > 0)) {
             age = delay;
             activeAge = 0;
@@ -508,14 +515,16 @@ public final class GpuSkillFx {
                 SkillEnvironmentFx.onCue(effect.cue, effect.hero, effect.skillId, effect.definition, now);
             SkillEnvironmentFx.retire(effect.cue.actor(), effect.cue.serial());
         }
-        if (effect.page && activeAge < 12 && PageSkillDecals.allowsAfterglow(effect.definition,area)) {
+        if (effect.page && !gallop && activeAge < 12 && PageSkillDecals.allowsAfterglow(effect.definition,area)) {
             area.addProperty("_pageGroundTail",true);
             ticks = Math.max(ticks,(int)Math.ceil(12-activeAge));
         }
         if (ticks <= 0) return;
         Vec3 at = effect.lastAt == null ? effect.origin : effect.lastAt;
         Vec3 direction = effect.lastDirection == null ? effect.direction : effect.lastDirection;
-        if (Page1HeroVisuals.ownsFootprint(effect.hero, effect.skillId)) {
+        if (expansion && delay > 0 && effect.lastAge < delay && expired)
+            HeroVfxParticles.emitSkill(effect.hero, effect.skillId, area, Wire.CUE_FIELD_START, at, direction, false);
+        if (expansion || Page1HeroVisuals.ownsFootprint(effect.hero, effect.skillId)) {
             // The short release cue is a fallback when a one-tick field wasn't seen. Once the
             // field has a tail of its own it must not also detonate back at the cast origin.
             EFFECTS.removeIf(e -> e.cue.phase() == Wire.CUE_CAST && e.cue.actor() == effect.cue.actor()
@@ -773,6 +782,8 @@ public final class GpuSkillFx {
     static int palette(String hero) {
         int authored = intrinsicPalette(hero);
         if (authored != 0) return authored;
+        if (ExpansionScenes.handles(hero))
+            return 0xff000000 | PageSkillMaterials.roleColor(PageCombatFeedback.basicStyle(hero), "attack", 0xbac3ca);
         int inherited = intrinsicPalette(ClientRoster.artHero(hero));
         return inherited == 0 ? 0xffbac3ca : inherited;
     }

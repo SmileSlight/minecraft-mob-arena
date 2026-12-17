@@ -1,0 +1,10 @@
+{
+  "name": "焦骸 · 命中",
+  "color": "#E8B24F",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.arrow.hit_player",
+  "count": 8,
+  "duration": 5,
+  "size": 0.68
+}

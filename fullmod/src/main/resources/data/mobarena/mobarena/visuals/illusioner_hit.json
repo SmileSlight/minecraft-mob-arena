@@ -1,0 +1,10 @@
+{
+  "name": "幻术师 · 命中",
+  "color": "#9B8CEF",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.arrow.hit_player",
+  "count": 8,
+  "duration": 5,
+  "size": 0.68
+}

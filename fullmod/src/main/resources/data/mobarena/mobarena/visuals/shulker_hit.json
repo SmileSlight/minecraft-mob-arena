@@ -1,0 +1,10 @@
+{
+  "name": "潜影贝 · 命中",
+  "color": "#C49AFA",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.shulker.hurt_closed",
+  "count": 8,
+  "duration": 5,
+  "size": 0.68
+}

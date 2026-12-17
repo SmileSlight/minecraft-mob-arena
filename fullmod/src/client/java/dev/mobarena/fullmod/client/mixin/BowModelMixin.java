@@ -28,6 +28,18 @@ abstract class BowModelMixin {
         if (path.equals("pillager_crossbow")) hero = "pillager";
         boolean hand = display.firstPerson() || display == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 || display == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        // New kits have a separate painted basic icon. In either hand all six slots
+        // share one grip, including while another player is holding a cast preview.
+        if ((path.startsWith("kit/") || path.startsWith("skill_icon/")) && ClientRoster.hasBasicIcon(hero)) {
+            if (hand) {
+                LivingEntity actor = owner == null ? null : owner.asLivingEntity();
+                int frame = actor == null ? -1 : BowCycle.weaponFrame(hero, actor.getId(),
+                        Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+                boolean empowered = actor != null && (PlayerActions.empowered(actor.getId()) || BowCycle.charged(actor.getId()));
+                return Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero, empowered, frame));
+            }
+            if (ClientRoster.basic(path)) return model;
+        }
         // Every held Pillager slot uses the same real crossbow and the same
         // accepted magazine state. GUI skill icons retain their separate art.
         if (hero.equals("pillager") && hand && (path.startsWith("kit/") || path.startsWith("skill_icon/") || path.equals("pillager_crossbow"))) {

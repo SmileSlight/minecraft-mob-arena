@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.PlayerActions;
 import dev.mobarena.fullmod.client.SkeletonArcherCostume;
 import dev.mobarena.fullmod.client.SkeletonClient;
+import dev.mobarena.fullmod.data.BasicAttackRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -45,11 +46,12 @@ abstract class HiddenHeroHandMixin {
                                             EntityRenderState state, float yaw, float pitch, CallbackInfo ci) {
         if (state instanceof AvatarRenderState avatar) {
             String hero = HeroAppearance.all().get(avatar.id);
-            if (HeroAppearance.concealed(avatar)
-                    || HeroAppearance.disguised(avatar)
-                    && (DefaultCostumes.isMonster(hero) || "zombie".equals(hero) || "warden".equals(hero))
-                    || HeroAppearance.inventoryState(avatar) && !avatar.isSpectator
-                    && ("zombie".equals(hero) || "warden".equals(hero))) ci.cancel();
+            boolean bare = "zombie".equals(hero) || "warden".equals(hero)
+                    || hero != null && BasicAttackRules.unarmed(ClientRoster.hero(hero));
+            boolean preview = HeroAppearance.inventoryState(avatar) && !avatar.isSpectator;
+            if (HeroAppearance.concealed(avatar) || preview && bare
+                    || HeroAppearance.disguised(avatar) && (preview || bare || DefaultCostumes.isMonster(hero)))
+                ci.cancel();
         }
     }
 
@@ -147,18 +149,20 @@ abstract class HiddenHeroHandMixin {
             }
         }
 
+        String heldModel = SkeletonClient.model(stack);
         boolean leftHandBow = dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.leftHandBow(hero)
-                && arm == avatar.mainArm && ClientRoster.basic(SkeletonClient.model(stack));
-        // All three archer rigs draw the string with the right hand.
+                && arm == avatar.mainArm && (ClientRoster.basic(heldModel)
+                || ClientRoster.hasBasicIcon(hero) && (heldModel.startsWith("kit/") || heldModel.startsWith("skill_icon/")));
+        // All archer rigs draw the string with the right hand.
         HumanoidArm targetArm = leftHandBow ? HumanoidArm.LEFT : arm;
         ItemStackRenderState toSubmit = original;
         if (leftHandBow && client.level != null) {
-            var shot = BowCycle.pose(avatar.id, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            int frame = BowCycle.weaponFrame(hero, avatar.id, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
             boolean charged = PlayerActions.empowered(avatar.id) || BowCycle.charged(avatar.id)
                     || SkeletonClient.charged(avatar.id)
                     || ("skeleton".equals(hero) && dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(avatar.id, "skeleton_draw"));
             Identifier id = Identifier.fromNamespaceAndPath("mobarena",
-                    ClientRoster.weaponSelector(hero, charged, shot.frame()));
+                    ClientRoster.weaponSelector(hero, charged, frame));
             ItemStack bow = mobarena$bows.computeIfAbsent(id, identifier -> {
                 var item = new ItemStack(Items.PAPER);
                 item.set(DataComponents.ITEM_MODEL, identifier);

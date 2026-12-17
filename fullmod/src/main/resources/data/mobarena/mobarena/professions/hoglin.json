@@ -1,0 +1,567 @@
+{
+  "name": "疣猪兽",
+  "description": "用铁蹄撞散阵形的近战战士。先冲入敌群，再踏破护甲，用双牙锁住退路。獠牙掀起的地裂也能为队友打开突破口。",
+  "icon": "PORKCHOP",
+  "hidden": false,
+  "skins": [
+    "hoglin"
+  ],
+  "stats": {
+    "health": 965,
+    "attack_damage": 66,
+    "ability_power": 0,
+    "armor": 35,
+    "magic_resist": 30,
+    "attack_speed": 0.67,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.7,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 3.25,
+    "move_speed": 0.103
+  },
+  "growth": {
+    "health": 46,
+    "attack_damage": 3.8,
+    "ability_power": 0,
+    "armor": 1.65,
+    "magic_resist": 1.25,
+    "health_regen": 0.06,
+    "attack_speed": 0.015
+  },
+  "resource": {
+    "type": "none",
+    "max": 0,
+    "regen": 0,
+    "initial": 0
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12,
+    "bonusPointLevels": []
+  },
+  "weapon": {
+    "model": "porkchop",
+    "name": "赤铜獠牙",
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 35,
+        "cameraShake": {
+          "amplitude": 0.025,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      },
+      "frameProfile": {
+        "windupTicks": 4,
+        "activeTicks": 2,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "heavy",
+        "soundFamily": "siege",
+        "origin": "mouth",
+        "windupSource": "basic"
+      },
+      "castWindup": 4,
+      "castRecovery": 3
+    },
+    "range": 3.25,
+    "unarmed": true
+  },
+  "presentation": {
+    "appearance": {
+      "model": "hoglin"
+    },
+    "hurtProfile": "quadruped_beast",
+    "hurtMaterialSound": "minecraft:entity.hoglin.hurt",
+    "feedback": {
+      "archetype": "heavy",
+      "hitstopMs": 85,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 180,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "dust",
+        "color": "#F3A34D",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.hoglin.attack",
+        "transient": "minecraft:entity.hoglin.attack",
+        "sub": "minecraft:entity.generic.big_fall",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
+  },
+  "combatRadii": {
+    "hit": 0.72,
+    "push": 0.4,
+    "selection": 1.25
+  },
+  "id": "hoglin",
+  "passiveId": "passive",
+  "attackVisual": "hoglin_hit",
+  "skills": {
+    "passive": {
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "trigger": "attack",
+      "name": "见隙撕咬",
+      "summary": "普攻破甲的敌人时追加伤害，并回复生命。",
+      "description": "普攻命中处于破甲状态的敌人时，追加22/32/42/52（+25%攻击力）点物理伤害，自身回复16/24/32/40（+3%已损失生命）点生命。队友的破甲也能触发，基础冷却2.5秒。",
+      "cooldown": 2.5,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 22,
+          "perRank": 10,
+          "adRatio": 0.25
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 16,
+          "perRank": 8,
+          "scaling": {
+            "ownerMissingHealth": 0.03
+          }
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "siege",
+          "origin": "body",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 0
+          }
+        }
+      },
+      "condition": {
+        "type": "buff",
+        "subject": "target",
+        "key": "armor_break"
+      },
+      "hostileTrigger": true
+    },
+    "q": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "input": "aimed",
+      "name": "交牙钳杀",
+      "summary": "交错双牙撕咬前方，钳住被自己破甲的敌人。",
+      "description": "挥扫前方4.1格、85°扇形，造成50/70/90/110/130（+75%攻击力）点物理伤害。若敌人已有你施加的破甲，则额外禁锢0.65秒。",
+      "cooldown": 6.5,
+      "cooldownPerRank": -0.5,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 50,
+          "perRank": 20,
+          "adRatio": 0.75
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "root",
+          "duration": 13,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "armor_break"
+          },
+          "requireHit": true
+        }
+      ],
+      "area": {
+        "shape": "cone",
+        "anchor": "fixed",
+        "radius": 1,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#F3A34D",
+        "length": 4.1,
+        "angle": 85,
+        "originHeight": 0.85
+      },
+      "sounds": {
+        "windup": "minecraft:entity.hoglin.step",
+        "release": "minecraft:entity.hoglin.attack"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 3,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.65,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "siege",
+          "origin": "mouth",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 40,
+          "cameraShake": {
+            "durationMs": 80
+          }
+        },
+        "castWindup": 4,
+        "castRecovery": 6,
+        "castAim": "accept"
+      }
+    },
+    "w": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "input": "instant_area",
+      "name": "裂甲震蹄",
+      "summary": "前蹄砸碎周围敌人的护甲，命中后获得护盾。",
+      "description": "震击周围3.5格，造成42/56/70/84/98（+40%攻击力）点物理伤害，削减10/12/14/16/18点护甲，持续3.5秒。命中至少一名敌人时获得45/60/75/90/105（+5%自身最大生命）点通用护盾，持续2.5秒。",
+      "cooldown": 12,
+      "cooldownPerRank": -0.75,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 42,
+          "perRank": 14,
+          "adRatio": 0.4
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 10,
+          "perRank": 2,
+          "duration": 70,
+          "requireHit": true
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 45,
+          "perRank": 15,
+          "duration": 50,
+          "scaling": {
+            "ownerMaxHealth": 0.05
+          },
+          "requireHit": true,
+          "oncePerCast": true
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3.5,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#F3A34D"
+      },
+      "sounds": {
+        "windup": "minecraft:entity.hoglin.step",
+        "release": "minecraft:entity.generic.big_fall"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 3,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.65,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "siege",
+          "origin": "feet",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 6,
+        "castAim": "accept"
+      }
+    },
+    "e": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "input": "aimed",
+      "name": "破阵长驱",
+      "summary": "低头贯穿敌阵，撞伤沿途敌人并使其减速。",
+      "description": "向前冲锋至多6.5格，遇墙停止。对沿途1.5格内的敌人造成44/58/72/86/100（+45%攻击力）点物理伤害，并减速35%，持续1.25秒。每名敌人只受一次撞击。",
+      "cooldown": 13,
+      "cooldownPerRank": -0.75,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 44,
+          "perRank": 14,
+          "adRatio": 0.45
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.35,
+          "duration": 25,
+          "requireHit": true
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "follow",
+        "radius": 1.5,
+        "delay": 0,
+        "duration": 11,
+        "every": 1,
+        "hit": "once",
+        "outline": "#F3A34D"
+      },
+      "sounds": {
+        "windup": "minecraft:entity.hoglin.step",
+        "release": "minecraft:entity.hoglin.angry"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 2,
+          "activeTicks": 10,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.5,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "siege",
+          "origin": "mouth",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 90
+          }
+        },
+        "castWindup": 2,
+        "castRecovery": 4,
+        "castAim": "accept"
+      },
+      "travel": {
+        "distance": 6.5,
+        "ticks": 10,
+        "arc": 0.08,
+        "impact": "field"
+      }
+    },
+    "r": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "trigger": "cast",
+      "input": "aimed",
+      "name": "赤牙开山",
+      "summary": "将獠牙刺入地面，掀起一道击飞敌人并破甲的裂隙。",
+      "description": "预警0.55秒后掀开前方长9格、宽3.4格的地面，造成125/190/255（+90%攻击力）点物理伤害，击飞0.9秒并削减14/17/20点护甲，持续4秒。",
+      "cooldown": 62,
+      "cooldownPerRank": -6,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 125,
+          "perRank": 65,
+          "adRatio": 0.9
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "airborne",
+          "amount": 0.78,
+          "duration": 18,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 14,
+          "perRank": 3,
+          "duration": 80,
+          "requireHit": true
+        }
+      ],
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "radius": 1.7,
+        "delay": 11,
+        "duration": 12,
+        "every": 1,
+        "hit": "once",
+        "outline": "#F3A34D",
+        "length": 9,
+        "width": 3.4
+      },
+      "sounds": {
+        "windup": "minecraft:entity.hoglin.step",
+        "release": "minecraft:entity.ravager.roar"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 11,
+          "activeTicks": 4,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.15,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "siege",
+          "origin": "mouth",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 65,
+          "cameraShake": {
+            "durationMs": 130
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 8,
+        "castAim": "accept"
+      }
+    }
+  },
+  "sounds": {
+    "windup": "minecraft:entity.hoglin.step",
+    "release": "minecraft:entity.hoglin.attack",
+    "hit": "minecraft:entity.hoglin.hurt",
+    "cast": "minecraft:entity.hoglin.angry",
+    "kill": "minecraft:entity.hoglin.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

@@ -28,7 +28,7 @@ import static dev.mobarena.fullmod.client.ClientRoster.string;
 
 /** The hub never changes local ownership. Purchases and equipment resolve in a fresh server view. */
 public final class HubScreen extends Screen {
-    private static final int W = 720, H = 424, PER_PAGE = 18;
+    private static final int W = 720, H = 424, PER_PAGE = ClientRoster.GRID_PAGE_SIZE;
     private static final int GOLD = 0xfff3d596, BRASS = 0xff987e51, IVORY = 0xfff3eee1, MUTED = 0xffa0b4cb;
     private static final int BLUE = 0xff8cdbff, MINT = 0xff76ebc8, CORAL = 0xffffaa96;
     private static final int LINE = 0xff32495c, INK = 0xff081624;
@@ -47,7 +47,7 @@ public final class HubScreen extends Screen {
     private List<Component> tooltip = List.of();
     private List<String> roster = List.of(), visible = List.of(), rotation = List.of();
     private JsonObject wallet = new JsonObject(), heroes = new JsonObject();
-    private boolean op, ownedOnly;
+    private boolean op, ownedOnly, newOnly;
     private String page = "", lane = "auto", hero = "", skin = "default", frame = "default";
     private String notice = "", nextHero = "";
     private int gold, ownedCount, skinCount, tab, nextTab, index, rotationPage;
@@ -97,7 +97,7 @@ public final class HubScreen extends Screen {
             nextTab = index = 0;
             order = null;
             prize = null;
-            ownedOnly = false;
+            ownedOnly = newOnly = false;
             lane = "auto";
             notice = "";
         } else if (shop() && tab == 2 && !oldFrames.isEmpty()) {
@@ -145,7 +145,7 @@ public final class HubScreen extends Screen {
     }
 
     private void refresh() {
-        visible = roster.stream().filter(id -> lane.equals("auto") || HeroRoles.lanes(id).contains(lane))
+        visible = roster.stream().filter(id -> ClientRoster.matches(id, lane, "", newOnly))
                 .filter(id -> !ownedOnly || owned(id)).toList();
         if (!visible.contains(hero)) select(visible.isEmpty() ? "" : visible.getFirst());
         index = Math.max(0, visible.indexOf(hero) / PER_PAGE);
@@ -156,7 +156,7 @@ public final class HubScreen extends Screen {
         skin = equippedSkin();
     }
 
-    private int pages() { return Math.max(1, (visible.size() + PER_PAGE - 1) / PER_PAGE); }
+    private int pages() { return ClientRoster.pageCount(visible.size(), PER_PAGE); }
 
     private boolean turn(int delta) {
         if (order != null || prize != null) return false;
@@ -381,7 +381,7 @@ public final class HubScreen extends Screen {
         for (int i = index * PER_PAGE; i < Math.min(visible.size(), (index + 1) * PER_PAGE); i++) {
             int slot = i % PER_PAGE;
             String id = visible.get(i);
-            int x = 18 + slot % 6 * 70, y = 125 + slot / 6 * 70;
+            int x = 18 + slot % ClientRoster.GRID_COLUMNS * 70, y = 125 + slot / ClientRoster.GRID_COLUMNS * 70;
             boolean active = id.equals(hero), hover = area(x, y, 68, 68, () -> select(id));
             if (active || hover) {
                 g.fillGradient(x, y, x + 68, y + 68, 0x003b5360, active ? 0x994f4635 : 0x9821455d);
@@ -392,9 +392,16 @@ public final class HubScreen extends Screen {
             center(g, fit(ClientRoster.name(id), 66), x + 34, y + 53, active ? GOLD : IVORY);
             if (hover) heroTip(id);
         }
-        if (shop()) button(g, ownedOnly ? "仅已拥有" : "全部英雄", 20, 342, 86, 24, true, false,
+        if (shop()) button(g, ownedOnly ? "取消拥有筛选" : "只看已拥有", 20, 342, 86, 24, true, ownedOnly,
                 () -> { ownedOnly = !ownedOnly; refresh(); });
-        label(g, visible.size() + " 位英雄", 123, 350, MUTED);
+        button(g, newOnly ? "取消新英雄筛选" : "只看新英雄", 114, 342, 92, 24, true, newOnly,
+                () -> { newOnly = !newOnly; refresh(); });
+        label(g, visible.size() + " 位英雄", 220, 350, MUTED);
+        if (visible.isEmpty()) {
+            center(g, "没有符合条件的英雄", 228, 199, MUTED);
+            button(g, "清除筛选", 182, 225, 92, 25, true, false,
+                    () -> { lane = "auto"; newOnly = ownedOnly = false; refresh(); });
+        }
         button(g, "‹", 303, 342, 31, 24, index > 0, false, () -> turn(-1));
         center(g, (index + 1) + " / " + pages(), 370, 350, IVORY);
         button(g, "›", 404, 342, 31, 24, index + 1 < pages(), false, () -> turn(1));

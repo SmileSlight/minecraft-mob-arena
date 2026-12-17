@@ -7,6 +7,7 @@ import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.SkeletonClient;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.PlayerActions;
+import dev.mobarena.fullmod.data.BasicAttackRules;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -29,9 +30,13 @@ abstract class BowHandMixin {
                                           float swing, ItemStack item, float equip, PoseStack pose, SubmitNodeCollector collector,
                                           int light, CallbackInfo ci) {
         String hero = HeroAppearance.all().get(player.getId());
-        if (hand != InteractionHand.MAIN_HAND || (!"zombie".equals(hero) && !"warden".equals(hero))) return;
-        if (!ClientRoster.basic(SkeletonClient.model(item))) return;
-        // Zombie & Warden fight bare-handed — never render a held weapon item in first person either.
+        if (hand != InteractionHand.MAIN_HAND || hero == null) return;
+        String path = SkeletonClient.model(item);
+        if (BasicAttackRules.unarmed(ClientRoster.hero(hero))) {
+            if (!item.isEmpty() && !path.startsWith("kit/") && !path.startsWith("skill_icon/")) return;
+        } else if (!("zombie".equals(hero) || "warden".equals(hero)) || !ClientRoster.basic(path)) return;
+        // The first slot of unarmed kits really is empty. Apply the accepted
+        // attack to the bare arm without synthesizing a held item.
         if (!player.isInvisible()) {
             HumanoidArm arm = player.getMainArm();
             pose.pushPose();
@@ -48,7 +53,9 @@ abstract class BowHandMixin {
                               float swing, ItemStack item, float equip, PoseStack pose, SubmitNodeCollector collector,
                               int light, CallbackInfo ci) {
         String model = SkeletonClient.model(item);
-        if (hand != InteractionHand.MAIN_HAND || !ClientRoster.basic(model)) return;
+        if (hand != InteractionHand.MAIN_HAND || !(ClientRoster.basic(model)
+                || (model.startsWith("kit/") || model.startsWith("skill_icon/"))
+                && ClientRoster.hasBasicIcon(ClientRoster.heroOfModel(model)))) return;
         HumanoidArm arm = player.getMainArm();
         if (PlayerActions.active(player.getId())) {
             if (!player.isInvisible()) {

@@ -1,0 +1,564 @@
+{
+  "name": "僵尸村民",
+  "description": "用生命换取疗愈的行商。先以金印削弱敌人，借契约法阵收网。及时施法赚回本钱，再用翡翠秤杖隔开追兵。",
+  "icon": "EMERALD",
+  "hidden": false,
+  "skins": [
+    "zombie_villager"
+  ],
+  "stats": {
+    "health": 765,
+    "attack_damage": 51,
+    "ability_power": 42,
+    "armor": 27,
+    "magic_resist": 30,
+    "attack_speed": 0.69,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.55,
+    "mana": 120,
+    "mana_regen": 4.4,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 6.75,
+    "move_speed": 0.101
+  },
+  "growth": {
+    "health": 38,
+    "attack_damage": 2.6,
+    "ability_power": 5.1,
+    "armor": 1.35,
+    "magic_resist": 1.2,
+    "health_regen": 0.04,
+    "attack_speed": 0.012,
+    "mana": 7
+  },
+  "resource": {
+    "type": "mana",
+    "max": 120,
+    "regen": 4.4,
+    "initial": 120
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12,
+    "bonusPointLevels": []
+  },
+  "weapon": {
+    "model": "emerald",
+    "name": "翡翠秤杖",
+    "mode": "ranged",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 16,
+        "cameraShake": {
+          "amplitude": 0.015,
+          "durationMs": 65
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      },
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "rune",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 3,
+      "castRecovery": 1
+    },
+    "range": 6.75,
+    "projectileSpeed": 2.5,
+    "damageType": "physical",
+    "unarmed": false
+  },
+  "presentation": {
+    "hurtProfile": "humanoid_agile_65",
+    "hurtMaterialSound": "minecraft:entity.zombie_villager.hurt",
+    "feedback": {
+      "archetype": "shooter",
+      "hitstopMs": 55,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 100,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "control_ring",
+        "color": "#43E6A8",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.experience_orb.pickup",
+        "transient": "minecraft:entity.experience_orb.pickup",
+        "sub": "minecraft:block.note_block.chime",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    },
+    "appearance": {
+      "model": "zombie_villager"
+    }
+  },
+  "combatRadii": {
+    "hit": 0.65,
+    "push": 0.35,
+    "selection": 1.05
+  },
+  "id": "zombie_villager",
+  "passiveId": "passive",
+  "attackVisual": "zombie_villager_hit",
+  "skills": {
+    "passive": {
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "trigger": "support_hit",
+      "name": "两清契据",
+      "summary": "技能伤敌或救治队友时，收回部分生命和法力。",
+      "description": "主动技能伤害敌人或为队友实际回复生命时，自身回复18/26/34/42（+12%法术强度）点生命和6/8/10/12点法力。每次施放最多结算一次，基础冷却4秒。",
+      "cooldown": 4,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 6,
+          "perRank": 2
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 18,
+          "perRank": 8,
+          "apRatio": 0.12
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "rune",
+          "origin": "body",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 0
+          }
+        }
+      }
+    },
+    "q": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "input": "aimed",
+      "name": "追索金印",
+      "summary": "以一列金印灼伤敌人并削弱他们的反击。",
+      "description": "在前方长9格、宽1.6格的区域烙下金印，造成52/71/90/109/128（+50%法术强度）点魔法伤害。受击者陷入虚弱，造成的伤害降低16/18/20/22/24%，持续2.5秒。",
+      "cooldown": 8,
+      "cooldownPerRank": -0.5,
+      "cost": 12,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 52,
+          "perRank": 19,
+          "apRatio": 0.5
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "weaken",
+          "amount": 0.16,
+          "perRank": 0.02,
+          "duration": 50,
+          "requireHit": true
+        }
+      ],
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "radius": 0.8,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#43E6A8",
+        "length": 9,
+        "width": 1.6,
+        "originHeight": 1.05
+      },
+      "sounds": {
+        "windup": "minecraft:block.amethyst_block.chime",
+        "release": "minecraft:block.amethyst_block.chime"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 3,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.8,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "rune",
+          "origin": "weapon",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 40,
+          "cameraShake": {
+            "durationMs": 80
+          }
+        },
+        "castWindup": 4,
+        "castRecovery": 5,
+        "castAim": "accept"
+      }
+    },
+    "w": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "input": "aimed",
+      "name": "赎命秘药",
+      "summary": "以自身生命为代价掷出药瓶，救治两名伤势最重的友方英雄，同时灼伤敌人。",
+      "description": "另消耗30点生命，向8格内的目标区域掷出药瓶。0.3秒后为半径3格内生命比例最低的至多两名其他友方英雄各回复58/78/98/118/138（+42%法术强度）点生命，敌人受到32/42/52/62/72（+25%法术强度）点魔法伤害。",
+      "cooldown": 12,
+      "cooldownPerRank": -0.75,
+      "cost": 18,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 58,
+          "perRank": 20,
+          "apRatio": 0.42,
+          "allyRadius": 3,
+          "allyCount": 2,
+          "useCenter": true
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 32,
+          "perRank": 10,
+          "apRatio": 0.25
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 3,
+        "delay": 6,
+        "duration": 7,
+        "every": 1,
+        "hit": "once",
+        "outline": "#43E6A8",
+        "range": 8
+      },
+      "sounds": {
+        "windup": "minecraft:block.amethyst_block.chime",
+        "release": "minecraft:entity.splash_potion.break"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 6,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.8,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "rune",
+          "origin": "hand",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 10,
+          "cameraShake": {
+            "durationMs": 20
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
+      "healthCost": 30
+    },
+    "e": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "input": "aimed",
+      "name": "封柜拒客",
+      "summary": "挥杖推开前方的敌人，为自己和扇形内的友军提供护盾。",
+      "description": "挥击前方6格、90°扇形，推开敌人并使其减速30%，持续1秒。自己和扇形内的友军获得50/66/82/98/114（+36%法术强度）点通用护盾，持续2.5秒。",
+      "cooldown": 15,
+      "cooldownPerRank": -0.75,
+      "cost": 16,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 0.75,
+          "radial": true,
+          "verticalLift": 0.17
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.3,
+          "duration": 20
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 50,
+          "perRank": 16,
+          "apRatio": 0.36,
+          "duration": 50
+        },
+        {
+          "type": "shield",
+          "target": "ally",
+          "amount": 50,
+          "perRank": 16,
+          "apRatio": 0.36,
+          "duration": 50
+        }
+      ],
+      "area": {
+        "shape": "cone",
+        "anchor": "fixed",
+        "radius": 1,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#43E6A8",
+        "length": 6,
+        "angle": 90,
+        "originHeight": 0.95
+      },
+      "sounds": {
+        "windup": "minecraft:block.amethyst_block.chime",
+        "release": "minecraft:item.shield.block"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 3,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.7,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "rune",
+          "origin": "weapon",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 90
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 6,
+        "castAim": "accept"
+      }
+    },
+    "r": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "trigger": "cast",
+      "input": "aimed",
+      "name": "翡翠公约",
+      "summary": "立起祭坛，持续治疗队友并灼伤敌人。被你的金印削弱的敌人还会遭到禁锢。",
+      "description": "在9格内立起半径4格的祭坛，预警0.35秒后立即结算，此后每秒结算一次，共4次。每次为圈内至多4名其他友方英雄各回复34/49/64（+16%法术强度）点生命，并对敌人造成40/55/70（+20%法术强度）点魔法伤害。命中已被你虚弱的敌人时禁锢1秒，每名敌人最多一次。",
+      "cooldown": 78,
+      "cooldownPerRank": -8,
+      "cost": 30,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 34,
+          "perRank": 15,
+          "apRatio": 0.16,
+          "allyRadius": 4,
+          "allyCount": 4,
+          "useCenter": true
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 40,
+          "perRank": 15,
+          "apRatio": 0.2
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "root",
+          "duration": 20,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "weaken"
+          },
+          "requireHit": true,
+          "oncePerCast": true
+        }
+      ],
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 4,
+        "delay": 7,
+        "duration": 87,
+        "every": 20,
+        "hit": "repeat",
+        "outline": "#43E6A8",
+        "range": 9
+      },
+      "sounds": {
+        "windup": "minecraft:block.amethyst_block.chime",
+        "release": "minecraft:block.bell.use"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 7,
+          "activeTicks": 5,
+          "cancelableTicks": 5,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.55,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "rune",
+          "origin": "weapon",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 10,
+          "cameraShake": {
+            "durationMs": 20
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      }
+    }
+  },
+  "sounds": {
+    "windup": "minecraft:block.amethyst_block.chime",
+    "release": "minecraft:entity.experience_orb.pickup",
+    "hit": "minecraft:entity.zombie_villager.hurt",
+    "cast": "minecraft:entity.villager.work_cleric",
+    "kill": "minecraft:entity.zombie_villager.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

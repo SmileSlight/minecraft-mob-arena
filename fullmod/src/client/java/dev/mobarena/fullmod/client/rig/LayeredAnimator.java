@@ -392,9 +392,17 @@ public final class LayeredAnimator {
     }
 
     public String activeClipId() {
-        if (l4Slot.active()) return l4Slot.clip.id();
-        if (l3Slot.active()) return l3Slot.clip.id();
-        return "";
+        AnimationClip clip = activeClip();
+        return clip == null ? "" : clip.id();
+    }
+
+    public AnimationClip activeClip() { return l4Slot.active() ? l4Slot.clip : l3Slot.clip; }
+
+    /** Authored timeline of the visible clip for accessories that share its release marker. */
+    public double activeClipMs(double nowMs) {
+        ClipSlot slot = l4Slot.active() ? l4Slot : l3Slot;
+        if (!slot.active() || slot.cancelAtMs >= 0) return -1;
+        return Math.max(0, nowMs - slot.startMs) * slot.timeScale;
     }
 
     public double lastEvaluatedMs() { return lastEvaluatedMs; }
@@ -446,6 +454,8 @@ public final class LayeredAnimator {
         // === L1: Procedural Multi-Joint Locomotion ===
         if ("spider".equals(heroId)) {
             evaluateArachnidL1(nowMs, in);
+        } else if ("vex".equals(heroId)) {
+            evaluateFlightL1(nowMs, in);
         } else if (archetype == RigSkeleton.Archetype.HUMANOID) {
             if (saddleMotion != null) evaluateSeatedL1(nowMs, in);
             else evaluateHumanoidL1(nowMs, in);
@@ -499,7 +509,7 @@ public final class LayeredAnimator {
         // Anchor feet to distance travelled. Fins and wings beat at their own authored frequency.
         double phase = saddleMotion != null ? .76 : archetype == RigSkeleton.Archetype.HUMANOID ? .68 : .78;
         double t = archetype == RigSkeleton.Archetype.WINGED && !heroId.endsWith("_grounded")
-                || "guardian".equals(heroId) || "elder_guardian".equals(heroId)
+                || "guardian".equals(heroId) || "elder_guardian".equals(heroId) || "vex".equals(heroId)
                 ? in.ageMs() : in.walkPhase() * phase * clips.move().durationMs() / (2 * Math.PI);
         addCycle(clips.move(), t, move);
     }
@@ -543,6 +553,35 @@ public final class LayeredAnimator {
             bone(RigSkeleton.UPPER_ARM_L).set(BoneTransform.ofRotation(-.78F - .41F * ready, .42F, -.10F));
             bone(RigSkeleton.FOREARM_L).rx = -.36F - .04F * seat;
         }
+    }
+
+    // Constant wing clock through acceleration, with delayed distal flex on each downstroke.
+    // Keep the airborne feet tucked even when the underlying player walks on solid ground.
+    private void evaluateFlightL1(double nowMs, LocomotionInput in) {
+        float speed = Math.clamp(in.walkSpeed(), 0F, 1F);
+        float ready = readiness(nowMs, in);
+        double phase = in.ageMs() * .019;
+        float stroke = (float) Math.sin(phase);
+        float tip = (float) Math.sin(phase - .72);
+        float roll = Math.clamp(in.strafeRatio(), -1F, 1F) * speed;
+        bone("wing_left").ry -= .42F + stroke * (.22F + .08F * speed);
+        bone("wing_right").ry += .42F + stroke * (.22F + .08F * speed);
+        bone("wing_left").rz += tip * .17F;
+        bone("wing_right").rz -= tip * .17F;
+        bone("wingtip_left").ry -= tip * .29F;
+        bone("wingtip_right").ry += tip * .29F;
+        bone(RigSkeleton.ROOT).ty += .31F * tip;
+        bone(RigSkeleton.PELVIS).rx += .08F + .27F * speed;
+        bone(RigSkeleton.PELVIS).rz -= .21F * roll;
+        bone(RigSkeleton.HEAD).rx -= .20F * speed;
+        bone(RigSkeleton.THIGH_R).rx += .19F + .26F * speed;
+        bone(RigSkeleton.THIGH_L).rx -= .36F - .29F * speed;
+        bone(RigSkeleton.SHIN_R).rx += .38F;
+        bone(RigSkeleton.SHIN_L).rx += .66F;
+        bone(RigSkeleton.UPPER_ARM_L).rz -= .29F + .36F * speed;
+        bone(RigSkeleton.UPPER_ARM_R).rz += .38F;
+        bone(RigSkeleton.UPPER_ARM_R).rx += .1F + .52F * speed - .51F * ready;
+        bone(RigSkeleton.FOREARM_R).rx -= .24F + .28F * ready;
     }
 
     private void evaluateHumanoidL1(double nowMs, LocomotionInput in) {
@@ -609,9 +648,10 @@ public final class LayeredAnimator {
         float landKnee = landPulse * 0.54F;
 
         boolean aatroxStyle = "wither_skeleton".equals(heroId);
-        boolean asheStyle = "stray".equals(heroId);
+        boolean forwardBow = "bogged".equals(heroId) || "parched".equals(heroId) || "illusioner".equals(heroId);
+        boolean asheStyle = "stray".equals(heroId) || forwardBow;
         boolean varusStyle = "skeleton".equals(heroId);
-        boolean warwickStyle = "zombie".equals(heroId);
+        boolean warwickStyle = "zombie".equals(heroId) || "husk".equals(heroId);
         boolean pantheonStyle = "drowned".equals(heroId);
         boolean dariusStyle = "zombified_piglin".equals(heroId);
         boolean zedStyle = "enderman".equals(heroId);
@@ -677,8 +717,9 @@ public final class LayeredAnimator {
             chest.rz += -sinR * speed * 0.08F;
         } else if (asheStyle || varusStyle) {
             // LOL Ashe / Varus archer chest: left bow-shoulder leads ~30 deg forward (-ry turns left shoulder forward!)
-            float archerTurn = -0.24F * (1.0F - combatReady) - 0.50F * combatReady;
-            chest.ry += archerTurn * idleWeight + (-0.26F - sinR * 0.14F + strafe * 0.18F) * speed;
+            float lead = forwardBow ? 1F : -1F;
+            float archerTurn = lead * (0.24F * (1.0F - combatReady) + 0.50F * combatReady);
+            chest.ry += archerTurn * idleWeight + (lead * 0.26F - sinR * 0.14F + strafe * 0.18F) * speed;
             chest.rz += -sinR * speed * 0.05F;
         } else if (pantheonStyle) {
             // Pantheon spearman stance: right trident shoulder coiled slightly back in guard, surging forward on stride
@@ -926,7 +967,8 @@ public final class LayeredAnimator {
             uArmL.ry += .17F;
             uArmL.rz -= .20F + .07F * breath;
             fArmL.rx -= .31F + .28F * combatReady + .36F * speed;
-        } else if ("warden".equals(heroId) || "mutant_zombie".equals(heroId) || "iron_golem".equals(heroId)) {
+        } else if ("warden".equals(heroId) || "mutant_zombie".equals(heroId) || "iron_golem".equals(heroId)
+                || "giant".equals(heroId) || "creaking".equals(heroId)) {
             boolean iron = "iron_golem".equals(heroId);
             boolean mutant = "mutant_zombie".equals(heroId);
             float reach = mutant ? .74F : iron ? .46F : .56F;

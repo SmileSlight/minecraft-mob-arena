@@ -161,7 +161,10 @@ public final class ShieldFit {
                 max = Math.max(max, x*x + y*y + z*z);
             }
             double factor = Math.sqrt(max);
-            Vec3 radii = new Vec3(rx * factor + .125, ry * factor + .125, rz * factor + .125);
+            // The endermite's seven nested rings can flick their tail beyond a one-frame-old
+            // shield during the opening jaw windup. Reserve an extra 3/4 model pixel there.
+            double clearance = "endermite".equals(hero) ? .171875 : .125;
+            Vec3 radii = new Vec3(rx * factor + clearance, ry * factor + clearance, rz * factor + clearance);
             // Expand immediately. Only shrink gradually so idle breathing and recoil do not pulse the rim.
             if (last != null) {
                 Vec3 old = last.radii.lerp(radii, 1 - Math.exp((fitted - now) / 160_000_000.0));

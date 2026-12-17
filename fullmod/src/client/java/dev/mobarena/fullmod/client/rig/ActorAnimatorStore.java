@@ -489,7 +489,10 @@ public final class ActorAnimatorStore {
             case "drowned/riptide", "drowned/shore",
                  "slime/body_slam", "slime/quiver", "spider/pounce", "spider_jockey/draw",
                  "piglin/bargain_pearl", "piglin_brute/stride",
-                 "phantom/climb", "bee/wingbeat", "ender_dragon/sweep" -> true;
+                 "phantom/climb", "bee/wingbeat", "ender_dragon/sweep",
+                 "camel_husk/q", "camel_husk/r", "zombie_horse/w", "hoglin/e", "zoglin/e",
+                 "vex/q", "vex/r", "creaking/e", "endermite/r", "endermite/w",
+                 "breeze/w", "breeze/e", "illusioner/e" -> true;
             default -> false;
         };
     }
@@ -726,6 +729,8 @@ public final class ActorAnimatorStore {
             case "skeleton_horse_rider" -> new int[]{0xD8FCFF, 0x438BCC};
             case "spider_jockey" -> new int[]{0xFFF2FF, 0xA64CEB};
             case "iron_golem" -> new int[]{0xFFF4D7, 0x908275};
+            case "vindicator" -> new int[]{0xDCEDF4, 0xBB2639};
+            case "vex" -> new int[]{0xB3E9FF, 0xD43959};
             default -> new int[]{0xFFFFFF, 0xA8C8FF};
         };
     }
@@ -749,6 +754,9 @@ public final class ActorAnimatorStore {
                 RigSocketRegistry.SocketTransform ground = RigSocketRegistry.get(actorId, RigSocketRegistry.GROUND, partial);
                 Vec3 pos = ground != null ? ground.position() : entity.getPosition(partial);
                 var particle = clipId.startsWith("stray/") ? ParticleTypes.SNOWFLAKE
+                        : clipId.startsWith("zombie_horse/") ? ParticleTypes.SOUL
+                        : clipId.startsWith("zoglin/") ? ParticleTypes.ASH
+                        : clipId.startsWith("creaking/") ? ParticleTypes.PALE_OAK_LEAVES
                         : clipId.startsWith("drowned/") ? ParticleTypes.SPLASH
                         : clipId.startsWith("enderman/") ? ParticleTypes.PORTAL
                         : clipId.startsWith("pillager/") ? ParticleTypes.CAMPFIRE_COSY_SMOKE
@@ -809,7 +817,17 @@ public final class ActorAnimatorStore {
                 } else if (clipId.startsWith("spider/")) {
                     mc.level.addParticle(ParticleTypes.WHITE_ASH, pos.x, pos.y, pos.z, 0.0, 0.03, 0.0);
                 } else {
-                    mc.level.addParticle(ParticleTypes.CRIT, pos.x, pos.y, pos.z, 0.0, 0.03, 0.0);
+                    var mote = clipId.startsWith("endermite/") ? ParticleTypes.PORTAL
+                            : clipId.startsWith("witch/") ? ParticleTypes.WITCH
+                            : clipId.startsWith("bogged/") ? ParticleTypes.SPORE_BLOSSOM_AIR
+                            : clipId.startsWith("breeze/") ? ParticleTypes.CLOUD
+                            : clipId.startsWith("illusioner/") ? ParticleTypes.ENCHANT
+                            : clipId.startsWith("zombie_villager/") ? ParticleTypes.HAPPY_VILLAGER
+                            : clipId.startsWith("zombie_nautilus/") ? ParticleTypes.SPLASH
+                            : clipId.startsWith("shulker/") ? ParticleTypes.END_ROD
+                            : clipId.startsWith("creaking/") ? ParticleTypes.PALE_OAK_LEAVES
+                            : ParticleTypes.CRIT;
+                    mc.level.addParticle(mote, pos.x, pos.y, pos.z, 0.0, 0.03, 0.0);
                 }
             }
             case AnimationNotify.SOUND_CUE -> {

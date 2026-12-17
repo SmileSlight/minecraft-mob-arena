@@ -1,0 +1,550 @@
+{
+  "name": "嘎枝",
+  "description": "以心木分担攻势的前排。冲入人群后唤醒树心，减速近敌，再用盘根封住去路。在敌人被迫抱团时散播林魇，为同伴打开突破口。",
+  "icon": "CREAKING_HEART",
+  "hidden": false,
+  "skins": [
+    "creaking"
+  ],
+  "stats": {
+    "health": 1065,
+    "attack_damage": 63,
+    "ability_power": 0,
+    "armor": 36,
+    "magic_resist": 34,
+    "attack_speed": 0.61,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.85,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 3.25,
+    "move_speed": 0.0985
+  },
+  "growth": {
+    "health": 51,
+    "attack_damage": 3.3,
+    "ability_power": 0,
+    "armor": 1.9,
+    "magic_resist": 1.45,
+    "attack_speed": 0.011,
+    "health_regen": 0.06
+  },
+  "resource": {
+    "type": "none",
+    "max": 0,
+    "regen": 0,
+    "initial": 0
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12,
+    "bonusPointLevels": []
+  },
+  "weapon": {
+    "model": "pale_oak_sapling",
+    "name": "枯枝钩爪",
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 15,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      },
+      "frameProfile": {
+        "windupTicks": 4,
+        "activeTicks": 1,
+        "cancelableTicks": 3,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "heavy",
+        "soundFamily": "wood",
+        "origin": "forelimb",
+        "windupSource": "basic"
+      },
+      "castWindup": 4,
+      "castRecovery": 3
+    },
+    "unarmed": true,
+    "range": 3.25
+  },
+  "presentation": {
+    "hurtProfile": "humanoid_heavy_65",
+    "hurtMaterialSound": "minecraft:block.wood.hit",
+    "feedback": {
+      "archetype": "heavy",
+      "hitstopMs": 71,
+      "cameraShake": {
+        "amplitude": 0.086,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 140,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "crack",
+        "color": "#F8A149",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.creaking.activate",
+        "transient": "minecraft:entity.creaking.freeze",
+        "sub": "minecraft:entity.creaking.sway",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
+  },
+  "id": "creaking",
+  "skills": {
+    "passive": {
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "name": "树心反噬",
+      "summary": "受击时汲取树心生机，短暂削弱袭击者。生命越低，回复越多。",
+      "description": "受到敌人直接伤害后，使攻击者的伤害降低12/14/16/18%，持续1.75秒，并回复自身24/36/48/60（+4%自身已损失生命）点生命。基础冷却7秒。",
+      "trigger": "hurt",
+      "input": "aimed",
+      "cooldown": 7,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "weaken",
+          "amount": 0.12,
+          "duration": 35,
+          "perRank": 0.02
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 24,
+          "perRank": 12,
+          "scaling": {
+            "ownerMissingHealth": 0.04
+          }
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "wood",
+          "origin": "core",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 20,
+          "cameraShake": {
+            "amplitude": 0.015,
+            "durationMs": 100
+          }
+        }
+      },
+      "hostileTrigger": true
+    },
+    "q": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "name": "盘根",
+      "summary": "树根破土，缠住已被减速的敌人。",
+      "description": "向前方铺开长4.8格、宽1.8格的树根，0.25秒后造成55/73/91/109/127（+55%攻击力）点物理伤害。命中已减速的敌人时禁锢1秒。可先用「心木」限制敌人走位。",
+      "trigger": "cast",
+      "input": "aimed",
+      "cooldown": 8,
+      "cooldownPerRank": -0.5,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 55,
+          "perRank": 18,
+          "adRatio": 0.55,
+          "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "root",
+          "amount": 0,
+          "duration": 20,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "slow",
+            "value": 1
+          },
+          "requireHit": true
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.85,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "wood",
+          "origin": "feet",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 58,
+          "cameraShake": {
+            "amplitude": 0.065,
+            "durationMs": 100
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "radius": 0.9,
+        "delay": 5,
+        "duration": 6,
+        "every": 1,
+        "hit": "once",
+        "outline": "#F8A149",
+        "length": 4.8,
+        "width": 1.8,
+        "originHeight": 0.45
+      }
+    },
+    "w": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "name": "心木",
+      "summary": "点燃树心，为自己包覆树皮护盾，并使周围敌人减速。",
+      "description": "获得50/70/90/110/130（+6%自身最大生命）点护盾，持续2.5秒。树心同时向周围3.5格放出脉冲，造成30/42/54/66/78（+2%自身最大生命）点魔法伤害，使敌人减速35%，持续1.5秒。",
+      "trigger": "cast",
+      "input": "instant_area",
+      "cooldown": 14,
+      "cooldownPerRank": -0.75,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 50,
+          "perRank": 20,
+          "duration": 50,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "scaling": {
+            "ownerMaxHealth": 0.06
+          }
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 30,
+          "perRank": 12,
+          "adRatio": 0,
+          "apRatio": 0,
+          "scaling": {
+            "ownerMaxHealth": 0.02
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.35,
+          "duration": 30,
+          "requireHit": true
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 2,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.85,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "wood",
+          "origin": "core",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 44,
+          "cameraShake": {
+            "amplitude": 0.04,
+            "durationMs": 100
+          }
+        },
+        "castWindup": 2,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3.5,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#F8A149"
+      }
+    },
+    "e": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "name": "折枝突围",
+      "summary": "压低树冠向前冲撞，把路上的敌人推向冲刺方向。",
+      "description": "向前冲撞5格，沿途对1.5格内的敌人造成42/57/72/87/102（+42%攻击力）点物理伤害，并将其向前击退。同一敌人只会被推一次，遇墙停止。",
+      "trigger": "cast",
+      "input": "aimed",
+      "cooldown": 15,
+      "cooldownPerRank": -1,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 42,
+          "perRank": 15,
+          "adRatio": 0.42,
+          "apRatio": 0
+        },
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 0.36,
+          "verticalLift": 0.15,
+          "requireHit": true
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 8,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.85,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "control",
+          "soundFamily": "wood",
+          "origin": "forelimb",
+          "windupSource": "cast"
+        },
+        "feedback": {
+          "hitstopMs": 58,
+          "cameraShake": {
+            "amplitude": 0.065,
+            "durationMs": 100
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 5,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "follow",
+        "radius": 1.5,
+        "delay": 0,
+        "duration": 9,
+        "every": 1,
+        "hit": "once",
+        "outline": "#F8A149"
+      },
+      "travel": {
+        "distance": 5,
+        "ticks": 8,
+        "arc": 0.12,
+        "impact": "field"
+      },
+      "movementRangeScale": 1
+    },
+    "r": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "name": "林魇",
+      "summary": "树冠间亮起成排的眼睛。短暂蓄势后，周围敌人陷入恐惧，向外逃散。",
+      "description": "自身周围4.8格出现随身移动的预警。0.6秒后造成110/170/230（+5%自身最大生命）点魔法伤害，使敌人恐惧1秒。被恐惧的敌人会远离你，可绕到敌后将其赶向队友。",
+      "trigger": "cast",
+      "input": "instant_area",
+      "cooldown": 78,
+      "cooldownPerRank": -8,
+      "cost": 0,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 110,
+          "perRank": 60,
+          "adRatio": 0,
+          "apRatio": 0,
+          "scaling": {
+            "ownerMaxHealth": 0.05
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "fear",
+          "amount": 0,
+          "duration": 20,
+          "requireHit": true
+        }
+      ],
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 12,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.65,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "wood",
+          "origin": "core",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 75,
+          "cameraShake": {
+            "amplitude": 0.09,
+            "durationMs": 135
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "follow",
+        "radius": 4.8,
+        "delay": 12,
+        "duration": 13,
+        "every": 1,
+        "hit": "once",
+        "outline": "#F8A149"
+      }
+    }
+  },
+  "attackVisual": "creaking_hit",
+  "passiveId": "passive",
+  "combatRadii": {
+    "hit": 0.72,
+    "push": 0.35,
+    "selection": 1.12
+  },
+  "sounds": {
+    "windup": "minecraft:entity.creaking.twitch",
+    "release": "minecraft:entity.creaking.attack",
+    "hit": "minecraft:entity.creaking.freeze",
+    "cast": "minecraft:entity.creaking.activate",
+    "kill": "minecraft:entity.creaking.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

@@ -1,0 +1,567 @@
+{
+  "weapon": {
+    "model": "bone",
+    "name": "缄誓牙杖",
+    "mode": "ranged",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
+    "projectileSpeed": 3,
+    "damageType": "physical",
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 10,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMs": 133,
+        "activeMs": 50,
+        "logicRecoveryMs": 67,
+        "animRecoveryMs": 217,
+        "cancelableMs": 150,
+        "bufferMs": 133,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "evocation",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 2,
+      "castRecovery": 2
+    },
+    "range": 7.8
+  },
+  "presentation": {
+    "hurtProfile": "humanoid_agile_65",
+    "hurtMaterialSound": "minecraft:entity.evoker.hurt",
+    "feedback": {
+      "archetype": "shooter",
+      "hitstopMs": 60,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 120,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#7DD1AD",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.evoker.cast_spell",
+        "transient": "minecraft:entity.evoker_fangs.attack",
+        "sub": "minecraft:block.note_block.chime",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12,
+    "bonusPointLevels": []
+  },
+  "stats": {
+    "health": 708,
+    "attack_damage": 50,
+    "ability_power": 55,
+    "armor": 24,
+    "magic_resist": 29,
+    "attack_speed": 0.74,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.5,
+    "mana": 124,
+    "mana_regen": 4.75,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 7.8,
+    "move_speed": 0.099
+  },
+  "growth": {
+    "health": 34,
+    "attack_damage": 2.4,
+    "armor": 1.1,
+    "magic_resist": 1,
+    "attack_speed": 0.012,
+    "health_regen": 0.035,
+    "ability_power": 6.2,
+    "mana": 6
+  },
+  "combatRadii": {
+    "hit": 0.65,
+    "push": 0.35,
+    "selection": 0.95
+  },
+  "id": "evoker",
+  "name": "唤魔者",
+  "description": "以獠牙封锁走位的召唤法师。普攻蚀穿魔抗，再放出恼鬼追猎。留着环牙对付切入者，或先用大阵聚敌再以长牙贯穿。",
+  "icon": "TOTEM_OF_UNDYING",
+  "hidden": false,
+  "skins": [
+    "evoker"
+  ],
+  "passiveId": "passive",
+  "skills": {
+    "passive": {
+      "name": "破咒契印",
+      "summary": "普攻削减魔抗，令獠牙和恼鬼更具威胁。",
+      "description": "普攻命中使敌人魔抗降低8/10/12/14点，持续3.5秒。每3秒至多触发一次。",
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "cooldown": 3,
+      "cost": 0,
+      "interval": 20,
+      "trigger": "attack",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "evocation",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0,
+            "durationMs": 0
+          }
+        }
+      },
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "mr_break",
+          "amount": 8,
+          "duration": 70,
+          "perRank": 2
+        }
+      ],
+      "hostileTrigger": true
+    },
+    "q": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "name": "地脊穿牙",
+      "summary": "沿地面召出一列獠牙，对已被自己削减魔抗的敌人追加伤害。",
+      "description": "0.3秒后，长9格、宽1.65格的獠牙造成58/77/96/115/134（+58%法强）点魔法伤害。已受自己破咒契印影响的敌人额外受到22/31/40/49/58（+18%法强）点魔法伤害。",
+      "trigger": "cast",
+      "cooldown": 7,
+      "cooldownPerRank": -0.5,
+      "cost": 14,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 58,
+          "perRank": 19,
+          "key": "magic",
+          "adRatio": 0,
+          "apRatio": 0.58
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 22,
+          "perRank": 9,
+          "key": "magic",
+          "adRatio": 0,
+          "apRatio": 0.18,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "mr_break",
+            "value": 1
+          }
+        }
+      ],
+      "presentation": {
+        "castWindup": 0,
+        "castRecovery": 6,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 6,
+          "activeTicks": 3,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMs": 300,
+          "activeMs": 150,
+          "logicRecoveryMs": 150,
+          "animRecoveryMs": 300,
+          "cancelableMs": 200,
+          "bufferMs": 150,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "evocation",
+          "origin": "weapon",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 26,
+          "cameraShake": {
+            "durationMs": 90,
+            "amplitude": 0.026
+          }
+        }
+      },
+      "sounds": {
+        "release": "minecraft:entity.evoker_fangs.attack"
+      },
+      "input": "aimed",
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "radius": 0.825,
+        "delay": 6,
+        "hit": "once",
+        "every": 1,
+        "duration": 7,
+        "length": 9,
+        "width": 1.65,
+        "originHeight": 0.25,
+        "outline": "#7DD1AD"
+      }
+    },
+    "w": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "name": "双魂递令",
+      "summary": "召唤两只恼鬼追击敌人，优先攻击英雄和被自己刻印的目标。",
+      "description": "指定8.5格内的地面，0.25秒后在落点两侧各召出1只恼鬼，存续5秒。每只拥有165点生命，每1.1秒可近身攻击一次，造成12/17/22/27/32（+7.5%法强）点魔法伤害。优先追击敌方英雄，同类优先选择带有自己契印的目标。",
+      "trigger": "cast",
+      "cooldown": 16,
+      "cooldownPerRank": -1,
+      "cost": 22,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "summon",
+          "target": "self",
+          "key": "minecraft:vex",
+          "count": 2,
+          "duration": 100,
+          "oncePerCast": true,
+          "amount": 12,
+          "perRank": 5,
+          "apRatio": 0.075,
+          "summon": {
+            "behavior": "attack",
+            "health": 165,
+            "damageType": "magic",
+            "range": 12,
+            "intervalTicks": 22,
+            "targetPriorityBuff": "mr_break"
+          }
+        }
+      ],
+      "presentation": {
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMs": 250,
+          "activeMs": 150,
+          "logicRecoveryMs": 150,
+          "animRecoveryMs": 350,
+          "cancelableMs": 200,
+          "bufferMs": 150,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "evocation",
+          "origin": "weapon",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 0,
+            "amplitude": 0.0
+          }
+        }
+      },
+      "sounds": {
+        "release": "minecraft:entity.evoker.prepare_summon"
+      },
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 1.8,
+        "delay": 5,
+        "hit": "once",
+        "every": 1,
+        "duration": 6,
+        "range": 8.5,
+        "outline": "#7DD1AD"
+      }
+    },
+    "e": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "name": "闭颚之环",
+      "summary": "在脚下唤出咬合的兽颚，禁锢靠近的敌人。",
+      "description": "0.25秒后，施法位置周围3.4格内的敌人受到40/52/64/76/88（+28%法强）点魔法伤害并被禁锢0.95秒。",
+      "trigger": "cast",
+      "cooldown": 14,
+      "cooldownPerRank": -0.75,
+      "cost": 18,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 40,
+          "perRank": 12,
+          "key": "magic",
+          "adRatio": 0,
+          "apRatio": 0.28
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "root",
+          "amount": 0,
+          "duration": 19
+        }
+      ],
+      "presentation": {
+        "castWindup": 0,
+        "castRecovery": 6,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMs": 250,
+          "activeMs": 100,
+          "logicRecoveryMs": 150,
+          "animRecoveryMs": 300,
+          "cancelableMs": 200,
+          "bufferMs": 150,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "evocation",
+          "origin": "feet",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 36,
+          "cameraShake": {
+            "durationMs": 90,
+            "amplitude": 0.036
+          }
+        }
+      },
+      "sounds": {
+        "release": "minecraft:entity.evoker_fangs.attack"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3.4,
+        "delay": 5,
+        "hit": "once",
+        "every": 1,
+        "duration": 6,
+        "outline": "#7DD1AD"
+      },
+      "input": "instant_area"
+    },
+    "r": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "name": "万齿归墟",
+      "summary": "召唤巨颚，将范围内的敌人拖向中心并减速。",
+      "description": "在9格内指定半径3.5格的区域。0.65秒后，巨颚合拢造成150/228/306（+80%法强）点魔法伤害，将敌人拉向中心并使其减速42%，持续1.5秒。",
+      "trigger": "cast",
+      "cooldown": 68,
+      "cooldownPerRank": -7,
+      "cost": 34,
+      "interval": 20,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 150,
+          "perRank": 78,
+          "key": "magic",
+          "adRatio": 0,
+          "apRatio": 0.8
+        },
+        {
+          "type": "pull",
+          "target": "enemy",
+          "amount": 0.38
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.42,
+          "duration": 30
+        }
+      ],
+      "presentation": {
+        "castWindup": 0,
+        "castRecovery": 9,
+        "castAim": "accept",
+        "frameProfile": {
+          "windupTicks": 13,
+          "activeTicks": 4,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMs": 650,
+          "activeMs": 200,
+          "logicRecoveryMs": 150,
+          "animRecoveryMs": 450,
+          "cancelableMs": 200,
+          "bufferMs": 150,
+          "windupMoveSpeedMult": 0.55,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "evocation",
+          "origin": "weapon",
+          "windupSource": "area"
+        },
+        "feedback": {
+          "hitstopMs": 55,
+          "cameraShake": {
+            "durationMs": 90,
+            "amplitude": 0.055
+          }
+        }
+      },
+      "sounds": {
+        "release": "minecraft:entity.evoker_fangs.attack"
+      },
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 3.5,
+        "delay": 13,
+        "hit": "once",
+        "every": 1,
+        "duration": 14,
+        "range": 9,
+        "outline": "#7DD1AD"
+      }
+    }
+  },
+  "attackVisual": "evoker_hit",
+  "resource": {
+    "type": "mana",
+    "max": 124,
+    "initial": 124,
+    "regen": 4.75
+  },
+  "sounds": {
+    "windup": "minecraft:entity.evoker.prepare_attack",
+    "release": "minecraft:entity.evoker.cast_spell",
+    "hit": "minecraft:entity.evoker_fangs.attack",
+    "cast": "minecraft:entity.evoker.prepare_summon",
+    "kill": "minecraft:entity.evoker.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  }
+}

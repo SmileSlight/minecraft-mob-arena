@@ -106,6 +106,7 @@ public final class ArenaSkills implements AutoCloseable {
         final long started;
         boolean offensiveReaction;
         boolean supportReaction;
+        boolean passiveImpactSent;
         boolean framedActionSent;
         Vec3 landingPick;
         Vec3 landingEnd;
@@ -2454,6 +2455,7 @@ public final class ArenaSkills implements AutoCloseable {
         boolean leased = aura != null && aura.area.has("aura");
         boolean showBenefit = passive && self && benefitPassive(id) && passiveCueUntil.getOrDefault(id,0L) <= now;
         boolean visibleBenefit = false;
+        LivingEntity passiveContact = null;
         boolean blocked = other != null && cast.blockedSpells.contains(other.getUUID());
         boolean spellChecked = blocked;
         double shieldedMultiplier = num(skill, "shieldedDamageMultiplier", 1);
@@ -2565,6 +2567,10 @@ public final class ArenaSkills implements AutoCloseable {
                 if (priorStacks >= 0) visibleBenefit |= ArenaStatuses.stacks(owner,str(effect,"key","")) > priorStacks;
                 else visibleBenefit |= type.equals("heal") || type.equals("cooldown") || type.equals("resource") && amount > 0;
             }
+            // Ally effects resolve their actual recipients in applyNearbyAllies. The
+            // placeholder here would duplicate rescue cues or obscure a hostile hit.
+            if (done && passive && id.equals("passive") && passiveContact == null && !effect.has("allyRadius"))
+                passiveContact = target;
             if (done && damageEffect) {
                 v9BDamageSucceeded(aura,target,now);
                 // Only the conditional strike can trigger this impact. The base bite and
@@ -2596,6 +2602,14 @@ public final class ArenaSkills implements AutoCloseable {
                     || type.equals("heal") && selection.equals("ally") && other instanceof ServerPlayer))
                 supportHit(other, cast, now);
             if (done && !str(effect, "tag", "").isEmpty() && target.isAlive()) ArenaStatuses.tag(target, str(effect, "tag", ""), now);
+        }
+        // Direct damage already sent the impact with confirmed hit feedback. Other
+        // procs (including shield, heal and debuff) share one cue per activation.
+        if (passiveContact != null && !cast.passiveImpactSent) {
+            cast.passiveImpactSent = true;
+            if (!damageHit) ArenaServer.cue(owner, id, Wire.CUE_IMPACT, ArenaServer.nextCueSerial(),
+                    passiveContact.getBoundingBox().getCenter(), owner.getLookAngle(),
+                    EngineClock.legacyTicksToEngine(8), cueFlags(rank, cast));
         }
         if (visibleBenefit) {
             passiveCueUntil.put(id, now + EngineClock.legacyTicksToEngine(4));

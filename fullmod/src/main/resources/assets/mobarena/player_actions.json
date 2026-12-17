@@ -1384,6 +1384,443 @@
           }
         ]
       }
+    },
+    "evoker": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "cast",
+        "duration": 15
+      },
+      "w": {
+        "profile": "plant",
+        "duration": 15
+      },
+      "e": {
+        "profile": "cast",
+        "duration": 13
+      },
+      "r": {
+        "profile": "channel",
+        "duration": 26
+      }
+    },
+    "witch": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "throw",
+        "duration": 15
+      },
+      "w": {
+        "profile": "cast",
+        "duration": 12
+      },
+      "e": {
+        "profile": "sweep",
+        "duration": 12
+      },
+      "r": {
+        "profile": "plant",
+        "duration": 23
+      }
+    },
+    "zombie_villager": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "thrust",
+        "duration": 17
+      },
+      "w": {
+        "profile": "throw",
+        "duration": 19
+      },
+      "e": {
+        "profile": "guard",
+        "duration": 17
+      },
+      "r": {
+        "profile": "channel",
+        "duration": 24
+      }
+    },
+    "illusioner": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "bow",
+        "duration": 12
+      },
+      "w": {
+        "profile": "blink",
+        "duration": 12
+      },
+      "e": {
+        "profile": "backflip",
+        "duration": 12
+      },
+      "r": {
+        "profile": "cast",
+        "duration": 25
+      }
+    },
+    "bogged": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "bow",
+        "duration": 13
+      },
+      "w": {
+        "profile": "throw",
+        "duration": 16
+      },
+      "e": {
+        "profile": "sweep",
+        "duration": 12
+      },
+      "r": {
+        "profile": "bow",
+        "duration": 24
+      }
+    },
+    "parched": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "bow",
+        "duration": 14
+      },
+      "w": {
+        "profile": "sweep",
+        "duration": 14
+      },
+      "e": {
+        "profile": "guard",
+        "duration": 12
+      },
+      "r": {
+        "profile": "bow",
+        "duration": 25
+      }
+    },
+    "vindicator": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "great_slash",
+        "duration": 15
+      },
+      "w": {
+        "profile": "slam",
+        "duration": 17
+      },
+      "e": {
+        "profile": "roar",
+        "duration": 12
+      },
+      "r": {
+        "profile": "great_slash",
+        "duration": 22
+      }
+    },
+    "husk": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "claw",
+        "duration": 13
+      },
+      "w": {
+        "profile": "pull",
+        "duration": 19
+      },
+      "e": {
+        "profile": "sweep",
+        "duration": 12
+      },
+      "r": {
+        "profile": "spin",
+        "duration": 18
+      }
+    },
+    "giant": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "slam",
+        "duration": 21
+      },
+      "w": {
+        "profile": "roar",
+        "duration": 19
+      },
+      "e": {
+        "profile": "slam",
+        "duration": 24
+      },
+      "r": {
+        "profile": "uppercut",
+        "duration": 32
+      }
+    },
+    "creaking": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "plant",
+        "duration": 16
+      },
+      "w": {
+        "profile": "guard",
+        "duration": 13
+      },
+      "e": {
+        "profile": "shield_charge",
+        "duration": 20
+      },
+      "r": {
+        "profile": "roar",
+        "duration": 28
+      }
+    },
+    "vex": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "thrust",
+        "duration": 13
+      },
+      "w": {
+        "profile": "levitate",
+        "duration": 12
+      },
+      "e": {
+        "profile": "slash",
+        "duration": 12
+      },
+      "r": {
+        "profile": "blink",
+        "duration": 15
+      }
+    },
+    "hoglin": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "uppercut",
+        "duration": 18
+      },
+      "w": {
+        "profile": "slam",
+        "duration": 17
+      },
+      "e": {
+        "profile": "shield_charge",
+        "duration": 21
+      },
+      "r": {
+        "profile": "slam",
+        "duration": 28
+      }
+    },
+    "zoglin": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "sweep",
+        "duration": 16
+      },
+      "w": {
+        "profile": "roar",
+        "duration": 17
+      },
+      "e": {
+        "profile": "slam",
+        "duration": 18
+      },
+      "r": {
+        "profile": "roar",
+        "duration": 20
+      }
+    },
+    "camel_husk": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "shield_charge",
+        "duration": 20
+      },
+      "w": {
+        "profile": "guard",
+        "duration": 12
+      },
+      "e": {
+        "profile": "uppercut",
+        "duration": 14
+      },
+      "r": {
+        "profile": "slam",
+        "duration": 22
+      }
+    },
+    "zombie_horse": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "slam",
+        "duration": 13
+      },
+      "w": {
+        "profile": "shield_charge",
+        "duration": 17
+      },
+      "e": {
+        "profile": "roar",
+        "duration": 12
+      },
+      "r": {
+        "profile": "levitate",
+        "duration": 18
+      }
+    },
+    "endermite": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "claw",
+        "duration": 12
+      },
+      "w": {
+        "profile": "blink",
+        "duration": 12
+      },
+      "e": {
+        "profile": "sweep",
+        "duration": 15
+      },
+      "r": {
+        "profile": "thrust",
+        "duration": 17
+      }
+    },
+    "shulker": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "cast",
+        "duration": 12
+      },
+      "w": {
+        "profile": "levitate",
+        "duration": 20
+      },
+      "e": {
+        "profile": "guard",
+        "duration": 13
+      },
+      "r": {
+        "profile": "pull",
+        "duration": 28
+      }
+    },
+    "breeze": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "throw",
+        "duration": 12
+      },
+      "w": {
+        "profile": "backflip",
+        "duration": 12
+      },
+      "e": {
+        "profile": "wingbeat",
+        "duration": 15
+      },
+      "r": {
+        "profile": "channel",
+        "duration": 27
+      }
+    },
+    "zombie_nautilus": {
+      "passive": {
+        "profile": "guard",
+        "duration": 8,
+        "power": 0.35
+      },
+      "q": {
+        "profile": "thrust",
+        "duration": 12
+      },
+      "w": {
+        "profile": "guard",
+        "duration": 13
+      },
+      "e": {
+        "profile": "sweep",
+        "duration": 14
+      },
+      "r": {
+        "profile": "pull",
+        "duration": 25
+      }
     }
   }
 }

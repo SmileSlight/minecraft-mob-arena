@@ -1,8 +1,10 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.13.0-alpha.5。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.13.0-alpha.5.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.13.0-alpha.5.mrpack)
+**当前开发包为 0.14.0-alpha.1。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.14.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.14.0-alpha.1.mrpack)
 
-**[alpha.5 默认镜头与未收录怪物清单](../docs/acceptance/v13/alpha5/README.zh-CN.md)**　俯视默认从 11 格拉到 24 格，锁定时按 Ctrl 加滚轮仍可拉近。名册维持 33 名英雄。按原版怪物分类，潜影贝等 19 种尚未成为独立英雄。
+**[19 名新英雄与实机截图](../docs/acceptance/v14/README.zh-CN.md)**　登录后用 `/hub training`，点「只看新英雄」试用潜影贝等 19 名英雄。商店和禁选页也支持筛选。52 名英雄已覆盖原版怪物分类的全部 44 种实体。**协议升级到 v9，客户端和服务端需要同时换包。**
+
+[技能图标总览](../docs/acceptance/v14/icons.png) · [52 名英雄的技能与数值](../docs/acceptance/v12/skills.zh-CN.md) · [同职业数值对照](../docs/acceptance/v14/balance.zh-CN.md) · [默认镜头 24 格与上版名册](../docs/acceptance/v13/alpha5/README.zh-CN.md)
 
 **[alpha.4 加速、被动与实机画面](../docs/acceptance/v13/alpha4/README.zh-CN.md)**　11 名英雄调整了追击、脱身或伏击手段。僵尸奔袭后的第一击能减速留人，洞穴蜘蛛可在自己的毒网上用强化普攻禁锢敌人。溺尸命中敌人就能引出涌潮，蠹虫在开阔地也能潜伏。
 

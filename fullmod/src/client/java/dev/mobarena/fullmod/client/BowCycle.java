@@ -4,6 +4,8 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.BasicAttackTiming;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
+import dev.mobarena.fullmod.client.rig.AnimationNotify;
 import dev.mobarena.fullmod.visual.GpuSkillFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -107,6 +109,34 @@ public final class BowCycle {
             return cycle.released >= 0 ? visualTick >= cycle.released + cycle.visualRecovery
                     : visualTick > cycle.start + cycle.windup + 20;
         });
+    }
+
+    /** Skill strings follow the same retimed skeleton as the fingers, even when an area cue skips WINDUP. */
+    public static int weaponFrame(String hero, int entity, float partialTick) {
+        if (ClientRoster.hasBasicIcon(hero) && ClientRoster.bow(hero)) {
+            var animator = ActorAnimatorStore.get(entity);
+            if (animator != null) {
+                var clip = animator.activeClip();
+                if (clip != null && clip.id().startsWith(hero + "/") && !clip.id().endsWith("/attack")
+                        && !clip.notifies().isEmpty()) {
+                    var release = clip.notifies().getFirst();
+                    if (AnimationNotify.SOCKET_VFX.equals(release.type()) && "socket=LeftHandSocket".equals(release.payload()))
+                        return castFrame(animator.activeClipMs(ActorAnimatorStore.nowMs(entity)), release.timeMs());
+                }
+            }
+        }
+        return pose(entity, partialTick).frame();
+    }
+
+    static int castFrame(double elapsedMs, double releaseMs) {
+        if (elapsedMs < 0 || releaseMs <= 0) return -1;
+        if (elapsedMs >= releaseMs) {
+            double recoil = elapsedMs - releaseMs;
+            return recoil < 65 ? 4 : recoil < 135 ? 5 : -1;
+        }
+        // Nearest sample of the nock (.25), pull (.54), and full draw (.82).
+        double t = elapsedMs / releaseMs;
+        return t < .125 ? 0 : t < .395 ? 1 : t < .68 ? 2 : 3;
     }
 
     public static Pose pose(int entity, float partialTick) {

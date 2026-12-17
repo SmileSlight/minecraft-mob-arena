@@ -1,0 +1,10 @@
+{
+  "name": "僵尸疣猪兽 · 命中",
+  "color": "#C0D363",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.zoglin.hurt",
+  "count": 8,
+  "duration": 5,
+  "size": 0.68
+}

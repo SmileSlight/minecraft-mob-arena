@@ -195,6 +195,9 @@ final class MonsterCostumePose {
         var head = p.apply("head");
         boolean dragon = style.equals("ender_dragon") || style.equals("ender_dragon_grounded");
         speed = Math.clamp(speed, 0, 1);
+        // These rigs have individual knee, fin or vortex chains. Do not double up their
+        // procedural gait with the generic quadruped swing or the ghast's tentacle wave.
+        if (CreatureGaits.animate(p, style, age, stride, speed, headPitch, headYaw)) return;
         float weight = authored ? 0F : action.weight();
         float receiveScale = actor >= 0 ? FeedbackActionAdapters.receiveScaleY(actor) : 1;
         if (head != null && !style.equals("wither")) {

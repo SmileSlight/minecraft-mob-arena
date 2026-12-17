@@ -1,0 +1,10 @@
+{
+  "name": "恼鬼 · 命中",
+  "color": "#83D7FF",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.player.attack.crit",
+  "count": 8,
+  "duration": 5,
+  "size": 0.68
+}

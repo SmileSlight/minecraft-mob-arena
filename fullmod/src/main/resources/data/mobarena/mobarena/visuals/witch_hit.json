@@ -1,0 +1,10 @@
+{
+  "name": "女巫 · 命中",
+  "color": "#87DF63",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.splash_potion.break",
+  "count": 8,
+  "duration": 5,
+  "size": 0.68
+}

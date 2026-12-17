@@ -9,7 +9,9 @@ import dev.mobarena.fullmod.data.CatalogLimits;
 
 /** Versioned play channels shared by the dedicated server and the client. Slots are one-based. */
 public final class Wire {
-    public static final int PROTOCOL = 8;
+    // The 52-hero catalog exceeds the v8 client's decoder limit. Reject a mismatched
+    // client during channel negotiation, before the first catalog or appearance packet.
+    public static final int PROTOCOL = 9;
     public static final int BASIC_TAP = 11;
     public static final int CAST = 1, UPGRADE = 2, BASIC_START = 3, BASIC_STOP = 4,
             SELECT = 5, LEAVE = 6, LEVEL_UP = 7, TEST_COOLDOWN = 8, TEST_LEVEL = 9, BASIC_CANCEL = 10;

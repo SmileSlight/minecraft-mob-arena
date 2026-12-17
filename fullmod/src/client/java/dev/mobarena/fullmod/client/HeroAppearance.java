@@ -36,8 +36,11 @@ public final class HeroAppearance {
     public static boolean disguised(AvatarRenderState state) {
         var corpse = CorpseCaptureScope.actor(state.id);
         if (corpse != null) return !corpse.hero().isEmpty() && DefaultCostumes.available(corpse.hero());
-        if (inventoryState(state)) return !state.isSpectator && state.deathTime <= 0
-                && DefaultCostumes.isMonster(HEROES.get(state.id));
+        if (inventoryState(state)) {
+            String hero = HEROES.get(state.id);
+            return !state.isSpectator && state.deathTime <= 0
+                    && (DefaultCostumes.isMonster(hero) || HumanoidCostumes.articulatedCostume(hero));
+        }
         return disguised(state.id);
     }
     public static boolean concealed(AvatarRenderState state) {

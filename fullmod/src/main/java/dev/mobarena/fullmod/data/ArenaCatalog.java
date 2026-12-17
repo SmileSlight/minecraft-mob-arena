@@ -35,7 +35,6 @@ import static dev.mobarena.fullmod.data.DataJson.*;
 public final class ArenaCatalog {
     public static final int MAX_SYNC_CHARACTERS = CatalogLimits.MAX_SYNC_CHARACTERS;
     public static final int MAX_SYNC_BYTES = CatalogLimits.MAX_SYNC_BYTES;
-    private static final int MAX_FILE_CHARACTERS = CatalogLimits.MAX_FILE_CHARACTERS;
     private static final Logger LOG = LoggerFactory.getLogger("MobArena/Catalog");
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final Identifier RELOADER = Identifier.fromNamespaceAndPath("mobarena", "catalog");
@@ -52,16 +51,15 @@ public final class ArenaCatalog {
         if (registered) return;
         registered = true;
         ResourceLoader loader = ResourceLoader.get(PackType.SERVER_DATA);
-        loader.registerReloader(RELOADER, new SimpleResourceReloader<JsonObject>() {
+        loader.registerReloader(RELOADER, new SimpleResourceReloader<Snapshot>() {
             @Override
-            protected JsonObject prepare(PreparableReloadListener.SharedState store) {
+            protected Snapshot prepare(PreparableReloadListener.SharedState store) {
                 try {
                     JsonObject next = read(store.resourceManager());
                     CatalogValidator.validate(next);
                     validateResourceReferences(next, store.resourceManager());
-                    // Enforce the actual network budget before an online player can observe this generation.
-                    new Snapshot(next, current.revision() + 1);
-                    return next;
+                    // Build, serialize and check the full roster off the server thread.
+                    return new Snapshot(next, current.revision() + 1);
                 } catch (RuntimeException failure) {
                     LOG.error("MobArena catalog reload rejected; previous generation stays active", failure);
                     throw failure;
@@ -69,8 +67,9 @@ public final class ArenaCatalog {
             }
 
             @Override
-            protected void apply(JsonObject prepared, PreparableReloadListener.SharedState store) {
-                Snapshot next = new Snapshot(prepared, current.revision() + 1);
+            protected void apply(Snapshot prepared, PreparableReloadListener.SharedState store) {
+                long revision = current.revision() + 1;
+                Snapshot next = prepared.revision() == revision ? prepared : new Snapshot(prepared.root, revision);
                 current = next;
                 LOG.info("Loaded MobArena generation {}: {} professions and {} statuses",
                         next.revision(), next.professions().size(), next.buffs().size());
@@ -87,7 +86,11 @@ public final class ArenaCatalog {
     public static Snapshot clientSnapshot() { return client == null ? BUILTIN : client; }
 
     public static void installClientJson(String json) {
-        requireBudget(json);
+        // Respawn replays the catalog. Match the actual contents, not just the revision,
+        // which may also exist on another server.
+        Snapshot installed = client;
+        if (installed != null && installed.json().equals(json)) return;
+        CatalogLimits.requireSyncBudget(json);
         JsonElement value = JsonParser.parseString(json);
         if (!value.isJsonObject()) throw new IllegalArgumentException("Catalog must be a JSON object");
         JsonObject data = value.getAsJsonObject();
@@ -124,7 +127,7 @@ public final class ArenaCatalog {
             visuals = obj(root, "visuals");
             models = obj(root, "models");
             json = GSON.toJson(root);
-            requireBudget(json);
+            CatalogLimits.requireSyncBudget(json);
         }
 
         public Map<String, JsonObject> professions() { return professions; }
@@ -190,17 +193,17 @@ public final class ArenaCatalog {
     }
 
     private static JsonObject readJson(Resource resource, String name) {
-        try (Reader reader = resource.openAsReader()) { return parse(reader, name); }
+        try (Reader reader = resource.openAsReader()) { return parse(reader, name, CatalogLimits.MAX_ENTRY_CHARACTERS); }
         catch (IOException failure) { throw new IllegalArgumentException("Cannot read " + name, failure); }
     }
 
-    private static JsonObject parse(Reader reader, String name) throws IOException {
+    private static JsonObject parse(Reader reader, String name, int limit) throws IOException {
         StringBuilder text = new StringBuilder();
         char[] buffer = new char[4096];
         int read;
         while ((read = reader.read(buffer)) != -1) {
             text.append(buffer, 0, read);
-            if (text.length() > MAX_FILE_CHARACTERS) throw new IllegalArgumentException(name + ": file is too large");
+            if (text.length() > limit) throw new IllegalArgumentException(name + ": file is too large");
         }
         JsonElement value = JsonParser.parseString(text.toString());
         if (!value.isJsonObject()) throw new IllegalArgumentException(name + ": expected a JSON object");
@@ -211,15 +214,10 @@ public final class ArenaCatalog {
         String path = "/data/mobarena/mobarena/catalog/default.json";
         var stream = Objects.requireNonNull(ArenaCatalog.class.getResourceAsStream(path), "Missing built-in catalog");
         try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-            JsonObject data = parse(reader, path);
+            JsonObject data = parse(reader, path, CatalogLimits.MAX_FILE_CHARACTERS);
             CatalogValidator.validate(data);
             return data;
         } catch (IOException failure) { throw new IllegalStateException("Cannot load built-in catalog", failure); }
-    }
-
-    private static void requireBudget(String json) {
-        if (json.length() > MAX_SYNC_CHARACTERS || json.getBytes(StandardCharsets.UTF_8).length > MAX_SYNC_BYTES)
-            throw new IllegalArgumentException("Catalog exceeds client sync budget: " + json.length() + " characters");
     }
 
     private static void validateResourceReferences(JsonElement value, ResourceManager manager) {

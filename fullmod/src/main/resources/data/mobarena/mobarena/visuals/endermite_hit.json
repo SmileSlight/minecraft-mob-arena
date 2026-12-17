@@ -1,0 +1,10 @@
+{
+  "name": "末影螨 · 命中",
+  "color": "#EA83B3",
+  "particle": "dust",
+  "pattern": "burst",
+  "sound": "minecraft:entity.endermite.hurt",
+  "count": 8,
+  "duration": 5,
+  "size": 0.68
+}

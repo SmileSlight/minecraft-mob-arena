@@ -1,0 +1,156 @@
+    static final class ProbePlayer extends net.fabricmc.fabric.api.entity.FakePlayer {
+        net.minecraft.world.level.GameType mode=net.minecraft.world.level.GameType.ADVENTURE;
+        private net.minecraft.world.scores.PlayerTeam faction;
+        @Override public net.minecraft.world.scores.PlayerTeam getTeam(){ return faction; }
+        ProbePlayer(ServerLevel level,String name) {
+            super(level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),name));
+            setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        }
+        @Override public net.minecraft.world.level.GameType gameMode(){return mode==null?net.minecraft.world.level.GameType.ADVENTURE:mode;}
+        @Override public boolean setGameMode(net.minecraft.world.level.GameType next){
+            boolean changed=mode!=next;mode=next;next.updatePlayerAbilities(getAbilities());noPhysics=next==net.minecraft.world.level.GameType.SPECTATOR;return changed;
+        }
+        @Override public boolean isInvulnerableTo(ServerLevel w,DamageSource dmg){
+            return isRemoved()||isSpectator()||MatchParticipant.waiting(this)||getAbilities().invulnerable;
+        }
+    }
+
+    private static ProbePlayer partner;
+    private static void clearAlly() {
+        if(partner==null)return;
+        ArenaStatuses.clear(partner);
+        partner.level().getScoreboard().removePlayerFromTeam(partner.getScoreboardName());
+        partner.level().removePlayerImmediately(partner,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        partner=null;
+    }
+    private static void qaAlly(ServerPlayer p,double distance){
+        var lvl=p.level();
+        partner=new ProbePlayer(lvl,"AllyQA");
+        partner.faction=p.getTeam();
+        lvl.getScoreboard().addPlayerToTeam(partner.getScoreboardName(),p.getTeam());
+        var at=qaPoint().add(1.4,0,-distance);
+        partner.snapTo(at.x,at.y,at.z,0,0);
+        partner.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        partner.setHealth(200);
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(
+             java.util.EnumSet.of(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER,
+                     net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_GAME_MODE),List.of(partner)));
+        lvl.addNewPlayer(partner);
+        System.out.println("QA_ALLY case="+qaCase+" hp="+partner.getHealth()+" id="+partner.getId()+" active="+ArenaFields.recipient(p,partner,"ally"));
+    }
+    static String qaCase="none";
+    private static TrainingDummy qaBody;
+    private static int qaSlot;
+    private static long qaAt;
+    private static float qaBase;
+    private static boolean qaAttempt(ServerPlayer p,com.google.gson.JsonObject def,long now) {
+        var skills=ArenaServer.combat(p).skills();
+        if(dev.mobarena.fullmod.data.TargetCastRules.pointTarget(def))return skills.castTarget(qaSlot,now,qaBody);
+        if(dev.mobarena.fullmod.data.TargetCastRules.groundPoint(def)||dev.mobarena.fullmod.data.TargetCastRules.cursorLanding(def))
+            return skills.castGround(qaSlot,now,qaBody.position(),dev.mobarena.fullmod.Wire.CAST);
+        return skills.cast(qaSlot,now);
+    }
+    private static net.minecraft.world.phys.Vec3 qaPoint(){return HubTraining.spawn().add(13,0,-23);}
+    private static String qaId(ServerPlayer p){return qaSlot < 0 ? "basic" : ArenaServer.combat(p).skills().activeSkill(qaSlot);}
+    private static boolean qaLevels(ServerPlayer p){
+        var hero = HeroProfile.get(p);
+        var grow=hero.progress(dev.mobarena.fullmod.Progression.fresh());
+        int learned=0, gates=0;
+        for(int level=1;level<=18;level++){
+            if(grow.level()!=level || grow.points()!=1)return false;
+            var ult=grow.learn(3);
+            if((ult!=grow)!=(level==6||level==11||level==16))return false;
+            if(ult!=grow){gates++;grow=ult;}
+            else for(int index:new int[]{0,1,2}){
+                var result=grow.learn(index);
+                if(result!=grow){grow=result;break;}
+            }
+            if(grow.points()!=0)return false;
+            learned++;
+            if(level<18)grow=grow.gain(grow.need());
+        }
+        return hero.level()==18 && learned==18 && gates==3 && grow.build().equals(dev.mobarena.fullmod.Progression.trainingFull()) && grow.build().equals(hero.build());
+    }
+    private static void qaStage(ServerPlayer p,String cmd) {
+        var combat=ArenaServer.combat(p);
+        if(combat==null){System.out.println("QA_STAGE_FAILED cmd="+cmd);return;}
+        var skills=combat.skills();
+        long now=ArenaServer.now();
+        if(cmd.equals("probeHurt")){
+            float before=p.getHealth();
+            boolean took=p.hurtServer(p.level(),p.damageSources().mobAttack(qaBody),60f);
+            System.out.println("QA_HURT case="+qaCase+" accepted="+took+" damage="+(before-p.getHealth())+" max="+p.getMaxHealth());
+            return;
+        }
+        if(cmd.equals("probeAlly")){
+            qaAlly(p,2.1);
+            return;
+        }
+        if(cmd.equals("probeSlow")){
+            boolean slowed=ArenaStatuses.apply(p,qaBody,"slow",.25,60,1,"",1,false,now);
+            System.out.println("QA_SLOW case="+qaCase+" applied="+slowed);
+            return;
+        }
+        if(cmd.equals("probeBefore")){
+            System.out.println("QA_BEFORE case="+qaCase+" taunt="+ArenaStatuses.hasFrom(qaBody,"taunt",p)
+                +" slow="+ArenaStatuses.stacks(qaBody,"slow")+" preDamage="+(qaBase-qaBody.getHealth())
+                +" shield="+ArenaStatuses.shieldAmount(p)+" max="+p.getMaxHealth()+" AP="+combat.stat("ability_power"));
+            return;
+        }
+        if(cmd.equals("result")){
+            System.out.println("QA_RESULT case="+qaCase+" id="+qaId(p)+" t="+(now-qaAt)+" cd="+(qaSlot<0?0:skills.cooldownTicks(qaSlot,now))+" resource="+ArenaServer.resource(p)
+                +" hp="+p.getHealth()+" shield="+ArenaStatuses.shieldAmount(p)+" dmg="+(qaBase-qaBody.getHealth())+" move="+p.position().subtract(qaPoint()).horizontalDistance());
+            if(partner!=null)System.out.println("QA_FRIEND case="+qaCase+" hp="+partner.getHealth()+" shield="+ArenaStatuses.shieldAmount(partner));
+            clearAlly();
+            combat.stop();
+            qaBody.clearStation();qaBody=null;
+            return;
+        }
+        if(cmd.equals("basic")){
+            qaAt=now;
+            combat.tapTarget(now,qaBody,null);
+            System.out.println("QA_TAP case="+qaCase+" windup="+combat.windingBasic()+" distance="+p.distanceTo(qaBody));
+            return;
+        }
+        if(cmd.equals("start")){
+            qaAt=now;
+            if("husk_q".equals(qaCase)){
+                combat.stop();
+                qaBase=qaBody.getHealth();
+                System.out.println("QA_GRIEVOUS case="+qaCase+" active="+ArenaStatuses.stacks(qaBody,"grievous")+" preDamage="+(qaBody.getMaxHealth()-qaBase));
+            }
+            p.setYRot(180);p.setXRot(0);p.setYHeadRot(180);p.yBodyRot=180;
+            System.out.println("QA_START case="+qaCase+" id="+qaId(p)+" t="+now+" resource="+ArenaServer.resource(p)+" hp="+p.getHealth());
+            return;
+        }
+        if(qaBody!=null)qaBody.clearStation();clearAlly();
+        String[] args=cmd.split(";");
+        qaCase=args[0];qaSlot=Integer.parseInt(args[1]);
+        double distance=Double.parseDouble(args[2]);
+        MatchParticipant.move(p,p.level(),qaPoint(),180,0);
+        qaBody=TrainingDummy.spawn(p.level(),qaPoint().add(0,0,-distance),"标靶");
+        qaBase=qaBody.getMaxHealth();
+        OpTraining.restorePreferences(p,false,false);
+        if(Set.of("shulker_e","witch_w","witch_r","zombie_villager_w","zombie_villager_e","zombie_villager_r","camel_husk_w","camel_husk_r","zombie_nautilus_w","bee_w","drowned_e").contains(qaCase))
+            qaAlly(p,distance);
+        if(qaSlot>=0){
+            // Start at full resource with missing health so recovery and lifesteal can be observed.
+            var def=dev.mobarena.fullmod.data.ArenaCatalog.snapshot().skill(ArenaServer.heroId(p),qaId(p));
+            var full=HeroProfile.get(p);
+            try {
+                full.progress(dev.mobarena.fullmod.Progression.fresh()).save(p);
+                double original=combat.resource();
+                boolean locked=qaAttempt(p,def,now);
+                System.out.println("QA_LOCKED case="+qaCase+" rank="+ArenaServer.rank(p,qaSlot)+" accepted="+locked+" minus="+(original-combat.resource())+" cd="+skills.cooldownTicks(qaSlot,now));
+            } finally { full.save(p); }
+            if(ArenaJson.num(def,"cost",0)>0){
+                combat.resource(-4000);
+                boolean accepted=qaAttempt(p,def,now);
+                System.out.println("QA_POOR case="+qaCase+" accepted="+accepted+" resource="+combat.resource()+" cd="+skills.cooldownTicks(qaSlot,now));
+            }
+            combat.resource(4000);
+            p.setHealth(.68f*p.getMaxHealth());
+        }
+        System.out.println("QA_READY case="+qaCase+" hero="+ArenaServer.heroId(p)+" rank="+(qaSlot<0?0:ArenaServer.rank(p,qaSlot))+" id="+qaId(p)+" levels="+qaLevels(p)
+                +" target="+qaBody.getId()+" cooldowns="+!OpTraining.freeCooldown(p)+" resourceCosts="+!OpTraining.freeResource(p)+" range="+combat.stat("attack_range")+" source="+p.getId());
+    }

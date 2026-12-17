@@ -272,6 +272,16 @@ public final class SkeletonVisuals {
             if (basic.hero().equals("bee") && CombatVisibility.region(Minecraft.getInstance(), at)) {
                 BeeStingVisuals.flight(geometry, at, effect.lock == null ? effect.direction : effect.lock.direction, age);
             }
+            if (ExpansionScenes.handles(basic.hero()) && CombatVisibility.region(Minecraft.getInstance(), at)) {
+                // Sample the same corrected trajectory as the item model. No streak ahead of the missile.
+                long key = ((long)effect.fx.owner() << 32 ^ (effect.serial & 0xffffffffL)) ^ Long.MIN_VALUE;
+                int core = PageSkillMaterials.roleColor(style, "attack", 0xD2DFE0);
+                int edge = PageSkillMaterials.roleColor(style, "control", core);
+                boolean arrow = ClientRoster.weaponFamily(basic.hero(), basic.charged()).equals("bow");
+                SkinEffects.source(GpuSkillFx.visibleActor(effect.fx.owner()));
+                HeroVfxPrimitives.recordSmoothTrail(key, at, arrow ? .04 : .067, core, edge, .44, .25);
+                SkinEffects.clear();
+            }
             if (enhanced) {
                 SkinEffects.source(GpuSkillFx.visibleActor(effect.fx.owner()));
                 Vec3 heading = effect.lock == null ? effect.direction : effect.lock.direction;
@@ -803,6 +813,15 @@ public final class SkeletonVisuals {
                         return;
                     }
                     if (type.equals("object") && missileGuide(player, effect, look, direction)) return;
+                    if (type.equals("summon")) {
+                        double distance = TargetCastRules.rushDistance(previewHero, effect);
+                        if (distance > 0) {
+                            Vec3 from = rangeAnchor.add(0, .6, 0);
+                            Vec3 end = clip(player, from, from.add(direction.scale(distance))).getLocation();
+                            line(rangeAnchor, end.add(0, -.6, 0), true);
+                            return;
+                        }
+                    }
                     if (ClientRoster.number(effect, "allyRadius", 0) > 0) {
                         projection.allyRange(rangeAnchor, ClientRoster.number(effect, "allyRadius", 0));
                         return;
@@ -833,10 +852,10 @@ public final class SkeletonVisuals {
                     return;
                 }
                 if (blinkStrikeSkill) {
-                    // Enderman Q and its recast use the selected target's facing to find its back.
+                    // Only the Enderman's strike needs a pre-existing rift mark.
                     double reach = ClientRoster.targetRange(skill, area);
                     var target = aimedEnemy(player, reach, crossLayers);
-                    if (target != null && hasRiftMark(target)) {
+                    if (target != null && (!"enderman".equals(previewHero) || hasRiftMark(target))) {
                         var actor = ClientArenaGeometry.actor(target);
                         double hitR = actor == null ? target.getBbWidth() * .5 + .1 : actor.hitRadius();
                         Vec3 targetAnchor = ClientArenaGeometry.groundAnchor(target, target.position());

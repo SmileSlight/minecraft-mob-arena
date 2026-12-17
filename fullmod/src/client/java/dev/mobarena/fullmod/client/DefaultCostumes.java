@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.mobarena.fullmod.client.BonePose.Joint;
+import dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import dev.mobarena.fullmod.visual.V6SkillArt;
@@ -134,6 +135,9 @@ public final class DefaultCostumes {
     private static ArenaCatalog.Snapshot generation;
     private static EntityModelSet handModels;
     private static final Map<String, ArmModel> HANDS = new HashMap<>();
+    private static boolean hasEmissionMask(String style) {
+        return EMISSIVE_STYLES.contains(style) || HumanoidCostumes.articulatedCostume(style);
+    }
     private record AnatomyRig(ModelPart root, Function<String, ModelPart> parts) {}
     private record AnatomyFrame(java.lang.ref.WeakReference<Entity> owner, String style, float age, Vec3[] points) {}
     private record RavagerCompanion(int actor, int serial, Vec3 farEnd, Vec3 backDir, double halfDist, long startNanos, double durationSec) {}
@@ -374,6 +378,17 @@ public final class DefaultCostumes {
         float avatarScale = (15.0F / 16.0F) * entityScale;
         poses.scale(-avatarScale, -avatarScale, avatarScale);
         poses.translate(0.0F, -1.501F, 0.0F);
+        // An illusion must carry the same bow in the same hand as its owner. Follow the
+        // decoy's own joints and skin; do not reveal a hidden owner's current draw state.
+        if ("illusioner".equals(hero) && !phantomHusk) {
+            poses.pushPose();
+            MultiJointHumanoidRig.applyHeldWeaponChain(actorId, hero, HumanoidArm.LEFT, poses,
+                    age, stride, speed, headPitch, headYaw);
+            Identifier bow = Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero, false, -1));
+            itemModel(bow, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, actorId).submit(
+                    poses, collector, light, OverlayTexture.NO_OVERLAY, 0);
+            poses.popPose();
+        }
         poses.translate(0.0F, 1.5F - spec.lift, 0.0F);
         float visualScale = spec.scale * impactScale;
         poses.scale(visualScale, visualScale, visualScale);
@@ -394,7 +409,7 @@ public final class DefaultCostumes {
                     light, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
             submitTrims(collector, rig, frame, poses, armorStyle, skin, surface);
         }
-        if (phantomHusk && EMISSIVE_STYLES.contains(armorStyle)) {
+        if (phantomHusk && hasEmissionMask(armorStyle)) {
             Identifier emissiveTex = Identifier.fromNamespaceAndPath("mobarena",
                     "textures/entity/costume/" + armorStyle + "_emissive.png");
             collector.submitModel(rig, frame, poses, RenderTypes.eyes(emissiveTex),
@@ -541,19 +556,20 @@ public final class DefaultCostumes {
                 case "eye" -> new String[]{"eye", "eye_glow_right", "eye_right", "head"};
                 case "tail" -> new String[]{"stinger", "spinneret_1", "tail_5", "tail_2", "tail_0", "abdomen"};
                 case "claw", "forelimb", "hand", "weapon" -> new String[]{"pollen_right", "pollen_left", "right_front_toe_1", "steel_claw_right_1",
-                        "claw_right_0", "front_right_leg", "leg_front_right", "right_front_leg", "front_paw_right", "fang_tip_right"};
-                case "core" -> new String[]{"core", "heart_core", "capacitor_crystal", "fuse_flame", "venom_sac", "taiji_medallion", "abdomen", "body"};
-                case "body" -> new String[]{"body", "ribcage", "core", "abdomen"};
+                        "claw_right_0", "front_right_leg", "leg_front_right", "right_front_leg", "front_paw_right", "fang_tip_right",
+                        "arm_" + limb, "guard_" + limb, right ? "tentacle_0_tip" : "tentacle_2_tip", "jaw_" + limb};
+                case "core" -> new String[]{"core", "heart_core", "capacitor_crystal", "fuse_flame", "venom_sac", "taiji_medallion", "abdomen", "body", "head"};
+                case "body" -> new String[]{"body", "ribcage", "core", "abdomen", "head"};
                 case "wing" -> new String[]{"wing_wrist_right", "wing_right", "fin_right"};
                 default -> switch (hero) {
                     case "bee" -> new String[]{"stinger", "head", "body"};
-                    case "blaze", "slime", "magma_cube" -> new String[]{"core", "head", "body"};
+                    case "blaze", "slime", "magma_cube", "breeze" -> new String[]{"core", "head", "body"};
                     case "guardian", "elder_guardian" -> new String[]{"eye", "head", "body"};
                     case "ghast" -> new String[]{"mouth", "head", "body"};
                     case "ender_dragon" -> new String[]{"breath_socket", "jaw", "head"};
                     case "panda" -> new String[]{"front_" + limb + "_leg", "head", "body"};
                     case "chicken_jockey" -> new String[]{"rider_blade", "jaw", "head", "body"};
-                    case "cave_spider", "spider", "silverfish" -> new String[]{"jaw_" + limb, "head", "body"};
+                    case "cave_spider", "spider", "silverfish", "endermite" -> new String[]{"jaw_" + limb, "head", "body"};
                     case "killer_rabbit" -> new String[]{"front_leg_" + limb, "jaw", "head", "body"};
                     default -> new String[]{"jaw", "head", "body"};
                 };
@@ -766,15 +782,10 @@ public final class DefaultCostumes {
                     dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.costumeLift(hero),
                     "", null, false, layers);
         }
-        if ("enderman".equals(hero)) {
-            // Tall, lanky void assassin silhouette (~3-block slender presence)
-            return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero),
-                    dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.costumeScale(hero), 24, 0,
-                    "", null, false, List.of());
-        }
         List<Layer> layers = mountStyle.isEmpty() ? List.of() : List.of(new Layer(MOUNT_PREFIX + mountStyle,
                 HumanoidCostumes.texture(mountStyle), 1, 24, 0, false, false));
-        return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero), 1, 24, 0,
+        return new Spec(ARMOR_PREFIX + hero, HumanoidCostumes.texture(hero),
+                MultiJointHumanoidRig.costumeScale(hero), 24, MultiJointHumanoidRig.costumeLift(hero),
                 "", null, false, layers);
     }
 
@@ -834,6 +845,10 @@ public final class DefaultCostumes {
     }
 
     private static ItemStackRenderState itemModel(Identifier id) {
+        return itemModel(id, ItemDisplayContext.NONE, 0);
+    }
+
+    private static ItemStackRenderState itemModel(Identifier id, ItemDisplayContext display, int actor) {
         ItemStack stack = ITEMS.computeIfAbsent(id, key -> {
             ItemStack item = new ItemStack(Items.PAPER);
             item.set(DataComponents.ITEM_MODEL, key);
@@ -841,7 +856,7 @@ public final class DefaultCostumes {
         });
         ItemStackRenderState model = new ItemStackRenderState();
         var mc = Minecraft.getInstance();
-        mc.getItemModelResolver().updateForTopItem(model, stack, ItemDisplayContext.NONE, mc.level, null, 0);
+        mc.getItemModelResolver().updateForTopItem(model, stack, display, mc.level, null, actor);
         return model;
     }
 
@@ -889,8 +904,7 @@ public final class DefaultCostumes {
             // Authored creature size is retained in world space. Only the separate
             // inventory picture fits the silhouette into its existing viewport.
             stack.translate(0, 1.5F - spec.lift, 0);
-            float fit = preview && spec.species.startsWith(MONSTER_PREFIX)
-                    ? HumanoidCostumes.previewScale(spec.species.substring(MONSTER_PREFIX.length())) : 1;
+            float fit = preview ? HumanoidCostumes.previewScale(hero) / Math.max(1, spec.scale) : 1;
             float impactScale = preview ? 1 : ClientHitFeedback.flashScale(avatar.id);
             // AvatarRenderer applies 15/16 before its layers. Restore exact authored
             // creature pixels per block around this feet pivot, without resizing players.
@@ -1003,7 +1017,7 @@ public final class DefaultCostumes {
                 if (sheen != null) collector.submitModel(piece, frame, stack, sheen,
                         0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
             }
-        } else if (EMISSIVE_STYLES.contains(style)) {
+        } else if (hasEmissionMask(style)) {
             collector.submitModel(piece, frame, stack, RenderTypes.eyes(HumanoidCostumes.texture(style + "_emissive")),
                     0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
         }
@@ -1499,8 +1513,11 @@ public final class DefaultCostumes {
                     rootPose, specScale * impactScale, specAnchor, specLift, nowNanos);
         } else {
             float tipLen = switch (style) {
-                case "stray", "skeleton" -> 0.85F;
-                case "zombie" -> 0.65F;
+                case "stray", "skeleton", "illusioner", "bogged", "parched" -> 0.85F;
+                case "zombie", "husk", "creaking", "giant" -> 0.65F;
+                case "witch", "evoker", "zombie_villager" -> 1.25F;
+                case "vindicator" -> 1.45F;
+                case "vex" -> 1.0F;
                 case "drowned" -> 1.78F;
                 case "zombified_piglin" -> 1.38F;
                 case "enderman" -> 0.82F;

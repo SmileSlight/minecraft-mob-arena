@@ -27,6 +27,11 @@ public final class ArenaStatuses {
     private static final Set<String> LOCK = Set.of("root", "tether", "stun", "suppression", "sleep", "airborne", "grab");
     private static final Set<String> FIXED = Set.of("suppression", "airborne", "grab");
     private static final Set<String> DOT = Set.of("ignite", "poison", "wither");
+    // A stronger application wins the stat/control calculation via best(), but
+    // must not delete another caster's entitlement to an owned_buff follow-up.
+    private static final Set<String> SOURCE_TRACKED = Set.of(RevealMark.KEY, SilverfishEffects.DRAIN,
+            "armor_break", "mr_break", "attack_slow", "weaken", "grounded", "taunt", "airborne",
+            "slow", "ignite", "wither");
     private static final Set<String> SOFT = Set.of("slow", "grounded", "blind", "attack_slow");
     private static final Set<String> CONCEAL = Set.of("invisible", "camouflage");
     private static final Map<LivingEntity, Map<String, List<Layer>>> STATES = new LinkedHashMap<>();
@@ -284,6 +289,15 @@ public final class ArenaStatuses {
         }
         return count;
     }
+    /** A longer, stronger direct effect may replace only layers whose ownership is interchangeable. */
+    static <S> boolean reserveSingle(List<? extends SourceStacks<S>> layers, String key, S source, double power, long end) {
+        boolean perSource = SOURCE_TRACKED.contains(key);
+        for (var prior : layers) if (prior.lease.isEmpty() && (!perSource || prior.source == source)
+                && prior.power >= power && prior.until >= end) return false;
+        layers.removeIf(l -> l.lease.isEmpty() && (!perSource || l.source == source) && l.power <= power && l.until <= end);
+        return true;
+    }
+
     private static boolean applyInternal(ServerPlayer source, LivingEntity target, String key, double amount, int duration, boolean durationInEngineTicks, int stacks, String lease, double scale, boolean passive, long now, Vec3 grabCenter) {
         if (MatchUnits.building(target) || MatchVision.isWard(target)) return false;
         clock = Math.max(clock, now); var rule = rule(key);
@@ -327,15 +341,7 @@ public final class ArenaStatuses {
         else if (max > 1) {
             count = Math.min(max, count + layers.stream().filter(l -> l.lease.isEmpty()).mapToInt(l -> l.stacks).max().orElse(0));
             layers.removeIf(l -> l.lease.isEmpty());
-        } else {
-            long end = now + duration;
-            // Marks and drains remember each caster for follow-up skills. Drains still
-            // share one pulse, so only the strongest active layer removes resources.
-            boolean perSource = RevealMark.KEY.equals(key) || SilverfishEffects.DRAIN.equals(key);
-            for (var prior : layers) if (prior.lease.isEmpty() && (!perSource || prior.source == source)
-                    && prior.power >= power && prior.until >= end) return true;
-            layers.removeIf(l -> l.lease.isEmpty() && (!perSource || l.source == source) && l.power <= power && l.until <= end);
-        }
+        } else if (!reserveSingle(layers, key, source, power, now + duration)) return true;
         if (layers.size() >= 16) return false;
         NativeCombatActor.get(target);
         var added = new Layer(source, power, count, lease, scale, passive, now + duration, now, pulse);

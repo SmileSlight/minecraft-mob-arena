@@ -211,6 +211,11 @@ public final class HeroVfxParticles {
         var rng = ThreadLocalRandom.current();
         int mult = sustained ? 1 : 2;
 
+        if (ExpansionScenes.handles(hero)) {
+            emitExpansion(level, hero, skill, area, phase, at, fwd, side, sustained, rng);
+            return;
+        }
+
         // A contact cue is already located on the individual. Do not emit a second full area per victim.
         if (phase == Wire.CUE_IMPACT && Page3HeroVisuals.handles(hero)) {
             int rgb = switch (hero) {
@@ -285,6 +290,51 @@ public final class HeroVfxParticles {
             case "wither", "wither_skeleton" -> emitWitherFamily(level, hero, skill, area, at, fwd, side, mult, rng);
             case "zombie" -> emitZombie(level, skill, area, at, fwd, side, mult, rng);
             case "zombified_piglin" -> emitZombifiedPiglin(level, skill, area, at, fwd, side, mult, rng);
+        }
+    }
+
+    /** Living fields shed material over their actual footprint. A confirmed contact never repeats it. */
+    private static void emitExpansion(ClientLevel level, String hero, String skill, JsonObject area, int phase,
+                                      Vec3 at, Vec3 fwd, Vec3 side, boolean sustained, ThreadLocalRandom rng) {
+        JsonObject style = NativeSkillScenes.groundStyle(NativeSkillScenes.profile(hero, skill));
+        String role = ClientRoster.string(style, "role", "attack");
+        int rgb = PageSkillMaterials.roleColor(style, role, 0xDBE5EC);
+        boolean field = phase == Wire.CUE_FIELD_START;
+        boolean contact = phase == Wire.CUE_IMPACT;
+        boolean projectile = "projectile".equals(ClientRoster.string(area, "anchor", ""));
+        boolean ultimate = "r".equals(skill);
+        int count = sustained ? (projectile ? 1 : 3) : contact ? 3 : !field || projectile ? 4 : ultimate ? 14 : 9;
+        ParticleOptions grain = switch (hero) {
+            case "shulker" -> ParticleTypes.END_ROD;
+            case "endermite" -> ParticleTypes.REVERSE_PORTAL;
+            case "breeze" -> ParticleTypes.CLOUD;
+            case "creaking" -> skill.equals("w") ? ParticleTypes.SMALL_FLAME : DIRT;
+            case "evoker" -> skill.equals("w") ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.ENCHANTED_HIT;
+            case "vex" -> ParticleTypes.SCULK_SOUL;
+            case "illusioner" -> ParticleTypes.ELECTRIC_SPARK;
+            case "witch" -> role.equals("benefit") ? ParticleTypes.HAPPY_VILLAGER : VENOM_BRIGHT;
+            case "bogged" -> ParticleTypes.SPORE_BLOSSOM_AIR;
+            case "parched" -> ParticleTypes.SMALL_FLAME;
+            case "vindicator" -> ParticleTypes.CRIT;
+            case "husk", "camel_husk" -> role.equals("benefit") ? ParticleTypes.WAX_ON : DIRT;
+            case "hoglin" -> GRAVEL;
+            case "zoglin" -> BLOOD_BLOCK;
+            case "giant" -> STONE;
+            case "zombie_villager" -> role.equals("benefit") ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.WAX_ON;
+            case "zombie_horse" -> ParticleTypes.SOUL_FIRE_FLAME;
+            case "zombie_nautilus" -> projectile ? ParticleTypes.BUBBLE_POP : ParticleTypes.SPLASH;
+            default -> ParticleTypes.CRIT;
+        };
+        ParticleOptions sparkle = dust(rgb, sustained ? .68f : ultimate ? 1.03f : .82f);
+        int samplePhase = ExpansionScenes.gallop(hero, skill) ? Wire.CUE_IMPACT : phase;
+        double inward = field && ultimate && (hero.equals("shulker") || hero.equals("evoker")
+                || hero.equals("breeze") || hero.equals("zombie_nautilus")) ? -.12 : .065;
+        for (int i = 0; i < count && burstRemaining > 0 && frameRemaining > 0; i++) {
+            Vec3 p = Footprint.point(area, samplePhase, at, fwd, side, rng);
+            Vec3 drift = projectile ? fwd.scale(-.075) : p.subtract(at).normalize().scale(inward);
+            double height = contact ? .4 : field && !projectile ? .065 : .015;
+            accent(level, i % 3 == 0 ? grain : sparkle, p.x, p.y + height + rng.nextDouble(.12), p.z,
+                    drift.x, projectile ? .005 : rng.nextDouble(.027, .095), drift.z);
         }
     }
 

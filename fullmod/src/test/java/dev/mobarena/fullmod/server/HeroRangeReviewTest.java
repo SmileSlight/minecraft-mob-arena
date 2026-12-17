@@ -32,7 +32,7 @@ public class HeroRangeReviewTest {
 
     @Test public void catalogMatchesAllSkillsAndPreviewWidths() throws IOException {
         var heroes = obj(read("catalog/default"), "professions");
-        assertEquals(33, heroes.size());
+        assertEquals(52, heroes.size());
         int casts = 0, variants = 0;
         for (String hero : heroes.keySet()) {
             var slots = obj(read("professions/" + hero), "skills");
@@ -48,7 +48,7 @@ public class HeroRangeReviewTest {
                     assertEquals(hero + "/" + name, num(area, "width", 0), 2 * num(area, "radius", -1), 1e-6);
             }
         }
-        assertEquals(132, casts);
+        assertEquals(4 * heroes.size(), casts);
         assertEquals(9, variants);
     }
 

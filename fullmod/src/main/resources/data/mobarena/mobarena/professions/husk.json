@@ -1,0 +1,596 @@
+{
+  "name": "尸壳",
+  "description": "封锁治疗的沙漠重装战士。普攻和流沙让敌人重伤，再以枯爪从伤口夺取生命。扬沙干扰普攻，追入人群后用沙暴压低敌人的血线。",
+  "icon": "ROTTEN_FLESH",
+  "hidden": false,
+  "skins": [
+    "husk"
+  ],
+  "stats": {
+    "health": 1030,
+    "attack_damage": 62,
+    "ability_power": 0,
+    "armor": 36,
+    "magic_resist": 31,
+    "attack_speed": 0.69,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.8,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 2.95,
+    "move_speed": 0.101
+  },
+  "growth": {
+    "health": 49,
+    "attack_damage": 3.7,
+    "attack_speed": 0.014,
+    "armor": 1.75,
+    "magic_resist": 1.3,
+    "health_regen": 0.06
+  },
+  "resource": {
+    "type": "none",
+    "max": 0,
+    "regen": 0,
+    "initial": 0
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12,
+    "bonusPointLevels": []
+  },
+  "skills": {
+    "passive": {
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "interval": 20,
+      "name": "不息饥渴",
+      "summary": "普攻撕开伤口，削弱目标的治疗与生命回复。",
+      "description": "普攻命中施加30/34/38/42%重伤，持续3秒。目标受到的治疗与生命回复降低，重复命中刷新持续时间。",
+      "trigger": "attack",
+      "cooldown": 0,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 0.3,
+          "perRank": 0.04,
+          "key": "grievous",
+          "duration": 60
+        }
+      ],
+      "hostileTrigger": true,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "sand",
+          "origin": "hand",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 0
+          }
+        }
+      }
+    },
+    "q": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "name": "噬髓枯爪",
+      "summary": "横抓前方。击中重伤敌人能为自己回血，损失的生命越多，回复越多。",
+      "description": "抓向前方3.7格、88°扇形，造成48/65/82/99/116（+70%攻击力）点物理伤害。命中重伤敌人时回复自身45/60/75/90/105（+自身已损失生命的5%）点生命，每次施放只回复一次。",
+      "trigger": "cast",
+      "cooldown": 7,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 48,
+          "perRank": 17,
+          "key": "physical",
+          "adRatio": 0.7
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 45,
+          "perRank": 15,
+          "oncePerCast": true,
+          "requireHit": true,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "grievous",
+            "value": 1
+          },
+          "scaling": {
+            "ownerMissingHealth": 0.05
+          }
+        }
+      ],
+      "input": "aimed",
+      "cooldownPerRank": -0.5,
+      "area": {
+        "shape": "cone",
+        "anchor": "fixed",
+        "radius": 1,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#D6904A",
+        "length": 3.7,
+        "angle": 88,
+        "originHeight": 1.1
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "sand",
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 110,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 320,
+          "cancelableMs": 180,
+          "bufferMs": 140
+        },
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 90
+          }
+        },
+        "castWindup": 4,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:block.sand.break",
+          "volume": 0.24,
+          "pitch": 0.9
+        }
+      }
+    },
+    "w": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "name": "黄沙葬穴",
+      "summary": "让流沙从脚下塌陷，禁锢并重伤区域内的敌人。",
+      "description": "在7格内选定半径2.6格的区域，0.45秒后流沙塌陷，造成44/60/76/92/108（+35%攻击力）点物理伤害，禁锢0.95秒并施加35%重伤，持续3秒。",
+      "trigger": "cast",
+      "cooldown": 13,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 44,
+          "perRank": 16,
+          "key": "physical",
+          "adRatio": 0.35
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 0,
+          "key": "root",
+          "duration": 19,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 0.35,
+          "key": "grievous",
+          "duration": 60,
+          "requireHit": true
+        }
+      ],
+      "input": "aimed",
+      "cooldownPerRank": -0.75,
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 2.6,
+        "delay": 9,
+        "duration": 10,
+        "every": 1,
+        "hit": "once",
+        "outline": "#D6904A",
+        "range": 7
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 9,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "sand",
+          "origin": "feet",
+          "windupSource": "area",
+          "windupMs": 450,
+          "activeMs": 110,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 370,
+          "cancelableMs": 180,
+          "bufferMs": 140
+        },
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 90
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:block.gravel.break",
+          "volume": 0.24,
+          "pitch": 0.84
+        }
+      }
+    },
+    "e": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "name": "障目扬尘",
+      "summary": "挥起一片风沙，致盲周围的敌人并加速追击。",
+      "description": "向四周扬沙，对半径4.2格内敌人造成35/49/63/77/91（+35%攻击力）点物理伤害并致盲0.8秒。自身移速提高23/26/29/32/35%，持续1.75秒。",
+      "trigger": "cast",
+      "cooldown": 14,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 35,
+          "perRank": 14,
+          "key": "physical",
+          "adRatio": 0.35
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 0,
+          "key": "blind",
+          "duration": 16,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "amount": 0.23,
+          "perRank": 0.03,
+          "key": "haste",
+          "duration": 35
+        }
+      ],
+      "input": "instant_area",
+      "cooldownPerRank": -0.75,
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 4.2,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#D6904A"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "sand",
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 110,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 330,
+          "cancelableMs": 180,
+          "bufferMs": 140
+        },
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 90
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:block.sand.fall",
+          "volume": 0.24,
+          "pitch": 1.1
+        }
+      }
+    },
+    "r": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "interval": 20,
+      "name": "万里饥荒",
+      "summary": "唤起随身沙暴，持续撕裂伤口。沙暴击中重伤敌人时缩短「噬髓枯爪」冷却。",
+      "description": "唤起半径4.5格的随身沙暴，持续4秒。立即冲击一次，此后每秒一次，共4次。每次造成26/41/56（+10%攻击力）（+自身最大生命的1.2%）点物理伤害并施加40%重伤，持续2.5秒。首次命中已有重伤的敌人时，缩短「噬髓枯爪」剩余冷却2秒，每次施放只触发一次。",
+      "trigger": "cast",
+      "cooldown": 60,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 26,
+          "perRank": 15,
+          "key": "physical",
+          "adRatio": 0.1,
+          "scaling": {
+            "ownerMaxHealth": 0.012
+          }
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "amount": 0,
+          "oncePerCast": true,
+          "requireHit": true,
+          "key": "q",
+          "seconds": 2,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "grievous",
+            "value": 1
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 0.4,
+          "key": "grievous",
+          "duration": 50,
+          "requireHit": true
+        }
+      ],
+      "input": "instant_area",
+      "cooldownPerRank": -6,
+      "area": {
+        "shape": "sphere",
+        "anchor": "follow",
+        "radius": 4.5,
+        "delay": 0,
+        "duration": 80,
+        "every": 20,
+        "hit": "repeat",
+        "outline": "#D6904A"
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 6,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.42,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "sand",
+          "origin": "feet",
+          "windupSource": "cast",
+          "windupMs": 300,
+          "activeMs": 150,
+          "logicRecoveryMs": 150,
+          "animRecoveryMs": 410,
+          "cancelableMs": 250,
+          "bufferMs": 140
+        },
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        },
+        "castWindup": 6,
+        "castRecovery": 8,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:block.sand.break",
+          "volume": 0.36,
+          "pitch": 0.56
+        }
+      }
+    }
+  },
+  "attackVisual": "husk_hit",
+  "weapon": {
+    "name": "枯砂双爪",
+    "model": "rotten_flesh",
+    "mode": "melee",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 20,
+        "cameraShake": {
+          "amplitude": 0.025,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      },
+      "frameProfile": {
+        "windupTicks": 4,
+        "activeTicks": 2,
+        "cancelableTicks": 5,
+        "bufferTicks": 3,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "heavy",
+        "soundFamily": "sand",
+        "origin": "hand",
+        "windupSource": "basic"
+      },
+      "castWindup": 4,
+      "castRecovery": 3
+    },
+    "range": 2.95,
+    "damageType": "physical",
+    "unarmed": true
+  },
+  "id": "husk",
+  "passiveId": "passive",
+  "sounds": {
+    "windup": "minecraft:entity.husk.ambient",
+    "release": "minecraft:entity.player.attack.strong",
+    "hit": "minecraft:block.sand.break",
+    "cast": "minecraft:entity.husk.ambient",
+    "kill": "minecraft:entity.husk.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.65,
+    "push": 0.35,
+    "selection": 1.05
+  },
+  "presentation": {
+    "hurtProfile": "humanoid_heavy_65",
+    "hurtMaterialSound": "minecraft:block.sand.hit",
+    "feedback": {
+      "archetype": "heavy",
+      "hitstopMs": 70,
+      "cameraShake": {
+        "amplitude": 0.12,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 140,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#D6904A",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.husk.ambient",
+        "transient": "minecraft:block.sand.break",
+        "sub": "minecraft:block.gravel.hit",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
+  }
+}

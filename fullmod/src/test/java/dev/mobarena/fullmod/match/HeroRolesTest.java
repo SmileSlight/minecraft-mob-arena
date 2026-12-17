@@ -35,7 +35,7 @@ public final class HeroRolesTest {
                 assertTrue(id, HeroRoles.specialty(id).length() <= 12);
             }
         }
-        assertEquals(Map.of("法师", 5, "射手", 5, "刺客", 5, "辅助", 4, "战士", 6, "坦克", 8), counts);
+        assertEquals(Map.of("法师", 8, "射手", 8, "刺客", 7, "辅助", 7, "战士", 11, "坦克", 11), counts);
     }
 
     @Test public void adjustedRolesKeepTheirOriginalFlexLanes() {
@@ -43,6 +43,10 @@ public final class HeroRolesTest {
         assertEquals(List.of("support", "jungle", "top"), HeroRoles.lanes("ravager"));
         assertEquals("辅助·干扰", HeroRoles.role("silverfish"));
         assertEquals("辅助·软辅", HeroRoles.role("drowned"));
+        assertEquals(List.of("support", "top"), HeroRoles.lanes("shulker"));
+        assertEquals(List.of("mid", "support"), HeroRoles.lanes("zombie_nautilus"));
+        assertEquals(List.of("bot", "mid"), HeroRoles.lanes("illusioner"));
+        assertEquals(List.of("jungle", "mid"), HeroRoles.lanes("vex"));
         assertEquals("自由", HeroRoles.role(null));
         assertTrue(HeroRoles.lanes("unregistered").isEmpty());
     }

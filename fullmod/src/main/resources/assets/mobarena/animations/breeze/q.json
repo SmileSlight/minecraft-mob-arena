@@ -1,0 +1,716 @@
+{
+  "id": "breeze/q",
+  "durationMs": 600,
+  "layer": 3,
+  "mask": "FULL_BODY",
+  "loop": false,
+  "notifies": [
+    {
+      "timeMs": 150,
+      "type": "SOCKET_VFX",
+      "payload": "socket=RightHandSocket"
+    }
+  ],
+  "bones": {
+    "arm_left": [
+      {
+        "timeMs": 0,
+        "easing": "LINEAR",
+        "rot": [
+          -16.8,
+          9.52,
+          -5.88
+        ],
+        "pos": [
+          0,
+          0.13,
+          0
+        ]
+      },
+      {
+        "timeMs": 44,
+        "easing": "EASE_OUT",
+        "rot": [
+          -39.0,
+          22.1,
+          -13.65
+        ],
+        "pos": [
+          0,
+          0.3,
+          0
+        ]
+      },
+      {
+        "timeMs": 82,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -60,
+          34,
+          -21
+        ],
+        "pos": [
+          0,
+          0.46,
+          0
+        ]
+      },
+      {
+        "timeMs": 150,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -67,
+          19,
+          -16
+        ],
+        "pos": [
+          0,
+          -0.58,
+          0
+        ]
+      },
+      {
+        "timeMs": 230,
+        "easing": "EASE_OUT",
+        "rot": [
+          11,
+          -28,
+          -46
+        ],
+        "pos": [
+          0,
+          -0.14,
+          0
+        ]
+      },
+      {
+        "timeMs": 400,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -8.88,
+          -10.64,
+          -39.0
+        ],
+        "pos": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      {
+        "timeMs": 600,
+        "easing": "EASE_OUT",
+        "rot": [
+          -11.4,
+          6.46,
+          -3.99
+        ],
+        "pos": [
+          0,
+          0.09,
+          0
+        ]
+      }
+    ],
+    "arm_right": [
+      {
+        "timeMs": 0,
+        "easing": "LINEAR",
+        "rot": [
+          -15.68,
+          13.72,
+          12.6
+        ],
+        "pos": [
+          0,
+          0.13,
+          0
+        ]
+      },
+      {
+        "timeMs": 44,
+        "easing": "EASE_OUT",
+        "rot": [
+          -36.4,
+          31.85,
+          29.25
+        ],
+        "pos": [
+          0,
+          0.3,
+          0
+        ]
+      },
+      {
+        "timeMs": 82,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -56,
+          49,
+          45
+        ],
+        "pos": [
+          0,
+          0.46,
+          0
+        ]
+      },
+      {
+        "timeMs": 150,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -79,
+          -21,
+          22
+        ],
+        "pos": [
+          0,
+          -0.58,
+          0
+        ]
+      },
+      {
+        "timeMs": 230,
+        "easing": "EASE_OUT",
+        "rot": [
+          -49,
+          -42,
+          13
+        ],
+        "pos": [
+          0,
+          -0.14,
+          0
+        ]
+      },
+      {
+        "timeMs": 400,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -50.96,
+          -16.52,
+          21.96
+        ],
+        "pos": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      {
+        "timeMs": 600,
+        "easing": "EASE_OUT",
+        "rot": [
+          -10.64,
+          9.31,
+          8.55
+        ],
+        "pos": [
+          0,
+          0.09,
+          0
+        ]
+      }
+    ],
+    "core": [
+      {
+        "timeMs": 0,
+        "easing": "LINEAR",
+        "rot": [
+          -2.52,
+          -12.04,
+          3.92
+        ],
+        "pos": [
+          0,
+          0.16,
+          0
+        ]
+      },
+      {
+        "timeMs": 44,
+        "easing": "EASE_OUT",
+        "rot": [
+          -5.85,
+          -27.95,
+          9.1
+        ],
+        "pos": [
+          0,
+          0.37,
+          0
+        ]
+      },
+      {
+        "timeMs": 82,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -9,
+          -43,
+          14
+        ],
+        "pos": [
+          0,
+          0.57,
+          0
+        ]
+      },
+      {
+        "timeMs": 150,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          15,
+          11,
+          -11
+        ],
+        "pos": [
+          0,
+          -0.72,
+          0
+        ]
+      },
+      {
+        "timeMs": 230,
+        "easing": "EASE_OUT",
+        "rot": [
+          9,
+          47,
+          -3
+        ],
+        "pos": [
+          0,
+          -0.18,
+          0
+        ]
+      },
+      {
+        "timeMs": 400,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          3.96,
+          21.8,
+          1.76
+        ],
+        "pos": [
+          0,
+          0.03,
+          0
+        ]
+      },
+      {
+        "timeMs": 600,
+        "easing": "EASE_OUT",
+        "rot": [
+          -1.71,
+          -8.17,
+          2.66
+        ],
+        "pos": [
+          0,
+          0.11,
+          0
+        ]
+      }
+    ],
+    "head": [
+      {
+        "timeMs": 0,
+        "easing": "LINEAR",
+        "rot": [
+          1.64,
+          4.58,
+          -1.18
+        ],
+        "pos": [
+          0,
+          0.11,
+          0
+        ]
+      },
+      {
+        "timeMs": 44,
+        "easing": "EASE_OUT",
+        "rot": [
+          3.8,
+          10.62,
+          -2.73
+        ],
+        "pos": [
+          0,
+          0.26,
+          0
+        ]
+      },
+      {
+        "timeMs": 82,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          5.85,
+          16.34,
+          -4.2
+        ],
+        "pos": [
+          0,
+          0.4,
+          0
+        ]
+      },
+      {
+        "timeMs": 150,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -9.75,
+          -4.18,
+          3.3
+        ],
+        "pos": [
+          0,
+          -0.5,
+          0
+        ]
+      },
+      {
+        "timeMs": 230,
+        "easing": "EASE_OUT",
+        "rot": [
+          -5.85,
+          -17.86,
+          0.9
+        ],
+        "pos": [
+          0,
+          -0.13,
+          0
+        ]
+      },
+      {
+        "timeMs": 400,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -2.57,
+          -8.28,
+          -0.53
+        ],
+        "pos": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      {
+        "timeMs": 600,
+        "easing": "EASE_OUT",
+        "rot": [
+          1.11,
+          3.1,
+          -0.8
+        ],
+        "pos": [
+          0,
+          0.08,
+          0
+        ]
+      }
+    ],
+    "vortex_0": [
+      {
+        "timeMs": 0,
+        "easing": "LINEAR",
+        "rot": [
+          0,
+          0,
+          1.29
+        ],
+        "pos": [
+          0,
+          0.11,
+          0
+        ]
+      },
+      {
+        "timeMs": 44,
+        "easing": "EASE_OUT",
+        "rot": [
+          0,
+          0,
+          3.0
+        ],
+        "pos": [
+          0,
+          0.24,
+          0
+        ]
+      },
+      {
+        "timeMs": 82,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          0,
+          0,
+          4.62
+        ],
+        "pos": [
+          0,
+          0.38,
+          0
+        ]
+      },
+      {
+        "timeMs": 150,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          0,
+          0,
+          -3.63
+        ],
+        "pos": [
+          0,
+          -0.48,
+          0
+        ]
+      },
+      {
+        "timeMs": 230,
+        "easing": "EASE_OUT",
+        "rot": [
+          0,
+          0,
+          -0.99
+        ],
+        "pos": [
+          0,
+          -0.12,
+          0
+        ]
+      },
+      {
+        "timeMs": 400,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          0,
+          0,
+          0.58
+        ],
+        "pos": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      {
+        "timeMs": 600,
+        "easing": "EASE_OUT",
+        "rot": [
+          0,
+          0,
+          0.88
+        ],
+        "pos": [
+          0,
+          0.07,
+          0
+        ]
+      }
+    ],
+    "vortex_1": [
+      {
+        "timeMs": 0,
+        "easing": "LINEAR",
+        "rot": [
+          0,
+          0,
+          0.82
+        ],
+        "pos": [
+          0,
+          0.06,
+          0
+        ]
+      },
+      {
+        "timeMs": 44,
+        "easing": "EASE_OUT",
+        "rot": [
+          0,
+          0,
+          1.91
+        ],
+        "pos": [
+          0,
+          0.13,
+          0
+        ]
+      },
+      {
+        "timeMs": 82,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          0,
+          0,
+          2.94
+        ],
+        "pos": [
+          0,
+          0.21,
+          0
+        ]
+      },
+      {
+        "timeMs": 150,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          0,
+          0,
+          -2.31
+        ],
+        "pos": [
+          0,
+          -0.26,
+          0
+        ]
+      },
+      {
+        "timeMs": 230,
+        "easing": "EASE_OUT",
+        "rot": [
+          0,
+          0,
+          -0.63
+        ],
+        "pos": [
+          0,
+          -0.06,
+          0
+        ]
+      },
+      {
+        "timeMs": 400,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          0,
+          0,
+          0.37
+        ],
+        "pos": [
+          0,
+          0.01,
+          0
+        ]
+      },
+      {
+        "timeMs": 600,
+        "easing": "EASE_OUT",
+        "rot": [
+          0,
+          0,
+          0.56
+        ],
+        "pos": [
+          0,
+          0.04,
+          0
+        ]
+      }
+    ],
+    "vortex_2": [
+      {
+        "timeMs": 0,
+        "easing": "LINEAR",
+        "rot": [
+          0,
+          0,
+          0.43
+        ],
+        "pos": [
+          0,
+          0.03,
+          0
+        ]
+      },
+      {
+        "timeMs": 44,
+        "easing": "EASE_OUT",
+        "rot": [
+          0,
+          0,
+          1.0
+        ],
+        "pos": [
+          0,
+          0.07,
+          0
+        ]
+      },
+      {
+        "timeMs": 82,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          0,
+          0,
+          1.54
+        ],
+        "pos": [
+          0,
+          0.11,
+          0
+        ]
+      },
+      {
+        "timeMs": 150,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          0,
+          0,
+          -1.21
+        ],
+        "pos": [
+          0,
+          -0.14,
+          0
+        ]
+      },
+      {
+        "timeMs": 230,
+        "easing": "EASE_OUT",
+        "rot": [
+          0,
+          0,
+          -0.33
+        ],
+        "pos": [
+          0,
+          -0.03,
+          0
+        ]
+      },
+      {
+        "timeMs": 400,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          0,
+          0,
+          0.19
+        ],
+        "pos": [
+          0,
+          0.01,
+          0
+        ]
+      },
+      {
+        "timeMs": 600,
+        "easing": "EASE_OUT",
+        "rot": [
+          0,
+          0,
+          0.29
+        ],
+        "pos": [
+          0,
+          0.02,
+          0
+        ]
+      }
+    ]
+  }
+}

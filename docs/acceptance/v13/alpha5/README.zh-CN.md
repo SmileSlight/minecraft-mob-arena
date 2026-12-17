@@ -2,9 +2,11 @@
 
 2026-12-18 · Minecraft Java 1.21.11 · Fabric · Java 21
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.13.0-alpha.5.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.13.0-alpha.5.mrpack) · [全英雄技能表](../../v12/skills.zh-CN.md) · [上版加速和被动实测](../alpha4/README.zh-CN.md)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/b8ed3918bb983b6ebe2d5e384326f4fc175bbea4/fullmod/dist/mobarena-0.13.0-alpha.5.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/b8ed3918bb983b6ebe2d5e384326f4fc175bbea4/fullmod/dist/MobArena-Fabric-0.13.0-alpha.5.mrpack) · [全英雄技能表](https://github.com/SmileSlight/minecraft-mob-arena/blob/b8ed3918bb983b6ebe2d5e384326f4fc175bbea4/docs/acceptance/v12/skills.zh-CN.md) · [上版加速和被动实测](../alpha4/README.zh-CN.md)
 
-**潜影贝尚未加入选人池。** 旧版[设计说明](../../../skill-design-brief.zh-CN.md)用「顶壳」示范单招写法。当前内置目录里没有 `shulker` 职业，也没有隐藏或仅限 OP 的潜影贝英雄。
+> 本页记录 alpha.5 当时的状态。以下 19 种怪物现已全部加入 [0.14.0-alpha.1](../../v14/README.zh-CN.md)。
+
+**在 alpha.5，潜影贝尚未加入选人池。** 旧版[设计说明](../../../skill-design-brief.zh-CN.md)用「顶壳」示范单招写法。当前内置目录里没有 `shulker` 职业，也没有隐藏或仅限 OP 的潜影贝英雄。
 
 ## 还缺哪些怪物
 

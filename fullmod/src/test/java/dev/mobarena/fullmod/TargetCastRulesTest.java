@@ -18,7 +18,7 @@ import static org.junit.Assert.*;
 public class TargetCastRulesTest {
     private static final Map<String, Double> LANDINGS = Map.of(
             "bee/wingbeat", 3.2, "killer_rabbit/roll", 3.8, "magma_cube/spring", 7.15,
-            "spider/pounce", 3.8, "wither_skeleton/scabbard", 4.2);
+            "spider/pounce", 3.8, "wither_skeleton/scabbard", 4.2, "zoglin/e", 5.0);
 
     private static JsonObject skill(String hero, String id) throws IOException {
         String path = "/data/mobarena/mobarena/professions/" + hero + ".json";

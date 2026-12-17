@@ -1,0 +1,615 @@
+{
+  "name": "焦骸",
+  "description": "借烈日压制对手的长射程弓手。用箭雨削甲、虚弱敌人，抓住对手还击乏力的时机开盾对射。裂日长箭能让一线敌人放下武器。",
+  "icon": "ARROW",
+  "hidden": false,
+  "skins": [
+    "parched"
+  ],
+  "stats": {
+    "health": 655,
+    "attack_damage": 65,
+    "ability_power": 0,
+    "armor": 24,
+    "magic_resist": 27,
+    "attack_speed": 0.85,
+    "crit_chance": 0,
+    "crit_multiplier": 1.5,
+    "health_regen": 1.4,
+    "mana": 0,
+    "mana_regen": 0,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 9.25,
+    "move_speed": 0.098
+  },
+  "growth": {
+    "health": 31,
+    "attack_damage": 4.25,
+    "armor": 1,
+    "magic_resist": 0.9,
+    "attack_speed": 0.021,
+    "health_regen": 0.03
+  },
+  "resource": {
+    "type": "energy",
+    "max": 85,
+    "regen": 6,
+    "initial": 85
+  },
+  "progression": {
+    "maxLevel": 18,
+    "xpToNext": [
+      280,
+      340,
+      460,
+      640,
+      880,
+      1180,
+      1150,
+      1270,
+      1350,
+      1425,
+      1495,
+      1565,
+      1685,
+      1705,
+      1775,
+      1870,
+      1915
+    ],
+    "pointsPerLevel": 1,
+    "killXp": 12,
+    "bonusPointLevels": []
+  },
+  "skills": {
+    "passive": {
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "interval": 20,
+      "name": "渴阳",
+      "summary": "每第二次普攻命中都会虚弱敌人，使其还击乏力。",
+      "description": "每第2次普攻命中使目标虚弱，普攻和技能造成的伤害降低12/14/16/18%，持续1.6秒。",
+      "trigger": "attack",
+      "cooldown": 0,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 0.12,
+          "perRank": 0.02,
+          "key": "weaken",
+          "duration": 32
+        }
+      ],
+      "hostileTrigger": true,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 0,
+          "bufferTicks": 0,
+          "windupMoveSpeedMult": 1,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "sand",
+          "origin": "weapon",
+          "windupSource": "trigger"
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 0
+          }
+        }
+      },
+      "attackEvery": 2
+    },
+    "q": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "name": "孤光穿隙",
+      "summary": "直射首个敌人。若目标已虚弱，减速目标并缩短本技能冷却。",
+      "description": "向前射出一箭，最远飞行13格，对首个命中的敌人造成54/76/98/120/142（+85%攻击力）点物理伤害。若敌人已虚弱，额外使其减速35%，持续1.25秒，并缩短本技能剩余冷却1.5秒。",
+      "trigger": "cast",
+      "cooldown": 7.5,
+      "cost": 15,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 54,
+          "perRank": 22,
+          "key": "physical",
+          "adRatio": 0.85
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 0.35,
+          "key": "slow",
+          "duration": 25,
+          "requireHit": true,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "weaken",
+            "value": 1
+          }
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "amount": 0,
+          "oncePerCast": true,
+          "requireHit": true,
+          "key": "q",
+          "seconds": 1.5,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "weaken",
+            "value": 1
+          }
+        }
+      ],
+      "input": "aimed",
+      "cooldownPerRank": -0.5,
+      "area": {
+        "shape": "sphere",
+        "anchor": "projectile",
+        "radius": 0.45,
+        "delay": 0,
+        "duration": 11,
+        "every": 1,
+        "hit": "once",
+        "outline": "#E8B24F",
+        "speed": 1.3,
+        "originHeight": 1.15,
+        "projectile": {
+          "blockByActors": true,
+          "blockByWalls": true,
+          "hitPlayers": true,
+          "hitMobs": true,
+          "penetration": 0,
+          "falloff": 1
+        }
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "sand",
+          "origin": "weapon",
+          "windupSource": "cast",
+          "windupMs": 250,
+          "activeMs": 110,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 320,
+          "cancelableMs": 180,
+          "bufferMs": 140
+        },
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 90
+          }
+        },
+        "castWindup": 5,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:block.sand.break",
+          "volume": 0.24,
+          "pitch": 1.32
+        }
+      }
+    },
+    "w": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "name": "风蚀箭扇",
+      "summary": "向前散射风砂，削减护甲并虚弱敌人。",
+      "description": "向前方7格、62°扇形齐射，造成53/68/83/98/113（+45%攻击力）点物理伤害，随后削减9/11/13/15/17点护甲，持续3秒，并施加10%虚弱，持续2秒。",
+      "trigger": "cast",
+      "cooldown": 12,
+      "cost": 18,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 53,
+          "perRank": 15,
+          "key": "physical",
+          "adRatio": 0.45
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 9,
+          "perRank": 2,
+          "key": "armor_break",
+          "duration": 60,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 0.1,
+          "key": "weaken",
+          "duration": 40,
+          "requireHit": true
+        }
+      ],
+      "input": "aimed",
+      "cooldownPerRank": -0.75,
+      "area": {
+        "shape": "cone",
+        "anchor": "fixed",
+        "radius": 1,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#E8B24F",
+        "length": 7,
+        "angle": 62,
+        "originHeight": 1.1
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "normal",
+          "soundFamily": "sand",
+          "origin": "weapon",
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 110,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 360,
+          "cancelableMs": 180,
+          "bufferMs": 140
+        },
+        "feedback": {
+          "hitstopMs": 45,
+          "cameraShake": {
+            "durationMs": 90
+          }
+        },
+        "castWindup": 4,
+        "castRecovery": 7,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:block.gravel.hit",
+          "volume": 0.24,
+          "pitch": 0.89
+        }
+      }
+    },
+    "e": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "interval": 20,
+      "name": "日轮护胄",
+      "summary": "让日轮化为护盾，同时加快拉弓。",
+      "description": "获得52/72/92/112/132（+23%攻击力）点通用护盾，攻速提高22/26/30/34/38%，均持续2.5秒。护盾被打破后，攻速加成仍然保留。",
+      "trigger": "cast",
+      "cooldown": 15,
+      "cost": 16,
+      "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 52,
+          "perRank": 20,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "duration": 50,
+          "stackPolicy": "replace",
+          "adRatio": 0.23
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "amount": 0.22,
+          "perRank": 0.04,
+          "key": "attack_haste",
+          "duration": 50
+        }
+      ],
+      "input": "instant_buff",
+      "cooldownPerRank": -0.75,
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.75,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "gold",
+          "origin": "core",
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 110,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 280,
+          "cancelableMs": 180,
+          "bufferMs": 140
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "durationMs": 0
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 6,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:block.amethyst_block.chime",
+          "volume": 0.24,
+          "pitch": 1.31
+        }
+      }
+    },
+    "r": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "interval": 20,
+      "name": "日蚀贯天",
+      "summary": "射穿一条直线。对虚弱的敌人追加伤害并缴械。",
+      "description": "瞄准前方长15格、宽2.3格的直线，0.65秒后贯穿沿途敌人，造成128/203/278（+100%攻击力）点物理伤害。虚弱的敌人额外受到38/68/98（+26%攻击力）点物理伤害并被缴械0.8秒。",
+      "trigger": "cast",
+      "cooldown": 59,
+      "cost": 28,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 128,
+          "perRank": 75,
+          "key": "physical",
+          "adRatio": 1
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "amount": 38,
+          "perRank": 30,
+          "key": "physical",
+          "adRatio": 0.26,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "weaken",
+            "value": 1
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "amount": 0,
+          "key": "disarm",
+          "duration": 16,
+          "requireHit": true,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "weaken",
+            "value": 1
+          }
+        }
+      ],
+      "input": "aimed",
+      "cooldownPerRank": -6,
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "radius": 1.15,
+        "delay": 13,
+        "duration": 14,
+        "every": 1,
+        "hit": "once",
+        "outline": "#E8B24F",
+        "length": 15,
+        "width": 2.3,
+        "originHeight": 1.0
+      },
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 13,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
+          "bufferTicks": 3,
+          "windupMoveSpeedMult": 0.42,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "sand",
+          "origin": "weapon",
+          "windupSource": "area",
+          "windupMs": 650,
+          "activeMs": 150,
+          "logicRecoveryMs": 150,
+          "animRecoveryMs": 450,
+          "cancelableMs": 250,
+          "bufferMs": 140
+        },
+        "feedback": {
+          "hitstopMs": 70,
+          "cameraShake": {
+            "durationMs": 120
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 9,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:item.trident.throw",
+          "volume": 0.36,
+          "pitch": 0.74
+        }
+      }
+    }
+  },
+  "attackVisual": "parched_hit",
+  "weapon": {
+    "model": "bow",
+    "name": "赤昼反曲弓",
+    "mode": "ranged",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    },
+    "projectileSpeed": 3,
+    "damageType": "physical",
+    "presentation": {
+      "feedback": {
+        "hitstopMs": 10,
+        "cameraShake": {
+          "amplitude": 0.01,
+          "durationMs": 70
+        },
+        "groundAnchor": {
+          "type": "dust",
+          "radiusScale": 0.5,
+          "decalDurationMs": 200
+        }
+      },
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 4,
+        "bufferTicks": 3,
+        "windupMs": 133,
+        "activeMs": 50,
+        "logicRecoveryMs": 67,
+        "animRecoveryMs": 217,
+        "cancelableMs": 150,
+        "bufferMs": 133,
+        "windupMoveSpeedMult": 1,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 0,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "bone",
+        "origin": "weapon",
+        "windupSource": "basic"
+      },
+      "castWindup": 2,
+      "castRecovery": 2
+    },
+    "range": 9.25
+  },
+  "id": "parched",
+  "passiveId": "passive",
+  "sounds": {
+    "windup": "minecraft:block.tripwire.click_on",
+    "release": "minecraft:entity.arrow.shoot",
+    "hit": "minecraft:entity.arrow.hit_player",
+    "cast": "minecraft:entity.parched.ambient",
+    "kill": "minecraft:entity.parched.death",
+    "cancel": "minecraft:block.tripwire.click_off"
+  },
+  "combatRadii": {
+    "hit": 0.65,
+    "push": 0.35,
+    "selection": 0.95
+  },
+  "presentation": {
+    "hurtProfile": "humanoid_agile_65",
+    "hurtMaterialSound": "minecraft:block.bone_block.hit",
+    "feedback": {
+      "archetype": "shooter",
+      "hitstopMs": 60,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 14,
+        "frequency": 34,
+        "durationMs": 120,
+        "falloffBlocks": 16
+      },
+      "groundAnchor": {
+        "type": "shockwave_ring",
+        "color": "#E8B24F",
+        "radiusScale": 1,
+        "decalDurationMs": 500
+      },
+      "hitFlash": {
+        "color": "#FFFFFF",
+        "durationMs": 60,
+        "scaleBump": 0.04
+      },
+      "benefitReturnVfx": {
+        "enabled": true,
+        "color": "#75E5A0",
+        "audioCue": "minecraft:block.note_block.chime"
+      },
+      "shieldOverride": {
+        "absorbFlashOnly": true,
+        "breakHitstopMs": 55,
+        "parryHitstopMs": 65,
+        "parrySound": "minecraft:item.shield.block"
+      },
+      "soundLayers": {
+        "cast": "minecraft:entity.arrow.shoot",
+        "transient": "minecraft:entity.arrow.hit_player",
+        "sub": "minecraft:block.note_block.chime",
+        "pitchVariance": [
+          0.92,
+          1.08
+        ]
+      }
+    }
+  }
+}
