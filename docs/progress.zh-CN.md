@@ -1,12 +1,20 @@
 # 当前开发进度与跨电脑接续
 
+## 0.13.0-alpha.5 · 2026-12-18 · 默认镜头与名册核对
+
+俯视默认距离由 11 格改为原滚轮上限 24 格，保留 6～24 格缩放。相机配置升至第 3 版，自动迁移原默认距离。俯角、视场角和服务端战争迷雾判定不变。338 项测试通过。
+
+按 Java 1.21.11 实体注册表对照 33 名可选英雄，原版怪物分类有 19 种未收录，含潜影贝。本版没有增删英雄。
+
+[未收录生物与镜头说明](acceptance/v13/alpha5/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.5.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.5.mrpack)
+
 ## 0.13.0-alpha.4 · 2026-12-17 · 加速与被动重构
 
 从 `ee007ab` 接续。33 名英雄、195 条技能记录、89 个状态。本版调整 11 名英雄。僵尸和洞穴蜘蛛的加速可衔接强化普攻，苦力怕疾跑带烟幕，守卫者聚焦时向周围释放棱光。骷髅远射能缩短骨镖冷却，流浪者命中已受控目标可触发霜步。
 
 内置技能不再依赖方块标签。蠹虫靠潜伏或先前的枯竭印记强化啃咬，溺尸靠命中或自己的潮汐区强化冲锋和救援。坚守者区分脚步与出手声纹，蜘蛛和蜘蛛骑士按墙面碰撞攀升。同步更新动作、状态图标、特效与技能说明。隔离双端以训练靶和模拟队友验证，未采集真人胜率。
 
-[实测与截图](acceptance/v13/alpha4/README.zh-CN.md) · [技能与数值](acceptance/v12/skills.zh-CN.md) · [技能范围](acceptance/v13/range-review.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.4.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.4.mrpack)
+[实测与截图](acceptance/v13/alpha4/README.zh-CN.md) · [技能与数值](acceptance/v12/skills.zh-CN.md) · [技能范围](acceptance/v13/range-review.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/78d5cb4c806fdbd89f2ae87c2a37997c797c2348/fullmod/dist/mobarena-0.13.0-alpha.4.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/78d5cb4c806fdbd89f2ae87c2a37997c797c2348/fullmod/dist/MobArena-Fabric-0.13.0-alpha.4.mrpack)
 
 ## 0.13.0-alpha.3 · 2026-12-17 · 六名英雄的位移与连招
 

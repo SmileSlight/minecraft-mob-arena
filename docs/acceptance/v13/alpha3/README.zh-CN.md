@@ -1,6 +1,6 @@
 # 位移与连招 · 0.13.0-alpha.3 归档
 
-当前版本见 [0.13.0-alpha.4 加速与被动实测](../alpha4/README.zh-CN.md)。下文保留 alpha.3 的试玩记录。
+后续加速与被动调整见 [alpha.4 实测](../alpha4/README.zh-CN.md)。下文保留 alpha.3 的试玩记录。
 
 2026-12-17 · Minecraft Java 1.21.11 · Java 21 · Fabric 双端
 

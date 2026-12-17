@@ -2,7 +2,7 @@
 
 2026-12-17 · Minecraft Java 1.21.11 · Java 21 · 双端 Fabric
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.13.0-alpha.4.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.13.0-alpha.4.mrpack) · [全英雄技能数值](../../v12/skills.zh-CN.md) · [范围对照](../range-review.zh-CN.md) · [实测检查项](checks.json)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/78d5cb4c806fdbd89f2ae87c2a37997c797c2348/fullmod/dist/mobarena-0.13.0-alpha.4.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/78d5cb4c806fdbd89f2ae87c2a37997c797c2348/fullmod/dist/MobArena-Fabric-0.13.0-alpha.4.mrpack) · [全英雄技能数值](../../v12/skills.zh-CN.md) · [范围对照](../range-review.zh-CN.md) · [实测检查项](checks.json)
 
 客户端和服务端使用同版模组。可用 `/hub training` 进入训练场。表内 Q、W、E、R 依次指第 1 至 4 个主动技能，持续时间均为基础值。
 

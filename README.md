@@ -2,9 +2,11 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.13.0-alpha.4。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+**当前试玩包为 Fabric 0.13.0-alpha.5。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.13.0-alpha.4.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.13.0-alpha.4.mrpack)
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.13.0-alpha.5.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.13.0-alpha.5.mrpack)
+
+**[alpha.5 默认镜头与未收录怪物清单](docs/acceptance/v13/alpha5/README.zh-CN.md)**　俯视默认从 11 格拉到 24 格，锁定时按 Ctrl 加滚轮仍可拉近。名册维持 33 名英雄。按原版怪物分类，潜影贝等 19 种尚未成为独立英雄。
 
 **[alpha.4 加速、被动与实机画面](docs/acceptance/v13/alpha4/README.zh-CN.md)**　11 名英雄调整了追击、脱身或伏击手段。僵尸奔袭后的第一击能减速留人，洞穴蜘蛛可在自己的毒网上用强化普攻禁锢敌人。溺尸命中敌人就能引出涌潮，蠹虫在开阔地也能潜伏。
 
