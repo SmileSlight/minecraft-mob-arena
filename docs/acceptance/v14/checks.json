@@ -2004,5 +2004,17 @@
     "failed": 0,
     "errors": [],
     "shotCount": 32
+  },
+  "finalBuildReplay": {
+    "version": "0.14.0-alpha.1",
+    "selected": 19,
+    "visible": 52,
+    "cases": 95,
+    "passed": 1559,
+    "failed": 0,
+    "errors": [],
+    "shotCount": 741,
+    "casesWithNonzeroMesh": 76,
+    "maxDummyHPDifference": 0.0
   }
 }
