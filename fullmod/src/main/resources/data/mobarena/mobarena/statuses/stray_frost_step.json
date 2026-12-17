@@ -1,0 +1,15 @@
+{
+  "name": "霜步",
+  "description": "命中已被减速、残废或禁锢的敌人后，移速提高20%至26%。与其他加速效果取最高值。",
+  "kind": "buff",
+  "mechanic": "haste",
+  "strength": 0.2,
+  "duration": 25,
+  "maxStacks": 1,
+  "stats": {},
+  "color": "#87ECFF",
+  "priority": 35,
+  "tenacity": false,
+  "interval": 20,
+  "icon": "SNOWBALL"
+}

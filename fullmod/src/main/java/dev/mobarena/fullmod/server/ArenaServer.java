@@ -986,6 +986,10 @@ public final class ArenaServer {
             var combat = combat(source);
             if (combat != null) {
                 ArenaSkills skills = combat.skills();
+                if (path == DamagePath.WEAPON && combat.heroId.equals("cave_spider"))
+                    skills.caveFangHit(target, now());
+                if (path == DamagePath.WEAPON && combat.heroId.equals("zombie"))
+                    skills.zombieRushHit(target, now());
                 skills.v9BBasicHit(target,now());
                 if (skills.earlyOffensiveHit()) skills.offensiveHit(target, now());
                 skills.trigger("attack", target, now());

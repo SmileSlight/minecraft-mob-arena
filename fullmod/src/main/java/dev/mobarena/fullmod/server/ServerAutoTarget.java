@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.data.CaveSpiderBite;
+import dev.mobarena.fullmod.data.DrownedTideRules;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import java.util.Comparator;
@@ -107,6 +108,10 @@ public final class ServerAutoTarget {
         double landingDistance = TargetCastRules.landingDistance(skill);
         if (anchor.equals("follow") || anchor.equals("fixed"))
             range = landingDistance + Math.max(num(area, "radius", 2.5), num(area, "length", 0));
+        var movement = obj(skill, "travel");
+        double tide = movement.has("tideDistance")
+                ? DrownedTideRules.distance(skill, combat.skills().tideReady(ArenaServer.now())) : 0;
+        if (tide > 0) range = tide + num(area, "radius", 0);
         if (area.has("advance")) range = SkillShapeGeometry.advancePulseReach(area);
         if (area.has("forwardOffset")) range = SkillShapeGeometry.forwardEllipseReach(area);
         if (anchor.equals("path")) {
@@ -140,6 +145,11 @@ public final class ServerAutoTarget {
                     if (SkillShapeGeometry.advanceCanHit(area, owner.position(), target.position())) return delta.multiply(1, 0, 1).normalize();
                 } else if (anchor.equals("follow") || anchor.equals("fixed")) {
                     Vec3 facing = SkillShapeGeometry.facingForArm(area, delta.multiply(1, 0, 1).normalize());
+                    if (tide > 0) {
+                        Vec3 end = ServerMotion.previewTravel(owner, facing, tide, (float)num(movement, "arc", .12));
+                        if (DrownedTideRules.canReach(owner.position(), end, target.position(), num(area, "radius", 0))) return facing;
+                        continue;
+                    }
                     double surface = ArenaCombatLayers.surface(owner);
                     if (area.has("forwardOffset")) {
                         from = ArenaFields.origin(owner, area, target, facing);

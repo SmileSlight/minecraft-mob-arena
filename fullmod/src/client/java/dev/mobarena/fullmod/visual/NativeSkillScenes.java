@@ -93,6 +93,8 @@ public final class NativeSkillScenes {
     public static void fx(Wire.Fx fx) {
         GpuSkillFx.sameWorld();
         String kind = fx.kind();
+        // The owner's private mark packet drives the waveform, including re-entry into team vision.
+        if (kind.equals("status:sculk_echo")) return;
         if (kind.equals("bee_sting_ward")) { BeeStingVisuals.ward(fx); return; }
         if (kind.equals("shield_style_end:universal:bee_sting") || kind.equals("shield_end:universal"))
             BeeStingVisuals.endWard(fx.owner());
@@ -161,7 +163,9 @@ public final class NativeSkillScenes {
 
     static boolean motionImpact(String hero, String skill, JsonObject definition, int phase, int flags) {
         return phase == Wire.CUE_IMPACT && (flags & Wire.CUE_TERMINAL) != 0
-                && (definition.has("motionEffect") || hero.equals("bee") && skill.equals("wingbeat"));
+                && (hero.equals("creeper") && skill.equals("leap")
+                    || hero.equals("cave_spider") && skill.equals("burrow") || definition.has("motionEffect") || hero.equals("bee") && skill.equals("wingbeat")
+                    || hero.equals("drowned") && skill.equals("shore"));
     }
 
     static int visualTicks(String hero, String skill, int phase, int requested) {
@@ -178,6 +182,7 @@ public final class NativeSkillScenes {
     }
 
     static int residueTicks(String hero, String skill) {
+        if (hero.equals("guardian") && skill.equals("flick")) return 10;
         if (hero.equals("blaze") && skill.equals("cage")) return 12;
         if (hero.equals("killer_rabbit") && skill.equals("sneeze")) return 10;
         if (hero.equals("iron_golem") && skill.equals("poppy")) return 10;
@@ -187,6 +192,7 @@ public final class NativeSkillScenes {
         if (landingTail > 0) return landingTail;
         if (hero.equals("zombified_piglin") && skill.equals("warrant")) return 12;
         if (hero.equals("wither_skeleton") && skill.equals("sentence")) return 12;
+        if (hero.equals("drowned") && skill.equals("riptide")) return 9;
         if (hero.equals("spider") && skill.equals("snare")) return 18;
         if (hero.equals("zombie") && skill.equals("carrion")) return 32;
         if (hero.equals("zombie") && skill.equals("rend")) return 16;
@@ -219,6 +225,10 @@ public final class NativeSkillScenes {
                         Vec3 at, Vec3 heading, Entity actor, double ageTicks, double tailAge, float alpha,
                         int serial, int flags, float partial) {
         if (!CombatVisibility.region(Minecraft.getInstance(), at)) return;
+        if (hero.equals("drowned") && skill.equals("riptide")) {
+            DrownedTideVisuals.breakWave(out, at, heading, ClientRoster.number(area, "radius", 1.5), tailAge / 9, alpha);
+            return;
+        }
         // Charged Creeper idle passive ring must never leave an oversized 4-block residue decal!
         if (hero.equals("charged_creeper") && skill.equals("anger_hit")) return;
         // Only a confirmed shot gets a coin. Interruptions must close the lock immediately.
@@ -816,6 +826,29 @@ public final class NativeSkillScenes {
             float alpha = (float)Math.min(1, (1 - progress) * (visual ? 3 : 5));
             // Shared status colors identify a mechanic. Their owner may be the victim.
             SkinEffects.source(visual || kind.startsWith("shield_style:") ? actor : null);
+            if (actor != null && statusKey.equals("guardian_focus_v8")) {
+                if (client.getCameraEntity() != actor || !client.options.getCameraType().isFirstPerson()) {
+                    Vec3 feet = actor.getPosition(partial);
+                    Vec3 lens = dev.mobarena.fullmod.client.PlayerActions.castOrigin(
+                            actor.getId(), "guardian", "flick", "eye", feet, partial);
+                    Page2HeroVisuals.focusPrisms(out, feet, lens, direction, age, alpha);
+                    rendered++;
+                }
+                continue;
+            }
+            if (actor != null && statusKey.equals("zombie_rush")) {
+                if (client.getCameraEntity() != actor || !client.options.getCameraType().isFirstPerson()) {
+                    ZombieRushVisuals.armed(out, actor, direction, age, alpha, partial);
+                    rendered++;
+                }
+                continue;
+            }
+            if (actor != null && statusKey.equals("stray_frost_step")) {
+                Vec3 movement = actor.position().subtract(actor.getPosition(0));
+                FrostStepVisuals.draw(out, actor.getPosition(partial), direction, movement, age, alpha);
+                rendered++;
+                continue;
+            }
             if (actor != null && Page3HeroVisuals.attached(out, kind, actor, age, progress, alpha, partial)) {
                 rendered++;
                 continue;
@@ -919,8 +952,9 @@ public final class NativeSkillScenes {
         }
         // 2. Hero Statuses & Overhead Marks
         return switch (statusKey) {
-            case "skeleton_stride_040" -> { // 01 Skeleton Passive (notch): Pale soul-emerald wind rings at feet!
-                HeroVfxPrimitives.shockRing(g, base.add(0, 0.07, 0), 0.62, 0.09, 0x9EFFEA, 0x72F0D2, alpha * 0.78, 16);
+            case "skeleton_stride_040" -> {
+                Vec3 travel = new Vec3(actor.getX() - actor.xo, 0, actor.getZ() - actor.zo);
+                SkeletonFootwork.draw(g, base, fwd, travel, age, alpha);
                 yield true;
             }
             case "skeleton_draw" -> { // 01 Skeleton E (draw): Blazing soul-emerald flame wisps on bow & quiver!

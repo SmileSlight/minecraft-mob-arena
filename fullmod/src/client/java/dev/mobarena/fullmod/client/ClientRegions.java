@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** Both model and shader renderers reconstruct the same authoritative area at frame time. */
@@ -120,6 +121,22 @@ public final class ClientRegions {
         });
         RECENT.values().removeIf(recent -> recent.until <= level.getGameTime());
     }
+    /** Read the original, scaled field directly without resampling unrelated projectiles every frame. */
+    public static boolean insideOwnFixedField(LivingEntity actor, String hero, String skill) {
+        var projection = ClientArenaGeometry.actor(actor);
+        long now = actor.level().getGameTime();
+        for (Area field : AREAS.values()) {
+            if (field.checkpoint.actor() != actor.getId() || now >= field.until
+                    || !field.hero.equals(hero) || !field.skill.equals(skill)) continue;
+            var shape = ClientRoster.object(field.definition, "area");
+            if (!"fixed".equals(ClientRoster.string(shape, "anchor", "fixed"))) continue;
+            if (projection != null && Math.abs(projection.surfaceY() - field.origin.y)
+                    > dev.mobarena.fullmod.ArenaGeometryPackets.LAYER_TOLERANCE) continue;
+            if (ClientArenaGeometry.inside(shape, field.origin, field.origin, field.heading, actor)) return true;
+        }
+        return false;
+    }
+
     public static List<Sample> sample(double frameTick) {
         var level = Minecraft.getInstance().level;
         if (level == null || !Double.isFinite(frameTick)) return List.of();

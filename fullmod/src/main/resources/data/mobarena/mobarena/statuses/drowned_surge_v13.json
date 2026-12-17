@@ -1,0 +1,16 @@
+{
+  "name": "涌潮",
+  "description": "「激流破浪」可冲锋10.5格并加速。「返潮圣盾」额外为范围内生命比例最低的一名队友提供黑盾。施放这两招不会消耗涌潮。",
+  "mechanic": "none",
+  "kind": "form",
+  "duration": 60,
+  "strength": 0,
+  "maxStacks": 1,
+  "stats": {},
+  "visual": "",
+  "color": "#46F4DE",
+  "icon": "HEART_OF_THE_SEA",
+  "priority": 55,
+  "tenacity": false,
+  "interval": 20
+}

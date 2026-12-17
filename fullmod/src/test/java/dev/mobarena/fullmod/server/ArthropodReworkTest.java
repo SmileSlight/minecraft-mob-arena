@@ -56,11 +56,58 @@ public final class ArthropodReworkTest {
         }
     }
 
-    @Test public void stoneBiteRequiresAHitAndShieldSelectsTheLowestHealthTeammate() throws IOException {
+    @Test public void stealthAndItsEnergyRefundAreAvailableOnEverySurface() throws IOException {
+        var hide = skill("silverfish", "hide");
+        assertEquals("sneak", str(hide, "trigger", ""));
+        assertFalse(hide.has("condition"));
+        assertEquals(8, integer(hide, "cooldown", 0));
+        var refund = effect(hide, "resource", "");
+        var speed = effect(hide, "buff", "haste");
+        for (int rank = 1; rank <= 4; rank++) {
+            assertEquals(6 + 2 * rank, SkillValues.baseMagnitude(new JsonObject(), "silverfish", "hide", refund, rank), .001);
+            assertEquals(.21 + .03 * rank, SkillValues.baseMagnitude(new JsonObject(), "silverfish", "hide", speed, rank), .001);
+        }
+        assertEquals(36, integer(speed, "duration", 0));
+        assertEquals(50, integer(effect(hide, "buff", "camouflage"), "duration", 0));
+    }
+
+    @Test public void gnawConsumesStealthOrExploitsOwnPriorDrainWithoutApplyingItsOwnBonusTwice() throws IOException {
         var bite = skill("silverfish", "gnaw");
-        var heal = effect(bite, "heal", "");
-        assertTrue(bool(heal, "oncePerCast", false) && bool(heal, "requireHit", false));
-        assertEquals(obj(skill("silverfish", "hide"), "condition"), obj(heal, "condition"));
+        assertEquals("camouflage", str(bite, "consumeBuff", ""));
+        var sequence = arr(bite, "effects");
+        var strike = sequence.get(0).getAsJsonObject();
+        var gate = obj(strike, "condition");
+        var alternatives = arr(gate, "children");
+        assertEquals("any", str(gate, "type", ""));
+        assertEquals(2, alternatives.size());
+        assertEquals("consumed_buff", str(alternatives.get(0).getAsJsonObject(), "type", ""));
+        assertEquals("camouflage", str(alternatives.get(0).getAsJsonObject(), "key", ""));
+        var prior = alternatives.get(1).getAsJsonObject();
+        assertEquals("owned_buff", str(prior, "type", ""));
+        assertEquals("target", str(prior, "subject", ""));
+        assertEquals(SilverfishEffects.DRAIN, str(prior, "key", ""));
+
+        // At the reward step only the extra hit could have succeeded. An ordinary
+        // bite, an empty cast, or a spell block must leave the heal unclaimed.
+        var heal = sequence.get(1).getAsJsonObject();
+        assertEquals("heal", str(heal, "type", ""));
+        assertEquals("self", str(heal, "target", ""));
+        assertTrue(bool(heal, "oncePerCast", false));
+        assertFalse(ArenaSkills.EffectTarget.eligible(heal, true, false));
+        assertFalse(ArenaSkills.EffectTarget.eligible(heal, false, false));
+        assertTrue(ArenaSkills.EffectTarget.eligible(heal, false, true));
+        var base = sequence.get(2).getAsJsonObject();
+        assertFalse(base.has("condition"));
+        assertEquals("damage", str(strike, "type", ""));
+        assertEquals("damage", str(base, "type", ""));
+        assertEquals(2, sequence.asList().stream().filter(e -> "damage".equals(str(e.getAsJsonObject(), "type", ""))).count());
+        assertEquals(SilverfishEffects.DRAIN, str(sequence.get(3).getAsJsonObject(), "key", ""));
+        assertEquals(44, SkillValues.baseMagnitude(new JsonObject(), "silverfish", "gnaw", strike, 5), .001);
+        assertEquals(70, SkillValues.baseMagnitude(new JsonObject(), "silverfish", "gnaw", heal, 5), .001);
+    }
+
+    @Test public void fullChargeExpandsTheBiteAndShieldSelectsTheLowestHealthTeammate() throws IOException {
+        var bite = skill("silverfish", "gnaw");
         assertEquals(20, integer(obj(bite, "charge"), "maxTicks", 0));
         assertTrue(bool(obj(bite, "charge"), "autoRelease", false));
         assertEquals(3.78, num(SkillShapeGeometry.resolveArea(bite, 1.35), "radius", 0), .001);

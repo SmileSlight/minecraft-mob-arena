@@ -1,0 +1,15 @@
+{
+  "name": "腐甲奔袭",
+  "description": "移速提高28%至36%，下次普攻命中敌方单位时消耗奔袭，使其减速35%，持续0.8秒。护盾独立保留。",
+  "kind": "buff",
+  "mechanic": "haste",
+  "duration": 60,
+  "interval": 20,
+  "maxStacks": 1,
+  "stats": {},
+  "strength": 0.28,
+  "color": "#AAE94C",
+  "icon": "ROTTEN_FLESH",
+  "priority": 55,
+  "tenacity": false
+}

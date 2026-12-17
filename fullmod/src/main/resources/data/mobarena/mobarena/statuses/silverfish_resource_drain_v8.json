@@ -1,6 +1,6 @@
 {
   "name": "蚀灵枯竭",
-  "description": "每秒损失职业资源。无资源英雄改为受到等量魔法伤害。净化负面状态可解除。",
+  "description": "每秒损失职业资源。无资源英雄改为受到等量魔法伤害。施加者的「蚀灵碎颚」会对你追加伤害。净化负面状态可解除。",
   "kind": "debuff",
   "mechanic": "resource_drain",
   "duration": 60,

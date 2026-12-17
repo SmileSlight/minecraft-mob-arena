@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -23,7 +24,7 @@ import java.util.List;
 /** Source-private billboards for authorized enemy stacks, respecting the arena visibility provider. */
 final class HeroResourceLabels {
     private record Label(Vec3 position, Quaternionf facing, FormattedCharSequence text, int textWidth,
-                         int count, int maximum, int color, boolean detailed) {}
+                         int count, int maximum, int color, boolean detailed, float lift, float echoPulse) {}
     private record Counter(String name, int count, int maximum, int color) {}
     private static final RenderStateDataKey<List<Label>> FRAME = RenderStateDataKey.create();
     private static final int MAX_LABELS = 64;
@@ -44,15 +45,15 @@ final class HeroResourceLabels {
     }
 
     private static Counter counter(int entity, String key) {
-        // Warden's blue acoustic waveform overhead mark is already sufficient; never render the 声纹 x/3 box.
-        if ("sculk_echo".equals(key)) return null;
+        if ("sculk_echo".equals(key) && !"warden".equals(SkeletonClient.hero())) return null;
         int count = ClientStatusCounts.privateCount(entity, key);
         if (count <= 0) return null;
         var definition = ArenaCatalog.clientSnapshot().buff(key);
         int maximum = ClientStatusCounts.privateMaximum(entity, key);
         if (maximum <= 1 && !key.equals("pillager_omen")) return null;
         String name = ClientRoster.string(definition, "name", key);
-        int color = parseColor(ClientRoster.string(definition, "color", "#9FDBDA"));
+        int color = "sculk_echo".equals(key) ? WardenEchoGlyph.color(count)
+                : parseColor(ClientRoster.string(definition, "color", "#9FDBDA"));
         return new Counter(name, count, maximum, color);
     }
 
@@ -71,6 +72,8 @@ final class HeroResourceLabels {
             if (!(raw instanceof LivingEntity entity) || !eligible(client, entity)
                     || entity.position().distanceToSqr(eye) > 64 * 64) continue;
             int row = 0;
+            boolean aboveName = LivingHealthBars.aboveName(client, entity);
+            Vec3 position = entity.getPosition(partial).add(LivingHealthBars.overheadAnchor(client, entity, partial, aboveName));
             for (String key : ClientStatusCounts.privateKeys(id).stream().sorted().toList()) {
                 Counter value = counter(id, key);
                 if (value == null || labels.size() >= MAX_LABELS) continue;
@@ -79,11 +82,18 @@ final class HeroResourceLabels {
                 String text = detailed
                         ? (value.maximum() == 1 ? value.name() : value.name() + " " + value.count() + "/" + value.maximum())
                         : "";
-                double rowStep = detailed ? .46 : .22;
-                Vec3 position = entity.getPosition(partial).add(0, entity.getBbHeight() + .82 + row++ * rowStep, 0);
+                // Stack in the camera plane, so a steep camera never projects a glyph into the HP bar.
+                float lift = (aboveName ? .4f : 0) + .63f + row++ * (detailed ? .49f : .4f);
+                float pulse = -1;
+                if (!detailed && "sculk_echo".equals(key)) {
+                    double remaining = EngineClock.engineTicksToLegacy(
+                            ClientStatusCounts.privateRemainingTicks(id, key) - partial, context.world());
+                    if (remaining <= 0) continue;
+                    pulse = WardenEchoGlyph.pulse(remaining);
+                }
                 labels.add(new Label(position, new Quaternionf(context.camera().rotation()),
                         detailed ? Component.literal(text).getVisualOrderText() : FormattedCharSequence.EMPTY,
-                        detailed ? client.font.width(text) : 0, value.count(), value.maximum(), value.color(), detailed));
+                        detailed ? client.font.width(text) : 0, value.count(), value.maximum(), value.color(), detailed, lift, pulse));
             }
             if (labels.size() >= MAX_LABELS) break;
         }
@@ -100,7 +110,7 @@ final class HeroResourceLabels {
             poses.translate(label.position().x - eye.x, label.position().y - eye.y, label.position().z - eye.z);
             poses.mulPose(label.facing());
             // Camera-up keeps overhead marks cleanly above the health bar and nameplate in top-down view.
-            poses.translate(0, .38f, 0);
+            poses.translate(0, label.lift(), 0);
             poses.scale(.025f, -.025f, .025f);
             if (label.detailed()) {
                 int span = Math.max(label.textWidth() + 8, Math.min(label.maximum(), 12) * 10 + 4), left = -span / 2;
@@ -120,6 +130,17 @@ final class HeroResourceLabels {
                 });
                 context.commandQueue().order(1).submitText(poses, -label.textWidth() / 2f, 0, label.text(), false,
                         Font.DisplayMode.NORMAL, LightTexture.FULL_BRIGHT, label.color(), 0, 0);
+            } else if (label.echoPulse() >= 0) {
+                // The waveform uses the same private, depth-tested billboard as all other stack pips.
+                context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
+                    for (int i = -2; i <= 2; i++) {
+                        float height = WardenEchoGlyph.halfHeight(label.count(), i, label.echoPulse());
+                        float x = i * 4.5f;
+                        quad(pose, buffer, x - 2, 4 - height, x + 2, 6 + height, 0xd60a1621);
+                        quad(pose, buffer, x - 1.1f, 5 - height, x + 1.1f, 5 + height,
+                                Math.abs(i) < label.count() ? label.color() : 0xff516977);
+                    }
+                });
             } else {
                 // Compact stack pips only (no explanatory text or dark label box unless Ctrl is held).
                 context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {

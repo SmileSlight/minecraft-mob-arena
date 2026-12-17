@@ -1,6 +1,6 @@
 {
   "name": "骷髅",
-  "description": "擅长在射程边缘走射的持续输出射手。借墙让骨镖提前折返，贴近骨牢中心的敌人会承受更高伤害。预判敌方出手，格挡回射可更快再次投镖。",
+  "description": "擅长在射程边缘走射的持续输出射手。远射命中后借加速拉开距离，更快投出下一枚骨镖。借墙让骨镖提前折返，以格挡回射反制突进，贴近骨牢中心的敌人会承受更高伤害。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
@@ -87,8 +87,15 @@
           "type": "buff",
           "target": "self",
           "key": "skeleton_stride_040",
-          "amount": 0.15,
-          "duration": 25
+          "amount": 0.24,
+          "duration": 24,
+          "perRank": 0.02
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "shaft",
+          "seconds": 0.5
         }
       ],
       "hostileTrigger": true,
@@ -98,8 +105,8 @@
         "value": 5.5
       },
       "name": "百步游弦",
-      "summary": "普攻命中至少5.5格外的敌人时回复能量并获得15%加速，持续1.25秒。",
-      "description": "普攻命中至少5.5格外的敌人时，回复5/6/7/8点能量并获得15%加速，持续1.25秒。基础冷却2秒。",
+      "summary": "远距离普攻命中后加速并回复能量，缩短「回旋骨镖」的剩余冷却。",
+      "description": "普攻命中至少5.5格外的敌人时，回复5/6/7/8点能量，移速提高24/26/28/30%，持续1.2秒，同时使「回旋骨镖」的剩余冷却缩短0.5秒。基础冷却2秒。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,

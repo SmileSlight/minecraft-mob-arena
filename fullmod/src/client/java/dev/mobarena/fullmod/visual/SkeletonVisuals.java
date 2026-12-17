@@ -736,13 +736,8 @@ public final class SkeletonVisuals {
                 movementGuide(rangeAnchor, destination);
                 return;
             }
-            if (!travel.isEmpty() && travel.has("waterDistance")) {
-                String waterAreaSkill = ClientRoster.string(travel, "waterAreaSkill", "");
-                boolean inTide = !waterAreaSkill.isEmpty() && isStandingInSkillRegion(player, previewHero, waterAreaSkill);
-                boolean boosted = DrownedWater.active(player) || inTide;
-                double dist = (boosted
-                        ? ClientRoster.number(travel, "waterDistance", 10.5)
-                        : ClientRoster.number(travel, "distance", 6.0)) * SkillValues.movementScale(skill);
+            if (travel.has("tideDistance")) {
+                double dist = dev.mobarena.fullmod.data.DrownedTideRules.distance(skill, DrownedTide.active(player));
                 Vec3 dest = ClientArenaGeometry.previewTravel(player, direction, dist, ClientRoster.number(travel, "arc", 0.2));
                 Vec3 endAnchor = ClientArenaGeometry.groundAnchor(player, dest).add(0, .045, 0);
                 double hitR = ClientRoster.number(area, "radius", 1.5);
@@ -1118,21 +1113,6 @@ public final class SkeletonVisuals {
                     });
         }
 
-        private boolean isStandingInSkillRegion(Player player, String hero, String regionSkill) {
-            Vec3 pos = player.position();
-            double frameTick = level.getGameTime() + partial;
-            for (var s : ClientRegions.sample(frameTick)) {
-                if (hero.equals(s.hero()) && regionSkill.equals(s.skill()) && s.actor() == player.getId()) {
-                    JsonObject a = ClientRoster.object(s.definition(), "area");
-                    double r = ClientRoster.number(a, "radius", 3.2);
-                    if (pos.subtract(s.center()).horizontalDistanceSqr() <= r * r) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
         private void mobility(Vec3 origin, double distance) {
             projection.mobility(origin.add(0, .048, 0), Math.clamp(distance, 0, 32),
                     ClientControl.allowsCast() && !ClientControl.locksMove());
@@ -1287,6 +1267,8 @@ public final class SkeletonVisuals {
                 if (NativeSkillScenes.hasAttached(t.kind)) return;
                 if(owner==null || !owner.isAlive()) return;
                 String requested=t.kind.substring("status:".length());
+                // Poison droplets on the actual fangs replace the generic orbiting status mesh.
+                if ("cave_spider_fang".equals(requested) && SkillGpuRenderer.available()) return;
                 if (NativeSkillScenes.privateStackStatus(requested) && (owner == Minecraft.getInstance().player
                         || dev.mobarena.fullmod.client.ClientStatusCounts.privateCount(owner.getId(), requested) <= 0)) return;
                 String id=ClientRoster.statusModel(requested)?requested:"mark";

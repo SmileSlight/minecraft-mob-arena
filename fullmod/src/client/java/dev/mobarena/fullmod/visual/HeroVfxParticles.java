@@ -167,6 +167,12 @@ public final class HeroVfxParticles {
                 level.addParticle(ParticleTypes.SMOKE,
                         pos.x + (rng.nextDouble() - 0.5) * 0.8, pos.y + 0.7 + rng.nextDouble() * 1.1,
                         pos.z + (rng.nextDouble() - 0.5) * 0.8, 0, 0.03, 0);
+            } else if (hero.equals("stray") && tick % 3 == 0 && SkeletonVisuals.hasStatus(living.getId(), "stray_frost_step")) {
+                Vec3 velocity = pos.subtract(living.getPosition(0));
+                Vec3 heading = HeroVfxPrimitives.flatDir(velocity.horizontalDistanceSqr() > .0001 ? velocity : living.getLookAngle());
+                Vec3 heel = pos.subtract(heading.scale(.36)).add(HeroVfxPrimitives.rightOf(heading).scale(tick % 2 == 0 ? .32 : -.32));
+                level.addParticle(ParticleTypes.SNOWFLAKE, heel.x, heel.y + .14, heel.z,
+                        -.052 * heading.x, .045, -.052 * heading.z);
             } else if (hero.equals("stray") && tick % 6 == 0) {
                 level.addParticle(ParticleTypes.SNOWFLAKE,
                         pos.x + (rng.nextDouble() - 0.5) * 0.8, pos.y + 0.9 + rng.nextDouble() * 0.9,
@@ -234,7 +240,8 @@ public final class HeroVfxParticles {
                 case "warden" -> ParticleTypes.SCULK_CHARGE_POP;
                 case "wither" -> skill.equals("brand") ? dust(0x78E4FF, 1f) : ParticleTypes.SMOKE;
                 case "wither_skeleton" -> dust(0xFF723A, 1f);
-                case "zombie" -> skill.equals("rend") ? dust(0xCB2638, 1f) : DIRT;
+                case "zombie" -> skill.equals("rend") ? dust(0xCB2638, 1f)
+                        : skill.equals("ironhide") ? dust(0xA3DA40, 1.12f) : DIRT;
                 case "slime" -> ParticleTypes.ITEM_SLIME;
                 case "stray" -> ParticleTypes.SNOWFLAKE;
                 case "zombified_piglin" -> ParticleTypes.CRIT;
@@ -436,6 +443,19 @@ public final class HeroVfxParticles {
 
     private static void emitCreeper(ClientLevel lvl, String skill, JsonObject area, int phase,
                                     Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
+        if (skill.equals("leap")) {
+            boolean contact = phase == Wire.CUE_IMPACT;
+            double radius = contact ? .26 : phase == Wire.CUE_FIELD_START
+                    ? ClientRoster.number(area, "radius", 2.2) * .82 : .42;
+            if (contact && net.minecraft.client.Minecraft.getInstance().player.getEyePosition().distanceToSqr(at) < .81) return;
+            for (int i = 0; i < 4 && burstRemaining > 0; i++) {
+                Vec3 p = sampleDisk(at, radius, rng);
+                ParticleOptions grit = i == 0 ? ParticleTypes.SMOKE : i == 1 ? dust(0xFAAE53, .74f) : GRAVEL;
+                accent(lvl, grit, p.x, p.y + (contact ? .02 : .22), p.z,
+                        (p.x - at.x) * .055, .03 + .015 * i, (p.z - at.z) * .055);
+            }
+            return;
+        }
         // Vanilla gravel debris + flame sparks + gunpowder RGB dust!
         int n = 8 * mult;
         for (int i = 0; i < n; i++) {
@@ -933,6 +953,14 @@ public final class HeroVfxParticles {
 
     private static void emitZombie(ClientLevel lvl, String skill, JsonObject area,
                                    Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
+        if (skill.equals("ironhide")) {
+            for (int i = 0; i < 5 * mult; i++) {
+                Vec3 p = at.add(side.scale((i % 2 == 0 ? 1 : -1) * rng.nextDouble(.23, .51)));
+                accent(lvl, i % 2 == 0 ? DIRT : dust(0x99D13F, .95f), p.x, p.y + .14, p.z,
+                        -fwd.x * .16, .04, -fwd.z * .16);
+            }
+            return;
+        }
         if (skill.equals("rend")) {
             double r = Math.min(2.0, ClientRoster.number(area, "radius", 1.8)) * 0.82;
             for (int i = 0; i < 7 * mult; i++) {

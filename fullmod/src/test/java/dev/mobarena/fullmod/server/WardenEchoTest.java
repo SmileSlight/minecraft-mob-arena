@@ -63,6 +63,25 @@ public final class WardenEchoTest {
         }
     }
 
+    @Test public void footstepsStopAtTwoWithoutRefreshingAndCombatCanCompleteTheMark() throws IOException {
+        var passive = skill("vibration");
+        var gate = obj(passive, "condition");
+        assertEquals("all", str(gate, "type", ""));
+        var parts = arr(gate, "children");
+        assertEquals(2, parts.size());
+        var moving = parts.get(0).getAsJsonObject();
+        assertEquals("moving", str(moving, "type", ""));
+        assertEquals("target", str(moving, "subject", ""));
+        var belowCap = parts.get(1).getAsJsonObject();
+        assertEquals("not", str(belowCap, "type", ""));
+        var cap = arr(belowCap, "children");
+        assertEquals(1, cap.size());
+        threshold(cap.get(0).getAsJsonObject(), 2);
+        assertFalse(passive.toString().contains("surface_tag"));
+        for (String id : List.of("vibration", "listen", "tap"))
+            assertFalse(effect(skill(id), "sculk_echo").has("condition"));
+    }
+
     @Test public void tapChecksBeforeAddingAndShieldsOnlyOnce() throws IOException {
         var tap = skill("tap");
         var effects = arr(tap, "effects").asList();
@@ -77,7 +96,7 @@ public final class WardenEchoTest {
         assertEquals(83.5, num(shield, "amount", 0) + num(obj(shield, "scaling"), "ownerMaxHealth", 0) * 1100, 1e-6);
     }
 
-    @Test public void wellPulsesTwiceWithoutSilencingTheSpellOnWool() throws IOException {
+    @Test public void wellPulsesTwiceRegardlessOfFootsteps() throws IOException {
         var well = skill("listen");
         var area = obj(well, "area");
         int delay = integer(area, "delay", 0), end = integer(area, "duration", 0);

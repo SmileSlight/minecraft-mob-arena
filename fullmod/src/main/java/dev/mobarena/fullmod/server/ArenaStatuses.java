@@ -329,8 +329,9 @@ public final class ArenaStatuses {
             layers.removeIf(l -> l.lease.isEmpty());
         } else {
             long end = now + duration;
-            // Keep independent expiry and ownership when two teams mark the same neutral monster.
-            boolean perSource = RevealMark.KEY.equals(key);
+            // Marks and drains remember each caster for follow-up skills. Drains still
+            // share one pulse, so only the strongest active layer removes resources.
+            boolean perSource = RevealMark.KEY.equals(key) || SilverfishEffects.DRAIN.equals(key);
             for (var prior : layers) if (prior.lease.isEmpty() && (!perSource || prior.source == source)
                     && prior.power >= power && prior.until >= end) return true;
             layers.removeIf(l -> l.lease.isEmpty() && (!perSource || l.source == source) && l.power <= power && l.until <= end);
@@ -604,7 +605,7 @@ public final class ArenaStatuses {
                     }
                     continue;
                 }
-                if (m.equals("ignite") && (target.isInWater() || target.hasEffect(MobEffects.FIRE_RESISTANCE) || ArenaSummons.fireImmune(target))) { states.remove(key); continue; }
+                if (m.equals("ignite") && (target.hasEffect(MobEffects.FIRE_RESISTANCE) || ArenaSummons.fireImmune(target))) { states.remove(key); continue; }
                 if (layer.pulse != null && layer.pulse.claim(now, layer.until)) {
                     if (DOT.contains(m)) {
                         if (key.equals("poison") && layers.size() > 1) {
@@ -616,7 +617,7 @@ public final class ArenaStatuses {
                         } else damagePulse(target, layer, m, r);
                         // Death and kill callbacks may have removed or replaced this status map.
                         if (STATES.get(target) != states) break;
-                    } else if (key.equals("silverfish_resource_drain_v8") && target instanceof ServerPlayer p) {
+                    } else if (SilverfishEffects.DRAIN.equals(key) && target instanceof ServerPlayer p) {
                         SilverfishEffects.drain(layer.source, p, layer.power * layer.stacks);
                         if (STATES.get(target) != states) break;
                     } else if (m.equals("resource_drain") && target instanceof ServerPlayer p) {

@@ -1,6 +1,6 @@
 {
   "name": "蠹虫",
-  "description": "借岩壁隐蔽接近，消耗敌方资源并压低其输出。用虫群保护受伤队友，以掀砖地陷和地脉崩裂封锁退路。",
+  "description": "借伪装接近敌人，抽取资源并削弱其输出。用虫群保护受伤的队友，或以地脉崩裂封锁退路，再借啃咬恢复生命。",
   "icon": "FLINT",
   "hidden": false,
   "skins": [
@@ -72,12 +72,12 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "岩纹潜匿",
-      "summary": "贴墙或踏在石面上潜行，恢复能量，短暂加速并隐蔽。",
-      "description": "贴墙或站在石面上按下潜行键时，恢复8/10/12/14点能量，获得18/20/22/24%移速，持续1.8秒，并伪装2.5秒。每6秒可触发一次。对无资源的英雄，每抽取1点资源改为造成1点魔法伤害。",
+      "name": "潜壳伏击",
+      "summary": "轻按潜行键恢复能量，进入伪装并短暂加速。伪装中出手可强化「蚀灵碎颚」。",
+      "description": "按下潜行键，回复8/10/12/14点能量并伪装2.5秒，前1.8秒移速提高24/27/30/33%。普攻或施法结束伪装。在伪装结束前释放「蚀灵碎颚」可强化本次啃咬。基础冷却8秒。对无资源英雄，每抽取1点资源改为造成1点魔法伤害。",
       "trigger": "sneak",
       "slot": 0,
-      "cooldown": 6,
+      "cooldown": 8,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -91,9 +91,9 @@
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.18,
+          "amount": 0.24,
           "duration": 36,
-          "perRank": 0.02
+          "perRank": 0.03
         },
         {
           "type": "buff",
@@ -103,21 +103,6 @@
           "duration": 50
         }
       ],
-      "condition": {
-        "type": "any",
-        "children": [
-          {
-            "type": "surface_tag",
-            "subject": "self",
-            "key": "mobarena:roster/burrow"
-          },
-          {
-            "type": "solid_wall_nearby",
-            "subject": "self",
-            "value": 1
-          }
-        ]
-      },
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -172,23 +157,14 @@
         }
       },
       "name": "蚀灵碎颚",
-      "summary": "蓄力啃咬附近敌人，抽取资源并削弱输出，满蓄时沉默。贴墙或站在石面时追加伤害并治疗自己。",
-      "description": "啃咬周围2.8格，造成40/53/66/79/92（+34%法强）点魔法伤害，施加12%虚弱和「蚀灵枯竭」，每秒抽取4/5/6/7/8点资源，持续3秒。贴墙或站在石面时追加20/26/32/38/44（+15%法强）点魔法伤害，命中后恢复30/40/50/60/70（+15%法强）点生命，每次施放只恢复一次。蓄力满1秒自动释放，伤害提高35%，半径增至3.78格，并沉默0.6秒。",
+      "summary": "啃咬周围敌人，抽取资源并削弱输出，满蓄时沉默。若出手时处于伪装，或目标已带有你的「蚀灵枯竭」，追加伤害并回复生命。",
+      "description": "啃咬周围2.8格内的敌人，造成40/53/66/79/92（+34%法强）点魔法伤害，施加12%虚弱和「蚀灵枯竭」，每秒抽取4/5/6/7/8点资源，持续3秒。出手时处于伪装，或目标已带有你施加的「蚀灵枯竭」时，追加20/26/32/38/44（+15%法强）点魔法伤害，两项条件不叠加。强化命中回复30/40/50/60/70（+15%法强）点生命，每次施放至多回复一次。蓄满1秒自动释放，啃咬伤害提高35%，半径增至3.78格，并沉默0.6秒。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 7.5,
       "cost": 12,
       "interval": 20,
       "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 40,
-          "perRank": 13,
-          "adRatio": 0,
-          "apRatio": 0.34
-        },
         {
           "type": "damage",
           "target": "enemy",
@@ -201,17 +177,34 @@
             "type": "any",
             "children": [
               {
-                "type": "surface_tag",
-                "subject": "self",
-                "key": "mobarena:roster/burrow"
+                "type": "consumed_buff",
+                "key": "camouflage"
               },
               {
-                "type": "solid_wall_nearby",
-                "subject": "self",
-                "value": 1
+                "type": "owned_buff",
+                "subject": "target",
+                "key": "silverfish_resource_drain_v8"
               }
             ]
           }
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 30,
+          "perRank": 10,
+          "apRatio": 0.15,
+          "requireHit": true,
+          "oncePerCast": true
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 40,
+          "perRank": 13,
+          "adRatio": 0,
+          "apRatio": 0.34
         },
         {
           "type": "buff",
@@ -242,30 +235,6 @@
             "value": 20
           },
           "requireHit": true
-        },
-        {
-          "type": "heal",
-          "target": "self",
-          "amount": 30,
-          "perRank": 10,
-          "apRatio": 0.15,
-          "condition": {
-            "type": "any",
-            "children": [
-              {
-                "type": "surface_tag",
-                "subject": "self",
-                "key": "mobarena:roster/burrow"
-              },
-              {
-                "type": "solid_wall_nearby",
-                "subject": "self",
-                "value": 1
-              }
-            ]
-          },
-          "requireHit": true,
-          "oncePerCast": true
         }
       ],
       "area": {
@@ -285,7 +254,8 @@
         "scaleRadius": true
       },
       "input": "instant_area",
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.5,
+      "consumeBuff": "camouflage"
     },
     "sidetrack": {
       "maxRank": 5,

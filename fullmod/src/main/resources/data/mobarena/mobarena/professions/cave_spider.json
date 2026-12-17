@@ -1,6 +1,6 @@
 {
   "name": "洞穴蜘蛛",
-  "description": "在毒网上追猎的持续伤害刺客。用蛛囊与普攻叠毒，以满毒噬咬封锁被动。敌人若滞留网中，就会遭到连续毒蚀。",
+  "description": "在毒网上追猎的持续伤害刺客。蛛囊铺网，振足贴身后用毒牙缚住猎物，再以满毒噬咬封锁被动。敌人若滞留网中，就会遭到连续毒蚀。",
   "icon": "FERMENTED_SPIDER_EYE",
   "hidden": false,
   "skins": [
@@ -358,8 +358,8 @@
         }
       },
       "name": "织网掠影",
-      "summary": "立即净化软控并提高移动速度，踏上己方毒网时获得更高的移速加成。",
-      "description": "净化自身软控并获得2.5秒30%加速，踏在己方毒网上加速提升至55%。",
+      "summary": "解除软控并加速，下一次普攻额外叠毒。在自己的毒网上跑得更快，毒牙还能禁锢猎物。",
+      "description": "净化自身软控并获得30%加速，持续2.5秒。期间首次普攻命中额外施加1层毒伤，毒伤上限仍为4层。踏在自己的蛛囊或蔓生毒网上时，加速提升至55%，此时打出强化普攻还会禁锢目标0.55秒。",
       "trigger": "cast",
       "cooldown": 10,
       "cooldownPerRank": -0.75,
@@ -376,6 +376,12 @@
           "target": "self",
           "key": "cave_spider_stride_v9",
           "amount": 0.3,
+          "duration": 50
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "cave_spider_fang",
           "duration": 50
         }
       ],

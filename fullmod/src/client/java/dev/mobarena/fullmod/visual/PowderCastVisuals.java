@@ -45,6 +45,71 @@ final class PowderCastVisuals {
         }
     }
 
+    // Broken ember seams show the true edge while smoke rises just inside it.
+    // Use world-space spokes so a turn does not spin the whole screen around.
+    static void smokeScreen(GpuSkillFx.Geometry g, Vec3 foot, JsonObject area, double age, double progress,
+                            boolean warning, boolean residue, double alpha) {
+        double radius = ClientRoster.number(area, "radius", 2.2);
+        double interval = Math.max(1, ClientRoster.number(area, "every", 4));
+        double pulse = warning ? easeOut(progress) : 1 - ease(age % interval / interval);
+        double build = warning ? .24 + .76 * pulse : 1;
+        if (residue && alpha <= .01) return;
+        for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
+            double angle = i * Math.PI / 6;
+            Vec3 ray = new Vec3(Math.cos(angle), 0, Math.sin(angle)), side = rightOf(ray);
+            Vec3 a = sweep(ray, side, -.155), b = sweep(ray, side, .155);
+            if (!residue) {
+                int ember = tint(FIRE, alpha * (.47 + .47 * pulse));
+                int fuse = tint(GOLD, alpha * (.61 + .35 * pulse));
+                g.surfaceGradient(foot.add(a.scale(radius - .043)), foot.add(b.scale(radius - .043)),
+                        foot.add(b.scale(radius)), foot.add(a.scale(radius)), ember, ember, fuse, fuse, 2);
+            }
+            double t = (age / (interval * 2.8) + i * .381966) % 1;
+            double drift = .8 * build + .12 * t;
+            double low = .035 + .33 * t;
+            double high = low + .27 + .43 * t;
+            Vec3 base = foot.add(ray.scale(radius * (.25 + .24 * t) * build)).add(0, low, 0);
+            Vec3 tip = foot.add(ray.scale(radius * drift)).add(0, high, 0);
+            Vec3 root = side.scale(.12 * radius * build);
+            Vec3 cap = side.scale(.30 * radius * build);
+            double density = alpha * (1 - ease((t - .55) / .45)) * build;
+            int hot = tint(0x9A572C, density * .62);
+            int soot = tint(0x4A4141, density * .5);
+            g.surfaceGradient(base.subtract(root), base.add(root), tip.add(cap), tip.subtract(cap),
+                    hot, hot, soot, soot, 3);
+            if (!warning) {
+                Vec3 mist = foot.add(0, .03 + .2 * t, 0);
+                int ash = tint(0x514745, density * .54);
+                int smoke = tint(0xB5A79B, density * .16);
+                g.surfaceGradient(mist.add(a.scale(radius * .48)), mist.add(b.scale(radius * .48)),
+                        mist.add(b.scale(radius * .98)).add(0, .37, 0), mist.add(a.scale(radius * .98)).add(0, .37, 0),
+                        ash, ash, smoke, smoke, 3);
+            }
+            if ((i & 1) == 0 && !residue) {
+                Vec3 granule = base.lerp(tip, .58).add(0, .11 * Math.sin(t * Math.PI), 0);
+                crystal(g, granule, .047, .079, COAL, density, 0);
+                g.line(granule, granule.subtract(ray.scale(.18)), .022, tint(GOLD, density));
+            }
+        }
+    }
+
+    // A black powder flash marks only a confirmed blind. Keep it off the victim's own lens.
+    static void blindPuff(GpuSkillFx.Geometry g, Vec3 eye, double age, double alpha) {
+        if (g.eye.distanceToSqr(eye) < .81 || age >= 9) return;
+        double bloom = easeOut(age / 3.2);
+        double opacity = alpha * (1 - ease((age - 3) / 6));
+        Vec3 center = eye.add(0, .025 * age, 0);
+        for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+            double angle = i * Math.PI / 3;
+            Vec3 dir = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+            Vec3 span = rightOf(dir).scale(.24 + .1 * bloom);
+            Vec3 tip = center.add(dir.scale(.19 + .4 * bloom)).add(0, .16 * (i % 2), 0);
+            g.surface(center.subtract(span), center.add(span), tip.add(span), tip.subtract(span),
+                    tint(0x322F32, .83 * opacity), 3);
+            g.line(tip, tip.subtract(dir.scale(.13)), .035, tint(FIRE, opacity));
+        }
+    }
+
     static void draw(GpuSkillFx.Geometry g, boolean storm, String skill, JsonObject area, int phase,
                      boolean warning, boolean liveRegion, Vec3 foot, Vec3 dir, Vec3 side, Entity actor,
                      double age, double p, double a, int flags, float partial) {
@@ -97,6 +162,8 @@ final class PowderCastVisuals {
             }
             case "leap" -> {
                 if (!storm) {
+                    if (phase != Wire.CUE_FIELD_START) return;
+                    smokeScreen(g, foot, area, age, p, warning, !liveRegion, a);
                     if (actor == null || !liveRegion) return;
                     Vec3 motion = actor.getDeltaMovement();
                     Vec3 run = motion.horizontalDistanceSqr() > .001 ? flatDir(motion) : flatDir(actor.getLookAngle());

@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.data.FrameProfile;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.data.SlimeCue;
 import dev.mobarena.fullmod.data.SurgeCue;
+import dev.mobarena.fullmod.data.DrownedTideRules;
 
 import com.google.gson.*;
 import dev.mobarena.fullmod.data.ArenaCatalog;
@@ -38,7 +39,7 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 /** Configured skill timelines; no hero-specific damage or range is hard-coded here. */
 public final class ArenaSkills implements AutoCloseable {
     private static final Set<String> MANUAL = Set.of("cast", "variant");
-    private static final Set<String> MOBILITY = Set.of("blink", "blink_strike", "recoil", "dash");
+    private static final Set<String> MOBILITY = Set.of("wall_climb", "blink", "blink_strike", "recoil", "dash");
     private static final String LANDING_SHIELD = "@shield/glide";
     private static int chainDepth, effectsInChain;
     private static final Set<String> FIRED = new HashSet<>();
@@ -109,6 +110,7 @@ public final class ArenaSkills implements AutoCloseable {
         Vec3 landingPick;
         Vec3 landingEnd;
         Vec3 blinkEnd;
+        boolean tideLaunch;
         boolean returning;
         private JsonArray rewardSource;
         private final BitSet markRewards = new BitSet(0);
@@ -463,6 +465,8 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private boolean freeBasicMovement;
     private boolean freeCastRecovery(String skillId) {
+        if (heroId.equals("creeper") && "leap".equals(skillId)) return true;
+        if (heroId.equals("cave_spider") && "burrow".equals(skillId)) return true;
         return heroId.equals("zombified_piglin") && "warrant".equals(skillId);
     }
     private boolean basicRecovery(int serial, long now) {
@@ -1154,7 +1158,10 @@ public final class ArenaSkills implements AutoCloseable {
         // during that warning must not reverse the displacement after the warning was sent.
         boolean fuseSnapshot = cast.id.equals("overload")
                 && (heroId.equals("creeper") || heroId.equals("charged_creeper"));
-        if (!fuseSnapshot)
+        // The release itself already broke concealment. Gnaw keeps that pre-release
+        // snapshot for all contacts, even if it was charged up before entering stealth.
+        boolean ambushSnapshot = heroId.equals("silverfish") && cast.id.equals("gnaw") && consumed.equals("camouflage");
+        if (!fuseSnapshot && !ambushSnapshot)
             lease.consumedBuff = !consumed.isEmpty() && ArenaStatuses.stacks(owner,consumed)>0 ? consumed : "";
         payCost(cast.id,now,true,OpTraining.freeResource(owner),num(cast.skill,"cost",0),num(cast.skill,"healthCost",0));
         if (!lease.consumedBuff.isEmpty()) ArenaStatuses.remove(owner,lease.consumedBuff);
@@ -1284,6 +1291,7 @@ public final class ArenaSkills implements AutoCloseable {
             var travel = obj(skill, "travel");
             Vec3 destination = null;
             if (!travel.isEmpty()) {
+                effects.tideLaunch = travel.has("tideDistance") && tideReady(now);
                 applyTravelStart(id,skill,rank,origin,effects,now);
                 String restore = str(travel, "restoreForm", "");
                 if (!restore.isEmpty()) ArenaStatuses.remove(owner, restore);
@@ -1309,7 +1317,11 @@ public final class ArenaSkills implements AutoCloseable {
                         }
                     } else if (effects.landingEnd != null) {
                         destination = effects.landingEnd;
-                    } else destination = ServerMotion.travel(owner, heading, travelDistance(skill, travel, now), ticks, arc);
+                    } else {
+                        double reach = effects.tideLaunch ? DrownedTideRules.distance(skill, true)
+                                : num(travel, "distance", 5) * SkillValues.movementScale(skill);
+                        destination = ServerMotion.travel(owner, heading, reach, ticks, arc);
+                    }
                     if (destination != null && impact.equals("landing")) {
                         origin = destination;
                         if (ArenaGeometry.usePlanar(owner)) surface = ArenaCombatLayers.floor(owner, destination);
@@ -1452,7 +1464,8 @@ public final class ArenaSkills implements AutoCloseable {
         if (target != null) StatusCountSync.confirmed(owner, serial, target, StatusCountSync.snapshot(target));
     }
     private static int cueFlags(int rank, CastLease lease) {
-        return (rank & 7) | (!lease.consumedBuff.isEmpty() ? Wire.CUE_CONSUMED : 0);
+        return (rank & 7) | (!lease.consumedBuff.isEmpty() ? Wire.CUE_CONSUMED : 0)
+                | (lease.tideLaunch ? Wire.CUE_EMPOWERED : 0);
     }
     private static int volleyCount(JsonObject area) {
         return Set.of("projectile","path").contains(str(area,"anchor","fixed"))
@@ -1465,16 +1478,12 @@ public final class ArenaSkills implements AutoCloseable {
         return zones.stream().anyMatch(zone -> zone.id.equals(key) && zone.until > now
                 && ArenaFields.inside(owner, zone.area, zone.center, zone.previous, zone.direction, owner, zone.surface));
     }
-    private double travelDistance(JsonObject skill, JsonObject travel, long now) {
-        // Sample on release, on the same frame and terrain as the launch buff.
-        String area = str(travel, "waterAreaSkill", "");
-        boolean wet = travel.has("waterDistance") && (ArenaFields.skillWater(owner)
-                || !area.isEmpty() && inOwnArea(area, now));
-        return num(travel, wet ? "waterDistance" : "distance", 5) * SkillValues.movementScale(skill);
+    boolean tideReady(long now) {
+        return ArenaStatuses.stacks(owner, DrownedTideRules.SURGE) > 0 || inOwnArea(DrownedTideRules.POOL, now);
     }
     private static boolean launchCondition(JsonObject condition) {
-        return Set.of("in_water","own_area").contains(str(condition,"type","always"))
-                || arr(condition,"children").asList().stream().anyMatch(c -> launchCondition(c.getAsJsonObject()));
+        return "own_area".equals(str(condition, "type", "always"))
+                || arr(condition, "children").asList().stream().anyMatch(c -> launchCondition(c.getAsJsonObject()));
     }
     private void applyTravelStart(String id,JsonObject skill,int rank,Vec3 center,CastLease lease,long now) {
         int index = 0;
@@ -1482,7 +1491,7 @@ public final class ArenaSkills implements AutoCloseable {
             JsonObject effect = item.getAsJsonObject(); int effectIndex = index++;
             if (!str(effect,"target","self").equals("self") || !str(effect,"type","").equals("buff")
                     || !launchCondition(obj(effect,"condition"))) continue;
-            // Snapshot wet/owned-terrain self effects before movement, including the negative result.
+            // Lock both results before movement. The dash itself may trigger the next tide.
             lease.launchEffects.add(effectIndex);
             if (!matches(obj(effect,"condition"),owner,now,lease)) continue;
             try (var feedback = ArenaHitFeedback.scope(owner,id,lease.feedbackSerial)) {
@@ -1720,19 +1729,18 @@ public final class ArenaSkills implements AutoCloseable {
                 inChain(() -> { scan(zone, now); return true; });
         }
         if (heroId.equals("cave_spider")) roleC.tick(now, ArenaStatuses.remainingTicks(owner, V9RoleCRuntime.STRIDE) > 0
-                && onFriendlyPoisonWeb(now));
+                && poisonWebAt(owner, now));
         objects.tick(now);
         summons.tick(now);
     }
 
-    private boolean onFriendlyPoisonWeb(long now) {
-        if (poisonWebAt(owner, now)) return true;
-        for (ServerPlayer ally : owner.level().players()) {
-            if (ally == owner || !owner.isAlliedTo(ally) || !ally.isAlive() || ally.isSpectator()) continue;
-            var combat = ArenaServer.combat(ally);
-            if (combat != null && combat.heroId.equals("cave_spider") && combat.skills().poisonWebAt(owner, now)) return true;
-        }
-        return false;
+    /** A direct weapon contact consumes the fang before the normal full-poison reward check. */
+    void caveFangHit(LivingEntity target, long now) {
+        if (!valid() || !ArenaStatuses.hasFrom(owner, V9RoleCRuntime.FANG, owner)
+                || !ArenaStatuses.remove(owner, V9RoleCRuntime.FANG)) return;
+        if (!target.isAlive() || !ArenaFields.recipient(owner, target, "enemy")) return;
+        JsonObject passive = obj(skills, "poison");
+        roleC.fangHit(target, passive, rank("poison", passive), poisonWebAt(owner, now), now);
     }
 
     private boolean poisonWebAt(ServerPlayer player, long now) {
@@ -1742,6 +1750,20 @@ public final class ArenaSkills implements AutoCloseable {
                     && ArenaFields.inside(owner, z.area, z.center, z.center, z.direction, player, z.surface)) return true;
         }
         return false;
+    }
+
+    /** Only successful direct weapon contacts reach here. The ward and siege paths exit earlier. */
+    void zombieRushHit(LivingEntity target, long now) {
+        if (!valid() || !ArenaServer.hostilePair(owner, target)
+                || !ArenaStatuses.consumeStacksFrom(owner, owner, "zombie_rush", 1)) return;
+        // A lethal hit or a slow-immune target still spends the sprint. The shield has a separate lease.
+        if (!ArenaFields.recipient(owner, target, "enemy")) return;
+        var slow = obj(obj(skills, "ironhide"), "rushContact");
+        if (slow.isEmpty() || !ArenaStatuses.apply(owner, target, "slow", num(slow, "amount", 0),
+                integer(slow, "duration", 0), 1, "", 1, false, now)) return;
+        ArenaServer.cue(owner, "ironhide", Wire.CUE_IMPACT, ArenaServer.nextCueSerial(),
+                target.position(), target.position().subtract(owner.position()),
+                EngineClock.legacyTicksToEngine(9), Wire.CUE_TERMINAL);
     }
 
     private LivingEntity channelTarget(Channel channel) {
@@ -1977,6 +1999,7 @@ public final class ArenaSkills implements AutoCloseable {
         Vec3 dir = mode == Wire.REGION_START ? zone.pathDirection : zone.direction;
         int flags = zone.rank & 7;
         if (!zone.effects.consumedBuff.isEmpty()) flags |= Wire.REGION_CONSUMED;
+        if (zone.effects.tideLaunch) flags |= Wire.REGION_EMPOWERED;
         if (zone.projectileEnd != null) flags |= Wire.REGION_PROJECTILE;
         boolean dragged = bool(zone.skill, "_dragged", false);
         if (dragged) flags |= Wire.REGION_DRAGGED;
@@ -2318,10 +2341,10 @@ public final class ArenaSkills implements AutoCloseable {
             case "effect" -> target != null && ArenaStatuses.recent(target, key, value,
                     cast != null && key.equals("v5_wall_enderman_borrow") ? cast.started : now);
             case "surface_tag" -> target != null && ArenaFields.onSurface(target, key);
-            case "in_water" -> target != null && ArenaFields.skillWater(target);
             case "own_area" -> target == owner && inOwnArea(key, now);
             case "wall_nearby" -> target != null && ArenaFields.nearTaggedWall(target, key) && ArenaStatuses.canDash(target);
             case "solid_wall_nearby" -> target != null && ArenaFields.nearSolidWall(target, value);
+            case "climbable_wall" -> target == owner && roleE.canStartClimb();
             case "health_below" -> target != null && target.getHealth() < target.getMaxHealth() * value;
             case "resource_at_least" -> target instanceof ServerPlayer p && ArenaServer.resource(p) >= value;
             case "cast_resource_at_least" -> cast != null && cast.resourceBeforeCost >= value;
@@ -2530,16 +2553,26 @@ public final class ArenaSkills implements AutoCloseable {
                         owner.position().subtract(target.position()), EngineClock.legacyTicksToEngine(integer(effect, "duration", 12)),
                         cueFlags(rank, cast) | Wire.CUE_EMPOWERED);
             }
-            // The iron grip is attempted only on contact. A resisted opening cannot turn
-            // into a fresh 1.2 s suppression halfway through the remaining damage pulses.
-            if (once != null && (done || heroId.equals("iron_golem") && id.equals("watch")
+            // An immune first contact spends the attempt too. Later pulses must not
+            // suppress or blind the same victim after immunity wears off.
+            boolean smokeContact = heroId.equals("creeper") && id.equals("leap") && str(effect, "key", "").equals("blind");
+            if (once != null && (done || smokeContact || heroId.equals("iron_golem") && id.equals("watch")
                     && str(effect, "key", "").equals("suppression"))) cast.completed.add(once);
+            if (done && smokeContact)
+                ArenaServer.cueAs(target, owner, id, Wire.CUE_IMPACT, ArenaServer.nextCueSerial(),
+                        target.getEyePosition(), Vec3.ZERO, EngineClock.legacyTicksToEngine(9), Wire.CUE_TERMINAL);
             if (done && showBenefit && isSelf) {
                 if (priorStacks >= 0) visibleBenefit |= ArenaStatuses.stacks(owner,str(effect,"key","")) > priorStacks;
                 else visibleBenefit |= type.equals("heal") || type.equals("cooldown") || type.equals("resource") && amount > 0;
             }
             if (done && damageEffect) {
                 v9BDamageSucceeded(aura,target,now);
+                // Only the conditional strike can trigger this impact. The base bite and
+                // drain application follow it and must not advertise a second ambush.
+                if (heroId.equals("silverfish") && id.equals("gnaw") && effect.has("condition"))
+                    ArenaServer.cue(owner, id, Wire.CUE_IMPACT, ArenaServer.nextCueSerial(),
+                            target.getBoundingBox().getCenter(), Vec3.ZERO, EngineClock.legacyTicksToEngine(10),
+                            cueFlags(rank, cast) | Wire.CUE_EMPOWERED);
                 // Magma Cube Q (splash): on hitting an enemy, trigger a matching secondary shockwave centered on that enemy!
                 if (!passive && target != owner && bool(skill, "echoOnHit", false) && !bool(skill, "_echoSecondary", false)) {
                     spawnHitEcho(id, skill, target, rank, aura != null ? aura.direction : owner.getLookAngle(), cast, now);
@@ -2595,13 +2628,14 @@ public final class ArenaSkills implements AutoCloseable {
         if (allies.isEmpty() && effect.has("soloShieldScale")) {
             double value = magnitude(id, effect, rank, owner) * num(effect, "soloShieldScale", 0);
             if (!effect(id, effect, owner, value, rank, center, passive, now)) return false;
-            wingShieldCue(id, owner);
+            rescueShieldCue(id, owner);
             return true;
         }
         for (int index = 0; index < Math.min(count, allies.size()); index++) {
             ServerPlayer ally = allies.get(index);
             if (!effect(id, effect, ally, magnitude(id, effect, rank, ally), rank, center, passive, now)) continue;
-            if (effect.has("soloShieldScale")) wingShieldCue(id, ally);
+            if (effect.has("soloShieldScale") || heroId.equals("drowned") && id.equals("shore")
+                    && str(effect, "shieldType", "").equals("black")) rescueShieldCue(id, ally);
             if (beeSting(id) && str(effect,"type","").equals("shield"))
                 ArenaServer.fxOn(owner, ally, "bee_sting_ward", owner.position(), Vec3.ZERO, EngineClock.legacyTicksToEngine(60));
             if (heroId.equals("silverfish") && id.equals("sidetrack") && str(effect,"type","").equals("shield"))
@@ -2612,7 +2646,7 @@ public final class ArenaSkills implements AutoCloseable {
         }
         return applied;
     }
-    private void wingShieldCue(String id, ServerPlayer actor) {
+    private void rescueShieldCue(String id, ServerPlayer actor) {
         ArenaServer.cueAs(actor, owner, id, Wire.CUE_IMPACT, ArenaServer.nextCueSerial(), actor.position(),
                 Vec3.ZERO, EngineClock.legacyTicksToEngine(12), Wire.CUE_TERMINAL | (actor == owner ? 0 : Wire.CUE_EMPOWERED));
     }
@@ -2713,7 +2747,9 @@ public final class ArenaSkills implements AutoCloseable {
                 if (!(target instanceof ServerPlayer p)) yield false;
                 double before = ArenaServer.resource(p); ArenaServer.resource(p, amount);
                 double delta = ArenaServer.resource(p) - before;
-                ArenaHitFeedback.benefit(owner, p, origin, "resource", delta, str(obj(hero, "resource"), "type", "energy"));
+                // The powder gauge already moves every 0.2 s. Twelve simultaneous gain labels hide the smoke.
+                if (!heroId.equals("creeper") || !id.equals("leap"))
+                    ArenaHitFeedback.benefit(owner, p, origin, "resource", delta, str(obj(hero, "resource"), "type", "energy"));
                 if (heroId.equals("wither") && id.equals("brand") && origin != null && origin != owner) {
                     Vec3 soul = origin.getBoundingBox().getCenter();
                     ArenaServer.cue(owner, id, Wire.CUE_IMPACT, ArenaServer.nextCueSerial(), soul,
@@ -2798,6 +2834,7 @@ public final class ArenaSkills implements AutoCloseable {
                         && (planar ? ArenaGeometry.centerInRange(owner, target, 4, false) : owner.distanceToSqr(target) <= 16)
                         && ArenaServer.damage(owner, target, amount, key.isEmpty() ? "physical" : key, false, id);
             }
+            case "wall_climb" -> target == owner && roleE.startClimb();
             case "function" -> objects.function(target, key, rank, amount, center, now);
             case "object" -> objects.create(key, amount, center, obj(e, "object"), now, id);
             default -> throw new IllegalStateException("Unsupported configured effect: " + type);

@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.engine.EnginePhysics;
+import dev.mobarena.fullmod.movement.ClimbSurface;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,6 +18,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.HitResult;
@@ -94,7 +96,9 @@ public final class V8RoleERuntime implements AutoCloseable {
     private Vec3 previousPosition;
     private long lastTick = Long.MIN_VALUE, lastMoved = Long.MIN_VALUE, nextSprintGain, sprintUntil;
     private double momentum, sentenceMultiplier = 1;
-    private boolean wasClimbing, wasConcealed, resolvingBonus, closed, momentumMoving;
+    private boolean wasConcealed, resolvingBonus, closed, momentumMoving;
+    private MobEffectInstance climbLift;
+    private double climbStartY;
     private final RiderMomentum rider = new RiderMomentum();
 
     public V8RoleERuntime(ServerPlayer owner, JsonObject hero, ArenaSkills skills) {
@@ -147,7 +151,8 @@ public final class V8RoleERuntime implements AutoCloseable {
         momentumMoving = moving;
         if (!passiveActive()) {
             clearMomentum();
-            wasClimbing = wasConcealed = false;
+            stopClimb();
+            wasConcealed = false;
             // Breaking the passive cannot suspend an ongoing charge or its companion.
             if (!heroId.equals("ravager")) return;
         }
@@ -162,7 +167,7 @@ public final class V8RoleERuntime implements AutoCloseable {
         } else if (heroId.equals("skeleton_horse_rider")) {
             rider.control(hardControlled());
             if (moving) rider.run(elapsed / (double) EngineClock.targetTps());
-        } else if (heroId.equals("spider")) pollSpider(now);
+        } else if (heroId.equals("spider") || climbLift != null) pollSpider(now);
     }
 
     public void onCast(String id, long now) {
@@ -473,19 +478,52 @@ public final class V8RoleERuntime implements AutoCloseable {
         ArenaStatuses.apply(owner, target, HORSE_FRACTURE, 0, RiderMomentum.ARMOR_BREAK_TICKS, 1, "", 1, true, now);
     }
 
+    private boolean canHoldClimb() {
+        return owner.isShiftKeyDown() && !owner.isPassenger() && !owner.isSleeping()
+                && !owner.isFallFlying() && !owner.isInWater() && !owner.isInLava()
+                && ArenaStatuses.canDash(owner) && ClimbSurface.touching(owner);
+    }
+
+    boolean canStartClimb() {
+        return (heroId.equals("spider") || heroId.equals("spider_jockey")) && passiveActive()
+                && climbLift == null && !owner.hasEffect(MobEffects.LEVITATION) && canHoldClimb();
+    }
+
+    // The validated sneak edge is settled synchronously. Keep the exact effect we installed
+    // so jumping, external levitation and simply crouching cannot arm a spider ambush.
+    boolean startClimb() {
+        var lift = new MobEffectInstance(MobEffects.LEVITATION,
+                EngineClock.secondsToTicks(1, world), 1, false, false);
+        if (!owner.addEffect(lift, owner)) return false;
+        climbLift = lift;
+        climbStartY = owner.getY();
+        return true;
+    }
+
+    private void stopClimb() {
+        if (climbLift == null) return;
+        if (owner.getEffect(MobEffects.LEVITATION) == climbLift && climbLift.getAmplifier() == 1)
+            owner.removeEffect(MobEffects.LEVITATION);
+        climbLift = null;
+    }
+
     private void pollSpider(long now) {
+        boolean dismounted = false;
+        if (climbLift != null && (owner.getEffect(MobEffects.LEVITATION) != climbLift
+                || climbLift.getAmplifier() != 1 || !canHoldClimb())) {
+            dismounted = owner.getY() > climbStartY + .05;
+            stopClimb();
+        }
         if (!heroId.equals("spider") || !passiveActive()) return;
         boolean concealed = ArenaStatuses.has(owner, "camouflage") || ArenaStatuses.has(owner, "invisible");
-        boolean climbing = owner.isShiftKeyDown() && owner.hasEffect(MobEffects.LEVITATION)
-                && ArenaFields.nearTaggedWall(owner, "mobarena:roster/climb");
-        if (wasConcealed && !concealed || wasClimbing && !climbing)
+        if (wasConcealed && !concealed || dismounted)
             ArenaStatuses.apply(owner, owner, SPIDER_AMBUSH, 0, 60, 1, "", 1, true, now);
-        wasConcealed = concealed; wasClimbing = climbing;
+        wasConcealed = concealed;
     }
 
     @Override public void close() {
         if (closed) return; closed = true;
-        clearMomentum(); hitTargets.clear();
+        stopClimb(); clearMomentum(); hitTargets.clear();
         wallWatches.clear(); ravagerCharge = null; companionStampede = null;
         if (heroId.equals("spider")) ArenaStatuses.remove(owner, SPIDER_AMBUSH);
         if (heroId.equals("skeleton_horse_rider")) {

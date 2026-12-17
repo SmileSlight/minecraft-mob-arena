@@ -72,8 +72,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "人蛛合狩",
-      "summary": "普攻命中受控或减速的敌人时追加物理伤害，并回复8点能量。贴墙潜行时可驾蛛攀升。",
-      "description": "普攻命中受控或减速的敌人时，额外造成20/30/40/50（+22%攻击力）点物理伤害并回复8点能量，基础冷却1.5秒。贴墙潜行可驾蛛攀升1秒，基础冷却4秒。",
+      "summary": "普攻命中受控或减速的敌人时追加物理伤害，并回复8点能量。另可贴墙按住潜行键驾蛛攀升。",
+      "description": "普攻命中受控或减速的敌人时，额外造成20/30/40/50（+22%攻击力）点物理伤害并回复8点能量，基础冷却1.5秒。贴墙按住潜行键可驾蛛攀升至多1秒，松键或离墙即停止，基础冷却4秒。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 1.5,
@@ -602,8 +602,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "人蛛合狩 · 攀壁",
-      "summary": "贴近墙体潜行时驾蛛短暂攀升。",
-      "description": "骑乘巨蛛贴墙潜行时可向上攀升1秒，每4秒可触发一次。",
+      "summary": "贴墙按住潜行键，驾蛛短暂攀升。",
+      "description": "贴墙按住潜行键可驾蛛攀升至多1秒，松键或离墙即停止，基础冷却4秒。",
       "trigger": "sneak",
       "slot": 0,
       "cooldown": 4,
@@ -611,14 +611,12 @@
       "interval": 20,
       "effects": [
         {
-          "type": "function",
-          "target": "self",
-          "key": "mobarena:skills/roster/spider/climb"
+          "type": "wall_climb",
+          "target": "self"
         }
       ],
       "condition": {
-        "type": "wall_nearby",
-        "key": "mobarena:roster/climb"
+        "type": "climbable_wall"
       },
       "presentation": {
         "frameProfile": {

@@ -2,11 +2,13 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.13.0-alpha.3。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+**当前试玩包为 Fabric 0.13.0-alpha.4。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.13.0-alpha.3.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.13.0-alpha.3.mrpack)
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.13.0-alpha.4.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.13.0-alpha.4.mrpack)
 
-**[六个位移技能的改动与实机画面](docs/acceptance/v13/alpha3/README.zh-CN.md)**　幻翼落地减速显形，猪灵把悬赏珍珠留给追兵，末影龙沿飞行路径施加裂晶。猪灵蛮兵冲到终点破甲，蜘蛛骑士留下蛛网禁锢自己用 W 标记的追兵，蜜蜂落地优先救助生命比例最低的队友。六招同步更新骨骼动作、粒子、光效和实体模型。[31 条位移的取舍与连招](docs/acceptance/v13/mobility-review.zh-CN.md)
+**[alpha.4 加速、被动与实机画面](docs/acceptance/v13/alpha4/README.zh-CN.md)**　11 名英雄调整了追击、脱身或伏击手段。僵尸奔袭后的第一击能减速留人，洞穴蜘蛛可在自己的毒网上用强化普攻禁锢敌人。溺尸命中敌人就能引出涌潮，蠹虫在开阔地也能潜伏。
+
+**[alpha.3 六个位移技能的改动与实机画面](docs/acceptance/v13/alpha3/README.zh-CN.md)**　幻翼落地减速显形，猪灵把悬赏珍珠留给追兵，末影龙沿飞行路径施加裂晶。猪灵蛮兵冲到终点破甲，蜘蛛骑士留下蛛网禁锢自己用 W 标记的追兵，蜜蜂落地优先救助生命比例最低的队友。六招同步更新骨骼动作、粒子、光效和实体模型。[31 条位移的取舍与连招](docs/acceptance/v13/mobility-review.zh-CN.md)
 
 **[alpha.2 技能、装备调整与实测](docs/acceptance/v13/alpha2/README.zh-CN.md)**　岩浆怪 W 现在可以短跳，两次弹跃分别选落点。E 在前方铺出持续 2 秒的熔流带。七个圆形跳落技能已在隔离训练场核对落点和作用区域。
 

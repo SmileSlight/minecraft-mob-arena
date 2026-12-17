@@ -1,6 +1,6 @@
 {
   "name": "苦力怕",
-  "description": "沿阵线疾奔的法术坦克。蓄力爆破减速近敌，火药充足时开盾点燃高压引信，让十字爆阵灼烧敌人并削弱双抗。",
+  "description": "以硝烟掩护突进的法术坦克。靠近时用烟幕致盲敌人，趁机蓄力爆破。火药充足时开盾点燃高压引信，让十字爆阵灼烧敌人并削弱双抗。",
   "icon": "CREEPER_HEAD",
   "hidden": false,
   "skins": [
@@ -255,13 +255,21 @@
           "duration": 48,
           "oncePerCast": true,
           "firstPulse": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "blind",
+          "amount": 0,
+          "duration": 13,
+          "oncePerCast": true
         }
       ],
       "input": "instant_buff",
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 0.1,
+        "radius": 2.2,
         "delay": 4,
         "duration": 49,
         "every": 4,
@@ -269,8 +277,8 @@
         "outline": "#C6E46C"
       },
       "name": "硝烟疾步",
-      "summary": "疾跑2.4秒，移速提高30%至42%，期间免疫减速并持续积攒火药。",
-      "description": "立即提高30/33/36/39/42%移速并免疫减速，持续2.4秒。期间每0.2秒补充2.4/3/3.6/4.2/4.8点火药，共12次。",
+      "summary": "加速并免疫减速，持续积攒火药。随身烟幕会短暂致盲每名首次接触的敌人。",
+      "description": "移速提高30/33/36/39/42%并免疫减速，持续2.4秒。每0.2秒补充2.4/3/3.6/4.2/4.8点火药，并向周围2.2格喷出硝烟，共12次。每名敌人首次接触硝烟时致盲0.65秒，仍可移动和施法。",
       "sounds": {
         "windup": "",
         "release": ""

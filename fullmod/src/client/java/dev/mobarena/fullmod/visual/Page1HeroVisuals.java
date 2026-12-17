@@ -70,6 +70,8 @@ public final class Page1HeroVisuals {
             }
             if (hero.equals("cave_spider")) {
                 boolean silk = SkeletonVisuals.hasStatus(living.getId(), "cave_spider_web_stride_v9");
+                if (SkeletonVisuals.hasStatus(living.getId(), "cave_spider_fang"))
+                    VenomFangVisuals.armed(g, living, ageTicks, partial, silk);
                 if (silk || SkeletonVisuals.hasStatus(living.getId(), "cave_spider_stride_v9")) {
                     Vec3 run = flatDir(living.getDeltaMovement().horizontalDistanceSqr() > .001
                             ? living.getDeltaMovement() : living.getLookAngle());
@@ -87,15 +89,7 @@ public final class Page1HeroVisuals {
                 continue;
             }
             if (hero.equals("drowned")) {
-                if (DrownedWater.active(living) || SkeletonVisuals.hasStatus(living.getId(), "haste")) {
-                    shockRing(g, pos.add(0, 0.08, 0), 0.82, 0.13, 0xE6FFFF, 0x1CE8FF, 0.78, 18);
-                    for (int b = 0; b < 3 && g.quads.size() < g.limit; b++) {
-                        double bLift = ((ageTicks * 0.07 + b * 0.33 + (living.getId() & 3) * 0.25) % 1.0) * 1.25 + 0.15;
-                        double bang = ageTicks * 0.22 + b * 2.09;
-                        crystal(g, pos.add(Math.cos(bang) * 0.42, bLift, Math.sin(bang) * 0.42),
-                                0.075, 0.10, b == 0 ? 0x58FFB2 : 0x1CE8FF, 0.84, 2);
-                    }
-                }
+                DrownedTideVisuals.ready(g, living, pos, ageTicks);
                 continue;
             }
             if (hero.equals("zombified_piglin")) {
@@ -210,7 +204,7 @@ public final class Page1HeroVisuals {
             case "elder_guardian" -> skill.equals("ray") || skill.equals("warding_tide") || skill.equals("sanctum");
             case "ender_dragon" -> skill.equals("breath") || skill.equals("sweep") || skill.equals("glide");
             case "blaze" -> skill.equals("cage") || skill.equals("stoke") || skill.equals("furnace") || skill.equals("salvo");
-            case "cave_spider" -> skill.equals("pinch") || skill.equals("sac") || skill.equals("mine");
+            case "cave_spider" -> skill.equals("pinch") || skill.equals("burrow") || skill.equals("sac") || skill.equals("mine");
             case "charged_creeper", "creeper" -> skill.equals("spark") || skill.equals("leap")
                     || skill.equals("defuse") || skill.equals("overload") || skill.equals("anger_hit");
             default -> false;
@@ -242,6 +236,23 @@ public final class Page1HeroVisuals {
         Vec3 floor = new Vec3(at.x, floorY + 0.06, at.z);
         double a = Math.clamp(alpha, 0, 1);
 
+        if (hero.equals("cave_spider") && skill.equals("burrow")) {
+            if (phase == Wire.CUE_IMPACT && (flags & Wire.CUE_TERMINAL) != 0)
+                VenomFangVisuals.contact(g, floor, fwd, side, progress, a, (flags & Wire.CUE_EMPOWERED) != 0);
+            else if (phase == Wire.CUE_CAST)
+                VenomFangVisuals.drawSilk(g, floor, fwd, side, age, progress, a);
+            return;
+        }
+        if (hero.equals("drowned") && skill.equals("shore") && phase == Wire.CUE_IMPACT
+                && (flags & Wire.CUE_TERMINAL) != 0) {
+            if ((flags & Wire.CUE_EMPOWERED) != 0 && actor instanceof net.minecraft.world.entity.LivingEntity recipient) {
+                DrownedTideVisuals.ward(g, dev.mobarena.fullmod.client.ShieldFit.of(recipient, partial), progress, a);
+            }
+            return;
+        }
+        // Only the travelling field owns the wave. A terminal CAST reports an early stop.
+        if (hero.equals("drowned") && skill.equals("riptide")
+                && phase != Wire.CUE_FIELD_START && phase != Wire.CUE_IMPACT) return;
         if (hero.equals("bee") && skill.equals("wingbeat")) {
             WingMobilityVisuals.wingbeat(g, area, phase, warning, floor, fwd, side,
                     actor, age, progress, a, flags, partial);
@@ -261,7 +272,7 @@ public final class Page1HeroVisuals {
             case "cave_spider" -> drawCaveSpider(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
             case "creeper", "charged_creeper" -> PowderCastVisuals.draw(g, hero.equals("charged_creeper"),
                     skill, area, phase, warning, region != null, floor, fwd, side, actor, age, progress, a, flags, partial);
-            case "drowned" -> drawDrowned(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
+            case "drowned" -> drawDrowned(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
             case "elder_guardian" -> drawElderGuardian(g, skill, area, warning, floor, fwd, side, age, progress, a);
             case "ender_dragon" -> drawEnderDragon(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
         }
@@ -439,14 +450,6 @@ public final class Page1HeroVisuals {
                     crystal(g, drop, .087, .14, i % 2 == 0 ? midVenom : rimBright, a, i % 2 == 0 ? 0 : 2);
                 }
             }
-            case "burrow" -> { // Deep toxic-green stealth silk speed ribbons with bright neon rim
-                shockRing(g, floor.add(0, .06, 0), 1.45, .18, rimBright, darkVenom, a * .92, 22);
-                for (int s : new int[]{-1, 1}) {
-                    Vec3 p0 = floor.add(side.scale(s * .55)).add(0, .35, 0);
-                    g.line(p0, p0.add(fwd.scale(-2.2)).add(side.scale(s * .35)), .07, tint(darkVenom, a * .95));
-                    g.line(p0, p0.add(fwd.scale(-1.8)), .03, tint(rimBright, a));
-                }
-            }
             case "sac" -> { // A launched venom sac wets the silk that grants stride.
                 double r = ClientRoster.number(area, "radius", 2.4);
                 Vec3 casterPos = actor != null ? actor.getPosition(partial) : floor.subtract(fwd.scale(4.5));
@@ -557,7 +560,7 @@ public final class Page1HeroVisuals {
     }
 
     private static void drawDrowned(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
-                                    Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a, float partial) {
+                                    Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a, int flags, float partial) {
         int aqua = 0x1CE8FF, deep = 0x0B4F6C, abyss = 0x061E2C, foam = 0xE6FFFF, mint = 0x58FFB2, stormViolet = 0x9B5CFF;
         switch (skill) {
             case "tines" -> { // Q (刺潮三叉戟): Hurled 3-prong prismarine trident + V-shaped foaming wake & cyan current ribbons strictly behind tip!
@@ -628,9 +631,14 @@ public final class Page1HeroVisuals {
                 else ringSide = ringSide.normalize();
                 Vec3 ringUp = ringSide.cross(spearAxis).normalize();
 
-                // 4 thick, forward-surging annular water-wave rings ("大股旋转环形向前的水流") wrapping Drowned & streaming toward trident tip!
-                for (int k = 0; k < 4 && g.quads.size() + 28 < g.limit; k++) {
-                    double flow = ((age * 0.28) + k * 0.25) % 1.0; // 0 = rear wake -> 1 = trident tip!
+                // The cue latches the tide at launch, even after the caster has passed the pool edge.
+                boolean empowered = (flags & Wire.CUE_EMPOWERED) != 0 || ClientRoster.flag(area, "_empowered");
+                double radius = ClientRoster.number(area, "radius", 1.5);
+                Vec3 surf = new Vec3(livePos.x, floor.y, livePos.z);
+                if (empowered) DrownedTideVisuals.wake(g, surf, fwd, side, radius, age, a);
+                int bands = empowered ? 2 : 1;
+                for (int k = 0; k < bands && g.quads.size() + 28 < g.limit; k++) {
+                    double flow = (age * .17 + k * .5) % 1;
                     double zAlong = -1.25 + flow * 2.95;
                     double funnelR = 1.28 * (1.0 - 0.52 * flow) * (0.88 + 0.12 * Math.sin(age * 0.9 + k));
                     double bandW = 0.28 * (1.10 - 0.35 * flow);
@@ -651,9 +659,9 @@ public final class Page1HeroVisuals {
                         g.line(out0, out1, 0.068, tint((s % 3 == 0) ? foam : aqua, ringAlpha * 0.96));
                     }
                 }
-                // 3 thick spiraling forward water-ribbon currents converging directly onto the trident tines!
-                for (int h = 0; h < 3 && g.quads.size() + 16 < g.limit; h++) {
-                    double phaseOff = h * (Math.PI * 2.0 / 3.0) - age * 1.45;
+                int currents = empowered ? 3 : 2;
+                for (int h = 0; h < currents && g.quads.size() + 16 < g.limit; h++) {
+                    double phaseOff = h * (Math.PI * 2.0 / currents) - age * .70;
                     Vec3 prev = null;
                     for (int s = 0; s <= 10; s++) {
                         double f = s / 10.0; // 0 = rear -> 1 = forward trident tip
@@ -678,13 +686,29 @@ public final class Page1HeroVisuals {
                             .add(ringSide.scale(Math.cos(ang) * rad)).add(ringUp.scale(Math.sin(ang) * rad * 0.8));
                     crystal(g, drop, 0.075, 0.095, (d & 1) == 0 ? foam : aqua, a * 0.92, 2);
                 }
-                oceanWaveCrest(g, new Vec3(livePos.x, floor.y, livePos.z), fwd, side, age, deep, aqua, foam, a * 0.92);
+                oceanWaveCrest(g, surf, fwd, side, age, radius, empowered, deep, empowered ? mint : aqua, foam, a * .88);
             }
             case "shore" -> { // The 3.2-block cleanse wave is independent of the ally's black ward.
                 double r = ClientRoster.number(area, "radius", 3.2);
                 double wave = easeOut(Math.min(1, age / 6.0));
                 shockRing(g, floor.add(0, .10, 0), .6 + (r - .6) * wave, .42, foam, aqua, a, 32);
-                shockRing(g, floor.add(0, .14, 0), .4 + (r * .78) * wave, .26, abyss, aqua, a * .92, 26);
+                shockRing(g, floor.add(0, .14, 0), .4 + (r * .78 - .40) * wave, .26, abyss, aqua, a * .92, 26);
+                // Unfurl a scalloped jade crest below the staff, stopping at the cleanse perimeter.
+                Vec3 prevLow = null, prevHigh = null;
+                for (int i = 0; i <= 32 && g.quads.size() < g.limit; i++) {
+                    double ang = i * Math.PI / 16;
+                    Vec3 ray = sweep(fwd, side, ang);
+                    Vec3 low = floor.add(ray.scale(.30 + (r - .66) * wave));
+                    double height = (.34 + .20 * Math.cos(8 * ang)) * (1 - .65 * wave);
+                    Vec3 high = floor.add(ray.scale(.60 + (r - .60) * wave)).add(0, height, 0);
+                    if (i > 0) {
+                        g.surfaceGradient(prevLow, prevHigh, high, low, tint(deep, a * .14), tint(mint, a * .83),
+                                tint(foam, a * .73), tint(aqua, a * .26), 2);
+                        g.line(prevHigh, high, .024, tint(mint, a * .86));
+                    }
+                    prevLow = low;
+                    prevHigh = high;
+                }
                 // The tips of the breaking wave stop at the knockback perimeter.
                 for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
                     double ang = i * (Math.PI / 6.0) + 0.15;
@@ -918,6 +942,10 @@ public final class Page1HeroVisuals {
 
     private static void drawImpact(GpuSkillFx.Geometry g, String hero, String skill, Vec3 rawAt, Vec3 rawHeading,
                                    Vec3 floor, double age, int flags, double a) {
+        if (hero.equals("creeper") && skill.equals("leap")) {
+            if ((flags & Wire.CUE_TERMINAL) != 0) PowderCastVisuals.blindPuff(g, rawAt, age, a);
+            return;
+        }
         if (hero.equals("charged_creeper") && skill.equals("anger_hit")) {
             PowderCastVisuals.lightning(g, rawAt, age, a);
             return;

@@ -257,19 +257,15 @@ public final class ActorAnimatorStore {
                 if (anim != null) {
                     anim.stopClip("zombified_piglin/warrant", nowMs(actorId), LayeredAnimator.DEFAULT_L3_FADE_OUT_MS);
                 }
-            } else if ("drowned".equals(hero) && "riptide".equals(skill)) {
-                LayeredAnimator anim = ANIMATORS.get(actorId);
-                if (anim != null) {
-                    anim.stopClip("drowned/riptide", nowMs(actorId), 95.0);
-                }
             }
+            // An uninterrupted Riptide finishes its knee plant after the travelling field closes.
             return;
         }
         if ((cue.flags() & Wire.CUE_TERMINAL) != 0) {
             if ("drowned".equals(hero) && "riptide".equals(skill)) {
                 LayeredAnimator anim = ANIMATORS.get(actorId);
-                if (anim != null) {
-                    anim.stopClip("drowned/riptide", nowMs(actorId), 95.0);
+                if (anim != null && anim.isPlayingSerial(cue.serial())) {
+                    anim.stopClip("drowned/riptide", nowMs(actorId), 120.0);
                 }
             }
             return;
@@ -437,6 +433,14 @@ public final class ActorAnimatorStore {
         if (basic && choice.clip.layer() == LayeredAnimator.L3_UPPER_SKILL) {
             // A stride may blend the legs back to locomotion without truncating the upper-body swing.
             logicFreeAtMs = Double.POSITIVE_INFINITY;
+        } else if ("cave_spider/burrow".equals(choice.clip.id()) || "zombie/ironhide".equals(choice.clip.id())) {
+            // Sprinting is expected here. A real attack can still replace this L3 clip.
+            targetDurationMs = choice.clip.durationMs();
+            logicFreeAtMs = Double.POSITIVE_INFINITY;
+        } else if ("creeper/leap".equals(choice.clip.id())) {
+            // Let the powder tank open through the first pulse even while running.
+            targetDurationMs = choice.clip.durationMs();
+            logicFreeAtMs = startMs + 370;
         } else if (travelClip(choice.clip.id())) {
             // Held movement keys may resume before the authored landing. Keep the takeoff,
             // strike and landing aligned to world motion without extending the input lock.
@@ -482,7 +486,8 @@ public final class ActorAnimatorStore {
 
     private static boolean travelClip(String id) {
         return switch (id) {
-            case "slime/body_slam", "slime/quiver", "spider/pounce", "spider_jockey/draw",
+            case "drowned/riptide", "drowned/shore",
+                 "slime/body_slam", "slime/quiver", "spider/pounce", "spider_jockey/draw",
                  "piglin/bargain_pearl", "piglin_brute/stride",
                  "phantom/climb", "bee/wingbeat", "ender_dragon/sweep" -> true;
             default -> false;
@@ -799,6 +804,8 @@ public final class ActorAnimatorStore {
                                 Math.cos(ang) * 0.05, 0.035, Math.sin(ang) * 0.05);
                     }
                     mc.level.addParticle(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 0.0, 0.02, 0.0);
+                } else if (clipId.equals("cave_spider/burrow")) {
+                    mc.level.addParticle(ParticleTypes.ITEM_SLIME, pos.x, pos.y, pos.z, 0, .02, 0);
                 } else if (clipId.startsWith("spider/")) {
                     mc.level.addParticle(ParticleTypes.WHITE_ASH, pos.x, pos.y, pos.z, 0.0, 0.03, 0.0);
                 } else {

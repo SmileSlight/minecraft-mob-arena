@@ -1,6 +1,6 @@
 {
   "name": "溺尸",
-  "description": "掷锚留住敌人，借潮汐区冲锋支援。留在潮中施放返潮圣盾，能为危急的队友抵挡控制。敌人聚集时引导连锁闪电，压低他们的输出。",
+  "description": "命中敌人积起涌潮，借势远冲或给队友套上黑盾。掷锚和群疗会在脚下留下一片潮汐区，也能为下次支援铺路。",
   "icon": "TRIDENT",
   "hidden": false,
   "skins": [
@@ -75,46 +75,36 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "暗潮巡游",
-      "summary": "在河面、水中、海晶礁石或自己的潮汐区周期性回蓝并加速。",
-      "description": "踏足河面、水域、海晶礁石或自身的潮汐区时，每2秒回复3/4/5/6点法力并获得12/14/16/18%移速，持续1.5秒。",
-      "trigger": "pulse",
+      "summary": "普攻或伤害技能命中敌人，回复法力、加速并获得涌潮。涌潮期间或站在自己的潮汐区内，突进更远，治疗能为队友套上黑盾。",
+      "description": "普攻或技能造成伤害时回复6/8/10/12点法力，加速16/18/20/22%，持续1.6秒，并获得3秒「涌潮」。每次施法最多触发一次，基础冷却4秒。拥有涌潮或站在自己的潮汐区内时，强化「激流破浪」与「返潮圣盾」。",
+      "trigger": "offensive_hit",
       "input": "aimed",
-      "cooldown": 0,
+      "cooldown": 4,
       "cost": 0,
-      "interval": 40,
+      "interval": 20,
       "effects": [
         {
           "type": "resource",
           "target": "self",
-          "amount": 3,
-          "perRank": 1
+          "amount": 6,
+          "perRank": 2
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.12,
-          "duration": 30,
+          "amount": 0.16,
+          "duration": 32,
           "perRank": 0.02
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "drowned_surge_v13",
+          "amount": 0,
+          "duration": 60
         }
       ],
-      "condition": {
-        "type": "any",
-        "children": [
-          {
-            "type": "surface_tag",
-            "subject": "self",
-            "key": "mobarena:roster/reef"
-          },
-          {
-            "type": "in_water"
-          },
-          {
-            "type": "own_area",
-            "key": "drowned_tide_v6"
-          }
-        ]
-      },
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -137,7 +127,8 @@
             "durationMs": 0
           }
         }
-      }
+      },
+      "hostileTrigger": true
     },
     "tines": {
       "slot": 1,
@@ -258,8 +249,8 @@
         }
       },
       "name": "激流破浪",
-      "summary": "披盾冲锋，撞上敌人时停下并造成魔法伤害和减速。从河面、水中或自己的潮汐区起跳会加速并冲得更远。",
-      "description": "获得45/60/75/90/105（+20%法术强度）点白盾，持续2秒。乘浪突进6格，遇敌人或障碍停下。对撞到的敌人造成45/62/79/96/113（+32%法术强度）点魔法伤害并减速22/25/28/31/34%，持续1.2秒。从河面、水中或自己的潮汐区起跳时，突进距离增至10.5格并立即获得20%移速，持续1.2秒。",
+      "summary": "披盾冲锋，撞到敌人时停下并造成伤害和减速。涌潮或自己的潮汐区能延长冲锋距离并加速。",
+      "description": "获得45/60/75/90/105（+20%法术强度）点白盾，持续2秒。乘浪突进6格，遇敌人或障碍停下。对撞到的敌人造成45/62/79/96/113（+32%法术强度）点魔法伤害并减速22/25/28/31/34%，持续1.2秒。出发时若有涌潮或身处自己的潮汐区，突进距离增至10.5格并立即获得20%移速，持续1.2秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 11,
@@ -276,7 +267,9 @@
             "type": "any",
             "children": [
               {
-                "type": "in_water"
+                "type": "buff",
+                "subject": "self",
+                "key": "drowned_surge_v13"
               },
               {
                 "type": "own_area",
@@ -318,8 +311,7 @@
       "movementRangeScale": 1,
       "travel": {
         "distance": 6,
-        "waterDistance": 10.5,
-        "waterAreaSkill": "drowned_tide_v6",
+        "tideDistance": 10.5,
         "ticks": 9,
         "arc": 0.12,
         "impact": "field",
@@ -373,8 +365,8 @@
         }
       },
       "name": "返潮圣盾",
-      "summary": "击退近敌，为自己与队友解除软控并治疗。身处水域或自己的潮汐区时，额外保护一名队友。",
-      "description": "击退3.2格内的敌人，净化自己与范围内友军的软控制，并回复36/48/60/72/84（+20%法术强度）点生命。施法前若站在河面、水中或自己的潮汐区，范围内生命比例最低的一名队友额外获得60/80/100/120/140（+25%法术强度）点黑盾，持续1.5秒。黑盾吸收魔法伤害，存续时阻止新控制。结算后在脚下留下半径5格、持续4秒的潮汐区。",
+      "summary": "击退近敌，为自己与队友解除软控并治疗。涌潮或自己的潮汐区能额外保护一名队友。",
+      "description": "击退3.2格内的敌人，净化自己与范围内友军的软控制，并回复36/48/60/72/84（+20%法术强度）点生命。施法前若有涌潮或身处自己的潮汐区，范围内生命比例最低的一名队友额外获得60/80/100/120/140（+25%法术强度）点黑盾，持续1.5秒。黑盾吸收魔法伤害，存续时阻止新控制。结算后在脚下留下半径5格、持续4秒的潮汐区。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 16,
@@ -427,7 +419,9 @@
             "type": "any",
             "children": [
               {
-                "type": "in_water"
+                "type": "buff",
+                "subject": "self",
+                "key": "drowned_surge_v13"
               },
               {
                 "type": "own_area",
@@ -531,8 +525,8 @@
     },
     "drowned_tide_v6": {
       "name": "暗潮巡游 · 潮汐区",
-      "summary": "在施法位置留下潮汐区，触发被动并强化突进与护盾。",
-      "description": "「深海掷锚」与「返潮圣盾」会在施法位置留下持续4秒的潮汐区，半径分别为2.5格与5格。站在其中可触发「暗潮巡游」并强化「激流破浪」与「返潮圣盾」。",
+      "summary": "在施法位置留下潮汐区，强化突进与护盾。",
+      "description": "「深海掷锚」与「返潮圣盾」会在施法位置留下持续4秒的潮汐区，半径分别为2.5格与5格。站在自己的潮汐区内即可强化「激流破浪」与「返潮圣盾」。",
       "trigger": "linked_area",
       "area": {
         "shape": "sphere",

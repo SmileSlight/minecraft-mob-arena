@@ -1,0 +1,92 @@
+package dev.mobarena.fullmod.visual;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.Wire;
+import net.minecraft.world.phys.Vec3;
+import org.junit.Test;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import static org.junit.Assert.*;
+
+public final class GuardianFlashTest {
+    private static final Vec3 EYE = new Vec3(0, 12, 3);
+    private static final Vec3 DIR = new Vec3(.6, 0, .8);
+
+    private static JsonObject resource(String path) throws IOException {
+        try (var stream = GuardianFlashTest.class.getResourceAsStream(path)) {
+            assertNotNull(path, stream);
+            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    private static JsonObject focus() throws IOException {
+        return resource("/data/mobarena/mobarena/professions/guardian.json")
+                .getAsJsonObject("skills").getAsJsonObject("flick");
+    }
+
+    @Test public void selfBuffsStartBeforeOneFixedNonDamagingPulse() throws IOException {
+        var focus = focus();
+        var area = focus.getAsJsonObject("area");
+        assertEquals("fixed", area.get("anchor").getAsString());
+        assertEquals(4, area.get("delay").getAsInt());
+        assertEquals(5, area.get("duration").getAsInt());
+        assertEquals("once", area.get("hit").getAsString());
+        var effects = focus.getAsJsonArray("effects");
+        assertEquals(3, effects.size());
+        for (int i = 0; i < 3; i++) {
+            var rule = effects.get(i).getAsJsonObject();
+            assertEquals("buff", rule.get("type").getAsString());
+            assertEquals(i < 2, rule.has("firstPulse") && rule.get("firstPulse").getAsBoolean());
+            assertEquals(i < 2 ? "self" : "enemy", rule.get("target").getAsString());
+            assertEquals(List.of("guardian_focus_v8", "haste", "slow").get(i), rule.get("key").getAsString());
+            assertEquals(new int[]{70, 40, 20}[i], rule.get("duration").getAsInt());
+        }
+    }
+
+    @Test public void facetsStayInsideTheTrueRadiusDuringWarningImpactAndFade() throws IOException {
+        var area = focus().getAsJsonObject("area");
+        double radius = area.get("radius").getAsDouble();
+        assertEquals(3.6, radius, .001);
+        for (double age : new double[]{-3, -1, 0, 2, 9}) {
+            var g = new GpuSkillFx.Geometry(EYE);
+            Page2HeroVisuals.draw(g, "guardian", "flick", area,
+                    age <= 0 ? Wire.CUE_FIELD_START : Wire.CUE_FIELD_END, age < 0,
+                    Vec3.ZERO, DIR, null, Math.max(age, 0), age < 0 ? 1 + age / 4 : 1, 1, null, 0, 0);
+            assertFalse(g.quads.isEmpty());
+            double maximum = 0;
+            for (var q : g.quads) for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
+                maximum = Math.max(maximum, EYE.add(v.x(), v.y(), v.z()).horizontalDistance());
+            }
+            assertEquals(radius, maximum, .001);
+        }
+    }
+
+    @Test public void focusFinsStayWithTheActorAndRespectTheDrawBudget() {
+        Vec3 feet = new Vec3(19, 1, 5);
+        var g = new GpuSkillFx.Geometry(EYE);
+        Page2HeroVisuals.focusPrisms(g, feet, null, DIR, 40, 0);
+        assertTrue(g.quads.isEmpty());
+        Page2HeroVisuals.focusPrisms(g, feet, feet.add(.6, .97, .4), DIR, 40, 1);
+        assertTrue(g.quads.size() >= 14 && g.quads.size() <= 48);
+        for (var q : g.quads) for (var v : List.of(q.a(), q.b(), q.c(), q.d()))
+            assertTrue(EYE.add(v.x(), v.y(), v.z()).subtract(feet).horizontalDistance() < 1.5);
+        g.quads.clear();
+        g.limit = 3;
+        Page2HeroVisuals.focusPrisms(g, feet, null, DIR, 1, 1);
+        assertEquals(3, g.quads.size());
+    }
+
+    @Test public void shippedHeroConditionsHaveNoBlockOrFluidPrerequisite() throws IOException {
+        var heroes = resource("/data/mobarena/mobarena/catalog/default.json").getAsJsonObject("professions");
+        for (var hero : heroes.entrySet()) {
+            var rules = hero.getValue().getAsJsonObject().getAsJsonObject("skills").toString();
+            for (String old : List.of("surface_tag", "wall_nearby", "solid_wall_nearby", "in_water", "waterDistance"))
+                assertFalse(hero.getKey() + "/" + old, rules.contains(old));
+        }
+    }
+}

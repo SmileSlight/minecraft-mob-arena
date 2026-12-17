@@ -139,7 +139,7 @@ public final class HeroResourceView {
                             enabled && progress == every - 1, "#A6E7F6", "ArenaSkills.basicHits%attackEvery");
                     row.addProperty("segmentCount", every); row.addProperty("hitsUntilProc", every - progress);
                     row.addProperty("enabled", enabled);
-                    text(row, "每第三次有效普攻命中附加寒霜减速。", "当前有效普攻周期" + progress + "/" + every + "，再命中" + (every - progress) + "次触发寒霜。");
+                    text(row, "每第三次普攻命中附加减速。命中已减速、残废或禁锢的敌人可回能并触发霜步。", "当前有效普攻周期" + progress + "/" + every + "，再命中" + (every - progress) + "次触发寒霜。");
                     resources.add(row);
                 }
                 case "mutant_zombie" -> {

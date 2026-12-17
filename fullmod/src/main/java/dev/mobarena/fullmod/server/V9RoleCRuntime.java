@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.CaveSpiderBite;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +14,8 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 /** Per-skill-scope cave-spider stride. The caller supplies authoritative web contact. */
 public final class V9RoleCRuntime implements AutoCloseable {
+    static final String FANG = "cave_spider_fang";
+    static final int ROOT_TICKS = 11;
     public static final String STRIDE = "cave_spider_stride_v9";
     public static final String WEB_STRIDE = "cave_spider_web_stride_v9";
     private final ServerPlayer owner;
@@ -57,13 +61,25 @@ public final class V9RoleCRuntime implements AutoCloseable {
         return 0;
     }
 
-    /** Only a live, deployed friendly sac or advancing web on this floor counts. */
-    public void tick(long now, boolean onFriendlyWeb) {
+    /** Only called for the first confirmed weapon hit, independent of the normal poison passive. */
+    void fangHit(LivingEntity target, JsonObject passive, int rank, boolean onOwnWeb, long now) {
+        if (!valid()) return;
+        double power = poisonPower(passive, rank, ArenaServer.stat(owner, "ability_power"));
+        boolean poisoned = ArenaStatuses.apply(owner, target, "poison", power, 80, 1, "", 1, false, now);
+        boolean snared = onOwnWeb && ArenaStatuses.apply(owner, target, "root", 0, ROOT_TICKS, 1, "", 1, false, now);
+        if (poisoned || snared)
+            ArenaServer.cue(owner, "burrow", Wire.CUE_IMPACT, ArenaServer.nextCueSerial(), target.position(),
+                    target.position().subtract(owner.position()), EngineClock.legacyTicksToEngine(snared ? ROOT_TICKS : 8),
+                    Wire.CUE_TERMINAL | (snared ? Wire.CUE_EMPOWERED : 0));
+    }
+
+    /** Only a live, deployed sac or advancing web cast by this spider on this floor counts. */
+    public void tick(long now, boolean onOwnWeb) {
         if (lastTick == now) return;
         lastTick = now;
         if (!valid()) return;
         int remaining = (int) ArenaStatuses.remainingTicks(owner, STRIDE);
-        if (onFriendlyWeb && remaining > 0) {
+        if (onOwnWeb && remaining > 0) {
             // Match the real W expiry so clients receive a continuous status; leaving the web ends it immediately.
             if (ArenaStatuses.remainingTicks(owner, WEB_STRIDE) != remaining)
                 ArenaStatuses.applyEngineTicks(owner, owner, WEB_STRIDE, 0, remaining, 1, "v9_web_stride", 1, false, now);
@@ -76,6 +92,7 @@ public final class V9RoleCRuntime implements AutoCloseable {
         // Only cave-spider instances may remove these exact, hero-owned keys.
         if (ArenaServer.heroId(owner).equals("cave_spider")) {
             ArenaStatuses.remove(owner, STRIDE);
+            ArenaStatuses.remove(owner, FANG);
             ArenaStatuses.remove(owner, WEB_STRIDE);
         }
     }

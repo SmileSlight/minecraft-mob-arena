@@ -1,14 +1,16 @@
 # MobArena 开发交接
 
-## 当前交付 · 2026-12-17 · 0.13.0-alpha.3
+## 当前交付 · 2026-12-17 · 0.13.0-alpha.4
 
-主线为 `main` 的 `fullmod/`，Minecraft Java 1.21.11 双端 Fabric，Java 21。先读[本版位移技能与实测](docs/acceptance/v13/alpha3/README.zh-CN.md)、[位移审阅](docs/acceptance/v13/mobility-review.zh-CN.md)、[alpha.2 技能与装备调整](docs/acceptance/v13/alpha2/README.zh-CN.md)、[兵线与防御塔](docs/acceptance/v13/README.zh-CN.md)、[英雄技能范围](docs/acceptance/v13/range-review.zh-CN.md)、[跨端交接](docs/agent-handoff.zh-CN.md)、[对局实现与验收](docs/acceptance/v11/README.zh-CN.md)、[v12 英雄重构](docs/acceptance/v12/README.zh-CN.md)和[技能表](docs/acceptance/v12/skills.zh-CN.md)。当前 33 英雄、195 技能、85 状态，分层战斗 60 Hz，对局时钟 20 Hz。大厅用 `/hub menu`，对局使用 `/moba`，训练用 `/hub training`。王城符文用 `/hub runes`。单人电脑补位禁用、选人、符文不限时，其余房间符文 60 秒。Q/W/E 五阶，R 三阶（6/11/16），每级 1 点。调整职业、状态后在 fullmod 下运行 `py -B tools/v11_match_balance.py --write` 和 `node tools/build_hero_guide.mjs --skip-fingerprints`。地图基于 BasinPlan，旧图迁移保留逐列预检。练习档案、王城、临时训练与单场比赛分层保存，`/hub outside` 恢复原练习档案。实测使用隔离客户端，禁止用玩家角色跑自动化。直接构建已提交资源，旧生成器可能覆盖新版动作或技能，修改时核对当前脚本与内置目录。保留已有世界与人工玩家，验证时静音。下文 v9 及更早交接仅供查阅。
+主线为 `main` 的 `fullmod/`，Minecraft Java 1.21.11 双端 Fabric，Java 21。先读[本版加速与被动重构](docs/acceptance/v13/alpha4/README.zh-CN.md)、[alpha.3 位移技能与实测](docs/acceptance/v13/alpha3/README.zh-CN.md)、[位移审阅](docs/acceptance/v13/mobility-review.zh-CN.md)、[alpha.2 技能与装备调整](docs/acceptance/v13/alpha2/README.zh-CN.md)、[兵线与防御塔](docs/acceptance/v13/README.zh-CN.md)、[英雄技能范围](docs/acceptance/v13/range-review.zh-CN.md)、[跨端交接](docs/agent-handoff.zh-CN.md)、[对局实现与验收](docs/acceptance/v11/README.zh-CN.md)、[v12 英雄重构](docs/acceptance/v12/README.zh-CN.md)和[技能表](docs/acceptance/v12/skills.zh-CN.md)。当前 33 英雄、195 技能、89 状态，分层战斗 60 Hz，对局时钟 20 Hz。大厅用 `/hub menu`，对局使用 `/moba`，训练用 `/hub training`。王城符文用 `/hub runes`。单人电脑补位禁用、选人、符文不限时，其余房间符文 60 秒。Q/W/E 五阶，R 三阶（6/11/16），每级 1 点。调整职业、状态后在 fullmod 下运行 `py -B tools/v11_match_balance.py --write` 和 `node tools/build_hero_guide.mjs --skip-fingerprints`。地图基于 BasinPlan，旧图迁移保留逐列预检。练习档案、王城、临时训练与单场比赛分层保存，`/hub outside` 恢复原练习档案。实测使用隔离客户端，禁止用玩家角色跑自动化。直接构建已提交资源，旧生成器可能覆盖新版动作或技能，修改时核对当前脚本与内置目录。保留已有世界与人工玩家，验证时静音。下文 v9 及更早交接仅供查阅。
 
 开局流程为准备、禁用、选人、配置符文、开战。符文模板按玩家保存，符文效果和 Tab 历史仅限本局。远景可显示静态地形和固定建筑外形，敌人、野怪和实时增益要遵守队伍视野，私人印记只走原私有通道。改动地图时同步检查 `MatchMap`、`BasinPalette`、`MatchTerrain` 和远景绘制，保留旧图预检与迁移。发布前在 `fullmod` 运行 `compileJava compileClientJava validateCatalog test remapJar`。发行目录只保留同版 JAR 和 MRPACK，使用 `package_playtest.py` 的 `--skip-checksums` 参数。
 
+v13 alpha.4 的内置技能不依赖方块标签。溺尸的强化冲锋按出发时的涌潮或本人潮汐区锁定，双端共用 `DrownedTideRules`。攀壁看 `ClimbSurface` 的碰撞面。僵尸和洞穴蜘蛛的强化普攻由 `ArenaServer` 的直接武器命中触发。新增状态要同步 `catalog/default.json`、图标和相关特效，完整场景表校验见 `PackagedSkillScenesTest`。
+
 v13 alpha.3 的位移效果按起点、实际路径或实际终点结算。幻翼 Q、猪灵易物 E、末影龙空中 W 和猪灵蛮兵 E 看 `ArenaSkills.MotionPulse` 与 `ServerMotion.DashStep`，蜘蛛骑士 E 看首次触网，蜜蜂 W 看受盾者。改动作时同步检查预览、命中特效和被打断后的收势。
 
-v13 alpha.2 的圆形跳落分两类。岩浆怪 W、蜘蛛 Q、杀人兔 Q、蜜蜂 W、凋零骷髅 E 用 `TargetCastRules.cursorLanding` 识别，预览和服务端共用 `LandingPath` 查找可达落点。史莱姆 W 和幻翼 E 保留地面选点机制。改距离时核对近点、超出上限、障碍、二段和人机选择，命中圈应在实际落点。岩浆怪 E 用固定熔流带，每个敌人只触发一次。溺尸水域判定共用 `BasinWater`，同时检查潮汐区和非河道蓝玻璃。装备收益参照[统一口径](docs/acceptance/v13/equipment-review.zh-CN.md)，没有真人胜率样本。
+v13 alpha.2 的圆形跳落分两类。岩浆怪 W、蜘蛛 Q、杀人兔 Q、蜜蜂 W、凋零骷髅 E 用 `TargetCastRules.cursorLanding` 识别，预览和服务端共用 `LandingPath` 查找可达落点。史莱姆 W 和幻翼 E 保留地面选点机制。改距离时核对近点、超出上限、障碍、二段和人机选择，命中圈应在实际落点。岩浆怪 E 用固定熔流带，每个敌人只触发一次。装备收益参照[统一口径](docs/acceptance/v13/equipment-review.zh-CN.md)，没有真人胜率样本。
 
 v13 的塔弹、射手兵和炮兵弹道由 `MatchMissile` 推进，在抵达时结算，客户端 `MatchProjectiles` 仅展示有视野的飞行段。塔的热度按塔和房间时钟记录，换英雄不清空。小兵绕塔和强制位移分别看 `MatchTowerPath`、`MinionMotion`。英雄拆建筑只接受直接普攻，注意 `ArenaServer.weaponHit` 与附加伤害的区分。炮兵助攻看 `CannonAssists`，补刀和助攻提示只按实际到账发给获奖方。商铺点击入口为 `MatchShopInteraction`，交易仍由服务端校验。
 

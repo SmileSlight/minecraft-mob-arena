@@ -142,6 +142,7 @@ public final class LayeredAnimator {
     private double lastCombatMs = -10_000.0;
     private float smoothedSpeed;
     private float startStopLean;
+    private float archerStep;
     private float frameSteps;
 
     // L2 directional hit-recoil additive state
@@ -405,7 +406,7 @@ public final class LayeredAnimator {
         recoilStartMs = -10_000.0;
         landedAtMs = lastCombatMs = -10_000.0;
         wasAirborne = false;
-        smoothedSpeed = startStopLean = 0;
+        smoothedSpeed = startStopLean = archerStep = 0;
         saddleMotion = null;
         lastActionSerial = deployedSerial = 0;
         clearForcedState();
@@ -628,7 +629,7 @@ public final class LayeredAnimator {
                 : zedStyle ? 0.78F
                 : (asheStyle || varusStyle || gravesStyle || pantheonStyle) ? 0.68F
                 : 0.60F;
-        if (tideGlide) vertAmp *= 0.38F; // Smooth low hydro-glide inside tide pool!
+        if (tideGlide) vertAmp *= 0.38F; // Glide while the caster's tide is ready.
         float runSink = speed * (aatroxStyle ? 0.95F : zedStyle ? 1.35F : warwickStyle ? 1.05F
                 : pantheonStyle ? (tideGlide ? 1.62F : 1.35F)
                 : pursuitRun ? 1.12F : gravesStyle ? 0.72F : 0.62F) + backpedal * 0.55F;
@@ -729,6 +730,22 @@ public final class LayeredAnimator {
         BoneTransform.Mutable footL = bone(RigSkeleton.FOOT_L);
         footL.rx += (-leftPassLift * 0.38F + leftPlant * 0.14F) * speed - landKnee * 0.35F - idleKnee * 0.35F - spearCrouchKnee * 0.45F;
 
+        // Long-range hits give the archer a lower, longer push-off. Leave draw and parry tracks untouched.
+        if (varusStyle) {
+            float pushing = in.specialA() && !in.crouching() ? 1F : 0F;
+            archerStep += (pushing - archerStep) * response;
+            float drive = archerStep * speed;
+            pelvis.ty += .48F * drive;
+            spine.rx += .10F * drive * fwd;
+            pelvis.rz += .10F * drive * strafe;
+            thighR.rx += (.14F * sinR - .12F) * drive;
+            thighL.rx += (.14F * sinL - .12F) * drive;
+            shinR.rx += (.14F + .13F * rightPassLift) * drive;
+            shinL.rx += (.14F + .13F * leftPassLift) * drive;
+            footR.rx -= .09F * drive * rightPassLift;
+            footL.rx -= .09F * drive * leftPassLift;
+        }
+
         // Hero-specific Weapon & Arm Carriage (4-State Idle + 60Hz Stride)
         BoneTransform.Mutable uArmR = bone(RigSkeleton.UPPER_ARM_R);
         BoneTransform.Mutable fArmR = bone(RigSkeleton.FOREARM_R);
@@ -801,6 +818,14 @@ public final class LayeredAnimator {
             uArmL.ry += 0.10F * relaxIdle + 0.22F * guardIdle + 0.18F * speed;
             uArmL.rz += (-0.18F) * relaxIdle + (-0.30F) * guardIdle + (-0.32F) * speed - breath * 0.03F * idleWeight;
             fArmL.rx += (-0.28F) * relaxIdle + (-0.52F) * guardIdle - (0.48F + Math.max(0.0F, -sinL) * 0.28F) * speed;
+            // Brace the free forearm against the incoming tide even while stationary.
+            if (in.specialA()) {
+                chest.ry -= .14F * idleWeight;
+                uArmL.rx -= .31F * idleWeight;
+                fArmL.rx -= .48F * idleWeight;
+                handL.rz -= .21F * idleWeight;
+                handR.rx -= .24F * idleWeight;
+            }
             // Counter-pitch head upward during low forward spearman crouch so eyes lock straight ahead!
             bone(RigSkeleton.HEAD).rx += -0.20F * guardIdle - (tideGlide ? 0.30F : 0.25F) * speed;
         } else if (dariusStyle) {

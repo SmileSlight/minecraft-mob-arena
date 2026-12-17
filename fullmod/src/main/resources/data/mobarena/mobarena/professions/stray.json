@@ -1,6 +1,6 @@
 {
   "name": "流浪者",
-  "description": "射程9.2格的寒霜射手。第三箭先挂霜，再用寒矢封住位移或用冰墓冻结目标。近身时以朔风推开敌人，接上第二轮寒矢。",
+  "description": "射程9.2格的寒霜射手。第三箭减速，再命中触发霜步，边走边射。用寒矢封住位移或用冰墓禁锢目标，近身时以朔风推开敌人。",
   "icon": "BOW",
   "hidden": false,
   "skins": [
@@ -74,8 +74,8 @@
       "levelStep": 5,
       "interval": 40,
       "name": "凛霜吐息",
-      "summary": "每第3次普攻命中使敌人减速20%。命中已经减速的敌人时回复能量并获得加速。",
-      "description": "每第3次普攻命中使目标减速20%，持续1.25秒。普攻或技能命中已有减速的敌人时，回复6/7/8/9点能量并获得0.75秒的10%加速，站在冰雪地表时额外回复3点能量。回能与加速的基础冷却为2秒。",
+      "summary": "每第3次普攻命中使敌人减速。命中已被减速、残废或禁锢的敌人可回复能量并触发霜步加速。",
+      "description": "每第3次普攻命中使目标减速20%，持续1.25秒。普攻或主动技能对已被减速、残废或禁锢的敌人造成伤害时，回复8/9/10/11点能量，并获得「霜步」，移速提高20/22/24/26%，持续1.25秒。基础冷却2秒。只计算本次命中前已有的控制。",
       "trigger": "offensive_hit",
       "input": "aimed",
       "cooldown": 2.0,
@@ -84,34 +84,41 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 6,
+          "amount": 8,
           "perRank": 1
-        },
-        {
-          "type": "resource",
-          "target": "self",
-          "amount": 3,
-          "condition": {
-            "type": "surface_tag",
-            "subject": "self",
-            "value": 1,
-            "key": "mobarena:roster/frost"
-          }
         },
         {
           "type": "buff",
           "target": "self",
-          "key": "haste",
-          "amount": 0.1,
-          "duration": 15
+          "key": "stray_frost_step",
+          "amount": 0.2,
+          "perRank": 0.02,
+          "duration": 25
         }
       ],
       "hostileTrigger": true,
       "condition": {
-        "type": "buff",
-        "subject": "target",
-        "value": 1,
-        "key": "slow"
+        "type": "any",
+        "children": [
+          {
+            "type": "buff",
+            "subject": "target",
+            "key": "slow",
+            "value": 1
+          },
+          {
+            "type": "buff",
+            "subject": "target",
+            "key": "grounded",
+            "value": 1
+          },
+          {
+            "type": "buff",
+            "subject": "target",
+            "key": "root",
+            "value": 1
+          }
+        ]
       },
       "presentation": {
         "frameProfile": {

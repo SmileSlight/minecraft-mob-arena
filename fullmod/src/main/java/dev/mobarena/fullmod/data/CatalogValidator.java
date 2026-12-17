@@ -9,14 +9,14 @@ import static dev.mobarena.fullmod.data.DataJson.*;
 
 /** Validate the complete transaction before any online hero sees new rules. */
 public final class CatalogValidator {
-    public static final Set<String> EFFECTS = Set.of("blink", "blink_strike", "break_shield", "break_wall", "buff",
+    public static final Set<String> EFFECTS = Set.of("wall_climb", "blink", "blink_strike", "break_shield", "break_wall", "buff",
             "chain_damage", "cleanse", "damage", "dash", "function", "heal", "knockback", "pull", "recoil",
             "remove_buff", "resource", "shield", "terrain", "toggle_buff", "visual", "object", "slow", "cooldown", "execute", "summon", "summon_buff");
     private static final Set<String> OBJECTS = Set.of("tear", "feint", "salvo", "bank", "blob", "hop_blob", "pad");
     public static final Set<String> CONDITIONS = Set.of("always", "all", "any", "not", "buff", "effect",
             "health_below", "resource_at_least", "level_at_least", "chance", "distance_at_least", "distance_at_most",
-            "sprinting", "moving", "looking_at", "surface_tag", "wall_nearby", "solid_wall_nearby",
-            "cast_resource_at_least", "cast_strength_at_least", "cast_time_at_least", "consumed_buff", "in_water", "own_area",
+            "sprinting", "moving", "looking_at", "surface_tag", "wall_nearby", "solid_wall_nearby", "climbable_wall",
+            "cast_resource_at_least", "cast_strength_at_least", "cast_time_at_least", "consumed_buff", "own_area",
             "returning", "owned_buff", "chasing_mark");
     public static final Set<String> TRIGGERS = Set.of("cast", "variant", "attack", "basic_hit_or_blink", "offensive_hit",
             "support_hit", "hurt", "health_spent", "pulse", "area", "sneak", "kill", "linked_area", "trait", "shield_absorbed");
@@ -199,6 +199,16 @@ public final class CatalogValidator {
                 String trigger = str(skill, "trigger", "cast");
                 choice(trigger, TRIGGERS, skillPath + ".trigger");
                 castPresentation(skill, trigger, skillPath);
+                if (skill.has("rushContact")) {
+                    String contactPath = skillPath + ".rushContact";
+                    var contact = object(skill.get("rushContact"), contactPath);
+                    require(entry.getKey().equals("zombie") && skillEntry.getKey().equals("ironhide")
+                                    && buffs.has("slow") && buffs.has("zombie_rush")
+                                    && contact.has("amount") && contact.has("duration"),
+                            contactPath, "requires Zombie's sprint and a timed slow");
+                    scalar(contact, "amount", 0, .01, .9, contactPath);
+                    exactInteger(contact, "duration", 0, 1, 60, contactPath);
+                }
                 if (skill.has("attackEvery")) {
                     require(trigger.equals("attack"), skillPath + ".attackEvery", "requires the basic-hit trigger");
                     exactInteger(skill, "attackEvery", 1, 1, 64, skillPath);
@@ -301,13 +311,13 @@ public final class CatalogValidator {
                     require(trigger.equals("cast") && skill.has("area"), travelPath, "requires an active regional skill");
                     choice(str(travel, "impact", "field"), Set.of("field", "landing", "line"), travelPath + ".impact");
                     scalar(travel, "distance", 5, .5, 16, travelPath);
-                    scalar(travel, "waterDistance", num(travel, "distance", 5), .5, 16, travelPath);
-                    if (travel.has("waterAreaSkill")) {
-                        text(travel, "waterAreaSkill", 96, travelPath);
-                        String waterSkill = str(travel, "waterAreaSkill", "");
-                        require(travel.has("waterDistance") && skills.has(waterSkill)
-                                        && obj(skills, waterSkill).has("area"), travelPath + ".waterAreaSkill",
-                                "requires waterDistance and a declared regional skill");
+                    if (travel.has("tideDistance")) {
+                        scalar(travel, "tideDistance", 0, num(travel, "distance", 5), 16, travelPath);
+                        require(buffs.has(DrownedTideRules.SURGE)
+                                        && obj(skills, DrownedTideRules.POOL).has("area")
+                                        && "follow".equals(str(obj(skill, "area"), "anchor", ""))
+                                        && "field".equals(str(travel, "impact", "")),
+                                travelPath, "tideDistance needs a tide pool, surge status and a moving field");
                     }
                     scalar(travel, "arc", .45, 0, 3, travelPath);
                     exactInteger(travel, "ticks", 6, 2, 30, travelPath);
@@ -350,6 +360,13 @@ public final class CatalogValidator {
                     JsonObject effect = object(item, skillPath + ".effects");
                     String type = str(effect, "type", "");
                     choice(type, EFFECTS, skillPath + ".effects.type");
+                    if (type.equals("wall_climb")) {
+                        require(Set.of("spider", "spider_jockey").contains(entry.getKey())
+                                && trigger.equals("sneak") && !skill.has("area") && !skill.has("travel")
+                                && array(skill, "effects").size() == 1 && str(effect, "target", "").equals("self")
+                                && str(obj(skill, "condition"), "type", "").equals("climbable_wall"),
+                                skillPath, "wall_climb requires a self-only spider sneak action on a climbable face");
+                    }
                     String key = str(effect, "key", "");
                     if (Set.of("buff", "toggle_buff", "remove_buff", "summon_buff").contains(type))
                         require(buffs.has(key), skillPath + ".effects.key", "unknown status " + key);

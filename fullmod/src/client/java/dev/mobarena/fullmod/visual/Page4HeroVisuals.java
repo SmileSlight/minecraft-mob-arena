@@ -166,6 +166,10 @@ final class Page4HeroVisuals {
         double a = Math.clamp(alpha, 0, 1);
 
         if (phase == Wire.CUE_IMPACT) {
+            if (hero.equals("zombie") && skill.equals("ironhide") && (flags & Wire.CUE_TERMINAL) != 0) {
+                ZombieRushVisuals.contact(g, floor, fwd, age, a);
+                return;
+            }
             drawImpact(g, hero, skill, floor, actor, age, a, flags, targetId, serial, partial);
             return;
         }
@@ -1650,18 +1654,8 @@ final class Page4HeroVisuals {
                 }
             }
             case "ironhide" -> {
-                if (!warning && age >= 6) return;
-                double converge = warning ? .72 * ease(progress) : .72 + .28 * easeOut(age / 6);
-                double light = a * (warning ? 1 : 1 - ease(age / 6));
-                Vec3 liveBase = actor != null ? actor.getPosition(partial) : floor;
-                double radius = 1.62 - .34 * converge;
-                for (int i = 0; i < 4; i++) {
-                    Vec3 ray = sweep(fwd, side, i * Math.PI * .5 + .68 + .81 * converge);
-                    Vec3 crest = liveBase.add(0, .44 + (.78 + .22 * (i % 2)) * converge, 0);
-                    wardWisp(g, crest, ray, radius, .78, .32 + .45 * converge, rot, toxic, light);
-                    crystal(g, crest.add(ray.scale(radius)), .05, .103, toxic, light * .86, 2);
-                }
-                shockRing(g, liveBase.add(0, .10, 0), .72 + .75 * converge, .15, toxic, dark, light * .90, 22);
+                Vec3 feet = actor == null ? floor : actor.getPosition(partial);
+                ZombieRushVisuals.brace(g, feet, fwd, warning, age, progress, a);
             }
             case "carrion" -> { // R (不灭尸潮 — Ref Fig 2-4 R-1/R-2):
                 // Windup: Blazing toxic-green ghost-fire on Zombie's body + glowing green skull ground sigils!

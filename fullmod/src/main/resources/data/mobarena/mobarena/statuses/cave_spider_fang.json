@@ -1,0 +1,15 @@
+{
+  "name": "猎蛛毒牙",
+  "description": "下一次普攻命中额外叠加1层毒伤。命中时若自己站在自己的毒网上，额外禁锢目标0.55秒。",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 50,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#94EB4B",
+  "icon": "SPIDER_EYE",
+  "priority": 56,
+  "tenacity": false
+}

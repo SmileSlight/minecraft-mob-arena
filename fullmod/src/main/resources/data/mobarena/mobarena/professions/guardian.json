@@ -307,10 +307,10 @@
         }
       },
       "name": "晶核超频",
-      "summary": "加速并聚焦3.5秒。棱光锁定可移动引导，伤害提高20%，聚焦期间末轮不会禁锢。",
-      "description": "开启「海晶聚焦」3.5秒，自身移速提高12/15/18/21/24%。期间「棱光锁定」每轮伤害提高20%，可移动引导，仍需维持距离和视线。若第4轮命中时仍在聚焦，无法禁锢目标。",
+      "summary": "展开棱光使近敌减速，自己加速。聚焦期间可移动引导「棱光锁定」，提高伤害但放弃末轮禁锢。",
+      "description": "开启「海晶聚焦」3.5秒，前2秒移速提高20/22/24/26/28%。0.2秒后，出手位置周围3.6格内的敌人减速30%，持续1秒。聚焦期间可移动引导「棱光锁定」，每轮伤害提高20%。仍须保持射程与视线，末轮仍在聚焦时不会禁锢目标。",
       "trigger": "cast",
-      "input": "instant_buff",
+      "input": "instant_area",
       "cooldown": 12,
       "cost": 12,
       "interval": 20,
@@ -320,22 +320,43 @@
           "target": "self",
           "key": "guardian_focus_v8",
           "amount": 0,
-          "duration": 70
+          "duration": 70,
+          "firstPulse": true,
+          "oncePerCast": true
         },
         {
           "type": "buff",
           "key": "haste",
           "target": "self",
-          "amount": 0.12,
-          "duration": 70,
-          "perRank": 0.03
+          "amount": 0.2,
+          "duration": 40,
+          "perRank": 0.02,
+          "firstPulse": true,
+          "oncePerCast": true
+        },
+        {
+          "type": "buff",
+          "key": "slow",
+          "target": "enemy",
+          "amount": 0.3,
+          "duration": 20
         }
       ],
       "sounds": {
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -1.0
+      "cooldownPerRank": -1.0,
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3.6,
+        "delay": 4,
+        "duration": 5,
+        "every": 1,
+        "hit": "once",
+        "outline": "#54E3DB"
+      }
     },
     "scale": {
       "slot": 3,

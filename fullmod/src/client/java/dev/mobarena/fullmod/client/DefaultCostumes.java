@@ -1212,7 +1212,7 @@ public final class DefaultCostumes {
             ModelPart support = part.apply("body");
             if (support != null) frame.riderMotion.mount().add(support);
             float stride = (Float.isFinite(frame.riderMotion.stride()) ? frame.riderMotion.stride() : frame.stride) * .76F;
-            float speed = Math.clamp(frame.speed, 0, 1);
+            float speed = Math.clamp(frame.speed, frame.riderMotion.climbing() ? .78F : 0, 1);
             float swing = wave(stride) * speed * .62F;
             pitch("left_front_leg", swing);
             pitch("right_front_leg", -swing);

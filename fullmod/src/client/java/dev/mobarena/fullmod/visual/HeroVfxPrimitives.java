@@ -900,15 +900,14 @@ final class HeroVfxPrimitives {
      * Realistic sculpted 3D curling ocean barrel wave carrying Drowned forward (W riptide)
      * powered by LOL lolMode 2 ocean shader (layered water refraction + frothy cresting white seafoam + side curls)!
      */
-    static void oceanWaveCrest(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double age,
+    static void oceanWaveCrest(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double age, double halfWidth, boolean empowered,
                                int deepRgb, int aquaRgb, int foamRgb, double alpha) {
         if (alpha < 0.01 || g.quads.size() >= g.limit) return;
-        int slices = 14;
-        double halfWidth = 1.95;
+        int slices = empowered ? 14 : 10;
         // 5 curved profile rings from rear surging trough -> rising face -> curling barrel -> overhanging white foam lip!
-        double[] profFwd = {-1.85, -0.75, 0.35, 1.25, 1.82};
+        double[] profFwd = {-1.76, -0.72, 0.21, 0.62, 0.77};
         double[] profY   = { 0.04,  0.52, 1.18, 1.62, 1.12};
-        double[] profW   = { 1.04,  1.00, 0.94, 0.88, 0.80};
+        double[] profW   = { 1.00,  1.00, 0.94, 0.88, 0.80};
         float[]  profV   = { 0.00f, 0.25f, 0.55f, 0.82f, 0.999f};
 
         Vec3[][] grid = new Vec3[profFwd.length][slices + 1];
@@ -918,8 +917,8 @@ final class HeroVfxPrimitives {
                 double arch = 1.0 - 0.48 * u * u;
                 double ripple = Math.sin(age * 0.72 + i * 0.65 - r * 0.55) * 0.09 * (r / 4.0);
                 double curlAhead = (1.0 - Math.abs(u)) * 0.35 * (r / 4.0);
-                double y = profY[r] * arch + ripple;
-                double f = profFwd[r] + curlAhead;
+                double y = (profY[r] * arch + ripple) * (empowered ? 1 : .64);
+                double f = (profFwd[r] + curlAhead) * halfWidth;
                 double s = u * halfWidth * profW[r];
                 grid[r][i] = floor.add(side.scale(s)).add(fwd.scale(f)).add(0, y, 0);
             }
@@ -945,15 +944,15 @@ final class HeroVfxPrimitives {
             g.line(l0, l1, 0.085, tint(0xFFFFFF, alpha * 0.92));
             if ((i & 1) == 0) {
                 double sprayPhase = (age * 0.16 + i * 0.19) % 1.0;
-                Vec3 drop = l0.add(fwd.scale(0.35 + sprayPhase * 0.85)).add(0, 0.25 * Math.sin(sprayPhase * Math.PI) - sprayPhase * 0.45, 0);
+                Vec3 drop = l0.add(fwd.scale(0.06 + sprayPhase * 0.12)).add(0, 0.25 * Math.sin(sprayPhase * Math.PI) - sprayPhase * 0.45, 0);
                 g.line(drop, drop.subtract(fwd.scale(0.22)).add(0, 0.08, 0), 0.055, tint(0xE8FFFF, alpha * (1 - sprayPhase)));
             }
         }
         // Trailing seafoam carpet spreading out behind the wave on the ground!
-        Vec3 gBackL = floor.add(side.scale(-halfWidth * 1.15)).add(fwd.scale(-2.6)).add(0, 0.04, 0);
-        Vec3 gBackR = floor.add(side.scale(halfWidth * 1.15)).add(fwd.scale(-2.6)).add(0, 0.04, 0);
-        Vec3 gMidR  = floor.add(side.scale(halfWidth * 1.05)).add(fwd.scale(0.8)).add(0, 0.04, 0);
-        Vec3 gMidL  = floor.add(side.scale(-halfWidth * 1.05)).add(fwd.scale(0.8)).add(0, 0.04, 0);
+        Vec3 gBackL = floor.add(side.scale(-halfWidth)).add(fwd.scale(-2.6)).add(0, 0.04, 0);
+        Vec3 gBackR = floor.add(side.scale(halfWidth)).add(fwd.scale(-2.6)).add(0, 0.04, 0);
+        Vec3 gMidR  = floor.add(side.scale(halfWidth * .82)).add(fwd.scale(0.8)).add(0, 0.04, 0);
+        Vec3 gMidL  = floor.add(side.scale(-halfWidth * .82)).add(fwd.scale(0.8)).add(0, 0.04, 0);
         g.lolSurface(gBackL, gBackR, gMidR, gMidL, 0f, 0f, 1f, 1f, tint(aquaRgb, alpha * 0.78), 2);
     }
 

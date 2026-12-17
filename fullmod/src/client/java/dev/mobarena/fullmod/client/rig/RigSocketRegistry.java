@@ -46,6 +46,8 @@ public final class RigSocketRegistry {
     public static final String BACK = "BackSocket";
     public static final String SPINNERET = "SpinneretSocket";
     public static final String MOUTH = "MouthSocket";
+    public static final String LEFT_FANG = "LeftFangTip";
+    public static final String RIGHT_FANG = "RightFangTip";
     public static final String LEFT_WING = "LeftWingTip";
     public static final String RIGHT_WING = "RightWingTip";
 
@@ -164,6 +166,10 @@ public final class RigSocketRegistry {
             if (style.equals("bee") && bones.has("wing_left") && bones.has("wing_right")) {
                 root.at(bones, LEFT_WING, "wing_left", 5.6F, 0, -2.55F);
                 root.at(bones, RIGHT_WING, "wing_right", -5.6F, 0, -2.55F);
+            }
+            if ("cave_spider".equals(style) && bones.has("fang_tip_left") && bones.has("fang_tip_right")) {
+                root.pin(bones, LEFT_FANG, "fang_tip_left", Pin.END);
+                root.pin(bones, RIGHT_FANG, "fang_tip_right", Pin.END);
             }
             if (bones.has("spinnerets")) root.at(bones, SPINNERET, "spinnerets", 0, .7F, 0);
             if (bones.has("stinger")) root.pin(bones, SPINNERET, "stinger", Pin.REAR);
@@ -498,6 +504,8 @@ public final class RigSocketRegistry {
             case BACK -> origin.add(0, h * 0.66, 0).subtract(fwd.scale(0.28));
             case HEAD -> origin.add(0, h * 0.88, 0);
             case MOUTH -> origin.add(0, h * 0.82, 0).add(fwd.scale(0.32));
+            case LEFT_FANG, RIGHT_FANG -> origin.add(0, .32, 0).add(fwd.scale(.61))
+                    .add(right.scale(LEFT_FANG.equals(socketName) ? -.15 : .15));
             case LEFT_WING, RIGHT_WING -> {
                 boolean bee = "bee".equals(HeroAppearance.all().get(actorId));
                 double span = (bee ? .55 : 3.05) * living.getScale();

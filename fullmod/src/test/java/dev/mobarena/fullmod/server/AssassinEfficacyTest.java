@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.data.CatalogValidator;
 import dev.mobarena.fullmod.data.SkillValues;
-import dev.mobarena.fullmod.engine.EngineClock;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -116,24 +115,37 @@ public final class AssassinEfficacyTest {
         assertEquals(1152, ArenaSkills.capMonsterScaling(new JsonObject(), false, 1152), .001);
     }
 
-    @Test public void climbingUsesTheBasinWallsAndEnergyIsPaidOnlyWithTheAmbushHit() throws IOException {
-        var climb = skill("spider", "feet");
-        assertEquals("mobarena:roster/climb", str(obj(climb, "condition"), "key", ""));
-        assertEquals("mobarena:skills/roster/spider/climb", str(effect(climb, "function"), "key", ""));
-        var values = JsonParser.parseString(resource("tags/block/roster/climb.json")).getAsJsonObject();
-        var blocks = arr(values, "values").asList().stream().map(e -> e.getAsString()).toList();
-        for (String material : List.of("tuff", "cobbled_deepslate", "mossy_cobblestone",
-                "polished_basalt", "polished_blackstone_bricks", "tuff_bricks"))
-            assertTrue(material, blocks.contains("minecraft:" + material));
-        var function = resource("function/skills/roster/spider/climb.mcfunction");
-        assertEquals(4, function.lines().filter(s -> s.contains("#mobarena:roster/climb")
-                && s.contains("effect give @s minecraft:levitation 1 ")).count());
-        String key = str(effect(climb, "function"), "key", "");
-        assertEquals(key, str(effect(skill("spider_jockey", "wall_ride_v6"), "function"), "key", ""));
-        int tps = EngineClock.targetTps();
-        assertEquals(tps == 20 ? 0 : tps, ArenaObjects.scaledClimbTicks(key, null));
-        assertEquals(0, ArenaObjects.scaledClimbTicks("mobarena:skills/roster/blaze/uplift", null));
+    @Test public void spidersClimbRealWallsWithoutAWorldTagOrACommandFunction() throws IOException {
+        var spider = skill("spider", "feet");
+        var rider = skill("spider_jockey", "wall_ride_v6");
+        for (var climb : List.of(spider, rider)) {
+            assertEquals("sneak", str(climb, "trigger", ""));
+            assertEquals("climbable_wall", str(obj(climb, "condition"), "type", ""));
+            assertFalse(obj(climb, "condition").has("key"));
+            assertEquals(1, arr(climb, "effects").size());
+            assertEquals("self", str(effect(climb, "wall_climb"), "target", ""));
+        }
+        assertEquals(1.5, SkillValues.cooldownSeconds(spider, 1), .001);
+        assertEquals(4, SkillValues.cooldownSeconds(rider, 1), .001);
+        var catalog = JsonParser.parseString(resource("mobarena/catalog/default.json")).getAsJsonObject();
+        var skills = obj(obj(obj(catalog, "professions"), "spider"), "skills");
+        var invalid = obj(skills, "feet");
+        invalid.remove("condition");
+        assertThrows(IllegalArgumentException.class, () -> CatalogValidator.validate(catalog));
+    }
+
+    @Test public void ridingAndAmbushHitsDoNotRequireAClimb() throws IOException {
+        var hunt = skill("spider_jockey", "notch");
+        assertEquals("attack", str(hunt, "trigger", ""));
+        assertEquals("any", str(obj(hunt, "condition"), "type", ""));
+        var conditions = arr(obj(hunt, "condition"), "children");
+        assertTrue(conditions.asList().stream().allMatch(c -> "buff".equals(str(c.getAsJsonObject(), "type", ""))));
+        assertTrue(conditions.asList().stream().anyMatch(c -> "slow".equals(str(c.getAsJsonObject(), "key", ""))));
+        var molt = skill("spider", "molt");
+        assertEquals("decoy", str(obj(effect(molt, "summon"), "summon"), "behavior", ""));
+        assertEquals(40, integer(effect(molt, "camouflage"), "duration", 0));
         var hit = skill("spider", "ambush_hit_v6");
+        assertTrue(bool(hit, "hostileTrigger", false));
         assertEquals("attack", str(hit, "trigger", ""));
         assertEquals("spider_ambush_v6", str(obj(hit, "condition"), "key", ""));
         assertEquals("spider_ambush_v6", str(effect(hit, "remove_buff"), "key", ""));

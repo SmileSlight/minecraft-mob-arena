@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.function.Function;
 import java.lang.ref.WeakReference;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
+import dev.mobarena.fullmod.visual.SilverfishVisuals;
 import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
 import dev.mobarena.fullmod.client.rig.BoneTransform;
 import dev.mobarena.fullmod.client.rig.LayeredAnimator;
@@ -20,10 +21,9 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.level.ClipContext;
+import dev.mobarena.fullmod.movement.ClimbSurface;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -119,6 +119,11 @@ final class MonsterCostumePose {
             if (level != null && level.getEntity(actor) instanceof LivingEntity living) {
                 airborne = !living.onGround() && !living.isInWater() && !living.isPassenger();
                 crouching = living.isCrouching();
+                if ("spider".equals(style) && climbingSpider(living)) {
+                    // Vertical motion alone gives Minecraft no walking stride.
+                    stride = age * .58F;
+                    speed = Math.max(speed, .78F);
+                }
                 dead = !living.isAlive() || living.deathTime > 0;
                 double vx = living.getX() - living.xo;
                 double vz = living.getZ() - living.zo;
@@ -156,9 +161,31 @@ final class MonsterCostumePose {
             animateBase(p, style, actor, age, stride, speed, headPitch, headYaw, action,
                     riderFrame, renderPartial, body, clip, authored, wingMotion);
         }
+        if ("silverfish".equals(style) && anim != null) {
+            float fold = SilverfishVisuals.localCloakWeight(actor, renderPartial);
+            if (fold > 0) tuckSilverfish(p, body, fold * (1 - anim.fullBodyWeight("silverfish/gnaw_charge")));
+        }
         // Apply clips after the base so body compression, wing folds and material passes agree.
         RigSkeleton.applyPose(p, pose);
         if (ARTHROPODS.contains(style)) wallPose(body, style, actor, age, renderPartial);
+    }
+
+    /** Crouch by folding the crest and opening the knees, leaving the ten-foot gait intact. */
+    private static void tuckSilverfish(Function<String, ModelPart> p, ModelPart body, float fold) {
+        if (fold <= .001F) return;
+        body.y += .84F * fold;
+        pitch(p, "head", -.072F * fold);
+        for (int i = 0; i < 7; i++) pitch(p, "crest_" + i, -.52F * fold);
+        for (var side : SIDES) {
+            float signed = side.equals("left") ? fold : -fold;
+            pitch(p, "antenna_" + side, -.61F * fold);
+            turn(p, "jaw_" + side, -.12F * signed);
+            turn(p, "tail_" + side, -.13F * signed);
+            for (int i = 0; i < 5; i++) {
+                roll(p, "leg_" + side + "_" + i, -.22F * signed);
+                roll(p, "knee_" + side + "_" + i, .17F * signed);
+            }
+        }
     }
 
     private static void animateBase(Function<String, ModelPart> p, String style, int actor, float age,
@@ -228,7 +255,23 @@ final class MonsterCostumePose {
             pitch(p, "tentacle_" + i + "_mid", sin(age * .075F + i * .65F - .6F) * .15F);
             pitch(p, "tentacle_" + i + "_tip", sin(age * .075F + i * .65F - 1.2F) * .15F);
         }
-        if (style.equals("creeper")) creeperFuse(p, age);
+        if (style.equals("creeper")) {
+            creeperFuse(p, age);
+            // After the tank opens, keep a low running silhouette. Subsequent
+            // attacks/charges still own their pose. Relax over the last 0.2 s.
+            if (actor >= 0 && !authored && speed > .01F) {
+                int left = SkeletonVisuals.statusRemainingTicks(actor, "creeper_burning_run_v8");
+                if (left > 0) {
+                    float lean = speed * Math.min(1F, left / (float)EngineClock.legacyTicksToEngine(4));
+                    body.xRot += .112F * lean;
+                    body.z -= 1.65F * lean;
+                    pitch(p, "head", -.085F * lean);
+                    pitch(p, "powder_tank", (.19F + sin(gait * 2) * .042F) * lean);
+                    pitch(p, "fuse", -.29F * lean);
+                    pitch(p, "brush", -.22F * lean);
+                }
+            }
+        }
         if (style.equals("charged_creeper")) chargedArcs(p, actor, orbitTime(actor, age, riderFrame));
         if (style.equals("blaze")) {
             float fireTime = orbitTime(actor, age, riderFrame);
@@ -650,18 +693,18 @@ final class MonsterCostumePose {
             case "silverfish" -> {
                 switch (skill) {
                     case "gnaw" -> {
-                        // Coiled chitin strike: windup flares mandibles & coils segments high, release whips 360° & snaps jaws shut
-                        float coil = clip.windup() ? smooth(phase) : (1F - smooth(Math.clamp(phase * 1.4F, 0F, 1F)));
-                        float snap = clip.windup() ? 0F : sin(Math.min(1F, phase * 3.2F) * (float) Math.PI);
-                        turn(p, "jaw_left", .62F * coil - .32F * snap);
-                        turn(p, "jaw_right", -.62F * coil + .32F * snap);
-                        pitch(p, "jaw_left", .25F * coil + .30F * snap);
-                        pitch(p, "jaw_right", .25F * coil + .30F * snap);
-                        body.xRot -= .24F * coil - .28F * snap;
-                        body.y -= .65F * coil;
+                        // Clip fallback: left jaw pivots about +X and extends along -Z.
+                        float coil = clip.windup() ? smooth(phase) : 1F - smooth(Math.clamp(phase * 4F, 0F, 1F));
+                        float snap = clip.windup() ? 0F : sin(Math.min(1F, phase * 2.25F) * (float) Math.PI);
+                        turn(p, "jaw_left", -.60F * coil + .21F * snap);
+                        turn(p, "jaw_right", .60F * coil - .21F * snap);
+                        pitch(p, "jaw_left", -.15F * coil + .04F * snap);
+                        pitch(p, "jaw_right", -.15F * coil + .04F * snap);
+                        body.z += 1.4F * coil - 2.8F * snap;
+                        body.y -= .52F * coil;
                         for (int i = 0; i < 7; i++) {
-                            pitch(p, "segment_" + i, -.12F * coil + sin(i * .75F + phase * 8F) * .16F * snap);
-                            turn(p, "segment_" + i, sin(phase * 9F - i * .6F) * .28F * snap);
+                            pitch(p, "segment_" + i, (i % 2 == 0 ? -.04F : .04F) * coil);
+                            turn(p, "segment_" + i, sin(phase * 9F - i * .8F) * .08F * snap);
                         }
                         pitch(p, "leg_left_0", -.45F * coil); pitch(p, "leg_right_0", -.45F * coil);
                     }
@@ -1024,6 +1067,16 @@ final class MonsterCostumePose {
         return style.equals("silverfish") ? 2.125F : .85F;
     }
 
+    static boolean climbingSpider(LivingEntity living) {
+        if (living == null || !living.isShiftKeyDown() || living.onGround() || living.isPassenger()
+                || living.isInWater() || living.isInLava() || living.isFallFlying()) return false;
+        // Remote observers may not receive a hidden vanilla effect. Animate only a rising,
+        // sneaking actor with physical support in that case, never the lingering ambush buff.
+        if (living.hasEffect(MobEffects.LEVITATION)) return true;
+        return living != Minecraft.getInstance().player && living.getY() - living.yo > .002
+                && ClimbSurface.touching(living);
+    }
+
     /** Physical wall contacts drive this cosmetic tilt; it grants no climbing or movement. */
     private static void wallPose(ModelPart body, String style, int actor, float age, float partial) {
         var client = Minecraft.getInstance();
@@ -1048,15 +1101,12 @@ final class MonsterCostumePose {
                 && !entity.isSleeping() && !entity.isFallFlying() && !entity.isInWater() && !entity.isInLava()
                 && !ClientHover.active(actor);
         double vertical = Math.max(entity.getDeltaMovement().y, entity.getY() - entity.yo);
-        // Spider's existing passive uses a tracked vanilla levitation effect. Its
-        // lingering ambush buff is deliberately not treated as a wall attachment.
-        boolean spiderClimb = style.equals("spider") && entity.isShiftKeyDown()
-                && entity.hasEffect(MobEffects.LEVITATION) && vertical > -.035;
+        boolean spiderClimb = style.equals("spider") && climbingSpider(entity) && vertical > -.035;
         boolean nativeClimb = entity.onClimbable()
                 && (Math.abs(vertical) > .006 || entity.horizontalCollision);
         boolean climbing = eligible && !entity.onGround() && (spiderClimb || nativeClimb);
         AABB bounds = HumanoidCostumes.visualBounds(style).inflate(.045);
-        double supportReach = Math.min(1, Math.max(entity.getBbWidth() * .5 + .26, .35));
+        double supportReach = ClimbSurface.reach(entity.getBbWidth());
         double correctionLimit = wallCorrectionLimit(style);
         double probeLimit = style.equals("silverfish") ? Math.max(1.6, correctionLimit + .12) : 1.6;
         double clearanceReach = Math.min(probeLimit, Math.max(supportReach, .12 + Math.hypot(
@@ -1151,24 +1201,12 @@ final class MonsterCostumePose {
 
     private static List<WallContact> wallContacts(LivingEntity entity, Vec3 origin, double reach) {
         List<WallContact> contacts = new ArrayList<>(4);
-        var box = entity.getBoundingBox();
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            Vec3 normal = null, point = null;
-            double distance = 0;
-            int hits = 0;
-            for (double height : new double[]{.26, .61}) {
-                Vec3 start = origin.add(0, Math.min(height, box.getYsize() * .6), 0);
-                Vec3 end = start.add(side.getStepX() * reach, 0, side.getStepZ() * reach);
-                BlockHitResult hit = entity.level().clip(new ClipContext(start, end,
-                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
-                if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection().getAxis() == Direction.Axis.Y) continue;
-                Vec3 face = hit.getDirection().getUnitVec3();
-                if (normal != null && face.dot(normal) < .99) continue;
-                if (point != null && Math.abs(hit.getLocation().subtract(point).dot(face)) > .04) continue;
-                normal = face; point = hit.getLocation(); distance += start.distanceTo(point); hits++;
-            }
-            // A low step or floor edge alone cannot masquerade as a vertical wall.
-            if (hits == 2) contacts.add(new WallContact(normal, point, distance / hits));
+            BlockHitResult hit = ClimbSurface.probe(entity, origin, side, reach);
+            if (hit == null) continue;
+            Vec3 normal = hit.getDirection().getUnitVec3();
+            Vec3 point = hit.getLocation();
+            contacts.add(new WallContact(normal, point, origin.subtract(point).dot(normal)));
         }
         return contacts;
     }

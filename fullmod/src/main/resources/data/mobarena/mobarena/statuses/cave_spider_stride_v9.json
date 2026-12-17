@@ -1,6 +1,6 @@
 {
   "name": "潜网疾行",
-  "description": "获得30%加速，踏在己方毒网上时提升至55%。",
+  "description": "获得30%加速，踏在自己的毒网上时提升至55%。",
   "kind": "buff",
   "mechanic": "haste",
   "duration": 50,

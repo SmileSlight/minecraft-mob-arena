@@ -27,7 +27,7 @@ final class Page2HeroVisuals {
     static boolean ownsGround(String hero, String skill) {
         return switch (hero) {
             case "ghast" -> skill.equals("salvo") || skill.equals("feint");
-            case "guardian" -> skill.equals("thread") || skill.equals("prism");
+            case "guardian" -> skill.equals("thread") || skill.equals("prism") || skill.equals("flick");
             case "iron_golem" -> skill.equals("watch");
             case "killer_rabbit" -> skill.equals("sneeze") || skill.equals("roll");
             case "magma_cube" -> skill.equals("splash") || skill.equals("spring") || skill.equals("vent");
@@ -62,6 +62,9 @@ final class Page2HeroVisuals {
         String anchor = ClientRoster.string(area, "anchor", "fixed");
         if (phase == Wire.CUE_WINDUP && region != null) return;
         if (hero.equals("guardian") && skill.equals("prism") && phase == Wire.CUE_CAST) return;
+        // The cast pose follows the actor, but the flash belongs to the fixed field alone.
+        if (hero.equals("guardian") && skill.equals("flick")
+                && phase != Wire.CUE_FIELD_START && phase != Wire.CUE_FIELD_END) return;
         double originH = (phase == Wire.CUE_IMPACT || anchor.equals("ground") || anchor.equals("lock"))
                 ? 0 : ClientRoster.number(area, "originHeight", 0);
         double floorY = region != null || phase == Wire.CUE_FIELD_END || phase == Wire.CUE_PROJECTILE ? at.y - originH
@@ -313,6 +316,32 @@ final class Page2HeroVisuals {
         }
     }
 
+    // Follow the eye and fins throughout focus, after the fixed pulse has dissipated.
+    static void focusPrisms(GpuSkillFx.Geometry g, Vec3 feet, Vec3 lens, Vec3 heading, double age, double alpha) {
+        if (alpha <= .01 || g.quads.size() >= g.limit) return;
+        Vec3 dir = flatDir(lens == null ? heading : lens.subtract(feet));
+        Vec3 side = rightOf(dir);
+        Vec3 eye = lens == null ? feet.add(0, .93, 0).add(dir.scale(.65)) : lens;
+        double pulse = .5 + .5 * Math.cos(age * Math.PI / 5);
+        Vec3 core = eye.add(dir.scale(.17));
+        crystal(g, core, .115 + .034 * pulse, .19, 0xFFAB48, alpha, 2);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 away = side.scale(sign);
+            Vec3 start = feet.add(away.scale(.73)).add(dir.scale(.22)).add(0, .87 + .05 * pulse, 0);
+            Vec3 mid = start.add(away.scale(.22)).subtract(dir.scale(.32)).add(0, .035, 0);
+            Vec3 tip = mid.subtract(dir.scale(.47)).add(away.scale(.11)).add(0, .08 * pulse, 0);
+            Vec3 crest = mid.add(0, .28, 0);
+            g.surface(start, mid, tip, crest, tint(0x127789, .92 * alpha), 0);
+            g.surface(start, crest, tip, mid.add(0, -.19, 0), tint(0x31CEC9, .68 * alpha), 2);
+            g.line(start, crest, .045, tint(0xACFFEF, alpha));
+            g.line(crest, tip, .055, tint(0x53FFEE, alpha));
+            g.line(start, mid, .032, tint(0xFFD793, alpha * (.60 + .38 * pulse)));
+            Vec3 jaw = core.add(away.scale(.23 + .05 * pulse)).subtract(dir.scale(.085));
+            g.line(jaw.add(0, .19, 0), jaw.add(away.scale(.08)), .043, tint(0xFF9B44, alpha));
+            g.line(jaw.add(away.scale(.08)), jaw.add(0, -.19, 0), .043, tint(0xFFD993, alpha));
+        }
+    }
+
     private static void drawGuardian(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
                                      Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a, float partial) {
         int laser = 0xFF8A2B, gold = 0xFFF3A0, cyan = 0x25D8E8, spine = 0x102830;
@@ -341,16 +370,41 @@ final class Page2HeroVisuals {
                     }
                 }
             }
-            case "flick" -> { // Rapidly spinning cyan-orange crystal focus rings around Guardian
-                Vec3 lens = floor.add(fwd.scale(.88)).add(0, .98, 0);
-                double close = easeOut(unit(age / 5));
-                for (int i = 0; i < 6; i++) {
-                    Vec3 rim = sweep(side, UP, i * Math.PI / 3 + close * .62);
-                    Vec3 fin = lens.add(rim.scale(.92 - close * .52));
-                    crystal(g, fin, .11, .21, spine, a, 0);
-                    g.line(fin, fin.subtract(rim.scale(.25)), .055, tint(i % 2 == 0 ? gold : cyan, a));
+            case "flick" -> {
+                double radius = ClientRoster.number(area, "radius", 3.6);
+                double flash = warning ? 0 : 1 - unit(age / 10);
+                double charge = warning ? unit(progress) : 1;
+                // Eight pairs of prism facets gather inward. Their outer tips mark the fixed
+                // gameplay boundary even before the pulse, then rise and fragment in place.
+                for (int i = 0; i < 16 && g.quads.size() < g.limit; i++) {
+                    double angle = i * Math.PI / 8;
+                    Vec3 ray = sweep(fwd, side, angle);
+                    Vec3 across = sweep(side, fwd.scale(-1), angle);
+                    double span = i % 2 == 0 ? .28 : .15;
+                    double rise = warning ? .03 + .09 * charge : .035 + flash * (.28 + span);
+                    Vec3 tip = floor.add(ray.scale(radius)).add(0, .04, 0);
+                    Vec3 root = floor.add(ray.scale(radius * (warning ? .80 - .46 * charge : .25 + .63 * (1 - flash))));
+                    Vec3 cap = tip.subtract(ray.scale(.32)).add(0, rise, 0);
+                    Vec3 left = cap.add(across.scale(span)), right = cap.subtract(across.scale(span));
+                    double opacity = a * (warning ? .32 + .37 * charge : .55 + .45 * flash);
+                    g.surfaceGradient(root, left, tip, right, tint(spine, .02 * opacity), tint(cyan, .53 * opacity),
+                            tint(0xB7FFF8, opacity), tint(0x238F9A, .77 * opacity), 2);
+                    // The camera-facing strokes have thickness. Inset them so the surface tip
+                    // remains the outermost vertex for every camera angle.
+                    Vec3 inset = tip.subtract(ray.scale(.041));
+                    g.line(left, inset, .034, tint(cyan, opacity));
+                    g.line(inset, right, .034, tint(0xA1F7E9, opacity));
+                    if (!warning) {
+                        Vec3 keel = cap.subtract(ray.scale(.18)).add(0, .24 * flash, 0);
+                        g.surface(left, keel, right, tip, tint(0x166575, opacity * .8), 0);
+                        g.line(keel, inset, .04, tint(i % 2 == 0 ? gold : cyan, opacity));
+                        if (i % 2 == 0) {
+                            Vec3 shard = floor.add(ray.scale(radius * (.43 + .43 * (1 - flash))))
+                                    .add(0, .15 + .67 * Math.sin(flash * Math.PI), 0);
+                            crystal(g, shard, .11 * flash, .21 * flash, 0x71FCE1, opacity * flash, 2);
+                        }
+                    }
                 }
-                g.ring(lens, fwd, .92 - close * .52, .08, tint(cyan, a), 20);
             }
             case "scale" -> { // 12 bold blazing orange-gold 3D crystal spikes bursting radially outward!
                 double r = ClientRoster.number(area, "radius", 3.2);

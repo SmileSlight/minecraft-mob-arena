@@ -1,12 +1,20 @@
 # 当前开发进度与跨电脑接续
 
+## 0.13.0-alpha.4 · 2026-12-17 · 加速与被动重构
+
+从 `ee007ab` 接续。33 名英雄、195 条技能记录、89 个状态。本版调整 11 名英雄。僵尸和洞穴蜘蛛的加速可衔接强化普攻，苦力怕疾跑带烟幕，守卫者聚焦时向周围释放棱光。骷髅远射能缩短骨镖冷却，流浪者命中已受控目标可触发霜步。
+
+内置技能不再依赖方块标签。蠹虫靠潜伏或先前的枯竭印记强化啃咬，溺尸靠命中或自己的潮汐区强化冲锋和救援。坚守者区分脚步与出手声纹，蜘蛛和蜘蛛骑士按墙面碰撞攀升。同步更新动作、状态图标、特效与技能说明。隔离双端以训练靶和模拟队友验证，未采集真人胜率。
+
+[实测与截图](acceptance/v13/alpha4/README.zh-CN.md) · [技能与数值](acceptance/v12/skills.zh-CN.md) · [技能范围](acceptance/v13/range-review.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.4.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.4.mrpack)
+
 ## 0.13.0-alpha.3 · 2026-12-17 · 六名英雄的位移与连招
 
 从 `746b0c4` 接续。审阅 33 名英雄，其中 20 名有 31 条直接位移技能或变招。保留 25 条，重构 6 条。幻翼 Q 落地后减速显形且保留睡眠，猪灵易物 E 的珍珠留在起点，半秒后优先悬赏追来的英雄。末影龙空中 W 沿途施加裂晶，已有裂晶时追加伤害和减速。猪灵蛮兵 E 抵达终点后破甲。蜘蛛骑士 E 留网，首次触网时已有本人 W 标记的敌人会被禁锢。蜜蜂 W 在落点优先护住生命比例最低的队友，独处时获得半额盾。
 
 六招更新动作、预览和特效。静音隔离双端核对触发位置、延迟、目标优先级、冲锋中断及重复触发。队友和敌方英雄使用模拟玩家，未采集真人对局胜率。玩家原测试服未切换。
 
-[实测与截图](acceptance/v13/alpha3/README.zh-CN.md) · [位移与连招](acceptance/v13/mobility-review.zh-CN.md) · [技能范围](acceptance/v13/range-review.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.13.0-alpha.3.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.13.0-alpha.3.mrpack)
+[实测与截图](acceptance/v13/alpha3/README.zh-CN.md) · [位移与连招](acceptance/v13/mobility-review.zh-CN.md) · [技能范围](acceptance/v13/range-review.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/ee007abc61b06357866b369405d048c5e6dc2c8b/fullmod/dist/mobarena-0.13.0-alpha.3.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/ee007abc61b06357866b369405d048c5e6dc2c8b/fullmod/dist/MobArena-Fabric-0.13.0-alpha.3.mrpack)
 
 ## 0.13.0-alpha.2 · 2026-12-17 · 跳落选点、英雄连招与攻速装备
 

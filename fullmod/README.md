@@ -1,8 +1,10 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.13.0-alpha.3。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.13.0-alpha.3.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.13.0-alpha.3.mrpack)
+**当前开发包为 0.13.0-alpha.4。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.13.0-alpha.4.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.13.0-alpha.4.mrpack)
 
-**[六个位移技能的改动与实机画面](../docs/acceptance/v13/alpha3/README.zh-CN.md)**　幻翼落地减速显形，猪灵把悬赏珍珠留给追兵，末影龙沿飞行路径施加裂晶。猪灵蛮兵冲到终点破甲，蜘蛛骑士留下蛛网禁锢自己用 W 标记的追兵，蜜蜂落地优先救助生命比例最低的队友。六招同步更新骨骼动作、粒子、光效和实体模型。[31 条位移的取舍与连招](../docs/acceptance/v13/mobility-review.zh-CN.md)
+**[alpha.4 加速、被动与实机画面](../docs/acceptance/v13/alpha4/README.zh-CN.md)**　11 名英雄调整了追击、脱身或伏击手段。僵尸奔袭后的第一击能减速留人，洞穴蜘蛛可在自己的毒网上用强化普攻禁锢敌人。溺尸命中敌人就能引出涌潮，蠹虫在开阔地也能潜伏。
+
+**[alpha.3 六个位移技能的改动与实机画面](../docs/acceptance/v13/alpha3/README.zh-CN.md)**　幻翼落地减速显形，猪灵把悬赏珍珠留给追兵，末影龙沿飞行路径施加裂晶。猪灵蛮兵冲到终点破甲，蜘蛛骑士留下蛛网禁锢自己用 W 标记的追兵，蜜蜂落地优先救助生命比例最低的队友。六招同步更新骨骼动作、粒子、光效和实体模型。[31 条位移的取舍与连招](../docs/acceptance/v13/mobility-review.zh-CN.md)
 
 **[alpha.2 技能、装备调整与实测](../docs/acceptance/v13/alpha2/README.zh-CN.md)**　岩浆怪 W 现在可以短跳，两次弹跃分别选落点。E 在前方铺出持续 2 秒的熔流带。七个圆形跳落技能已在隔离训练场核对落点和作用区域。
 

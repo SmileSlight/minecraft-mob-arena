@@ -104,7 +104,12 @@ final class Page3HeroVisuals {
             case "piglin_brute" -> drawPiglinBrute(g, skill, area, warning, floor, fwd, side, age, progress, a, actor, trailBase, partial);
             case "pillager" -> drawPillager(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, region, trailBase, partial);
             case "ravager" -> drawRavager(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
-            case "silverfish" -> drawSilverfish(g, skill, area, warning, floor, fwd, side, age, progress, a);
+            case "silverfish" -> {
+                if (!warning && skill.equals("gnaw") && ((flags & Wire.CUE_CONSUMED) != 0
+                        || "camouflage".equals(ClientRoster.string(area, "_consumedBuff", ""))))
+                    SilverfishVisuals.ambush(g, floor, fwd, side, ClientRoster.number(area, "radius", 2.8), age, a);
+                drawSilverfish(g, skill, area, warning, floor, fwd, side, age, progress, a);
+            }
             case "skeleton" -> drawSkeleton(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, region, trailBase, serial, partial);
             case "skeleton_horse_rider" -> drawHorseRider(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
         }
@@ -743,7 +748,7 @@ final class Page3HeroVisuals {
         switch (skill) {
             case "gnaw" -> {
                 // Skill 1 (蚀灵碎颚): Sculpted curved chitin mandibles snapping shut + inward-spiraling mana-siphon tendrils
-                double r = ClientRoster.number(area, "radius", 2.4);
+                double r = ClientRoster.number(area, "radius", 2.8);
                 if (warning) {
                     // Charge-up: widening serrated pincer arcs + inward mana filaments pulling toward jaws
                     double open = 0.48 + 0.52 * progress;
@@ -1365,7 +1370,9 @@ final class Page3HeroVisuals {
                 }
             }
             case "silverfish" -> {
-                if (skill.equals("sidetrack") && (flags & Wire.CUE_EMPOWERED) != 0) {
+                if (skill.equals("gnaw") && (flags & Wire.CUE_EMPOWERED) != 0) {
+                    SilverfishVisuals.rupture(g, at, fwd, side, age, a);
+                } else if (skill.equals("sidetrack") && (flags & Wire.CUE_EMPOWERED) != 0) {
                     if (actor != null) {
                         Vec3 center = actor.getPosition(partial).add(0, .81, 0);
                         for (int i = 0; i < 6; i++) {

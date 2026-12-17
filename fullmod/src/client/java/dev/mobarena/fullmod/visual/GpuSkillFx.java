@@ -303,6 +303,7 @@ public final class GpuSkillFx {
             geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + (busy ? 672 : 1536));
             SkillEnvironmentFx.extract(geometry, now, eye);
             geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + (busy ? 512 : 1024));
+            SilverfishVisuals.drawLocal(geometry, partial);
             Page1HeroVisuals.drawAmbient(geometry, world, EngineClock.engineTicksToLegacy(world.getGameTime() + partial, world), partial);
             geometry.limit = frameLimit - (busy ? 2944 : 2048);
             List<ClientTerrain.Sample> terrain = new ArrayList<>(ClientTerrain.sample(world.getGameTime() + partial));
@@ -520,6 +521,11 @@ public final class GpuSkillFx {
             EFFECTS.removeIf(e -> e.cue.phase() == Wire.CUE_CAST && e.cue.actor() == effect.cue.actor()
                     && e.cue.serial() == effect.cue.serial() && e.skillId.equals(effect.skillId));
         }
+        // One-tick bites can retire between two frames. The server stores this lease on the region
+        // definition, whereas the fading geometry keeps only its area.
+        if ("silverfish".equals(effect.hero) && "gnaw".equals(effect.skillId)
+                && "camouflage".equals(ClientRoster.string(effect.definition, "_consumedBuff", "")))
+            area.addProperty("_consumedBuff", "camouflage");
         if (RESIDUES.size() >= MAX_RESIDUES) RESIDUES.removeFirst();
         RESIDUES.add(new Residue(effect.hero, effect.skillId, effect.cue.actor(), effect.cue.serial(),
                 effect.cue.flags(), area, at, direction, age, now, now + ticks * 50_000_000L));

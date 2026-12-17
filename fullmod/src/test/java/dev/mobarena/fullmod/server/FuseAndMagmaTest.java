@@ -9,7 +9,9 @@ import dev.mobarena.fullmod.data.SkillValues;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 import org.junit.Test;
 
 import static dev.mobarena.fullmod.server.ArenaJson.*;
@@ -83,6 +85,47 @@ public final class FuseAndMagmaTest {
         var knock = obj(effect(ult, "knockback", ""), "condition");
         assertEquals("not", str(knock, "type", ""));
         assertEquals(gate, arr(knock, "children").get(0));
+    }
+
+    @Test public void movingSmokeCannotChainBlindOrPayForEachVictim() throws IOException {
+        var skill = obj(obj(hero("creeper"), "skills"), "leap");
+        var area = obj(skill, "area");
+        assertEquals("follow", str(area, "anchor", ""));
+        assertEquals("sphere", str(area, "shape", ""));
+        assertEquals("sight", str(area, "occlusion", "sight"));
+        assertEquals(2.2, num(area, "radius", 0), .001);
+        assertEquals(4, integer(area, "delay", -1));
+        assertEquals(4, integer(area, "every", -1));
+        var blind = effect(skill, "buff", "blind");
+        assertEquals("enemy", str(blind, "target", ""));
+        assertEquals(13, integer(blind, "duration", -1));
+        assertFalse(bool(blind, "firstPulse", false));
+        assertTrue(bool(blind, "oncePerCast", false));
+        assertEquals(1, arr(skill, "effects").asList().stream()
+                .filter(e -> "enemy".equals(str(e.getAsJsonObject(), "target", ""))).count());
+        var owner = new UUID(0, 1);
+        var first = new UUID(0, 2);
+        var late = new UUID(0, 3);
+        int index = arr(skill, "effects").asList().indexOf(blind);
+        var attempted = new HashSet<ArenaSkills.EffectTarget>();
+        assertTrue(attempted.add(ArenaSkills.EffectTarget.once(blind, index, owner, first)));
+        assertTrue(attempted.add(ArenaSkills.EffectTarget.once(blind, index, owner, late)));
+        assertFalse(attempted.add(ArenaSkills.EffectTarget.once(blind, index, owner, first)));
+        var powder = effect(skill, "resource", "");
+        assertTrue(ArenaSkills.EffectTarget.eligible(powder, true, false));
+        assertFalse(ArenaSkills.EffectTarget.eligible(powder, false, false));
+    }
+
+    @Test public void botsCanSprintIntoContactOrBlindAtPointBlank() throws IOException {
+        var skill = obj(obj(hero("creeper"), "skills"), "leap");
+        double radius = MatchBotCombat.reach(skill, 2.8);
+        assertEquals(2.2, radius, .001);
+        assertTrue(MatchBotCombat.smokePriority(1.6, radius, false) > 60);
+        assertTrue(MatchBotCombat.smokePriority(4, radius, false) > 60);
+        assertTrue(MatchBotCombat.smokePriority(6, radius, false) > 0);
+        assertEquals(0, MatchBotCombat.smokePriority(1.6, radius, true));
+        assertEquals(0, MatchBotCombat.smokePriority(9, radius, false));
+        assertTrue(MatchBotCombat.forwardEscape("creeper/leap"));
     }
 
     @Test public void lightningNeedsChargeAndOnlyPullsAndStunsAtOuterRange() throws IOException {

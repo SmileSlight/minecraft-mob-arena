@@ -59,7 +59,7 @@ public final class SkillValues {
             else if (type.equals("buff") && key.equals("poison")) amount = passiveValue(hero, "damage_per_stack", rank, amount);
             else if (type.equals("buff") && key.equals("wither")) amount = passiveValue(hero, "damage_per_tick", rank, amount);
             else if (type.equals("buff") && key.equals("attack_haste")) amount = passiveValue(hero, "attack_speed_percent", rank, amount * 100) / 100;
-            else if (type.equals("buff") && key.equals("skeleton_stride_040")) amount = passiveValue(hero, "move_percent", rank, 15) / 100;
+            else if (type.equals("buff") && key.equals("skeleton_stride_040")) amount = passiveValue(hero, "move_percent", rank, amount * 100) / 100;
         }
         return amount;
     }

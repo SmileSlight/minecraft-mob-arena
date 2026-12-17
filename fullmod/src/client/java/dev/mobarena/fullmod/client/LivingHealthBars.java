@@ -53,6 +53,32 @@ final class LivingHealthBars {
         return client.player.hasLineOfSight(entity);
     }
 
+    static boolean aboveName(Minecraft client, LivingEntity entity) {
+        return entity != client.player && (entity instanceof Player || entity.hasCustomName());
+    }
+
+    static Vec3 overheadAnchor(Minecraft client, LivingEntity entity, float partial, boolean aboveName) {
+        double height = entity.getBbHeight();
+        if (entity instanceof Player) {
+            String hero = HeroAppearance.all().get(entity.getId());
+            var visual = HumanoidCostumes.visualBounds(hero);
+            if (visual != null) height = Math.max(height, visual.maxY * (DefaultCostumes.isMonster(hero) ? 1 : 15.0 / 16));
+            height += ClientHover.offset(entity.getId());
+        }
+        Vec3 anchor = new Vec3(0, height + .34, 0);
+        if (aboveName) {
+            Vec3 name = entity.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, entity.getYRot(partial));
+            if (name != null) {
+                // Vanilla adds .5 above NAME_TAG and raises player names by a line for below-name scores.
+                boolean withScore = entity instanceof Player
+                        && entity.level().getScoreboard().getDisplayObjective(DisplaySlot.BELOW_NAME) != null;
+                double nameY = name.y + .5 + (withScore ? client.font.lineHeight * 1.15 * .025 : 0);
+                anchor = new Vec3(name.x, Math.max(anchor.y, nameY), name.z);
+            }
+        }
+        return anchor;
+    }
+
     private static void extract(WorldExtractionContext context) {
         var client = Minecraft.getInstance();
         if (client.player == null || client.options.hideGui) {
@@ -72,28 +98,11 @@ final class LivingHealthBars {
             if (bars.size() >= MAX_BARS) break;
             float hp = entity.getHealth(), maximum = entity.getMaxHealth(), absorption = entity.getAbsorptionAmount();
             if (!Float.isFinite(hp) || !Float.isFinite(maximum) || maximum <= 0) continue;
-            double height = entity.getBbHeight();
-            if (entity instanceof Player) {
-                String hero = HeroAppearance.all().get(entity.getId());
-                var visual = HumanoidCostumes.visualBounds(hero);
-                if (visual != null) height = Math.max(height, visual.maxY * (DefaultCostumes.isMonster(hero) ? 1 : 15.0 / 16));
-                height += ClientHover.offset(entity.getId());
-            }
             String text = entity == client.player
                     ? Math.max(0, (int)Math.ceil(hp)) + " / " + (int)Math.ceil(maximum) : "";
             float shieldFraction = Float.isFinite(absorption) ? Math.clamp(absorption / maximum, 0, 1) : 0;
-            Vec3 anchor = new Vec3(0, height + .34, 0);
-            boolean aboveName = entity != client.player && (entity instanceof Player || entity.hasCustomName());
-            if (aboveName) {
-                Vec3 name = entity.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, entity.getYRot(partial));
-                if (name != null) {
-                    // Vanilla adds .5 above NAME_TAG and raises player names by a line for below-name scores.
-                    boolean withScore = entity instanceof Player
-                            && entity.level().getScoreboard().getDisplayObjective(DisplaySlot.BELOW_NAME) != null;
-                    double nameY = name.y + .5 + (withScore ? client.font.lineHeight * 1.15 * .025 : 0);
-                    anchor = new Vec3(name.x, Math.max(anchor.y, nameY), name.z);
-                }
-            }
+            boolean aboveName = aboveName(client, entity);
+            Vec3 anchor = overheadAnchor(client, entity, partial, aboveName);
             PillagerClient.AmmoView pillagerAmmo = entity instanceof Player
                     && "pillager".equals(HeroAppearance.all().get(entity.getId()))
                     ? PillagerClient.ammoView(entity.getId()) : null;

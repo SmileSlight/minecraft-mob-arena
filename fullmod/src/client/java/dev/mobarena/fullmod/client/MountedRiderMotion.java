@@ -27,7 +27,9 @@ public final class MountedRiderMotion {
         Matrix4f matrix() { return new Matrix4f().translation(x, y, z).rotateZYX(roll, yaw, pitch); }
         void add(ModelPart part) { part.x += x; part.y += y; part.z += z; part.xRot += pitch; part.yRot += yaw; part.zRot += roll; }
     }
-    public record View(Pose mount, Pose rider, float stride) { static final View REST = new View(Pose.ZERO, Pose.ZERO, Float.NaN); }
+    public record View(Pose mount, Pose rider, float stride, boolean climbing) {
+        static final View REST = new View(Pose.ZERO, Pose.ZERO, Float.NaN, false);
+    }
     private record Sample(double tick, Pose pose) {}
     private static final int MAX_ACTORS = 1024, MAX_SAMPLES = 64;
     private static final double DELAY_TICKS = 1; // Exact historical tap: 0.05 s, before secondary damping.
@@ -63,8 +65,14 @@ public final class MountedRiderMotion {
     public static View prepare(int actor, String hero, float frame, float stride, float speed, boolean seated) {
         if (!seated || !layered(hero)) { if (actor >= 0 && layered(hero)) clear(actor); return View.REST; }
         stride = stride(actor, hero, frame, stride);
+        boolean climbing = "spider_jockey".equals(hero) && MonsterCostumePose.climbingSpider(owner(actor));
+        if (climbing) {
+            stride = (float)EngineClock.engineTicksToLegacy(frame, world) * .65F;
+            speed = Math.max(.78F, speed);
+        }
         Pose mount = support(actor, hero, stride, speed);
-        return new View(mount, delayed(actor, hero, "layer", frame, mount), stride);
+        if (climbing) mount = new Pose(mount.x, mount.y, mount.z, mount.pitch - .14F, mount.yaw, mount.roll);
+        return new View(mount, delayed(actor, hero, "layer", frame, mount), stride, climbing);
     }
 
     /** Applying the matrix before layer extraction also keeps native held items attached to the rider's hands. */

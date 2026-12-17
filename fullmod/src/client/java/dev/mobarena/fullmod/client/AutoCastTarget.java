@@ -5,6 +5,8 @@ import dev.mobarena.fullmod.ArenaGeometryPackets;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.data.CaveSpiderBite;
+import dev.mobarena.fullmod.data.DrownedTideRules;
+import dev.mobarena.fullmod.visual.DrownedTide;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.TargetCastRules;
@@ -35,7 +37,7 @@ import static dev.mobarena.fullmod.client.ClientRoster.string;
 final class AutoCastTarget {
     private AutoCastTarget() {}
 
-    private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH, BITE }
+    private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH, BITE, TIDE }
     private record Shot(Kind kind, JsonObject skill, JsonObject area, double range, double height) {}
 
     static Vec3 aimPoint(Minecraft client, int slot) {
@@ -128,6 +130,8 @@ final class AutoCastTarget {
         double extent = Math.max(number(area, "radius", 2.5), number(area, "length", 0));
         if (!skill.has("area") || anchor.equals("lock"))
             return new Shot(Kind.LOCK, skill, area, ClientRoster.targetRange(skill, area), eye);
+        if (object(skill, "travel").has("tideDistance"))
+            return new Shot(Kind.TIDE, skill, area, DrownedTideRules.reach(skill, DrownedTide.active(owner)), height);
         if (anchor.equals("ground")) return new Shot(Kind.GROUND, skill, area, number(area, "range", 10), eye);
         if (anchor.equals("projectile")) return new Shot(Kind.MISSILE, skill, area,
                 number(area, "speed", .8) * (number(area, "duration", 1) - 1) + number(area, "radius", 0), height);
@@ -183,6 +187,13 @@ final class AutoCastTarget {
         if (shot.kind == Kind.GROUND) return ground(owner, target, shot);
         if (shot.kind == Kind.PATH) return path(owner, target, shot, origin);
         Vec3 delta = center.subtract(origin);
+        if (shot.kind == Kind.TIDE) {
+            double radius = number(shot.area, "radius", 0);
+            Vec3 facing = delta.multiply(1, 0, 1).normalize();
+            Vec3 end = ClientArenaGeometry.previewTravel(owner, facing, shot.range - radius,
+                    number(object(shot.skill, "travel"), "arc", .12));
+            return DrownedTideRules.canReach(owner.position(), end, target.position(), radius) ? facing : null;
+        }
         if (shot.kind == Kind.FIELD && shot.area.has("advance"))
             return SkillShapeGeometry.advanceCanHit(shot.area, origin, target.position()) ? delta.multiply(1, 0, 1) : null;
         if (shot.kind == Kind.FIELD || shot.kind == Kind.BITE) {

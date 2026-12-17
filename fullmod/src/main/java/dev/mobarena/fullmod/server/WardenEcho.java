@@ -38,7 +38,8 @@ final class WardenEcho {
             var field = obj(passive, "area");
             if (!ArenaGeometry.centerInRange(listener, actor, num(field, "radius", 7), bool(field, "crossLayers", false))
                     || !ArenaFields.recipient(listener, actor, "enemy")) continue;
-            // Slinking and wool suppress footsteps only. No aim/visibility check on the noise source.
+            // The movement gate caps footsteps at two. A committed action can reach or refresh
+            // the third tier even while sneaking. Mark visibility is still enforced by StatusCountSync.
             for (var entry : arr(passive, "effects")) {
                 var effect = entry.getAsJsonObject();
                 if (!str(effect, "key", "").equals("sculk_echo")) continue;

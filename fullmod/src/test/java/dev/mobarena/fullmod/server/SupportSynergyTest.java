@@ -69,17 +69,21 @@ public final class SupportSynergyTest {
         assertEquals(2, integer(effect(poppy, "shield", "self"), "stacks", 0));
     }
 
-    @Test public void shoreSharesTheDashWaterGateOnlyForItsSingleBlackShield() throws IOException {
+    @Test public void shoreSharesTheSurgeOrPoolGateOnlyForItsSingleBlackShield() throws IOException {
         var dash = skill("drowned", "riptide");
         var shore = skill("drowned", "shore");
         var shield = effect(shore, "shield", "self");
         assertEquals("black", str(shield, "shieldType", ""));
         assertEquals(1, integer(shield, "allyCount", 0));
-        var wet = obj(shield, "condition");
-        assertEquals(obj(effect(dash, "buff", "self"), "condition"), wet);
-        assertEquals("any", str(wet, "type", ""));
-        var checks = arr(wet, "children");
-        assertEquals("in_water", str(checks.get(0).getAsJsonObject(), "type", ""));
+        var condition = obj(shield, "condition");
+        assertEquals(obj(effect(dash, "buff", "self"), "condition"), condition);
+        assertEquals("any", str(condition, "type", ""));
+        var checks = arr(condition, "children");
+        assertEquals(2, checks.size());
+        var buff = checks.get(0).getAsJsonObject();
+        assertEquals("buff", str(buff, "type", ""));
+        assertEquals("self", str(buff, "subject", ""));
+        assertEquals("drowned_surge_v13", str(buff, "key", ""));
         var zone = checks.get(1).getAsJsonObject();
         assertEquals("own_area", str(zone, "type", ""));
         assertEquals(str(skill("drowned", "tines"), "linkedPassive", ""), str(zone, "key", ""));

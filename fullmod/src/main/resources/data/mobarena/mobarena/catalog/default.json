@@ -3,7 +3,7 @@
   "professions": {
     "skeleton": {
       "name": "骷髅",
-      "description": "擅长在射程边缘走射的持续输出射手。借墙让骨镖提前折返，贴近骨牢中心的敌人会承受更高伤害。预判敌方出手，格挡回射可更快再次投镖。",
+      "description": "擅长在射程边缘走射的持续输出射手。远射命中后借加速拉开距离，更快投出下一枚骨镖。借墙让骨镖提前折返，以格挡回射反制突进，贴近骨牢中心的敌人会承受更高伤害。",
       "icon": "SKELETON_SKULL",
       "hidden": false,
       "skins": [
@@ -90,8 +90,15 @@
               "type": "buff",
               "target": "self",
               "key": "skeleton_stride_040",
-              "amount": 0.15,
-              "duration": 25
+              "amount": 0.24,
+              "duration": 24,
+              "perRank": 0.02
+            },
+            {
+              "type": "cooldown",
+              "target": "self",
+              "key": "shaft",
+              "seconds": 0.5
             }
           ],
           "hostileTrigger": true,
@@ -101,8 +108,8 @@
             "value": 5.5
           },
           "name": "百步游弦",
-          "summary": "普攻命中至少5.5格外的敌人时回复能量并获得15%加速，持续1.25秒。",
-          "description": "普攻命中至少5.5格外的敌人时，回复5/6/7/8点能量并获得15%加速，持续1.25秒。基础冷却2秒。",
+          "summary": "远距离普攻命中后加速并回复能量，缩短「回旋骨镖」的剩余冷却。",
+          "description": "普攻命中至少5.5格外的敌人时，回复5/6/7/8点能量，移速提高24/26/28/30%，持续1.2秒，同时使「回旋骨镖」的剩余冷却缩短0.5秒。基础冷却2秒。",
           "presentation": {
             "frameProfile": {
               "windupTicks": 0,
@@ -663,7 +670,7 @@
     },
     "zombie": {
       "name": "僵尸",
-      "description": "贴身续战的重装战士。先咬碎护甲，再以尸爪抓拢敌人，可更快咬出第二击。也可先手出爪封路，用腐甲追上对手。尸潮会唤出两名免疫火焰的僵尸。",
+      "description": "贴身续战的重装战士。以腐甲追上对手，首击减速后接尸爪拉回。也可先用尸噬破甲，再以尸爪命中破甲目标，争取更快咬出第二击。尸潮会唤出两名免疫火焰的僵尸。",
       "icon": "ZOMBIE_HEAD",
       "hidden": false,
       "skins": [
@@ -1002,16 +1009,20 @@
             {
               "type": "buff",
               "target": "self",
-              "key": "haste",
-              "amount": 0.16,
+              "key": "zombie_rush",
+              "amount": 0.28,
               "duration": 60,
-              "perRank": 0.03
+              "perRank": 0.02
             }
           ],
           "input": "instant_buff",
           "name": "腐甲奔袭",
-          "summary": "快速披覆硬化腐甲，获得通用护盾并在短时间内加速。",
-          "description": "快速披覆硬化腐甲，获得85/112/139/166/193（+7%最大生命）点通用护盾与16/19/22/25/28%移速，持续3秒。"
+          "summary": "披上腐甲，获得护盾并加速追击。首次普攻命中时结束加速并减速目标，护盾保留。",
+          "description": "获得85/112/139/166/193（+7%最大生命）点通用护盾，持续3秒。进入奔袭，移速提高28/30/32/34/36%，最多持续3秒。首次普攻命中敌方单位时结束奔袭，使其减速35%，持续0.8秒，可接「掘墓鬼爪」拉回目标。命中建筑和守卫不消耗奔袭，护盾独立保留。",
+          "rushContact": {
+            "amount": 0.35,
+            "duration": 16
+          }
         },
         "carrion": {
           "slot": 4,
@@ -1288,7 +1299,7 @@
     },
     "creeper": {
       "name": "苦力怕",
-      "description": "沿阵线疾奔的法术坦克。蓄力爆破减速近敌，火药充足时开盾点燃高压引信，让十字爆阵灼烧敌人并削弱双抗。",
+      "description": "以硝烟掩护突进的法术坦克。靠近时用烟幕致盲敌人，趁机蓄力爆破。火药充足时开盾点燃高压引信，让十字爆阵灼烧敌人并削弱双抗。",
       "icon": "CREEPER_HEAD",
       "hidden": false,
       "skins": [
@@ -1543,13 +1554,21 @@
               "duration": 48,
               "oncePerCast": true,
               "firstPulse": true
+            },
+            {
+              "type": "buff",
+              "target": "enemy",
+              "key": "blind",
+              "amount": 0,
+              "duration": 13,
+              "oncePerCast": true
             }
           ],
           "input": "instant_buff",
           "area": {
             "shape": "sphere",
             "anchor": "follow",
-            "radius": 0.1,
+            "radius": 2.2,
             "delay": 4,
             "duration": 49,
             "every": 4,
@@ -1557,8 +1576,8 @@
             "outline": "#C6E46C"
           },
           "name": "硝烟疾步",
-          "summary": "疾跑2.4秒，移速提高30%至42%，期间免疫减速并持续积攒火药。",
-          "description": "立即提高30/33/36/39/42%移速并免疫减速，持续2.4秒。期间每0.2秒补充2.4/3/3.6/4.2/4.8点火药，共12次。",
+          "summary": "加速并免疫减速，持续积攒火药。随身烟幕会短暂致盲每名首次接触的敌人。",
+          "description": "移速提高30/33/36/39/42%并免疫减速，持续2.4秒。每0.2秒补充2.4/3/3.6/4.2/4.8点火药，并向周围2.2格喷出硝烟，共12次。每名敌人首次接触硝烟时致盲0.65秒，仍可移动和施法。",
           "sounds": {
             "windup": "",
             "release": ""
@@ -4096,8 +4115,8 @@
           "requiredLevel": 1,
           "levelStep": 5,
           "name": "深暗回响",
-          "summary": "感知7格内的脚步、普攻和施法，叠加持续5秒的声纹，上限3层。潜行与静音地表只能掩盖脚步。",
-          "description": "每秒感应7格内移动的敌人并叠加1层「声纹」。范围内的敌人每次普攻出手或施放英雄技能也会叠加1层。声纹持续5秒，最多3层，再次叠加刷新持续时间。潜行或踏在羊毛、地毯等静音地表只能掩盖脚步。",
+          "summary": "7格内的脚步最多叠加2层声纹。敌人出手或被叩击、听井命中可叠满3层，强化拉回与音爆。",
+          "description": "每秒感知7格内移动的敌人，叠加1层「声纹」。潜行能掩盖脚步。已有2层或以上时，脚步不再叠层或续时。范围内敌人每次普攻出手或施放英雄技能时，即使正在潜行，也会叠加1层。声纹最多3层，每次叠加刷新5秒。满层时「循声索命」附带恐惧，「贯岩灭世音爆」造成真实伤害并恐惧。",
           "trigger": "area",
           "cooldown": 0,
           "cost": 0,
@@ -4128,9 +4147,10 @@
                 "type": "not",
                 "children": [
                   {
-                    "type": "surface_tag",
+                    "type": "buff",
                     "subject": "target",
-                    "key": "mobarena:quiet_footing"
+                    "key": "sculk_echo",
+                    "value": 2
                   }
                 ]
               }
@@ -4656,7 +4676,7 @@
     },
     "stray": {
       "name": "流浪者",
-      "description": "射程9.2格的寒霜射手。第三箭先挂霜，再用寒矢封住位移或用冰墓冻结目标。近身时以朔风推开敌人，接上第二轮寒矢。",
+      "description": "射程9.2格的寒霜射手。第三箭减速，再命中触发霜步，边走边射。用寒矢封住位移或用冰墓禁锢目标，近身时以朔风推开敌人。",
       "icon": "BOW",
       "hidden": false,
       "skins": [
@@ -4730,8 +4750,8 @@
           "levelStep": 5,
           "interval": 40,
           "name": "凛霜吐息",
-          "summary": "每第3次普攻命中使敌人减速20%。命中已经减速的敌人时回复能量并获得加速。",
-          "description": "每第3次普攻命中使目标减速20%，持续1.25秒。普攻或技能命中已有减速的敌人时，回复6/7/8/9点能量并获得0.75秒的10%加速，站在冰雪地表时额外回复3点能量。回能与加速的基础冷却为2秒。",
+          "summary": "每第3次普攻命中使敌人减速。命中已被减速、残废或禁锢的敌人可回复能量并触发霜步加速。",
+          "description": "每第3次普攻命中使目标减速20%，持续1.25秒。普攻或主动技能对已被减速、残废或禁锢的敌人造成伤害时，回复8/9/10/11点能量，并获得「霜步」，移速提高20/22/24/26%，持续1.25秒。基础冷却2秒。只计算本次命中前已有的控制。",
           "trigger": "offensive_hit",
           "input": "aimed",
           "cooldown": 2.0,
@@ -4740,34 +4760,41 @@
             {
               "type": "resource",
               "target": "self",
-              "amount": 6,
+              "amount": 8,
               "perRank": 1
-            },
-            {
-              "type": "resource",
-              "target": "self",
-              "amount": 3,
-              "condition": {
-                "type": "surface_tag",
-                "subject": "self",
-                "value": 1,
-                "key": "mobarena:roster/frost"
-              }
             },
             {
               "type": "buff",
               "target": "self",
-              "key": "haste",
-              "amount": 0.1,
-              "duration": 15
+              "key": "stray_frost_step",
+              "amount": 0.2,
+              "perRank": 0.02,
+              "duration": 25
             }
           ],
           "hostileTrigger": true,
           "condition": {
-            "type": "buff",
-            "subject": "target",
-            "value": 1,
-            "key": "slow"
+            "type": "any",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "slow",
+                "value": 1
+              },
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "grounded",
+                "value": 1
+              },
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "root",
+                "value": 1
+              }
+            ]
           },
           "presentation": {
             "frameProfile": {
@@ -5978,7 +6005,7 @@
     },
     "drowned": {
       "name": "溺尸",
-      "description": "掷锚留住敌人，借潮汐区冲锋支援。留在潮中施放返潮圣盾，能为危急的队友抵挡控制。敌人聚集时引导连锁闪电，压低他们的输出。",
+      "description": "命中敌人积起涌潮，借势远冲或给队友套上黑盾。掷锚和群疗会在脚下留下一片潮汐区，也能为下次支援铺路。",
       "icon": "TRIDENT",
       "hidden": false,
       "skins": [
@@ -6053,46 +6080,36 @@
           "requiredLevel": 1,
           "levelStep": 5,
           "name": "暗潮巡游",
-          "summary": "在河面、水中、海晶礁石或自己的潮汐区周期性回蓝并加速。",
-          "description": "踏足河面、水域、海晶礁石或自身的潮汐区时，每2秒回复3/4/5/6点法力并获得12/14/16/18%移速，持续1.5秒。",
-          "trigger": "pulse",
+          "summary": "普攻或伤害技能命中敌人，回复法力、加速并获得涌潮。涌潮期间或站在自己的潮汐区内，突进更远，治疗能为队友套上黑盾。",
+          "description": "普攻或技能造成伤害时回复6/8/10/12点法力，加速16/18/20/22%，持续1.6秒，并获得3秒「涌潮」。每次施法最多触发一次，基础冷却4秒。拥有涌潮或站在自己的潮汐区内时，强化「激流破浪」与「返潮圣盾」。",
+          "trigger": "offensive_hit",
           "input": "aimed",
-          "cooldown": 0,
+          "cooldown": 4,
           "cost": 0,
-          "interval": 40,
+          "interval": 20,
           "effects": [
             {
               "type": "resource",
               "target": "self",
-              "amount": 3,
-              "perRank": 1
+              "amount": 6,
+              "perRank": 2
             },
             {
               "type": "buff",
               "target": "self",
               "key": "haste",
-              "amount": 0.12,
-              "duration": 30,
+              "amount": 0.16,
+              "duration": 32,
               "perRank": 0.02
+            },
+            {
+              "type": "buff",
+              "target": "self",
+              "key": "drowned_surge_v13",
+              "amount": 0,
+              "duration": 60
             }
           ],
-          "condition": {
-            "type": "any",
-            "children": [
-              {
-                "type": "surface_tag",
-                "subject": "self",
-                "key": "mobarena:roster/reef"
-              },
-              {
-                "type": "in_water"
-              },
-              {
-                "type": "own_area",
-                "key": "drowned_tide_v6"
-              }
-            ]
-          },
           "presentation": {
             "frameProfile": {
               "windupTicks": 0,
@@ -6115,7 +6132,8 @@
                 "durationMs": 0
               }
             }
-          }
+          },
+          "hostileTrigger": true
         },
         "tines": {
           "slot": 1,
@@ -6236,8 +6254,8 @@
             }
           },
           "name": "激流破浪",
-          "summary": "披盾冲锋，撞上敌人时停下并造成魔法伤害和减速。从河面、水中或自己的潮汐区起跳会加速并冲得更远。",
-          "description": "获得45/60/75/90/105（+20%法术强度）点白盾，持续2秒。乘浪突进6格，遇敌人或障碍停下。对撞到的敌人造成45/62/79/96/113（+32%法术强度）点魔法伤害并减速22/25/28/31/34%，持续1.2秒。从河面、水中或自己的潮汐区起跳时，突进距离增至10.5格并立即获得20%移速，持续1.2秒。",
+          "summary": "披盾冲锋，撞到敌人时停下并造成伤害和减速。涌潮或自己的潮汐区能延长冲锋距离并加速。",
+          "description": "获得45/60/75/90/105（+20%法术强度）点白盾，持续2秒。乘浪突进6格，遇敌人或障碍停下。对撞到的敌人造成45/62/79/96/113（+32%法术强度）点魔法伤害并减速22/25/28/31/34%，持续1.2秒。出发时若有涌潮或身处自己的潮汐区，突进距离增至10.5格并立即获得20%移速，持续1.2秒。",
           "trigger": "cast",
           "input": "aimed",
           "cooldown": 11,
@@ -6254,7 +6272,9 @@
                 "type": "any",
                 "children": [
                   {
-                    "type": "in_water"
+                    "type": "buff",
+                    "subject": "self",
+                    "key": "drowned_surge_v13"
                   },
                   {
                     "type": "own_area",
@@ -6296,8 +6316,7 @@
           "movementRangeScale": 1,
           "travel": {
             "distance": 6,
-            "waterDistance": 10.5,
-            "waterAreaSkill": "drowned_tide_v6",
+            "tideDistance": 10.5,
             "ticks": 9,
             "arc": 0.12,
             "impact": "field",
@@ -6351,8 +6370,8 @@
             }
           },
           "name": "返潮圣盾",
-          "summary": "击退近敌，为自己与队友解除软控并治疗。身处水域或自己的潮汐区时，额外保护一名队友。",
-          "description": "击退3.2格内的敌人，净化自己与范围内友军的软控制，并回复36/48/60/72/84（+20%法术强度）点生命。施法前若站在河面、水中或自己的潮汐区，范围内生命比例最低的一名队友额外获得60/80/100/120/140（+25%法术强度）点黑盾，持续1.5秒。黑盾吸收魔法伤害，存续时阻止新控制。结算后在脚下留下半径5格、持续4秒的潮汐区。",
+          "summary": "击退近敌，为自己与队友解除软控并治疗。涌潮或自己的潮汐区能额外保护一名队友。",
+          "description": "击退3.2格内的敌人，净化自己与范围内友军的软控制，并回复36/48/60/72/84（+20%法术强度）点生命。施法前若有涌潮或身处自己的潮汐区，范围内生命比例最低的一名队友额外获得60/80/100/120/140（+25%法术强度）点黑盾，持续1.5秒。黑盾吸收魔法伤害，存续时阻止新控制。结算后在脚下留下半径5格、持续4秒的潮汐区。",
           "trigger": "cast",
           "input": "instant_area",
           "cooldown": 16,
@@ -6405,7 +6424,9 @@
                 "type": "any",
                 "children": [
                   {
-                    "type": "in_water"
+                    "type": "buff",
+                    "subject": "self",
+                    "key": "drowned_surge_v13"
                   },
                   {
                     "type": "own_area",
@@ -6509,8 +6530,8 @@
         },
         "drowned_tide_v6": {
           "name": "暗潮巡游 · 潮汐区",
-          "summary": "在施法位置留下潮汐区，触发被动并强化突进与护盾。",
-          "description": "「深海掷锚」与「返潮圣盾」会在施法位置留下持续4秒的潮汐区，半径分别为2.5格与5格。站在其中可触发「暗潮巡游」并强化「激流破浪」与「返潮圣盾」。",
+          "summary": "在施法位置留下潮汐区，强化突进与护盾。",
+          "description": "「深海掷锚」与「返潮圣盾」会在施法位置留下持续4秒的潮汐区，半径分别为2.5格与5格。站在自己的潮汐区内即可强化「激流破浪」与「返潮圣盾」。",
           "trigger": "linked_area",
           "area": {
             "shape": "sphere",
@@ -7469,7 +7490,7 @@
     },
     "spider": {
       "name": "蜘蛛",
-      "description": "在岩壁与草丛间伺机而动的伏击刺客。借蜕壳假身掩护进退，现身后打出强化普攻。缚魂蛛丝既能拉回队友，也能为血网天罗标记猎物。",
+      "description": "擅长借假身制造伏击的刺客。在开阔地蜕壳掩护进退，或攀壁绕至敌人侧后。缚魂蛛丝既能拉回队友，也能为血网天罗标记猎物。",
       "icon": "SPIDER_EYE",
       "hidden": false,
       "skins": [
@@ -7541,8 +7562,8 @@
           "requiredLevel": 1,
           "levelStep": 5,
           "name": "飞檐暗袭",
-          "summary": "贴墙按下潜行键可攀爬。离墙或结束潜行后，下次普攻追加伤害、减速并回复能量。",
-          "description": "贴墙按下潜行键可攀壁1秒，冷却1.5秒。脱离攀爬或结束潜行后的3秒内，下次普攻额外造成50/75/100/125（+65%攻击力）点物理伤害，使目标减速25%，持续1秒，并回复6/8/10/12点能量。",
+          "summary": "蜕影现身或攀壁结束后，下次普攻追加伤害、减速并回复能量。贴墙按住潜行键可攀爬。",
+          "description": "「金蝉蜕影」的伪装结束或攀壁后获得3秒伏击。下次普攻命中敌人时，额外造成50/75/100/125（+65%攻击力）点物理伤害，使目标减速25%，持续1秒，并回复6/8/10/12点能量。主动普攻破隐时当次生效。贴墙按住潜行键可攀壁至多1秒，松键或离墙即停止，基础冷却1.5秒。",
           "trigger": "sneak",
           "slot": 0,
           "cooldown": 1.5,
@@ -7550,14 +7571,12 @@
           "interval": 20,
           "effects": [
             {
-              "type": "function",
-              "target": "self",
-              "key": "mobarena:skills/roster/spider/climb"
+              "type": "wall_climb",
+              "target": "self"
             }
           ],
           "condition": {
-            "type": "wall_nearby",
-            "key": "mobarena:roster/climb"
+            "type": "climbable_wall"
           },
           "presentation": {
             "frameProfile": {
@@ -7807,8 +7826,8 @@
             }
           },
           "name": "金蝉蜕影",
-          "summary": "留下向前疾爬的假身，本体后跃潜行。假身能协同释放扑杀与血网。",
-          "description": "留下拥有160点生命的假身，向前疾爬4.5秒。假身协同释放「掠影扑杀」和「血网天罗」。本体后跃至多3.4格并潜行2秒，潜行结束时获得伏击。",
+          "summary": "留下向前疾爬的假身，本体后跃伪装。现身时获得伏击，假身能协同扑杀与布网。",
+          "description": "留下拥有160点生命的假身，向前疾爬4.5秒。假身协同释放「掠影扑杀」和「血网天罗」。本体后跃至多3.4格并伪装2秒，现身时获得伏击，在开阔地也能触发。",
           "trigger": "cast",
           "slot": 3,
           "cooldown": 16,
@@ -8020,7 +8039,8 @@
           },
           "maxRank": 4,
           "requiredLevel": 1,
-          "levelStep": 5
+          "levelStep": 5,
+          "hostileTrigger": true
         }
       },
       "attackVisual": "spider_hit",
@@ -8138,7 +8158,7 @@
     },
     "cave_spider": {
       "name": "洞穴蜘蛛",
-      "description": "在毒网上追猎的持续伤害刺客。用蛛囊与普攻叠毒，以满毒噬咬封锁被动。敌人若滞留网中，就会遭到连续毒蚀。",
+      "description": "在毒网上追猎的持续伤害刺客。蛛囊铺网，振足贴身后用毒牙缚住猎物，再以满毒噬咬封锁被动。敌人若滞留网中，就会遭到连续毒蚀。",
       "icon": "FERMENTED_SPIDER_EYE",
       "hidden": false,
       "skins": [
@@ -8496,8 +8516,8 @@
             }
           },
           "name": "织网掠影",
-          "summary": "立即净化软控并提高移动速度，踏上己方毒网时获得更高的移速加成。",
-          "description": "净化自身软控并获得2.5秒30%加速，踏在己方毒网上加速提升至55%。",
+          "summary": "解除软控并加速，下一次普攻额外叠毒。在自己的毒网上跑得更快，毒牙还能禁锢猎物。",
+          "description": "净化自身软控并获得30%加速，持续2.5秒。期间首次普攻命中额外施加1层毒伤，毒伤上限仍为4层。踏在自己的蛛囊或蔓生毒网上时，加速提升至55%，此时打出强化普攻还会禁锢目标0.55秒。",
           "trigger": "cast",
           "cooldown": 10,
           "cooldownPerRank": -0.75,
@@ -8514,6 +8534,12 @@
               "target": "self",
               "key": "cave_spider_stride_v9",
               "amount": 0.3,
+              "duration": 50
+            },
+            {
+              "type": "buff",
+              "target": "self",
+              "key": "cave_spider_fang",
               "duration": 50
             }
           ],
@@ -8857,7 +8883,7 @@
     },
     "silverfish": {
       "name": "蠹虫",
-      "description": "借岩壁隐蔽接近，消耗敌方资源并压低其输出。用虫群保护受伤队友，以掀砖地陷和地脉崩裂封锁退路。",
+      "description": "借伪装接近敌人，抽取资源并削弱其输出。用虫群保护受伤的队友，或以地脉崩裂封锁退路，再借啃咬恢复生命。",
       "icon": "FLINT",
       "hidden": false,
       "skins": [
@@ -8929,12 +8955,12 @@
           "maxRank": 4,
           "requiredLevel": 1,
           "levelStep": 5,
-          "name": "岩纹潜匿",
-          "summary": "贴墙或踏在石面上潜行，恢复能量，短暂加速并隐蔽。",
-          "description": "贴墙或站在石面上按下潜行键时，恢复8/10/12/14点能量，获得18/20/22/24%移速，持续1.8秒，并伪装2.5秒。每6秒可触发一次。对无资源的英雄，每抽取1点资源改为造成1点魔法伤害。",
+          "name": "潜壳伏击",
+          "summary": "轻按潜行键恢复能量，进入伪装并短暂加速。伪装中出手可强化「蚀灵碎颚」。",
+          "description": "按下潜行键，回复8/10/12/14点能量并伪装2.5秒，前1.8秒移速提高24/27/30/33%。普攻或施法结束伪装。在伪装结束前释放「蚀灵碎颚」可强化本次啃咬。基础冷却8秒。对无资源英雄，每抽取1点资源改为造成1点魔法伤害。",
           "trigger": "sneak",
           "slot": 0,
-          "cooldown": 6,
+          "cooldown": 8,
           "cost": 0,
           "interval": 20,
           "effects": [
@@ -8948,9 +8974,9 @@
               "type": "buff",
               "target": "self",
               "key": "haste",
-              "amount": 0.18,
+              "amount": 0.24,
               "duration": 36,
-              "perRank": 0.02
+              "perRank": 0.03
             },
             {
               "type": "buff",
@@ -8960,21 +8986,6 @@
               "duration": 50
             }
           ],
-          "condition": {
-            "type": "any",
-            "children": [
-              {
-                "type": "surface_tag",
-                "subject": "self",
-                "key": "mobarena:roster/burrow"
-              },
-              {
-                "type": "solid_wall_nearby",
-                "subject": "self",
-                "value": 1
-              }
-            ]
-          },
           "presentation": {
             "frameProfile": {
               "windupTicks": 0,
@@ -9029,23 +9040,14 @@
             }
           },
           "name": "蚀灵碎颚",
-          "summary": "蓄力啃咬附近敌人，抽取资源并削弱输出，满蓄时沉默。贴墙或站在石面时追加伤害并治疗自己。",
-          "description": "啃咬周围2.8格，造成40/53/66/79/92（+34%法强）点魔法伤害，施加12%虚弱和「蚀灵枯竭」，每秒抽取4/5/6/7/8点资源，持续3秒。贴墙或站在石面时追加20/26/32/38/44（+15%法强）点魔法伤害，命中后恢复30/40/50/60/70（+15%法强）点生命，每次施放只恢复一次。蓄力满1秒自动释放，伤害提高35%，半径增至3.78格，并沉默0.6秒。",
+          "summary": "啃咬周围敌人，抽取资源并削弱输出，满蓄时沉默。若出手时处于伪装，或目标已带有你的「蚀灵枯竭」，追加伤害并回复生命。",
+          "description": "啃咬周围2.8格内的敌人，造成40/53/66/79/92（+34%法强）点魔法伤害，施加12%虚弱和「蚀灵枯竭」，每秒抽取4/5/6/7/8点资源，持续3秒。出手时处于伪装，或目标已带有你施加的「蚀灵枯竭」时，追加20/26/32/38/44（+15%法强）点魔法伤害，两项条件不叠加。强化命中回复30/40/50/60/70（+15%法强）点生命，每次施放至多回复一次。蓄满1秒自动释放，啃咬伤害提高35%，半径增至3.78格，并沉默0.6秒。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 7.5,
           "cost": 12,
           "interval": 20,
           "effects": [
-            {
-              "type": "damage",
-              "target": "enemy",
-              "key": "magic",
-              "amount": 40,
-              "perRank": 13,
-              "adRatio": 0,
-              "apRatio": 0.34
-            },
             {
               "type": "damage",
               "target": "enemy",
@@ -9058,17 +9060,34 @@
                 "type": "any",
                 "children": [
                   {
-                    "type": "surface_tag",
-                    "subject": "self",
-                    "key": "mobarena:roster/burrow"
+                    "type": "consumed_buff",
+                    "key": "camouflage"
                   },
                   {
-                    "type": "solid_wall_nearby",
-                    "subject": "self",
-                    "value": 1
+                    "type": "owned_buff",
+                    "subject": "target",
+                    "key": "silverfish_resource_drain_v8"
                   }
                 ]
               }
+            },
+            {
+              "type": "heal",
+              "target": "self",
+              "amount": 30,
+              "perRank": 10,
+              "apRatio": 0.15,
+              "requireHit": true,
+              "oncePerCast": true
+            },
+            {
+              "type": "damage",
+              "target": "enemy",
+              "key": "magic",
+              "amount": 40,
+              "perRank": 13,
+              "adRatio": 0,
+              "apRatio": 0.34
             },
             {
               "type": "buff",
@@ -9099,30 +9118,6 @@
                 "value": 20
               },
               "requireHit": true
-            },
-            {
-              "type": "heal",
-              "target": "self",
-              "amount": 30,
-              "perRank": 10,
-              "apRatio": 0.15,
-              "condition": {
-                "type": "any",
-                "children": [
-                  {
-                    "type": "surface_tag",
-                    "subject": "self",
-                    "key": "mobarena:roster/burrow"
-                  },
-                  {
-                    "type": "solid_wall_nearby",
-                    "subject": "self",
-                    "value": 1
-                  }
-                ]
-              },
-              "requireHit": true,
-              "oncePerCast": true
             }
           ],
           "area": {
@@ -9142,7 +9137,8 @@
             "scaleRadius": true
           },
           "input": "instant_area",
-          "cooldownPerRank": -0.5
+          "cooldownPerRank": -0.5,
+          "consumeBuff": "camouflage"
         },
         "sidetrack": {
           "maxRank": 5,
@@ -11811,10 +11807,10 @@
             }
           },
           "name": "晶核超频",
-          "summary": "加速并聚焦3.5秒。棱光锁定可移动引导，伤害提高20%，聚焦期间末轮不会禁锢。",
-          "description": "开启「海晶聚焦」3.5秒，自身移速提高12/15/18/21/24%。期间「棱光锁定」每轮伤害提高20%，可移动引导，仍需维持距离和视线。若第4轮命中时仍在聚焦，无法禁锢目标。",
+          "summary": "展开棱光使近敌减速，自己加速。聚焦期间可移动引导「棱光锁定」，提高伤害但放弃末轮禁锢。",
+          "description": "开启「海晶聚焦」3.5秒，前2秒移速提高20/22/24/26/28%。0.2秒后，出手位置周围3.6格内的敌人减速30%，持续1秒。聚焦期间可移动引导「棱光锁定」，每轮伤害提高20%。仍须保持射程与视线，末轮仍在聚焦时不会禁锢目标。",
           "trigger": "cast",
-          "input": "instant_buff",
+          "input": "instant_area",
           "cooldown": 12,
           "cost": 12,
           "interval": 20,
@@ -11824,22 +11820,43 @@
               "target": "self",
               "key": "guardian_focus_v8",
               "amount": 0,
-              "duration": 70
+              "duration": 70,
+              "firstPulse": true,
+              "oncePerCast": true
             },
             {
               "type": "buff",
               "key": "haste",
               "target": "self",
-              "amount": 0.12,
-              "duration": 70,
-              "perRank": 0.03
+              "amount": 0.2,
+              "duration": 40,
+              "perRank": 0.02,
+              "firstPulse": true,
+              "oncePerCast": true
+            },
+            {
+              "type": "buff",
+              "key": "slow",
+              "target": "enemy",
+              "amount": 0.3,
+              "duration": 20
             }
           ],
           "sounds": {
             "windup": "",
             "release": ""
           },
-          "cooldownPerRank": -1.0
+          "cooldownPerRank": -1.0,
+          "area": {
+            "shape": "sphere",
+            "anchor": "fixed",
+            "radius": 3.6,
+            "delay": 4,
+            "duration": 5,
+            "every": 1,
+            "hit": "once",
+            "outline": "#54E3DB"
+          }
         },
         "scale": {
           "slot": 3,
@@ -18284,8 +18301,8 @@
           "requiredLevel": 1,
           "levelStep": 5,
           "name": "人蛛合狩",
-          "summary": "普攻命中受控或减速的敌人时追加物理伤害，并回复8点能量。贴墙潜行时可驾蛛攀升。",
-          "description": "普攻命中受控或减速的敌人时，额外造成20/30/40/50（+22%攻击力）点物理伤害并回复8点能量，基础冷却1.5秒。贴墙潜行可驾蛛攀升1秒，基础冷却4秒。",
+          "summary": "普攻命中受控或减速的敌人时追加物理伤害，并回复8点能量。另可贴墙按住潜行键驾蛛攀升。",
+          "description": "普攻命中受控或减速的敌人时，额外造成20/30/40/50（+22%攻击力）点物理伤害并回复8点能量，基础冷却1.5秒。贴墙按住潜行键可驾蛛攀升至多1秒，松键或离墙即停止，基础冷却4秒。",
           "trigger": "attack",
           "slot": 0,
           "cooldown": 1.5,
@@ -18814,8 +18831,8 @@
           "requiredLevel": 1,
           "levelStep": 5,
           "name": "人蛛合狩 · 攀壁",
-          "summary": "贴近墙体潜行时驾蛛短暂攀升。",
-          "description": "骑乘巨蛛贴墙潜行时可向上攀升1秒，每4秒可触发一次。",
+          "summary": "贴墙按住潜行键，驾蛛短暂攀升。",
+          "description": "贴墙按住潜行键可驾蛛攀升至多1秒，松键或离墙即停止，基础冷却4秒。",
           "trigger": "sneak",
           "slot": 0,
           "cooldown": 4,
@@ -18823,14 +18840,12 @@
           "interval": 20,
           "effects": [
             {
-              "type": "function",
-              "target": "self",
-              "key": "mobarena:skills/roster/spider/climb"
+              "type": "wall_climb",
+              "target": "self"
             }
           ],
           "condition": {
-            "type": "wall_nearby",
-            "key": "mobarena:roster/climb"
+            "type": "climbable_wall"
           },
           "presentation": {
             "frameProfile": {
@@ -22340,12 +22355,12 @@
       "maxStacks": 3,
       "duration": 100,
       "stats": {},
-      "description": "持续5秒，上限3层。1层时「循声索命」减速并补1层，2层起改为减速并拉近，3层额外恐惧。满3层时「贯岩灭世音爆」造成真实伤害并恐惧。音爆命中或净化负面状态会清空声纹。",
+      "description": "持续5秒，脚步最多叠至2层，潜行可以消除脚步声。敌人普攻、施法或坚守者的叩击与听井可叠满3层。2层起「循声索命」会拉近目标，满层时附带恐惧。满层音爆造成真实伤害并恐惧。音爆命中或净化负面状态可清空声纹。",
       "kind": "mark",
       "mechanic": "mark",
       "strength": 0,
       "visual": "",
-      "color": "#D8C080",
+      "color": "#6EDED9",
       "icon": "PAPER",
       "priority": 55,
       "tenacity": false,
@@ -22353,14 +22368,14 @@
     },
     "skeleton_stride_040": {
       "name": "游射",
-      "description": "普攻命中至少5.5格外的敌人后，移速提高15%，持续1.25秒。",
+      "description": "远射命中后加速24/26/28/30%，持续1.2秒。触发时「回旋骨镖」若在冷却，剩余时间缩短0.5秒。",
       "kind": "buff",
       "mechanic": "haste",
-      "duration": 25,
+      "duration": 24,
       "interval": 20,
       "maxStacks": 1,
       "stats": {},
-      "strength": 0.15,
+      "strength": 0.24,
       "color": "#C8D3C9",
       "icon": "PAPER",
       "priority": 45,
@@ -22877,7 +22892,7 @@
     },
     "ignite": {
       "name": "引燃",
-      "description": "每秒受到一次魔法伤害，数值由施加引燃的技能决定。同类引燃取较高伤害，入水、获得抗火或净化负面状态可立即熄灭。",
+      "description": "每秒受到一次魔法伤害，数值由施加引燃的技能决定。同类引燃取较高伤害，获得抗火或净化负面状态可立即熄灭。",
       "kind": "debuff",
       "mechanic": "ignite",
       "strength": 0,
@@ -23256,7 +23271,7 @@
     },
     "spider_ambush_v6": {
       "name": "伏击",
-      "description": "脱离攀壁或结束潜行后的3秒内，下次普攻追加物理伤害，令目标减速25%持续1秒，并回复6/8/10/12点能量。",
+      "description": "蜕影现身或攀壁后的3秒内，下次普攻追加物理伤害，令目标减速25%持续1秒，并回复6/8/10/12点能量。",
       "kind": "buff",
       "mechanic": "none",
       "duration": 60,
@@ -23405,7 +23420,7 @@
     },
     "creeper_burning_run_v8": {
       "name": "炽燃疾冲",
-      "description": "移速随「硝烟疾步」等级提高30/33/36/39/42%，每0.2秒补充火药，持续2.4秒。",
+      "description": "提高30/33/36/39/42%移速，每0.2秒补充火药并向周围2.2格喷出硝烟，持续2.4秒。每名敌人首次接触时致盲0.65秒。",
       "kind": "buff",
       "mechanic": "haste",
       "duration": 48,
@@ -23467,7 +23482,7 @@
     },
     "silverfish_resource_drain_v8": {
       "name": "蚀灵枯竭",
-      "description": "每秒损失职业资源。无资源英雄改为受到等量魔法伤害。净化负面状态可解除。",
+      "description": "每秒损失职业资源。无资源英雄改为受到等量魔法伤害。施加者的「蚀灵碎颚」会对你追加伤害。净化负面状态可解除。",
       "kind": "debuff",
       "mechanic": "resource_drain",
       "duration": 60,
@@ -23534,7 +23549,7 @@
     },
     "cave_spider_stride_v9": {
       "name": "潜网疾行",
-      "description": "获得30%加速，踏在己方毒网上时提升至55%。",
+      "description": "获得30%加速，踏在自己的毒网上时提升至55%。",
       "kind": "buff",
       "mechanic": "haste",
       "duration": 50,
@@ -23549,7 +23564,7 @@
     },
     "cave_spider_web_stride_v9": {
       "name": "毒网疾行",
-      "description": "「织网掠影」期间踏在己方毒网中，加速提升至55%，离网后恢复为30%。",
+      "description": "「织网掠影」期间踏在自己的毒网中，加速提升至55%，离网后恢复为30%。",
       "kind": "buff",
       "mechanic": "haste",
       "duration": 50,
@@ -23609,6 +23624,67 @@
       "priority": 48,
       "tenacity": false,
       "interval": 20
+    },
+    "cave_spider_fang": {
+      "name": "猎蛛毒牙",
+      "description": "下一次普攻命中额外叠加1层毒伤。命中时若自己站在自己的毒网上，额外禁锢目标0.55秒。",
+      "kind": "buff",
+      "mechanic": "none",
+      "duration": 50,
+      "interval": 20,
+      "maxStacks": 1,
+      "strength": 0,
+      "stats": {},
+      "color": "#94EB4B",
+      "icon": "SPIDER_EYE",
+      "priority": 56,
+      "tenacity": false
+    },
+    "drowned_surge_v13": {
+      "name": "涌潮",
+      "description": "「激流破浪」可冲锋10.5格并加速。「返潮圣盾」额外为范围内生命比例最低的一名队友提供黑盾。施放这两招不会消耗涌潮。",
+      "mechanic": "none",
+      "kind": "form",
+      "duration": 60,
+      "strength": 0,
+      "maxStacks": 1,
+      "stats": {},
+      "visual": "",
+      "color": "#46F4DE",
+      "icon": "HEART_OF_THE_SEA",
+      "priority": 55,
+      "tenacity": false,
+      "interval": 20
+    },
+    "stray_frost_step": {
+      "name": "霜步",
+      "description": "命中已被减速、残废或禁锢的敌人后，移速提高20%至26%。与其他加速效果取最高值。",
+      "kind": "buff",
+      "mechanic": "haste",
+      "strength": 0.2,
+      "duration": 25,
+      "maxStacks": 1,
+      "stats": {},
+      "color": "#87ECFF",
+      "priority": 35,
+      "tenacity": false,
+      "interval": 20,
+      "icon": "SNOWBALL"
+    },
+    "zombie_rush": {
+      "name": "腐甲奔袭",
+      "description": "移速提高28%至36%，下次普攻命中敌方单位时消耗奔袭，使其减速35%，持续0.8秒。护盾独立保留。",
+      "kind": "buff",
+      "mechanic": "haste",
+      "duration": 60,
+      "interval": 20,
+      "maxStacks": 1,
+      "stats": {},
+      "strength": 0.28,
+      "color": "#AAE94C",
+      "icon": "ROTTEN_FLESH",
+      "priority": 55,
+      "tenacity": false
     }
   },
   "visuals": {

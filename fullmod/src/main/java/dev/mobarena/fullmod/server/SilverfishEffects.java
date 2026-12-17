@@ -8,6 +8,7 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 /** Shared by gnaw/fault pulses and the scouting insects' contact strikes. */
 final class SilverfishEffects {
+    static final String DRAIN = "silverfish_resource_drain_v8";
     private SilverfishEffects() {}
 
     static boolean convertsDrain(JsonObject hero) {

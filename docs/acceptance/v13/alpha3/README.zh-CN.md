@@ -1,8 +1,10 @@
-# 位移与连招 · 0.13.0-alpha.3
+# 位移与连招 · 0.13.0-alpha.3 归档
+
+当前版本见 [0.13.0-alpha.4 加速与被动实测](../alpha4/README.zh-CN.md)。下文保留 alpha.3 的试玩记录。
 
 2026-12-17 · Minecraft Java 1.21.11 · Java 21 · Fabric 双端
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.13.0-alpha.3.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.13.0-alpha.3.mrpack) · [31 条位移及连招对照](../mobility-review.zh-CN.md) · [全名册技能表](../../v12/skills.zh-CN.md) · [上一版落点修正](../alpha2/README.zh-CN.md)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/ee007abc61b06357866b369405d048c5e6dc2c8b/fullmod/dist/mobarena-0.13.0-alpha.3.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/ee007abc61b06357866b369405d048c5e6dc2c8b/fullmod/dist/MobArena-Fabric-0.13.0-alpha.3.mrpack) · [当时的位移及连招对照](https://github.com/SmileSlight/minecraft-mob-arena/blob/ee007abc61b06357866b369405d048c5e6dc2c8b/docs/acceptance/v13/mobility-review.zh-CN.md) · [当时的全名册技能表](https://github.com/SmileSlight/minecraft-mob-arena/blob/ee007abc61b06357866b369405d048c5e6dc2c8b/docs/acceptance/v12/skills.zh-CN.md) · [上一版落点修正](../alpha2/README.zh-CN.md)
 
 ## 训练场怎么试
 

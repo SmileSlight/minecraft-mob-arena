@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.data.DrownedTideRules;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.data.TargetCastRules;
@@ -130,6 +131,10 @@ final class MatchBotCombat {
             if (ordered != null) combat.stop();
             ordered = target = null;
         }
+        // Deliver the armed claw before committing to the half-second grave telegraph.
+        if (!retreating && target != null && hero.equals("zombie") && ArenaStatuses.canAttack(player)
+                && combat.basicReady(t) && ArenaStatuses.hasFrom(player, "zombie_rush", player)
+                && ArenaGeometry.basicInRange(player, target, combat.stat("attack_range"))) noSpells = true;
         if (!noSpells && now >= spellAt) {
             var choice = choose(combat, target, retreating, t);
             if (choice != null && cast(combat, choice, now, t)) {
@@ -200,7 +205,8 @@ final class MatchBotCombat {
                     || !ArenaStatuses.canCast(player) && !ArenaStatuses.canCleanseCast(player, skill)) continue;
             if (!ArenaStatuses.canDash(player) && movesCaster(skill) && !ArenaStatuses.canCleanseCast(player, skill)) continue;
             String key = hero + "/" + id;
-            double range = reach(skill, combat.stat("attack_range"));
+            double range = key.equals("drowned/riptide")
+                    ? DrownedTideRules.reach(skill, skills.tideReady(t)) : reach(skill, combat.stat("attack_range"));
             ServerPlayer ally = aidTarget(room, key, skill, range, danger);
             if (ally != null && (!retreating || !skill.has("travel"))) {
                 int priority = health(ally) < .4 ? 145 : support ? 110 : 90;
@@ -215,6 +221,8 @@ final class MatchBotCombat {
                 case "creeper/defuse", "charged_creeper/defuse" -> danger && (duel || hp < .72)
                         && (retreating || hp < .4 || profile.rank(3) == 0 || skills.cooldownTicks(3, t) > 0
                             || fuseReady(skill, combat.resource()));
+                case "guardian/flick" -> retreating && danger && enemy != null && !structure
+                        && distance <= num(obj(skill, "area"), "radius", 0);
                 case "mutant_zombie/ironhide" -> danger && hp < .6;
                 case "cave_spider/burrow" -> retreating && danger;
                 default -> false;
@@ -305,6 +313,10 @@ final class MatchBotCombat {
                         double range, ArenaCombat combat) {
         var area = obj(skill, "area");
         if (key.equals("guardian/flick")) range = reach(obj(obj(combat.hero, "skills"), "thread"), combat.stat("attack_range"));
+        if (key.equals("zombie/ironhide")) return zombieRushPriority(distance, ArenaStatuses.hasFrom(player, "zombie_rush", player));
+        // Sprint into smoke range before charging Q. The enemy contact radius
+        // belongs to the moving field, not to the self cast's activation range.
+        if (key.equals("creeper/leap")) return smokePriority(distance, range, ArenaStatuses.has(enemy, "blind"));
         if (distance > range || distance < minimumReach(skill)) return 0;
         if (area.has("advance") && !SkillShapeGeometry.advanceCanHit(area, player.position(), enemy.position())) return 0;
         switch (key) {
@@ -323,6 +335,7 @@ final class MatchBotCombat {
                 return chainPriority(distance, ArenaStatuses.hasFrom(enemy, "zombified_piglin_grudge", player));
             }
             case "guardian/flick" -> {
+                if (distance <= num(area, "radius", 0) && !ArenaStatuses.has(enemy, "slow")) return 86;
                 var beam = obj(obj(combat.hero, "skills"), "thread");
                 return ArenaServer.rank(player, 0) > 0 && combat.skills().cooldownTicks(0, ArenaServer.now()) == 0
                         && combat.resource() >= num(skill, "cost", 0) + num(beam, "cost", 0) ? 85 : 0;
@@ -337,10 +350,35 @@ final class MatchBotCombat {
             case "skeleton/draw", "slime/bank_shot" -> { return ArenaGeometry.basicInRange(player, enemy, combat.stat("attack_range")) ? 65 : 0; }
             case "piglin/warrant", "enderman/borrow", "zombified_piglin/rally", "phantom/bank",
                     "elder_guardian/reef", "spider/spool", "cave_spider/sac" -> { return 81; }
-            case "piglin_brute/stride", "zombie/ironhide", "phantom/climb", "enderman/afterimage", "creeper/leap",
-                    "cave_spider/burrow", "slime/springboard", "ender_dragon/sweep" -> { return distance > 3 ? 40 : 0; }
+            case "zombie/rend" -> {
+                if (ArenaStatuses.hasFrom(enemy, "slow", player) || ArenaStatuses.hasFrom(enemy, "armor_break", player)) return 91;
+                if (ArenaStatuses.hasFrom(player, "zombie_rush", player) && distance <= 5) return 0;
+                return 50;
+            }
+            case "piglin_brute/stride", "phantom/climb", "enderman/afterimage",
+                    "slime/springboard", "ender_dragon/sweep" -> { return distance > 3 ? 40 : 0; }
+            case "cave_spider/burrow" -> {
+                return fangPriority(distance, ArenaGeometry.basicInRange(player, enemy, combat.stat("attack_range")),
+                        ArenaStatuses.hasFrom(player, V9RoleCRuntime.FANG, player));
+            }
         }
         return slot == 3 ? 77 : slot == build[0] ? 60 : 50;
+    }
+
+    static int zombieRushPriority(double distance, boolean armed) {
+        return !armed && distance > 3 && distance <= 7.5 ? 82 : 0;
+    }
+
+    static int smokePriority(double distance, double radius, boolean blinded) {
+        if (distance > 8) return 0;
+        if (!blinded && distance <= radius + 2) return 84;
+        return distance > radius ? 40 : 0;
+    }
+
+    // Set down the sac first (81), then prime a bite in melee before Q. Avoid refreshing an armed fang.
+    static int fangPriority(double distance, boolean inMelee, boolean armed) {
+        if (armed) return 0;
+        return inMelee ? 78 : distance <= 6 ? 65 : 40;
     }
 
     static double minimumReach(JsonObject skill) {
@@ -416,6 +454,11 @@ final class MatchBotCombat {
         face(player.position().add(direction));
         if (!charge.isEmpty()) {
             if (!skills.beginCast(slot, t, 0)) return false;
+            // Use the normal sneak trigger and its cooldown only for an unprimed bite.
+            if (hero.equals("silverfish") && "gnaw".equals(skills.activeSkill(slot))
+                    && !ArenaStatuses.hasFrom(choice.aim, SilverfishEffects.DRAIN, player)
+                    && !ArenaStatuses.has(player, "camouflage"))
+                skills.trigger("sneak", null, t);
             charging = slot;
             chargeTarget = choice.aim;
             releaseAt = now + chargeTicks(hero + "/" + skills.activeSkill(slot), skill, distance(chargeTarget), prediction);

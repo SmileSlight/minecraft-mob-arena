@@ -117,6 +117,8 @@ DESIGNS.update({
     "cave_spider_stride_v9": "stride/cut",
     "cave_spider_web_stride_v9": "loom/double",
     "slime_bank_shot_knockback_v9": "drop/up",
+    "drowned_surge_v13": "wave/up",
+    "zombie_rush": "claw/up", "cave_spider_fang": "tooth/gem", "stray_frost_step": "snow/double",
 })
 
 
